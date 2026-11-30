@@ -196,3 +196,10 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   - `src/systems/lost_found_engine.js` (New System — 1% Lost Actor Spawn on Non-Village / Non-Path Touching Tiles)
   - `src/systems/focus_mode.js` (New System — RDR2/GTA6 Focus Mode Boilerplate for Highlighting Items of Interest)
   - `tools/audit/verify_day1_dossier_lost_focus.mjs` (New Headless Verification Suite)
+
+### Phase 13: Kenshi-Style Experiential Evolution, Focus as a Core Stat & The 185 Legendary Atrophy Floor
+- **Files Affected:**
+  - `Design bible` & `Local Lore Codex` (Addendum BZ-7)
+  - `src/systems/evolution_engine.js` (New System — Kenshi Action Growth, Practicality Atrophy Rates, 185 Legendary Floor, Perfect Cultivation Breakthrough Check)
+  - `src/systems/combat_skills.js`, `src/systems/career_skills.js`, `src/systems/mastery_engine.js`, `src/systems/focus_mode.js` (Added `FOCUS` as 10th Core Attribute, True Master at Gloomhaven, dynamic Focus scan radius, and action-growth/atrophy hooks)
+  - `tools/audit/verify_kenshi_evolution_atrophy.mjs` (New Headless Verification Suite)

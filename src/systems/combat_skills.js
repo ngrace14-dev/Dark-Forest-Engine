@@ -16,7 +16,8 @@ export const CORE_ATTRIBUTE_CATALOG = {
     STEALTH: { id: 'STEALTH', name: 'Shadow Concealment & Noise Discipline', maxCeiling: MAX_POINT_CEILING, trueMasterCap: TRUE_MASTER_MAX_POINTS, trueMasterVillageId: 'the_rookery' },
     SURVIVAL: { id: 'SURVIVAL', name: 'Wilderness & Frost-Starvation Survival', maxCeiling: MAX_POINT_CEILING, trueMasterCap: TRUE_MASTER_MAX_POINTS, trueMasterVillageId: 'cullfield' },
     LORE: { id: 'LORE', name: 'Runic Syntax & Epistemic Lore', maxCeiling: MAX_POINT_CEILING, trueMasterCap: TRUE_MASTER_MAX_POINTS, trueMasterVillageId: 'obsidian_citadel' },
-    POISE: { id: 'POISE', name: 'Will-to-Live Poise & Panic Resistance', maxCeiling: MAX_POINT_CEILING, trueMasterCap: TRUE_MASTER_MAX_POINTS, trueMasterVillageId: 'obsidian_citadel' }
+    POISE: { id: 'POISE', name: 'Will-to-Live Poise & Panic Resistance', maxCeiling: MAX_POINT_CEILING, trueMasterCap: TRUE_MASTER_MAX_POINTS, trueMasterVillageId: 'obsidian_citadel' },
+    FOCUS: { id: 'FOCUS', name: "Seeker's Sensory Focus & Eagle-Eye Clarity", maxCeiling: MAX_POINT_CEILING, trueMasterCap: TRUE_MASTER_MAX_POINTS, trueMasterVillageId: 'gloomhaven' }
 };
 
 export const COMBAT_SKILL_PROFICIENCY_CATALOG = {
@@ -194,6 +195,31 @@ export class CombatSkillsProficiencySystem {
 
     getAllAttributes() {
         return Array.from(this.attributes.values());
+    }
+
+    /**
+     * Kenshi-style experiential evolution for any core attribute (including FOCUS) or combat skill.
+     */
+    evolveByAction(targetId, { baseActionXP = 3.0, pressureMultiplier = 1.0, opponentPowerRatio = 1.0, currentDay = null } = {}) {
+        const record = this.combatSkills.get(targetId) || this.attributes.get(targetId);
+        if (!record) return { ok: false, reason: `Unknown combat skill or attribute "${targetId}".` };
+        if (this.combatSkills.has(targetId)) record.recordType = 'COMBAT_SKILL';
+        return rootScope.EvolutionEngine.applyKenshiActionGrowth(record, {
+            baseActionXP,
+            pressureMultiplier,
+            opponentPowerRatio,
+            currentDay
+        });
+    }
+
+    /**
+     * Processes idle-day atrophy for a specific combat skill or attribute (only affects points > 185, never drops below 185).
+     */
+    applyIdleAtrophy(targetId, idleDays = 1) {
+        const record = this.combatSkills.get(targetId) || this.attributes.get(targetId);
+        if (!record) return { ok: false, reason: `Unknown combat skill or attribute "${targetId}".` };
+        if (this.combatSkills.has(targetId)) record.recordType = 'COMBAT_SKILL';
+        return rootScope.EvolutionEngine.applyAtrophyForIdleDays(record, idleDays);
     }
 }
 

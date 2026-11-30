@@ -1049,5 +1049,17 @@ Because literacy in the Ash-Tongue grants literal power over flesh, stone, and s
 
 *   **Sensory Focus:** Seekers can activate a heightened **Focus Mode** (inspired by RDR2/GTA6 sensory focus) that desaturates surrounding woodland noise (`focusModeEagleEye`) and projects high-contrast golden-amber plumes (`FOCUS_POI_HIGHLIGHT`) onto nearby **Items of Interest**—including career contract items, Rúnakefli tally shards, Fractal Cascade clues, stalking Contract Hunter tracks, and `LOST` actors hiding in the brush.
 
+# ADDENDUM BZ-7: KENSHI-STYLE EXPERIENTIAL STAT EVOLUTION, FOCUS AS A CORE ATTRIBUTE & THE 185 LEGENDARY ATROPHY FLOOR
+
+*   **`FOCUS` as the 10th Core Attribute (`0–200` Scale):** *Focus* (`FOCUS`) is a primary core stat alongside `MELEE_ATT`, `MELEE_DEF`, `RANGED`, `TOUGHNESS`, `DODGE`, `STEALTH`, `SURVIVAL`, `LORE`, and `POISE`. Its True Master resides at **Gloomhaven (House Gloom)** (trainable up to `150 / 200`), and actively using **Focus Mode** in the field evolves `FOCUS` directly while expanding the seeker's Eagle-Eye scan radius.
+*   **Kenshi-Style Experiential Evolution:** All core attributes, combat skills, and job skills develop and evolve organically through direct action under field pressure—taking hits in ambushes evolves `TOUGHNESS`, fighting superior Contract Hunters evolves `MELEE_ATT` and `MELEE_DEF`, and scanning high-hazard sectors evolves `FOCUS`.
+*   **The `185` Legendary Atrophy Threshold & Floor (`LEGENDARY_ATROPHY_FLOOR = 185`):**
+    *   Skills and attributes at or below `185` are permanently anchored in the seeker's muscle and institutional memory and **never degrade**.
+    *   Once any skill or attribute exceeds **`185`** (`185 < points <= 200`), it enters the **Legendary Maintenance Zone** and requires moderate-to-heavy active use to maintain; if left idle, it atrophies back down toward `185`—**but can never drop below `185`**.
+*   **Practicality-Scaled Atrophy & Perfect Cultivation Breakthroughs:**
+    *   Razor-edge **Combat Skills & Reflex Attributes** require heavy, continuous crucible use and degrade significantly faster (`1.25–1.50` pts/idle day) than practical everyday **Job & Cooking Skills** like *Chef* or *Farmer* (`0.20` pts/idle day).
+    *   Because high-tier combat and sensory stats bleed back toward `185` when idle, achieving a **Perfect Cultivation Breakthrough** (holding multiple core stats simultaneously in the `195–200` peak window) becomes a grueling test of active field synchronization.
+
+
 
 

@@ -111,6 +111,23 @@ export class CareerSkillsProficiencySystem {
     getAllJobSkills() {
         return Array.from(this.proficiencies.values());
     }
+
+    evolveByAction(skillId, { baseActionXP = 3.0, pressureMultiplier = 1.0, opponentPowerRatio = 1.0, currentDay = null } = {}) {
+        const record = this.proficiencies.get(skillId);
+        if (!record) return { ok: false, reason: `Unknown job skill "${skillId}".` };
+        return rootScope.EvolutionEngine.applyKenshiActionGrowth(record, {
+            baseActionXP,
+            pressureMultiplier,
+            opponentPowerRatio,
+            currentDay
+        });
+    }
+
+    applyIdleAtrophy(skillId, idleDays = 1) {
+        const record = this.proficiencies.get(skillId);
+        if (!record) return { ok: false, reason: `Unknown job skill "${skillId}".` };
+        return rootScope.EvolutionEngine.applyAtrophyForIdleDays(record, idleDays);
+    }
 }
 
 rootScope.CareerSkillsProficiencySystem = rootScope.CareerSkillsProficiencySystem || new CareerSkillsProficiencySystem();

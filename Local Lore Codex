@@ -423,4 +423,10 @@ Known Characters Dossier & Actor Status Tracker: The player's Log Book maintains
 
 Seeker's Focus Mode: A tactile sensory focus mode (focusModeEagleEye / FOCUS_POI_HIGHLIGHT) that desaturates ambient clutter and highlights nearby items of interest, contract objectives, trail tracks, and Lost actors.
 
+Kenshi-Style Experiential Evolution, Focus as a Core Stat & The 185 Legendary Atrophy Floor
+
+Focus as the 10th Core Attribute: Focus (FOCUS) scales from 0 to 200 (with its True Master at Gloomhaven capping instruction at 150) and evolves directly whenever the seeker uses Focus Mode in the field, dynamically expanding their sensory scan radius.
+
+Kenshi-Style Evolution & The 185 Atrophy Floor: All core stats, combat skills, and job skills evolve through direct field use under pressure. Skills at or below 185 never decay; skills above 185 (186 to 200) require active maintenance and degrade when idle—with combat skills degrading much faster (1.50 pts/day) than practical daily skills like cooking/chef (0.20 pts/day)—while never dropping below the 185 Legendary Floor. This makes holding multiple disciplines above 195 for a Perfect Cultivation Breakthrough a true endgame challenge.
+
 House Widow: Harvests canopy parasitic vines; supplies cold-agents and weapon poison resins to alchemists.

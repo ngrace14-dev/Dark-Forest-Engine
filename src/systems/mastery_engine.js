@@ -36,7 +36,7 @@ export const CANONICAL_20_VILLAGE_SEATS = [
     { villageId: 'cullfield', villageName: 'Cullfield', house: 'House Cull', trueMasterOf: ['hunter', 'SURVIVAL'] },
     { villageId: 'ashen_hold', villageName: 'Ashen Hold', house: 'House Ashen', trueMasterOf: ['rune_scholar', 'scribe', 'builder', 'churn_survival_endurance'] },
     { villageId: 'grimsby', villageName: 'Grimsby', house: 'House Grim', trueMasterOf: ['blacksmith', 'heavy_cleaver_mastery'] },
-    { villageId: 'gloomhaven', villageName: 'Gloomhaven', house: 'House Gloom', trueMasterOf: ['cartographer', 'scholar', 'recorder'] },
+    { villageId: 'gloomhaven', villageName: 'Gloomhaven', house: 'House Gloom', trueMasterOf: ['cartographer', 'scholar', 'recorder', 'FOCUS'] },
     { villageId: 'bleakmire', villageName: 'Bleakmire', house: 'House Bleak', trueMasterOf: ['historian', 'archivist', 'lorekeeper'] },
     { villageId: 'iron_retort', villageName: 'The Iron Retort', house: 'House Shadowfen', trueMasterOf: ['alchemist', 'merchant'] },
     { villageId: 'scorched_bastion', villageName: 'The Scorched Bastion', house: 'House Blightwatch', trueMasterOf: ['rune_engineer', 'runic_ward_channeling'] },

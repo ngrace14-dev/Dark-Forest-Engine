@@ -1,6 +1,11 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **Kenshi-Style Experiential Evolution, `FOCUS` as the 10th Core Stat & The `185` Legendary Atrophy Floor (Complete & Verified):**
+  - Added `FOCUS` (*Seeker's Sensory Focus & Eagle-Eye Clarity*, `0–200` ceiling, `150` True Master Cap at *Gloomhaven*) as the 10th Core Attribute in `src/systems/combat_skills.js` and `src/systems/mastery_engine.js`, and wired `src/systems/focus_mode.js` so using Focus Mode dynamically scales scan radius with `FOCUS` and evolves the `FOCUS` stat directly.
+  - Built `src/systems/evolution_engine.js` (`EvolutionEngine`), implementing *Kenshi*-style experiential growth by doing (`applyKenshiActionGrowth`), practicality-scaled decay rates (`1.50/day` for Combat Skills vs. `0.20/day` for practical daily/cooking skills like `chef`), the strict **`185` Legendary Atrophy Threshold & Floor (`LEGENDARY_ATROPHY_FLOOR = 185`)** (stats/skills $\le 185$ never decay; stats/skills $> 185$ degrade when idle but **never drop below `185`**), and `evaluatePerfectCultivationBreakthrough`.
+  - Appended `ADDENDUM BZ-7` to `Design bible` and `Local Lore Codex`. Verified headlessly via `tools/audit/verify_kenshi_evolution_atrophy.mjs` and `tools/audit/verify_mastery_skills_loop.mjs`.
+
 - **Day One Tavern Onboarding, Known Characters Dossier, Live Actor Status Tracker (`ALIVE`/`DEAD`/`LOST`), 1% Wilderness Lost-Actor Spawn & RDR2/GTA6 Focus Mode (Complete & Verified):**
   - Updated `src/systems/log_book.js` (`LogBookSystem`) with `initDayOneSpawnObjective` (*"Get your bearings and head to the local tavern"*) and the **Known Characters Dossier** (`knownCharactersDossier`, `recordKnownCharacter`, `syncKnownCharacterFromCensus`, `getKnownCharactersDossier`), tracking every met NPC's occupation, trainer status/discipline/mastery cap, location, and live state (`ALIVE`, `DEAD`, or `LOST`).
   - Built `src/systems/actor_census.js` (`ActorStatusTrackerSystem`), tracking at any given point whether every registered actor is `ALIVE`, `DEAD`, or `LOST`, live-syncing with the Log Book Dossier, and allowing `LOST` actors to find their way back or be recovered in or outside a quest (`recoverLostActor`).

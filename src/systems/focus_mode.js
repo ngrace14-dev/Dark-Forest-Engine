@@ -59,19 +59,32 @@ export class FocusModeSystem {
      * switching lighting to 'focusModeEagleEye' and returning all highlighted items of interest
      * and any LOST actors spawned on the tile.
      */
-    activateFocusMode(playerTileX = 0, playerTileZ = 0) {
+    activateFocusMode(playerTileX = 0, playerTileZ = 0, options = {}) {
         this.isActive = true;
         const lightingSpec = applyTilesetLightingState('focusModeEagleEye');
         const highlightSpec = getTilesetStatusVisual('FOCUS_POI_HIGHLIGHT');
+
+        // Read & evolve the player's core FOCUS attribute (Kenshi-style learning by doing)
+        const focusAttr = rootScope.CombatSkillsProficiencySystem?.attributes?.get?.('FOCUS');
+        const currentFocusPoints = focusAttr ? focusAttr.points : 10;
+        const dynamicRadius = Math.max(this.scanRadiusTiles, 1 + Math.floor(currentFocusPoints / 50));
+
+        let focusEvolutionResult = null;
+        if (focusAttr && rootScope.EvolutionEngine?.applyKenshiActionGrowth) {
+            focusEvolutionResult = rootScope.EvolutionEngine.applyKenshiActionGrowth(focusAttr, {
+                baseActionXP: options.baseActionXP ?? 2.5,
+                pressureMultiplier: options.pressureMultiplier ?? 1.25
+            });
+        }
 
         const px = Math.floor(Number(playerTileX));
         const pz = Math.floor(Number(playerTileZ));
         const highlightedTargets = [];
 
-        // 1. Scan registered items of interest within scanRadiusTiles
+        // 1. Scan registered items of interest within dynamicRadius
         for (const poi of this.registeredPointsOfInterest.values()) {
             const dist = Math.max(Math.abs(poi.tileX - px), Math.abs(poi.tileZ - pz));
-            if (dist <= this.scanRadiusTiles) {
+            if (dist <= dynamicRadius) {
                 highlightedTargets.push({
                     ...poi,
                     distanceTiles: dist,
@@ -108,6 +121,8 @@ export class FocusModeSystem {
             isActive: this.isActive,
             lightingState: 'focusModeEagleEye',
             lightingSpec,
+            dynamicScanRadiusTiles: dynamicRadius,
+            focusEvolutionResult,
             highlightedTargets
         };
     }

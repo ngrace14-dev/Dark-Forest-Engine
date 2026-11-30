@@ -31,9 +31,9 @@ assert.equal(TRUE_MASTER_MAX_POINTS, 150, 'True Master training limit must be 75
 
 // 2. Verify Full Job Skills & Combat Skills Proficiency Lists
 assert.equal(Object.keys(JOB_SKILL_CATALOG).length, 34, 'All 34 canonical Job/Career skills across Tiers 1-6 must be defined');
-assert.equal(Object.keys(CORE_ATTRIBUTE_CATALOG).length, 9, 'All 9 Core Attributes must be defined on the 200-point scale');
+assert.equal(Object.keys(CORE_ATTRIBUTE_CATALOG).length, 10, 'All 10 Core Attributes (including FOCUS) must be defined on the 200-point scale');
 assert.equal(Object.keys(COMBAT_SKILL_PROFICIENCY_CATALOG).length, 12, 'All 12 canonical Combat Skill Proficiencies must be defined');
-console.log('[1] Full Job Skills (34), Combat Proficiencies (12) & Core Attributes (9) Lists Verified.');
+console.log('[1] Full Job Skills (34), Combat Proficiencies (12) & Core Attributes (10, including FOCUS) Lists Verified.');
 
 // 3. Verify Asymmetric Village Mastery Levels (Must Travel to Find True Master)
 // Try training Blacksmithing at Oakhaven (Not the True Master of Blacksmithing -> Grimsby is)
