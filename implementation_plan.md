@@ -120,3 +120,28 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   2. **Step 2 & 2.5 (`assets/tileset.json` Source of Truth & `StructureManager`):** Derive all grid cells (`2.0m`), footprints, heights, `mountHeightOffset` (`3.8m` Watchtower, `1.6m` Palisade, `1.2m` OCP Post), material palettes, and `normalCycle` vs. `whiteVoidShift` lighting states directly from `assets/tileset.json`.
   3. **Step 3 (`SquadCultivationSystem`):** Implement Order fuel/relic expeditions (enforcing *Career Integrity* for wall-mounted `villager_militia` vs. woodland `adventurer_dispatch`) and Pale Sovereign probing packs + **The Huntsman & The Orb** cultivation loop (`target.stats > lastHarvestedStats` $\rightarrow$ `HUNTSMAN_MARK` $\rightarrow$ `5% HP` beatdown $\rightarrow$ `HUNTSMAN_SCORN_24H` $\rightarrow$ `MACABRE_HARVEST` Vampire evolution).
   4. **Step 4 (`CommanderUI` Dual-Loop Wrapper):** Connect `commander_ui.js` (`BRIEFING -> ACTIVE_SHIFT_COUNTDOWN -> WHITE_VOID_CLIMAX -> GENERAL_LEDGER_SUMMARY`) across both `src/` and `ledger-mobile/`.
+
+### Phase 9: Fractal Cascade Event, 5x5 Mile Mass-Death Monitor, Actor Displacement & Adventurers Guild Search/Investigation Loop
+- **Files Affected:**
+  - `assets/tileset.json`
+  - `src/systems/death_monitor.js` (New System)
+  - `src/systems/fractal_cascade.js` (New System)
+  - `src/systems/guild_quests.js` (New System)
+  - `tools/audit/verify_fractal_cascade_system.mjs` (New Headless Verification Suite)
+- **Technical Specification:**
+  1. **5x5 Mile Tile Mass-Death Monitor (`src/systems/death_monitor.js`):**
+     - Partition the 500,000 sq. mile Dark Forest domain into a deterministic grid of $5\text{ mile} \times 5\text{ mile}$ tiles ($25\text{ sq. mi.}$ per tile).
+     - Track localized mortality density per tile across all combat, starvation, attrition, and skirmish events.
+     - **Epistemic Obfuscation (Known Phenomenon, Unknown Cause):** Never expose a UI death-counter or log the mass-death trigger formula in public logs. When a tile breaches the hidden mass-death threshold, silently emit an internal rupture signal (`INTERNAL_REALITY_SHEAR_THRESHOLD`) to initiate a Cascade from that exact epicenter tile at *any* point during the 14-day cycle.
+  2. **Broken Fractal Wall & 25%–45% Contiguous Spread (`src/systems/fractal_cascade.js`):**
+     - **Visual State (`assets/tileset.json`):** Bind `fractalCascadeShatter` lighting, `fractalShatter` material, and `FRACTAL_CASCADE_DISPLACED` status visuals directly from `assets/tileset.json`—manifesting as a broken, twisting fractal wall that shatters local geometry into recursive fractals rather than a White Void sweep.
+     - **Option A Invariant (Global Shift Clock Untouched):** Execute the Cascade as an independent localized mini-shift; do *not* reset, pause, or advance the global 14-day Shift cycle (`ShiftDirector.timelines`) or 7-day White Void perception skip.
+     - **Contiguous Adjacency Propagation (25%–45% Map Bounds):** Erupt outward from the epicenter tile and propagate strictly to **touching/adjacent tiles** via a deterministic dendritic frontier expansion governed to consume **at least 25% and at most 45%** of total map tiles (`0.25 <= affectedRatio <= 0.45`).
+     - **Preservation vs. Displacement:** Anchored settlements/villages and trade routes remain intact. Actors caught in the affected tiles are **randomly displaced** to new coordinates strictly within the affected Cascade zone (`displacedActors`).
+  3. **Adventurers Guild Search & Recovery + Investigative Quests (`src/systems/guild_quests.js`):**
+     - Upon `CASCADE_COMPLETE`, automatically mint two classes of high-value Adventurers Guild contracts (enforcing *Builder Manifesto §7 Career Integrity*—restricted exclusively to Adventurers and the Player, never civilian villagers):
+       - **Search & Recovery Contracts (`SEARCH_AND_RECOVERY`):** High-bounty contracts to locate and extract—**alive or dead**—every actor displaced inside the fractured Cascade zone.
+       - **Investigative Contracts (`CASCADE_INVESTIGATION`):** Forensics expeditions into the shattered epicenter to uncover *why and how* the Cascade erupted, producing a canonical **5-Property Fact Dossier** (`Source`, `Owner`, `Value`, `Cost`, `Risk`) ready for the Manifesto §3 **Editor of Reality** (`PUBLISH`, `LEAK`, `SELL`, `ARCHIVE`, `SUPPRESS`, `DESTROY`).
+  4. **Headless Verification (`tools/audit/verify_fractal_cascade_system.mjs`):**
+     - Verify 5x5 mile mass-death trigger, epistemic obfuscation, contiguous adjacency spread strictly within `[25%, 45%]`, village/trade-route preservation, actor random displacement within the affected zone, untouched 14-day Shift clock, and Adventurers Guild Search & Recovery (alive or dead) + Investigation Fact Dossier generation.
+

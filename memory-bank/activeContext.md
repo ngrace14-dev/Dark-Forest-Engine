@@ -1,6 +1,11 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **Fractal Cascade Event, 5x5-Mile Mass-Death Monitor, In-Zone Actor Displacement & Adventurers Guild Search/Recovery + Investigation Loop (Complete & Verified):**
+  - Built `src/systems/death_monitor.js` (`DeathMonitorSystem`) tracking localized mortality density across $5\text{ mile} \times 5\text{ mile}$ tiles while enforcing **Epistemic Obfuscation** (the phenomenon is known, while the mass-death mechanical trigger is hidden from UI and public logs).
+  - Built `src/systems/fractal_cascade.js` (`FractalCascadeSystem`) and updated `assets/tileset.json` (`fractalCascadeShatter` lighting, `fractalShatter` material, and `FRACTAL_CASCADE_DISPLACED` status visual). Can trigger at any time during the 14-day Shift cycle without altering the global Shift timer (Option A), erupts outward from the epicenter tile strictly across touching/adjacent tiles as a broken fractal wall covering **25% to 45%** of the map, preserves villages and trade routes, and randomly displaces caught field actors within the affected zone.
+  - Built `src/systems/guild_quests.js` (`AdventurerGuildQuestSystem`), automatically issuing high-value **Search & Recovery Quests** (`SEARCH_AND_RECOVERY`, recovering missing displaced actors alive or dead) and **Cascade Investigation Quests** (`CASCADE_INVESTIGATION`, synthesizing a 5-property Fact Dossier `Source, Owner, Value, Cost, Risk` for the Editor of Reality), while enforcing *Builder Manifesto §7 Career Integrity*. Verified headlessly via `tools/audit/verify_fractal_cascade_system.mjs`.
+
 - **Asymmetric Village TD & Pale Sovereign Cultivation Slice (Steps 1–4 All Complete & Verified):**
   - **Step 1 (Complete):** Created `src/core/camera_profiles.js` defining `CameraProfiles.CROWS_EYE` and `CameraProfiles.CLASSIC_ISOMETRIC` (low FOV `25°`, `45°` elevation pitch $\pi/4$, `45°` NE diagonal orientation $\pi/4$, tactical standoff distance `42`, quantized shadow-frustum grid snapping, and dynamic runtime switching via `applyCameraProfile`), wired into `src/engine.js` and `src/systems/input.js`, and tuned `src/systems/forest_impostors.js` and `src/systems/volumetric_fog.js` for isometric clarity.
   - **Step 2 & 2.5 (Complete):**

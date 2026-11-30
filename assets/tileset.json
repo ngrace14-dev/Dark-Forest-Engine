@@ -16,6 +16,14 @@
         "directionalHex": "#ffffff",
         "fogHex": "#f4f7fa",
         "fogDensity": 0.045
+      },
+      "fractalCascadeShatter": {
+        "ambientHex": "#1a1025",
+        "directionalHex": "#a855f7",
+        "fogHex": "#090514",
+        "fogDensity": 0.062,
+        "shatterRecursionDepth": 4,
+        "geometryShearAngleRad": 0.7854
       }
     },
     "materials": {
@@ -26,7 +34,8 @@
       "barrierFuelGlow": { "baseColor": "#38bdf8", "emissive": "#0284c7", "emissiveIntensity": 2.2 },
       "ashTongueRuneGlow": { "baseColor": "#f59e0b", "emissive": "#d97706", "emissiveIntensity": 1.8 },
       "huntsmanMarkCrimson": { "baseColor": "#dc2626", "emissive": "#991b1b", "emissiveIntensity": 2.5 },
-      "corruptedFlesh": { "baseColor": "#3b171b", "roughness": 0.75, "metalness": 0.1 }
+      "corruptedFlesh": { "baseColor": "#3b171b", "roughness": 0.75, "metalness": 0.1 },
+      "fractalShatter": { "baseColor": "#1e1b4b", "emissive": "#9333ea", "emissiveIntensity": 2.8, "roughness": 0.15, "metalness": 0.92 }
     }
   },
   "structures": {
@@ -169,6 +178,10 @@
     "STORY_DENSITY_HIGH": {
       "indicator": "Golden-white Crow silhouette circling overhead + faint vertical light beam visible to Sovereign",
       "colorHex": "#fef08a"
+    },
+    "FRACTAL_CASCADE_DISPLACED": {
+      "indicator": "Prismatic jagged fractal shards orbiting unit torso; spatial coordinates desynchronized by Cascade wall",
+      "colorHex": "#a855f7"
     }
   }
 }
