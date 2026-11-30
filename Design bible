@@ -1015,4 +1015,28 @@ Because literacy in the Ash-Tongue grants literal power over flesh, stone, and s
     *   Epitaph views itself as Korvan's ally (`epitaphAlignmentToKorvan: "UNILATERAL_ALLY"`), trying to support someone who gave everything and was betrayed.
     *   **Korvan is NOT their ally—Korvan is only Korvan's ally** (`korvanAlignment: "KORVAN_ONLY"`, `hasFreeWill: false`). Consumed by corruption and betrayal-rage, Korvan grants Epitaph zero immunity; if Epitaph's pressure ever weakens containment or exposes them to Korvan, Korvan's AI targets and consumes Epitaph operatives and Founder nobles identically.
 
+# ADDENDUM BZ-1: THE FRACTAL CASCADE ("THE BROKEN FRACTAL WALL")
+
+*   **Phenomenon vs. Hidden Cause:** Unlike the regular 14-day Shift—which erupts from the center of the Dark Forest ($r = 0$) as a sweeping wall of light to the Mountain Ring—a **Cascade** is an out-of-cycle spatial rupture that can occur on any day of the 14-day cycle. Inhabitants know of Cascades and dread them, but their mechanical trigger—**concentrated mass death on a single 5-mile by 5-mile sector**—is unknown to public scholarship.
+*   **The Broken Fractal Wall (25%–45% Contiguous Spread):** A Cascade erupts outward from the 5x5-mile epicenter tile where the slaughter occurred, manifesting as a jagged, twisting fractal wall that shatters trees, stone, and air into recursive self-similar shards across touching/adjacent sectors until it consumes **25% to 45% of the map**, before collapsing back into Dark Forest without resetting the global 14-day Shift clock.
+*   **Preservation & Random Displacement:** Anchored settlements and established trade routes hold fast through a Cascade. However, unanchored travelers, squads, and patrols caught in the fractured tiles are violently displaced to random coordinates inside the affected Cascade zone.
+*   **Adventurers Guild Search, Recovery & Forensics:** Immediately following a Cascade, the Adventurers Guild issues high-value **Search & Recovery Contracts** to locate and extract missing displaced actors (alive or dead) and **Cascade Investigation Contracts** to survey the epicenter fault-lines and synthesize a 5-Property Fact Dossier on why and how the rupture occurred.
+
+# ADDENDUM BZ-2: VILLAGE CAREERS BOARDS, THE 5X PROFICIENCY MANDATE & THE LOG BOOK
+
+*   **The Village Careers Board:** Every anchored settlement maintains a Careers Board that directs seekers to the local **Merchant / Master Liaison** governing each trade, craft, or scholarly discipline.
+*   **Contextual Merchant Contracts & The 5x Proficiency Mandate:** Rather than passive labor, executing a direct field contract for a Career Merchant Liaison—fetching and recovering canonical monopoly reagents or investigating archival contradictions—yields **5x more Career Proficiency Points** than standard routine work.
+*   **The Traveler's Log Book:** Every seeker maintains a personal **Log Book** recording what they were last tasked with doing, which village merchant assigned the contract, and every piece of tactical advice received on how to handle the objective and survive the return trek.
+
+# ADDENDUM BZ-3: THE SHADOW RIVALS (CONTRACT HUNTERS)
+
+*   **Predators of the Board:** Contract Hunters loiter near Village Careers Boards, watching for seekers who accept high-value career or guild contracts.
+*   **Stalk, Track & Climax Ambush:** A Contract Hunter never attacks an empty-handed traveler. They silently stalk and track their quarry across the forest until the seeker completes the quest objective and secures the contract item. Once the item is in hand, the Contract Hunter springs a lethal ambush—attempting to kill the seeker, loot both their **quest contract** and **quest item**, and redeem the bounty and renown at the merchant for themselves.
+
+# ADDENDUM BZ-4: VILLAGE MASTERY LEVELS & THE 75% TRUE MASTER CEILING (150 / 200)
+
+*   **Asymmetric Village Mastery:** No single village holds mastery over every art. Each of the 20 anchored settlements possesses its own distinct **Mastery Level** per discipline—forcing ambitious seekers to travel across the realm to locate the **True Master** of their chosen job skill, combat proficiency, or attribute.
+*   **The 200-Point Ceiling & The 75% True Master Cap (`150 / 200`):** Every attribute, job skill, and combat proficiency is governed by a **200-point maximum ceiling**. However, institutional instruction has an absolute boundary: **even a True Master can only train a seeker up to 75% of the ceiling (`150` out of `200` points)**.
+*   **The Final 25% ("Dangerous Understanding"):** No coin or drill-yard instructor can impart the final 50 points (`151–200`). Crossing past 75% requires live field crucibles, surviving Fractal Cascades, repelling Contract Hunters, and confronting the lethal truths of the Churn.
+
 

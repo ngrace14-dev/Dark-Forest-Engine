@@ -165,3 +165,23 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   4. **Contract Hunter Stalk, Ambush & Contract Theft Loop (`src/systems/contract_hunter.js`):**
      - Contract Hunters watch the board when the player picks a quest, then **stalk and track** the player across the field until the player completes the quest objective (collects the quest item/evidence).
      - Once the player secures the quest objective, the Contract Hunter attacks to kill/incapacitate the player, take their **quest contract and quest item**, and **redeem the contract for themselves**.
+
+
+### Phase 11: Village Mastery Levels, 75% of 200 Attribute/Skill Ceiling Cap, Full Job & Combat Skills Proficiency Lists, and Lore Bible Addenda
+- **Files Affected:**
+  - `Design bible` & `Local Lore Codex`
+  - `src/systems/mastery_engine.js` (New System)
+  - `src/systems/career_skills.js` (New System)
+  - `src/systems/combat_skills.js` (New System)
+  - `tools/audit/verify_mastery_skills_loop.mjs` (New Headless Verification Suite)
+- **Technical Specification:**
+  1. **Village Mastery Levels & The 75% of 200-Point Ceiling (`src/systems/mastery_engine.js`):**
+     - All job skills, combat skills, and individual attributes operate on a **`200`-point maximum ceiling** (`MAX_POINT_CEILING = 200`).
+     - Every village possesses its own distinct **Mastery Level** for specific disciplines (`Apprentice Village` cap 50, `Journeyman Village` cap 90, `Artisan Village` cap 120, `True Master Seat` cap **150**). Players must travel across settlements to locate the **True Master** of their chosen discipline.
+     - **Hard 75% True Master Limit (`150 / 200`):** Even a True Master can only train an attribute, job skill, or combat proficiency to **75% of the 200-point ceiling (`150` points)**. The final 25% (`151–200`) can only be earned through live field crucibles, Fractal Cascade survivals, and Dangerous Understanding.
+  2. **Fleshed-Out Job Skills Proficiency List (`src/systems/career_skills.js`):**
+     - Codifies the complete 30-career Job Skills Proficiency List across Tiers 1–6 (matching `CareerManager.definitions`), complete with canonical monopoly outputs, sub-disciplines, True Master village seats, `0–200` point tracking, `150` (`75%`) master training caps, and `5x` Career Quest Proficiency multipliers.
+  3. **Fleshed-Out Combat Skills & Attribute Proficiency List (`src/systems/combat_skills.js`):**
+     - Codifies all 9 Core Attributes and 12 canonical Combat Skill Proficiencies on the `0–200` scale with the `150` (`75%`) True Master training cap and Village True Master seats.
+  4. **Lore Bible Addenda (`Design bible` & `Local Lore Codex`):**
+     - Appends canonical addenda covering the Fractal Cascade ("The Broken Fractal Wall"), Village Careers Boards & the Log Book, the `5x` Proficiency Mandate, Contract Hunters, and the `75%` (`150/200`) True Master Ceiling.

@@ -1,6 +1,12 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **Village Mastery Levels, 75% of 200-Point Ceiling (`150/200`), Full Job & Combat Skills Proficiency Lists & Lore Bible Addenda (Complete & Verified):**
+  - Updated `Design bible` (Addenda `BZ-1` through `BZ-4`) and `Local Lore Codex` (Section `VI`) codifying the Fractal Cascade ("The Broken Fractal Wall"), Village Careers Boards & the Log Book, Contract Hunters, and the `75%` of `200` (`150`-point) True Master Ceiling.
+  - Built `src/systems/mastery_engine.js` (`VillageMasteryEngine`), assigning distinct mastery levels across the 20 anchored villages so players must travel to locate the **True Master** of their discipline, and enforcing the hard rule that **even a True Master can only train an attribute, job skill, or combat proficiency to 75% of its 200-point maximum ceiling (`150 / 200` points)**, while the final 25% (`151–200`) requires live field crucibles and Dangerous Understanding.
+  - Built `src/systems/career_skills.js` (`CareerSkillsProficiencySystem` & `JOB_SKILL_CATALOG`), fleshing out all 30 canonical Job/Career skills across Tiers 1–6 with sub-skills, canonical monopoly outputs, True Master village seats, `0–200` point tracking, `150`-point True Master caps, and `5x` Career Quest proficiency multipliers.
+  - Built `src/systems/combat_skills.js` (`CombatSkillsProficiencySystem`, `CORE_ATTRIBUTE_CATALOG`, and `COMBAT_SKILL_PROFICIENCY_CATALOG`), fleshing out all 9 Core Attributes and 12 canonical Combat Skill Proficiencies on the `0–200` scale with the `150`-point (`75%`) True Master training cap. Verified headlessly via `tools/audit/verify_mastery_skills_loop.mjs`.
+
 - **Village Careers Board, Merchant Career Quests (5x Proficiency), Player Log Book & Contract Hunter Ambush System (Complete & Verified):**
   - Updated `src/systems/careers.js` (`CareerManager`) for headless compatibility and implemented the **`5x` Career Proficiency Multiplier** (`CAREER_QUEST_PROFICIENCY_MULTIPLIER = 5.0`) when completing Career Board quests.
   - Built `src/systems/log_book.js` (`LogBookSystem`), a persistent player Log Book recording what the player was tasked with doing last (`whatYouWereTaskedWithLast`), the assigning village merchant liaison, step-by-step objective progress, and all advice received on how to handle the task (`adviceOnHowToHandleIt`).
