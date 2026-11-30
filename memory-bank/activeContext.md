@@ -1,6 +1,12 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **Village Careers Board, Merchant Career Quests (5x Proficiency), Player Log Book & Contract Hunter Ambush System (Complete & Verified):**
+  - Updated `src/systems/careers.js` (`CareerManager`) for headless compatibility and implemented the **`5x` Career Proficiency Multiplier** (`CAREER_QUEST_PROFICIENCY_MULTIPLIER = 5.0`) when completing Career Board quests.
+  - Built `src/systems/log_book.js` (`LogBookSystem`), a persistent player Log Book recording what the player was tasked with doing last (`whatYouWereTaskedWithLast`), the assigning village merchant liaison, step-by-step objective progress, and all advice received on how to handle the task (`adviceOnHowToHandleIt`).
+  - Built `src/systems/career_board.js` (`CareerBoardSystem`), placing a Careers Board in every village where the player picks a career, is directed to the specialist Merchant Liaison for that career, and receives canonical fetch/recovery or investigation quests awarding `5x` proficiency points on redemption.
+  - Built `src/systems/contract_hunter.js` (`ContractHunterSystem`), spawning rival Contract Hunters who watch the player pick up a quest, stalk and track them across sectors without attacking prematurely, ambush the player as soon as the quest objective item is collected, and—if they kill the player—steal both the quest contract and quest item to redeem the reward for themselves. Verified headlessly via `tools/audit/verify_career_board_logbook_hunter.mjs`.
+
 - **Fractal Cascade Event, 5x5-Mile Mass-Death Monitor, In-Zone Actor Displacement & Adventurers Guild Search/Recovery + Investigation Loop (Complete & Verified):**
   - Built `src/systems/death_monitor.js` (`DeathMonitorSystem`) tracking localized mortality density across $5\text{ mile} \times 5\text{ mile}$ tiles while enforcing **Epistemic Obfuscation** (the phenomenon is known, while the mass-death mechanical trigger is hidden from UI and public logs).
   - Built `src/systems/fractal_cascade.js` (`FractalCascadeSystem`) and updated `assets/tileset.json` (`fractalCascadeShatter` lighting, `fractalShatter` material, and `FRACTAL_CASCADE_DISPLACED` status visual). Can trigger at any time during the 14-day Shift cycle without altering the global Shift timer (Option A), erupts outward from the epicenter tile strictly across touching/adjacent tiles as a broken fractal wall covering **25% to 45%** of the map, preserves villages and trade routes, and randomly displaces caught field actors within the affected zone.

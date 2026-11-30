@@ -1,11 +1,18 @@
 /**
  * File: src_systems_careers.js
  * Manages life skill progression, career ranks, and economic influence.
+ * Headless-compatible across Browser and Node.js runtimes.
  */
 
-window.CareerManager = {
+const rootScope = typeof window !== 'undefined' ? window : globalThis;
+rootScope.GameState = rootScope.GameState || {};
+
+export const CAREER_QUEST_PROFICIENCY_MULTIPLIER = 5.0;
+
+rootScope.CareerManager = {
     // Current Active Ranks/XP for the Player
     stats: {},
+    CAREER_QUEST_PROFICIENCY_MULTIPLIER,
     
     // Career Definitions
     definitions: {
@@ -57,22 +64,24 @@ window.CareerManager = {
     },
 
     init: function() {
-        if (window.GameState.careerStats) {
-            this.stats = window.GameState.careerStats;
+        if (rootScope.GameState && rootScope.GameState.careerStats) {
+            this.stats = rootScope.GameState.careerStats;
         } else {
             this.stats = {};
             Object.keys(this.definitions).forEach(key => {
-                this.stats[key] = { xp: 0, level: 1 };
+                this.stats[key] = { xp: 0, level: 1, careerQuestsCompleted: 0 };
             });
-            window.GameState.careerStats = this.stats;
+            if (rootScope.GameState) {
+                rootScope.GameState.careerStats = this.stats;
+            }
         }
 
         Object.keys(this.definitions).forEach(key => {
             const def = this.definitions[key];
             // Logic for Office-based progression
-            if (def.isOffice) {
+            if (def.isOffice && rootScope.EventBus?.on) {
                 // Office holders gain "XP" from Institutional Stability events
-                window.EventBus.on('INSTITUTIONAL_STABILITY_CHECK', (data) => {
+                rootScope.EventBus.on('INSTITUTIONAL_STABILITY_CHECK', (data) => {
                     if (this.currentOfficeHolder === 'player') {
                         this.addXP(key, data.stabilityGain * 10);
                     }
@@ -81,34 +90,68 @@ window.CareerManager = {
         });
     },
 
-    addXP: function(careerId, amount) {
+    /**
+     * Adds career proficiency points (XP).
+     * Career quests completed via a Village Merchant Liaison generate 5x more proficiency points.
+     * @param {string} careerId
+     * @param {number} amount
+     * @param {Object} [options] - { isCareerQuest: boolean, source: string }
+     */
+    addXP: function(careerId, amount, options = {}) {
+        if (!this.stats || Object.keys(this.stats).length === 0) {
+            this.init();
+        }
         const stats = this.stats[careerId];
         const def = this.definitions[careerId];
-        if (!stats || !def) return;
+        if (!stats || !def) return { awardedXP: 0, multiplierApplied: 1.0 };
+
+        const isCareerQuest = Boolean(
+            options.isCareerQuest ||
+            options.source === 'CAREER_QUEST' ||
+            options.source === 'CAREER_BOARD_QUEST'
+        );
+
+        const multiplier = isCareerQuest ? CAREER_QUEST_PROFICIENCY_MULTIPLIER : 1.0;
+        let finalAmount = Number(amount || 0) * multiplier;
 
         // --- DREAM PHASE 1: TRUTH INTEGRATION (Archivist/Historian XP) ---
         // Bible §21: "The player influences probability... dreams amplify ambition."
-        let finalAmount = amount;
-        if (window.DreamManager && (careerId === 'archivist' || careerId === 'chronicler')) {
-            // We use the player's own dream state or a global 'TRUTH' multiplier 
-            // since these are often player-driven career gains.
-            const mod = window.DreamManager.getNPCDriveModifier('player', 'patience'); 
+        if (rootScope.DreamManager && (careerId === 'archivist' || careerId === 'chronicler')) {
+            const mod = rootScope.DreamManager.getNPCDriveModifier('player', 'patience'); 
             if (mod > 1.0) {
                 finalAmount *= mod;
-                if (Math.random() < 0.05) window.EventBus.emit('UI_LOG', `[DREAM] A vision of TRUTH accelerates your studies.`);
+                if (Math.random() < 0.05) rootScope.EventBus?.emit?.('UI_LOG', `[DREAM] A vision of TRUTH accelerates your studies.`);
             }
         }
 
         stats.xp += finalAmount;
-        const nextLevelXP = stats.level * 100 * (def.tier || 1);
+        if (isCareerQuest) {
+            stats.careerQuestsCompleted = (stats.careerQuestsCompleted || 0) + 1;
+        }
+
+        let levelsGained = 0;
+        let nextLevelXP = stats.level * 100 * (def.tier || 1);
         
-        if (stats.xp >= nextLevelXP) {
+        while (stats.xp >= nextLevelXP) {
             stats.xp -= nextLevelXP;
             stats.level++;
+            levelsGained++;
+            nextLevelXP = stats.level * 100 * (def.tier || 1);
             const rank = this.getRank(careerId);
-            window.EventBus.emit('UI_LOG', `[CAREER] You have leveled up in ${def.name}! New Rank: ${rank}`);
-            window.EventBus.emit('UI_UPDATE_STATS');
+            rootScope.EventBus?.emit?.('UI_LOG', `[CAREER] You have leveled up in ${def.name}! New Rank: ${rank}`);
+            rootScope.EventBus?.emit?.('UI_UPDATE_STATS');
         }
+
+        return {
+            careerId,
+            baseXP: Number(amount || 0),
+            multiplierApplied: multiplier,
+            awardedXP: finalAmount,
+            levelsGained,
+            currentLevel: stats.level,
+            currentXP: stats.xp,
+            currentRank: this.getRank(careerId)
+        };
     },
 
     getRank: function(careerId) {
@@ -121,5 +164,6 @@ window.CareerManager = {
     }
 };
 
-window.CareerManager.init();
+rootScope.CareerManager.init();
+export default rootScope.CareerManager;
 

@@ -145,3 +145,23 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   4. **Headless Verification (`tools/audit/verify_fractal_cascade_system.mjs`):**
      - Verify 5x5 mile mass-death trigger, epistemic obfuscation, contiguous adjacency spread strictly within `[25%, 45%]`, village/trade-route preservation, actor random displacement within the affected zone, untouched 14-day Shift clock, and Adventurers Guild Search & Recovery (alive or dead) + Investigation Fact Dossier generation.
 
+
+
+### Phase 10: Village Careers Board, Merchant Liaison Quests (5x Proficiency), Player Log Book & Contract Hunter Ambush System
+- **Files Affected:**
+  - `src/systems/careers.js`
+  - `src/systems/log_book.js` (New System)
+  - `src/systems/career_board.js` (New System)
+  - `src/systems/contract_hunter.js` (New System)
+  - `tools/audit/verify_career_board_logbook_hunter.mjs` (New Headless Verification Suite)
+- **Technical Specification:**
+  1. **Village Careers Board & Merchant Liaison Routing (`src/systems/career_board.js`):**
+     - Every village hosts a **Careers Board** mapping canonical careers from `CareerManager.definitions` to a local **Merchant / Master Liaison**.
+     - Picking a career on the board directs the player to that village's specialist merchant, who issues a career-matched quest (fetch & recover canonical monopoly items, investigate anomalies, or audit records) along with tactical advice.
+  2. **5x Career Proficiency Multiplier (`src/systems/careers.js`):**
+     - Completing a Career Board quest awards **`5x` more career proficiency points (XP)** (`CAREER_QUEST_PROFICIENCY_MULTIPLIER = 5.0`) than standard passive career actions.
+  3. **Player Log Book (`src/systems/log_book.js`):**
+     - Persistent player journal recording what the player was last tasked with doing, which merchant liaison assigned it, current objective status, and all advice received on how to handle the task and survive potential threats.
+  4. **Contract Hunter Stalk, Ambush & Contract Theft Loop (`src/systems/contract_hunter.js`):**
+     - Contract Hunters watch the board when the player picks a quest, then **stalk and track** the player across the field until the player completes the quest objective (collects the quest item/evidence).
+     - Once the player secures the quest objective, the Contract Hunter attacks to kill/incapacitate the player, take their **quest contract and quest item**, and **redeem the contract for themselves**.
