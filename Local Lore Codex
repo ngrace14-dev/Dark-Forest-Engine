@@ -413,4 +413,14 @@ Regional Specialization: Each village holds different Mastery tiers across Job S
 
 The 150 / 200 Institutional Limit: All attributes, job skills, and combat skills scale to a 200-point maximum ceiling. Even a True Master can only train a student to 75% of that ceiling (150 points). The remaining 25% (points 151 to 200) can only be forged in live field crucibles and Dangerous Understanding.
 
+Day One Tavern Whispers, Known Characters Dossier, Actor Status Tracker & Focus Mode
+
+Day One Tavern Onboarding: New campaigns begin with the directive to get your bearings and head to the local tavern, where the Tavern Keep delivers flavored whispers hinting at the town's Careers Board, Merchant Liaisons, and Trainers.
+
+Known Characters Dossier & Actor Status Tracker: The player's Log Book maintains a Known Characters Dossier tracking every met NPC's occupation, trainer status, location, and live state (ALIVE, DEAD, or LOST).
+
+1% Deep-Wilderness Lost-Actor Spawn: Lost actors can find their way back or be found in or outside a quest. Entering any new deep-wilderness tile—strictly excluding tiles that contain or touch a village or village path—carries a 1% chance to spawn a LOST actor on that tile.
+
+Seeker's Focus Mode: A tactile sensory focus mode (focusModeEagleEye / FOCUS_POI_HIGHLIGHT) that desaturates ambient clutter and highlights nearby items of interest, contract objectives, trail tracks, and Lost actors.
+
 House Widow: Harvests canopy parasitic vines; supplies cold-agents and weapon poison resins to alchemists.

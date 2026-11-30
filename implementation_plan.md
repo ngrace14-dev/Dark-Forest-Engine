@@ -185,3 +185,14 @@ Upgrade the world-generation and systemic simulation engines to treat geological
      - Codifies all 9 Core Attributes and 12 canonical Combat Skill Proficiencies on the `0–200` scale with the `150` (`75%`) True Master training cap and Village True Master seats.
   4. **Lore Bible Addenda (`Design bible` & `Local Lore Codex`):**
      - Appends canonical addenda covering the Fractal Cascade ("The Broken Fractal Wall"), Village Careers Boards & the Log Book, the `5x` Proficiency Mandate, Contract Hunters, and the `75%` (`150/200`) True Master Ceiling.
+
+
+### Phase 12: Day One Tavern Onboarding, Known Characters Dossier, Live Actor Status Tracker (Alive/Dead/Lost), 1% Wilderness Lost-Actor Spawn & RDR2/GTA6 Focus Mode
+- **Files Affected:**
+  - `assets/tileset.json`, `Design bible`, `Local Lore Codex`
+  - `src/systems/log_book.js` (Updated with Day 1 Spawn Task & Known Characters Dossier)
+  - `src/systems/actor_census.js` (New System — Live Actor Status Tracker: `ALIVE`, `DEAD`, `LOST`)
+  - `src/systems/tavern_whisperer.js` (New System — Day 1 Tavern Keep Flavored Whispers & Town Hints)
+  - `src/systems/lost_found_engine.js` (New System — 1% Lost Actor Spawn on Non-Village / Non-Path Touching Tiles)
+  - `src/systems/focus_mode.js` (New System — RDR2/GTA6 Focus Mode Boilerplate for Highlighting Items of Interest)
+  - `tools/audit/verify_day1_dossier_lost_focus.mjs` (New Headless Verification Suite)

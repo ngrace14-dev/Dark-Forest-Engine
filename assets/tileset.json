@@ -24,6 +24,14 @@
         "fogDensity": 0.062,
         "shatterRecursionDepth": 4,
         "geometryShearAngleRad": 0.7854
+      },
+      "focusModeEagleEye": {
+        "ambientHex": "#0f172a",
+        "directionalHex": "#38bdf8",
+        "fogHex": "#020617",
+        "fogDensity": 0.032,
+        "desaturationRatio": 0.85,
+        "poiHighlightHex": "#facc15"
       }
     },
     "materials": {
@@ -182,6 +190,10 @@
     "FRACTAL_CASCADE_DISPLACED": {
       "indicator": "Prismatic jagged fractal shards orbiting unit torso; spatial coordinates desynchronized by Cascade wall",
       "colorHex": "#a855f7"
+    },
+    "FOCUS_POI_HIGHLIGHT": {
+      "indicator": "Golden-amber Eagle-Eye sensory pulse outline & vertical scent/clue plume highlighting items of interest and Lost actors",
+      "colorHex": "#facc15"
     }
   }
 }

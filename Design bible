@@ -1039,4 +1039,15 @@ Because literacy in the Ash-Tongue grants literal power over flesh, stone, and s
 *   **The 200-Point Ceiling & The 75% True Master Cap (`150 / 200`):** Every attribute, job skill, and combat proficiency is governed by a **200-point maximum ceiling**. However, institutional instruction has an absolute boundary: **even a True Master can only train a seeker up to 75% of the ceiling (`150` out of `200` points)**.
 *   **The Final 25% ("Dangerous Understanding"):** No coin or drill-yard instructor can impart the final 50 points (`151–200`). Crossing past 75% requires live field crucibles, surviving Fractal Cascades, repelling Contract Hunters, and confronting the lethal truths of the Churn.
 
+# ADDENDUM BZ-5: DAY ONE TAVERN WHISPERS, THE KNOWN CHARACTERS DOSSIER & THE 1% WILDERNESS LOST-ACTOR DRIFT
+
+*   **Day One Tavern Grounding:** Every seeker's journey begins on Day 1 with an immediate grounding objective in their Log Book: *"Get your bearings and head to the local tavern."* Inside the tavern, the local **Tavern Keep** shares flavored whispers that hint at where to go next in town—pointing the seeker toward the Village Careers Board, specialist Merchant Liaisons, and local Trainers.
+*   **The Known Characters Dossier & Live Actor Status Tracker (`ALIVE` / `DEAD` / `LOST`):** The Log Book includes a dedicated **Known Characters Dossier** recording every NPC the seeker meets: what they do, whether they are a Trainer (and their mastery discipline/ceiling), where to find them, and their live status (`ALIVE`, `DEAD`, or `LOST`), synchronized continuously with the world's **Actor Status Tracker**.
+*   **The 1% Deep-Wilderness Lost-Actor Encounter Rule:** Actors who become `LOST` (via Fractal Cascades, Shift scatterings, or deep-forest ambushes) can potentially find their way back or be discovered in the wild inside or outside an active quest. Whenever a seeker enters a new deep-wilderness tile—**strictly excluding any tile that contains a village, contains a village path, or touches (adjacent to) a village or village path tile**—there is a **1% chance** that a `LOST` actor manifests on that same tile for rescue or recovery.
+
+# ADDENDUM BZ-6: SEEKER'S FOCUS MODE ("EAGLE EYE" SENSORY PULSE)
+
+*   **Sensory Focus:** Seekers can activate a heightened **Focus Mode** (inspired by RDR2/GTA6 sensory focus) that desaturates surrounding woodland noise (`focusModeEagleEye`) and projects high-contrast golden-amber plumes (`FOCUS_POI_HIGHLIGHT`) onto nearby **Items of Interest**—including career contract items, Rúnakefli tally shards, Fractal Cascade clues, stalking Contract Hunter tracks, and `LOST` actors hiding in the brush.
+
+
 
