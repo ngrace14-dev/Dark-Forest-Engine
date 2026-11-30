@@ -122,6 +122,17 @@
       "materialPrimary": "corruptedFlesh",
       "materialAccent": "huntsmanMarkCrimson",
       "spawnType": "LESSER_WENDIGO"
+    },
+    "wanted_poster_board": {
+      "displayName": "House Warrant & Wanted Poster Pillar",
+      "faction": "ORDER",
+      "footprint": [1, 1],
+      "heightMeters": 2.2,
+      "silhouette": "Wrought-iron and ironbark notice pillar covered in wax-sealed likenesses of wanted offenders",
+      "materialPrimary": "ironbarkWood",
+      "materialAccent": "ashTongueRuneGlow",
+      "wallMountSlots": 0,
+      "isInteractableFact": true
     }
   },
   "actors": {

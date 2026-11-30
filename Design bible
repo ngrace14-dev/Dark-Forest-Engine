@@ -1060,6 +1060,41 @@ Because literacy in the Ash-Tongue grants literal power over flesh, stone, and s
     *   Razor-edge **Combat Skills & Reflex Attributes** require heavy, continuous crucible use and degrade significantly faster (`1.25–1.50` pts/idle day) than practical everyday **Job & Cooking Skills** like *Chef* or *Farmer* (`0.20` pts/idle day).
     *   Because high-tier combat and sensory stats bleed back toward `185` when idle, achieving a **Perfect Cultivation Breakthrough** (holding multiple core stats simultaneously in the `195–200` peak window) becomes a grueling test of active field synchronization.
 
+# ADDENDUM BZ-8: ADVENTURERS GUILD ANIME TROPE QUESTS, HIDDEN BAD DEALS & BLATANT HOUSE LOYALTY TESTS
+
+*   **The Adventurers Guild Career Ladder:** Seekers who join the Adventurers Guild climb five canonical ranks (*Copper Initiate* $\rightarrow$ *Ironbark Delver* $\rightarrow$ *Gloom-Glass Vanguard* $\rightarrow$ *Basalt Sovereign-Stalker* $\rightarrow$ *Obsidian Horizon Legend*) by taking contracts from the Guild Board.
+*   **Classic Anime Guild Tropes Filtered Through the Dark Forest:** The Guild Board features classic high-fantasy/anime quest archetypes—*Subjugating the Mutated Slag-Weevil King*, *Escorting the Arrogant Noble Scion*, *Harvesting Midnight Pale-Cap Spores in the Titan Graves*, *Sunken Vault Relic Delving*, and *Rank-Up Promotion Trials*—each grounded in canonical monopoly reagents and systemic pressures.
+*   **Hidden "Bad Deal" Quests:** Deceptively lucrative contracts where the patron conceals a lethal twist or political setup (such as sending the seeker to assassinate a "rogue heretic" who is actually an innocent True Master Trainer). Uncovering the deception mid-quest mints a 5-Property Fact Dossier for the Editor of Reality.
+*   **Blatant "Bad Deal" Quests (House Leader Loyalty Tests):** Suicidal contracts where the material payout is insultingly low compared to the extreme hazard (`payoutToRiskRatio < 0.10`), **but completing these blatant bad deals is the ONLY way to earn direct personal Favor with the 19 Noble House Leaders outside of their personal stories**.
+
+# ADDENDUM BZ-9: 19-HOUSE ARISTOCRATIC INTRIGUE ARCS, HOUSE TERMINUS 300-ELITE FORTRESS SIEGE & THE PALE SOVEREIGN GLIMPSE
+
+*   **Interconnected House Leader Gating & Flip-Flopping:** Once a seeker endures enough Blatant Bad Deal Loyalty Tests to earn a House Leader's trust and enters their first **Interconnected House Leader Story**, the aristocratic web opens. Personal stories for other Houses remain gated until the seeker is actively backing an interconnected House Leader—and seekers are **free to flip-flop allegiances** mid-arc, betraying one patron to back a rival House Leader at the cost of retaliatory House Scrutiny.
+*   **Self-Contained High Aristocratic Intrigue (Houses 1–18):** Each Noble House's personal story is a self-contained cauldron of succession blackmail, monopoly sabotage, parricide cover-ups, and Chancery tally forgery.
+*   **House Terminus Campaign — The 300-Elite Mountain Pass Fortress Siege & First Glimpse of the Pale Sovereign:** Unlike the courtly intrigue of the inner forest Houses, **House Terminus's personal story** is a brutal, *Shadow of War*–style **Mountain Pass Fortress Defense** at World's End Gate alongside the **300 Elite Guardians**. Each subsequent siege wave becomes exponentially more impossible to hold across the fortress's Outer Gates, Rampart Battlements, and Phalanx Courtyard—until the final climax wave, where the mountain pass shears open and the player catches their **first terrifying glimpse of the Pale Sovereign (Korvan)**.
+
+# ADDENDUM BZ-10: FLAGSHIP "HIRED HELP" PERSPECTIVE VS. MOBILE GENERAL LEDGER COMMANDER ASYMMETRY
+
+*   **Flagship 3D Game ("Just Some Hired Help"):** In the flagship 3D experience, the player character is treated strictly as expendable hired help on the ground—privy only to their immediate Log Book, tavern whispers, and active contract, with no omniscient view of macro House plotting.
+*   **Mobile General Ledger ("Over-Privileged Commander Terminal"):** By contrast, the Mobile General Ledger grants the player far more systemic information and macro-control (the 19-House War Board, global hidden Favor tables, and Reality Editor dossiers) than a mortal mercenary should ever rightfully possess.
+
+# ADDENDUM BZ-11: GTA 6–STYLE GUARD PURSUIT, UNIVERSAL ACTOR PARITY BOUNTIES, WANTED POSTER TEAR-DOWNS, THE NIGHTLY SCRIBE SUNSET AUDIT & THE ONE-TIME OUTFIT CHANGE CONCESSION
+
+*   **GTA 6–Style 5-Tier Guard Escalation & Universal Actor Parity:**
+    *   Guard response scales across 5 systemic Heat tiers: **Tier 1 (`1–99`: Notice & Shadow)** $\rightarrow$ **Tier 2 (`100–249`: Detention Cordon)** $\rightarrow$ **Tier 3 (`250–399`: Lethal House Enforcers)** $\rightarrow$ **Tier 4 (`400–549`: 4-Star Infamy Threshold)** $\rightarrow$ **Tier 5 (`550+`: Open Adventurers Guild Bounty Contract)**.
+    *   **Universal Actor Parity ("True for the Player, True for Any Actor"):** Every law, heat tier, poster board, and bounty applies identically to the Player and to any random NPC actor. When a random NPC reaches Tier 5 Heat, an open Adventurers Guild Bounty Contract is placed on their head for the player or rival hunters to claim.
+*   **Wanted Posters Instead of UI Stars & The `400` Infamy Tear-Down Limit:**
+    *   Visual heat is displayed diegetically via **Wanted Posters** pinned around the village or Noble House of offense rather than HUD stars.
+    *   While an offender's Heat is **under `400`** (`< 400`), tearing down a Wanted Poster reduces current Heat by **`10`** (`-10 Heat`). Once an offender reaches **`400+` Heat (4-Star Infamy)**, their face is known to every watchman and tearing down posters no longer slows identification or reduces Heat.
+*   **The Nightly Scribe Sunset Audit & Checkpoint Recovery:**
+    *   Tearing down posters reduces live daytime Heat by `10` per poster, but **Heat always recovers to the last checkpoint of the previous day** unless the evening poster count is ratcheted down at sunset.
+    *   Before nightfall (at sunset), a House Scribe audits the posted notices:
+        *   **If all posters were torn down (`0` left on the board):** The Scribe flags a vandalized board and **re-posts the full previously logged amount** during the night, restoring Heat to the previous day's checkpoint.
+        *   **If fewer posters remain at sunset (but at least `1` remains):** The Scribe logs the lower count as the new official quota and **only replenishes to that reduced count**, ratcheting the offender's daily Heat checkpoint downward.
+*   **The One-Time Outfit Change Concession:** Every seeker gets **one special concession** per campaign to lose active Heat and pursuit by executing a clean **Outfit Change** out of sight of guards (GTA 6 style).
+
+
+
 
 
 

@@ -202,4 +202,21 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   - `Design bible` & `Local Lore Codex` (Addendum BZ-7)
   - `src/systems/evolution_engine.js` (New System — Kenshi Action Growth, Practicality Atrophy Rates, 185 Legendary Floor, Perfect Cultivation Breakthrough Check)
   - `src/systems/combat_skills.js`, `src/systems/career_skills.js`, `src/systems/mastery_engine.js`, `src/systems/focus_mode.js` (Added `FOCUS` as 10th Core Attribute, True Master at Gloomhaven, dynamic Focus scan radius, and action-growth/atrophy hooks)
+
+### Phase 14: Adventurers Guild Anime Trope Quests, Hidden & Blatant Bad Deals, 19-House Aristocratic Intrigue (with Flip-Flopping), House Terminus 300-Elite Fortress Siege (Pale Sovereign Glimpse) & Flagship "Hired Help" vs. Mobile Asymmetry
+- **Files Affected:**
+  - `Design bible` & `Local Lore Codex` (Addenda BZ-8, BZ-9, BZ-10)
+  - `src/systems/guild_contract_generator.js` (New System — Adventurers Guild Career Path, Anime Quest Tropes, Hidden Bad Deals, and Blatant Bad Deal House Loyalty Tests)
+  - `src/systems/house_politics.js` (New System — 19-House Leader Favor, Interconnected Story Gate, Allegiance Flip-Flopping, and Flagship "Hired Help" vs. Mobile Commander Asymmetry)
+  - `src/systems/house_stories.js` (New System — Self-Contained High Aristocratic Intrigue Personal Stories for Noble Houses)
+  - `src/systems/terminus_td.js` (New System — House Terminus Shadow of War–Style Mountain Pass Fortress Defense with 300 Elites, Escalating Impossibility, and First Glimpse of the Pale Sovereign)
+  - `tools/audit/verify_guild_bad_deals_house_terminus.mjs` (New Headless Verification Suite)
+
   - `tools/audit/verify_kenshi_evolution_atrophy.mjs` (New Headless Verification Suite)
+
+
+### Phase 15: GTA 6–Style Guard Pursuit, Universal Actor Parity Bounties, Wanted Posters, Nightly Scribe Sunset Audit & One-Time Outfit Change Concession
+- **Files Affected:**
+  - `assets/tileset.json`, `Design bible`, `Local Lore Codex` (Addendum BZ-11)
+  - `src/systems/bounty_engine.js` (New System — GTA 6 Guard Escalation, Universal Player/NPC Open Adventurers Guild Bounties, Wanted Poster Tear-Downs `-10 Heat` under `400`, Nightly Scribe Sunset Audit & Checkpoint Recovery, and One-Time Outfit Change Concession)
+  - `tools/audit/verify_gta6_guards_posters_bounty.mjs` (New Headless Verification Suite)
