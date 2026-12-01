@@ -958,15 +958,15 @@ export const CommanderUI = {
             this.closeFacilityModal();
             this.activeBookTab = 'WARBOARD';
             this.mapViewMode = 'TACTICAL_MAP';
-            if (!isSov && CommanderEngine.ForestOverworldEngine && (!CommanderEngine.ForestOverworldEngine.localTacticalMap || !CommanderEngine.ForestOverworldEngine.localTacticalMap.active)) {
+            if (CommanderEngine.ForestOverworldEngine && (!CommanderEngine.ForestOverworldEngine.localTacticalMap || !CommanderEngine.ForestOverworldEngine.localTacticalMap.active)) {
                 CommanderEngine.ForestOverworldEngine.openLocalTacticalMap({
                     worldX: CommanderEngine.ForestOverworldEngine.partyX,
                     worldY: CommanderEngine.ForestOverworldEngine.partyY
                 });
             }
             this.showBanner(isSov
-                ? '🐺🌲 [PREDATOR OVERWORLD POP-UP MAP] Stalking the Dark Forest as The Pale Sovereign! Tap any node or caravan to STALK, HUNT, ATTACK, FEED, PROBE, MARK, CULTIVATE & HARVEST!'
-                : '🌲🧭 [EXPLORE FOREST // LOCAL ASCII TACTICAL VIEW] Local 20×20 ASCII Sector & Cyan Squad Blips active! Maneuver in Single, Pair, or Group formation, or zoom out to the 500k Sq. Mi. Overworld!');
+                ? '🐺🌲 [PREDATOR OVERWORLD POP-UP MAP] Top-Down Local 20×20 Blueprint & Cyan Radar Blips active! Tap any tile or contact to STALK, HUNT, ATTACK, FEED, PROBE, MARK, CULTIVATE & HARVEST!'
+                : '🌲🧭 [EXPLORE FOREST // LOCAL BLUEPRINT TACTICAL VIEW] Top-Down 20×20 Blueprint Sector & Cyan Squad Blips active! Maneuver in Single, Pair, or Group formation, or zoom out to the 500k Sq. Mi. Overworld!');
             this.renderWarBoardReader();
             this.renderExploreForestModal();
             this.render();
@@ -1508,14 +1508,16 @@ export const CommanderUI = {
                                 <button class="cmd-btn" style="padding:1px 5px; font-size:8px; ${ovw.stance === 'MARCH' ? 'border-color:#22c55e; color:#86efac;' : ''}" onclick="window.setOverworldStance('MARCH')">${isSov ? '🐺 Prowl' : '🛡️ March'}</button>
                                 <button class="cmd-btn" style="padding:1px 5px; font-size:8px; ${ovw.stance === 'STALK' ? 'border-color:#a855f7; color:#e9d5ff;' : ''}" onclick="window.setOverworldStance('STALK')">🐾 Stalk</button>
                                 <button class="cmd-btn" style="padding:1px 5px; font-size:8px; ${ovw.stance === 'HUNT' ? 'border-color:#ef4444; color:#fecaca;' : ''}" onclick="window.setOverworldStance('HUNT')">${isSov ? '🩸 Hunt' : '⚔️ Raid'}</button>
+                                <button class="cmd-btn" style="padding:1px 6px; font-size:8px; border-color:#00f5ff; color:#00f5ff;" onclick="window.openExploreForest()">🎯 Full Blueprint</button>
                             </div>
                         </div>
-                        <svg viewBox="0 0 4000 4000" style="width:100%; height:136px; display:block; margin:2px auto; background:radial-gradient(circle at 50% 50%, rgba(20,83,45,0.34) 0%, rgba(15,23,42,0.92) 56%, rgba(5,7,9,0.98) 100%); border:1px solid #2b3234;">
+                        ${this.buildInlineLocalBlueprintSvg(ovw) || `
+                        <svg viewBox="0 0 4000 4000" style="width:100%; height:136px; display:block; margin:2px auto; background:#05070a; border:1px solid #2b3234;">
                             ${trailSvg}
                             ${svgNodes}
                             ${preyNodesSvg}
                             ${partyTokenSvg}
-                        </svg>
+                        </svg>`}
                         <div class="burden-parchment-card" style="padding:5px 7px;">
                             <div style="font-family:'Cinzel',serif; font-weight:900; font-size:9px; border-bottom:1px solid #4a3e2e; margin-bottom:2px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px;">
                                 <span>[${isSov ? 'PREDATOR HUNT &amp; FEEDING TELEMETRY' : 'OVERWORLD SQUAD NAVIGATION LOG'}]</span>
@@ -1532,9 +1534,61 @@ export const CommanderUI = {
         }
     },
 
+    buildInlineLocalBlueprintSvg(ovw) {
+        if (ovw && (!ovw.localTacticalMap || !ovw.localTacticalMap.active)) {
+            ovw.openLocalTacticalMap?.({ worldX: ovw.partyX, worldY: ovw.partyY });
+        }
+        const ltmInline = ovw?.localTacticalMap;
+        if (!ltmInline || !ltmInline.active) return '';
+        const cSz = 20;
+        let inlineCells = '';
+        for (let gy = 0; gy < (ltmInline.gridHeight || 20); gy++) {
+            for (let gx = 0; gx < (ltmInline.gridWidth || 20); gx++) {
+                const t = ltmInline.grid?.[gy]?.[gx] || { tileType: 'OPEN_GROUND', coverBonus: 0 };
+                const inSight = ovw.isLocalCellInLiveSight ? ovw.isLocalCellInLiveSight(gx, gy) : true;
+                const explored = inSight || (ltmInline.exploredLocalCells && ltmInline.exploredLocalCells.has(`${gx},${gy}`));
+                const x = gx * cSz;
+                const y = gy * cSz;
+                if (!explored) {
+                    inlineCells += `<rect x="${x}" y="${y}" width="${cSz}" height="${cSz}" fill="#05070a"/>`;
+                    continue;
+                }
+                let ch = '.';
+                let wf = '';
+                if (t.tileType === 'BASALT_RUIN') {
+                    ch = '#';
+                    wf = `<rect x="${x + 2}" y="${y + 2}" width="${cSz - 4}" height="${cSz - 4}" fill="none" stroke="${inSight ? '#00f5ff' : '#1e3a5f'}" stroke-width="1.1"/>`;
+                } else if (t.tileType === 'MIST_BRUSH') {
+                    ch = '~';
+                    wf = `<rect x="${x + 3}" y="${y + 3}" width="${cSz - 6}" height="${cSz - 6}" fill="none" stroke="${inSight ? '#0e7490' : '#0f172a'}" stroke-width="0.8" stroke-dasharray="2,2"/>`;
+                } else if (t.tileType === 'IRONBARK_CANOPY') {
+                    ch = ':';
+                    wf = `<rect x="${x + 3}" y="${y + 3}" width="${cSz - 6}" height="${cSz - 6}" fill="none" stroke="${inSight ? '#22d3ee' : '#1e293b'}" stroke-width="0.9" stroke-dasharray="2,2"/>`;
+                } else if (t.tileType === 'HIGH_RIDGE') {
+                    ch = '^';
+                    wf = `<polygon points="${x + 10},${y + 3} ${x + 17},${y + 17} ${x + 3},${y + 17}" fill="none" stroke="${inSight ? '#38bdf8' : '#1e293b'}" stroke-width="0.9"/>`;
+                }
+                inlineCells += `<g style="cursor:pointer;" onclick="window.moveLocalBlip(null, ${gx}, ${gy})"><rect x="${x}" y="${y}" width="${cSz}" height="${cSz}" fill="${inSight ? '#07111a' : '#05080d'}" stroke="rgba(14,116,144,0.2)" stroke-width="0.4"/>${wf}${(inSight || (gx + gy) % 2 === 0) ? `<text x="${x + 10}" y="${y + 13}" text-anchor="middle" font-family="monospace" fill="${inSight ? '#475569' : '#1e293b'}" font-size="9">${ch}</text>` : ''}</g>`;
+            }
+        }
+        const inlineEnemies = (ltmInline.enemyUnits || []).filter(e => e.alive && ((ovw.isLocalCellInLiveSight && ovw.isLocalCellInLiveSight(e.gx, e.gy)) || e.intelGathered)).map(e => {
+            const cx = e.gx * cSz + 10;
+            const cy = e.gy * cSz + 10;
+            return `<g><circle cx="${cx}" cy="${cy}" r="8" fill="rgba(0,245,255,0.12)" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="2,2"/><circle cx="${cx}" cy="${cy}" r="3.5" fill="#00f5ff"/></g>`;
+        }).join('');
+        const inlineBlips = (ltmInline.squadBlips || []).map(b => {
+            const cx = b.gx * cSz + 10;
+            const cy = b.gy * cSz + 10;
+            const sR = (b.sightRadius || 4) * cSz;
+            return `<g style="cursor:pointer;" onclick="window.selectLocalBlip('${b.blipId}')"><circle cx="${cx}" cy="${cy}" r="${sR}" fill="rgba(0,245,255,0.04)" stroke="#00f5ff" stroke-width="0.9" stroke-dasharray="4,3"/><circle cx="${cx}" cy="${cy}" r="6" fill="rgba(0,245,255,0.28)" stroke="#00f5ff" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="2.8" fill="#ffffff"/></g>`;
+        }).join('');
+        return `<svg viewBox="0 0 400 400" style="width:100%; height:156px; display:block; margin:2px auto; background:#05070a; border:1px solid #0e7490;">${inlineCells}${inlineEnemies}${inlineBlips}</svg>`;
+    },
+
+
     buildLocalTacticalOverlayHtml(ovw, isSov) {
         const ltm = ovw?.localTacticalMap;
-        if (!ltm || !ltm.active || isSov) return '';
+        if (!ltm || !ltm.active) return '';
 
         const kidnapInfo = ovw.isKidnapUnlocked ? ovw.isKidnapUnlocked() : { unlocked: Boolean(ltm.kidnapUnlocked), reason: ltm.kidnapUnlockReason || '' };
         ltm.kidnapUnlocked = kidnapInfo.unlocked;
@@ -1561,28 +1615,44 @@ export const CommanderUI = {
                     // Clean dark/black (#05070a) unexplored Fog of War with zero dense character clutter
                     gridSvg += `
                         <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});">
-                            <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#05070a" stroke="#080d14" stroke-width="0.6"/>
+                            <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#05070a" stroke="#080d14" stroke-width="0.5"/>
                             <title>Uncharted Local Fog (${gx}, ${gy}) — Click to Maneuver Cyan Squad [${moveMode}] Here</title>
                         </g>
                     `;
                     continue;
                 }
 
-                const fillCol = inLiveSight ? (tile.color || '#0b1913') : '#060a10';
+                const fillCol = inLiveSight ? '#07111a' : '#05080d';
                 let asciiChar = '.';
-                if (tile.tileType === 'BASALT_RUIN') asciiChar = '^';
+                if (tile.tileType === 'BASALT_RUIN') asciiChar = '#';
                 else if (tile.tileType === 'MIST_BRUSH') asciiChar = '~';
                 else if (tile.tileType === 'IRONBARK_CANOPY') asciiChar = ':';
                 else if (tile.tileType === 'HIGH_RIDGE') asciiChar = '^';
 
+                // Blueprint wireframe outline for structures / cover tiles + clean low-density ASCII terrain
+                let blueprintWireframe = '';
+                if (tile.tileType === 'BASALT_RUIN') {
+                    blueprintWireframe = `
+                        <rect x="${x + 4}" y="${y + 4}" width="${cellSize - 8}" height="${cellSize - 8}" fill="none" stroke="${inLiveSight ? '#00f5ff' : '#1e3a5f'}" stroke-width="1.5"/>
+                        <line x1="${x + 4}" y1="${y + 12}" x2="${x + cellSize - 4}" y2="${y + 12}" stroke="${inLiveSight ? '#00f5ff' : '#1e3a5f'}" stroke-width="0.9"/>
+                    `;
+                } else if (tile.tileType === 'IRONBARK_CANOPY') {
+                    blueprintWireframe = `<rect x="${x + 6}" y="${y + 6}" width="${cellSize - 12}" height="${cellSize - 12}" fill="none" stroke="${inLiveSight ? '#22d3ee' : '#1e293b'}" stroke-width="1.1" stroke-dasharray="3,2"/>`;
+                } else if (tile.tileType === 'HIGH_RIDGE') {
+                    blueprintWireframe = `<polygon points="${x + 20},${y + 5} ${x + 35},${y + 34} ${x + 5},${y + 34}" fill="none" stroke="${inLiveSight ? '#38bdf8' : '#1e293b'}" stroke-width="1.1"/>`;
+                } else if (tile.tileType === 'MIST_BRUSH') {
+                    blueprintWireframe = `<rect x="${x + 7}" y="${y + 7}" width="${cellSize - 14}" height="${cellSize - 14}" fill="none" stroke="${inLiveSight ? '#0e7490' : '#0f172a'}" stroke-width="0.9" stroke-dasharray="2,3"/>`;
+                }
+
                 const showSparseAscii = inLiveSight || ((gx + gy) % 2 === 0);
-                const glyphColor = inLiveSight ? '#64748b' : '#334155';
+                const glyphColor = inLiveSight ? '#475569' : '#1e293b';
 
                 gridSvg += `
                     <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});">
-                        <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}" stroke="rgba(30,41,59,0.35)" stroke-width="0.8"/>
-                        ${showSparseAscii ? `<text x="${x + 20}" y="${y + 24}" text-anchor="middle" font-family="monospace" fill="${glyphColor}" font-size="14" opacity="${inLiveSight ? '0.88' : '0.42'}">${asciiChar}</text>` : ''}
-                        <title>ASCII Tactical Cell (${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%] — Click to Reposition Cyan Blip [${moveMode}]</title>
+                        <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}" stroke="rgba(14,116,144,0.22)" stroke-width="0.6"/>
+                        ${blueprintWireframe}
+                        ${showSparseAscii ? `<text x="${x + 20}" y="${y + 24}" text-anchor="middle" font-family="monospace" fill="${glyphColor}" font-size="13" opacity="${inLiveSight ? '0.85' : '0.45'}">${asciiChar}</text>` : ''}
+                        <title>Top-Down Blueprint Cell (${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%] — Click to Reposition Cyan Blip [${moveMode}]</title>
                     </g>
                 `;
             }
@@ -1672,16 +1742,29 @@ export const CommanderUI = {
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:5px; padding-top:4px; border-top:1px solid #164e63;">
                     <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                        <button class="cmd-btn" style="padding:4px 9px; font-size:9.5px; background:#0c4a6e; border-color:#38bdf8; color:#e0f2fe; font-weight:bold;" onclick="window.executeLocalTacticalAction('GATHER_INTEL')">👁️ Gather Intel (Reveal Patrol &amp; Dossier)</button>
-                        <button class="cmd-btn" style="padding:4px 9px; font-size:9.5px; background:#450a0a; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="window.executeLocalTacticalAction('ATTACK')">⚔️ Crossfire Attack</button>
-                        <button class="cmd-btn" style="padding:4px 9px; font-size:9.5px; background:#78350f; border-color:#f59e0b; color:#fef3c7; font-weight:bold;" onclick="window.executeLocalTacticalAction('RAID')">🔥 Raid Supply Cache</button>
-                        <button class="cmd-btn" style="padding:4px 10px; font-size:9.5px; background:${ltm.kidnapUnlocked ? '#3b0764' : '#1e293b'}; border-color:${ltm.kidnapUnlocked ? '#c084fc' : '#64748b'}; color:${ltm.kidnapUnlocked ? '#f3e8ff' : '#94a3b8'}; font-weight:900;" onclick="window.executeLocalTacticalAction('KIDNAP_ADVANCED_UNIT')">
-                            ${ltm.kidnapUnlocked ? `⛓️👑 Kidnap Advanced Unit (${advEnemy?.kidnapped ? 'CAPTURED' : (advEnemy?.name?.slice(0, 22) || 'Specialist')})` : '🔒⛓️ Kidnap Advanced Unit (Upgrade Squad/Recon First)'}
-                        </button>
-                        <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#082f49; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.executeIsometricSliceAction('MOBILIZE')">🛡️ [1] Mobilize Walls</button>
-                        <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.executeIsometricSliceAction('DISPATCH')">🌲 [2] Dispatch Fuel</button>
-                        <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#3b0764; border-color:#c084fc; color:#f3e8ff; font-weight:bold;" onclick="window.executeIsometricSliceAction('FORTIFY')">🧱 [3] Fortify</button>
-                        <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#1e3a8a; border-color:#60a5fa; color:#dbeafe; font-weight:bold;" onclick="window.executeIsometricSliceAction('ANCHOR')">⚓ [4] Anchor Shift</button>
+                        ${isSov
+                            ? `
+                                <button class="cmd-btn" style="padding:4px 9px; font-size:9.5px; background:#2e1065; border-color:#a855f7; color:#f3e8ff; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🐾 Stalk Prey</button>
+                                <button class="cmd-btn" style="padding:4px 9px; font-size:9.5px; background:#450a0a; border-color:#dc2626; color:#fecaca; font-weight:bold;" onclick="window.executeOverworldAction('HUNT_PREY')">🩸 Hunt &amp; Pounce</button>
+                                <button class="cmd-btn" style="padding:4px 9px; font-size:9.5px; background:#3b0764; border-color:#e879f9; color:#fae8ff; font-weight:bold;" onclick="window.executeOverworldAction('FEED')">🥩 Feed &amp; Gorge</button>
+                                <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#2a0808; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="window.executeIsometricSliceAction('PROBE')">🐺 [1] Probe Pack</button>
+                                <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#3f0d12; border-color:#f87171; color:#fee2e2; font-weight:bold;" onclick="window.executeIsometricSliceAction('MARK')">🎯 [2] Huntsman Mark</button>
+                                <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#4c0519; border-color:#fb7185; color:#ffe4e6; font-weight:bold;" onclick="window.executeIsometricSliceAction('CULTIVATE')">⚔️ [3] Cultivate (5% HP)</button>
+                                <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#180202; border-color:#dc2626; color:#fca5a5; font-weight:bold;" onclick="window.executeIsometricSliceAction('HARVEST')">💀 [4] Macabre Harvest</button>
+                            `
+                            : `
+                                <button class="cmd-btn" style="padding:4px 9px; font-size:9.5px; background:#0c4a6e; border-color:#38bdf8; color:#e0f2fe; font-weight:bold;" onclick="window.executeLocalTacticalAction('GATHER_INTEL')">👁️ Gather Intel (Reveal Patrol &amp; Dossier)</button>
+                                <button class="cmd-btn" style="padding:4px 9px; font-size:9.5px; background:#450a0a; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="window.executeLocalTacticalAction('ATTACK')">⚔️ Crossfire Attack</button>
+                                <button class="cmd-btn" style="padding:4px 9px; font-size:9.5px; background:#78350f; border-color:#f59e0b; color:#fef3c7; font-weight:bold;" onclick="window.executeLocalTacticalAction('RAID')">🔥 Raid Supply Cache</button>
+                                <button class="cmd-btn" style="padding:4px 10px; font-size:9.5px; background:${ltm.kidnapUnlocked ? '#3b0764' : '#1e293b'}; border-color:${ltm.kidnapUnlocked ? '#c084fc' : '#64748b'}; color:${ltm.kidnapUnlocked ? '#f3e8ff' : '#94a3b8'}; font-weight:900;" onclick="window.executeLocalTacticalAction('KIDNAP_ADVANCED_UNIT')">
+                                    ${ltm.kidnapUnlocked ? `⛓️👑 Kidnap Advanced Unit (${advEnemy?.kidnapped ? 'CAPTURED' : (advEnemy?.name?.slice(0, 22) || 'Specialist')})` : '🔒⛓️ Kidnap Advanced Unit (Upgrade Squad/Recon First)'}
+                                </button>
+                                <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#082f49; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.executeIsometricSliceAction('MOBILIZE')">🛡️ [1] Mobilize Walls</button>
+                                <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.executeIsometricSliceAction('DISPATCH')">🌲 [2] Dispatch Fuel</button>
+                                <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#3b0764; border-color:#c084fc; color:#f3e8ff; font-weight:bold;" onclick="window.executeIsometricSliceAction('FORTIFY')">🧱 [3] Fortify</button>
+                                <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#1e3a8a; border-color:#60a5fa; color:#dbeafe; font-weight:bold;" onclick="window.executeIsometricSliceAction('ANCHOR')">⚓ [4] Anchor Shift</button>
+                            `
+                        }
                     </div>
                     <div style="font-size:8.5px; color:#a5f3fc; max-width:100%; overflow:hidden; text-overflow:ellipsis;">
                         ${(ltm.tacticalLogs || [])[0] || ''}
@@ -1867,8 +1950,7 @@ export const CommanderUI = {
                                 <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#180202; border-color:#dc2626; color:#fca5a5; font-weight:bold;" onclick="window.executeIsometricSliceAction('HARVEST')">💀 [4] HARVEST</button>
                             `
                             : `
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#083344; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🏹🟦 Recon Stalk (Local ASCII Cyan Blips)</button>
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#0c4a6e; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.executeOverworldAction('SCOUT_LOCAL')">🎯🟦 Scout Local Sector</button>
+                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#083344; border-color:#00f5ff; color:#a5f3fc; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🏹🟦 Recon Stalk (Top-Down Blueprint &amp; Cyan Blips)</button>
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.executeOverworldAction('HUNT_PREY')">⚔️ Intercept Convoy</button>
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.executeOverworldAction('FEED')">⛺ Camp &amp; Forage</button>
                                 <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#082f49; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.executeIsometricSliceAction('MOBILIZE')">🛡️ [1] MOBILIZE</button>
@@ -2104,7 +2186,7 @@ export const CommanderUI = {
                             <option value="WARBOARD">🏰 Section V: 19-House War Board &amp; Telemetry</option>
                         </select>
                         <button class="cmd-btn" style="background:#3b2410; border-color:#f59e0b; color:#fde68a; font-weight:bold; padding:4px 8px; font-size:9.5px;" onclick="window.viewFacilities()">🏗️ Facility Grid</button>
-                        <button id="btn-nav-explore-forest" class="cmd-btn" style="background:linear-gradient(180deg,#14532d,#052e16); border-color:#4ade80; color:#dcfce7; font-weight:900; padding:4px 8px; font-size:9.5px;" onclick="window.openExploreForest()">🌲🧭 EXPLORE FOREST</button>
+                        <button id="btn-nav-explore-forest" class="cmd-btn" style="display:none;" onclick="window.openExploreForest()">🌲🧭 EXPLORE FOREST</button>
                         <!-- Hidden compatibility tab hooks for progressive growth gate & automated telemetry checks -->
                         <div id="hub-page-nav-tabs" style="display:none;">
                             <button id="book-tab-command" class="cmd-btn" onclick="window.switchBookTab('COMMAND')">TAB I</button>
@@ -2174,14 +2256,13 @@ export const CommanderUI = {
                     </div>
                 </div>
 
-                <!-- PROMINENT QUICK-JUMP LAUNCHER BAR FOR NEW SYSTEMS (EXPLORE FOREST OVERWORLD, RUNIC BODY-CARVING & SEAL FORGE) -->
-                <div id="quick-access-feature-bar" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; background:linear-gradient(90deg, rgba(20,83,45,0.75) 0%, rgba(15,23,42,0.9) 50%, rgba(46,16,101,0.65) 100%); border:1.5px solid #22c55e; border-radius:4px; padding:5px 8px; margin-bottom:7px;">
-                    <span style="font-family:'Cinzel',serif; font-size:9.5px; font-weight:900; color:#86efac; letter-spacing:0.05em;">🔗 FACILITY SECTIONS:</span>
-                    <button class="cmd-btn" style="background:#3b2410; border-color:#f59e0b; color:#fde68a; font-weight:bold; padding:3px 8px; font-size:9.5px;" onclick="window.viewFacilities()">🏗️ Fallout Shelter Facility Grid</button>
-                    <button class="cmd-btn" style="background:#2e1065; border-color:#c084fc; color:#f3e8ff; font-weight:bold; padding:3px 8px; font-size:9.5px;" onclick="window.switchBookTab('GARRISON')">🛡️🏋️ Barracks &amp; Forward Recon Training Grounds</button>
-                    <button id="btn-dedicated-explore-forest" class="cmd-btn" style="background:linear-gradient(180deg,#14532d,#052e16); border-color:#4ade80; color:#dcfce7; font-weight:900; padding:4px 10px; font-size:10px; box-shadow:0 0 12px rgba(34,197,94,0.35);" onclick="window.openExploreForest()">🌲🧭 EXPLORE FOREST (Forward Recon Overworld Map)</button>
-                    <button id="btn-launch-isometric-slice" class="cmd-btn" style="background:linear-gradient(180deg,#0c4a6e,#082f49); border-color:#38bdf8; color:#e0f2fe; font-weight:900; padding:4px 10px; font-size:10px; box-shadow:0 0 12px rgba(56,189,248,0.35);" onclick="window.openIsometricTacticalSlice()">🏰🐺 3D ISOMETRIC VILLAGE TD &amp; HUNTSMAN SLICE</button>
-                </div>
+                        <!-- PROMINENT QUICK-JUMP LAUNCHER BAR FOR NEW SYSTEMS (FACILITY GRID, BARRACKS & TACTICAL MAP) -->
+                        <div id="quick-access-feature-bar" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; background:linear-gradient(90deg, rgba(20,83,45,0.75) 0%, rgba(15,23,42,0.9) 50%, rgba(46,16,101,0.65) 100%); border:1.5px solid #22c55e; border-radius:4px; padding:5px 8px; margin-bottom:7px;">
+                            <span style="font-family:'Cinzel',serif; font-size:9.5px; font-weight:900; color:#86efac; letter-spacing:0.05em;">🔗 QUICK LAUNCH:</span>
+                            <button class="cmd-btn" style="background:#3b2410; border-color:#f59e0b; color:#fde68a; font-weight:bold; padding:3px 8px; font-size:9.5px;" onclick="window.viewFacilities()">🏗️ Fallout Shelter Facility Grid</button>
+                            <button class="cmd-btn" style="background:#2e1065; border-color:#c084fc; color:#f3e8ff; font-weight:bold; padding:3px 8px; font-size:9.5px;" onclick="window.switchBookTab('GARRISON')">🛡️🏋️ Barracks &amp; Forward Recon Training Grounds</button>
+                            <button id="btn-dedicated-explore-forest" class="cmd-btn" style="background:linear-gradient(180deg,#14532d,#052e16); border-color:#4ade80; color:#dcfce7; font-weight:900; padding:4px 10px; font-size:10px; box-shadow:0 0 12px rgba(34,197,94,0.35);" onclick="window.openExploreForest()">🌲🧭 EXPLORE FOREST (Top-Down Tactical Blueprint Map)</button>
+                        </div>
 
                 <!-- BOOK PAGE IV & V: TRUTH VAULT / WAR BOARD VISUAL DECK -->
                 <div id="brutalist-subpage-deck" style="display:none; margin-bottom:10px;"></div>
@@ -2403,7 +2484,7 @@ export const CommanderUI = {
         setDisp('btn-commit-hub-run', showPreRunNav, 'flex');
         setDisp('nav-tab-page4', growth.tier >= 1);
         setDisp('nav-tab-page5', growth.tier >= 1);
-        setDisp('btn-nav-explore-forest', true); // Dedicated Explore Forest button is ALWAYS visible from Day 1!
+        setDisp('btn-nav-explore-forest', false); // Consolidated into single primary #btn-dedicated-explore-forest button
         setDisp('btn-dream-ward', growth.tier >= 1);
         setDisp('btn-chrono-skip', growth.tier >= 1);
         setDisp('module-wrap-expeditions', true, 'block');

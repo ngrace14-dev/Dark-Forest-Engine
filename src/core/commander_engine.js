@@ -5360,6 +5360,12 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             if (isSov) {
                 const weightGain = 160;
                 CampaignManager.state.sovereign.significanceHarvested = (CampaignManager.state.sovereign.significanceHarvested || 0) + weightGain;
+                this.openLocalTacticalMap({
+                    worldX: this.partyX,
+                    worldY: this.partyY,
+                    targetId: prey?.id || null,
+                    mode: 'STALK_RECON'
+                });
                 msg = `🐾👁️ [PREDATOR STALKING] ${leadAgt?.name || 'The Bound Huntsman'} shadowed [${prey?.name || currentSettlement.name}] through the freezing mist without snapping a twig (+${weightGain} Historical Weight, +0.35 Stealth, Prey Vulnerability: ${prey?.stalkedLevel || 40}%).`;
             } else {
                 FacilityEngine.settlementResources += 5;
@@ -5498,13 +5504,6 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
     openLocalTacticalMap(options = {}) {
         const isSov = CampaignManager.campaignMode === 'SOVEREIGN';
-        if (isSov) {
-            return {
-                success: false,
-                isSovereign: true,
-                message: 'The Pale Sovereign hunts as a singular apex entity on the macro overworld rather than deploying human cyan squad blips.'
-            };
-        }
         const wx = Math.round(Number(options.worldX ?? this.partyX ?? 2260));
         const wy = Math.round(Number(options.worldY ?? this.partyY ?? 2180));
         const biome = this.getBiomeAt(wx, wy);
