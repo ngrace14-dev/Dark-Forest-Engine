@@ -1080,6 +1080,38 @@ export const CommanderUI = {
             this.renderExploreForestModal(false);
             return res;
         };
+        window.panLocalTacticalCamera = (dxTiles = 0, dyTiles = 0, reason = 'MANUAL_SCROLL') => {
+            const res = CommanderEngine.ForestOverworldEngine?.panLocalTacticalCamera?.(dxTiles, dyTiles, reason);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.onLocalGridRightDown = (ev) => {
+            if (!ev) return;
+            if (ev.button === 2 || ev.buttons === 2) {
+                ev.preventDefault?.();
+                this._localGridRightDragging = true;
+                this._localGridDragStartX = ev.clientX || 0;
+                this._localGridDragStartY = ev.clientY || 0;
+            }
+        };
+        window.onLocalGridRightMove = (ev) => {
+            if (!this._localGridRightDragging || !ev) return;
+            const dxPx = (ev.clientX || 0) - (this._localGridDragStartX || 0);
+            const dyPx = (ev.clientY || 0) - (this._localGridDragStartY || 0);
+            const stepPx = 36;
+            const tileDX = -Math.trunc(dxPx / stepPx);
+            const tileDY = -Math.trunc(dyPx / stepPx);
+            if (tileDX !== 0 || tileDY !== 0) {
+                this._localGridDragStartX = ev.clientX || 0;
+                this._localGridDragStartY = ev.clientY || 0;
+                window.panLocalTacticalCamera(tileDX, tileDY, 'RIGHT-CLICK DRAG SCROLL');
+            }
+        };
+        window.onLocalGridRightUp = () => {
+            this._localGridRightDragging = false;
+        };
         window.executeLocalTacticalAction = (act, targetId = null) => {
             const res = CommanderEngine.ForestOverworldEngine?.executeLocalTacticalAction?.(act, targetId);
             if (res?.message) this.showBanner(res.message);
@@ -1582,7 +1614,7 @@ export const CommanderUI = {
             const sR = (b.sightRadius || 4) * cSz;
             return `<g style="cursor:pointer;" onclick="window.selectLocalBlip('${b.blipId}')"><circle cx="${cx}" cy="${cy}" r="${sR}" fill="rgba(0,245,255,0.04)" stroke="#00f5ff" stroke-width="0.9" stroke-dasharray="4,3"/><circle cx="${cx}" cy="${cy}" r="6" fill="rgba(0,245,255,0.28)" stroke="#00f5ff" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="2.8" fill="#ffffff"/></g>`;
         }).join('');
-        return `<svg viewBox="0 0 400 400" style="width:100%; height:156px; display:block; margin:2px auto; background:#05070a; border:1px solid #0e7490;">${inlineCells}${inlineEnemies}${inlineBlips}</svg>`;
+        return `<svg viewBox="0 0 400 400" preserveAspectRatio="none" oncontextmenu="event.preventDefault(); return false;" onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)" onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)" onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)" style="width:100%; height:172px; display:block; margin:2px auto; background:#05070a; border:1px solid #0e7490; cursor:crosshair;">${inlineCells}${inlineEnemies}${inlineBlips}</svg>`;
     },
 
 
@@ -1730,14 +1762,25 @@ export const CommanderUI = {
                         </button>
                     ` : ''}
                 </div>
-                <div style="flex:1; display:flex; align-items:center; justify-content:center; min-height:150px; overflow:hidden; background:#020408; border:1px solid #155e75; border-radius:4px; position:relative;">
-                    <svg id="local-tactical-grid-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet" style="width:100%; height:100%; max-height:46vh; display:block;">
+                <div oncontextmenu="event.preventDefault(); return false;"
+                     onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)"
+                     onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)"
+                     onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)"
+                     onmouseleave="window.onLocalGridRightUp && window.onLocalGridRightUp(event)"
+                     style="flex:1; display:flex; align-items:stretch; justify-content:stretch; min-height:220px; width:100%; height:100%; overflow:hidden; background:#05070a; border:1px solid #155e75; border-radius:4px; position:relative; cursor:crosshair;">
+                    <svg id="local-tactical-grid-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none" style="width:100%; height:100%; flex:1; display:block;">
                         ${gridSvg}
                         ${enemiesSvg}
                         ${blipsSvg}
                     </svg>
+                    <div style="position:absolute; top:6px; right:8px; display:flex; gap:3px; background:rgba(4,8,14,0.88); padding:3px 5px; border:1px solid #0e7490; border-radius:4px;">
+                        <button class="cmd-btn" style="padding:2px 6px; font-size:9px;" onclick="event.stopPropagation(); window.panLocalTacticalCamera(0, -4, 'PAN NORTH')" title="Pan Sector North">↑</button>
+                        <button class="cmd-btn" style="padding:2px 6px; font-size:9px;" onclick="event.stopPropagation(); window.panLocalTacticalCamera(0, 4, 'PAN SOUTH')" title="Pan Sector South">↓</button>
+                        <button class="cmd-btn" style="padding:2px 6px; font-size:9px;" onclick="event.stopPropagation(); window.panLocalTacticalCamera(-4, 0, 'PAN WEST')" title="Pan Sector West">←</button>
+                        <button class="cmd-btn" style="padding:2px 6px; font-size:9px;" onclick="event.stopPropagation(); window.panLocalTacticalCamera(4, 0, 'PAN EAST')" title="Pan Sector East">→</button>
+                    </div>
                     <div style="position:absolute; bottom:4px; left:6px; font-size:8px; color:#67e8f9; background:rgba(2,6,14,0.86); padding:2px 6px; border-radius:3px; pointer-events:none;">
-                        👆 Click any Grid Tile to Stealth-Position Selected Cyan Blip (${selectedBlip?.name || 'Operative'}) &amp; Uncover Local Fog of War | 🌿=Stealth Brush 🏛️=Basalt Cover ⛰️=Ridge (+1 Sight)
+                        👆 Click any Grid Tile to Maneuver Cyan Blip (${selectedBlip?.name || 'Operative'}) | 🖱️ Right-Click &amp; Drag (or approach within 2 blocks of edge) to Pan &amp; Recenter Uncharted Map
                     </div>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:5px; padding-top:4px; border-top:1px solid #164e63;">

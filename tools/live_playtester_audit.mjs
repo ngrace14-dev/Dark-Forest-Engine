@@ -541,6 +541,8 @@ const firstBlipId = ltm.squadBlips[0].blipId;
 const fowBeforeMove = ltm.exploredLocalCells.size;
 const moveBlipRes = window.moveLocalBlip(firstBlipId, 11, 6);
 const fowAfterMove = ltm.exploredLocalCells.size;
+const edgePanMoveRes = window.moveLocalBlip(firstBlipId, 18, 6); // 2 blocks from right edge (gx=18 on 20x20 grid) -> triggers Auto-Pan & Recenter!
+const manualRightPanRes = window.panLocalTacticalCamera(3, -2, 'RIGHT-CLICK DRAG SCROLL');
 const toggleStealthRes = window.toggleLocalBlipStealth(firstBlipId);
 const gatherIntelRes = window.executeLocalTacticalAction('GATHER_INTEL');
 const raidLocalRes = window.executeLocalTacticalAction('RAID');
@@ -548,10 +550,10 @@ const kidnapLocalRes = window.executeLocalTacticalAction('KIDNAP_ADVANCED_UNIT')
 const attackLocalRes = window.executeLocalTacticalAction('ATTACK');
 const syncPacket = window.syncFlagshipCompanion();
 const importSyncRes = CommanderEngine.ForestOverworldEngine.importCompanionSyncPacket(syncPacket);
-if (!moveBlipRes?.success || fowAfterMove <= fowBeforeMove || !toggleStealthRes?.success || !gatherIntelRes?.success || !raidLocalRes?.success || !kidnapLocalRes?.success || !attackLocalRes?.success || syncPacket?.protocolVersion !== 'DFE-COMPANION-SYNC-1.0' || !importSyncRes?.success) {
-    auditReport.bugsFound.push(`Expected Local Tactical Cyan Blip movement to uncover local Fog of War (${fowBeforeMove}->${fowAfterMove}) and execute Gather Intel, Raid, Kidnap Advanced Unit, Attack & Companion Sync.`);
+if (!moveBlipRes?.success || fowAfterMove <= fowBeforeMove || !edgePanMoveRes?.autoPanned || !manualRightPanRes?.shifted || !toggleStealthRes?.success || !gatherIntelRes?.success || !raidLocalRes?.success || !kidnapLocalRes?.success || !attackLocalRes?.success || syncPacket?.protocolVersion !== 'DFE-COMPANION-SYNC-1.0' || !importSyncRes?.success) {
+    auditReport.bugsFound.push(`Expected Local Tactical Cyan Blip movement to uncover local Fog of War (${fowBeforeMove}->${fowAfterMove}), auto-pan at 2 blocks from border (${edgePanMoveRes?.autoPanned}), right-click drag scroll (${manualRightPanRes?.shifted}), and execute Gather Intel, Raid, Kidnap Advanced Unit, Attack & Companion Sync.`);
 } else {
-    logPlay('XCOM × BANNERLORD LOCAL TACTICAL MAP (CYAN BLIPS) & 500K SQ. MI. SCALE', `${stalkLocalRes.message}\n   ↳ Blip FoW (${fowBeforeMove}->${fowAfterMove} tiles): ${moveBlipRes.message}\n   ↳ Intel: ${gatherIntelRes.message}\n   ↳ Kidnap: ${kidnapLocalRes.message}`);
+    logPlay('XCOM × BANNERLORD LOCAL TACTICAL MAP (CYAN BLIPS, EDGE AUTO-PAN & RIGHT-CLICK SCROLL)', `${stalkLocalRes.message}\n   ↳ Blip FoW (${fowBeforeMove}->${fowAfterMove} tiles): ${moveBlipRes.message}\n   ↳ 2-Block Edge Auto-Pan: ${edgePanMoveRes.message}\n   ↳ Right-Click Scroll: ${manualRightPanRes.message}\n   ↳ Intel: ${gatherIntelRes.message}\n   ↳ Kidnap: ${kidnapLocalRes.message}`);
 }
 window.closeLocalTacticalMap();
 

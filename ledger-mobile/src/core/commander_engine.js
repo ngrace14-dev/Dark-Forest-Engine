@@ -5707,6 +5707,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             enemyFaction,
             gridWidth: gridW,
             gridHeight: gridH,
+            cameraOffsetX: Number(options.cameraOffsetX) || 0,
+            cameraOffsetY: Number(options.cameraOffsetY) || 0,
             grid,
             squadBlips,
             selectedBlipId: squadBlips[0]?.blipId || null,
@@ -5721,7 +5723,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             turn: 1,
             tacticalLogs: [
                 `🎯🟦 [LOCAL TACTICAL SECTOR INITIALIZED — SEED #${seed}] Squad deployed at (${wx}, ${wy}) in [${biome.label}]. Macro Squad Node split into ${squadBlips.length} Cyan Blue Tracking Blips!`,
-                `🌫️👁️ [PER-BLIP FOG OF WAR & SQUAD FORMATIONS] Choose [1️⃣ SINGLE], [2️⃣ PAIR], or [👥 GROUP] movement formation. Click any ASCII tile to maneuver blips into cover before ordering GATHER INTEL, ATTACK, RAID, or KIDNAP ADVANCED UNIT!`
+                `🌫️👁️ [PER-BLIP FOG OF WAR & EDGE-PANNING] Choose [1️⃣ SINGLE], [2️⃣ PAIR], or [👥 GROUP] formation. Move within 2 tiles of any border or right-click & drag to scroll & recenter into uncharted terrain!`
             ]
         };
 
@@ -5738,6 +5740,110 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             this.localTacticalMap.active = false;
         }
         return { success: true, active: false };
+    },
+
+    getLocalTileAt(worldGX, worldGY) {
+        const ltm = this.localTacticalMap;
+        const seed = ltm?.seed || 245828856;
+        const biome = ltm?.biome || { id: 'DENSE_FOREST', color: '#112919' };
+        const hVal = Math.abs(Math.sin((worldGX * 12.9898 + worldGY * 78.233 + (seed % 997)) * 0.45) * 43758.5453) % 1;
+        let tileType = 'OPEN_GROUND';
+        let coverBonus = 0;
+        let sightBlock = 0;
+        let label = 'Mossy Forest Floor';
+        let color = biome.color || '#112919';
+
+        if (hVal > 0.84) {
+            tileType = 'BASALT_RUIN';
+            coverBonus = 45;
+            sightBlock = 1;
+            label = 'Fractured Basalt Pillar (Heavy Cover)';
+            color = '#334155';
+        } else if (hVal > 0.63) {
+            tileType = 'MIST_BRUSH';
+            coverBonus = 35;
+            sightBlock = 0;
+            label = 'Concealing Siphon-Bracken & Mist (Stealth Cover)';
+            color = '#064e3b';
+        } else if (hVal > 0.48 && biome.id !== 'OUTER_DUNES') {
+            tileType = 'IRONBARK_CANOPY';
+            coverBonus = 25;
+            sightBlock = 0;
+            label = 'Ancient Ironbark Root-Wall (Light Cover)';
+            color = '#14532d';
+        } else if (hVal < 0.08) {
+            tileType = 'HIGH_RIDGE';
+            coverBonus = 20;
+            sightBlock = -1;
+            label = 'Elevated Survey Ridge (+1 Sight Radius)';
+            color = '#3f3f46';
+        }
+        return { gx: worldGX, gy: worldGY, tileType, coverBonus, sightBlock, label, color };
+    },
+
+    panLocalTacticalCamera(dxTiles = 0, dyTiles = 0, reason = 'MANUAL_SCROLL') {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const stepX = Math.round(Number(dxTiles) || 0);
+        const stepY = Math.round(Number(dyTiles) || 0);
+        if (stepX === 0 && stepY === 0) return { success: true, shifted: false };
+
+        ltm.cameraOffsetX = (ltm.cameraOffsetX || 0) + stepX;
+        ltm.cameraOffsetY = (ltm.cameraOffsetY || 0) + stepY;
+        ltm.worldX = Math.max(80, Math.min(3920, (ltm.worldX || this.partyX || 2260) + stepX * 3));
+        ltm.worldY = Math.max(80, Math.min(3920, (ltm.worldY || this.partyY || 2180) + stepY * 3));
+        this.partyX = ltm.worldX;
+        this.partyY = ltm.worldY;
+
+        // Shift explored cell coordinates by (-stepX, -stepY) so newly exposed edge cells start unexplored!
+        const nextExplored = new Set();
+        (ltm.exploredLocalCells || new Set()).forEach(key => {
+            const [ox, oy] = String(key).split(',').map(Number);
+            const nx = ox - stepX;
+            const ny = oy - stepY;
+            if (nx >= 0 && nx < ltm.gridWidth && ny >= 0 && ny < ltm.gridHeight) {
+                nextExplored.add(`${nx},${ny}`);
+            }
+        });
+        ltm.exploredLocalCells = nextExplored;
+
+        // Rebuild local viewport grid from continuous world tile coordinates
+        const newGrid = [];
+        for (let gy = 0; gy < ltm.gridHeight; gy++) {
+            const row = [];
+            for (let gx = 0; gx < ltm.gridWidth; gx++) {
+                const tile = this.getLocalTileAt(gx + ltm.cameraOffsetX, gy + ltm.cameraOffsetY);
+                tile.gx = gx;
+                tile.gy = gy;
+                row.push(tile);
+            }
+            newGrid.push(row);
+        }
+        ltm.grid = newGrid;
+
+        // Recenter squad blips & enemy contacts in the newly panned viewport frame
+        (ltm.squadBlips || []).forEach(b => {
+            b.gx = Math.max(2, Math.min(ltm.gridWidth - 3, b.gx - stepX));
+            b.gy = Math.max(2, Math.min(ltm.gridHeight - 3, b.gy - stepY));
+        });
+        (ltm.enemyUnits || []).forEach(e => {
+            e.gx = Math.max(1, Math.min(ltm.gridWidth - 2, e.gx - stepX));
+            e.gy = Math.max(1, Math.min(ltm.gridHeight - 2, e.gy - stepY));
+        });
+
+        this.recomputeLocalFogOfWar();
+        const msg = `🧭🟦 [SECTOR CAMERA PANNED & RECENTERED (${reason})] Shifted local tactical viewport by (${stepX >= 0 ? `+${stepX}` : stepX}, ${stepY >= 0 ? `+${stepY}` : stepY}) tiles to World Coord (${ltm.worldX}, ${ltm.worldY}) — fresh uncharted horizon exposed!`;
+        ltm.tacticalLogs.unshift(msg);
+        if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        return {
+            success: true,
+            shifted: true,
+            cameraOffsetX: ltm.cameraOffsetX,
+            cameraOffsetY: ltm.cameraOffsetY,
+            worldX: ltm.worldX,
+            worldY: ltm.worldY,
+            message: msg
+        };
     },
 
     recomputeLocalFogOfWar() {
@@ -5903,6 +6009,26 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         this.recomputeLocalFogOfWar();
         const newlyUncovered = Math.max(0, ltm.exploredLocalCells.size - prevRevealed);
 
+        // Edge-Proximity Auto-Pan & Recenter: when within 2 blocks of any border, pan over & recenter to expose new uncharted terrain
+        let edgePanNote = '';
+        let autoPanDX = 0;
+        let autoPanDY = 0;
+        const centerX = Math.floor(ltm.gridWidth / 2);
+        const centerY = Math.floor(ltm.gridHeight / 2);
+        if (blip.gx <= 2) autoPanDX = blip.gx - centerX;
+        else if (blip.gx >= ltm.gridWidth - 3) autoPanDX = blip.gx - centerX;
+        if (blip.gy <= 2) autoPanDY = blip.gy - centerY;
+        else if (blip.gy >= ltm.gridHeight - 3) autoPanDY = blip.gy - centerY;
+
+        let autoPanned = false;
+        if (autoPanDX !== 0 || autoPanDY !== 0) {
+            const panRes = this.panLocalTacticalCamera(autoPanDX, autoPanDY, '2-BLOCK BORDER PROXIMITY AUTO-RECENTER');
+            if (panRes?.shifted) {
+                autoPanned = true;
+                edgePanNote = ` 🔄 [AUTO-PANNED & RECENTERED: Reached 2 blocks from sector edge -> panned to World (${ltm.worldX}, ${ltm.worldY}) to reveal uncharted wilderness!]`;
+            }
+        }
+
         const visibleEnemies = (ltm.enemyUnits || []).filter(e => e.alive && this.isLocalCellInLiveSight(e.gx, e.gy));
         let detectionNote = '';
         visibleEnemies.forEach(e => {
@@ -5920,7 +6046,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const modeTag = moveMode === 'GROUP'
             ? `👥🟦 [GROUP WEDGE MANEUVER (${movedBlips.length} BLIPS)]`
             : (moveMode === 'PAIR' ? `2️⃣🟦 [TACTICAL PAIR MANEUVER (${movedBlips.map(b => b.name).join(' & ')})]` : `🟦🧭 [BLIP REPOSITIONED]`);
-        const msg = `${modeTag} ${blip.name} advanced ${distTiles} tiles to Grid (${gx}, ${gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${blip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}`;
+        const msg = `${modeTag} ${blip.name} advanced ${distTiles} tiles to Grid (${gx}, ${gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${blip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}${edgePanNote}`;
         ltm.tacticalLogs.unshift(msg);
         if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
         return {
@@ -5928,8 +6054,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             blip,
             movedBlips,
             squadMovementMode: moveMode,
-            gx,
-            gy,
+            gx: blip.gx,
+            gy: blip.gy,
+            autoPanned,
             newlyUncovered,
             visibleEnemiesCount: visibleEnemies.length,
             message: msg
