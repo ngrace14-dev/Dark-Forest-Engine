@@ -68,7 +68,7 @@ export const CommanderUI = {
         const cw = canvas.width || 800;
         const ch = canvas.height || 800;
         ctx.clearRect(0, 0, cw, ch);
-        ctx.fillStyle = '#030508';
+        ctx.fillStyle = '#05070a';
         ctx.fillRect(0, 0, cw, ch);
 
         const z = Number(this.mapZoom || 2.2);
@@ -86,6 +86,17 @@ export const CommanderUI = {
         const partyX = ovw.partyX || 2260;
         const partyY = ovw.partyY || 2180;
         const sightR = ovw.sightRadius || 340;
+        const asciiMap = {
+            DENSE_FOREST: ':',
+            CLEARINGS: '.',
+            RIVER: '~',
+            MOUNTAIN_RING: '^',
+            CAUSEWAY: '='
+        };
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `${Math.max(7, Math.round(cellPx * 0.52))}px monospace`;
 
         for (let gx = 0; gx < 40; gx++) {
             for (let gy = 0; gy < 40; gy++) {
@@ -98,32 +109,40 @@ export const CommanderUI = {
                 const rx = gx * cellPx;
                 const ry = gy * cellPx;
                 if (!isExplored) {
-                    ctx.fillStyle = '#04070b';
+                    // Clean, dark unexplored Fog of War (#05070a) with zero noisy character walls
+                    ctx.fillStyle = '#05070a';
                     ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
                     continue;
                 }
                 const biome = ovw.getBiomeAt ? ovw.getBiomeAt(wx, wy) : { color: '#112919', id: 'DENSE_FOREST' };
-                ctx.fillStyle = biome.color || '#112919';
+                ctx.fillStyle = inLiveSight ? (biome.color || '#112919') : '#080d14';
                 ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
 
-                if (biome.id === 'DENSE_FOREST') {
-                    ctx.fillStyle = 'rgba(20, 83, 45, 0.35)';
-                    ctx.fillRect(rx + cellPx * 0.25, ry + cellPx * 0.25, cellPx * 0.5, cellPx * 0.5);
-                } else if (biome.id === 'RIVER') {
-                    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-                    ctx.fillRect(rx + cellPx * 0.15, ry + cellPx * 0.15, cellPx * 0.7, cellPx * 0.7);
-                }
-
-                if (!inLiveSight) {
-                    ctx.fillStyle = 'rgba(2, 6, 14, 0.56)';
-                    ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
+                if (inLiveSight) {
+                    if (biome.id === 'DENSE_FOREST') {
+                        ctx.fillStyle = 'rgba(20, 83, 45, 0.32)';
+                        ctx.fillRect(rx + cellPx * 0.25, ry + cellPx * 0.25, cellPx * 0.5, cellPx * 0.5);
+                    } else if (biome.id === 'RIVER') {
+                        ctx.fillStyle = 'rgba(34, 211, 238, 0.24)';
+                        ctx.fillRect(rx + cellPx * 0.15, ry + cellPx * 0.15, cellPx * 0.7, cellPx * 0.7);
+                    }
+                    const glyph = asciiMap[biome.id] || '.';
+                    ctx.fillStyle = biome.id === 'RIVER' ? 'rgba(34, 211, 238, 0.55)' : 'rgba(148, 163, 184, 0.42)';
+                    ctx.fillText(glyph, rx + cellPx * 0.5, ry + cellPx * 0.52);
+                } else {
+                    // Sparse, dim ASCII terrain characters (., :, ~, ^) in muted dark slate/forest tones outside active vision
+                    if ((gx + gy) % 2 === 0) {
+                        const glyph = asciiMap[biome.id] || '.';
+                        ctx.fillStyle = biome.id === 'RIVER' ? 'rgba(30, 58, 95, 0.45)' : 'rgba(51, 65, 85, 0.38)';
+                        ctx.fillText(glyph, rx + cellPx * 0.5, ry + cellPx * 0.52);
+                    }
                 }
             }
         }
 
         ctx.strokeStyle = CommanderEngine.CampaignManager.campaignMode === 'SOVEREIGN'
-            ? 'rgba(239, 68, 68, 0.55)'
-            : 'rgba(74, 222, 128, 0.55)';
+            ? 'rgba(239, 68, 68, 0.6)'
+            : 'rgba(0, 245, 255, 0.55)';
         ctx.lineWidth = 2.5 / z;
         ctx.beginPath();
         ctx.arc(partyX * scale, partyY * scale, sightR * scale, 0, Math.PI * 2);
@@ -1392,24 +1411,28 @@ export const CommanderUI = {
 
             const preyNodesSvg = (ovw.movingTargetEntities || []).filter(p => p.alive && ((ovw.isCoordInLiveSight && ovw.isCoordInLiveSight(p.x, p.y)) || p.stalkedLevel > 0)).map(p => `
                 <g style="cursor:pointer;" onclick="window.executeOverworldAction('HUNT_PREY','${p.id}')">
-                    <circle cx="${p.x}" cy="${p.y}" r="34" fill="${isSov ? '#991b1b' : '#b45309'}" stroke="#fde68a" stroke-width="6" stroke-dasharray="10,6"/>
-                    <text x="${p.x}" y="${Number(p.y) + 14}" text-anchor="middle" font-size="40">${p.type === 'APEX_BEAST' ? '🦌' : '📦'}</text>
+                    <circle cx="${p.x}" cy="${p.y}" r="48" fill="rgba(0,245,255,0.08)" stroke="#00f5ff" stroke-width="5" stroke-dasharray="10,8"/>
+                    <circle cx="${p.x}" cy="${p.y}" r="30" fill="rgba(34,211,238,0.22)" stroke="#22d3ee" stroke-width="5"/>
+                    <circle cx="${p.x}" cy="${p.y}" r="12" fill="#00f5ff"/>
+                    <text x="${p.x}" y="${Number(p.y) - 54}" text-anchor="middle" fill="#00f5ff" font-size="32" font-weight="bold" font-family="monospace">${p.type === 'APEX_BEAST' ? '🦌' : '📦'} ${p.name ? p.name.slice(0, 14) : 'CONTACT'}</text>
                 </g>
             `).join('');
 
             const trailPoints = (ovw.movementTrail || []).map(pt => `${pt.x},${pt.y}`).join(' ');
             const trailSvg = (ovw.movementTrail && ovw.movementTrail.length > 1)
-                ? `<polyline points="${trailPoints}" fill="none" stroke="${isSov ? '#ef4444' : '#38bdf8'}" stroke-width="12" stroke-dasharray="22,14" opacity="0.85"/>`
+                ? `<polyline points="${trailPoints}" fill="none" stroke="${isSov ? '#ef4444' : '#00f5ff'}" stroke-width="12" stroke-dasharray="22,14" opacity="0.85"/>`
                 : '';
 
             const px = ovw.partyX || 2260;
             const py = ovw.partyY || 2180;
             const partyTokenSvg = `
                 <g pointer-events="none">
-                    <circle cx="${px}" cy="${py}" r="${ovw.sightRadius || 340}" fill="none" stroke="${isSov ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.45)'}" stroke-width="8" stroke-dasharray="20,12"/>
-                    <circle cx="${px}" cy="${py}" r="58" fill="${isSov ? 'rgba(220,38,38,0.28)' : 'rgba(56,189,248,0.25)'}" stroke="${isSov ? '#ef4444' : '#38bdf8'}" stroke-width="10"/>
+                    <circle cx="${px}" cy="${py}" r="${ovw.sightRadius || 340}" fill="none" stroke="${isSov ? 'rgba(239,68,68,0.55)' : 'rgba(0,245,255,0.55)'}" stroke-width="8" stroke-dasharray="20,12"/>
+                    <circle cx="${px}" cy="${py}" r="115" fill="none" stroke="#22d3ee" stroke-width="5" stroke-dasharray="10,12" opacity="0.7"/>
+                    <circle cx="${px}" cy="${py}" r="58" fill="${isSov ? 'rgba(69,10,10,0.85)' : 'rgba(4,47,64,0.85)'}" stroke="#00f5ff" stroke-width="10"/>
+                    <circle cx="${px}" cy="${py}" r="18" fill="#00f5ff" opacity="0.45"/>
                     <text x="${px}" y="${Number(py) + 18}" text-anchor="middle" font-size="56">${isSov ? '🐺' : '🛡️'}</text>
-                    <text x="${px}" y="${Number(py) + 92}" text-anchor="middle" fill="${isSov ? '#fca5a5' : '#bae6fd'}" font-size="38" font-weight="900">${isSov ? `SOVEREIGN [${ovw.stance}]` : `SQUAD [${ovw.stance}]`}</text>
+                    <text x="${px}" y="${Number(py) + 92}" text-anchor="middle" fill="#00f5ff" font-size="38" font-weight="900">${isSov ? `SOVEREIGN [${ovw.stance}]` : `SQUAD [${ovw.stance}]`}</text>
                 </g>
             `;
 
@@ -1535,28 +1558,30 @@ export const CommanderUI = {
                 const y = gy * cellSize;
 
                 if (!isExplored) {
+                    // Clean dark/black (#05070a) unexplored Fog of War with zero dense character clutter
                     gridSvg += `
                         <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});">
-                            <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#04070b" stroke="#0f172a" stroke-width="1"/>
-                            <text x="${x + 20}" y="${y + 24}" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="13">░</text>
-                            <title>Uncharted Local ASCII Fog (${gx}, ${gy}) — Click to Maneuver Cyan Squad [${moveMode}] Here</title>
+                            <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#05070a" stroke="#080d14" stroke-width="0.6"/>
+                            <title>Uncharted Local Fog (${gx}, ${gy}) — Click to Maneuver Cyan Squad [${moveMode}] Here</title>
                         </g>
                     `;
                     continue;
                 }
 
-                const fillCol = tile.color || '#112919';
-                let iconTxt = '·';
-                if (tile.tileType === 'BASALT_RUIN') iconTxt = '🏛️';
-                else if (tile.tileType === 'MIST_BRUSH') iconTxt = '🌿';
-                else if (tile.tileType === 'IRONBARK_CANOPY') iconTxt = '🌲';
-                else if (tile.tileType === 'HIGH_RIDGE') iconTxt = '⛰️';
+                const fillCol = inLiveSight ? (tile.color || '#0b1913') : '#060a10';
+                let asciiChar = '.';
+                if (tile.tileType === 'BASALT_RUIN') asciiChar = '^';
+                else if (tile.tileType === 'MIST_BRUSH') asciiChar = '~';
+                else if (tile.tileType === 'IRONBARK_CANOPY') asciiChar = ':';
+                else if (tile.tileType === 'HIGH_RIDGE') asciiChar = '^';
+
+                const showSparseAscii = inLiveSight || ((gx + gy) % 2 === 0);
+                const glyphColor = inLiveSight ? '#64748b' : '#334155';
 
                 gridSvg += `
                     <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});">
-                        <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>
-                        <text x="${x + 20}" y="${y + 25}" text-anchor="middle" font-family="monospace" fill="#64748b" font-size="${iconTxt === '·' ? '15' : '17'}" opacity="${inLiveSight ? '0.92' : '0.45'}">${iconTxt}</text>
-                        ${!inLiveSight ? `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="rgba(2,6,14,0.58)"/>` : ''}
+                        <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}" stroke="rgba(30,41,59,0.35)" stroke-width="0.8"/>
+                        ${showSparseAscii ? `<text x="${x + 20}" y="${y + 24}" text-anchor="middle" font-family="monospace" fill="${glyphColor}" font-size="14" opacity="${inLiveSight ? '0.88' : '0.42'}">${asciiChar}</text>` : ''}
                         <title>ASCII Tactical Cell (${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%] — Click to Reposition Cyan Blip [${moveMode}]</title>
                     </g>
                 `;
@@ -1566,13 +1591,14 @@ export const CommanderUI = {
         const enemiesSvg = (ltm.enemyUnits || []).filter(e => e.alive && ((ovw.isLocalCellInLiveSight && ovw.isLocalCellInLiveSight(e.gx, e.gy)) || e.intelGathered)).map(e => {
             const cx = e.gx * cellSize + cellSize * 0.5;
             const cy = e.gy * cellSize + cellSize * 0.5;
-            const col = e.isAdvancedUnit ? '#a855f7' : (e.isSupplyCache ? '#f59e0b' : '#ef4444');
-            const badge = e.isAdvancedUnit ? '👑ADV' : (e.isSupplyCache ? '📦CACHE' : '⚔️GRD');
+            const badge = e.isAdvancedUnit ? '👑ADV' : (e.isSupplyCache ? '📦CACHE' : '⚔️CNT');
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${Math.max(0, e.gx - 1)}, ${e.gy});">
-                    <circle cx="${cx}" cy="${cy}" r="16" fill="${col}" stroke="#fde68a" stroke-width="2.5"/>
-                    <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="900">${badge}</text>
-                    <text x="${cx}" y="${cy - 20}" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="900">${e.name.slice(0, 18)} (HP:${e.hp})</text>
+                    <circle cx="${cx}" cy="${cy}" r="22" fill="rgba(0,245,255,0.08)" stroke="#00f5ff" stroke-width="1.5" stroke-dasharray="4,3"/>
+                    <circle cx="${cx}" cy="${cy}" r="14" fill="rgba(8,51,68,0.88)" stroke="#22d3ee" stroke-width="2.5"/>
+                    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#00f5ff"/>
+                    <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#e0f2fe" font-size="9.5" font-weight="900">${badge}</text>
+                    <text x="${cx}" y="${cy - 22}" text-anchor="middle" fill="#00f5ff" font-size="10.5" font-weight="900" font-family="monospace">${e.name.slice(0, 18)} (HP:${e.hp})</text>
                 </g>
             `;
         }).join('');
@@ -1585,10 +1611,11 @@ export const CommanderUI = {
             const sightR = ((b.sightRadius || 4) + (tile?.tileType === 'HIGH_RIDGE' ? 1 : 0)) * cellSize;
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.selectLocalBlip('${b.blipId}');">
-                    <circle cx="${cx}" cy="${cy}" r="${sightR}" fill="rgba(0, 240, 255, 0.05)" stroke="${isSel ? '#00f0ff' : 'rgba(56, 189, 248, 0.45)'}" stroke-width="${isSel ? '2.5' : '1.5'}" stroke-dasharray="8,5" pointer-events="none"/>
-                    <circle cx="${cx}" cy="${cy}" r="${isSel ? '16' : '13'}" fill="rgba(0, 240, 255, 0.28)" stroke="${isSel ? '#ffffff' : '#00f0ff'}" stroke-width="${isSel ? '3.5' : '2.5'}"/>
-                    <circle cx="${cx}" cy="${cy}" r="6" fill="#00f0ff"/>
-                    <text x="${cx}" y="${cy - 20}" text-anchor="middle" fill="#00f0ff" font-size="11.5" font-weight="900">🟦#${idx + 1} ${b.name.split(' ')[0]} ${b.stealthActive ? `🥷${b.stealthRating}%` : '⚡'}</text>
+                    <circle cx="${cx}" cy="${cy}" r="${sightR}" fill="rgba(0, 245, 255, 0.05)" stroke="${isSel ? '#00f5ff' : 'rgba(34, 211, 238, 0.45)'}" stroke-width="${isSel ? '2.5' : '1.5'}" stroke-dasharray="8,5" pointer-events="none"/>
+                    <circle cx="${cx}" cy="${cy}" r="${isSel ? '21' : '17'}" fill="none" stroke="#22d3ee" stroke-width="1.4" stroke-dasharray="3,4" opacity="0.75"/>
+                    <circle cx="${cx}" cy="${cy}" r="${isSel ? '15' : '12'}" fill="rgba(0, 245, 255, 0.28)" stroke="${isSel ? '#ffffff' : '#00f5ff'}" stroke-width="${isSel ? '3.5' : '2.5'}"/>
+                    <circle cx="${cx}" cy="${cy}" r="5.5" fill="#00f5ff"/>
+                    <text x="${cx}" y="${cy - 22}" text-anchor="middle" fill="#00f5ff" font-size="11.5" font-weight="900">🟦#${idx + 1} ${b.name.split(' ')[0]} ${b.stealthActive ? `🥷${b.stealthRating}%` : '⚡'}</text>
                 </g>
             `;
         }).join('');
@@ -1722,15 +1749,16 @@ export const CommanderUI = {
 
         const preyNodesSvg = (ovw.movingTargetEntities || []).filter(p => p.alive && ((ovw.isCoordInLiveSight && ovw.isCoordInLiveSight(p.x, p.y)) || p.stalkedLevel > 0)).map(p => `
             <g style="cursor:pointer;" onclick="event.stopPropagation(); window.setWaypoint(${p.x}, ${p.y}, { label: '${p.name.replace(/'/g, "\\'")}', instantArrival: false }); window.executeOverworldAction('HUNT_PREY','${p.id}');">
-                <circle cx="${p.x}" cy="${p.y}" r="24" fill="${isSov ? '#991b1b' : '#b45309'}" stroke="#fde68a" stroke-width="4" stroke-dasharray="8,5"/>
-                <text x="${p.x}" y="${Number(p.y) + 10}" text-anchor="middle" font-size="30">${p.type === 'APEX_BEAST' ? '🦌' : '📦'}</text>
-                <text x="${p.x}" y="${Number(p.y) + 46}" text-anchor="middle" fill="#fde68a" font-size="24" font-weight="bold">${isSov ? '🩸PREY' : '⚔️CONVOY'}</text>
+                <circle cx="${p.x}" cy="${p.y}" r="36" fill="rgba(0,245,255,0.08)" stroke="#00f5ff" stroke-width="3.5" stroke-dasharray="8,6"/>
+                <circle cx="${p.x}" cy="${p.y}" r="22" fill="rgba(34,211,238,0.22)" stroke="#22d3ee" stroke-width="3.5"/>
+                <circle cx="${p.x}" cy="${p.y}" r="9" fill="#00f5ff"/>
+                <text x="${p.x}" y="${Number(p.y) + 48}" text-anchor="middle" fill="#00f5ff" font-size="22" font-weight="bold" font-family="monospace">${isSov ? '◎ PREY CONTACT' : '◎ CONVOY BLIP'}</text>
             </g>
         `).join('');
 
         const trailPoints = (ovw.movementTrail || []).map(pt => `${pt.x},${pt.y}`).join(' ');
         const trailSvg = (ovw.movementTrail && ovw.movementTrail.length > 1)
-            ? `<polyline points="${trailPoints}" fill="none" stroke="${isSov ? '#ef4444' : '#38bdf8'}" stroke-width="7" stroke-dasharray="16,10" opacity="0.85"/>`
+            ? `<polyline points="${trailPoints}" fill="none" stroke="${isSov ? '#ef4444' : '#00f5ff'}" stroke-width="7" stroke-dasharray="16,10" opacity="0.85"/>`
             : '';
 
         const px = ovw.partyX || 2260;
@@ -1739,18 +1767,20 @@ export const CommanderUI = {
         const waypointSvg = (ovw.targetX !== null && ovw.targetY !== null)
             ? `
                 <g pointer-events="none">
-                    <line x1="${px}" y1="${py}" x2="${ovw.targetX}" y2="${ovw.targetY}" stroke="#fde68a" stroke-width="6" stroke-dasharray="14,10"/>
-                    <circle cx="${ovw.targetX}" cy="${ovw.targetY}" r="26" fill="none" stroke="#fde68a" stroke-width="5"/>
-                    <text x="${ovw.targetX}" y="${ovw.targetY - 34}" text-anchor="middle" fill="#fde68a" font-size="28" font-weight="900">🚩 ${ovw.targetLabel || 'WAYPOINT'}</text>
+                    <line x1="${px}" y1="${py}" x2="${ovw.targetX}" y2="${ovw.targetY}" stroke="#00f5ff" stroke-width="5" stroke-dasharray="14,10"/>
+                    <circle cx="${ovw.targetX}" cy="${ovw.targetY}" r="26" fill="none" stroke="#00f5ff" stroke-width="4.5"/>
+                    <text x="${ovw.targetX}" y="${ovw.targetY - 34}" text-anchor="middle" fill="#00f5ff" font-size="26" font-weight="900">🚩 ${ovw.targetLabel || 'WAYPOINT'}</text>
                 </g>
             `
             : '';
         const partyTokenSvg = `
             <g pointer-events="none">
-                <circle cx="${px}" cy="${py}" r="${ovw.sightRadius || 340}" fill="none" stroke="${isSov ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.45)'}" stroke-width="5" stroke-dasharray="18,12"/>
-                <circle cx="${px}" cy="${py}" r="42" fill="${isSov ? 'rgba(220,38,38,0.32)' : 'rgba(56,189,248,0.30)'}" stroke="${isSov ? '#ef4444' : '#38bdf8'}" stroke-width="6"/>
-                <text x="${px}" y="${Number(py) + 14}" text-anchor="middle" font-size="42">${isSov ? '🐺' : '🛡️'}</text>
-                <text x="${px}" y="${Number(py) + 68}" text-anchor="middle" fill="${isSov ? '#fca5a5' : '#bae6fd'}" font-size="28" font-weight="900">${isSov ? `SOVEREIGN [${ovw.stance}]` : `SQUAD [${ovw.stance}]`}</text>
+                <circle cx="${px}" cy="${py}" r="${ovw.sightRadius || 340}" fill="none" stroke="${isSov ? 'rgba(239,68,68,0.55)' : 'rgba(0,245,255,0.55)'}" stroke-width="5" stroke-dasharray="18,12"/>
+                <circle cx="${px}" cy="${py}" r="85" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-dasharray="8,10" opacity="0.72"/>
+                <circle cx="${px}" cy="${py}" r="42" fill="${isSov ? 'rgba(69,10,10,0.85)' : 'rgba(4,47,64,0.85)'}" stroke="#00f5ff" stroke-width="6"/>
+                <circle cx="${px}" cy="${py}" r="14" fill="#00f5ff" opacity="0.5"/>
+                <text x="${px}" y="${Number(py) + 14}" text-anchor="middle" font-size="40">${isSov ? '🐺' : '🛡️'}</text>
+                <text x="${px}" y="${Number(py) + 68}" text-anchor="middle" fill="#00f5ff" font-size="28" font-weight="900">${isSov ? `SOVEREIGN [${ovw.stance}]` : `SQUAD [${ovw.stance}]`}</text>
             </g>
         `;
 
