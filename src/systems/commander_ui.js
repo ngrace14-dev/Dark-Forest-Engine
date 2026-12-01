@@ -47,7 +47,7 @@ export const CommanderUI = {
         const z = Number((this.mapZoom || 2.2).toFixed(2));
         const px = Number((this.mapPanX || 0).toFixed(1));
         const py = Number((this.mapPanY || 0).toFixed(1));
-        if (g) {
+        if (g && typeof g.setAttribute === 'function') {
             g.setAttribute('transform', `translate(2000, 2000) scale(${z}) translate(${-2000 + px}, ${-2000 + py})`);
         }
         if (badge) {
@@ -899,6 +899,13 @@ export const CommanderUI = {
         };
         window.openTacticalEncounter = (id = null) => {
             this.openTacticalEncounterModal(id);
+            const isSov = CommanderEngine.CampaignManager.campaignMode === 'SOVEREIGN';
+            if (!isSov && CommanderEngine.ForestOverworldEngine?.openLocalTacticalMap) {
+                CommanderEngine.ForestOverworldEngine.openLocalTacticalMap({
+                    worldX: CommanderEngine.ForestOverworldEngine.partyX,
+                    worldY: CommanderEngine.ForestOverworldEngine.partyY
+                });
+            }
             this.renderExploreForestModal(false);
         };
         window.executeEncounterAction = (act) => {
@@ -932,9 +939,15 @@ export const CommanderUI = {
             this.closeFacilityModal();
             this.activeBookTab = 'WARBOARD';
             this.mapViewMode = 'TACTICAL_MAP';
+            if (!isSov && CommanderEngine.ForestOverworldEngine && (!CommanderEngine.ForestOverworldEngine.localTacticalMap || !CommanderEngine.ForestOverworldEngine.localTacticalMap.active)) {
+                CommanderEngine.ForestOverworldEngine.openLocalTacticalMap({
+                    worldX: CommanderEngine.ForestOverworldEngine.partyX,
+                    worldY: CommanderEngine.ForestOverworldEngine.partyY
+                });
+            }
             this.showBanner(isSov
-                ? '🐺🌲 [PREDATOR OVERWORLD POP-UP MAP] Stalking the Dark Forest as The Pale Sovereign! Tap any node or caravan to STALK, HUNT, ATTACK & FEED!'
-                : '🌲🧭 [EXPLORE FOREST OVERWORLD POP-UP] Mount & Blade Squad Overview Map active! Tap any parish node to navigate your trained squad across the forest!');
+                ? '🐺🌲 [PREDATOR OVERWORLD POP-UP MAP] Stalking the Dark Forest as The Pale Sovereign! Tap any node or caravan to STALK, HUNT, ATTACK, FEED, PROBE, MARK, CULTIVATE & HARVEST!'
+                : '🌲🧭 [EXPLORE FOREST // LOCAL ASCII TACTICAL VIEW] Local 20×20 ASCII Sector & Cyan Squad Blips active! Maneuver in Single, Pair, or Group formation, or zoom out to the 500k Sq. Mi. Overworld!');
             this.renderWarBoardReader();
             this.renderExploreForestModal();
             this.render();
@@ -995,6 +1008,7 @@ export const CommanderUI = {
             this.renderWarBoardReader();
             this.renderExploreForestModal(false);
             this.render();
+            return res;
         };
         window.setOverworldStance = (stance) => {
             const res = CommanderEngine.ForestOverworldEngine?.setStance?.(stance);
@@ -1026,6 +1040,13 @@ export const CommanderUI = {
             this.renderExploreForestModal(false);
             return res;
         };
+        window.setSquadMovementMode = (mode = 'SINGLE') => {
+            const res = CommanderEngine.ForestOverworldEngine?.setSquadMovementMode?.(mode);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
         window.toggleLocalBlipStealth = (blipId = null) => {
             const res = CommanderEngine.ForestOverworldEngine?.toggleLocalBlipStealth?.(blipId);
             if (res?.message) this.showBanner(res.message);
@@ -1033,8 +1054,8 @@ export const CommanderUI = {
             this.renderExploreForestModal(false);
             return res;
         };
-        window.moveLocalBlip = (blipId, gx, gy) => {
-            const res = CommanderEngine.ForestOverworldEngine?.moveLocalBlip?.(blipId, gx, gy);
+        window.moveLocalBlip = (blipId, gx, gy, modeOverride = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.moveLocalBlip?.(blipId, gx, gy, modeOverride);
             if (res?.message) this.showBanner(res.message);
             this.renderWarBoardReader();
             this.renderExploreForestModal(false);
@@ -1500,6 +1521,9 @@ export const CommanderUI = {
         const svgW = (ltm.gridWidth || 20) * cellSize;
         const svgH = (ltm.gridHeight || 20) * cellSize;
         const selectedBlip = (ltm.squadBlips || []).find(b => b.blipId === ltm.selectedBlipId) || (ltm.squadBlips || [])[0] || null;
+        const moveMode = ltm.squadMovementMode || 'SINGLE';
+        const partnerBlip = (ltm.squadBlips || []).find(b => b.blipId === ltm.pairPartnerBlipId && b.blipId !== selectedBlip?.blipId)
+            || (ltm.squadBlips || []).find(b => b.blipId !== selectedBlip?.blipId) || null;
 
         let gridSvg = '';
         for (let gy = 0; gy < (ltm.gridHeight || 20); gy++) {
@@ -1511,12 +1535,18 @@ export const CommanderUI = {
                 const y = gy * cellSize;
 
                 if (!isExplored) {
-                    gridSvg += `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#04070b" stroke="#0f172a" stroke-width="1" style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});"><title>Uncharted Local Fog (${gx}, ${gy}) — Click to Move Selected Cyan Blip Here</title></rect>`;
+                    gridSvg += `
+                        <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});">
+                            <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#04070b" stroke="#0f172a" stroke-width="1"/>
+                            <text x="${x + 20}" y="${y + 24}" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="13">░</text>
+                            <title>Uncharted Local ASCII Fog (${gx}, ${gy}) — Click to Maneuver Cyan Squad [${moveMode}] Here</title>
+                        </g>
+                    `;
                     continue;
                 }
 
                 const fillCol = tile.color || '#112919';
-                let iconTxt = '';
+                let iconTxt = '·';
                 if (tile.tileType === 'BASALT_RUIN') iconTxt = '🏛️';
                 else if (tile.tileType === 'MIST_BRUSH') iconTxt = '🌿';
                 else if (tile.tileType === 'IRONBARK_CANOPY') iconTxt = '🌲';
@@ -1525,9 +1555,9 @@ export const CommanderUI = {
                 gridSvg += `
                     <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});">
                         <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>
-                        ${iconTxt ? `<text x="${x + 20}" y="${y + 26}" text-anchor="middle" font-size="18" opacity="${inLiveSight ? '0.92' : '0.45'}">${iconTxt}</text>` : ''}
+                        <text x="${x + 20}" y="${y + 25}" text-anchor="middle" font-family="monospace" fill="#64748b" font-size="${iconTxt === '·' ? '15' : '17'}" opacity="${inLiveSight ? '0.92' : '0.45'}">${iconTxt}</text>
                         ${!inLiveSight ? `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="rgba(2,6,14,0.58)"/>` : ''}
-                        <title>Grid (${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%] — Click to Reposition Selected Cyan Blip</title>
+                        <title>ASCII Tactical Cell (${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%] — Click to Reposition Cyan Blip [${moveMode}]</title>
                     </g>
                 `;
             }
@@ -1591,7 +1621,11 @@ export const CommanderUI = {
                     </div>
                 </div>
                 <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap; margin:4px 0;">
-                    <span style="font-size:9px; color:#67e8f9; font-weight:bold;">CYAN SQUAD BLIPS:</span>
+                    <span style="font-size:9px; color:#67e8f9; font-weight:bold;">SQUAD MOVEMENT COMMANDS:</span>
+                    <button class="cmd-btn" style="padding:3px 7px; font-size:8.5px; background:${moveMode === 'SINGLE' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('SINGLE')">1️⃣ Move Single Unit</button>
+                    <button class="cmd-btn" style="padding:3px 7px; font-size:8.5px; background:${moveMode === 'PAIR' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('PAIR')">2️⃣ Move Pair${partnerBlip ? ` (+${partnerBlip.name.split(' ')[0]})` : ''}</button>
+                    <button class="cmd-btn" style="padding:3px 7px; font-size:8.5px; background:${moveMode === 'GROUP' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('GROUP')">👥 Move Full Group (${(ltm.squadBlips || []).length})</button>
+                    <span style="font-size:9px; color:#67e8f9; font-weight:bold; margin-left:4px;">CYAN BLIPS:</span>
                     ${blipRosterHtml}
                     ${selectedBlip ? `
                         <button class="cmd-btn" style="padding:3px 7px; font-size:9px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.toggleLocalBlipStealth('${selectedBlip.blipId}')">
@@ -1617,6 +1651,10 @@ export const CommanderUI = {
                         <button class="cmd-btn" style="padding:4px 10px; font-size:9.5px; background:${ltm.kidnapUnlocked ? '#3b0764' : '#1e293b'}; border-color:${ltm.kidnapUnlocked ? '#c084fc' : '#64748b'}; color:${ltm.kidnapUnlocked ? '#f3e8ff' : '#94a3b8'}; font-weight:900;" onclick="window.executeLocalTacticalAction('KIDNAP_ADVANCED_UNIT')">
                             ${ltm.kidnapUnlocked ? `⛓️👑 Kidnap Advanced Unit (${advEnemy?.kidnapped ? 'CAPTURED' : (advEnemy?.name?.slice(0, 22) || 'Specialist')})` : '🔒⛓️ Kidnap Advanced Unit (Upgrade Squad/Recon First)'}
                         </button>
+                        <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#082f49; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.executeIsometricSliceAction('MOBILIZE')">🛡️ [1] Mobilize Walls</button>
+                        <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.executeIsometricSliceAction('DISPATCH')">🌲 [2] Dispatch Fuel</button>
+                        <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#3b0764; border-color:#c084fc; color:#f3e8ff; font-weight:bold;" onclick="window.executeIsometricSliceAction('FORTIFY')">🧱 [3] Fortify</button>
+                        <button class="cmd-btn" style="padding:4px 8px; font-size:9px; background:#1e3a8a; border-color:#60a5fa; color:#dbeafe; font-weight:bold;" onclick="window.executeIsometricSliceAction('ANCHOR')">⚓ [4] Anchor Shift</button>
                     </div>
                     <div style="font-size:8.5px; color:#a5f3fc; max-width:100%; overflow:hidden; text-overflow:ellipsis;">
                         ${(ltm.tacticalLogs || [])[0] || ''}
@@ -1793,12 +1831,20 @@ export const CommanderUI = {
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#2e1065; border-color:#a855f7; color:#f3e8ff; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🐾 Stalk Prey</button>
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#450a0a; border-color:#dc2626; color:#fecaca; font-weight:bold;" onclick="window.executeOverworldAction('HUNT_PREY')">🩸 Hunt &amp; Pounce</button>
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#3b0764; border-color:#e879f9; color:#fae8ff; font-weight:bold;" onclick="window.executeOverworldAction('FEED')">🥩 Feed &amp; Gorge</button>
+                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#2a0808; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="window.executeIsometricSliceAction('PROBE')">🐺 [1] PROBE</button>
+                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#3f0d12; border-color:#f87171; color:#fee2e2; font-weight:bold;" onclick="window.executeIsometricSliceAction('MARK')">🎯 [2] MARK</button>
+                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#4c0519; border-color:#fb7185; color:#ffe4e6; font-weight:bold;" onclick="window.executeIsometricSliceAction('CULTIVATE')">⚔️ [3] CULTIVATE</button>
+                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#180202; border-color:#dc2626; color:#fca5a5; font-weight:bold;" onclick="window.executeIsometricSliceAction('HARVEST')">💀 [4] HARVEST</button>
                             `
                             : `
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#083344; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🏹🟦 Recon Stalk (Zoom Local Cyan Blips)</button>
+                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#083344; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🏹🟦 Recon Stalk (Local ASCII Cyan Blips)</button>
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#0c4a6e; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.executeOverworldAction('SCOUT_LOCAL')">🎯🟦 Scout Local Sector</button>
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.executeOverworldAction('HUNT_PREY')">⚔️ Intercept Convoy</button>
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.executeOverworldAction('FEED')">⛺ Camp &amp; Forage</button>
+                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#082f49; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.executeIsometricSliceAction('MOBILIZE')">🛡️ [1] MOBILIZE</button>
+                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.executeIsometricSliceAction('DISPATCH')">🌲 [2] DISPATCH</button>
+                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#3b0764; border-color:#c084fc; color:#f3e8ff; font-weight:bold;" onclick="window.executeIsometricSliceAction('FORTIFY')">🧱 [3] FORTIFY</button>
+                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#1e3a8a; border-color:#60a5fa; color:#dbeafe; font-weight:bold;" onclick="window.executeIsometricSliceAction('ANCHOR')">⚓ [4] ANCHOR</button>
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.sendExpedition('GUARDED_CARAVAN','${selNode.name}'); window.CommanderUI.renderExploreForestModal(false);">🛡️ Send Caravan</button>
                                 <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.sendExpedition('PROXY_RAID','${selNode.name}'); window.CommanderUI.renderExploreForestModal(false);">🗡️ Proxy Raid</button>
                             `
@@ -3139,8 +3185,14 @@ export const CommanderUI = {
                 <!-- ZONE 3: CENTER VIEWPORT (74%+ OPEN TACTICAL CANVAS + COLLAPSIBLE DRAWER) -->
                 <div id="slice-zone3-center-viewport" style="padding:8px 10px; min-height:110px; display:flex; flex-direction:column; justify-content:space-between;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                        <span style="font-family:'Cinzel',serif; font-weight:900; font-size:10.5px; color:${sk.accentPrimary};">PHASE: ${st.phase} // SKIN: ${st.skin}</span>
-                        <div style="display:flex; gap:4px;">
+                        <span style="font-family:'Cinzel',serif; font-weight:900; font-size:10.5px; color:${sk.accentPrimary};">PHASE: ${st.phase} // SKIN: ${st.skin} // ${isSov ? 'PREDATOR HARVEST OVERWORLD' : 'LOCAL 20×20 ASCII TACTICAL SECTOR (CYAN BLIPS)'}</span>
+                        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                            ${!isSov ? `
+                                <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#e0f2fe;" onclick="window.setSquadMovementMode('SINGLE')">1️⃣ Single</button>
+                                <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#e0f2fe;" onclick="window.setSquadMovementMode('PAIR')">2️⃣ Pair</button>
+                                <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#e0f2fe;" onclick="window.setSquadMovementMode('GROUP')">👥 Group</button>
+                            ` : ''}
+                            <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; background:#14532d; border-color:#4ade80; color:#dcfce7; font-weight:bold;" onclick="window.openExploreForest()">🗺️ Expand Full Tactical Map</button>
                             <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px;" onclick="window.executeIsometricSliceAction('SWITCH_MODE_ORDER')">🏰 Order</button>
                             <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#ef4444; color:#fecaca;" onclick="window.executeIsometricSliceAction('SWITCH_MODE_SOVEREIGN')">🩸 Sovereign</button>
                             <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px;" onclick="window.closeIsometricTacticalSlice()">✖ Close</button>

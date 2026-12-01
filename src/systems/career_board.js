@@ -162,6 +162,22 @@ export class CareerBoardSystem {
         return board;
     }
 
+    /**
+     * Returns only the gated careers currently unlocked for the player on the village Careers Board
+     * (starting with Tier 1 Foundations on Day 1 instead of overwhelming the player with all 34 careers).
+     */
+    getGatedCareersForPlayer(villageId = 'village_oakhaven', playerSkillPoints = {}, playerState = {}) {
+        const board = this.ensureVillageCareerBoard(villageId);
+        const tree = rootScope.GatedCareerProgressionTreeSystem;
+        if (!tree || typeof tree.getUnlockedCareersAndHybrids !== 'function') {
+            return {
+                unlockedStandardCareers: board.availableCareers.slice(0, 8),
+                unlockedHybrids: []
+            };
+        }
+        return tree.getUnlockedCareersAndHybrids(playerSkillPoints, playerState);
+    }
+
     selectCareerOnBoard(villageId, careerId, playerActor = { id: 'player', name: 'Player' }, villageName = 'Oakhaven') {
         const board = this.ensureVillageCareerBoard(villageId, villageName);
         const merchant = board.merchantsByCareer.get(careerId);

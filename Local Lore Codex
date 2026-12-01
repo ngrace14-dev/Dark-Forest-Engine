@@ -449,4 +449,44 @@ Wanted Posters, Tear-Downs (-10 Heat under 400) & The Nightly Scribe Sunset Audi
 
 One-Time Outfit Change Concession: Seekers are granted one special concession to lose active Heat and pursuit via a clean Outfit Change out of guard sight.
 
+Gated Career Progression Tree, Mid-Game Dual-Path Hybrids, High Grand Priest & Truth-Gated Void-Navigator
+
+Tiered Career Gating: Day 1 seekers only see Tier 1 Foundation careers on the Village Careers Board, unlocking Tier 2–6 branches through proficiency milestones and House Favor.
+
+Mid-Game Dual-Path Hybrid Classes & Prestige Evolutions: Mastering two convergent careers (100+ proficiency each) unlocks mid-game Hybrids that evolve into endgame Prestige offices:
+- Hunter + Info Broker (Thief/Spy) -> For-Hire Assassin -> Royal Assassin of the Crown.
+- Scribe + Alchemist -> Runic Healer (magic healer equivalent) -> Royal Apothecary-Surgeon.
+- Lorekeeper + Registrar -> Church Priest -> High Grand Priest (granting de facto control of the Church faction, while remaining bound by the institutional checks and balances of the Crown, Chancery, and 19 Noble Houses).
+- Shift Navigator + Shift Cartographer -> Void-Navigator (strictly gated until the seeker personally witnesses the cosmological truth of the rotating Mountain Ring, the 6,000-year gap, or the Pale Sovereign).
+
 House Widow: Harvests canopy parasitic vines; supplies cold-agents and weapon poison resins to alchemists.
+
+VII. THE BROKEN REALITY, CHANCERY RÚNAKEFLI TALLIES, POEM TRAP MATRIX & TACTICAL OVERWORLD ARCHITECTURE
+
+Canonical Index of 10 Core Attributes, 12 Combat Proficiencies & 34 Job Skills
+
+10 Core Attributes (0–200 Ceiling, 150 True Master Cap, 185 Atrophy Floor): MELEE_ATT (Duskendale), MELEE_DEF (World's End Gate), RANGED (Drowned Keep), TOUGHNESS (World's End Gate), DODGE (The Rookery), STEALTH (The Rookery), SURVIVAL (Cullfield), LORE (Obsidian Citadel), POISE (Obsidian Citadel), FOCUS (Gloomhaven).
+
+12 Combat Skill Proficiencies (0–200 Ceiling, 150 True Master Cap): Heavy Cleaver Mastery (Grimsby), Polearm & Halberd Phalanx (World's End Gate), Dueling Blade Riposte (Duskendale), Bludgeon & Anchor-Breaker (Iron Slag Engine), Bolt-Caster & Arbalest (Obsidian Citadel), Harpoon & Ballista Ordnance (Drowned Keep), Shield Wall Bastion (Hollow Creek), Evasive Footwork Skirmish (Oakhaven), Shadow-Blink Ambush (The Rookery), Alchemical Venom Warfare (Widow's Web), Runic Ward Channeling (Scorched Bastion), Churn Survival Endurance (Ashen Hold).
+
+Orphic Hydrology, The Geometer, Material Permutation, Phase-Shift Breaches & Void-Touched Agents
+
+Orphic Hydrology & Dune Infinity Feeds: The Mountain Ring acts as the primary watershed draining into the 250-mile Great Lake sink along 4 Tectonic Plate Vectors, while Endless Dune rivers flow inward from extra-dimensional Infinity Feed siphon rifts.
+
+The Geometer (HOST_ONLY Entity): Manifests when Geological Dissonance exceeds 0.65; evolves across 4 narrative calcification stages. Slaying The Geometer wipes the Ideal Geological Blueprint, inflicts a 10x Entropy Multiplier, and triggers a 2.5x Tidewater storm surge.
+
+Stochastic Material Permutation & Phase-Shift Breaches: A 1-in-100,000 collision fracture swaps physical properties between canonical materials (Ironbark, Basalt, Siphon-Resin, Gloom-Glass). A 10^-7 per-tick Phase-Shift Breach turns objects non-solid, teleporting overlapping squads across the Overworld and erupting a 5x5 tile Corruption Zone.
+
+Void-Touched Agents: Operatives accumulate Void Taint (0.0–1.0), gaining unstable Weibull-distribution Fractal Bloom power spikes and progressive name/silhouette corruption until 1.0 Taint triggers a terminal Shatter Event.
+
+The Chancery Rúnakefli Split-Tally Engine & The Poem Trap Matrix
+
+Elder Futhark Orthography & Rúnakefli Split-Tallies: The Chancery encodes resource manifests into 24-Rune Elder Futhark phonetic inscriptions on wooden Rúnakefli tally sticks notched with edge tallies (10/5/1) and stamped with 19-House Bind-Rune Seals (Samstavsrunor). Tallies are split lengthwise into creditor Stock Shards and debtor Foil Shards verified by wood-grain fracture checksums.
+
+The 5-Class Poem Trap Matrix & 18,000-Year Semantic Decay: Folklore operates across 5 Epistemic Classes (Observational Truth, Institutional Revision, The Bait Lure, Orb's Half-Truth, Suppressed Root) governed by Hard Reference-Frame Knowledge Ceilings, 4-beat double-dot caesura stanzas, Two-Key Interlocking Counter-Poems, and a 3-Rule Semantic Decay pipeline (Pronoun Drift, Metric Fossilization, and Medium Corruption across Iron Chantry Stone, Flayed Quill Bone Tallies, and Village Nursery Rhymes) alongside the 19-House Tombstone Records.
+
+Tactical Overworld Scale, Cyan-Blip Local Sector Maps, 6-Stage Facility Grid & Asymmetric Village TD / Huntsman Loop
+
+500,000 Sq. Mile Forest & Procedural 20x20 Local Tactical Maps: Squads march across a 4000x4000 continuous biome Overworld with 3-day starting supplies (auto-returning via a timed trek when depleted). Scouting zooms into a 20x20 local tactical grid where the squad breaks into individual Cyan Blue Tracking Blips with per-blip Fog of War, stealth cover, Crossfire Attack, Supply Raid, and Kidnap Advanced Unit (capturing enemy specialists alive into the Basalt Inquest Chamber), synchronized via the Watch Dogs–style Companion Sync Bridge.
+
+Asymmetric Village TD vs. Pale Sovereign Huntsman Cultivation: Under Classic Isometric projection (bound to assets/tileset.json), Order mobilizes wall guards onto Watchtowers, Palisades, and OCP Posts while dispatching Adventurers for Barrier Fuel; the Pale Sovereign dispatches probing Wendigo packs and the Huntsman & Orb to mark candidates whose stats exceed lastHarvestedStats, beat them to 5% HP, inflict 24-hour Huntsman's Scorn isolation, and execute the Macabre Harvest to evolve Lesser Wendigos into Vampires and Berzerkers.

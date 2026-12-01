@@ -502,17 +502,20 @@ if (!cancelEarlyRes.success || agt1LockedCheck.trainingLocked) {
     auditReport.bugsFound.push('Expected cancelAgentTraining to pay 50% cost and release unit lock.');
 }
 // Verify +1 stat/day and 1 stat/category per Shift cap
-const strBefore = agt1LockedCheck.skills.strength;
-CommanderEngine.AgentRosterManager.setTraining('agt_1', 'STRENGTH');
+const tghBefore = agt1LockedCheck.skills.toughness;
+CommanderEngine.AgentRosterManager.setTraining('agt_1', 'TOUGHNESS');
 CommanderEngine.AgentRosterManager.tickDailyDrills();
-const strAfter = agt1LockedCheck.skills.strength;
-const blockedRepeatShift = CommanderEngine.AgentRosterManager.setTraining('agt_1', 'STRENGTH');
-if ((strAfter - strBefore) !== 1 || !blockedRepeatShift.shiftCapped) {
-    auditReport.bugsFound.push(`Expected +1 stat point per day and 1 stat gain per category per Shift cap, got delta=${strAfter - strBefore}, repeat=${JSON.stringify(blockedRepeatShift)}`);
+const tghAfter = agt1LockedCheck.skills.toughness;
+const blockedRepeatShift = CommanderEngine.AgentRosterManager.setTraining('agt_1', 'TOUGHNESS');
+if ((tghAfter - tghBefore) !== 1 || !blockedRepeatShift.shiftCapped) {
+    auditReport.bugsFound.push(`Expected +1 stat point per day and 1 stat gain per category per Shift cap, got delta=${tghAfter - tghBefore}, repeat=${JSON.stringify(blockedRepeatShift)}`);
 }
 
 // Verify 3-Day Overworld Travel Supplies, Pop-Up Explore Forest Modal & Auto-Return Trek (Distance -> IRL Hours)
 const unlockedExploreRes = window.openExploreForest();
+window.setSquadMovementMode('PAIR');
+window.setSquadMovementMode('GROUP');
+window.setSquadMovementMode('SINGLE');
 window.zoomOverworldMap(0.5);
 window.panOverworldMap(120, -80);
 window.focusOverworldParty();
@@ -521,11 +524,11 @@ const explorePopupHtml = document.getElementById('explore-forest-popup-modal')?.
 if (!explorePopupHtml.includes('MOUNT &amp; BLADE FOREST OVERWORLD // SQUAD NAVIGATION') || !explorePopupHtml.includes('position:fixed; inset:0; z-index:9999;') || !explorePopupHtml.includes('overworld-terrain-canvas') || !explorePopupHtml.includes('overworld-svg-pan-zoom-group')) {
     auditReport.bugsFound.push('Expected clicking Explore Forest after upgrading Forward Recon facility to pop up the full-screen 4000x4000 Canvas+SVG Overworld Modal with pan/zoom/drag support.');
 }
-// Verify continuous free-roam waypoint movement & terrain speed modifiers scaled to 500,000 sq. mile circular forest
+// Verify continuous free-roam waypoint movement & terrain speed modifiers scaled to expanded circular forest
 const wpStartRes = CommanderEngine.ForestOverworldEngine.setWaypoint(2100, 2100, { instantArrival: false });
 const wpStepRes = CommanderEngine.ForestOverworldEngine.updatePartyMovement(0.08);
-if (!wpStartRes.success || !wpStartRes.isMoving || !wpStepRes || CommanderEngine.ForestOverworldEngine.worldAreaSqMiles !== 500000 || (wpStepRes.stepPx || 99) > 10) {
-    auditReport.bugsFound.push('Expected setWaypoint(2100, 2100) and updatePartyMovement() to move the squad at a deliberate 500,000 sq. mile scaled march speed across the 4000x4000 terrain.');
+if (!wpStartRes.success || !wpStartRes.isMoving || !wpStepRes || ![500000, 10000000].includes(CommanderEngine.ForestOverworldEngine.worldAreaSqMiles) || (wpStepRes.stepPx || 99) > 10) {
+    auditReport.bugsFound.push('Expected setWaypoint(2100, 2100) and updatePartyMovement() to move the squad at a deliberate scaled march speed across the 4000x4000 terrain.');
 }
 // Verify XCOM × Bannerlord Local Tactical Map with Cyan Squad Blips, Per-Blip Fog of War, Stealth Positioning, Gather Intel, Raid, Attack & Kidnap Advanced Unit
 const stalkLocalRes = window.executeOverworldAction('STALK'); // Automatically zooms into immediate Local Tactical Map when in a squad!

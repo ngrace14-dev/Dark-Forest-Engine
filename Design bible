@@ -1093,6 +1093,87 @@ Because literacy in the Ash-Tongue grants literal power over flesh, stone, and s
         *   **If fewer posters remain at sunset (but at least `1` remains):** The Scribe logs the lower count as the new official quota and **only replenishes to that reduced count**, ratcheting the offender's daily Heat checkpoint downward.
 *   **The One-Time Outfit Change Concession:** Every seeker gets **one special concession** per campaign to lose active Heat and pursuit by executing a clean **Outfit Change** out of sight of guards (GTA 6 style).
 
+# ADDENDUM BZ-12: THE GATED CAREER PROGRESSION TREE, MID-GAME DUAL-PATH HYBRIDS, ROYAL PRESTIGE, THE HIGH GRAND PRIEST CHECK & THE TRUTH-GATED VOID-NAVIGATOR
+
+*   **Tiered Career Gating (No Day 1 Choice Paralysis):** Seekers do not begin with all 34 careers unlocked on Day 1. The Village Careers Board initially exposes only **Tier 1 Foundation Careers** (`hunter`, `gatherer`, `trapper`, `farmer`, `scribe`, `teacher`, `lorekeeper`, `registrar`). Higher tiers unlock progressively as the seeker reaches proficiency milestones (`75+` for Tier 2 Trades, `100+` for Tier 3 Commerce/Intel) and earns House Leader Favor.
+*   **Mid-Game Dual-Path Hybrid Classes:** Reaching `100+` proficiency in two convergent parent careers unlocks mid-game **Hybrid Classes**, which in turn open late-game **Royal / Prestige Career Evolutions**:
+    *   **For-Hire Assassin (`hunter` + `info_broker` [Thief/Spy]) $\rightarrow$ Royal Assassin:** Evolves from a contract killer into the Crown's sanctioned **Royal Assassin**.
+    *   **Runic Healer (`scribe` + `alchemist`) $\rightarrow$ Royal Apothecary-Surgeon:** The Dark Forest's equivalent of a magic healer—using runic syntax and alchemical stabilizers to suture flesh-ledgers, purge Void Taint, and mend Cascade trauma.
+    *   **Church Priest (`lorekeeper` + `registrar`) $\rightarrow$ High Grand Priest:** Climbs the ecclesiastical hierarchy to **High Grand Priest**, granting **de facto control of the Church faction** (issuing Institutional Sanctions, Audits, and Excommunications)—**yet remaining strictly bound by the checks and balances of the other institutions** (the Crown, the 19 Noble Houses, and the Chancery, who can veto unsubstantiated decrees or form a counter-coalition if the High Grand Priest overreaches).
+    *   **Warden-Architect (`rune_engineer` + `builder`) $\rightarrow$ Grand World-Wall Warden:** Masters runic bastion fortification.
+    *   **Reality-Auditor (`historian` + `recorder`) $\rightarrow$ Grand Chancery Auditor:** Masters split-tally and epoch forensics.
+*   **The Truth-Gated Void-Navigator (`navigator` + `cartographer` + *Personal Truth Discovery*):**
+    *   Combining *Shift Navigator* and *Shift Cartographer* allows a seeker to map the rotation of the Mountain Ring itself—**but `void_navigator` is strictly locked until the seeker goes and learns the cosmological truth for themselves** (physically witnessing the Mountain Ring rotate within the 25-mile border during a Shift, uncovering the 6,000-year White Void gap, or beholding the Pale Sovereign at the climax of the House Terminus 300-Elite Siege).
+
+# ADDENDUM BZ-13: COMPLETE CANONICAL INDEX OF THE 34 JOB SKILLS, 12 COMBAT PROFICIENCIES, 10 CORE ATTRIBUTES & THEIR 20 TRUE MASTER VILLAGE SEATS
+
+*   **The 10 Core Attributes (`0–200` Ceiling, `150` True Master Cap, `185` Legendary Atrophy Floor):**
+    1. `MELEE_ATT` (*Melee Attack Precision* — True Master: **Duskendale / House Dusken**)
+    2. `MELEE_DEF` (*Melee Parry & Guard Defense* — True Master: **World's End Gate / House Terminus**)
+    3. `RANGED` (*Ranged Marksmanship & Ballistics* — True Master: **The Drowned Keep / House Wraith**)
+    4. `TOUGHNESS` (*Physical Toughness & Bleed Resistance* — True Master: **World's End Gate / House Terminus**)
+    5. `DODGE` (*Evasive Reflex & Footwork* — True Master: **The Rookery / House Crow**)
+    6. `STEALTH` (*Shadow Concealment & Noise Discipline* — True Master: **The Rookery / House Crow**)
+    7. `SURVIVAL` (*Wilderness & Frost-Starvation Survival* — True Master: **Cullfield / House Cull**)
+    8. `LORE` (*Runic Syntax & Epistemic Lore* — True Master: **Obsidian Citadel / House Aethel**)
+    9. `POISE` (*Will-to-Live Poise & Panic Resistance* — True Master: **Obsidian Citadel / House Aethel**)
+    10. `FOCUS` (*Seeker's Sensory Focus & Eagle-Eye Clarity* — True Master: **Gloomhaven / House Gloom**)
+*   **The 12 Canonical Combat Skill Proficiencies (`0–200` Ceiling, `150` True Master Cap, `-1.50/day` Idle Atrophy Above `185`):**
+    1. `heavy_cleaver_mastery` (*Heavy Cleaver & Great-Blade Mastery* — **Grimsby / House Grim**)
+    2. `polearm_halberd_phalanx` (*Polearm, Hook-Spear & Palisade Phalanx* — **World's End Gate / House Terminus**)
+    3. `dueling_blade_riposte` (*Dueling Blade, Dirk & Shadow-Riposte* — **Duskendale / House Dusken**)
+    4. `bludgeon_anchor_breaker` (*Mace, War-Hammer & Chain-Breaker* — **The Iron Slag Engine / House Blackwood**)
+    5. `bolt_caster_arbalest` (*Compliance Bolt-Caster & Heavy Arbalest* — **Obsidian Citadel / House Aethel**)
+    6. `harpoon_ballista_ordnance` (*Alchemical Harpoon & Siege Ballista* — **The Drowned Keep / House Wraith**)
+    7. `shield_wall_bastion` (*Iron-Leather Shield Wall & Poise Bracing* — **Hollow Creek / House Hollow**)
+    8. `evasive_footwork_skirmish` (*Kinetic-Silk Evasion & Mist Footwork* — **Oakhaven / House Oakheart**)
+    9. `shadow_blink_ambush` (*Shadow-Blink Infiltration & Counter-Ambush* — **The Rookery / House Crow**)
+    10. `alchemical_venom_warfare` (*Siphon-Vine Cold Resin & Smoke Warfare* — **Widow's Web / House Widow**)
+    11. `runic_ward_channeling` (*Ghost-Pine Conduit & Runic Barrier Channeling* — **The Scorched Bastion / House Blightwatch**)
+    12. `churn_survival_endurance` (*White Void & Fractal Cascade Endurance* — **Ashen Hold / House Ashen**)
+*   **The 34 Job Skills Across Tiers 1–6 (`0–200` Ceiling, `150` True Master Cap, `5x` Merchant Contract Proficiency):**
+    *   **Tier 1 (Foundations — Unlocked Day 1):** `hunter` (*Cullfield*), `gatherer` (*Mire's Edge*), `trapper` (*The Drowned Keep*), `farmer` (*Mire's Edge*), `scribe` (*Ashen Hold*), `teacher` (*Thornvale*), `lorekeeper` (*Bleakmire*), `registrar` (*Obsidian Citadel*), plus `scholar` (*Gloomhaven*).
+    *   **Tier 2 (Trades & Crafts — `75+` Prerequisite):** `blacksmith` (*Grimsby*), `alchemist` (*The Iron Retort*), `rune_scholar` (*Ashen Hold*), `rune_engineer` (*The Scorched Bastion*), `chef` (*Mire's Edge*), `recorder` (*Gloomhaven*).
+    *   **Tier 3 (Commerce & Intel — `100+` Prerequisite):** `merchant` (*The Iron Retort*), `quartermaster` (*The Iron Slag Engine*), `landlord` (*Hollow Creek*), `info_broker` (*The Rookery*), `historian` (*Bleakmire*).
+    *   **Tier 4 (Arcane & Social — `115+` Prerequisite):** `arcane_proprietor` (*Thornvale*), `diplomat` (*Thornvale*), `matchmaker` (*Duskendale*), `entertainer` (*Duskendale*).
+    *   **Tier 5 (Civilization — `130+` Prerequisite):** `warden` (*World's End Gate*), `councilor` (*Obsidian Citadel*), `levy_commander` (*World's End Gate*), `builder` (*Ashen Hold*), `recon_engineer` (*Gallows Hill*).
+    *   **Tier 6 (World-Shapers — `150` True Master Graduation):** `navigator` (*World's End Gate*), `cartographer` (*Gloomhaven*), `archivist` (*Bleakmire*), `chronicler` (*The Rookery*), `noble_founder` (*Obsidian Citadel*).
+
+# ADDENDUM BZ-14: THE BROKEN REALITY ARCHITECTURE (ORPHIC HYDROLOGY, THE GEOMETER, STOCHASTIC MATERIAL PERMUTATION, PHASE-SHIFT BREACHES & VOID-TOUCHED AGENTS)
+
+*   **Orphic Hydrology, Tectonic Lineaments & Dune Infinity-Feed Siphons:**
+    *   The **Mountain Ring** ($r \approx 100\text{–}280\text{km}$) serves as the primary **Orphic Watershed** draining inward into the **Great Lake** (250-mile diameter inner basin sink at $-45\text{m}$ depth), with mountain chains aligned along 4 deterministic **Tectonic Plate Vectors**.
+    *   In the **Endless Dunes**, rivers flow inward without mountain watersheds via extra-dimensional **Dune Siphon-Flow ("Infinity Feed")** anomalies (`ORPHIC_RIFT_01..04`) draining toward the Event Horizon Silt-Lock.
+    *   **Upstream $\rightarrow$ Downstream Hydraulic Pressure Governance:** Upstream Noble Houses can siphon or contaminate river flow to downstream Houses, generating 5-Property Fact Dossiers and risking Catastrophic Hydrological Breaches.
+*   **The Geometer (`HOST_ONLY` Fundamental Force):**
+    *   A hidden systemic entity (`visibility: 'HOST_ONLY'`) that manifests when `GeologicalDissonance` reaches critical levels ($\ge 0.65$), speaking in 4 stages of narrative dissolution as he calcifies into the landscape he maps. Killing The Geometer triggers an immediate **`10x` Entropy Multiplier**, wipes the world's `IdealBlueprint`, and triggers a `2.5x` storm surge across the Tidewater basin.
+*   **Stochastic Material Permutation & Phase-Shift Breaches:**
+    *   **Material Permutation (`1 in 100,000` / `1e-5`):** Reality Fracture collisions can swap physical material properties at runtime (e.g., Ironbark Wood `density` $\leftrightarrow$ Basalt Stone `hardness`) and persist corrupted sectors.
+    *   **Phase-Shift Breaches (`10^-7` per tick):** Objects undergoing quantum phase-shift turn non-solid (`isSolid: false`); overlapping a breached object triggers the **Reality Eviction Protocol** (random Overworld teleport + `5x5` tile `CORRUPTION_ZONE` burst).
+*   **Void-Touched Agents (Weibull Fractal Bloom & `1.0` Shatter Event):**
+    *   Operatives exposed to reality fractures accumulate `VoidTaint` ($0.0\text{–}1.0$), rolling heavy-tailed **Weibull distribution stat-spikes** (*Fractal Bloom*) while suffering progressive `HOST_ONLY` ASCII silhouette and name corruption until reaching `1.0 Taint`, which triggers a terminal **Shatter Event** spawning a persistent `VOID_FRACTURE` anomaly.
+
+# ADDENDUM BZ-15: THE CHANCERY RÚNAKEFLI SPLIT-TALLY ENGINE, ELDER FUTHARK ORTHOGRAPHY, THE 5-CLASS POEM TRAP MATRIX & 18,000-YEAR SEMANTIC DECAY
+
+*   **Elder Futhark Phonetic Orthography & Rúnakefli Split-Tallies:**
+    *   The High Chancery encodes resource manifests into the 24-Rune Elder Futhark alphabet across the 3 *ættir*, enforcing strict phonetic spelling, silent-letter elimination, single runes for digraphs (`th` $\rightarrow$ `ᚦ`, `ng` $\rightarrow$ `ᛜ`), zero double consonants, and double-dot word dividers (`᛬`).
+    *   Carved wooden **Rúnakefli Tally Sticks** carry edge-notches (`᛭` = 10, `×` = 5, `|` = 1) and official **19-House Bind-Rune Seals (*Samstavsrunor*)**, split lengthwise into a creditor **Stock Shard** and debtor **Foil Shard** verified by wood-grain fracture checksums (`verifySplitTally`).
+*   **The 5-Class Poem Trap Matrix & Hard Reference-Frame Ceilings:**
+    *   Procedural and canonical poems operate across 5 Epistemic Classes (*Observational Truth, Institutional Revision, The Bait Lure, Orb's Half-Truth, Suppressed Root*), governed by per-origin Reference-Frame Knowledge Ceilings (`SURFACE_VILLAGES`, `THE_CROWN`, `HOUSE_TERMINUS`, `EPITAPH_7`, `THE_ORB_DUNE`), 4-beat midpoint-caesura (`᛬`) stanzas, Two-Key Interlocking Counter-Poems, and the 3-Rule **18,000-Year Semantic Decay Pipeline** (*Pronoun Drift, Metric Fossilization, Medium Corruption*) across Iron Chantry Stone, Flayed Quill Bone Tallies, Village Nursery Rhymes, and the **19-House Tombstone Records**.
+
+# ADDENDUM BZ-16: 500,000 SQ. MILE CONTINUOUS OVERWORLD, 20X20 CYAN-BLIP LOCAL TACTICAL MAPS, KIDNAPPING ADVANCED SPECIALISTS & ASYMMETRIC ISOMETRIC VILLAGE TD
+
+*   **500,000 Sq. Mile Forest Scale & 3-Day Overworld Supplies:**
+    *   Squads march across a continuous $4000 \times 4000$ Overworld Map ($500,000\text{ sq. mi.}$ circular forest dominion; $20\times$ expanded mobile horizon where the Mountain Ring mirage blocks Endless Dune entry) with 3-day starting travel supplies that trigger a timed, distance-scaled return walk when depleted.
+*   **Procedural $20 \times 20$ Local Tactical Sector Map (Cyan Squad Blips & Kidnap Advanced Unit):**
+    *   Scouting or stalking zooms into a seed-generated $20 \times 20$ ($1.2\text{ mi} \times 1.2\text{ mi}$) local tactical grid where the squad breaks into individual **Cyan Blue Tracking Blips** (`#00f0ff`) with per-blip Fog of War, stealth cover positioning, *Gather Intel*, *Crossfire Attack*, *Raid Supply Cache*, and *Kidnap Advanced Unit* (subduing and extracting enemy Advanced Specialists alive into the Garrison & Basalt Inquest Chamber), synchronized via the Watch Dogs–style Companion Sync Bridge (`DFE-COMPANION-SYNC-1.0`).
+*   **Asymmetric Isometric Village TD vs. Pale Sovereign Huntsman Cultivation (`assets/tileset.json`):**
+    *   Bound strictly to `assets/tileset.json` under Classic Isometric projection (`FOV 25°`, `45°` NE), **Order** executes *The Preservation Loop* (mounting armed villagers onto elevated Watchtowers, Palisades, and OCP Containment Posts while dispatching Adventurers for Barrier Fuel), while **The Pale Sovereign** executes *The Harvest Loop* (sending probing Lesser Wendigo packs and **The Huntsman & The Orb** to mark high-Story-Density candidates whose composite stats exceed `lastHarvestedStats`, beat them to `5% HP`, inflict `24-hour Huntsman's Scorn` social isolation to accelerate cultivation, and execute the *Macabre Harvest* to evolve Lesser Wendigos into Vampires and Berzerkers).
+
+
+
+
+
 
 
 

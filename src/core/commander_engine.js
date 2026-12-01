@@ -5711,6 +5711,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             grid,
             squadBlips,
             selectedBlipId: squadBlips[0]?.blipId || null,
+            squadMovementMode: options.squadMovementMode || this.localTacticalMap?.squadMovementMode || 'SINGLE', // 'SINGLE' | 'PAIR' | 'GROUP'
+            pairPartnerBlipId: squadBlips[1]?.blipId || null,
             enemyUnits,
             exploredLocalCells: new Set(),
             intelLevel: 0,
@@ -5720,7 +5722,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             turn: 1,
             tacticalLogs: [
                 `🎯🟦 [LOCAL TACTICAL SECTOR INITIALIZED — SEED #${seed}] Squad deployed at (${wx}, ${wy}) in [${biome.label}]. Macro Squad Node split into ${squadBlips.length} Cyan Blue Tracking Blips!`,
-                `🌫️👁️ [PER-BLIP FOG OF WAR] Each Cyan Blip uncovers local Fog of War within its sight radius (3–7 tiles). Select any Cyan Blip and click a tile to stealth-position your operatives before ordering GATHER INTEL, ATTACK, RAID, or KIDNAP ADVANCED UNIT!`
+                `🌫️👁️ [PER-BLIP FOG OF WAR & SQUAD FORMATIONS] Choose [1️⃣ SINGLE], [2️⃣ PAIR], or [👥 GROUP] movement formation. Click any ASCII tile to maneuver blips into cover before ordering GATHER INTEL, ATTACK, RAID, or KIDNAP ADVANCED UNIT!`
             ]
         };
 
@@ -5774,11 +5776,50 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         if (!ltm) return { success: false, message: 'No active local tactical map.' };
         const found = ltm.squadBlips.find(b => b.blipId === blipId || b.agentId === blipId);
         if (!found) return { success: false, message: `Blip ${blipId} not found.` };
+        if (ltm.squadMovementMode === 'PAIR' && ltm.selectedBlipId && ltm.selectedBlipId !== found.blipId) {
+            ltm.pairPartnerBlipId = ltm.selectedBlipId;
+        }
         ltm.selectedBlipId = found.blipId;
         return {
             success: true,
             selectedBlip: found,
-            message: `🟦 Selected Cyan Blip: [${found.name}] (${found.rank} ${found.role}) at Grid (${found.gx}, ${found.gy}) | Sight Radius: ${found.sightRadius} tiles | Stealth: ${found.stealthActive ? `ACTIVE (${found.stealthRating}%)` : 'OFF'}.`
+            squadMovementMode: ltm.squadMovementMode || 'SINGLE',
+            pairPartnerBlipId: ltm.pairPartnerBlipId || null,
+            message: `🟦 Selected Cyan Blip: [${found.name}] (${found.rank} ${found.role} | Formation: ${ltm.squadMovementMode || 'SINGLE'}) at Grid (${found.gx}, ${found.gy}) | Sight Radius: ${found.sightRadius} tiles | Stealth: ${found.stealthActive ? `ACTIVE (${found.stealthRating}%)` : 'OFF'}.`
+        };
+    },
+
+    setSquadMovementMode(mode = 'SINGLE') {
+        const normalized = ['SINGLE', 'PAIR', 'GROUP'].includes(String(mode || '').toUpperCase())
+            ? String(mode).toUpperCase()
+            : 'SINGLE';
+        if (!this.localTacticalMap || !this.localTacticalMap.active) {
+            this.openLocalTacticalMap({ worldX: this.partyX, worldY: this.partyY, squadMovementMode: normalized });
+        }
+        const ltm = this.localTacticalMap;
+        if (!ltm) return { success: false, message: 'No active local tactical map.' };
+        ltm.squadMovementMode = normalized;
+        if (normalized === 'PAIR' && (ltm.squadBlips || []).length > 1) {
+            const leadId = ltm.selectedBlipId || ltm.squadBlips[0].blipId;
+            if (!ltm.pairPartnerBlipId || ltm.pairPartnerBlipId === leadId) {
+                const partner = ltm.squadBlips.find(b => b.blipId !== leadId) || ltm.squadBlips[0];
+                ltm.pairPartnerBlipId = partner?.blipId || null;
+            }
+        }
+        const descMap = {
+            SINGLE: '1️⃣ SINGLE UNIT MANEUVER (Precision solo scouting & stealth flanking)',
+            PAIR: '2️⃣ TACTICAL PAIR MANEUVER (2-unit buddy-team bounding overwatch)',
+            GROUP: '👥 FULL SQUAD GROUP MANEUVER (Coordinated wedge formation march)'
+        };
+        const msg = `🧭🟦 [SQUAD MOVEMENT COMMAND -> ${normalized}] Set local tactical formation to ${descMap[normalized]}. Click any ASCII sector tile to maneuver!`;
+        ltm.tacticalLogs.unshift(msg);
+        if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        return {
+            success: true,
+            squadMovementMode: normalized,
+            selectedBlipId: ltm.selectedBlipId,
+            pairPartnerBlipId: ltm.pairPartnerBlipId,
+            message: msg
         };
     },
 
@@ -5803,7 +5844,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         return { success: true, blip, stealthActive: blip.stealthActive, stealthRating: blip.stealthRating, message: msg };
     },
 
-    moveLocalBlip(blipId = null, targetGX = 10, targetGY = 10) {
+    moveLocalBlip(blipId = null, targetGX = 10, targetGY = 10, modeOverride = null) {
         const ltm = this.localTacticalMap;
         if (!ltm) return { success: false, message: 'No active local tactical map.' };
         const id = blipId || ltm.selectedBlipId;
@@ -5813,18 +5854,53 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const gx = Math.max(0, Math.min(ltm.gridWidth - 1, Math.round(Number(targetGX) || 0)));
         const gy = Math.max(0, Math.min(ltm.gridHeight - 1, Math.round(Number(targetGY) || 0)));
         const distTiles = Math.round(Math.hypot(gx - blip.gx, gy - blip.gy));
-        blip.gx = gx;
-        blip.gy = gy;
-        ltm.selectedBlipId = blip.blipId;
+        const moveMode = String(modeOverride || ltm.squadMovementMode || 'SINGLE').toUpperCase();
 
-        const tile = ltm.grid?.[gy]?.[gx] || { label: 'Forest Floor', coverBonus: 0, tileType: 'OPEN_GROUND' };
-        const agt = AgentRosterManager.agents.get(blip.agentId);
-        const stealthSkill = Number(agt?.skills?.stealth || 3);
-        blip.stealthRating = blip.stealthActive
-            ? Math.min(99, Math.round(50 + stealthSkill * 7 + (tile.coverBonus || 0) * 0.6))
-            : Math.max(15, Math.round(22 + (tile.coverBonus || 0) * 0.3));
+        const positionSingleBlip = (b, destX, destY) => {
+            const cx = Math.max(0, Math.min(ltm.gridWidth - 1, Math.round(destX)));
+            const cy = Math.max(0, Math.min(ltm.gridHeight - 1, Math.round(destY)));
+            b.gx = cx;
+            b.gy = cy;
+            const t = ltm.grid?.[cy]?.[cx] || { label: 'Forest Floor', coverBonus: 0, tileType: 'OPEN_GROUND' };
+            const agt = AgentRosterManager.agents.get(b.agentId);
+            const stealthSkill = Number(agt?.skills?.stealth || 3);
+            b.stealthRating = b.stealthActive
+                ? Math.min(99, Math.round(50 + stealthSkill * 7 + (t.coverBonus || 0) * 0.6))
+                : Math.max(15, Math.round(22 + (t.coverBonus || 0) * 0.3));
+            return t;
+        };
 
         const prevRevealed = ltm.exploredLocalCells.size;
+        const tile = positionSingleBlip(blip, gx, gy);
+        ltm.selectedBlipId = blip.blipId;
+        const movedBlips = [blip];
+
+        if (moveMode === 'PAIR' && ltm.squadBlips.length > 1) {
+            const partner = ltm.squadBlips.find(b => b.blipId === ltm.pairPartnerBlipId && b.blipId !== blip.blipId)
+                || ltm.squadBlips.find(b => b.blipId !== blip.blipId);
+            if (partner) {
+                ltm.pairPartnerBlipId = partner.blipId;
+                positionSingleBlip(partner, gx + (gx < ltm.gridWidth - 2 ? 1 : -1), gy + (gy < ltm.gridHeight - 2 ? 1 : -1));
+                movedBlips.push(partner);
+            }
+        } else if (moveMode === 'GROUP' && ltm.squadBlips.length > 1) {
+            const wedgeOffsets = [
+                { dx: -1, dy: 1 },
+                { dx: 1, dy: 1 },
+                { dx: -2, dy: 2 },
+                { dx: 2, dy: 2 },
+                { dx: 0, dy: 2 }
+            ];
+            let wIdx = 0;
+            ltm.squadBlips.forEach(b => {
+                if (b.blipId === blip.blipId) return;
+                const off = wedgeOffsets[wIdx % wedgeOffsets.length];
+                wIdx++;
+                positionSingleBlip(b, gx + off.dx, gy + off.dy);
+                movedBlips.push(b);
+            });
+        }
+
         this.recomputeLocalFogOfWar();
         const newlyUncovered = Math.max(0, ltm.exploredLocalCells.size - prevRevealed);
 
@@ -5842,12 +5918,17 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             }
         });
 
-        const msg = `🟦🧭 [BLIP REPOSITIONED] ${blip.name} advanced ${distTiles} tiles to Grid (${gx}, ${gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${blip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}`;
+        const modeTag = moveMode === 'GROUP'
+            ? `👥🟦 [GROUP WEDGE MANEUVER (${movedBlips.length} BLIPS)]`
+            : (moveMode === 'PAIR' ? `2️⃣🟦 [TACTICAL PAIR MANEUVER (${movedBlips.map(b => b.name).join(' & ')})]` : `🟦🧭 [BLIP REPOSITIONED]`);
+        const msg = `${modeTag} ${blip.name} advanced ${distTiles} tiles to Grid (${gx}, ${gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${blip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}`;
         ltm.tacticalLogs.unshift(msg);
         if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
         return {
             success: true,
             blip,
+            movedBlips,
+            squadMovementMode: moveMode,
             gx,
             gy,
             newlyUncovered,

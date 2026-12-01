@@ -220,3 +220,11 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   - `assets/tileset.json`, `Design bible`, `Local Lore Codex` (Addendum BZ-11)
   - `src/systems/bounty_engine.js` (New System — GTA 6 Guard Escalation, Universal Player/NPC Open Adventurers Guild Bounties, Wanted Poster Tear-Downs `-10 Heat` under `400`, Nightly Scribe Sunset Audit & Checkpoint Recovery, and One-Time Outfit Change Concession)
   - `tools/audit/verify_gta6_guards_posters_bounty.mjs` (New Headless Verification Suite)
+
+
+### Phase 16: Gated Career Progression Tree, Mid-Game Dual-Path Hybrid Classes (Assassin, Runic Healer, Church Priest -> High Grand Priest) & Truth-Gated Void-Navigator
+- **Files Affected:**
+  - `Design bible` & `Local Lore Codex` (Addendum BZ-12)
+  - `src/systems/career_progression_tree.js` (New System — Tier 1–6 Gated Career Tree, Dual-Path Mid-Game Hybrid Classes, Royal Assassin / High Grand Priest Prestige Evolutions with Institutional Checks & Balances, and Truth-Gated Void-Navigator)
+  - `src/systems/career_board.js` (Updated with `getGatedBoardCareersForPlayer`)
+  - `tools/audit/verify_gated_career_tree_hybrids.mjs` (New Headless Verification Suite)
