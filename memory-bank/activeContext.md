@@ -1,6 +1,18 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **75 Grimdark ARPG 8x8 Bit-Model Asset Library (`grimdark_arpg_assets.js`) + 17 Expansion Actor/Structure/Loot 8x8 Models (`grimdark_expansion_models.js`) & Zero-ASCII Tactical Canvas Renderer (Complete & Verified):**
+  - Created `src/core/grimdark_arpg_assets.js` (mirrored to `ledger-mobile/src/core/grimdark_arpg_assets.js`), containing all **75 Grimdark ARPG 8-Bit Assets** across all 5 categories (*Settlement & Monumental Architecture*, *Subterranean & Dungeon Kits*, *Environment, Geology & Foliage*, *Grimdark Reliquaries & Macabre Props*, and *Gameplay, Props & Interactive Assets*), complete with `GRIMDARK_ASSET_BY_ID`, `GRIMDARK_ASSET_BY_TILE`, `toBitMatrix8x8`, `drawAsset8x8`, `renderAsset8x8Svg`, and `renderBlueprintGrid`.
+  - Created `src/core/grimdark_expansion_models.js` (mirrored to `ledger-mobile/src/core/grimdark_expansion_models.js`), containing all **17 Expansion 8x8 Models**:
+    - **8 Actor Sprites (`ACTOR_MODELS_8X8`):** `director_jess_nedaf`, `house_noble`, `the_huntsman`, `the_pale_sovereign`, `armed_villagers`, `expedition_scouts`, `wendigo_berzerker`, and `wendigo_vampire`.
+    - **5 Village Structure Wireframes (`VILLAGE_STRUCTURE_MODELS_8X8`):** `anchor_stone_monolith` (with 4-quadrant `wireframe2x2` rendered via `drawAnchorStone2x2` / `renderAnchorStoneQuadrantSvg`), `runic_watchtower`, `barrier_pylon`, `ocp_containment_post`, and `scribal_armory`.
+    - **4 Interaction/Loot Sprites (`INTERACTION_LOOT_MODELS_8X8`):** `barrier_fuel_item`, `ASH_TONGUE_RUNE`, `WANTED_POSTER`, and `SOVEREIGN_ORB`.
+  - **Replaced Raw ASCII / Text Glyphs on Tactical & Overworld Maps with Crisp 8x8 Pixel Matrices:**
+    - Removed raw ASCII character glyphs (`:`, `^`, `-`, `~`, `#`) and floating text tags (`🏺URN`, `📦CACHE`, unit text overlays) from the map tiles in `drawOverworldTerrainCanvas`, `buildInlineLocalBlueprintSvg`, and `buildLocalTacticalOverlayHtml`.
+    - Enabled `ctx.imageSmoothingEnabled = false`, `shape-rendering="crispEdges"`, and `image-rendering: pixelated` with `#090d16` dark outlines so every terrain tile, destructible prop, 2x2 Anchor-Stone Monolith, loot item, enemy contact, and squad operative renders as a crisp 8x8 pixel-matrix sprite while keeping names, coordinates, and status cleanly in the HUD panels and hover tooltips.
+    - Wired `swingLocalBlipSword` (`Spacebar` / `SWING BLADE`) to shatter destructible 8x8 Grimdark ARPG terrain/prop tiles (`destructible: true`, such as *Carved Bone Urn* `;`, *Fragile Clay Amphora* `>`, *Twisted Bramble Thicket* `k`, *Dry Timber Barricade* `{`, *Rotten Cargo Crate* `[`) into flagstone remnants (`o`) while awarding salvaged Runic Barrier Fuel and canonical resources.
+  - Verified headlessly via `node tools/live_playtester_audit.mjs` and `node tools/test_commander_logic.mjs` (0 bugs, 100% parity).
+
 - **NES Zelda–Style Sector-Link Traversal, 40×40 Overworld Sector Chart & 20×20 Local Tactical Screen-Flip Gameplay (Complete & Verified):**
   - Partitioned the $4000 \times 4000$ Overworld into a deterministic **$40 \times 40$ Sector Chart (`SEC-00:00` to `SEC-39:39`, $100 \times 100$ world units per sector)** (`getSectorCoords`, `visitedSectors`, `setCompassDestination`, `getNavigationBearingToTarget` in `ForestOverworldEngine`).
   - Converted the **Overworld View** (`drawOverworldTerrainCanvas` & `#overworld-fullscreen-svg`) into a **Reference Sector Atlas / Chart**:

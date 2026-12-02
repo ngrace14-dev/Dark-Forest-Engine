@@ -8,6 +8,26 @@
  */
 
 import CommanderEngine from '../core/commander_engine.js';
+import {
+    GRIMDARK_ASSETS,
+    GRIMDARK_ASSET_BY_ID,
+    GRIMDARK_ASSET_BY_TILE,
+    drawAsset8x8,
+    renderAsset8x8Svg,
+    renderBlueprintGrid
+} from '../core/grimdark_arpg_assets.js';
+import {
+    ACTOR_MODELS_8X8,
+    VILLAGE_STRUCTURE_MODELS_8X8,
+    INTERACTION_LOOT_MODELS_8X8,
+    ALL_EXPANSION_MODELS_BY_ID,
+    VILLAGE_STRUCTURE_BY_CODE,
+    INTERACTION_LOOT_BY_CODE,
+    drawModel8x8,
+    renderModel8x8Svg,
+    drawAnchorStone2x2,
+    renderAnchorStoneQuadrantSvg
+} from '../core/grimdark_expansion_models.js';
 
 export const CommanderUI = {
     containerId: 'commander-terminal-root',
@@ -86,17 +106,15 @@ export const CommanderUI = {
         const partyX = ovw.partyX || 2260;
         const partyY = ovw.partyY || 2180;
         const sightR = ovw.sightRadius || 340;
-        const asciiMap = {
-            DENSE_FOREST: ':',
-            CLEARINGS: '.',
-            RIVER: '~',
-            MOUNTAIN_RING: '^',
-            CAUSEWAY: '='
+        const biomeAssetMap = {
+            DENSE_FOREST: GRIMDARK_ASSET_BY_TILE.g || GRIMDARK_ASSET_BY_TILE.h,
+            CLEARING: GRIMDARK_ASSET_BY_TILE.o || GRIMDARK_ASSET_BY_TILE.t,
+            RIVER: GRIMDARK_ASSET_BY_TILE['3'] || GRIMDARK_ASSET_BY_TILE.m,
+            MOUNTAIN_RING: GRIMDARK_ASSET_BY_TILE.q || GRIMDARK_ASSET_BY_TILE.f,
+            ROYAL_ROAD: GRIMDARK_ASSET_BY_TILE.p || GRIMDARK_ASSET_BY_TILE.o
         };
 
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = `${Math.max(7, Math.round(cellPx * 0.52))}px monospace`;
+        ctx.imageSmoothingEnabled = false;
 
         for (let gx = 0; gx < 40; gx++) {
             for (let gy = 0; gy < 40; gy++) {
@@ -120,29 +138,17 @@ export const CommanderUI = {
                 const biome = ovw.getBiomeAt ? ovw.getBiomeAt(wx, wy) : { color: '#112919', id: 'DENSE_FOREST' };
                 ctx.fillStyle = inLiveSight ? (biome.color || '#112919') : '#080d14';
                 ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
+
+                const bAsset = biomeAssetMap[biome.id] || GRIMDARK_ASSET_BY_TILE.g;
+                if (bAsset && (inLiveSight || (gx + gy) % 2 === 0)) {
+                    ctx.globalAlpha = inLiveSight ? 0.82 : 0.35;
+                    drawAsset8x8(ctx, bAsset, rx + cellPx * 0.15, ry + cellPx * 0.15, cellPx * 0.7, '#090d16');
+                    ctx.globalAlpha = 1.0;
+                }
+
                 ctx.strokeStyle = inLiveSight ? 'rgba(0, 245, 255, 0.35)' : 'rgba(30, 58, 95, 0.28)';
                 ctx.lineWidth = Math.max(0.5, 1.0 / z);
                 ctx.strokeRect(rx, ry, cellPx, cellPx);
-
-                if (inLiveSight) {
-                    if (biome.id === 'DENSE_FOREST') {
-                        ctx.fillStyle = 'rgba(20, 83, 45, 0.32)';
-                        ctx.fillRect(rx + cellPx * 0.25, ry + cellPx * 0.25, cellPx * 0.5, cellPx * 0.5);
-                    } else if (biome.id === 'RIVER') {
-                        ctx.fillStyle = 'rgba(34, 211, 238, 0.24)';
-                        ctx.fillRect(rx + cellPx * 0.15, ry + cellPx * 0.15, cellPx * 0.7, cellPx * 0.7);
-                    }
-                    const glyph = asciiMap[biome.id] || '.';
-                    ctx.fillStyle = biome.id === 'RIVER' ? 'rgba(34, 211, 238, 0.55)' : 'rgba(148, 163, 184, 0.42)';
-                    ctx.fillText(glyph, rx + cellPx * 0.5, ry + cellPx * 0.52);
-                } else {
-                    // Sparse, dim ASCII terrain characters (., :, ~, ^) in muted dark slate/forest tones outside active vision
-                    if ((gx + gy) % 2 === 0) {
-                        const glyph = asciiMap[biome.id] || '.';
-                        ctx.fillStyle = biome.id === 'RIVER' ? 'rgba(30, 58, 95, 0.45)' : 'rgba(51, 65, 85, 0.38)';
-                        ctx.fillText(glyph, rx + cellPx * 0.5, ry + cellPx * 0.52);
-                    }
-                }
             }
         }
 
@@ -1719,34 +1725,34 @@ export const CommanderUI = {
                     inlineCells += `<rect x="${x}" y="${y}" width="${cSz}" height="${cSz}" fill="#05070a"/>`;
                     continue;
                 }
-                let ch = '.';
-                let wf = '';
-                if (t.tileType === 'BASALT_RUIN') {
-                    ch = '#';
-                    wf = `<rect x="${x + 2}" y="${y + 2}" width="${cSz - 4}" height="${cSz - 4}" fill="none" stroke="${inSight ? '#00f5ff' : '#1e3a5f'}" stroke-width="1.1"/>`;
-                } else if (t.tileType === 'MIST_BRUSH') {
-                    ch = '~';
-                    wf = `<rect x="${x + 3}" y="${y + 3}" width="${cSz - 6}" height="${cSz - 6}" fill="none" stroke="${inSight ? '#0e7490' : '#0f172a'}" stroke-width="0.8" stroke-dasharray="2,2"/>`;
-                } else if (t.tileType === 'IRONBARK_CANOPY') {
-                    ch = ':';
-                    wf = `<rect x="${x + 3}" y="${y + 3}" width="${cSz - 6}" height="${cSz - 6}" fill="none" stroke="${inSight ? '#22d3ee' : '#1e293b'}" stroke-width="0.9" stroke-dasharray="2,2"/>`;
-                } else if (t.tileType === 'HIGH_RIDGE') {
-                    ch = '^';
-                    wf = `<polygon points="${x + 10},${y + 3} ${x + 17},${y + 17} ${x + 3},${y + 17}" fill="none" stroke="${inSight ? '#38bdf8' : '#1e293b'}" stroke-width="0.9"/>`;
+                const dimRatio = inSight ? 1.0 : 0.42;
+                let spriteSvg = '';
+                if (t.structureCode === 'anchor_stone_monolith' && t.monolithQuadrant) {
+                    const mono = VILLAGE_STRUCTURE_BY_CODE.anchor_stone_monolith;
+                    spriteSvg = renderAnchorStoneQuadrantSvg(mono, t.monolithQuadrant.ox, t.monolithQuadrant.oy, x, y, cSz, '#090d16', dimRatio);
+                } else {
+                    const asset = GRIMDARK_ASSET_BY_TILE[t.assetTile] || GRIMDARK_ASSET_BY_ID[t.assetId] || GRIMDARK_ASSET_BY_TILE.t;
+                    spriteSvg = renderAsset8x8Svg(asset, x + 2, y + 2, cSz - 4, '#090d16', dimRatio);
                 }
-                inlineCells += `<g style="cursor:pointer;" onclick="window.moveLocalBlip(null, ${gx}, ${gy})"><rect x="${x}" y="${y}" width="${cSz}" height="${cSz}" fill="${inSight ? '#07111a' : '#05080d'}" stroke="rgba(14,116,144,0.2)" stroke-width="0.4"/>${wf}${(inSight || (gx + gy) % 2 === 0) ? `<text x="${x + 10}" y="${y + 13}" text-anchor="middle" font-family="monospace" fill="${inSight ? '#475569' : '#1e293b'}" font-size="9">${ch}</text>` : ''}</g>`;
+                inlineCells += `<g style="cursor:pointer;" onclick="window.moveLocalBlip(null, ${gx}, ${gy})"><rect x="${x}" y="${y}" width="${cSz}" height="${cSz}" fill="${inSight ? '#07111a' : '#05080d'}" stroke="rgba(14,116,144,0.22)" stroke-width="0.4"/>${spriteSvg}</g>`;
             }
         }
         const inlineEnemies = (ltmInline.enemyUnits || []).filter(e => e.alive && ((ovw.isLocalCellInLiveSight && ovw.isLocalCellInLiveSight(e.gx, e.gy)) || e.intelGathered)).map(e => {
-            const cx = e.gx * cSz + 10;
-            const cy = e.gy * cSz + 10;
-            return `<g><circle cx="${cx}" cy="${cy}" r="8" fill="rgba(0,245,255,0.12)" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="2,2"/><circle cx="${cx}" cy="${cy}" r="3.5" fill="#00f5ff"/></g>`;
+            const x = e.gx * cSz;
+            const y = e.gy * cSz;
+            const model = e.isBreakableUrn
+                ? (GRIMDARK_ASSET_BY_TILE[';'] || GRIMDARK_ASSET_BY_TILE['>'])
+                : (e.isSupplyCache ? INTERACTION_LOOT_BY_CODE.barrier_fuel_item : (e.isAdvancedUnit ? ALL_EXPANSION_MODELS_BY_ID.the_huntsman : ALL_EXPANSION_MODELS_BY_ID.wendigo_berzerker));
+            const spr = renderModel8x8Svg(model, x + 2, y + 2, cSz - 4, '#090d16', 1.0);
+            return `<g><title>${e.name} (HP: ${e.hp}/${e.maxHp})</title>${spr}</g>`;
         }).join('');
         const inlineBlips = (ltmInline.squadBlips || []).map(b => {
             const cx = b.gx * cSz + 10;
             const cy = b.gy * cSz + 10;
             const sR = (b.sightRadius || 4) * cSz;
-            return `<g style="cursor:pointer;" onclick="window.selectLocalBlip('${b.blipId}')"><circle cx="${cx}" cy="${cy}" r="${sR}" fill="rgba(0,245,255,0.04)" stroke="#00f5ff" stroke-width="0.9" stroke-dasharray="4,3"/><circle cx="${cx}" cy="${cy}" r="6" fill="rgba(0,245,255,0.28)" stroke="#00f5ff" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="2.8" fill="#ffffff"/></g>`;
+            const model = ALL_EXPANSION_MODELS_BY_ID.expedition_scouts || ALL_EXPANSION_MODELS_BY_ID.house_noble;
+            const spr = renderModel8x8Svg(model, b.gx * cSz + 2, b.gy * cSz + 2, cSz - 4, '#090d16', 1.0);
+            return `<g style="cursor:pointer;" onclick="window.selectLocalBlip('${b.blipId}')"><circle cx="${cx}" cy="${cy}" r="${sR}" fill="rgba(0,245,255,0.04)" stroke="#00f5ff" stroke-width="0.9" stroke-dasharray="4,3"/>${spr}</g>`;
         }).join('');
         const navBearing = ovw.getNavigationBearingToTarget ? ovw.getNavigationBearingToTarget() : { currentSectorCode: 'SEC-22:21', targetLabel: 'The Capital', cardinalDirection: 'NORTH-WEST', sectorHopsRemaining: 3 };
         return `
@@ -1801,69 +1807,63 @@ export const CommanderUI = {
                 }
 
                 const fillCol = inLiveSight ? '#07111a' : '#05080d';
-                let asciiChar = '.';
-                if (tile.tileType === 'BASALT_RUIN') asciiChar = '#';
-                else if (tile.tileType === 'MIST_BRUSH') asciiChar = '~';
-                else if (tile.tileType === 'IRONBARK_CANOPY') asciiChar = ':';
-                else if (tile.tileType === 'HIGH_RIDGE') asciiChar = '^';
-
-                // Blueprint wireframe outline for structures / cover tiles + clean low-density ASCII terrain
-                let blueprintWireframe = '';
-                if (tile.tileType === 'BASALT_RUIN') {
-                    blueprintWireframe = `
-                        <rect x="${x + 4}" y="${y + 4}" width="${cellSize - 8}" height="${cellSize - 8}" fill="none" stroke="${inLiveSight ? '#00f5ff' : '#1e3a5f'}" stroke-width="1.5"/>
-                        <line x1="${x + 4}" y1="${y + 12}" x2="${x + cellSize - 4}" y2="${y + 12}" stroke="${inLiveSight ? '#00f5ff' : '#1e3a5f'}" stroke-width="0.9"/>
-                    `;
-                } else if (tile.tileType === 'IRONBARK_CANOPY') {
-                    blueprintWireframe = `<rect x="${x + 6}" y="${y + 6}" width="${cellSize - 12}" height="${cellSize - 12}" fill="none" stroke="${inLiveSight ? '#22d3ee' : '#1e293b'}" stroke-width="1.1" stroke-dasharray="3,2"/>`;
-                } else if (tile.tileType === 'HIGH_RIDGE') {
-                    blueprintWireframe = `<polygon points="${x + 20},${y + 5} ${x + 35},${y + 34} ${x + 5},${y + 34}" fill="none" stroke="${inLiveSight ? '#38bdf8' : '#1e293b'}" stroke-width="1.1"/>`;
-                } else if (tile.tileType === 'MIST_BRUSH') {
-                    blueprintWireframe = `<rect x="${x + 7}" y="${y + 7}" width="${cellSize - 14}" height="${cellSize - 14}" fill="none" stroke="${inLiveSight ? '#0e7490' : '#0f172a'}" stroke-width="0.9" stroke-dasharray="2,3"/>`;
+                const dimRatio = inLiveSight ? 1.0 : 0.45;
+                let spriteSvg = '';
+                if (tile.structureCode === 'anchor_stone_monolith' && tile.monolithQuadrant) {
+                    const mono = VILLAGE_STRUCTURE_BY_CODE.anchor_stone_monolith;
+                    spriteSvg = renderAnchorStoneQuadrantSvg(mono, tile.monolithQuadrant.ox, tile.monolithQuadrant.oy, x + 2, y + 2, cellSize - 4, '#090d16', dimRatio);
+                } else {
+                    const asset = GRIMDARK_ASSET_BY_TILE[tile.assetTile] || GRIMDARK_ASSET_BY_ID[tile.assetId] || GRIMDARK_ASSET_BY_TILE.t;
+                    spriteSvg = renderAsset8x8Svg(asset, x + 4, y + 4, cellSize - 8, '#090d16', dimRatio);
                 }
-
-                const showSparseAscii = inLiveSight || ((gx + gy) % 2 === 0);
-                const glyphColor = inLiveSight ? '#475569' : '#1e293b';
 
                 gridSvg += `
                     <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});">
                         <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}" stroke="rgba(14,116,144,0.22)" stroke-width="0.6"/>
-                        ${blueprintWireframe}
-                        ${showSparseAscii ? `<text x="${x + 20}" y="${y + 24}" text-anchor="middle" font-family="monospace" fill="${glyphColor}" font-size="13" opacity="${inLiveSight ? '0.85' : '0.45'}">${asciiChar}</text>` : ''}
-                        <title>Top-Down Blueprint Cell (${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%] — Click to Reposition Cyan Blip [${moveMode}]</title>
+                        ${spriteSvg}
+                        <title>8-Bit Blueprint Cell (${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%]</title>
                     </g>
                 `;
             }
         }
 
         const enemiesSvg = (ltm.enemyUnits || []).filter(e => e.alive && ((ovw.isLocalCellInLiveSight && ovw.isLocalCellInLiveSight(e.gx, e.gy)) || e.intelGathered)).map(e => {
-            const cx = e.gx * cellSize + cellSize * 0.5;
-            const cy = e.gy * cellSize + cellSize * 0.5;
+            const x = e.gx * cellSize;
+            const y = e.gy * cellSize;
+            const cx = x + cellSize * 0.5;
+            const cy = y + cellSize * 0.5;
             if (e.isBreakableUrn) {
+                const urnModel = GRIMDARK_ASSET_BY_TILE[';'] || GRIMDARK_ASSET_BY_TILE['>'];
+                const spr = renderModel8x8Svg(urnModel, x + 6, y + 6, cellSize - 12, '#090d16', 1.0);
                 return `
                     <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${Math.max(0, e.gx - 1)}, ${e.gy}); window.swingLocalBlipSword();">
-                        <rect x="${cx - 12}" y="${cy - 12}" width="24" height="24" fill="#451a03" stroke="#f59e0b" stroke-width="1.8" rx="3"/>
-                        <rect x="${cx - 8}" y="${cy - 6}" width="16" height="12" fill="#b45309"/>
-                        <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="900">🏺URN</text>
-                        <text x="${cx}" y="${cy - 16}" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="900" font-family="monospace">${e.name.slice(0, 16)}</text>
+                        <title>${e.name} — Destructible Prop (Swing Blade [SPACE] to Shatter)</title>
+                        ${spr}
                     </g>
                 `;
             }
-            const badge = e.isAdvancedUnit ? '👑ADV' : (e.isSupplyCache ? '📦CACHE' : '⚔️CNT');
+            const model = e.isSupplyCache
+                ? INTERACTION_LOOT_BY_CODE.barrier_fuel_item
+                : (e.isAdvancedUnit ? ALL_EXPANSION_MODELS_BY_ID.the_huntsman : ALL_EXPANSION_MODELS_BY_ID.wendigo_berzerker);
+            const spr = renderModel8x8Svg(model, x + 6, y + 6, cellSize - 12, '#090d16', 1.0);
+            const orbSpr = e.isAdvancedUnit
+                ? renderModel8x8Svg(INTERACTION_LOOT_BY_CODE.SOVEREIGN_ORB, x + cellSize - 14, y + 2, 12, '#090d16', 0.95)
+                : '';
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${Math.max(0, e.gx - 1)}, ${e.gy});">
-                    <circle cx="${cx}" cy="${cy}" r="22" fill="rgba(0,245,255,0.08)" stroke="#00f5ff" stroke-width="1.5" stroke-dasharray="4,3"/>
-                    <circle cx="${cx}" cy="${cy}" r="14" fill="rgba(8,51,68,0.88)" stroke="#22d3ee" stroke-width="2.5"/>
-                    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#00f5ff"/>
-                    <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#e0f2fe" font-size="9.5" font-weight="900">${badge}</text>
-                    <text x="${cx}" y="${cy - 22}" text-anchor="middle" fill="#00f5ff" font-size="10.5" font-weight="900" font-family="monospace">${e.name.slice(0, 18)} (HP:${e.hp})</text>
+                    <title>${e.name} (HP: ${e.hp}/${e.maxHp} | Poise: ${e.poise})</title>
+                    <circle cx="${cx}" cy="${cy}" r="18" fill="rgba(0,245,255,0.06)" stroke="#00f5ff" stroke-width="1.2" stroke-dasharray="4,3"/>
+                    ${spr}
+                    ${orbSpr}
                 </g>
             `;
         }).join('');
 
         const blipsSvg = (ltm.squadBlips || []).map((b, idx) => {
-            const cx = b.gx * cellSize + cellSize * 0.5;
-            const cy = b.gy * cellSize + cellSize * 0.5;
+            const x = b.gx * cellSize;
+            const y = b.gy * cellSize;
+            const cx = x + cellSize * 0.5;
+            const cy = y + cellSize * 0.5;
             const isSel = selectedBlip && b.blipId === selectedBlip.blipId;
             const tile = ltm.grid?.[b.gy]?.[b.gx];
             const sightR = ((b.sightRadius || 4) + (tile?.tileType === 'HIGH_RIDGE' ? 1 : 0)) * cellSize;
@@ -1880,18 +1880,17 @@ export const CommanderUI = {
                     </g>
                 `
                 : '';
+            const actorModel = idx === 0
+                ? (isSov ? ALL_EXPANSION_MODELS_BY_ID.the_pale_sovereign : ALL_EXPANSION_MODELS_BY_ID.director_jess_nedaf)
+                : (idx === 1 ? ALL_EXPANSION_MODELS_BY_ID.house_noble : (idx === 2 ? ALL_EXPANSION_MODELS_BY_ID.expedition_scouts : ALL_EXPANSION_MODELS_BY_ID.armed_villagers));
+            const actorSpr = renderModel8x8Svg(actorModel, x + 6, y + 6, cellSize - 12, '#090d16', 1.0);
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.selectLocalBlip('${b.blipId}');">
+                    <title>#${idx + 1} ${b.name} (${b.role} | Facing: ${facing} | Stealth: ${b.stealthRating}%)</title>
                     <circle cx="${cx}" cy="${cy}" r="${sightR}" fill="rgba(0, 245, 255, 0.05)" stroke="${isSel ? '#00f5ff' : 'rgba(34, 211, 238, 0.45)'}" stroke-width="${isSel ? '2.5' : '1.5'}" stroke-dasharray="8,5" pointer-events="none"/>
-                    <circle cx="${cx}" cy="${cy}" r="${isSel ? '21' : '17'}" fill="none" stroke="#22d3ee" stroke-width="1.4" stroke-dasharray="3,4" opacity="0.75"/>
-                    <circle cx="${cx}" cy="${cy}" r="${isSel ? '15' : '12'}" fill="rgba(0, 245, 255, 0.28)" stroke="${isSel ? '#ffffff' : '#00f5ff'}" stroke-width="${isSel ? '3.5' : '2.5'}"/>
-                    <!-- 8-Bit Gothic Knight / Hunter Pixel Emblem inside Cyan Blip -->
-                    <rect x="${cx - 6}" y="${cy - 7}" width="12" height="5" fill="#334155"/>
-                    <rect x="${cx - 4}" y="${cy - 4}" width="8" height="2.5" fill="#00f5ff"/>
-                    <rect x="${cx - 6}" y="${cy - 1}" width="12" height="7" fill="#991b1b"/>
-                    <rect x="${cx - 2}" y="${cy}" width="4" height="3.5" fill="#fbbf24"/>
+                    <rect x="${x + 4}" y="${y + 4}" width="${cellSize - 8}" height="${cellSize - 8}" fill="none" stroke="${isSel ? '#ffffff' : '#00f5ff'}" stroke-width="${isSel ? '2.2' : '1.2'}"/>
+                    ${actorSpr}
                     ${slashArcSvg}
-                    <text x="${cx}" y="${cy - 22}" text-anchor="middle" fill="#00f5ff" font-size="11.5" font-weight="900">🟦#${idx + 1} ${b.name.split(' ')[0]} [${facing}] ${b.stealthActive ? `🥷${b.stealthRating}%` : '⚡'}</text>
                 </g>
             `;
         }).join('');
@@ -1943,7 +1942,7 @@ export const CommanderUI = {
                      onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)"
                      onmouseleave="window.onLocalGridRightUp && window.onLocalGridRightUp(event)"
                      style="flex:1; display:flex; align-items:stretch; justify-content:stretch; min-height:220px; width:100%; height:100%; overflow:hidden; background:#05070a; border:1px solid #155e75; border-radius:4px; position:relative; cursor:crosshair;">
-                    <svg id="local-tactical-grid-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none" style="width:100%; height:100%; flex:1; display:block;">
+                    <svg id="local-tactical-grid-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:100%; height:100%; flex:1; display:block; image-rendering:pixelated;">
                         ${gridSvg}
                         ${enemiesSvg}
                         ${blipsSvg}

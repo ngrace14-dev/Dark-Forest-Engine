@@ -7,7 +7,36 @@
  * 2. Foldable In-Game Commander System that the player can unlock and toggle during the 3D Sandbox.
  */
 
+import {
+    GRIMDARK_ASSETS,
+    GRIMDARK_ASSET_BY_ID,
+    GRIMDARK_ASSET_BY_TILE,
+    toBitMatrix8x8,
+    drawAsset8x8,
+    renderAsset8x8Svg,
+    renderBlueprintGrid
+} from './grimdark_arpg_assets.js';
+import {
+    ACTOR_MODELS_8X8,
+    VILLAGE_STRUCTURE_MODELS_8X8,
+    INTERACTION_LOOT_MODELS_8X8,
+    ALL_EXPANSION_MODELS_BY_ID,
+    VILLAGE_STRUCTURE_BY_CODE,
+    INTERACTION_LOOT_BY_CODE,
+    gridToBitmask8x8,
+    drawModel8x8,
+    renderModel8x8Svg,
+    drawAnchorStone2x2,
+    renderAnchorStoneQuadrantSvg
+} from './grimdark_expansion_models.js';
+
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
+rootScope.GRIMDARK_ASSETS = GRIMDARK_ASSETS;
+rootScope.GRIMDARK_ASSET_BY_ID = GRIMDARK_ASSET_BY_ID;
+rootScope.GRIMDARK_ASSET_BY_TILE = GRIMDARK_ASSET_BY_TILE;
+rootScope.ALL_EXPANSION_MODELS_BY_ID = ALL_EXPANSION_MODELS_BY_ID;
+rootScope.VILLAGE_STRUCTURE_BY_CODE = VILLAGE_STRUCTURE_BY_CODE;
+rootScope.INTERACTION_LOOT_BY_CODE = INTERACTION_LOOT_BY_CODE;
 
 // Ensure minimal global state hooks exist even before 3D engine boot
 rootScope.EngineParams = rootScope.EngineParams || {
@@ -5598,41 +5627,31 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         for (let gy = 0; gy < gridH; gy++) {
             const row = [];
             for (let gx = 0; gx < gridW; gx++) {
-                const hVal = Math.abs(Math.sin((gx * 12.9898 + gy * 78.233 + (seed % 997)) * 0.45) * 43758.5453) % 1;
-                let tileType = 'OPEN_GROUND';
-                let coverBonus = 0;
-                let sightBlock = 0;
-                let label = 'Mossy Forest Floor';
-                let color = biome.color || '#112919';
-
-                if (gx >= 2 && gx <= 17 && gy >= 2 && gy <= 17) {
-                    if (hVal > 0.84) {
-                        tileType = 'BASALT_RUIN';
-                        coverBonus = 45;
-                        sightBlock = 1;
-                        label = 'Fractured Basalt Pillar (Heavy Cover)';
-                        color = '#334155';
-                    } else if (hVal > 0.63) {
-                        tileType = 'MIST_BRUSH';
-                        coverBonus = 35;
-                        sightBlock = 0;
-                        label = 'Concealing Siphon-Bracken & Mist (Stealth Cover)';
-                        color = '#064e3b';
-                    } else if (hVal > 0.48 && biome.id !== 'OUTER_DUNES') {
-                        tileType = 'IRONBARK_CANOPY';
-                        coverBonus = 25;
-                        sightBlock = 0;
-                        label = 'Ancient Ironbark Root-Wall (Light Cover)';
-                        color = '#14532d';
-                    } else if (hVal < 0.08) {
-                        tileType = 'HIGH_RIDGE';
-                        coverBonus = 20;
-                        sightBlock = -1;
-                        label = 'Elevated Survey Ridge (+1 Sight Radius)';
-                        color = '#3f3f46';
-                    }
+                // Central 2x2 Anchor-Stone Monolith at (9..10, 9..10)
+                if ((gx === 9 || gx === 10) && (gy === 9 || gy === 10)) {
+                    const mono = VILLAGE_STRUCTURE_BY_CODE.anchor_stone_monolith;
+                    row.push({
+                        gx,
+                        gy,
+                        tileType: 'ANCHOR_STONE_MONOLITH',
+                        assetTile: '*',
+                        assetId: 'anchor_stone_monolith',
+                        structureCode: 'anchor_stone_monolith',
+                        monolithQuadrant: { ox: gx - 9, oy: gy - 9 },
+                        coverBonus: 60,
+                        sightBlock: 1,
+                        solid: true,
+                        destructible: false,
+                        interactive: true,
+                        label: mono?.name || 'Anchor-Stone Monolith (2x2 Bedrock Tether)',
+                        color: mono?.color || '#3c424a'
+                    });
+                    continue;
                 }
-                row.push({ gx, gy, tileType, coverBonus, sightBlock, label, color });
+                const tile = this.getLocalTileAt(gx, gy, seed, biome);
+                tile.gx = gx;
+                tile.gy = gy;
+                row.push(tile);
             }
             grid.push(row);
         }
@@ -6005,43 +6024,106 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         return { success: true, active: false };
     },
 
-    getLocalTileAt(worldGX, worldGY) {
+    getLocalTileAt(worldGX, worldGY, customSeed = null, customBiome = null) {
         const ltm = this.localTacticalMap;
-        const seed = ltm?.seed || 245828856;
-        const biome = ltm?.biome || { id: 'DENSE_FOREST', color: '#112919' };
+        const seed = customSeed !== null ? customSeed : (ltm?.seed || 245828856);
+        const biome = customBiome || ltm?.biome || { id: 'DENSE_FOREST', color: '#112919' };
         const hVal = Math.abs(Math.sin((worldGX * 12.9898 + worldGY * 78.233 + (seed % 997)) * 0.45) * 43758.5453) % 1;
         let tileType = 'OPEN_GROUND';
+        let assetTile = 't'; // Blackened Ash Soil Patch / Ground
         let coverBonus = 0;
         let sightBlock = 0;
-        let label = 'Mossy Forest Floor';
-        let color = biome.color || '#112919';
 
-        if (hVal > 0.84) {
+        if (hVal > 0.90) {
             tileType = 'BASALT_RUIN';
+            const ruinTiles = ['T', 'S', 'B', 'A', 'V', 'M', 'K', 'G', 'W', '6', '8', '!'];
+            assetTile = ruinTiles[Math.floor((hVal * 997) % ruinTiles.length)];
             coverBonus = 45;
             sightBlock = 1;
-            label = 'Fractured Basalt Pillar (Heavy Cover)';
-            color = '#334155';
-        } else if (hVal > 0.63) {
+        } else if (hVal > 0.84) {
+            tileType = 'DESTRUCTIBLE_PROP';
+            const breakableTiles = [';', '>', '[', '{', '}', 'k', 'l', '-'];
+            assetTile = breakableTiles[Math.floor((hVal * 991) % breakableTiles.length)];
+            coverBonus = 30;
+            sightBlock = 0;
+        } else if (hVal > 0.72) {
             tileType = 'MIST_BRUSH';
+            const mistTiles = ['m', 'r', '%', 'e'];
+            assetTile = mistTiles[Math.floor((hVal * 983) % mistTiles.length)];
             coverBonus = 35;
             sightBlock = 0;
-            label = 'Concealing Siphon-Bracken & Mist (Stealth Cover)';
-            color = '#064e3b';
-        } else if (hVal > 0.48 && biome.id !== 'OUTER_DUNES') {
+        } else if (hVal > 0.52 && biome.id !== 'OUTER_DUNES') {
             tileType = 'IRONBARK_CANOPY';
+            const treeTiles = ['g', 'h', 's', 'k'];
+            assetTile = treeTiles[Math.floor((hVal * 977) % treeTiles.length)];
             coverBonus = 25;
             sightBlock = 0;
-            label = 'Ancient Ironbark Root-Wall (Light Cover)';
-            color = '#14532d';
         } else if (hVal < 0.08) {
             tileType = 'HIGH_RIDGE';
+            const ridgeTiles = ['q', 'f', 'j'];
+            assetTile = ridgeTiles[Math.floor((hVal * 971) % ridgeTiles.length)];
             coverBonus = 20;
             sightBlock = -1;
-            label = 'Elevated Survey Ridge (+1 Sight Radius)';
-            color = '#3f3f46';
+        } else {
+            const groundTiles = ['o', 'p', 'n', 't', '3'];
+            assetTile = groundTiles[Math.floor((hVal * 967) % groundTiles.length)];
         }
-        return { gx: worldGX, gy: worldGY, tileType, coverBonus, sightBlock, label, color };
+
+        const asset = GRIMDARK_ASSET_BY_TILE[assetTile] || GRIMDARK_ASSET_BY_TILE.t;
+        return {
+            gx: worldGX,
+            gy: worldGY,
+            tileType,
+            assetTile: asset?.tile || assetTile,
+            assetId: asset?.id || 45,
+            coverBonus,
+            sightBlock,
+            solid: Boolean(asset?.solid && tileType === 'HIGH_RIDGE'),
+            destructible: Boolean(asset?.destructible),
+            interactive: Boolean(asset?.interactive),
+            label: asset ? `${asset.name} (${tileType.replace(/_/g, ' ')})` : 'Mossy Forest Floor',
+            color: asset?.color || biome.color || '#112919',
+            accent: asset?.accent || '#94a3b8'
+        };
+    },
+
+    parseBlueprintGridToLocalSector(asciiLines = []) {
+        const rows = Array.isArray(asciiLines)
+            ? asciiLines
+            : String(asciiLines || '').replace(/\r\n/g, '\n').split('\n').filter(l => l.length > 0);
+        if (rows.length === 0) return { success: false, message: 'Empty blueprint grid.' };
+        const gridH = rows.length;
+        const gridW = Math.max(...rows.map(r => r.length));
+        const grid = [];
+        for (let gy = 0; gy < gridH; gy++) {
+            const row = [];
+            for (let gx = 0; gx < gridW; gx++) {
+                const ch = rows[gy]?.[gx] || 't';
+                const asset = GRIMDARK_ASSET_BY_TILE[ch] || GRIMDARK_ASSET_BY_TILE.t;
+                row.push({
+                    gx,
+                    gy,
+                    tileType: asset?.solid ? 'BASALT_RUIN' : 'OPEN_GROUND',
+                    assetTile: asset?.tile || ch,
+                    assetId: asset?.id || 45,
+                    coverBonus: asset?.solid ? 40 : 10,
+                    sightBlock: asset?.solid ? 1 : 0,
+                    solid: Boolean(asset?.solid),
+                    destructible: Boolean(asset?.destructible),
+                    interactive: Boolean(asset?.interactive),
+                    label: asset?.name || 'Blueprint Floor',
+                    color: asset?.color || '#18181b',
+                    accent: asset?.accent || '#52525b'
+                });
+            }
+            grid.push(row);
+        }
+        if (this.localTacticalMap) {
+            this.localTacticalMap.grid = grid;
+            this.localTacticalMap.gridWidth = gridW;
+            this.localTacticalMap.gridHeight = gridH;
+        }
+        return { success: true, gridWidth: gridW, gridHeight: gridH, grid };
     },
 
     panLocalTacticalCamera(dxTiles = 0, dyTiles = 0, reason = 'MANUAL_SCROLL') {
@@ -6397,6 +6479,35 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         let fuelLooted = 0;
         let resLooted = 0;
         const hitNames = [];
+
+        // Shatter destructible 8x8 Grimdark ARPG terrain/prop tiles in blade reach
+        const minGX = Math.max(0, Math.floor(slashCenterX - slashRadius));
+        const maxGX = Math.min((ltm.gridWidth || 20) - 1, Math.ceil(slashCenterX + slashRadius));
+        const minGY = Math.max(0, Math.floor(slashCenterY - slashRadius));
+        const maxGY = Math.min((ltm.gridHeight || 20) - 1, Math.ceil(slashCenterY + slashRadius));
+        for (let gy = minGY; gy <= maxGY; gy++) {
+            for (let gx = minGX; gx <= maxGX; gx++) {
+                const cell = ltm.grid?.[gy]?.[gx];
+                if (cell && cell.destructible) {
+                    const d = Math.hypot(gx - slashCenterX, gy - slashCenterY);
+                    if (d <= slashRadius) {
+                        const oldLabel = cell.label || 'Destructible Prop';
+                        const floorAsset = GRIMDARK_ASSET_BY_TILE.o || GRIMDARK_ASSET_BY_TILE.t;
+                        cell.tileType = 'OPEN_GROUND';
+                        cell.assetTile = floorAsset?.tile || 'o';
+                        cell.assetId = floorAsset?.id || 40;
+                        cell.destructible = false;
+                        cell.solid = false;
+                        cell.coverBonus = 5;
+                        cell.label = `${floorAsset?.name || 'Cracked Flagstone'} (Shattered Remnants)`;
+                        shatteredUrns++;
+                        fuelLooted += 2;
+                        resLooted += 3;
+                        hitNames.push(`💥 ${oldLabel} (SHATTERED)`);
+                    }
+                }
+            }
+        }
 
         (ltm.enemyUnits || []).forEach(e => {
             if (!e.alive) return;

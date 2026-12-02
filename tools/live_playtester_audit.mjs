@@ -586,10 +586,18 @@ if (!sovStalkRes.success || !sovHuntRes.success || !sovFeedRes.success || (Comma
     logPlay('MOUNT & BLADE 4000x4000 FREE-ROAM OVERWORLD & PALE SOVEREIGN HUNT/STALK/FEED', `Squad Free-Roam Overworld: ${wpStartRes.message} | ${interceptRes.message}\n   ↳ Pale Sovereign Predator Overworld: ${sovStalkRes.message} | ${sovHuntRes.message} | ${sovFeedRes.message}`);
 }
 
-// 5I. Mirror src/core/commander_engine.js & src/systems/commander_ui.js to ledger-mobile/
+// 5I. Mirror src/core/commander_engine.js, grimdark_arpg_assets.js, grimdark_expansion_models.js & src/systems/commander_ui.js to ledger-mobile/
 import fs from 'node:fs';
+fs.copyFileSync('./src/core/grimdark_arpg_assets.js', './ledger-mobile/src/core/grimdark_arpg_assets.js');
+fs.copyFileSync('./src/core/grimdark_expansion_models.js', './ledger-mobile/src/core/grimdark_expansion_models.js');
 fs.copyFileSync('./src/core/commander_engine.js', './ledger-mobile/src/core/commander_engine.js');
 fs.copyFileSync('./src/systems/commander_ui.js', './ledger-mobile/src/systems/commander_ui.js');
+
+const assetCountCheck = (globalThis.GRIMDARK_ASSETS || []).length;
+const expModelCountCheck = Object.keys(globalThis.ALL_EXPANSION_MODELS_BY_ID || {}).length;
+if (assetCountCheck !== 75 || expModelCountCheck < 17) {
+    auditReport.bugsFound.push(`Expected 75 Grimdark ARPG 8x8 assets and 17 expansion models loaded, got assets=${assetCountCheck}, expansion=${expModelCountCheck}`);
+}
 
 console.log('--------------------------------------------------------------------------------');
 if (auditReport.bugsFound.length > 0) {
