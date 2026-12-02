@@ -1196,6 +1196,28 @@ export const CommanderUI = {
             this.render();
             return res;
         };
+        window.jumpToIronRetortWaypoint = (waypointId = 'ANCHOR_MONOLITH_PLAZA') => {
+            const res = CommanderEngine.ForestOverworldEngine?.jumpToIronRetortWaypoint?.(waypointId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.setIronRetortPopulation = (pop = 500) => {
+            const res = CommanderEngine.ForestOverworldEngine?.setIronRetortPopulation?.(pop);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.triggerIronRetortBarrierFailure = (casualtyRatio = 0.68) => {
+            const res = CommanderEngine.ForestOverworldEngine?.triggerIronRetortBarrierFailure?.(casualtyRatio);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
 
         if (typeof window.addEventListener === 'function' && !this._tacticalKeydownBound) {
             this._tacticalKeydownBound = true;
@@ -1880,10 +1902,11 @@ export const CommanderUI = {
                     const waveRipple = `<rect x="${x + 6}" y="${y + 10}" width="10" height="2" fill="#0284c7" opacity="${dimRatio * 0.65}"/><rect x="${x + 14}" y="${y + 20}" width="10" height="2" fill="#38bdf8" opacity="${dimRatio * 0.45}"/>`;
                     spriteSvg = `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#0f294a" opacity="${dimRatio}"/>${waveRipple}${topShore}${rightShore}${botShore}${leftShore}`;
                 } else if (tile.tileType === 'HIGH_RIDGE' && tile.capitalTileCode === 9) {
-                    spriteSvg = `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="#475569" stroke="#cbd5e1" stroke-width="1" opacity="${dimRatio * 0.9}"/>`;
+                    const parapetCol = tile.isCopperTrim ? '#2dd4bf' : '#cbd5e1';
+                    spriteSvg = `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="#475569" stroke="${parapetCol}" stroke-width="1" opacity="${dimRatio * 0.9}"/>`;
                 } else if (tile.tileType === 'BLUEPRINT_WALL') {
                     const wallFill = tile.color || '#334155';
-                    const wallHighlight = tile.accent || '#64748b';
+                    const wallHighlight = tile.isCopperTrim ? '#2dd4bf' : (tile.accent || '#64748b');
                     const topEdge = !(mask & 1) ? `<rect x="${x}" y="${y}" width="${cellSize}" height="4" fill="${wallHighlight}" opacity="${dimRatio}"/>` : '';
                     const botOutline = !(mask & 4) ? `<rect x="${x}" y="${y + cellSize - 2}" width="${cellSize}" height="2" fill="#090d16"/>` : '';
                     const leftOutline = !(mask & 8) ? `<rect x="${x}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
@@ -2141,6 +2164,42 @@ export const CommanderUI = {
                                 </div>
                                 ${!ltm.isVillageDestroyed ? `
                                     <button class="cmd-btn" style="width:100%; padding:2px 4px; font-size:7.5px; background:#450a0a; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.triggerThornvaleBarrierFailure(0.68)">
+                                        💥 Trigger Barrier Failure (≥65% Casualties)
+                                    </button>
+                                ` : ''}
+                            </div>
+                        ` : ''}
+                        ${ltm.isIronRetortVillage ? `
+                            <div style="background:${ltm.isVillageDestroyed ? 'rgba(69,10,10,0.75)' : 'rgba(19,78,74,0.45)'}; border:1px solid ${ltm.isVillageDestroyed ? '#ef4444' : '#2dd4bf'}; border-radius:6px; padding:6px; margin-bottom:6px;">
+                                <div style="font-size:8.5px; color:${ltm.isVillageDestroyed ? '#fecaca' : '#99f6e4'}; font-weight:900; margin-bottom:3px;">
+                                    ${ltm.isVillageDestroyed ? '💀 RUINED IRON RETORT (LINK 2)' : '⚗️ THE IRON RETORT • HOUSE RETORT (LINK 2)'} • ${ltm.capitalStageId} (${ltm.capitalSize}×${ltm.capitalSize})
+                                </div>
+                                ${ltm.isVillageDestroyed ? `
+                                    <div style="font-size:7.5px; color:#fca5a5; font-weight:bold; margin-bottom:3px; border-bottom:1px solid rgba(239,68,68,0.4); padding-bottom:2px;">
+                                        STATUS: BARRIER FAILURE (≥65% CASUALTIES — ANCHOR CHAIN &amp; REAGENT SUPPLY SEVERED)<br>
+                                        Monolith: <b>${ltm.monolithStatus || 'SHATTERED_BARRIER_FAILURE'}</b> | Links 3..18 &amp; Capital Reagents Severed<br>
+                                        Holdouts: <b>${Number(ltm.ironRetortState?.survivingActors || 0).toLocaleString()}</b> / ${Number(ltm.ironRetortState?.initialStageActors || 500).toLocaleString()} | Caches: <b>${ltm.capitalDestructionStats?.salvageCachesRemaining || 0}</b>
+                                    </div>
+                                ` : `
+                                    <div style="font-size:7.5px; color:#ccfbf1; margin-bottom:4px;">
+                                        Pop: <b>${Number(ltm.capitalPopulation || 500).toLocaleString()}</b> | Window: (${ltm.capitalCamX},${ltm.capitalCamY}) | Chain Link #2
+                                    </div>
+                                `}
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-bottom:4px;">
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#2dd4bf; color:#99f6e4;" onclick="event.stopPropagation(); window.jumpToIronRetortWaypoint('ANCHOR_MONOLITH_PLAZA')">🏛️ Monolith</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#2dd4bf; color:#99f6e4;" onclick="event.stopPropagation(); window.jumpToIronRetortWaypoint('ALEMBIC_REFINERY_HALL')">⚗️ Refinery Hall</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#2dd4bf; color:#99f6e4;" onclick="event.stopPropagation(); window.jumpToIronRetortWaypoint('CARAVAN_STAGING_YARD')">🐎 Caravan Yard</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#2dd4bf; color:#99f6e4;" onclick="event.stopPropagation(); window.jumpToIronRetortWaypoint('SHOPHOUSE_ARCADE')">🏪 Shop-Houses</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.jumpToIronRetortWaypoint('OUTER_RETORT_GATE_WEST')">⛓️ West Gate</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.jumpToIronRetortWaypoint('OUTER_RETORT_GATE_EAST')">⛓️ East Gate</button>
+                                </div>
+                                <div style="display:flex; gap:2px; margin-bottom:3px;">
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 1 ? '#115e59' : '#0f172a'}; border-color:#2dd4bf; color:#99f6e4;" onclick="event.stopPropagation(); window.setIronRetortPopulation(500)">S1: 500</button>
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 2 ? '#115e59' : '#0f172a'}; border-color:#2dd4bf; color:#99f6e4;" onclick="event.stopPropagation(); window.setIronRetortPopulation(1000)">S2: 1K</button>
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 3 ? '#115e59' : '#0f172a'}; border-color:#2dd4bf; color:#99f6e4;" onclick="event.stopPropagation(); window.setIronRetortPopulation(1500)">S3: 1.5K</button>
+                                </div>
+                                ${!ltm.isVillageDestroyed ? `
+                                    <button class="cmd-btn" style="width:100%; padding:2px 4px; font-size:7.5px; background:#450a0a; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.triggerIronRetortBarrierFailure(0.68)">
                                         💥 Trigger Barrier Failure (≥65% Casualties)
                                     </button>
                                 ` : ''}

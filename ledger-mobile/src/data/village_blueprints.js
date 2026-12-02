@@ -1131,6 +1131,842 @@ export function buildThornvaleHostilePacks(instance, camX = 0, camY = 0) {
     }));
 }
 
+// ============================================================================
+// LINK 2: THE IRON RETORT (HOUSE RETORT / HOUSE SHADOWFEN, chainIndex = 2)
+// ============================================================================
+export const IRON_RETORT_STAGE_SPECS = Object.freeze({
+    STAGE_1_500: {
+        stageId: 'STAGE_1_500',
+        phaseNumber: 1,
+        label: 'Stage 1: Copper Alembic & Caravan Relay Burgh (500 Pop)',
+        minPop: 0,
+        maxPop: 999,
+        baselinePop: 500,
+        size: 450,
+        cx: 225,
+        cy: 225,
+        outerWallRadius: 110,
+        gateAnglesDeg: [0, 180]
+    },
+    STAGE_2_1000: {
+        stageId: 'STAGE_2_1000',
+        phaseNumber: 2,
+        label: 'Stage 2: Double-Walled Kiln & Freight Exchange (1,000 Pop)',
+        minPop: 1000,
+        maxPop: 1499,
+        baselinePop: 1000,
+        size: 650,
+        cx: 325,
+        cy: 325,
+        outerWallRadius: 185,
+        gateAnglesDeg: [-90, 0, 90, 180]
+    },
+    STAGE_3_1500: {
+        stageId: 'STAGE_3_1500',
+        phaseNumber: 3,
+        label: 'Stage 3: Grand Multi-Wing Alchemical Refinery Metropolis (1,500+ Pop)',
+        minPop: 1500,
+        maxPop: 9999999,
+        baselinePop: 1500,
+        size: 850,
+        cx: 425,
+        cy: 425,
+        outerWallRadius: 265,
+        gateAnglesDeg: [0, 60, 120, 180, -120, -60]
+    }
+});
+
+export function resolveIronRetortStageByPopulation(population = 500) {
+    const pop = Math.max(0, Number(population) || 500);
+    if (pop < 1000) return IRON_RETORT_STAGE_SPECS.STAGE_1_500;
+    if (pop < 1500) return IRON_RETORT_STAGE_SPECS.STAGE_2_1000;
+    return IRON_RETORT_STAGE_SPECS.STAGE_3_1500;
+}
+
+function stampCopperCurtainWall(instance, rInner, rOuter, gateAnglesDeg = [], bastionIntervalDeg = 45) {
+    const { size, cx, cy, tileIds, zoneIds, buildingIds, variantSeed } = instance;
+    const rMid = (rInner + rOuter) * 0.5;
+    const bound = Math.ceil(rOuter + 6);
+    const minY = Math.max(2, cy - bound);
+    const maxY = Math.min(size - 3, cy + bound);
+    const minX = Math.max(2, cx - bound);
+    const maxX = Math.min(size - 3, cx + bound);
+    const gateArcTolDeg = Math.max(2.0, (3.8 / Math.max(55, rMid)) * (180 / Math.PI));
+
+    for (let y = minY; y <= maxY; y++) {
+        const dy = y - cy;
+        const rowOff = y * size;
+        for (let x = minX; x <= maxX; x++) {
+            const dx = x - cx;
+            const r = Math.hypot(dx, dy);
+            if (r < rInner || r > rOuter) continue;
+            const idx = rowOff + x;
+            const thetaDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+            const isGate = gateAnglesDeg.some(g => angleDiffDeg(thetaDeg, g) <= gateArcTolDeg);
+
+            zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE;
+            buildingIds[idx] = 0;
+            if (isGate) {
+                tileIds[idx] = TILE_CODE.BARBICAN_GATE;
+            } else {
+                variantSeed[idx] |= 0x40; // RETORT_COPPER_TRIM bitmask
+                tileIds[idx] = (Math.abs(r - rMid) <= 0.9) ? TILE_CODE.RAMPART_WALK : TILE_CODE.CURTAIN_WALL;
+            }
+        }
+    }
+
+    const towerAngles = new Set();
+    for (let deg = -180; deg < 180; deg += bastionIntervalDeg) towerAngles.add(deg);
+    gateAnglesDeg.forEach(g => {
+        const offsetDeg = (6.0 / Math.max(55, rMid)) * (180 / Math.PI);
+        towerAngles.add(normAngleDeg(g - offsetDeg));
+        towerAngles.add(normAngleDeg(g + offsetDeg));
+    });
+    towerAngles.forEach(deg => {
+        if (gateAnglesDeg.some(g => angleDiffDeg(deg, g) <= 2.2)) return;
+        const rad = deg * (Math.PI / 180);
+        const bx = Math.round(cx + Math.cos(rad) * rMid);
+        const by = Math.round(cy + Math.sin(rad) * rMid);
+        for (let oy = -2; oy <= 2; oy++) {
+            for (let ox = -2; ox <= 2; ox++) {
+                const tx = bx + ox;
+                const ty = by + oy;
+                if (tx < 2 || tx >= size - 2 || ty < 2 || ty >= size - 2) continue;
+                const tIdx = ty * size + tx;
+                if (tileIds[tIdx] !== TILE_CODE.BARBICAN_GATE) {
+                    tileIds[tIdx] = TILE_CODE.BASTION_TOWER;
+                    zoneIds[tIdx] = ZONE_CODE.CURTAIN_DEFENSE;
+                    variantSeed[tIdx] |= 0x40;
+                }
+            }
+        }
+    });
+}
+
+function stampIronRetortStage1Core(instance) {
+    const { size, cx, cy, tileIds, zoneIds, buildingIds } = instance;
+
+    // 1. Anchor-Chain Relay Plaza (dx: -16..+16, dy: -16..+16)
+    for (let dy = -16; dy <= 16; dy++) {
+        const y = cy + dy;
+        const rowOff = y * size;
+        for (let dx = -16; dx <= 16; dx++) {
+            const x = cx + dx;
+            const idx = rowOff + x;
+            zoneIds[idx] = ZONE_CODE.INNER_CITADEL;
+            buildingIds[idx] = 0;
+            tileIds[idx] = TILE_CODE.PLAZA_FLAGSTONE;
+        }
+    }
+    [[cx - 1, cy - 1], [cx, cy - 1], [cx - 1, cy], [cx, cy]].forEach(([mx, my]) => {
+        const idx = my * size + mx;
+        tileIds[idx] = TILE_CODE.MONOLITH_2X2;
+        zoneIds[idx] = ZONE_CODE.INNER_CITADEL;
+    });
+    tileIds[(cy - 6) * size + (cx + 8)] = TILE_CODE.POSTER_BOARD;
+    tileIds[(cy + 6) * size + (cx - 8)] = TILE_CODE.WELL_FOUNTAIN;
+
+    // 2. Grand Copper Alembic Refinery Hall (dx: -12..+58, dy: -74..-22, 71x53 — alchemist True Master)
+    stampHollowStructure(instance, cx - 12, cy - 74, 71, 53, {
+        title: 'Grand Copper Alembic Refinery Hall (alchemist True Master)',
+        zoneId: ZONE_CODE.CANAL_FOUNDRY_7CHAIN, doorSide: 'SOUTH', doorX: cx + 20, wideDoor: true, doubleWall: true,
+        propTile: TILE_CODE.FUEL_VAT, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+    });
+    for (let ry = cy - 64; ry <= cy - 34; ry += 10) {
+        for (let rx = cx - 2; rx <= cx + 48; rx += 12) {
+            tileIds[ry * size + rx] = TILE_CODE.FUEL_VAT;
+            tileIds[ry * size + (rx + 4)] = TILE_CODE.SMELTER_FURNACE;
+            tileIds[(ry + 4) * size + rx] = TILE_CODE.FUEL_CRATE;
+        }
+    }
+
+    // 3. Herbalist Drying & Crushing Lofts (dx: -42..-14, dy: -72..-38, 29x35)
+    stampHollowStructure(instance, cx - 42, cy - 72, 29, 35, {
+        title: 'Herbalist Drying & Spore-Crushing Lofts',
+        zoneId: ZONE_CODE.CANAL_FOUNDRY_7CHAIN, doorSide: 'SOUTH', propTile: TILE_CODE.MILL_WHEEL, apronTile: TILE_CODE.COBBLE_AVENUE
+    });
+    tileIds[(cy - 58) * size + (cx - 34)] = TILE_CODE.MILL_WHEEL;
+    tileIds[(cy - 58) * size + (cx - 22)] = TILE_CODE.MILL_WHEEL;
+
+    // 4. Caravan Freight Staging Yard, Stables & Customs House (dx: -78..-24, dy: -34..+36 — merchant True Master)
+    // North Stables (dy: -34..-8) keeping dy = -3..+3 clear for West Capital Highway & 50-Ton Anchor Chain
+    stampHollowStructure(instance, cx - 76, cy - 34, 48, 25, {
+        title: 'Caravan Draft-Horse Stables & Wagon Bays',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'SOUTH', propTile: TILE_CODE.FUEL_CRATE, apronTile: TILE_CODE.ALLEY_DIRT
+    });
+    for (let dy = -9; dy <= 14; dy++) {
+        if (Math.abs(dy) <= 2) continue;
+        for (let dx = -74; dx <= -28; dx++) {
+            const idx = (cy + dy) * size + (cx + dx);
+            zoneIds[idx] = ZONE_CODE.GRAND_MARKET_WEAVE;
+            tileIds[idx] = ((dx + dy) % 5 === 0) ? TILE_CODE.PLAZA_FLAGSTONE : TILE_CODE.ALLEY_DIRT;
+        }
+    }
+    tileIds[(cy + 8) * size + (cx - 64)] = TILE_CODE.FUEL_CRATE;
+    tileIds[(cy + 8) * size + (cx - 42)] = TILE_CODE.FUEL_CRATE;
+    stampHollowStructure(instance, cx - 78, cy + 15, 35, 22, {
+        title: 'Merchant Guildhall & Bonded Customs House (merchant True Master)',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'NORTH', propTile: TILE_CODE.ASH_RUNE_ALTAR, apronTile: TILE_CODE.ALLEY_DIRT
+    });
+
+    // 5. Two-Story Merchant Shop-House Arcade (dx: +22..+64, dy: -18..-8 and dx: +18..+64, dy: +8..+22)
+    stampHollowStructure(instance, cx + 22, cy - 18, 20, 10, {
+        title: 'North Highway Apothecary & Vial Shop-House',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'SOUTH', propTile: TILE_CODE.MARKET_STALL, apronTile: TILE_CODE.COBBLE_AVENUE
+    });
+    stampHollowStructure(instance, cx + 44, cy - 18, 20, 10, {
+        title: 'North Highway Lamp-Oil & Assay Shop-House',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'SOUTH', propTile: TILE_CODE.MARKET_STALL, apronTile: TILE_CODE.COBBLE_AVENUE
+    });
+    stampHollowStructure(instance, cx + 18, cy + 8, 22, 13, {
+        title: 'South Highway Caravan Rations & Glass Shop-House',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'NORTH', propTile: TILE_CODE.MARKET_STALL, apronTile: TILE_CODE.COBBLE_AVENUE
+    });
+    stampHollowStructure(instance, cx + 42, cy + 8, 22, 13, {
+        title: 'South Highway Copper-Fitting & Salve Shop-House',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'NORTH', propTile: TILE_CODE.MARKET_STALL, apronTile: TILE_CODE.COBBLE_AVENUE
+    });
+    for (let dx = 22; dx <= 60; dx += 8) {
+        tileIds[(cy - 6) * size + (cx + dx)] = TILE_CODE.MARKET_STALL;
+        tileIds[(cy + 6) * size + (cx + dx)] = TILE_CODE.MARKET_STALL;
+    }
+}
+
+function stampIronRetortStage2And3Expansions(instance, phaseNumber = 1) {
+    const { size, cx, cy, tileIds, zoneIds } = instance;
+    if (phaseNumber < 2) return;
+
+    // 1. Glassblower Annealing Kilns & Copper-Coil Foundry (dx: +112..+168, dy: -45..+25, keeping dy = -2..+2 open for East Anchor Chain!)
+    stampHollowStructure(instance, cx + 114, cy - 45, 52, 38, {
+        title: 'Glassblower Annealing Kilns & Silica Crucible Hall',
+        zoneId: ZONE_CODE.CANAL_FOUNDRY_7CHAIN, doorSide: 'SOUTH', propTile: TILE_CODE.SMELTER_FURNACE, apronTile: TILE_CODE.COBBLE_AVENUE
+    });
+    tileIds[(cy - 30) * size + (cx + 128)] = TILE_CODE.SMELTER_FURNACE;
+    tileIds[(cy - 30) * size + (cx + 148)] = TILE_CODE.MILL_WHEEL;
+    stampHollowStructure(instance, cx + 114, cy + 5, 52, 20, {
+        title: 'Copper-Coil Tube Drawing Foundry & Retort Crate Depot',
+        zoneId: ZONE_CODE.CANAL_FOUNDRY_7CHAIN, doorSide: 'NORTH', propTile: TILE_CODE.FUEL_CRATE, apronTile: TILE_CODE.COBBLE_AVENUE
+    });
+
+    // 2. Tallow-Render & Bog-Sulfur Vat Yard (dx: -165..-115, dy: -85..-20, 51x66)
+    for (let dy = -85; dy <= -20; dy++) {
+        for (let dx = -165; dx <= -115; dx++) {
+            const idx = (cy + dy) * size + (cx + dx);
+            zoneIds[idx] = ZONE_CODE.CANAL_FOUNDRY_7CHAIN;
+            const isPerim = (dx === -165 || dx === -115 || dy === -85 || dy === -20);
+            const isGate = (dy === -20 && Math.abs(dx - (-140)) <= 1);
+            if (isGate) tileIds[idx] = TILE_CODE.BLUEPRINT_DOOR;
+            else if (isPerim) tileIds[idx] = TILE_CODE.BLUEPRINT_WALL;
+            else tileIds[idx] = TILE_CODE.PLAZA_FLAGSTONE;
+        }
+    }
+    for (let dy = -72; dy <= -32; dy += 12) {
+        for (let dx = -154; dx <= -126; dx += 12) {
+            tileIds[(cy + dy) * size + (cx + dx)] = TILE_CODE.FUEL_VAT;
+            tileIds[(cy + dy) * size + (cx + dx + 4)] = TILE_CODE.SMELTER_FURNACE;
+        }
+    }
+
+    // 3. Expanded Caravan Customs Exchange & Bonded Warehouses (dx: -165..-115, dy: +15..+85)
+    stampHollowStructure(instance, cx - 165, cy + 15, 24, 32, {
+        title: 'North Bonded Reagent Warehouse',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'EAST', propTile: TILE_CODE.FUEL_CRATE, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+    });
+    stampHollowStructure(instance, cx - 165, cy + 52, 24, 32, {
+        title: 'South Bonded Mineral-Salt Warehouse',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'EAST', propTile: TILE_CODE.FUEL_CRATE, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+    });
+    for (let dy = 18; dy <= 80; dy++) {
+        for (let dx = -139; dx <= -115; dx++) {
+            const idx = (cy + dy) * size + (cx + dx);
+            zoneIds[idx] = ZONE_CODE.GRAND_MARKET_WEAVE;
+            tileIds[idx] = TILE_CODE.PLAZA_FLAGSTONE;
+        }
+    }
+    let exStalls = 0;
+    for (let dy = 24; dy <= 76 && exStalls < 16; dy += 7) {
+        for (let dx = -135; dx <= -120 && exStalls < 16; dx += 7) {
+            tileIds[(cy + dy) * size + (cx + dx)] = TILE_CODE.MARKET_STALL;
+            exStalls++;
+        }
+    }
+    tileIds[(cy + 48) * size + (cx - 127)] = TILE_CODE.POSTER_BOARD;
+
+    if (phaseNumber >= 3) {
+        // 4. Grand Multi-Wing Alchemical Refinery Complex (dx: -85..+145, dy: -248..-190, 231x59)
+        stampHollowStructure(instance, cx - 85, cy - 248, 231, 59, {
+            title: 'Grand Multi-Wing Alchemical Refinery & Pre-Fuel Matrix Complex',
+            zoneId: ZONE_CODE.CANAL_FOUNDRY_7CHAIN, doorSide: 'SOUTH', doorX: cx + 24, wideDoor: true, doubleWall: true,
+            propTile: TILE_CODE.FUEL_VAT, apronTile: TILE_CODE.COBBLE_AVENUE
+        });
+        for (let rx = cx - 64; rx <= cx + 124; rx += 26) {
+            tileIds[(cy - 226) * size + rx] = TILE_CODE.FUEL_VAT;
+            tileIds[(cy - 216) * size + rx] = TILE_CODE.SMELTER_FURNACE;
+            tileIds[(cy - 204) * size + rx] = TILE_CODE.FUEL_CRATE;
+        }
+
+        // 5. Massive Caravan Freight Clearinghouse & Reagent Auction Plaza (dx: +188..+248, dy: -75..+75, keeping dy = -2..+2 open)
+        for (let dy = -75; dy <= 75; dy++) {
+            if (Math.abs(dy) <= 2) continue;
+            for (let dx = 188; dx <= 248; dx++) {
+                const idx = (cy + dy) * size + (cx + dx);
+                zoneIds[idx] = ZONE_CODE.GRAND_MARKET_WEAVE;
+                tileIds[idx] = ((dx + dy) % 4 === 0) ? TILE_CODE.ALLEY_DIRT : TILE_CODE.PLAZA_FLAGSTONE;
+            }
+        }
+        stampHollowStructure(instance, cx + 194, cy - 68, 48, 32, {
+            title: 'East Freight Clearinghouse & Assay Customs Vault',
+            zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'SOUTH', propTile: TILE_CODE.ASH_RUNE_ALTAR, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+        });
+        stampHollowStructure(instance, cx + 194, cy + 34, 48, 34, {
+            title: 'Metropolis Caravan Stables & Wagon Assembly Yard',
+            zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'NORTH', propTile: TILE_CODE.FUEL_CRATE, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+        });
+        let p3Stalls = 0;
+        for (let dy = -28; dy <= 28 && p3Stalls < 20; dy += 10) {
+            if (Math.abs(dy) <= 3) continue;
+            for (let dx = 196; dx <= 240 && p3Stalls < 20; dx += 10) {
+                tileIds[(cy + dy) * size + (cx + dx)] = TILE_CODE.MARKET_STALL;
+                p3Stalls++;
+            }
+        }
+    }
+}
+
+export function buildIronRetortMapInstance(population = 500, worldSeed = 1337, shiftEpoch = 0) {
+    const stage = resolveIronRetortStageByPopulation(population);
+    const { size, cx, cy, phaseNumber, outerWallRadius } = stage;
+    const totalCells = size * size;
+
+    const tileIds = new Uint8Array(totalCells);
+    const zoneIds = new Uint8Array(totalCells);
+    const buildingIds = new Uint16Array(totalCells);
+    const variantSeed = new Uint8Array(totalCells);
+
+    const instance = {
+        settlementId: 14,
+        settlementName: 'The Iron Retort (House Retort / Shadowfen)',
+        chainIndex: 2,
+        stageId: stage.stageId,
+        phaseNumber,
+        label: stage.label,
+        population: Math.max(0, Number(population) || 500),
+        size,
+        cx,
+        cy,
+        outerWallRadius,
+        worldSeed: Number(worldSeed) || 1337,
+        shiftEpoch: Number(shiftEpoch) || 0,
+        monolithStatus: 'INTACT_BEDROCK_TETHER',
+        isDestroyed: false,
+        tileIds,
+        zoneIds,
+        buildingIds,
+        variantSeed,
+        lastBuildingId: 0,
+        buildingCatalog: new Map(),
+        waypoints: {}
+    };
+
+    const outerAnchorBoundary = outerWallRadius + 18;
+    const shiftForestSalt = (Number(worldSeed) || 1337) ^ Math.imul((Number(shiftEpoch) || 0) + 1, 83492791);
+
+    for (let y = 0; y < size; y++) {
+        const dy = y - cy;
+        const absDy = Math.abs(dy);
+        const rowOff = y * size;
+        for (let x = 0; x < size; x++) {
+            const dx = x - cx;
+            const absDx = Math.abs(dx);
+            const idx = rowOff + x;
+            const r = Math.hypot(dx, dy);
+            const hAnchor = hash2D(x, y, worldSeed + 202);
+            const hForest = hash2D(x, y, shiftForestSalt + 202);
+            variantSeed[idx] = (r <= outerAnchorBoundary ? hAnchor : hForest) & 0x3f;
+
+            if (r <= 104) {
+                const isRingLane = Math.abs(r - 78) <= 1.2 || Math.abs(r - 48) <= 1.2;
+                const isRadialAve = (absDx <= 1) || (absDy <= 1);
+                zoneIds[idx] = (r <= 22) ? ZONE_CODE.INNER_CITADEL : ZONE_CODE.RING1_COMMONS;
+                if (r <= 22 || isRingLane || isRadialAve) tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+                else {
+                    const bx = ((x % 10) + 10) % 10;
+                    const by = ((y % 9) + 9) % 9;
+                    if (bx < 2 || by < 2) tileIds[idx] = TILE_CODE.ALLEY_DIRT;
+                    else tileIds[idx] = ((hAnchor % 100) < 74) ? TILE_CODE.ROWHOUSE_SOLID : TILE_CODE.ALLEY_DIRT;
+                }
+                continue;
+            }
+            if (r <= 111) { zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE; tileIds[idx] = TILE_CODE.CURTAIN_WALL; continue; }
+            if (phaseNumber === 1) {
+                if (r <= 165) {
+                    zoneIds[idx] = ZONE_CODE.FARMLAND_PASTURE;
+                    tileIds[idx] = (((Math.floor(x / 18) + Math.floor(y / 18)) & 1) === 0) ? TILE_CODE.FARMLAND_FURROW : TILE_CODE.TURF_DARK;
+                } else {
+                    zoneIds[idx] = ZONE_CODE.OUTER_WILDERNESS;
+                    const hf = (r <= outerAnchorBoundary) ? hAnchor : hForest;
+                    tileIds[idx] = ((hf % 100) < 84) ? TILE_CODE.FOREST_PINE : TILE_CODE.TURF_DARK;
+                }
+                continue;
+            }
+            if (r <= 178) {
+                const isRingLane = Math.abs(r - 148) <= 1.2;
+                const isRadialAve = (absDx <= 1) || (absDy <= 1) || (Math.abs(absDx - absDy) <= 1);
+                zoneIds[idx] = ZONE_CODE.RING2_COMMONS;
+                if (isRingLane || isRadialAve) tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+                else {
+                    const bx = ((x % 11) + 11) % 11;
+                    const by = ((y % 10) + 10) % 10;
+                    if (bx < 2 || by < 2) tileIds[idx] = TILE_CODE.ALLEY_DIRT;
+                    else if (bx === 6 && by === 5 && ((hAnchor % 29) === 0)) tileIds[idx] = TILE_CODE.WELL_FOUNTAIN;
+                    else tileIds[idx] = ((hAnchor % 100) < 72) ? TILE_CODE.ROWHOUSE_SOLID : TILE_CODE.ALLEY_DIRT;
+                }
+                continue;
+            }
+            if (r <= 186) { zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE; tileIds[idx] = TILE_CODE.CURTAIN_WALL; continue; }
+            if (phaseNumber === 2) {
+                if (r <= 255) {
+                    zoneIds[idx] = ZONE_CODE.FARMLAND_PASTURE;
+                    tileIds[idx] = (((Math.floor(x / 20) + Math.floor(y / 20)) & 1) === 0) ? TILE_CODE.FARMLAND_FURROW : TILE_CODE.TURF_DARK;
+                } else {
+                    zoneIds[idx] = ZONE_CODE.OUTER_WILDERNESS;
+                    const hf = (r <= outerAnchorBoundary) ? hAnchor : hForest;
+                    tileIds[idx] = ((hf % 100) < 85) ? TILE_CODE.FOREST_PINE : TILE_CODE.TURF_DARK;
+                }
+                continue;
+            }
+            if (r <= 256) {
+                const isMiddleAve = Math.abs(r - 188) <= 1.5 || Math.abs(r - 225) <= 1.5;
+                const thetaDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+                const is6Radial = [0, 60, 120, 180, -120, -60].some(g => angleDiffDeg(thetaDeg, g) <= (1.6 / Math.max(40, r)) * (180 / Math.PI));
+                zoneIds[idx] = (r >= 242) ? ZONE_CODE.RING3_SLUMS : ZONE_CODE.RING3_COMMONS;
+                if (isMiddleAve || is6Radial || absDx <= 1 || absDy <= 1) tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+                else {
+                    const bx = ((x % 12) + 12) % 12;
+                    const by = ((y % 10) + 10) % 10;
+                    if (bx < 2 || by < 2) tileIds[idx] = TILE_CODE.ALLEY_DIRT;
+                    else if (bx === 6 && by === 5 && ((hAnchor % 31) === 0)) tileIds[idx] = TILE_CODE.WELL_FOUNTAIN;
+                    else tileIds[idx] = ((hAnchor % 100) < 74) ? TILE_CODE.ROWHOUSE_SOLID : TILE_CODE.ALLEY_DIRT;
+                }
+                continue;
+            }
+            if (r <= 265) { zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE; tileIds[idx] = TILE_CODE.CURTAIN_WALL; continue; }
+            if (r <= 272) { zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE; tileIds[idx] = (r >= 267) ? TILE_CODE.CANAL_WATER : TILE_CODE.TURF_DARK; continue; }
+            if (r <= 355) {
+                zoneIds[idx] = ZONE_CODE.FARMLAND_PASTURE;
+                tileIds[idx] = (((Math.floor(x / 22) + Math.floor(y / 22)) & 1) === 0) ? TILE_CODE.FARMLAND_FURROW : TILE_CODE.TURF_DARK;
+            } else {
+                zoneIds[idx] = ZONE_CODE.OUTER_WILDERNESS;
+                const hf = (r <= outerAnchorBoundary) ? hAnchor : hForest;
+                tileIds[idx] = ((hf % 100) < 86) ? TILE_CODE.FOREST_PINE : TILE_CODE.TURF_DARK;
+            }
+        }
+    }
+
+    // Pass 2: Concentric Copper-Reinforced Curtain Walls
+    stampCopperCurtainWall(instance, 105, 110, phaseNumber === 1 ? [0, 180] : [-90, 0, 90, 180], 45);
+    if (phaseNumber >= 2) stampCopperCurtainWall(instance, 179, 185, [-90, 0, 90, 180], 45);
+    if (phaseNumber >= 3) stampCopperCurtainWall(instance, 257, 265, [0, 60, 120, 180, -120, -60], 30);
+
+    // Pass 3: Core Refinery/Caravan Landmarks, Stage 2/3 Expansions & 1-in-5 Walk-In Shop-Flats
+    stampIronRetortStage1Core(instance);
+    stampIronRetortStage2And3Expansions(instance, phaseNumber);
+    stampThornvaleWalkInCottages(instance, phaseNumber);
+
+    // Pass 4: Unobstructed Gate-to-Monolith Corridors & 2-Tile-Wide 50-Ton Iron Anchor Chain Conduit (dy = 0..1)
+    const outerBridgeR = outerWallRadius + (phaseNumber >= 3 ? 12 : 6);
+    stage.gateAnglesDeg.forEach(deg => {
+        const rad = deg * (Math.PI / 180);
+        const gxOut = Math.round(cx + Math.cos(rad) * outerBridgeR);
+        const gyOut = Math.round(cy + Math.sin(rad) * outerBridgeR);
+        const gxIn = Math.round(cx + Math.cos(rad) * 16);
+        const gyIn = Math.round(cy + Math.sin(rad) * 16);
+        carveThornvaleCorridor(instance, gxOut, gyOut, gxIn, gyIn, 1);
+    });
+    carveThornvaleCorridor(instance, cx - 22, cy, cx + 22, cy, 1);
+    carveThornvaleCorridor(instance, cx, cy - 22, cx, cy + 22, 1);
+
+    for (let dx = -outerWallRadius; dx <= outerWallRadius; dx++) {
+        const x = cx + dx;
+        for (let dyChain = 0; dyChain <= 1; dyChain++) {
+            const y = cy + dyChain;
+            const idx = y * size + x;
+            if (tileIds[idx] === TILE_CODE.MONOLITH_2X2 || tileIds[idx] === TILE_CODE.BLUEPRINT_DOOR || tileIds[idx] === TILE_CODE.BLUEPRINT_FLOOR) continue;
+            variantSeed[idx] |= 0x80; // 50-Ton Iron Anchor Chain Conduit
+            if (tileIds[idx] !== TILE_CODE.PLAZA_FLAGSTONE && tileIds[idx] !== TILE_CODE.BARBICAN_GATE && tileIds[idx] !== TILE_CODE.STONE_BRIDGE) {
+                tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+                buildingIds[idx] = 0;
+            }
+        }
+    }
+
+    instance.waypoints = {
+        ANCHOR_MONOLITH_PLAZA: {
+            id: 'ANCHOR_MONOLITH_PLAZA',
+            label: '🏛️ Anchor-Chain Relay & 2×2 Monolith',
+            gx: cx + 3,
+            gy: cy + 3
+        },
+        ALEMBIC_REFINERY_HALL: {
+            id: 'ALEMBIC_REFINERY_HALL',
+            label: '⚗️ Grand Copper Alembic Refinery (Alchemist)',
+            gx: cx + 20,
+            gy: cy - 20
+        },
+        CARAVAN_STAGING_YARD: {
+            id: 'CARAVAN_STAGING_YARD',
+            label: '🐎 Caravan Staging & Customs House (Merchant)',
+            gx: cx - 50,
+            gy: cy + 6
+        },
+        SHOPHOUSE_ARCADE: {
+            id: 'SHOPHOUSE_ARCADE',
+            label: '🏪 Two-Story Merchant Shop-House Arcade',
+            gx: cx + 40,
+            gy: cy + 4
+        },
+        OUTER_RETORT_GATE_WEST: {
+            id: 'OUTER_RETORT_GATE_WEST',
+            label: '⛓️ West Thornvale Gate (Chain Link 1➔2)',
+            gx: cx - outerWallRadius + 10,
+            gy: cy
+        },
+        OUTER_RETORT_GATE_EAST: {
+            id: 'OUTER_RETORT_GATE_EAST',
+            label: '⛓️ East Mire Gate (Chain Link 2➔3)',
+            gx: cx + outerWallRadius - 10,
+            gy: cy
+        }
+    };
+
+    return instance;
+}
+
+export function sliceIronRetortViewport20x20(instance, rawCamX = 0, rawCamY = 0, viewW = 20, viewH = 20) {
+    const slice = sliceThornvaleViewport20x20(instance, rawCamX, rawCamY, viewW, viewH);
+    if (!slice || !slice.grid) return slice;
+    const { size, variantSeed } = instance;
+    for (let gy = 0; gy < slice.viewH; gy++) {
+        for (let gx = 0; gx < slice.viewW; gx++) {
+            const cell = slice.grid[gy][gx];
+            const wx = slice.camX + gx;
+            const wy = slice.camY + gy;
+            const hasCopper = Boolean(variantSeed[wy * size + wx] & 0x40);
+            cell.isCopperTrim = hasCopper;
+            if (hasCopper) cell.accent = '#2dd4bf';
+            if (cell.label) cell.label = cell.label.replace(/^Thornvale/, 'The Iron Retort');
+        }
+    }
+    return slice;
+}
+
+export function verifyIronRetortConnectivityGuarantees(instance) {
+    if (!instance || !instance.tileIds) return { valid: false, reason: 'Missing Iron Retort instance' };
+    const { size, tileIds, buildingCatalog, waypoints } = instance;
+    for (const [, b] of buildingCatalog.entries()) {
+        const doorIdx = b.doorY * size + b.doorX;
+        if (tileIds[doorIdx] !== TILE_CODE.BLUEPRINT_DOOR) {
+            return { valid: false, reason: `Building ${b.title} missing BLUEPRINT_DOOR at (${b.doorX}, ${b.doorY})` };
+        }
+    }
+    const start = waypoints.OUTER_RETORT_GATE_WEST;
+    const goal = waypoints.ANCHOR_MONOLITH_PLAZA;
+    const visited = new Uint8Array(size * size);
+    const queue = [start.gy * size + start.gx];
+    visited[start.gy * size + start.gx] = 1;
+    const goalIdx = goal.gy * size + goal.gx;
+    let foundPath = false;
+    let head = 0;
+    while (head < queue.length) {
+        const curr = queue[head++];
+        if (curr === goalIdx) { foundPath = true; break; }
+        const cy0 = Math.floor(curr / size);
+        const cx0 = curr - cy0 * size;
+        const nbs = [[cx0, cy0 - 1], [cx0 + 1, cy0], [cx0, cy0 + 1], [cx0 - 1, cy0]];
+        for (let i = 0; i < 4; i++) {
+            const nx = nbs[i][0];
+            const ny = nbs[i][1];
+            if (nx < 0 || nx >= size || ny < 0 || ny >= size) continue;
+            const nIdx = ny * size + nx;
+            if (visited[nIdx]) continue;
+            const meta = CAPITAL_TILE_META[tileIds[nIdx]];
+            if (meta && !meta.solid) { visited[nIdx] = 1; queue.push(nIdx); }
+        }
+    }
+    return {
+        valid: foundPath,
+        gateToMonolithReachable: foundPath,
+        buildingsVerifiedCount: buildingCatalog.size,
+        zeroOcpVerified: !Object.values(CAPITAL_TILE_META).some(m => m.structureCode === 'ocp_containment_post')
+    };
+}
+
+export function applyIronRetortDestructionPass(instance, destructionSeed = 888) {
+    if (!instance || !instance.tileIds) return null;
+    if (instance.isDestroyed) return instance;
+
+    const { size, cx, cy, phaseNumber, tileIds, variantSeed, buildingCatalog } = instance;
+    const dSeed = (Number(destructionSeed) || 888) >>> 0;
+
+    let wallBreachesCount = 0;
+    let chainBreachesCount = 0;
+    let charredHusksCount = 0;
+    let ruinedMachineryCount = 0;
+    let skeletalRemainsCount = 0;
+    let sporeClustersCount = 0;
+    let tendrilRootsCount = 0;
+    let sludgeVeinsCount = 0;
+
+    const wallRings = [{ rIn: 105, rOut: 110 }];
+    if (phaseNumber >= 2) wallRings.push({ rIn: 179, rOut: 185 });
+    if (phaseNumber >= 3) wallRings.push({ rIn: 257, rOut: 265 });
+
+    const breachCenters = [];
+    wallRings.forEach((ring, rIdx) => {
+        const rMid = (ring.rIn + ring.rOut) * 0.5;
+        let arcCursor = (hash2D(rIdx + 5, dSeed, 607) % 10);
+        const circumference = 2 * Math.PI * rMid;
+        while (arcCursor < circumference) {
+            const h = hash2D(Math.round(arcCursor), rIdx + 23, dSeed);
+            const theta = (arcCursor / rMid) - Math.PI;
+            const widthTiles = 5 + (h % 4);
+            breachCenters.push({ rMid, rIn: ring.rIn - 1.5, rOut: ring.rOut + 1.5, thetaDeg: theta * (180 / Math.PI), widthTiles });
+            arcCursor += 30 + (h % 11);
+        }
+    });
+
+    const isInsideWallBreach = (r, thetaDeg) => {
+        for (let i = 0; i < breachCenters.length; i++) {
+            const bc = breachCenters[i];
+            if (r < bc.rIn || r > bc.rOut) continue;
+            const halfArcDeg = ((bc.widthTiles * 0.5) / Math.max(35, bc.rMid)) * (180 / Math.PI);
+            if (angleDiffDeg(thetaDeg, bc.thetaDeg) <= halfArcDeg) return true;
+        }
+        return false;
+    };
+
+    for (let y = 0; y < size; y++) {
+        const dy = y - cy;
+        const rowOff = y * size;
+        for (let x = 0; x < size; x++) {
+            const dx = x - cx;
+            const idx = rowOff + x;
+            const cur = tileIds[idx];
+            const h = hash2D(x, y, dSeed);
+            const pct = h % 100;
+            const hasChain = Boolean(variantSeed[idx] & 0x80);
+
+            if (cur === TILE_CODE.MONOLITH_2X2) {
+                tileIds[idx] = TILE_CODE.MONOLITH_SHATTERED;
+                continue;
+            }
+            if (hasChain && (Math.abs(dx) % 14 <= 2)) {
+                tileIds[idx] = TILE_CODE.RUBBLE_BREACH;
+                chainBreachesCount++;
+                continue;
+            }
+            if (cur === TILE_CODE.FUEL_VAT || cur === TILE_CODE.SMELTER_FURNACE || cur === TILE_CODE.MILL_WHEEL) {
+                tileIds[idx] = TILE_CODE.RUINED_MACHINERY;
+                ruinedMachineryCount++;
+                for (let oy = -2; oy <= 2; oy++) {
+                    for (let ox = -2; ox <= 2; ox++) {
+                        const nx = x + ox;
+                        const ny = y + oy;
+                        if (nx <= 1 || nx >= size - 1 || ny <= 1 || ny >= size - 1) continue;
+                        const nIdx = ny * size + nx;
+                        const nt = tileIds[nIdx];
+                        if (nt === TILE_CODE.BLUEPRINT_FLOOR || nt === TILE_CODE.PLAZA_FLAGSTONE || nt === TILE_CODE.ALLEY_DIRT) {
+                            tileIds[nIdx] = TILE_CODE.SLUDGE_CORRUPTION;
+                            sludgeVeinsCount++;
+                        }
+                    }
+                }
+                continue;
+            }
+            if (cur === TILE_CODE.CANAL_WATER && pct < 35) {
+                tileIds[idx] = TILE_CODE.SLUDGE_CORRUPTION;
+                sludgeVeinsCount++;
+                continue;
+            }
+            if (cur === TILE_CODE.CURTAIN_WALL || cur === TILE_CODE.RAMPART_WALK) {
+                const r = Math.hypot(dx, dy);
+                const thetaDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+                if (isInsideWallBreach(r, thetaDeg)) {
+                    tileIds[idx] = (pct < 30) ? TILE_CODE.ASH_GROUND : TILE_CODE.RUBBLE_BREACH;
+                    wallBreachesCount++;
+                }
+                continue;
+            }
+            if (cur === TILE_CODE.BASTION_TOWER || cur === TILE_CODE.BARBICAN_GATE) {
+                const clusterHash = hash2D(Math.floor(x / 4), Math.floor(y / 4), dSeed + 51) % 100;
+                if (clusterHash < 50) {
+                    tileIds[idx] = (cur === TILE_CODE.BARBICAN_GATE) ? TILE_CODE.RUBBLE_BREACH : ((pct < 55) ? TILE_CODE.RUBBLE_BREACH : TILE_CODE.CHARRED_HUSK);
+                }
+                continue;
+            }
+            if (cur === TILE_CODE.ROWHOUSE_SOLID) {
+                if (pct < 70) { tileIds[idx] = TILE_CODE.CHARRED_HUSK; charredHusksCount++; }
+                else if (pct < 90) { tileIds[idx] = TILE_CODE.ASH_GROUND; }
+                continue;
+            }
+            if (cur === TILE_CODE.FUEL_CRATE || cur === TILE_CODE.MARKET_STALL) {
+                if (pct < 65) tileIds[idx] = (pct < 38) ? TILE_CODE.SLUDGE_CORRUPTION : TILE_CODE.CHARRED_HUSK;
+                continue;
+            }
+            if (cur === TILE_CODE.PLAZA_FLAGSTONE || cur === TILE_CODE.ALLEY_DIRT || cur === TILE_CODE.COBBLE_AVENUE || cur === TILE_CODE.BLUEPRINT_FLOOR) {
+                if ((dx === 3 && dy === 3) || (dy === 0 && Math.abs(dx) <= instance.outerWallRadius)) continue;
+                const nearMonolith = Math.hypot(dx, dy) <= 14;
+                if (nearMonolith && cur === TILE_CODE.PLAZA_FLAGSTONE) {
+                    if (pct < 10) { tileIds[idx] = TILE_CODE.SPORE_CLUSTER; sporeClustersCount++; }
+                    else if (pct < 18) { tileIds[idx] = TILE_CODE.TENDRIL_ROOT; tendrilRootsCount++; }
+                    else if (pct < 44) { tileIds[idx] = TILE_CODE.SLUDGE_CORRUPTION; sludgeVeinsCount++; }
+                    else if (pct < 54) { tileIds[idx] = TILE_CODE.SKELETAL_REMAINS; skeletalRemainsCount++; }
+                } else if (cur === TILE_CODE.PLAZA_FLAGSTONE || cur === TILE_CODE.BLUEPRINT_FLOOR) {
+                    if (pct < 9) { tileIds[idx] = TILE_CODE.SKELETAL_REMAINS; skeletalRemainsCount++; }
+                    else if (pct < 16) tileIds[idx] = TILE_CODE.ASH_GROUND;
+                    else if (pct < 28) { tileIds[idx] = TILE_CODE.SLUDGE_CORRUPTION; sludgeVeinsCount++; }
+                    else if (pct === 97 && cur === TILE_CODE.PLAZA_FLAGSTONE) { tileIds[idx] = TILE_CODE.SPORE_CLUSTER; sporeClustersCount++; }
+                } else if (cur === TILE_CODE.ALLEY_DIRT) {
+                    if (pct < 25) tileIds[idx] = TILE_CODE.ASH_GROUND;
+                    else if (pct < 34) { tileIds[idx] = TILE_CODE.SKELETAL_REMAINS; skeletalRemainsCount++; }
+                } else if (cur === TILE_CODE.COBBLE_AVENUE) {
+                    if (pct < 16) tileIds[idx] = TILE_CODE.ASH_GROUND;
+                    else if (pct >= 16 && pct < 21) { tileIds[idx] = TILE_CODE.SKELETAL_REMAINS; skeletalRemainsCount++; }
+                }
+            }
+        }
+    }
+
+    for (const [, b] of buildingCatalog.entries()) {
+        const bh = hash2D(b.x0, b.y0, dSeed + 93);
+        const breachSpan = 2 + (bh % 3);
+        const midX = Math.floor((b.x0 + b.x1) * 0.5);
+        const wy = (bh & 1) ? b.y0 : b.y1;
+        for (let ox = -1; ox < breachSpan - 1; ox++) {
+            const wx = Math.max(b.x0 + 1, Math.min(b.x1 - 1, midX + ox));
+            const idx = wy * size + wx;
+            if (tileIds[idx] === TILE_CODE.BLUEPRINT_WALL) {
+                tileIds[idx] = TILE_CODE.RUBBLE_BREACH;
+                wallBreachesCount++;
+            }
+        }
+        const intIdx = Math.min(b.y1 - 1, b.y0 + 2) * size + Math.min(b.x1 - 1, b.x0 + 2);
+        if (tileIds[intIdx] === TILE_CODE.BLUEPRINT_FLOOR) {
+            tileIds[intIdx] = TILE_CODE.SKELETAL_REMAINS;
+            skeletalRemainsCount++;
+        }
+    }
+
+    instance.isDestroyed = true;
+    instance.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+    instance.anchorChainSeveredFromLink = 2;
+    instance.reagentSupplySevered = true;
+    instance.destructionSeed = dSeed;
+    instance.destructionStats = {
+        wallBreachesCount,
+        chainBreachesCount,
+        charredHusksCount,
+        ruinedMachineryCount,
+        skeletalRemainsCount,
+        sporeClustersCount,
+        tendrilRootsCount,
+        sludgeVeinsCount,
+        salvageCachesRemaining: Math.max(4, Math.round(ruinedMachineryCount * 0.35))
+    };
+    return instance;
+}
+
+export function buildIronRetortHostilePacks(instance, camX = 0, camY = 0) {
+    if (!instance || !instance.isDestroyed) return [];
+    const phase = instance.phaseNumber || 1;
+    const cx = instance.cx;
+    const cy = instance.cy;
+
+    const packs = [
+        {
+            id: 'retort_sludge_crawler_refinery',
+            name: 'Sludge-Bloated Crawler Alpha (Alembic Refinery Spill)',
+            faction: 'Pale Sovereign Harvest',
+            role: 'SLUDGE_BLOATED_CRAWLER',
+            modelId: 'wendigo_vampire',
+            isAdvancedUnit: true,
+            capX: cx + 20,
+            capY: cy - 36,
+            hp: 135 + phase * 30,
+            maxHp: 135 + phase * 30,
+            poise: 80,
+            maxPoise: 100,
+            power: 50 + phase * 10,
+            bonusDesc: 'Void-sludge mutated horror feeding on ruptured copper stills'
+        },
+        {
+            id: 'retort_berzerker_monolith',
+            name: 'Retort-Breaker Wendigo Berzerker',
+            faction: 'Pale Sovereign Harvest',
+            role: 'WENDIGO_BERZERKER',
+            modelId: 'wendigo_berzerker',
+            isAdvancedUnit: false,
+            capX: cx + 4,
+            capY: cy + 2,
+            hp: 110 + phase * 20,
+            maxHp: 110 + phase * 20,
+            poise: 70,
+            maxPoise: 100,
+            power: 40 + phase * 8,
+            bonusDesc: 'Guarding the shattered Link 2 Relay Monolith'
+        },
+        {
+            id: 'retort_feral_caravan_yard',
+            name: 'Lesser Feral Wendigo Pack (Caravan Yard)',
+            faction: 'Pale Sovereign Harvest',
+            role: 'LESSER_FERAL_WENDIGO',
+            modelId: 'wendigo_berzerker',
+            isAdvancedUnit: false,
+            capX: cx - 50,
+            capY: cy + 8,
+            hp: 80 + phase * 15,
+            maxHp: 80 + phase * 15,
+            poise: 55,
+            maxPoise: 100,
+            power: 30 + phase * 6,
+            bonusDesc: 'Feral pack picking through wrecked merchant wagons'
+        },
+        {
+            id: 'retort_salvage_cache',
+            name: 'Ruptured Void-Precursor & Copper Vial Cache',
+            faction: 'House Shadowfen Ruins',
+            role: 'SUPPLY_CACHE',
+            isSupplyCache: true,
+            isAdvancedUnit: false,
+            capX: cx + 38,
+            capY: cy + 12,
+            hp: 100,
+            maxHp: 100,
+            poise: 100,
+            maxPoise: 100,
+            power: 10,
+            lootFuel: 18 + phase * 8,
+            lootRes: 22 + phase * 10,
+            raided: false,
+            bonusDesc: 'Salvageable void-reagent canisters & sealed merchant bullion'
+        }
+    ];
+
+    return packs.map(p => ({
+        ...p,
+        gx: Math.max(1, Math.min(18, p.capX - camX)),
+        gy: Math.max(1, Math.min(18, p.capY - camY)),
+        alertLevel: 45,
+        intelGathered: false,
+        subdued: false,
+        kidnapped: false,
+        alive: true
+    }));
+}
+
+
+
+
 
 
 

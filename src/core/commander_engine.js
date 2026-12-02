@@ -48,7 +48,14 @@ import {
     sliceThornvaleViewport20x20,
     verifyThornvaleConnectivityGuarantees,
     applyThornvaleDestructionPass,
-    buildThornvaleHostilePacks
+    buildThornvaleHostilePacks,
+    IRON_RETORT_STAGE_SPECS,
+    resolveIronRetortStageByPopulation,
+    buildIronRetortMapInstance,
+    sliceIronRetortViewport20x20,
+    verifyIronRetortConnectivityGuarantees,
+    applyIronRetortDestructionPass,
+    buildIronRetortHostilePacks
 } from '../data/village_blueprints.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
@@ -5518,6 +5525,270 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         return verifyThornvaleConnectivityGuarantees(tvInst);
     },
 
+    ironRetortPopulation: 500,
+    activeIronRetortInstance: null,
+    reagentSupplySevered: false,
+    ironRetortState: {
+        barrierFailed: false,
+        isDestroyed: false,
+        stageLocked: null,
+        stageIdLocked: null,
+        sizeLocked: null,
+        initialStageActors: 500,
+        casualtyCount: 0,
+        casualtyRatio: 0,
+        survivingActors: 500,
+        monolithStatus: 'INTACT_BEDROCK_TETHER',
+        anchorChainSeveredFromLink: null,
+        reagentSupplySevered: false,
+        destructionSeed: null,
+        hostilePacksSpawned: 0
+    },
+
+    getOrBuildIronRetortInstance(overridePop = null) {
+        const lockedPop = this.ironRetortState?.isDestroyed && this.ironRetortState?.stageLocked
+            ? this.ironRetortState.stageLocked
+            : null;
+        const targetPop = Math.max(0, Number(lockedPop ?? overridePop ?? this.ironRetortPopulation ?? 500));
+        const targetStage = resolveIronRetortStageByPopulation(targetPop);
+        const worldSeed = Number(rootScope.EngineParams?.worldSeed || 1337);
+        const shiftEpoch = Math.floor(((rootScope.EngineParams?.worldDay || 1) - 1) / 14);
+        if (!this.activeIronRetortInstance || this.activeIronRetortInstance.stageId !== targetStage.stageId || this.activeIronRetortInstance.shiftEpoch !== shiftEpoch) {
+            this.activeIronRetortInstance = buildIronRetortMapInstance(targetPop, worldSeed, shiftEpoch);
+        }
+        this.activeIronRetortInstance.population = targetPop;
+        if (this.ironRetortState?.isDestroyed && !this.activeIronRetortInstance.isDestroyed) {
+            applyIronRetortDestructionPass(this.activeIronRetortInstance, this.ironRetortState.destructionSeed || 888);
+        }
+        return this.activeIronRetortInstance;
+    },
+
+    setIronRetortPopulation(newPop = 500) {
+        const pop = Math.max(0, Math.round(Number(newPop) || 500));
+        if (this.ironRetortState?.isDestroyed) {
+            const lockedInst = this.getOrBuildIronRetortInstance();
+            return {
+                success: false,
+                lockedByBarrierFailure: true,
+                population: lockedInst.population,
+                stageId: lockedInst.stageId,
+                phaseNumber: lockedInst.phaseNumber,
+                size: lockedInst.size,
+                message: `💀 [IRON RETORT TIER LOCKED AT ${lockedInst.stageId} (${lockedInst.size}×${lockedInst.size})] Barrier Failure locked structural ruins; settlement cannot shrink or rebuild.`
+            };
+        }
+        const prevInst = this.activeIronRetortInstance;
+        const prevStageId = prevInst?.stageId || null;
+        this.ironRetortPopulation = pop;
+
+        let relCamDX = 0;
+        let relCamDY = 0;
+        let relBlips = [];
+        const ltm = this.localTacticalMap;
+        if (prevInst && ltm?.active && ltm?.isIronRetortVillage) {
+            relCamDX = (ltm.capitalCamX || 0) - prevInst.cx;
+            relCamDY = (ltm.capitalCamY || 0) - prevInst.cy;
+            relBlips = (ltm.squadBlips || []).map(b => ({
+                blipId: b.blipId,
+                dx: (ltm.capitalCamX || 0) + b.gx - prevInst.cx,
+                dy: (ltm.capitalCamY || 0) + b.gy - prevInst.cy
+            }));
+        }
+
+        const nextInst = this.getOrBuildIronRetortInstance(pop);
+        if (ltm?.active && ltm?.isIronRetortVillage && prevStageId !== nextInst.stageId) {
+            const newCamX = Math.max(0, Math.min(nextInst.size - 20, nextInst.cx + relCamDX));
+            const newCamY = Math.max(0, Math.min(nextInst.size - 20, nextInst.cy + relCamDY));
+            const slice = sliceIronRetortViewport20x20(nextInst, newCamX, newCamY, 20, 20);
+            ltm.grid = slice.grid;
+            ltm.capitalStageId = nextInst.stageId;
+            ltm.capitalPhase = nextInst.phaseNumber;
+            ltm.capitalSize = nextInst.size;
+            ltm.capitalPopulation = pop;
+            ltm.capitalCx = nextInst.cx;
+            ltm.capitalCy = nextInst.cy;
+            ltm.capitalCamX = slice.camX;
+            ltm.capitalCamY = slice.camY;
+            ltm.capitalWaypoints = nextInst.waypoints;
+            relBlips.forEach(rb => {
+                const b = ltm.squadBlips.find(sb => sb.blipId === rb.blipId);
+                if (b) {
+                    b.gx = Math.max(0, Math.min(19, (nextInst.cx + rb.dx) - slice.camX));
+                    b.gy = Math.max(0, Math.min(19, (nextInst.cy + rb.dy) - slice.camY));
+                }
+            });
+            this.recomputeLocalFogOfWar();
+            ltm.tacticalLogs.unshift(`⚗️📈 [THE IRON RETORT LINK 2 EXPANDED -> ${nextInst.stageId}] Population reached ${pop.toLocaleString()}! Footprint expanded outward to ${nextInst.size}×${nextInst.size} tiles.`);
+        } else if (ltm?.active && ltm?.isIronRetortVillage) {
+            ltm.capitalPopulation = pop;
+        }
+        return {
+            success: true,
+            population: pop,
+            stageId: nextInst.stageId,
+            phaseNumber: nextInst.phaseNumber,
+            size: nextInst.size,
+            cx: nextInst.cx,
+            cy: nextInst.cy,
+            message: `⚗️ [IRON RETORT MILESTONE] Link 2 at ${nextInst.stageId} (${nextInst.size}×${nextInst.size} | Pop: ${pop.toLocaleString()}).`
+        };
+    },
+
+    evaluateIronRetortBarrierFailure(params = {}) {
+        const currentInst = this.getOrBuildIronRetortInstance(params.population ?? this.ironRetortPopulation);
+        const baselinePop = Math.max(
+            500,
+            Number(params.initialStageActors ?? this.ironRetortState?.initialStageActors ?? (currentInst.phaseNumber === 3 ? 1500 : (currentInst.phaseNumber === 2 ? 1000 : 500)))
+        );
+        const barrierFailed = Boolean(params.barrierFailed ?? this.ironRetortState?.barrierFailed);
+        const casualtyCount = Math.max(0, Math.round(Number(params.casualtyCount ?? this.ironRetortState?.casualtyCount ?? 0)));
+        const casualtyRatio = Number((casualtyCount / baselinePop).toFixed(4));
+        const survivingActors = Math.max(0, baselinePop - casualtyCount);
+        const meetsThreshold = barrierFailed && (casualtyRatio >= 0.65 || survivingActors <= Math.floor(baselinePop * 0.35));
+
+        if (!meetsThreshold) {
+            this.ironRetortState = {
+                ...(this.ironRetortState || {}),
+                barrierFailed,
+                initialStageActors: baselinePop,
+                casualtyCount,
+                casualtyRatio,
+                survivingActors
+            };
+            return { triggered: false, isDestroyed: Boolean(this.ironRetortState?.isDestroyed), ironRetortState: this.ironRetortState };
+        }
+        return this.triggerIronRetortBarrierFailure(casualtyRatio, params.destructionSeed || 888, baselinePop, casualtyCount);
+    },
+
+    triggerIronRetortBarrierFailure(casualtyRatio = 0.68, destructionSeed = 888, initialStageActorsOverride = null, casualtyCountOverride = null) {
+        const preInst = this.getOrBuildIronRetortInstance(this.ironRetortPopulation);
+        const baselinePop = Number(initialStageActorsOverride ?? (preInst.phaseNumber === 3 ? 1500 : (preInst.phaseNumber === 2 ? 1000 : 500)));
+        const ratio = Math.max(0.65, Math.min(1.0, Number(casualtyRatio) || 0.68));
+        const casualties = casualtyCountOverride !== null ? Number(casualtyCountOverride) : Math.ceil(baselinePop * ratio);
+        const survivors = Math.max(0, baselinePop - casualties);
+
+        this.anchorChainSeveredFromLink = Math.min(Number(this.anchorChainSeveredFromLink || 99), 2);
+        this.reagentSupplySevered = true;
+        this.ironRetortState = {
+            barrierFailed: true,
+            isDestroyed: true,
+            stageLocked: baselinePop,
+            stageIdLocked: preInst.stageId,
+            sizeLocked: preInst.size,
+            initialStageActors: baselinePop,
+            casualtyCount: casualties,
+            casualtyRatio: Number((casualties / baselinePop).toFixed(4)),
+            survivingActors: survivors,
+            monolithStatus: 'SHATTERED_BARRIER_FAILURE',
+            anchorChainSeveredFromLink: 2,
+            reagentSupplySevered: true,
+            destructionSeed: Number(destructionSeed) || 888,
+            hostilePacksSpawned: 0
+        };
+
+        applyIronRetortDestructionPass(preInst, this.ironRetortState.destructionSeed);
+
+        CANONICAL_BEDROCK_SETTLEMENTS.forEach(s => {
+            const sid = Number(s.id);
+            if (sid === 14) {
+                s.barrierFuel = 0;
+                s.chainsIntegrity = 0;
+                s.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+                s.reagentSupplySevered = true;
+            } else if (sid === 0) {
+                s.reagentSupplySeveredByLink = 2;
+            } else if (sid !== 7 && sid !== 10) {
+                s.anchorChainSevered = true;
+                s.chainRelaySeveredByLink = Math.min(Number(s.chainRelaySeveredByLink || 99), 2);
+                s.chainsIntegrity = Math.min(Number(s.chainsIntegrity || 100), 40);
+            }
+        });
+
+        const ltm = this.localTacticalMap;
+        const hostilePacks = buildIronRetortHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 10, ltm?.capitalCamY || preInst.cy - 10);
+        this.ironRetortState.hostilePacksSpawned = hostilePacks.length;
+
+        if (ltm?.active && ltm?.isIronRetortVillage) {
+            const slice = sliceIronRetortViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 20, 20);
+            ltm.grid = slice.grid;
+            ltm.isVillageDestroyed = true;
+            ltm.isCapitalDestroyed = true;
+            ltm.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+            ltm.ironRetortState = { ...this.ironRetortState };
+            ltm.capitalState = { ...this.ironRetortState };
+            ltm.capitalDestructionStats = preInst.destructionStats;
+            ltm.enemyUnits = hostilePacks;
+            ltm.tacticalLogs.unshift(`💀⚗️ [IRON RETORT LINK 2 BARRIER FAILURE — ANCHOR CHAIN & REAGENT SUPPLY SEVERED (${preInst.stageId} LOCKED AT ${preInst.size}×${preInst.size})] ${casualties}/${baselinePop} casualties — Links 3..18 & Capital precursor reagents cut off!`);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+
+        return {
+            success: true,
+            triggered: true,
+            isDestroyed: true,
+            stageIdLocked: preInst.stageId,
+            sizeLocked: preInst.size,
+            anchorChainSeveredFromLink: 2,
+            reagentSupplySevered: true,
+            monolithStatus: 'SHATTERED_BARRIER_FAILURE',
+            ironRetortState: { ...this.ironRetortState },
+            destructionStats: preInst.destructionStats,
+            hostilePacksCount: hostilePacks.length,
+            message: `💀⚗️ [LINK 2 IRON RETORT BARRIER FAILURE] Copper alembics ruptured & Anchor Chain severed at Link 2 (${preInst.stageId}, ${preInst.size}×${preInst.size}). Links 3..18 & Capital reagent shipments halted!`
+        };
+    },
+
+    jumpToIronRetortWaypoint(waypointId = 'ANCHOR_MONOLITH_PLAZA') {
+        if (!this.localTacticalMap?.active || !this.localTacticalMap?.isIronRetortVillage) {
+            this.partyX = 1980;
+            this.partyY = 880;
+            this.partyNodeId = 14;
+            this.openLocalTacticalMap({ worldX: 1980, worldY: 880 });
+        }
+        const ltm = this.localTacticalMap;
+        const irInst = this.getOrBuildIronRetortInstance();
+        const wp = irInst.waypoints?.[waypointId] || irInst.waypoints?.ANCHOR_MONOLITH_PLAZA;
+        if (!wp) return { success: false, message: 'Iron Retort waypoint not found.' };
+
+        const camX = Math.max(0, Math.min(irInst.size - 20, wp.gx - 10));
+        const camY = Math.max(0, Math.min(irInst.size - 20, wp.gy - 10));
+        const slice = sliceIronRetortViewport20x20(irInst, camX, camY, 20, 20);
+        ltm.grid = slice.grid;
+        ltm.capitalCamX = slice.camX;
+        ltm.capitalCamY = slice.camY;
+        ltm.exploredLocalCells = new Set();
+        if (irInst.isDestroyed) {
+            ltm.isVillageDestroyed = true;
+            ltm.isCapitalDestroyed = true;
+            ltm.monolithStatus = irInst.monolithStatus || 'SHATTERED_BARRIER_FAILURE';
+            ltm.ironRetortState = { ...this.ironRetortState };
+            ltm.capitalState = { ...this.ironRetortState };
+            ltm.capitalDestructionStats = irInst.destructionStats;
+            ltm.enemyUnits = buildIronRetortHostilePacks(irInst, slice.camX, slice.camY);
+        }
+
+        const leadX = Math.max(0, Math.min(19, wp.gx - slice.camX));
+        const leadY = Math.max(0, Math.min(19, wp.gy - slice.camY));
+        (ltm.squadBlips || []).forEach((b, idx) => {
+            const ox = idx === 0 ? 0 : (idx % 2 === 1 ? 1 : -1);
+            const oy = idx === 0 ? 0 : (idx > 2 ? 1 : 0);
+            const tx = Math.max(0, Math.min(19, leadX + ox));
+            const ty = Math.max(0, Math.min(19, leadY + oy));
+            b.gx = !ltm.grid?.[ty]?.[tx]?.solid ? tx : leadX;
+            b.gy = !ltm.grid?.[ty]?.[tx]?.solid ? ty : leadY;
+        });
+        this.recomputeLocalFogOfWar();
+        const msg = `⚗️🧭 [IRON RETORT QUARTER JUMP -> ${wp.label}] Positioned squad at (${wp.gx}, ${wp.gy}) inside ${irInst.stageId} (${irInst.size}×${irInst.size}).`;
+        ltm.tacticalLogs.unshift(msg);
+        if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        return { success: true, waypoint: wp, camX: slice.camX, camY: slice.camY, message: msg };
+    },
+
+    verifyIronRetortBlueprint(population = null) {
+        const irInst = this.getOrBuildIronRetortInstance(population);
+        return verifyIronRetortConnectivityGuarantees(irInst);
+    },
+
     getSectorCoords(x = this.partyX, y = this.partyY) {
         const step = this.sectorCellSizePx || 100;
         const sx = Math.max(0, Math.min((this.sectorGridCols || 40) - 1, Math.floor((Number(x) || 2000) / step)));
@@ -5778,6 +6049,25 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             survivingActors: 500,
             monolithStatus: 'INTACT_BEDROCK_TETHER',
             anchorChainSeveredFromLink: null,
+            destructionSeed: null,
+            hostilePacksSpawned: 0
+        };
+        this.ironRetortPopulation = 500;
+        this.activeIronRetortInstance = null;
+        this.reagentSupplySevered = false;
+        this.ironRetortState = {
+            barrierFailed: false,
+            isDestroyed: false,
+            stageLocked: null,
+            stageIdLocked: null,
+            sizeLocked: null,
+            initialStageActors: 500,
+            casualtyCount: 0,
+            casualtyRatio: 0,
+            survivingActors: 500,
+            monolithStatus: 'INTACT_BEDROCK_TETHER',
+            anchorChainSeveredFromLink: null,
+            reagentSupplySevered: false,
             destructionSeed: null,
             hostilePacksSpawned: 0
         };
@@ -6414,25 +6704,34 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const isCapitalMetropolis = Boolean(anchoredSettlement && Number(anchoredSettlement.id) === 0);
         const isThornvaleVillage = Boolean(anchoredSettlement && Number(anchoredSettlement.id) === 10);
+        const isIronRetortVillage = Boolean(anchoredSettlement && Number(anchoredSettlement.id) === 14);
         let capitalInstance = null;
         let capitalSlice = null;
         let capitalSpawnCoords = null;
         let grid = [];
 
-        if (isCapitalMetropolis || isThornvaleVillage) {
-            capitalInstance = isThornvaleVillage
-                ? this.getOrBuildThornvaleInstance(options.thornvalePopulation)
-                : this.getOrBuildCapitalInstance(options.capitalPopulation);
-            const stage = isThornvaleVillage
-                ? resolveThornvaleStageByPopulation(capitalInstance.population)
-                : resolveCapitalStageByPopulation(capitalInstance.population);
+        if (isCapitalMetropolis || isThornvaleVillage || isIronRetortVillage) {
+            capitalInstance = isIronRetortVillage
+                ? this.getOrBuildIronRetortInstance(options.ironRetortPopulation)
+                : (isThornvaleVillage
+                    ? this.getOrBuildThornvaleInstance(options.thornvalePopulation)
+                    : this.getOrBuildCapitalInstance(options.capitalPopulation));
+            const stage = isIronRetortVillage
+                ? resolveIronRetortStageByPopulation(capitalInstance.population)
+                : (isThornvaleVillage
+                    ? resolveThornvaleStageByPopulation(capitalInstance.population)
+                    : resolveCapitalStageByPopulation(capitalInstance.population));
             const entryDir = String(options.entryEdge || 'CENTER').toUpperCase();
-            let spawnX = isThornvaleVillage
-                ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gx ?? (capitalInstance.cx - stage.outerWallRadius + 10))
-                : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gx ?? capitalInstance.cx);
-            let spawnY = isThornvaleVillage
-                ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gy ?? capitalInstance.cy)
-                : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gy ?? (capitalInstance.cy + stage.outerWallRadius - 12));
+            let spawnX = isIronRetortVillage
+                ? (capitalInstance.waypoints?.OUTER_RETORT_GATE_WEST?.gx ?? (capitalInstance.cx - stage.outerWallRadius + 10))
+                : (isThornvaleVillage
+                    ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gx ?? (capitalInstance.cx - stage.outerWallRadius + 10))
+                    : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gx ?? capitalInstance.cx));
+            let spawnY = isIronRetortVillage
+                ? (capitalInstance.waypoints?.OUTER_RETORT_GATE_WEST?.gy ?? capitalInstance.cy)
+                : (isThornvaleVillage
+                    ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gy ?? capitalInstance.cy)
+                    : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gy ?? (capitalInstance.cy + stage.outerWallRadius - 12)));
             if (entryDir === 'NORTH') {
                 spawnX = capitalInstance.cx;
                 spawnY = capitalInstance.cy - (stage.outerWallRadius - 10);
@@ -6448,9 +6747,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             }
             const camX = options.capitalCamX !== undefined ? Number(options.capitalCamX) : Math.max(0, Math.min(capitalInstance.size - gridW, spawnX - 10));
             const camY = options.capitalCamY !== undefined ? Number(options.capitalCamY) : Math.max(0, Math.min(capitalInstance.size - gridH, spawnY - 10));
-            capitalSlice = isThornvaleVillage
-                ? sliceThornvaleViewport20x20(capitalInstance, camX, camY, gridW, gridH)
-                : sliceCapitalViewport20x20(capitalInstance, camX, camY, gridW, gridH);
+            capitalSlice = isIronRetortVillage
+                ? sliceIronRetortViewport20x20(capitalInstance, camX, camY, gridW, gridH)
+                : (isThornvaleVillage
+                    ? sliceThornvaleViewport20x20(capitalInstance, camX, camY, gridW, gridH)
+                    : sliceCapitalViewport20x20(capitalInstance, camX, camY, gridW, gridH));
             grid = capitalSlice.grid;
             capitalSpawnCoords = {
                 gx: Math.max(0, Math.min(gridW - 1, spawnX - capitalSlice.camX)),
@@ -6758,7 +7059,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 { dx: 11, dy: 16 }
             ]
         };
-        const rawOffsets = (isCapitalMetropolis || isThornvaleVillage) && capitalSpawnCoords
+        const rawOffsets = (isCapitalMetropolis || isThornvaleVillage || isIronRetortVillage) && capitalSpawnCoords
             ? [
                 { dx: capitalSpawnCoords.gx, dy: capitalSpawnCoords.gy },
                 { dx: Math.max(0, capitalSpawnCoords.gx - 1), dy: capitalSpawnCoords.gy },
@@ -6932,11 +7233,13 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             }
         ];
 
-        const finalEnemyUnits = (isThornvaleVillage && capitalInstance?.isDestroyed)
-            ? buildThornvaleHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
-            : ((isCapitalMetropolis && capitalInstance?.isDestroyed)
-                ? buildCapitalHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
-                : enemyUnits);
+        const finalEnemyUnits = (isIronRetortVillage && capitalInstance?.isDestroyed)
+            ? buildIronRetortHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
+            : ((isThornvaleVillage && capitalInstance?.isDestroyed)
+                ? buildThornvaleHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
+                : ((isCapitalMetropolis && capitalInstance?.isDestroyed)
+                    ? buildCapitalHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
+                    : enemyUnits));
 
         const kidnapCheck = this.isKidnapUnlocked();
         if (!this.visitedSectors) this.visitedSectors = new Set();
@@ -6952,11 +7255,13 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             settlementBlueprintId: settlementBlueprint?.id ?? null,
             isCapitalMetropolis,
             isThornvaleVillage,
-            isVillageDestroyed: Boolean(isThornvaleVillage && capitalInstance?.isDestroyed),
-            isCapitalDestroyed: Boolean((isCapitalMetropolis || isThornvaleVillage) && capitalInstance?.isDestroyed),
+            isIronRetortVillage,
+            isVillageDestroyed: Boolean((isThornvaleVillage || isIronRetortVillage) && capitalInstance?.isDestroyed),
+            isCapitalDestroyed: Boolean((isCapitalMetropolis || isThornvaleVillage || isIronRetortVillage) && capitalInstance?.isDestroyed),
             monolithStatus: capitalInstance?.monolithStatus || 'INTACT_BEDROCK_TETHER',
             thornvaleState: isThornvaleVillage ? { ...this.thornvaleState } : null,
-            capitalState: isCapitalMetropolis ? { ...this.capitalState } : (isThornvaleVillage ? { ...this.thornvaleState } : null),
+            ironRetortState: isIronRetortVillage ? { ...this.ironRetortState } : null,
+            capitalState: isCapitalMetropolis ? { ...this.capitalState } : (isIronRetortVillage ? { ...this.ironRetortState } : (isThornvaleVillage ? { ...this.thornvaleState } : null)),
             capitalDestructionStats: capitalInstance?.destructionStats || null,
             capitalStageId: capitalInstance?.stageId || null,
             capitalPhase: capitalInstance?.phaseNumber || null,
@@ -7276,17 +7581,21 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const stepY = Math.round(Number(dyTiles) || 0);
         if (stepX === 0 && stepY === 0) return { success: true, shifted: false };
 
-        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage) {
-            const capInst = ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance();
+        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage || ltm.isIronRetortVillage) {
+            const capInst = ltm.isIronRetortVillage
+                ? this.getOrBuildIronRetortInstance()
+                : (ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance());
             const prevCamX = ltm.capitalCamX || 0;
             const prevCamY = ltm.capitalCamY || 0;
             const nextCamX = Math.max(0, Math.min(capInst.size - 20, prevCamX + stepX));
             const nextCamY = Math.max(0, Math.min(capInst.size - 20, prevCamY + stepY));
             const actualDX = nextCamX - prevCamX;
             const actualDY = nextCamY - prevCamY;
-            const slice = ltm.isThornvaleVillage
-                ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
-                : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20);
+            const slice = ltm.isIronRetortVillage
+                ? sliceIronRetortViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                : (ltm.isThornvaleVillage
+                    ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                    : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20));
             ltm.capitalCamX = slice.camX;
             ltm.capitalCamY = slice.camY;
             ltm.grid = slice.grid;
@@ -7303,7 +7612,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 b.gy = Math.max(1, Math.min(18, b.gy - actualDY));
             });
             this.recomputeLocalFogOfWar();
-            const labelTag = ltm.isThornvaleVillage ? 'THORNVALE LINK 1' : 'CAPITAL';
+            const labelTag = ltm.isIronRetortVillage ? 'IRON RETORT LINK 2' : (ltm.isThornvaleVillage ? 'THORNVALE LINK 1' : 'CAPITAL');
             const msg = `🏛️🟦 [${labelTag} VIEWPORT PANNED (${reason})] Sliced 20×20 window at (${slice.camX}, ${slice.camY}) inside ${capInst.stageId} (${capInst.size}×${capInst.size}).`;
             ltm.tacticalLogs.unshift(msg);
             if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
@@ -7551,8 +7860,10 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         let autoPanned = false;
         let sectorTransitioned = false;
 
-        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage) {
-            const capInst = ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance();
+        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage || ltm.isIronRetortVillage) {
+            const capInst = ltm.isIronRetortVillage
+                ? this.getOrBuildIronRetortInstance()
+                : (ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance());
             const prevCamX = ltm.capitalCamX || 0;
             const prevCamY = ltm.capitalCamY || 0;
             const capTargetX = prevCamX + rawTargetX;
@@ -7571,7 +7882,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 if (flipRes?.transitioned) {
                     autoPanned = true;
                     sectorTransitioned = true;
-                    edgePanNote = ` 📺🧭 [EXITED ${ltm.isThornvaleVillage ? 'THORNVALE' : 'THE CAPITAL'} -> ${flipRes.toSector}] Crossed ${flipRes.exitDirection} perimeter into wilderness!`;
+                    edgePanNote = ` 📺🧭 [EXITED ${ltm.isIronRetortVillage ? 'THE IRON RETORT' : (ltm.isThornvaleVillage ? 'THORNVALE' : 'THE CAPITAL')} -> ${flipRes.toSector}] Crossed ${flipRes.exitDirection} perimeter into wilderness!`;
                 }
             } else if ((blip.gx <= 2 && prevCamX > 0) || (blip.gx >= 17 && prevCamX < capInst.size - 20) || (blip.gy <= 2 && prevCamY > 0) || (blip.gy >= 17 && prevCamY < capInst.size - 20)) {
                 const nextCamX = Math.max(0, Math.min(capInst.size - 20, prevCamX + blip.gx - 10));
@@ -7579,9 +7890,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 const shiftX = nextCamX - prevCamX;
                 const shiftY = nextCamY - prevCamY;
                 if (shiftX !== 0 || shiftY !== 0) {
-                    const slice = ltm.isThornvaleVillage
-                        ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
-                        : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20);
+                    const slice = ltm.isIronRetortVillage
+                        ? sliceIronRetortViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                        : (ltm.isThornvaleVillage
+                            ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                            : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20));
                     ltm.capitalCamX = slice.camX;
                     ltm.capitalCamY = slice.camY;
                     ltm.grid = slice.grid;
@@ -7599,7 +7912,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                     });
                     this.recomputeLocalFogOfWar();
                     autoPanned = true;
-                    edgePanNote = ` 🏛️📺 [${ltm.isThornvaleVillage ? 'THORNVALE' : 'CAPITAL'} 20×20 VIEWPORT SCROLLED -> (${slice.camX}, ${slice.camY})]`;
+                    edgePanNote = ` 🏛️📺 [${ltm.isIronRetortVillage ? 'IRON RETORT' : (ltm.isThornvaleVillage ? 'THORNVALE' : 'CAPITAL')} 20×20 VIEWPORT SCROLLED -> (${slice.camX}, ${slice.camY})]`;
                 }
             }
         } else {

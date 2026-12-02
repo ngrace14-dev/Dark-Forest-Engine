@@ -669,6 +669,32 @@ if (!tvP1IsVillage || tvP1Size !== 450 || tvScaleP2.size !== 650 || tvScaleP3.si
     logPlay('LINK 1: THORNVALE (HOUSE THORN) 3-STAGE & BARRIER FAILURE', `S1=${tvP1Size}x${tvP1Size} (${tvVerify1.buildingsVerifiedCount} bldgs) -> S2=${tvScaleP2.size}x${tvScaleP2.size} (${tvVerify2.buildingsVerifiedCount} bldgs) -> S3=${tvScaleP3.size}x${tvScaleP3.size} (${tvVerify3.buildingsVerifiedCount} bldgs) | Ruined Locked=${tvFailRes.sizeLocked}x${tvFailRes.sizeLocked}, AnchorChainSeveredFromLink=${tvFailRes.anchorChainSeveredFromLink}, ChainBreaches=${tvRuinedInst.destructionStats.chainBreachesCount}, Spores=${tvRuinedInst.destructionStats.sporeClustersCount}, GateToMonolith=${tvVerifyRuined.gateToMonolithReachable}.`);
 }
 
+// 5M. Verify Link 2: The Iron Retort (House Retort / Shadowfen) across all 3 stages (450x450 -> 650x650 -> 850x850) + Barrier Failure & Reagent/Chain Severance
+CommanderEngine.ForestOverworldEngine.setIronRetortPopulation(500);
+CommanderEngine.ForestOverworldEngine.openLocalTacticalMap({ worldX: 1980, worldY: 880 });
+const irLtm1 = CommanderEngine.ForestOverworldEngine.localTacticalMap;
+const irP1Size = irLtm1?.capitalSize;
+const irP1IsVillage = Boolean(irLtm1?.isIronRetortVillage);
+const irVerify1 = CommanderEngine.ForestOverworldEngine.verifyIronRetortBlueprint(500);
+const irJumpRefinery = CommanderEngine.ForestOverworldEngine.jumpToIronRetortWaypoint('ALEMBIC_REFINERY_HALL');
+const irScaleP2 = CommanderEngine.ForestOverworldEngine.setIronRetortPopulation(1000);
+const irVerify2 = CommanderEngine.ForestOverworldEngine.verifyIronRetortBlueprint(1000);
+const irScaleP3 = CommanderEngine.ForestOverworldEngine.setIronRetortPopulation(1500);
+const irVerify3 = CommanderEngine.ForestOverworldEngine.verifyIronRetortBlueprint(1500);
+const irSubFail = CommanderEngine.ForestOverworldEngine.evaluateIronRetortBarrierFailure({ barrierFailed: true, initialStageActors: 1500, casualtyCount: 900 });
+const irFailRes = CommanderEngine.ForestOverworldEngine.evaluateIronRetortBarrierFailure({ barrierFailed: true, initialStageActors: 1500, casualtyCount: 1020, destructionSeed: 888 });
+const irLockCheck = CommanderEngine.ForestOverworldEngine.setIronRetortPopulation(400);
+const irRuinedInst = CommanderEngine.ForestOverworldEngine.getOrBuildIronRetortInstance();
+const irVerifyRuined = CommanderEngine.ForestOverworldEngine.verifyIronRetortBlueprint();
+const irLtmRuined = CommanderEngine.ForestOverworldEngine.localTacticalMap;
+const hasSludgeCrawler = irLtmRuined?.enemyUnits?.some(e => e.role === 'SLUDGE_BLOATED_CRAWLER' && e.alive);
+const capReagentHalted = CommanderEngine.CampaignManager.getPhysicalBedrockRegistry().find(s => Number(s.id) === 0)?.reagentSupplySeveredByLink === 2;
+if (!irP1IsVillage || irP1Size !== 450 || irScaleP2.size !== 650 || irScaleP3.size !== 850 || !irVerify1.valid || !irVerify2.valid || !irVerify3.valid || !irVerify1.zeroOcpVerified || !irJumpRefinery.success || irSubFail.triggered || !irFailRes.isDestroyed || irFailRes.sizeLocked !== 850 || !irLockCheck.lockedByBarrierFailure || !irFailRes.reagentSupplySevered || !irVerifyRuined.valid || !hasSludgeCrawler || !capReagentHalted) {
+    auditReport.bugsFound.push(`Expected Link 2 Iron Retort 3-stage scaling (450->650->850) + Barrier Failure (irP1=${irP1Size}, p2=${irScaleP2?.size}, p3=${irScaleP3?.size}, intact=[${irVerify1?.valid},${irVerify2?.valid},${irVerify3?.valid}], subFail=${irSubFail?.triggered}, destroyed=${irFailRes?.isDestroyed}, sizeLocked=${irFailRes?.sizeLocked}, shrinkBlocked=${irLockCheck?.lockedByBarrierFailure}, reagentSevered=${irFailRes?.reagentSupplySevered}, capReagentHalted=${capReagentHalted}, ruinedPath=${irVerifyRuined?.valid}, crawler=${hasSludgeCrawler}).`);
+} else {
+    logPlay('LINK 2: THE IRON RETORT (HOUSE RETORT) 3-STAGE & BARRIER FAILURE', `S1=${irP1Size}x${irP1Size} (${irVerify1.buildingsVerifiedCount} bldgs) -> S2=${irScaleP2.size}x${irScaleP2.size} (${irVerify2.buildingsVerifiedCount} bldgs) -> S3=${irScaleP3.size}x${irScaleP3.size} (${irVerify3.buildingsVerifiedCount} bldgs) | Ruined Locked=${irFailRes.sizeLocked}x${irFailRes.sizeLocked}, AnchorChainSeveredFromLink=${irFailRes.anchorChainSeveredFromLink}, ReagentSevered=${irFailRes.reagentSupplySevered}, Sludge=${irRuinedInst.destructionStats.sludgeVeinsCount}, GateToMonolith=${irVerifyRuined.gateToMonolithReachable}.`);
+}
+
 const assetCountCheck = (globalThis.GRIMDARK_ASSETS || []).length;
 const expModelCountCheck = Object.keys(globalThis.ALL_EXPANSION_MODELS_BY_ID || {}).length;
 const blueprintCountCheck = Object.keys(globalThis.CANONICAL_SETTLEMENT_BLUEPRINTS || {}).length;
