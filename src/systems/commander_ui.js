@@ -104,19 +104,25 @@ export const CommanderUI = {
                 const wy = gy * step + step * 0.5;
                 const distToParty = Math.hypot(wx - partyX, wy - partyY);
                 const inLiveSight = distToParty <= sightR;
-                const isExplored = inLiveSight || ovw.isCellExplored?.(gx, gy);
+                const isExplored = inLiveSight || ovw.isCellExplored?.(gx, gy) || (ovw.visitedSectors && ovw.visitedSectors.has(`${gx},${gy}`));
 
                 const rx = gx * cellPx;
                 const ry = gy * cellPx;
                 if (!isExplored) {
-                    // Clean, dark unexplored Fog of War (#05070a) with zero noisy character walls
+                    // Clean, dark unexplored Fog of War (#05070a) with NES Zelda Sector Grid outline
                     ctx.fillStyle = '#05070a';
                     ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
+                    ctx.strokeStyle = 'rgba(14, 116, 144, 0.16)';
+                    ctx.lineWidth = Math.max(0.4, 0.8 / z);
+                    ctx.strokeRect(rx, ry, cellPx, cellPx);
                     continue;
                 }
                 const biome = ovw.getBiomeAt ? ovw.getBiomeAt(wx, wy) : { color: '#112919', id: 'DENSE_FOREST' };
                 ctx.fillStyle = inLiveSight ? (biome.color || '#112919') : '#080d14';
                 ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
+                ctx.strokeStyle = inLiveSight ? 'rgba(0, 245, 255, 0.35)' : 'rgba(30, 58, 95, 0.28)';
+                ctx.lineWidth = Math.max(0.5, 1.0 / z);
+                ctx.strokeRect(rx, ry, cellPx, cellPx);
 
                 if (inLiveSight) {
                     if (biome.id === 'DENSE_FOREST') {
@@ -138,6 +144,19 @@ export const CommanderUI = {
                     }
                 }
             }
+        }
+
+        // Highlight Current Active Sector Box & Target Compass Sector Box on the 40x40 Sector Chart
+        const curSec = ovw.getSectorCoords ? ovw.getSectorCoords(partyX, partyY) : { sx: Math.floor(partyX / 100), sy: Math.floor(partyY / 100) };
+        ctx.strokeStyle = '#00f5ff';
+        ctx.lineWidth = Math.max(1.5, 3.0 / z);
+        ctx.strokeRect(curSec.sx * cellPx, curSec.sy * cellPx, cellPx, cellPx);
+
+        if (ovw.compassTargetX !== undefined && ovw.compassTargetY !== undefined) {
+            const tgtSec = ovw.getSectorCoords ? ovw.getSectorCoords(ovw.compassTargetX, ovw.compassTargetY) : { sx: Math.floor(ovw.compassTargetX / 100), sy: Math.floor(ovw.compassTargetY / 100) };
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = Math.max(1.5, 2.6 / z);
+            ctx.strokeRect(tgtSec.sx * cellPx, tgtSec.sy * cellPx, cellPx, cellPx);
         }
 
         ctx.strokeStyle = CommanderEngine.CampaignManager.campaignMode === 'SOVEREIGN'
@@ -360,9 +379,13 @@ export const CommanderUI = {
         const settlements = CommanderEngine.CampaignManager.getBedrockTelemetry({
             allowTwentyFirst: CommanderEngine.ShadowInfluenceEngine?.isEpitaphRevealed?.() || false
         }) || [];
-        const node = settlements.find(s => Number(s.id) === this.selectedMapSettlementId) || settlements[0];
+        const idx = settlements.findIndex(s => Number(s.id) === this.selectedMapSettlementId);
+        const node = settlements[idx >= 0 ? idx : 0] || settlements[0];
         if (node) {
-            this.showBanner(`🎯 Selected Parish Node #${node.id}: [${node.name}] (${node.house} | Fuel: ${node.barrierFuel}u | Chains: ${node.chainsIntegrity}%)`);
+            const ovw = CommanderEngine.ForestOverworldEngine;
+            const coords = ovw?.getSettlementCoords ? ovw.getSettlementCoords(node, idx >= 0 ? idx : 1, settlements.length || 20) : { x: 2000, y: 2000 };
+            const compassRes = ovw?.setCompassDestination ? ovw.setCompassDestination(coords.x, coords.y, node.name, node.id) : null;
+            this.showBanner(compassRes?.message || `🎯 Selected Parish Node #${node.id}: [${node.name}] (${node.house} | Fuel: ${node.barrierFuel}u | Chains: ${node.chainsIntegrity}%)`);
         }
         this.renderWarBoardReader();
     },
@@ -896,7 +919,13 @@ export const CommanderUI = {
             const z = this.mapZoom || 2.2;
             const worldX = Math.round(((svgX - 2000) / z) + 2000 - (this.mapPanX || 0));
             const worldY = Math.round(((svgY - 2000) / z) + 2000 - (this.mapPanY || 0));
-            window.setWaypoint(worldX, worldY, { instantArrival: false });
+            // NES Zelda Sector Atlas: Clicking a sector on the Overworld Chart locks a Compass Target Pin rather than teleporting!
+            const ovw = CommanderEngine.ForestOverworldEngine;
+            const sec = ovw?.getSectorCoords ? ovw.getSectorCoords(worldX, worldY) : { code: 'TARGET' };
+            const compassRes = ovw?.setCompassDestination ? ovw.setCompassDestination(worldX, worldY, `Atlas Sector ${sec.code}`, null) : null;
+            if (compassRes?.message) this.showBanner(compassRes.message);
+            this.renderExploreForestModal(false);
+            this.renderWarBoardReader();
         };
         window.setWaypoint = (worldX, worldY, opts = {}) => {
             const ovw = CommanderEngine.ForestOverworldEngine;
@@ -1087,6 +1116,111 @@ export const CommanderUI = {
             this.renderExploreForestModal(false);
             return res;
         };
+        window.transitionToAdjacentSector = (dirX = 0, dirY = 0) => {
+            const res = CommanderEngine.ForestOverworldEngine?.transitionToAdjacentSector?.(dirX, dirY);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
+        window.setCompassDestination = (wx, wy, label, nodeId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.setCompassDestination?.(wx, wy, label, nodeId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.stepLocalBlipDirection = (dir = 'UP', blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.stepLocalBlipDirection?.(dir, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.swingLocalBlipSword = (blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.swingLocalBlipSword?.(blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
+
+        if (typeof window.addEventListener === 'function' && !this._tacticalKeydownBound) {
+            this._tacticalKeydownBound = true;
+            window.addEventListener('keydown', (e) => {
+                const tag = String(document?.activeElement?.tagName || '').toUpperCase();
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                const ovw = CommanderEngine.ForestOverworldEngine;
+                if (!ovw?.localTacticalMap?.active) return;
+
+                const key = String(e.key || '').toLowerCase();
+                const code = String(e.code || '');
+                if (code === 'Space' || key === ' ') {
+                    if (e.preventDefault) e.preventDefault();
+                    window.swingLocalBlipSword();
+                } else if (key === 'w' || key === 'arrowup') {
+                    if (e.preventDefault) e.preventDefault();
+                    window.stepLocalBlipDirection('UP');
+                } else if (key === 's' || key === 'arrowdown') {
+                    if (e.preventDefault) e.preventDefault();
+                    window.stepLocalBlipDirection('DOWN');
+                } else if (key === 'a' || key === 'arrowleft') {
+                    if (e.preventDefault) e.preventDefault();
+                    window.stepLocalBlipDirection('LEFT');
+                } else if (key === 'd' || key === 'arrowright') {
+                    if (e.preventDefault) e.preventDefault();
+                    window.stepLocalBlipDirection('RIGHT');
+                }
+            });
+        }
+
+        if (typeof window !== 'undefined' && !this._gamepadPollBound && !window.isHeadless) {
+            this._gamepadPollBound = true;
+            this._lastGamepadActMs = 0;
+            const pollGamepad = () => {
+                const ovw = CommanderEngine.ForestOverworldEngine;
+                if (ovw?.localTacticalMap?.active && typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+                    const now = Date.now();
+                    if (now - (this._lastGamepadActMs || 0) >= 165) {
+                        const pads = navigator.getGamepads() || [];
+                        const gp = pads[0] || pads[1] || pads[2] || pads[3];
+                        if (gp) {
+                            const axX = gp.axes?.[0] || 0;
+                            const axY = gp.axes?.[1] || 0;
+                            const btnA = gp.buttons?.[0]?.pressed || gp.buttons?.[2]?.pressed;
+                            const dUp = gp.buttons?.[12]?.pressed || axY < -0.55;
+                            const dDown = gp.buttons?.[13]?.pressed || axY > 0.55;
+                            const dLeft = gp.buttons?.[14]?.pressed || axX < -0.55;
+                            const dRight = gp.buttons?.[15]?.pressed || axX > 0.55;
+                            if (btnA) {
+                                this._lastGamepadActMs = now;
+                                window.swingLocalBlipSword();
+                            } else if (dUp) {
+                                this._lastGamepadActMs = now;
+                                window.stepLocalBlipDirection('UP');
+                            } else if (dDown) {
+                                this._lastGamepadActMs = now;
+                                window.stepLocalBlipDirection('DOWN');
+                            } else if (dLeft) {
+                                this._lastGamepadActMs = now;
+                                window.stepLocalBlipDirection('LEFT');
+                            } else if (dRight) {
+                                this._lastGamepadActMs = now;
+                                window.stepLocalBlipDirection('RIGHT');
+                            }
+                        }
+                    }
+                }
+                if (typeof window.requestAnimationFrame === 'function') {
+                    window.requestAnimationFrame(pollGamepad);
+                }
+            };
+            if (typeof window.requestAnimationFrame === 'function') {
+                window.requestAnimationFrame(pollGamepad);
+            }
+        }
         window.onLocalGridRightDown = (ev) => {
             if (!ev) return;
             if (ev.button === 2 || ev.buttons === 2) {
@@ -1614,7 +1748,19 @@ export const CommanderUI = {
             const sR = (b.sightRadius || 4) * cSz;
             return `<g style="cursor:pointer;" onclick="window.selectLocalBlip('${b.blipId}')"><circle cx="${cx}" cy="${cy}" r="${sR}" fill="rgba(0,245,255,0.04)" stroke="#00f5ff" stroke-width="0.9" stroke-dasharray="4,3"/><circle cx="${cx}" cy="${cy}" r="6" fill="rgba(0,245,255,0.28)" stroke="#00f5ff" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="2.8" fill="#ffffff"/></g>`;
         }).join('');
-        return `<svg viewBox="0 0 400 400" preserveAspectRatio="none" oncontextmenu="event.preventDefault(); return false;" onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)" onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)" onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)" style="width:100%; height:172px; display:block; margin:2px auto; background:#05070a; border:1px solid #0e7490; cursor:crosshair;">${inlineCells}${inlineEnemies}${inlineBlips}</svg>`;
+        const navBearing = ovw.getNavigationBearingToTarget ? ovw.getNavigationBearingToTarget() : { currentSectorCode: 'SEC-22:21', targetLabel: 'The Capital', cardinalDirection: 'NORTH-WEST', sectorHopsRemaining: 3 };
+        return `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:3px; background:rgba(4,8,14,0.92); border:1px solid #0e7490; padding:2px 5px; font-family:'Share Tech Mono',monospace; font-size:8px; color:#a5f3fc;">
+                <span>📍 <b>${navBearing.currentSectorCode}</b> ➔ 🧭 <b style="color:#fde68a;">${navBearing.targetLabel.toUpperCase()} (${navBearing.cardinalDirection} • ${navBearing.sectorHopsRemaining} SECTORS)</b></span>
+                <span style="display:flex; gap:2px;">
+                    <button class="cmd-btn" style="padding:1px 4px; font-size:7.5px; border-color:#00f0ff; color:#a5f3fc;" onclick="window.transitionToAdjacentSector(0, -1)" title="Flip North Sector">⬆️N</button>
+                    <button class="cmd-btn" style="padding:1px 4px; font-size:7.5px; border-color:#00f0ff; color:#a5f3fc;" onclick="window.transitionToAdjacentSector(0, 1)" title="Flip South Sector">⬇️S</button>
+                    <button class="cmd-btn" style="padding:1px 4px; font-size:7.5px; border-color:#00f0ff; color:#a5f3fc;" onclick="window.transitionToAdjacentSector(-1, 0)" title="Flip West Sector">⬅️W</button>
+                    <button class="cmd-btn" style="padding:1px 4px; font-size:7.5px; border-color:#00f0ff; color:#a5f3fc;" onclick="window.transitionToAdjacentSector(1, 0)" title="Flip East Sector">➡️E</button>
+                </span>
+            </div>
+            <svg viewBox="0 0 400 400" preserveAspectRatio="none" oncontextmenu="event.preventDefault(); return false;" onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)" onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)" onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)" style="width:100%; height:172px; display:block; margin:2px auto; background:#05070a; border:1px solid #0e7490; cursor:crosshair;">${inlineCells}${inlineEnemies}${inlineBlips}</svg>
+        `;
     },
 
 
@@ -1693,6 +1839,16 @@ export const CommanderUI = {
         const enemiesSvg = (ltm.enemyUnits || []).filter(e => e.alive && ((ovw.isLocalCellInLiveSight && ovw.isLocalCellInLiveSight(e.gx, e.gy)) || e.intelGathered)).map(e => {
             const cx = e.gx * cellSize + cellSize * 0.5;
             const cy = e.gy * cellSize + cellSize * 0.5;
+            if (e.isBreakableUrn) {
+                return `
+                    <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${Math.max(0, e.gx - 1)}, ${e.gy}); window.swingLocalBlipSword();">
+                        <rect x="${cx - 12}" y="${cy - 12}" width="24" height="24" fill="#451a03" stroke="#f59e0b" stroke-width="1.8" rx="3"/>
+                        <rect x="${cx - 8}" y="${cy - 6}" width="16" height="12" fill="#b45309"/>
+                        <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="900">🏺URN</text>
+                        <text x="${cx}" y="${cy - 16}" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="900" font-family="monospace">${e.name.slice(0, 16)}</text>
+                    </g>
+                `;
+            }
             const badge = e.isAdvancedUnit ? '👑ADV' : (e.isSupplyCache ? '📦CACHE' : '⚔️CNT');
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${Math.max(0, e.gx - 1)}, ${e.gy});">
@@ -1711,13 +1867,31 @@ export const CommanderUI = {
             const isSel = selectedBlip && b.blipId === selectedBlip.blipId;
             const tile = ltm.grid?.[b.gy]?.[b.gx];
             const sightR = ((b.sightRadius || 4) + (tile?.tileType === 'HIGH_RIDGE' ? 1 : 0)) * cellSize;
+            const facing = String(b.facing || 'UP').toUpperCase();
+            const rotDeg = facing === 'RIGHT' ? 0 : (facing === 'DOWN' ? 90 : (facing === 'LEFT' ? 180 : -90));
+            const showSlash = ltm.activeSlashArc && ltm.activeSlashArc.blipId === b.blipId && (Date.now() - (ltm.activeSlashArc.timestampMs || 0) < 15000);
+            const slashArcSvg = showSlash
+                ? `
+                    <g transform="translate(${cx}, ${cy}) rotate(${rotDeg})" pointer-events="none">
+                        <path d="M 10 -28 A 34 34 0 0 1 10 28" fill="none" stroke="rgba(34,211,238,0.85)" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M 14 -24 A 38 38 0 0 1 14 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                        <rect x="10" y="-3" width="26" height="6" fill="#e2e8f0" stroke="#090d16" stroke-width="1"/>
+                        <rect x="22" y="-2" width="14" height="4" fill="#67e8f9"/>
+                    </g>
+                `
+                : '';
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.selectLocalBlip('${b.blipId}');">
                     <circle cx="${cx}" cy="${cy}" r="${sightR}" fill="rgba(0, 245, 255, 0.05)" stroke="${isSel ? '#00f5ff' : 'rgba(34, 211, 238, 0.45)'}" stroke-width="${isSel ? '2.5' : '1.5'}" stroke-dasharray="8,5" pointer-events="none"/>
                     <circle cx="${cx}" cy="${cy}" r="${isSel ? '21' : '17'}" fill="none" stroke="#22d3ee" stroke-width="1.4" stroke-dasharray="3,4" opacity="0.75"/>
                     <circle cx="${cx}" cy="${cy}" r="${isSel ? '15' : '12'}" fill="rgba(0, 245, 255, 0.28)" stroke="${isSel ? '#ffffff' : '#00f5ff'}" stroke-width="${isSel ? '3.5' : '2.5'}"/>
-                    <circle cx="${cx}" cy="${cy}" r="5.5" fill="#00f5ff"/>
-                    <text x="${cx}" y="${cy - 22}" text-anchor="middle" fill="#00f5ff" font-size="11.5" font-weight="900">🟦#${idx + 1} ${b.name.split(' ')[0]} ${b.stealthActive ? `🥷${b.stealthRating}%` : '⚡'}</text>
+                    <!-- 8-Bit Gothic Knight / Hunter Pixel Emblem inside Cyan Blip -->
+                    <rect x="${cx - 6}" y="${cy - 7}" width="12" height="5" fill="#334155"/>
+                    <rect x="${cx - 4}" y="${cy - 4}" width="8" height="2.5" fill="#00f5ff"/>
+                    <rect x="${cx - 6}" y="${cy - 1}" width="12" height="7" fill="#991b1b"/>
+                    <rect x="${cx - 2}" y="${cy}" width="4" height="3.5" fill="#fbbf24"/>
+                    ${slashArcSvg}
+                    <text x="${cx}" y="${cy - 22}" text-anchor="middle" fill="#00f5ff" font-size="11.5" font-weight="900">🟦#${idx + 1} ${b.name.split(' ')[0]} [${facing}] ${b.stealthActive ? `🥷${b.stealthRating}%` : '⚡'}</text>
                 </g>
             `;
         }).join('');
@@ -1732,21 +1906,22 @@ export const CommanderUI = {
         }).join('');
 
         const advEnemy = (ltm.enemyUnits || []).find(e => e.isAdvancedUnit);
+        const navBearing = ovw.getNavigationBearingToTarget ? ovw.getNavigationBearingToTarget() : { currentSectorCode: ltm.sectorCode || 'SEC-22:21', targetLabel: 'The Capital', targetSectorCode: 'SEC-20:20', cardinalDirection: 'NORTH-WEST', sectorHopsRemaining: 3, milesRemaining: 45 };
         return `
             <div id="local-tactical-xcom-overlay" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()"
                  style="position:absolute; inset:8px; z-index:45; background:rgba(4,8,14,0.97); border:2px solid #00f0ff; border-radius:8px; padding:8px 10px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 0 28px rgba(0,240,255,0.25); overflow:hidden;">
                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #0e7490; padding-bottom:5px; flex-wrap:wrap; gap:6px;">
                     <div>
                         <div style="color:#00f0ff; font-family:'Cinzel',serif; font-size:12px; font-weight:900;">
-                            🎯🟦 XCOM × BANNERLORD LOCAL TACTICAL SECTOR // SEED #${ltm.seed} [${ltm.biome?.label?.toUpperCase() || 'FOREST SECTOR'}]
+                            🎯🟦 NES ZELDA–STYLE LOCAL TACTICAL SECTOR [${navBearing.currentSectorCode}] // SEED #${ltm.seed} [${ltm.biome?.label?.toUpperCase() || 'FOREST SECTOR'}]
                         </div>
                         <div style="font-size:9px; color:#bae6fd; font-family:'Share Tech Mono',monospace;">
-                            📍 WORLD COORD: (${ltm.worldX}, ${ltm.worldY}) | SCALE: ${ltm.sectorScaleMiles} | CYAN BLIPS DEPLOYED: <b>${ltm.squadBlips.length}</b> | LOCAL FOG CLEARED: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 20) * (ltm.gridHeight || 20)} TILES</b> | INTEL: <b>${ltm.intelLevel || 0}%</b>
+                            📍 SECTOR: <b>${navBearing.currentSectorCode}</b> (${ltm.worldX}, ${ltm.worldY}) | 🧭 COMPASS PIN: <b style="color:#fde68a;">${navBearing.targetLabel.toUpperCase()} (${navBearing.targetSectorCode}) ➔ MARCH ${navBearing.cardinalDirection} (${navBearing.sectorHopsRemaining} SECTOR SCREENS / ~${navBearing.milesRemaining} MI)</b> | FOG CLEARED: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 20) * (ltm.gridHeight || 20)}</b>
                         </div>
                     </div>
                     <div style="display:flex; gap:5px; flex-wrap:wrap;">
                         <button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#083344; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="window.syncFlagshipCompanion()">📡 Sync Flagship Companion</button>
-                        <button class="cmd-btn" style="padding:3px 9px; font-size:9.5px; background:#3f1212; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="window.closeLocalTacticalMap()">🗺️ Exit to 500k Sq. Mi. Overworld</button>
+                        <button class="cmd-btn" style="padding:3px 9px; font-size:9.5px; background:#1e1b4b; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="window.closeLocalTacticalMap()">🗺️ View 40×40 Overworld Sector Chart</button>
                     </div>
                 </div>
                 <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap; margin:4px 0;">
@@ -1773,14 +1948,31 @@ export const CommanderUI = {
                         ${enemiesSvg}
                         ${blipsSvg}
                     </svg>
-                    <div style="position:absolute; top:6px; right:8px; display:flex; gap:3px; background:rgba(4,8,14,0.88); padding:3px 5px; border:1px solid #0e7490; border-radius:4px;">
-                        <button class="cmd-btn" style="padding:2px 6px; font-size:9px;" onclick="event.stopPropagation(); window.panLocalTacticalCamera(0, -4, 'PAN NORTH')" title="Pan Sector North">↑</button>
-                        <button class="cmd-btn" style="padding:2px 6px; font-size:9px;" onclick="event.stopPropagation(); window.panLocalTacticalCamera(0, 4, 'PAN SOUTH')" title="Pan Sector South">↓</button>
-                        <button class="cmd-btn" style="padding:2px 6px; font-size:9px;" onclick="event.stopPropagation(); window.panLocalTacticalCamera(-4, 0, 'PAN WEST')" title="Pan Sector West">←</button>
-                        <button class="cmd-btn" style="padding:2px 6px; font-size:9px;" onclick="event.stopPropagation(); window.panLocalTacticalCamera(4, 0, 'PAN EAST')" title="Pan Sector East">→</button>
+                    <div style="position:absolute; top:6px; right:8px; display:flex; gap:3px; align-items:center; background:rgba(4,8,14,0.92); padding:3px 6px; border:1px solid #00f0ff; border-radius:4px;">
+                        <span style="font-size:8.5px; color:#fde68a; font-weight:bold; margin-right:2px;">📺 SCREEN-FLIP SECTOR:</span>
+                        <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(0, -1)" title="Flip to North Sector Screen">⬆️ NORTH</button>
+                        <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(0, 1)" title="Flip to South Sector Screen">⬇️ SOUTH</button>
+                        <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(-1, 0)" title="Flip to West Sector Screen">⬅️ WEST</button>
+                        <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(1, 0)" title="Flip to East Sector Screen">➡️ EAST</button>
                     </div>
-                    <div style="position:absolute; bottom:4px; left:6px; font-size:8px; color:#67e8f9; background:rgba(2,6,14,0.86); padding:2px 6px; border-radius:3px; pointer-events:none;">
-                        👆 Click any Grid Tile to Maneuver Cyan Blip (${selectedBlip?.name || 'Operative'}) | 🖱️ Right-Click &amp; Drag (or approach within 2 blocks of edge) to Pan &amp; Recenter Uncharted Map
+                    <div style="position:absolute; bottom:24px; right:8px; display:flex; gap:5px; align-items:center; background:rgba(4,8,14,0.93); padding:4px 7px; border:1px solid #00f0ff; border-radius:6px; box-shadow:0 0 14px rgba(0,240,255,0.2);">
+                        <button id="btn-tactical-swing-blade" class="cmd-btn" style="padding:6px 10px; font-size:9.5px; background:linear-gradient(180deg,#78350f,#450a0a); border-color:#fbbf24; color:#fde68a; font-weight:900; box-shadow:0 0 10px rgba(251,191,36,0.25);" onclick="event.stopPropagation(); window.swingLocalBlipSword()" title="Swing 8-Bit Blade (Spacebar / Gamepad A)">
+                            ⚔️ SWING BLADE [SPACE]
+                        </button>
+                        <div style="display:grid; grid-template-columns:repeat(3, 24px); gap:2px; text-align:center;">
+                            <div></div>
+                            <button class="cmd-btn" style="padding:2px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('UP')" title="Step Up (W / ArrowUp)">▲</button>
+                            <div></div>
+                            <button class="cmd-btn" style="padding:2px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('LEFT')" title="Step Left (A / ArrowLeft)">◀</button>
+                            <button class="cmd-btn" style="padding:2px 0; font-size:8px; border-color:#00f0ff; color:#67e8f9;" onclick="event.stopPropagation(); window.swingLocalBlipSword()" title="Attack (Space)">●</button>
+                            <button class="cmd-btn" style="padding:2px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('RIGHT')" title="Step Right (D / ArrowRight)">▶</button>
+                            <div></div>
+                            <button class="cmd-btn" style="padding:2px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('DOWN')" title="Step Down (S / ArrowDown)">▼</button>
+                            <div></div>
+                        </div>
+                    </div>
+                    <div style="position:absolute; bottom:4px; left:6px; font-size:8px; color:#67e8f9; background:rgba(2,6,14,0.88); padding:2px 6px; border-radius:3px; pointer-events:none;">
+                        🎮 <b>WASD / ARROWS / D-PAD / GAMEPAD / CLICK</b> to Move (${selectedBlip?.name || 'Operative'} [${selectedBlip?.facing || 'UP'}]) | ⚔️ <b>SPACE / SWING BLADE</b> to Slash Urns &amp; Foes | 📺 Walk to Border to Flip Sectors!
                     </div>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:5px; padding-top:4px; border-top:1px solid #164e63;">
@@ -1858,7 +2050,7 @@ export const CommanderUI = {
             const labelTxt = isRevealed ? s.name : '🌫️ Uncharted';
             if (i === 0) {
                 return `
-                    <g style="cursor:pointer;" onclick="event.stopPropagation(); window.selectMapSettlement(0); window.setWaypoint(${cx}, ${cy}, { nodeId: 0, label: 'The Capital', instantArrival: false });">
+                    <g style="cursor:pointer;" onclick="event.stopPropagation(); window.selectMapSettlement(0);">
                         <rect x="${cx - 34}" y="${cy - 34}" width="68" height="68" rx="8" fill="#1e1b4b" stroke="#fbbf24" stroke-width="6"/>
                         <text x="${cx}" y="${cy + 13}" text-anchor="middle" fill="#fde68a" font-size="38">👑</text>
                         <text x="${cx}" y="${cy - 46}" text-anchor="middle" fill="#fde68a" font-size="${fontSize}" font-weight="900">THE CAPITAL</text>
@@ -1866,7 +2058,7 @@ export const CommanderUI = {
                 `;
             }
             return `
-                <g style="cursor:pointer;" opacity="${isRevealed ? '1' : '0.48'}" onclick="event.stopPropagation(); window.selectMapSettlement(${s.id}); window.setWaypoint(${cx}, ${cy}, { nodeId: ${s.id}, label: '${s.name.replace(/'/g, "\\'")}', instantArrival: false });">
+                <g style="cursor:pointer;" opacity="${isRevealed ? '1' : '0.48'}" onclick="event.stopPropagation(); window.selectMapSettlement(${s.id});">
                     <circle cx="${cx}" cy="${cy}" r="${nodeR}" fill="${fillCol}" stroke="${isSelected ? '#ffffff' : '#090d0e'}" stroke-width="5"/>
                     ${showLabel ? `<text x="${cx}" y="${cy - nodeR - 12}" text-anchor="middle" fill="${isSelected ? '#7dd3fc' : (isRevealed ? '#fef3c7' : '#94a3b8')}" font-size="${fontSize}" font-weight="900">${labelTxt}</text>` : ''}
                 </g>
@@ -1890,15 +2082,16 @@ export const CommanderUI = {
         const px = ovw.partyX || 2260;
         const py = ovw.partyY || 2180;
         const curBiome = ovw.getBiomeAt ? ovw.getBiomeAt(px, py) : { label: 'Dense Ironbark Forest', speedMult: 0.78 };
-        const waypointSvg = (ovw.targetX !== null && ovw.targetY !== null)
-            ? `
-                <g pointer-events="none">
-                    <line x1="${px}" y1="${py}" x2="${ovw.targetX}" y2="${ovw.targetY}" stroke="#00f5ff" stroke-width="5" stroke-dasharray="14,10"/>
-                    <circle cx="${ovw.targetX}" cy="${ovw.targetY}" r="26" fill="none" stroke="#00f5ff" stroke-width="4.5"/>
-                    <text x="${ovw.targetX}" y="${ovw.targetY - 34}" text-anchor="middle" fill="#00f5ff" font-size="26" font-weight="900">🚩 ${ovw.targetLabel || 'WAYPOINT'}</text>
-                </g>
-            `
-            : '';
+        const navBearing = ovw.getNavigationBearingToTarget ? ovw.getNavigationBearingToTarget() : { currentSectorCode: 'SEC-22:21', targetSectorCode: 'SEC-20:20', targetLabel: selNode.name, cardinalDirection: 'NORTH-WEST', sectorHopsRemaining: 3 };
+        const compassTargetX = ovw.compassTargetX ?? selCoords.x;
+        const compassTargetY = ovw.compassTargetY ?? selCoords.y;
+        const waypointSvg = `
+            <g pointer-events="none">
+                <line x1="${px}" y1="${py}" x2="${compassTargetX}" y2="${compassTargetY}" stroke="#fbbf24" stroke-width="5" stroke-dasharray="16,12"/>
+                <rect x="${Math.floor(compassTargetX / 100) * 100}" y="${Math.floor(compassTargetY / 100) * 100}" width="100" height="100" fill="rgba(251,191,36,0.14)" stroke="#fbbf24" stroke-width="5"/>
+                <text x="${compassTargetX}" y="${compassTargetY - 46}" text-anchor="middle" fill="#fde68a" font-size="26" font-weight="900">🧭 COMPASS PIN: ${navBearing.targetLabel.toUpperCase()} (${navBearing.targetSectorCode} • ${navBearing.sectorHopsRemaining} SECTORS ${navBearing.cardinalDirection})</text>
+            </g>
+        `;
         const partyTokenSvg = `
             <g pointer-events="none">
                 <circle cx="${px}" cy="${py}" r="${ovw.sightRadius || 340}" fill="none" stroke="${isSov ? 'rgba(239,68,68,0.55)' : 'rgba(0,245,255,0.55)'}" stroke-width="5" stroke-dasharray="18,12"/>
@@ -1956,8 +2149,8 @@ export const CommanderUI = {
                         <button class="cmd-btn" style="padding:2px 7px; font-size:9px; background:#1e293b; border-color:#38bdf8; color:#bae6fd;" onclick="window.focusOverworldParty()" title="Center on Squad / Sovereign">🎯 Center Squad</button>
                         <button class="cmd-btn" style="padding:2px 7px; font-size:9px;" onclick="window.resetOverworldMapCamera()" title="Full 4000x4000 World Overview">🔄 World Overview</button>
                     </div>
-                    <div style="position:absolute; bottom:6px; left:8px; z-index:15; pointer-events:none; font-size:8.5px; color:#94a3b8; background:rgba(5,7,9,0.82); padding:3px 7px; border-radius:3px;">
-                        👆 Click Anywhere on Terrain to March Squad Across 500,000 Sq. Mi. (Deliberate ~${effMph} mph March) | 🏹 Click [Recon Stalk] or [Local Tactical Map] for XCOM × Bannerlord Cyan Blip View
+                    <div style="position:absolute; bottom:6px; left:8px; z-index:15; pointer-events:none; font-size:8.5px; color:#94a3b8; background:rgba(5,7,9,0.86); padding:3px 7px; border-radius:3px;">
+                        🗺️ <b>40×40 OVERWORLD SECTOR CHART:</b> Click any Settlement or Sector Box to Lock a Compass Pin (${navBearing.currentSectorCode} ➔ ${navBearing.targetSectorCode}: ${navBearing.cardinalDirection}) | 🎯🟦 Tap <b>[Local Tactical Map]</b> to Traverse Sectors Screen-by-Screen (NES Zelda Style)!
                     </div>
                     <canvas id="overworld-terrain-canvas" width="800" height="800" style="position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none;"></canvas>
                     <svg id="overworld-fullscreen-svg" viewBox="0 0 4000 4000" preserveAspectRatio="xMidYMid meet" style="position:relative; z-index:10; width:100%; height:100%; max-height:66vh; display:block;">
@@ -1974,10 +2167,10 @@ export const CommanderUI = {
                 ${encounterOverlayHtml}
                 <div style="background:rgba(15,23,42,0.92); border:1.5px solid #334155; border-radius:6px; padding:7px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                     <div style="font-size:10.5px; color:#cbd5e1;">
-                        🎯 <b>SELECTED NODE:</b> <span style="color:#fde68a; font-weight:900;">${selNodeCleared ? `${selNode.name.toUpperCase()} (${selNode.house} | Power: ${selHouse.power}/100 [${selHouse.status}] | Fuel: ${selNode.barrierFuel}u | Chains: ${selNode.chainsIntegrity}%)` : `🌫️ OUTER HORIZON FOG — UNCHARTED SECTOR #${selNode.id}`}</span>
+                        🎯 <b>COMPASS DESTINATION:</b> <span style="color:#fde68a; font-weight:900;">${selNodeCleared ? `${selNode.name.toUpperCase()} (${selNode.house} | Power: ${selHouse.power}/100 [${selHouse.status}] | Fuel: ${selNode.barrierFuel}u | Chains: ${selNode.chainsIntegrity}%)` : `🌫️ OUTER HORIZON FOG — UNCHARTED SECTOR #${selNode.id}`}</span>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#14532d; border-color:#22c55e; color:#dcfce7; font-weight:900;" onclick="window.setWaypoint(${selCoords.x}, ${selCoords.y}, { nodeId: ${selNode.id}, label: '${selNode.name.replace(/'/g, "\\'")}', instantArrival: false })">🧭 March Squad to ${selNode.name} (-1d Supply)</button>
+                        <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#1e1b4b; border-color:#fbbf24; color:#fde68a; font-weight:900;" onclick="window.setCompassDestination(${selCoords.x}, ${selCoords.y}, '${selNode.name.replace(/'/g, "\\'")}', ${selNode.id}); window.openLocalTacticalMap();">🧭📺 Lock Compass to ${selNode.name} &amp; Enter Local 20×20 Sector (${navBearing.cardinalDirection})</button>
                         ${!selNodeCleared
                             ? `<button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#0f172a; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.scoutFogOfWarNode('${selNode.name}')">🌫️🧭 Lift Fog of War (Mist-Recon)</button>`
                             : ''

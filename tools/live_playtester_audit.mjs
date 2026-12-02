@@ -541,7 +541,14 @@ const firstBlipId = ltm.squadBlips[0].blipId;
 const fowBeforeMove = ltm.exploredLocalCells.size;
 const moveBlipRes = window.moveLocalBlip(firstBlipId, 11, 6);
 const fowAfterMove = ltm.exploredLocalCells.size;
-const edgePanMoveRes = window.moveLocalBlip(firstBlipId, 18, 6); // 2 blocks from right edge (gx=18 on 20x20 grid) -> triggers Auto-Pan & Recenter!
+const compassPinRes = window.setCompassDestination(2000, 2000, 'The Capital', 0);
+const stepUpRes = window.stepLocalBlipDirection('UP', firstBlipId);
+const stepLeftRes = window.stepLocalBlipDirection('LEFT', firstBlipId);
+// Position blip adjacent to breakable urn (9, 11) and swing 8-Bit Blade (Spacebar / Gamepad / Button)
+window.moveLocalBlip(firstBlipId, 8, 11);
+const swordSwingRes = window.swingLocalBlipSword(firstBlipId);
+const edgePanMoveRes = window.moveLocalBlip(firstBlipId, 18, 6); // 2 blocks from right edge (gx=18 on 20x20 grid) -> triggers NES Zelda Screen-Flip to East Sector (spawning at WEST Edge)!
+const directNorthFlipRes = window.transitionToAdjacentSector(0, -1); // Direct NES Zelda Screen-Flip to North Sector (spawning at SOUTH Edge)!
 const manualRightPanRes = window.panLocalTacticalCamera(3, -2, 'RIGHT-CLICK DRAG SCROLL');
 const toggleStealthRes = window.toggleLocalBlipStealth(firstBlipId);
 const gatherIntelRes = window.executeLocalTacticalAction('GATHER_INTEL');
@@ -550,10 +557,10 @@ const kidnapLocalRes = window.executeLocalTacticalAction('KIDNAP_ADVANCED_UNIT')
 const attackLocalRes = window.executeLocalTacticalAction('ATTACK');
 const syncPacket = window.syncFlagshipCompanion();
 const importSyncRes = CommanderEngine.ForestOverworldEngine.importCompanionSyncPacket(syncPacket);
-if (!moveBlipRes?.success || fowAfterMove <= fowBeforeMove || !edgePanMoveRes?.autoPanned || !manualRightPanRes?.shifted || !toggleStealthRes?.success || !gatherIntelRes?.success || !raidLocalRes?.success || !kidnapLocalRes?.success || !attackLocalRes?.success || syncPacket?.protocolVersion !== 'DFE-COMPANION-SYNC-1.0' || !importSyncRes?.success) {
-    auditReport.bugsFound.push(`Expected Local Tactical Cyan Blip movement to uncover local Fog of War (${fowBeforeMove}->${fowAfterMove}), auto-pan at 2 blocks from border (${edgePanMoveRes?.autoPanned}), right-click drag scroll (${manualRightPanRes?.shifted}), and execute Gather Intel, Raid, Kidnap Advanced Unit, Attack & Companion Sync.`);
+if (!moveBlipRes?.success || fowAfterMove <= fowBeforeMove || !compassPinRes?.success || !stepUpRes?.success || !stepLeftRes?.success || !swordSwingRes?.success || swordSwingRes.shatteredUrns < 1 || !edgePanMoveRes?.autoPanned || !edgePanMoveRes?.sectorTransitioned || !directNorthFlipRes?.transitioned || directNorthFlipRes.entryEdge !== 'SOUTH' || !manualRightPanRes?.shifted || !toggleStealthRes?.success || !gatherIntelRes?.success || !raidLocalRes?.success || !kidnapLocalRes?.success || !attackLocalRes?.success || syncPacket?.protocolVersion !== 'DFE-COMPANION-SYNC-1.0' || !importSyncRes?.success) {
+    auditReport.bugsFound.push(`Expected Local Tactical Cyan Blip movement to uncover local Fog of War (${fowBeforeMove}->${fowAfterMove}), support WASD/Arrow/D-Pad directional steps (${stepUpRes?.success}), 8-Bit Blade Spacebar swing shattering cursed urns (${swordSwingRes?.shatteredUrns}), NES Zelda screen-flip at 2 blocks from border (${edgePanMoveRes?.sectorTransitioned}) and via directional buttons (${directNorthFlipRes?.transitioned}), right-click drag scroll (${manualRightPanRes?.shifted}), and execute Gather Intel, Raid, Kidnap Advanced Unit, Attack & Companion Sync.`);
 } else {
-    logPlay('XCOM × BANNERLORD LOCAL TACTICAL MAP (CYAN BLIPS, EDGE AUTO-PAN & RIGHT-CLICK SCROLL)', `${stalkLocalRes.message}\n   ↳ Blip FoW (${fowBeforeMove}->${fowAfterMove} tiles): ${moveBlipRes.message}\n   ↳ 2-Block Edge Auto-Pan: ${edgePanMoveRes.message}\n   ↳ Right-Click Scroll: ${manualRightPanRes.message}\n   ↳ Intel: ${gatherIntelRes.message}\n   ↳ Kidnap: ${kidnapLocalRes.message}`);
+    logPlay('NES ZELDA–STYLE SECTOR-LINK TRAVERSAL, WASD/D-PAD/GAMEPAD/CLICK CONTROLS & 8-BIT BLADE [SPACE] ATTACK', `${stalkLocalRes.message}\n   ↳ Compass Pin: ${compassPinRes.message}\n   ↳ WASD/D-Pad Step: ${stepUpRes.message}\n   ↳ 8-Bit Blade [SPACE] Swing: ${swordSwingRes.message}\n   ↳ Border Screen-Flip: ${edgePanMoveRes.message}\n   ↳ North Sector Screen-Flip: ${directNorthFlipRes.message}\n   ↳ Intel: ${gatherIntelRes.message}\n   ↳ Kidnap: ${kidnapLocalRes.message}`);
 }
 window.closeLocalTacticalMap();
 

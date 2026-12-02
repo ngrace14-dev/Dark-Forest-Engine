@@ -228,3 +228,21 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   - `src/systems/career_progression_tree.js` (New System — Tier 1–6 Gated Career Tree, Dual-Path Mid-Game Hybrid Classes, Royal Assassin / High Grand Priest Prestige Evolutions with Institutional Checks & Balances, and Truth-Gated Void-Navigator)
   - `src/systems/career_board.js` (Updated with `getGatedBoardCareersForPlayer`)
   - `tools/audit/verify_gated_career_tree_hybrids.mjs` (New Headless Verification Suite)
+
+### Phase 17: NES Zelda–Style Sector-Link Traversal, Overworld Sector Atlas Chart & Local 20×20 Screen-Flip Gameplay
+- **Files Affected:**
+  - `src/core/commander_engine.js` & `ledger-mobile/src/core/commander_engine.js` (`ForestOverworldEngine`)
+  - `src/systems/commander_ui.js` & `ledger-mobile/src/systems/commander_ui.js` (`CommanderUI`)
+  - `tools/live_playtester_audit.mjs`
+- **Technical Specification:**
+  1. **Macro World Grid Partitioning (`40 × 40` World Sectors, `100 × 100` World Units per Sector):**
+     - Partition the `4000 × 4000` Overworld into a deterministic `40 × 40` macro sector grid (`sectorGridCols: 40`, `sectorGridRows: 40`, `sectorCellSizePx: 100`).
+     - Compute `sectorX = Math.floor(partyX / 100)` (`0..39`), `sectorY = Math.floor(partyY / 100)` (`0..39`), and alphanumeric NES Zelda–style sector designators (`getSectorCode(sx, sy)`, e.g., `S-22:21`), plus a compass bearing & sector-hop count toward any selected destination settlement (`getNavigationBearingToTarget`).
+  2. **Overworld View as a Static "NES Zelda Sector Chart / Reference Atlas" (No Macro Click-to-Teleport):**
+     - Render the Overworld View (`drawOverworldTerrainCanvas` & `#overworld-fullscreen-svg`) with an explicit `40 × 40` Sector Grid Overlay, highlighting the player's current sector box, visited/mapped sectors (`visitedSectors`), and target destination sector.
+     - Clicking a settlement or sector on the Overworld Chart **locks a Navigation Compass Pin** (`selectMapSettlement` / `setCompassDestination`) showing the exact compass direction (`NORTH`, `NORTH-WEST`, `EAST`, etc.) and how many sectors away the destination lies—while actual physical traversal happens inside the Local `20 × 20` Tactical Sector View.
+  3. **NES Zelda–Style Screen-Flip Sector Transitions (`transitionToAdjacentSector` & Edge-Entry Spawning):**
+     - Inside the `20 × 20` Local Tactical Sector view (`#local-tactical-xcom-overlay`), moving any squad blip (or `SINGLE` / `PAIR` / `GROUP` formation) to the North (`gy <= 1`), South (`gy >= 18`), West (`gx <= 1`), or East (`gx >= 18`) border—or tapping the `⬆️ NORTH SECTOR`, `⬇️ SOUTH SECTOR`, `⬅️ WEST SECTOR`, `➡️ EAST SECTOR` screen-edge transition controls—triggers an **NES Zelda Screen-Flip Transition** (`transitionToAdjacentSector(dirX, dirY)`):
+       - Shifts macro world coordinates by one full sector (`±100` world units), enforces the Outer Mountain Mirage boundary (`checkDuneHorizonBoundary`), advances expedition travel time & mileage, and consumes travel supplies every 3 sector transitions (`sectorsTraversedThisTrip`).
+       - Generates the new adjacent `20 × 20` local tactical sector deterministically and places the player's Cyan Squad Blips at the **opposite entrance edge** of the new screen (e.g., exiting the North edge `gy = 0` flips to the next sector North and spawns the squad at the South entrance `gy = 17`; exiting East `gx = 19` spawns at the West entrance `gx = 2`), with fresh per-sector Fog of War (`exploredLocalCells`) to uncover as you march across the screen.
+

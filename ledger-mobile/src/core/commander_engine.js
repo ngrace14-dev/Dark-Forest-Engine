@@ -4745,6 +4745,15 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
     baseSpeedPxPerTick: 1.4,
     sightRadius: 220,
     exploredCellSize: 100,
+    sectorGridCols: 40,
+    sectorGridRows: 40,
+    sectorCellSizePx: 100,
+    visitedSectors: new Set(),
+    sectorsTraversedCount: 0,
+    compassTargetX: 2000,
+    compassTargetY: 2000,
+    compassTargetLabel: 'The Capital',
+    compassTargetNodeId: 0,
     exploredCells: new Set(),
     travelAccumulatorPx: 0,
     totalMilesMarched: 0,
@@ -4761,6 +4770,66 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
     huntProgress: 0,
     localTacticalMap: null, // Active XCOM × Bannerlord Local Area Tactical Map state (Cyan Blips, Local FoW, Stealth, Raid/Kidnap)
     companionSyncHistory: [],
+
+    getSectorCoords(x = this.partyX, y = this.partyY) {
+        const step = this.sectorCellSizePx || 100;
+        const sx = Math.max(0, Math.min((this.sectorGridCols || 40) - 1, Math.floor((Number(x) || 2000) / step)));
+        const sy = Math.max(0, Math.min((this.sectorGridRows || 40) - 1, Math.floor((Number(y) || 2000) / step)));
+        return { sx, sy, code: `SEC-${String(sx).padStart(2, '0')}:${String(sy).padStart(2, '0')}` };
+    },
+
+    setCompassDestination(worldX, worldY, label = 'Target Sector', nodeId = null) {
+        const tx = Math.max(80, Math.min(3920, Math.round(Number(worldX) || 2000)));
+        const ty = Math.max(80, Math.min(3920, Math.round(Number(worldY) || 2000)));
+        this.compassTargetX = tx;
+        this.compassTargetY = ty;
+        this.compassTargetLabel = label || `Sector (${tx}, ${ty})`;
+        this.compassTargetNodeId = nodeId !== null && nodeId !== undefined ? Number(nodeId) : null;
+        const bearing = this.getNavigationBearingToTarget();
+        const msg = `🧭🗺️ [SECTOR ATLAS COMPASS LOCKED -> ${this.compassTargetLabel.toUpperCase()} (${bearing.targetSectorCode})] Current Sector: ${bearing.currentSectorCode} -> March [${bearing.cardinalDirection}] across ${bearing.sectorHopsRemaining} local sector screen(s) (~${bearing.milesRemaining} mi) inside the 20×20 Local Tactical View!`;
+        this.overworldLogs.unshift(msg);
+        if (this.overworldLogs.length > 25) this.overworldLogs.pop();
+        if (this.localTacticalMap?.tacticalLogs) {
+            this.localTacticalMap.tacticalLogs.unshift(msg);
+            if (this.localTacticalMap.tacticalLogs.length > 20) this.localTacticalMap.tacticalLogs.pop();
+        }
+        return { success: true, bearing, message: msg };
+    },
+
+    getNavigationBearingToTarget() {
+        const cur = this.getSectorCoords(this.partyX, this.partyY);
+        const tgt = this.getSectorCoords(this.compassTargetX ?? 2000, this.compassTargetY ?? 2000);
+        const dSX = tgt.sx - cur.sx;
+        const dSY = tgt.sy - cur.sy;
+        const sectorHopsRemaining = Math.abs(dSX) + Math.abs(dSY);
+        const milesRemaining = this.computeMilesBetween(this.partyX, this.partyY, this.compassTargetX ?? 2000, this.compassTargetY ?? 2000);
+        let ns = '';
+        let ew = '';
+        if (dSY < 0) ns = 'NORTH';
+        else if (dSY > 0) ns = 'SOUTH';
+        if (dSX > 0) ew = 'EAST';
+        else if (dSX < 0) ew = 'WEST';
+        const cardinalDirection = (ns && ew) ? `${ns}-${ew}` : (ns || ew || 'ARRIVED IN SECTOR');
+        const primaryStep = Math.abs(dSY) >= Math.abs(dSX) && dSY !== 0
+            ? (dSY < 0 ? 'NORTH (Top Edge)' : 'SOUTH (Bottom Edge)')
+            : (dSX > 0 ? 'EAST (Right Edge)' : (dSX < 0 ? 'WEST (Left Edge)' : 'IN TARGET SECTOR'));
+        return {
+            currentSectorX: cur.sx,
+            currentSectorY: cur.sy,
+            currentSectorCode: cur.code,
+            targetSectorX: tgt.sx,
+            targetSectorY: tgt.sy,
+            targetSectorCode: tgt.code,
+            targetLabel: this.compassTargetLabel || 'The Capital',
+            targetNodeId: this.compassTargetNodeId,
+            dSX,
+            dSY,
+            sectorHopsRemaining,
+            milesRemaining,
+            cardinalDirection,
+            primaryStep
+        };
+    },
 
 
     // Deterministic organic 4000x4000 world map coordinates for all 21 settlements (0..20)
@@ -4933,6 +5002,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         this.distanceFromCampMiles = 0;
         this.localTacticalMap = null;
         this.exploredCells = new Set();
+        this.visitedSectors = new Set();
+        this.sectorsTraversedCount = 0;
         const settlements = CampaignManager.getBedrockTelemetry({ allowTwentyFirst: ShadowInfluenceEngine.isEpitaphRevealed() }) || [];
         const startIdx = settlements.findIndex(s => Number(s.id) === this.partyNodeId);
         const startCoords = isSov
@@ -4943,14 +5014,20 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         this.homeX = startCoords.x;
         this.homeY = startCoords.y;
         this.distanceFromCampHours = 0;
+        const startSector = this.getSectorCoords(this.partyX, this.partyY);
+        this.visitedSectors.add(`${startSector.sx},${startSector.sy}`);
+        this.compassTargetX = 2000;
+        this.compassTargetY = 2000;
+        this.compassTargetLabel = 'The Capital';
+        this.compassTargetNodeId = 0;
         const startLabel = isSov ? this.SOVEREIGN_MOUNTAIN_LAIR.name : (settlements[Math.max(0, startIdx)]?.name || 'Oakhaven');
         this.movementTrail = [{ x: this.partyX, y: this.partyY, nodeId: this.partyNodeId, label: startLabel }];
         this.updateExploredArea(this.partyX, this.partyY, 440);
         this.spawnMovingTargets();
         this.overworldLogs = [
             isSov
-                ? `🐺 [PREDATOR OVERWORLD ACTIVE — 25% INTO THE MOUNTAIN RING (${this.partyX}, ${this.partyY}) | ${this.suppliesDaysRemaining}/${this.maxSuppliesDays} DAYS STAMINA] The Pale Sovereign & Bound Huntsman emerged from their ${this.SOVEREIGN_MOUNTAIN_LAIR.name}. Descend from the mountain crags into the forest to STALK, HUNT, ATTACK & FEED!`
-                : `🧭 [500,000 SQ. MI. FOREST OVERWORLD — ${this.suppliesDaysRemaining}/${this.maxSuppliesDays} DAYS TRAVEL SUPPLIES] Vanguard Squad mustered at ${startLabel} (${this.partyX}, ${this.partyY} | ~${this.baseMarchSpeedMph} mph base march, ~4–6 IRL hours to nearest village at 1x). Click any terrain coordinate to set a deliberate march waypoint!`
+                ? `🐺 [PREDATOR SECTOR ATLAS ACTIVE — ${startSector.code} (${this.partyX}, ${this.partyY}) | ${this.suppliesDaysRemaining}/${this.maxSuppliesDays} DAYS STAMINA] The Pale Sovereign & Bound Huntsman emerged from their ${this.SOVEREIGN_MOUNTAIN_LAIR.name}. Traverse local 20×20 sectors screen-by-screen to STALK, HUNT, ATTACK & FEED!`
+                : `🧭 [NES ZELDA–STYLE SECTOR ATLAS & 20×20 LOCAL TRAVERSAL — ${startSector.code} | ${this.suppliesDaysRemaining}/${this.maxSuppliesDays} DAYS SUPPLIES] Vanguard Squad mustered at ${startLabel} (${this.partyX}, ${this.partyY}). Use the 40×40 Overworld Sector Chart to lock a destination compass pin, then traverse sector-by-sector inside the 20×20 Local Tactical View!`
         ];
     },
 
@@ -5566,14 +5643,50 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             if (fallback) livingAgents.push(fallback);
         }
 
-        const startOffsets = [
-            { dx: 3, dy: 16 },
-            { dx: 5, dy: 17 },
-            { dx: 2, dy: 14 },
-            { dx: 7, dy: 16 },
-            { dx: 4, dy: 13 },
-            { dx: 8, dy: 17 }
-        ];
+        const entryEdge = String(options.entryEdge || 'SOUTH').toUpperCase(); // 'NORTH' | 'SOUTH' | 'EAST' | 'WEST' | 'CENTER'
+        const edgeSpawnMap = {
+            SOUTH: [
+                { dx: 8, dy: 16 },
+                { dx: 10, dy: 17 },
+                { dx: 7, dy: 15 },
+                { dx: 12, dy: 16 },
+                { dx: 9, dy: 14 },
+                { dx: 11, dy: 17 }
+            ],
+            NORTH: [
+                { dx: 8, dy: 3 },
+                { dx: 10, dy: 2 },
+                { dx: 7, dy: 4 },
+                { dx: 12, dy: 3 },
+                { dx: 9, dy: 5 },
+                { dx: 11, dy: 2 }
+            ],
+            WEST: [
+                { dx: 3, dy: 9 },
+                { dx: 2, dy: 11 },
+                { dx: 4, dy: 8 },
+                { dx: 3, dy: 12 },
+                { dx: 5, dy: 10 },
+                { dx: 2, dy: 7 }
+            ],
+            EAST: [
+                { dx: 16, dy: 9 },
+                { dx: 17, dy: 11 },
+                { dx: 15, dy: 8 },
+                { dx: 16, dy: 12 },
+                { dx: 14, dy: 10 },
+                { dx: 17, dy: 7 }
+            ],
+            CENTER: [
+                { dx: 3, dy: 16 },
+                { dx: 5, dy: 17 },
+                { dx: 2, dy: 14 },
+                { dx: 7, dy: 16 },
+                { dx: 4, dy: 13 },
+                { dx: 8, dy: 17 }
+            ]
+        };
+        const startOffsets = edgeSpawnMap[entryEdge] || edgeSpawnMap.CENTER;
 
         const squadBlips = livingAgents.map((agt, idx) => {
             const pos = startOffsets[idx % startOffsets.length];
@@ -5582,6 +5695,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             const martialSkill = Number(agt.skills?.meleeAtt || 3);
             const ridgeBonus = grid[pos.dy]?.[pos.dx]?.tileType === 'HIGH_RIDGE' ? 1 : 0;
             const sightRadius = Math.max(3, Math.min(7, Math.round(3.2 + (survSkill + stealthSkill) * 0.28) + ridgeBonus));
+            const defaultFacing = entryEdge === 'SOUTH' ? 'UP' : (entryEdge === 'NORTH' ? 'DOWN' : (entryEdge === 'WEST' ? 'RIGHT' : (entryEdge === 'EAST' ? 'LEFT' : 'UP')));
             return {
                 blipId: `blip_${agt.id}`,
                 agentId: agt.id,
@@ -5590,6 +5704,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 rank: agt.career?.rank || 'Operative',
                 gx: pos.dx,
                 gy: pos.dy,
+                facing: defaultFacing, // 'UP' | 'DOWN' | 'LEFT' | 'RIGHT'
+                lastSlashAtMs: 0,
                 color: '#00f0ff',
                 ringColor: '#38bdf8',
                 sightRadius,
@@ -5691,15 +5807,62 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 raided: false,
                 alive: true,
                 bonusDesc: `+${prey.lootFuel || 12}u Barrier Fuel & +${prey.lootRes || 16}u Canonical Resources`
+            },
+            {
+                id: 'breakable_urn_1',
+                name: 'Cursed Runic Relic Urn',
+                faction: 'Ancient Ruin',
+                role: 'CURSED_URN',
+                isBreakableUrn: true,
+                isSupplyCache: false,
+                isAdvancedUnit: false,
+                gx: 9,
+                gy: 11,
+                hp: 30,
+                maxHp: 30,
+                poise: 20,
+                maxPoise: 20,
+                power: 0,
+                lootFuel: 3,
+                lootRes: 5,
+                alive: true,
+                bonusDesc: 'Shatter with 8-Bit Blade [SPACE] for +3u Fuel & +5u Resources'
+            },
+            {
+                id: 'breakable_urn_2',
+                name: 'Siphon-Resin Cask Urn',
+                faction: 'Ancient Ruin',
+                role: 'CURSED_URN',
+                isBreakableUrn: true,
+                isSupplyCache: false,
+                isAdvancedUnit: false,
+                gx: 12,
+                gy: 9,
+                hp: 30,
+                maxHp: 30,
+                poise: 20,
+                maxPoise: 20,
+                power: 0,
+                lootFuel: 4,
+                lootRes: 6,
+                alive: true,
+                bonusDesc: 'Shatter with 8-Bit Blade [SPACE] for +4u Fuel & +6u Resources'
             }
         ];
 
         const kidnapCheck = this.isKidnapUnlocked();
+        const sectorInfo = this.getSectorCoords(wx, wy);
+        if (!this.visitedSectors) this.visitedSectors = new Set();
+        this.visitedSectors.add(`${sectorInfo.sx},${sectorInfo.sy}`);
         this.localTacticalMap = {
             active: true,
             seed,
             worldX: wx,
             worldY: wy,
+            sectorX: sectorInfo.sx,
+            sectorY: sectorInfo.sy,
+            sectorCode: sectorInfo.code,
+            entryEdge,
             sectorScaleMiles: '1.2 mi × 1.2 mi Immediate Tactical Sector (60m per grid cell)',
             biome,
             targetEntityId: prey.id,
@@ -5722,8 +5885,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             kidnapUnlockReason: kidnapCheck.reason,
             turn: 1,
             tacticalLogs: [
-                `🎯🟦 [LOCAL TACTICAL SECTOR INITIALIZED — SEED #${seed}] Squad deployed at (${wx}, ${wy}) in [${biome.label}]. Macro Squad Node split into ${squadBlips.length} Cyan Blue Tracking Blips!`,
-                `🌫️👁️ [PER-BLIP FOG OF WAR & EDGE-PANNING] Choose [1️⃣ SINGLE], [2️⃣ PAIR], or [👥 GROUP] formation. Move within 2 tiles of any border or right-click & drag to scroll & recenter into uncharted terrain!`
+                `🎯🟦 [LOCAL TACTICAL SECTOR ${sectorInfo.code} INITIALIZED — SEED #${seed}] Squad entered at [${entryEdge} EDGE] of (${wx}, ${wy}) in [${biome.label}]. Deployed ${squadBlips.length} Cyan Blue Tracking Blips!`,
+                `🧭📺 [NES ZELDA–STYLE SCREEN-FLIP TRAVERSAL] March any unit to the North, South, East, or West border (or tap the Sector Edge Transition buttons) to flip screens into the next adjacent 20×20 sector!`
             ]
         };
 
@@ -5732,6 +5895,106 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             success: true,
             localTacticalMap: this.localTacticalMap,
             companionSyncPacket: this.exportCompanionSyncPacket()
+        };
+    },
+
+    transitionToAdjacentSector(dirX = 0, dirY = 0) {
+        const stepX = Math.sign(Number(dirX) || 0);
+        const stepY = Math.sign(Number(dirY) || 0);
+        if (stepX === 0 && stepY === 0) return { success: false, transitioned: false, message: 'No sector transition direction specified.' };
+
+        const sectorSpanPx = this.sectorCellSizePx || 100;
+        const prevSector = this.getSectorCoords(this.partyX, this.partyY);
+        const nextWorldX = Math.max(80, Math.min(3920, Math.round((this.partyX || 2260) + stepX * sectorSpanPx)));
+        const nextWorldY = Math.max(80, Math.min(3920, Math.round((this.partyY || 2180) + stepY * sectorSpanPx)));
+
+        const boundaryCheck = this.checkDuneHorizonBoundary(nextWorldX, nextWorldY);
+        if (boundaryCheck.blocked) {
+            const retRes = this.triggerAutoReturnToCamp('The mountains run on forever—there is no value in continuing. Turning back');
+            return { ...retRes, success: false, transitioned: false, blockedByEndlessMountains: true, dunesInaccessible: true, message: boundaryCheck.message };
+        }
+
+        const prevMode = this.localTacticalMap?.squadMovementMode || 'SINGLE';
+        const legMiles = this.computeMilesBetween(this.partyX, this.partyY, nextWorldX, nextWorldY);
+        const legHours = this.computeTravelHoursForSegment(this.partyX, this.partyY, nextWorldX, nextWorldY);
+
+        this.partyX = nextWorldX;
+        this.partyY = nextWorldY;
+        this.totalMilesMarched = Number(((this.totalMilesMarched || 0) + legMiles).toFixed(1));
+        this.sectorsTraversedCount = (this.sectorsTraversedCount || 0) + 1;
+        this.updateExploredArea(this.partyX, this.partyY, 260);
+        this.distanceFromCampHours = this.computeReturnHoursFromCamp();
+
+        const nextSector = this.getSectorCoords(this.partyX, this.partyY);
+        if (!this.visitedSectors) this.visitedSectors = new Set();
+        this.visitedSectors.add(`${nextSector.sx},${nextSector.sy}`);
+
+        const nextBiome = this.getBiomeAt(this.partyX, this.partyY);
+        this.movementTrail.push({ x: this.partyX, y: this.partyY, nodeId: this.partyNodeId, label: `${nextSector.code} (${nextBiome.label})` });
+        if (this.movementTrail.length > 14) this.movementTrail.shift();
+
+        const settlements = CampaignManager.getBedrockTelemetry({ allowTwentyFirst: ShadowInfluenceEngine.isEpitaphRevealed() }) || [];
+        const nearbySettlement = settlements.find((s, idx) => {
+            const sc = this.getSettlementCoords(s, idx, settlements.length || 20);
+            return Math.hypot(sc.x - this.partyX, sc.y - this.partyY) <= 115;
+        }) || null;
+        if (nearbySettlement) {
+            this.partyNodeId = Number(nearbySettlement.id);
+            if (!CampaignManager.isSettlementInForestZone(nearbySettlement)) {
+                CampaignManager.revealFogOfWarNode(nearbySettlement.name);
+            }
+        }
+
+        let entryEdge = 'SOUTH';
+        let exitDirLabel = 'NORTH';
+        if (stepY < 0) { exitDirLabel = 'NORTH'; entryEdge = 'SOUTH'; }
+        else if (stepY > 0) { exitDirLabel = 'SOUTH'; entryEdge = 'NORTH'; }
+        else if (stepX > 0) { exitDirLabel = 'EAST'; entryEdge = 'WEST'; }
+        else if (stepX < 0) { exitDirLabel = 'WEST'; entryEdge = 'EAST'; }
+
+        ExpeditionEngine.tickExpeditionHours(Math.max(1, Math.min(4, legHours)));
+
+        let supplyNote = '';
+        if (this.sectorsTraversedCount % 3 === 0 && (this.suppliesDaysRemaining ?? 3) > 0) {
+            this.suppliesDaysRemaining = Math.max(0, (this.suppliesDaysRemaining ?? 3) - 1);
+            supplyNote = ` | ⛺ -1d Supply (${this.suppliesDaysRemaining}/${this.maxSuppliesDays}d left)`;
+        }
+
+        this.openLocalTacticalMap({
+            worldX: this.partyX,
+            worldY: this.partyY,
+            entryEdge,
+            squadMovementMode: prevMode
+        });
+
+        const bearing = this.getNavigationBearingToTarget();
+        const settlementNote = nearbySettlement ? ` | 🏛️ ARRIVED AT SETTLEMENT SECTOR: [${nearbySettlement.name.toUpperCase()}]!` : '';
+        const msg = `📺🧭 [NES ZELDA SECTOR SCREEN-FLIP: ${prevSector.code} ➔ ${nextSector.code} (${exitDirLabel})] Crossed ${exitDirLabel} border into [${nextBiome.label}] at (${this.partyX}, ${this.partyY}) (+${legMiles} mi, +${legHours}h | Entered at ${entryEdge} Edge | Compass to ${bearing.targetLabel}: ${bearing.cardinalDirection}, ${bearing.sectorHopsRemaining} sector[s] left${supplyNote})${settlementNote}`;
+
+        if (this.localTacticalMap?.tacticalLogs) {
+            this.localTacticalMap.tacticalLogs.unshift(msg);
+            if (this.localTacticalMap.tacticalLogs.length > 20) this.localTacticalMap.tacticalLogs.pop();
+        }
+        this.overworldLogs.unshift(msg);
+        if (this.overworldLogs.length > 25) this.overworldLogs.pop();
+
+        return {
+            success: true,
+            transitioned: true,
+            autoPanned: true,
+            shifted: true,
+            fromSector: prevSector.code,
+            toSector: nextSector.code,
+            exitDirection: exitDirLabel,
+            entryEdge,
+            worldX: this.partyX,
+            worldY: this.partyY,
+            legMiles,
+            legHours,
+            nearbySettlement: nearbySettlement?.name || null,
+            bearing,
+            localTacticalMap: this.localTacticalMap,
+            message: msg
         };
     },
 
@@ -5958,7 +6221,16 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const gx = Math.max(0, Math.min(ltm.gridWidth - 1, Math.round(Number(targetGX) || 0)));
         const gy = Math.max(0, Math.min(ltm.gridHeight - 1, Math.round(Number(targetGY) || 0)));
-        const distTiles = Math.round(Math.hypot(gx - blip.gx, gy - blip.gy));
+        const dxMove = gx - blip.gx;
+        const dyMove = gy - blip.gy;
+        if (dxMove !== 0 || dyMove !== 0) {
+            if (Math.abs(dxMove) >= Math.abs(dyMove)) {
+                blip.facing = dxMove > 0 ? 'RIGHT' : 'LEFT';
+            } else {
+                blip.facing = dyMove > 0 ? 'DOWN' : 'UP';
+            }
+        }
+        const distTiles = Math.round(Math.hypot(dxMove, dyMove));
         const moveMode = String(modeOverride || ltm.squadMovementMode || 'SINGLE').toUpperCase();
 
         const positionSingleBlip = (b, destX, destY) => {
@@ -6009,56 +6281,187 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         this.recomputeLocalFogOfWar();
         const newlyUncovered = Math.max(0, ltm.exploredLocalCells.size - prevRevealed);
 
-        // Edge-Proximity Auto-Pan & Recenter: when within 2 blocks of any border, pan over & recenter to expose new uncharted terrain
+        // NES Zelda–Style Screen-Flip Sector Transition: when reaching within 2 blocks of any border, flip to the next adjacent 20x20 sector screen!
         let edgePanNote = '';
-        let autoPanDX = 0;
-        let autoPanDY = 0;
-        const centerX = Math.floor(ltm.gridWidth / 2);
-        const centerY = Math.floor(ltm.gridHeight / 2);
-        if (blip.gx <= 2) autoPanDX = blip.gx - centerX;
-        else if (blip.gx >= ltm.gridWidth - 3) autoPanDX = blip.gx - centerX;
-        if (blip.gy <= 2) autoPanDY = blip.gy - centerY;
-        else if (blip.gy >= ltm.gridHeight - 3) autoPanDY = blip.gy - centerY;
+        let flipDirX = 0;
+        let flipDirY = 0;
+        if (blip.gx <= 2) flipDirX = -1;
+        else if (blip.gx >= ltm.gridWidth - 3) flipDirX = 1;
+        if (blip.gy <= 2) flipDirY = -1;
+        else if (blip.gy >= ltm.gridHeight - 3) flipDirY = 1;
 
         let autoPanned = false;
-        if (autoPanDX !== 0 || autoPanDY !== 0) {
-            const panRes = this.panLocalTacticalCamera(autoPanDX, autoPanDY, '2-BLOCK BORDER PROXIMITY AUTO-RECENTER');
-            if (panRes?.shifted) {
+        let sectorTransitioned = false;
+        if (flipDirX !== 0 || flipDirY !== 0) {
+            const flipRes = this.transitionToAdjacentSector(flipDirX, flipDirY);
+            if (flipRes?.transitioned) {
                 autoPanned = true;
-                edgePanNote = ` 🔄 [AUTO-PANNED & RECENTERED: Reached 2 blocks from sector edge -> panned to World (${ltm.worldX}, ${ltm.worldY}) to reveal uncharted wilderness!]`;
+                sectorTransitioned = true;
+                edgePanNote = ` 📺🧭 [NES ZELDA SCREEN-FLIP: Crossed ${flipRes.exitDirection} border -> entered Sector ${flipRes.toSector} at ${flipRes.entryEdge} Edge!]`;
             }
         }
 
-        const visibleEnemies = (ltm.enemyUnits || []).filter(e => e.alive && this.isLocalCellInLiveSight(e.gx, e.gy));
+        const activeLtm = this.localTacticalMap || ltm;
+        const activeBlip = (activeLtm.squadBlips || []).find(b => b.blipId === blip.blipId) || (activeLtm.squadBlips || [])[0] || blip;
+        const visibleEnemies = (activeLtm.enemyUnits || []).filter(e => e.alive && this.isLocalCellInLiveSight(e.gx, e.gy));
         let detectionNote = '';
         visibleEnemies.forEach(e => {
-            const d = Math.hypot(e.gx - blip.gx, e.gy - blip.gy);
-            if (d <= 2.5 && !blip.stealthActive) {
+            const d = Math.hypot(e.gx - activeBlip.gx, e.gy - activeBlip.gy);
+            if (d <= 2.5 && !activeBlip.stealthActive) {
                 e.alertLevel = Math.min(100, (e.alertLevel || 20) + 35);
-                ltm.stealthIntact = false;
-                detectionNote = ` ⚠️ [PROXIMITY ALERT] ${blip.name} moved close without stealth — ${e.name} alert rose to ${e.alertLevel}%!`;
-            } else if (d <= 3.5 && blip.stealthActive) {
+                activeLtm.stealthIntact = false;
+                detectionNote = ` ⚠️ [PROXIMITY ALERT] ${activeBlip.name} moved close without stealth — ${e.name} alert rose to ${e.alertLevel}%!`;
+            } else if (d <= 3.5 && activeBlip.stealthActive) {
                 e.poise = Math.max(15, (e.poise || 65) - 10);
-                detectionNote = ` 🥷 [STEALTH FLANK POSITION] ${blip.name} slipped into flanking range of ${e.name} undetected (Concealment ${blip.stealthRating}%)!`;
+                detectionNote = ` 🥷 [STEALTH FLANK POSITION] ${activeBlip.name} slipped into flanking range of ${e.name} undetected (Concealment ${activeBlip.stealthRating}%)!`;
             }
         });
 
         const modeTag = moveMode === 'GROUP'
             ? `👥🟦 [GROUP WEDGE MANEUVER (${movedBlips.length} BLIPS)]`
             : (moveMode === 'PAIR' ? `2️⃣🟦 [TACTICAL PAIR MANEUVER (${movedBlips.map(b => b.name).join(' & ')})]` : `🟦🧭 [BLIP REPOSITIONED]`);
-        const msg = `${modeTag} ${blip.name} advanced ${distTiles} tiles to Grid (${gx}, ${gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${blip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}${edgePanNote}`;
+        const msg = `${modeTag} ${activeBlip.name} advanced ${distTiles} tiles to Grid (${activeBlip.gx}, ${activeBlip.gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${activeBlip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}${edgePanNote}`;
+        activeLtm.tacticalLogs.unshift(msg);
+        if (activeLtm.tacticalLogs.length > 20) activeLtm.tacticalLogs.pop();
+        return {
+            success: true,
+            blip: activeBlip,
+            movedBlips,
+            squadMovementMode: moveMode,
+            gx: activeBlip.gx,
+            gy: activeBlip.gy,
+            autoPanned,
+            sectorTransitioned,
+            newlyUncovered,
+            visibleEnemiesCount: visibleEnemies.length,
+            message: msg
+        };
+    },
+
+    stepLocalBlipDirection(direction = 'UP', blipId = null) {
+        if (!this.localTacticalMap || !this.localTacticalMap.active) {
+            this.openLocalTacticalMap({ worldX: this.partyX, worldY: this.partyY });
+        }
+        const ltm = this.localTacticalMap;
+        if (!ltm) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        if (!blip) return { success: false, message: 'No squad blip selected.' };
+
+        const dir = String(direction || 'UP').toUpperCase();
+        let dx = 0;
+        let dy = 0;
+        if (dir === 'UP' || dir === 'NORTH' || dir === 'W') { dy = -1; blip.facing = 'UP'; }
+        else if (dir === 'DOWN' || dir === 'SOUTH' || dir === 'S') { dy = 1; blip.facing = 'DOWN'; }
+        else if (dir === 'LEFT' || dir === 'WEST' || dir === 'A') { dx = -1; blip.facing = 'LEFT'; }
+        else if (dir === 'RIGHT' || dir === 'EAST' || dir === 'D') { dx = 1; blip.facing = 'RIGHT'; }
+
+        const nextGX = blip.gx + dx;
+        const nextGY = blip.gy + dy;
+        return this.moveLocalBlip(blip.blipId, nextGX, nextGY);
+    },
+
+    swingLocalBlipSword(blipId = null) {
+        if (!this.localTacticalMap || !this.localTacticalMap.active) {
+            this.openLocalTacticalMap({ worldX: this.partyX, worldY: this.partyY });
+        }
+        const ltm = this.localTacticalMap;
+        if (!ltm) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        if (!blip) return { success: false, message: 'No squad blip selected.' };
+
+        const facing = String(blip.facing || 'UP').toUpperCase();
+        const dirVec = facing === 'UP' ? { dx: 0, dy: -1 }
+            : (facing === 'DOWN' ? { dx: 0, dy: 1 }
+            : (facing === 'LEFT' ? { dx: -1, dy: 0 } : { dx: 1, dy: 0 }));
+
+        const slashCenterX = blip.gx + dirVec.dx * 1.2;
+        const slashCenterY = blip.gy + dirVec.dy * 1.2;
+        const slashRadius = 2.4;
+
+        blip.lastSlashAtMs = Date.now();
+        ltm.activeSlashArc = {
+            blipId: blip.blipId,
+            gx: blip.gx,
+            gy: blip.gy,
+            facing,
+            slashCenterX,
+            slashCenterY,
+            timestampMs: blip.lastSlashAtMs
+        };
+
+        let shatteredUrns = 0;
+        let struckFoes = 0;
+        let vanquishedFoes = 0;
+        let fuelLooted = 0;
+        let resLooted = 0;
+        const hitNames = [];
+
+        (ltm.enemyUnits || []).forEach(e => {
+            if (!e.alive) return;
+            const distToSlash = Math.hypot(e.gx - slashCenterX, e.gy - slashCenterY);
+            const distToBlip = Math.hypot(e.gx - blip.gx, e.gy - blip.gy);
+            if (distToSlash <= slashRadius || distToBlip <= 2.2) {
+                if (e.isBreakableUrn) {
+                    e.hp = 0;
+                    e.alive = false;
+                    shatteredUrns++;
+                    fuelLooted += (e.lootFuel || 3);
+                    resLooted += (e.lootRes || 5);
+                    hitNames.push(`🏺 ${e.name} (SHATTERED)`);
+                } else {
+                    const dmg = Math.max(18, Math.round((blip.combatPower || 28) * (blip.stealthActive ? 1.25 : 1.0)));
+                    e.hp = Math.max(0, (e.hp || 80) - dmg);
+                    e.poise = Math.max(0, (e.poise || 60) - 25);
+                    e.gx = Math.max(1, Math.min((ltm.gridWidth || 20) - 2, e.gx + dirVec.dx));
+                    e.gy = Math.max(1, Math.min((ltm.gridHeight || 20) - 2, e.gy + dirVec.dy));
+                    e.intelGathered = true;
+                    struckFoes++;
+                    if (e.hp <= 0) {
+                        e.alive = false;
+                        vanquishedFoes++;
+                        fuelLooted += (e.lootFuel || 4);
+                        resLooted += (e.lootRes || 6);
+                        hitNames.push(`💀 ${e.name} (VANQUISHED)`);
+                    } else {
+                        hitNames.push(`⚔️ ${e.name} (-${dmg} HP -> ${e.hp}/${e.maxHp})`);
+                    }
+                }
+            }
+        });
+
+        if (fuelLooted > 0 || resLooted > 0) {
+            const h = CampaignManager.state.house;
+            if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits || 20) + fuelLooted);
+            FacilityEngine.settlementResources += resLooted;
+        }
+
+        const agt = AgentRosterManager.agents.get(blip.agentId);
+        if (agt?.skills && (struckFoes > 0 || shatteredUrns > 0)) {
+            agt.skills.meleeAtt = Number(((agt.skills.meleeAtt || 3) + 0.25).toFixed(2));
+        }
+
+        const hitSummary = hitNames.length > 0
+            ? `Struck: ${hitNames.join(', ')}${fuelLooted || resLooted ? ` (+${fuelLooted}u Fuel, +${resLooted}u Res)` : ''}!`
+            : `8-Bit Blade arc swept [${facing}] across (${Math.round(slashCenterX)}, ${Math.round(slashCenterY)})!`;
+
+        const msg = `⚔️🟦 [8-BIT BLADE SWING (${facing})] ${blip.name} swept their Runic Blade ${facing} at (${blip.gx}, ${blip.gy})! ${hitSummary}`;
         ltm.tacticalLogs.unshift(msg);
         if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        this.overworldLogs.unshift(msg);
+        if (this.overworldLogs.length > 25) this.overworldLogs.pop();
+
         return {
             success: true,
             blip,
-            movedBlips,
-            squadMovementMode: moveMode,
-            gx: blip.gx,
-            gy: blip.gy,
-            autoPanned,
-            newlyUncovered,
-            visibleEnemiesCount: visibleEnemies.length,
+            facing,
+            shatteredUrns,
+            struckFoes,
+            vanquishedFoes,
+            fuelLooted,
+            resLooted,
+            activeSlashArc: ltm.activeSlashArc,
             message: msg
         };
     },
