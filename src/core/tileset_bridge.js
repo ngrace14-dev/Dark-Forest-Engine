@@ -90,6 +90,20 @@ export function getTilesetStatusVisual(statusKey) {
     return TILESET?.statusVisuals?.[statusKey] || null;
 }
 
+export function getTilesetVisionRules() {
+    return TILESET?.artDirection?.visionRules || {
+        defaultSquadFovDegrees: 120,
+        defaultGuardFovDegrees: 100,
+        defaultLookoutFovDegrees: 135,
+        defaultVillagerFovDegrees: 95,
+        defaultMonsterFovDegrees: 110,
+        peripheralRadiusTiles: 1.5,
+        unstealthedPeripheralTiles: 1.5,
+        elevationSightBonus: 1,
+        foliageSightAttenuation: 0.45
+    };
+}
+
 /**
  * Applies either 'normalCycle' or 'whiteVoidShift' lighting & fog parameters directly from assets/tileset.json
  */
@@ -137,6 +151,7 @@ rootScope.TilesetBridge = {
     getTilesetStructureSpec,
     getTilesetActorSpec,
     getTilesetStatusVisual,
+    getTilesetVisionRules,
     applyTilesetLightingState
 };
 

@@ -57,8 +57,14 @@ import {
     applyIronRetortDestructionPass,
     buildIronRetortHostilePacks
 } from '../data/village_blueprints.js';
+import { VisionEngine } from '../systems/vision_engine.js';
+import { RoutinePatrolEngine } from '../systems/routine_patrol_engine.js';
+import { GridInteractionEngine } from '../systems/grid_interaction_engine.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
+rootScope.VisionEngine = VisionEngine;
+rootScope.RoutinePatrolEngine = RoutinePatrolEngine;
+rootScope.GridInteractionEngine = GridInteractionEngine;
 rootScope.GRIMDARK_ASSETS = GRIMDARK_ASSETS;
 rootScope.GRIMDARK_ASSET_BY_ID = GRIMDARK_ASSET_BY_ID;
 rootScope.GRIMDARK_ASSET_BY_TILE = GRIMDARK_ASSET_BY_TILE;
@@ -6757,6 +6763,21 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 gx: Math.max(0, Math.min(gridW - 1, spawnX - capitalSlice.camX)),
                 gy: Math.max(0, Math.min(gridH - 1, spawnY - capitalSlice.camY))
             };
+            if (!capitalInstance?.isDestroyed && !grid.some(row => row.some(c => c.isCareersBoard || c.tileType === 'POSTER_BOARD'))) {
+                const prefX = Math.max(1, Math.min(gridW - 2, capitalSpawnCoords.gx + 1));
+                const prefY = Math.max(1, Math.min(gridH - 2, capitalSpawnCoords.gy - 1));
+                const targetCell = (!grid[prefY]?.[prefX]?.solid ? grid[prefY]?.[prefX] : null)
+                    || grid.flat().find(c => !c.solid && c.tileType !== 'BLUEPRINT_DOOR' && c.tileType !== 'BARBICAN_GATE');
+                if (targetCell) {
+                    targetCell.tileType = 'POSTER_BOARD';
+                    targetCell.isCareersBoard = true;
+                    targetCell.isVillageBlueprint = true;
+                    targetCell.interiorLootCode = 'WANTED_POSTER';
+                    targetCell.interactive = true;
+                    targetCell.sightBlock = 0;
+                    targetCell.label = `${anchoredSettlement.name} — Gatehouse Careers Board & Notice Pillar`;
+                }
+            }
         } else {
         // Step 1: Per-sector deterministic road/stream layout & cellular-automata wilderness macro-shapes
         const wildLayoutVariant = wildernessSeed % 5; // 0: Winding EW road, 1: Winding NS trail, 2: Diagonal ridge pass, 3: Sunken mire bend, 4: Deep canopy grove (no road)
@@ -6912,6 +6933,20 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 grid[intY][intX].interactive = true;
                 grid[intY][intX].label = `${roomTitle} — Interior ${lootCode}`;
             }
+            // Guarantee the tile immediately outside the doorway (+) is walkable street/ground (no blocked doors across all 21 settlements!)
+            const outX = doorSide === 'WEST' ? doorX - 1 : (doorSide === 'EAST' ? doorX + 1 : doorX);
+            const outY = doorSide === 'NORTH' ? doorY - 1 : (doorSide === 'SOUTH' ? doorY + 1 : doorY);
+            const outCell = grid[outY]?.[outX];
+            if (outCell && outCell.solid && outCell.structureCode !== 'anchor_stone_monolith' && outCell.tileType !== 'BLUEPRINT_WALL') {
+                const apronAsset = GRIMDARK_ASSET_BY_TILE.o || GRIMDARK_ASSET_BY_TILE.t;
+                outCell.tileType = 'OPEN_GROUND';
+                outCell.assetTile = apronAsset?.tile || 'o';
+                outCell.assetId = apronAsset?.id || 40;
+                outCell.solid = false;
+                outCell.sightBlock = 0;
+                outCell.coverBonus = 5;
+                outCell.label = `${roomTitle} — Doorway Approach`;
+            }
         };
 
         if (settlementBlueprint && Array.isArray(settlementBlueprint.rooms)) {
@@ -6928,6 +6963,20 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                     rm.loot || null
                 );
             });
+            // Place a dedicated Village Careers Board & Notice Pillar in the Monolith Plaza
+            const cbX = Math.max(1, monoX - 1);
+            const cbY = Math.min(gridH - 2, monoY + 2);
+            const cbCell = grid[cbY]?.[cbX];
+            if (cbCell && cbCell.tileType !== 'BLUEPRINT_WALL' && cbCell.structureCode !== 'anchor_stone_monolith') {
+                cbCell.tileType = 'POSTER_BOARD';
+                cbCell.isCareersBoard = true;
+                cbCell.isVillageBlueprint = true;
+                cbCell.interiorLootCode = 'WANTED_POSTER';
+                cbCell.interactive = true;
+                cbCell.solid = false;
+                cbCell.sightBlock = 0;
+                cbCell.label = `${anchoredSettlement.name} — Village Careers Board & Notice Pillar`;
+            }
         } else if (!isGreatLakeBasin && (wildernessSeed % 3 === 0)) {
             const rx0 = 2 + (wildernessSeed % 10);
             const ry0 = 2 + ((wildernessSeed >>> 4) % 10);
@@ -7119,6 +7168,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 isAdvancedUnit: true,
                 gx: 13,
                 gy: 5,
+                facing: 'DOWN',
+                fovDegrees: VisionEngine.getActorFovDegrees({ role: pickedAdv.specialty }),
+                sightRadius: 6,
+                alertState: 'UNAWARE',
+                detectedBlipIds: [],
                 hp: 110,
                 maxHp: 110,
                 poise: 65,
@@ -7139,6 +7193,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 isAdvancedUnit: false,
                 gx: 11,
                 gy: 7,
+                facing: 'LEFT',
+                fovDegrees: VisionEngine.getActorFovDegrees({ role: 'ESCORT_WARDEN' }),
+                sightRadius: 5,
+                alertState: 'UNAWARE',
+                detectedBlipIds: [],
                 hp: 85,
                 maxHp: 85,
                 poise: 70,
@@ -7159,6 +7218,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 isAdvancedUnit: false,
                 gx: 15,
                 gy: 7,
+                facing: 'RIGHT',
+                fovDegrees: VisionEngine.getActorFovDegrees({ role: 'CROSSBOW_SENTINEL' }),
+                sightRadius: 5,
+                alertState: 'UNAWARE',
+                detectedBlipIds: [],
                 hp: 75,
                 maxHp: 75,
                 poise: 60,
@@ -7305,6 +7369,10 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             ]
         };
 
+        RoutinePatrolEngine.spawnSectorActorsAndPatrols(this.localTacticalMap, settlementBlueprint, {
+            worldHour: options.worldHour ?? this.localWorldHour ?? 10
+        });
+        GridInteractionEngine.syncWantedPostersOnGrid(this.localTacticalMap);
         this.recomputeLocalFogOfWar();
         return {
             success: true,
@@ -7679,32 +7747,211 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
     recomputeLocalFogOfWar() {
         const ltm = this.localTacticalMap;
-        if (!ltm) return;
-        if (!(ltm.exploredLocalCells instanceof Set)) {
-            ltm.exploredLocalCells = new Set(Array.isArray(ltm.exploredLocalCells) ? ltm.exploredLocalCells : []);
-        }
-        (ltm.squadBlips || []).forEach(blip => {
-            const tile = ltm.grid?.[blip.gy]?.[blip.gx];
-            const bonus = tile?.tileType === 'HIGH_RIDGE' ? 1 : 0;
-            const r = (blip.sightRadius || 4) + bonus;
-            for (let gy = 0; gy < ltm.gridHeight; gy++) {
-                for (let gx = 0; gx < ltm.gridWidth; gx++) {
-                    if (Math.hypot(gx - blip.gx, gy - blip.gy) <= r) {
-                        ltm.exploredLocalCells.add(`${gx},${gy}`);
-                    }
-                }
-            }
-        });
+        if (!ltm) return { liveSightCount: 0, enemyDetections: [] };
+        return VisionEngine.evaluateSectorVision(ltm);
     },
 
     isLocalCellInLiveSight(gx, gy) {
         const ltm = this.localTacticalMap;
         if (!ltm || !ltm.squadBlips) return false;
-        return ltm.squadBlips.some(blip => {
-            const tile = ltm.grid?.[blip.gy]?.[blip.gx];
-            const bonus = tile?.tileType === 'HIGH_RIDGE' ? 1 : 0;
-            return Math.hypot(gx - blip.gx, gy - blip.gy) <= ((blip.sightRadius || 4) + bonus);
-        });
+        if (ltm.liveSightCells instanceof Set) {
+            return ltm.liveSightCells.has(`${gx},${gy}`);
+        }
+        return ltm.squadBlips.some(blip => VisionEngine.isCellInActorVisionCone(blip, gx, gy, ltm.grid).visible);
+    },
+
+    isLocalCellInEnemySight(gx, gy) {
+        const ltm = this.localTacticalMap;
+        if (!ltm) return false;
+        if (ltm.enemyVisionCells instanceof Set) {
+            return ltm.enemyVisionCells.has(`${gx},${gy}`);
+        }
+        return false;
+    },
+
+    setLocalBlipFacing(direction = 'UP', blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        if (!blip) return { success: false, message: 'No squad blip available.' };
+        blip.facing = VisionEngine.normalizeFacing(direction);
+        const visRes = this.recomputeLocalFogOfWar();
+        return {
+            success: true,
+            blip,
+            facing: blip.facing,
+            liveSightCount: visRes?.liveSightCount || 0,
+            message: `👁️🟦 [${blip.name} TURNED ${blip.facing}] Vision cone oriented ${blip.facing} (${blip.fovDegrees || 120}° FOV | ${blip.visibleCellsCount || 0} tiles visible).`
+        };
+    },
+
+    tickLocalRoutinesAndPatrols(steps = 1, advanceHours = 0) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const res = RoutinePatrolEngine.stepSectorActorsAndPatrols(ltm, { steps, advanceHours });
+        this.localWorldHour = res.worldHour;
+        const hh = String(Math.floor(res.worldHour || 0)).padStart(2, '0');
+        const guardAlertNote = res.guardBountySightings?.length > 0
+            ? ` 🚨 [GUARD WARRANT SIGHTING: ${res.guardBountySightings.map(s => `${s.guardName} (${s.pursuitTier})`).join(', ')}]`
+            : '';
+        const msg = `${res.phase?.icon || '⏰'} [${hh}:00 ${res.phase?.label || 'ROUTINE'}] ${res.movedCount} actor(s) advanced patrol & daily routines (${(ltm.villageActors || []).length} village actors active).${guardAlertNote}`;
+        if (advanceHours !== 0 || guardAlertNote) {
+            ltm.tacticalLogs.unshift(msg);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return {
+            success: true,
+            ...res,
+            message: msg
+        };
+    },
+
+    setLocalWorldHour(hour = 10, steps = 4) {
+        this.localWorldHour = ((Math.floor(Number(hour) || 0) % 24) + 24) % 24;
+        if (this.localTacticalMap) {
+            this.localTacticalMap.worldHour = this.localWorldHour;
+            return this.tickLocalRoutinesAndPatrols(steps, 0);
+        }
+        return { success: true, worldHour: this.localWorldHour, phase: RoutinePatrolEngine.getRoutinePhaseForHour(this.localWorldHour) };
+    },
+
+    interactAtLocalBlip(options = {}, blipId = null) {
+        if (!this.localTacticalMap || !this.localTacticalMap.active) {
+            this.openLocalTacticalMap({ worldX: this.partyX, worldY: this.partyY });
+        }
+        const ltm = this.localTacticalMap;
+        if (!ltm) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        if (!blip) return { success: false, message: 'No squad blip selected.' };
+
+        const res = GridInteractionEngine.interactAtLocalBlip(ltm, blip, options);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    toggleLocalFocusMode(blipId = null) {
+        if (!this.localTacticalMap || !this.localTacticalMap.active) {
+            this.openLocalTacticalMap({ worldX: this.partyX, worldY: this.partyY });
+        }
+        const ltm = this.localTacticalMap;
+        if (!ltm) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        if (!blip) return { success: false, message: 'No squad blip selected.' };
+
+        const res = GridInteractionEngine.toggleLocalFocusMode(ltm, blip);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    commitLocalCrime(crimeType = 'PILFER_SUPPLY', heatAdded = 80, blipId = null) {
+        if (!this.localTacticalMap || !this.localTacticalMap.active) {
+            this.openLocalTacticalMap({ worldX: this.partyX, worldY: this.partyY });
+        }
+        const ltm = this.localTacticalMap;
+        if (!ltm) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        if (!blip) return { success: false, message: 'No squad blip selected.' };
+
+        const res = GridInteractionEngine.commitLocalCrime(ltm, blip, { crimeType, heatAdded });
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    getGridHudSummary() {
+        return GridInteractionEngine.getGridHudSummary(this.localTacticalMap);
+    },
+
+    resolveContractHunterAmbush(options = {}, blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        const res = GridInteractionEngine.resolveContractHunterAmbush(ltm, blip, options);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    resolveGuardIntercept(choice = 'PAY_FINE', blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        const res = GridInteractionEngine.resolveGuardIntercept(ltm, blip, choice);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    openLocalCareersBoardModal(blipId = null) {
+        if (!this.localTacticalMap || !this.localTacticalMap.active) {
+            this.openLocalTacticalMap({ worldX: this.partyX, worldY: this.partyY });
+        }
+        const ltm = this.localTacticalMap;
+        if (!ltm) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        return GridInteractionEngine.openLocalCareersBoardModal(ltm, blip);
+    },
+
+    closeLocalCareersBoardModal() {
+        return GridInteractionEngine.closeLocalCareersBoardModal(this.localTacticalMap);
+    },
+
+    selectLocalBoardCareer(careerId = 'hunter', blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        const res = GridInteractionEngine.selectLocalBoardCareer(ltm, blip, careerId);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    runLocalSunsetScribeAudit() {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const res = GridInteractionEngine.runSunsetScribeAudit(ltm);
+        if (res?.ok) {
+            const msg = `🌅📜 [NIGHTLY SCRIBE SUNSET AUDIT -> ${res.auditOutcome}] Counted ${res.countedAtSunset} poster(s) at dusk; replenished ${res.replenishedPostersCount} poster(s) (Heat Checkpoint: ${res.recoveredHeat}).`;
+            ltm.tacticalLogs.unshift(msg);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+            return { success: true, ...res, message: msg };
+        }
+        return { success: false, ...res, message: res?.reason || 'No active warrants for Sunset Scribe Audit.' };
+    },
+
+    useLocalOutfitChangeConcession(newOutfit = 'ASHEN_TRAVELER_DISGUISE', blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        const res = GridInteractionEngine.useLocalOutfitChangeConcession(ltm, blip, newOutfit);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return { success: Boolean(res?.ok), ...res };
     },
 
     selectLocalBlip(blipId) {
@@ -7938,6 +8185,13 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const activeLtm = this.localTacticalMap || ltm;
         const activeBlip = (activeLtm.squadBlips || []).find(b => b.blipId === blip.blipId) || (activeLtm.squadBlips || [])[0] || blip;
 
+        // Step Patrol Guards & Village Daily-Routine Actors on every player step
+        const routineStep = RoutinePatrolEngine.stepSectorActorsAndPatrols(activeLtm, { steps: 1 });
+        let bountySightingNote = '';
+        if (routineStep.guardBountySightings?.length > 0) {
+            bountySightingNote = ` 🚨 [GUARD WARRANT SIGHTING: ${routineStep.guardBountySightings.map(s => `${s.guardName} (${s.pursuitTier})`).join(', ')}]`;
+        }
+
         // 1% Deep-Wilderness Lost-Actor Rule: only on pure deep-wilderness tiles (strictly excluding village, road, or adjacent tiles)
         let lostSpawnNote = '';
         if (this.isLocalTilePureDeepWilderness(activeBlip.gx, activeBlip.gy)) {
@@ -7954,22 +8208,27 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const visibleEnemies = (activeLtm.enemyUnits || []).filter(e => e.alive && this.isLocalCellInLiveSight(e.gx, e.gy));
         let detectionNote = '';
-        visibleEnemies.forEach(e => {
+        (activeLtm.enemyUnits || []).forEach(e => {
+            if (!e.alive || e.isSupplyCache || e.isBreakableUrn) return;
+            const spottedByCone = Array.isArray(e.detectedBlipIds) && e.detectedBlipIds.includes(activeBlip.blipId);
             const d = Math.hypot(e.gx - activeBlip.gx, e.gy - activeBlip.gy);
-            if (d <= 2.5 && !activeBlip.stealthActive) {
-                e.alertLevel = Math.min(100, (e.alertLevel || 20) + 35);
-                activeLtm.stealthIntact = false;
-                detectionNote = ` ⚠️ [PROXIMITY ALERT] ${activeBlip.name} moved close without stealth — ${e.name} alert rose to ${e.alertLevel}%!`;
+            if (spottedByCone) {
+                const alertDelta = activeBlip.stealthActive ? 22 : 38;
+                e.alertLevel = Math.min(100, (e.alertLevel || 20) + alertDelta);
+                if (!activeBlip.stealthActive || e.alertLevel >= 65) {
+                    activeLtm.stealthIntact = false;
+                }
+                detectionNote = ` 👁️⚠️ [VISION CONE SPOTTED] ${e.name} (Facing ${e.facing}) spotted ${activeBlip.name} inside their ${e.fovDegrees || 100}° cone (Alert: ${e.alertLevel}%)!`;
             } else if (d <= 3.5 && activeBlip.stealthActive) {
                 e.poise = Math.max(15, (e.poise || 65) - 10);
-                detectionNote = ` 🥷 [STEALTH FLANK POSITION] ${activeBlip.name} slipped into flanking range of ${e.name} undetected (Concealment ${activeBlip.stealthRating}%)!`;
+                detectionNote = ` 🥷 [STEALTH BLIND-SPOT FLANK] ${activeBlip.name} slipped into ${e.name}'s blind spot undetected (Concealment ${activeBlip.stealthRating}%)!`;
             }
         });
 
         const modeTag = moveMode === 'GROUP'
             ? `👥🟦 [GROUP WEDGE MANEUVER (${movedBlips.length} BLIPS)]`
             : (moveMode === 'PAIR' ? `2️⃣🟦 [TACTICAL PAIR MANEUVER (${movedBlips.map(b => b.name).join(' & ')})]` : `🟦🧭 [BLIP REPOSITIONED]`);
-        const msg = `${modeTag} ${activeBlip.name} advanced ${distTiles} tiles to Grid (${activeBlip.gx}, ${activeBlip.gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${activeBlip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}${edgePanNote}${lostSpawnNote}`;
+        const msg = `${modeTag} ${activeBlip.name} advanced ${distTiles} tiles to Grid (${activeBlip.gx}, ${activeBlip.gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${activeBlip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}${bountySightingNote}${edgePanNote}${lostSpawnNote}`;
         activeLtm.tacticalLogs.unshift(msg);
         if (activeLtm.tacticalLogs.length > 20) activeLtm.tacticalLogs.pop();
         return {
@@ -8167,6 +8426,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             if (visibleEnemies.length === 0 && ltm.squadBlips.length > 0 && chosenTarget) {
                 const scoutBlip = ltm.squadBlips[0];
                 this.moveLocalBlip(scoutBlip.blipId, Math.max(1, chosenTarget.gx - 2), Math.max(1, chosenTarget.gy + 2));
+                scoutBlip.facing = VisionEngine.facingFromDelta(chosenTarget.gx - scoutBlip.gx, chosenTarget.gy - scoutBlip.gy, scoutBlip.facing);
+                this.recomputeLocalFogOfWar();
                 visibleEnemies = ltm.enemyUnits.filter(e => e.alive && this.isLocalCellInLiveSight(e.gx, e.gy));
             }
             ltm.enemyUnits.forEach(e => {
@@ -8402,7 +8663,19 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 intelLevel: ltm.intelLevel,
                 stealthIntact: ltm.stealthIntact,
                 kidnapUnlocked: ltm.kidnapUnlocked,
+                worldHour: ltm.worldHour ?? 10,
+                routinePhase: ltm.routinePhase?.id || 'DAY',
                 exploredLocalCells: Array.from(ltm.exploredLocalCells || []),
+                villageActors: (ltm.villageActors || []).map(v => ({
+                    id: v.id,
+                    name: v.name,
+                    role: v.role,
+                    isGuard: Boolean(v.isGuard),
+                    gx: v.gx,
+                    gy: v.gy,
+                    facing: v.facing || 'DOWN',
+                    routineTask: v.routineTask || 'ACTIVE'
+                })),
                 squadBlips: (ltm.squadBlips || []).map(b => ({
                     blipId: b.blipId,
                     agentId: b.agentId,
@@ -8410,6 +8683,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                     role: b.role,
                     gx: b.gx,
                     gy: b.gy,
+                    facing: b.facing || 'UP',
+                    fovDegrees: b.fovDegrees || 120,
                     color: b.color,
                     sightRadius: b.sightRadius,
                     stealthActive: b.stealthActive,
@@ -8424,6 +8699,10 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                     isSupplyCache: Boolean(e.isSupplyCache),
                     gx: e.gx,
                     gy: e.gy,
+                    facing: e.facing || 'LEFT',
+                    fovDegrees: e.fovDegrees || 100,
+                    sightRadius: e.sightRadius || 5,
+                    alertState: e.alertState || 'UNAWARE',
                     hp: e.hp,
                     poise: e.poise,
                     alive: e.alive,

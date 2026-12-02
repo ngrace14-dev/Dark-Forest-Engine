@@ -232,7 +232,7 @@ export const CAPITAL_TILE_META = {
     },
     [TILE_CODE.POSTER_BOARD]: {
         id: TILE_CODE.POSTER_BOARD, code: 'POSTER_BOARD', label: 'Wanted Poster & Village Careers Board',
-        tileType: 'BASALT_RUIN', assetTile: '"', interiorLootCode: 'WANTED_POSTER', groundColor: '#262e3d', color: '#dc2626', accent: '#fca5a5',
+        tileType: 'POSTER_BOARD', assetTile: '"', interiorLootCode: 'WANTED_POSTER', isCareersBoard: true, groundColor: '#262e3d', color: '#dc2626', accent: '#fca5a5',
         solid: true, destructible: false, interactive: true, isVillageBlueprint: true, coverBonus: 25, sightBlock: 0
     },
     [TILE_CODE.ASH_RUNE_ALTAR]: {
@@ -1190,6 +1190,7 @@ export function sliceCapitalViewport20x20(instance, rawCamX = 0, rawCamY = 0, vi
                 neighborMask4Bit: mask,
                 isVillageBlueprint: Boolean(meta.isVillageBlueprint),
                 isRoadTile: Boolean(meta.isRoadTile),
+                isCareersBoard: Boolean(meta.isCareersBoard),
                 coverBonus: meta.coverBonus || 0,
                 sightBlock: meta.sightBlock || 0,
                 solid: Boolean(meta.solid),

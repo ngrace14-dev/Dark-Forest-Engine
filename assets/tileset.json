@@ -34,6 +34,47 @@
         "poiHighlightHex": "#facc15"
       }
     },
+    "visionRules": {
+      "defaultSquadFovDegrees": 120,
+      "defaultGuardFovDegrees": 100,
+      "defaultLookoutFovDegrees": 135,
+      "defaultVillagerFovDegrees": 95,
+      "defaultMonsterFovDegrees": 110,
+      "peripheralRadiusTiles": 1.5,
+      "unstealthedPeripheralTiles": 1.5,
+      "elevationSightBonus": 1,
+      "foliageSightAttenuation": 0.45,
+      "opaqueTileTypes": [
+        "BLUEPRINT_WALL",
+        "CURTAIN_WALL",
+        "BASTION_TOWER",
+        "ROWHOUSE_SOLID",
+        "ANCHOR_STONE_MONOLITH",
+        "MONOLITH_SHATTERED",
+        "BASALT_RUIN",
+        "RUINED_MACHINERY",
+        "SPORE_CLUSTER",
+        "TENDRIL_ROOT"
+      ],
+      "attenuatingTileTypes": [
+        "MIST_BRUSH",
+        "IRONBARK_CANOPY"
+      ],
+      "elevatedTileTypes": [
+        "HIGH_RIDGE",
+        "RAMPART_WALK"
+      ],
+      "transparentTileTypes": [
+        "OPEN_GROUND",
+        "ROAD_PATH",
+        "BLUEPRINT_FLOOR",
+        "BLUEPRINT_DOOR",
+        "BARBICAN_GATE",
+        "STONE_BRIDGE",
+        "CANAL_WATER",
+        "DESTRUCTIBLE_PROP"
+      ]
+    },
     "materials": {
       "ironbarkWood": { "baseColor": "#2b211b", "roughness": 0.9, "metalness": 0.05 },
       "runicStone": { "baseColor": "#3c424a", "roughness": 0.85, "metalness": 0.1 },

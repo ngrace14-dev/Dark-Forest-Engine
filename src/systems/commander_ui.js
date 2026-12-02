@@ -1144,6 +1144,102 @@ export const CommanderUI = {
             this.renderExploreForestModal(false);
             return res;
         };
+        window.setLocalBlipFacing = (dir = 'UP', blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.setLocalBlipFacing?.(dir, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.tickLocalRoutinesAndPatrols = (steps = 1, advanceHours = 1) => {
+            const res = CommanderEngine.ForestOverworldEngine?.tickLocalRoutinesAndPatrols?.(steps, advanceHours);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.setLocalWorldHour = (hour = 10) => {
+            const res = CommanderEngine.ForestOverworldEngine?.setLocalWorldHour?.(hour);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.interactLocalBlip = (options = {}, blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.interactAtLocalBlip?.(options, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
+        window.toggleLocalFocusMode = (blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.toggleLocalFocusMode?.(blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.commitLocalCrime = (crimeType = 'PILFER_SUPPLY', heatAdded = 80, blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.commitLocalCrime?.(crimeType, heatAdded, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
+        window.resolveContractHunterAmbush = (options = {}, blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.resolveContractHunterAmbush?.(options, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
+        window.resolveGuardIntercept = (choice = 'PAY_FINE', blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.resolveGuardIntercept?.(choice, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
+        window.openLocalCareersBoardModal = (blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.openLocalCareersBoardModal?.(blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.closeLocalCareersBoardModal = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.closeLocalCareersBoardModal?.();
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.selectLocalBoardCareer = (careerId = 'hunter', blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.selectLocalBoardCareer?.(careerId, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
+        window.runLocalSunsetScribeAudit = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.runLocalSunsetScribeAudit?.();
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.useLocalOutfitChangeConcession = (newOutfit = 'ASHEN_TRAVELER_DISGUISE', blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.useLocalOutfitChangeConcession?.(newOutfit, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
         window.swingLocalBlipSword = (blipId = null) => {
             const res = CommanderEngine.ForestOverworldEngine?.swingLocalBlipSword?.(blipId);
             if (res?.message) this.showBanner(res.message);
@@ -1244,6 +1340,12 @@ export const CommanderUI = {
                 } else if (key === 'd' || key === 'arrowright') {
                     if (e.preventDefault) e.preventDefault();
                     window.stepLocalBlipDirection('RIGHT');
+                } else if (key === 'e') {
+                    if (e.preventDefault) e.preventDefault();
+                    window.interactLocalBlip();
+                } else if (key === 'f') {
+                    if (e.preventDefault) e.preventDefault();
+                    window.toggleLocalFocusMode();
                 }
             });
         }
@@ -1812,13 +1914,28 @@ export const CommanderUI = {
             const spr = renderModel8x8Svg(model, x + 2, y + 2, cSz - 4, '#090d16', 1.0);
             return `<g><title>${e.name} (HP: ${e.hp}/${e.maxHp})</title>${spr}</g>`;
         }).join('');
+        const inlineVillageActors = (ltmInline.villageActors || []).filter(v => v.alive && (ovw.isLocalCellInLiveSight ? ovw.isLocalCellInLiveSight(v.gx, v.gy) : true)).map(v => {
+            const x = v.gx * cSz;
+            const y = v.gy * cSz;
+            const cx = x + cSz * 0.5;
+            const cy = y + cSz * 0.5;
+            const model = ALL_EXPANSION_MODELS_BY_ID[v.modelId] || (v.isGuard ? ALL_EXPANSION_MODELS_BY_ID.armed_villagers : ALL_EXPANSION_MODELS_BY_ID.house_noble);
+            const spr = renderModel8x8Svg(model, x + 2, y + 2, cSz - 4, '#090d16', 1.0);
+            const vf = String(v.facing || 'DOWN').toUpperCase();
+            const vRot = vf === 'RIGHT' ? 0 : (vf === 'DOWN' ? 90 : (vf === 'LEFT' ? 180 : -90));
+            const chevronCol = v.isGuard ? (v.alertState === 'ALERTED' ? '#ef4444' : '#f59e0b') : '#34d399';
+            const dirChevron = `<g transform="translate(${cx}, ${cy}) rotate(${vRot})" pointer-events="none"><polygon points="9,0 5,-3 5,3" fill="${chevronCol}" stroke="#090d16" stroke-width="0.6"/></g>`;
+            return `<g><title>${v.name} (${v.occupation} | ${v.routineTask || 'ACTIVE'})</title>${spr}${dirChevron}</g>`;
+        }).join('');
         const inlineBlips = (ltmInline.squadBlips || []).map(b => {
             const cx = b.gx * cSz + 10;
             const cy = b.gy * cSz + 10;
-            const sR = (b.sightRadius || 4) * cSz;
+            const facing = String(b.facing || 'UP').toUpperCase();
+            const rotDeg = facing === 'RIGHT' ? 0 : (facing === 'DOWN' ? 90 : (facing === 'LEFT' ? 180 : -90));
             const model = ALL_EXPANSION_MODELS_BY_ID.expedition_scouts || ALL_EXPANSION_MODELS_BY_ID.house_noble;
             const spr = renderModel8x8Svg(model, b.gx * cSz + 2, b.gy * cSz + 2, cSz - 4, '#090d16', 1.0);
-            return `<g style="cursor:pointer;" onclick="window.selectLocalBlip('${b.blipId}')"><circle cx="${cx}" cy="${cy}" r="${sR}" fill="rgba(0,245,255,0.04)" stroke="#00f5ff" stroke-width="0.9" stroke-dasharray="4,3"/>${spr}</g>`;
+            const dirChevron = `<g transform="translate(${cx}, ${cy}) rotate(${rotDeg})" pointer-events="none"><polygon points="9,0 5,-3 5,3" fill="#00f5ff" stroke="#090d16" stroke-width="0.6"/></g>`;
+            return `<g style="cursor:pointer;" onclick="window.selectLocalBlip('${b.blipId}')">${spr}${dirChevron}</g>`;
         }).join('');
         const navBearing = ovw.getNavigationBearingToTarget ? ovw.getNavigationBearingToTarget() : { currentSectorCode: 'SEC-22:21', targetLabel: 'The Capital', cardinalDirection: 'NORTH-WEST', sectorHopsRemaining: 3 };
         return `
@@ -1832,7 +1949,7 @@ export const CommanderUI = {
                 </span>
             </div>
             <div style="display:flex; justify-content:center; align-items:center; background:#05070a; border:1px solid #0e7490; padding:2px;">
-                <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" oncontextmenu="event.preventDefault(); return false;" onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)" onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)" onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)" style="aspect-ratio:1/1; width:min(100%, 220px); height:auto; display:block; margin:0 auto; background:#05070a; cursor:crosshair; image-rendering:pixelated;">${inlineCells}${inlineEnemies}${inlineBlips}</svg>
+                <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" oncontextmenu="event.preventDefault(); return false;" onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)" onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)" onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)" style="aspect-ratio:1/1; width:min(100%, 220px); height:auto; display:block; margin:0 auto; background:#05070a; cursor:crosshair; image-rendering:pixelated;">${inlineCells}${inlineEnemies}${inlineVillageActors}${inlineBlips}</svg>
             </div>
         `;
     },
@@ -1939,7 +2056,11 @@ export const CommanderUI = {
                         : `<rect x="${x + 2}" y="${y + cellSize * 0.5 - 3}" width="${cellSize - 4}" height="6" rx="2" fill="#475569" stroke="#090d16" stroke-width="1.5" opacity="${dimRatio}"/><rect x="${x + 8}" y="${y + cellSize * 0.5 - 1.5}" width="16" height="3" fill="#94a3b8" opacity="${dimRatio}"/>`;
                 }
 
-                gridSvg += `<g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});"><rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}"/>${fleckSvg}${spriteSvg}<title>(${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%]</title></g>`;
+                const enemySightTint = (inLiveSight && ovw.isLocalCellInEnemySight && ovw.isLocalCellInEnemySight(gx, gy))
+                    ? `<rect x="${x + 1}" y="${y + 1}" width="${cellSize - 2}" height="${cellSize - 2}" fill="rgba(239,68,68,0.16)" stroke="rgba(245,158,11,0.45)" stroke-width="0.8" pointer-events="none"/>`
+                    : (inLiveSight ? `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="rgba(0,245,255,0.04)" pointer-events="none"/>` : '');
+
+                gridSvg += `<g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});"><rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}"/>${fleckSvg}${spriteSvg}${enemySightTint}<title>(${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%]</title></g>`;
             }
         }
 
@@ -1966,15 +2087,49 @@ export const CommanderUI = {
             const orbSpr = e.isAdvancedUnit
                 ? renderModel8x8Svg(INTERACTION_LOOT_BY_CODE.SOVEREIGN_ORB, x + cellSize - 14, y + 2, 12, '#090d16', 0.95)
                 : '';
+            const eFacing = String(e.facing || 'LEFT').toUpperCase();
+            const eRotDeg = eFacing === 'RIGHT' ? 0 : (eFacing === 'DOWN' ? 90 : (eFacing === 'LEFT' ? 180 : -90));
+            const alertCol = e.alertState === 'ALERTED' ? '#ef4444' : '#f59e0b';
+            const eDirChevron = e.isSupplyCache ? '' : `<g transform="translate(${cx}, ${cy}) rotate(${eRotDeg})" pointer-events="none"><polygon points="15,0 10,-4 10,4" fill="${alertCol}" stroke="#090d16" stroke-width="0.9"/></g>`;
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${Math.max(0, e.gx - 1)}, ${e.gy});">
-                    <title>${e.name} (HP: ${e.hp}/${e.maxHp} | Poise: ${e.poise})</title>
-                    <circle cx="${cx}" cy="${cy}" r="18" fill="rgba(0,245,255,0.06)" stroke="#00f5ff" stroke-width="1.2" stroke-dasharray="4,3"/>
+                    <title>${e.name} (HP: ${e.hp}/${e.maxHp} | Poise: ${e.poise} | Facing: ${eFacing} | ${e.alertState || 'UNAWARE'})</title>
                     ${spr}
+                    ${eDirChevron}
                     ${orbSpr}
                 </g>
             `;
         }).join('');
+
+        const villageActorsSvg = (ltm.villageActors || []).filter(v => v.alive && (ovw.isLocalCellInLiveSight ? ovw.isLocalCellInLiveSight(v.gx, v.gy) : true)).map(v => {
+            const x = v.gx * cellSize;
+            const y = v.gy * cellSize;
+            const cx = x + cellSize * 0.5;
+            const cy = y + cellSize * 0.5;
+            const model = ALL_EXPANSION_MODELS_BY_ID[v.modelId] || (v.isGuard ? ALL_EXPANSION_MODELS_BY_ID.armed_villagers : ALL_EXPANSION_MODELS_BY_ID.house_noble);
+            const spr = renderModel8x8Svg(model, x + 5, y + 5, cellSize - 10, '#090d16', 1.0);
+            const vf = String(v.facing || 'DOWN').toUpperCase();
+            const vRot = vf === 'RIGHT' ? 0 : (vf === 'DOWN' ? 90 : (vf === 'LEFT' ? 180 : -90));
+            const chevronCol = v.isGuard ? (v.alertState === 'ALERTED' ? '#ef4444' : '#f59e0b') : '#34d399';
+            const badgeBorder = v.isGuard ? '#f59e0b' : '#10b981';
+            const vChevron = `<g transform="translate(${cx}, ${cy}) rotate(${vRot})" pointer-events="none"><polygon points="15,0 10,-3.5 10,3.5" fill="${chevronCol}" stroke="#090d16" stroke-width="0.9"/></g>`;
+            return `
+                <g style="cursor:pointer;">
+                    <title>${v.name} — ${v.occupation} [${v.routineTask || 'ACTIVE'} | Facing: ${vf}]</title>
+                    <circle cx="${cx}" cy="${cy}" r="13" fill="none" stroke="${badgeBorder}" stroke-width="0.9" stroke-dasharray="2,2" opacity="0.65"/>
+                    ${spr}
+                    ${vChevron}
+                </g>
+            `;
+        }).join('');
+
+        const focusPoiSvg = ltm.focusModeActive
+            ? (ltm.focusPoiHighlights || []).map(poi => {
+                const px = poi.gx * cellSize + cellSize * 0.5;
+                const py = poi.gy * cellSize + cellSize * 0.5;
+                return `<g pointer-events="none"><title>🦅 FOCUS POI: ${poi.label} (${poi.category})</title><circle cx="${px}" cy="${py}" r="14" fill="rgba(250,204,21,0.16)" stroke="#facc15" stroke-width="1.8" stroke-dasharray="3,2"/><circle cx="${px}" cy="${py}" r="4" fill="#facc15"/></g>`;
+            }).join('')
+            : '';
 
         const blipsSvg = (ltm.squadBlips || []).map((b, idx) => {
             const x = b.gx * cellSize;
@@ -1982,8 +2137,6 @@ export const CommanderUI = {
             const cx = x + cellSize * 0.5;
             const cy = y + cellSize * 0.5;
             const isSel = selectedBlip && b.blipId === selectedBlip.blipId;
-            const tile = ltm.grid?.[b.gy]?.[b.gx];
-            const sightR = ((b.sightRadius || 4) + (tile?.tileType === 'HIGH_RIDGE' ? 1 : 0)) * cellSize;
             const facing = String(b.facing || 'UP').toUpperCase();
             const rotDeg = facing === 'RIGHT' ? 0 : (facing === 'DOWN' ? 90 : (facing === 'LEFT' ? 180 : -90));
             const showSlash = ltm.activeSlashArc && ltm.activeSlashArc.blipId === b.blipId && (Date.now() - (ltm.activeSlashArc.timestampMs || 0) < 15000);
@@ -2010,12 +2163,13 @@ export const CommanderUI = {
                 <path d="M ${x + 2} ${y + cellSize - 8} L ${x + 2} ${y + cellSize - 2} L ${x + 8} ${y + cellSize - 2}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
                 <path d="M ${x + cellSize - 8} ${y + cellSize - 2} L ${x + cellSize - 2} ${y + cellSize - 2} L ${x + cellSize - 2} ${y + cellSize - 8}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
             `;
+            const blipChevron = `<g transform="translate(${cx}, ${cy}) rotate(${rotDeg})" pointer-events="none"><polygon points="15,0 10,-3.5 10,3.5" fill="${isSel ? '#00f5ff' : '#38bdf8'}" stroke="#090d16" stroke-width="0.9"/></g>`;
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.selectLocalBlip('${b.blipId}');">
-                    <title>#${idx + 1} ${b.name} (${b.role} | Facing: ${facing} | Stealth: ${b.stealthRating}%)</title>
-                    <circle cx="${cx}" cy="${cy}" r="${sightR}" fill="rgba(0, 245, 255, 0.04)" stroke="${isSel ? '#00f5ff' : 'rgba(34, 211, 238, 0.35)'}" stroke-width="${isSel ? '2' : '1.2'}" stroke-dasharray="6,4" pointer-events="none"/>
+                    <title>#${idx + 1} ${b.name} (${b.role} | Facing: ${facing} | FOV: ${b.fovDegrees || 120}° | Stealth: ${b.stealthRating}%)</title>
                     ${cornerBracketsSvg}
                     ${actorSpr}
+                    ${blipChevron}
                     ${slashArcSvg}
                 </g>
             `;
@@ -2032,19 +2186,62 @@ export const CommanderUI = {
 
         const advEnemy = (ltm.enemyUnits || []).find(e => e.isAdvancedUnit);
         const navBearing = ovw.getNavigationBearingToTarget ? ovw.getNavigationBearingToTarget() : { currentSectorCode: ltm.sectorCode || 'SEC-22:21', targetLabel: 'The Capital', targetSectorCode: 'SEC-20:20', cardinalDirection: 'NORTH-WEST', sectorHopsRemaining: 3, milesRemaining: 45 };
+        const rPhase = ltm.routinePhase || { id: 'DAY', label: 'Daylight Duties', icon: '☀️' };
+        const rHourStr = `${String(Math.floor(ltm.worldHour ?? 10)).padStart(2, '0')}:00`;
+        const vActorCount = (ltm.villageActors || []).filter(v => v.alive).length;
+        const hudSummary = ovw.getGridHudSummary ? ovw.getGridHudSummary() : { heat: 0, pursuitTier: 'CLEAR', postedWantedPosters: 0, focusModeActive: false, lastTaskTitle: 'Explore Sector' };
+        const merchantPinSvg = hudSummary.directedMerchantPin
+            ? (() => {
+                const mp = hudSummary.directedMerchantPin;
+                const mx = mp.gx * cellSize + cellSize * 0.5;
+                const my = mp.gy * cellSize + cellSize * 0.5;
+                return `<g pointer-events="none"><title>💼 LIAISON PIN: ${mp.npcName} (${mp.locationQuarter})</title><rect x="${mx - 13}" y="${my - 13}" width="26" height="26" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,2"/><circle cx="${mx}" cy="${my - 14}" r="3.5" fill="#fbbf24" stroke="#090d16" stroke-width="0.9"/></g>`;
+            })()
+            : '';
+
+        const careerBoardModalHtml = hudSummary.activeCareerBoardModal
+            ? (() => {
+                const cb = hudSummary.activeCareerBoardModal;
+                const cards = (cb.careers || []).map(c => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:rgba(15,23,42,0.92); border:1px solid #334155; border-radius:4px; padding:5px 7px;">
+                        <div>
+                            <div style="font-size:9.5px; color:#fde68a; font-weight:bold;">${c.careerName} <span style="color:#34d399;">(5x XP: +${c.expectedXP})</span></div>
+                            <div style="font-size:8px; color:#bae6fd;">Liaison: <b>${c.merchantName}</b> • ${c.locationQuarter}</div>
+                        </div>
+                        <button class="cmd-btn" style="padding:3px 7px; font-size:8px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="event.stopPropagation(); window.selectLocalBoardCareer('${c.careerId}')">Select &amp; Pin</button>
+                    </div>
+                `).join('');
+                return `
+                    <div style="position:absolute; inset:18px; z-index:55; background:rgba(4,8,14,0.98); border:2px solid #fbbf24; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; overflow:hidden;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #78350f; padding-bottom:5px;">
+                            <div style="font-family:'Cinzel',serif; font-size:12px; color:#fde68a; font-weight:900;">📋 ${cb.boardTitle.toUpperCase()}</div>
+                            <button class="cmd-btn" style="padding:2px 8px; font-size:9px; background:#450a0a; border-color:#ef4444; color:#fecaca;" onclick="event.stopPropagation(); window.closeLocalCareersBoardModal()">✖ Close</button>
+                        </div>
+                        <div style="font-size:8.5px; color:#cbd5e1;">Pick a career to locate the village's specialist Merchant Liaison and unlock <b>5x Career Proficiency</b> contracts.</div>
+                        <div style="flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:5px;">
+                            ${cards}
+                        </div>
+                    </div>
+                `;
+            })()
+            : '';
+
         return `
             <div id="local-tactical-xcom-overlay" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()"
                  style="position:absolute; inset:8px; z-index:45; background:rgba(4,8,14,0.97); border:2px solid #00f0ff; border-radius:8px; padding:8px 10px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 0 28px rgba(0,240,255,0.25); overflow:hidden;">
+                ${careerBoardModalHtml}
                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #0e7490; padding-bottom:5px; flex-wrap:wrap; gap:6px;">
                     <div>
                         <div style="color:#00f0ff; font-family:'Cinzel',serif; font-size:12px; font-weight:900;">
                             🎯🟦 NES ZELDA–STYLE LOCAL TACTICAL SECTOR [${navBearing.currentSectorCode}] // SEED #${ltm.seed} [${ltm.biome?.label?.toUpperCase() || 'FOREST SECTOR'}]
                         </div>
                         <div style="font-size:9px; color:#bae6fd; font-family:'Share Tech Mono',monospace;">
-                            📍 SECTOR: <b>${navBearing.currentSectorCode}</b> (${ltm.worldX}, ${ltm.worldY}) | 🧭 COMPASS PIN: <b style="color:#fde68a;">${navBearing.targetLabel.toUpperCase()} (${navBearing.targetSectorCode}) ➔ MARCH ${navBearing.cardinalDirection} (${navBearing.sectorHopsRemaining} SECTOR SCREENS / ~${navBearing.milesRemaining} MI)</b> | FOG CLEARED: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 20) * (ltm.gridHeight || 20)}</b>
+                            📍 SECTOR: <b>${navBearing.currentSectorCode}</b> (${ltm.worldX}, ${ltm.worldY}) | ${rPhase.icon} <b>${rHourStr} ${rPhase.id}</b> (${vActorCount} NPCs) | 🧭 COMPASS PIN: <b style="color:#fde68a;">${navBearing.targetLabel.toUpperCase()} (${navBearing.targetSectorCode}) ➔ MARCH ${navBearing.cardinalDirection} (${navBearing.sectorHopsRemaining} SECTOR SCREENS / ~${navBearing.milesRemaining} MI)</b> | FOG CLEARED: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 20) * (ltm.gridHeight || 20)}</b>
                         </div>
                     </div>
                     <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        ${ltm.settlementId !== null && ltm.settlementId !== undefined ? `<button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#78350f; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="window.openLocalCareersBoardModal()">📋 Careers Board</button>` : ''}
+                        <button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.tickLocalRoutinesAndPatrols(2, 1)">⏰ +1h Routine Tick</button>
                         <button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#083344; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="window.syncFlagshipCompanion()">📡 Sync Flagship Companion</button>
                         <button class="cmd-btn" style="padding:3px 9px; font-size:9.5px; background:#1e1b4b; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="window.closeLocalTacticalMap()">🗺️ View 40×40 Overworld Sector Chart</button>
                     </div>
@@ -2061,6 +2258,9 @@ export const CommanderUI = {
                              style="aspect-ratio: 1 / 1; width: min(100%, 640px); max-height: 100%; height: auto; display:block; background:#07090f; border:1px solid #0e7490; image-rendering:pixelated;">
                             ${gridSvg}
                             ${enemiesSvg}
+                            ${villageActorsSvg}
+                            ${focusPoiSvg}
+                            ${merchantPinSvg}
                             ${blipsSvg}
                         </svg>
                     </div>
@@ -2224,6 +2424,40 @@ export const CommanderUI = {
                                     <div></div>
                                 </div>
                             </div>
+                            <div style="display:flex; gap:3px; margin-top:5px;">
+                                <button class="cmd-btn" style="flex:1; padding:4px 4px; font-size:8px; background:#0f172a; border-color:#38bdf8; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.interactLocalBlip()" title="Interact with Board, NPC, Poster or Relic [E]">🖐️ INTERACT [E]</button>
+                                <button class="cmd-btn" style="flex:1; padding:4px 4px; font-size:8px; background:${hudSummary.focusModeActive ? '#713f12' : '#0f172a'}; border-color:#facc15; color:#fef08a; font-weight:bold;" onclick="event.stopPropagation(); window.toggleLocalFocusMode()" title="Eagle-Eye Focus Mode [F]">🦅 FOCUS [F]</button>
+                                <button class="cmd-btn" style="flex:1; padding:4px 4px; font-size:8px; background:#3f1212; border-color:#f87171; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.commitLocalCrime('PILFER_SUPPLY', 80)" title="Commit Stealth Crime (Checked by NPC Vision Cones)">🕵️ PILFER</button>
+                            </div>
+                            <div style="margin-top:4px; font-size:7.5px; color:#cbd5e1; background:${hudSummary.heat >= 250 ? 'rgba(69,10,10,0.75)' : 'rgba(15,23,42,0.75)'}; border:1px solid ${hudSummary.heat > 0 ? '#ef4444' : '#334155'}; border-radius:4px; padding:4px 5px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span>⚖️ <b>BOUNTY:</b> <span style="color:${hudSummary.heat > 0 ? '#fbbf24' : '#64748b'}; letter-spacing:1px;">${hudSummary.starDisplay || '☆☆☆☆☆'}</span></span>
+                                    <span><b>HEAT:</b> <span style="color:${hudSummary.heat > 0 ? '#f87171' : '#34d399'};">${hudSummary.heat}</span></span>
+                                </div>
+                                <div>📜 <b>POSTERS:</b> ${hudSummary.postedWantedPosters} (${hudSummary.pursuitTier})${hudSummary.infamyLocked ? ' <b style="color:#ef4444;">[4★+ INFAMY LOCKED]</b>' : ''}</div>
+                                <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📖 <b>LOG:</b> ${hudSummary.lastTaskTitle}</div>
+                                ${hudSummary.heat > 0 ? `
+                                    <div style="display:flex; gap:3px; margin-top:3px;">
+                                        ${hudSummary.specialOutfitConcessionRemaining > 0 ? `<button class="cmd-btn" style="flex:1; padding:2px 4px; font-size:7.5px; background:#312e81; border-color:#818cf8; color:#e0e7ff; font-weight:bold;" onclick="event.stopPropagation(); window.useLocalOutfitChangeConcession()">🎭 Outfit (1x Clear)</button>` : ''}
+                                        <button class="cmd-btn" style="flex:1; padding:2px 4px; font-size:7.5px; background:#451a03; border-color:#f59e0b; color:#fde68a; font-weight:bold;" onclick="event.stopPropagation(); window.runLocalSunsetScribeAudit()">🌅 Sunset Audit</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            ${hudSummary.pendingHunterAmbush ? `
+                                <div style="margin-top:4px; background:rgba(127,29,29,0.85); border:1px solid #ef4444; border-radius:4px; padding:4px 5px; font-size:7.5px; color:#fecaca;">
+                                    <b>🗡️ CONTRACT HUNTER AMBUSH!</b> ${hudSummary.pendingHunterAmbush.hunterName} struck!
+                                    <button class="cmd-btn" style="width:100%; margin-top:3px; padding:3px; font-size:8px; background:#450a0a; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="event.stopPropagation(); window.resolveContractHunterAmbush()">⚔️ Fight Off Contract Hunter</button>
+                                </div>
+                            ` : ''}
+                            ${hudSummary.pendingGuardIntercept ? `
+                                <div style="margin-top:4px; background:rgba(120,53,15,0.85); border:1px solid #f59e0b; border-radius:4px; padding:4px 5px; font-size:7.5px; color:#fef3c7;">
+                                    <b>🚨 BAILIFF CORDON (${hudSummary.pendingGuardIntercept.pursuitTier})!</b> ${hudSummary.pendingGuardIntercept.guardName}
+                                    <div style="display:flex; gap:3px; margin-top:3px;">
+                                        <button class="cmd-btn" style="flex:1; padding:3px; font-size:7.5px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="event.stopPropagation(); window.resolveGuardIntercept('PAY_FINE')">🪙 Settle Fine</button>
+                                        <button class="cmd-btn" style="flex:1; padding:3px; font-size:7.5px; background:#450a0a; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.resolveGuardIntercept('RESIST_ESCAPE')">⚔️ Resist</button>
+                                    </div>
+                                </div>
+                            ` : ''}
                         </div>
 
                         <div style="font-size:7.5px; color:#94a3b8; border-top:1px solid #1e293b; padding-top:4px; line-height:1.35;">
