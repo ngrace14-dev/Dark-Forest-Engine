@@ -40,6 +40,38 @@ export class SovereignCrimeAndBountyEngine {
         return GTA6_GUARD_PURSUIT_TIERS[0];
     }
 
+    getJurisdictionEnforcementState(jurisdictionId = 'House Grim', actorId = 'player') {
+        const key = this._getRecordKey(jurisdictionId, actorId);
+        const rec = this.offenderRecords.get(key) || null;
+        const heat = rec?.currentHeat || 0;
+        const tier = this.getPursuitTierForHeat(heat);
+        const isProbationarySupervision = heat >= INFAMY_HEAT_THRESHOLD && !rec?.activeHostileManhunt;
+        return {
+            jurisdictionId,
+            actorId,
+            heat,
+            tier,
+            isProbationarySupervision,
+            supervisingGuardCount: isProbationarySupervision ? 2 : 0,
+            activeHostileManhunt: Boolean(rec?.activeHostileManhunt),
+            inTerminusPrison: Boolean(rec?.inTerminusPrison)
+        };
+    }
+
+    clearJurisdictionWarrant(jurisdictionId = 'House Grim', actorId = 'player') {
+        const key = this._getRecordKey(jurisdictionId, actorId);
+        const rec = this.offenderRecords.get(key);
+        if (!rec) return { ok: true, clearedHeat: 0 };
+        const clearedHeat = rec.currentHeat || 0;
+        rec.currentHeat = 0;
+        rec.previousEveningHeatCheckpoint = 0;
+        rec.postedWantedPosters = 0;
+        rec.previousEveningLoggedPosters = 0;
+        rec.activeHostileManhunt = false;
+        rec.inTerminusPrison = false;
+        return { ok: true, clearedHeat };
+    }
+
     recordCrimeAndRaiseHeat({
         jurisdictionId = 'House Grim',
         actorId = 'player',

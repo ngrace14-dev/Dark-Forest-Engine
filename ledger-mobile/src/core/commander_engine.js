@@ -60,11 +60,15 @@ import {
 import { VisionEngine } from '../systems/vision_engine.js';
 import { RoutinePatrolEngine } from '../systems/routine_patrol_engine.js';
 import { GridInteractionEngine } from '../systems/grid_interaction_engine.js';
+import { PrisonQuarryEngine } from '../systems/prison_quarry.js';
+import { UniversalActorEngine } from '../systems/universal_actor_engine.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 rootScope.VisionEngine = VisionEngine;
 rootScope.RoutinePatrolEngine = RoutinePatrolEngine;
 rootScope.GridInteractionEngine = GridInteractionEngine;
+rootScope.PrisonQuarryEngine = PrisonQuarryEngine;
+rootScope.UniversalActorEngine = UniversalActorEngine;
 rootScope.GRIMDARK_ASSETS = GRIMDARK_ASSETS;
 rootScope.GRIMDARK_ASSET_BY_ID = GRIMDARK_ASSET_BY_ID;
 rootScope.GRIMDARK_ASSET_BY_TILE = GRIMDARK_ASSET_BY_TILE;
@@ -375,6 +379,12 @@ const AgentRosterManager = rootScope.AgentRosterManager || {
             isVoidTouched: false,
             fractalBloomSpikes: []
         };
+
+        const rolledMeta = UniversalActorEngine.rollActorBirthrightAndStats(agent, { seed: `${id}::${name}` });
+        agent.inclinationId = rolledMeta.inclinationId;
+        agent.inclination = rolledMeta.inclination;
+        agent.ca13CarvingTier = rolledMeta.ca13CarvingTier;
+        agent.knowledgeLedger = rolledMeta.knowledgeLedger;
 
         this.agents.set(id, agent);
         return agent;
@@ -7128,12 +7138,20 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             const ridgeBonus = grid[pos.dy]?.[pos.dx]?.tileType === 'HIGH_RIDGE' ? 1 : 0;
             const sightRadius = Math.max(3, Math.min(7, Math.round(3.2 + (survSkill + stealthSkill) * 0.28) + ridgeBonus));
             const defaultFacing = entryEdge === 'SOUTH' ? 'UP' : (entryEdge === 'NORTH' ? 'DOWN' : (entryEdge === 'WEST' ? 'RIGHT' : (entryEdge === 'EAST' ? 'LEFT' : 'UP')));
-            return {
+            return UniversalActorEngine.rollActorBirthrightAndStats({
                 blipId: `blip_${agt.id}`,
                 agentId: agt.id,
                 name: agt.name,
                 role: (agt.career?.id || 'scout').toUpperCase(),
                 rank: agt.career?.rank || 'Operative',
+                faction: agt.assignedHouseId || 'House Terminus',
+                birthright: agt.birthright,
+                inclinationId: agt.inclinationId,
+                skills: agt.skills,
+                ca13CarvingTier: agt.cultivation?.stage || agt.ca13CarvingTier || 0,
+                knowledgeLedger: agt.knowledgeLedger,
+                isPlayerSquad: true,
+                controlMode: 'DIRECT',
                 gx: pos.dx,
                 gy: pos.dy,
                 facing: defaultFacing, // 'UP' | 'DOWN' | 'LEFT' | 'RIGHT'
@@ -7147,8 +7165,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 hp: agt.vitals?.hp || 100,
                 maxHp: agt.vitals?.maxHp || 100,
                 ap: 3,
-                maxAp: 3
-            };
+                maxAp: 3,
+                fatigue: 0,
+                laborTools: { axe: true, pickaxe: true, sickle: true },
+                laborState: null
+            }, { seed: `${agt.id}::${agt.name}` });
         });
 
         const advTitles = [
@@ -7373,6 +7394,26 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             worldHour: options.worldHour ?? this.localWorldHour ?? 10
         });
         GridInteractionEngine.syncWantedPostersOnGrid(this.localTacticalMap);
+        const jur = this.localTacticalMap.enemyFaction || this.localTacticalMap.settlementName;
+        const bEng = [rootScope.BountyEngine, rootScope.SovereignCrimeAndBountyEngine, rootScope._mobileBountyFallback]
+            .find(e => e?.offenderRecords?.get?.(`${jur}::player`));
+        const enfState = bEng?.getJurisdictionEnforcementState?.(jur, 'player');
+        if (enfState?.isProbationarySupervision && this.localTacticalMap.settlementName) {
+            const supGuards = (this.localTacticalMap.villageActors || []).filter(g => g.alive && g.isGuard).slice(0, 2);
+            const leadB = this.localTacticalMap.squadBlips?.[0];
+            this.localTacticalMap.probationMode = {
+                active: true,
+                jurisdiction: jur,
+                heat: enfState.heat,
+                supervisingGuardIds: supGuards.map(g => g.id)
+            };
+            supGuards.forEach(g => {
+                g.alertState = 'SUPERVISING';
+                g.pursuitMode = 'SUPERVISE_AND_FOLLOW';
+                if (leadB) g.pursuitTarget = { gx: leadB.gx, gy: leadB.gy };
+            });
+            this.localTacticalMap.tacticalLogs.unshift(`👁️👮 [4★+ PROBATIONARY CORDON] ${jur} guards (${supGuards.length}) are shadowing your movements under SUPERVISE_AND_FOLLOW!`);
+        }
         this.recomputeLocalFogOfWar();
         return {
             success: true,
@@ -7565,6 +7606,15 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         }
 
         const asset = GRIMDARK_ASSET_BY_TILE[assetTile] || GRIMDARK_ASSET_BY_TILE.t;
+        const isHarvestable = (tileType === 'IRONBARK_CANOPY' || tileType === 'DESTRUCTIBLE_PROP' || tileType === 'MIST_BRUSH');
+        const harvestTool = tileType === 'IRONBARK_CANOPY'
+            ? 'axe'
+            : (tileType === 'MIST_BRUSH' || assetTile === 'k' ? 'sickle' : 'pickaxe');
+        const harvestYieldResource = tileType === 'IRONBARK_CANOPY'
+            ? 'Ironbark Dust'
+            : (tileType === 'MIST_BRUSH' || assetTile === 'k' ? 'Siphon-Vine Cold Resin' : 'Basalt Fragments');
+        const harvestSkillId = tileType === 'IRONBARK_CANOPY' ? 'hunter' : (harvestTool === 'sickle' ? 'gatherer' : 'blacksmith');
+        const harvestHitsMax = tileType === 'IRONBARK_CANOPY' ? 4 : 3;
         return {
             gx: worldGX,
             gy: worldGY,
@@ -7579,7 +7629,14 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             sightBlock,
             solid: Boolean(asset?.solid && tileType === 'HIGH_RIDGE'),
             destructible: Boolean(asset?.destructible),
-            interactive: Boolean(asset?.interactive),
+            interactive: Boolean(asset?.interactive || isHarvestable),
+            harvestable: isHarvestable,
+            harvestTool: isHarvestable ? harvestTool : null,
+            harvestType: isHarvestable ? 'HARVEST_SWING' : null,
+            harvestSkillId: isHarvestable ? harvestSkillId : null,
+            harvestYieldResource: isHarvestable ? harvestYieldResource : null,
+            harvestHitsMax: isHarvestable ? harvestHitsMax : 0,
+            harvestHitsRemaining: isHarvestable ? harvestHitsMax : 0,
             label: asset ? `${asset.name} (${tileType.replace(/_/g, ' ')})` : 'Mossy Forest Floor',
             color: asset?.color || biome.color || '#131822',
             accent: asset?.accent || '#94a3b8'
@@ -7852,7 +7909,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         return res;
     },
 
-    commitLocalCrime(crimeType = 'PILFER_SUPPLY', heatAdded = 80, blipId = null) {
+    commitLocalCrime(crimeType = 'PILFER_SUPPLY', heatAdded = 80, blipId = null, options = {}) {
         if (!this.localTacticalMap || !this.localTacticalMap.active) {
             this.openLocalTacticalMap({ worldX: this.partyX, worldY: this.partyY });
         }
@@ -7867,11 +7924,56 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             ltm.tacticalLogs.unshift(res.message);
             if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
         }
+        if (res?.remandToTerminusQuarry && !options.skipAutoRemand) {
+            const prisonRes = this.sendToTerminusPrisonQuarry({
+                jurisdiction: ltm.enemyFaction || ltm.settlementName,
+                heat: res.currentHeat
+            });
+            return { ...res, prisonQuarry: prisonRes.localTacticalMap };
+        }
         return res;
     },
 
     getGridHudSummary() {
         return GridInteractionEngine.getGridHudSummary(this.localTacticalMap);
+    },
+
+    startLocalHarvest(targetGX = null, targetGY = null, blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        const res = GridInteractionEngine.startLocalHarvest(ltm, blip, targetGX, targetGY);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    tickLocalLaborSwing(blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        const res = GridInteractionEngine.executeSingleLaborSwing(ltm, blip);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    restLocalSquad() {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const res = GridInteractionEngine.restLocalSquad(ltm);
+        this.tickLocalRoutinesAndPatrols(2, 1);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
     },
 
     resolveContractHunterAmbush(options = {}, blipId = null) {
@@ -7897,6 +7999,105 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             ltm.tacticalLogs.unshift(res.message);
             if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
         }
+        if (res?.remandToTerminusQuarry) {
+            const prisonRes = this.sendToTerminusPrisonQuarry({
+                jurisdiction: res.jurisdiction,
+                heat: res.heat
+            });
+            return { ...res, prisonQuarry: prisonRes.localTacticalMap };
+        }
+        return res;
+    },
+
+    sendToTerminusPrisonQuarry(opts = {}) {
+        const prev = this.localTacticalMap;
+        const previousLocation = opts.previousLocation || {
+            worldX: prev?.worldX ?? this.partyX ?? 2260,
+            worldY: prev?.worldY ?? this.partyY ?? 2180,
+            settlementName: prev?.settlementName || 'Oakhaven'
+        };
+        const quarryMap = PrisonQuarryEngine.buildPrisonQuarryTacticalMap({
+            previousLocation,
+            jurisdiction: opts.jurisdiction || prev?.enemyFaction || prev?.settlementName || 'House Oakheart',
+            heat: opts.heat || 420,
+            squadBlips: prev?.squadBlips || [],
+            worldHour: prev?.worldHour ?? this.localWorldHour ?? 12
+        });
+        this.localTacticalMap = quarryMap;
+        this.recomputeLocalFogOfWar();
+        return {
+            success: true,
+            localTacticalMap: quarryMap,
+            message: quarryMap.tacticalLogs[0]
+        };
+    },
+
+    resolvePrisonCotChoice(choice = 'SERVE_SENTENCE', blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.isPrisonQuarry) return { success: false, message: 'Not currently inside Prison Quarry.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        const res = PrisonQuarryEngine.interactPrisonCot(ltm, blip, choice);
+        if (res?.released && res.returnLocation) {
+            this.openLocalTacticalMap({
+                worldX: res.returnLocation.worldX,
+                worldY: res.returnLocation.worldY
+            });
+            this.localTacticalMap.tacticalLogs.unshift(res.message);
+        } else if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+        }
+        return res;
+    },
+
+    attemptPrisonQuarryEscape(opts = {}, blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.isPrisonQuarry) return { success: false, message: 'Not currently inside Prison Quarry.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        const res = PrisonQuarryEngine.attemptQuarryLockpickEscape(ltm, blip, opts);
+        if (res?.released && res.returnLocation) {
+            this.openLocalTacticalMap({
+                worldX: res.returnLocation.worldX,
+                worldY: res.returnLocation.worldY
+            });
+            this.localTacticalMap.tacticalLogs.unshift(res.message);
+        } else if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+        }
+        return res;
+    },
+
+    toggleBlipControlMode(blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const res = GridInteractionEngine.toggleBlipControlMode(ltm, blipId);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    openLocalFollowerRiftModal() {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        return GridInteractionEngine.openLocalFollowerRiftModal(ltm);
+    },
+
+    closeLocalFollowerRiftModal() {
+        return GridInteractionEngine.closeLocalFollowerRiftModal(this.localTacticalMap);
+    },
+
+    recruitLocalRiftFollower(followerId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const res = GridInteractionEngine.recruitLocalRiftFollower(ltm, followerId);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        this.recomputeLocalFogOfWar();
         return res;
     },
 
@@ -7952,6 +8153,83 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
         }
         return { success: Boolean(res?.ok), ...res };
+    },
+
+    openLocalTrainerModal(blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === (blipId || ltm.selectedBlipId)) || (ltm.squadBlips || [])[0];
+        return GridInteractionEngine.openLocalTrainerModal(ltm, blip);
+    },
+
+    closeLocalTrainerModal() {
+        return GridInteractionEngine.closeLocalTrainerModal(this.localTacticalMap);
+    },
+
+    trainDisciplineAtCurrentVillage(disciplineId = 'evasive_footwork_skirmish', pointsRequested = 25, blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === (blipId || ltm.selectedBlipId)) || (ltm.squadBlips || [])[0];
+        const res = GridInteractionEngine.trainDisciplineAtCurrentVillage(ltm, blip, disciplineId, pointsRequested);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    applyFieldCrucibleBreakthrough(disciplineId = 'evasive_footwork_skirmish', crucibleLabel = 'Fractal Cascade / Hunter Crucible', gain = 15, blipId = null) {
+        const ltm = this.localTacticalMap;
+        const blip = ltm ? ((ltm.squadBlips || []).find(b => b.blipId === (blipId || ltm.selectedBlipId)) || (ltm.squadBlips || [])[0]) : null;
+        const res = GridInteractionEngine.applyFieldCrucibleBreakthrough(ltm, blip, disciplineId, crucibleLabel, gain);
+        if (ltm && res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    openLocalGuildBoardModal() {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        return GridInteractionEngine.openLocalGuildBoardModal(ltm);
+    },
+
+    closeLocalGuildBoardModal() {
+        return GridInteractionEngine.closeLocalGuildBoardModal(this.localTacticalMap);
+    },
+
+    executeLocalGuildContract(questId, blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === (blipId || ltm.selectedBlipId)) || (ltm.squadBlips || [])[0];
+        const res = GridInteractionEngine.executeLocalGuildContract(ltm, blip, questId);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    openLocalTruthVaultModal() {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        return GridInteractionEngine.openLocalTruthVaultModal(ltm);
+    },
+
+    closeLocalTruthVaultModal() {
+        return GridInteractionEngine.closeLocalTruthVaultModal(this.localTacticalMap);
+    },
+
+    resolveLocalFactDossier(factId, verb = 'ARCHIVE') {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const res = GridInteractionEngine.resolveLocalFactDossier(ltm, factId, verb);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
     },
 
     selectLocalBlip(blipId) {
@@ -8059,6 +8337,10 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             const cy = Math.max(0, Math.min(ltm.gridHeight - 1, Math.round(destY)));
             b.gx = cx;
             b.gy = cy;
+            if (b.laborState?.active && Math.hypot(b.laborState.targetGX - cx, b.laborState.targetGY - cy) > 1.8) {
+                b.laborState.active = false;
+                b.laborState.stoppedReason = 'MOVED_AWAY';
+            }
             const t = ltm.grid?.[cy]?.[cx] || { label: 'Forest Floor', coverBonus: 0, tileType: 'OPEN_GROUND' };
             const agt = AgentRosterManager.agents.get(b.agentId);
             const stealthSkill = Number(agt?.skills?.stealth || 3);

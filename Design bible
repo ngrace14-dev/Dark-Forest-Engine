@@ -1170,12 +1170,15 @@ Because literacy in the Ash-Tongue grants literal power over flesh, stone, and s
 *   **Asymmetric Isometric Village TD vs. Pale Sovereign Huntsman Cultivation (`assets/tileset.json`):**
     *   Bound strictly to `assets/tileset.json` under Classic Isometric projection (`FOV 25°`, `45°` NE), **Order** executes *The Preservation Loop* (mounting armed villagers onto elevated Watchtowers, Palisades, and OCP Containment Posts while dispatching Adventurers for Barrier Fuel), while **The Pale Sovereign** executes *The Harvest Loop* (sending probing Lesser Wendigo packs and **The Huntsman & The Orb** to mark high-Story-Density candidates whose composite stats exceed `lastHarvestedStats`, beat them to `5% HP`, inflict `24-hour Huntsman's Scorn` social isolation to accelerate cultivation, and execute the *Macabre Harvest* to evolve Lesser Wendigos into Vampires and Berzerkers).
 
+# ADDENDUM BZ-17: HOUSE TERMINUS SUBTERRANEAN ANCHOR-CHAIN FOUNDRY & PRISON QUARRY (4★+ INFAMY PROBATIONARY CORDON & PENAL SENTENCE)
 
-
-
-
-
-
-
-
+*   **House Terminus Subterranean Prison Quarry (Beneath World's End Gate, $r \approx 280\text{km}$):**
+    *   Carved deep beneath the Mountain Ring basalt shelf outside the Forest's 7-day White Void perception skip, House Terminus maintains the **Subterranean Anchor-Chain Foundry & Prison Quarry**—where debtors, oath-breakers, and high-infamy fugitives (`4★+ / 400+ Heat`) hew raw basalt blocks for the 50-ton anchor chains binding the First 20 settlements.
+    *   Because the Quarry sits on the Mountain Ring, penal days served underground tick across true sidereal time while the Forest interior skips the White Void.
+*   **4★+ Inactive Village Probationary Cordon (`SUPERVISE_AND_FOLLOW`):**
+    *   In any settlement where a fugitive holds **`400+` Heat (`4★+`)** yet is currently inactive/peaceful, the Chancery does not waste lives in a riot: the seeker may walk the streets freely, **shadowed continuously by a pair of `SUPERVISE_AND_FOLLOW` Bailiff Guards**. Committing any new witnessed crime under supervision—or losing combat / resisting arrest—triggers immediate remand to the **House Terminus Subterranean Prison Quarry**.
+*   **The Three Paths Out of the Quarry:**
+    1.  **Hard Physical Labor (`QUARRY_ROCK_PILE`):** Swing a pickaxe at subterranean basalt piles to build `TOUGHNESS` and `blacksmith` proficiency while shaving hours off the sentence (`-0.5h` per swing, `-2.0h` per cleared pile) until reaching `FATIGUE_MISHAP_THRESHOLD` (`0.70`).
+    2.  **Prisoner Cot (`PRISON_BED` — *Serve Sentence* vs. *Just Sleep*):** Resting on the straw cot lets the prisoner choose to **Serve Sentence** (sleeping through the remaining penal hours to clear their warrant and return to World's End Gate) or **Just Sleep** (recovering `0%` Fatigue and HP while keeping the escape window open).
+    3.  **Shadow Lockpick Escape (`LOCKED_QUARRY_GATE`):** Slip past the Quarry Wardens' Vision Cones and test `STEALTH` + `LORE` to pick the subterranean chain-gate lock, escaping back to the surface as an unpardoned fugitive.
 

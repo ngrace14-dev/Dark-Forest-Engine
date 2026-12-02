@@ -15,6 +15,8 @@
  */
 
 import { VisionEngine } from './vision_engine.js';
+import { PrisonQuarryEngine } from './prison_quarry.js';
+import { UniversalActorEngine } from './universal_actor_engine.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 
@@ -354,17 +356,39 @@ export function commitLocalCrime(ltm, blip, { crimeType = 'PILFER_SUPPLY', heatA
         crimeType,
         heatAdded
     });
+    if (crimeRes.record) crimeRes.record.activeHostileManhunt = true;
+    const probationBroken = Boolean(ltm.probationMode?.active);
+    if (probationBroken) {
+        ltm.probationMode.active = false;
+        ltm.pendingTerminusRemand = {
+            jurisdiction: jurisdictionId,
+            heat: crimeRes.record?.currentHeat || heatAdded,
+            reason: `Supervised Crime (${crimeType}) under 4★+ Probation`
+        };
+    }
     ltm.stealthIntact = false;
     witnesses.forEach(w => {
         const va = (ltm.villageActors || []).find(a => a.id === w.id);
         if (va) {
             va.alertState = 'ALERTED';
+            UniversalActorEngine.recordActorKnowledge(va, 'knownCrimes', {
+                id: `${crimeType}_${blip.gx}_${blip.gy}`,
+                crimeType,
+                suspectName: blip.name,
+                gx: blip.gx,
+                gy: blip.gy
+            });
             if (va.isGuard) {
                 va.pursuitMode = crimeRes.pursuitTier?.guardBehavior || 'FOLLOW_AND_QUESTION';
                 va.pursuitTarget = { gx: blip.gx, gy: blip.gy };
             }
         }
     });
+    const companion = (ltm.squadBlips || []).find(b => b.blipId !== blip.blipId && b.alive !== false);
+    if (companion) {
+        const quip = UniversalActorEngine.generateContextualPawnQuip(companion, 'PURSUIT');
+        if (quip && Array.isArray(ltm.tacticalLogs)) ltm.tacticalLogs.unshift(quip);
+    }
     syncWantedPostersOnGrid(ltm);
 
     return {
@@ -375,7 +399,10 @@ export function commitLocalCrime(ltm, blip, { crimeType = 'PILFER_SUPPLY', heatA
         currentHeat: crimeRes.record?.currentHeat || heatAdded,
         pursuitTier: crimeRes.pursuitTier,
         postedWantedPosters: crimeRes.visualWantedPostersInVillage,
-        message: `🚨👁️ [WITNESSED CRIME: ${crimeType}] Spotted in the Vision Cone of ${witnesses.map(w => `${w.name} (${w.facing})`).join(', ')}! Heat +${heatAdded} -> ${crimeRes.record?.currentHeat} [${crimeRes.pursuitTier?.id}] (${crimeRes.visualWantedPostersInVillage} Wanted Posters posted).`
+        remandToTerminusQuarry: probationBroken,
+        message: probationBroken
+            ? `⛓️🚨 [PROBATION BREACHED -> REMANDED TO TERMINUS QUARRY!] Supervising Bailiffs caught ${blip.name} committing [${crimeType}]! Heat ${crimeRes.record?.currentHeat} -> Sent to House Terminus Subterranean Prison Quarry!`
+            : `🚨👁️ [WITNESSED CRIME: ${crimeType}] Spotted in the Vision Cone of ${witnesses.map(w => `${w.name} (${w.facing})`).join(', ')}! Heat +${heatAdded} -> ${crimeRes.record?.currentHeat} [${crimeRes.pursuitTier?.id}] (${crimeRes.visualWantedPostersInVillage} Wanted Posters posted).`
     };
 }
 
@@ -420,6 +447,32 @@ export function interactAtLocalBlip(ltm, blip, options = {}) {
             lostActor: lostMatch,
             message: `🕯️🧭 [LOST ACTOR RECOVERED] Rescued [${lostMatch.name}] at (${lostMatch.gx}, ${lostMatch.gy}) and guided them back toward safety!`
         };
+    }
+
+    if (ltm.isPrisonQuarry) {
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                const c = ltm.grid?.[blip.gy + dy]?.[blip.gx + dx];
+                if (c?.isPrisonBed) {
+                    if (options.cotChoice) {
+                        return PrisonQuarryEngine.interactPrisonCot(ltm, blip, options.cotChoice);
+                    }
+                    ltm.activePrisonCotModal = {
+                        cotCoords: { gx: c.gx, gy: c.gy },
+                        sentenceHoursRemaining: ltm.prisonState?.sentenceHoursRemaining || 0
+                    };
+                    return {
+                        success: true,
+                        interactionType: 'PRISON_COT_MODAL_OPENED',
+                        activePrisonCotModal: ltm.activePrisonCotModal,
+                        message: `🛏️⛓️ [PRISONER COT] Choose [Serve Sentence] (${ltm.prisonState?.sentenceHoursRemaining}h left -> Clear Warrant) or [Just Sleep] (Recover Fatigue 0%).`
+                    };
+                }
+                if (c?.isQuarryEscapeGate) {
+                    return PrisonQuarryEngine.attemptQuarryLockpickEscape(ltm, blip, options);
+                }
+            }
+        }
     }
 
     const propHit = findNearbyPropCell(ltm, blip, 1.5);
@@ -766,6 +819,24 @@ export function resolveGuardIntercept(ltm, blip, choice = 'PAY_FINE') {
         };
     }
 
+    if (act === 'SURRENDER_TO_PRISON' || act === 'REMAND_PRISON') {
+        const rec = bounty.offenderRecords?.get?.(`${jurisdictionId}::player`);
+        const heat = rec?.currentHeat || intercept?.heat || 400;
+        ltm.pendingTerminusRemand = {
+            jurisdiction: jurisdictionId,
+            heat,
+            reason: `Surrendered to ${intercept?.guardName || 'Bailiff'}`
+        };
+        return {
+            success: true,
+            choice: 'SURRENDER_TO_PRISON',
+            remandToTerminusQuarry: true,
+            jurisdiction: jurisdictionId,
+            heat,
+            message: `⛓️⛏️ [REMANDED TO HOUSE TERMINUS PRISON QUARRY] Surrendered to ${intercept?.guardName || 'Bailiff'} (${jurisdictionId}, ${heat} Heat).`
+        };
+    }
+
     // RESIST_ESCAPE: escalate pursuit to LETHAL_PURSUIT
     const crimeRes = bounty.recordCrimeAndRaiseHeat({
         jurisdictionId,
@@ -788,6 +859,183 @@ export function resolveGuardIntercept(ltm, blip, choice = 'PAY_FINE') {
         currentHeat: crimeRes.record?.currentHeat || 0,
         pursuitTier: crimeRes.pursuitTier,
         message: `⚔️🚨 [RESISTED ARREST!] Broke free of ${intercept?.guardName || 'Bailiff'}'s cordon! Heat escalated to ${crimeRes.record?.currentHeat} [${crimeRes.pursuitTier?.id}]!`
+    };
+}
+
+const FATIGUE_EXHAUSTION_THRESHOLD = 0.70; // Mirrors PersonhoodConstants.FATIGUE_MISHAP_THRESHOLD
+
+function findAdjacentHarvestableTile(ltm, blip) {
+    if (!ltm?.grid || !blip) return null;
+    const facingVec = VisionEngine.FACING_VECTORS[VisionEngine.normalizeFacing(blip.facing || 'UP')] || VisionEngine.FACING_VECTORS.UP;
+    const frontX = blip.gx + facingVec.dx;
+    const frontY = blip.gy + facingVec.dy;
+    const frontCell = ltm.grid[frontY]?.[frontX];
+    if (frontCell?.harvestable) return { gx: frontX, gy: frontY, cell: frontCell };
+
+    const dirs = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+    for (const [ox, oy] of dirs) {
+        const gx = blip.gx + ox;
+        const gy = blip.gy + oy;
+        const c = ltm.grid[gy]?.[gx];
+        if (c?.harvestable) return { gx, gy, cell: c };
+    }
+    return null;
+}
+
+export function startLocalHarvest(ltm, blip, targetGX = null, targetGY = null) {
+    if (!ltm || !blip) return { success: false, message: 'No active local tactical map.' };
+    let hit = null;
+    if (targetGX !== null && targetGX !== undefined && targetGY !== null && targetGY !== undefined) {
+        const c = ltm.grid?.[targetGY]?.[targetGX];
+        if (c?.harvestable && Math.hypot(targetGX - blip.gx, targetGY - blip.gy) <= 1.8) {
+            hit = { gx: targetGX, gy: targetGY, cell: c };
+        }
+    } else {
+        hit = findAdjacentHarvestableTile(ltm, blip);
+    }
+    if (!hit) {
+        return { success: false, message: 'No harvestable resource node within reach.' };
+    }
+
+    blip.facing = VisionEngine.facingFromDelta(hit.gx - blip.gx, hit.gy - blip.gy, blip.facing);
+    if (!Number.isFinite(Number(hit.cell.harvestHitsRemaining))) {
+        hit.cell.harvestHitsMax = hit.cell.harvestHitsMax || 3;
+        hit.cell.harvestHitsRemaining = hit.cell.harvestHitsMax;
+    }
+    blip.laborState = {
+        active: true,
+        targetGX: hit.gx,
+        targetGY: hit.gy,
+        tool: hit.cell.harvestTool || 'pickaxe',
+        skillId: hit.cell.harvestSkillId || 'gatherer',
+        yieldResource: hit.cell.harvestYieldResource || 'Ironbark Dust',
+        swingsCompleted: 0,
+        yieldsCollected: 0,
+        stoppedReason: null
+    };
+    return executeSingleLaborSwing(ltm, blip);
+}
+
+export function executeSingleLaborSwing(ltm, blip) {
+    if (!ltm || !blip || !blip.laborState?.active) {
+        return { success: false, active: false, message: 'No active labor lock-on.' };
+    }
+    const labor = blip.laborState;
+    const fatigueNow = Number(blip.fatigue || 0);
+    if (fatigueNow >= FATIGUE_EXHAUSTION_THRESHOLD) {
+        labor.active = false;
+        labor.stoppedReason = 'EXHAUSTED_FATIGUE_THRESHOLD';
+        return {
+            success: false,
+            interactionType: 'LABOR_EXHAUSTED',
+            exhausted: true,
+            stoppedReason: 'EXHAUSTED_FATIGUE_THRESHOLD',
+            fatigue: fatigueNow,
+            message: `😴⚡ [KENSHI LABOR EXHAUSTED (${Math.round(fatigueNow * 100)}%)] ${blip.name} reached the ${Math.round(FATIGUE_EXHAUSTION_THRESHOLD * 100)}% Fatigue threshold and halted harvesting. Rest to recover!`
+        };
+    }
+
+    const tile = ltm.grid?.[labor.targetGY]?.[labor.targetGX];
+    if (!tile || !tile.harvestable || (tile.harvestHitsRemaining ?? 0) <= 0) {
+        labor.active = false;
+        labor.stoppedReason = 'NODE_DEPLETED';
+        return { success: false, active: false, stoppedReason: 'NODE_DEPLETED', message: 'Resource node already harvested.' };
+    }
+
+    ltm.activeToolSwingArc = {
+        blipId: blip.blipId,
+        gx: blip.gx,
+        gy: blip.gy,
+        targetGX: labor.targetGX,
+        targetGY: labor.targetGY,
+        facing: blip.facing,
+        tool: labor.tool,
+        timestampMs: Date.now()
+    };
+
+    const hasTool = blip.laborTools ? (blip.laborTools[labor.tool] !== false) : true;
+    const toolMult = hasTool ? 1.0 : 0.5;
+    const store = getPlayerDisciplinePointsStore();
+    const skillPts = store.get(labor.skillId) ?? 20;
+    const swingDamage = Math.max(1, Math.round((1 + Math.floor(skillPts / 55)) * toolMult));
+
+    const evo = rootScope.EvolutionEngine;
+    const skillDelta = Number((1.5 * toolMult).toFixed(2));
+    const toughDelta = Number((0.8 * toolMult).toFixed(2));
+    const meleeDelta = Number((0.5 * toolMult).toFixed(2));
+    const nextSkillPts = Math.min(200, Number((skillPts + skillDelta).toFixed(2)));
+    const nextToughPts = Math.min(200, Number(((store.get('TOUGHNESS') ?? 20) + toughDelta).toFixed(2)));
+    const nextMeleePts = Math.min(200, Number(((store.get('MELEE_ATT') ?? 20) + meleeDelta).toFixed(2)));
+    store.set(labor.skillId, nextSkillPts);
+    store.set('TOUGHNESS', nextToughPts);
+    store.set('MELEE_ATT', nextMeleePts);
+
+    if (evo?.applyKenshiActionGrowth) {
+        const attrT = rootScope.CombatSkillsProficiencySystem?.attributes?.get?.('TOUGHNESS');
+        const jobS = rootScope.CareerSkillsProficiencySystem?.proficiencies?.get?.(labor.skillId);
+        if (attrT) evo.applyKenshiActionGrowth(attrT, { baseActionXP: toughDelta });
+        if (jobS) evo.applyKenshiActionGrowth(jobS, { baseActionXP: skillDelta });
+    }
+
+    const fatigueGain = Math.max(0.05, Number((0.10 - skillPts * 0.0003).toFixed(3)));
+    blip.fatigue = Math.min(1.0, Number((fatigueNow + fatigueGain).toFixed(3)));
+    labor.swingsCompleted += 1;
+
+    tile.harvestHitsRemaining = Math.max(0, (tile.harvestHitsRemaining ?? 3) - swingDamage);
+    let depleted = false;
+    if (tile.harvestHitsRemaining <= 0) {
+        depleted = true;
+        labor.active = false;
+        labor.stoppedReason = 'NODE_DEPLETED';
+        labor.yieldsCollected += 3;
+        const oldName = tile.label || labor.yieldResource;
+        tile.tileType = 'OPEN_GROUND';
+        tile.assetTile = 'o';
+        tile.assetId = 40;
+        tile.solid = false;
+        tile.harvestable = false;
+        tile.destructible = false;
+        tile.sightBlock = 0;
+        tile.coverBonus = 5;
+        tile.label = `Harvested Remnant (${oldName})`;
+        if (rootScope.FacilityEngine) {
+            rootScope.FacilityEngine.settlementResources = (rootScope.FacilityEngine.settlementResources || 0) + 3;
+        }
+        VisionEngine.evaluateSectorVision(ltm);
+    }
+
+    const quarryProgress = (ltm.isPrisonQuarry && tile.isQuarryRockPile)
+        ? PrisonQuarryEngine.applyQuarryLaborProgress(ltm, 0.5, depleted)
+        : null;
+
+    const statusTag = depleted ? `DEPLETED (+3 ${labor.yieldResource})` : `${tile.harvestHitsRemaining}/${tile.harvestHitsMax || 3} hits left`;
+    return {
+        success: true,
+        interactionType: depleted ? 'HARVEST_NODE_DEPLETED' : 'HARVEST_SWING_PROGRESS',
+        tool: labor.tool,
+        skillId: labor.skillId,
+        swingsCompleted: labor.swingsCompleted,
+        depleted,
+        fatigue: blip.fatigue,
+        skillPointsAfter: nextSkillPts,
+        toughnessAfter: nextToughPts,
+        activeToolSwingArc: ltm.activeToolSwingArc,
+        quarryProgress,
+        message: `⛏️🌿 [STARDEW SWING × KENSHI LABOR (${labor.tool.toUpperCase()})] ${blip.name} swung at (${labor.targetGX},${labor.targetGY}) -> ${statusTag} | +${skillDelta} ${labor.skillId}, +${toughDelta} TOUGHNESS | Fatigue: ${Math.round(blip.fatigue * 100)}%${quarryProgress ? ` | Sentence: ${quarryProgress.sentenceHoursRemaining}h` : ''}`
+    };
+}
+
+export function restLocalSquad(ltm) {
+    if (!ltm) return { success: false, message: 'No active local tactical map.' };
+    (ltm.squadBlips || []).forEach(b => {
+        b.fatigue = 0;
+        if (b.laborState) b.laborState.active = false;
+        b.hp = Math.min(b.maxHp || 100, (b.hp || 100) + 15);
+    });
+    return {
+        success: true,
+        fatigue: 0,
+        message: `⛺😴 [SQUAD RESTED] Recovered Fatigue to 0% and tended wounds (+15 HP). Ready for work!`
     };
 }
 
@@ -817,6 +1065,11 @@ function completePropOrLogFallback(ltm, propHit, careerBoard, logBook, playerAct
             lootCode: lootName,
             message: `✨📦 [RELIC COLLECTED] Examined and secured [${lootName}] at (${propHit.gx}, ${propHit.gy}).`
         };
+    }
+
+    const harvestHit = findAdjacentHarvestableTile(ltm, blip);
+    if (harvestHit) {
+        return startLocalHarvest(ltm, blip, harvestHit.gx, harvestHit.gy);
     }
 
     const lastTask = logBook.getLastTaskReminder?.() || logBook.getLastTask?.() || null;
@@ -916,6 +1169,339 @@ export function useLocalOutfitChangeConcession(ltm, blip, newOutfit = 'ASHEN_TRA
     };
 }
 
+const SETTLEMENT_ID_TO_MASTERY_KEY = Object.freeze({
+    0: 'obsidian_citadel', 1: 'oakhaven', 2: 'gallows_hill', 3: 'mires_edge',
+    4: 'iron_slag_engine', 5: 'hollow_creek', 6: 'ashen_hold', 7: 'obsidian_citadel',
+    8: 'the_rookery', 9: 'widows_web', 10: 'thornvale', 11: 'gloomhaven',
+    12: 'duskendale', 13: 'grimsby', 14: 'iron_retort', 15: 'scorched_bastion',
+    16: 'bleakmire', 17: 'drowned_keep', 18: 'cullfield', 19: 'worlds_end_gate',
+    20: 'aegis_rest'
+});
+
+const TRACKED_TRAINABLE_DISCIPLINES = [
+    { id: 'evasive_footwork_skirmish', label: 'Evasive Footwork & Mist Skirmish', kind: 'COMBAT' },
+    { id: 'heavy_cleaver_mastery', label: 'Heavy Cleaver & Great-Blade', kind: 'COMBAT' },
+    { id: 'FOCUS', label: "Seeker's Sensory Focus (Eagle-Eye)", kind: 'ATTRIBUTE' },
+    { id: 'MELEE_ATT', label: 'Melee Attack Precision', kind: 'ATTRIBUTE' },
+    { id: 'STEALTH', label: 'Shadow Concealment & Stealth', kind: 'ATTRIBUTE' },
+    { id: 'hunter', label: 'Apex Hunting & Flaying', kind: 'CAREER' },
+    { id: 'alchemist', label: 'Pre-Fuel Matrix Alchemy', kind: 'CAREER' },
+    { id: 'blacksmith', label: 'Anchor-Chain Blacksmithing', kind: 'CAREER' }
+];
+
+function getMasteryEngine() {
+    if (rootScope.VillageMasteryEngine) return rootScope.VillageMasteryEngine;
+    if (!rootScope._mobileMasteryFallback) {
+        const TRUE_SEATS = {
+            oakhaven: ['evasive_footwork_skirmish'],
+            grimsby: ['blacksmith', 'heavy_cleaver_mastery'],
+            gloomhaven: ['FOCUS', 'cartographer', 'scholar'],
+            duskendale: ['MELEE_ATT', 'dueling_blade_riposte'],
+            the_rookery: ['STEALTH', 'DODGE', 'info_broker'],
+            cullfield: ['hunter', 'SURVIVAL'],
+            iron_retort: ['alchemist', 'merchant'],
+            obsidian_citadel: ['LORE', 'POISE', 'registrar']
+        };
+        const NAMES = {
+            obsidian_citadel: 'Obsidian Citadel', oakhaven: 'Oakhaven', grimsby: 'Grimsby',
+            gloomhaven: 'Gloomhaven', duskendale: 'Duskendale', the_rookery: 'The Rookery',
+            cullfield: 'Cullfield', iron_retort: 'The Iron Retort'
+        };
+        rootScope._mobileMasteryFallback = {
+            findTrueMasterVillage(disciplineId) {
+                for (const [vid, list] of Object.entries(TRUE_SEATS)) {
+                    if (list.includes(disciplineId)) return { found: true, villageId: vid, villageName: NAMES[vid] || vid, house: 'Seat House', maxTrainablePoints: 150 };
+                }
+                return { found: true, villageId: 'obsidian_citadel', villageName: 'Obsidian Citadel', house: 'House Aethel', maxTrainablePoints: 150 };
+            },
+            getVillageMasteryForDiscipline(villageId, disciplineId) {
+                if (TRUE_SEATS[villageId]?.includes(disciplineId)) return { villageId, villageName: NAMES[villageId] || villageId, isTrueMaster: true, tierLabel: 'True Master of the Realm (75% Cap)', maxTrainablePoints: 150, globalMaxCeiling: 200 };
+                const caps = [60, 95, 125];
+                const hash = Array.from(`${villageId}:${disciplineId}`).reduce((a, c) => a + c.charCodeAt(0), 0);
+                const cap = caps[hash % caps.length];
+                return { villageId, villageName: NAMES[villageId] || villageId, isTrueMaster: false, tierLabel: cap === 125 ? 'Master Artisan' : (cap === 95 ? 'Journeyman Lodge' : 'Apprentice Hall'), maxTrainablePoints: cap, globalMaxCeiling: 200 };
+            },
+            trainWithVillageMaster(villageId, disciplineId, currentPoints = 0, pointsRequested = 10) {
+                const cur = Math.max(0, Math.min(200, Number(currentPoints) || 0));
+                const m = this.getVillageMasteryForDiscipline(villageId, disciplineId);
+                const tm = this.findTrueMasterVillage(disciplineId);
+                if (cur >= 150) return { ok: false, cappedByTrueMasterLimit: true, currentPoints: cur, newPoints: cur, pointsGained: 0, trueMasterCap: 150, reason: `True Master Ceiling Reached (150/200 — 75%): Final 25% (151–200) requires live Field Crucibles.` };
+                if (cur >= m.maxTrainablePoints) return { ok: false, cappedByLocalVillageMastery: true, currentPoints: cur, newPoints: cur, pointsGained: 0, villageCap: m.maxTrainablePoints, trueMasterVillage: tm, reason: `Local Village Mastery Cap Reached (${m.maxTrainablePoints}/200): Travel to ${tm.villageName} to train up to 150.` };
+                const next = Math.min(m.maxTrainablePoints, cur + Math.max(1, Number(pointsRequested) || 1));
+                return { ok: true, villageId, disciplineId, isTrueMasterVillage: m.isTrueMaster, currentPoints: cur, newPoints: next, pointsGained: next - cur, villageCap: m.maxTrainablePoints, trueMasterCap: 150, trueMasterVillage: tm };
+            },
+            applyFieldExperienceBeyondMasterCap(disciplineId, currentPoints = 150, fieldGain = 8) {
+                const cur = Math.max(0, Math.min(200, Number(currentPoints) || 0));
+                const next = Math.min(200, cur + Math.max(1, Number(fieldGain) || 1));
+                return { ok: true, disciplineId, previousPoints: cur, newPoints: next, pointsGained: next - cur, exceededTrueMasterCap: next > 150, reached200Ceiling: next === 200 };
+            }
+        };
+    }
+    return rootScope._mobileMasteryFallback;
+}
+
+function getPlayerDisciplinePointsStore() {
+    if (!rootScope._playerDisciplinePoints) {
+        rootScope._playerDisciplinePoints = new Map();
+    }
+    return rootScope._playerDisciplinePoints;
+}
+
+export function openLocalTrainerModal(ltm, blip = null) {
+    if (!ltm) return { success: false, message: 'No active local tactical map.' };
+    const mastery = getMasteryEngine();
+    const villageKey = SETTLEMENT_ID_TO_MASTERY_KEY[Number(ltm.settlementId ?? 1)] || 'oakhaven';
+    const store = getPlayerDisciplinePointsStore();
+    const disciplines = TRACKED_TRAINABLE_DISCIPLINES.map(d => {
+        const pts = store.get(d.id) ?? 20;
+        const info = mastery.getVillageMasteryForDiscipline(villageKey, d.id);
+        const tm = mastery.findTrueMasterVillage(d.id);
+        return {
+            ...d,
+            points: pts,
+            maxCeiling: 200,
+            trueMasterCap: 150,
+            localCap: info.maxTrainablePoints,
+            tierLabel: info.tierLabel,
+            isTrueMasterHere: Boolean(info.isTrueMaster),
+            trueMasterVillageName: tm.villageName,
+            requiresCrucible: pts >= 150
+        };
+    });
+    ltm.activeTrainerModal = {
+        villageKey,
+        villageName: ltm.settlementName || 'Oakhaven',
+        disciplines,
+        lastMessage: ltm.activeTrainerModal?.lastMessage || null
+    };
+    return { success: true, modal: ltm.activeTrainerModal, message: `🎓 [${ltm.activeTrainerModal.villageName} Mastery & Trainers] Loaded ${disciplines.length} disciplines (True Master Cap: 150/200).` };
+}
+
+export function closeLocalTrainerModal(ltm) {
+    if (ltm) ltm.activeTrainerModal = null;
+    return { success: true };
+}
+
+export function trainDisciplineAtCurrentVillage(ltm, blip, disciplineId = 'evasive_footwork_skirmish', pointsRequested = 25) {
+    if (!ltm) return { success: false, message: 'No active local tactical map.' };
+    const mastery = getMasteryEngine();
+    const villageKey = SETTLEMENT_ID_TO_MASTERY_KEY[Number(ltm.settlementId ?? 1)] || 'oakhaven';
+    const store = getPlayerDisciplinePointsStore();
+    const current = store.get(disciplineId) ?? 20;
+    const res = mastery.trainWithVillageMaster(villageKey, disciplineId, current, pointsRequested);
+    if (res.ok) {
+        store.set(disciplineId, res.newPoints);
+        const msg = `🎓✅ [TRAINED ${disciplineId.toUpperCase()}] ${current} ➔ ${res.newPoints}/200 (Local Cap: ${res.villageCap}/200${res.isTrueMasterVillage ? ' — TRUE MASTER SEAT' : ` • True Master at ${res.trueMasterVillage?.villageName}`}).`;
+        openLocalTrainerModal(ltm, blip);
+        if (ltm.activeTrainerModal) ltm.activeTrainerModal.lastMessage = msg;
+        return { success: true, ...res, message: msg };
+    }
+    const errMsg = `🔒🎓 ${res.reason}`;
+    openLocalTrainerModal(ltm, blip);
+    if (ltm.activeTrainerModal) ltm.activeTrainerModal.lastMessage = errMsg;
+    return { success: false, ...res, message: errMsg };
+}
+
+export function applyFieldCrucibleBreakthrough(ltm, blip, disciplineId = 'evasive_footwork_skirmish', crucibleLabel = 'Fractal Cascade / Hunter Crucible', gain = 15) {
+    const mastery = getMasteryEngine();
+    const store = getPlayerDisciplinePointsStore();
+    const current = store.get(disciplineId) ?? 150;
+    const res = mastery.applyFieldExperienceBeyondMasterCap(disciplineId, current, gain);
+    if (res.ok) {
+        store.set(disciplineId, res.newPoints);
+        const msg = `🔥⚔️ [FIELD CRUCIBLE BREAKTHROUGH (${crucibleLabel})] ${disciplineId.toUpperCase()} forged beyond 75% Master Cap: ${current} ➔ ${res.newPoints}/200!`;
+        if (ltm?.activeTrainerModal) {
+            openLocalTrainerModal(ltm, blip);
+            ltm.activeTrainerModal.lastMessage = msg;
+        }
+        return { success: true, ...res, message: msg };
+    }
+    return { success: false, ...res };
+}
+
+function getGuildQuestSystem(ltm) {
+    if (rootScope.AdventurerGuildQuestSystem) {
+        if (rootScope.AdventurerGuildQuestSystem.getOpenQuests().length === 0) {
+            rootScope.AdventurerGuildQuestSystem.issueCascadeContracts({
+                cascadeId: `cascade_local_${ltm?.seed || 101}`,
+                dayIn14DayCycle: 7,
+                epicenter: { tileKey: ltm?.sectorCode || 'SEC-22:21', gx: 14, gy: 5 },
+                spreadMetrics: { affectedTileCount: 32 },
+                displacedActors: [
+                    { actorId: 'disp_wayfarer_1', actorName: 'Lost Surveyor Thorne', originTileKey: 'SEC-21:20', displacedToTileKey: ltm?.sectorCode || 'SEC-22:21', displacedToCoords: { gx: 16, gy: 14 } }
+                ]
+            });
+        }
+        return rootScope.AdventurerGuildQuestSystem;
+    }
+    if (!rootScope._mobileGuildQuestFallback) {
+        const quests = new Map();
+        const seedSec = ltm?.sectorCode || 'SEC-22:21';
+        quests.set('guild_sar_local_1', {
+            id: 'guild_sar_local_1', questType: 'SEARCH_AND_RECOVERY', status: 'OPEN',
+            title: 'Search & Recovery: Locate Missing Surveyor Thorne (Alive or Dead)',
+            briefing: `Vanished during a Fractal Cascade near ${seedSec}. Recover alive or retrieve tally shard.`,
+            rewards: { barrier_fuel: 14, ironbark_dust: 18 }
+        });
+        quests.set('guild_inv_local_1', {
+            id: 'guild_inv_local_1', questType: 'CASCADE_INVESTIGATION', status: 'OPEN',
+            title: `Anomaly Forensics: Investigate Fractal Shear at ${seedSec}`,
+            briefing: `Survey the shattered epicenter to mint a 5-Property Fact Dossier for the Editor of Reality.`,
+            rewards: { basalt_tablets: 16, barrier_fuel: 18, mintsFactDossier: true }
+        });
+        rootScope._mobileGuildQuestFallback = {
+            quests,
+            getOpenQuests() { return Array.from(quests.values()).filter(q => q.status === 'OPEN'); },
+            executeSearchAndRecoveryQuest(qid) {
+                const q = quests.get(qid);
+                if (!q || q.status === 'COMPLETED') return { ok: false, reason: 'Quest not open.' };
+                q.status = 'COMPLETED';
+                return { ok: true, quest: q, outcome: { resolutionState: 'RECOVERED_ALIVE', rewardsGranted: q.rewards } };
+            },
+            executeCascadeInvestigationQuest(qid) {
+                const q = quests.get(qid);
+                if (!q || q.status === 'COMPLETED') return { ok: false, reason: 'Quest not open.' };
+                q.status = 'COMPLETED';
+                const factDossier = rootScope.RealityEditorVault?.discoverFact?.({
+                    title: `Forensic Anomaly Dossier: Fractal Shear (${seedSec})`,
+                    source: `Adventurers Guild Field Forensics (${seedSec})`,
+                    valueFuel: 18, valueRes: 16,
+                    riskDesc: 'Exposes mass-mortality triggers behind out-of-cycle Fractal Cascades.'
+                }) || { id: `fact_guild_${Date.now()}`, title: `Forensic Anomaly Dossier: Fractal Shear (${seedSec})` };
+                return { ok: true, quest: q, factDossier, rewardsGranted: q.rewards };
+            }
+        };
+    }
+    return rootScope._mobileGuildQuestFallback;
+}
+
+export function openLocalGuildBoardModal(ltm) {
+    if (!ltm) return { success: false, message: 'No active local tactical map.' };
+    const guild = getGuildQuestSystem(ltm);
+    const openQuests = guild.getOpenQuests?.() || [];
+    ltm.activeGuildBoardModal = {
+        settlementName: ltm.settlementName || 'Guild Outpost',
+        openQuests: openQuests.map(q => ({
+            id: q.id, questType: q.questType, title: q.title, briefing: q.briefing, status: q.status, rewards: q.rewards
+        })),
+        lastMessage: ltm.activeGuildBoardModal?.lastMessage || null
+    };
+    return { success: true, modal: ltm.activeGuildBoardModal, message: `⚔️📜 [ADVENTURERS GUILD BOARD] ${openQuests.length} open contract(s) ready.` };
+}
+
+export function closeLocalGuildBoardModal(ltm) {
+    if (ltm) ltm.activeGuildBoardModal = null;
+    return { success: true };
+}
+
+export function executeLocalGuildContract(ltm, blip, questId) {
+    if (!ltm) return { success: false, message: 'No active local tactical map.' };
+    const guild = getGuildQuestSystem(ltm);
+    const q = guild.quests?.get?.(questId);
+    if (!q) return { success: false, message: `Guild contract ${questId} not found.` };
+    const adventurer = { id: blip?.agentId || 'player_adventurer', name: blip?.name || 'Adventurer', role: 'adventurer_dispatch', survival: 18, supplies: 20 };
+    const res = q.questType === 'CASCADE_INVESTIGATION'
+        ? guild.executeCascadeInvestigationQuest(questId, adventurer)
+        : guild.executeSearchAndRecoveryQuest(questId, adventurer);
+    if (res.ok && res.factDossier && rootScope.RealityEditorVault && !rootScope.RealityEditorVault.facts?.some(f => f.id === res.factDossier.id)) {
+        rootScope.RealityEditorVault.discoverFact({
+            id: res.factDossier.id,
+            title: res.factDossier.title,
+            source: res.factDossier.source?.originType || 'Guild Forensics',
+            valueFuel: 18, valueRes: 16,
+            riskDesc: res.factDossier.risk?.consequenceIfPublished || 'Exposes hidden Cascade forensics.'
+        });
+    }
+    const msg = res.ok
+        ? `⚔️✅ [GUILD CONTRACT COMPLETE] ${q.title}${res.factDossier ? ` — Minted Fact Dossier [${res.factDossier.title}] to Truth Vault!` : ` — Outcome: ${res.outcome?.resolutionState}`}`
+        : `🚫 ${res.reason}`;
+    openLocalGuildBoardModal(ltm);
+    if (ltm.activeGuildBoardModal) ltm.activeGuildBoardModal.lastMessage = msg;
+    return { success: Boolean(res.ok), ...res, message: msg };
+}
+
+export function openLocalTruthVaultModal(ltm) {
+    if (!ltm) return { success: false, message: 'No active local tactical map.' };
+    const vault = rootScope.RealityEditorVault;
+    const facts = (vault?.facts || []).map(f => ({
+        id: f.id, title: f.title, source: f.source, owner: f.owner,
+        targetHouse: f.targetHouse, valueFuel: f.valueFuel, valueRes: f.valueRes,
+        costPaid: f.costPaid, riskDesc: f.riskDesc, credibility: f.credibility
+    }));
+    ltm.activeTruthVaultModal = {
+        facts,
+        resolvedCount: vault?.resolvedHistory?.length || 0,
+        worldQualities: { ...(vault?.worldQualities || {}) },
+        lastMessage: ltm.activeTruthVaultModal?.lastMessage || null
+    };
+    return { success: true, modal: ltm.activeTruthVaultModal, message: `👁️📜 [TRUTH VAULT] ${facts.length} 5-Property Fact Dossier(s) ready for Editor of Reality action.` };
+}
+
+export function closeLocalTruthVaultModal(ltm) {
+    if (ltm) ltm.activeTruthVaultModal = null;
+    return { success: true };
+}
+
+export function resolveLocalFactDossier(ltm, factId, verb = 'ARCHIVE') {
+    if (!ltm) return { success: false, message: 'No active local tactical map.' };
+    const vault = rootScope.RealityEditorVault;
+    if (!vault?.resolveFact) return { success: false, message: 'RealityEditorVault unavailable.' };
+    const res = vault.resolveFact(factId, verb);
+    openLocalTruthVaultModal(ltm);
+    if (ltm.activeTruthVaultModal && res?.message) ltm.activeTruthVaultModal.lastMessage = res.message;
+    return res;
+}
+
+export function toggleBlipControlMode(ltm, blipId = null) {
+    if (!ltm) return { success: false, message: 'No active tactical sector.' };
+    const id = blipId || ltm.selectedBlipId;
+    const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+    if (!blip) return { success: false, message: 'No squad actor found.' };
+    blip.controlMode = blip.controlMode === 'AUTONOMOUS' ? 'DIRECT' : 'AUTONOMOUS';
+    const modeDesc = blip.controlMode === 'AUTONOMOUS'
+        ? `🤖 AUTONOMOUS (${blip.inclination?.label || 'Kindhearted'} AI active)`
+        : '🎮 DIRECT CONTROL (Manual input)';
+    return {
+        success: true,
+        blipId: blip.blipId,
+        controlMode: blip.controlMode,
+        message: `🔁 [${blip.name}] switched to ${modeDesc}.`
+    };
+}
+
+export function openLocalFollowerRiftModal(ltm) {
+    if (!ltm) return { success: false, message: 'No active tactical sector.' };
+    const pool = (Array.isArray(ltm.riftFollowerPool) && ltm.riftFollowerPool.length > 0)
+        ? ltm.riftFollowerPool
+        : UniversalActorEngine.generateRiftFollowerPool(ltm, 3);
+    ltm.activeFollowerRiftModal = {
+        settlementName: ltm.settlementName || 'Wilderness Camp',
+        houseName: ltm.enemyFaction || 'Free Company',
+        candidates: pool,
+        lastMessage: null
+    };
+    return { success: true, modal: ltm.activeFollowerRiftModal };
+}
+
+export function closeLocalFollowerRiftModal(ltm) {
+    if (ltm) ltm.activeFollowerRiftModal = null;
+    return { success: true };
+}
+
+export function recruitLocalRiftFollower(ltm, followerId) {
+    if (!ltm) return { success: false, message: 'No active tactical sector.' };
+    const pool = ltm.riftFollowerPool || UniversalActorEngine.generateRiftFollowerPool(ltm, 3);
+    const candidate = pool.find(c => c.id === followerId) || pool[0];
+    if (!candidate) return { success: false, message: 'Follower candidate unavailable.' };
+    const res = UniversalActorEngine.recruitFollowerIntoSquad(ltm, candidate);
+    if (res.success && ltm.activeFollowerRiftModal) {
+        ltm.activeFollowerRiftModal.lastMessage = res.message;
+        ltm.activeFollowerRiftModal.candidates = pool.filter(c => c.id !== candidate.id);
+        ltm.riftFollowerPool = ltm.activeFollowerRiftModal.candidates;
+    }
+    return res;
+}
+
 export function getGridHudSummary(ltm) {
     const jurisdictionId = ltm?.enemyFaction || ltm?.settlementName || 'House Oakheart';
     const bounty = getBountyEngine(jurisdictionId);
@@ -942,7 +1528,18 @@ export function getGridHudSummary(ltm) {
         pendingHunterAmbush: ltm?.pendingHunterAmbush || null,
         pendingGuardIntercept: ltm?.pendingGuardIntercept || null,
         activeCareerBoardModal: ltm?.activeCareerBoardModal || null,
+        activeTrainerModal: ltm?.activeTrainerModal || null,
+        activeGuildBoardModal: ltm?.activeGuildBoardModal || null,
+        activeTruthVaultModal: ltm?.activeTruthVaultModal || null,
+        activeFollowerRiftModal: ltm?.activeFollowerRiftModal || null,
         directedMerchantPin: ltm?.directedMerchantPin || null,
+        probationMode: ltm?.probationMode || null,
+        isPrisonQuarry: Boolean(ltm?.isPrisonQuarry),
+        prisonState: ltm?.prisonState || null,
+        activePrisonCotModal: ltm?.activePrisonCotModal || null,
+        pendingTerminusRemand: ltm?.pendingTerminusRemand || null,
+        fatiguePct: Math.round(((ltm?.squadBlips || []).find(b => b.blipId === ltm?.selectedBlipId)?.fatigue || 0) * 100),
+        activeLaborState: (ltm?.squadBlips || []).find(b => b.blipId === ltm?.selectedBlipId)?.laborState || null,
         lastTaskTitle: lastTask?.title || 'Explore & Survey Sector',
         lastTaskStatus: lastTask?.status || 'READY'
     };
@@ -957,11 +1554,28 @@ export const GridInteractionEngine = {
     runSunsetScribeAudit,
     useLocalOutfitChangeConcession,
     interactAtLocalBlip,
+    startLocalHarvest,
+    executeSingleLaborSwing,
+    restLocalSquad,
     openLocalCareersBoardModal,
     closeLocalCareersBoardModal,
     selectLocalBoardCareer,
+    openLocalTrainerModal,
+    closeLocalTrainerModal,
+    trainDisciplineAtCurrentVillage,
+    applyFieldCrucibleBreakthrough,
+    openLocalGuildBoardModal,
+    closeLocalGuildBoardModal,
+    executeLocalGuildContract,
+    openLocalTruthVaultModal,
+    closeLocalTruthVaultModal,
+    resolveLocalFactDossier,
     resolveContractHunterAmbush,
     resolveGuardIntercept,
+    toggleBlipControlMode,
+    openLocalFollowerRiftModal,
+    closeLocalFollowerRiftModal,
+    recruitLocalRiftFollower,
     getGridHudSummary
 };
 

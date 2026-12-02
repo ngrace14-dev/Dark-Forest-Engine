@@ -48,7 +48,11 @@ export const TILE_CODE = Object.freeze({
     TENDRIL_ROOT: 31,
     SKELETAL_REMAINS: 32,
     MONOLITH_SHATTERED: 33,
-    RUINED_MACHINERY: 34
+    RUINED_MACHINERY: 34,
+    PRISON_BED: 35,
+    QUARRY_ROCK_PILE: 36,
+    IRONBARK_TREE: 37,
+    SIPHON_VINE_BUSH: 38
 });
 
 export const ZONE_CODE = Object.freeze({
@@ -294,6 +298,26 @@ export const CAPITAL_TILE_META = {
         id: TILE_CODE.RUINED_MACHINERY, code: 'RUINED_MACHINERY', label: 'Cold Smelter / Ruptured Fuel Vat / Broken Mill Wheel',
         tileType: 'RUINED_MACHINERY', assetTile: '[', groundColor: '#18181b', color: '#3f3f46', accent: '#71717a',
         solid: true, destructible: false, interactive: true, isVillageBlueprint: true, coverBonus: 40, sightBlock: 1
+    },
+    [TILE_CODE.PRISON_BED]: {
+        id: TILE_CODE.PRISON_BED, code: 'PRISON_BED', label: 'Hardened Straw Prisoner Cot',
+        tileType: 'PRISON_BED', assetTile: 'x', groundColor: '#0c0a09', color: '#451a03', accent: '#78350f',
+        solid: false, destructible: false, interactive: true, isVillageBlueprint: true, coverBonus: 5, sightBlock: 0
+    },
+    [TILE_CODE.QUARRY_ROCK_PILE]: {
+        id: TILE_CODE.QUARRY_ROCK_PILE, code: 'QUARRY_ROCK_PILE', label: 'Quarry Physical Labor Rock Pile',
+        tileType: 'QUARRY_ROCK_PILE', assetTile: 'o', interiorLootCode: 'BASALT_FRAGMENT', harvestable: true, harvestTool: 'pickaxe', harvestType: 'HARVEST_SWING', harvestSkillId: 'blacksmith', harvestHitsMax: 4, harvestYieldResource: 'Basalt Fragments', groundColor: '#09090b', color: '#52525b', accent: '#a1a1aa',
+        solid: true, destructible: true, interactive: true, isVillageBlueprint: true, coverBonus: 10, sightBlock: 0
+    },
+    [TILE_CODE.IRONBARK_TREE]: {
+        id: TILE_CODE.IRONBARK_TREE, code: 'IRONBARK_TREE', label: 'Mature Ironbark Tree',
+        tileType: 'IRONBARK_CANOPY', assetTile: 'g', interiorLootCode: 'IRONBARK_HEARTWOOD', harvestable: true, harvestTool: 'axe', harvestType: 'HARVEST_SWING', harvestSkillId: 'hunter', harvestHitsMax: 4, harvestYieldResource: 'Ironbark Dust', groundColor: '#0e141d', color: '#14532d', accent: '#166534',
+        solid: true, destructible: true, interactive: true, coverBonus: 45, sightBlock: 1
+    },
+    [TILE_CODE.SIPHON_VINE_BUSH]: {
+        id: TILE_CODE.SIPHON_VINE_BUSH, code: 'SIPHON_VINE_BUSH', label: 'Parasitic Siphon-Vine',
+        tileType: 'DESTRUCTIBLE_PROP', assetTile: 'k', interiorLootCode: 'SIPHON_VINE_COLD_RESIN', harvestable: true, harvestTool: 'sickle', harvestType: 'HARVEST_SWING', harvestSkillId: 'gatherer', harvestHitsMax: 3, harvestYieldResource: 'Siphon-Vine Cold Resin', groundColor: '#0e141d', color: '#3b82f6', accent: '#7dd3fc',
+        solid: false, destructible: true, interactive: true, coverBonus: 15, sightBlock: 0
     }
 };
 

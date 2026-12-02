@@ -12,6 +12,7 @@
  */
 
 import { VisionEngine } from './vision_engine.js';
+import { UniversalActorEngine } from './universal_actor_engine.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 
@@ -257,6 +258,26 @@ export function spawnSectorActorsAndPatrols(ltm, settlementBlueprint = null, opt
         }
     }
 
+    // Universal Actor Symmetry: roll Birthrights, Stat Blocks, CA-13 Carvings, Weibull Variance & Inclinations for ALL NPCs & Enemies
+    for (let i = 0; i < villageActors.length; i++) {
+        villageActors[i] = UniversalActorEngine.rollActorBirthrightAndStats(villageActors[i], { seed: `${ltm.seed || 1}::va::${villageActors[i].id}` });
+        if (settlementBlueprint?.monolithPos) {
+            UniversalActorEngine.recordActorKnowledge(villageActors[i], 'knownPOIs', {
+                gx: settlementBlueprint.monolithPos.gx,
+                gy: settlementBlueprint.monolithPos.gy,
+                label: `${ltm.settlementName || 'Settlement'} Anchor-Stone Monolith`
+            });
+        }
+    }
+    if (Array.isArray(ltm.enemyUnits)) {
+        for (let i = 0; i < ltm.enemyUnits.length; i++) {
+            const eu = ltm.enemyUnits[i];
+            if (eu && !eu.isSupplyCache && !eu.isBreakableUrn) {
+                ltm.enemyUnits[i] = UniversalActorEngine.rollActorBirthrightAndStats(eu, { seed: `${ltm.seed || 1}::eu::${eu.id}` });
+            }
+        }
+    }
+
     ltm.villageActors = villageActors;
     return { villageActors, patrolsAssigned };
 }
@@ -496,15 +517,19 @@ function stepVillageActorsPass(ltm, grid, occupied, phase) {
         if (!actor.alive) return;
         let target = null;
 
-        if (actor.isGuard && actor.pursuitTarget && actor.alertState === 'ALERTED') {
+        if (actor.isGuard && actor.pursuitTarget && (actor.alertState === 'ALERTED' || actor.alertState === 'SUPERVISING')) {
             const pDist = Math.hypot(actor.pursuitTarget.gx - actor.gx, actor.pursuitTarget.gy - actor.gy);
-            const minStandoff = actor.pursuitMode === 'FOLLOW_AND_QUESTION' ? 2.0 : 1.0;
+            const minStandoff = (actor.pursuitMode === 'FOLLOW_AND_QUESTION' || actor.pursuitMode === 'SUPERVISE_AND_FOLLOW') ? 2.0 : 1.0;
             if (pDist > minStandoff) {
                 target = actor.pursuitTarget;
-                actor.routineTask = `PURSUIT_${actor.pursuitMode || 'ACTIVE'}`;
+                actor.routineTask = actor.pursuitMode === 'SUPERVISE_AND_FOLLOW'
+                    ? 'PROBATION_SUPERVISE_AND_FOLLOW'
+                    : `PURSUIT_${actor.pursuitMode || 'ACTIVE'}`;
             } else {
                 actor.facing = VisionEngine.facingFromDelta(actor.pursuitTarget.gx - actor.gx, actor.pursuitTarget.gy - actor.gy, actor.facing);
-                actor.routineTask = `CORDON_${actor.pursuitMode || 'HOLD'}`;
+                actor.routineTask = actor.pursuitMode === 'SUPERVISE_AND_FOLLOW'
+                    ? 'PROBATION_SHADOW_HOLD'
+                    : `CORDON_${actor.pursuitMode || 'HOLD'}`;
                 return;
             }
         } else if (actor.isGuard && Array.isArray(actor.patrolWaypoints) && actor.patrolWaypoints.length > 0) {
@@ -568,10 +593,25 @@ export function stepSectorActorsAndPatrols(ltm, opts = {}) {
     let movedCount = 0;
     const guardBountySightings = [];
 
+    const laborSwingResults = [];
+    const autonomousActions = [];
     for (let s = 0; s < steps; s++) {
         const occupied = new Set();
         (ltm.squadBlips || []).forEach(b => {
             if (b.alive !== false) occupied.add(`${b.gx},${b.gy}`);
+            if (b.alive !== false && b.controlMode === 'AUTONOMOUS') {
+                const autoAct = UniversalActorEngine.stepAutonomousActorDecision(b, ltm);
+                if (autoAct) {
+                    autonomousActions.push(autoAct);
+                    if (autoAct.message && Array.isArray(ltm.tacticalLogs)) {
+                        ltm.tacticalLogs.unshift(autoAct.message);
+                    }
+                }
+            }
+            if (b.alive !== false && b.laborState?.active && rootScope.GridInteractionEngine?.executeSingleLaborSwing) {
+                const swingRes = rootScope.GridInteractionEngine.executeSingleLaborSwing(ltm, b);
+                if (swingRes) laborSwingResults.push(swingRes);
+            }
         });
         movedCount += stepEnemyPatrolsPass(ltm, grid, occupied);
         movedCount += stepVillageActorsPass(ltm, grid, occupied, phase);
@@ -592,36 +632,52 @@ export function stepSectorActorsAndPatrols(ltm, opts = {}) {
         const rec = bountyEngine.offenderRecords?.get?.(recKey);
         if (rec && rec.currentHeat > 0) {
             const tier = bountyEngine.getPursuitTierForHeat(rec.currentHeat);
-            (ltm.villageActors || []).forEach(g => {
-                if (!g.alive || !g.isGuard) return;
-                const spotted = Array.isArray(g.detectedActorIds) && g.detectedActorIds.length > 0;
-                if (spotted) {
-                    g.alertState = 'ALERTED';
-                    g.pursuitMode = tier?.guardBehavior || 'FOLLOW_AND_QUESTION';
+            const isProbationSupervision = rec.currentHeat >= 400 && !rec.activeHostileManhunt && !ltm.isPrisonQuarry && Boolean(ltm.settlementName);
+            if (isProbationSupervision) {
+                const guards = (ltm.villageActors || []).filter(g => g.alive && g.isGuard).slice(0, 2);
+                ltm.probationMode = {
+                    active: true,
+                    jurisdiction,
+                    heat: rec.currentHeat,
+                    supervisingGuardIds: guards.map(g => g.id)
+                };
+                guards.forEach(g => {
+                    g.alertState = 'SUPERVISING';
+                    g.pursuitMode = 'SUPERVISE_AND_FOLLOW';
                     if (leadBlip) g.pursuitTarget = { gx: leadBlip.gx, gy: leadBlip.gy };
-                    guardBountySightings.push({
-                        guardId: g.id,
-                        guardName: g.name,
-                        jurisdiction,
-                        heat: rec.currentHeat,
-                        pursuitTier: tier?.id || 'NOTICE_AND_SHADOW',
-                        guardBehavior: g.pursuitMode
-                    });
-                }
-                if (g.alertState === 'ALERTED' && leadBlip && tier?.tier >= 2) {
-                    const gDist = Math.hypot(leadBlip.gx - g.gx, leadBlip.gy - g.gy);
-                    if (gDist <= 1.5 && !ltm.pendingGuardIntercept) {
-                        ltm.pendingGuardIntercept = {
+                });
+            } else {
+                (ltm.villageActors || []).forEach(g => {
+                    if (!g.alive || !g.isGuard) return;
+                    const spotted = Array.isArray(g.detectedActorIds) && g.detectedActorIds.length > 0;
+                    if (spotted) {
+                        g.alertState = 'ALERTED';
+                        g.pursuitMode = tier?.guardBehavior || 'FOLLOW_AND_QUESTION';
+                        if (leadBlip) g.pursuitTarget = { gx: leadBlip.gx, gy: leadBlip.gy };
+                        guardBountySightings.push({
                             guardId: g.id,
                             guardName: g.name,
                             jurisdiction,
                             heat: rec.currentHeat,
-                            pursuitTier: tier.id,
-                            guardBehavior: tier.guardBehavior
-                        };
+                            pursuitTier: tier?.id || 'NOTICE_AND_SHADOW',
+                            guardBehavior: g.pursuitMode
+                        });
                     }
-                }
-            });
+                    if (g.alertState === 'ALERTED' && leadBlip && tier?.tier >= 2) {
+                        const gDist = Math.hypot(leadBlip.gx - g.gx, leadBlip.gy - g.gy);
+                        if (gDist <= 1.5 && !ltm.pendingGuardIntercept) {
+                            ltm.pendingGuardIntercept = {
+                                guardId: g.id,
+                                guardName: g.name,
+                                jurisdiction,
+                                heat: rec.currentHeat,
+                                pursuitTier: tier.id,
+                                guardBehavior: tier.guardBehavior
+                            };
+                        }
+                    }
+                });
+            }
             // Tier 5 (550+ Heat): Open Adventurers Guild Bounty Hunter spawns on grid
             if (rec.currentHeat >= 550 && leadBlip && !(ltm.enemyUnits || []).some(e => e.isGuildBountyHunter && e.alive)) {
                 const spawnPt = findNearestWalkable(grid, leadBlip.gx < 10 ? 18 : 1, leadBlip.gy < 10 ? 18 : 1, 3);
@@ -680,7 +736,9 @@ export function stepSectorActorsAndPatrols(ltm, opts = {}) {
         guardBountySightings,
         pendingGuardIntercept: ltm.pendingGuardIntercept || null,
         pendingHunterAmbush,
-        sunsetAudit
+        sunsetAudit,
+        laborSwingResults,
+        autonomousActions
     };
 }
 

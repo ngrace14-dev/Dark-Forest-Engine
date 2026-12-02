@@ -1240,12 +1240,149 @@ export const CommanderUI = {
             this.render();
             return res;
         };
+        window.openLocalTrainerModal = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.openLocalTrainerModal?.();
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.closeLocalTrainerModal = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.closeLocalTrainerModal?.();
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.trainDisciplineAtCurrentVillage = (disciplineId, pts = 25) => {
+            const res = CommanderEngine.ForestOverworldEngine?.trainDisciplineAtCurrentVillage?.(disciplineId, pts);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.applyFieldCrucibleBreakthrough = (disciplineId) => {
+            const res = CommanderEngine.ForestOverworldEngine?.applyFieldCrucibleBreakthrough?.(disciplineId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.openLocalGuildBoardModal = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.openLocalGuildBoardModal?.();
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.closeLocalGuildBoardModal = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.closeLocalGuildBoardModal?.();
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.executeLocalGuildContract = (questId) => {
+            const res = CommanderEngine.ForestOverworldEngine?.executeLocalGuildContract?.(questId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
+        window.openLocalTruthVaultModal = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.openLocalTruthVaultModal?.();
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.closeLocalTruthVaultModal = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.closeLocalTruthVaultModal?.();
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.resolveLocalFactDossier = (factId, verb) => {
+            const res = CommanderEngine.ForestOverworldEngine?.resolveLocalFactDossier?.(factId, verb);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
         window.swingLocalBlipSword = (blipId = null) => {
             const res = CommanderEngine.ForestOverworldEngine?.swingLocalBlipSword?.(blipId);
             if (res?.message) this.showBanner(res.message);
             this.renderWarBoardReader();
             this.renderExploreForestModal(false);
             this.render();
+            return res;
+        };
+        window.startLocalHarvest = (targetGX = null, targetGY = null, blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.startLocalHarvest?.(targetGX, targetGY, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.tickLocalLaborSwing = (blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.tickLocalLaborSwing?.(blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.restLocalSquad = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.restLocalSquad?.();
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.sendToTerminusPrisonQuarry = (opts = {}) => {
+            const res = CommanderEngine.ForestOverworldEngine?.sendToTerminusPrisonQuarry?.(opts);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.resolvePrisonCotChoice = (choice = 'SERVE_SENTENCE') => {
+            const res = CommanderEngine.ForestOverworldEngine?.resolvePrisonCotChoice?.(choice);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.attemptPrisonQuarryEscape = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.attemptPrisonQuarryEscape?.();
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.toggleBlipControlMode = (blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.toggleBlipControlMode?.(blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.openLocalFollowerRiftModal = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.openLocalFollowerRiftModal?.();
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.closeLocalFollowerRiftModal = () => {
+            const res = CommanderEngine.ForestOverworldEngine?.closeLocalFollowerRiftModal?.();
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.recruitLocalRiftFollower = (followerId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.recruitLocalRiftFollower?.(followerId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
             return res;
         };
         window.jumpToCapitalWaypoint = (waypointId = 'INNER_CITADEL_MONOLITH') => {
@@ -2140,6 +2277,15 @@ export const CommanderUI = {
             const facing = String(b.facing || 'UP').toUpperCase();
             const rotDeg = facing === 'RIGHT' ? 0 : (facing === 'DOWN' ? 90 : (facing === 'LEFT' ? 180 : -90));
             const showSlash = ltm.activeSlashArc && ltm.activeSlashArc.blipId === b.blipId && (Date.now() - (ltm.activeSlashArc.timestampMs || 0) < 15000);
+            const showToolSwing = ltm.activeToolSwingArc && ltm.activeToolSwingArc.blipId === b.blipId && (Date.now() - (ltm.activeToolSwingArc.timestampMs || 0) < 15000);
+            const toolSwingSvg = showToolSwing
+                ? `
+                    <g transform="translate(${cx}, ${cy}) rotate(${rotDeg})" pointer-events="none">
+                        <path d="M 7 -18 A 22 22 0 0 1 7 18" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+                        <rect x="8" y="-2" width="16" height="4" fill="#fde68a" stroke="#090d16" stroke-width="1"/>
+                    </g>
+                `
+                : '';
             const slashArcSvg = showSlash
                 ? `
                     <g transform="translate(${cx}, ${cy}) rotate(${rotDeg})" pointer-events="none">
@@ -2171,16 +2317,25 @@ export const CommanderUI = {
                     ${actorSpr}
                     ${blipChevron}
                     ${slashArcSvg}
+                    ${toolSwingSvg}
                 </g>
             `;
         }).join('');
 
         const blipRosterHtml = (ltm.squadBlips || []).map((b, idx) => {
             const isSel = selectedBlip && b.blipId === selectedBlip.blipId;
+            const incLabel = b.inclination?.label || b.inclinationId || 'Kindhearted';
+            const brTitle = b.birthright?.title || 'Wanderer';
+            const isAuto = b.controlMode === 'AUTONOMOUS';
             return `
-                <button class="cmd-btn" style="padding:3px 7px; font-size:9px; border-color:${isSel ? '#00f0ff' : '#334155'}; background:${isSel ? 'rgba(0,240,255,0.18)' : 'rgba(15,23,42,0.85)'}; color:${isSel ? '#a5f3fc' : '#cbd5e1'};" onclick="event.stopPropagation(); window.selectLocalBlip('${b.blipId}')">
-                    🟦 #${idx + 1} ${b.name} (${b.gx},${b.gy}) | Sight:${b.sightRadius} | ${b.stealthActive ? `🥷${b.stealthRating}%` : '⚡LOUD'}
-                </button>
+                <div style="display:flex; gap:3px; align-items:stretch;">
+                    <button class="cmd-btn" style="flex:1; text-align:left; padding:3px 6px; font-size:8.5px; border-color:${isSel ? '#00f0ff' : '#334155'}; background:${isSel ? 'rgba(0,240,255,0.18)' : 'rgba(15,23,42,0.85)'}; color:${isSel ? '#a5f3fc' : '#cbd5e1'};" onclick="event.stopPropagation(); window.selectLocalBlip('${b.blipId}')">
+                        🟦 #${idx + 1} ${b.name} (${b.gx},${b.gy}) | ${brTitle} · ${incLabel}${b.ca13CarvingTier ? ` · CA13-T${b.ca13CarvingTier}` : ''}
+                    </button>
+                    <button class="cmd-btn" style="padding:2px 5px; font-size:8px; border-color:${isAuto ? '#34d399' : '#38bdf8'}; background:${isAuto ? '#064e3b' : '#0f172a'}; color:${isAuto ? '#d1fae5' : '#bae6fd'}; font-weight:bold;" onclick="event.stopPropagation(); window.toggleBlipControlMode('${b.blipId}')" title="Toggle Direct Control vs Autonomous Pawn AI">
+                        ${isAuto ? '🤖 AUTO' : '🎮 DIR'}
+                    </button>
+                </div>
             `;
         }).join('');
 
@@ -2226,10 +2381,116 @@ export const CommanderUI = {
             })()
             : '';
 
+        const trainerModalHtml = hudSummary.activeTrainerModal
+            ? (() => {
+                const tm = hudSummary.activeTrainerModal;
+                const rows = (tm.disciplines || []).map(d => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:rgba(15,23,42,0.92); border:1px solid ${d.isTrueMasterHere ? '#fbbf24' : '#334155'}; border-radius:4px; padding:5px 7px;">
+                        <div>
+                            <div style="font-size:9px; color:${d.isTrueMasterHere ? '#fde68a' : '#e0f2fe'}; font-weight:bold;">${d.label} (${d.points}/200)${d.isTrueMasterHere ? ' ★ TRUE MASTER SEAT' : ''}</div>
+                            <div style="font-size:7.5px; color:#94a3b8;">Local Cap: <b>${d.localCap}/200</b> (${d.tierLabel}) • True Master (150): <b>${d.trueMasterVillageName}</b></div>
+                        </div>
+                        <div style="display:flex; gap:3px;">
+                            ${d.requiresCrucible
+                                ? `<button class="cmd-btn" style="padding:3px 6px; font-size:7.5px; background:#7c2d12; border-color:#f97316; color:#ffedd5; font-weight:bold;" onclick="event.stopPropagation(); window.applyFieldCrucibleBreakthrough('${d.id}')">🔥 Field Crucible</button>`
+                                : `<button class="cmd-btn" style="padding:3px 6px; font-size:7.5px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="event.stopPropagation(); window.trainDisciplineAtCurrentVillage('${d.id}', 25)">Train +25</button>`
+                            }
+                        </div>
+                    </div>
+                `).join('');
+                return `
+                    <div style="position:absolute; inset:18px; z-index:56; background:rgba(4,8,14,0.98); border:2px solid #34d399; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; overflow:hidden;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #065f46; padding-bottom:5px;">
+                            <div style="font-family:'Cinzel',serif; font-size:12px; color:#a7f3d0; font-weight:900;">🎓 ${tm.villageName.toUpperCase()} MASTERY &amp; TRAINERS (75% / 150 CAP)</div>
+                            <button class="cmd-btn" style="padding:2px 8px; font-size:9px; background:#450a0a; border-color:#ef4444; color:#fecaca;" onclick="event.stopPropagation(); window.closeLocalTrainerModal()">✖ Close</button>
+                        </div>
+                        ${tm.lastMessage ? `<div style="font-size:8px; color:#fde68a; background:rgba(120,53,15,0.35); border:1px solid #78350f; padding:3px 6px; border-radius:4px;">${tm.lastMessage}</div>` : ''}
+                        <div style="flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:5px;">${rows}</div>
+                    </div>
+                `;
+            })()
+            : '';
+
+        const guildBoardModalHtml = hudSummary.activeGuildBoardModal
+            ? (() => {
+                const gb = hudSummary.activeGuildBoardModal;
+                const qCards = (gb.openQuests || []).map(q => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:rgba(15,23,42,0.92); border:1px solid #4c1d95; border-radius:4px; padding:6px 8px;">
+                        <div>
+                            <div style="font-size:9.5px; color:#ddd6fe; font-weight:bold;">${q.title}</div>
+                            <div style="font-size:8px; color:#94a3b8;">${q.briefing}</div>
+                        </div>
+                        <button class="cmd-btn" style="padding:4px 8px; font-size:8px; background:#4c1d95; border-color:#a855f7; color:#f3e8ff; font-weight:bold;" onclick="event.stopPropagation(); window.executeLocalGuildContract('${q.id}')">Execute</button>
+                    </div>
+                `).join('') || '<div style="font-size:9px; color:#94a3b8;">All current Adventurers Guild Cascade contracts completed.</div>';
+                return `
+                    <div style="position:absolute; inset:18px; z-index:56; background:rgba(4,8,14,0.98); border:2px solid #a855f7; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; overflow:hidden;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #581c87; padding-bottom:5px;">
+                            <div style="font-family:'Cinzel',serif; font-size:12px; color:#e9d5ff; font-weight:900;">⚔️ ADVENTURERS GUILD CONTRACT BOARD</div>
+                            <button class="cmd-btn" style="padding:2px 8px; font-size:9px; background:#450a0a; border-color:#ef4444; color:#fecaca;" onclick="event.stopPropagation(); window.closeLocalGuildBoardModal()">✖ Close</button>
+                        </div>
+                        ${gb.lastMessage ? `<div style="font-size:8px; color:#fde68a; background:rgba(88,28,135,0.35); border:1px solid #7e22ce; padding:3px 6px; border-radius:4px;">${gb.lastMessage}</div>` : ''}
+                        <div style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:5px;">${qCards}</div>
+                    </div>
+                `;
+            })()
+            : '';
+
+        const truthVaultModalHtml = hudSummary.activeTruthVaultModal
+            ? (() => {
+                const tv = hudSummary.activeTruthVaultModal;
+                const fCards = (tv.facts || []).map(f => `
+                    <div style="background:rgba(15,23,42,0.92); border:1px solid #0284c7; border-radius:4px; padding:6px 8px;">
+                        <div style="font-size:9.5px; color:#bae6fd; font-weight:bold;">${f.title} (${f.credibility}% Credibility)</div>
+                        <div style="font-size:7.5px; color:#94a3b8; margin:2px 0;"><b>Source:</b> ${f.source} • <b>Owner:</b> ${f.owner} • <b>Value:</b> +${f.valueFuel}u Fuel/+${f.valueRes}u Res • <b>Cost:</b> ${f.costPaid} • <b>Risk:</b> ${f.riskDesc}</div>
+                        <div style="display:flex; gap:3px; flex-wrap:wrap; margin-top:4px;">
+                            ${['PUBLISH', 'LEAK', 'SELL', 'ARCHIVE', 'SUPPRESS', 'DESTROY'].map(v => `<button class="cmd-btn" style="padding:2px 5px; font-size:7.5px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.resolveLocalFactDossier('${f.id}', '${v}')">${v}</button>`).join('')}
+                        </div>
+                    </div>
+                `).join('') || '<div style="font-size:9px; color:#94a3b8;">No unresolved 5-Property Fact Dossiers in the Vault.</div>';
+                return `
+                    <div style="position:absolute; inset:18px; z-index:56; background:rgba(4,8,14,0.98); border:2px solid #38bdf8; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; overflow:hidden;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #0369a1; padding-bottom:5px;">
+                            <div style="font-family:'Cinzel',serif; font-size:12px; color:#bae6fd; font-weight:900;">👁️ EDITOR OF REALITY // TRUTH VAULT (5-PROPERTY DOSSIERS)</div>
+                            <button class="cmd-btn" style="padding:2px 8px; font-size:9px; background:#450a0a; border-color:#ef4444; color:#fecaca;" onclick="event.stopPropagation(); window.closeLocalTruthVaultModal()">✖ Close</button>
+                        </div>
+                        ${tv.lastMessage ? `<div style="font-size:8px; color:#fde68a; background:rgba(12,74,110,0.4); border:1px solid #0284c7; padding:3px 6px; border-radius:4px;">${tv.lastMessage}</div>` : ''}
+                        <div style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:5px;">${fCards}</div>
+                    </div>
+                `;
+            })()
+            : '';
+
+        const followerRiftModalHtml = hudSummary.activeFollowerRiftModal
+            ? (() => {
+                const fr = hudSummary.activeFollowerRiftModal;
+                const cards = (fr.candidates || []).map(c => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:rgba(15,23,42,0.92); border:1px solid ${c.fractalBloomApplied ? '#c084fc' : '#334155'}; border-radius:4px; padding:6px 8px;">
+                        <div>
+                            <div style="font-size:9.5px; color:#a5f3fc; font-weight:bold;">${c.name} <span style="color:#fbbf24;">[${c.birthright?.title}]</span> · <span style="color:#34d399;">${c.inclination?.label}</span>${c.ca13CarvingTier ? ` · CA-13 T${c.ca13CarvingTier}` : ''}${c.fractalBloomApplied ? ' · <span style="color:#e879f9;">VOID-BLOOM</span>' : ''}</div>
+                            <div style="font-size:8px; color:#cbd5e1;">HP:${c.maxHp} | Pow:${c.combatPower} | Str:${c.stats?.strength} Tgh:${c.stats?.toughness} Stl:${c.stats?.stealth} Lore:${c.stats?.lore} | Known POIs:${(c.knowledgeLedger?.knownPOIs || []).length}</div>
+                            <div style="font-size:7.5px; color:#94a3b8;">${c.birthright?.desc} • ${c.inclination?.desc}</div>
+                        </div>
+                        <button class="cmd-btn" style="padding:4px 8px; font-size:8px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="event.stopPropagation(); window.recruitLocalRiftFollower('${c.id}')">🤝 Forge Link</button>
+                    </div>
+                `).join('') || '<div style="font-size:9px; color:#94a3b8;">All local Rift followers recruited.</div>';
+                return `
+                    <div style="position:absolute; inset:18px; z-index:55; background:rgba(4,8,14,0.98); border:2px solid #22d3ee; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px; overflow:hidden;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #0e7490; padding-bottom:5px;">
+                            <div style="font-family:'Cinzel',serif; font-size:12px; color:#a5f3fc; font-weight:900;">🌀 HOUSE LINK // FOLLOWER RIFT (${fr.houseName})</div>
+                            <button class="cmd-btn" style="padding:2px 8px; font-size:9px; background:#450a0a; border-color:#ef4444; color:#fecaca;" onclick="event.stopPropagation(); window.closeLocalFollowerRiftModal()">✖ Close</button>
+                        </div>
+                        ${fr.lastMessage ? `<div style="font-size:8px; color:#fde68a; background:rgba(6,78,59,0.4); border:1px solid #10b981; padding:3px 6px; border-radius:4px;">${fr.lastMessage}</div>` : ''}
+                        <div style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:5px;">${cards}</div>
+                    </div>
+                `;
+            })()
+            : '';
+
         return `
             <div id="local-tactical-xcom-overlay" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()"
                  style="position:absolute; inset:8px; z-index:45; background:rgba(4,8,14,0.97); border:2px solid #00f0ff; border-radius:8px; padding:8px 10px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 0 28px rgba(0,240,255,0.25); overflow:hidden;">
-                ${careerBoardModalHtml}
+                ${careerBoardModalHtml}${trainerModalHtml}${guildBoardModalHtml}${truthVaultModalHtml}${followerRiftModalHtml}
                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #0e7490; padding-bottom:5px; flex-wrap:wrap; gap:6px;">
                     <div>
                         <div style="color:#00f0ff; font-family:'Cinzel',serif; font-size:12px; font-weight:900;">
@@ -2240,7 +2501,10 @@ export const CommanderUI = {
                         </div>
                     </div>
                     <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                        ${ltm.settlementId !== null && ltm.settlementId !== undefined ? `<button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#78350f; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="window.openLocalCareersBoardModal()">📋 Careers Board</button>` : ''}
+                        ${ltm.settlementId !== null && ltm.settlementId !== undefined ? `<button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#78350f; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="window.openLocalCareersBoardModal()">📋 Careers Board</button><button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#065f46; border-color:#34d399; color:#a7f3d0; font-weight:bold;" onclick="window.openLocalTrainerModal()">🎓 Trainers</button>` : ''}
+                        <button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#3b0764; border-color:#a855f7; color:#e9d5ff; font-weight:bold;" onclick="window.openLocalGuildBoardModal()">⚔️ Guild</button>
+                        <button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#0c4a6e; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.openLocalTruthVaultModal()">👁️ Truth Vault</button>
+                        <button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#164e63; border-color:#22d3ee; color:#a5f3fc; font-weight:bold;" onclick="window.openLocalFollowerRiftModal()">🌀 Followers</button>
                         <button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.tickLocalRoutinesAndPatrols(2, 1)">⏰ +1h Routine Tick</button>
                         <button class="cmd-btn" style="padding:3px 8px; font-size:9px; background:#083344; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="window.syncFlagshipCompanion()">📡 Sync Flagship Companion</button>
                         <button class="cmd-btn" style="padding:3px 9px; font-size:9.5px; background:#1e1b4b; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="window.closeLocalTacticalMap()">🗺️ View 40×40 Overworld Sector Chart</button>
@@ -2429,6 +2693,11 @@ export const CommanderUI = {
                                 <button class="cmd-btn" style="flex:1; padding:4px 4px; font-size:8px; background:${hudSummary.focusModeActive ? '#713f12' : '#0f172a'}; border-color:#facc15; color:#fef08a; font-weight:bold;" onclick="event.stopPropagation(); window.toggleLocalFocusMode()" title="Eagle-Eye Focus Mode [F]">🦅 FOCUS [F]</button>
                                 <button class="cmd-btn" style="flex:1; padding:4px 4px; font-size:8px; background:#3f1212; border-color:#f87171; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.commitLocalCrime('PILFER_SUPPLY', 80)" title="Commit Stealth Crime (Checked by NPC Vision Cones)">🕵️ PILFER</button>
                             </div>
+                            <div style="display:flex; gap:3px; margin-top:4px;">
+                                <button class="cmd-btn" style="flex:1; padding:3px 4px; font-size:7.5px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="event.stopPropagation(); window.startLocalHarvest()" title="Lock-On Harvest (Stardew Swing x Kenshi XP)">⛏️ HARVEST</button>
+                                ${hudSummary.activeLaborState?.active ? `<button class="cmd-btn" style="flex:1; padding:3px 4px; font-size:7.5px; background:#78350f; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="event.stopPropagation(); window.tickLocalLaborSwing()">🔁 SWING</button>` : ''}
+                                <button class="cmd-btn" style="flex:1; padding:3px 4px; font-size:7.5px; background:#1e293b; border-color:#94a3b8; color:#e2e8f0; font-weight:bold;" onclick="event.stopPropagation(); window.restLocalSquad()" title="Clear Fatigue (0%)">😴 REST (${hudSummary.fatiguePct || 0}%)</button>
+                            </div>
                             <div style="margin-top:4px; font-size:7.5px; color:#cbd5e1; background:${hudSummary.heat >= 250 ? 'rgba(69,10,10,0.75)' : 'rgba(15,23,42,0.75)'}; border:1px solid ${hudSummary.heat > 0 ? '#ef4444' : '#334155'}; border-radius:4px; padding:4px 5px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center;">
                                     <span>⚖️ <b>BOUNTY:</b> <span style="color:${hudSummary.heat > 0 ? '#fbbf24' : '#64748b'}; letter-spacing:1px;">${hudSummary.starDisplay || '☆☆☆☆☆'}</span></span>
@@ -2454,7 +2723,23 @@ export const CommanderUI = {
                                     <b>🚨 BAILIFF CORDON (${hudSummary.pendingGuardIntercept.pursuitTier})!</b> ${hudSummary.pendingGuardIntercept.guardName}
                                     <div style="display:flex; gap:3px; margin-top:3px;">
                                         <button class="cmd-btn" style="flex:1; padding:3px; font-size:7.5px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="event.stopPropagation(); window.resolveGuardIntercept('PAY_FINE')">🪙 Settle Fine</button>
+                                        <button class="cmd-btn" style="flex:1; padding:3px; font-size:7.5px; background:#312e81; border-color:#818cf8; color:#e0e7ff; font-weight:bold;" onclick="event.stopPropagation(); window.resolveGuardIntercept('SURRENDER_TO_PRISON')">⛓️ Quarry</button>
                                         <button class="cmd-btn" style="flex:1; padding:3px; font-size:7.5px; background:#450a0a; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.resolveGuardIntercept('RESIST_ESCAPE')">⚔️ Resist</button>
+                                    </div>
+                                </div>
+                            ` : ''}
+                            ${hudSummary.probationMode?.active ? `
+                                <div style="margin-top:4px; background:rgba(88,28,135,0.75); border:1px solid #c084fc; border-radius:4px; padding:4px 5px; font-size:7.5px; color:#f3e8ff;">
+                                    <b>👁️👮 4★+ PROBATIONARY CORDON:</b> ${(hudSummary.probationMode.supervisingGuardIds || []).length} Guards shadowing (` + "`SUPERVISE_AND_FOLLOW`" + `). Any crime remands to Terminus Quarry!
+                                </div>
+                            ` : ''}
+                            ${hudSummary.isPrisonQuarry && hudSummary.prisonState ? `
+                                <div style="margin-top:4px; background:rgba(24,24,27,0.92); border:1px solid #f59e0b; border-radius:4px; padding:5px; font-size:7.5px; color:#fde68a;">
+                                    <div><b>⛓️⛏️ TERMINUS PRISON QUARRY</b> | Sentence: <b>${hudSummary.prisonState.sentenceHoursRemaining}h</b> | Slabs: ${hudSummary.prisonState.slabsMined || 0}</div>
+                                    <div style="display:flex; gap:3px; margin-top:3px;">
+                                        <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:#064e3b; border-color:#34d399; color:#d1fae5;" onclick="event.stopPropagation(); window.resolvePrisonCotChoice('SERVE_SENTENCE')">🛏️ Serve Sentence</button>
+                                        <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:#1e293b; border-color:#94a3b8; color:#e2e8f0;" onclick="event.stopPropagation(); window.resolvePrisonCotChoice('JUST_SLEEP')">😴 Just Sleep</button>
+                                        <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:#312e81; border-color:#818cf8; color:#e0e7ff;" onclick="event.stopPropagation(); window.attemptPrisonQuarryEscape()">🗝️ Lockpick</button>
                                     </div>
                                 </div>
                             ` : ''}
