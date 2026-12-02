@@ -1765,7 +1765,9 @@ export const CommanderUI = {
                     <button class="cmd-btn" style="padding:1px 4px; font-size:7.5px; border-color:#00f0ff; color:#a5f3fc;" onclick="window.transitionToAdjacentSector(1, 0)" title="Flip East Sector">➡️E</button>
                 </span>
             </div>
-            <svg viewBox="0 0 400 400" preserveAspectRatio="none" oncontextmenu="event.preventDefault(); return false;" onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)" onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)" onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)" style="width:100%; height:172px; display:block; margin:2px auto; background:#05070a; border:1px solid #0e7490; cursor:crosshair;">${inlineCells}${inlineEnemies}${inlineBlips}</svg>
+            <div style="display:flex; justify-content:center; align-items:center; background:#05070a; border:1px solid #0e7490; padding:2px;">
+                <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" oncontextmenu="event.preventDefault(); return false;" onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)" onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)" onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)" style="aspect-ratio:1/1; width:min(100%, 220px); height:auto; display:block; margin:0 auto; background:#05070a; cursor:crosshair; image-rendering:pixelated;">${inlineCells}${inlineEnemies}${inlineBlips}</svg>
+            </div>
         `;
     },
 
@@ -1778,7 +1780,7 @@ export const CommanderUI = {
         ltm.kidnapUnlocked = kidnapInfo.unlocked;
         ltm.kidnapUnlockReason = kidnapInfo.reason;
 
-        const cellSize = 40;
+        const cellSize = 32; // Strict 32x32 per tile -> 640x640 1:1 square resolution
         const svgW = (ltm.gridWidth || 20) * cellSize;
         const svgH = (ltm.gridHeight || 20) * cellSize;
         const selectedBlip = (ltm.squadBlips || []).find(b => b.blipId === ltm.selectedBlipId) || (ltm.squadBlips || [])[0] || null;
@@ -1789,41 +1791,56 @@ export const CommanderUI = {
         let gridSvg = '';
         for (let gy = 0; gy < (ltm.gridHeight || 20); gy++) {
             for (let gx = 0; gx < (ltm.gridWidth || 20); gx++) {
-                const tile = ltm.grid?.[gy]?.[gx] || { tileType: 'OPEN_GROUND', color: '#112919', coverBonus: 0, label: 'Forest Floor' };
+                const tile = ltm.grid?.[gy]?.[gx] || { tileType: 'OPEN_GROUND', groundColor: '#131822', coverBonus: 0, label: 'Forest Floor' };
                 const inLiveSight = ovw.isLocalCellInLiveSight ? ovw.isLocalCellInLiveSight(gx, gy) : true;
                 const isExplored = inLiveSight || (ltm.exploredLocalCells && ltm.exploredLocalCells.has(`${gx},${gy}`));
                 const x = gx * cellSize;
                 const y = gy * cellSize;
 
                 if (!isExplored) {
-                    // Clean dark/black (#05070a) unexplored Fog of War with zero dense character clutter
-                    gridSvg += `
-                        <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});">
-                            <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#05070a" stroke="#080d14" stroke-width="0.5"/>
-                            <title>Uncharted Local Fog (${gx}, ${gy}) — Click to Maneuver Cyan Squad [${moveMode}] Here</title>
-                        </g>
-                    `;
+                    gridSvg += `<g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});"><rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#05070a"/><title>Uncharted Local Fog (${gx}, ${gy})</title></g>`;
                     continue;
                 }
 
-                const fillCol = inLiveSight ? '#07111a' : '#05080d';
-                const dimRatio = inLiveSight ? 1.0 : 0.45;
+                // Pass 1: Muted Walkable Ground (#131822 dark forest turf, #1c2230 flagstone, #18181b ash soil) + subtle 1-2px fleck (<25% luminance)
+                const baseGround = tile.groundColor || (tile.isRoadTile || tile.isVillageBlueprint ? '#1c2230' : '#131822');
+                const fillCol = inLiveSight ? baseGround : '#080c12';
+                const fleckX = x + ((gx * 7 + gy * 13) % (cellSize - 6)) + 3;
+                const fleckY = y + ((gy * 11 + gx * 5) % (cellSize - 6)) + 3;
+                const fleckSvg = `<rect x="${fleckX}" y="${fleckY}" width="2" height="2" fill="#1e293b" opacity="${inLiveSight ? '0.45' : '0.2'}"/>`;
+
+                // Pass 2: Outlined Obstacles, 4-Neighbor Autotiled Hollow Blueprint Walls/Doors, Loot & Props
+                const dimRatio = inLiveSight ? 1.0 : 0.42;
                 let spriteSvg = '';
+                const mask = tile.neighborMask4Bit ?? 0;
+
                 if (tile.structureCode === 'anchor_stone_monolith' && tile.monolithQuadrant) {
                     const mono = VILLAGE_STRUCTURE_BY_CODE.anchor_stone_monolith;
-                    spriteSvg = renderAnchorStoneQuadrantSvg(mono, tile.monolithQuadrant.ox, tile.monolithQuadrant.oy, x + 2, y + 2, cellSize - 4, '#090d16', dimRatio);
-                } else {
-                    const asset = GRIMDARK_ASSET_BY_TILE[tile.assetTile] || GRIMDARK_ASSET_BY_ID[tile.assetId] || GRIMDARK_ASSET_BY_TILE.t;
-                    spriteSvg = renderAsset8x8Svg(asset, x + 4, y + 4, cellSize - 8, '#090d16', dimRatio);
+                    spriteSvg = renderAnchorStoneQuadrantSvg(mono, tile.monolithQuadrant.ox, tile.monolithQuadrant.oy, x, y, cellSize, '#090d16', dimRatio);
+                } else if (tile.tileType === 'BLUEPRINT_WALL') {
+                    const topEdge = !(mask & 1) ? `<rect x="${x}" y="${y}" width="${cellSize}" height="4" fill="#64748b" opacity="${dimRatio}"/>` : '';
+                    const botOutline = !(mask & 4) ? `<rect x="${x}" y="${y + cellSize - 2}" width="${cellSize}" height="2" fill="#090d16"/>` : '';
+                    const leftOutline = !(mask & 8) ? `<rect x="${x}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
+                    const rightOutline = !(mask & 2) ? `<rect x="${x + cellSize - 2}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
+                    spriteSvg = `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#334155" opacity="${dimRatio}"/>${topEdge}${botOutline}${leftOutline}${rightOutline}`;
+                } else if (tile.tileType === 'BLUEPRINT_DOOR') {
+                    spriteSvg = `<rect x="${x + 2}" y="${y + 10}" width="${cellSize - 4}" height="12" fill="#451a03" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3,2" opacity="${dimRatio}"/>`;
+                } else if (tile.isRoadTile) {
+                    const nConn = (mask & 1) ? `<rect x="${x + 8}" y="${y}" width="16" height="8" fill="#334155" opacity="${dimRatio * 0.65}"/>` : '';
+                    const eConn = (mask & 2) ? `<rect x="${x + 24}" y="${y + 8}" width="8" height="16" fill="#334155" opacity="${dimRatio * 0.65}"/>` : '';
+                    const sConn = (mask & 4) ? `<rect x="${x + 8}" y="${y + 24}" width="16" height="8" fill="#334155" opacity="${dimRatio * 0.65}"/>` : '';
+                    const wConn = (mask & 8) ? `<rect x="${x}" y="${y + 8}" width="8" height="16" fill="#334155" opacity="${dimRatio * 0.65}"/>` : '';
+                    spriteSvg = `<rect x="${x + 6}" y="${y + 6}" width="20" height="20" fill="#334155" stroke="#090d16" stroke-width="1" opacity="${dimRatio * 0.75}"/>${nConn}${eConn}${sConn}${wConn}`;
+                } else if (tile.tileType !== 'OPEN_GROUND' && tile.tileType !== 'BLUEPRINT_FLOOR') {
+                    const asset = GRIMDARK_ASSET_BY_TILE[tile.assetTile] || GRIMDARK_ASSET_BY_ID[tile.assetId] || GRIMDARK_ASSET_BY_TILE.g;
+                    spriteSvg = renderAsset8x8Svg(asset, x, y, cellSize, '#090d16', dimRatio);
                 }
 
-                gridSvg += `
-                    <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});">
-                        <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}" stroke="rgba(14,116,144,0.22)" stroke-width="0.6"/>
-                        ${spriteSvg}
-                        <title>8-Bit Blueprint Cell (${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%]</title>
-                    </g>
-                `;
+                if (tile.interiorLootCode && INTERACTION_LOOT_BY_CODE[tile.interiorLootCode]) {
+                    spriteSvg += renderModel8x8Svg(INTERACTION_LOOT_BY_CODE[tile.interiorLootCode], x + 4, y + 4, cellSize - 8, '#090d16', dimRatio);
+                }
+
+                gridSvg += `<g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});"><rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}"/>${fleckSvg}${spriteSvg}<title>(${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%]</title></g>`;
             }
         }
 
@@ -1873,22 +1890,31 @@ export const CommanderUI = {
             const slashArcSvg = showSlash
                 ? `
                     <g transform="translate(${cx}, ${cy}) rotate(${rotDeg})" pointer-events="none">
-                        <path d="M 10 -28 A 34 34 0 0 1 10 28" fill="none" stroke="rgba(34,211,238,0.85)" stroke-width="6" stroke-linecap="round"/>
-                        <path d="M 14 -24 A 38 38 0 0 1 14 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-                        <rect x="10" y="-3" width="26" height="6" fill="#e2e8f0" stroke="#090d16" stroke-width="1"/>
-                        <rect x="22" y="-2" width="14" height="4" fill="#67e8f9"/>
+                        <path d="M 8 -22 A 26 26 0 0 1 8 22" fill="none" stroke="rgba(34,211,238,0.85)" stroke-width="4.5" stroke-linecap="round"/>
+                        <path d="M 11 -18 A 30 30 0 0 1 11 18" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+                        <rect x="8" y="-2.5" width="20" height="5" fill="#e2e8f0" stroke="#090d16" stroke-width="1"/>
+                        <rect x="18" y="-1.5" width="10" height="3" fill="#67e8f9"/>
                     </g>
                 `
                 : '';
             const actorModel = idx === 0
                 ? (isSov ? ALL_EXPANSION_MODELS_BY_ID.the_pale_sovereign : ALL_EXPANSION_MODELS_BY_ID.director_jess_nedaf)
                 : (idx === 1 ? ALL_EXPANSION_MODELS_BY_ID.house_noble : (idx === 2 ? ALL_EXPANSION_MODELS_BY_ID.expedition_scouts : ALL_EXPANSION_MODELS_BY_ID.armed_villagers));
-            const actorSpr = renderModel8x8Svg(actorModel, x + 6, y + 6, cellSize - 12, '#090d16', 1.0);
+            const actorSpr = renderModel8x8Svg(actorModel, x + 4, y + 4, cellSize - 8, '#090d16', 1.0);
+            // Clean Entity Framing: Subtle #00f0ff cyan corner brackets (2px corners) instead of harsh full white rectangle
+            const cCol = isSel ? '#00f0ff' : 'rgba(0,240,255,0.45)';
+            const cW = isSel ? '2' : '1.2';
+            const cornerBracketsSvg = `
+                <path d="M ${x + 2} ${y + 8} L ${x + 2} ${y + 2} L ${x + 8} ${y + 2}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
+                <path d="M ${x + cellSize - 8} ${y + 2} L ${x + cellSize - 2} ${y + 2} L ${x + cellSize - 2} ${y + 8}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
+                <path d="M ${x + 2} ${y + cellSize - 8} L ${x + 2} ${y + cellSize - 2} L ${x + 8} ${y + cellSize - 2}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
+                <path d="M ${x + cellSize - 8} ${y + cellSize - 2} L ${x + cellSize - 2} ${y + cellSize - 2} L ${x + cellSize - 2} ${y + cellSize - 8}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
+            `;
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.selectLocalBlip('${b.blipId}');">
                     <title>#${idx + 1} ${b.name} (${b.role} | Facing: ${facing} | Stealth: ${b.stealthRating}%)</title>
-                    <circle cx="${cx}" cy="${cy}" r="${sightR}" fill="rgba(0, 245, 255, 0.05)" stroke="${isSel ? '#00f5ff' : 'rgba(34, 211, 238, 0.45)'}" stroke-width="${isSel ? '2.5' : '1.5'}" stroke-dasharray="8,5" pointer-events="none"/>
-                    <rect x="${x + 4}" y="${y + 4}" width="${cellSize - 8}" height="${cellSize - 8}" fill="none" stroke="${isSel ? '#ffffff' : '#00f5ff'}" stroke-width="${isSel ? '2.2' : '1.2'}"/>
+                    <circle cx="${cx}" cy="${cy}" r="${sightR}" fill="rgba(0, 245, 255, 0.04)" stroke="${isSel ? '#00f5ff' : 'rgba(34, 211, 238, 0.35)'}" stroke-width="${isSel ? '2' : '1.2'}" stroke-dasharray="6,4" pointer-events="none"/>
+                    ${cornerBracketsSvg}
                     ${actorSpr}
                     ${slashArcSvg}
                 </g>
@@ -1923,55 +1949,78 @@ export const CommanderUI = {
                         <button class="cmd-btn" style="padding:3px 9px; font-size:9.5px; background:#1e1b4b; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="window.closeLocalTacticalMap()">🗺️ View 40×40 Overworld Sector Chart</button>
                     </div>
                 </div>
-                <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap; margin:4px 0;">
-                    <span style="font-size:9px; color:#67e8f9; font-weight:bold;">SQUAD MOVEMENT COMMANDS:</span>
-                    <button class="cmd-btn" style="padding:3px 7px; font-size:8.5px; background:${moveMode === 'SINGLE' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('SINGLE')">1️⃣ Move Single Unit</button>
-                    <button class="cmd-btn" style="padding:3px 7px; font-size:8.5px; background:${moveMode === 'PAIR' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('PAIR')">2️⃣ Move Pair${partnerBlip ? ` (+${partnerBlip.name.split(' ')[0]})` : ''}</button>
-                    <button class="cmd-btn" style="padding:3px 7px; font-size:8.5px; background:${moveMode === 'GROUP' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('GROUP')">👥 Move Full Group (${(ltm.squadBlips || []).length})</button>
-                    <span style="font-size:9px; color:#67e8f9; font-weight:bold; margin-left:4px;">CYAN BLIPS:</span>
-                    ${blipRosterHtml}
-                    ${selectedBlip ? `
-                        <button class="cmd-btn" style="padding:3px 7px; font-size:9px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.toggleLocalBlipStealth('${selectedBlip.blipId}')">
-                            🥷 Toggle Stealth (${selectedBlip.stealthActive ? 'ON' : 'OFF'})
-                        </button>
-                    ` : ''}
-                </div>
-                <div oncontextmenu="event.preventDefault(); return false;"
-                     onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)"
-                     onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)"
-                     onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)"
-                     onmouseleave="window.onLocalGridRightUp && window.onLocalGridRightUp(event)"
-                     style="flex:1; display:flex; align-items:stretch; justify-content:stretch; min-height:220px; width:100%; height:100%; overflow:hidden; background:#05070a; border:1px solid #155e75; border-radius:4px; position:relative; cursor:crosshair;">
-                    <svg id="local-tactical-grid-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:100%; height:100%; flex:1; display:block; image-rendering:pixelated;">
-                        ${gridSvg}
-                        ${enemiesSvg}
-                        ${blipsSvg}
-                    </svg>
-                    <div style="position:absolute; top:6px; right:8px; display:flex; gap:3px; align-items:center; background:rgba(4,8,14,0.92); padding:3px 6px; border:1px solid #00f0ff; border-radius:4px;">
-                        <span style="font-size:8.5px; color:#fde68a; font-weight:bold; margin-right:2px;">📺 SCREEN-FLIP SECTOR:</span>
-                        <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(0, -1)" title="Flip to North Sector Screen">⬆️ NORTH</button>
-                        <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(0, 1)" title="Flip to South Sector Screen">⬇️ SOUTH</button>
-                        <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(-1, 0)" title="Flip to West Sector Screen">⬅️ WEST</button>
-                        <button class="cmd-btn" style="padding:2px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(1, 0)" title="Flip to East Sector Screen">➡️ EAST</button>
+                <div style="flex:1; display:flex; gap:12px; align-items:stretch; justify-content:center; min-height:240px; margin:6px 0; overflow:hidden; flex-wrap:wrap;">
+                    <!-- Left/Center: Strict 1:1 Square 640x640 (32x32 per tile) Crisp Pixel Tactical Viewport (Zero overlapping buttons or stretched ovals) -->
+                    <div oncontextmenu="event.preventDefault(); return false;"
+                         onmousedown="window.onLocalGridRightDown && window.onLocalGridRightDown(event)"
+                         onmousemove="window.onLocalGridRightMove && window.onLocalGridRightMove(event)"
+                         onmouseup="window.onLocalGridRightUp && window.onLocalGridRightUp(event)"
+                         onmouseleave="window.onLocalGridRightUp && window.onLocalGridRightUp(event)"
+                         style="flex:1; display:flex; align-items:center; justify-content:center; background:#05070a; border:1px solid #155e75; border-radius:4px; padding:4px; overflow:hidden; cursor:crosshair;">
+                        <svg id="local-tactical-grid-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges"
+                             style="aspect-ratio: 1 / 1; width: min(100%, 640px); max-height: 100%; height: auto; display:block; background:#07090f; border:1px solid #0e7490; image-rendering:pixelated;">
+                            ${gridSvg}
+                            ${enemiesSvg}
+                            ${blipsSvg}
+                        </svg>
                     </div>
-                    <div style="position:absolute; bottom:24px; right:8px; display:flex; gap:5px; align-items:center; background:rgba(4,8,14,0.93); padding:4px 7px; border:1px solid #00f0ff; border-radius:6px; box-shadow:0 0 14px rgba(0,240,255,0.2);">
-                        <button id="btn-tactical-swing-blade" class="cmd-btn" style="padding:6px 10px; font-size:9.5px; background:linear-gradient(180deg,#78350f,#450a0a); border-color:#fbbf24; color:#fde68a; font-weight:900; box-shadow:0 0 10px rgba(251,191,36,0.25);" onclick="event.stopPropagation(); window.swingLocalBlipSword()" title="Swing 8-Bit Blade (Spacebar / Gamepad A)">
-                            ⚔️ SWING BLADE [SPACE]
-                        </button>
-                        <div style="display:grid; grid-template-columns:repeat(3, 24px); gap:2px; text-align:center;">
-                            <div></div>
-                            <button class="cmd-btn" style="padding:2px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('UP')" title="Step Up (W / ArrowUp)">▲</button>
-                            <div></div>
-                            <button class="cmd-btn" style="padding:2px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('LEFT')" title="Step Left (A / ArrowLeft)">◀</button>
-                            <button class="cmd-btn" style="padding:2px 0; font-size:8px; border-color:#00f0ff; color:#67e8f9;" onclick="event.stopPropagation(); window.swingLocalBlipSword()" title="Attack (Space)">●</button>
-                            <button class="cmd-btn" style="padding:2px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('RIGHT')" title="Step Right (D / ArrowRight)">▶</button>
-                            <div></div>
-                            <button class="cmd-btn" style="padding:2px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('DOWN')" title="Step Down (S / ArrowDown)">▼</button>
-                            <div></div>
+                    <!-- Dedicated Right-Hand Sidebar Panel: Sector Telemetry, Squad Roster, Screen-Flip Controls, D-Pad & SWING BLADE -->
+                    <div style="width:270px; max-width:100%; display:flex; flex-direction:column; justify-content:space-between; gap:6px; background:rgba(7,11,18,0.95); border:1px solid #164e63; border-radius:6px; padding:8px; overflow-y:auto;">
+                        <div>
+                            <div style="font-size:9.5px; color:#00f0ff; font-family:'Cinzel',serif; font-weight:900; border-bottom:1px solid #164e63; padding-bottom:3px; margin-bottom:5px;">
+                                🟦 SQUAD FORMATION &amp; ROSTER
+                            </div>
+                            <div style="display:flex; gap:3px; flex-wrap:wrap; margin-bottom:6px;">
+                                <button class="cmd-btn" style="flex:1; padding:3px 5px; font-size:8px; background:${moveMode === 'SINGLE' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('SINGLE')">1️⃣ Single</button>
+                                <button class="cmd-btn" style="flex:1; padding:3px 5px; font-size:8px; background:${moveMode === 'PAIR' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('PAIR')">2️⃣ Pair${partnerBlip ? ` (+${partnerBlip.name.split(' ')[0]})` : ''}</button>
+                                <button class="cmd-btn" style="flex:1; padding:3px 5px; font-size:8px; background:${moveMode === 'GROUP' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('GROUP')">👥 Group (${(ltm.squadBlips || []).length})</button>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:3px; margin-bottom:6px;">
+                                ${blipRosterHtml}
+                            </div>
+                            ${selectedBlip ? `
+                                <div style="background:rgba(14,116,144,0.12); border:1px solid #0e7490; border-radius:4px; padding:4px 6px; font-size:8.5px; color:#bae6fd; margin-bottom:6px;">
+                                    <div><b>ACTIVE UNIT:</b> ${selectedBlip.name} [${selectedBlip.facing || 'UP'}]</div>
+                                    <div><b>POS:</b> (${selectedBlip.gx}, ${selectedBlip.gy}) | <b>SIGHT:</b> ${selectedBlip.sightRadius} tiles</div>
+                                    <button class="cmd-btn" style="width:100%; margin-top:4px; padding:3px 6px; font-size:8.5px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.toggleLocalBlipStealth('${selectedBlip.blipId}')">
+                                        🥷 Toggle Stealth (${selectedBlip.stealthActive ? `ON • ${selectedBlip.stealthRating}%` : 'OFF'})
+                                    </button>
+                                </div>
+                            ` : ''}
                         </div>
-                    </div>
-                    <div style="position:absolute; bottom:4px; left:6px; font-size:8px; color:#67e8f9; background:rgba(2,6,14,0.88); padding:2px 6px; border-radius:3px; pointer-events:none;">
-                        🎮 <b>WASD / ARROWS / D-PAD / GAMEPAD / CLICK</b> to Move (${selectedBlip?.name || 'Operative'} [${selectedBlip?.facing || 'UP'}]) | ⚔️ <b>SPACE / SWING BLADE</b> to Slash Urns &amp; Foes | 📺 Walk to Border to Flip Sectors!
+                        <div>
+                            <div style="font-size:9px; color:#fde68a; font-weight:bold; margin-bottom:4px;">📺 NES ZELDA SECTOR SCREEN-FLIP:</div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-bottom:6px;">
+                                <button class="cmd-btn" style="padding:3px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(0, -1)">⬆️ NORTH</button>
+                                <button class="cmd-btn" style="padding:3px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(0, 1)">⬇️ SOUTH</button>
+                                <button class="cmd-btn" style="padding:3px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(-1, 0)">⬅️ WEST</button>
+                                <button class="cmd-btn" style="padding:3px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(1, 0)">➡️ EAST</button>
+                            </div>
+                        </div>
+
+                        <div style="background:rgba(4,8,14,0.95); border:1px solid #00f0ff; border-radius:6px; padding:6px;">
+                            <div style="font-size:8.5px; color:#67e8f9; font-weight:bold; margin-bottom:4px; text-align:center;">🎮 TACTILE D-PAD &amp; 8-BIT BLADE</div>
+                            <div style="display:flex; gap:6px; align-items:center; justify-content:space-between;">
+                                <button id="btn-tactical-swing-blade" class="cmd-btn" style="flex:1; padding:8px 6px; font-size:9px; background:linear-gradient(180deg,#78350f,#450a0a); border-color:#fbbf24; color:#fde68a; font-weight:900; box-shadow:0 0 10px rgba(251,191,36,0.25);" onclick="event.stopPropagation(); window.swingLocalBlipSword()" title="Swing 8-Bit Blade (Spacebar / Gamepad A)">
+                                    ⚔️ SWING BLADE<br><span style="font-size:7.5px; color:#fef08a;">[SPACE / BTN-A]</span>
+                                </button>
+                                <div style="display:grid; grid-template-columns:repeat(3, 26px); gap:2px; text-align:center;">
+                                    <div></div>
+                                    <button class="cmd-btn" style="padding:3px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('UP')" title="Step Up (W / ArrowUp)">▲</button>
+                                    <div></div>
+                                    <button class="cmd-btn" style="padding:3px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('LEFT')" title="Step Left (A / ArrowLeft)">◀</button>
+                                    <button class="cmd-btn" style="padding:3px 0; font-size:8px; border-color:#00f0ff; color:#67e8f9;" onclick="event.stopPropagation(); window.swingLocalBlipSword()" title="Attack (Space)">●</button>
+                                    <button class="cmd-btn" style="padding:3px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('RIGHT')" title="Step Right (D / ArrowRight)">▶</button>
+                                    <div></div>
+                                    <button class="cmd-btn" style="padding:3px 0; font-size:9px; border-color:#38bdf8; color:#e0f2fe;" onclick="event.stopPropagation(); window.stepLocalBlipDirection('DOWN')" title="Step Down (S / ArrowDown)">▼</button>
+                                    <div></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="font-size:7.5px; color:#94a3b8; border-top:1px solid #1e293b; padding-top:4px; line-height:1.35;">
+                            <b>8-BIT LEGEND:</b> <span style="color:#38bdf8;">■</span> Fuel Canister • <span style="color:#c084fc;">■</span> Ash-Tongue Rune • <span style="color:#dc2626;">■</span> Wanted Poster • <span style="color:#fde68a;">■</span> The Orb • <span style="color:#00f0ff;">⌜⌟</span> Active Squad Blip
+                        </div>
                     </div>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:5px; padding-top:4px; border-top:1px solid #164e63;">
@@ -2174,28 +2223,19 @@ export const CommanderUI = {
                             ? `<button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#0f172a; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.scoutFogOfWarNode('${selNode.name}')">🌫️🧭 Lift Fog of War (Mist-Recon)</button>`
                             : ''
                         }
-                        ${isSov
-                            ? `
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#2e1065; border-color:#a855f7; color:#f3e8ff; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🐾 Stalk Prey</button>
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#450a0a; border-color:#dc2626; color:#fecaca; font-weight:bold;" onclick="window.executeOverworldAction('HUNT_PREY')">🩸 Hunt &amp; Pounce</button>
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#3b0764; border-color:#e879f9; color:#fae8ff; font-weight:bold;" onclick="window.executeOverworldAction('FEED')">🥩 Feed &amp; Gorge</button>
-                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#2a0808; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="window.executeIsometricSliceAction('PROBE')">🐺 [1] PROBE</button>
-                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#3f0d12; border-color:#f87171; color:#fee2e2; font-weight:bold;" onclick="window.executeIsometricSliceAction('MARK')">🎯 [2] MARK</button>
-                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#4c0519; border-color:#fb7185; color:#ffe4e6; font-weight:bold;" onclick="window.executeIsometricSliceAction('CULTIVATE')">⚔️ [3] CULTIVATE</button>
-                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#180202; border-color:#dc2626; color:#fca5a5; font-weight:bold;" onclick="window.executeIsometricSliceAction('HARVEST')">💀 [4] HARVEST</button>
-                            `
-                            : `
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#083344; border-color:#00f5ff; color:#a5f3fc; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🏹🟦 Recon Stalk (Top-Down Blueprint &amp; Cyan Blips)</button>
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.executeOverworldAction('HUNT_PREY')">⚔️ Intercept Convoy</button>
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.executeOverworldAction('FEED')">⛺ Camp &amp; Forage</button>
-                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#082f49; border-color:#38bdf8; color:#bae6fd; font-weight:bold;" onclick="window.executeIsometricSliceAction('MOBILIZE')">🛡️ [1] MOBILIZE</button>
-                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="window.executeIsometricSliceAction('DISPATCH')">🌲 [2] DISPATCH</button>
-                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#3b0764; border-color:#c084fc; color:#f3e8ff; font-weight:bold;" onclick="window.executeIsometricSliceAction('FORTIFY')">🧱 [3] FORTIFY</button>
-                                <button class="cmd-btn" style="padding:5px 9px; font-size:9.5px; background:#1e3a8a; border-color:#60a5fa; color:#dbeafe; font-weight:bold;" onclick="window.executeIsometricSliceAction('ANCHOR')">⚓ [4] ANCHOR</button>
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.sendExpedition('GUARDED_CARAVAN','${selNode.name}'); window.CommanderUI.renderExploreForestModal(false);">🛡️ Send Caravan</button>
-                                <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.sendExpedition('PROXY_RAID','${selNode.name}'); window.CommanderUI.renderExploreForestModal(false);">🗡️ Proxy Raid</button>
-                            `
-                        }
+                        ${!ovw?.localTacticalMap?.active ? (
+                            isSov
+                                ? `
+                                    <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#2e1065; border-color:#a855f7; color:#f3e8ff; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🐾 Stalk Prey</button>
+                                    <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#450a0a; border-color:#dc2626; color:#fecaca; font-weight:bold;" onclick="window.executeOverworldAction('HUNT_PREY')">🩸 Hunt &amp; Pounce</button>
+                                    <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#3b0764; border-color:#e879f9; color:#fae8ff; font-weight:bold;" onclick="window.executeOverworldAction('FEED')">🥩 Feed &amp; Gorge</button>
+                                `
+                                : `
+                                    <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#083344; border-color:#00f5ff; color:#a5f3fc; font-weight:bold;" onclick="window.executeOverworldAction('STALK')">🏹🟦 Recon Stalk (Enter 20×20 Blueprint)</button>
+                                    <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.sendExpedition('GUARDED_CARAVAN','${selNode.name}'); window.CommanderUI.renderExploreForestModal(false);">🛡️ Send Caravan</button>
+                                    <button class="cmd-btn" style="padding:5px 10px; font-size:10px;" onclick="window.sendExpedition('PROXY_RAID','${selNode.name}'); window.CommanderUI.renderExploreForestModal(false);">🗡️ Proxy Raid</button>
+                                `
+                        ) : ''}
                         <button class="cmd-btn" style="padding:5px 10px; font-size:10px; background:#3f1212; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="window.openTacticalEncounter(${selNode.id})">${isSov ? '🐺 Attack &amp; Devour Parish' : '⚔️ Tactical Encounter'}</button>
                     </div>
                 </div>

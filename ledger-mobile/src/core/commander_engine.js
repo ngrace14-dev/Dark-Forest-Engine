@@ -5612,18 +5612,35 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const isSov = CampaignManager.campaignMode === 'SOVEREIGN';
         const wx = Math.round(Number(options.worldX ?? this.partyX ?? 2260));
         const wy = Math.round(Number(options.worldY ?? this.partyY ?? 2180));
-        const biome = this.getBiomeAt(wx, wy);
+        const isTerminusSector = Number(this.partyNodeId) === 19 || Math.hypot(wx - 2260, wy - 3180) <= 135;
+        const rawBiome = this.getBiomeAt(wx, wy);
+        // Inner Forest Scope Gate: standard 20x20 local tactical sectors represent Inner Dark Forest zones (r < 100km).
+        // Reserve mountain fortress geometry strictly for World's End Gate / House Terminus sectors.
+        const biome = (!isTerminusSector && (rawBiome.id === 'MOUNTAIN_RING' || rawBiome.id === 'OUTER_DUNES'))
+            ? { id: 'DENSE_FOREST', label: 'Inner Dark Forest (Ironbark Canopy)', speedMult: 0.78, color: '#131822' }
+            : rawBiome;
         const gridW = 20;
         const gridH = 20;
-        const seed = ((wx * 73856093) ^ (wy * 19349663)) >>> 0;
-
+        const shiftEpoch = Math.floor(((rootScope.EngineParams?.worldDay || 1) - 1) / 14);
         const settlements = CampaignManager.getBedrockTelemetry({ allowTwentyFirst: ShadowInfluenceEngine.isEpitaphRevealed() }) || [];
-        const currentSettlement = settlements.find(s => Number(s.id) === Number(this.partyNodeId)) || settlements[1] || { id: 1, name: 'Oakhaven', house: 'House Oakheart' };
+        const anchoredSettlement = settlements.find((s, idx) => {
+            const sc = this.getSettlementCoords(s, idx, settlements.length || 20);
+            return Math.hypot(sc.x - wx, sc.y - wy) <= 125;
+        }) || null;
+        // Anchored settlement blueprints persist across 14-day Shifts; unanchored wilderness re-rolls every 14-day Shift!
+        const seed = anchoredSettlement
+            ? (((wx * 73856093) ^ (wy * 19349663)) >>> 0)
+            : (((wx * 73856093) ^ (wy * 19349663) ^ ((shiftEpoch + 1) * 83492791)) >>> 0);
+        const isGreatLakeBasin = Math.hypot(wx - 2000, wy - 2000) <= 165 && (!anchoredSettlement || Number(anchoredSettlement.id) !== 0);
+
+        const currentSettlement = anchoredSettlement || settlements.find(s => Number(s.id) === Number(this.partyNodeId)) || settlements[1] || { id: 1, name: 'Oakhaven', house: 'House Oakheart' };
         const prey = (options.targetId && (this.movingTargetEntities || []).find(p => p.id === options.targetId))
             || (this.movingTargetEntities || []).find(p => p.alive)
             || { id: 'local_patrol_1', name: `${currentSettlement.house} Outrider Column`, faction: currentSettlement.house, power: 52, lootFuel: 10, lootRes: 14 };
 
+        // Step 1: Cellular-Automata coherent macro-shapes for woods, clearings & winding causeway road
         const grid = [];
+        const roadYAtX = (gx) => Math.max(3, Math.min(16, Math.round(10 + Math.sin((gx + (seed % 17)) * 0.38) * 3)));
         for (let gy = 0; gy < gridH; gy++) {
             const row = [];
             for (let gx = 0; gx < gridW; gx++) {
@@ -5634,26 +5651,152 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                         gx,
                         gy,
                         tileType: 'ANCHOR_STONE_MONOLITH',
+                        groundColor: '#1c2230',
                         assetTile: '*',
                         assetId: 'anchor_stone_monolith',
                         structureCode: 'anchor_stone_monolith',
                         monolithQuadrant: { ox: gx - 9, oy: gy - 9 },
+                        neighborMask4Bit: 15,
+                        isVillageBlueprint: true,
+                        isRoadTile: false,
                         coverBonus: 60,
                         sightBlock: 1,
                         solid: true,
                         destructible: false,
                         interactive: true,
                         label: mono?.name || 'Anchor-Stone Monolith (2x2 Bedrock Tether)',
-                        color: mono?.color || '#3c424a'
+                        color: mono?.color || '#3c424a',
+                        accent: mono?.accent || '#38bdf8'
                     });
                     continue;
                 }
-                const tile = this.getLocalTileAt(gx, gy, seed, biome);
+                const tile = this.getLocalTileAt(gx, gy, seed, biome, { isTerminusSector, isGreatLakeBasin });
                 tile.gx = gx;
                 tile.gy = gy;
+                if (Math.abs(gy - roadYAtX(gx)) <= 0 && !((gx >= 3 && gx <= 8 && gy >= 3 && gy <= 7) || (gx >= 12 && gx <= 17 && gy >= 11 && gy <= 15))) {
+                    const roadAsset = anchoredSettlement ? GRIMDARK_ASSET_BY_TILE.p : GRIMDARK_ASSET_BY_TILE.n;
+                    tile.tileType = 'ROAD_PATH';
+                    tile.groundColor = '#1c2230';
+                    tile.assetTile = roadAsset?.tile || 'p';
+                    tile.assetId = roadAsset?.id || 41;
+                    tile.isRoadTile = true;
+                    tile.solid = false;
+                    tile.destructible = false;
+                    tile.coverBonus = 0;
+                    tile.label = roadAsset?.name || 'Cobblestone Causeway';
+                }
                 row.push(tile);
             }
             grid.push(row);
+        }
+
+        // Step 2: Navigable Hollow Multi-Tile Blueprints (5x5 to 6x5 rooms with perimeter walls, interior floor, doorway '+' & interior props)
+        const stampHollowRoom = (x0, y0, w, h, roomTitle, structureCode, doorSide = 'SOUTH') => {
+            if (isGreatLakeBasin && !anchoredSettlement) return;
+            const x1 = Math.min(gridW - 2, x0 + w - 1);
+            const y1 = Math.min(gridH - 2, y0 + h - 1);
+            const doorX = Math.floor((x0 + x1) / 2);
+            const doorY = doorSide === 'SOUTH' ? y1 : y0;
+            for (let ry = y0; ry <= y1; ry++) {
+                for (let rx = x0; rx <= x1; rx++) {
+                    if ((rx === 9 || rx === 10) && (ry === 9 || ry === 10)) continue;
+                    const isPerim = rx === x0 || rx === x1 || ry === y0 || ry === y1;
+                    const isDoor = (rx === doorX && ry === doorY);
+                    const cell = grid[ry]?.[rx];
+                    if (!cell) continue;
+                    cell.isVillageBlueprint = true;
+                    cell.groundColor = '#1c2230';
+                    if (isDoor) {
+                        const doorAsset = GRIMDARK_ASSET_BY_TILE.G || GRIMDARK_ASSET_BY_TILE.A;
+                        cell.tileType = 'BLUEPRINT_DOOR';
+                        cell.assetTile = '+';
+                        cell.assetId = doorAsset?.id || 12;
+                        cell.solid = false;
+                        cell.destructible = false;
+                        cell.interactive = true;
+                        cell.coverBonus = 20;
+                        cell.label = `${roomTitle} — Archway Threshold (+)`;
+                        cell.color = '#fbbf24';
+                        cell.accent = '#fde68a';
+                    } else if (isPerim) {
+                        const wallAsset = GRIMDARK_ASSET_BY_TILE.B || GRIMDARK_ASSET_BY_TILE.W;
+                        cell.tileType = 'BLUEPRINT_WALL';
+                        cell.assetTile = 'B';
+                        cell.assetId = wallAsset?.id || 4;
+                        cell.structureCode = structureCode;
+                        cell.solid = true;
+                        cell.destructible = false;
+                        cell.interactive = false;
+                        cell.coverBonus = 50;
+                        cell.sightBlock = 1;
+                        cell.label = `${roomTitle} — Blueprint Perimeter Wall`;
+                        cell.color = '#334155';
+                        cell.accent = '#64748b';
+                    } else {
+                        const floorAsset = GRIMDARK_ASSET_BY_TILE.o;
+                        cell.tileType = 'BLUEPRINT_FLOOR';
+                        cell.assetTile = 'o';
+                        cell.assetId = floorAsset?.id || 40;
+                        cell.solid = false;
+                        cell.destructible = false;
+                        cell.interactive = false;
+                        cell.coverBonus = 10;
+                        cell.sightBlock = 0;
+                        cell.label = `${roomTitle} — Walkable Interior Sanctum Floor`;
+                        cell.color = '#1c2230';
+                        cell.accent = '#475569';
+                    }
+                }
+            }
+            const intX = Math.min(x1 - 1, x0 + 1);
+            const intY = Math.min(y1 - 1, y0 + 1);
+            if (grid[intY]?.[intX]) {
+                grid[intY][intX].interiorLootCode = structureCode === 'scribal_armory' ? 'WANTED_POSTER' : 'ASH_TONGUE_RUNE';
+                grid[intY][intX].interactive = true;
+                grid[intY][intX].label = `${roomTitle} — Interior ${grid[intY][intX].interiorLootCode}`;
+            }
+        };
+
+        stampHollowRoom(2, 2, 6, 5, anchoredSettlement ? `${currentSettlement.name} Scribal Armory` : 'Ruined Scribal Keep', 'scribal_armory', 'SOUTH');
+        stampHollowRoom(13, 12, 5, 5, anchoredSettlement ? `${currentSettlement.name} OCP Containment Post` : 'Abandoned Watch Bastion', 'ocp_containment_post', 'NORTH');
+
+        // Step 3: Compute 4-Bit Neighbor Autotile Mask (N=1, E=2, S=4, W=8) for walls & roads
+        for (let gy = 0; gy < gridH; gy++) {
+            for (let gx = 0; gx < gridW; gx++) {
+                const c = grid[gy][gx];
+                const sameKind = (nx, ny) => {
+                    const nb = grid[ny]?.[nx];
+                    if (!nb) return false;
+                    if (c.tileType === 'BLUEPRINT_WALL' || c.tileType === 'BLUEPRINT_DOOR') {
+                        return nb.tileType === 'BLUEPRINT_WALL' || nb.tileType === 'BLUEPRINT_DOOR';
+                    }
+                    if (c.isRoadTile) return Boolean(nb.isRoadTile || nb.tileType === 'BLUEPRINT_DOOR');
+                    return nb.tileType === c.tileType;
+                };
+                let mask = 0;
+                if (sameKind(gx, gy - 1)) mask |= 1; // N
+                if (sameKind(gx + 1, gy)) mask |= 2; // E
+                if (sameKind(gx, gy + 1)) mask |= 4; // S
+                if (sameKind(gx - 1, gy)) mask |= 8; // W
+                c.neighborMask4Bit = mask;
+            }
+        }
+
+        // Step 4: Optional Fractal Cascade contiguous fracture overlay (25%-45% of tiles, preserving anchored structures)
+        if (options.fractalCascadeActive) {
+            let cascadeCount = 0;
+            const targetCascadeTiles = Math.round(gridW * gridH * 0.30);
+            for (let gy = 0; gy < gridH && cascadeCount < targetCascadeTiles; gy++) {
+                for (let gx = 0; gx < gridW && cascadeCount < targetCascadeTiles; gx++) {
+                    const c = grid[gy][gx];
+                    if (c.isVillageBlueprint || c.structureCode === 'anchor_stone_monolith') continue;
+                    if (Math.hypot(gx - 15, gy - 4) <= 7.5) {
+                        c.isFractalCascadeZone = true;
+                        c.groundColor = '#1a1025';
+                        cascadeCount++;
+                    }
+                }
+            }
         }
 
         const livingAgents = Array.from(AgentRosterManager.agents.values()).filter(a => a.alive && !a.trainingLocked).slice(0, 6);
@@ -6024,49 +6167,60 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         return { success: true, active: false };
     },
 
-    getLocalTileAt(worldGX, worldGY, customSeed = null, customBiome = null) {
+    getLocalTileAt(worldGX, worldGY, customSeed = null, customBiome = null, opts = {}) {
         const ltm = this.localTacticalMap;
         const seed = customSeed !== null ? customSeed : (ltm?.seed || 245828856);
-        const biome = customBiome || ltm?.biome || { id: 'DENSE_FOREST', color: '#112919' };
-        const hVal = Math.abs(Math.sin((worldGX * 12.9898 + worldGY * 78.233 + (seed % 997)) * 0.45) * 43758.5453) % 1;
+        const biome = customBiome || ltm?.biome || { id: 'DENSE_FOREST', color: '#131822' };
+        const isTerminus = Boolean(opts.isTerminusSector);
+        const isGreatLake = Boolean(opts.isGreatLakeBasin);
+        // Smooth cellular-automata macro noise (coherent groves & clearings instead of single-tile white noise)
+        const macroN = (Math.sin((worldGX * 0.42) + (seed % 97)) + Math.cos((worldGY * 0.42) + (seed % 53))) * 0.5;
+        const microN = Math.abs(Math.sin((worldGX * 12.9898 + worldGY * 78.233 + (seed % 997)) * 0.45) * 43758.5453) % 1;
         let tileType = 'OPEN_GROUND';
-        let assetTile = 't'; // Blackened Ash Soil Patch / Ground
+        let assetTile = 't';
+        let groundColor = '#131822'; // Pass 1: Muted dark forest turf
         let coverBonus = 0;
         let sightBlock = 0;
 
-        if (hVal > 0.90) {
+        if (!isGreatLake && macroN > 0.58 && microN > 0.72) {
             tileType = 'BASALT_RUIN';
-            const ruinTiles = ['T', 'S', 'B', 'A', 'V', 'M', 'K', 'G', 'W', '6', '8', '!'];
-            assetTile = ruinTiles[Math.floor((hVal * 997) % ruinTiles.length)];
+            const ruinTiles = isTerminus ? ['T', 'B', 'G', 'W'] : ['T', 'S', 'V', '6', '!'];
+            assetTile = ruinTiles[Math.floor((microN * 997) % ruinTiles.length)];
+            groundColor = '#1c2230';
             coverBonus = 45;
             sightBlock = 1;
-        } else if (hVal > 0.84) {
+        } else if (!isGreatLake && microN > 0.88) {
             tileType = 'DESTRUCTIBLE_PROP';
             const breakableTiles = [';', '>', '[', '{', '}', 'k', 'l', '-'];
-            assetTile = breakableTiles[Math.floor((hVal * 991) % breakableTiles.length)];
+            assetTile = breakableTiles[Math.floor((microN * 991) % breakableTiles.length)];
+            groundColor = '#18181b';
             coverBonus = 30;
             sightBlock = 0;
-        } else if (hVal > 0.72) {
+        } else if (macroN < -0.35 || isGreatLake) {
             tileType = 'MIST_BRUSH';
-            const mistTiles = ['m', 'r', '%', 'e'];
-            assetTile = mistTiles[Math.floor((hVal * 983) % mistTiles.length)];
+            const mistTiles = ['m', 'r', '%'];
+            assetTile = mistTiles[Math.floor((microN * 983) % mistTiles.length)];
+            groundColor = '#131822';
             coverBonus = 35;
             sightBlock = 0;
-        } else if (hVal > 0.52 && biome.id !== 'OUTER_DUNES') {
+        } else if (macroN > 0.08 && biome.id !== 'OUTER_DUNES') {
             tileType = 'IRONBARK_CANOPY';
             const treeTiles = ['g', 'h', 's', 'k'];
-            assetTile = treeTiles[Math.floor((hVal * 977) % treeTiles.length)];
+            assetTile = treeTiles[Math.floor((microN * 977) % treeTiles.length)];
+            groundColor = '#131822';
             coverBonus = 25;
             sightBlock = 0;
-        } else if (hVal < 0.08) {
+        } else if (isTerminus && microN < 0.14) {
             tileType = 'HIGH_RIDGE';
             const ridgeTiles = ['q', 'f', 'j'];
-            assetTile = ridgeTiles[Math.floor((hVal * 971) % ridgeTiles.length)];
+            assetTile = ridgeTiles[Math.floor((microN * 971) % ridgeTiles.length)];
+            groundColor = '#18181b';
             coverBonus = 20;
             sightBlock = -1;
         } else {
-            const groundTiles = ['o', 'p', 'n', 't', '3'];
-            assetTile = groundTiles[Math.floor((hVal * 967) % groundTiles.length)];
+            const groundTiles = ['o', 't'];
+            assetTile = groundTiles[Math.floor((microN * 967) % groundTiles.length)];
+            groundColor = assetTile === 'o' ? '#1c2230' : '#18181b';
         }
 
         const asset = GRIMDARK_ASSET_BY_TILE[assetTile] || GRIMDARK_ASSET_BY_TILE.t;
@@ -6074,17 +6228,38 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             gx: worldGX,
             gy: worldGY,
             tileType,
+            groundColor,
             assetTile: asset?.tile || assetTile,
             assetId: asset?.id || 45,
+            neighborMask4Bit: 0,
+            isVillageBlueprint: false,
+            isRoadTile: false,
             coverBonus,
             sightBlock,
             solid: Boolean(asset?.solid && tileType === 'HIGH_RIDGE'),
             destructible: Boolean(asset?.destructible),
             interactive: Boolean(asset?.interactive),
             label: asset ? `${asset.name} (${tileType.replace(/_/g, ' ')})` : 'Mossy Forest Floor',
-            color: asset?.color || biome.color || '#112919',
+            color: asset?.color || biome.color || '#131822',
             accent: asset?.accent || '#94a3b8'
         };
+    },
+
+    isLocalTilePureDeepWilderness(gx, gy) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.grid) return false;
+        // 1% Deep-Wilderness Lost-Actor Rule: Strictly exclude any tile that contains a village blueprint,
+        // contains a road/path tile, or is orthogonally/diagonally adjacent (8-way) to a village or road tile.
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                const cell = ltm.grid?.[gy + dy]?.[gx + dx];
+                if (!cell) continue;
+                if (cell.isVillageBlueprint || cell.isRoadTile || cell.structureCode === 'anchor_stone_monolith' || cell.tileType === 'BLUEPRINT_WALL' || cell.tileType === 'BLUEPRINT_FLOOR' || cell.tileType === 'BLUEPRINT_DOOR' || cell.tileType === 'ROAD_PATH') {
+                    return false;
+                }
+            }
+        }
+        return true;
     },
 
     parseBlueprintGridToLocalSector(asciiLines = []) {
@@ -6385,6 +6560,21 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const activeLtm = this.localTacticalMap || ltm;
         const activeBlip = (activeLtm.squadBlips || []).find(b => b.blipId === blip.blipId) || (activeLtm.squadBlips || [])[0] || blip;
+
+        // 1% Deep-Wilderness Lost-Actor Rule: only on pure deep-wilderness tiles (strictly excluding village, road, or adjacent tiles)
+        let lostSpawnNote = '';
+        if (this.isLocalTilePureDeepWilderness(activeBlip.gx, activeBlip.gy)) {
+            const roll = Math.abs(Math.sin((activeBlip.gx * 91.7 + activeBlip.gy * 37.3 + (activeLtm.seed % 997) + (activeLtm.turn || 1)) * 0.71) * 10000) % 1;
+            if (roll < 0.01) {
+                activeLtm.lostActors = activeLtm.lostActors || [];
+                const lostId = `lost_wild_${activeLtm.seed % 1000}_${activeBlip.gx}_${activeBlip.gy}`;
+                if (!activeLtm.lostActors.some(a => a.id === lostId)) {
+                    activeLtm.lostActors.push({ id: lostId, name: 'Displaced Wilderness Wayfarer', gx: activeBlip.gx, gy: activeBlip.gy, status: 'LOST' });
+                    lostSpawnNote = ` 🧭🕯️ [1% DEEP-WILDERNESS LOST ACTOR DISCOVERED] Encountered a LOST Wayfarer at pure wilderness tile (${activeBlip.gx}, ${activeBlip.gy})!`;
+                }
+            }
+        }
+
         const visibleEnemies = (activeLtm.enemyUnits || []).filter(e => e.alive && this.isLocalCellInLiveSight(e.gx, e.gy));
         let detectionNote = '';
         visibleEnemies.forEach(e => {
@@ -6402,7 +6592,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const modeTag = moveMode === 'GROUP'
             ? `👥🟦 [GROUP WEDGE MANEUVER (${movedBlips.length} BLIPS)]`
             : (moveMode === 'PAIR' ? `2️⃣🟦 [TACTICAL PAIR MANEUVER (${movedBlips.map(b => b.name).join(' & ')})]` : `🟦🧭 [BLIP REPOSITIONED]`);
-        const msg = `${modeTag} ${activeBlip.name} advanced ${distTiles} tiles to Grid (${activeBlip.gx}, ${activeBlip.gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${activeBlip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}${edgePanNote}`;
+        const msg = `${modeTag} ${activeBlip.name} advanced ${distTiles} tiles to Grid (${activeBlip.gx}, ${activeBlip.gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${activeBlip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}${edgePanNote}${lostSpawnNote}`;
         activeLtm.tacticalLogs.unshift(msg);
         if (activeLtm.tacticalLogs.length > 20) activeLtm.tacticalLogs.pop();
         return {

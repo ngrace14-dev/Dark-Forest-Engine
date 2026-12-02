@@ -1759,20 +1759,64 @@ export function toBitMatrix8x8(asset) {
 }
 
 /**
+ * Helper: checks if (x, y) in an 8x8 grid is an empty ('.') neighbor of at least one filled ('#') pixel.
+ */
+export function isSilhouetteOutlinePixel8x8(grid, x, y) {
+  const row = grid[y] || '........';
+  if (row[x] === '#') return false;
+  const dirs = [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0]
+  ];
+  for (let i = 0; i < dirs.length; i++) {
+    const nx = x + dirs[i][0];
+    const ny = y + dirs[i][1];
+    if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+      if ((grid[ny] || '........')[nx] === '#') return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Helper: picks top-lit pixel color (top edge of a filled '#' column gets `accent`, interior gets `color`)
+ * eliminating the noisy `(x + y) % 3 === 0` diagonal static stripe pattern.
+ */
+export function pickPixelLitColor8x8(grid, x, y, baseColor, accentColor) {
+  const aboveFilled = y > 0 && (grid[y - 1] || '........')[x] === '#';
+  return !aboveFilled ? (accentColor || baseColor) : (baseColor || accentColor);
+}
+
+/**
  * Draws an 8x8 bit/pixel model onto a CanvasRenderingContext2D at (dx, dy) with a given target size.
+ * Pass 2 Silhouette Renderer: traces a 1px `#090d16` silhouette outline around filled (`#`) pixels
+ * and leaves remaining `.` pixels transparent so Pass 1 ground shows cleanly underneath.
  */
 export function drawAsset8x8(ctx, asset, dx, dy, size = 32, outlineColor = '#090d16') {
   if (!ctx || !asset || !Array.isArray(asset.pixelGrid8x8)) return;
+  const grid = asset.pixelGrid8x8;
   const px = size / 8;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = outlineColor;
-  ctx.fillRect(dx, dy, size, size);
+  // Sub-pass 2A: non-overlapping exterior 1px silhouette outline on empty ('.') neighbors
+  if (outlineColor) {
+    ctx.fillStyle = outlineColor;
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (isSilhouetteOutlinePixel8x8(grid, x, y)) {
+          ctx.fillRect(dx + x * px, dy + y * px, Math.ceil(px), Math.ceil(px));
+        }
+      }
+    }
+  }
+  // Sub-pass 2B: crisp top-lit interior ('#') pixels (zero diagonal static stripes)
   for (let y = 0; y < 8; y++) {
-    const row = asset.pixelGrid8x8[y] || '........';
+    const row = grid[y] || '........';
     for (let x = 0; x < 8; x++) {
       if (row[x] === '#') {
-        ctx.fillStyle = (x + y) % 3 === 0 ? asset.accent : asset.color;
+        ctx.fillStyle = pickPixelLitColor8x8(grid, x, y, asset.color, asset.accent);
         ctx.fillRect(dx + x * px, dy + y * px, Math.ceil(px), Math.ceil(px));
       }
     }
@@ -1782,16 +1826,27 @@ export function drawAsset8x8(ctx, asset, dx, dy, size = 32, outlineColor = '#090
 
 /**
  * Renders an 8x8 bit/pixel model as an inline SVG `<g>` group at (dx, dy) with a given cell size.
+ * Uses non-overlapping silhouette outline + top-edge highlight (no solid black box background).
  */
 export function renderAsset8x8Svg(asset, dx, dy, size = 32, outlineColor = '#090d16', dimRatio = 1.0) {
   if (!asset || !Array.isArray(asset.pixelGrid8x8)) return '';
+  const grid = asset.pixelGrid8x8;
   const px = size / 8;
-  let rects = outlineColor ? `<rect x="${dx}" y="${dy}" width="${size}" height="${size}" fill="${outlineColor}"/>` : '';
+  let rects = '';
+  if (outlineColor) {
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (isSilhouetteOutlinePixel8x8(grid, x, y)) {
+          rects += `<rect x="${(dx + x * px).toFixed(1)}" y="${(dy + y * px).toFixed(1)}" width="${Math.ceil(px)}" height="${Math.ceil(px)}" fill="${outlineColor}" opacity="${dimRatio}"/>`;
+        }
+      }
+    }
+  }
   for (let y = 0; y < 8; y++) {
-    const row = asset.pixelGrid8x8[y] || '........';
+    const row = grid[y] || '........';
     for (let x = 0; x < 8; x++) {
       if (row[x] === '#') {
-        const col = (x + y) % 3 === 0 ? asset.accent : asset.color;
+        const col = pickPixelLitColor8x8(grid, x, y, asset.color, asset.accent);
         rects += `<rect x="${(dx + x * px).toFixed(1)}" y="${(dy + y * px).toFixed(1)}" width="${Math.ceil(px)}" height="${Math.ceil(px)}" fill="${col}" opacity="${dimRatio}"/>`;
       }
     }
@@ -1800,9 +1855,10 @@ export function renderAsset8x8Svg(asset, dx, dy, size = 32, outlineColor = '#090
 }
 
 /**
- * Renders a blueprint/world grid string array where characters map to GRIMDARK_ASSET_BY_TILE.
+ * Renders a blueprint/world grid string array where characters map to GRIMDARK_ASSET_BY_TILE
+ * using Two-Pass Figure-Ground Rendering (Pass 1: muted walkable floor; Pass 2: silhouette-outlined sprite).
  */
-export function renderBlueprintGrid(ctx, gridRows, tileSize = 32, floorColor = '#11131a') {
+export function renderBlueprintGrid(ctx, gridRows, tileSize = 32, floorColor = '#131822') {
   if (!ctx || !Array.isArray(gridRows)) return;
   ctx.imageSmoothingEnabled = false;
   for (let row = 0; row < gridRows.length; row++) {
@@ -1811,11 +1867,15 @@ export function renderBlueprintGrid(ctx, gridRows, tileSize = 32, floorColor = '
       const ch = line[col];
       const dx = col * tileSize;
       const dy = row * tileSize;
+      // Pass 1: Muted Walkable Ground with subtle 1-2px mortar/grass fleck (<25% luminance)
       ctx.fillStyle = floorColor;
       ctx.fillRect(dx, dy, tileSize, tileSize);
+      ctx.fillStyle = '#1c2230';
+      ctx.fillRect(dx + ((col * 7 + row * 13) % (tileSize - 4)) + 2, dy + ((row * 11 + col * 5) % (tileSize - 4)) + 2, 2, 2);
+      // Pass 2: Silhouette-outlined 8x8 asset
       const asset = GRIMDARK_ASSET_BY_TILE[ch];
       if (asset) {
-        drawAsset8x8(ctx, asset, dx, dy, tileSize);
+        drawAsset8x8(ctx, asset, dx, dy, tileSize, '#090d16');
       }
     }
   }

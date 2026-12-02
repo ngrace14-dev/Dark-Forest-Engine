@@ -589,14 +589,21 @@ if (!sovStalkRes.success || !sovHuntRes.success || !sovFeedRes.success || (Comma
 // 5I. Mirror src/core/commander_engine.js, grimdark_arpg_assets.js, grimdark_expansion_models.js & src/systems/commander_ui.js to ledger-mobile/
 import fs from 'node:fs';
 fs.copyFileSync('./src/core/grimdark_arpg_assets.js', './ledger-mobile/src/core/grimdark_arpg_assets.js');
+fs.copyFileSync('./src/core/grimdark-arpg-assets.js', './ledger-mobile/src/core/grimdark-arpg-assets.js');
 fs.copyFileSync('./src/core/grimdark_expansion_models.js', './ledger-mobile/src/core/grimdark_expansion_models.js');
+fs.copyFileSync('./src/core/grimdark-expansion-models.js', './ledger-mobile/src/core/grimdark-expansion-models.js');
 fs.copyFileSync('./src/core/commander_engine.js', './ledger-mobile/src/core/commander_engine.js');
 fs.copyFileSync('./src/systems/commander_ui.js', './ledger-mobile/src/systems/commander_ui.js');
 
 const assetCountCheck = (globalThis.GRIMDARK_ASSETS || []).length;
 const expModelCountCheck = Object.keys(globalThis.ALL_EXPANSION_MODELS_BY_ID || {}).length;
-if (assetCountCheck !== 75 || expModelCountCheck < 17) {
-    auditReport.bugsFound.push(`Expected 75 Grimdark ARPG 8x8 assets and 17 expansion models loaded, got assets=${assetCountCheck}, expansion=${expModelCountCheck}`);
+const ltmCheck = CommanderEngine.ForestOverworldEngine.localTacticalMap;
+const hasHollowWall = ltmCheck?.grid?.some(row => row.some(c => c.tileType === 'BLUEPRINT_WALL' && typeof c.neighborMask4Bit === 'number'));
+const hasHollowFloor = ltmCheck?.grid?.some(row => row.some(c => c.tileType === 'BLUEPRINT_FLOOR' && !c.solid));
+const hasHollowDoor = ltmCheck?.grid?.some(row => row.some(c => c.tileType === 'BLUEPRINT_DOOR' && !c.solid));
+const monolithBlockedFromLost = !CommanderEngine.ForestOverworldEngine.isLocalTilePureDeepWilderness(9, 9);
+if (assetCountCheck !== 75 || expModelCountCheck < 17 || !hasHollowWall || !hasHollowFloor || !hasHollowDoor || !monolithBlockedFromLost) {
+    auditReport.bugsFound.push(`Expected 75 Grimdark ARPG 8x8 assets, 17 expansion models, 4-neighbor autotiled hollow multi-tile rooms (wall=${hasHollowWall}, floor=${hasHollowFloor}, door=${hasHollowDoor}), and 1% LOST actor village/road exclusion (${monolithBlockedFromLost}).`);
 }
 
 console.log('--------------------------------------------------------------------------------');

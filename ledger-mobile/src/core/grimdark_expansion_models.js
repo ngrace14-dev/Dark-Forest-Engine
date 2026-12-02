@@ -407,21 +407,50 @@ export function gridToBitmask8x8(gridRows) {
   return gridRows.map((row) => row.split('').map((ch) => (ch === '#' ? 1 : 0)));
 }
 
+function isSilhouetteOutline8x8(grid, x, y) {
+  const row = grid[y] || '........';
+  if (row[x] === '#') return false;
+  const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  for (let i = 0; i < dirs.length; i++) {
+    const nx = x + dirs[i][0];
+    const ny = y + dirs[i][1];
+    if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+      if ((grid[ny] || '........')[nx] === '#') return true;
+    }
+  }
+  return false;
+}
+
+function pickTopLitColor8x8(grid, x, y, baseColor, accentColor) {
+  const aboveFilled = y > 0 && (grid[y - 1] || '........')[x] === '#';
+  return !aboveFilled ? (accentColor || baseColor) : (baseColor || accentColor);
+}
+
 /**
- * Draws a single 8x8 bit/pixel model onto a 2D canvas context.
+ * Draws a single 8x8 bit/pixel model onto a 2D canvas context with a non-overlapping
+ * 1px `#090d16` silhouette outline and top-edge lighting (zero diagonal static stripes).
  */
 export function drawModel8x8(ctx, model, dx, dy, size = 32, outlineColor = '#090d16') {
   if (!ctx || !model || !Array.isArray(model.pixelGrid8x8)) return;
+  const grid = model.pixelGrid8x8;
   const px = size / 8;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = outlineColor;
-  ctx.fillRect(dx, dy, size, size);
+  if (outlineColor) {
+    ctx.fillStyle = outlineColor;
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (isSilhouetteOutline8x8(grid, x, y)) {
+          ctx.fillRect(dx + x * px, dy + y * px, Math.ceil(px), Math.ceil(px));
+        }
+      }
+    }
+  }
   for (let y = 0; y < 8; y++) {
-    const row = model.pixelGrid8x8[y] || '........';
+    const row = grid[y] || '........';
     for (let x = 0; x < 8; x++) {
       if (row[x] === '#') {
-        ctx.fillStyle = (x + y) % 3 === 0 ? model.accent : model.color;
+        ctx.fillStyle = pickTopLitColor8x8(grid, x, y, model.color, model.accent);
         ctx.fillRect(dx + x * px, dy + y * px, Math.ceil(px), Math.ceil(px));
       }
     }
@@ -430,17 +459,27 @@ export function drawModel8x8(ctx, model, dx, dy, size = 32, outlineColor = '#090
 }
 
 /**
- * Renders an 8x8 expansion model as an inline SVG `<g>` string.
+ * Renders an 8x8 expansion model as an inline SVG `<g>` string with silhouette outline.
  */
 export function renderModel8x8Svg(model, dx, dy, size = 32, outlineColor = '#090d16', dimRatio = 1.0) {
   if (!model || !Array.isArray(model.pixelGrid8x8)) return '';
+  const grid = model.pixelGrid8x8;
   const px = size / 8;
-  let rects = outlineColor ? `<rect x="${dx}" y="${dy}" width="${size}" height="${size}" fill="${outlineColor}"/>` : '';
+  let rects = '';
+  if (outlineColor) {
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (isSilhouetteOutline8x8(grid, x, y)) {
+          rects += `<rect x="${(dx + x * px).toFixed(1)}" y="${(dy + y * px).toFixed(1)}" width="${Math.ceil(px)}" height="${Math.ceil(px)}" fill="${outlineColor}" opacity="${dimRatio}"/>`;
+        }
+      }
+    }
+  }
   for (let y = 0; y < 8; y++) {
-    const row = model.pixelGrid8x8[y] || '........';
+    const row = grid[y] || '........';
     for (let x = 0; x < 8; x++) {
       if (row[x] === '#') {
-        const col = (x + y) % 3 === 0 ? model.accent : model.color;
+        const col = pickTopLitColor8x8(grid, x, y, model.color, model.accent);
         rects += `<rect x="${(dx + x * px).toFixed(1)}" y="${(dy + y * px).toFixed(1)}" width="${Math.ceil(px)}" height="${Math.ceil(px)}" fill="${col}" opacity="${dimRatio}"/>`;
       }
     }
@@ -466,13 +505,21 @@ export function drawAnchorStone2x2(ctx, monolithModel, startX, startY, tileSize 
     const dy = startY + q.oy * tileSize;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = outlineColor;
-    ctx.fillRect(dx, dy, tileSize, tileSize);
+    if (outlineColor) {
+      ctx.fillStyle = outlineColor;
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          if (isSilhouetteOutline8x8(grid, x, y)) {
+            ctx.fillRect(dx + x * px, dy + y * px, Math.ceil(px), Math.ceil(px));
+          }
+        }
+      }
+    }
     for (let y = 0; y < 8; y++) {
       const row = grid[y] || '........';
       for (let x = 0; x < 8; x++) {
         if (row[x] === '#') {
-          ctx.fillStyle = (x + y) % 4 === 0 ? monolithModel.accent : monolithModel.color;
+          ctx.fillStyle = pickTopLitColor8x8(grid, x, y, monolithModel.color, monolithModel.accent);
           ctx.fillRect(dx + x * px, dy + y * px, Math.ceil(px), Math.ceil(px));
         }
       }
@@ -489,12 +536,21 @@ export function renderAnchorStoneQuadrantSvg(monolithModel, ox, oy, dx, dy, tile
   const key = oy === 0 ? (ox === 0 ? 'topLeft' : 'topRight') : (ox === 0 ? 'bottomLeft' : 'bottomRight');
   const grid = monolithModel.wireframe2x2[key] || [];
   const px = tileSize / 8;
-  let rects = outlineColor ? `<rect x="${dx}" y="${dy}" width="${tileSize}" height="${tileSize}" fill="${outlineColor}"/>` : '';
+  let rects = '';
+  if (outlineColor) {
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (isSilhouetteOutline8x8(grid, x, y)) {
+          rects += `<rect x="${(dx + x * px).toFixed(1)}" y="${(dy + y * px).toFixed(1)}" width="${Math.ceil(px)}" height="${Math.ceil(px)}" fill="${outlineColor}" opacity="${dimRatio}"/>`;
+        }
+      }
+    }
+  }
   for (let y = 0; y < 8; y++) {
     const row = grid[y] || '........';
     for (let x = 0; x < 8; x++) {
       if (row[x] === '#') {
-        const col = (x + y) % 4 === 0 ? monolithModel.accent : monolithModel.color;
+        const col = pickTopLitColor8x8(grid, x, y, monolithModel.color, monolithModel.accent);
         rects += `<rect x="${(dx + x * px).toFixed(1)}" y="${(dy + y * px).toFixed(1)}" width="${Math.ceil(px)}" height="${Math.ceil(px)}" fill="${col}" opacity="${dimRatio}"/>`;
       }
     }
