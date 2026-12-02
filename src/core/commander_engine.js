@@ -29,6 +29,27 @@ import {
     drawAnchorStone2x2,
     renderAnchorStoneQuadrantSvg
 } from './grimdark_expansion_models.js';
+import {
+    TILE_CODE as CAPITAL_TILE_CODE,
+    ZONE_CODE as CAPITAL_ZONE_CODE,
+    CAPITAL_TILE_META,
+    CAPITAL_STAGE_SPECS,
+    resolveCapitalStageByPopulation,
+    buildCapitalMapInstance,
+    sliceCapitalViewport20x20,
+    verifyCapitalConnectivityGuarantees,
+    applyCapitalDestructionPass,
+    buildCapitalHostilePacks
+} from '../data/capital_blueprints.js';
+import {
+    THORNVALE_STAGE_SPECS,
+    resolveThornvaleStageByPopulation,
+    buildThornvaleMapInstance,
+    sliceThornvaleViewport20x20,
+    verifyThornvaleConnectivityGuarantees,
+    applyThornvaleDestructionPass,
+    buildThornvaleHostilePacks
+} from '../data/village_blueprints.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 rootScope.GRIMDARK_ASSETS = GRIMDARK_ASSETS;
@@ -37,6 +58,10 @@ rootScope.GRIMDARK_ASSET_BY_TILE = GRIMDARK_ASSET_BY_TILE;
 rootScope.ALL_EXPANSION_MODELS_BY_ID = ALL_EXPANSION_MODELS_BY_ID;
 rootScope.VILLAGE_STRUCTURE_BY_CODE = VILLAGE_STRUCTURE_BY_CODE;
 rootScope.INTERACTION_LOOT_BY_CODE = INTERACTION_LOOT_BY_CODE;
+rootScope.CAPITAL_TILE_CODE = CAPITAL_TILE_CODE;
+rootScope.CAPITAL_ZONE_CODE = CAPITAL_ZONE_CODE;
+rootScope.CAPITAL_TILE_META = CAPITAL_TILE_META;
+rootScope.CAPITAL_STAGE_SPECS = CAPITAL_STAGE_SPECS;
 
 // Ensure minimal global state hooks exist even before 3D engine boot
 rootScope.EngineParams = rootScope.EngineParams || {
@@ -113,6 +138,164 @@ export const CANONICAL_BEDROCK_SETTLEMENTS = [
     { id: 19, name: "Terminus", house: "House Terminus", industry: "containment_defense", population: 9876, barrierFuel: 50, chainsIntegrity: 100 },
     { id: 20, name: "Aegis Rest (Outer Ward)", house: "Crown Outer Sanctuary", industry: "spatial_stabilization", population: 6400, barrierFuel: 50, chainsIntegrity: 100 }
 ];
+
+/**
+ * Canonical 21-Settlement (20 Surface Bedrock + #7 Epitaph) Architectural Blueprint Registry.
+ * (The 20 Endless Dune flotilla settlements remain strictly gated/unrendered for the later Dune expansion.)
+ */
+export const CANONICAL_SETTLEMENT_BLUEPRINTS = Object.freeze({
+    0: {
+        id: 0, name: "The Capital", house: "House Aethel", roadAxis: "CROSS", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Obsidian Royal Chancery", code: "ocp_containment_post", wallTile: "B", doorSide: "SOUTH", loot: "WANTED_POSTER" },
+            { x0: 12, y0: 2, w: 6, h: 5, title: "Crucible Barrier Fuel Refinery", code: "barrier_pylon", wallTile: "K", doorSide: "SOUTH", loot: "barrier_fuel_item" },
+            { x0: 2, y0: 13, w: 6, h: 5, title: "Grand Scribal Archive", code: "scribal_armory", wallTile: "S", doorSide: "NORTH", loot: "ASH_TONGUE_RUNE" }
+        ]
+    },
+    1: {
+        id: 1, name: "Oakhaven", house: "House Oakheart", roadAxis: "EW", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Oakheart Ironwood Sawmill & Armory", code: "scribal_armory", wallTile: "W", doorSide: "SOUTH", loot: "WANTED_POSTER" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Heartwood Palisade Watch", code: "runic_watchtower", wallTile: "T", doorSide: "NORTH", loot: "barrier_fuel_item" }
+        ]
+    },
+    2: {
+        id: 2, name: "Gallows Hill", house: "House Gallows", roadAxis: "NS", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 3, w: 5, h: 5, title: "Gallows Runic Dust Mill", code: "scribal_armory", wallTile: "M", doorSide: "EAST", loot: "ASH_TONGUE_RUNE" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Tether-Chain Gibbet Keep", code: "ocp_containment_post", wallTile: "B", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    },
+    3: {
+        id: 3, name: "Mire's Edge", house: "House Mire", roadAxis: "DIAG_NE", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Fungal Binder Apothecary", code: "scribal_armory", wallTile: "P", doorSide: "SOUTH", loot: "ASH_TONGUE_RUNE" },
+            { x0: 12, y0: 13, w: 6, h: 5, title: "Sluice-Drain Quarantine Ward", code: "ocp_containment_post", wallTile: "I", doorSide: "NORTH", loot: "barrier_fuel_item" }
+        ]
+    },
+    4: {
+        id: 4, name: "Blackwood", house: "House Blackwood", roadAxis: "EW", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 3, y0: 2, w: 5, h: 5, title: "Slag-Weevil Extraction Foundry", code: "scribal_armory", wallTile: "K", doorSide: "SOUTH", loot: "barrier_fuel_item" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Blackwood Crossbow Bastion", code: "runic_watchtower", wallTile: "T", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    },
+    5: {
+        id: 5, name: "Hollow Creek", house: "House Hollow", roadAxis: "NS", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 5, h: 6, title: "Gator-Leather Tannery & Sluice", code: "scribal_armory", wallTile: "L", doorSide: "SOUTH", loot: "WANTED_POSTER" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Creek-Ward Watchtower", code: "runic_watchtower", wallTile: "T", doorSide: "NORTH", loot: "barrier_fuel_item" }
+        ]
+    },
+    6: {
+        id: 6, name: "Ashen Hold", house: "House Ashen", roadAxis: "EW", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Basalt Tablet Scriptorium", code: "scribal_armory", wallTile: "V", doorSide: "SOUTH", loot: "ASH_TONGUE_RUNE" },
+            { x0: 12, y0: 12, w: 6, h: 5, title: "Ashen Diamond-Cut Quarry Keep", code: "ocp_containment_post", wallTile: "B", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    },
+    7: {
+        id: 7, name: "Epitaph", house: "Hidden Sanctuary of Epitaph", roadAxis: "CROSS", isEpitaphAnomaly: true, hiddenGapKeeper: true, monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Fallen-Era Household Rune Sanctum", code: "ocp_containment_post", wallTile: "A", doorSide: "SOUTH", loot: "ASH_TONGUE_RUNE" },
+            { x0: 12, y0: 2, w: 6, h: 5, title: "18,000-Year Objective Chronicle Vault", code: "scribal_armory", wallTile: "V", doorSide: "SOUTH", loot: "ASH_TONGUE_RUNE" },
+            { x0: 12, y0: 12, w: 6, h: 5, title: "Unilateral Pale Verdict Reliquary", code: "barrier_pylon", wallTile: "!", doorSide: "NORTH", loot: "SOVEREIGN_ORB" }
+        ]
+    },
+    8: {
+        id: 8, name: "Crow's Perch", house: "House Crow", roadAxis: "DIAG_NW", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 5, h: 5, title: "Whisper-Guild Rookery Spire", code: "runic_watchtower", wallTile: "S", doorSide: "SOUTH", loot: "WANTED_POSTER" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Cipher Dossier Ledger House", code: "scribal_armory", wallTile: "H", doorSide: "NORTH", loot: "ASH_TONGUE_RUNE" }
+        ]
+    },
+    9: {
+        id: 9, name: "Widow's Web", house: "House Widow", roadAxis: "EW", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 3, w: 6, h: 5, title: "Siphon-Vine Cold Resin Still", code: "barrier_pylon", wallTile: "P", doorSide: "SOUTH", loot: "barrier_fuel_item" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Silk-Spindle Assassin Guildhall", code: "ocp_containment_post", wallTile: "A", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    },
+    10: {
+        id: 10, name: "Thornbury", house: "House Thorn", roadAxis: "NS", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Pacifying Wax Apiary & Press", code: "scribal_armory", wallTile: "P", doorSide: "SOUTH", loot: "ASH_TONGUE_RUNE" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Bramble-Thorn Curtain Bastion", code: "runic_watchtower", wallTile: "W", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    },
+    11: {
+        id: 11, name: "Gloomhaven", house: "House Gloom", roadAxis: "EW", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Gloom-Glass Alembic Kiln (Focus Seat)", code: "scribal_armory", wallTile: "K", doorSide: "SOUTH", loot: "ASH_TONGUE_RUNE" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Refraction Observatory Tower", code: "runic_watchtower", wallTile: "S", doorSide: "NORTH", loot: "barrier_fuel_item" }
+        ]
+    },
+    12: {
+        id: 12, name: "Duskendale", house: "House Dusken", roadAxis: "NS", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Kinetic-Silk Loom & Armory", code: "scribal_armory", wallTile: "H", doorSide: "SOUTH", loot: "WANTED_POSTER" },
+            { x0: 12, y0: 12, w: 6, h: 5, title: "Dusk-Veil Sluice Gatehouse", code: "ocp_containment_post", wallTile: "G", doorSide: "NORTH", loot: "barrier_fuel_item" }
+        ]
+    },
+    13: {
+        id: 13, name: "Grimsby", house: "House Grim", roadAxis: "EW", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "50-Ton Anchor-Chain Great Forge", code: "scribal_armory", wallTile: "K", doorSide: "SOUTH", loot: "barrier_fuel_item" },
+            { x0: 12, y0: 12, w: 6, h: 5, title: "Wrought-Iron Winch Bastion", code: "ocp_containment_post", wallTile: "B", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    },
+    14: {
+        id: 14, name: "Shadowfen", house: "House Shadowfen", roadAxis: "DIAG_NE", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Pre-Fuel Matrix Alchemical Vat", code: "barrier_pylon", wallTile: "I", doorSide: "SOUTH", loot: "barrier_fuel_item" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Fen-Mist Containment Post", code: "ocp_containment_post", wallTile: "V", doorSide: "NORTH", loot: "ASH_TONGUE_RUNE" }
+        ]
+    },
+    15: {
+        id: 15, name: "Blighted Watch", house: "House Blightwatch", roadAxis: "NS", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Parasite Antidote Plague Infirmary", code: "scribal_armory", wallTile: "I", doorSide: "SOUTH", loot: "ASH_TONGUE_RUNE" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Conduit-Rod Lightning Belfry", code: "runic_watchtower", wallTile: "T", doorSide: "NORTH", loot: "barrier_fuel_item" }
+        ]
+    },
+    16: {
+        id: 16, name: "Bleakmire", house: "House Bleak", roadAxis: "EW", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Pale-Cap & Titan-Bone Ossuary", code: "scribal_armory", wallTile: "V", doorSide: "SOUTH", loot: "ASH_TONGUE_RUNE" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Mausoleum Bulwark Keep", code: "ocp_containment_post", wallTile: "M", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    },
+    17: {
+        id: 17, name: "Wraith's End", house: "House Wraith", roadAxis: "NS", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Leviathan Deep-Oil Boilery", code: "barrier_pylon", wallTile: "K", doorSide: "SOUTH", loot: "barrier_fuel_item" },
+            { x0: 12, y0: 12, w: 6, h: 5, title: "Abyssal Salvage Wharf & Vault", code: "ocp_containment_post", wallTile: "L", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    },
+    18: {
+        id: 18, name: "Cullfield", house: "House Cull", roadAxis: "EW", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Cardiac Catalyst Slaughterhouse", code: "scribal_armory", wallTile: "W", doorSide: "SOUTH", loot: "ASH_TONGUE_RUNE" },
+            { x0: 12, y0: 12, w: 6, h: 5, title: "Crimson Barbican Garrison", code: "ocp_containment_post", wallTile: "G", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    },
+    19: {
+        id: 19, name: "Terminus", house: "House Terminus", roadAxis: "NS", isTerminusFortress: true, monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "World's End Gate Barbican (300 Elites)", code: "ocp_containment_post", wallTile: "G", doorSide: "SOUTH", loot: "WANTED_POSTER" },
+            { x0: 12, y0: 2, w: 6, h: 5, title: "Legal Horizon Fuel Still & Pylon", code: "barrier_pylon", wallTile: "K", doorSide: "SOUTH", loot: "barrier_fuel_item" },
+            { x0: 12, y0: 12, w: 6, h: 5, title: "3-Stage Bone-Carving Sanctum", code: "scribal_armory", wallTile: "B", doorSide: "NORTH", loot: "ASH_TONGUE_RUNE" }
+        ]
+    },
+    20: {
+        id: 20, name: "Aegis Rest (Outer Ward)", house: "Crown Outer Sanctuary", roadAxis: "CROSS", monolithPos: { gx: 9, gy: 9 },
+        rooms: [
+            { x0: 2, y0: 2, w: 6, h: 5, title: "Outer Ward Spatial Stabilization Post", code: "ocp_containment_post", wallTile: "B", doorSide: "SOUTH", loot: "barrier_fuel_item" },
+            { x0: 13, y0: 12, w: 5, h: 5, title: "Horizon Relay Watchtower", code: "runic_watchtower", wallTile: "T", doorSide: "NORTH", loot: "WANTED_POSTER" }
+        ]
+    }
+});
+rootScope.CANONICAL_SETTLEMENT_BLUEPRINTS = CANONICAL_SETTLEMENT_BLUEPRINTS;
 
 export const SQUAD_ARMORY_CATALOG = {
     ironwood_spear: { id: 'ironwood_spear', name: 'Oakheart Ironwood Spear', slot: 'weapon', preferredRole: 'warden', buyPrice: 8, sellPrice: 5, bonuses: { meleeAtt: 4, meleeDef: 2 }, desc: '+4 Melee Att, +2 Melee Def' },
@@ -4797,8 +4980,543 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
     movingTargetEntities: [],
     overworldLogs: [],
     huntProgress: 0,
+    capitalPopulation: 2500,
+    activeCapitalInstance: null,
+    capitalState: {
+        barrierFailed: false,
+        isDestroyed: false,
+        stageLocked: null,
+        stageIdLocked: null,
+        initialStageActors: 2500,
+        casualtyCount: 0,
+        casualtyRatio: 0,
+        survivingActors: 2500,
+        monolithStatus: 'INTACT_BEDROCK_TETHER',
+        fuelDistributionSevered: false,
+        destructionSeed: null,
+        hostilePacksSpawned: 0
+    },
     localTacticalMap: null, // Active XCOM × Bannerlord Local Area Tactical Map state (Cyan Blips, Local FoW, Stealth, Raid/Kidnap)
     companionSyncHistory: [],
+
+    getOrBuildCapitalInstance(overridePop = null) {
+        const lockedPop = this.capitalState?.isDestroyed && this.capitalState?.stageLocked
+            ? this.capitalState.stageLocked
+            : null;
+        const targetPop = Math.max(0, Number(lockedPop ?? overridePop ?? this.capitalPopulation ?? 2500));
+        const targetStage = resolveCapitalStageByPopulation(targetPop);
+        const worldSeed = Number(rootScope.EngineParams?.worldSeed || 1337);
+        if (!this.activeCapitalInstance || this.activeCapitalInstance.stageId !== targetStage.stageId) {
+            this.activeCapitalInstance = buildCapitalMapInstance(targetPop, worldSeed);
+        }
+        this.activeCapitalInstance.population = targetPop;
+        if (this.capitalState?.isDestroyed && !this.activeCapitalInstance.isDestroyed) {
+            applyCapitalDestructionPass(this.activeCapitalInstance, this.capitalState.destructionSeed || 666);
+        }
+        return this.activeCapitalInstance;
+    },
+
+    evaluateCapitalBarrierFailure(params = {}) {
+        const currentInst = this.getOrBuildCapitalInstance(params.population ?? this.capitalPopulation);
+        const baselinePop = Math.max(
+            2500,
+            Number(params.initialStageActors ?? this.capitalState?.initialStageActors ?? (currentInst.phaseNumber === 3 ? 10000 : (currentInst.phaseNumber === 2 ? 5000 : 2500)))
+        );
+        const barrierFailed = Boolean(params.barrierFailed ?? this.capitalState?.barrierFailed);
+        const casualtyCount = Math.max(0, Math.round(Number(params.casualtyCount ?? this.capitalState?.casualtyCount ?? 0)));
+        const casualtyRatio = Number((casualtyCount / baselinePop).toFixed(4));
+        const survivingActors = Math.max(0, baselinePop - casualtyCount);
+        const meetsThreshold = barrierFailed && (casualtyRatio >= 0.65 || survivingActors <= Math.floor(baselinePop * 0.35));
+
+        if (!meetsThreshold) {
+            this.capitalState = {
+                ...(this.capitalState || {}),
+                barrierFailed,
+                initialStageActors: baselinePop,
+                casualtyCount,
+                casualtyRatio,
+                survivingActors
+            };
+            return { triggered: false, isDestroyed: Boolean(this.capitalState?.isDestroyed), capitalState: this.capitalState };
+        }
+        return this.triggerCapitalBarrierFailure(casualtyRatio, params.destructionSeed || 666, baselinePop, casualtyCount);
+    },
+
+    triggerCapitalBarrierFailure(casualtyRatio = 0.68, destructionSeed = 666, initialStageActorsOverride = null, casualtyCountOverride = null) {
+        const preInst = this.getOrBuildCapitalInstance(this.capitalPopulation);
+        const baselinePop = Number(initialStageActorsOverride ?? (preInst.phaseNumber === 3 ? 10000 : (preInst.phaseNumber === 2 ? 5000 : 2500)));
+        const ratio = Math.max(0.65, Math.min(1.0, Number(casualtyRatio) || 0.68));
+        const casualties = casualtyCountOverride !== null ? Number(casualtyCountOverride) : Math.ceil(baselinePop * ratio);
+        const survivors = Math.max(0, baselinePop - casualties);
+
+        // Lock structural tier to the stage reached before Barrier Failure (never shrink back down!)
+        this.capitalState = {
+            barrierFailed: true,
+            isDestroyed: true,
+            stageLocked: baselinePop,
+            stageIdLocked: preInst.stageId,
+            sizeLocked: preInst.size,
+            initialStageActors: baselinePop,
+            casualtyCount: casualties,
+            casualtyRatio: Number((casualties / baselinePop).toFixed(4)),
+            survivingActors: survivors,
+            monolithStatus: 'SHATTERED_BARRIER_FAILURE',
+            fuelDistributionSevered: true,
+            destructionSeed: Number(destructionSeed) || 666,
+            hostilePacksSpawned: 0
+        };
+
+        applyCapitalDestructionPass(preInst, this.capitalState.destructionSeed);
+
+        const capNode = CANONICAL_BEDROCK_SETTLEMENTS.find(s => Number(s.id) === 0);
+        if (capNode) {
+            capNode.barrierFuel = 0;
+            capNode.chainsIntegrity = 0;
+            capNode.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+        }
+        if (CampaignManager.state?.house && String(CampaignManager.state.house.houseId || '').toLowerCase().includes('aethel')) {
+            CampaignManager.state.house.barrierFuelUnits = 0;
+            CampaignManager.state.house.chainsIntegrity = 0;
+        }
+
+        let capitalKIA = 0;
+        if (rootScope.ActorStatusTrackerSystem?.records) {
+            const capActors = Array.from(rootScope.ActorStatusTrackerSystem.records.values())
+                .filter(r => String(r.settlement || '').toLowerCase().includes('capital'));
+            const killTarget = Math.ceil(capActors.length * ratio);
+            capActors.forEach((rec, idx) => {
+                if (idx < killTarget) {
+                    rec.status = 'KIA_BARRIER_FAILURE';
+                    rec.notes = `Lost during Obsidian Citadel Barrier Failure (${preInst.stageId})`;
+                    capitalKIA++;
+                } else {
+                    rec.notes = 'Fortified cellar pocket / outward refugee track holdout';
+                }
+            });
+        }
+
+        const ltm = this.localTacticalMap;
+        const hostilePacks = buildCapitalHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 10, ltm?.capitalCamY || preInst.cy - 10);
+        this.capitalState.hostilePacksSpawned = hostilePacks.length;
+
+        if (ltm?.active && ltm?.isCapitalMetropolis) {
+            const slice = sliceCapitalViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 20, 20);
+            ltm.grid = slice.grid;
+            ltm.isCapitalDestroyed = true;
+            ltm.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+            ltm.capitalState = { ...this.capitalState };
+            ltm.capitalDestructionStats = preInst.destructionStats;
+            ltm.enemyUnits = hostilePacks;
+            ltm.tacticalLogs.unshift(`💀🔥 [BARRIER FAILURE — THE CAPITAL OVERWHELMED (${preInst.stageId} LOCKED AT ${preInst.size}×${preInst.size})] Anchor-Stone Monolith shattered! ${casualties.toLocaleString()}/${baselinePop.toLocaleString()} (${Math.round(this.capitalState.casualtyRatio * 100)}%) casualties — ${survivors.toLocaleString()} holdouts remaining. Dependent House Barrier Fuel severed!`);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+
+        const dispatchMsg = `💀⛓️ [ROYAL CITADEL BARRIER FAILURE — ${preInst.stageId}] The Anchor-Stone Monolith at The Capital (r = 0) has shattered after Barrier Failure and ${Math.round(this.capitalState.casualtyRatio * 100)}% casualties (${casualties.toLocaleString()} KIA_BARRIER_FAILURE). Barrier Fuel distribution to all Noble Houses severed!`;
+        if (rootScope.LogDispatchManager?.dispatches) {
+            rootScope.LogDispatchManager.dispatches.unshift({
+                id: `disp_cap_ruin_${Date.now()}`,
+                day: rootScope.EngineParams?.worldDay || 1,
+                type: 'BARRIER FAILURE ALERT',
+                sender: 'Shattered Chancery Beacon',
+                title: `THE CAPITAL HAS FALLEN (${preInst.stageId})`,
+                body: dispatchMsg,
+                read: false
+            });
+        }
+
+        return {
+            success: true,
+            triggered: true,
+            isDestroyed: true,
+            stageIdLocked: preInst.stageId,
+            sizeLocked: preInst.size,
+            monolithStatus: 'SHATTERED_BARRIER_FAILURE',
+            capitalState: { ...this.capitalState },
+            destructionStats: preInst.destructionStats,
+            capitalKIA,
+            hostilePacksCount: hostilePacks.length,
+            message: dispatchMsg
+        };
+    },
+
+    setCapitalPopulation(newPop = 2500) {
+        const pop = Math.max(0, Math.round(Number(newPop) || 2500));
+        if (this.capitalState?.isDestroyed) {
+            const lockedInst = this.getOrBuildCapitalInstance();
+            return {
+                success: false,
+                lockedByBarrierFailure: true,
+                population: lockedInst.population,
+                stageId: lockedInst.stageId,
+                phaseNumber: lockedInst.phaseNumber,
+                size: lockedInst.size,
+                cx: lockedInst.cx,
+                cy: lockedInst.cy,
+                message: `💀 [CAPITAL TIER LOCKED AT ${lockedInst.stageId} (${lockedInst.size}×${lockedInst.size})] Barrier Failure locked structural ruins; city cannot shrink or rebuild.`
+            };
+        }
+        const prevInst = this.activeCapitalInstance;
+        const prevStageId = prevInst?.stageId || null;
+        this.capitalPopulation = pop;
+
+        let relCamDX = 0;
+        let relCamDY = 0;
+        let relBlips = [];
+        const ltm = this.localTacticalMap;
+        if (prevInst && ltm?.active && ltm?.isCapitalMetropolis) {
+            relCamDX = (ltm.capitalCamX || 0) - prevInst.cx;
+            relCamDY = (ltm.capitalCamY || 0) - prevInst.cy;
+            relBlips = (ltm.squadBlips || []).map(b => ({
+                blipId: b.blipId,
+                dx: (ltm.capitalCamX || 0) + b.gx - prevInst.cx,
+                dy: (ltm.capitalCamY || 0) + b.gy - prevInst.cy
+            }));
+        }
+
+        const nextInst = this.getOrBuildCapitalInstance(pop);
+        if (ltm?.active && ltm?.isCapitalMetropolis && prevStageId !== nextInst.stageId) {
+            const newCamX = Math.max(0, Math.min(nextInst.size - 20, nextInst.cx + relCamDX));
+            const newCamY = Math.max(0, Math.min(nextInst.size - 20, nextInst.cy + relCamDY));
+            const slice = sliceCapitalViewport20x20(nextInst, newCamX, newCamY, 20, 20);
+            ltm.grid = slice.grid;
+            ltm.capitalStageId = nextInst.stageId;
+            ltm.capitalPhase = nextInst.phaseNumber;
+            ltm.capitalSize = nextInst.size;
+            ltm.capitalPopulation = pop;
+            ltm.capitalCx = nextInst.cx;
+            ltm.capitalCy = nextInst.cy;
+            ltm.capitalCamX = slice.camX;
+            ltm.capitalCamY = slice.camY;
+            ltm.capitalWaypoints = nextInst.waypoints;
+            relBlips.forEach(rb => {
+                const b = ltm.squadBlips.find(sb => sb.blipId === rb.blipId);
+                if (b) {
+                    b.gx = Math.max(0, Math.min(19, (nextInst.cx + rb.dx) - slice.camX));
+                    b.gy = Math.max(0, Math.min(19, (nextInst.cy + rb.dy) - slice.camY));
+                }
+            });
+            this.recomputeLocalFogOfWar();
+            ltm.tacticalLogs.unshift(`🏛️📈 [THE CAPITAL EXPANDED -> ${nextInst.stageId}] Population reached ${pop.toLocaleString()}! City footprint expanded outward to ${nextInst.size}×${nextInst.size} tiles while preserving your relative coordinates.`);
+        } else if (ltm?.active && ltm?.isCapitalMetropolis) {
+            ltm.capitalPopulation = pop;
+        }
+        return {
+            success: true,
+            population: pop,
+            stageId: nextInst.stageId,
+            phaseNumber: nextInst.phaseNumber,
+            size: nextInst.size,
+            cx: nextInst.cx,
+            cy: nextInst.cy,
+            message: `🏛️ [CAPITAL MILESTONE] The Capital at ${nextInst.stageId} (${nextInst.size}×${nextInst.size} | Pop: ${pop.toLocaleString()}).`
+        };
+    },
+
+    jumpToCapitalWaypoint(waypointId = 'INNER_CITADEL_MONOLITH') {
+        if (!this.localTacticalMap?.active || !this.localTacticalMap?.isCapitalMetropolis) {
+            this.partyX = 2000;
+            this.partyY = 2000;
+            this.partyNodeId = 0;
+            this.openLocalTacticalMap({ worldX: 2000, worldY: 2000 });
+        }
+        const ltm = this.localTacticalMap;
+        const capInst = this.getOrBuildCapitalInstance();
+        const wp = capInst.waypoints?.[waypointId] || capInst.waypoints?.INNER_CITADEL_MONOLITH;
+        if (!wp) return { success: false, message: 'Capital waypoint not found.' };
+
+        const camX = Math.max(0, Math.min(capInst.size - 20, wp.gx - 10));
+        const camY = Math.max(0, Math.min(capInst.size - 20, wp.gy - 10));
+        const slice = sliceCapitalViewport20x20(capInst, camX, camY, 20, 20);
+        ltm.grid = slice.grid;
+        ltm.capitalCamX = slice.camX;
+        ltm.capitalCamY = slice.camY;
+        ltm.exploredLocalCells = new Set();
+        if (capInst.isDestroyed) {
+            ltm.isCapitalDestroyed = true;
+            ltm.monolithStatus = capInst.monolithStatus || 'SHATTERED_BARRIER_FAILURE';
+            ltm.capitalState = { ...this.capitalState };
+            ltm.capitalDestructionStats = capInst.destructionStats;
+            ltm.enemyUnits = buildCapitalHostilePacks(capInst, slice.camX, slice.camY);
+        }
+
+        const leadX = Math.max(0, Math.min(19, wp.gx - slice.camX));
+        const leadY = Math.max(0, Math.min(19, wp.gy - slice.camY));
+        (ltm.squadBlips || []).forEach((b, idx) => {
+            const ox = idx === 0 ? 0 : (idx % 2 === 1 ? 1 : -1);
+            const oy = idx === 0 ? 0 : (idx > 2 ? 1 : 0);
+            const tx = Math.max(0, Math.min(19, leadX + ox));
+            const ty = Math.max(0, Math.min(19, leadY + oy));
+            b.gx = !ltm.grid?.[ty]?.[tx]?.solid ? tx : leadX;
+            b.gy = !ltm.grid?.[ty]?.[tx]?.solid ? ty : leadY;
+        });
+        this.recomputeLocalFogOfWar();
+        const msg = `🏛️🧭 [CAPITAL QUARTER JUMP -> ${wp.label}] Positioned squad at (${wp.gx}, ${wp.gy}) inside ${capInst.stageId} (${capInst.size}×${capInst.size}).`;
+        ltm.tacticalLogs.unshift(msg);
+        if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        return { success: true, waypoint: wp, camX: slice.camX, camY: slice.camY, message: msg };
+    },
+
+    verifyCapitalBlueprint(population = null) {
+        const capInst = this.getOrBuildCapitalInstance(population);
+        return verifyCapitalConnectivityGuarantees(capInst);
+    },
+
+    thornvalePopulation: 500,
+    activeThornvaleInstance: null,
+    anchorChainSeveredFromLink: null,
+    thornvaleState: {
+        barrierFailed: false,
+        isDestroyed: false,
+        stageLocked: null,
+        stageIdLocked: null,
+        sizeLocked: null,
+        initialStageActors: 500,
+        casualtyCount: 0,
+        casualtyRatio: 0,
+        survivingActors: 500,
+        monolithStatus: 'INTACT_BEDROCK_TETHER',
+        anchorChainSeveredFromLink: null,
+        destructionSeed: null,
+        hostilePacksSpawned: 0
+    },
+
+    getOrBuildThornvaleInstance(overridePop = null) {
+        const lockedPop = this.thornvaleState?.isDestroyed && this.thornvaleState?.stageLocked
+            ? this.thornvaleState.stageLocked
+            : null;
+        const targetPop = Math.max(0, Number(lockedPop ?? overridePop ?? this.thornvalePopulation ?? 500));
+        const targetStage = resolveThornvaleStageByPopulation(targetPop);
+        const worldSeed = Number(rootScope.EngineParams?.worldSeed || 1337);
+        const shiftEpoch = Math.floor(((rootScope.EngineParams?.worldDay || 1) - 1) / 14);
+        if (!this.activeThornvaleInstance || this.activeThornvaleInstance.stageId !== targetStage.stageId || this.activeThornvaleInstance.shiftEpoch !== shiftEpoch) {
+            this.activeThornvaleInstance = buildThornvaleMapInstance(targetPop, worldSeed, shiftEpoch);
+        }
+        this.activeThornvaleInstance.population = targetPop;
+        if (this.thornvaleState?.isDestroyed && !this.activeThornvaleInstance.isDestroyed) {
+            applyThornvaleDestructionPass(this.activeThornvaleInstance, this.thornvaleState.destructionSeed || 777);
+        }
+        return this.activeThornvaleInstance;
+    },
+
+    setThornvalePopulation(newPop = 500) {
+        const pop = Math.max(0, Math.round(Number(newPop) || 500));
+        if (this.thornvaleState?.isDestroyed) {
+            const lockedInst = this.getOrBuildThornvaleInstance();
+            return {
+                success: false,
+                lockedByBarrierFailure: true,
+                population: lockedInst.population,
+                stageId: lockedInst.stageId,
+                phaseNumber: lockedInst.phaseNumber,
+                size: lockedInst.size,
+                message: `💀 [THORNVALE TIER LOCKED AT ${lockedInst.stageId} (${lockedInst.size}×${lockedInst.size})] Barrier Failure locked structural ruins; settlement cannot shrink or rebuild.`
+            };
+        }
+        const prevInst = this.activeThornvaleInstance;
+        const prevStageId = prevInst?.stageId || null;
+        this.thornvalePopulation = pop;
+
+        let relCamDX = 0;
+        let relCamDY = 0;
+        let relBlips = [];
+        const ltm = this.localTacticalMap;
+        if (prevInst && ltm?.active && ltm?.isThornvaleVillage) {
+            relCamDX = (ltm.capitalCamX || 0) - prevInst.cx;
+            relCamDY = (ltm.capitalCamY || 0) - prevInst.cy;
+            relBlips = (ltm.squadBlips || []).map(b => ({
+                blipId: b.blipId,
+                dx: (ltm.capitalCamX || 0) + b.gx - prevInst.cx,
+                dy: (ltm.capitalCamY || 0) + b.gy - prevInst.cy
+            }));
+        }
+
+        const nextInst = this.getOrBuildThornvaleInstance(pop);
+        if (ltm?.active && ltm?.isThornvaleVillage && prevStageId !== nextInst.stageId) {
+            const newCamX = Math.max(0, Math.min(nextInst.size - 20, nextInst.cx + relCamDX));
+            const newCamY = Math.max(0, Math.min(nextInst.size - 20, nextInst.cy + relCamDY));
+            const slice = sliceThornvaleViewport20x20(nextInst, newCamX, newCamY, 20, 20);
+            ltm.grid = slice.grid;
+            ltm.capitalStageId = nextInst.stageId;
+            ltm.capitalPhase = nextInst.phaseNumber;
+            ltm.capitalSize = nextInst.size;
+            ltm.capitalPopulation = pop;
+            ltm.capitalCx = nextInst.cx;
+            ltm.capitalCy = nextInst.cy;
+            ltm.capitalCamX = slice.camX;
+            ltm.capitalCamY = slice.camY;
+            ltm.capitalWaypoints = nextInst.waypoints;
+            relBlips.forEach(rb => {
+                const b = ltm.squadBlips.find(sb => sb.blipId === rb.blipId);
+                if (b) {
+                    b.gx = Math.max(0, Math.min(19, (nextInst.cx + rb.dx) - slice.camX));
+                    b.gy = Math.max(0, Math.min(19, (nextInst.cy + rb.dy) - slice.camY));
+                }
+            });
+            this.recomputeLocalFogOfWar();
+            ltm.tacticalLogs.unshift(`🌿📈 [THORNVALE LINK 1 EXPANDED -> ${nextInst.stageId}] Population reached ${pop.toLocaleString()}! Footprint expanded outward to ${nextInst.size}×${nextInst.size} tiles.`);
+        } else if (ltm?.active && ltm?.isThornvaleVillage) {
+            ltm.capitalPopulation = pop;
+        }
+        return {
+            success: true,
+            population: pop,
+            stageId: nextInst.stageId,
+            phaseNumber: nextInst.phaseNumber,
+            size: nextInst.size,
+            cx: nextInst.cx,
+            cy: nextInst.cy,
+            message: `🌿 [THORNVALE MILESTONE] Link 1 at ${nextInst.stageId} (${nextInst.size}×${nextInst.size} | Pop: ${pop.toLocaleString()}).`
+        };
+    },
+
+    evaluateThornvaleBarrierFailure(params = {}) {
+        const currentInst = this.getOrBuildThornvaleInstance(params.population ?? this.thornvalePopulation);
+        const baselinePop = Math.max(
+            500,
+            Number(params.initialStageActors ?? this.thornvaleState?.initialStageActors ?? (currentInst.phaseNumber === 3 ? 1500 : (currentInst.phaseNumber === 2 ? 1000 : 500)))
+        );
+        const barrierFailed = Boolean(params.barrierFailed ?? this.thornvaleState?.barrierFailed);
+        const casualtyCount = Math.max(0, Math.round(Number(params.casualtyCount ?? this.thornvaleState?.casualtyCount ?? 0)));
+        const casualtyRatio = Number((casualtyCount / baselinePop).toFixed(4));
+        const survivingActors = Math.max(0, baselinePop - casualtyCount);
+        const meetsThreshold = barrierFailed && (casualtyRatio >= 0.65 || survivingActors <= Math.floor(baselinePop * 0.35));
+
+        if (!meetsThreshold) {
+            this.thornvaleState = {
+                ...(this.thornvaleState || {}),
+                barrierFailed,
+                initialStageActors: baselinePop,
+                casualtyCount,
+                casualtyRatio,
+                survivingActors
+            };
+            return { triggered: false, isDestroyed: Boolean(this.thornvaleState?.isDestroyed), thornvaleState: this.thornvaleState };
+        }
+        return this.triggerThornvaleBarrierFailure(casualtyRatio, params.destructionSeed || 777, baselinePop, casualtyCount);
+    },
+
+    triggerThornvaleBarrierFailure(casualtyRatio = 0.68, destructionSeed = 777, initialStageActorsOverride = null, casualtyCountOverride = null) {
+        const preInst = this.getOrBuildThornvaleInstance(this.thornvalePopulation);
+        const baselinePop = Number(initialStageActorsOverride ?? (preInst.phaseNumber === 3 ? 1500 : (preInst.phaseNumber === 2 ? 1000 : 500)));
+        const ratio = Math.max(0.65, Math.min(1.0, Number(casualtyRatio) || 0.68));
+        const casualties = casualtyCountOverride !== null ? Number(casualtyCountOverride) : Math.ceil(baselinePop * ratio);
+        const survivors = Math.max(0, baselinePop - casualties);
+
+        this.anchorChainSeveredFromLink = 1;
+        this.thornvaleState = {
+            barrierFailed: true,
+            isDestroyed: true,
+            stageLocked: baselinePop,
+            stageIdLocked: preInst.stageId,
+            sizeLocked: preInst.size,
+            initialStageActors: baselinePop,
+            casualtyCount: casualties,
+            casualtyRatio: Number((casualties / baselinePop).toFixed(4)),
+            survivingActors: survivors,
+            monolithStatus: 'SHATTERED_BARRIER_FAILURE',
+            anchorChainSeveredFromLink: 1,
+            destructionSeed: Number(destructionSeed) || 777,
+            hostilePacksSpawned: 0
+        };
+
+        applyThornvaleDestructionPass(preInst, this.thornvaleState.destructionSeed);
+
+        CANONICAL_BEDROCK_SETTLEMENTS.forEach(s => {
+            const sid = Number(s.id);
+            if (sid === 10) {
+                s.barrierFuel = 0;
+                s.chainsIntegrity = 0;
+                s.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+            } else if (sid !== 0 && sid !== 7) {
+                s.anchorChainSevered = true;
+                s.chainRelaySeveredByLink = 1;
+                s.chainsIntegrity = Math.min(Number(s.chainsIntegrity || 100), 40);
+            }
+        });
+
+        const ltm = this.localTacticalMap;
+        const hostilePacks = buildThornvaleHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 10, ltm?.capitalCamY || preInst.cy - 10);
+        this.thornvaleState.hostilePacksSpawned = hostilePacks.length;
+
+        if (ltm?.active && ltm?.isThornvaleVillage) {
+            const slice = sliceThornvaleViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 20, 20);
+            ltm.grid = slice.grid;
+            ltm.isVillageDestroyed = true;
+            ltm.isCapitalDestroyed = true;
+            ltm.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+            ltm.thornvaleState = { ...this.thornvaleState };
+            ltm.capitalState = { ...this.thornvaleState };
+            ltm.capitalDestructionStats = preInst.destructionStats;
+            ltm.enemyUnits = hostilePacks;
+            ltm.tacticalLogs.unshift(`💀⛓️ [THORNVALE LINK 1 BARRIER FAILURE — ANCHOR CHAIN SEVERED (${preInst.stageId} LOCKED AT ${preInst.size}×${preInst.size})] ${casualties}/${baselinePop} casualties — downstream Links 2..18 fuel relay severed!`);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+
+        return {
+            success: true,
+            triggered: true,
+            isDestroyed: true,
+            stageIdLocked: preInst.stageId,
+            sizeLocked: preInst.size,
+            anchorChainSeveredFromLink: 1,
+            monolithStatus: 'SHATTERED_BARRIER_FAILURE',
+            thornvaleState: { ...this.thornvaleState },
+            destructionStats: preInst.destructionStats,
+            hostilePacksCount: hostilePacks.length,
+            message: `💀⛓️ [LINK 1 THORNVALE BARRIER FAILURE] Anchor-Stone Monolith shattered & 50-Ton Anchor Chain severed from Link 1 (${preInst.stageId}, ${preInst.size}×${preInst.size}). Downstream Links 2..18 cut off!`
+        };
+    },
+
+    jumpToThornvaleWaypoint(waypointId = 'ANCHOR_MONOLITH_PLAZA') {
+        if (!this.localTacticalMap?.active || !this.localTacticalMap?.isThornvaleVillage) {
+            this.partyX = 2280;
+            this.partyY = 1460;
+            this.partyNodeId = 10;
+            this.openLocalTacticalMap({ worldX: 2280, worldY: 1460 });
+        }
+        const ltm = this.localTacticalMap;
+        const tvInst = this.getOrBuildThornvaleInstance();
+        const wp = tvInst.waypoints?.[waypointId] || tvInst.waypoints?.ANCHOR_MONOLITH_PLAZA;
+        if (!wp) return { success: false, message: 'Thornvale waypoint not found.' };
+
+        const camX = Math.max(0, Math.min(tvInst.size - 20, wp.gx - 10));
+        const camY = Math.max(0, Math.min(tvInst.size - 20, wp.gy - 10));
+        const slice = sliceThornvaleViewport20x20(tvInst, camX, camY, 20, 20);
+        ltm.grid = slice.grid;
+        ltm.capitalCamX = slice.camX;
+        ltm.capitalCamY = slice.camY;
+        ltm.exploredLocalCells = new Set();
+        if (tvInst.isDestroyed) {
+            ltm.isVillageDestroyed = true;
+            ltm.isCapitalDestroyed = true;
+            ltm.monolithStatus = tvInst.monolithStatus || 'SHATTERED_BARRIER_FAILURE';
+            ltm.thornvaleState = { ...this.thornvaleState };
+            ltm.capitalState = { ...this.thornvaleState };
+            ltm.capitalDestructionStats = tvInst.destructionStats;
+            ltm.enemyUnits = buildThornvaleHostilePacks(tvInst, slice.camX, slice.camY);
+        }
+
+        const leadX = Math.max(0, Math.min(19, wp.gx - slice.camX));
+        const leadY = Math.max(0, Math.min(19, wp.gy - slice.camY));
+        (ltm.squadBlips || []).forEach((b, idx) => {
+            const ox = idx === 0 ? 0 : (idx % 2 === 1 ? 1 : -1);
+            const oy = idx === 0 ? 0 : (idx > 2 ? 1 : 0);
+            const tx = Math.max(0, Math.min(19, leadX + ox));
+            const ty = Math.max(0, Math.min(19, leadY + oy));
+            b.gx = !ltm.grid?.[ty]?.[tx]?.solid ? tx : leadX;
+            b.gy = !ltm.grid?.[ty]?.[tx]?.solid ? ty : leadY;
+        });
+        this.recomputeLocalFogOfWar();
+        const msg = `🌿🧭 [THORNVALE QUARTER JUMP -> ${wp.label}] Positioned squad at (${wp.gx}, ${wp.gy}) inside ${tvInst.stageId} (${tvInst.size}×${tvInst.size}).`;
+        ltm.tacticalLogs.unshift(msg);
+        if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        return { success: true, waypoint: wp, camX: slice.camX, camY: slice.camY, message: msg };
+    },
+
+    verifyThornvaleBlueprint(population = null) {
+        const tvInst = this.getOrBuildThornvaleInstance(population);
+        return verifyThornvaleConnectivityGuarantees(tvInst);
+    },
 
     getSectorCoords(x = this.partyX, y = this.partyY) {
         const step = this.sectorCellSizePx || 100;
@@ -5029,6 +5747,40 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         this.travelAccumulatorPx = 0;
         this.totalMilesMarched = 0;
         this.distanceFromCampMiles = 0;
+        this.capitalPopulation = 2500;
+        this.activeCapitalInstance = null;
+        this.capitalState = {
+            barrierFailed: false,
+            isDestroyed: false,
+            stageLocked: null,
+            stageIdLocked: null,
+            initialStageActors: 2500,
+            casualtyCount: 0,
+            casualtyRatio: 0,
+            survivingActors: 2500,
+            monolithStatus: 'INTACT_BEDROCK_TETHER',
+            fuelDistributionSevered: false,
+            destructionSeed: null,
+            hostilePacksSpawned: 0
+        };
+        this.thornvalePopulation = 500;
+        this.activeThornvaleInstance = null;
+        this.anchorChainSeveredFromLink = null;
+        this.thornvaleState = {
+            barrierFailed: false,
+            isDestroyed: false,
+            stageLocked: null,
+            stageIdLocked: null,
+            sizeLocked: null,
+            initialStageActors: 500,
+            casualtyCount: 0,
+            casualtyRatio: 0,
+            survivingActors: 500,
+            monolithStatus: 'INTACT_BEDROCK_TETHER',
+            anchorChainSeveredFromLink: null,
+            destructionSeed: null,
+            hostilePacksSpawned: 0
+        };
         this.localTacticalMap = null;
         this.exploredCells = new Set();
         this.visitedSectors = new Set();
@@ -5608,10 +6360,25 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         };
     },
 
+    computeSectorSeedHash32(worldSeed = 1337, secX = 20, secY = 20, shiftEpoch = 0) {
+        let h = (Number(worldSeed) || 1337) >>> 0;
+        const mix = (val) => {
+            let k = (Number(val) >>> 0);
+            k = Math.imul(k ^ (k >>> 16), 0x85ebca6b) >>> 0;
+            k = Math.imul(k ^ (k >>> 13), 0xc2b2ae35) >>> 0;
+            return (k ^ (k >>> 16)) >>> 0;
+        };
+        h ^= mix(secX * 73856093);
+        h = (Math.imul(h, 0x9e3779b9) + mix(secY * 19349663)) >>> 0;
+        h ^= mix((shiftEpoch + 1) * 83492791);
+        return (h >>> 0) || 1;
+    },
+
     openLocalTacticalMap(options = {}) {
         const isSov = CampaignManager.campaignMode === 'SOVEREIGN';
         const wx = Math.round(Number(options.worldX ?? this.partyX ?? 2260));
         const wy = Math.round(Number(options.worldY ?? this.partyY ?? 2180));
+        const sectorInfo = this.getSectorCoords(wx, wy);
         const isTerminusSector = Number(this.partyNodeId) === 19 || Math.hypot(wx - 2260, wy - 3180) <= 135;
         const rawBiome = this.getBiomeAt(wx, wy);
         // Inner Forest Scope Gate: standard 20x20 local tactical sectors represent Inner Dark Forest zones (r < 100km).
@@ -5621,16 +6388,23 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             : rawBiome;
         const gridW = 20;
         const gridH = 20;
+        const worldSeed = Number(rootScope.EngineParams?.worldSeed || 1337);
         const shiftEpoch = Math.floor(((rootScope.EngineParams?.worldDay || 1) - 1) / 14);
         const settlements = CampaignManager.getBedrockTelemetry({ allowTwentyFirst: ShadowInfluenceEngine.isEpitaphRevealed() }) || [];
         const anchoredSettlement = settlements.find((s, idx) => {
             const sc = this.getSettlementCoords(s, idx, settlements.length || 20);
             return Math.hypot(sc.x - wx, sc.y - wy) <= 125;
         }) || null;
-        // Anchored settlement blueprints persist across 14-day Shifts; unanchored wilderness re-rolls every 14-day Shift!
-        const seed = anchoredSettlement
-            ? (((wx * 73856093) ^ (wy * 19349663)) >>> 0)
-            : (((wx * 73856093) ^ (wy * 19349663) ^ ((shiftEpoch + 1) * 83492791)) >>> 0);
+
+        // Per-Sector Deterministic Seed Hashing:
+        // - Anchored settlement blueprints stay bolted to bedrock across 14-day Shifts (shiftEpoch = 0 for blueprint core),
+        //   while unanchored outer forest border tiles and pure wilderness sectors re-seed with shiftEpoch!
+        const blueprintSeed = this.computeSectorSeedHash32(worldSeed, sectorInfo.sx, sectorInfo.sy, 0);
+        const wildernessSeed = this.computeSectorSeedHash32(worldSeed, sectorInfo.sx, sectorInfo.sy, shiftEpoch);
+        const seed = anchoredSettlement ? blueprintSeed : wildernessSeed;
+        const settlementBlueprint = anchoredSettlement
+            ? (CANONICAL_SETTLEMENT_BLUEPRINTS[Number(anchoredSettlement.id)] || CANONICAL_SETTLEMENT_BLUEPRINTS[1])
+            : null;
         const isGreatLakeBasin = Math.hypot(wx - 2000, wy - 2000) <= 165 && (!anchoredSettlement || Number(anchoredSettlement.id) !== 0);
 
         const currentSettlement = anchoredSettlement || settlements.find(s => Number(s.id) === Number(this.partyNodeId)) || settlements[1] || { id: 1, name: 'Oakhaven', house: 'House Oakheart' };
@@ -5638,14 +6412,90 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             || (this.movingTargetEntities || []).find(p => p.alive)
             || { id: 'local_patrol_1', name: `${currentSettlement.house} Outrider Column`, faction: currentSettlement.house, power: 52, lootFuel: 10, lootRes: 14 };
 
-        // Step 1: Cellular-Automata coherent macro-shapes for woods, clearings & winding causeway road
-        const grid = [];
-        const roadYAtX = (gx) => Math.max(3, Math.min(16, Math.round(10 + Math.sin((gx + (seed % 17)) * 0.38) * 3)));
+        const isCapitalMetropolis = Boolean(anchoredSettlement && Number(anchoredSettlement.id) === 0);
+        const isThornvaleVillage = Boolean(anchoredSettlement && Number(anchoredSettlement.id) === 10);
+        let capitalInstance = null;
+        let capitalSlice = null;
+        let capitalSpawnCoords = null;
+        let grid = [];
+
+        if (isCapitalMetropolis || isThornvaleVillage) {
+            capitalInstance = isThornvaleVillage
+                ? this.getOrBuildThornvaleInstance(options.thornvalePopulation)
+                : this.getOrBuildCapitalInstance(options.capitalPopulation);
+            const stage = isThornvaleVillage
+                ? resolveThornvaleStageByPopulation(capitalInstance.population)
+                : resolveCapitalStageByPopulation(capitalInstance.population);
+            const entryDir = String(options.entryEdge || 'CENTER').toUpperCase();
+            let spawnX = isThornvaleVillage
+                ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gx ?? (capitalInstance.cx - stage.outerWallRadius + 10))
+                : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gx ?? capitalInstance.cx);
+            let spawnY = isThornvaleVillage
+                ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gy ?? capitalInstance.cy)
+                : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gy ?? (capitalInstance.cy + stage.outerWallRadius - 12));
+            if (entryDir === 'NORTH') {
+                spawnX = capitalInstance.cx;
+                spawnY = capitalInstance.cy - (stage.outerWallRadius - 10);
+            } else if (entryDir === 'SOUTH') {
+                spawnX = capitalInstance.cx;
+                spawnY = capitalInstance.cy + (stage.outerWallRadius - 10);
+            } else if (entryDir === 'EAST') {
+                spawnX = capitalInstance.cx + (stage.outerWallRadius - 10);
+                spawnY = capitalInstance.cy;
+            } else if (entryDir === 'WEST') {
+                spawnX = capitalInstance.cx - (stage.outerWallRadius - 10);
+                spawnY = capitalInstance.cy;
+            }
+            const camX = options.capitalCamX !== undefined ? Number(options.capitalCamX) : Math.max(0, Math.min(capitalInstance.size - gridW, spawnX - 10));
+            const camY = options.capitalCamY !== undefined ? Number(options.capitalCamY) : Math.max(0, Math.min(capitalInstance.size - gridH, spawnY - 10));
+            capitalSlice = isThornvaleVillage
+                ? sliceThornvaleViewport20x20(capitalInstance, camX, camY, gridW, gridH)
+                : sliceCapitalViewport20x20(capitalInstance, camX, camY, gridW, gridH);
+            grid = capitalSlice.grid;
+            capitalSpawnCoords = {
+                gx: Math.max(0, Math.min(gridW - 1, spawnX - capitalSlice.camX)),
+                gy: Math.max(0, Math.min(gridH - 1, spawnY - capitalSlice.camY))
+            };
+        } else {
+        // Step 1: Per-sector deterministic road/stream layout & cellular-automata wilderness macro-shapes
+        const wildLayoutVariant = wildernessSeed % 5; // 0: Winding EW road, 1: Winding NS trail, 2: Diagonal ridge pass, 3: Sunken mire bend, 4: Deep canopy grove (no road)
+        const isRoadCoordinate = (gx, gy) => {
+            if (isGreatLakeBasin && !anchoredSettlement) return false;
+            if (settlementBlueprint) {
+                const axis = settlementBlueprint.roadAxis || 'EW';
+                if (axis === 'CROSS') return gy === 10 || gx === 10;
+                if (axis === 'NS') return gx === 10;
+                if (axis === 'DIAG_NE') return Math.abs((19 - gx) - gy) <= 0;
+                if (axis === 'DIAG_NW') return Math.abs(gx - gy) <= 0;
+                return gy === 10;
+            }
+            if (wildLayoutVariant === 0) {
+                const ry = Math.max(2, Math.min(17, Math.round(10 + Math.sin((gx + (wildernessSeed % 19)) * 0.42) * 4)));
+                return gy === ry;
+            }
+            if (wildLayoutVariant === 1) {
+                const rx = Math.max(2, Math.min(17, Math.round(10 + Math.cos((gy + (wildernessSeed % 23)) * 0.42) * 4)));
+                return gx === rx;
+            }
+            if (wildLayoutVariant === 2) {
+                const diagY = Math.max(2, Math.min(17, Math.round(3 + (gx * 0.7) + Math.sin((gx + (wildernessSeed % 11)) * 0.5) * 1.5)));
+                return gy === diagY;
+            }
+            if (wildLayoutVariant === 3) {
+                const bendX = Math.max(2, Math.min(17, Math.round(16 - (gy * 0.65) + Math.cos((gy + (wildernessSeed % 13)) * 0.5) * 1.5)));
+                return gx === bendX;
+            }
+            return false;
+        };
+
+        const monoX = settlementBlueprint?.monolithPos?.gx ?? 9;
+        const monoY = settlementBlueprint?.monolithPos?.gy ?? 9;
+
         for (let gy = 0; gy < gridH; gy++) {
             const row = [];
             for (let gx = 0; gx < gridW; gx++) {
-                // Central 2x2 Anchor-Stone Monolith at (9..10, 9..10)
-                if ((gx === 9 || gx === 10) && (gy === 9 || gy === 10)) {
+                // Central 2x2 Anchor-Stone Monolith ONLY in anchored settlement sectors!
+                if (anchoredSettlement && (gx === monoX || gx === monoX + 1) && (gy === monoY || gy === monoY + 1)) {
                     const mono = VILLAGE_STRUCTURE_BY_CODE.anchor_stone_monolith;
                     row.push({
                         gx,
@@ -5655,7 +6505,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                         assetTile: '*',
                         assetId: 'anchor_stone_monolith',
                         structureCode: 'anchor_stone_monolith',
-                        monolithQuadrant: { ox: gx - 9, oy: gy - 9 },
+                        monolithQuadrant: { ox: gx - monoX, oy: gy - monoY },
                         neighborMask4Bit: 15,
                         isVillageBlueprint: true,
                         isRoadTile: false,
@@ -5664,47 +6514,52 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                         solid: true,
                         destructible: false,
                         interactive: true,
-                        label: mono?.name || 'Anchor-Stone Monolith (2x2 Bedrock Tether)',
+                        label: `${anchoredSettlement.name} — ${mono?.name || 'Anchor-Stone Monolith (2x2 Bedrock Tether)'}`,
                         color: mono?.color || '#3c424a',
                         accent: mono?.accent || '#38bdf8'
                     });
                     continue;
                 }
-                const tile = this.getLocalTileAt(gx, gy, seed, biome, { isTerminusSector, isGreatLakeBasin });
+                const isOuterUnanchoredBorder = anchoredSettlement && (gx <= 1 || gx >= gridW - 2 || gy <= 1 || gy >= gridH - 2);
+                const tileSeed = (anchoredSettlement && !isOuterUnanchoredBorder) ? blueprintSeed : wildernessSeed;
+                const tile = this.getLocalTileAt(gx, gy, tileSeed, biome, { isTerminusSector, isGreatLakeBasin, sectorX: sectorInfo.sx, sectorY: sectorInfo.sy });
                 tile.gx = gx;
                 tile.gy = gy;
-                if (Math.abs(gy - roadYAtX(gx)) <= 0 && !((gx >= 3 && gx <= 8 && gy >= 3 && gy <= 7) || (gx >= 12 && gx <= 17 && gy >= 11 && gy <= 15))) {
+                if (isRoadCoordinate(gx, gy)) {
                     const roadAsset = anchoredSettlement ? GRIMDARK_ASSET_BY_TILE.p : GRIMDARK_ASSET_BY_TILE.n;
                     tile.tileType = 'ROAD_PATH';
                     tile.groundColor = '#1c2230';
-                    tile.assetTile = roadAsset?.tile || 'p';
+                    tile.assetTile = roadAsset?.tile || (anchoredSettlement ? 'p' : 'n');
                     tile.assetId = roadAsset?.id || 41;
                     tile.isRoadTile = true;
                     tile.solid = false;
                     tile.destructible = false;
                     tile.coverBonus = 0;
-                    tile.label = roadAsset?.name || 'Cobblestone Causeway';
+                    tile.label = anchoredSettlement
+                        ? `${anchoredSettlement.name} — ${roadAsset?.name || 'Cobblestone Causeway'}`
+                        : (roadAsset?.name || 'Worn Mud Trail');
                 }
                 row.push(tile);
             }
             grid.push(row);
         }
 
-        // Step 2: Navigable Hollow Multi-Tile Blueprints (5x5 to 6x5 rooms with perimeter walls, interior floor, doorway '+' & interior props)
-        const stampHollowRoom = (x0, y0, w, h, roomTitle, structureCode, doorSide = 'SOUTH') => {
+        // Step 2: Navigable Hollow Multi-Tile Blueprints
+        const stampHollowRoom = (x0, y0, w, h, roomTitle, structureCode, doorSide = 'SOUTH', customWallTile = 'B', customLoot = null) => {
             if (isGreatLakeBasin && !anchoredSettlement) return;
             const x1 = Math.min(gridW - 2, x0 + w - 1);
             const y1 = Math.min(gridH - 2, y0 + h - 1);
-            const doorX = Math.floor((x0 + x1) / 2);
-            const doorY = doorSide === 'SOUTH' ? y1 : y0;
+            const doorX = (doorSide === 'WEST') ? x0 : ((doorSide === 'EAST') ? x1 : Math.floor((x0 + x1) / 2));
+            const doorY = (doorSide === 'NORTH') ? y0 : ((doorSide === 'SOUTH') ? y1 : Math.floor((y0 + y1) / 2));
             for (let ry = y0; ry <= y1; ry++) {
                 for (let rx = x0; rx <= x1; rx++) {
-                    if ((rx === 9 || rx === 10) && (ry === 9 || ry === 10)) continue;
+                    if (anchoredSettlement && (rx === monoX || rx === monoX + 1) && (ry === monoY || ry === monoY + 1)) continue;
                     const isPerim = rx === x0 || rx === x1 || ry === y0 || ry === y1;
                     const isDoor = (rx === doorX && ry === doorY);
                     const cell = grid[ry]?.[rx];
                     if (!cell) continue;
                     cell.isVillageBlueprint = true;
+                    cell.isRoadTile = false;
                     cell.groundColor = '#1c2230';
                     if (isDoor) {
                         const doorAsset = GRIMDARK_ASSET_BY_TILE.G || GRIMDARK_ASSET_BY_TILE.A;
@@ -5719,9 +6574,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                         cell.color = '#fbbf24';
                         cell.accent = '#fde68a';
                     } else if (isPerim) {
-                        const wallAsset = GRIMDARK_ASSET_BY_TILE.B || GRIMDARK_ASSET_BY_TILE.W;
+                        const wallAsset = GRIMDARK_ASSET_BY_TILE[customWallTile] || GRIMDARK_ASSET_BY_TILE.B || GRIMDARK_ASSET_BY_TILE.W;
                         cell.tileType = 'BLUEPRINT_WALL';
-                        cell.assetTile = 'B';
+                        cell.assetTile = wallAsset?.tile || 'B';
                         cell.assetId = wallAsset?.id || 4;
                         cell.structureCode = structureCode;
                         cell.solid = true;
@@ -5730,8 +6585,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                         cell.coverBonus = 50;
                         cell.sightBlock = 1;
                         cell.label = `${roomTitle} — Blueprint Perimeter Wall`;
-                        cell.color = '#334155';
-                        cell.accent = '#64748b';
+                        cell.color = wallAsset?.color || '#334155';
+                        cell.accent = wallAsset?.accent || '#64748b';
                     } else {
                         const floorAsset = GRIMDARK_ASSET_BY_TILE.o;
                         cell.tileType = 'BLUEPRINT_FLOOR';
@@ -5751,14 +6606,36 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             const intX = Math.min(x1 - 1, x0 + 1);
             const intY = Math.min(y1 - 1, y0 + 1);
             if (grid[intY]?.[intX]) {
-                grid[intY][intX].interiorLootCode = structureCode === 'scribal_armory' ? 'WANTED_POSTER' : 'ASH_TONGUE_RUNE';
+                const lootCode = customLoot || (structureCode === 'scribal_armory' ? 'WANTED_POSTER' : 'ASH_TONGUE_RUNE');
+                grid[intY][intX].interiorLootCode = lootCode;
                 grid[intY][intX].interactive = true;
-                grid[intY][intX].label = `${roomTitle} — Interior ${grid[intY][intX].interiorLootCode}`;
+                grid[intY][intX].label = `${roomTitle} — Interior ${lootCode}`;
             }
         };
 
-        stampHollowRoom(2, 2, 6, 5, anchoredSettlement ? `${currentSettlement.name} Scribal Armory` : 'Ruined Scribal Keep', 'scribal_armory', 'SOUTH');
-        stampHollowRoom(13, 12, 5, 5, anchoredSettlement ? `${currentSettlement.name} OCP Containment Post` : 'Abandoned Watch Bastion', 'ocp_containment_post', 'NORTH');
+        if (settlementBlueprint && Array.isArray(settlementBlueprint.rooms)) {
+            settlementBlueprint.rooms.forEach(rm => {
+                stampHollowRoom(
+                    rm.x0,
+                    rm.y0,
+                    rm.w,
+                    rm.h,
+                    `${anchoredSettlement.name}: ${rm.title}`,
+                    rm.code || 'scribal_armory',
+                    rm.doorSide || 'SOUTH',
+                    rm.wallTile || 'B',
+                    rm.loot || null
+                );
+            });
+        } else if (!isGreatLakeBasin && (wildernessSeed % 3 === 0)) {
+            const rx0 = 2 + (wildernessSeed % 10);
+            const ry0 = 2 + ((wildernessSeed >>> 4) % 10);
+            const rw = 4 + (wildernessSeed % 2);
+            const rh = 4 + ((wildernessSeed >>> 2) % 2);
+            const rDoors = ['SOUTH', 'NORTH', 'EAST', 'WEST'];
+            const rDoor = rDoors[(wildernessSeed >>> 6) % rDoors.length];
+            stampHollowRoom(rx0, ry0, rw, rh, `Shift-Ruined Watch Outpost (${sectorInfo.code})`, 'runic_watchtower', rDoor, 'T', 'ASH_TONGUE_RUNE');
+        }
 
         // Step 3: Compute 4-Bit Neighbor Autotile Mask (N=1, E=2, S=4, W=8) for walls & roads
         for (let gy = 0; gy < gridH; gy++) {
@@ -5781,6 +6658,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 c.neighborMask4Bit = mask;
             }
         }
+        } // end standard non-Capital sector generation
 
         // Step 4: Optional Fractal Cascade contiguous fracture overlay (25%-45% of tiles, preserving anchored structures)
         if (options.fractalCascadeActive) {
@@ -5805,50 +6683,92 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             if (fallback) livingAgents.push(fallback);
         }
 
-        const entryEdge = String(options.entryEdge || 'SOUTH').toUpperCase(); // 'NORTH' | 'SOUTH' | 'EAST' | 'WEST' | 'CENTER'
+        const entryEdge = String(options.entryEdge || 'CENTER').toUpperCase(); // 'NORTH' | 'SOUTH' | 'EAST' | 'WEST' | 'CENTER'
+        const preserveGX = (options.entryGX !== undefined && options.entryGX !== null)
+            ? Math.max(0, Math.min(gridW - 1, Math.round(Number(options.entryGX))))
+            : null;
+        const preserveGY = (options.entryGY !== undefined && options.entryGY !== null)
+            ? Math.max(0, Math.min(gridH - 1, Math.round(Number(options.entryGY))))
+            : null;
+
+        // Exact Opposite-Edge Entry Mapping:
+        // - Entering from SOUTH edge (after stepping North off y=0): lead unit spawns at y=19, preserving x
+        // - Entering from NORTH edge (after stepping South off y=19): lead unit spawns at y=0, preserving x
+        // - Entering from WEST edge (after stepping East off x=19): lead unit spawns at x=0, preserving y
+        // - Entering from EAST edge (after stepping West off x=0): lead unit spawns at x=19, preserving y
+        const findNearestWalkableCell = (prefX, prefY) => {
+            const cx = Math.max(0, Math.min(gridW - 1, Math.round(prefX)));
+            const cy = Math.max(0, Math.min(gridH - 1, Math.round(prefY)));
+            if (!grid[cy]?.[cx]?.solid) return { dx: cx, dy: cy };
+            for (let r = 1; r <= 5; r++) {
+                for (let oy = -r; oy <= r; oy++) {
+                    for (let ox = -r; ox <= r; ox++) {
+                        const nx = cx + ox;
+                        const ny = cy + oy;
+                        if (nx >= 0 && nx < gridW && ny >= 0 && ny < gridH && !grid[ny]?.[nx]?.solid) {
+                            return { dx: nx, dy: ny };
+                        }
+                    }
+                }
+            }
+            return { dx: cx, dy: cy };
+        };
+
+        const leadBaseX = preserveGX !== null ? preserveGX : 10;
+        const leadBaseY = preserveGY !== null ? preserveGY : 10;
         const edgeSpawnMap = {
             SOUTH: [
-                { dx: 8, dy: 16 },
-                { dx: 10, dy: 17 },
-                { dx: 7, dy: 15 },
-                { dx: 12, dy: 16 },
-                { dx: 9, dy: 14 },
-                { dx: 11, dy: 17 }
+                { dx: leadBaseX, dy: 19 },
+                { dx: Math.max(0, leadBaseX - 1), dy: 19 },
+                { dx: Math.min(19, leadBaseX + 1), dy: 19 },
+                { dx: leadBaseX, dy: 18 },
+                { dx: Math.max(0, leadBaseX - 2), dy: 19 },
+                { dx: Math.min(19, leadBaseX + 2), dy: 19 }
             ],
             NORTH: [
-                { dx: 8, dy: 3 },
-                { dx: 10, dy: 2 },
-                { dx: 7, dy: 4 },
-                { dx: 12, dy: 3 },
-                { dx: 9, dy: 5 },
-                { dx: 11, dy: 2 }
+                { dx: leadBaseX, dy: 0 },
+                { dx: Math.max(0, leadBaseX - 1), dy: 0 },
+                { dx: Math.min(19, leadBaseX + 1), dy: 0 },
+                { dx: leadBaseX, dy: 1 },
+                { dx: Math.max(0, leadBaseX - 2), dy: 0 },
+                { dx: Math.min(19, leadBaseX + 2), dy: 0 }
             ],
             WEST: [
-                { dx: 3, dy: 9 },
-                { dx: 2, dy: 11 },
-                { dx: 4, dy: 8 },
-                { dx: 3, dy: 12 },
-                { dx: 5, dy: 10 },
-                { dx: 2, dy: 7 }
+                { dx: 0, dy: leadBaseY },
+                { dx: 0, dy: Math.max(0, leadBaseY - 1) },
+                { dx: 0, dy: Math.min(19, leadBaseY + 1) },
+                { dx: 1, dy: leadBaseY },
+                { dx: 0, dy: Math.max(0, leadBaseY - 2) },
+                { dx: 0, dy: Math.min(19, leadBaseY + 2) }
             ],
             EAST: [
-                { dx: 16, dy: 9 },
-                { dx: 17, dy: 11 },
-                { dx: 15, dy: 8 },
-                { dx: 16, dy: 12 },
-                { dx: 14, dy: 10 },
-                { dx: 17, dy: 7 }
+                { dx: 19, dy: leadBaseY },
+                { dx: 19, dy: Math.max(0, leadBaseY - 1) },
+                { dx: 19, dy: Math.min(19, leadBaseY + 1) },
+                { dx: 18, dy: leadBaseY },
+                { dx: 19, dy: Math.max(0, leadBaseY - 2) },
+                { dx: 19, dy: Math.min(19, leadBaseY + 2) }
             ],
             CENTER: [
-                { dx: 3, dy: 16 },
-                { dx: 5, dy: 17 },
-                { dx: 2, dy: 14 },
-                { dx: 7, dy: 16 },
-                { dx: 4, dy: 13 },
-                { dx: 8, dy: 17 }
+                { dx: 8, dy: 15 },
+                { dx: 10, dy: 16 },
+                { dx: 7, dy: 14 },
+                { dx: 12, dy: 15 },
+                { dx: 9, dy: 13 },
+                { dx: 11, dy: 16 }
             ]
         };
-        const startOffsets = edgeSpawnMap[entryEdge] || edgeSpawnMap.CENTER;
+        const rawOffsets = (isCapitalMetropolis || isThornvaleVillage) && capitalSpawnCoords
+            ? [
+                { dx: capitalSpawnCoords.gx, dy: capitalSpawnCoords.gy },
+                { dx: Math.max(0, capitalSpawnCoords.gx - 1), dy: capitalSpawnCoords.gy },
+                { dx: Math.min(19, capitalSpawnCoords.gx + 1), dy: capitalSpawnCoords.gy },
+                { dx: capitalSpawnCoords.gx, dy: Math.max(0, capitalSpawnCoords.gy - 1) },
+                { dx: capitalSpawnCoords.gx, dy: Math.min(19, capitalSpawnCoords.gy + 1) },
+                { dx: Math.max(0, capitalSpawnCoords.gx - 2), dy: capitalSpawnCoords.gy }
+            ]
+            : (edgeSpawnMap[entryEdge] || edgeSpawnMap.CENTER);
+        const startOffsets = rawOffsets.map(pt => findNearestWalkableCell(pt.dx, pt.dy));
 
         const squadBlips = livingAgents.map((agt, idx) => {
             const pos = startOffsets[idx % startOffsets.length];
@@ -6012,13 +6932,41 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             }
         ];
 
+        const finalEnemyUnits = (isThornvaleVillage && capitalInstance?.isDestroyed)
+            ? buildThornvaleHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
+            : ((isCapitalMetropolis && capitalInstance?.isDestroyed)
+                ? buildCapitalHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
+                : enemyUnits);
+
         const kidnapCheck = this.isKidnapUnlocked();
-        const sectorInfo = this.getSectorCoords(wx, wy);
         if (!this.visitedSectors) this.visitedSectors = new Set();
         this.visitedSectors.add(`${sectorInfo.sx},${sectorInfo.sy}`);
         this.localTacticalMap = {
             active: true,
             seed,
+            blueprintSeed,
+            wildernessSeed,
+            shiftEpoch,
+            settlementId: anchoredSettlement ? Number(anchoredSettlement.id) : null,
+            settlementName: anchoredSettlement?.name || null,
+            settlementBlueprintId: settlementBlueprint?.id ?? null,
+            isCapitalMetropolis,
+            isThornvaleVillage,
+            isVillageDestroyed: Boolean(isThornvaleVillage && capitalInstance?.isDestroyed),
+            isCapitalDestroyed: Boolean((isCapitalMetropolis || isThornvaleVillage) && capitalInstance?.isDestroyed),
+            monolithStatus: capitalInstance?.monolithStatus || 'INTACT_BEDROCK_TETHER',
+            thornvaleState: isThornvaleVillage ? { ...this.thornvaleState } : null,
+            capitalState: isCapitalMetropolis ? { ...this.capitalState } : (isThornvaleVillage ? { ...this.thornvaleState } : null),
+            capitalDestructionStats: capitalInstance?.destructionStats || null,
+            capitalStageId: capitalInstance?.stageId || null,
+            capitalPhase: capitalInstance?.phaseNumber || null,
+            capitalSize: capitalInstance?.size || null,
+            capitalPopulation: capitalInstance?.population || null,
+            capitalCx: capitalInstance?.cx || null,
+            capitalCy: capitalInstance?.cy || null,
+            capitalCamX: capitalSlice?.camX ?? null,
+            capitalCamY: capitalSlice?.camY ?? null,
+            capitalWaypoints: capitalInstance?.waypoints || null,
             worldX: wx,
             worldY: wy,
             sectorX: sectorInfo.sx,
@@ -6039,7 +6987,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             selectedBlipId: squadBlips[0]?.blipId || null,
             squadMovementMode: options.squadMovementMode || this.localTacticalMap?.squadMovementMode || 'SINGLE', // 'SINGLE' | 'PAIR' | 'GROUP'
             pairPartnerBlipId: squadBlips[1]?.blipId || null,
-            enemyUnits,
+            enemyUnits: finalEnemyUnits,
             exploredLocalCells: new Set(),
             intelLevel: 0,
             stealthIntact: true,
@@ -6060,7 +7008,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         };
     },
 
-    transitionToAdjacentSector(dirX = 0, dirY = 0) {
+    transitionToAdjacentSector(dirX = 0, dirY = 0, exitCoords = {}) {
         const stepX = Math.sign(Number(dirX) || 0);
         const stepY = Math.sign(Number(dirY) || 0);
         if (stepX === 0 && stepY === 0) return { success: false, transitioned: false, message: 'No sector transition direction specified.' };
@@ -6077,6 +7025,16 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         }
 
         const prevMode = this.localTacticalMap?.squadMovementMode || 'SINGLE';
+        const leadBlip = (this.localTacticalMap?.squadBlips || []).find(b => b.blipId === this.localTacticalMap?.selectedBlipId)
+            || (this.localTacticalMap?.squadBlips || [])[0]
+            || null;
+        const exitGX = (exitCoords.exitGX !== undefined && exitCoords.exitGX !== null)
+            ? Number(exitCoords.exitGX)
+            : (leadBlip?.gx ?? 10);
+        const exitGY = (exitCoords.exitGY !== undefined && exitCoords.exitGY !== null)
+            ? Number(exitCoords.exitGY)
+            : (leadBlip?.gy ?? 10);
+
         const legMiles = this.computeMilesBetween(this.partyX, this.partyY, nextWorldX, nextWorldY);
         const legHours = this.computeTravelHoursForSegment(this.partyX, this.partyY, nextWorldX, nextWorldY);
 
@@ -6126,6 +7084,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             worldX: this.partyX,
             worldY: this.partyY,
             entryEdge,
+            entryGX: exitGX,
+            entryGY: exitGY,
             squadMovementMode: prevMode
         });
 
@@ -6169,13 +7129,21 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
     getLocalTileAt(worldGX, worldGY, customSeed = null, customBiome = null, opts = {}) {
         const ltm = this.localTacticalMap;
-        const seed = customSeed !== null ? customSeed : (ltm?.seed || 245828856);
+        const seed = (customSeed !== null ? customSeed : (ltm?.seed || 245828856)) >>> 0;
         const biome = customBiome || ltm?.biome || { id: 'DENSE_FOREST', color: '#131822' };
         const isTerminus = Boolean(opts.isTerminusSector);
         const isGreatLake = Boolean(opts.isGreatLakeBasin);
-        // Smooth cellular-automata macro noise (coherent groves & clearings instead of single-tile white noise)
-        const macroN = (Math.sin((worldGX * 0.42) + (seed % 97)) + Math.cos((worldGY * 0.42) + (seed % 53))) * 0.5;
-        const microN = Math.abs(Math.sin((worldGX * 12.9898 + worldGY * 78.233 + (seed % 997)) * 0.45) * 43758.5453) % 1;
+        const secX = Number(opts.sectorX ?? ltm?.sectorX ?? 20);
+        const secY = Number(opts.sectorY ?? ltm?.sectorY ?? 20);
+        // Smooth per-sector cellular-automata macro noise (varied grove orientations, frequencies & clearings per sector seed)
+        const freqX = 0.28 + ((seed % 19) * 0.018);
+        const freqY = 0.28 + (((seed >>> 5) % 19) * 0.018);
+        const phaseX = ((seed >>> 10) % 360) * 0.0174533 + (secX * 1.37);
+        const phaseY = ((seed >>> 19) % 360) * 0.0174533 + (secY * 1.91);
+        const skew = (((seed >>> 3) % 7) - 3) * 0.09;
+        const macroN = (Math.sin((worldGX * freqX) + (worldGY * skew) + phaseX) + Math.cos((worldGY * freqY) - (worldGX * skew) + phaseY)) * 0.5;
+        const cellHash = this.computeSectorSeedHash32(seed, worldGX + secX * 31, worldGY + secY * 37, (seed >>> 12) & 0xff);
+        const microN = (cellHash % 10000) / 10000;
         let tileType = 'OPEN_GROUND';
         let assetTile = 't';
         let groundColor = '#131822'; // Pass 1: Muted dark forest turf
@@ -6307,6 +7275,40 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const stepX = Math.round(Number(dxTiles) || 0);
         const stepY = Math.round(Number(dyTiles) || 0);
         if (stepX === 0 && stepY === 0) return { success: true, shifted: false };
+
+        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage) {
+            const capInst = ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance();
+            const prevCamX = ltm.capitalCamX || 0;
+            const prevCamY = ltm.capitalCamY || 0;
+            const nextCamX = Math.max(0, Math.min(capInst.size - 20, prevCamX + stepX));
+            const nextCamY = Math.max(0, Math.min(capInst.size - 20, prevCamY + stepY));
+            const actualDX = nextCamX - prevCamX;
+            const actualDY = nextCamY - prevCamY;
+            const slice = ltm.isThornvaleVillage
+                ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20);
+            ltm.capitalCamX = slice.camX;
+            ltm.capitalCamY = slice.camY;
+            ltm.grid = slice.grid;
+            const nextExplored = new Set();
+            (ltm.exploredLocalCells || new Set()).forEach(key => {
+                const [ox, oy] = String(key).split(',').map(Number);
+                const nx = ox - actualDX;
+                const ny = oy - actualDY;
+                if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) nextExplored.add(`${nx},${ny}`);
+            });
+            ltm.exploredLocalCells = nextExplored;
+            (ltm.squadBlips || []).forEach(b => {
+                b.gx = Math.max(1, Math.min(18, b.gx - actualDX));
+                b.gy = Math.max(1, Math.min(18, b.gy - actualDY));
+            });
+            this.recomputeLocalFogOfWar();
+            const labelTag = ltm.isThornvaleVillage ? 'THORNVALE LINK 1' : 'CAPITAL';
+            const msg = `🏛️🟦 [${labelTag} VIEWPORT PANNED (${reason})] Sliced 20×20 window at (${slice.camX}, ${slice.camY}) inside ${capInst.stageId} (${capInst.size}×${capInst.size}).`;
+            ltm.tacticalLogs.unshift(msg);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+            return { success: true, shifted: (actualDX !== 0 || actualDY !== 0), capitalCamX: slice.camX, capitalCamY: slice.camY, message: msg };
+        }
 
         ltm.cameraOffsetX = (ltm.cameraOffsetX || 0) + stepX;
         ltm.cameraOffsetY = (ltm.cameraOffsetY || 0) + stepY;
@@ -6476,15 +7478,21 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const blip = ltm.squadBlips.find(b => b.blipId === id || b.agentId === id) || ltm.squadBlips[0];
         if (!blip) return { success: false, message: 'No squad blip selected.' };
 
-        const gx = Math.max(0, Math.min(ltm.gridWidth - 1, Math.round(Number(targetGX) || 0)));
-        const gy = Math.max(0, Math.min(ltm.gridHeight - 1, Math.round(Number(targetGY) || 0)));
-        const dxMove = gx - blip.gx;
-        const dyMove = gy - blip.gy;
-        if (dxMove !== 0 || dyMove !== 0) {
-            if (Math.abs(dxMove) >= Math.abs(dyMove)) {
-                blip.facing = dxMove > 0 ? 'RIGHT' : 'LEFT';
+        const rawTargetX = Math.round(Number(targetGX) || 0);
+        const rawTargetY = Math.round(Number(targetGY) || 0);
+        const startGX = blip.gx;
+        const startGY = blip.gy;
+        const gx = Math.max(0, Math.min(ltm.gridWidth - 1, rawTargetX));
+        const gy = Math.max(0, Math.min(ltm.gridHeight - 1, rawTargetY));
+        const rawDx = rawTargetX - startGX;
+        const rawDy = rawTargetY - startGY;
+        const dxMove = gx - startGX;
+        const dyMove = gy - startGY;
+        if (rawDx !== 0 || rawDy !== 0) {
+            if (Math.abs(rawDx) >= Math.abs(rawDy)) {
+                blip.facing = rawDx > 0 ? 'RIGHT' : 'LEFT';
             } else {
-                blip.facing = dyMove > 0 ? 'DOWN' : 'UP';
+                blip.facing = rawDy > 0 ? 'DOWN' : 'UP';
             }
         }
         const distTiles = Math.round(Math.hypot(dxMove, dyMove));
@@ -6538,23 +7546,79 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         this.recomputeLocalFogOfWar();
         const newlyUncovered = Math.max(0, ltm.exploredLocalCells.size - prevRevealed);
 
-        // NES Zelda–Style Screen-Flip Sector Transition: when reaching within 2 blocks of any border, flip to the next adjacent 20x20 sector screen!
+        // NES Zelda–Style Screen-Flip Sector Transition (or smooth Capital 20x20 camera panning):
         let edgePanNote = '';
-        let flipDirX = 0;
-        let flipDirY = 0;
-        if (blip.gx <= 2) flipDirX = -1;
-        else if (blip.gx >= ltm.gridWidth - 3) flipDirX = 1;
-        if (blip.gy <= 2) flipDirY = -1;
-        else if (blip.gy >= ltm.gridHeight - 3) flipDirY = 1;
-
         let autoPanned = false;
         let sectorTransitioned = false;
-        if (flipDirX !== 0 || flipDirY !== 0) {
-            const flipRes = this.transitionToAdjacentSector(flipDirX, flipDirY);
-            if (flipRes?.transitioned) {
-                autoPanned = true;
-                sectorTransitioned = true;
-                edgePanNote = ` 📺🧭 [NES ZELDA SCREEN-FLIP: Crossed ${flipRes.exitDirection} border -> entered Sector ${flipRes.toSector} at ${flipRes.entryEdge} Edge!]`;
+
+        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage) {
+            const capInst = ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance();
+            const prevCamX = ltm.capitalCamX || 0;
+            const prevCamY = ltm.capitalCamY || 0;
+            const capTargetX = prevCamX + rawTargetX;
+            const capTargetY = prevCamY + rawTargetY;
+
+            // Only leave the anchored settlement to the surrounding Overworld when walking past the outer edge of the size x size map
+            let capExitDirX = 0;
+            let capExitDirY = 0;
+            if (capTargetX < 0 || (prevCamX === 0 && blip.gx === 0 && rawDx < 0)) capExitDirX = -1;
+            else if (capTargetX >= capInst.size || (prevCamX >= capInst.size - 20 && blip.gx === 19 && rawDx > 0)) capExitDirX = 1;
+            if (capTargetY < 0 || (prevCamY === 0 && blip.gy === 0 && rawDy < 0)) capExitDirY = -1;
+            else if (capTargetY >= capInst.size || (prevCamY >= capInst.size - 20 && blip.gy === 19 && rawDy > 0)) capExitDirY = 1;
+
+            if (capExitDirX !== 0 || capExitDirY !== 0) {
+                const flipRes = this.transitionToAdjacentSector(capExitDirX, capExitDirY, { exitGX: blip.gx, exitGY: blip.gy });
+                if (flipRes?.transitioned) {
+                    autoPanned = true;
+                    sectorTransitioned = true;
+                    edgePanNote = ` 📺🧭 [EXITED ${ltm.isThornvaleVillage ? 'THORNVALE' : 'THE CAPITAL'} -> ${flipRes.toSector}] Crossed ${flipRes.exitDirection} perimeter into wilderness!`;
+                }
+            } else if ((blip.gx <= 2 && prevCamX > 0) || (blip.gx >= 17 && prevCamX < capInst.size - 20) || (blip.gy <= 2 && prevCamY > 0) || (blip.gy >= 17 && prevCamY < capInst.size - 20)) {
+                const nextCamX = Math.max(0, Math.min(capInst.size - 20, prevCamX + blip.gx - 10));
+                const nextCamY = Math.max(0, Math.min(capInst.size - 20, prevCamY + blip.gy - 10));
+                const shiftX = nextCamX - prevCamX;
+                const shiftY = nextCamY - prevCamY;
+                if (shiftX !== 0 || shiftY !== 0) {
+                    const slice = ltm.isThornvaleVillage
+                        ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                        : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20);
+                    ltm.capitalCamX = slice.camX;
+                    ltm.capitalCamY = slice.camY;
+                    ltm.grid = slice.grid;
+                    const nextExplored = new Set();
+                    (ltm.exploredLocalCells || new Set()).forEach(key => {
+                        const [ox, oy] = String(key).split(',').map(Number);
+                        const nx = ox - shiftX;
+                        const ny = oy - shiftY;
+                        if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) nextExplored.add(`${nx},${ny}`);
+                    });
+                    ltm.exploredLocalCells = nextExplored;
+                    (ltm.squadBlips || []).forEach(b => {
+                        b.gx = Math.max(0, Math.min(19, b.gx - shiftX));
+                        b.gy = Math.max(0, Math.min(19, b.gy - shiftY));
+                    });
+                    this.recomputeLocalFogOfWar();
+                    autoPanned = true;
+                    edgePanNote = ` 🏛️📺 [${ltm.isThornvaleVillage ? 'THORNVALE' : 'CAPITAL'} 20×20 VIEWPORT SCROLLED -> (${slice.camX}, ${slice.camY})]`;
+                }
+            }
+        } else {
+            // Trigger a sector screen-flip ONLY when the unit actively steps onto or attempts to step past the OUTERMOST border tile
+            // (gx === 0 moving West, gx === 19 moving East, gy === 0 moving North, gy === 19 moving South) — never 3 tiles away (x <= 2 or x >= 17)!
+            let flipDirX = 0;
+            let flipDirY = 0;
+            if (rawTargetX <= 0 && rawDx < 0) flipDirX = -1;
+            else if (rawTargetX >= ltm.gridWidth - 1 && rawDx > 0) flipDirX = 1;
+            if (rawTargetY <= 0 && rawDy < 0) flipDirY = -1;
+            else if (rawTargetY >= ltm.gridHeight - 1 && rawDy > 0) flipDirY = 1;
+
+            if (flipDirX !== 0 || flipDirY !== 0) {
+                const flipRes = this.transitionToAdjacentSector(flipDirX, flipDirY, { exitGX: blip.gx, exitGY: blip.gy });
+                if (flipRes?.transitioned) {
+                    autoPanned = true;
+                    sectorTransitioned = true;
+                    edgePanNote = ` 📺🧭 [NES ZELDA SCREEN-FLIP: Crossed ${flipRes.exitDirection} border -> entered Sector ${flipRes.toSector} at ${flipRes.entryEdge} Edge!]`;
+                }
             }
         }
 

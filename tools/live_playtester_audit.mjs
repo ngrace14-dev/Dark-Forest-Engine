@@ -547,8 +547,12 @@ const stepLeftRes = window.stepLocalBlipDirection('LEFT', firstBlipId);
 // Position blip adjacent to breakable urn (9, 11) and swing 8-Bit Blade (Spacebar / Gamepad / Button)
 window.moveLocalBlip(firstBlipId, 8, 11);
 const swordSwingRes = window.swingLocalBlipSword(firstBlipId);
-const edgePanMoveRes = window.moveLocalBlip(firstBlipId, 18, 6); // 2 blocks from right edge (gx=18 on 20x20 grid) -> triggers NES Zelda Screen-Flip to East Sector (spawning at WEST Edge)!
-const directNorthFlipRes = window.transitionToAdjacentSector(0, -1); // Direct NES Zelda Screen-Flip to North Sector (spawning at SOUTH Edge)!
+// Verify moving to gx=17 (3 tiles from edge) or gx=18 (2 tiles from edge) does NOT prematurely trigger a sector screen-flip!
+const nearEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 17, 6);
+const twoFromEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 18, 6);
+// Now actively step EAST onto the outermost border tile (gx=19) -> triggers NES Zelda Screen-Flip to East Sector and places unit on opposite WEST entry edge (gx=0, gy=6)!
+const edgePanMoveRes = window.stepLocalBlipDirection('RIGHT', firstBlipId);
+const directNorthFlipRes = window.transitionToAdjacentSector(0, -1); // Direct NES Zelda Screen-Flip to North Sector (spawning at SOUTH Edge gy=19)!
 const manualRightPanRes = window.panLocalTacticalCamera(3, -2, 'RIGHT-CLICK DRAG SCROLL');
 const toggleStealthRes = window.toggleLocalBlipStealth(firstBlipId);
 const gatherIntelRes = window.executeLocalTacticalAction('GATHER_INTEL');
@@ -557,10 +561,10 @@ const kidnapLocalRes = window.executeLocalTacticalAction('KIDNAP_ADVANCED_UNIT')
 const attackLocalRes = window.executeLocalTacticalAction('ATTACK');
 const syncPacket = window.syncFlagshipCompanion();
 const importSyncRes = CommanderEngine.ForestOverworldEngine.importCompanionSyncPacket(syncPacket);
-if (!moveBlipRes?.success || fowAfterMove <= fowBeforeMove || !compassPinRes?.success || !stepUpRes?.success || !stepLeftRes?.success || !swordSwingRes?.success || swordSwingRes.shatteredUrns < 1 || !edgePanMoveRes?.autoPanned || !edgePanMoveRes?.sectorTransitioned || !directNorthFlipRes?.transitioned || directNorthFlipRes.entryEdge !== 'SOUTH' || !manualRightPanRes?.shifted || !toggleStealthRes?.success || !gatherIntelRes?.success || !raidLocalRes?.success || !kidnapLocalRes?.success || !attackLocalRes?.success || syncPacket?.protocolVersion !== 'DFE-COMPANION-SYNC-1.0' || !importSyncRes?.success) {
-    auditReport.bugsFound.push(`Expected Local Tactical Cyan Blip movement to uncover local Fog of War (${fowBeforeMove}->${fowAfterMove}), support WASD/Arrow/D-Pad directional steps (${stepUpRes?.success}), 8-Bit Blade Spacebar swing shattering cursed urns (${swordSwingRes?.shatteredUrns}), NES Zelda screen-flip at 2 blocks from border (${edgePanMoveRes?.sectorTransitioned}) and via directional buttons (${directNorthFlipRes?.transitioned}), right-click drag scroll (${manualRightPanRes?.shifted}), and execute Gather Intel, Raid, Kidnap Advanced Unit, Attack & Companion Sync.`);
+if (!moveBlipRes?.success || fowAfterMove <= fowBeforeMove || !compassPinRes?.success || !stepUpRes?.success || !stepLeftRes?.success || !swordSwingRes?.success || swordSwingRes.shatteredUrns < 1 || nearEdgeNoFlipRes?.sectorTransitioned || twoFromEdgeNoFlipRes?.sectorTransitioned || !edgePanMoveRes?.autoPanned || !edgePanMoveRes?.sectorTransitioned || edgePanMoveRes.gx !== 0 || !directNorthFlipRes?.transitioned || directNorthFlipRes.entryEdge !== 'SOUTH' || !manualRightPanRes?.shifted || !toggleStealthRes?.success || !gatherIntelRes?.success || !raidLocalRes?.success || !kidnapLocalRes?.success || !attackLocalRes?.success || syncPacket?.protocolVersion !== 'DFE-COMPANION-SYNC-1.0' || !importSyncRes?.success) {
+    auditReport.bugsFound.push(`Expected Local Tactical Cyan Blip movement to uncover local Fog of War (${fowBeforeMove}->${fowAfterMove}), support WASD/Arrow/D-Pad directional steps (${stepUpRes?.success}), 8-Bit Blade Spacebar swing shattering cursed urns (${swordSwingRes?.shatteredUrns}), never premature-flip at gx=17 (${nearEdgeNoFlipRes?.sectorTransitioned}) or gx=18 (${twoFromEdgeNoFlipRes?.sectorTransitioned}), only flip when stepping onto/past outermost border gx=19->East onto opposite West edge gx=0 (${edgePanMoveRes?.sectorTransitioned}, gx=${edgePanMoveRes?.gx}) and via directional buttons (${directNorthFlipRes?.transitioned}), right-click drag scroll (${manualRightPanRes?.shifted}), and execute Gather Intel, Raid, Kidnap Advanced Unit, Attack & Companion Sync.`);
 } else {
-    logPlay('NES ZELDA–STYLE SECTOR-LINK TRAVERSAL, WASD/D-PAD/GAMEPAD/CLICK CONTROLS & 8-BIT BLADE [SPACE] ATTACK', `${stalkLocalRes.message}\n   ↳ Compass Pin: ${compassPinRes.message}\n   ↳ WASD/D-Pad Step: ${stepUpRes.message}\n   ↳ 8-Bit Blade [SPACE] Swing: ${swordSwingRes.message}\n   ↳ Border Screen-Flip: ${edgePanMoveRes.message}\n   ↳ North Sector Screen-Flip: ${directNorthFlipRes.message}\n   ↳ Intel: ${gatherIntelRes.message}\n   ↳ Kidnap: ${kidnapLocalRes.message}`);
+    logPlay('NES ZELDA–STYLE SECTOR-LINK TRAVERSAL, WASD/D-PAD/GAMEPAD/CLICK CONTROLS & 8-BIT BLADE [SPACE] ATTACK', `${stalkLocalRes.message}\n   ↳ Compass Pin: ${compassPinRes.message}\n   ↳ WASD/D-Pad Step: ${stepUpRes.message}\n   ↳ 8-Bit Blade [SPACE] Swing: ${swordSwingRes.message}\n   ↳ Outermost Border Screen-Flip (gx=19 -> East -> Entry gx=0): ${edgePanMoveRes.message}\n   ↳ North Sector Screen-Flip: ${directNorthFlipRes.message}\n   ↳ Intel: ${gatherIntelRes.message}\n   ↳ Kidnap: ${kidnapLocalRes.message}`);
 }
 window.closeLocalTacticalMap();
 
@@ -586,8 +590,11 @@ if (!sovStalkRes.success || !sovHuntRes.success || !sovFeedRes.success || (Comma
     logPlay('MOUNT & BLADE 4000x4000 FREE-ROAM OVERWORLD & PALE SOVEREIGN HUNT/STALK/FEED', `Squad Free-Roam Overworld: ${wpStartRes.message} | ${interceptRes.message}\n   ↳ Pale Sovereign Predator Overworld: ${sovStalkRes.message} | ${sovHuntRes.message} | ${sovFeedRes.message}`);
 }
 
-// 5I. Mirror src/core/commander_engine.js, grimdark_arpg_assets.js, grimdark_expansion_models.js & src/systems/commander_ui.js to ledger-mobile/
+// 5I. Mirror src/data/capital_blueprints.js, src/core/commander_engine.js, grimdark_arpg_assets.js, grimdark_expansion_models.js & src/systems/commander_ui.js to ledger-mobile/
 import fs from 'node:fs';
+fs.mkdirSync('./ledger-mobile/src/data', { recursive: true });
+fs.copyFileSync('./src/data/capital_blueprints.js', './ledger-mobile/src/data/capital_blueprints.js');
+fs.copyFileSync('./src/data/village_blueprints.js', './ledger-mobile/src/data/village_blueprints.js');
 fs.copyFileSync('./src/core/grimdark_arpg_assets.js', './ledger-mobile/src/core/grimdark_arpg_assets.js');
 fs.copyFileSync('./src/core/grimdark-arpg-assets.js', './ledger-mobile/src/core/grimdark-arpg-assets.js');
 fs.copyFileSync('./src/core/grimdark_expansion_models.js', './ledger-mobile/src/core/grimdark_expansion_models.js');
@@ -595,15 +602,88 @@ fs.copyFileSync('./src/core/grimdark-expansion-models.js', './ledger-mobile/src/
 fs.copyFileSync('./src/core/commander_engine.js', './ledger-mobile/src/core/commander_engine.js');
 fs.copyFileSync('./src/systems/commander_ui.js', './ledger-mobile/src/systems/commander_ui.js');
 
+// 5J. Verify The Capital (Obsidian Citadel / House Aethel at r = 0) across all 3 population milestones (1000x1000 -> 1450x1450 -> 2050x2050)
+CommanderEngine.ForestOverworldEngine.setCapitalPopulation(2500);
+CommanderEngine.ForestOverworldEngine.openLocalTacticalMap({ worldX: 2000, worldY: 2000 });
+const capLtm1 = CommanderEngine.ForestOverworldEngine.localTacticalMap;
+const capP1Size = capLtm1?.capitalSize;
+const capP1IsMetropolis = Boolean(capLtm1?.isCapitalMetropolis);
+const capVerify1 = CommanderEngine.ForestOverworldEngine.verifyCapitalBlueprint(2500);
+const capJumpMonolith = CommanderEngine.ForestOverworldEngine.jumpToCapitalWaypoint('INNER_CITADEL_MONOLITH');
+const capLead1 = CommanderEngine.ForestOverworldEngine.localTacticalMap.squadBlips[0];
+const relDxBefore = (CommanderEngine.ForestOverworldEngine.localTacticalMap.capitalCamX + capLead1.gx) - CommanderEngine.ForestOverworldEngine.localTacticalMap.capitalCx;
+const relDyBefore = (CommanderEngine.ForestOverworldEngine.localTacticalMap.capitalCamY + capLead1.gy) - CommanderEngine.ForestOverworldEngine.localTacticalMap.capitalCy;
+const capScaleP2 = CommanderEngine.ForestOverworldEngine.setCapitalPopulation(5000);
+const capVerify2 = CommanderEngine.ForestOverworldEngine.verifyCapitalBlueprint(5000);
+const capScaleP3 = CommanderEngine.ForestOverworldEngine.setCapitalPopulation(10000);
+const capVerify3 = CommanderEngine.ForestOverworldEngine.verifyCapitalBlueprint(10000);
+const capLtm3 = CommanderEngine.ForestOverworldEngine.localTacticalMap;
+const capLead3 = capLtm3.squadBlips[0];
+const relDxAfter = (capLtm3.capitalCamX + capLead3.gx) - capLtm3.capitalCx;
+const relDyAfter = (capLtm3.capitalCamY + capLead3.gy) - capLtm3.capitalCy;
+if (!capP1IsMetropolis || capP1Size !== 1000 || capScaleP2.size !== 1450 || capScaleP3.size !== 2050 || capLtm3.grid.length !== 20 || capLtm3.grid[0].length !== 20 || relDxBefore !== relDxAfter || relDyBefore !== relDyAfter || !capVerify1.valid || !capVerify2.valid || !capVerify3.valid || !capVerify1.zeroOcpVerified || !capJumpMonolith.success) {
+    auditReport.bugsFound.push(`Expected The Capital 3-phase radial expansion (1000->1450->2050) with 20x20 viewport slicing, preserved relative offset (${relDxBefore},${relDyBefore} vs ${relDxAfter},${relDyAfter}), Zero-OCP, and Gate-to-Monolith connectivity (p1=${capVerify1?.valid}, p2=${capVerify2?.valid}, p3=${capVerify3?.valid}).`);
+} else {
+    logPlay('THE CAPITAL (r = 0) 3-PHASE RADIAL METROPOLIS EXPANSION', `P1=${capP1Size}x${capP1Size} (buildings=${capVerify1.buildingsVerifiedCount}, path=${capVerify1.gateToMonolithReachable}) -> P2=${capScaleP2.size}x${capScaleP2.size} (buildings=${capVerify2.buildingsVerifiedCount}, path=${capVerify2.gateToMonolithReachable}) -> P3=${capScaleP3.size}x${capScaleP3.size} (buildings=${capVerify3.buildingsVerifiedCount}, path=${capVerify3.gateToMonolithReachable}, RelOffsetPreserved=(${relDxAfter},${relDyAfter}), Zero-OCP=${capVerify3.zeroOcpVerified}).`);
+}
+
+// 5K. Verify Capital Barrier Failure / Overwhelmed Ruin State (>=65% Casualties & Tier Lock at 2050x2050)
+const subThresholdEval = CommanderEngine.ForestOverworldEngine.evaluateCapitalBarrierFailure({ barrierFailed: true, initialStageActors: 10000, casualtyCount: 6000 });
+const failTriggerRes = CommanderEngine.ForestOverworldEngine.evaluateCapitalBarrierFailure({ barrierFailed: true, initialStageActors: 10000, casualtyCount: 6800, destructionSeed: 666 });
+const lockedShrinkAttempt = CommanderEngine.ForestOverworldEngine.setCapitalPopulation(1200);
+const ruinedInst = CommanderEngine.ForestOverworldEngine.getOrBuildCapitalInstance();
+const monoCenterTile = ruinedInst.tileIds[(ruinedInst.cy - 16) * ruinedInst.size + (ruinedInst.cx + 31)];
+const ruinedConnectivity = CommanderEngine.ForestOverworldEngine.verifyCapitalBlueprint();
+const ruinedLtm = CommanderEngine.ForestOverworldEngine.localTacticalMap;
+const capLedgerNode = CommanderEngine.CampaignManager.getPhysicalBedrockRegistry().find(s => Number(s.id) === 0);
+const hasHostileVampire = ruinedLtm?.enemyUnits?.some(e => e.role === 'WENDIGO_VAMPIRE' && e.alive);
+if (subThresholdEval.triggered || !failTriggerRes.isDestroyed || failTriggerRes.sizeLocked !== 2050 || !lockedShrinkAttempt.lockedByBarrierFailure || lockedShrinkAttempt.size !== 2050 || monoCenterTile !== globalThis.CAPITAL_TILE_CODE.MONOLITH_SHATTERED || ruinedInst.monolithStatus !== 'SHATTERED_BARRIER_FAILURE' || !ruinedInst.destructionStats?.wallBreachesCount || !ruinedInst.destructionStats?.charredHusksCount || !ruinedInst.destructionStats?.ruinedMachineryCount || !ruinedInst.destructionStats?.skeletalRemainsCount || !ruinedConnectivity.valid || !hasHostileVampire || capLedgerNode?.barrierFuel !== 0) {
+    auditReport.bugsFound.push(`Expected Capital Barrier Failure to ignore <65% casualties (${subThresholdEval.triggered}), trigger >=65% collapse on Stage 3 (sizeLocked=${failTriggerRes?.sizeLocked}, shrinkBlocked=${lockedShrinkAttempt?.lockedByBarrierFailure}, mono=${monoCenterTile}, breaches=${ruinedInst?.destructionStats?.wallBreachesCount}, husks=${ruinedInst?.destructionStats?.charredHusksCount}, machinery=${ruinedInst?.destructionStats?.ruinedMachineryCount}, skeletons=${ruinedInst?.destructionStats?.skeletalRemainsCount}, path=${ruinedConnectivity?.valid}, vampire=${hasHostileVampire}, capFuel=${capLedgerNode?.barrierFuel}).`);
+} else {
+    logPlay('THE CAPITAL BARRIER FAILURE / OVERWHELMED RUIN STATE', `Locked ${failTriggerRes.stageIdLocked} (${failTriggerRes.sizeLocked}x${failTriggerRes.sizeLocked}) | Holdouts=${failTriggerRes.capitalState.survivingActors}/${failTriggerRes.capitalState.initialStageActors} | Breaches=${ruinedInst.destructionStats.wallBreachesCount}, Husks=${ruinedInst.destructionStats.charredHusksCount}, RuinedMachinery=${ruinedInst.destructionStats.ruinedMachineryCount}, Skeletons=${ruinedInst.destructionStats.skeletalRemainsCount}, Spores=${ruinedInst.destructionStats.sporeClustersCount}, Tendrils=${ruinedInst.destructionStats.tendrilRootsCount}, GateToMonolith=${ruinedConnectivity.gateToMonolithReachable}.`);
+}
+
+// 5L. Verify Link 1: Thornvale (House Thorn) across all 3 stages (450x450 -> 650x650 -> 850x850) + Barrier Failure & Chain Severance
+CommanderEngine.ForestOverworldEngine.setThornvalePopulation(500);
+CommanderEngine.ForestOverworldEngine.openLocalTacticalMap({ worldX: 2280, worldY: 1460 });
+const tvLtm1 = CommanderEngine.ForestOverworldEngine.localTacticalMap;
+const tvP1Size = tvLtm1?.capitalSize;
+const tvP1IsVillage = Boolean(tvLtm1?.isThornvaleVillage);
+const tvVerify1 = CommanderEngine.ForestOverworldEngine.verifyThornvaleBlueprint(500);
+const tvJumpCloister = CommanderEngine.ForestOverworldEngine.jumpToThornvaleWaypoint('HEDGED_ACADEMY_CLOISTER');
+const tvScaleP2 = CommanderEngine.ForestOverworldEngine.setThornvalePopulation(1000);
+const tvVerify2 = CommanderEngine.ForestOverworldEngine.verifyThornvaleBlueprint(1000);
+const tvScaleP3 = CommanderEngine.ForestOverworldEngine.setThornvalePopulation(1500);
+const tvVerify3 = CommanderEngine.ForestOverworldEngine.verifyThornvaleBlueprint(1500);
+const tvSubFail = CommanderEngine.ForestOverworldEngine.evaluateThornvaleBarrierFailure({ barrierFailed: true, initialStageActors: 1500, casualtyCount: 900 });
+const tvFailRes = CommanderEngine.ForestOverworldEngine.evaluateThornvaleBarrierFailure({ barrierFailed: true, initialStageActors: 1500, casualtyCount: 1020, destructionSeed: 777 });
+const tvLockCheck = CommanderEngine.ForestOverworldEngine.setThornvalePopulation(400);
+const tvRuinedInst = CommanderEngine.ForestOverworldEngine.getOrBuildThornvaleInstance();
+const tvVerifyRuined = CommanderEngine.ForestOverworldEngine.verifyThornvaleBlueprint();
+const tvLtmRuined = CommanderEngine.ForestOverworldEngine.localTacticalMap;
+const hasBriarStalker = tvLtmRuined?.enemyUnits?.some(e => e.role === 'CORRUPTED_BRIAR_STALKER' && e.alive);
+const downstreamSevered = CommanderEngine.CampaignManager.getPhysicalBedrockRegistry().find(s => Number(s.id) === 11)?.chainRelaySeveredByLink === 1;
+if (!tvP1IsVillage || tvP1Size !== 450 || tvScaleP2.size !== 650 || tvScaleP3.size !== 850 || !tvVerify1.valid || !tvVerify2.valid || !tvVerify3.valid || !tvVerify1.zeroOcpVerified || !tvJumpCloister.success || tvSubFail.triggered || !tvFailRes.isDestroyed || tvFailRes.sizeLocked !== 850 || !tvLockCheck.lockedByBarrierFailure || tvFailRes.anchorChainSeveredFromLink !== 1 || !tvVerifyRuined.valid || !hasBriarStalker || !downstreamSevered) {
+    auditReport.bugsFound.push(`Expected Link 1 Thornvale 3-stage scaling (450->650->850) + Barrier Failure (tvP1=${tvP1Size}, p2=${tvScaleP2?.size}, p3=${tvScaleP3?.size}, intact=[${tvVerify1?.valid},${tvVerify2?.valid},${tvVerify3?.valid}], subFail=${tvSubFail?.triggered}, destroyed=${tvFailRes?.isDestroyed}, sizeLocked=${tvFailRes?.sizeLocked}, shrinkBlocked=${tvLockCheck?.lockedByBarrierFailure}, chainSevered=${tvFailRes?.anchorChainSeveredFromLink}, downstream=${downstreamSevered}, ruinedPath=${tvVerifyRuined?.valid}, stalker=${hasBriarStalker}).`);
+} else {
+    logPlay('LINK 1: THORNVALE (HOUSE THORN) 3-STAGE & BARRIER FAILURE', `S1=${tvP1Size}x${tvP1Size} (${tvVerify1.buildingsVerifiedCount} bldgs) -> S2=${tvScaleP2.size}x${tvScaleP2.size} (${tvVerify2.buildingsVerifiedCount} bldgs) -> S3=${tvScaleP3.size}x${tvScaleP3.size} (${tvVerify3.buildingsVerifiedCount} bldgs) | Ruined Locked=${tvFailRes.sizeLocked}x${tvFailRes.sizeLocked}, AnchorChainSeveredFromLink=${tvFailRes.anchorChainSeveredFromLink}, ChainBreaches=${tvRuinedInst.destructionStats.chainBreachesCount}, Spores=${tvRuinedInst.destructionStats.sporeClustersCount}, GateToMonolith=${tvVerifyRuined.gateToMonolithReachable}.`);
+}
+
 const assetCountCheck = (globalThis.GRIMDARK_ASSETS || []).length;
 const expModelCountCheck = Object.keys(globalThis.ALL_EXPANSION_MODELS_BY_ID || {}).length;
+const blueprintCountCheck = Object.keys(globalThis.CANONICAL_SETTLEMENT_BLUEPRINTS || {}).length;
+// Open anchored Oakhaven sector (2260, 2180) vs two distinct wilderness sectors to verify unique per-sector seed hashing & blueprint persistence
+CommanderEngine.ForestOverworldEngine.openLocalTacticalMap({ worldX: 2260, worldY: 2180 });
 const ltmCheck = CommanderEngine.ForestOverworldEngine.localTacticalMap;
 const hasHollowWall = ltmCheck?.grid?.some(row => row.some(c => c.tileType === 'BLUEPRINT_WALL' && typeof c.neighborMask4Bit === 'number'));
 const hasHollowFloor = ltmCheck?.grid?.some(row => row.some(c => c.tileType === 'BLUEPRINT_FLOOR' && !c.solid));
 const hasHollowDoor = ltmCheck?.grid?.some(row => row.some(c => c.tileType === 'BLUEPRINT_DOOR' && !c.solid));
 const monolithBlockedFromLost = !CommanderEngine.ForestOverworldEngine.isLocalTilePureDeepWilderness(9, 9);
-if (assetCountCheck !== 75 || expModelCountCheck < 17 || !hasHollowWall || !hasHollowFloor || !hasHollowDoor || !monolithBlockedFromLost) {
-    auditReport.bugsFound.push(`Expected 75 Grimdark ARPG 8x8 assets, 17 expansion models, 4-neighbor autotiled hollow multi-tile rooms (wall=${hasHollowWall}, floor=${hasHollowFloor}, door=${hasHollowDoor}), and 1% LOST actor village/road exclusion (${monolithBlockedFromLost}).`);
+const seedWildA = CommanderEngine.ForestOverworldEngine.computeSectorSeedHash32(1337, 14, 15, 0);
+const seedWildB = CommanderEngine.ForestOverworldEngine.computeSectorSeedHash32(1337, 15, 15, 0);
+const seedWildAShifted = CommanderEngine.ForestOverworldEngine.computeSectorSeedHash32(1337, 14, 15, 1);
+if (assetCountCheck !== 75 || expModelCountCheck < 17 || blueprintCountCheck !== 21 || !hasHollowWall || !hasHollowFloor || !hasHollowDoor || !monolithBlockedFromLost || seedWildA === seedWildB || seedWildA === seedWildAShifted) {
+    auditReport.bugsFound.push(`Expected 75 Grimdark ARPG 8x8 assets, 17 expansion models, 21 canonical settlement blueprints (${blueprintCountCheck}), distinct per-sector deterministic seeds (${seedWildA} vs ${seedWildB} vs shift=${seedWildAShifted}), 4-neighbor autotiled hollow multi-tile rooms (wall=${hasHollowWall}, floor=${hasHollowFloor}, door=${hasHollowDoor}), and 1% LOST actor village/road exclusion (${monolithBlockedFromLost}).`);
 }
 
 console.log('--------------------------------------------------------------------------------');

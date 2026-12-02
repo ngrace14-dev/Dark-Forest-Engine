@@ -1152,6 +1152,50 @@ export const CommanderUI = {
             this.render();
             return res;
         };
+        window.jumpToCapitalWaypoint = (waypointId = 'INNER_CITADEL_MONOLITH') => {
+            const res = CommanderEngine.ForestOverworldEngine?.jumpToCapitalWaypoint?.(waypointId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.setCapitalPopulation = (pop = 2500) => {
+            const res = CommanderEngine.ForestOverworldEngine?.setCapitalPopulation?.(pop);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.triggerCapitalBarrierFailure = (casualtyRatio = 0.68) => {
+            const res = CommanderEngine.ForestOverworldEngine?.triggerCapitalBarrierFailure?.(casualtyRatio);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
+        window.jumpToThornvaleWaypoint = (waypointId = 'ANCHOR_MONOLITH_PLAZA') => {
+            const res = CommanderEngine.ForestOverworldEngine?.jumpToThornvaleWaypoint?.(waypointId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.setThornvalePopulation = (pop = 500) => {
+            const res = CommanderEngine.ForestOverworldEngine?.setThornvalePopulation?.(pop);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.triggerThornvaleBarrierFailure = (casualtyRatio = 0.68) => {
+            const res = CommanderEngine.ForestOverworldEngine?.triggerThornvaleBarrierFailure?.(casualtyRatio);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
 
         if (typeof window.addEventListener === 'function' && !this._tacticalKeydownBound) {
             this._tacticalKeydownBound = true;
@@ -1816,21 +1860,48 @@ export const CommanderUI = {
 
                 if (tile.structureCode === 'anchor_stone_monolith' && tile.monolithQuadrant) {
                     const mono = VILLAGE_STRUCTURE_BY_CODE.anchor_stone_monolith;
-                    spriteSvg = renderAnchorStoneQuadrantSvg(mono, tile.monolithQuadrant.ox, tile.monolithQuadrant.oy, x, y, cellSize, '#090d16', dimRatio);
+                    const isShattered = tile.tileType === 'MONOLITH_SHATTERED' || tile.capitalTileCode === 33;
+                    const baseMono = renderAnchorStoneQuadrantSvg(mono, tile.monolithQuadrant.ox, tile.monolithQuadrant.oy, x, y, cellSize, '#090d16', isShattered ? dimRatio * 0.65 : dimRatio);
+                    spriteSvg = isShattered
+                        ? `${baseMono}<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="rgba(88,28,135,0.28)"/><path d="M ${x + 3} ${y + 3} L ${x + cellSize - 4} ${y + cellSize - 4} M ${x + cellSize - 4} ${y + 5} L ${x + 5} ${y + cellSize - 4}" stroke="#a855f7" stroke-width="2" stroke-dasharray="3,2"/>`
+                        : baseMono;
+                } else if (tile.tileType === 'CHARRED_HUSK') {
+                    spriteSvg = `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="#1c1917" stroke="#090d16" stroke-width="2" opacity="${dimRatio}"/><rect x="${x + 7}" y="${y + 7}" width="4" height="4" fill="#ea580c" opacity="${dimRatio * 0.85}"/><rect x="${x + 19}" y="${y + 18}" width="3" height="3" fill="#f97316" opacity="${dimRatio * 0.7}"/>`;
+                } else if (tile.tileType === 'RUBBLE_BREACH') {
+                    spriteSvg = `<rect x="${x + 3}" y="${y + 12}" width="10" height="8" fill="#374151" stroke="#090d16" stroke-width="1.5" opacity="${dimRatio}"/><rect x="${x + 16}" y="${y + 6}" width="9" height="9" fill="#4b5563" stroke="#090d16" stroke-width="1.5" opacity="${dimRatio}"/><rect x="${x + 12}" y="${y + 20}" width="11" height="7" fill="#374151" stroke="#090d16" stroke-width="1.5" opacity="${dimRatio}"/>`;
+                } else if (tile.tileType === 'RUINED_MACHINERY') {
+                    const mAsset = GRIMDARK_ASSET_BY_TILE['['] || GRIMDARK_ASSET_BY_TILE.K;
+                    spriteSvg = `${renderAsset8x8Svg(mAsset, x, y, cellSize, '#090d16', dimRatio * 0.85)}<line x1="${x + 4}" y1="${y + 4}" x2="${x + cellSize - 4}" y2="${y + cellSize - 4}" stroke="#71717a" stroke-width="1.8"/>`;
+                } else if (tile.tileType === 'CANAL_WATER') {
+                    const topShore = !(mask & 1) ? `<rect x="${x}" y="${y}" width="${cellSize}" height="2" fill="#090d16"/>` : '';
+                    const rightShore = !(mask & 2) ? `<rect x="${x + cellSize - 2}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
+                    const botShore = !(mask & 4) ? `<rect x="${x}" y="${y + cellSize - 2}" width="${cellSize}" height="2" fill="#090d16"/>` : '';
+                    const leftShore = !(mask & 8) ? `<rect x="${x}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
+                    const waveRipple = `<rect x="${x + 6}" y="${y + 10}" width="10" height="2" fill="#0284c7" opacity="${dimRatio * 0.65}"/><rect x="${x + 14}" y="${y + 20}" width="10" height="2" fill="#38bdf8" opacity="${dimRatio * 0.45}"/>`;
+                    spriteSvg = `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#0f294a" opacity="${dimRatio}"/>${waveRipple}${topShore}${rightShore}${botShore}${leftShore}`;
+                } else if (tile.tileType === 'HIGH_RIDGE' && tile.capitalTileCode === 9) {
+                    spriteSvg = `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="#475569" stroke="#cbd5e1" stroke-width="1" opacity="${dimRatio * 0.9}"/>`;
                 } else if (tile.tileType === 'BLUEPRINT_WALL') {
-                    const topEdge = !(mask & 1) ? `<rect x="${x}" y="${y}" width="${cellSize}" height="4" fill="#64748b" opacity="${dimRatio}"/>` : '';
+                    const wallFill = tile.color || '#334155';
+                    const wallHighlight = tile.accent || '#64748b';
+                    const topEdge = !(mask & 1) ? `<rect x="${x}" y="${y}" width="${cellSize}" height="4" fill="${wallHighlight}" opacity="${dimRatio}"/>` : '';
                     const botOutline = !(mask & 4) ? `<rect x="${x}" y="${y + cellSize - 2}" width="${cellSize}" height="2" fill="#090d16"/>` : '';
                     const leftOutline = !(mask & 8) ? `<rect x="${x}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
                     const rightOutline = !(mask & 2) ? `<rect x="${x + cellSize - 2}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
-                    spriteSvg = `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#334155" opacity="${dimRatio}"/>${topEdge}${botOutline}${leftOutline}${rightOutline}`;
+                    const bastionSpr = (tile.capitalTileCode === 10)
+                        ? renderAsset8x8Svg(GRIMDARK_ASSET_BY_TILE.T, x + 2, y + 2, cellSize - 4, '#090d16', dimRatio)
+                        : '';
+                    spriteSvg = `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${wallFill}" opacity="${dimRatio}"/>${topEdge}${botOutline}${leftOutline}${rightOutline}${bastionSpr}`;
                 } else if (tile.tileType === 'BLUEPRINT_DOOR') {
                     spriteSvg = `<rect x="${x + 2}" y="${y + 10}" width="${cellSize - 4}" height="12" fill="#451a03" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3,2" opacity="${dimRatio}"/>`;
                 } else if (tile.isRoadTile) {
-                    const nConn = (mask & 1) ? `<rect x="${x + 8}" y="${y}" width="16" height="8" fill="#334155" opacity="${dimRatio * 0.65}"/>` : '';
-                    const eConn = (mask & 2) ? `<rect x="${x + 24}" y="${y + 8}" width="8" height="16" fill="#334155" opacity="${dimRatio * 0.65}"/>` : '';
-                    const sConn = (mask & 4) ? `<rect x="${x + 8}" y="${y + 24}" width="16" height="8" fill="#334155" opacity="${dimRatio * 0.65}"/>` : '';
-                    const wConn = (mask & 8) ? `<rect x="${x}" y="${y + 8}" width="8" height="16" fill="#334155" opacity="${dimRatio * 0.65}"/>` : '';
-                    spriteSvg = `<rect x="${x + 6}" y="${y + 6}" width="20" height="20" fill="#334155" stroke="#090d16" stroke-width="1" opacity="${dimRatio * 0.75}"/>${nConn}${eConn}${sConn}${wConn}`;
+                    const roadFill = tile.capitalTileCode === 7 ? '#475569' : '#334155';
+                    const nConn = (mask & 1) ? `<rect x="${x + 8}" y="${y}" width="16" height="8" fill="${roadFill}" opacity="${dimRatio * 0.65}"/>` : '';
+                    const eConn = (mask & 2) ? `<rect x="${x + 24}" y="${y + 8}" width="8" height="16" fill="${roadFill}" opacity="${dimRatio * 0.65}"/>` : '';
+                    const sConn = (mask & 4) ? `<rect x="${x + 8}" y="${y + 24}" width="16" height="8" fill="${roadFill}" opacity="${dimRatio * 0.65}"/>` : '';
+                    const wConn = (mask & 8) ? `<rect x="${x}" y="${y + 8}" width="8" height="16" fill="${roadFill}" opacity="${dimRatio * 0.65}"/>` : '';
+                    const bridgeRails = tile.capitalTileCode === 7 ? `<rect x="${x + 4}" y="${y + 4}" width="${cellSize - 8}" height="${cellSize - 8}" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="${dimRatio}"/>` : '';
+                    spriteSvg = `<rect x="${x + 6}" y="${y + 6}" width="20" height="20" fill="${roadFill}" stroke="#090d16" stroke-width="1" opacity="${dimRatio * 0.75}"/>${nConn}${eConn}${sConn}${wConn}${bridgeRails}`;
                 } else if (tile.tileType !== 'OPEN_GROUND' && tile.tileType !== 'BLUEPRINT_FLOOR') {
                     const asset = GRIMDARK_ASSET_BY_TILE[tile.assetTile] || GRIMDARK_ASSET_BY_ID[tile.assetId] || GRIMDARK_ASSET_BY_TILE.g;
                     spriteSvg = renderAsset8x8Svg(asset, x, y, cellSize, '#090d16', dimRatio);
@@ -1838,6 +1909,11 @@ export const CommanderUI = {
 
                 if (tile.interiorLootCode && INTERACTION_LOOT_BY_CODE[tile.interiorLootCode]) {
                     spriteSvg += renderModel8x8Svg(INTERACTION_LOOT_BY_CODE[tile.interiorLootCode], x + 4, y + 4, cellSize - 8, '#090d16', dimRatio);
+                }
+                if (tile.isIronAnchorChain) {
+                    spriteSvg += tile.isChainBreached
+                        ? `<line x1="${x + 2}" y1="${y + cellSize * 0.5}" x2="${x + 12}" y2="${y + cellSize * 0.5}" stroke="#ef4444" stroke-width="3" stroke-dasharray="3,2"/><line x1="${x + 20}" y1="${y + cellSize * 0.5}" x2="${x + cellSize - 2}" y2="${y + cellSize * 0.5}" stroke="#ef4444" stroke-width="3" stroke-dasharray="3,2"/>`
+                        : `<rect x="${x + 2}" y="${y + cellSize * 0.5 - 3}" width="${cellSize - 4}" height="6" rx="2" fill="#475569" stroke="#090d16" stroke-width="1.5" opacity="${dimRatio}"/><rect x="${x + 8}" y="${y + cellSize * 0.5 - 1.5}" width="16" height="3" fill="#94a3b8" opacity="${dimRatio}"/>`;
                 }
 
                 gridSvg += `<g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});"><rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${fillCol}"/>${fleckSvg}${spriteSvg}<title>(${gx}, ${gy}) ${tile.label} [Cover +${tile.coverBonus}%]</title></g>`;
@@ -1861,7 +1937,8 @@ export const CommanderUI = {
             }
             const model = e.isSupplyCache
                 ? INTERACTION_LOOT_BY_CODE.barrier_fuel_item
-                : (e.isAdvancedUnit ? ALL_EXPANSION_MODELS_BY_ID.the_huntsman : ALL_EXPANSION_MODELS_BY_ID.wendigo_berzerker);
+                : ((e.modelId && ALL_EXPANSION_MODELS_BY_ID[e.modelId])
+                    || (e.isAdvancedUnit ? ALL_EXPANSION_MODELS_BY_ID.the_huntsman : ALL_EXPANSION_MODELS_BY_ID.wendigo_berzerker));
             const spr = renderModel8x8Svg(model, x + 6, y + 6, cellSize - 12, '#090d16', 1.0);
             const orbSpr = e.isAdvancedUnit
                 ? renderModel8x8Svg(INTERACTION_LOOT_BY_CODE.SOVEREIGN_ORB, x + cellSize - 14, y + 2, 12, '#090d16', 0.95)
@@ -1997,6 +2074,78 @@ export const CommanderUI = {
                                 <button class="cmd-btn" style="padding:3px 6px; font-size:8.5px; border-color:#00f0ff; color:#a5f3fc; font-weight:bold;" onclick="event.stopPropagation(); window.transitionToAdjacentSector(1, 0)">➡️ EAST</button>
                             </div>
                         </div>
+                        ${ltm.isCapitalMetropolis ? `
+                            <div style="background:${ltm.isCapitalDestroyed ? 'rgba(69,10,10,0.75)' : 'rgba(30,27,75,0.65)'}; border:1px solid ${ltm.isCapitalDestroyed ? '#ef4444' : '#fbbf24'}; border-radius:6px; padding:6px; margin-bottom:6px;">
+                                <div style="font-size:8.5px; color:${ltm.isCapitalDestroyed ? '#fecaca' : '#fde68a'}; font-weight:900; margin-bottom:3px;">
+                                    ${ltm.isCapitalDestroyed ? '💀 RUINED CAPITAL (r=0)' : '🏛️ THE CAPITAL (r=0)'} • ${ltm.capitalStageId} (${ltm.capitalSize}×${ltm.capitalSize})
+                                </div>
+                                ${ltm.isCapitalDestroyed ? `
+                                    <div style="font-size:7.5px; color:#fca5a5; font-weight:bold; margin-bottom:3px; border-bottom:1px solid rgba(239,68,68,0.4); padding-bottom:2px;">
+                                        STATUS: BARRIER FAILURE (≥65% CASUALTIES)<br>
+                                        Monolith: <b>${ltm.monolithStatus || 'SHATTERED_BARRIER_FAILURE'}</b><br>
+                                        Holdouts: <b>${Number(ltm.capitalState?.survivingActors || 0).toLocaleString()}</b> / ${Number(ltm.capitalState?.initialStageActors || 2500).toLocaleString()} | Caches: <b>${ltm.capitalDestructionStats?.salvageCachesRemaining || 0}</b>
+                                    </div>
+                                ` : `
+                                    <div style="font-size:7.5px; color:#e2e8f0; margin-bottom:4px;">
+                                        Pop: <b>${Number(ltm.capitalPopulation || 2500).toLocaleString()}</b> | Window: (${ltm.capitalCamX},${ltm.capitalCamY})
+                                    </div>
+                                `}
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-bottom:4px;">
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#38bdf8; color:#bae6fd;" onclick="event.stopPropagation(); window.jumpToCapitalWaypoint('INNER_CITADEL_MONOLITH')">🏛️ Monolith</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#38bdf8; color:#bae6fd;" onclick="event.stopPropagation(); window.jumpToCapitalWaypoint('GRAND_MARKET_WEAVE')">⚖️ Market/Weave</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#38bdf8; color:#bae6fd;" onclick="event.stopPropagation(); window.jumpToCapitalWaypoint('CANAL_FOUNDRY_7CHAIN')">⚙️ 7-Chain Canal</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#38bdf8; color:#bae6fd;" onclick="event.stopPropagation(); window.jumpToCapitalWaypoint('NOBLE_QUARTER')">👑 Noble Quarter</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#38bdf8; color:#bae6fd;" onclick="event.stopPropagation(); window.jumpToCapitalWaypoint('OUTER_COMMONS_SLUMS')">🏘️ Commons/Slum</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.jumpToCapitalWaypoint('OUTER_BARBICAN_GATE')">⛩️ Outer Gate</button>
+                                </div>
+                                <div style="display:flex; gap:2px; margin-bottom:3px;">
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 1 ? '#78350f' : '#0f172a'}; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.setCapitalPopulation(2500)">P1: 2.5K</button>
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 2 ? '#78350f' : '#0f172a'}; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.setCapitalPopulation(5000)">P2: 5K</button>
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 3 ? '#78350f' : '#0f172a'}; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.setCapitalPopulation(10000)">P3: 10K</button>
+                                </div>
+                                ${!ltm.isCapitalDestroyed ? `
+                                    <button class="cmd-btn" style="width:100%; padding:2px 4px; font-size:7.5px; background:#450a0a; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.triggerCapitalBarrierFailure(0.68)">
+                                        💥 Trigger Barrier Failure (≥65% Casualties)
+                                    </button>
+                                ` : ''}
+                            </div>
+                        ` : ''}
+                        ${ltm.isThornvaleVillage ? `
+                            <div style="background:${ltm.isVillageDestroyed ? 'rgba(69,10,10,0.75)' : 'rgba(6,78,59,0.45)'}; border:1px solid ${ltm.isVillageDestroyed ? '#ef4444' : '#34d399'}; border-radius:6px; padding:6px; margin-bottom:6px;">
+                                <div style="font-size:8.5px; color:${ltm.isVillageDestroyed ? '#fecaca' : '#a7f3d0'}; font-weight:900; margin-bottom:3px;">
+                                    ${ltm.isVillageDestroyed ? '💀 RUINED THORNVALE (LINK 1)' : '🌿 THORNVALE • HOUSE THORN (LINK 1)'} • ${ltm.capitalStageId} (${ltm.capitalSize}×${ltm.capitalSize})
+                                </div>
+                                ${ltm.isVillageDestroyed ? `
+                                    <div style="font-size:7.5px; color:#fca5a5; font-weight:bold; margin-bottom:3px; border-bottom:1px solid rgba(239,68,68,0.4); padding-bottom:2px;">
+                                        STATUS: BARRIER FAILURE (≥65% CASUALTIES — ANCHOR CHAIN SEVERED)<br>
+                                        Monolith: <b>${ltm.monolithStatus || 'SHATTERED_BARRIER_FAILURE'}</b> | Downstream Links 2..18 Cut Off<br>
+                                        Holdouts: <b>${Number(ltm.thornvaleState?.survivingActors || 0).toLocaleString()}</b> / ${Number(ltm.thornvaleState?.initialStageActors || 500).toLocaleString()} | Caches: <b>${ltm.capitalDestructionStats?.salvageCachesRemaining || 0}</b>
+                                    </div>
+                                ` : `
+                                    <div style="font-size:7.5px; color:#d1fae5; margin-bottom:4px;">
+                                        Pop: <b>${Number(ltm.capitalPopulation || 500).toLocaleString()}</b> | Window: (${ltm.capitalCamX},${ltm.capitalCamY}) | Chain Link #1
+                                    </div>
+                                `}
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-bottom:4px;">
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#34d399; color:#a7f3d0;" onclick="event.stopPropagation(); window.jumpToThornvaleWaypoint('ANCHOR_MONOLITH_PLAZA')">🏛️ Monolith</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#34d399; color:#a7f3d0;" onclick="event.stopPropagation(); window.jumpToThornvaleWaypoint('HEDGED_ACADEMY_CLOISTER')">🌿 Cloister</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#34d399; color:#a7f3d0;" onclick="event.stopPropagation(); window.jumpToThornvaleWaypoint('NEUTRAL_ENVOY_HALL')">🕊️ Envoy Hall</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#34d399; color:#a7f3d0;" onclick="event.stopPropagation(); window.jumpToThornvaleWaypoint('ARCANE_BOOKBINDERY')">📚 Bookbindery</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.jumpToThornvaleWaypoint('OUTER_BRIAR_GATE_WEST')">⛓️ West Gate</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.jumpToThornvaleWaypoint('OUTER_BRIAR_GATE_EAST')">⛓️ East Gate</button>
+                                </div>
+                                <div style="display:flex; gap:2px; margin-bottom:3px;">
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 1 ? '#065f46' : '#0f172a'}; border-color:#34d399; color:#a7f3d0;" onclick="event.stopPropagation(); window.setThornvalePopulation(500)">S1: 500</button>
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 2 ? '#065f46' : '#0f172a'}; border-color:#34d399; color:#a7f3d0;" onclick="event.stopPropagation(); window.setThornvalePopulation(1000)">S2: 1K</button>
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 3 ? '#065f46' : '#0f172a'}; border-color:#34d399; color:#a7f3d0;" onclick="event.stopPropagation(); window.setThornvalePopulation(1500)">S3: 1.5K</button>
+                                </div>
+                                ${!ltm.isVillageDestroyed ? `
+                                    <button class="cmd-btn" style="width:100%; padding:2px 4px; font-size:7.5px; background:#450a0a; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.triggerThornvaleBarrierFailure(0.68)">
+                                        💥 Trigger Barrier Failure (≥65% Casualties)
+                                    </button>
+                                ` : ''}
+                            </div>
+                        ` : ''}
 
                         <div style="background:rgba(4,8,14,0.95); border:1px solid #00f0ff; border-radius:6px; padding:6px;">
                             <div style="font-size:8.5px; color:#67e8f9; font-weight:bold; margin-bottom:4px; text-align:center;">🎮 TACTILE D-PAD &amp; 8-BIT BLADE</div>

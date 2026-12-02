@@ -1,0 +1,1136 @@
+/**
+ * Dark Forest Engine — Village Blueprints Registry
+ * Link 1: Thornvale (House Thorn / Thornbury Seat, chainIndex = 1)
+ *
+ * Sequential Anchor Chain: Capital [Link 0] -> Thornvale [Link 1] -> The Iron Retort [Link 2] ... -> World's End Gate [Link 18]
+ *
+ * INVARIANTS:
+ * - Uncapped Outward Scaling: STAGE_1_500 (450x450), STAGE_2_1000 (650x650), STAGE_3_1500 (850x850)
+ * - Anchor-Bolted Determinism: r <= R_OUTER + 18 stays 100% deterministic across 14-day Shifts; outer forest r > R_OUTER + 18 shifts with shiftEpoch
+ * - Zero OCP Invariant: Strictly ZERO `ocp_containment_post` inside Thornvale
+ * - Viewport Slicing Only: Only the active 20x20 camera window (`camX..camX+19`, `camY..camY+19`) is sliced for DOM/SVG rendering
+ */
+
+import {
+    TILE_CODE,
+    ZONE_CODE,
+    CAPITAL_TILE_META
+} from './capital_blueprints.js';
+
+export { TILE_CODE, ZONE_CODE, CAPITAL_TILE_META };
+
+export const THORNVALE_STAGE_SPECS = Object.freeze({
+    STAGE_1_500: {
+        stageId: 'STAGE_1_500',
+        phaseNumber: 1,
+        label: 'Stage 1: Hedged Academy & Relay Town (500 Pop)',
+        minPop: 0,
+        maxPop: 999,
+        baselinePop: 500,
+        size: 450,
+        cx: 225,
+        cy: 225,
+        outerWallRadius: 110,
+        gateAnglesDeg: [0, 180]
+    },
+    STAGE_2_1000: {
+        stageId: 'STAGE_2_1000',
+        phaseNumber: 2,
+        label: 'Stage 2: Double-Walled Envoy & Herbarium Burgh (1,000 Pop)',
+        minPop: 1000,
+        maxPop: 1499,
+        baselinePop: 1000,
+        size: 650,
+        cx: 325,
+        cy: 325,
+        outerWallRadius: 185,
+        gateAnglesDeg: [-90, 0, 90, 180]
+    },
+    STAGE_3_1500: {
+        stageId: 'STAGE_3_1500',
+        phaseNumber: 3,
+        label: 'Stage 3: Grand Collegiate Archive & Caravan Exchange (1,500+ Pop)',
+        minPop: 1500,
+        maxPop: 9999999,
+        baselinePop: 1500,
+        size: 850,
+        cx: 425,
+        cy: 425,
+        outerWallRadius: 265,
+        gateAnglesDeg: [0, 60, 120, 180, -120, -60]
+    }
+});
+
+export function resolveThornvaleStageByPopulation(population = 500) {
+    const pop = Math.max(0, Number(population) || 500);
+    if (pop < 1000) return THORNVALE_STAGE_SPECS.STAGE_1_500;
+    if (pop < 1500) return THORNVALE_STAGE_SPECS.STAGE_2_1000;
+    return THORNVALE_STAGE_SPECS.STAGE_3_1500;
+}
+
+function hash2D(x, y, salt = 1337) {
+    let h = (Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663) ^ Math.imul(salt | 0, 83492791)) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+    return (h ^ (h >>> 16)) >>> 0;
+}
+
+function normAngleDeg(deg) {
+    let a = deg % 360;
+    if (a > 180) a -= 360;
+    if (a <= -180) a += 360;
+    return a;
+}
+
+function angleDiffDeg(a, b) {
+    return Math.abs(normAngleDeg(a - b));
+}
+
+function stampHollowStructure(instance, x0, y0, w, h, opts = {}) {
+    const { size, tileIds, zoneIds, buildingIds } = instance;
+    const bId = opts.buildingId || (++instance.lastBuildingId);
+    const zoneId = opts.zoneId ?? ZONE_CODE.INNER_CITADEL;
+    const doorSide = opts.doorSide || 'SOUTH';
+    const wallThick = opts.doubleWall ? 2 : 1;
+    const sx0 = Math.max(2, x0);
+    const sy0 = Math.max(2, y0);
+    const x1 = Math.min(size - 3, sx0 + w - 1);
+    const y1 = Math.min(size - 3, sy0 + h - 1);
+    if (x1 - sx0 < 3 || y1 - sy0 < 3) return null;
+
+    const doorX = opts.doorX ?? (doorSide === 'WEST' ? sx0 : (doorSide === 'EAST' ? x1 : Math.floor((sx0 + x1) / 2)));
+    const doorY = opts.doorY ?? (doorSide === 'NORTH' ? sy0 : (doorSide === 'SOUTH' ? y1 : Math.floor((sy0 + y1) / 2)));
+
+    for (let y = sy0; y <= y1; y++) {
+        const rowOff = y * size;
+        for (let x = sx0; x <= x1; x++) {
+            const idx = rowOff + x;
+            if (tileIds[idx] === TILE_CODE.MONOLITH_2X2) continue;
+            const isPerim = (x - sx0 < wallThick) || (x1 - x < wallThick) || (y - sy0 < wallThick) || (y1 - y < wallThick);
+            const isDoor = (doorSide === 'NORTH' || doorSide === 'SOUTH')
+                ? (Math.abs(x - doorX) <= (opts.wideDoor ? 1 : 0) && ((doorSide === 'NORTH' && y - sy0 < wallThick) || (doorSide === 'SOUTH' && y1 - y < wallThick)))
+                : (Math.abs(y - doorY) <= (opts.wideDoor ? 1 : 0) && ((doorSide === 'WEST' && x - sx0 < wallThick) || (doorSide === 'EAST' && x1 - x < wallThick)));
+            zoneIds[idx] = zoneId;
+            buildingIds[idx] = bId;
+            if (isDoor) tileIds[idx] = TILE_CODE.BLUEPRINT_DOOR;
+            else if (isPerim) tileIds[idx] = opts.wallTile ?? TILE_CODE.BLUEPRINT_WALL;
+            else tileIds[idx] = TILE_CODE.BLUEPRINT_FLOOR;
+        }
+    }
+
+    // Ensure tile immediately outside door is walkable street/plaza
+    const outX = doorSide === 'WEST' ? sx0 - 1 : (doorSide === 'EAST' ? x1 + 1 : doorX);
+    const outY = doorSide === 'NORTH' ? sy0 - 1 : (doorSide === 'SOUTH' ? y1 + 1 : doorY);
+    if (outX >= 0 && outX < size && outY >= 0 && outY < size) {
+        const outIdx = outY * size + outX;
+        const curOut = tileIds[outIdx];
+        if (curOut !== TILE_CODE.COBBLE_AVENUE && curOut !== TILE_CODE.ALLEY_DIRT && curOut !== TILE_CODE.PLAZA_FLAGSTONE && curOut !== TILE_CODE.BLUEPRINT_FLOOR) {
+            tileIds[outIdx] = opts.apronTile ?? TILE_CODE.PLAZA_FLAGSTONE;
+            buildingIds[outIdx] = 0;
+        }
+    }
+
+    if (opts.propTile !== null && opts.propTile !== undefined) {
+        const px = Math.min(x1 - wallThick, sx0 + wallThick + 1);
+        const py = Math.min(y1 - wallThick, sy0 + wallThick + 1);
+        const pIdx = py * size + px;
+        if (tileIds[pIdx] === TILE_CODE.BLUEPRINT_FLOOR) tileIds[pIdx] = opts.propTile;
+    }
+
+    instance.buildingCatalog.set(bId, {
+        buildingId: bId,
+        title: opts.title || `Thornvale Structure #${bId}`,
+        zoneId,
+        x0: sx0, y0: sy0, x1, y1,
+        doorX, doorY
+    });
+    return bId;
+}
+
+/**
+ * Stamps a Thornvale Stone-and-Thorny-Briar Curtain Wall ring:
+ * - CURTAIN_WALL (8) + RAMPART_WALK (9) core
+ * - Outer and inner faces wrapped in dense GARDEN_HEDGE (25) thorny briars
+ * - Twin BASTION_TOWER (10) gate flankers and BARBICAN_GATE (11) openings
+ */
+function stampBriarCurtainWall(instance, rInner, rOuter, gateAnglesDeg = [], bastionIntervalDeg = 45) {
+    const { size, cx, cy, tileIds, zoneIds, buildingIds } = instance;
+    const rMid = (rInner + rOuter) * 0.5;
+    const bound = Math.ceil(rOuter + 8);
+    const minY = Math.max(2, cy - bound);
+    const maxY = Math.min(size - 3, cy + bound);
+    const minX = Math.max(2, cx - bound);
+    const maxX = Math.min(size - 3, cx + bound);
+    const gateArcTolDeg = Math.max(2.0, (3.8 / Math.max(55, rMid)) * (180 / Math.PI));
+
+    for (let y = minY; y <= maxY; y++) {
+        const dy = y - cy;
+        const rowOff = y * size;
+        for (let x = minX; x <= maxX; x++) {
+            const dx = x - cx;
+            const r = Math.hypot(dx, dy);
+            if (r < rInner - 1.2 || r > rOuter + 1.2) continue;
+            const idx = rowOff + x;
+            const thetaDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+            const isGate = gateAnglesDeg.some(g => angleDiffDeg(thetaDeg, g) <= gateArcTolDeg);
+
+            if (isGate) {
+                zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE;
+                buildingIds[idx] = 0;
+                tileIds[idx] = TILE_CODE.BARBICAN_GATE;
+                continue;
+            }
+            if (r < rInner || r > rOuter) {
+                // Thorny briar line along outer & inner faces of the curtain wall
+                if (tileIds[idx] !== TILE_CODE.COBBLE_AVENUE && tileIds[idx] !== TILE_CODE.STONE_BRIDGE && tileIds[idx] !== TILE_CODE.BARBICAN_GATE) {
+                    tileIds[idx] = TILE_CODE.GARDEN_HEDGE;
+                    zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE;
+                }
+                continue;
+            }
+
+            zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE;
+            buildingIds[idx] = 0;
+            tileIds[idx] = (Math.abs(r - rMid) <= 0.9) ? TILE_CODE.RAMPART_WALK : TILE_CODE.CURTAIN_WALL;
+        }
+    }
+
+    // Corner/interval & twin gate BASTION_TOWER (10) towers
+    const towerAngles = new Set();
+    for (let deg = -180; deg < 180; deg += bastionIntervalDeg) towerAngles.add(deg);
+    gateAnglesDeg.forEach(g => {
+        const offsetDeg = (6.0 / Math.max(55, rMid)) * (180 / Math.PI);
+        towerAngles.add(normAngleDeg(g - offsetDeg));
+        towerAngles.add(normAngleDeg(g + offsetDeg));
+    });
+
+    towerAngles.forEach(deg => {
+        if (gateAnglesDeg.some(g => angleDiffDeg(deg, g) <= 2.2)) return;
+        const rad = deg * (Math.PI / 180);
+        const bx = Math.round(cx + Math.cos(rad) * rMid);
+        const by = Math.round(cy + Math.sin(rad) * rMid);
+        for (let oy = -2; oy <= 2; oy++) {
+            for (let ox = -2; ox <= 2; ox++) {
+                const tx = bx + ox;
+                const ty = by + oy;
+                if (tx < 2 || tx >= size - 2 || ty < 2 || ty >= size - 2) continue;
+                const tIdx = ty * size + tx;
+                if (tileIds[tIdx] !== TILE_CODE.BARBICAN_GATE) {
+                    tileIds[tIdx] = TILE_CODE.BASTION_TOWER;
+                    zoneIds[tIdx] = ZONE_CODE.CURTAIN_DEFENSE;
+                }
+            }
+        }
+    });
+}
+
+function carveThornvaleCorridor(instance, x0, y0, x1, y1, halfWidth = 1) {
+    const { size, tileIds, buildingIds } = instance;
+    const dist = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+    for (let s = 0; s <= dist; s++) {
+        const t = s / dist;
+        const px = Math.round(x0 + (x1 - x0) * t);
+        const py = Math.round(y0 + (y1 - y0) * t);
+        for (let oy = -halfWidth; oy <= halfWidth; oy++) {
+            for (let ox = -halfWidth; ox <= halfWidth; ox++) {
+                const gx = px + ox;
+                const gy = py + oy;
+                if (gx < 1 || gx >= size - 1 || gy < 1 || gy >= size - 1) continue;
+                const idx = gy * size + gx;
+                const cur = tileIds[idx];
+                if (cur === TILE_CODE.MONOLITH_2X2 || cur === TILE_CODE.BLUEPRINT_DOOR || cur === TILE_CODE.BLUEPRINT_FLOOR) continue;
+                buildingIds[idx] = 0;
+                if (cur === TILE_CODE.CANAL_WATER || cur === TILE_CODE.STONE_BRIDGE) {
+                    tileIds[idx] = TILE_CODE.STONE_BRIDGE;
+                } else if (cur === TILE_CODE.CURTAIN_WALL || cur === TILE_CODE.RAMPART_WALK || cur === TILE_CODE.BASTION_TOWER || cur === TILE_CODE.BARBICAN_GATE) {
+                    tileIds[idx] = TILE_CODE.BARBICAN_GATE;
+                } else if (cur !== TILE_CODE.PLAZA_FLAGSTONE) {
+                    tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+                }
+            }
+        }
+    }
+}
+
+function stampThornvaleStage1Core(instance) {
+    const { size, cx, cy, tileIds, zoneIds, buildingIds } = instance;
+
+    // 1. Anchor-Chain Relay Plaza (dx: -18..+18, dy: -16..+16)
+    for (let dy = -16; dy <= 16; dy++) {
+        const y = cy + dy;
+        const rowOff = y * size;
+        for (let dx = -18; dx <= 18; dx++) {
+            const x = cx + dx;
+            const idx = rowOff + x;
+            zoneIds[idx] = ZONE_CODE.INNER_CITADEL;
+            buildingIds[idx] = 0;
+            tileIds[idx] = TILE_CODE.PLAZA_FLAGSTONE;
+        }
+    }
+    // 2x2 MONOLITH_2X2 (16) at exact center: (cx-1, cy-1), (cx, cy-1), (cx-1, cy), (cx, cy)
+    [[cx - 1, cy - 1], [cx, cy - 1], [cx - 1, cy], [cx, cy]].forEach(([mx, my]) => {
+        const idx = my * size + mx;
+        tileIds[idx] = TILE_CODE.MONOLITH_2X2;
+        zoneIds[idx] = ZONE_CODE.INNER_CITADEL;
+    });
+    tileIds[(cy - 6) * size + (cx - 8)] = TILE_CODE.POSTER_BOARD;
+    tileIds[(cy + 6) * size + (cx + 8)] = TILE_CODE.WELL_FOUNTAIN;
+
+    // 2. Hedged Academy Cloister (dx: -68..-22, dy: -66..-22 — teacher True Master)
+    for (let dy = -66; dy <= -22; dy++) {
+        const y = cy + dy;
+        const rowOff = y * size;
+        for (let dx = -68; dx <= -22; dx++) {
+            const x = cx + dx;
+            const idx = rowOff + x;
+            zoneIds[idx] = ZONE_CODE.INNER_CITADEL;
+            const isPerim = (dx === -68 || dx === -22 || dy === -66 || dy === -22);
+            const isSouthDoor = (dy === -22 && Math.abs(dx - (-45)) <= 1);
+            if (isSouthDoor) tileIds[idx] = TILE_CODE.BLUEPRINT_DOOR;
+            else if (isPerim) tileIds[idx] = TILE_CODE.BLUEPRINT_WALL;
+            else tileIds[idx] = TILE_CODE.PLAZA_FLAGSTONE;
+        }
+    }
+    // Botanical GARDEN_HEDGE labyrinth inside cloister (dx: -54..-34, dy: -52..-32)
+    for (let dy = -52; dy <= -32; dy++) {
+        for (let dx = -54; dx <= -34; dx++) {
+            const idx = (cy + dy) * size + (cx + dx);
+            const isMazeWall = ((Math.abs(dx) % 4 === 0 && Math.abs(dy) % 3 !== 0) || (Math.abs(dy) % 4 === 0 && Math.abs(dx) % 5 !== 0));
+            if (isMazeWall) tileIds[idx] = TILE_CODE.GARDEN_HEDGE;
+        }
+    }
+    // North & West Classroom Wings inside Hedged Academy Cloister
+    stampHollowStructure(instance, cx - 66, cy - 64, 43, 11, {
+        title: 'Hedged Academy Cloister — North Lecture Wing (teacher True Master)',
+        zoneId: ZONE_CODE.INNER_CITADEL, doorSide: 'SOUTH', propTile: TILE_CODE.ASH_RUNE_ALTAR, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+    });
+    stampHollowStructure(instance, cx - 66, cy - 52, 11, 28, {
+        title: 'Hedged Academy Cloister — West Scroll & Ink Wing',
+        zoneId: ZONE_CODE.INNER_CITADEL, doorSide: 'EAST', propTile: TILE_CODE.ASH_RUNE_ALTAR, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+    });
+
+    // 3. Neutral Envoy Assembly Hall (dx: -14..+28, dy: -74..-34 — diplomat True Master)
+    stampHollowStructure(instance, cx - 14, cy - 74, 43, 41, {
+        title: 'Neutral Envoy Assembly Hall & Treaty Rotunda (diplomat True Master)',
+        zoneId: ZONE_CODE.INNER_CITADEL, doorSide: 'SOUTH', doorX: cx + 7, wideDoor: true, doubleWall: true,
+        propTile: TILE_CODE.ASH_RUNE_ALTAR, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+    });
+    // Central circular treaty table inside Envoy Rotunda
+    for (let dy = -56; dy <= -52; dy++) {
+        for (let dx = 5; dx <= 9; dx++) {
+            if (Math.hypot(dx - 7, dy + 54) <= 2.2) {
+                tileIds[(cy + dy) * size + (cx + dx)] = TILE_CODE.ASH_RUNE_ALTAR;
+            }
+        }
+    }
+
+    // 4. Arcane Bookbindery, Vellum Press & Curio Arcade (dx: +22..+68, dy: -54..-14 — arcane_proprietor True Master)
+    stampHollowStructure(instance, cx + 36, cy - 54, 33, 27, {
+        title: 'Arcane Bookbindery & Vellum Press Workshop (arcane_proprietor True Master)',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'SOUTH', propTile: TILE_CODE.MILL_WHEEL, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+    });
+    tileIds[(cy - 44) * size + (cx + 46)] = TILE_CODE.ASH_RUNE_ALTAR;
+    tileIds[(cy - 44) * size + (cx + 56)] = TILE_CODE.MILL_WHEEL;
+    // Front Curio & Book Market Arcade (dx: +22..+64, dy: -26..-14)
+    for (let dy = -26; dy <= -14; dy++) {
+        for (let dx = 22; dx <= 64; dx++) {
+            const idx = (cy + dy) * size + (cx + dx);
+            zoneIds[idx] = ZONE_CODE.GRAND_MARKET_WEAVE;
+            tileIds[idx] = TILE_CODE.PLAZA_FLAGSTONE;
+        }
+    }
+    for (let dx = 26; dx <= 60; dx += 6) {
+        tileIds[(cy - 22) * size + (cx + dx)] = TILE_CODE.MARKET_STALL;
+        tileIds[(cy - 17) * size + (cx + dx)] = TILE_CODE.MARKET_STALL;
+    }
+
+    // 5. Scholar & Envoy Dormitories (dx: -78..-42, flanking the West Anchor Chain Highway cleanly) — 3 walk-in stone-and-slate dormitories
+    [
+        { x0: cx - 78, y0: cy - 17, w: 17, h: 11, title: 'Cloister Scholar Dormitory North', doorSide: 'EAST' },
+        { x0: cx - 78, y0: cy + 5, w: 17, h: 10, title: 'Cloister Envoy Dormitory Central', doorSide: 'EAST' },
+        { x0: cx - 78, y0: cy + 17, w: 17, h: 10, title: 'Cloister Apprentice Dormitory South', doorSide: 'EAST' }
+    ].forEach(d => {
+        stampHollowStructure(instance, d.x0, d.y0, d.w, d.h, {
+            title: d.title, zoneId: ZONE_CODE.INNER_CITADEL, doorSide: d.doorSide, propTile: TILE_CODE.FUEL_CRATE, apronTile: TILE_CODE.COBBLE_AVENUE
+        });
+    });
+}
+
+function stampThornvaleStage2And3Expansions(instance, phaseNumber = 1) {
+    const { size, cx, cy, tileIds, zoneIds } = instance;
+    if (phaseNumber < 2) return;
+
+    // 1. Botanical Herbarium & Apiary Gardens (dx: -155..-95, dy: -90..-25)
+    for (let dy = -90; dy <= -25; dy++) {
+        const y = cy + dy;
+        const rowOff = y * size;
+        for (let dx = -155; dx <= -95; dx++) {
+            const x = cx + dx;
+            const idx = rowOff + x;
+            zoneIds[idx] = ZONE_CODE.RING2_COMMONS;
+            const isPerim = (dx === -155 || dx === -95 || dy === -90 || dy === -25);
+            const isGate = (dy === -25 && Math.abs(dx - (-125)) <= 1);
+            if (isGate) tileIds[idx] = TILE_CODE.BLUEPRINT_DOOR;
+            else if (isPerim) tileIds[idx] = TILE_CODE.GARDEN_HEDGE;
+            else tileIds[idx] = (((Math.abs(dx) + Math.abs(dy)) % 6) < 2) ? TILE_CODE.GARDEN_HEDGE : TILE_CODE.FARMLAND_FURROW;
+        }
+    }
+    stampHollowStructure(instance, cx - 150, cy - 84, 18, 13, {
+        title: 'Botanical Herbarium Drying Shed & Apiary Wax Press',
+        zoneId: ZONE_CODE.RING2_COMMONS, doorSide: 'SOUTH', propTile: TILE_CODE.MILL_WHEEL, apronTile: TILE_CODE.COBBLE_AVENUE
+    });
+
+    // 2. 4 Walled Noble Envoy Guesthouse Compounds (theta = -55, +45, +135, -145 at r = 142)
+    const envoyHouses = [
+        { deg: -55, name: 'House Aethel Envoy Compound' },
+        { deg: 45, name: 'House Retort Envoy Compound' },
+        { deg: 135, name: 'House Mire Envoy Compound' },
+        { deg: -145, name: 'House Grim Envoy Compound' }
+    ];
+    envoyHouses.forEach(ev => {
+        const rad = ev.deg * (Math.PI / 180);
+        const gx0 = Math.round(cx + Math.cos(rad) * 142 - 12);
+        const gy0 = Math.round(cy + Math.sin(rad) * 142 - 10);
+        for (let oy = 0; oy < 20; oy++) {
+            for (let ox = 0; ox < 24; ox++) {
+                const tx = gx0 + ox;
+                const ty = gy0 + oy;
+                if (tx < 3 || tx >= size - 3 || ty < 3 || ty >= size - 3) continue;
+                const idx = ty * size + tx;
+                zoneIds[idx] = ZONE_CODE.NOBLE_QUARTER;
+                const isPerim = (ox === 0 || ox === 23 || oy === 0 || oy === 19);
+                const isGate = (oy === 19 && Math.abs(ox - 12) <= 1);
+                if (isGate) tileIds[idx] = TILE_CODE.BLUEPRINT_DOOR;
+                else if (isPerim) tileIds[idx] = TILE_CODE.GARDEN_HEDGE;
+                else tileIds[idx] = TILE_CODE.PLAZA_FLAGSTONE;
+            }
+        }
+        stampHollowStructure(instance, gx0 + 3, gy0 + 2, 18, 15, {
+            title: ev.name, zoneId: ZONE_CODE.NOBLE_QUARTER, doorSide: 'SOUTH', propTile: TILE_CODE.ASH_RUNE_ALTAR, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+        });
+    });
+
+    // 3. Expanded Book & Curio Auction Hall (dx: +115..+165, dy: -26..+26)
+    for (let dy = -26; dy <= 26; dy++) {
+        for (let dx = 115; dx <= 165; dx++) {
+            const idx = (cy + dy) * size + (cx + dx);
+            zoneIds[idx] = ZONE_CODE.GRAND_MARKET_WEAVE;
+            tileIds[idx] = TILE_CODE.PLAZA_FLAGSTONE;
+        }
+    }
+    let auctionStalls = 0;
+    for (let dy = -16; dy <= 16 && auctionStalls < 16; dy += 8) {
+        if (Math.abs(dy) <= 2) continue;
+        for (let dx = 122; dx <= 156 && auctionStalls < 16; dx += 8) {
+            tileIds[(cy + dy) * size + (cx + dx)] = TILE_CODE.MARKET_STALL;
+            auctionStalls++;
+        }
+    }
+    tileIds[(cy - 4) * size + (cx + 140)] = TILE_CODE.POSTER_BOARD;
+    stampHollowStructure(instance, cx + 124, cy - 24, 30, 14, {
+        title: 'Thornvale Book & Curio Auction Hall',
+        zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'SOUTH', propTile: TILE_CODE.ASH_RUNE_ALTAR, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+    });
+
+    if (phaseNumber >= 3) {
+        // 4. Grand Multi-Wing Collegiate Library & Scriptorium Complex (dx: -235..-155, dy: -65..+65, 81x131)
+        stampHollowStructure(instance, cx - 235, cy - 65, 81, 131, {
+            title: 'Grand Multi-Wing Collegiate Library & Scriptorium Complex',
+            zoneId: ZONE_CODE.INNER_CITADEL, doorSide: 'EAST', doorY: cy + 8, wideDoor: true, doubleWall: true,
+            propTile: TILE_CODE.ASH_RUNE_ALTAR, apronTile: TILE_CODE.COBBLE_AVENUE
+        });
+        // 24 Transcription Desks inside Collegiate Library
+        let desks = 0;
+        for (let dy = -48; dy <= 48 && desks < 24; dy += 12) {
+            if (Math.abs(dy) <= 4) continue;
+            for (let dx = -222; dx <= -172 && desks < 24; dx += 16) {
+                tileIds[(cy + dy) * size + (cx + dx)] = TILE_CODE.ASH_RUNE_ALTAR;
+                desks++;
+            }
+        }
+
+        // 5. Diplomatic Caravan Exchange & Courier Stables (dx: +188..+245, dy: -55..+55, 58x111)
+        for (let dy = -55; dy <= 55; dy++) {
+            for (let dx = 188; dx <= 245; dx++) {
+                const idx = (cy + dy) * size + (cx + dx);
+                zoneIds[idx] = ZONE_CODE.GRAND_MARKET_WEAVE;
+                tileIds[idx] = TILE_CODE.PLAZA_FLAGSTONE;
+            }
+        }
+        tileIds[(cy - 6) * size + (cx + 216)] = TILE_CODE.POSTER_BOARD;
+        stampHollowStructure(instance, cx + 194, cy - 48, 44, 30, {
+            title: 'Diplomatic Customs House & Tariff Registry',
+            zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'SOUTH', propTile: TILE_CODE.ASH_RUNE_ALTAR, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+        });
+        stampHollowStructure(instance, cx + 194, cy + 16, 44, 30, {
+            title: 'Thornvale Courier Stables & Freight Bays',
+            zoneId: ZONE_CODE.GRAND_MARKET_WEAVE, doorSide: 'NORTH', propTile: TILE_CODE.FUEL_CRATE, apronTile: TILE_CODE.PLAZA_FLAGSTONE
+        });
+    }
+}
+
+function stampThornvaleWalkInCottages(instance, phaseNumber = 1) {
+    const { size, cx, cy, tileIds } = instance;
+    const maxUrbanR = phaseNumber === 1 ? 102 : (phaseNumber === 2 ? 176 : 254);
+
+    for (let gy = cy - maxUrbanR; gy <= cy + maxUrbanR; gy += 22) {
+        for (let gx = cx - maxUrbanR; gx <= cx + maxUrbanR; gx += 24) {
+            const dx = gx - cx;
+            const dy = gy - cy;
+            const r = Math.hypot(dx, dy);
+            if (r < 24 || r > maxUrbanR) continue;
+            if ((r >= 102 && r <= 115) || (r >= 176 && r <= 190)) continue;
+            if (Math.abs(dy) <= 8) continue;
+
+            const h = hash2D(gx, gy, 773);
+            if ((h % 5) !== 0) continue;
+
+            let canStamp = true;
+            for (let oy = 0; oy < 5 && canStamp; oy++) {
+                for (let ox = 0; ox < 6 && canStamp; ox++) {
+                    const tx = gx + ox;
+                    const ty = gy + oy;
+                    if (tx < 3 || tx >= size - 3 || ty < 3 || ty >= size - 3) { canStamp = false; break; }
+                    const t = tileIds[ty * size + tx];
+                    if (t !== TILE_CODE.ROWHOUSE_SOLID && t !== TILE_CODE.ALLEY_DIRT && t !== TILE_CODE.TURF_DARK) canStamp = false;
+                }
+            }
+            if (!canStamp) continue;
+
+            const zId = r <= 104 ? ZONE_CODE.RING1_COMMONS : (r <= 178 ? ZONE_CODE.RING2_COMMONS : ZONE_CODE.RING3_COMMONS);
+            stampHollowStructure(instance, gx, gy, 6, 5, {
+                title: 'Thornvale Burghers Cottage (6x5 Walk-In)',
+                zoneId: zId, doorSide: 'SOUTH',
+                propTile: (h % 2 === 0) ? TILE_CODE.MARKET_STALL : TILE_CODE.FUEL_CRATE,
+                apronTile: TILE_CODE.ALLEY_DIRT
+            });
+        }
+    }
+}
+
+export function buildThornvaleMapInstance(population = 500, worldSeed = 1337, shiftEpoch = 0) {
+    const stage = resolveThornvaleStageByPopulation(population);
+    const { size, cx, cy, phaseNumber, outerWallRadius } = stage;
+    const totalCells = size * size;
+
+    const tileIds = new Uint8Array(totalCells);
+    const zoneIds = new Uint8Array(totalCells);
+    const buildingIds = new Uint16Array(totalCells);
+    const variantSeed = new Uint8Array(totalCells);
+
+    const instance = {
+        settlementId: 10,
+        settlementName: 'Thornvale (House Thorn)',
+        chainIndex: 1,
+        stageId: stage.stageId,
+        phaseNumber,
+        label: stage.label,
+        population: Math.max(0, Number(population) || 500),
+        size,
+        cx,
+        cy,
+        outerWallRadius,
+        worldSeed: Number(worldSeed) || 1337,
+        shiftEpoch: Number(shiftEpoch) || 0,
+        monolithStatus: 'INTACT_BEDROCK_TETHER',
+        isDestroyed: false,
+        tileIds,
+        zoneIds,
+        buildingIds,
+        variantSeed,
+        lastBuildingId: 0,
+        buildingCatalog: new Map(),
+        waypoints: {}
+    };
+
+    const outerAnchorBoundary = outerWallRadius + 18;
+    const shiftForestSalt = (Number(worldSeed) || 1337) ^ Math.imul((Number(shiftEpoch) || 0) + 1, 83492791);
+
+    for (let y = 0; y < size; y++) {
+        const dy = y - cy;
+        const absDy = Math.abs(dy);
+        const rowOff = y * size;
+        for (let x = 0; x < size; x++) {
+            const dx = x - cx;
+            const absDx = Math.abs(dx);
+            const idx = rowOff + x;
+            const r = Math.hypot(dx, dy);
+            const hAnchor = hash2D(x, y, worldSeed);
+            const hForest = hash2D(x, y, shiftForestSalt);
+            variantSeed[idx] = (r <= outerAnchorBoundary ? hAnchor : hForest) & 0x7f;
+
+            if (r <= 104) {
+                const isRingLane = Math.abs(r - 78) <= 1.2 || Math.abs(r - 48) <= 1.2;
+                const isRadialAve = (absDx <= 1) || (absDy <= 1);
+                zoneIds[idx] = (r <= 22) ? ZONE_CODE.INNER_CITADEL : ZONE_CODE.RING1_COMMONS;
+                if (r <= 22 || isRingLane || isRadialAve) {
+                    tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+                } else {
+                    const bx = ((x % 10) + 10) % 10;
+                    const by = ((y % 9) + 9) % 9;
+                    if (bx < 2 || by < 2) tileIds[idx] = TILE_CODE.ALLEY_DIRT;
+                    else tileIds[idx] = ((hAnchor % 100) < 74) ? TILE_CODE.ROWHOUSE_SOLID : TILE_CODE.ALLEY_DIRT;
+                }
+                continue;
+            }
+            if (r <= 111) {
+                zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE;
+                tileIds[idx] = TILE_CODE.CURTAIN_WALL;
+                continue;
+            }
+            if (phaseNumber === 1) {
+                if (r <= 165) {
+                    zoneIds[idx] = ZONE_CODE.FARMLAND_PASTURE;
+                    tileIds[idx] = (((Math.floor(x / 18) + Math.floor(y / 18)) & 1) === 0) ? TILE_CODE.FARMLAND_FURROW : TILE_CODE.TURF_DARK;
+                } else {
+                    zoneIds[idx] = ZONE_CODE.OUTER_WILDERNESS;
+                    const hf = (r <= outerAnchorBoundary) ? hAnchor : hForest;
+                    tileIds[idx] = ((hf % 100) < 84) ? TILE_CODE.FOREST_PINE : TILE_CODE.TURF_DARK;
+                }
+                continue;
+            }
+            if (r <= 178) {
+                const isRingLane = Math.abs(r - 148) <= 1.2;
+                const isRadialAve = (absDx <= 1) || (absDy <= 1) || (Math.abs(absDx - absDy) <= 1);
+                zoneIds[idx] = ZONE_CODE.RING2_COMMONS;
+                if (isRingLane || isRadialAve) {
+                    tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+                } else {
+                    const bx = ((x % 11) + 11) % 11;
+                    const by = ((y % 10) + 10) % 10;
+                    if (bx < 2 || by < 2) tileIds[idx] = TILE_CODE.ALLEY_DIRT;
+                    else if (bx === 6 && by === 5 && ((hAnchor % 29) === 0)) tileIds[idx] = TILE_CODE.WELL_FOUNTAIN;
+                    else tileIds[idx] = ((hAnchor % 100) < 72) ? TILE_CODE.ROWHOUSE_SOLID : TILE_CODE.ALLEY_DIRT;
+                }
+                continue;
+            }
+            if (r <= 186) {
+                zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE;
+                tileIds[idx] = TILE_CODE.CURTAIN_WALL;
+                continue;
+            }
+            if (phaseNumber === 2) {
+                if (r <= 255) {
+                    zoneIds[idx] = ZONE_CODE.FARMLAND_PASTURE;
+                    tileIds[idx] = (((Math.floor(x / 20) + Math.floor(y / 20)) & 1) === 0) ? TILE_CODE.FARMLAND_FURROW : TILE_CODE.TURF_DARK;
+                } else {
+                    zoneIds[idx] = ZONE_CODE.OUTER_WILDERNESS;
+                    const hf = (r <= outerAnchorBoundary) ? hAnchor : hForest;
+                    tileIds[idx] = ((hf % 100) < 85) ? TILE_CODE.FOREST_PINE : TILE_CODE.TURF_DARK;
+                }
+                continue;
+            }
+            if (r <= 256) {
+                const isMiddleAve = Math.abs(r - 188) <= 1.5 || Math.abs(r - 225) <= 1.5;
+                const thetaDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+                const is6Radial = [0, 60, 120, 180, -120, -60].some(g => angleDiffDeg(thetaDeg, g) <= (1.6 / Math.max(40, r)) * (180 / Math.PI));
+                zoneIds[idx] = (r >= 242) ? ZONE_CODE.RING3_SLUMS : ZONE_CODE.RING3_COMMONS;
+                if (isMiddleAve || is6Radial || absDx <= 1 || absDy <= 1) {
+                    tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+                } else {
+                    const bx = ((x % 12) + 12) % 12;
+                    const by = ((y % 10) + 10) % 10;
+                    if (bx < 2 || by < 2) tileIds[idx] = TILE_CODE.ALLEY_DIRT;
+                    else if (bx === 6 && by === 5 && ((hAnchor % 31) === 0)) tileIds[idx] = TILE_CODE.WELL_FOUNTAIN;
+                    else tileIds[idx] = ((hAnchor % 100) < 74) ? TILE_CODE.ROWHOUSE_SOLID : TILE_CODE.ALLEY_DIRT;
+                }
+                continue;
+            }
+            if (r <= 265) {
+                zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE;
+                tileIds[idx] = TILE_CODE.CURTAIN_WALL;
+                continue;
+            }
+            if (r <= 272) {
+                zoneIds[idx] = ZONE_CODE.CURTAIN_DEFENSE;
+                tileIds[idx] = (r >= 267) ? TILE_CODE.CANAL_WATER : TILE_CODE.TURF_DARK;
+                continue;
+            }
+            if (r <= 355) {
+                zoneIds[idx] = ZONE_CODE.FARMLAND_PASTURE;
+                tileIds[idx] = (((Math.floor(x / 22) + Math.floor(y / 22)) & 1) === 0) ? TILE_CODE.FARMLAND_FURROW : TILE_CODE.TURF_DARK;
+            } else {
+                zoneIds[idx] = ZONE_CODE.OUTER_WILDERNESS;
+                const hf = (r <= outerAnchorBoundary) ? hAnchor : hForest;
+                tileIds[idx] = ((hf % 100) < 86) ? TILE_CODE.FOREST_PINE : TILE_CODE.TURF_DARK;
+            }
+        }
+    }
+
+    // Pass 2: Concentric Stone-and-Thorny-Briar Curtain Walls
+    stampBriarCurtainWall(instance, 105, 110, phaseNumber === 1 ? [0, 180] : [-90, 0, 90, 180], 45);
+    if (phaseNumber >= 2) {
+        stampBriarCurtainWall(instance, 179, 185, [-90, 0, 90, 180], 45);
+    }
+    if (phaseNumber >= 3) {
+        stampBriarCurtainWall(instance, 257, 265, [0, 60, 120, 180, -120, -60], 30);
+    }
+
+    // Pass 3: Core Civic/Academy Landmarks, Stage 2/3 Expansions & 1-in-5 Walk-In Cottages
+    stampThornvaleStage1Core(instance);
+    stampThornvaleStage2And3Expansions(instance, phaseNumber);
+    stampThornvaleWalkInCottages(instance, phaseNumber);
+
+    // Pass 4: Unobstructed Gate-to-Monolith Corridors & 2-Tile-Wide 50-Ton Iron Anchor Chain Conduit (dy = 0..1)
+    const outerBridgeR = outerWallRadius + (phaseNumber >= 3 ? 12 : 6);
+    stage.gateAnglesDeg.forEach(deg => {
+        const rad = deg * (Math.PI / 180);
+        const gxOut = Math.round(cx + Math.cos(rad) * outerBridgeR);
+        const gyOut = Math.round(cy + Math.sin(rad) * outerBridgeR);
+        const gxIn = Math.round(cx + Math.cos(rad) * 16);
+        const gyIn = Math.round(cy + Math.sin(rad) * 16);
+        carveThornvaleCorridor(instance, gxOut, gyOut, gxIn, gyIn, 1);
+    });
+    carveThornvaleCorridor(instance, cx - 22, cy, cx + 22, cy, 1);
+    carveThornvaleCorridor(instance, cx, cy - 22, cx, cy + 22, 1);
+
+    // Lay continuous 2-tile-wide 50-Ton Iron Anchor Chain along dy = 0..1 from West Gate (-outerWallRadius) -> MONOLITH_2X2 -> East Gate (+outerWallRadius)
+    for (let dx = -outerWallRadius; dx <= outerWallRadius; dx++) {
+        const x = cx + dx;
+        for (let dyChain = 0; dyChain <= 1; dyChain++) {
+            const y = cy + dyChain;
+            const idx = y * size + x;
+            if (tileIds[idx] === TILE_CODE.MONOLITH_2X2 || tileIds[idx] === TILE_CODE.BLUEPRINT_DOOR || tileIds[idx] === TILE_CODE.BLUEPRINT_FLOOR) continue;
+            variantSeed[idx] |= 0x80; // Flag: 50-Ton Iron Anchor Chain Conduit
+            if (tileIds[idx] !== TILE_CODE.PLAZA_FLAGSTONE && tileIds[idx] !== TILE_CODE.BARBICAN_GATE && tileIds[idx] !== TILE_CODE.STONE_BRIDGE) {
+                tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+                buildingIds[idx] = 0;
+            }
+        }
+    }
+
+    instance.waypoints = {
+        ANCHOR_MONOLITH_PLAZA: {
+            id: 'ANCHOR_MONOLITH_PLAZA',
+            label: '🏛️ Anchor-Chain Relay & 2×2 Monolith',
+            gx: cx + 3,
+            gy: cy + 3
+        },
+        HEDGED_ACADEMY_CLOISTER: {
+            id: 'HEDGED_ACADEMY_CLOISTER',
+            label: '🌿 Hedged Academy Cloister (Teacher)',
+            gx: cx - 45,
+            gy: cy - 20
+        },
+        NEUTRAL_ENVOY_HALL: {
+            id: 'NEUTRAL_ENVOY_HALL',
+            label: '🕊️ Neutral Envoy Assembly Hall (Diplomat)',
+            gx: cx + 7,
+            gy: cy - 32
+        },
+        ARCANE_BOOKBINDERY: {
+            id: 'ARCANE_BOOKBINDERY',
+            label: '📚 Arcane Bookbindery & Curio Arcade',
+            gx: cx + 44,
+            gy: cy - 20
+        },
+        OUTER_BRIAR_GATE_WEST: {
+            id: 'OUTER_BRIAR_GATE_WEST',
+            label: '⛓️ West Capital Highway Gate (Chain Link 0➔1)',
+            gx: cx - outerWallRadius + 10,
+            gy: cy
+        },
+        OUTER_BRIAR_GATE_EAST: {
+            id: 'OUTER_BRIAR_GATE_EAST',
+            label: '⛓️ East Retort Gate (Chain Link 1➔2)',
+            gx: cx + outerWallRadius - 10,
+            gy: cy
+        }
+    };
+
+    return instance;
+}
+
+export function sliceThornvaleViewport20x20(instance, rawCamX = 0, rawCamY = 0, viewW = 20, viewH = 20) {
+    if (!instance || !instance.tileIds) return null;
+    const { size, cx, cy, tileIds, zoneIds, buildingIds, variantSeed, buildingCatalog } = instance;
+    const camX = Math.max(0, Math.min(size - viewW, Math.round(Number(rawCamX) || 0)));
+    const camY = Math.max(0, Math.min(size - viewH, Math.round(Number(rawCamY) || 0)));
+
+    const codeAt = (wx, wy) => (wx < 0 || wx >= size || wy < 0 || wy >= size) ? TILE_CODE.FOREST_PINE : tileIds[wy * size + wx];
+    const sameAutotileGroup = (codeA, codeB) => {
+        if (codeA === codeB) return true;
+        const isWallA = (codeA === TILE_CODE.CURTAIN_WALL || codeA === TILE_CODE.RAMPART_WALK || codeA === TILE_CODE.BASTION_TOWER || codeA === TILE_CODE.BLUEPRINT_WALL || codeA === TILE_CODE.BLUEPRINT_DOOR || codeA === TILE_CODE.BARBICAN_GATE);
+        const isWallB = (codeB === TILE_CODE.CURTAIN_WALL || codeB === TILE_CODE.RAMPART_WALK || codeB === TILE_CODE.BASTION_TOWER || codeB === TILE_CODE.BLUEPRINT_WALL || codeB === TILE_CODE.BLUEPRINT_DOOR || codeB === TILE_CODE.BARBICAN_GATE);
+        if (isWallA && isWallB) return true;
+        const isRoadA = (codeA === TILE_CODE.COBBLE_AVENUE || codeA === TILE_CODE.ALLEY_DIRT || codeA === TILE_CODE.STONE_BRIDGE || codeA === TILE_CODE.BARBICAN_GATE || codeA === TILE_CODE.BLUEPRINT_DOOR);
+        const isRoadB = (codeB === TILE_CODE.COBBLE_AVENUE || codeB === TILE_CODE.ALLEY_DIRT || codeB === TILE_CODE.STONE_BRIDGE || codeB === TILE_CODE.BARBICAN_GATE || codeB === TILE_CODE.BLUEPRINT_DOOR);
+        if (isRoadA && isRoadB) return true;
+        return (codeA === TILE_CODE.CANAL_WATER || codeA === TILE_CODE.STONE_BRIDGE) && (codeB === TILE_CODE.CANAL_WATER || codeB === TILE_CODE.STONE_BRIDGE);
+    };
+
+    const monoBaseX = cx - 1;
+    const monoBaseY = cy - 1;
+    const grid = [];
+
+    for (let gy = 0; gy < viewH; gy++) {
+        const wy = camY + gy;
+        const row = [];
+        for (let gx = 0; gx < viewW; gx++) {
+            const wx = camX + gx;
+            const idx = wy * size + wx;
+            const tCode = tileIds[idx];
+            const zCode = zoneIds[idx];
+            const bId = buildingIds[idx];
+            const hasChain = Boolean(variantSeed[idx] & 0x80);
+            const meta = CAPITAL_TILE_META[tCode] || CAPITAL_TILE_META[TILE_CODE.TURF_DARK];
+            const bInfo = bId ? buildingCatalog.get(bId) : null;
+
+            let mask = 0;
+            if (sameAutotileGroup(tCode, codeAt(wx, wy - 1))) mask |= 1;
+            if (sameAutotileGroup(tCode, codeAt(wx + 1, wy))) mask |= 2;
+            if (sameAutotileGroup(tCode, codeAt(wx, wy + 1))) mask |= 4;
+            if (sameAutotileGroup(tCode, codeAt(wx - 1, wy))) mask |= 8;
+
+            const cell = {
+                gx, gy,
+                villageX: wx, villageY: wy, capitalX: wx, capitalY: wy,
+                capitalTileCode: tCode, capitalZoneCode: zCode, buildingId: bId,
+                isIronAnchorChain: hasChain,
+                isChainBreached: Boolean(hasChain && tCode === TILE_CODE.RUBBLE_BREACH),
+                tileType: meta.tileType, groundColor: meta.groundColor,
+                assetTile: meta.assetTile, assetId: meta.id,
+                structureCode: meta.structureCode || null,
+                interiorLootCode: meta.interiorLootCode || null,
+                neighborMask4Bit: mask,
+                isVillageBlueprint: Boolean(meta.isVillageBlueprint),
+                isRoadTile: Boolean(meta.isRoadTile),
+                coverBonus: meta.coverBonus || 0,
+                sightBlock: meta.sightBlock || 0,
+                solid: Boolean(meta.solid),
+                destructible: Boolean(meta.destructible),
+                interactive: Boolean(meta.interactive),
+                label: hasChain
+                    ? `Thornvale (${wx},${wy}) — 50-Ton Iron Anchor Chain Conduit (${meta.label})`
+                    : (bInfo ? `${bInfo.title} — ${meta.label}` : `Thornvale (${wx},${wy}) — ${meta.label}`),
+                color: meta.color, accent: meta.accent
+            };
+
+            if (tCode === TILE_CODE.MONOLITH_2X2 || tCode === TILE_CODE.MONOLITH_SHATTERED) {
+                cell.monolithQuadrant = {
+                    ox: Math.max(0, Math.min(1, wx - monoBaseX)),
+                    oy: Math.max(0, Math.min(1, wy - monoBaseY))
+                };
+            }
+            if (instance.isDestroyed) cell.isVillageRuined = true;
+            row.push(cell);
+        }
+        grid.push(row);
+    }
+
+    return {
+        camX, camY, viewW, viewH, size, cx, cy,
+        stageId: instance.stageId, phaseNumber: instance.phaseNumber,
+        isDestroyed: Boolean(instance.isDestroyed),
+        monolithStatus: instance.monolithStatus || 'INTACT_BEDROCK_TETHER',
+        grid
+    };
+}
+
+export function verifyThornvaleConnectivityGuarantees(instance) {
+    if (!instance || !instance.tileIds) return { valid: false, reason: 'Missing Thornvale instance' };
+    const { size, tileIds, buildingCatalog, waypoints } = instance;
+
+    for (const [, b] of buildingCatalog.entries()) {
+        const doorIdx = b.doorY * size + b.doorX;
+        if (tileIds[doorIdx] !== TILE_CODE.BLUEPRINT_DOOR) {
+            return { valid: false, reason: `Building ${b.title} missing BLUEPRINT_DOOR at (${b.doorX}, ${b.doorY})` };
+        }
+    }
+
+    const start = waypoints.OUTER_BRIAR_GATE_WEST;
+    const goal = waypoints.ANCHOR_MONOLITH_PLAZA;
+    const visited = new Uint8Array(size * size);
+    const queue = [start.gy * size + start.gx];
+    visited[start.gy * size + start.gx] = 1;
+    const goalIdx = goal.gy * size + goal.gx;
+    let foundPath = false;
+    let head = 0;
+
+    while (head < queue.length) {
+        const curr = queue[head++];
+        if (curr === goalIdx) { foundPath = true; break; }
+        const cy0 = Math.floor(curr / size);
+        const cx0 = curr - cy0 * size;
+        const nbs = [[cx0, cy0 - 1], [cx0 + 1, cy0], [cx0, cy0 + 1], [cx0 - 1, cy0]];
+        for (let i = 0; i < 4; i++) {
+            const nx = nbs[i][0];
+            const ny = nbs[i][1];
+            if (nx < 0 || nx >= size || ny < 0 || ny >= size) continue;
+            const nIdx = ny * size + nx;
+            if (visited[nIdx]) continue;
+            const meta = CAPITAL_TILE_META[tileIds[nIdx]];
+            if (meta && !meta.solid) {
+                visited[nIdx] = 1;
+                queue.push(nIdx);
+            }
+        }
+    }
+
+    return {
+        valid: foundPath,
+        gateToMonolithReachable: foundPath,
+        buildingsVerifiedCount: buildingCatalog.size,
+        zeroOcpVerified: !Object.values(CAPITAL_TILE_META).some(m => m.structureCode === 'ocp_containment_post')
+    };
+}
+
+export function applyThornvaleDestructionPass(instance, destructionSeed = 777) {
+    if (!instance || !instance.tileIds) return null;
+    if (instance.isDestroyed) return instance;
+
+    const { size, cx, cy, phaseNumber, tileIds, variantSeed, buildingCatalog } = instance;
+    const dSeed = (Number(destructionSeed) || 777) >>> 0;
+
+    let wallBreachesCount = 0;
+    let chainBreachesCount = 0;
+    let charredHusksCount = 0;
+    let ruinedMachineryCount = 0;
+    let skeletalRemainsCount = 0;
+    let sporeClustersCount = 0;
+    let tendrilRootsCount = 0;
+    let sludgeVeinsCount = 0;
+
+    const wallRings = [{ rIn: 105, rOut: 110 }];
+    if (phaseNumber >= 2) wallRings.push({ rIn: 179, rOut: 185 });
+    if (phaseNumber >= 3) wallRings.push({ rIn: 257, rOut: 265 });
+
+    const breachCenters = [];
+    wallRings.forEach((ring, rIdx) => {
+        const rMid = (ring.rIn + ring.rOut) * 0.5;
+        let arcCursor = (hash2D(rIdx + 3, dSeed, 503) % 10);
+        const circumference = 2 * Math.PI * rMid;
+        while (arcCursor < circumference) {
+            const h = hash2D(Math.round(arcCursor), rIdx + 17, dSeed);
+            const theta = (arcCursor / rMid) - Math.PI;
+            const widthTiles = 5 + (h % 4); // 5 to 8 tiles wide
+            breachCenters.push({ rMid, rIn: ring.rIn - 1.5, rOut: ring.rOut + 1.5, thetaDeg: theta * (180 / Math.PI), widthTiles });
+            arcCursor += 30 + (h % 11); // 30 to 40 tiles spacing
+        }
+    });
+
+    const isInsideWallBreach = (r, thetaDeg) => {
+        for (let i = 0; i < breachCenters.length; i++) {
+            const bc = breachCenters[i];
+            if (r < bc.rIn || r > bc.rOut) continue;
+            const halfArcDeg = ((bc.widthTiles * 0.5) / Math.max(35, bc.rMid)) * (180 / Math.PI);
+            if (angleDiffDeg(thetaDeg, bc.thetaDeg) <= halfArcDeg) return true;
+        }
+        return false;
+    };
+
+    for (let y = 0; y < size; y++) {
+        const dy = y - cy;
+        const rowOff = y * size;
+        for (let x = 0; x < size; x++) {
+            const dx = x - cx;
+            const idx = rowOff + x;
+            const cur = tileIds[idx];
+            const h = hash2D(x, y, dSeed);
+            const pct = h % 100;
+            const hasChain = Boolean(variantSeed[idx] & 0x80);
+
+            if (cur === TILE_CODE.MONOLITH_2X2) {
+                tileIds[idx] = TILE_CODE.MONOLITH_SHATTERED;
+                continue;
+            }
+            if (hasChain && (Math.abs(dx) % 14 <= 2)) {
+                tileIds[idx] = TILE_CODE.RUBBLE_BREACH;
+                chainBreachesCount++;
+                continue;
+            }
+            if (cur === TILE_CODE.MILL_WHEEL || cur === TILE_CODE.ASH_RUNE_ALTAR || cur === TILE_CODE.SMELTER_FURNACE || cur === TILE_CODE.FUEL_VAT) {
+                tileIds[idx] = TILE_CODE.RUINED_MACHINERY;
+                ruinedMachineryCount++;
+                const nbs = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
+                for (let n = 0; n < nbs.length; n++) {
+                    const nx = nbs[n][0];
+                    const ny = nbs[n][1];
+                    if (nx > 1 && nx < size - 1 && ny > 1 && ny < size - 1) {
+                        const nIdx = ny * size + nx;
+                        if (tileIds[nIdx] === TILE_CODE.BLUEPRINT_FLOOR || tileIds[nIdx] === TILE_CODE.PLAZA_FLAGSTONE) {
+                            tileIds[nIdx] = TILE_CODE.SLUDGE_CORRUPTION;
+                            sludgeVeinsCount++;
+                        }
+                    }
+                }
+                continue;
+            }
+            if (cur === TILE_CODE.CURTAIN_WALL || cur === TILE_CODE.RAMPART_WALK) {
+                const r = Math.hypot(dx, dy);
+                const thetaDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+                if (isInsideWallBreach(r, thetaDeg)) {
+                    tileIds[idx] = (pct < 30) ? TILE_CODE.ASH_GROUND : TILE_CODE.RUBBLE_BREACH;
+                    wallBreachesCount++;
+                }
+                continue;
+            }
+            if (cur === TILE_CODE.BASTION_TOWER || cur === TILE_CODE.BARBICAN_GATE) {
+                const clusterHash = hash2D(Math.floor(x / 4), Math.floor(y / 4), dSeed + 41) % 100;
+                if (clusterHash < 50) {
+                    tileIds[idx] = (cur === TILE_CODE.BARBICAN_GATE) ? TILE_CODE.RUBBLE_BREACH : ((pct < 55) ? TILE_CODE.RUBBLE_BREACH : TILE_CODE.CHARRED_HUSK);
+                }
+                continue;
+            }
+            if (cur === TILE_CODE.ROWHOUSE_SOLID) {
+                if (pct < 70) { tileIds[idx] = TILE_CODE.CHARRED_HUSK; charredHusksCount++; }
+                else if (pct < 90) { tileIds[idx] = TILE_CODE.ASH_GROUND; }
+                continue;
+            }
+            if (cur === TILE_CODE.GARDEN_HEDGE) {
+                if (pct < 24) { tileIds[idx] = TILE_CODE.TENDRIL_ROOT; tendrilRootsCount++; }
+                else if (pct < 38) { tileIds[idx] = TILE_CODE.SPORE_CLUSTER; sporeClustersCount++; }
+                continue;
+            }
+            if (cur === TILE_CODE.PLAZA_FLAGSTONE || cur === TILE_CODE.ALLEY_DIRT || cur === TILE_CODE.COBBLE_AVENUE || cur === TILE_CODE.BLUEPRINT_FLOOR) {
+                if ((dx === 3 && dy === 3) || (dy === 0 && Math.abs(dx) <= instance.outerWallRadius)) continue;
+                const nearMonolith = Math.hypot(dx, dy) <= 14;
+                if (nearMonolith && cur === TILE_CODE.PLAZA_FLAGSTONE) {
+                    if (pct < 12) { tileIds[idx] = TILE_CODE.SPORE_CLUSTER; sporeClustersCount++; }
+                    else if (pct < 22) { tileIds[idx] = TILE_CODE.TENDRIL_ROOT; tendrilRootsCount++; }
+                    else if (pct < 36) { tileIds[idx] = TILE_CODE.SLUDGE_CORRUPTION; sludgeVeinsCount++; }
+                    else if (pct < 48) { tileIds[idx] = TILE_CODE.SKELETAL_REMAINS; skeletalRemainsCount++; }
+                } else if (cur === TILE_CODE.PLAZA_FLAGSTONE || cur === TILE_CODE.BLUEPRINT_FLOOR) {
+                    if (pct < 9) { tileIds[idx] = TILE_CODE.SKELETAL_REMAINS; skeletalRemainsCount++; }
+                    else if (pct < 17) tileIds[idx] = TILE_CODE.ASH_GROUND;
+                    else if (pct < 21) { tileIds[idx] = TILE_CODE.SLUDGE_CORRUPTION; sludgeVeinsCount++; }
+                } else if (cur === TILE_CODE.ALLEY_DIRT) {
+                    if (pct < 25) tileIds[idx] = TILE_CODE.ASH_GROUND;
+                    else if (pct < 33) { tileIds[idx] = TILE_CODE.SKELETAL_REMAINS; skeletalRemainsCount++; }
+                } else if (cur === TILE_CODE.COBBLE_AVENUE) {
+                    if (pct < 16) tileIds[idx] = TILE_CODE.ASH_GROUND;
+                    else if (pct >= 16 && pct < 21) { tileIds[idx] = TILE_CODE.SKELETAL_REMAINS; skeletalRemainsCount++; }
+                }
+            }
+        }
+    }
+
+    for (const [, b] of buildingCatalog.entries()) {
+        const bh = hash2D(b.x0, b.y0, dSeed + 88);
+        const breachSpan = 2 + (bh % 3);
+        const midX = Math.floor((b.x0 + b.x1) * 0.5);
+        const wy = (bh & 1) ? b.y0 : b.y1;
+        for (let ox = -1; ox < breachSpan - 1; ox++) {
+            const wx = Math.max(b.x0 + 1, Math.min(b.x1 - 1, midX + ox));
+            const idx = wy * size + wx;
+            if (tileIds[idx] === TILE_CODE.BLUEPRINT_WALL) {
+                tileIds[idx] = TILE_CODE.RUBBLE_BREACH;
+                wallBreachesCount++;
+            }
+        }
+        const intIdx = Math.min(b.y1 - 1, b.y0 + 2) * size + Math.min(b.x1 - 1, b.x0 + 2);
+        if (tileIds[intIdx] === TILE_CODE.BLUEPRINT_FLOOR) {
+            tileIds[intIdx] = TILE_CODE.SKELETAL_REMAINS;
+            skeletalRemainsCount++;
+        }
+    }
+
+    instance.isDestroyed = true;
+    instance.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+    instance.anchorChainSeveredFromLink = 1;
+    instance.destructionSeed = dSeed;
+    instance.destructionStats = {
+        wallBreachesCount,
+        chainBreachesCount,
+        charredHusksCount,
+        ruinedMachineryCount,
+        skeletalRemainsCount,
+        sporeClustersCount,
+        tendrilRootsCount,
+        sludgeVeinsCount,
+        salvageCachesRemaining: Math.max(3, Math.round(ruinedMachineryCount * 0.4))
+    };
+    return instance;
+}
+
+export function buildThornvaleHostilePacks(instance, camX = 0, camY = 0) {
+    if (!instance || !instance.isDestroyed) return [];
+    const phase = instance.phaseNumber || 1;
+    const cx = instance.cx;
+    const cy = instance.cy;
+
+    const packs = [
+        {
+            id: 'thornvale_briar_stalker_cloister',
+            name: 'Corrupted Briar-Stalker Alpha (Hedged Cloister Ruins)',
+            faction: 'Pale Sovereign Harvest',
+            role: 'CORRUPTED_BRIAR_STALKER',
+            modelId: 'the_huntsman',
+            isAdvancedUnit: true,
+            capX: cx - 45,
+            capY: cy - 38,
+            hp: 120 + phase * 25,
+            maxHp: 120 + phase * 25,
+            poise: 75,
+            maxPoise: 100,
+            power: 46 + phase * 10,
+            bonusDesc: 'Mutated thorn-tendril ambush predator stalking the Hedged Academy Cloister'
+        },
+        {
+            id: 'thornvale_berzerker_monolith',
+            name: 'Chain-Severing Wendigo Berzerker',
+            faction: 'Pale Sovereign Harvest',
+            role: 'WENDIGO_BERZERKER',
+            modelId: 'wendigo_berzerker',
+            isAdvancedUnit: false,
+            capX: cx + 4,
+            capY: cy + 2,
+            hp: 105 + phase * 18,
+            maxHp: 105 + phase * 18,
+            poise: 70,
+            maxPoise: 100,
+            power: 38 + phase * 8,
+            bonusDesc: 'Guarding the shattered Link 1 Relay Monolith'
+        },
+        {
+            id: 'thornvale_feral_library',
+            name: 'Lesser Feral Wendigo Pack (Envoy & Library Ruins)',
+            faction: 'Pale Sovereign Harvest',
+            role: 'LESSER_FERAL_WENDIGO',
+            modelId: 'wendigo_berzerker',
+            isAdvancedUnit: false,
+            capX: cx + 7,
+            capY: cy - 42,
+            hp: 75 + phase * 14,
+            maxHp: 75 + phase * 14,
+            poise: 50,
+            maxPoise: 100,
+            power: 28 + phase * 6,
+            bonusDesc: 'Feral pack prowling the ruined Neutral Envoy Assembly Hall'
+        },
+        {
+            id: 'thornvale_salvage_cache',
+            name: 'Ruptured Arcane Bookbindery & Curio Salvage Cache',
+            faction: 'House Thorn Ruins',
+            role: 'SUPPLY_CACHE',
+            isSupplyCache: true,
+            isAdvancedUnit: false,
+            capX: cx + 44,
+            capY: cy - 22,
+            hp: 100,
+            maxHp: 100,
+            poise: 100,
+            maxPoise: 100,
+            power: 10,
+            lootFuel: 14 + phase * 6,
+            lootRes: 20 + phase * 8,
+            raided: false,
+            bonusDesc: 'Salvageable bound codices, Runic Fuel & sealing wax caches'
+        }
+    ];
+
+    return packs.map(p => ({
+        ...p,
+        gx: Math.max(1, Math.min(18, p.capX - camX)),
+        gy: Math.max(1, Math.min(18, p.capY - camY)),
+        alertLevel: 45,
+        intelGathered: false,
+        subdued: false,
+        kidnapped: false,
+        alive: true
+    }));
+}
+
+
+
+
