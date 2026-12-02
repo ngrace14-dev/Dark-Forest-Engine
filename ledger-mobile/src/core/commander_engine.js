@@ -55,13 +55,21 @@ import {
     sliceIronRetortViewport20x20,
     verifyIronRetortConnectivityGuarantees,
     applyIronRetortDestructionPass,
-    buildIronRetortHostilePacks
+    buildIronRetortHostilePacks,
+    MIRES_EDGE_STAGE_SPECS,
+    resolveMiresEdgeStageByPopulation,
+    buildMiresEdgeMapInstance,
+    sliceMiresEdgeViewport20x20,
+    verifyMiresEdgeConnectivityGuarantees,
+    applyMiresEdgeDestructionPass,
+    buildMiresEdgeHostilePacks
 } from '../data/village_blueprints.js';
 import { VisionEngine } from '../systems/vision_engine.js';
 import { RoutinePatrolEngine } from '../systems/routine_patrol_engine.js';
 import { GridInteractionEngine } from '../systems/grid_interaction_engine.js';
 import { PrisonQuarryEngine } from '../systems/prison_quarry.js';
 import { UniversalActorEngine } from '../systems/universal_actor_engine.js';
+import CaravanLogisticsEngine from '../systems/caravan_engine.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 rootScope.VisionEngine = VisionEngine;
@@ -69,6 +77,7 @@ rootScope.RoutinePatrolEngine = RoutinePatrolEngine;
 rootScope.GridInteractionEngine = GridInteractionEngine;
 rootScope.PrisonQuarryEngine = PrisonQuarryEngine;
 rootScope.UniversalActorEngine = UniversalActorEngine;
+rootScope.CaravanLogisticsEngine = CaravanLogisticsEngine;
 rootScope.GRIMDARK_ASSETS = GRIMDARK_ASSETS;
 rootScope.GRIMDARK_ASSET_BY_ID = GRIMDARK_ASSET_BY_ID;
 rootScope.GRIMDARK_ASSET_BY_TILE = GRIMDARK_ASSET_BY_TILE;
@@ -2954,6 +2963,8 @@ const CampaignManager = rootScope.CampaignManager || {
 
         const daysActive = day - this.dayStarted;
         this.tickDailyWarBoard(day);
+        CaravanLogisticsEngine.ensureInitialized(this.settlements, (s, i, n) => ForestOverworldEngine.getSettlementCoords(s, i, n));
+        const caravanTick = CaravanLogisticsEngine.advanceNetworkTick(1.0);
         ShadowInfluenceEngine.tickDailyShadowOps(day, this.state);
         CrisisEngine.tickDailyVolatility(daysActive, this.activeRole || this.campaignMode, this.state.house);
         if (CrisisEngine.isGracePeriodComplete(daysActive) && !CrisisEngine.activeCrisis) {
@@ -5805,6 +5816,273 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         return verifyIronRetortConnectivityGuarantees(irInst);
     },
 
+    miresEdgePopulation: 500,
+    activeMiresEdgeInstance: null,
+    foodSupplySevered: false,
+    miresEdgeState: {
+        barrierFailed: false,
+        isDestroyed: false,
+        stageLocked: null,
+        stageIdLocked: null,
+        sizeLocked: null,
+        initialStageActors: 500,
+        casualtyCount: 0,
+        casualtyRatio: 0,
+        survivingActors: 500,
+        monolithStatus: 'INTACT_BEDROCK_TETHER',
+        anchorChainSeveredFromLink: null,
+        foodSupplySevered: false,
+        destructionSeed: null,
+        hostilePacksSpawned: 0
+    },
+
+    getOrBuildMiresEdgeInstance(overridePop = null) {
+        const lockedPop = this.miresEdgeState?.isDestroyed && this.miresEdgeState?.stageLocked
+            ? this.miresEdgeState.stageLocked
+            : null;
+        const targetPop = Math.max(0, Number(lockedPop ?? overridePop ?? this.miresEdgePopulation ?? 500));
+        const targetStage = resolveMiresEdgeStageByPopulation(targetPop);
+        const worldSeed = Number(rootScope.EngineParams?.worldSeed || 1337);
+        const shiftEpoch = Math.floor(((rootScope.EngineParams?.worldDay || 1) - 1) / 14);
+        if (!this.activeMiresEdgeInstance || this.activeMiresEdgeInstance.stageId !== targetStage.stageId || this.activeMiresEdgeInstance.shiftEpoch !== shiftEpoch) {
+            this.activeMiresEdgeInstance = buildMiresEdgeMapInstance(targetPop, worldSeed, shiftEpoch);
+        }
+        this.activeMiresEdgeInstance.population = targetPop;
+        if (this.miresEdgeState?.isDestroyed && !this.activeMiresEdgeInstance.isDestroyed) {
+            applyMiresEdgeDestructionPass(this.activeMiresEdgeInstance, this.miresEdgeState.destructionSeed || 999);
+        }
+        return this.activeMiresEdgeInstance;
+    },
+
+    setMiresEdgePopulation(newPop = 500) {
+        const pop = Math.max(0, Math.round(Number(newPop) || 500));
+        if (this.miresEdgeState?.isDestroyed) {
+            const lockedInst = this.getOrBuildMiresEdgeInstance();
+            return {
+                success: false,
+                lockedByBarrierFailure: true,
+                population: lockedInst.population,
+                stageId: lockedInst.stageId,
+                phaseNumber: lockedInst.phaseNumber,
+                size: lockedInst.size,
+                message: `💀 [MIRE'S EDGE TIER LOCKED AT ${lockedInst.stageId} (${lockedInst.size}×${lockedInst.size})] Barrier Failure locked structural ruins; settlement cannot shrink or rebuild.`
+            };
+        }
+        const prevInst = this.activeMiresEdgeInstance;
+        const prevStageId = prevInst?.stageId || null;
+        this.miresEdgePopulation = pop;
+
+        let relCamDX = 0;
+        let relCamDY = 0;
+        let relBlips = [];
+        const ltm = this.localTacticalMap;
+        if (prevInst && ltm?.active && ltm?.isMiresEdgeVillage) {
+            relCamDX = (ltm.capitalCamX || 0) - prevInst.cx;
+            relCamDY = (ltm.capitalCamY || 0) - prevInst.cy;
+            relBlips = (ltm.squadBlips || []).map(b => ({
+                blipId: b.blipId,
+                dx: (ltm.capitalCamX || 0) + b.gx - prevInst.cx,
+                dy: (ltm.capitalCamY || 0) + b.gy - prevInst.cy
+            }));
+        }
+
+        const nextInst = this.getOrBuildMiresEdgeInstance(pop);
+        if (ltm?.active && ltm?.isMiresEdgeVillage && prevStageId !== nextInst.stageId) {
+            const newCamX = Math.max(0, Math.min(nextInst.size - 20, nextInst.cx + relCamDX));
+            const newCamY = Math.max(0, Math.min(nextInst.size - 20, nextInst.cy + relCamDY));
+            const slice = sliceMiresEdgeViewport20x20(nextInst, newCamX, newCamY, 20, 20);
+            ltm.grid = slice.grid;
+            ltm.capitalStageId = nextInst.stageId;
+            ltm.capitalPhase = nextInst.phaseNumber;
+            ltm.capitalSize = nextInst.size;
+            ltm.capitalPopulation = pop;
+            ltm.capitalCx = nextInst.cx;
+            ltm.capitalCy = nextInst.cy;
+            ltm.capitalCamX = slice.camX;
+            ltm.capitalCamY = slice.camY;
+            ltm.capitalWaypoints = nextInst.waypoints;
+            relBlips.forEach(rb => {
+                const b = ltm.squadBlips.find(sb => sb.blipId === rb.blipId);
+                if (b) {
+                    b.gx = Math.max(0, Math.min(19, (nextInst.cx + rb.dx) - slice.camX));
+                    b.gy = Math.max(0, Math.min(19, (nextInst.cy + rb.dy) - slice.camY));
+                }
+            });
+            this.recomputeLocalFogOfWar();
+            ltm.tacticalLogs.unshift(`🍄📈 [MIRE'S EDGE LINK 3 EXPANDED -> ${nextInst.stageId}] Population reached ${pop.toLocaleString()}! Footprint expanded outward to ${nextInst.size}×${nextInst.size} tiles.`);
+        } else if (ltm?.active && ltm?.isMiresEdgeVillage) {
+            ltm.capitalPopulation = pop;
+        }
+        return {
+            success: true,
+            population: pop,
+            stageId: nextInst.stageId,
+            phaseNumber: nextInst.phaseNumber,
+            size: nextInst.size,
+            cx: nextInst.cx,
+            cy: nextInst.cy,
+            message: `🍄 [MIRE'S EDGE MILESTONE] Link 3 at ${nextInst.stageId} (${nextInst.size}×${nextInst.size} | Pop: ${pop.toLocaleString()}).`
+        };
+    },
+
+    evaluateMiresEdgeBarrierFailure(params = {}) {
+        const currentInst = this.getOrBuildMiresEdgeInstance(params.population ?? this.miresEdgePopulation);
+        const baselinePop = Math.max(
+            500,
+            Number(params.initialStageActors ?? this.miresEdgeState?.initialStageActors ?? (currentInst.phaseNumber === 3 ? 1500 : (currentInst.phaseNumber === 2 ? 1000 : 500)))
+        );
+        const barrierFailed = Boolean(params.barrierFailed ?? this.miresEdgeState?.barrierFailed);
+        const casualtyCount = Math.max(0, Math.round(Number(params.casualtyCount ?? this.miresEdgeState?.casualtyCount ?? 0)));
+        const casualtyRatio = Number((casualtyCount / baselinePop).toFixed(4));
+        const survivingActors = Math.max(0, baselinePop - casualtyCount);
+        const meetsThreshold = barrierFailed && (casualtyRatio >= 0.65 || survivingActors <= Math.floor(baselinePop * 0.35));
+
+        if (!meetsThreshold) {
+            this.miresEdgeState = {
+                ...(this.miresEdgeState || {}),
+                barrierFailed,
+                initialStageActors: baselinePop,
+                casualtyCount,
+                casualtyRatio,
+                survivingActors
+            };
+            return { triggered: false, isDestroyed: Boolean(this.miresEdgeState?.isDestroyed), miresEdgeState: this.miresEdgeState };
+        }
+        return this.triggerMiresEdgeBarrierFailure(casualtyRatio, params.destructionSeed || 999, baselinePop, casualtyCount);
+    },
+
+    triggerMiresEdgeBarrierFailure(casualtyRatio = 0.68, destructionSeed = 999, initialStageActorsOverride = null, casualtyCountOverride = null) {
+        const preInst = this.getOrBuildMiresEdgeInstance(this.miresEdgePopulation);
+        const baselinePop = Number(initialStageActorsOverride ?? (preInst.phaseNumber === 3 ? 1500 : (preInst.phaseNumber === 2 ? 1000 : 500)));
+        const ratio = Math.max(0.65, Math.min(1.0, Number(casualtyRatio) || 0.68));
+        const casualties = casualtyCountOverride !== null ? Number(casualtyCountOverride) : Math.ceil(baselinePop * ratio);
+        const survivors = Math.max(0, baselinePop - casualties);
+
+        this.anchorChainSeveredFromLink = Math.min(Number(this.anchorChainSeveredFromLink || 99), 3);
+        this.foodSupplySevered = true;
+        this.miresEdgeState = {
+            barrierFailed: true,
+            isDestroyed: true,
+            stageLocked: baselinePop,
+            stageIdLocked: preInst.stageId,
+            sizeLocked: preInst.size,
+            initialStageActors: baselinePop,
+            casualtyCount: casualties,
+            casualtyRatio: Number((casualties / baselinePop).toFixed(4)),
+            survivingActors: survivors,
+            monolithStatus: 'SHATTERED_BARRIER_FAILURE',
+            anchorChainSeveredFromLink: 3,
+            foodSupplySevered: true,
+            destructionSeed: Number(destructionSeed) || 999,
+            hostilePacksSpawned: 0
+        };
+
+        applyMiresEdgeDestructionPass(preInst, this.miresEdgeState.destructionSeed);
+
+        CANONICAL_BEDROCK_SETTLEMENTS.forEach(s => {
+            const sid = Number(s.id);
+            if (sid === 3) {
+                s.barrierFuel = 0;
+                s.chainsIntegrity = 0;
+                s.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+                s.foodSupplySevered = true;
+            } else if (sid === 0) {
+                s.foodSupplySeveredByLink = 3;
+            } else if (sid !== 7 && sid !== 10 && sid !== 14) {
+                s.anchorChainSevered = true;
+                s.chainRelaySeveredByLink = Math.min(Number(s.chainRelaySeveredByLink || 99), 3);
+                s.chainsIntegrity = Math.min(Number(s.chainsIntegrity || 100), 40);
+            }
+        });
+
+        const ltm = this.localTacticalMap;
+        const hostilePacks = buildMiresEdgeHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 10, ltm?.capitalCamY || preInst.cy - 10);
+        this.miresEdgeState.hostilePacksSpawned = hostilePacks.length;
+
+        if (ltm?.active && ltm?.isMiresEdgeVillage) {
+            const slice = sliceMiresEdgeViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 20, 20);
+            ltm.grid = slice.grid;
+            ltm.isVillageDestroyed = true;
+            ltm.isCapitalDestroyed = true;
+            ltm.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
+            ltm.miresEdgeState = { ...this.miresEdgeState };
+            ltm.capitalState = { ...this.miresEdgeState };
+            ltm.capitalDestructionStats = preInst.destructionStats;
+            ltm.enemyUnits = hostilePacks;
+            ltm.tacticalLogs.unshift(`💀🍄 [MIRE'S EDGE LINK 3 BARRIER FAILURE — ANCHOR CHAIN & RATION SUPPLY SEVERED (${preInst.stageId} LOCKED AT ${preInst.size}×${preInst.size})] ${casualties}/${baselinePop} casualties — Links 4..18 & Capital food rations cut off!`);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+
+        return {
+            success: true,
+            triggered: true,
+            isDestroyed: true,
+            stageIdLocked: preInst.stageId,
+            sizeLocked: preInst.size,
+            anchorChainSeveredFromLink: 3,
+            foodSupplySevered: true,
+            monolithStatus: 'SHATTERED_BARRIER_FAILURE',
+            miresEdgeState: { ...this.miresEdgeState },
+            destructionStats: preInst.destructionStats,
+            hostilePacksCount: hostilePacks.length,
+            message: `💀🍄 [LINK 3 MIRE'S EDGE BARRIER FAILURE] Greenhouses & silos blighted, Anchor Chain severed at Link 3 (${preInst.stageId}, ${preInst.size}×${preInst.size}). Links 4..18 & Capital ration shipments halted!`
+        };
+    },
+
+    jumpToMiresEdgeWaypoint(waypointId = 'ANCHOR_MONOLITH_PLAZA') {
+        if (!this.localTacticalMap?.active || !this.localTacticalMap?.isMiresEdgeVillage) {
+            const settlements = CampaignManager.getBedrockTelemetry({ allowTwentyFirst: true }) || [];
+            const mireIdx = settlements.findIndex(s => Number(s.id) === 3);
+            const mireCoords = this.getSettlementCoords(settlements[mireIdx >= 0 ? mireIdx : 3], mireIdx >= 0 ? mireIdx : 3, settlements.length || 20);
+            this.partyX = mireCoords.x;
+            this.partyY = mireCoords.y;
+            this.partyNodeId = 3;
+            this.openLocalTacticalMap({ worldX: mireCoords.x, worldY: mireCoords.y });
+        }
+        const ltm = this.localTacticalMap;
+        const meInst = this.getOrBuildMiresEdgeInstance();
+        const wp = meInst.waypoints?.[waypointId] || meInst.waypoints?.ANCHOR_MONOLITH_PLAZA;
+        if (!wp) return { success: false, message: "Mire's Edge waypoint not found." };
+
+        const camX = Math.max(0, Math.min(meInst.size - 20, wp.gx - 10));
+        const camY = Math.max(0, Math.min(meInst.size - 20, wp.gy - 10));
+        const slice = sliceMiresEdgeViewport20x20(meInst, camX, camY, 20, 20);
+        ltm.grid = slice.grid;
+        ltm.capitalCamX = slice.camX;
+        ltm.capitalCamY = slice.camY;
+        ltm.exploredLocalCells = new Set();
+        if (meInst.isDestroyed) {
+            ltm.isVillageDestroyed = true;
+            ltm.isCapitalDestroyed = true;
+            ltm.monolithStatus = meInst.monolithStatus || 'SHATTERED_BARRIER_FAILURE';
+            ltm.miresEdgeState = { ...this.miresEdgeState };
+            ltm.capitalState = { ...this.miresEdgeState };
+            ltm.capitalDestructionStats = meInst.destructionStats;
+            ltm.enemyUnits = buildMiresEdgeHostilePacks(meInst, slice.camX, slice.camY);
+        }
+
+        const leadX = Math.max(0, Math.min(19, wp.gx - slice.camX));
+        const leadY = Math.max(0, Math.min(19, wp.gy - slice.camY));
+        (ltm.squadBlips || []).forEach((b, idx) => {
+            const ox = idx === 0 ? 0 : (idx % 2 === 1 ? 1 : -1);
+            const oy = idx === 0 ? 0 : (idx > 2 ? 1 : 0);
+            const tx = Math.max(0, Math.min(19, leadX + ox));
+            const ty = Math.max(0, Math.min(19, leadY + oy));
+            b.gx = !ltm.grid?.[ty]?.[tx]?.solid ? tx : leadX;
+            b.gy = !ltm.grid?.[ty]?.[tx]?.solid ? ty : leadY;
+        });
+        this.recomputeLocalFogOfWar();
+        const msg = `🍄🧭 [MIRE'S EDGE QUARTER JUMP -> ${wp.label}] Positioned squad at (${wp.gx}, ${wp.gy}) inside ${meInst.stageId} (${meInst.size}×${meInst.size}).`;
+        ltm.tacticalLogs.unshift(msg);
+        if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        return { success: true, waypoint: wp, camX: slice.camX, camY: slice.camY, message: msg };
+    },
+
+    verifyMiresEdgeBlueprint(population = null) {
+        const meInst = this.getOrBuildMiresEdgeInstance(population);
+        return verifyMiresEdgeConnectivityGuarantees(meInst);
+    },
+
     getSectorCoords(x = this.partyX, y = this.partyY) {
         const step = this.sectorCellSizePx || 100;
         const sx = Math.max(0, Math.min((this.sectorGridCols || 40) - 1, Math.floor((Number(x) || 2000) / step)));
@@ -6721,33 +6999,42 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const isCapitalMetropolis = Boolean(anchoredSettlement && Number(anchoredSettlement.id) === 0);
         const isThornvaleVillage = Boolean(anchoredSettlement && Number(anchoredSettlement.id) === 10);
         const isIronRetortVillage = Boolean(anchoredSettlement && Number(anchoredSettlement.id) === 14);
+        const isMiresEdgeVillage = Boolean(anchoredSettlement && Number(anchoredSettlement.id) === 3);
         let capitalInstance = null;
         let capitalSlice = null;
         let capitalSpawnCoords = null;
         let grid = [];
 
-        if (isCapitalMetropolis || isThornvaleVillage || isIronRetortVillage) {
-            capitalInstance = isIronRetortVillage
-                ? this.getOrBuildIronRetortInstance(options.ironRetortPopulation)
-                : (isThornvaleVillage
-                    ? this.getOrBuildThornvaleInstance(options.thornvalePopulation)
-                    : this.getOrBuildCapitalInstance(options.capitalPopulation));
-            const stage = isIronRetortVillage
-                ? resolveIronRetortStageByPopulation(capitalInstance.population)
-                : (isThornvaleVillage
-                    ? resolveThornvaleStageByPopulation(capitalInstance.population)
-                    : resolveCapitalStageByPopulation(capitalInstance.population));
+        if (isCapitalMetropolis || isThornvaleVillage || isIronRetortVillage || isMiresEdgeVillage) {
+            capitalInstance = isMiresEdgeVillage
+                ? this.getOrBuildMiresEdgeInstance(options.miresEdgePopulation)
+                : (isIronRetortVillage
+                    ? this.getOrBuildIronRetortInstance(options.ironRetortPopulation)
+                    : (isThornvaleVillage
+                        ? this.getOrBuildThornvaleInstance(options.thornvalePopulation)
+                        : this.getOrBuildCapitalInstance(options.capitalPopulation)));
+            const stage = isMiresEdgeVillage
+                ? resolveMiresEdgeStageByPopulation(capitalInstance.population)
+                : (isIronRetortVillage
+                    ? resolveIronRetortStageByPopulation(capitalInstance.population)
+                    : (isThornvaleVillage
+                        ? resolveThornvaleStageByPopulation(capitalInstance.population)
+                        : resolveCapitalStageByPopulation(capitalInstance.population)));
             const entryDir = String(options.entryEdge || 'CENTER').toUpperCase();
-            let spawnX = isIronRetortVillage
-                ? (capitalInstance.waypoints?.OUTER_RETORT_GATE_WEST?.gx ?? (capitalInstance.cx - stage.outerWallRadius + 10))
-                : (isThornvaleVillage
-                    ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gx ?? (capitalInstance.cx - stage.outerWallRadius + 10))
-                    : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gx ?? capitalInstance.cx));
-            let spawnY = isIronRetortVillage
-                ? (capitalInstance.waypoints?.OUTER_RETORT_GATE_WEST?.gy ?? capitalInstance.cy)
-                : (isThornvaleVillage
-                    ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gy ?? capitalInstance.cy)
-                    : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gy ?? (capitalInstance.cy + stage.outerWallRadius - 12)));
+            let spawnX = isMiresEdgeVillage
+                ? (capitalInstance.waypoints?.OUTER_MIRE_GATE_WEST?.gx ?? (capitalInstance.cx - stage.outerWallRadius + 10))
+                : (isIronRetortVillage
+                    ? (capitalInstance.waypoints?.OUTER_RETORT_GATE_WEST?.gx ?? (capitalInstance.cx - stage.outerWallRadius + 10))
+                    : (isThornvaleVillage
+                        ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gx ?? (capitalInstance.cx - stage.outerWallRadius + 10))
+                        : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gx ?? capitalInstance.cx)));
+            let spawnY = isMiresEdgeVillage
+                ? (capitalInstance.waypoints?.OUTER_MIRE_GATE_WEST?.gy ?? capitalInstance.cy)
+                : (isIronRetortVillage
+                    ? (capitalInstance.waypoints?.OUTER_RETORT_GATE_WEST?.gy ?? capitalInstance.cy)
+                    : (isThornvaleVillage
+                        ? (capitalInstance.waypoints?.OUTER_BRIAR_GATE_WEST?.gy ?? capitalInstance.cy)
+                        : (capitalInstance.waypoints?.OUTER_BARBICAN_GATE?.gy ?? (capitalInstance.cy + stage.outerWallRadius - 12))));
             if (entryDir === 'NORTH') {
                 spawnX = capitalInstance.cx;
                 spawnY = capitalInstance.cy - (stage.outerWallRadius - 10);
@@ -6763,11 +7050,13 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             }
             const camX = options.capitalCamX !== undefined ? Number(options.capitalCamX) : Math.max(0, Math.min(capitalInstance.size - gridW, spawnX - 10));
             const camY = options.capitalCamY !== undefined ? Number(options.capitalCamY) : Math.max(0, Math.min(capitalInstance.size - gridH, spawnY - 10));
-            capitalSlice = isIronRetortVillage
-                ? sliceIronRetortViewport20x20(capitalInstance, camX, camY, gridW, gridH)
-                : (isThornvaleVillage
-                    ? sliceThornvaleViewport20x20(capitalInstance, camX, camY, gridW, gridH)
-                    : sliceCapitalViewport20x20(capitalInstance, camX, camY, gridW, gridH));
+            capitalSlice = isMiresEdgeVillage
+                ? sliceMiresEdgeViewport20x20(capitalInstance, camX, camY, gridW, gridH)
+                : (isIronRetortVillage
+                    ? sliceIronRetortViewport20x20(capitalInstance, camX, camY, gridW, gridH)
+                    : (isThornvaleVillage
+                        ? sliceThornvaleViewport20x20(capitalInstance, camX, camY, gridW, gridH)
+                        : sliceCapitalViewport20x20(capitalInstance, camX, camY, gridW, gridH)));
             grid = capitalSlice.grid;
             capitalSpawnCoords = {
                 gx: Math.max(0, Math.min(gridW - 1, spawnX - capitalSlice.camX)),
@@ -6789,35 +7078,59 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 }
             }
         } else {
-        // Step 1: Per-sector deterministic road/stream layout & cellular-automata wilderness macro-shapes
-        const wildLayoutVariant = wildernessSeed % 5; // 0: Winding EW road, 1: Winding NS trail, 2: Diagonal ridge pass, 3: Sunken mire bend, 4: Deep canopy grove (no road)
-        const isRoadCoordinate = (gx, gy) => {
-            if (isGreatLakeBasin && !anchoredSettlement) return false;
+        // Step 1: Per-sector deterministic 8-tile-wide dual-carriageway road layout (4 lanes one way + 4 lanes opposite way)
+        const wildLayoutVariant = wildernessSeed % 5; // 0: Winding EW 8-lane highway, 1: Winding NS 8-lane highway, 2: Diagonal ridge pass, 3: Sunken mire bend, 4: Deep canopy grove
+        const getRoadLaneMeta = (gx, gy) => {
+            if (isGreatLakeBasin && !anchoredSettlement) return null;
             if (settlementBlueprint) {
                 const axis = settlementBlueprint.roadAxis || 'EW';
-                if (axis === 'CROSS') return gy === 10 || gx === 10;
-                if (axis === 'NS') return gx === 10;
-                if (axis === 'DIAG_NE') return Math.abs((19 - gx) - gy) <= 0;
-                if (axis === 'DIAG_NW') return Math.abs(gx - gy) <= 0;
-                return gy === 10;
+                if (axis === 'CROSS') {
+                    if (gy >= 6 && gy <= 13) return { roadLaneGroup: gy <= 9 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: gy <= 9 ? 'WEST' : 'EAST', laneIndex: gy <= 9 ? gy - 6 : gy - 10, roadWidthTiles: 8 };
+                    if (gx >= 6 && gx <= 13) return { roadLaneGroup: gx <= 9 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: gx <= 9 ? 'NORTH' : 'SOUTH', laneIndex: gx <= 9 ? gx - 6 : gx - 10, roadWidthTiles: 8 };
+                    return null;
+                }
+                if (axis === 'NS') {
+                    if (gx >= 6 && gx <= 13) return { roadLaneGroup: gx <= 9 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: gx <= 9 ? 'NORTH' : 'SOUTH', laneIndex: gx <= 9 ? gx - 6 : gx - 10, roadWidthTiles: 8 };
+                    return null;
+                }
+                if (axis === 'DIAG_NE') {
+                    const diff = gy - (19 - gx);
+                    if (diff >= -4 && diff <= 3) return { roadLaneGroup: diff < 0 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: diff < 0 ? 'WEST' : 'EAST', laneIndex: diff < 0 ? diff + 4 : diff, roadWidthTiles: 8 };
+                    return null;
+                }
+                if (axis === 'DIAG_NW') {
+                    const diff = gy - gx;
+                    if (diff >= -4 && diff <= 3) return { roadLaneGroup: diff < 0 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: diff < 0 ? 'WEST' : 'EAST', laneIndex: diff < 0 ? diff + 4 : diff, roadWidthTiles: 8 };
+                    return null;
+                }
+                if (gy >= 6 && gy <= 13) return { roadLaneGroup: gy <= 9 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: gy <= 9 ? 'WEST' : 'EAST', laneIndex: gy <= 9 ? gy - 6 : gy - 10, roadWidthTiles: 8 };
+                return null;
             }
             if (wildLayoutVariant === 0) {
-                const ry = Math.max(2, Math.min(17, Math.round(10 + Math.sin((gx + (wildernessSeed % 19)) * 0.42) * 4)));
-                return gy === ry;
+                const ry = Math.max(5, Math.min(14, Math.round(10 + Math.sin((gx + (wildernessSeed % 19)) * 0.42) * 3)));
+                const diff = gy - ry;
+                if (diff >= -4 && diff <= 3) return { roadLaneGroup: diff < 0 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: diff < 0 ? 'WEST' : 'EAST', laneIndex: diff < 0 ? diff + 4 : diff, roadWidthTiles: 8 };
+                return null;
             }
             if (wildLayoutVariant === 1) {
-                const rx = Math.max(2, Math.min(17, Math.round(10 + Math.cos((gy + (wildernessSeed % 23)) * 0.42) * 4)));
-                return gx === rx;
+                const rx = Math.max(5, Math.min(14, Math.round(10 + Math.cos((gy + (wildernessSeed % 23)) * 0.42) * 3)));
+                const diff = gx - rx;
+                if (diff >= -4 && diff <= 3) return { roadLaneGroup: diff < 0 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: diff < 0 ? 'NORTH' : 'SOUTH', laneIndex: diff < 0 ? diff + 4 : diff, roadWidthTiles: 8 };
+                return null;
             }
             if (wildLayoutVariant === 2) {
-                const diagY = Math.max(2, Math.min(17, Math.round(3 + (gx * 0.7) + Math.sin((gx + (wildernessSeed % 11)) * 0.5) * 1.5)));
-                return gy === diagY;
+                const diagY = Math.max(5, Math.min(14, Math.round(5 + (gx * 0.5) + Math.sin((gx + (wildernessSeed % 11)) * 0.5))));
+                const diff = gy - diagY;
+                if (diff >= -4 && diff <= 3) return { roadLaneGroup: diff < 0 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: diff < 0 ? 'WEST' : 'EAST', laneIndex: diff < 0 ? diff + 4 : diff, roadWidthTiles: 8 };
+                return null;
             }
             if (wildLayoutVariant === 3) {
-                const bendX = Math.max(2, Math.min(17, Math.round(16 - (gy * 0.65) + Math.cos((gy + (wildernessSeed % 13)) * 0.5) * 1.5)));
-                return gx === bendX;
+                const bendX = Math.max(5, Math.min(14, Math.round(14 - (gy * 0.45) + Math.cos((gy + (wildernessSeed % 13)) * 0.5))));
+                const diff = gx - bendX;
+                if (diff >= -4 && diff <= 3) return { roadLaneGroup: diff < 0 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES', laneDirection: diff < 0 ? 'NORTH' : 'SOUTH', laneIndex: diff < 0 ? diff + 4 : diff, roadWidthTiles: 8 };
+                return null;
             }
-            return false;
+            return null;
         };
 
         const monoX = settlementBlueprint?.monolithPos?.gx ?? 9;
@@ -6857,19 +7170,24 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 const tile = this.getLocalTileAt(gx, gy, tileSeed, biome, { isTerminusSector, isGreatLakeBasin, sectorX: sectorInfo.sx, sectorY: sectorInfo.sy });
                 tile.gx = gx;
                 tile.gy = gy;
-                if (isRoadCoordinate(gx, gy)) {
+                const roadMeta = getRoadLaneMeta(gx, gy);
+                if (roadMeta) {
                     const roadAsset = anchoredSettlement ? GRIMDARK_ASSET_BY_TILE.p : GRIMDARK_ASSET_BY_TILE.n;
                     tile.tileType = 'ROAD_PATH';
                     tile.groundColor = '#1c2230';
                     tile.assetTile = roadAsset?.tile || (anchoredSettlement ? 'p' : 'n');
                     tile.assetId = roadAsset?.id || 41;
                     tile.isRoadTile = true;
+                    tile.roadLaneGroup = roadMeta.roadLaneGroup;
+                    tile.laneDirection = roadMeta.laneDirection;
+                    tile.laneIndex = roadMeta.laneIndex;
+                    tile.roadWidthTiles = roadMeta.roadWidthTiles;
                     tile.solid = false;
                     tile.destructible = false;
                     tile.coverBonus = 0;
                     tile.label = anchoredSettlement
-                        ? `${anchoredSettlement.name} — ${roadAsset?.name || 'Cobblestone Causeway'}`
-                        : (roadAsset?.name || 'Worn Mud Trail');
+                        ? `${anchoredSettlement.name} — 8-Lane Causeway (${roadMeta.laneDirection} Lane ${roadMeta.laneIndex + 1}/4)`
+                        : `8-Lane Inter-Village Road (${roadMeta.laneDirection} Lane ${roadMeta.laneIndex + 1}/4)`;
                 }
                 row.push(tile);
             }
@@ -7118,7 +7436,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 { dx: 11, dy: 16 }
             ]
         };
-        const rawOffsets = (isCapitalMetropolis || isThornvaleVillage || isIronRetortVillage) && capitalSpawnCoords
+        const rawOffsets = (isCapitalMetropolis || isThornvaleVillage || isIronRetortVillage || isMiresEdgeVillage) && capitalSpawnCoords
             ? [
                 { dx: capitalSpawnCoords.gx, dy: capitalSpawnCoords.gy },
                 { dx: Math.max(0, capitalSpawnCoords.gx - 1), dy: capitalSpawnCoords.gy },
@@ -7167,6 +7485,10 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 ap: 3,
                 maxAp: 3,
                 fatigue: 0,
+                isCrouched: false,
+                combatPosture: 'STANDING',
+                hiddenInBush: false,
+                movementSpeedMult: 1.0,
                 laborTools: { axe: true, pickaxe: true, sickle: true },
                 laborState: null
             }, { seed: `${agt.id}::${agt.name}` });
@@ -7318,13 +7640,15 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             }
         ];
 
-        const finalEnemyUnits = (isIronRetortVillage && capitalInstance?.isDestroyed)
-            ? buildIronRetortHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
-            : ((isThornvaleVillage && capitalInstance?.isDestroyed)
-                ? buildThornvaleHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
-                : ((isCapitalMetropolis && capitalInstance?.isDestroyed)
-                    ? buildCapitalHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
-                    : enemyUnits));
+        const finalEnemyUnits = (isMiresEdgeVillage && capitalInstance?.isDestroyed)
+            ? buildMiresEdgeHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
+            : ((isIronRetortVillage && capitalInstance?.isDestroyed)
+                ? buildIronRetortHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
+                : ((isThornvaleVillage && capitalInstance?.isDestroyed)
+                    ? buildThornvaleHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
+                    : ((isCapitalMetropolis && capitalInstance?.isDestroyed)
+                        ? buildCapitalHostilePacks(capitalInstance, capitalSlice?.camX || 0, capitalSlice?.camY || 0)
+                        : enemyUnits)));
 
         const kidnapCheck = this.isKidnapUnlocked();
         if (!this.visitedSectors) this.visitedSectors = new Set();
@@ -7341,12 +7665,14 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             isCapitalMetropolis,
             isThornvaleVillage,
             isIronRetortVillage,
-            isVillageDestroyed: Boolean((isThornvaleVillage || isIronRetortVillage) && capitalInstance?.isDestroyed),
-            isCapitalDestroyed: Boolean((isCapitalMetropolis || isThornvaleVillage || isIronRetortVillage) && capitalInstance?.isDestroyed),
+            isMiresEdgeVillage,
+            isVillageDestroyed: Boolean((isThornvaleVillage || isIronRetortVillage || isMiresEdgeVillage) && capitalInstance?.isDestroyed),
+            isCapitalDestroyed: Boolean((isCapitalMetropolis || isThornvaleVillage || isIronRetortVillage || isMiresEdgeVillage) && capitalInstance?.isDestroyed),
             monolithStatus: capitalInstance?.monolithStatus || 'INTACT_BEDROCK_TETHER',
             thornvaleState: isThornvaleVillage ? { ...this.thornvaleState } : null,
             ironRetortState: isIronRetortVillage ? { ...this.ironRetortState } : null,
-            capitalState: isCapitalMetropolis ? { ...this.capitalState } : (isIronRetortVillage ? { ...this.ironRetortState } : (isThornvaleVillage ? { ...this.thornvaleState } : null)),
+            miresEdgeState: isMiresEdgeVillage ? { ...this.miresEdgeState } : null,
+            capitalState: isCapitalMetropolis ? { ...this.capitalState } : (isMiresEdgeVillage ? { ...this.miresEdgeState } : (isIronRetortVillage ? { ...this.ironRetortState } : (isThornvaleVillage ? { ...this.thornvaleState } : null))),
             capitalDestructionStats: capitalInstance?.destructionStats || null,
             capitalStageId: capitalInstance?.stageId || null,
             capitalPhase: capitalInstance?.phaseNumber || null,
@@ -7393,6 +7719,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         RoutinePatrolEngine.spawnSectorActorsAndPatrols(this.localTacticalMap, settlementBlueprint, {
             worldHour: options.worldHour ?? this.localWorldHour ?? 10
         });
+        CaravanLogisticsEngine.ensureInitialized(CampaignManager.settlements, (s, i, n) => this.getSettlementCoords(s, i, n));
+        CaravanLogisticsEngine.spawnRoadTrafficOnGrid(this.localTacticalMap);
         GridInteractionEngine.syncWantedPostersOnGrid(this.localTacticalMap);
         const jur = this.localTacticalMap.enemyFaction || this.localTacticalMap.settlementName;
         const bEng = [rootScope.BountyEngine, rootScope.SovereignCrimeAndBountyEngine, rootScope._mobileBountyFallback]
@@ -7606,15 +7934,18 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         }
 
         const asset = GRIMDARK_ASSET_BY_TILE[assetTile] || GRIMDARK_ASSET_BY_TILE.t;
+        const isBushTile = tileType === 'MIST_BRUSH' || tileType === 'SIPHON_VINE_BUSH' || assetTile === 'k';
+        const isTreeTile = (tileType === 'IRONBARK_CANOPY' || tileType === 'IRONBARK_TREE') && !isBushTile;
+        const isWallTile = tileType === 'BASALT_RUIN' || tileType === 'CURTAIN_WALL' || tileType === 'BLUEPRINT_WALL' || tileType === 'ROWHOUSE_SOLID' || tileType === 'MONOLITH_2X2';
         const isHarvestable = (tileType === 'IRONBARK_CANOPY' || tileType === 'DESTRUCTIBLE_PROP' || tileType === 'MIST_BRUSH');
-        const harvestTool = tileType === 'IRONBARK_CANOPY'
+        const harvestTool = tileType === 'IRONBARK_CANOPY' && !isBushTile
             ? 'axe'
-            : (tileType === 'MIST_BRUSH' || assetTile === 'k' ? 'sickle' : 'pickaxe');
-        const harvestYieldResource = tileType === 'IRONBARK_CANOPY'
+            : (isBushTile ? 'sickle' : 'pickaxe');
+        const harvestYieldResource = tileType === 'IRONBARK_CANOPY' && !isBushTile
             ? 'Ironbark Dust'
-            : (tileType === 'MIST_BRUSH' || assetTile === 'k' ? 'Siphon-Vine Cold Resin' : 'Basalt Fragments');
-        const harvestSkillId = tileType === 'IRONBARK_CANOPY' ? 'hunter' : (harvestTool === 'sickle' ? 'gatherer' : 'blacksmith');
-        const harvestHitsMax = tileType === 'IRONBARK_CANOPY' ? 4 : 3;
+            : (isBushTile ? 'Siphon-Vine Cold Resin' : 'Basalt Fragments');
+        const harvestSkillId = tileType === 'IRONBARK_CANOPY' && !isBushTile ? 'hunter' : (harvestTool === 'sickle' ? 'gatherer' : 'blacksmith');
+        const harvestHitsMax = tileType === 'IRONBARK_CANOPY' && !isBushTile ? 4 : 3;
         return {
             gx: worldGX,
             gy: worldGY,
@@ -7627,7 +7958,10 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             isRoadTile: false,
             coverBonus,
             sightBlock,
-            solid: Boolean(asset?.solid && tileType === 'HIGH_RIDGE'),
+            solid: Boolean(isTreeTile || isWallTile || (asset?.solid && tileType === 'HIGH_RIDGE')),
+            isBush: isBushTile,
+            movementCost: isBushTile ? 2.0 : 1.0,
+            movementSpeedMult: isBushTile ? 0.5 : 1.0,
             destructible: Boolean(asset?.destructible),
             interactive: Boolean(asset?.interactive || isHarvestable),
             harvestable: isHarvestable,
@@ -8101,6 +8435,35 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         return res;
     },
 
+    tradeWithLocalCaravan(caravanId = null, opts = {}) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const res = CaravanLogisticsEngine.tradeWithCaravan(caravanId || (ltm.roadTrafficActors || []).find(a => a.alive && a.isMerchantCaravan)?.sourceCaravanId, opts);
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    assaultLocalCaravan(caravanId = null, blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const blip = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        const targetActor = (ltm.roadTrafficActors || []).find(a => a.alive && a.isMerchantCaravan && (!caravanId || a.id === caravanId || a.sourceCaravanId === caravanId));
+        if (targetActor) targetActor.alive = false;
+        const res = CaravanLogisticsEngine.assaultCaravan(caravanId || targetActor?.sourceCaravanId, { name: blip?.name || 'Highway Raider', isPlayer: true });
+        if (res?.success && blip) {
+            GridInteractionEngine.commitLocalCrime(ltm, blip, { crimeType: 'HIGHWAY_CARAVAN_ASSAULT', heatAdded: 150 });
+        }
+        if (res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
     openLocalCareersBoardModal(blipId = null) {
         if (!this.localTacticalMap || !this.localTacticalMap.active) {
             this.openLocalTacticalMap({ worldX: this.partyX, worldY: this.partyY });
@@ -8305,7 +8668,47 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         return { success: true, blip, stealthActive: blip.stealthActive, stealthRating: blip.stealthRating, message: msg };
     },
 
-    moveLocalBlip(blipId = null, targetGX = 10, targetGY = 10, modeOverride = null) {
+    toggleLocalCrouch(blipId = null) {
+        const ltm = this.localTacticalMap;
+        if (!ltm || !ltm.active) return { success: false, message: 'No active local tactical map.' };
+        const id = blipId || ltm.selectedBlipId;
+        const lead = (ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0];
+        if (!lead) return { success: false, message: 'No squad blip available.' };
+
+        const nextCrouch = !Boolean(lead.isCrouched);
+        const posture = nextCrouch ? 'CROUCH_STEALTH' : 'STANDING';
+
+        const syncedFollowers = [];
+        (ltm.squadBlips || []).forEach(b => {
+            b.isCrouched = nextCrouch;
+            b.combatPosture = posture;
+            if (nextCrouch) b.stealthActive = true;
+            const c = ltm.grid?.[b.gy]?.[b.gx];
+            const inBush = Boolean(c && (c.isBush || c.tileType === 'MIST_BRUSH' || c.tileType === 'SIPHON_VINE_BUSH' || c.assetTile === 'k'));
+            b.hiddenInBush = Boolean(nextCrouch && inBush);
+            if (b.blipId !== lead.blipId) syncedFollowers.push(b.blipId);
+        });
+
+        this.recomputeLocalFogOfWar();
+        const bushNote = lead.hiddenInBush ? ' 🌿 [SPRITE CONCEALED IN BUSH]' : '';
+        const msg = `🧎‍♂️🥷 [SQUAD POSTURE -> ${posture}] ${lead.name} & ${syncedFollowers.length} follower(s) matched posture.${bushNote}`;
+        ltm.tacticalLogs.unshift(msg);
+        if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        return {
+            success: true,
+            isCrouched: nextCrouch,
+            combatPosture: posture,
+            hiddenInBush: lead.hiddenInBush,
+            syncedFollowers,
+            message: msg
+        };
+    },
+
+    toggleCrouch(blipId = null) {
+        return this.toggleLocalCrouch(blipId);
+    },
+
+    moveLocalBlip(blipId = null, targetGX = 10, targetGY = 10, modeOverride = null, options = {}) {
         const ltm = this.localTacticalMap;
         if (!ltm) return { success: false, message: 'No active local tactical map.' };
         const id = blipId || ltm.selectedBlipId;
@@ -8316,12 +8719,10 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const rawTargetY = Math.round(Number(targetGY) || 0);
         const startGX = blip.gx;
         const startGY = blip.gy;
-        const gx = Math.max(0, Math.min(ltm.gridWidth - 1, rawTargetX));
-        const gy = Math.max(0, Math.min(ltm.gridHeight - 1, rawTargetY));
+        let gx = Math.max(0, Math.min(ltm.gridWidth - 1, rawTargetX));
+        let gy = Math.max(0, Math.min(ltm.gridHeight - 1, rawTargetY));
         const rawDx = rawTargetX - startGX;
         const rawDy = rawTargetY - startGY;
-        const dxMove = gx - startGX;
-        const dyMove = gy - startGY;
         if (rawDx !== 0 || rawDy !== 0) {
             if (Math.abs(rawDx) >= Math.abs(rawDy)) {
                 blip.facing = rawDx > 0 ? 'RIGHT' : 'LEFT';
@@ -8329,12 +8730,55 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 blip.facing = rawDy > 0 ? 'DOWN' : 'UP';
             }
         }
+
+        const targetCell = ltm.grid?.[gy]?.[gx];
+        if (targetCell?.solid && !options.ignoreSolid) {
+            const blockMsg = `🌲🧱 [SOLID OBSTACLE] ${blip.name} cannot walk through [${targetCell.label || targetCell.tileType}] at (${gx}, ${gy}).`;
+            ltm.tacticalLogs.unshift(blockMsg);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+            return {
+                success: false,
+                blockedBySolid: true,
+                blockedTile: targetCell,
+                gx: startGX,
+                gy: startGY,
+                message: blockMsg
+            };
+        }
+
+        const rawDist = Math.hypot(gx - startGX, gy - startGY);
+        const startCell = ltm.grid?.[startGY]?.[startGX];
+        const isBushMove = Boolean(
+            targetCell?.isBush || targetCell?.tileType === 'MIST_BRUSH' || targetCell?.tileType === 'SIPHON_VINE_BUSH' || targetCell?.assetTile === 'k'
+            || startCell?.isBush || startCell?.tileType === 'MIST_BRUSH' || startCell?.tileType === 'SIPHON_VINE_BUSH'
+        );
+        let slowedByBush = false;
+        if (isBushMove && rawDist > 1.5 && !options.ignoreBushSlow) {
+            const halfDist = Math.max(1, Math.floor(rawDist * 0.5));
+            const ratio = halfDist / rawDist;
+            const sgx = Math.round(startGX + (gx - startGX) * ratio);
+            const sgy = Math.round(startGY + (gy - startGY) * ratio);
+            if (!ltm.grid?.[sgy]?.[sgx]?.solid) {
+                gx = sgx;
+                gy = sgy;
+            }
+            slowedByBush = true;
+        } else if (isBushMove) {
+            slowedByBush = true;
+        }
+
+        const dxMove = gx - startGX;
+        const dyMove = gy - startGY;
         const distTiles = Math.round(Math.hypot(dxMove, dyMove));
         const moveMode = String(modeOverride || ltm.squadMovementMode || 'SINGLE').toUpperCase();
 
-        const positionSingleBlip = (b, destX, destY) => {
-            const cx = Math.max(0, Math.min(ltm.gridWidth - 1, Math.round(destX)));
-            const cy = Math.max(0, Math.min(ltm.gridHeight - 1, Math.round(destY)));
+        const positionSingleBlip = (b, destX, destY, allowFallback = false) => {
+            let cx = Math.max(0, Math.min(ltm.gridWidth - 1, Math.round(destX)));
+            let cy = Math.max(0, Math.min(ltm.gridHeight - 1, Math.round(destY)));
+            if (allowFallback && ltm.grid?.[cy]?.[cx]?.solid) {
+                cx = gx;
+                cy = gy;
+            }
             b.gx = cx;
             b.gy = cy;
             if (b.laborState?.active && Math.hypot(b.laborState.targetGX - cx, b.laborState.targetGY - cy) > 1.8) {
@@ -8342,16 +8786,19 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 b.laborState.stoppedReason = 'MOVED_AWAY';
             }
             const t = ltm.grid?.[cy]?.[cx] || { label: 'Forest Floor', coverBonus: 0, tileType: 'OPEN_GROUND' };
+            const inBush = Boolean(t.isBush || t.tileType === 'MIST_BRUSH' || t.tileType === 'SIPHON_VINE_BUSH' || t.assetTile === 'k');
+            b.movementSpeedMult = inBush ? 0.5 : 1.0;
+            b.hiddenInBush = Boolean(b.isCrouched && inBush);
             const agt = AgentRosterManager.agents.get(b.agentId);
             const stealthSkill = Number(agt?.skills?.stealth || 3);
             b.stealthRating = b.stealthActive
-                ? Math.min(99, Math.round(50 + stealthSkill * 7 + (t.coverBonus || 0) * 0.6))
+                ? Math.min(99, Math.round(50 + stealthSkill * 7 + (t.coverBonus || 0) * 0.6 + (b.hiddenInBush ? 25 : 0)))
                 : Math.max(15, Math.round(22 + (t.coverBonus || 0) * 0.3));
             return t;
         };
 
         const prevRevealed = ltm.exploredLocalCells.size;
-        const tile = positionSingleBlip(blip, gx, gy);
+        const tile = positionSingleBlip(blip, gx, gy, false);
         ltm.selectedBlipId = blip.blipId;
         const movedBlips = [blip];
 
@@ -8389,10 +8836,12 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         let autoPanned = false;
         let sectorTransitioned = false;
 
-        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage || ltm.isIronRetortVillage) {
-            const capInst = ltm.isIronRetortVillage
-                ? this.getOrBuildIronRetortInstance()
-                : (ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance());
+        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage || ltm.isIronRetortVillage || ltm.isMiresEdgeVillage) {
+            const capInst = ltm.isMiresEdgeVillage
+                ? this.getOrBuildMiresEdgeInstance()
+                : (ltm.isIronRetortVillage
+                    ? this.getOrBuildIronRetortInstance()
+                    : (ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance()));
             const prevCamX = ltm.capitalCamX || 0;
             const prevCamY = ltm.capitalCamY || 0;
             const capTargetX = prevCamX + rawTargetX;
@@ -8411,7 +8860,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 if (flipRes?.transitioned) {
                     autoPanned = true;
                     sectorTransitioned = true;
-                    edgePanNote = ` 📺🧭 [EXITED ${ltm.isIronRetortVillage ? 'THE IRON RETORT' : (ltm.isThornvaleVillage ? 'THORNVALE' : 'THE CAPITAL')} -> ${flipRes.toSector}] Crossed ${flipRes.exitDirection} perimeter into wilderness!`;
+                    edgePanNote = ` 📺🧭 [EXITED ${ltm.isMiresEdgeVillage ? "MIRE'S EDGE" : (ltm.isIronRetortVillage ? 'THE IRON RETORT' : (ltm.isThornvaleVillage ? 'THORNVALE' : 'THE CAPITAL'))} -> ${flipRes.toSector}] Crossed ${flipRes.exitDirection} perimeter into wilderness!`;
                 }
             } else if ((blip.gx <= 2 && prevCamX > 0) || (blip.gx >= 17 && prevCamX < capInst.size - 20) || (blip.gy <= 2 && prevCamY > 0) || (blip.gy >= 17 && prevCamY < capInst.size - 20)) {
                 const nextCamX = Math.max(0, Math.min(capInst.size - 20, prevCamX + blip.gx - 10));
@@ -8419,11 +8868,13 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 const shiftX = nextCamX - prevCamX;
                 const shiftY = nextCamY - prevCamY;
                 if (shiftX !== 0 || shiftY !== 0) {
-                    const slice = ltm.isIronRetortVillage
-                        ? sliceIronRetortViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
-                        : (ltm.isThornvaleVillage
-                            ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
-                            : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20));
+                    const slice = ltm.isMiresEdgeVillage
+                        ? sliceMiresEdgeViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                        : (ltm.isIronRetortVillage
+                            ? sliceIronRetortViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                            : (ltm.isThornvaleVillage
+                                ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                                : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20)));
                     ltm.capitalCamX = slice.camX;
                     ltm.capitalCamY = slice.camY;
                     ltm.grid = slice.grid;
@@ -8441,7 +8892,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                     });
                     this.recomputeLocalFogOfWar();
                     autoPanned = true;
-                    edgePanNote = ` 🏛️📺 [${ltm.isIronRetortVillage ? 'IRON RETORT' : (ltm.isThornvaleVillage ? 'THORNVALE' : 'CAPITAL')} 20×20 VIEWPORT SCROLLED -> (${slice.camX}, ${slice.camY})]`;
+                    edgePanNote = ` 🏛️📺 [${ltm.isMiresEdgeVillage ? "MIRE'S EDGE" : (ltm.isIronRetortVillage ? 'IRON RETORT' : (ltm.isThornvaleVillage ? 'THORNVALE' : 'CAPITAL'))} 20×20 VIEWPORT SCROLLED -> (${slice.camX}, ${slice.camY})]`;
                 }
             }
         } else {
@@ -8510,7 +8961,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const modeTag = moveMode === 'GROUP'
             ? `👥🟦 [GROUP WEDGE MANEUVER (${movedBlips.length} BLIPS)]`
             : (moveMode === 'PAIR' ? `2️⃣🟦 [TACTICAL PAIR MANEUVER (${movedBlips.map(b => b.name).join(' & ')})]` : `🟦🧭 [BLIP REPOSITIONED]`);
-        const msg = `${modeTag} ${activeBlip.name} advanced ${distTiles} tiles to Grid (${activeBlip.gx}, ${activeBlip.gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${activeBlip.stealthRating}%] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}${bountySightingNote}${edgePanNote}${lostSpawnNote}`;
+        const msg = `${modeTag} ${activeBlip.name} advanced ${distTiles} tiles to Grid (${activeBlip.gx}, ${activeBlip.gy}) [${tile.label} | Cover: +${tile.coverBonus}% | Stealth: ${activeBlip.stealthRating}%${slowedByBush ? ' | 🌿 BUSH SLOW (0.5x)' : ''}${activeBlip.hiddenInBush ? ' | 🥷 HIDDEN IN BUSH' : ''}] — Uncovered +${newlyUncovered} local Fog-of-War cells (${visibleEnemies.length} enemy signature[s] in sight).${detectionNote}${bountySightingNote}${edgePanNote}${lostSpawnNote}`;
         activeLtm.tacticalLogs.unshift(msg);
         if (activeLtm.tacticalLogs.length > 20) activeLtm.tacticalLogs.pop();
         return {
@@ -8520,6 +8971,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             squadMovementMode: moveMode,
             gx: activeBlip.gx,
             gy: activeBlip.gy,
+            slowedByBush,
+            movementSpeedMult: activeBlip.movementSpeedMult || 1.0,
+            hiddenInBush: Boolean(activeBlip.hiddenInBush),
             autoPanned,
             sectorTransitioned,
             newlyUncovered,
@@ -8646,6 +9100,22 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                     } else {
                         hitNames.push(`⚔️ ${e.name} (-${dmg} HP -> ${e.hp}/${e.maxHp})`);
                     }
+                }
+            }
+        });
+
+        (ltm.roadTrafficActors || []).forEach(c => {
+            if (!c.alive || !c.isMerchantCaravan) return;
+            const dSlash = Math.hypot(c.gx - slashCenterX, c.gy - slashCenterY);
+            const dBlip = Math.hypot(c.gx - blip.gx, c.gy - blip.gy);
+            if (dSlash <= slashRadius || dBlip <= 2.2) {
+                c.alive = false;
+                const raidRes = CaravanLogisticsEngine.assaultCaravan(c, { name: blip.name, isPlayer: true });
+                if (raidRes.success) {
+                    fuelLooted += (raidRes.lootedFuel || 0);
+                    resLooted += (raidRes.lootedRes || 0);
+                    hitNames.push(`🐪💰 ${c.name} (LOOTED ${raidRes.lootedCoin}c)`);
+                    GridInteractionEngine.commitLocalCrime(ltm, blip, { crimeType: 'HIGHWAY_CARAVAN_ASSAULT', heatAdded: 150 });
                 }
             }
         });

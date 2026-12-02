@@ -313,6 +313,7 @@ export function evaluateCrimeWitnesses(ltm, suspectBlip) {
     const witnesses = [];
     const observers = [
         ...(ltm.villageActors || []).filter(a => a.alive),
+        ...(ltm.roadTrafficActors || []).filter(r => r.alive),
         ...(ltm.enemyUnits || []).filter(e => e.alive && !e.isSupplyCache && !e.isBreakableUrn)
     ];
     observers.forEach(obs => {
@@ -473,6 +474,16 @@ export function interactAtLocalBlip(ltm, blip, options = {}) {
                 }
             }
         }
+    }
+
+    const nearCaravan = (ltm.roadTrafficActors || []).find(c => c.alive && c.isMerchantCaravan && Math.hypot(c.gx - blip.gx, c.gy - blip.gy) <= 1.8);
+    if (nearCaravan && rootScope.CaravanLogisticsEngine) {
+        if (options.assault) {
+            nearCaravan.alive = false;
+            return rootScope.CaravanLogisticsEngine.assaultCaravan(nearCaravan, { name: blip.name, isPlayer: true });
+        }
+        const tRes = rootScope.CaravanLogisticsEngine.tradeWithCaravan(nearCaravan.sourceCaravanId || nearCaravan.id, options);
+        if (tRes?.success) return { ...tRes, interactionType: 'CARAVAN_TRADE' };
     }
 
     const propHit = findNearbyPropCell(ltm, blip, 1.5);

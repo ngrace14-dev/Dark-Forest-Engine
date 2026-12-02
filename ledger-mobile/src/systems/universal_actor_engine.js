@@ -271,11 +271,17 @@ function stepOneTileToward(actor, targetGX, targetGY, grid) {
 
 export function stepAutonomousActorDecision(actor, ltm) {
     if (!actor || !ltm || actor.alive === false) return null;
+    const grid = ltm.grid;
+    const leadBlip = (ltm.squadBlips || []).find(b => b.blipId === ltm.selectedBlipId) || (ltm.squadBlips || [])[0];
+    if (leadBlip && actor !== leadBlip) {
+        actor.isCrouched = Boolean(leadBlip.isCrouched);
+        actor.combatPosture = actor.isCrouched ? 'CROUCH_STEALTH' : 'STANDING';
+        const aTile = grid?.[actor.gy]?.[actor.gx];
+        actor.hiddenInBush = Boolean(actor.isCrouched && (aTile?.isBush || aTile?.tileType === 'MIST_BRUSH' || aTile?.tileType === 'SIPHON_VINE_BUSH' || aTile?.assetTile === 'k'));
+    }
     if (actor.controlMode !== 'AUTONOMOUS') return null;
 
-    const grid = ltm.grid;
     const incId = actor.inclinationId || 'KINDHEARTED';
-    const leadBlip = (ltm.squadBlips || []).find(b => b.blipId === ltm.selectedBlipId) || (ltm.squadBlips || [])[0];
 
     if (incId === 'STRAIGHTFORWARD') {
         const hostile = (ltm.enemyUnits || []).find(e => e.alive && !e.isSupplyCache && !e.isBreakableUrn && VisionEngine.canActorSeeTarget(actor, e, grid).canSee);

@@ -197,7 +197,7 @@ export function spawnSectorActorsAndPatrols(ltm, settlementBlueprint = null, opt
         const settlementName = ltm.settlementName || settlementBlueprint?.name || 'Settlement';
         const houseName = ltm.enemyFaction || settlementBlueprint?.house || 'House Watch';
 
-        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage || ltm.isIronRetortVillage) {
+        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage || ltm.isIronRetortVillage || ltm.isMiresEdgeVillage) {
             const { streets, floors, open } = collectWalkableAnchors(grid);
             const fallbackPt = streets[0] || floors[0] || open[0] || { gx: 10, gy: 10 };
             const sLoop = streets.length >= 4
@@ -615,6 +615,9 @@ export function stepSectorActorsAndPatrols(ltm, opts = {}) {
         });
         movedCount += stepEnemyPatrolsPass(ltm, grid, occupied);
         movedCount += stepVillageActorsPass(ltm, grid, occupied, phase);
+        if (rootScope.CaravanLogisticsEngine?.stepRoadTrafficOnGrid) {
+            movedCount += rootScope.CaravanLogisticsEngine.stepRoadTrafficOnGrid(ltm);
+        }
     }
 
     const visionResult = VisionEngine.evaluateSectorVision(ltm);

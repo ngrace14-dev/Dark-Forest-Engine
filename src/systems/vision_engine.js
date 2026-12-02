@@ -336,6 +336,21 @@ export function canActorSeeTarget(observer, target, grid = null) {
     }
 
     const targetStealth = Boolean(target.stealthActive);
+    const targetTile = grid?.[target.gy]?.[target.gx];
+    const targetIsInBush = Boolean(targetTile && (targetTile.isBush || targetTile.tileType === 'MIST_BRUSH' || targetTile.tileType === 'SIPHON_VINE_BUSH' || targetTile.assetTile === 'k'));
+    if (target.isCrouched && targetIsInBush) {
+        const bushDist = Math.hypot((target.gx || 0) - (observer.gx || 0), (target.gy || 0) - (observer.gy || 0));
+        if (bushDist > 1.1) {
+            return {
+                canSee: false,
+                inCone: false,
+                distance: bushDist,
+                concealedByCover: true,
+                hiddenInBush: true,
+                blockedByWall: false
+            };
+        }
+    }
     const peripheralRadius = targetStealth ? 0.5 : 1.5;
 
     const check = isCellInActorVisionCone(observer, target.gx, target.gy, grid, { peripheralRadius });

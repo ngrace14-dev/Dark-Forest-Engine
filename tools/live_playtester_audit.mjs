@@ -538,19 +538,39 @@ if (!stalkLocalRes?.localMapActive || !ltm?.active || !ltm.squadBlips || ltm.squ
     auditReport.bugsFound.push('Expected stalking/scouting in a squad (non-Pale Sovereign) to zoom into the procedural XCOM × Bannerlord Local Tactical Map and break the squad node into Cyan Blue Tracking Blips (#00f0ff).');
 }
 const firstBlipId = ltm.squadBlips[0].blipId;
+// Pick a walkable tile with walkable UP & LEFT neighbors (respecting solid trees & walls)
+let walkPt = { gx: 11, gy: 6 };
+for (let gy = 2; gy < 17; gy++) {
+    let found = false;
+    for (let gx = 2; gx < 17; gx++) {
+        if (!ltm.grid[gy][gx]?.solid && !ltm.grid[gy - 1][gx]?.solid && !ltm.grid[gy - 1][gx - 1]?.solid) {
+            walkPt = { gx, gy };
+            found = true;
+            break;
+        }
+    }
+    if (found) break;
+}
 const fowBeforeMove = ltm.exploredLocalCells.size;
-const moveBlipRes = window.moveLocalBlip(firstBlipId, 11, 6);
+const moveBlipRes = window.moveLocalBlip(firstBlipId, walkPt.gx, walkPt.gy);
 const fowAfterMove = ltm.exploredLocalCells.size;
 const compassPinRes = window.setCompassDestination(2000, 2000, 'The Capital', 0);
 const stepUpRes = window.stepLocalBlipDirection('UP', firstBlipId);
 const stepLeftRes = window.stepLocalBlipDirection('LEFT', firstBlipId);
 // Position blip adjacent to breakable urn (9, 11) and swing 8-Bit Blade (Spacebar / Gamepad / Button)
-window.moveLocalBlip(firstBlipId, 8, 11);
+window.moveLocalBlip(firstBlipId, 8, 11, null, { ignoreSolid: true });
 const swordSwingRes = window.swingLocalBlipSword(firstBlipId);
-// Verify moving to gx=17 (3 tiles from edge) or gx=18 (2 tiles from edge) does NOT prematurely trigger a sector screen-flip!
-const nearEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 17, 6);
-const twoFromEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 18, 6);
-// Now actively step EAST onto the outermost border tile (gx=19) -> triggers NES Zelda Screen-Flip to East Sector and places unit on opposite WEST entry edge (gx=0, gy=6)!
+// Verify moving to gx=17 (3 tiles from edge) or gx=18 (2 tiles from edge) along a walkable East row does NOT prematurely trigger a sector screen-flip!
+let eastWalkY = 10;
+for (let gy = 3; gy < 17; gy++) {
+    if (!ltm.grid[gy][17]?.solid && !ltm.grid[gy][18]?.solid && !ltm.grid[gy][19]?.solid) {
+        eastWalkY = gy;
+        break;
+    }
+}
+const nearEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 17, eastWalkY);
+const twoFromEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 18, eastWalkY);
+// Now actively step EAST onto the outermost border tile (gx=19) -> triggers NES Zelda Screen-Flip to East Sector and places unit on opposite WEST entry edge (gx=0)!
 const edgePanMoveRes = window.stepLocalBlipDirection('RIGHT', firstBlipId);
 const directNorthFlipRes = window.transitionToAdjacentSector(0, -1); // Direct NES Zelda Screen-Flip to North Sector (spawning at SOUTH Edge gy=19)!
 const manualRightPanRes = window.panLocalTacticalCamera(3, -2, 'RIGHT-CLICK DRAG SCROLL');

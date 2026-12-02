@@ -1385,6 +1385,28 @@ export const CommanderUI = {
             this.renderExploreForestModal(false);
             return res;
         };
+        window.toggleLocalCrouch = (blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.toggleLocalCrouch?.(blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.toggleCrouch = (blipId = null) => window.toggleLocalCrouch(blipId);
+        window.tradeWithLocalCaravan = (caravanId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.tradeWithLocalCaravan?.(caravanId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.assaultLocalCaravan = (caravanId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.assaultLocalCaravan?.(caravanId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
         window.jumpToCapitalWaypoint = (waypointId = 'INNER_CITADEL_MONOLITH') => {
             const res = CommanderEngine.ForestOverworldEngine?.jumpToCapitalWaypoint?.(waypointId);
             if (res?.message) this.showBanner(res.message);
@@ -1451,6 +1473,28 @@ export const CommanderUI = {
             this.render();
             return res;
         };
+        window.jumpToMiresEdgeWaypoint = (waypointId = 'ANCHOR_MONOLITH_PLAZA') => {
+            const res = CommanderEngine.ForestOverworldEngine?.jumpToMiresEdgeWaypoint?.(waypointId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.setMiresEdgePopulation = (pop = 500) => {
+            const res = CommanderEngine.ForestOverworldEngine?.setMiresEdgePopulation?.(pop);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.triggerMiresEdgeBarrierFailure = (casualtyRatio = 0.68) => {
+            const res = CommanderEngine.ForestOverworldEngine?.triggerMiresEdgeBarrierFailure?.(casualtyRatio);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            this.render();
+            return res;
+        };
 
         if (typeof window.addEventListener === 'function' && !this._tacticalKeydownBound) {
             this._tacticalKeydownBound = true;
@@ -1483,6 +1527,9 @@ export const CommanderUI = {
                 } else if (key === 'f') {
                     if (e.preventDefault) e.preventDefault();
                     window.toggleLocalFocusMode();
+                } else if (key === 'shift' || code === 'ShiftLeft' || code === 'ShiftRight') {
+                    if (e.preventDefault) e.preventDefault();
+                    window.toggleLocalCrouch();
                 }
             });
         }
@@ -2069,8 +2116,11 @@ export const CommanderUI = {
             const cy = b.gy * cSz + 10;
             const facing = String(b.facing || 'UP').toUpperCase();
             const rotDeg = facing === 'RIGHT' ? 0 : (facing === 'DOWN' ? 90 : (facing === 'LEFT' ? 180 : -90));
+            const curCell = ltmInline.grid?.[b.gy]?.[b.gx];
+            const inBush = Boolean(curCell && (curCell.isBush || curCell.tileType === 'MIST_BRUSH' || curCell.tileType === 'SIPHON_VINE_BUSH' || curCell.assetTile === 'k'));
+            const hiddenInBush = Boolean(b.isCrouched && inBush);
             const model = ALL_EXPANSION_MODELS_BY_ID.expedition_scouts || ALL_EXPANSION_MODELS_BY_ID.house_noble;
-            const spr = renderModel8x8Svg(model, b.gx * cSz + 2, b.gy * cSz + 2, cSz - 4, '#090d16', 1.0);
+            const spr = hiddenInBush ? '' : renderModel8x8Svg(model, b.gx * cSz + 2, b.gy * cSz + 2, cSz - 4, '#090d16', 1.0);
             const dirChevron = `<g transform="translate(${cx}, ${cy}) rotate(${rotDeg})" pointer-events="none"><polygon points="9,0 5,-3 5,3" fill="#00f5ff" stroke="#090d16" stroke-width="0.6"/></g>`;
             return `<g style="cursor:pointer;" onclick="window.selectLocalBlip('${b.blipId}')">${spr}${dirChevron}</g>`;
         }).join('');
@@ -2260,6 +2310,29 @@ export const CommanderUI = {
             `;
         }).join('');
 
+        const roadTrafficSvg = (ltm.roadTrafficActors || []).filter(r => r.alive && (ovw.isLocalCellInLiveSight ? ovw.isLocalCellInLiveSight(r.gx, r.gy) : true)).map(r => {
+            const x = r.gx * cellSize;
+            const y = r.gy * cellSize;
+            const cx = x + cellSize * 0.5;
+            const cy = y + cellSize * 0.5;
+            const isCar = Boolean(r.isMerchantCaravan);
+            const model = isCar ? INTERACTION_LOOT_BY_CODE.barrier_fuel_item : ALL_EXPANSION_MODELS_BY_ID.expedition_scouts;
+            const spr = renderModel8x8Svg(model, x + 5, y + 5, cellSize - 10, '#090d16', 1.0);
+            const rf = String(r.laneDirection || r.facing || 'EAST').toUpperCase();
+            const rRot = rf === 'RIGHT' || rf === 'EAST' ? 0 : (rf === 'DOWN' || rf === 'SOUTH' ? 90 : (rf === 'LEFT' || rf === 'WEST' ? 180 : -90));
+            const col = isCar ? '#fbbf24' : '#38bdf8';
+            const rChev = `<g transform="translate(${cx}, ${cy}) rotate(${rRot})" pointer-events="none"><polygon points="15,0 10,-3.5 10,3.5" fill="${col}" stroke="#090d16" stroke-width="0.9"/></g>`;
+            const cargoTip = isCar ? `Cargo: ${r.cargoManifest?.commodityUnits || 0}u ${r.cargoManifest?.commodity || ''} / ${r.cargoManifest?.barrierFuel || 0}u Fuel / ${r.cargoManifest?.coin || 0}c` : 'Roaming Adventurers';
+            return `
+                <g style="cursor:pointer;" onclick="event.stopPropagation(); ${isCar ? `window.tradeWithLocalCaravan('${r.sourceCaravanId || r.id}')` : ''}">
+                    <title>${r.name} [${r.roadLaneGroup} · ${rf}] (${cargoTip})</title>
+                    <circle cx="${cx}" cy="${cy}" r="13" fill="none" stroke="${col}" stroke-width="1.2" stroke-dasharray="3,2"/>
+                    ${spr}
+                    ${rChev}
+                </g>
+            `;
+        }).join('');
+
         const focusPoiSvg = ltm.focusModeActive
             ? (ltm.focusPoiHighlights || []).map(poi => {
                 const px = poi.gx * cellSize + cellSize * 0.5;
@@ -2296,10 +2369,19 @@ export const CommanderUI = {
                     </g>
                 `
                 : '';
+            const curCell = ltm.grid?.[b.gy]?.[b.gx];
+            const inBush = Boolean(curCell && (curCell.isBush || curCell.tileType === 'MIST_BRUSH' || curCell.tileType === 'SIPHON_VINE_BUSH' || curCell.assetTile === 'k'));
+            const hiddenInBush = Boolean(b.isCrouched && inBush);
             const actorModel = idx === 0
                 ? (isSov ? ALL_EXPANSION_MODELS_BY_ID.the_pale_sovereign : ALL_EXPANSION_MODELS_BY_ID.director_jess_nedaf)
                 : (idx === 1 ? ALL_EXPANSION_MODELS_BY_ID.house_noble : (idx === 2 ? ALL_EXPANSION_MODELS_BY_ID.expedition_scouts : ALL_EXPANSION_MODELS_BY_ID.armed_villagers));
-            const actorSpr = renderModel8x8Svg(actorModel, x + 4, y + 4, cellSize - 8, '#090d16', 1.0);
+            const rawActorSpr = hiddenInBush ? '' : renderModel8x8Svg(actorModel, x + 4, y + 4, cellSize - 8, '#090d16', 1.0);
+            const actorSpr = (b.isCrouched && !hiddenInBush)
+                ? `<g transform="translate(0, ${Math.round(cellSize * 0.14)}) scale(1, 0.85)" style="transform-origin:${cx}px ${y + cellSize}px;">${rawActorSpr}</g>`
+                : rawActorSpr;
+            const stealthBushRing = hiddenInBush
+                ? `<circle cx="${cx}" cy="${cy}" r="${Math.round(cellSize * 0.34)}" fill="none" stroke="rgba(74,222,128,0.42)" stroke-width="1.2" stroke-dasharray="2,3" pointer-events="none"/>`
+                : '';
             // Clean Entity Framing: Subtle #00f0ff cyan corner brackets (2px corners) instead of harsh full white rectangle
             const cCol = isSel ? '#00f0ff' : 'rgba(0,240,255,0.45)';
             const cW = isSel ? '2' : '1.2';
@@ -2315,6 +2397,7 @@ export const CommanderUI = {
                     <title>#${idx + 1} ${b.name} (${b.role} | Facing: ${facing} | FOV: ${b.fovDegrees || 120}° | Stealth: ${b.stealthRating}%)</title>
                     ${cornerBracketsSvg}
                     ${actorSpr}
+                    ${stealthBushRing}
                     ${blipChevron}
                     ${slashArcSvg}
                     ${toolSwingSvg}
@@ -2523,6 +2606,7 @@ export const CommanderUI = {
                             ${gridSvg}
                             ${enemiesSvg}
                             ${villageActorsSvg}
+                            ${roadTrafficSvg}
                             ${focusPoiSvg}
                             ${merchantPinSvg}
                             ${blipsSvg}
@@ -2669,6 +2753,42 @@ export const CommanderUI = {
                                 ` : ''}
                             </div>
                         ` : ''}
+                        ${ltm.isMiresEdgeVillage ? `
+                            <div style="background:${ltm.isVillageDestroyed ? 'rgba(69,10,10,0.75)' : 'rgba(124,45,18,0.38)'}; border:1px solid ${ltm.isVillageDestroyed ? '#ef4444' : '#ea580c'}; border-radius:6px; padding:6px; margin-bottom:6px;">
+                                <div style="font-size:8.5px; color:${ltm.isVillageDestroyed ? '#fecaca' : '#fed7aa'}; font-weight:900; margin-bottom:3px;">
+                                    ${ltm.isVillageDestroyed ? "💀 RUINED MIRE'S EDGE (LINK 3)" : "🍄 MIRE'S EDGE • HOUSE MIRE (LINK 3)"} • ${ltm.capitalStageId} (${ltm.capitalSize}×${ltm.capitalSize})
+                                </div>
+                                ${ltm.isVillageDestroyed ? `
+                                    <div style="font-size:7.5px; color:#fca5a5; font-weight:bold; margin-bottom:3px; border-bottom:1px solid rgba(239,68,68,0.4); padding-bottom:2px;">
+                                        STATUS: BARRIER FAILURE (≥65% CASUALTIES — ANCHOR CHAIN &amp; RATION SUPPLY SEVERED)<br>
+                                        Monolith: <b>${ltm.monolithStatus || 'SHATTERED_BARRIER_FAILURE'}</b> | Links 4..18 &amp; Capital Rations Severed<br>
+                                        Holdouts: <b>${Number(ltm.miresEdgeState?.survivingActors || 0).toLocaleString()}</b> / ${Number(ltm.miresEdgeState?.initialStageActors || 500).toLocaleString()} | Caches: <b>${ltm.capitalDestructionStats?.salvageCachesRemaining || 0}</b>
+                                    </div>
+                                ` : `
+                                    <div style="font-size:7.5px; color:#ffedd5; margin-bottom:4px;">
+                                        Pop: <b>${Number(ltm.capitalPopulation || 500).toLocaleString()}</b> | Window: (${ltm.capitalCamX},${ltm.capitalCamY}) | Chain Link #3
+                                    </div>
+                                `}
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-bottom:4px;">
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#ea580c; color:#fed7aa;" onclick="event.stopPropagation(); window.jumpToMiresEdgeWaypoint('ANCHOR_MONOLITH_PLAZA')">🏛️ Monolith</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#ea580c; color:#fed7aa;" onclick="event.stopPropagation(); window.jumpToMiresEdgeWaypoint('FUNGAL_GREENHOUSES')">🍄 Greenhouses</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#ea580c; color:#fed7aa;" onclick="event.stopPropagation(); window.jumpToMiresEdgeWaypoint('GRAIN_SILOS_FARMS')">🌾 Silos &amp; Farms</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#ea580c; color:#fed7aa;" onclick="event.stopPropagation(); window.jumpToMiresEdgeWaypoint('SMOKEHOUSE_SALTERY')">🔥 Smokehouse</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.jumpToMiresEdgeWaypoint('OUTER_MIRE_GATE_WEST')">⛓️ West Gate</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7.5px; border-color:#fbbf24; color:#fde68a;" onclick="event.stopPropagation(); window.jumpToMiresEdgeWaypoint('OUTER_MIRE_GATE_EAST')">⛓️ East Gate</button>
+                                </div>
+                                <div style="display:flex; gap:2px; margin-bottom:3px;">
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 1 ? '#7c2d12' : '#0f172a'}; border-color:#ea580c; color:#fed7aa;" onclick="event.stopPropagation(); window.setMiresEdgePopulation(500)">S1: 500</button>
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 2 ? '#7c2d12' : '#0f172a'}; border-color:#ea580c; color:#fed7aa;" onclick="event.stopPropagation(); window.setMiresEdgePopulation(1000)">S2: 1K</button>
+                                    <button class="cmd-btn" style="flex:1; padding:2px 3px; font-size:7px; background:${ltm.capitalPhase === 3 ? '#7c2d12' : '#0f172a'}; border-color:#ea580c; color:#fed7aa;" onclick="event.stopPropagation(); window.setMiresEdgePopulation(1500)">S3: 1.5K</button>
+                                </div>
+                                ${!ltm.isVillageDestroyed ? `
+                                    <button class="cmd-btn" style="width:100%; padding:2px 4px; font-size:7.5px; background:#450a0a; border-color:#ef4444; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.triggerMiresEdgeBarrierFailure(0.68)">
+                                        💥 Trigger Barrier Failure (≥65% Casualties)
+                                    </button>
+                                ` : ''}
+                            </div>
+                        ` : ''}
 
                         <div style="background:rgba(4,8,14,0.95); border:1px solid #00f0ff; border-radius:6px; padding:6px;">
                             <div style="font-size:8.5px; color:#67e8f9; font-weight:bold; margin-bottom:4px; text-align:center;">🎮 TACTILE D-PAD &amp; 8-BIT BLADE</div>
@@ -2690,6 +2810,7 @@ export const CommanderUI = {
                             </div>
                             <div style="display:flex; gap:3px; margin-top:5px;">
                                 <button class="cmd-btn" style="flex:1; padding:4px 4px; font-size:8px; background:#0f172a; border-color:#38bdf8; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.interactLocalBlip()" title="Interact with Board, NPC, Poster or Relic [E]">🖐️ INTERACT [E]</button>
+                                <button class="cmd-btn" style="flex:1; padding:4px 4px; font-size:8px; background:${selectedBlip?.isCrouched ? '#14532d' : '#0f172a'}; border-color:${selectedBlip?.isCrouched ? '#4ade80' : '#38bdf8'}; color:${selectedBlip?.isCrouched ? '#dcfce7' : '#e0f2fe'}; font-weight:bold;" onclick="event.stopPropagation(); window.toggleLocalCrouch()" title="Toggle Squad Crouch Posture [SHIFT]">${selectedBlip?.hiddenInBush ? '🌿 HIDDEN' : (selectedBlip?.isCrouched ? '🧎 CROUCHED' : '👟 CROUCH [SHIFT]')}</button>
                                 <button class="cmd-btn" style="flex:1; padding:4px 4px; font-size:8px; background:${hudSummary.focusModeActive ? '#713f12' : '#0f172a'}; border-color:#facc15; color:#fef08a; font-weight:bold;" onclick="event.stopPropagation(); window.toggleLocalFocusMode()" title="Eagle-Eye Focus Mode [F]">🦅 FOCUS [F]</button>
                                 <button class="cmd-btn" style="flex:1; padding:4px 4px; font-size:8px; background:#3f1212; border-color:#f87171; color:#fecaca; font-weight:bold;" onclick="event.stopPropagation(); window.commitLocalCrime('PILFER_SUPPLY', 80)" title="Commit Stealth Crime (Checked by NPC Vision Cones)">🕵️ PILFER</button>
                             </div>
