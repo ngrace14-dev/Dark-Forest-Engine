@@ -1,13 +1,22 @@
 {
-  "generatedAt": "2026-12-03T19:09:56.750Z",
+  "generatedAt": "2026-12-03T19:57:52.699Z",
   "monoliths": [
+    {
+      "id": "dark_forest_64",
+      "title": "DARK FOREST 64: GRAND THEFT BARRIER FUEL",
+      "shortTitle": "DARK FOREST 64 (3D + 4K)",
+      "genre": "64-Bit N64 / 4K UHD 3D Crime & Lore Action",
+      "version": "0.1.0",
+      "stateSignature": "aab0f7f715ad4e62",
+      "exportFile": "dark_forest_64.html"
+    },
     {
       "id": "fuel_crisis",
       "title": "DARK FOREST SURVIVORS: THE FUEL RUN",
       "shortTitle": "FUEL CRISIS: SURVIVORS",
       "genre": "8-Bit Bullet-Hell Horde & Fuel Convoy",
       "version": "0.1.0",
-      "stateSignature": "44ea05c2ec5affb2",
+      "stateSignature": "2854bcb718e38e82",
       "exportFile": "fuel_crisis.html"
     },
     {
@@ -16,7 +25,7 @@
       "shortTitle": "GRAND THEFT BARRIER FUEL",
       "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
       "version": "0.1.0",
-      "stateSignature": "4985bc686f64f14a",
+      "stateSignature": "565f89887d57b78d",
       "exportFile": "grand_theft_barrier_fuel.html"
     }
   ]

@@ -58,9 +58,52 @@ function writeCatalogRegistry(ids) {
     console.log(`Updated monolith_registry.js (${catalog.length} standalone 8-bit monoliths registered).`);
 }
 
+function buildThreeBundleChunk() {
+    const threeDir = path.resolve(ROOT, '..', 'node_modules', 'three', 'build');
+    const coreRaw = fs.readFileSync(path.join(threeDir, 'three.core.js'), 'utf8').replace(/\r\n/g, '\n');
+    const coreExpMatch = coreRaw.match(/^export\s*\{([^}]*)\};?\s*$/m);
+    const coreExpList = coreExpMatch ? coreExpMatch[1] : '';
+    const coreBody = coreRaw.replace(/^export\s*\{[^}]*\};?\s*$/gm, '');
+
+    const modRaw = fs.readFileSync(path.join(threeDir, 'three.module.js'), 'utf8').replace(/\r\n/g, '\n');
+    const impMatch = modRaw.match(/^import\s*\{([^}]*)\}\s*from\s*['"]\.\/three\.core\.js['"];?\s*$/m);
+    const impList = impMatch ? impMatch[1] : '';
+    const modNoImp = modRaw.replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\/three\.core\.js['"];?\s*$/gm, '');
+
+    const exportedNames = new Set();
+    const exportRe = /^export\s*\{([^}]*)\}(?:\s*from\s*['"]\.\/three\.core\.js['"])?;?\s*$/gm;
+    for (const match of modNoImp.matchAll(exportRe)) {
+        for (const token of match[1].split(',')) {
+            const cleaned = token.trim();
+            if (cleaned) exportedNames.add(cleaned);
+        }
+    }
+    const modBody = modNoImp.replace(exportRe, '');
+
+    return [
+        '// === [MODULE: 00_three_offline_bundle.js] — Offline Three.js r187 Runtime ===',
+        'const THREE = (() => {',
+        'const __ThreeCore = (() => {',
+        coreBody,
+        `return { ${coreExpList} };`,
+        '})();',
+        `const { ${impList} } = __ThreeCore;`,
+        // Ensure re-exported symbols from three.core.js are also bound in outer scope for return {}
+        'const __ThreeMod = (() => {',
+        modBody,
+        `const __local = {};`,
+        // Expose symbols defined in modBody + re-exports from __ThreeCore
+        `return Object.assign({}, __ThreeCore, { ${Array.from(exportedNames).filter(n => !impList.split(',').map(s => s.trim()).includes(n) && !coreExpList.split(',').map(s => s.trim()).includes(n)).join(', ')} });`,
+        '})();',
+        'return __ThreeMod;',
+        '})();',
+        ''
+    ].join('\n');
+}
+
 function buildSharedRenderCoreChunk() {
     const coreDir = path.resolve(ROOT, '..', 'src', 'render_core');
-    const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js'];
+    const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js', 'renderer_4k.js'];
     const stripEsm = (src) => src
         .replace(/\r\n/g, '\n')
         .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];\s*$/gm, '')
@@ -78,11 +121,13 @@ function buildSharedRenderCoreChunk() {
         parts[1],
         parts[2],
         parts[3],
-        'return { RendererCore, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
+        parts[4],
+        'return { RendererCore, UltraHD4KRenderer, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
         '})();',
         'const RendererCore = DarkForestRenderCore.RendererCore;',
+        'const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;',
         'const RenderHooks = DarkForestRenderCore.RenderHooks;',
-        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.RenderHooks = RenderHooks; }',
+        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RenderHooks = RenderHooks; }',
         ''
     ].join('\n');
 }
@@ -111,6 +156,17 @@ if (!template.includes(KEY_TOKEN) || !template.includes(SCRIPT_TOKEN)) {
 
 const moduleParts = [];
 const moduleMeta = [];
+
+if (config.bundleThree) {
+    const threeChunk = buildThreeBundleChunk();
+    moduleParts.push(threeChunk);
+    moduleMeta.push({
+        file: '00_three_offline_bundle.js',
+        summary: 'Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)',
+        sourceLines: threeChunk.split('\n').length - 1,
+        chunkLines: threeChunk.split('\n').length
+    });
+}
 
 if (config.sharedRenderCore) {
     const coreChunk = buildSharedRenderCoreChunk();
@@ -147,7 +203,7 @@ const combinedJs = moduleParts.join('\n');
 try {
     new vm.Script(combinedJs, { filename: `${gameId}.combined.js` });
 } catch (err) {
-    console.error(`JS Syntax Error in ${gameId}:`, err.message);
+    console.error(`JS Syntax Error in ${gameId}:`, err.stack || err.message);
     process.exit(1);
 }
 
@@ -223,7 +279,9 @@ const indexManifest = {
     exportPath: `monoliths/exports/${config.id}.html`,
     totalExportLines: finalHtml.split('\n').length,
     modules: finalEntries.map(e => ({
-        file: e.file === '00_shared_render_core.js' ? 'src/render_core/' : `modules/${e.file}`,
+        file: e.file === '00_shared_render_core.js'
+            ? 'src/render_core/'
+            : (e.file === '00_three_offline_bundle.js' ? 'node_modules/three/' : `modules/${e.file}`),
         summary: e.summary,
         sourceLines: e.sourceLines,
         exportLineRange: [e.startLine, e.endLine]

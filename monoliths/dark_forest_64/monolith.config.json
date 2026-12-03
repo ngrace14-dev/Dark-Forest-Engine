@@ -1,0 +1,40 @@
+{
+  "id": "dark_forest_64",
+  "title": "DARK FOREST 64: GRAND THEFT BARRIER FUEL",
+  "shortTitle": "DARK FOREST 64 (3D + 4K)",
+  "genre": "64-Bit N64 / 4K UHD 3D Crime & Lore Action",
+  "version": "0.1.0",
+  "bundleThree": true,
+  "sharedRenderCore": true,
+  "engineBridge": "standalone (slated for src/core/commander_engine.js 3D bridge)",
+  "modules": [
+    {
+      "file": "01_audio_and_textures.js",
+      "summary": "64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures"
+    },
+    {
+      "file": "02_world_and_lore_data.js",
+      "summary": "Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state"
+    },
+    {
+      "file": "03_three_pipeline_and_shaders.js",
+      "summary": "Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes"
+    },
+    {
+      "file": "04_rigs_and_vehicles.js",
+      "summary": "Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)"
+    },
+    {
+      "file": "05_world_builder.js",
+      "summary": "3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes"
+    },
+    {
+      "file": "06_gameplay_and_systems.js",
+      "summary": "Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes"
+    },
+    {
+      "file": "07_simulation_hud_and_loop.js",
+      "summary": "Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop"
+    }
+  ]
+}

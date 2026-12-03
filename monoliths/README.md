@@ -23,6 +23,8 @@ The builder:
 - `grand_theft_barrier_fuel` — *Dark Forest: Grand Theft Barrier Fuel (Chronicles of Aethelgard)*: 7x7 Zelda-grid + GTA-style Fuel-Convoy Hijacking & Lore RPG proof-of-concept (slated for progressive bridge integration with `src/core/commander_engine.js`).
 - `fuel_crisis` — *Dark Forest Survivors: The Fuel Run*: 8-bit Vampire Survivors–style bullet-hell horde + 45s 4-lane King's Chain Highway Fuel Run & Anchor-Stone Aegis Overshield (slated for Volatility breach bridging with `src/core/commander_engine.js`).
 
+- `dark_forest_64` — *Dark Forest 64: Grand Theft Barrier Fuel*: 3D OoT/FFVII polygonal action-crime RPG with bundled offline Three.js r187 and live `[U]` toggle between **64-Bit N64** (`480x270` Bayer Dither + RGB565) and **4K Ultra-HD** (`3840x2160` ACES Filmic, `PCFSoftShadowMap`, max anisotropy, and volumetric HDR bloom via `src/render_core/renderer_4k.js`).
+
 ## Title Card Hook (`monoliths/title_scroller.js`)
 Running `node monoliths/build_monolith.mjs` automatically updates `monoliths/manifest.json` and `monoliths/monolith_registry.js`. Both `index.html` and `ledger-mobile/index.html` mount a single `🕹️ 8-BIT MONOLITHS (N) ▾` dropdown options scroller onto the existing Dark Forest title card without cluttering it.
 

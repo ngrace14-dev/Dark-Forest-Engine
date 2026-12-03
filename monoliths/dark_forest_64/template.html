@@ -1,0 +1,341 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DARK FOREST 64: GRAND THEFT BARRIER FUEL</title>
+    <style>
+        :root {
+            --void: #07080f;
+            --obsidian: #111320;
+            --cyan-gloom: #2cf4e8;
+            --fuel-green: #38f8a8;
+            --amber-focus: #ffbe3c;
+            --blood-ocp: #e02844;
+            --parchment: #dfd3b8;
+        }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background: #05050a; color: #eae6dc;
+            font-family: 'VT323', 'Consolas', 'Courier New', ui-monospace, monospace;
+        }
+        .hidden { display: none !important; }
+        #renderContainer { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #040408; }
+        #renderContainer canvas {
+            display: block; width: 100% !important; height: 100% !important;
+            image-rendering: pixelated; image-rendering: crisp-edges;
+        }
+        .pixel-font { font-family: 'Press Start 2P', 'Lucida Console', 'Courier New', monospace; }
+        .n64-title-font { font-family: 'Cinzel', Georgia, 'Times New Roman', serif; }
+        .n64-panel {
+            background: linear-gradient(180deg, rgba(16, 18, 32, 0.92) 0%, rgba(8, 9, 18, 0.95) 100%);
+            border: 2px solid #48466d;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+        }
+        .parchment-badge {
+            background: linear-gradient(180deg, #e4d5b7 0%, #bda67e 100%);
+            color: #23170f; border: 2px solid #593e25;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.8); border-radius: 4px;
+        }
+        .hud-btn {
+            font-family: 'Press Start 2P', 'Lucida Console', monospace;
+            font-size: 9px; padding: 6px 9px;
+            background: linear-gradient(180deg, #252742 0%, #131426 100%);
+            color: #e6e2d6; border: 1.5px solid #5a5886; border-radius: 4px;
+            cursor: pointer; transition: transform 0.06s, border-color 0.15s, color 0.15s;
+            box-shadow: 0 2px 0 #06060d;
+        }
+        .hud-btn:hover { border-color: #ffbe3c; color: #ffe28a; }
+        .hud-btn.active {
+            border-color: #2cf4e8; color: #2cf4e8;
+            background: linear-gradient(180deg, #16333b 0%, #0d1d24 100%);
+        }
+        .n64-dialog {
+            background: linear-gradient(180deg, rgba(12, 16, 36, 0.96) 0%, rgba(6, 8, 20, 0.98) 100%);
+            border: 3px solid #8a82b8; border-radius: 8px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.95);
+        }
+        .tab-btn {
+            font-family: 'Press Start 2P', 'Lucida Console', monospace;
+            font-size: 9px; padding: 8px 12px;
+            border-bottom: 2px solid transparent; color: #9692b0; cursor: pointer;
+            background: transparent; border-top: 0; border-left: 0; border-right: 0;
+        }
+        .tab-btn.active { color: #2cf4e8; border-bottom-color: #2cf4e8; background: rgba(44, 244, 232, 0.08); }
+        .touch-btn {
+            background: rgba(20, 22, 40, 0.82); border: 2px solid rgba(130, 126, 180, 0.75);
+            color: #f0ece1; border-radius: 8px;
+            font-family: 'Press Start 2P', 'Lucida Console', monospace; font-size: 9px;
+            display: flex; align-items: center; justify-content: center; touch-action: manipulation;
+        }
+        .touch-btn:active { background: #ffbe3c; color: #090912; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0c0d18; }
+        ::-webkit-scrollbar-thumb { background: #48466d; border-radius: 3px; }
+        .fixed-inset { position: fixed; inset: 0; }
+        .z-20 { z-index: 20; } .z-30 { z-index: 30; } .z-40 { z-index: 40; }
+        .flex { display: flex; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; }
+        .flex-1 { flex: 1; } .shrink-0 { flex-shrink: 0; }
+        .items-center { align-items: center; } .items-start { align-items: flex-start; } .items-end { align-items: flex-end; }
+        .justify-between { justify-content: space-between; } .justify-center { justify-content: center; } .justify-end { justify-content: flex-end; }
+        .grid { display: grid; } .grid-cols-2 { grid-template-columns: repeat(2, 1fr); } .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+        .gap-1 { gap: 4px; } .gap-1\.5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-2\.5 { gap: 10px; }
+        .gap-x-3 { column-gap: 12px; } .gap-y-0\.5 { row-gap: 2px; } .gap-x-3\.5 { column-gap: 14px; }
+        .p-1 { padding: 4px; } .p-1\.5 { padding: 6px; } .p-2 { padding: 8px; } .p-2\.5 { padding: 10px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; }
+        .px-1\.5 { padding-left: 6px; padding-right: 6px; } .px-2 { padding-left: 8px; padding-right: 8px; }
+        .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; }
+        .px-6 { padding-left: 24px; padding-right: 24px; } .px-7 { padding-left: 28px; padding-right: 28px; }
+        .py-0\.5 { padding-top: 2px; padding-bottom: 2px; } .py-1 { padding-top: 4px; padding-bottom: 4px; }
+        .py-1\.5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; }
+        .py-3 { padding-top: 12px; padding-bottom: 12px; } .py-4 { padding-top: 16px; padding-bottom: 16px; }
+        .py-6 { padding-top: 24px; padding-bottom: 24px; } .py-8 { padding-top: 32px; padding-bottom: 32px; }
+        .pt-0\.5 { padding-top: 2px; } .pt-1 { padding-top: 4px; } .pt-2 { padding-top: 8px; } .pb-0\.5 { padding-bottom: 2px; } .pb-1 { padding-bottom: 4px; } .pb-1\.5 { padding-bottom: 6px; }
+        .mt-1 { margin-top: 4px; } .mb-1 { margin-bottom: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; }
+        .w-full { width: 100%; } .w-32 { width: 128px; } .h-32 { height: 128px; } .h-2 { height: 8px; } .h-2\.5 { height: 10px; } .h-full { height: 100%; }
+        .max-w-xl { max-width: 576px; } .max-w-2xl { max-width: 672px; } .max-w-4xl { max-width: 896px; }
+        .max-w-\[116px\] { max-width: 116px; } .max-w-\[280px\] { max-width: 280px; } .min-w-\[178px\] { min-width: 178px; } .min-w-\[205px\] { min-width: 205px; }
+        .max-h-\[88vh\] { max-height: 88vh; } .mx-auto { margin-left: auto; margin-right: auto; }
+        .space-y-0\.5 > * + * { margin-top: 2px; } .space-y-1 > * + * { margin-top: 4px; }
+        .space-y-1\.5 > * + * { margin-top: 6px; } .space-y-2 > * + * { margin-top: 8px; }
+        .space-y-3 > * + * { margin-top: 12px; } .space-y-4 > * + * { margin-top: 16px; }
+        .text-center { text-align: center; } .text-left { text-align: left; } .text-right { text-align: right; }
+        .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; } .text-lg { font-size: 18px; } .text-3xl { font-size: 30px; }
+        .text-\[6px\] { font-size: 6px; } .text-\[7px\] { font-size: 7px; } .text-\[8px\] { font-size: 8px; } .text-\[9px\] { font-size: 9px; } .text-\[10px\] { font-size: 10px; }
+        .leading-none { line-height: 1; } .leading-tight { line-height: 1.25; } .leading-snug { line-height: 1.375; }
+        .tracking-tight { letter-spacing: -0.025em; } .tracking-tighter { letter-spacing: -0.05em; } .tracking-wider { letter-spacing: 0.05em; } .tracking-widest { letter-spacing: 0.1em; }
+        .font-bold { font-weight: 700; } .font-black { font-weight: 900; } .font-normal { font-weight: 400; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rounded { border-radius: 4px; } .overflow-hidden { overflow: hidden; } .overflow-y-auto { overflow-y: auto; }
+        .pointer-events-none { pointer-events: none; } .pointer-events-auto { pointer-events: auto; }
+        .border { border: 1px solid #3f3f46; } .border-2 { border-width: 2px; border-style: solid; }
+        .border-t { border-top: 1px solid rgba(63,63,70,0.7); } .border-b { border-bottom: 1px solid rgba(63,63,70,0.7); }
+        .border-zinc-700 { border-color: #3f3f46; } .border-zinc-800 { border-color: #27272a; }
+        .border-cyan-400\/50 { border-color: rgba(34,211,238,0.5); } .border-cyan-400\/60 { border-color: rgba(34,211,238,0.6); }
+        .border-cyan-400\/70 { border-color: rgba(34,211,238,0.7); } .border-cyan-500\/40 { border-color: rgba(6,182,212,0.4); }
+        .border-amber-200 { border-color: #fde68a; } .border-amber-400 { border-color: #fbbf24; } .border-amber-400\/80 { border-color: rgba(251,191,36,0.8); }
+        .border-amber-500\/50 { border-color: rgba(245,158,11,0.5); } .border-red-400 { border-color: #f87171; } .border-red-500\/80 { border-color: rgba(239,68,68,0.8); }
+        .border-emerald-400 { border-color: #34d399; } .border-emerald-500\/50 { border-color: rgba(16,185,129,0.5); }
+        .border-purple-400 { border-color: #c084fc; } .border-cyan-400 { border-color: #22d3ee; }
+        .bg-black { background-color: #000; } .bg-black\/30 { background-color: rgba(0,0,0,0.3); } .bg-black\/35 { background-color: rgba(0,0,0,0.35); }
+        .bg-black\/40 { background-color: rgba(0,0,0,0.4); } .bg-black\/45 { background-color: rgba(0,0,0,0.45); } .bg-black\/50 { background-color: rgba(0,0,0,0.5); }
+        .bg-black\/75 { background-color: rgba(0,0,0,0.75); } .bg-zinc-900 { background-color: #18181b; } .bg-zinc-700 { background-color: #3f3f46; }
+        .bg-red-900 { background-color: #7f1d1d; } .bg-red-950\/30 { background-color: rgba(69,10,10,0.3); }
+        .bg-amber-500 { background-color: #f59e0b; } .bg-amber-950 { background-color: #451a03; } .bg-amber-950\/30 { background-color: rgba(69,26,3,0.3); }
+        .bg-cyan-950\/30 { background-color: rgba(8,51,68,0.3); } .bg-emerald-950 { background-color: #022c22; }
+        .bg-indigo-950 { background-color: #1e1b4b; } .bg-purple-950\/30 { background-color: rgba(59,7,100,0.3); }
+        .text-black { color: #000; } .text-zinc-950 { color: #09090b; } .text-zinc-100 { color: #f4f4f5; } .text-zinc-200 { color: #e4e4e7; }
+        .text-zinc-300 { color: #d4d4d8; } .text-zinc-400 { color: #a1a1aa; } .text-zinc-500 { color: #71717a; }
+        .text-cyan-200 { color: #a5f3fc; } .text-cyan-300 { color: #67e8f9; } .text-amber-100 { color: #fef3c7; }
+        .text-amber-200 { color: #fde68a; } .text-amber-300 { color: #fcd34d; } .text-red-300 { color: #fca5a5; }
+        .text-red-400 { color: #f87171; } .text-red-900 { color: #7f1d1d; } .text-rose-300 { color: #fda4af; }
+        .text-emerald-300 { color: #6ee7b7; } .text-purple-300 { color: #d8b4fe; }
+        .title-bg { background: linear-gradient(180deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.45) 50%, rgba(0,0,0,0.92) 100%); }
+        .title-gradient-h1 {
+            background: linear-gradient(180deg, #fde68a 0%, #fbbf24 55%, #ef4444 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            text-shadow: 0 2px 14px rgba(251,191,36,0.22);
+        }
+        .start-cta-btn {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            color: #09090b; border: 2px solid #fde68a; box-shadow: 0 8px 24px rgba(0,0,0,0.75); cursor: pointer;
+        }
+        .start-cta-btn:hover { background: linear-gradient(180deg, #67e8f9 0%, #06b6d4 100%); }
+        .hp-fill { background: linear-gradient(90deg, #dc2626 0%, #fb7185 100%); }
+        .stam-fill { background: linear-gradient(90deg, #10b981 0%, #22d3ee 100%); }
+        .attr-fill { background: linear-gradient(90deg, #06b6d4 0%, #fbbf24 100%); }
+        .desktop-strip { display: none; }
+        .mobile-pad { display: flex; }
+        @media (min-width: 640px) {
+            .text-3xl { font-size: 46px; }
+            .min-w-\[205px\] { min-width: 235px; }
+            .grid-cols-4-sm { grid-template-columns: repeat(4, 1fr); }
+        }
+        @media (min-width: 768px) {
+            .desktop-strip { display: flex; }
+            .mobile-pad { display: none; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+    <div id="renderContainer"></div>
+
+    <!-- TITLE OVERLAY -->
+    <div id="titleOverlay" class="fixed-inset z-40 flex flex-col items-center justify-between py-8 px-4 title-bg">
+        <div class="text-center space-y-1">
+            <div id="titleModeBanner" class="pixel-font text-[9px] tracking-widest text-cyan-300">64-BIT POLYGONAL ENGINE // TOGGLEABLE 4K ULTRA-HD PIPELINE</div>
+            <div class="text-sm text-amber-300 tracking-widest">YEAR 12,000 PERCEIVED (18,000 OBJECTIVE AF)</div>
+        </div>
+
+        <div class="n64-panel px-6 py-6 max-w-2xl text-center space-y-4 border-cyan-400/50">
+            <h1 class="n64-title-font text-3xl font-black tracking-wider title-gradient-h1">DARK FOREST 64</h1>
+            <div class="pixel-font text-xs text-cyan-300 tracking-wider">GRAND THEFT BARRIER FUEL</div>
+            <p class="text-base text-zinc-300 leading-snug max-w-xl mx-auto">
+                Carjack Crown Barrier Fuel Convoys, volatile Shadowfen Gloom-Glass Tankers, and OCP Patrol Chariots across a 3D Aethelgard. Rip down Wanted Posters before the Sunset Scribe Audit, survive the Terminus Prison Quarry, carve Elder Futhark Flesh-Runes, and pierce Epitaph's 18,000-year illusion.
+            </p>
+            <div class="grid grid-cols-2 grid-cols-4-sm gap-2 text-left text-xs bg-black/50 p-3 rounded border border-zinc-700">
+                <div><span class="text-amber-300 font-bold">[WASD]</span> Move / Drive</div>
+                <div><span class="text-amber-300 font-bold">[E]</span> Hijack / Talk / Use</div>
+                <div><span class="text-amber-300 font-bold">[CLICK/J]</span> Cleaver / Ram</div>
+                <div><span class="text-amber-300 font-bold">[R-CLICK/K]</span> Bolt-Caster</div>
+                <div><span class="text-cyan-300 font-bold">[V]</span> FFVII / OoT Cam</div>
+                <div><span class="text-cyan-300 font-bold">[F]</span> Seeker's Focus</div>
+                <div><span class="text-cyan-300 font-bold">[U]</span> 64-Bit / 4K UHD</div>
+                <div><span class="text-cyan-300 font-bold">[TAB]</span> Log &amp; Runes</div>
+            </div>
+            <div class="pt-2 flex flex-wrap justify-center gap-2">
+                <button id="btnStartGame" class="pixel-font text-xs px-7 py-4 rounded font-bold start-cta-btn">► PRESS START // ENTER AETHELGARD ◄</button>
+                <button id="btnTitleQuality" class="hud-btn">🎨 GFX: 64-BIT [U]</button>
+            </div>
+        </div>
+
+        <div class="pixel-font text-[8px] text-zinc-400 text-center">HOUSE AETHEL OCP PROTOCOL // THE SIMULATION OWNS CIVILIZATION</div>
+    </div>
+
+    <!-- DIEGETIC IN-GAME HUD -->
+    <div id="hudRoot" class="hidden fixed-inset z-20 pointer-events-none flex flex-col justify-between p-2.5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5 pointer-events-auto">
+                <div class="n64-panel p-1.5 flex flex-col items-center">
+                    <canvas id="radarCanvas" width="116" height="116" class="rounded border border-cyan-500/40 bg-black"></canvas>
+                    <div id="hudRegionName" class="pixel-font text-[7px] text-cyan-300 mt-1 tracking-tight text-center max-w-[116px] truncate">OBSIDIAN CITADEL</div>
+                </div>
+                <div class="n64-panel px-3 py-2 space-y-1.5 min-w-[205px]">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="hudIdentity" class="pixel-font text-[8px] text-amber-300">UNBOUND SEEKER</span>
+                        <span id="hudDayClock" class="pixel-font text-[8px] text-cyan-200">DAY 1/14 • DAWN</span>
+                    </div>
+                    <div class="space-y-0.5">
+                        <div class="flex justify-between text-xs leading-none">
+                            <span class="text-red-300">VITAE / HP</span>
+                            <span id="hudHpText" class="text-zinc-200">100 / 100</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-zinc-900 rounded overflow-hidden border border-zinc-700">
+                            <div id="hudHpBar" class="h-full hp-fill" style="width:100%"></div>
+                        </div>
+                    </div>
+                    <div class="space-y-0.5">
+                        <div class="flex justify-between text-xs leading-none">
+                            <span id="hudStamLabel" class="text-emerald-300">STAMINA</span>
+                            <span id="hudStamText" class="text-zinc-200">100%</span>
+                        </div>
+                        <div class="w-full h-2 bg-zinc-900 rounded overflow-hidden border border-zinc-700">
+                            <div id="hudStamBar" class="h-full stam-fill" style="width:100%"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 pt-0.5 text-sm leading-tight border-t border-zinc-700">
+                        <div><span class="text-amber-300">᛭ Tallies:</span> <span id="hudTallies" class="font-bold">40</span></div>
+                        <div><span class="text-cyan-300">⛽ Fuel Crates:</span> <span id="hudFuel" class="font-bold">1</span></div>
+                        <div><span class="text-purple-300">📜 Dossiers:</span> <span id="hudDossiers" class="font-bold">0</span></div>
+                        <div><span class="text-rose-300">👁 Story Dens:</span> <span id="hudStory" class="font-bold">5</span></div>
+                    </div>
+                    <div id="hudBuffRow" class="flex flex-wrap gap-1 pt-0.5"></div>
+                </div>
+            </div>
+            <div class="flex flex-col items-end gap-2 pointer-events-auto">
+                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                    <button id="btnCamMode" class="hud-btn" title="Switch FFVII Field / OoT Chase Camera [V]">🎥 CAM: FFVII [V]</button>
+                    <button id="btnQualityMode" class="hud-btn" title="Toggle 64-Bit N64 / 4K Ultra-HD Renderer [U]">🎨 GFX: 64-BIT [U]</button>
+                    <button id="btnFocusMode" class="hud-btn" title="Toggle Seeker's Eagle-Eye Focus [F]">👁 FOCUS [F]</button>
+                    <button id="btnOutfit" class="hud-btn" title="1x Campaign Cloak Swap [C]">🧥 CLOAK [C]</button>
+                    <button id="btnLogbook" class="hud-btn" title="Observer's Log Book & Flesh-Runes [TAB]">📖 LOG [TAB]</button>
+                    <button id="btnAudio" class="hud-btn active" title="Toggle 64-Bit Synth Audio [M]">♪ SFX</button>
+                </div>
+
+                <div class="flex items-start gap-2">
+                    <div id="quarryHudBox" class="hidden n64-panel px-3 py-2 border-red-500/80 text-right">
+                        <div class="pixel-font text-[8px] text-red-400">TERMINUS PRISON QUARRY</div>
+                        <div id="quarryHoursText" class="text-lg text-amber-300 font-bold">SENTENCE: 10.0 HRS</div>
+                        <div class="text-xs text-zinc-300">Mine Basalt [-2h] • Cot [E] • Sneak Gate [E]</div>
+                    </div>
+
+                    <div id="posterBadge" class="parchment-badge px-3 py-1.5 min-w-[178px]">
+                        <div class="flex items-center justify-between pb-0.5" style="border-bottom:1px solid rgba(69,26,3,0.3);">
+                            <span class="pixel-font text-[7px] tracking-tighter">CHANCERY NOTICE</span>
+                            <span id="hudHeatTier" class="pixel-font text-[7px] text-red-900">CLEAR</span>
+                        </div>
+                        <div class="flex items-center justify-between mt-1 gap-2">
+                            <div>
+                                <div class="text-base font-bold leading-none">HEAT: <span id="hudHeatVal">0</span><span class="text-xs">/600</span></div>
+                                <div class="text-xs leading-tight">Posters: <span id="hudPosterCount" class="font-bold">0</span> (Chk:<span id="hudHeatChk">0</span>)</div>
+                            </div>
+                            <div id="hudBailiffTag" class="hidden pixel-font text-[6px] bg-red-900 text-amber-100 px-1.5 py-1 rounded">4★ INFAMY</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="n64-panel px-3 py-1.5 max-w-[280px] text-right">
+                    <div class="pixel-font text-[7px] text-amber-300">LOG BOOK OBJECTIVE</div>
+                    <div id="hudQuestText" class="text-sm text-zinc-200 leading-tight">Day 1: Visit The Weave Tavern in Obsidian Citadel [0,0] for whispers.</div>
+                </div>
+            </div>
+        </div>
+        <div class="flex flex-col items-center gap-2 mb-1">
+            <div id="contextPrompt" class="hidden n64-panel px-4 py-1.5 border-amber-400/80 text-center pointer-events-auto">
+                <span id="contextPromptText" class="pixel-font text-[9px] text-amber-200"></span>
+            </div>
+
+            <div id="dialogBox" class="hidden n64-dialog w-full max-w-2xl p-4 pointer-events-auto">
+                <div class="flex items-center justify-between border-b pb-1.5 mb-2">
+                    <span id="dialogSpeaker" class="pixel-font text-[10px] text-cyan-300">SPEAKER</span>
+                    <button id="btnCloseDialog" class="hud-btn">✕ CLOSE [ESC]</button>
+                </div>
+                <p id="dialogText" class="text-lg text-zinc-100 leading-snug mb-3"></p>
+                <div id="dialogActions" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div id="toastBanner" class="hidden n64-panel px-4 py-1.5 border-cyan-400/70 text-center">
+                <span id="toastText" class="pixel-font text-[8px] text-cyan-200"></span>
+            </div>
+
+            <div class="desktop-strip flex-wrap justify-center gap-x-3 gap-y-1 n64-panel px-3 py-1 text-xs text-zinc-300">
+                <span><b class="text-amber-300">[WASD]</b> Move/Drive</span>
+                <span><b class="text-amber-300">[SHIFT]</b> Sprint/Boost</span>
+                <span><b class="text-amber-300">[SPACE]</b> Dodge/Drift</span>
+                <span><b class="text-amber-300">[L-CLICK/J]</b> Cleaver/Turret</span>
+                <span><b class="text-cyan-300">[R-CLICK/K]</b> Bolt-Caster</span>
+                <span><b class="text-emerald-300">[E]</b> Hijack/Talk</span>
+                <span><b class="text-cyan-300">[G/X]</b> Infuse/Steal Fuel</span>
+                <span><b class="text-amber-300">[R]</b> Rip Poster</span>
+                <span><b class="text-cyan-300">[U]</b> 64-Bit/4K UHD</span>
+            </div>
+        </div>
+
+        <div class="mobile-pad justify-between items-end pointer-events-auto pb-1">
+            <div class="grid grid-cols-3 gap-1 w-32 h-32">
+                <div></div><button data-hold="KeyW" class="touch-btn">▲</button><div></div>
+                <button data-hold="KeyA" class="touch-btn">◀</button>
+                <button data-tap="Space" class="touch-btn text-amber-300">DRFT</button>
+                <button data-hold="KeyD" class="touch-btn">▶</button>
+                <div></div><button data-hold="KeyS" class="touch-btn">▼</button><div></div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+                <button data-tap="KeyJ" class="touch-btn px-3 py-3 border-red-400 text-red-300">⚔ SLASH</button>
+                <button data-tap="KeyK" class="touch-btn px-3 py-3 border-cyan-400 text-cyan-300">⚡ BOLT</button>
+                <button data-tap="KeyE" class="touch-btn px-3 py-3 border-amber-400 text-amber-300">✋ USE/CAR</button>
+                <button data-tap="KeyR" class="touch-btn px-3 py-3 border-emerald-400 text-emerald-300">📜 RIP/G</button>
+            </div>
+        </div>
+    </div>
+    <div id="logModal" class="hidden fixed-inset z-30 bg-black/75 flex items-center justify-center p-3">
+        <div class="n64-panel w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden border-cyan-400/60">
+            <div class="flex flex-wrap items-center justify-between px-4 py-3 bg-black/50 border-b border-zinc-700">
+                <div>
+                    <div class="pixel-font text-[10px] text-cyan-300">OBSERVER'S LOG BOOK &amp; FLESH-LEDGER</div>
+                    <div id="logSubtitle" class="text-sm text-zinc-400">Ground-State Candidate Dossier // Aethelgard Year 12,000 Perceived</div>
+                </div>
+                <button id="btnCloseLog" class="hud-btn">✕ RESUME [TAB/ESC]</button>
+            </div>
+            <div class="flex border-b border-zinc-700 bg-black/30 px-2">
+                <button data-tab="QUESTS" class="tab-btn active">1. LOG &amp; KNOWN ACTORS</button>
+                <button data-tab="STATS" class="tab-btn">2. 10 CORE ATTRIBUTES (0-200)</button>
+                <button data-tab="RUNES" class="tab-btn">3. ASH-TONGUE FLESH-RUNES (48)</button>
+            </div>
+            <div id="logModalBody" class="p-4 overflow-y-auto flex-1 space-y-3 text-base"></div>
+        </div>
+    </div>
+<!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>
