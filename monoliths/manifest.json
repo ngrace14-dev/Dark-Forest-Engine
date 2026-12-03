@@ -1,0 +1,23 @@
+{
+  "generatedAt": "2026-12-03T19:09:56.750Z",
+  "monoliths": [
+    {
+      "id": "fuel_crisis",
+      "title": "DARK FOREST SURVIVORS: THE FUEL RUN",
+      "shortTitle": "FUEL CRISIS: SURVIVORS",
+      "genre": "8-Bit Bullet-Hell Horde & Fuel Convoy",
+      "version": "0.1.0",
+      "stateSignature": "44ea05c2ec5affb2",
+      "exportFile": "fuel_crisis.html"
+    },
+    {
+      "id": "grand_theft_barrier_fuel",
+      "title": "DARK FOREST: GRAND THEFT BARRIER FUEL (CHRONICLES OF AETHELGARD)",
+      "shortTitle": "GRAND THEFT BARRIER FUEL",
+      "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
+      "version": "0.1.0",
+      "stateSignature": "4985bc686f64f14a",
+      "exportFile": "grand_theft_barrier_fuel.html"
+    }
+  ]
+}

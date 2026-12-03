@@ -1,0 +1,2458 @@
+<!--
+[INDEXED_KEY]
+MONOLITH_ID: fuel_crisis
+TITLE: DARK FOREST SURVIVORS: THE FUEL RUN
+VERSION: 0.1.0
+OFFLINE_FIRST: true
+ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js Volatility bridge)
+STATE_SIGNATURE: 44ea05c2ec5affb2
+MODULES:
+  - 00_shared_render_core.js     | L0271..L0674 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 01_constants_and_audio.js    | L0676..L0815 | Arena geometry, NES palette, Body Sites, and WebAudio 8-bit chiptune synth
+  - 02_sprites.js                | L0817..L1002 | Procedural 8-bit sprites (3 Seekers, Crow pet, 8 horde foes/bosses, 4 highway vehicles, Shackle)
+  - 03_heroes_weapons_passives.js | L1004..L1099 | 3 playable Seekers, 6 weapons with Bindrune evolutions, and 6 canonical House passives
+  - 04_state_and_init.js         | L1101..L1340 | Game state, keyboard/touch/canvas inputs, stage & highway initialization, and stat multipliers
+  - 05_horde_and_weapons.js      | L1342..L1828 | Main update loop, horde spawner, 6 auto-weapons + Bindrune evolutions, enemies, bosses & Overshield
+  - 06_drafts_and_highway.js     | L1830..L2043 | Alternating Even/Odd level-up drafts, evolution chests, and 45s 4-lane King's Chain Highway Fuel Run
+  - 07_renderer_and_loop.js      | L2045..L2455 | Horde arena, hex Aegis shield, HUD, Highway renderer, Title/Draft/Ending screens & 60fps loop
+[/INDEXED_KEY]
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DARK FOREST SURVIVORS: THE FUEL RUN</title>
+    <style>
+        :root {
+            --nes-black: #08080c;
+            --nes-white: #f8f8f8;
+            --nes-amber: #fca044;
+            --nes-gold: #f8d860;
+            --nes-red: #d82800;
+            --nes-cyan: #00e8d8;
+            --nes-fuel: #38f8b8;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #08080d;
+            background-image: radial-gradient(#1b1b2a 1px, transparent 1px);
+            background-size: 16px 16px;
+            color: var(--nes-white);
+            font-family: 'Press Start 2P', 'Lucida Console', 'Courier New', ui-monospace, monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+        .crt-shell {
+            background: linear-gradient(180deg, #1b1b28 0%, #0f0f17 100%);
+            padding: 10px;
+            border-radius: 14px;
+            border: 3px solid #3a3a52;
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.95), inset 0 2px 4px rgba(255,255,255,0.08);
+            max-width: 99vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .viewport-box {
+            position: relative;
+            width: min(94vw, 960px);
+            aspect-ratio: 320 / 240;
+            max-height: 78vh;
+            background: #000;
+            border: 4px solid #050508;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 0 32px rgba(56, 248, 184, 0.14);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        .scanlines {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.20) 50%,
+                rgba(0,0,0,0.20)
+            );
+            background-size: 100% 4px;
+            z-index: 10;
+        }
+        .nes-btn {
+            font-family: inherit;
+            font-size: 9px;
+            padding: 6px 10px;
+            background: linear-gradient(180deg, #2b2b3e 0%, #171724 100%);
+            color: #f8f8f8;
+            border: 2px solid #585876;
+            border-radius: 5px;
+            box-shadow: 0 3px 0 #08080c;
+            cursor: pointer;
+            transition: transform 0.06s, border-color 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .nes-btn:hover { border-color: #fca044; color: #f8d860; }
+        .nes-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #08080c; }
+        .nes-btn.on { border-color: #00e8d8; color: #88fcf4; }
+        .touch-btn {
+            background: rgba(30, 30, 44, 0.88);
+            border: 2px solid #6c6c8e;
+            border-radius: 8px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            touch-action: manipulation;
+        }
+        .touch-btn:active { background: #fca044; color: #000; }
+        /* Offline-First Utility Classes (Zero-CDN Replacement for Tailwind Shell) */
+        .top-bar {
+            width: 100%; max-width: 980px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 8px; padding: 0 12px; margin-bottom: 6px;
+        }
+        .brand-wrap { display: flex; align-items: center; gap: 8px; }
+        .pulse-dot {
+            display: inline-block; width: 10px; height: 10px; border-radius: 9999px;
+            background: #34d399; animation: nesPulse 1.6s infinite ease-in-out;
+        }
+        @keyframes nesPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+        .brand-title { font-size: 9px; color: #fbbf24; letter-spacing: 0.04em; }
+        .btn-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .guide-modal {
+            position: absolute; inset: 0; background: rgba(0, 0, 0, 0.95); z-index: 30;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            padding: 16px; text-align: left; overflow-y: auto;
+        }
+        .guide-inner { width: 100%; max-width: 672px; }
+        .guide-inner > * + * { margin-top: 10px; }
+        .guide-title {
+            color: #fbbf24; font-size: 12px; text-align: center;
+            border-bottom: 1px solid rgba(245, 158, 11, 0.4); padding-bottom: 8px; margin: 0 0 8px 0;
+        }
+        .guide-grid {
+            display: grid; grid-template-columns: 1fr; gap: 8px; font-size: 8px;
+            line-height: 1.65; background: rgba(24, 24, 27, 0.92); padding: 12px;
+            border-radius: 4px; border: 1px solid #3f3f46;
+        }
+        .guide-grid p { margin: 2px 0; }
+        .key-strip {
+            width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            font-size: 7px; color: #a1a1aa; margin-top: 6px; padding: 0 4px; gap: 8px;
+        }
+        .touch-bar {
+            width: 100%; max-width: 980px; display: flex; justify-content: space-between;
+            align-items: center; padding: 0 12px; margin-top: 8px; gap: 8px;
+        }
+        .dpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 112px; height: 112px; }
+        .action-pad { display: flex; align-items: center; gap: 6px; }
+        .pad-1 { padding: 12px; border-color: #fbbf24; color: #fcd34d; }
+        .pad-2 { padding: 12px; border-color: #22d3ee; color: #67e8f9; }
+        .pad-3 { padding: 12px; border-color: #34d399; color: #6ee7b7; }
+        .c-cyan { color: #67e8f9; } .c-amber { color: #fcd34d; } .c-amber-4 { color: #fbbf24; }
+        .c-emerald { color: #6ee7b7; } .c-red { color: #f87171; } .c-red-3 { color: #fca5a5; }
+        .c-purple { color: #d8b4fe; } .c-purple-4 { color: #c084fc; } .c-zinc { color: #d4d4d8; }
+        .c-cyan-2 { color: #a5f3fc; } .c-yellow { color: #fde047; } .c-yellow-2 { color: #fef08a; }
+        @media (min-width: 640px) {
+            .brand-title { font-size: 10px; }
+            .guide-title { font-size: 14px; }
+            .guide-grid { grid-template-columns: repeat(2, 1fr); font-size: 9px; }
+            .key-strip { font-size: 8px; }
+        }
+        @media (min-width: 768px) { .touch-bar { display: none; } }
+    </style>
+</head>
+<body>
+    <!-- Top Console Utility Bar -->
+    <div class="top-bar">
+        <div class="brand-wrap">
+            <span class="pulse-dot"></span>
+            <span class="brand-title">DARK FOREST SURVIVORS // THE FUEL RUN</span>
+        </div>
+        <div class="btn-strip">
+            <button id="btnPause" class="nes-btn" title="Pause Game (ESC / P)">⏸ PAUSE [P]</button>
+            <button id="btnAudio" class="nes-btn on" title="Toggle 8-Bit Chiptune Audio (M)">♪ AUDIO [M]</button>
+            <button id="btnHelp" class="nes-btn" title="Controls & Bindrune Evolutions">? GUIDE</button>
+        </div>
+    </div>
+
+    <!-- Main 8-Bit NES CRT Frame -->
+    <div class="crt-shell">
+        <div class="viewport-box">
+            <canvas id="gameCanvas" width="320" height="240"></canvas>
+            <div class="scanlines"></div>
+
+            <!-- In-World Controls & Bindrune Evolution Guide Modal -->
+            <div id="guideModal" class="hidden guide-modal">
+                <div class="guide-inner">
+                    <h2 class="guide-title">AETHELGARD SURVIVORS // FIELD MANUAL</h2>
+                    <div class="guide-grid">
+                        <div>
+                            <p class="c-cyan" style="margin-bottom:4px;">CONTROLS & ALTERNATING DRAFTS:</p>
+                            <p><span class="c-amber">WASD / ARROWS:</span> Move (Horde) & Steer/Boost (Fuel Run)</p>
+                            <p><span class="c-amber">EVEN LEVELS (2,4,6..):</span> <span class="c-cyan">ᛉ RUNIC BODY-CARVING PASSIVE</span></p>
+                            <p><span class="c-amber">ODD LEVELS (3,5,7..):</span> <span class="c-amber-4">⚔ COMBAT ARSENAL WEAPON</span></p>
+                            <p><span class="c-amber">1 / 2 / 3 or CLICK:</span> Select Draft Card | <span class="c-amber">SPACE/ENTER:</span> Confirm</p>
+                            <p class="c-emerald" style="margin:8px 0 4px 0;">ANCHOR-STONE BARRIER AEGIS (FUEL RUN):</p>
+                            <p>• <span class="c-cyan">DELIVERED (&lt;100%):</span> <span class="c-amber">100%–150% Max HP Overshield</span> (shockwave on hit, no stun, regens near Stage 2 Anchor-Stone) + 15s Foundation Fire (+200% Atk Spd, +50% Move)!</p>
+                            <p>• <span class="c-red">DETONATED (100%):</span> ZERO Overshield + <span class="c-red-3">CHURN BREACH</span> (+65% spawns, +25% speed, +20% HP, instant elites)!</p>
+                        </div>
+                        <div>
+                            <p class="c-cyan" style="margin-bottom:4px;">SIGNATURE BINDRUNE EVOLUTIONS (LV 5+ & CHEST):</p>
+                            <p>• <span class="c-cyan">Bolt-Caster</span> + Crow's Watch → <span class="c-amber">THE HOUND'S BRAND</span></p>
+                            <p>• <span class="c-amber">Great-Cleaver</span> + Tether-Iron → <span class="c-cyan">THE FRACTAL BLADE</span></p>
+                            <p>• <span class="c-purple">Blink Daggers</span> + Kinetic-Silk → <span class="c-red">THE PALE VERDICT</span></p>
+                            <p>• <span class="c-zinc">Basalt Tablets</span> + Vampire Vitae → <span class="c-cyan-2">THE CHARNEL SEAL</span></p>
+                            <p>• <span class="c-emerald">Siphon-Vine</span> + Pale-Cap → <span class="c-purple-4">WHISPERING NOOSE</span></p>
+                            <p>• <span class="c-yellow">Photonic Beam</span> + Gloom-Glass → <span class="c-yellow-2">SUNLIT COURT</span></p>
+                        </div>
+                    </div>
+                </div>
+                <button id="btnCloseGuide" class="nes-btn on" style="margin-top:8px;">RETURN TO BATTLE</button>
+            </div>
+        </div>
+
+        <div class="key-strip">
+            <span>[WASD / ARROWS] MOVE & STEER CART</span>
+            <span>[1 / 2 / 3] DRAFT RUNES & WEAPONS</span>
+            <span>[SPACE / ENTER] CONFIRM</span>
+            <span>[P / ESC] PAUSE | [M] AUDIO</span>
+        </div>
+    </div>
+
+    <!-- Mobile Touch Pad -->
+    <div class="touch-bar">
+        <div class="dpad-grid">
+            <div></div>
+            <button data-key="ArrowUp" class="touch-btn">▲</button>
+            <div></div>
+            <button data-key="ArrowLeft" class="touch-btn">◀</button>
+            <button data-key="KeyP" class="touch-btn c-amber" style="font-size:7px;">||</button>
+            <button data-key="ArrowRight" class="touch-btn">▶</button>
+            <div></div>
+            <button data-key="ArrowDown" class="touch-btn">▼</button>
+            <div></div>
+        </div>
+        <div class="action-pad">
+            <button data-key="Digit1" class="touch-btn pad-1">1</button>
+            <button data-key="Digit2" class="touch-btn pad-2">2</button>
+            <button data-key="Digit3" class="touch-btn pad-3">3</button>
+        </div>
+    </div>
+
+<script>
+// === [MODULE: 00_shared_render_core.js] — Auto-bundled from src/render_core/ ===
+const DarkForestRenderCore = (() => {
+// -- palette_manager.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: Palette Manager
+// File: src/render_core/palette_manager.js
+// ============================================================================
+
+const NES_CRIMSON_PALETTE = Object.freeze({
+    BLACK: '#08080c',
+    VOID: '#f4f8ff',
+    WHITE: '#f8f8f8',
+    GRAY_DK: '#262632',
+    GRAY_MD: '#58586a',
+    GRAY_LT: '#9c9cae',
+    DIRT: '#4a3628',
+    ROAD: '#38343c',
+    ROAD_TRIM: '#6e6672',
+    FOREST_BG: '#122018',
+    TREE: '#1c4c2c',
+    TREE_LT: '#3c8044',
+    SWAMP_BG: '#182420',
+    SWAMP_POOL: '#2c5c48',
+    CRAG_BG: '#261818',
+    BASALT: '#302c3c',
+    BASALT_LT: '#524c66',
+    DUNE_SAND: '#d8a858',
+    DUNE_DARK: '#a07028',
+    WATER: '#143878',
+    WATER_LT: '#2c6cb8',
+    GOLD: '#fca044',
+    AMBER: '#f8d860',
+    CYAN: '#00e8d8',
+    AEGIS: '#64f8ff',
+    FUEL_GLOW: '#38f8b8',
+    RED: '#d82800',
+    BLOOD: '#881400',
+    PURPLE: '#8c38c8',
+    PINK: '#f078b8',
+    SKIN: '#f4b488',
+    WENDIGO: '#dce8f8'
+});
+
+const BIOME_VISUAL_STYLES = Object.freeze({
+    DENSE_FOREST: { fill: '#122018', accent: '#1c4c2c', fleck: '#3c8044', border: 'rgba(0, 245, 255, 0.28)' },
+    CLEARING:     { fill: '#1b2b1d', accent: '#2c482c', fleck: '#588848', border: 'rgba(74, 222, 128, 0.28)' },
+    RIVER:        { fill: '#143878', accent: '#2c6cb8', fleck: '#3CBCFC', border: 'rgba(56, 189, 248, 0.35)' },
+    MOUNTAIN_RING:{ fill: '#261818', accent: '#302c3c', fleck: '#524c66', border: 'rgba(252, 160, 68, 0.32)' },
+    ROYAL_ROAD:   { fill: '#38343c', accent: '#4a3628', fleck: '#6e6672', border: 'rgba(248, 216, 96, 0.35)' },
+    SWAMP:        { fill: '#182420', accent: '#2c5c48', fleck: '#38f8b8', border: 'rgba(56, 248, 184, 0.28)' },
+    ENDLESS_DUNES:{ fill: '#a07028', accent: '#d8a858', fleck: '#f8d860', border: 'rgba(252, 160, 68, 0.40)' }
+});
+
+const PaletteManager = {
+    PAL: NES_CRIMSON_PALETTE,
+    BIOME_VISUAL_STYLES,
+    getBiomeStyle(biomeId) {
+        return BIOME_VISUAL_STYLES[biomeId] || BIOME_VISUAL_STYLES.DENSE_FOREST;
+    }
+};
+const PAL = NES_CRIMSON_PALETTE;
+// -- render_hooks.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: RenderHooks Plugin System
+// File: src/render_core/render_hooks.js
+// ============================================================================
+
+const VALID_PHASES = ['pre-terrain', 'post-terrain', 'post-entities', 'post-render'];
+
+function createRenderHooks() {
+    const registry = {
+        'pre-terrain': [],
+        'post-terrain': [],
+        'post-entities': [],
+        'post-render': []
+    };
+
+    const enabledBuiltIns = {
+        vignette: true,
+        scanlineOverlay: false
+    };
+
+    return {
+        addHook(phase, idOrFn, maybeFn) {
+            if (!registry[phase]) throw new Error(`Unknown render hook phase: ${phase}`);
+            const id = typeof idOrFn === 'string' ? idOrFn : `hook_${registry[phase].length + 1}`;
+            const fn = typeof idOrFn === 'function' ? idOrFn : maybeFn;
+            if (typeof fn !== 'function') throw new Error('Render hook callback must be a function.');
+            registry[phase] = registry[phase].filter(h => h.id !== id);
+            registry[phase].push({ id, fn });
+            return id;
+        },
+
+        removeHook(phase, id) {
+            if (!registry[phase]) return false;
+            const before = registry[phase].length;
+            registry[phase] = registry[phase].filter(h => h.id !== id);
+            return registry[phase].length !== before;
+        },
+
+        clearPhase(phase) {
+            if (registry[phase]) registry[phase] = [];
+        },
+
+        listHooks() {
+            const out = {};
+            for (const p of VALID_PHASES) out[p] = registry[p].map(h => h.id);
+            return out;
+        },
+
+        setBuiltIn(name, isEnabled) {
+            if (Object.prototype.hasOwnProperty.call(enabledBuiltIns, name)) {
+                enabledBuiltIns[name] = Boolean(isEnabled);
+            }
+        },
+
+        run(phase, ctx, frame = {}) {
+            if (!ctx || !registry[phase]) return;
+            for (const entry of registry[phase]) {
+                try {
+                    entry.fn(ctx, frame);
+                } catch (err) {
+                    console.error(`[RenderHooks:${phase}:${entry.id}]`, err);
+                }
+            }
+            if (phase === 'post-render') {
+                const w = frame.width || ctx.canvas?.width || 320;
+                const h = frame.height || ctx.canvas?.height || 240;
+                if (enabledBuiltIns.vignette && typeof ctx.createRadialGradient === 'function') {
+                    const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+                    grad.addColorStop(0, 'rgba(0,0,0,0)');
+                    grad.addColorStop(1, 'rgba(4,6,10,0.38)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, w, h);
+                }
+                if (enabledBuiltIns.scanlineOverlay) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+                    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+                }
+            }
+        }
+    };
+}
+
+const RenderHooks = createRenderHooks();
+// -- sprite_cache.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: Procedural Sprite Cache
+// File: src/render_core/sprite_cache.js
+// ============================================================================
+
+function createSpriteCache() {
+    const cache = new Map();
+
+    return {
+        makePixelSprite(name, rows, cmap) {
+            if (typeof document === 'undefined') return null;
+            const c = document.createElement('canvas');
+            c.width = rows[0]?.length || 16;
+            c.height = rows.length || 16;
+            const x = c.getContext('2d');
+            if (x) {
+                for (let r = 0; r < rows.length; r++) {
+                    const row = rows[r];
+                    for (let col = 0; col < row.length; col++) {
+                        const ch = row[col];
+                        if (ch !== '.' && ch !== ' ' && cmap[ch]) {
+                            x.fillStyle = cmap[ch];
+                            x.fillRect(col, r, 1, 1);
+                        }
+                    }
+                }
+            }
+            cache.set(name, c);
+            return c;
+        },
+
+        get(name) {
+            return cache.get(name) || null;
+        },
+
+        has(name) {
+            return cache.has(name);
+        },
+
+        drawPixelSprite(ctx, name, dx, dy, dw = null, dh = null, angleRad = 0) {
+            const spr = cache.get(name);
+            if (!spr || !ctx) return false;
+            ctx.imageSmoothingEnabled = false;
+            const w = dw || spr.width;
+            const h = dh || spr.height;
+            if (angleRad !== 0) {
+                const quant = Math.round(angleRad / (Math.PI / 12)) * (Math.PI / 12);
+                ctx.save();
+                ctx.translate(Math.round(dx), Math.round(dy));
+                ctx.rotate(quant);
+                ctx.drawImage(spr, Math.round(-w * 0.5), Math.round(-h * 0.5), w, h);
+                ctx.restore();
+            } else {
+                ctx.drawImage(spr, Math.round(dx), Math.round(dy), w, h);
+            }
+            return true;
+        },
+
+        listKeys() {
+            return Array.from(cache.keys());
+        }
+    };
+}
+
+const SpriteCache = createSpriteCache();
+// -- canvas_renderer.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: Canvas 2D Core
+// File: src/render_core/canvas_renderer.js
+// ============================================================================
+
+
+
+
+const RendererCore = {
+    version: '1.0.0',
+    PaletteManager,
+    RenderHooks,
+    SpriteCache,
+
+    addHook(phase, idOrFn, maybeFn) {
+        return RenderHooks.addHook(phase, idOrFn, maybeFn);
+    },
+
+    removeHook(phase, id) {
+        return RenderHooks.removeHook(phase, id);
+    },
+
+    listHooks() {
+        return RenderHooks.listHooks();
+    },
+
+    setBuiltInEffect(name, enabled) {
+        RenderHooks.setBuiltIn(name, enabled);
+    },
+
+    drawBar(ctx, x, y, w, h, ratio, col, bgCol = '#22222c') {
+        if (!ctx) return;
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        ctx.fillStyle = col;
+        ctx.fillRect(
+            Math.round(x),
+            Math.round(y),
+            Math.max(0, Math.min(Math.round(w), Math.round(w * ratio))),
+            Math.round(h)
+        );
+    },
+
+    drawPixelText(ctx, str, x, y, col = PAL.WHITE, size = 4, align = 'left', fontFamily = '"Press Start 2P", monospace') {
+        if (!ctx) return;
+        ctx.font = `${size}px ${fontFamily}`;
+        ctx.textBaseline = 'top';
+        let rx = Math.round(x);
+        if (align === 'center') rx = Math.round(x - ctx.measureText(str).width / 2);
+        const ry = Math.round(y);
+        ctx.fillStyle = PAL.BLACK;
+        ctx.fillText(str, rx + 1, ry + 1);
+        ctx.fillStyle = col;
+        ctx.fillText(str, rx, ry);
+    },
+    /**
+     * Runs RenderHooks cleanly around any standalone monolith frame draw.
+     */
+    runPhase(phase, ctx, frame) {
+        RenderHooks.run(phase, ctx, frame);
+    },
+
+    /**
+     * Shared Overworld 40x40 Sector Canvas Renderer used by Mobile & Desktop CommanderUI.
+     * Integrates Crime-monolith pixel crispness + RenderHooks pipeline.
+     */
+    renderOverworldTerrainCanvas(ctx, {
+        canvasWidth = 800,
+        canvasHeight = 800,
+        ovw,
+        zoom = 2.2,
+        panX = 0,
+        panY = 0,
+        campaignMode = 'HOUSE',
+        biomeAssetMap = {},
+        drawAsset8x8 = null,
+        time = 0
+    } = {}) {
+        if (!ctx || !ovw) return;
+        const cw = canvasWidth;
+        const ch = canvasHeight;
+        const frame = {
+            kind: 'OVERWORLD_TERRAIN',
+            width: cw,
+            height: ch,
+            zoom,
+            panX,
+            panY,
+            campaignMode,
+            time
+        };
+
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.fillStyle = '#05070a';
+        ctx.fillRect(0, 0, cw, ch);
+
+        RenderHooks.run('pre-terrain', ctx, frame);
+
+        const z = Number(zoom || 2.2);
+        const scale = cw / 4000;
+
+        ctx.save();
+        ctx.translate(cw * 0.5, ch * 0.5);
+        ctx.scale(z, z);
+        ctx.translate(-cw * 0.5 + panX * scale, -ch * 0.5 + panY * scale);
+
+        const step = ovw.exploredCellSize || 100;
+        const cellPx = step * scale;
+        const partyX = ovw.partyX || 2260;
+        const partyY = ovw.partyY || 2180;
+        const sightR = ovw.sightRadius || 340;
+
+        for (let gx = 0; gx < 40; gx++) {
+            for (let gy = 0; gy < 40; gy++) {
+                const wx = gx * step + step * 0.5;
+                const wy = gy * step + step * 0.5;
+                const distToParty = Math.hypot(wx - partyX, wy - partyY);
+                const inLiveSight = distToParty <= sightR;
+                const isExplored = inLiveSight || ovw.isCellExplored?.(gx, gy) || (ovw.visitedSectors && ovw.visitedSectors.has(`${gx},${gy}`));
+
+                const rx = gx * cellPx;
+                const ry = gy * cellPx;
+                if (!isExplored) {
+                    ctx.fillStyle = '#05070a';
+                    ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
+                    ctx.strokeStyle = 'rgba(14, 116, 144, 0.16)';
+                    ctx.lineWidth = Math.max(0.4, 0.8 / z);
+                    ctx.strokeRect(rx, ry, cellPx, cellPx);
+                    continue;
+                }
+
+                const biome = ovw.getBiomeAt ? ovw.getBiomeAt(wx, wy) : { color: '#112919', id: 'DENSE_FOREST' };
+                const style = PaletteManager.getBiomeStyle(biome.id);
+                ctx.fillStyle = inLiveSight ? (biome.color || style.fill) : '#080d14';
+                ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
+
+                if (inLiveSight && (gx * 11 + gy * 7) % 5 === 0) {
+                    ctx.fillStyle = style.fleck;
+                    ctx.globalAlpha = 0.28;
+                    ctx.fillRect(rx + cellPx * 0.35, ry + cellPx * 0.35, Math.max(1.5, cellPx * 0.14), Math.max(1.5, cellPx * 0.14));
+                    ctx.globalAlpha = 1.0;
+                }
+
+                const bAsset = biomeAssetMap[biome.id] || biomeAssetMap.DENSE_FOREST;
+                if (bAsset && drawAsset8x8 && (inLiveSight || (gx + gy) % 2 === 0)) {
+                    ctx.globalAlpha = inLiveSight ? 0.85 : 0.35;
+                    drawAsset8x8(ctx, bAsset, rx + cellPx * 0.15, ry + cellPx * 0.15, cellPx * 0.7, '#090d16');
+                    ctx.globalAlpha = 1.0;
+                }
+
+                ctx.strokeStyle = inLiveSight ? 'rgba(0, 245, 255, 0.35)' : 'rgba(30, 58, 95, 0.28)';
+                ctx.lineWidth = Math.max(0.5, 1.0 / z);
+                ctx.strokeRect(rx, ry, cellPx, cellPx);
+            }
+        }
+
+        RenderHooks.run('post-terrain', ctx, { ...frame, scale, cellPx, partyX, partyY, sightR });
+
+        const curSec = ovw.getSectorCoords ? ovw.getSectorCoords(partyX, partyY) : { sx: Math.floor(partyX / 100), sy: Math.floor(partyY / 100) };
+        ctx.strokeStyle = '#00f5ff';
+        ctx.lineWidth = Math.max(1.5, 3.0 / z);
+        ctx.strokeRect(curSec.sx * cellPx, curSec.sy * cellPx, cellPx, cellPx);
+
+        if (ovw.compassTargetX !== undefined && ovw.compassTargetY !== undefined) {
+            const tgtSec = ovw.getSectorCoords
+                ? ovw.getSectorCoords(ovw.compassTargetX, ovw.compassTargetY)
+                : { sx: Math.floor(ovw.compassTargetX / 100), sy: Math.floor(ovw.compassTargetY / 100) };
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = Math.max(1.5, 2.6 / z);
+            ctx.strokeRect(tgtSec.sx * cellPx, tgtSec.sy * cellPx, cellPx, cellPx);
+        }
+
+        ctx.strokeStyle = campaignMode === 'SOVEREIGN'
+            ? 'rgba(239, 68, 68, 0.6)'
+            : 'rgba(0, 245, 255, 0.55)';
+        ctx.lineWidth = 2.5 / z;
+        ctx.beginPath();
+        ctx.arc(partyX * scale, partyY * scale, sightR * scale, 0, Math.PI * 2);
+        ctx.stroke();
+
+        RenderHooks.run('post-entities', ctx, { ...frame, scale, cellPx, partyX, partyY, sightR });
+        ctx.restore();
+
+        RenderHooks.run('post-render', ctx, frame);
+    }
+};
+return { RendererCore, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+})();
+const RendererCore = DarkForestRenderCore.RendererCore;
+const RenderHooks = DarkForestRenderCore.RenderHooks;
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.RenderHooks = RenderHooks; }
+
+// === [MODULE: 01_constants_and_audio.js] — Arena geometry, NES palette, Body Sites, and WebAudio 8-bit chiptune synth ===
+/**
+ * ============================================================================
+ * DARK FOREST SURVIVORS: THE FUEL RUN (CHRONICLES OF AETHELGARD)
+ * 8-Bit NES Vampire Survivors Horde Engine + King's Chain Highway Fuel Run
+ * ============================================================================
+ */
+
+const W = 320;
+const H = 240;
+const ARENA_SIZE = 1800;
+const STAGE_DURATION = 150;  // 2:30 (150s) rapid-paced arcade clock per Horde Stage
+const HIGHWAY_DURATION = 45; // 45-second King's Chain Highway Fuel Run
+
+const BODY_SITES = [
+    'NECK STAVE',
+    'STERNUM CHEST',
+    'LEFT ARM',
+    'RIGHT ARM',
+    'LEFT LEG',
+    'RIGHT LEG'
+];
+
+// Authentic Dark-Gothic 8-Bit NES Palette
+const PAL = {
+    BLACK: '#08080c',
+    WHITE: '#f8f8f8',
+    GRAY_DK: '#222230',
+    GRAY_MD: '#58586e',
+    GRAY_LT: '#a0a0b4',
+    SWAMP_BG: '#111c19',
+    SWAMP_TILE: '#192a24',
+    CRAG_BG: '#1b1723',
+    CRAG_TILE: '#272133',
+    ROAD: '#2b2934',
+    ROAD_EDGE: '#5c4f42',
+    GOLD: '#fca044',
+    AMBER: '#f8d860',
+    CYAN: '#00e8d8',
+    AEGIS: '#64f8ff',
+    FUEL: '#38f8b8',
+    RED: '#e02800',
+    BLOOD: '#881400',
+    PURPLE: '#9840d8',
+    SKIN: '#f4b488',
+    WENDIGO: '#dce8f8',
+    BLUE_XP: '#38a0ff',
+    GREEN_XP: '#38e868',
+    RED_XP: '#ff3848'
+};
+
+// ============================================================================
+// 8-BIT WEB AUDIO CHIPTUNE & SFX SYNTHESIZER
+// ============================================================================
+class ChiptuneEngine {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.bgmTimer = 0;
+        this.step = 0;
+    }
+    init() {
+        if (this.ctx) {
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+    }
+    tone(freq, dur, type = 'square', vol = 0.05, slide = null) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(freq, now);
+            if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(24, slide), now + dur);
+            g.gain.setValueAtTime(vol, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start(now);
+            o.stop(now + dur);
+        } catch (e) {}
+    }
+    noise(dur, vol = 0.09) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+            const len = Math.floor(this.ctx.sampleRate * dur);
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            let v = 0;
+            for (let i = 0; i < len; i++) {
+                if (i % 5 === 0) v = Math.random() * 2 - 1;
+                d[i] = v;
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(vol, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            src.connect(g);
+            g.connect(this.ctx.destination);
+            src.start();
+        } catch (e) {}
+    }
+    shoot() { this.tone(780, 0.05, 'square', 0.04, 280); }
+    slash() { this.tone(420, 0.07, 'sawtooth', 0.05, 130); this.noise(0.04, 0.04); }
+    zap() { this.tone(1120, 0.09, 'sawtooth', 0.05, 230); }
+    gem() { this.tone(880 + Math.random() * 240, 0.04, 'triangle', 0.04); }
+    hurt() { this.tone(240, 0.09, 'square', 0.08, 95); }
+    shieldHit() { this.tone(960, 0.11, 'triangle', 0.07, 420); this.noise(0.06, 0.06); }
+    boost() { this.tone(520, 0.12, 'sawtooth', 0.05, 980); }
+    crash() { this.noise(0.24, 0.14); this.tone(130, 0.20, 'sawtooth', 0.09, 36); }
+    detonate() { this.noise(0.55, 0.20); this.tone(95, 0.45, 'sawtooth', 0.14, 24); }
+    levelUp() { [330, 440, 554, 659].forEach((n, i) => setTimeout(() => this.tone(n, 0.10, 'square', 0.06), i * 60)); }
+    carveRune() { [293.7, 370, 440, 587.3].forEach((n, i) => setTimeout(() => this.tone(n, 0.11, 'triangle', 0.07), i * 65)); }
+    chest() { [261, 329, 392, 523, 659, 784].forEach((n, i) => setTimeout(() => this.tone(n, 0.12, 'sawtooth', 0.06), i * 65)); }
+    bossWarn() { [196, 185, 196, 146].forEach((n, i) => setTimeout(() => this.tone(n, 0.16, 'sawtooth', 0.08), i * 110)); }
+
+    updateMusic(dt, mode, aggressive) {
+        if (!this.enabled || !this.ctx) return;
+        this.bgmTimer += dt;
+        const tempo = mode === 'HIGHWAY' ? 0.115 : (aggressive ? 0.125 : 0.165);
+        if (this.bgmTimer >= tempo) {
+            this.bgmTimer -= tempo;
+            const hordeSeq = [220, 0, 261.6, 246.9, 220, 329.6, 293.7, 261.6, 196, 0, 220, 233.1, 220, 0, 164.8, 0];
+            const roadSeq  = [329.6, 392, 440, 392, 329.6, 293.7, 329.6, 493.9, 440, 392, 329.6, 293.7, 261.6, 293.7, 329.6, 0];
+            const bassSeq  = [110, 110, 130.8, 110, 98, 98, 116.5, 110];
+            const seq = mode === 'HIGHWAY' ? roadSeq : hordeSeq;
+            const n = seq[this.step % seq.length];
+            const b = bassSeq[this.step % bassSeq.length];
+            if (n > 0) this.tone(n, tempo * 0.7, 'square', 0.016);
+            if (b > 0) this.tone(b, tempo * 0.85, 'triangle', 0.028);
+            this.step++;
+        }
+    }
+}
+const sfx = new ChiptuneEngine();
+
+// === [MODULE: 02_sprites.js] — Procedural 8-bit sprites (3 Seekers, Crow pet, 8 horde foes/bosses, 4 highway vehicles, Shackle) ===
+// ============================================================================
+// PROCEDURAL 8-BIT PIXEL SPRITE CACHE
+// ============================================================================
+const SPR = {};
+function makeSprite(name, rows, cmap) {
+    const c = document.createElement('canvas');
+    c.width = rows[0].length;
+    c.height = rows.length;
+    const x = c.getContext('2d');
+    for (let r = 0; r < rows.length; r++) {
+        for (let col = 0; col < rows[r].length; col++) {
+            const ch = rows[r][col];
+            if (ch !== '.' && cmap[ch]) {
+                x.fillStyle = cmap[ch];
+                x.fillRect(col, r, 1, 1);
+            }
+        }
+    }
+    SPR[name] = c;
+}
+
+function initSprites() {
+    const heroTpl = [
+        "...CCCCCCCC...",
+        "..CCCCCCCCCC..",
+        ".CCKKKKKKKKCC.",
+        ".CCKSSKKSSKCC.",
+        "..SSSSSSSSSS..",
+        ".CCCCCCCCCCCC.",
+        "CCCCGGGGGGCCCC",
+        "SSCCGGGGGGCCSS",
+        ".CCCCCCCCCCCC.",
+        "..BBBBBBBBBB..",
+        "..CCCC..CCCC..",
+        "..KKKK..KKKK.."
+    ];
+    makeSprite('hero_nedaf',  heroTpl, { C: '#1e283c', G: PAL.CYAN, S: PAL.SKIN, B: PAL.RED, K: PAL.BLACK });
+    makeSprite('hero_kloues', heroTpl, { C: '#5c1c28', G: PAL.GOLD, S: PAL.SKIN, B: PAL.GRAY_LT, K: PAL.BLACK });
+    makeSprite('hero_corvus', heroTpl, { C: '#181824', G: PAL.PURPLE, S: PAL.SKIN, B: PAL.FUEL, K: PAL.BLACK });
+
+    makeSprite('crow_pet', [
+        "..KK....KK..",
+        ".KKKKKKKKKK.",
+        "KKKKPWWWWKK.",
+        "..KKKKKKKK..",
+        "....KKKK...."
+    ], { K: '#181826', P: PAL.PURPLE, W: PAL.CYAN });
+
+    makeSprite('wendigo', [
+        "W.W..W..W..W.W",
+        ".WWWWWWWWWWWW.",
+        "..WWWWWWWWWW..",
+        "..WWKWWWWKWW..",
+        "..WWWRRRRWWW..",
+        "...WWWWWWWW...",
+        ".WWWWWWWWWWWW.",
+        "WW.WWWWWWWW.WW",
+        "...WWKKKKWW...",
+        "..WWWW..WWWW..",
+        "..WW......WW.."
+    ], { W: PAL.WENDIGO, R: PAL.RED, K: PAL.BLACK });
+
+    makeSprite('brigand', [
+        "....GGGGGG....",
+        "..GGGGGGGGGG..",
+        ".GGKKKKKKKKGG.",
+        ".GGKRRKKRRKGG.",
+        "..GGGGGGGGGG..",
+        ".GGGGSSSSGGGG.",
+        "GG.GGGGGGGG.GG",
+        "...GGGGGGGG...",
+        "..GGG....GGG.."
+    ], { G: '#2e5842', S: PAL.GOLD, R: PAL.AMBER, K: PAL.BLACK });
+
+    makeSprite('weevil', [
+        "..KKKKKKKKKK..",
+        ".KBBBBBBBBBBK.",
+        "KBBGGGGGGGGBBK",
+        "KBGKBBKKBBKGBK",
+        "KBBBBBBBBBBBBK",
+        ".KBBGGGGGGGBK.",
+        "KK.KBBBBBBK.KK",
+        "...KK....KK..."
+    ], { B: '#58382c', G: PAL.GOLD, K: PAL.BLACK });
+
+    makeSprite('gorestag', [
+        "R..R......R..R",
+        ".RRR.BBBB.RRR.",
+        "..BBBBBBBBBB..",
+        "..BBKBBBBKBB..",
+        ".BBBBBBBBBBBB.",
+        "BBBBBBBBBBBBBB",
+        ".BBBB....BBBB.",
+        ".KK........KK."
+    ], { B: '#6c3428', R: PAL.AMBER, K: PAL.BLACK });
+
+    makeSprite('vampire', [
+        "..KKKKKKKKKK..",
+        ".KPPPPPPPPPPK.",
+        ".KPKWWKKWWKPK.",
+        ".KPPWRRRRWPBK.",
+        "..KPPPPPPPPK..",
+        ".KRRRRRRRRRRK.",
+        "KRRPPPPPPPPRRK",
+        ".KRRRRRRRRRRK.",
+        "..KKK....KKK.."
+    ], { P: '#24142c', R: '#a81428', W: PAL.WHITE, K: PAL.BLACK, B: PAL.BLACK });
+
+    makeSprite('berzerker', [
+        "R..RRRRRRRR..R",
+        ".RRRRRRRRRRRR.",
+        ".RRKWWKKWWKRR.",
+        ".RRRRWWWWWRRR.",
+        "RRRRRRRRRRRRRR",
+        "RR.RRRRRRRR.RR",
+        "RR.RRKKKKRR.RR",
+        "..RRRR..RRRR..",
+        "..RRR....RRR.."
+    ], { R: '#c82018', W: PAL.AMBER, K: PAL.BLACK });
+
+    makeSprite('hunter', heroTpl, { C: '#14141c', G: PAL.RED, S: PAL.SKIN, B: PAL.GOLD, K: PAL.BLACK });
+    makeSprite('huntsman', heroTpl, { C: '#2a1824', G: PAL.AMBER, S: PAL.WENDIGO, B: PAL.CYAN, K: PAL.BLACK });
+    makeSprite('cart_player', [
+        "....KKKKKKKK....",
+        "...KBBBBBBBBK...",
+        "..KBBCCCCCCBBK..",
+        ".KBCFFFFFFFFCBK.",
+        ".KBCFFFFFFFFCBK.",
+        ".KBCFFFFFFFFCBK.",
+        ".KBCFFFFFFFFCBK.",
+        ".KBCFFFFFFFFCBK.",
+        ".KBCFFFFFFFFCBK.",
+        "..KBBCCCCCCBBK..",
+        ".KKBBBBBBBBBBKK.",
+        ".KKBGGGGGGGGBKK.",
+        "..KBBBBBBBBBBK..",
+        "...KKKKKKKKKK..."
+    ], { K: PAL.BLACK, B: '#4a3222', C: PAL.GOLD, F: PAL.FUEL, G: PAL.CYAN });
+
+    makeSprite('car_crown', [
+        "...KKKKKKKKKK...",
+        "..KBBBBBBBBBBK..",
+        ".KBBCCCCCCCCBBK.",
+        ".KBCWWWWWWWWCBK.",
+        ".KBBBBBBBBBBBBK.",
+        ".KBBBBBBBBBBBBK.",
+        ".KBCGGGGGGGGCBK.",
+        "..KBBBBBBBBBBK..",
+        "...KKKKKKKKKK..."
+    ], { K: PAL.BLACK, B: '#203878', C: PAL.CYAN, W: PAL.WHITE, G: PAL.RED });
+
+    makeSprite('car_grimsby', [
+        "..KKKKKKKKKKKK..",
+        ".KGGGGGGGGGGGGK.",
+        "KGGDDDDDDDDDDGGK",
+        "KGDGGGGGGGGGGDGK",
+        "KGDGGGGGGGGGGDGK",
+        "KGDGGGGGGGGGGDGK",
+        "KGGDDDDDDDDDDGGK",
+        "KGDKKKKKKKKKKDGK",
+        ".KGGGGGGGGGGGGK.",
+        "..KKKKKKKKKKKK.."
+    ], { K: PAL.BLACK, G: PAL.GRAY_LT, D: PAL.GRAY_MD });
+
+    makeSprite('car_raider', [
+        "....KKKKKKKK....",
+        "...KRRRRRRRRK...",
+        "..KRRGGGGGGGRK..",
+        ".KRRRRRRRRRRRRK.",
+        "..KRRKKKKKKRRK..",
+        "...KRRRRRRRRK...",
+        "....KKKKKKKK...."
+    ], { K: PAL.BLACK, R: '#682820', G: PAL.FUEL });
+
+    makeSprite('shackle', [
+        "...SSSSSSSS...",
+        "..SSSSSSSSSS..",
+        "..SSKSSSSKSS..",
+        "..SSSSSSSSSS..",
+        ".CCSSSSSSSSCC.",
+        "CC.SSSSSSSS.CC",
+        "..SSSSSSSSSS..",
+        "...SS....SS..."
+    ], { S: '#585878', C: PAL.GRAY_LT, K: PAL.CYAN });
+}
+
+// === [MODULE: 03_heroes_weapons_passives.js] — 3 playable Seekers, 6 weapons with Bindrune evolutions, and 6 canonical House passives ===
+// ============================================================================
+// 3 PLAYABLE CHARACTERS, 6 WEAPONS (LV 1–8) & 6 LORE PASSIVES (LV 1–5)
+// ============================================================================
+const CHARACTERS = [
+    {
+        id: 'nedaf', name: 'DIR. JESS NEDAF', title: 'OCP Director',
+        sprite: 'hero_nedaf', startWeapon: 'bolt',
+        perk: '-10% Weapon Cooldown',
+        hp: 105, shield: 0, speed: 74, cdBonus: 0.10, magBonus: 1.0, col: PAL.CYAN
+    },
+    {
+        id: 'kloues', name: 'KLOUES ARTFLARE', title: 'Aegis Rest',
+        sprite: 'hero_kloues', startWeapon: 'cleaver',
+        perk: '+25 HP & +25 Runic Aegis',
+        hp: 130, shield: 25, speed: 70, cdBonus: 0.0, magBonus: 1.0, col: PAL.GOLD
+    },
+    {
+        id: 'corvus', name: 'CORVUS CROW', title: 'The Rookery',
+        sprite: 'hero_corvus', startWeapon: 'daggers',
+        perk: '+20% Move & +35% Magnet',
+        hp: 95, shield: 0, speed: 88, cdBonus: 0.0, magBonus: 1.35, col: PAL.PURPLE
+    }
+];
+
+const WEAPON_DEFS = {
+    bolt: {
+        id: 'bolt', name: 'BOLT-CASTER', icon: 'B', col: PAL.CYAN,
+        evoWith: 'crow', evoName: "THE HOUND'S BRAND",
+        desc: 'Rapid bolts at nearest foe.',
+        evoDesc: 'Silver inquisitor bolts chain lightning & bleed!'
+    },
+    cleaver: {
+        id: 'cleaver', name: 'GREAT-CLEAVER', icon: 'C', col: PAL.GOLD,
+        evoWith: 'tether', evoName: 'THE FRACTAL BLADE',
+        desc: 'Heavy horizontal cleaving arcs.',
+        evoDesc: '360° void slashes spawn allied phantoms on kill!'
+    },
+    daggers: {
+        id: 'daggers', name: 'BLINK DAGGERS', icon: 'D', col: PAL.PURPLE,
+        evoWith: 'silk', evoName: 'THE PALE VERDICT',
+        desc: 'Fires fan of daggers in facing dir.',
+        evoDesc: 'Homing death-mark blades with critical executes!'
+    },
+    orbitals: {
+        id: 'orbitals', name: 'BASALT TABLETS', icon: 'O', col: PAL.GRAY_LT,
+        evoWith: 'vitae', evoName: 'THE CHARNEL SEAL',
+        desc: 'Orbiting House Ashen runic stones.',
+        evoDesc: 'Freezing frost-ward ring + high-speed outer blades!'
+    },
+    siphon: {
+        id: 'siphon', name: 'SIPHON-VINE FLASKS', icon: 'S', col: PAL.FUEL,
+        evoWith: 'palecap', evoName: 'THE WHISPERING NOOSE',
+        desc: 'Lobs toxic cold-resin puddles.',
+        evoDesc: 'Grave-ash vortexes pull foes inward & melt them!'
+    },
+    photonic: {
+        id: 'photonic', name: 'PHOTONIC BEAM', icon: 'P', col: PAL.AMBER,
+        evoWith: 'gloom', evoName: 'SUNLIT COURT',
+        desc: 'Sky-strikes on high-HP targets.',
+        evoDesc: 'Sweeping solar lances leave burning ground!'
+    }
+};
+
+const PASSIVE_DEFS = {
+    silk: {
+        id: 'silk', name: 'KINETIC-SILK WEAVE', rune: 'ᚲ', house: 'House Dusken', icon: 'K', col: PAL.PURPLE,
+        pairs: 'Blink Daggers',
+        desc: '+15% Move Spd & +8% Dodge/rk. [Pairs: Blink Daggers]'
+    },
+    tether: {
+        id: 'tether', name: 'GRIMSBY TETHER-IRON', rune: 'ᛏ', house: 'House Grim', icon: 'T', col: PAL.GOLD,
+        pairs: 'Great-Cleaver',
+        desc: '+20% Max HP & +15% Knockback/Armor. [Pairs: Cleaver]'
+    },
+    gloom: {
+        id: 'gloom', name: 'GLOOM-GLASS LENS', rune: 'ᚷ', house: 'House Gloom', icon: 'G', col: PAL.CYAN,
+        pairs: 'Photonic Beam',
+        desc: '+20% Area & +15 Max Overshield/rk. [Pairs: Photonic]'
+    },
+    crow: {
+        id: 'crow', name: "CROW'S WATCH FEATHER", rune: 'ᛉ', house: 'Crow Force', icon: 'W', col: PAL.AEGIS,
+        pairs: 'Bolt-Caster',
+        desc: '-10% Cooldown, +15% Proj Spd & Crow Pet! [Pairs: Bolt]'
+    },
+    palecap: {
+        id: 'palecap', name: 'PALE-CAP STABILIZER', rune: 'ᛇ', house: 'House Bleak', icon: 'M', col: PAL.FUEL,
+        pairs: 'Siphon-Vine',
+        desc: '+25% Magnet, +10% XP, -25% Cart Volatility! [Pairs: Vine]'
+    },
+    vitae: {
+        id: 'vitae', name: 'ROYAL VAMPIRE VITAE', rune: 'ᚠ', house: 'House Aethel', icon: 'V', col: PAL.RED,
+        pairs: 'Basalt Tablets',
+        desc: '+1.2 HP/s Regen & +12% Damage/rk. [Pairs: Tablets]'
+    }
+};
+
+// === [MODULE: 04_state_and_init.js] — Game state, keyboard/touch/canvas inputs, stage & highway initialization, and stat multipliers ===
+// ============================================================================
+// CORE GAME STATE
+// ============================================================================
+const game = {
+    mode: 'TITLE', // 'TITLE' | 'HORDE' | 'LEVELUP' | 'HIGHWAY' | 'TRANSITION_BANNER' | 'VICTORY' | 'GAMEOVER'
+    paused: false,
+    selectedChar: 0,
+    selectedDraftIdx: 0,
+    stage: 1,
+    stageTimer: STAGE_DURATION,
+    bossSpawned: false,
+    midEliteSpawned: false,
+    churnBreach: false,
+    aegisUnlocked: false,
+    fuelRunResult: 'PENDING',
+    fuelIntegrityLeft: 0,
+    bonusHighwayXp: 0,
+    kills: 0,
+    time: 0,
+    shake: 0,
+    banner: '',
+    bannerTimer: 0,
+    transBanner: null,
+
+    p: {
+        x: 900, y: 900, fx: 1, fy: 0,
+        baseMaxHp: 105, hp: 105, maxHp: 105,
+        shield: 0, maxShield: 0,
+        xp: 0, nextXp: 18, level: 1,
+        invuln: 0, foundationFire: 0, carvedCount: 0,
+        weapons: {}, passives: {}, bindrunes: []
+    },
+
+    enemies: [], phantoms: [], projectiles: [], slashes: [],
+    pools: [], beams: [], lightnings: [], shockwaves: [],
+    gems: [], chests: [], floats: [], particles: [],
+    spawnTimer: 0,
+
+    draftType: 'PASSIVE', draftSite: '', draftOptions: [],
+
+    hw: {
+        timer: HIGHWAY_DURATION, cartX: 160, cartY: 186, speed: 145,
+        boostTimer: 0, roadScroll: 0, volatility: 0, invuln: 0,
+        hazards: [], pickups: [], spawnCd: 0.7, pickupCd: 0.85
+    }
+};
+
+// ============================================================================
+// INPUT HANDLING (KEYBOARD, MOUSE, TOUCH)
+// ============================================================================
+const keys = {};
+const pressed = {};
+
+function setKey(code, down) {
+    if (down && !keys[code]) pressed[code] = true;
+    keys[code] = down;
+    if (down) sfx.init();
+}
+
+window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    setKey(e.code, true);
+});
+window.addEventListener('keyup', (e) => setKey(e.code, false));
+
+document.querySelectorAll('[data-key]').forEach(btn => {
+    const code = btn.getAttribute('data-key');
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); setKey(code, true); }, { passive: false });
+    btn.addEventListener('touchend', (e) => { setKey(code, false); }, { passive: false });
+    btn.addEventListener('mousedown', () => setKey(code, true));
+    btn.addEventListener('mouseup', () => setKey(code, false));
+});
+
+document.getElementById('btnPause').addEventListener('click', () => { sfx.init(); togglePause(); });
+document.getElementById('btnAudio').addEventListener('click', (e) => {
+    sfx.init(); sfx.enabled = !sfx.enabled;
+    e.currentTarget.classList.toggle('on', sfx.enabled);
+    e.currentTarget.textContent = sfx.enabled ? '♪ AUDIO [M]' : '♪ MUTE [M]';
+});
+document.getElementById('btnHelp').addEventListener('click', () => {
+    document.getElementById('guideModal').classList.toggle('hidden');
+});
+document.getElementById('btnCloseGuide').addEventListener('click', () => {
+    document.getElementById('guideModal').classList.add('hidden');
+});
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+canvas.addEventListener('mousemove', (e) => {
+    if (game.mode !== 'LEVELUP') return;
+    const r = canvas.getBoundingClientRect();
+    const cy = ((e.clientY - r.top) / r.height) * H;
+    for (let i = 0; i < game.draftOptions.length; i++) {
+        const by = 62 + i * 52;
+        if (cy >= by && cy <= by + 46) game.selectedDraftIdx = i;
+    }
+});
+
+canvas.addEventListener('click', (e) => {
+    sfx.init();
+    const r = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - r.left) / r.width) * W;
+    const cy = ((e.clientY - r.top) / r.height) * H;
+
+    if (game.mode === 'TITLE') {
+        if (cy >= 72 && cy <= 188) {
+            if (cx >= 12 && cx <= 108) { game.selectedChar = 0; startRun(); }
+            else if (cx >= 112 && cx <= 208) { game.selectedChar = 1; startRun(); }
+            else if (cx >= 212 && cx <= 308) { game.selectedChar = 2; startRun(); }
+        } else if (cy > 188) startRun();
+        return;
+    }
+    if (game.mode === 'LEVELUP') {
+        for (let i = 0; i < game.draftOptions.length; i++) {
+            const by = 62 + i * 52;
+            if (cx >= 18 && cx <= W - 18 && cy >= by && cy <= by + 46) { applyDraftChoice(i); return; }
+        }
+        return;
+    }
+    if (game.mode === 'TRANSITION_BANNER' && game.transBanner && game.transBanner.allowSkip) {
+        const fn = game.transBanner.onDone; game.transBanner = null; fn(); return;
+    }
+    if (game.mode === 'VICTORY' || game.mode === 'GAMEOVER') game.mode = 'TITLE';
+});
+
+function togglePause() {
+    if (game.mode === 'HORDE' || game.mode === 'HIGHWAY') {
+        game.paused = !game.paused;
+        document.getElementById('btnPause').classList.toggle('on', game.paused);
+    }
+}
+// ============================================================================
+// RUN & STAGE INITIALIZATION
+// ============================================================================
+function startRun() {
+    const ch = CHARACTERS[game.selectedChar];
+    game.stage = 1; game.churnBreach = false; game.aegisUnlocked = false;
+    game.fuelRunResult = 'PENDING'; game.fuelIntegrityLeft = 0;
+    game.bonusHighwayXp = 0; game.kills = 0; game.paused = false;
+
+    const p = game.p;
+    p.x = ARENA_SIZE / 2; p.y = ARENA_SIZE / 2 + 48;
+    p.fx = 1; p.fy = 0;
+    p.baseMaxHp = ch.hp; p.maxHp = ch.hp; p.hp = ch.hp;
+    p.maxShield = ch.shield; p.shield = ch.shield;
+    p.xp = 0; p.nextXp = 16; p.level = 1;
+    p.invuln = 0; p.foundationFire = 0; p.carvedCount = 0;
+    p.weapons = {}; p.passives = {}; p.bindrunes = [];
+    p.weapons[ch.startWeapon] = { lv: 1, evolved: false, cd: 0.15 };
+
+    initHordeStage(1);
+}
+
+function recalcPlayerMaxStats() {
+    const p = game.p;
+    const tetherLv = p.passives.tether || 0;
+    const gloomLv = p.passives.gloom || 0;
+    const ch = CHARACTERS[game.selectedChar];
+
+    const newMaxHp = Math.round(p.baseMaxHp * (1 + tetherLv * 0.20));
+    if (newMaxHp > p.maxHp) p.hp += (newMaxHp - p.maxHp);
+    p.maxHp = newMaxHp;
+
+    let baseShieldCap = ch.shield + gloomLv * 15;
+    if (game.aegisUnlocked) {
+        const integrityBonus = 1.0 + 0.5 * (game.fuelIntegrityLeft / 100);
+        baseShieldCap += Math.round(p.maxHp * integrityBonus);
+    }
+    p.maxShield = baseShieldCap;
+    if (p.shield > p.maxShield) p.shield = p.maxShield;
+}
+
+function initHordeStage(stageNum) {
+    game.stage = stageNum; game.mode = 'HORDE'; game.stageTimer = STAGE_DURATION;
+    game.bossSpawned = false; game.midEliteSpawned = false;
+    game.enemies = []; game.phantoms = []; game.projectiles = [];
+    game.slashes = []; game.pools = []; game.beams = [];
+    game.lightnings = []; game.shockwaves = []; game.gems = [];
+    game.chests = []; game.floats = []; game.particles = [];
+    game.spawnTimer = 0.4;
+
+    const p = game.p;
+    p.x = ARENA_SIZE / 2; p.y = ARENA_SIZE / 2 + 52;
+    if (stageNum === 2 && game.bonusHighwayXp > 0) { p.xp += game.bonusHighwayXp; game.bonusHighwayXp = 0; }
+
+    if (stageNum === 1) {
+        recalcPlayerMaxStats();
+        showBanner("STAGE 1: SHADOWFEN — THE IRON RETORT (SURVIVE 2:30)", 4.0);
+    } else if (game.churnBreach) {
+        game.aegisUnlocked = false; p.shield = 0; recalcPlayerMaxStats(); p.shield = 0;
+        showBanner("CHURN BREACH! ZERO OVERSHIELD + AGGRESSIVE HORDE (+65% SPAWNS)!", 4.8);
+        for (let i = 0; i < 4; i++) spawnEnemy(i % 2 === 0 ? 'vampire' : 'berzerker', true);
+    } else {
+        game.aegisUnlocked = true; recalcPlayerMaxStats();
+        p.shield = p.maxShield; p.foundationFire = Math.max(p.foundationFire, 15.0);
+        showBanner(`ANCHOR-STONE AEGIS! +${p.shield} RUNIC OVERSHIELD & 15s FOUNDATION FIRE!`, 4.8);
+    }
+}
+
+function startHighwayTransition() {
+    game.mode = 'HIGHWAY';
+    const hw = game.hw;
+    hw.timer = HIGHWAY_DURATION; hw.cartX = W / 2; hw.cartY = 186;
+    hw.speed = 148; hw.boostTimer = 0; hw.roadScroll = 0;
+    hw.volatility = 0; hw.invuln = 0;
+    hw.hazards = []; hw.pickups = []; hw.spawnCd = 0.72; hw.pickupCd = 0.85;
+    showBanner("THE KING'S CHAIN HIGHWAY — DELIVER FUEL TO WORLD'S END GATE!", 4.0);
+}
+
+// ============================================================================
+// LORE-ACCURATE PASSIVE & CHARACTER STAT HELPERS
+// ============================================================================
+function getMoveSpeed() {
+    const ch = CHARACTERS[game.selectedChar];
+    const silkLv = game.p.passives.silk || 0;
+    const fireMult = game.p.foundationFire > 0 ? 1.50 : 1.0;
+    return ch.speed * (1 + silkLv * 0.15) * fireMult;
+}
+function getDodgeChance() { return Math.min(0.45, (game.p.passives.silk || 0) * 0.08); }
+function getCooldownMult() {
+    const ch = CHARACTERS[game.selectedChar];
+    const crowLv = game.p.passives.crow || 0;
+    const baseCd = Math.max(0.35, 1.0 - ch.cdBonus - crowLv * 0.10);
+    return game.p.foundationFire > 0 ? baseCd / 3.0 : baseCd;
+}
+function getProjSpeedMult() { return 1.0 + (game.p.passives.crow || 0) * 0.15; }
+function getDamageMult() { return 1.0 + (game.p.passives.vitae || 0) * 0.12; }
+function getRegenPerSec() { return (game.p.passives.vitae || 0) * 1.2; }
+function getAreaMult() { return 1.0 + (game.p.passives.gloom || 0) * 0.20; }
+function getKnockbackMult() { return 1.0 + (game.p.passives.tether || 0) * 0.15; }
+function getArmor() { return (game.p.passives.tether || 0) * 1.5; }
+function getMagnetRadius() {
+    const ch = CHARACTERS[game.selectedChar];
+    return 46 * ch.magBonus * (1.0 + (game.p.passives.palecap || 0) * 0.25);
+}
+function getXpGainMult() { return 1.0 + (game.p.passives.palecap || 0) * 0.10; }
+function getCartVolatilityReduction() { return Math.min(0.80, (game.p.passives.palecap || 0) * 0.25); }
+
+// === [MODULE: 05_horde_and_weapons.js] — Main update loop, horde spawner, 6 auto-weapons + Bindrune evolutions, enemies, bosses & Overshield ===
+// ============================================================================
+// MAIN UPDATE DISPATCHER & VAMPIRE SURVIVORS HORDE ENGINE
+// ============================================================================
+function update(dt) {
+    game.time += dt;
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 24);
+    if (game.bannerTimer > 0) game.bannerTimer -= dt;
+
+    if (pressed['KeyM']) document.getElementById('btnAudio').click();
+    if (pressed['Escape'] || pressed['KeyP']) togglePause();
+
+    if (game.mode === 'TITLE') {
+        if (pressed['ArrowLeft'] || pressed['KeyA']) game.selectedChar = (game.selectedChar + 2) % 3;
+        if (pressed['ArrowRight'] || pressed['KeyD']) game.selectedChar = (game.selectedChar + 1) % 3;
+        if (pressed['Digit1']) { game.selectedChar = 0; startRun(); }
+        else if (pressed['Digit2']) { game.selectedChar = 1; startRun(); }
+        else if (pressed['Digit3']) { game.selectedChar = 2; startRun(); }
+        else if (pressed['Enter'] || pressed['Space']) startRun();
+        clearPressed();
+        return;
+    }
+
+    if (game.mode === 'LEVELUP') {
+        if (pressed['ArrowUp'] || pressed['KeyW']) {
+            game.selectedDraftIdx = (game.selectedDraftIdx + game.draftOptions.length - 1) % game.draftOptions.length;
+        } else if (pressed['ArrowDown'] || pressed['KeyS']) {
+            game.selectedDraftIdx = (game.selectedDraftIdx + 1) % game.draftOptions.length;
+        } else if (pressed['Digit1'] && game.draftOptions[0]) applyDraftChoice(0);
+        else if (pressed['Digit2'] && game.draftOptions[1]) applyDraftChoice(1);
+        else if (pressed['Digit3'] && game.draftOptions[2]) applyDraftChoice(2);
+        else if (pressed['Enter'] || pressed['Space']) applyDraftChoice(game.selectedDraftIdx);
+        clearPressed();
+        return;
+    }
+
+    if (game.mode === 'TRANSITION_BANNER') {
+        game.transBanner.timer -= dt;
+        if (game.transBanner.timer <= 0 || (game.transBanner.allowSkip && (pressed['Enter'] || pressed['Space']))) {
+            const fn = game.transBanner.onDone; game.transBanner = null; fn();
+        }
+        clearPressed();
+        return;
+    }
+
+    if (game.mode === 'VICTORY' || game.mode === 'GAMEOVER') {
+        if (pressed['Enter'] || pressed['Space']) game.mode = 'TITLE';
+        clearPressed();
+        return;
+    }
+
+    if (game.paused) { clearPressed(); return; }
+
+    if (game.mode === 'HORDE') {
+        updateHorde(dt);
+        sfx.updateMusic(dt, 'HORDE', game.churnBreach || game.bossSpawned);
+    } else if (game.mode === 'HIGHWAY') {
+        updateHighway(dt);
+        sfx.updateMusic(dt, 'HIGHWAY', false);
+    }
+    clearPressed();
+}
+
+function clearPressed() { for (const k in pressed) delete pressed[k]; }
+function updateHorde(dt) {
+    const p = game.p;
+    if (p.invuln > 0) p.invuln -= dt;
+    if (p.foundationFire > 0) p.foundationFire = Math.max(0, p.foundationFire - dt);
+    const regen = getRegenPerSec();
+    if (regen > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + regen * dt);
+
+    const distToAnchor = Math.hypot(p.x - ARENA_SIZE / 2, p.y - ARENA_SIZE / 2);
+    if (game.stage === 2 && game.aegisUnlocked && p.maxShield > 0 && distToAnchor < 115) {
+        p.shield = Math.min(p.maxShield, p.shield + 4.5 * dt);
+    }
+
+    let mx = 0, my = 0;
+    if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
+    if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
+    if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+    if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+    if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my); mx /= len; my /= len;
+        p.fx = mx; p.fy = my;
+        const spd = getMoveSpeed();
+        p.x = Math.max(24, Math.min(ARENA_SIZE - 24, p.x + mx * spd * dt));
+        p.y = Math.max(24, Math.min(ARENA_SIZE - 24, p.y + my * spd * dt));
+    }
+
+    if (!game.bossSpawned) {
+        game.stageTimer = Math.max(0, game.stageTimer - dt);
+        const elapsed = STAGE_DURATION - game.stageTimer;
+        if (!game.midEliteSpawned && elapsed >= 72) {
+            game.midEliteSpawned = true; sfx.bossWarn();
+            if (game.stage === 1) { spawnEnemy('hunter', true); showBanner("ELITE: CONTRACT HUNTER AMBUSH! SLAY FOR RELIC CHEST!", 3.8); }
+            else { spawnEnemy('huntsman', true); showBanner("MINI-BOSS: THE HUNTSMAN & THE ORB! GUARANTEED EVO CHEST!", 4.2); }
+        }
+        if ((Math.floor(elapsed) === 40 || Math.floor(elapsed) === 112) && Math.floor(elapsed - dt) !== Math.floor(elapsed)) {
+            spawnEnemy(game.stage === 1 ? 'weevil' : 'berzerker', true);
+        }
+        if (game.stageTimer <= 0) {
+            game.bossSpawned = true; sfx.bossWarn();
+            if (game.stage === 1) { spawnBoss('matriarch'); showBanner("BOSS: SLAG-WEEVIL MATRIARCH! SECURE THE FUEL CRATE!", 4.4); }
+            else { spawnBoss('korvan'); showBanner("KORVAN THE VARIABLE — THE PALE SOVEREIGN SHEARS THE PASS!", 4.8); }
+        }
+    }
+
+    const breachSpawnMult = (game.stage === 2 && game.churnBreach) ? 1.65 : 1.0;
+    const elapsed = STAGE_DURATION - game.stageTimer;
+    const baseRate = (game.stage === 1 ? 1.15 : 1.55) + elapsed * 0.018;
+    game.spawnTimer -= dt * baseRate * breachSpawnMult;
+
+    if (game.spawnTimer <= 0 && game.enemies.length < 190) {
+        game.spawnTimer = 1.0;
+        const batch = (game.stage === 2 && game.churnBreach) ? 3 : 2;
+        for (let i = 0; i < batch; i++) {
+            let type = 'wendigo'; const r = Math.random();
+            if (game.stage === 1) { if (elapsed > 60 && r < 0.34) type = 'weevil'; else if (elapsed > 20 && r < 0.66) type = 'brigand'; }
+            else { if (r < 0.30) type = 'berzerker'; else if (r < 0.62) type = 'vampire'; else type = 'gorestag'; }
+            spawnEnemy(type, false);
+        }
+    }
+
+    updateWeapons(dt); updatePhantoms(dt); updateCombatEffects(dt); updateEnemies(dt); updateGemsAndChests(dt);
+
+    for (let i = game.particles.length - 1; i >= 0; i--) { const pt = game.particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; if (pt.life <= 0) game.particles.splice(i, 1); }
+    for (let i = game.floats.length - 1; i >= 0; i--) { game.floats[i].y -= 18 * dt; game.floats[i].life -= dt; if (game.floats[i].life <= 0) game.floats.splice(i, 1); }
+    for (let i = game.lightnings.length - 1; i >= 0; i--) { game.lightnings[i].life -= dt; if (game.lightnings[i].life <= 0) game.lightnings.splice(i, 1); }
+    for (let i = game.shockwaves.length - 1; i >= 0; i--) { const sw = game.shockwaves[i]; sw.r += 210 * dt; sw.life -= dt; if (sw.life <= 0) game.shockwaves.splice(i, 1); }
+
+    if (p.xp >= p.nextXp) { p.xp -= p.nextXp; p.level++; p.nextXp = Math.round(p.nextXp * 1.27 + 12); openAlternatingLevelUpDraft(); }
+}
+function spawnEnemy(type, isElite) {
+    const p = game.p, ang = Math.random() * Math.PI * 2, dist = 195 + Math.random() * 45;
+    const x = Math.max(24, Math.min(ARENA_SIZE - 24, p.x + Math.cos(ang) * dist));
+    const y = Math.max(24, Math.min(ARENA_SIZE - 24, p.y + Math.sin(ang) * dist));
+    const breachHp = (game.stage === 2 && game.churnBreach) ? 1.20 : 1.0;
+    const breachSpd = (game.stage === 2 && game.churnBreach) ? 1.25 : 1.0;
+    const stats = {
+        wendigo: { hp: 22, spd: 35, dmg: 8, xp: 5, r: 6, spr: 'wendigo' },
+        brigand: { hp: 30, spd: 42, dmg: 9, xp: 7, r: 6, spr: 'brigand' },
+        weevil: { hp: 46, spd: 29, dmg: 11, xp: 11, r: 7, spr: 'weevil' },
+        gorestag: { hp: 48, spd: 54, dmg: 12, xp: 12, r: 7, spr: 'gorestag' },
+        vampire: { hp: 58, spd: 46, dmg: 14, xp: 15, r: 6, spr: 'vampire' },
+        berzerker: { hp: 76, spd: 52, dmg: 17, xp: 19, r: 7, spr: 'berzerker' },
+        hunter: { hp: 185, spd: 48, dmg: 15, xp: 40, r: 8, spr: 'hunter' },
+        huntsman: { hp: 340, spd: 50, dmg: 19, xp: 65, r: 9, spr: 'huntsman' }
+    }[type];
+    const mult = (type === 'hunter' || type === 'huntsman') ? 1.0 : (isElite ? 4.0 : 1.0);
+    game.enemies.push({
+        type, spr: stats.spr, isElite, isBoss: false, hasOrb: type === 'huntsman', x, y, vx: 0, vy: 0,
+        hp: Math.round(stats.hp * mult * breachHp), maxHp: Math.round(stats.hp * mult * breachHp),
+        spd: stats.spd * breachSpd, dmg: stats.dmg, xp: stats.xp, r: isElite ? stats.r + 2 : stats.r,
+        bleed: 0, chill: 0, flash: 0, orbCd: 0
+    });
+}
+
+function spawnBoss(bossKind) {
+    const p = game.p, isKorvan = bossKind === 'korvan', breachHp = (isKorvan && game.churnBreach) ? 1.20 : 1.0;
+    game.enemies.push({
+        type: bossKind, spr: isKorvan ? 'wendigo' : 'weevil',
+        name: isKorvan ? 'KORVAN — THE PALE SOVEREIGN' : 'SLAG-WEEVIL MATRIARCH',
+        isElite: true, isBoss: true, x: p.x, y: Math.max(40, p.y - 135), vx: 0, vy: 0,
+        hp: Math.round((isKorvan ? 2100 : 920) * breachHp), maxHp: Math.round((isKorvan ? 2100 : 920) * breachHp),
+        spd: isKorvan ? 53 : 37, dmg: isKorvan ? 24 : 16, xp: 120, r: 14, bleed: 0, chill: 0, flash: 0, orbCd: 0, atkCd: 2.2
+    });
+}
+function updateWeapons(dt) {
+    const p = game.p, cdMult = getCooldownMult(), dmgMult = getDamageMult(), areaMult = getAreaMult(), projSpd = getProjSpeedMult();
+    for (const id in p.weapons) {
+        const w = p.weapons[id];
+        if (id === 'orbitals') continue;
+        w.cd -= dt;
+        if (w.cd > 0) continue;
+        const evo = w.evolved, lv = w.lv;
+
+        if (id === 'bolt') {
+            w.cd = (evo ? 0.30 : Math.max(0.38, 0.96 - lv * 0.07)) * cdMult;
+            const count = evo ? 3 : 1 + Math.floor(lv / 3), targets = getNearestEnemies(count);
+            if (targets.length > 0) {
+                sfx.shoot();
+                targets.forEach(t => {
+                    const ang = Math.atan2(t.y - p.y, t.x - p.x);
+                    game.projectiles.push({
+                        x: p.x, y: p.y, vx: Math.cos(ang) * 225 * projSpd, vy: Math.sin(ang) * 225 * projSpd,
+                        dmg: Math.round((evo ? 40 : 15 + lv * 4.5) * dmgMult), pierce: evo ? 5 : 1 + Math.floor(lv / 3),
+                        chain: evo ? 2 : 0, bleed: evo, col: evo ? PAL.WHITE : PAL.CYAN, r: evo ? 4 : 3, life: 1.25, hitIds: new Set()
+                    });
+                });
+            }
+        } else if (id === 'cleaver') {
+            w.cd = (evo ? 0.68 : Math.max(0.75, 1.30 - lv * 0.07)) * cdMult;
+            sfx.slash();
+            const dmg = Math.round((evo ? 58 : 20 + lv * 6) * dmgMult);
+            if (evo) {
+                const rad = Math.round(62 * areaMult);
+                game.slashes.push({ x: p.x, y: p.y, w: rad * 2, h: rad * 2, circular: true, r: rad, dmg, spawnPhantom: true, col: PAL.CYAN, life: 0.22, hitIds: new Set() });
+            } else {
+                const wLen = Math.round((44 + lv * 5) * areaMult), hLen = Math.round((16 + lv * 2) * areaMult), dir = p.fx >= 0 ? 1 : -1;
+                game.slashes.push({ x: p.x + dir * (wLen * 0.52), y: p.y, w: wLen, h: hLen, dmg, col: PAL.GOLD, life: 0.18, hitIds: new Set() });
+                if (lv >= 3) game.slashes.push({ x: p.x - dir * (wLen * 0.52), y: p.y - 4, w: wLen, h: hLen, dmg, col: PAL.AMBER, life: 0.18, hitIds: new Set() });
+            }
+        } else if (id === 'daggers') {
+            w.cd = (evo ? 0.24 : Math.max(0.28, 0.68 - lv * 0.05)) * cdMult;
+            sfx.shoot();
+            const count = evo ? 5 : 1 + Math.floor((lv + 1) / 2), baseAng = Math.atan2(p.fy, p.fx);
+            for (let i = 0; i < count; i++) {
+                const a = baseAng + (i - (count - 1) / 2) * 0.14;
+                game.projectiles.push({
+                    x: p.x, y: p.y, vx: Math.cos(a) * 240 * projSpd, vy: Math.sin(a) * 240 * projSpd, spd: 240 * projSpd,
+                    dmg: Math.round((evo ? 30 : 12 + lv * 3.5) * dmgMult), pierce: evo ? 3 : 1 + Math.floor(lv / 6),
+                    homing: evo, executeCrit: evo, col: evo ? PAL.RED : PAL.PURPLE, r: 3, life: 1.05, hitIds: new Set()
+                });
+            }
+        } else if (id === 'siphon') {
+            w.cd = (evo ? 1.50 : Math.max(1.65, 2.7 - lv * 0.14)) * cdMult;
+            const count = evo ? 3 : 1 + Math.floor(lv / 3);
+            for (let i = 0; i < count; i++) {
+                game.pools.push({
+                    x: p.x + (Math.random() - 0.5) * 145, y: p.y + (Math.random() - 0.5) * 105,
+                    r: Math.round((evo ? 38 : 20 + lv * 3) * areaMult), dmg: Math.round((evo ? 20 : 7 + lv * 2.5) * dmgMult),
+                    vortex: evo, tick: 0, life: evo ? 4.4 : 3.1, col: evo ? PAL.PURPLE : PAL.FUEL
+                });
+            }
+        } else if (id === 'photonic') {
+            w.cd = (evo ? 0.92 : Math.max(1.10, 2.05 - lv * 0.12)) * cdMult;
+            const count = evo ? 4 : 1 + Math.floor(lv / 3);
+            const candidates = game.enemies.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < 170).sort((a, b) => b.hp - a.hp);
+            if (candidates.length > 0) {
+                sfx.zap();
+                for (let i = 0; i < Math.min(count, candidates.length); i++) {
+                    const t = candidates[i], r = Math.round((evo ? 28 : 16 + lv * 2) * areaMult), dmg = Math.round((evo ? 66 : 26 + lv * 7) * dmgMult);
+                    game.beams.push({ x: t.x, y: t.y, r, col: evo ? PAL.WHITE : PAL.AMBER, life: 0.26 });
+                    for (let j = game.enemies.length - 1; j >= 0; j--) {
+                        if (Math.hypot(game.enemies[j].x - t.x, game.enemies[j].y - t.y) <= r + game.enemies[j].r) hitEnemy(j, dmg, 24, {});
+                    }
+                    if (evo) game.pools.push({ x: t.x, y: t.y, r: Math.round(24 * areaMult), dmg: Math.round(15 * dmgMult), solar: true, tick: 0, life: 2.6, col: PAL.GOLD });
+                }
+            }
+        }
+    }
+    if (p.weapons.orbitals) {
+        const w = p.weapons.orbitals, count = w.evolved ? 6 : 2 + Math.floor(w.lv / 2);
+        const rad = (w.evolved ? 52 : 34 + w.lv * 2.5) * areaMult, rotSpd = (w.evolved ? 5.2 : 3.0) * projSpd;
+        const dmg = Math.round((w.evolved ? 34 : 12 + w.lv * 3.5) * dmgMult);
+        if (w.evolved) {
+            const wardR = 30 * areaMult;
+            for (let j = game.enemies.length - 1; j >= 0; j--) {
+                const e = game.enemies[j];
+                if (Math.hypot(e.x - p.x, e.y - p.y) <= wardR + e.r) {
+                    e.chill = 1.2;
+                    if (!e.wardTick || e.wardTick <= 0) { e.wardTick = 0.45; hitEnemy(j, Math.round(14 * dmgMult), 15, {}); }
+                }
+            }
+        }
+        for (let i = 0; i < count; i++) {
+            const a = game.time * rotSpd + (i * Math.PI * 2) / count, ox = p.x + Math.cos(a) * rad, oy = p.y + Math.sin(a) * rad;
+            for (let j = game.enemies.length - 1; j >= 0; j--) {
+                const e = game.enemies[j];
+                if (e.orbCd > 0) continue;
+                if (Math.hypot(e.x - ox, e.y - oy) < e.r + 7) { e.orbCd = 0.30; if (w.evolved) e.chill = 1.5; hitEnemy(j, dmg, 48, {}); }
+            }
+        }
+    }
+}
+
+function updatePhantoms(dt) {
+    const dmgMult = getDamageMult();
+    for (let i = game.phantoms.length - 1; i >= 0; i--) {
+        const ph = game.phantoms[i]; ph.life -= dt;
+        if (ph.life <= 0) { game.phantoms.splice(i, 1); continue; }
+        const nearest = getNearestEnemies(1)[0];
+        if (nearest) {
+            const ang = Math.atan2(nearest.y - ph.y, nearest.x - ph.x);
+            ph.x += Math.cos(ang) * 135 * dt; ph.y += Math.sin(ang) * 135 * dt;
+            for (let j = game.enemies.length - 1; j >= 0; j--) {
+                const e = game.enemies[j];
+                if (Math.hypot(e.x - ph.x, e.y - ph.y) < e.r + 7) { hitEnemy(j, Math.round(28 * dmgMult), 30, {}); ph.life = 0; break; }
+            }
+        }
+    }
+}
+
+function getNearestEnemies(count) {
+    const p = game.p;
+    return game.enemies.map(e => ({ e, d: Math.hypot(e.x - p.x, e.y - p.y) })).filter(o => o.d < 195).sort((a, b) => a.d - b.d).slice(0, count).map(o => o.e);
+}
+function updateCombatEffects(dt) {
+    for (let i = game.projectiles.length - 1; i >= 0; i--) {
+        const pr = game.projectiles[i];
+        if (pr.homing && !pr.enemyShot && game.enemies.length > 0) {
+            let best = null, bestD = 150;
+            for (const e of game.enemies) {
+                if (pr.hitIds.has(e)) continue;
+                const d = Math.hypot(e.x - pr.x, e.y - pr.y);
+                if (d < bestD) { bestD = d; best = e; }
+            }
+            if (best) {
+                const a = Math.atan2(best.y - pr.y, best.x - pr.x);
+                pr.vx = Math.cos(a) * pr.spd; pr.vy = Math.sin(a) * pr.spd;
+            }
+        }
+        pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+        if (pr.enemyShot) {
+            if (Math.hypot(pr.x - game.p.x, pr.y - game.p.y) < 9) { hurtPlayer(pr.dmg); game.projectiles.splice(i, 1); continue; }
+        } else {
+            for (let j = game.enemies.length - 1; j >= 0; j--) {
+                const e = game.enemies[j];
+                if (pr.hitIds.has(e)) continue;
+                if (Math.hypot(e.x - pr.x, e.y - pr.y) < e.r + pr.r) {
+                    pr.hitIds.add(e);
+                    let dVal = pr.dmg;
+                    if (pr.executeCrit && (e.hp / e.maxHp) < 0.35 && !e.isBoss) dVal *= 2;
+                    if (pr.bleed) e.bleed = 2.5;
+                    if (pr.chain > 0) {
+                        for (let k = game.enemies.length - 1; k >= 0; k--) {
+                            const o = game.enemies[k];
+                            if (o !== e && Math.hypot(o.x - e.x, o.y - e.y) < 58) {
+                                game.lightnings.push({ x1: e.x, y1: e.y, x2: o.x, y2: o.y, life: 0.14 });
+                                hitEnemy(k, Math.round(dVal * 0.65), 15, {}); break;
+                            }
+                        }
+                    }
+                    hitEnemy(j, dVal, 34, {});
+                    pr.pierce--;
+                    if (pr.pierce <= 0) { pr.life = 0; break; }
+                }
+            }
+        }
+        if (pr.life <= 0) game.projectiles.splice(i, 1);
+    }
+
+    for (let i = game.slashes.length - 1; i >= 0; i--) {
+        const s = game.slashes[i]; s.life -= dt;
+        for (let j = game.enemies.length - 1; j >= 0; j--) {
+            const e = game.enemies[j];
+            if (s.hitIds.has(e)) continue;
+            const hit = s.circular ? Math.hypot(e.x - s.x, e.y - s.y) <= s.r + e.r
+                : (Math.abs(e.x - s.x) < s.w * 0.5 + e.r && Math.abs(e.y - s.y) < s.h * 0.5 + e.r);
+            if (hit) { s.hitIds.add(e); hitEnemy(j, s.dmg, 58, { spawnPhantom: s.spawnPhantom }); }
+        }
+        if (s.life <= 0) game.slashes.splice(i, 1);
+    }
+
+    for (let i = game.pools.length - 1; i >= 0; i--) {
+        const po = game.pools[i]; po.life -= dt; po.tick -= dt;
+        if (po.vortex) {
+            for (const e of game.enemies) {
+                if (e.isBoss) continue;
+                const d = Math.hypot(po.x - e.x, po.y - e.y);
+                if (d > 4 && d < po.r + 22) { e.x += ((po.x - e.x) / d) * 38 * dt; e.y += ((po.y - e.y) / d) * 38 * dt; }
+            }
+        }
+        if (po.tick <= 0) {
+            po.tick = 0.34;
+            for (let j = game.enemies.length - 1; j >= 0; j--) {
+                if (Math.hypot(game.enemies[j].x - po.x, game.enemies[j].y - po.y) < po.r + game.enemies[j].r) hitEnemy(j, po.dmg, 6, {});
+            }
+        }
+        if (po.life <= 0) game.pools.splice(i, 1);
+    }
+    for (let i = game.beams.length - 1; i >= 0; i--) { game.beams[i].life -= dt; if (game.beams[i].life <= 0) game.beams.splice(i, 1); }
+}
+function updateEnemies(dt) {
+    const p = game.p;
+    for (let i = game.enemies.length - 1; i >= 0; i--) {
+        const e = game.enemies[i];
+        if (e.flash > 0) e.flash -= dt;
+        if (e.orbCd > 0) e.orbCd -= dt;
+        if (e.wardTick > 0) e.wardTick -= dt;
+        if (e.chill > 0) e.chill -= dt;
+        if (e.bleed > 0) {
+            e.bleed -= dt;
+            if (Math.random() < dt * 3) { hitEnemy(i, 6, 0, {}); if (!game.enemies[i]) continue; }
+        }
+        const chillMult = e.chill > 0 ? 0.50 : 1.0;
+        const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+        e.x += (dx / d) * e.spd * chillMult * dt + e.vx * dt;
+        e.y += (dy / d) * e.spd * chillMult * dt + e.vy * dt;
+        e.vx *= Math.pow(0.01, dt); e.vy *= Math.pow(0.01, dt);
+
+        for (let k = i - 1; k >= Math.max(0, i - 14); k--) {
+            const o = game.enemies[k];
+            if (!o) continue;
+            const sx = e.x - o.x, sy = e.y - o.y, sd = Math.hypot(sx, sy), minD = e.r + o.r;
+            if (sd > 0 && sd < minD) {
+                const push = (minD - sd) * 0.35;
+                e.x += (sx / sd) * push; e.y += (sy / sd) * push;
+                o.x -= (sx / sd) * push; o.y -= (sy / sd) * push;
+            }
+        }
+        if (e.isBoss) {
+            e.atkCd -= dt;
+            if (e.atkCd <= 0) {
+                e.atkCd = e.type === 'korvan' ? 2.0 : 2.7;
+                const shots = e.type === 'korvan' ? 9 : 5, baseA = Math.atan2(dy, dx);
+                for (let s = 0; s < shots; s++) {
+                    const a = baseA + (s * Math.PI * 2) / shots;
+                    game.projectiles.push({
+                        x: e.x, y: e.y, vx: Math.cos(a) * 115, vy: Math.sin(a) * 115,
+                        dmg: 15, enemyShot: true, col: e.type === 'korvan' ? PAL.WENDIGO : PAL.FUEL, r: 4, life: 2.2
+                    });
+                }
+            }
+        }
+        if (d < e.r + 6) hurtPlayer(e.dmg);
+    }
+}
+
+function hitEnemy(idx, dmg, knock, opts = {}) {
+    const e = game.enemies[idx];
+    if (!e) return;
+    e.hp -= dmg; e.flash = 0.10;
+    const ang = Math.atan2(e.y - game.p.y, e.x - game.p.x);
+    const kb = (e.isBoss ? knock * 0.15 : knock) * getKnockbackMult();
+    e.vx += Math.cos(ang) * kb; e.vy += Math.sin(ang) * kb;
+    game.floats.push({ x: e.x + (Math.random() - 0.5) * 6, y: e.y - 8, txt: String(Math.round(dmg)), col: PAL.WHITE, life: 0.42 });
+
+    if (e.hp <= 0) {
+        game.kills++;
+        spawnParticles(e.x, e.y, e.isBoss ? PAL.GOLD : PAL.RED, e.isBoss ? 26 : 5);
+        if (opts.spawnPhantom && game.phantoms.length < 6 && Math.random() < 0.35) game.phantoms.push({ x: e.x, y: e.y, life: 5.5 });
+        if (e.isBoss) {
+            if (e.type === 'matriarch') { game.chests.push({ x: e.x, y: e.y, kind: 'fuel_crate' }); showBanner("MATRIARCH SLAIN! TOUCH THE VOLATILE RUNIC FUEL CRATE!", 4.5); }
+            else if (e.type === 'korvan') { sfx.chest(); game.mode = 'VICTORY'; }
+        } else if (e.isElite) { game.chests.push({ x: e.x, y: e.y, kind: 'chest' }); }
+        else { const tier = e.xp >= 15 ? 'red' : (e.xp >= 10 ? 'green' : 'blue'); game.gems.push({ x: e.x, y: e.y, xp: e.xp, tier }); }
+        game.enemies.splice(idx, 1);
+    }
+}
+
+function hurtPlayer(dmg) {
+    const p = game.p;
+    if (p.invuln > 0) return;
+    if (Math.random() < getDodgeChance()) {
+        p.invuln = 0.28;
+        game.floats.push({ x: p.x, y: p.y - 12, txt: 'DODGE!', col: PAL.PURPLE, life: 0.55 });
+        return;
+    }
+    const mitigated = Math.max(2, Math.round(dmg - getArmor()));
+    if (p.shield > 0) {
+        const absorbed = Math.min(p.shield, mitigated);
+        p.shield -= absorbed;
+        const leftover = mitigated - absorbed;
+        if (leftover > 0) p.hp -= leftover;
+        p.invuln = 0.38; sfx.shieldHit();
+        game.shockwaves.push({ x: p.x, y: p.y, r: 8, life: 0.30 });
+        spawnParticles(p.x, p.y, PAL.AEGIS, 12);
+        for (let j = game.enemies.length - 1; j >= 0; j--) {
+            const e = game.enemies[j], d = Math.hypot(e.x - p.x, e.y - p.y);
+            if (d < 78) {
+                const a = Math.atan2(e.y - p.y, e.x - p.x), push = e.isBoss ? 45 : 195;
+                e.vx += Math.cos(a) * push; e.vy += Math.sin(a) * push;
+                hitEnemy(j, 12, 20, {});
+            }
+        }
+        if (p.hp <= 0) { p.hp = 0; game.mode = 'GAMEOVER'; }
+        return;
+    }
+    p.hp -= mitigated; p.invuln = 0.45; game.shake = 4; sfx.hurt();
+    if (p.hp <= 0) { p.hp = 0; game.mode = 'GAMEOVER'; }
+}
+
+function updateGemsAndChests(dt) {
+    const p = game.p, mag = getMagnetRadius(), xpMult = getXpGainMult();
+    for (let i = game.gems.length - 1; i >= 0; i--) {
+        const g = game.gems[i], d = Math.hypot(p.x - g.x, p.y - g.y);
+        if (d < mag) { const ang = Math.atan2(p.y - g.y, p.x - g.x); g.x += Math.cos(ang) * 225 * dt; g.y += Math.sin(ang) * 225 * dt; }
+        if (d < 10) { p.xp += g.xp * xpMult; sfx.gem(); game.gems.splice(i, 1); }
+    }
+    for (let i = game.chests.length - 1; i >= 0; i--) {
+        const c = game.chests[i];
+        if (Math.hypot(p.x - c.x, p.y - c.y) < 16) {
+            game.chests.splice(i, 1);
+            if (c.kind === 'fuel_crate') {
+                sfx.chest(); game.mode = 'TRANSITION_BANNER';
+                game.transBanner = {
+                    title: 'VOLATILE RUNIC FUEL CRATE SECURED!',
+                    sub: "ENTERING KING'S CHAIN 4-LANE HIGHWAY FUEL RUN (45s)...",
+                    detail: 'DELIVER UNDER 100% VOLATILITY TO UNLOCK ANCHOR-STONE AEGIS!',
+                    col: PAL.FUEL, timer: 2.8, allowSkip: true, onDone: () => startHighwayTransition()
+                };
+                return;
+            } else openEvolutionChest();
+        }
+    }
+}
+
+// === [MODULE: 06_drafts_and_highway.js] — Alternating Even/Odd level-up drafts, evolution chests, and 45s 4-lane King's Chain Highway Fuel Run ===
+// ============================================================================
+// ALTERNATING LEVEL-UP REWARD SYSTEM (EVEN = PASSIVE RUNE | ODD = ACTIVE WEAPON)
+// ============================================================================
+function openAlternatingLevelUpDraft() {
+    const p = game.p;
+    game.mode = 'LEVELUP';
+    game.selectedDraftIdx = 0;
+
+    const isEven = (p.level % 2 === 0);
+    game.draftType = isEven ? 'PASSIVE' : 'WEAPON';
+
+    const pool = [];
+    if (isEven) {
+        sfx.carveRune();
+        game.draftSite = BODY_SITES[p.carvedCount % BODY_SITES.length];
+        const pCount = Object.keys(p.passives).length;
+        for (const id in PASSIVE_DEFS) {
+            const cur = p.passives[id] || 0;
+            if (cur > 0 && cur < 5) pool.push({ kind: 'passive', id, nextLv: cur + 1, maxLv: 5, def: PASSIVE_DEFS[id] });
+            else if (cur === 0 && pCount < 6) pool.push({ kind: 'passive', id, nextLv: 1, maxLv: 5, def: PASSIVE_DEFS[id] });
+        }
+    } else {
+        sfx.levelUp();
+        game.draftSite = '';
+        const wCount = Object.keys(p.weapons).length;
+        for (const id in WEAPON_DEFS) {
+            const cur = p.weapons[id];
+            if (cur && cur.lv < 8) pool.push({ kind: 'weapon', id, nextLv: cur.lv + 1, maxLv: 8, def: WEAPON_DEFS[id] });
+            else if (!cur && wCount < 6) pool.push({ kind: 'weapon', id, nextLv: 1, maxLv: 8, def: WEAPON_DEFS[id] });
+        }
+    }
+
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    game.draftOptions = pool.slice(0, 3);
+
+    if (game.draftOptions.length === 0) {
+        game.draftOptions = [
+            { kind: 'aegis_topup', id: 'aegis_topup', nextLv: 0, def: { name: 'GLOOM-GLASS AEGIS INFUSION', col: PAL.AEGIS, desc: 'Gain +45 Runic Barrier Overshield (+Max Cap if needed)!' } },
+            { kind: 'vitae_heal', id: 'vitae_heal', nextLv: 0, def: { name: 'ROYAL CRIMSON VITAE DRAUGHT', col: PAL.RED, desc: 'Restore +50% Max HP & trigger 8s Foundation Fire!' } }
+        ];
+    }
+}
+
+function applyDraftChoice(idx) {
+    const opt = game.draftOptions[idx];
+    if (!opt) return;
+    const p = game.p;
+    sfx.gem();
+
+    if (opt.kind === 'weapon') {
+        if (!p.weapons[opt.id]) p.weapons[opt.id] = { lv: 1, evolved: false, cd: 0.1 };
+        else p.weapons[opt.id].lv++;
+    } else if (opt.kind === 'passive') {
+        p.passives[opt.id] = (p.passives[opt.id] || 0) + 1;
+        p.carvedCount++;
+        const prevMaxShield = p.maxShield;
+        recalcPlayerMaxStats();
+        if (p.maxShield > prevMaxShield) p.shield += (p.maxShield - prevMaxShield);
+        if (p.carvedCount % 6 === 0) {
+            p.foundationFire = Math.max(p.foundationFire, 12.0);
+            showBanner(`TIER BREAKTHROUGH (6 BODY SITES CARVED)! 12s FOUNDATION FIRE!`, 4.2);
+        }
+    } else if (opt.kind === 'aegis_topup') {
+        p.maxShield += 45;
+        p.shield = Math.min(p.maxShield, p.shield + 45);
+    } else if (opt.kind === 'vitae_heal') {
+        p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.5));
+        p.foundationFire = Math.max(p.foundationFire, 8.0);
+    }
+    game.mode = 'HORDE';
+}
+
+function openEvolutionChest() {
+    const p = game.p;
+    sfx.chest();
+    p.hp = Math.min(p.maxHp, p.hp + 30);
+    if (p.maxShield > 0) p.shield = Math.min(p.maxShield, p.shield + 25);
+
+    for (const id in p.weapons) {
+        const w = p.weapons[id], def = WEAPON_DEFS[id];
+        if (w.lv >= 5 && !w.evolved && (p.passives[def.evoWith] || 0) >= 1) {
+            w.evolved = true;
+            p.bindrunes.push(def.evoName);
+            p.foundationFire = Math.max(p.foundationFire, 10.0);
+            showBanner(`BINDRUNE EVOLVED: ${def.evoName}! +10s FOUNDATION FIRE!`, 4.6);
+            return;
+        }
+    }
+
+    const upgradable = Object.keys(p.weapons).filter(id => p.weapons[id].lv < 8);
+    if (upgradable.length > 0) {
+        const pick = upgradable[Math.floor(Math.random() * upgradable.length)];
+        p.weapons[pick].lv++;
+        showBanner(`RELIC CHEST: ${WEAPON_DEFS[pick].name} UPGRADED TO LV ${p.weapons[pick].lv}!`, 3.6);
+    } else {
+        p.xp += 45;
+        showBanner("RELIC CHEST: +30 HP, +25 SHIELD & +45 XP!", 3.4);
+    }
+}
+// ============================================================================
+// RETRO 4-LANE HIGHWAY FUEL-RUN TRANSITION (45 SECONDS)
+// ============================================================================
+function updateHighway(dt) {
+    const hw = game.hw;
+    hw.timer = Math.max(0, hw.timer - dt);
+    if (hw.invuln > 0) hw.invuln -= dt;
+    if (hw.boostTimer > 0) hw.boostTimer -= dt;
+
+    const steer = (keys['ArrowRight'] || keys['KeyD'] ? 1 : 0) - (keys['ArrowLeft'] || keys['KeyA'] ? 1 : 0);
+    hw.cartX = Math.max(76, Math.min(244, hw.cartX + steer * 142 * dt));
+
+    const accel = (keys['ArrowUp'] || keys['KeyW'] ? 1 : 0) - (keys['ArrowDown'] || keys['KeyS'] ? 1 : 0);
+    const maxSpd = hw.boostTimer > 0 ? 255 : 215;
+    hw.speed = Math.max(95, Math.min(maxSpd, hw.speed + accel * 130 * dt + (hw.boostTimer > 0 ? 90 * dt : 0)));
+    hw.roadScroll = (hw.roadScroll + hw.speed * dt) % 24;
+
+    hw.spawnCd -= dt;
+    if (hw.spawnCd <= 0) {
+        hw.spawnCd = 0.54 + Math.random() * 0.34;
+        const lane = Math.floor(Math.random() * 4);
+        const lx = 86 + lane * 48;
+        const r = Math.random();
+        let kind = 'crown', spd = 68, swerve = 0;
+        if (r < 0.20) { kind = 'grimsby'; spd = 46; }
+        else if (r < 0.42) { kind = 'raider'; spd = 84; swerve = (Math.random() < 0.5 ? 1 : -1) * 34; }
+        else if (r < 0.62) { kind = 'log'; spd = 0; }
+        else if (r < 0.82) { kind = 'fissure'; spd = 0; }
+        else { kind = 'shackle'; spd = 10; swerve = 22; }
+        hw.hazards.push({ kind, x: lx, y: -24, spd, swerve });
+    }
+
+    hw.pickupCd -= dt;
+    if (hw.pickupCd <= 0) {
+        hw.pickupCd = 0.85;
+        const lane = Math.floor(Math.random() * 4);
+        const kind = Math.random() < 0.25 ? 'vine_boost' : 'xp_shard';
+        hw.pickups.push({ kind, x: 86 + lane * 48, y: -16 });
+    }
+
+    const red = getCartVolatilityReduction();
+    const volMult = 1.0 - red;
+
+    for (let i = hw.hazards.length - 1; i >= 0; i--) {
+        const h = hw.hazards[i];
+        h.y += (hw.speed + h.spd) * dt;
+        if (h.swerve) {
+            h.x += h.swerve * dt;
+            if (h.x < 76 || h.x > 244) h.swerve *= -1;
+        }
+        if (hw.invuln <= 0 && Math.abs(h.x - hw.cartX) < 14 && Math.abs(h.y - hw.cartY) < 15) {
+            hw.invuln = 0.85; game.shake = 7; sfx.crash();
+            const baseHit = h.kind === 'grimsby' ? 38 : (h.kind === 'fissure' ? 30 : 34);
+            const gain = Math.max(6, Math.round(baseHit * volMult));
+            hw.volatility = Math.min(100, hw.volatility + gain);
+            spawnParticles(hw.cartX, hw.cartY, PAL.FUEL, 14);
+            hw.hazards.splice(i, 1);
+
+            if (hw.volatility >= 100) {
+                sfx.detonate(); game.churnBreach = true; game.aegisUnlocked = false;
+                game.fuelIntegrityLeft = 0; game.fuelRunResult = 'CHURN BREACH (100% VOLATILITY)';
+                game.mode = 'TRANSITION_BANNER';
+                game.transBanner = {
+                    title: 'FUEL CART DETONATED — CHURN BREACH!',
+                    sub: 'ZERO OVERSHIELD | +65% SPAWNS, +25% SPD, +20% HP & ELITES!',
+                    detail: "PRESS [SPACE / ENTER] OR WAIT TO DEFEND WORLD'S END GATE",
+                    col: PAL.RED, timer: 3.6, allowSkip: true,
+                    onDone: () => initHordeStage(2)
+                };
+                return;
+            }
+            continue;
+        }
+        if (h.y > H + 30) hw.hazards.splice(i, 1);
+    }
+
+    for (let i = hw.pickups.length - 1; i >= 0; i--) {
+        const pk = hw.pickups[i];
+        pk.y += hw.speed * dt;
+        if (Math.abs(pk.x - hw.cartX) < 14 && Math.abs(pk.y - hw.cartY) < 14) {
+            if (pk.kind === 'vine_boost') { sfx.boost(); hw.boostTimer = 2.4; hw.volatility = Math.max(0, hw.volatility - 8); }
+            else { game.bonusHighwayXp += 16; sfx.gem(); }
+            hw.pickups.splice(i, 1);
+            continue;
+        }
+        if (pk.y > H + 20) hw.pickups.splice(i, 1);
+    }
+
+    if (hw.timer <= 0) {
+        sfx.chest(); game.churnBreach = false; game.aegisUnlocked = true;
+        game.fuelIntegrityLeft = Math.max(0, 100 - hw.volatility);
+        const pct = Math.round(100 + 50 * (game.fuelIntegrityLeft / 100));
+        game.fuelRunResult = `DELIVERED (${game.fuelIntegrityLeft}% INTEGRITY -> ${pct}% AEGIS)`;
+        game.mode = 'TRANSITION_BANNER';
+        game.transBanner = {
+            title: "FUEL DELIVERED — ANCHOR-STONE AEGIS IGNITED!",
+            sub: `RUNIC BARRIER OVERSHIELD (${pct}% MAX HP) + 15s FOUNDATION FIRE!`,
+            detail: 'SHOCKWAVE ON HIT • NO HIT-STUN • REGENS NEAR ANCHOR-STONE!',
+            col: PAL.AEGIS, timer: 3.6, allowSkip: true,
+            onDone: () => initHordeStage(2)
+        };
+    }
+}
+
+function spawnParticles(x, y, col, count = 8) {
+    for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, s = 25 + Math.random() * 65;
+        game.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, col, life: 0.35 + Math.random() * 0.2 });
+    }
+}
+function showBanner(msg, dur = 3.2) { game.banner = msg; game.bannerTimer = dur; }
+
+// === [MODULE: 07_renderer_and_loop.js] — Horde arena, hex Aegis shield, HUD, Highway renderer, Title/Draft/Ending screens & 60fps loop ===
+// ============================================================================
+// 8-BIT NES RENDERER
+// ============================================================================
+function render() {
+    ctx.fillStyle = PAL.BLACK;
+    ctx.fillRect(0, 0, W, H);
+
+    if (game.mode === 'TITLE') { renderTitle(); return; }
+    if (game.mode === 'HIGHWAY') { renderHighway(); return; }
+    if (game.mode === 'TRANSITION_BANNER') { renderTransitionBanner(); return; }
+
+    renderHordeArena();
+    renderHordeHUD();
+
+    if (game.bannerTimer > 0 && game.banner) {
+        ctx.fillStyle = 'rgba(8,8,12,0.92)';
+        ctx.fillRect(6, 38, W - 12, 13);
+        const bCol = game.churnBreach ? PAL.RED : (game.aegisUnlocked ? PAL.AEGIS : PAL.GOLD);
+        ctx.strokeStyle = bCol;
+        ctx.strokeRect(6.5, 38.5, W - 13, 12);
+        txtCenter(game.banner, W / 2, 42, bCol, 4);
+    }
+
+    if (game.mode === 'LEVELUP') renderLevelUpModal();
+    else if (game.paused) renderPauseOverlay();
+    else if (game.mode === 'VICTORY') renderEndScreen(true);
+    else if (game.mode === 'GAMEOVER') renderEndScreen(false);
+
+    if (typeof RendererCore !== 'undefined') {
+        RendererCore.runPhase('post-render', ctx, { width: W, height: H, time: game.time, mode: game.mode });
+    }
+}
+
+function renderHordeArena() {
+    const p = game.p;
+    const sx = game.shake > 0 ? Math.round((Math.random() - 0.5) * game.shake) : 0;
+    const sy = game.shake > 0 ? Math.round((Math.random() - 0.5) * game.shake) : 0;
+    const camX = Math.round(p.x - W / 2) + sx;
+    const camY = Math.round(p.y - H / 2) + sy;
+
+    ctx.fillStyle = game.stage === 1 ? PAL.SWAMP_BG : PAL.CRAG_BG;
+    ctx.fillRect(0, 0, W, H);
+
+    const tileCol = game.stage === 1 ? PAL.SWAMP_TILE : PAL.CRAG_TILE;
+    const startC = Math.floor(camX / 32), startR = Math.floor(camY / 32);
+    ctx.fillStyle = tileCol;
+    for (let r = startR; r <= startR + 9; r++) {
+        for (let c = startC; c <= startC + 12; c++) {
+            if ((r + c) % 2 === 0) ctx.fillRect(c * 32 - camX, r * 32 - camY, 32, 32);
+        }
+    }
+
+    const ax = Math.round(ARENA_SIZE / 2 - camX), ay = Math.round(ARENA_SIZE / 2 - camY);
+    if (game.stage === 2 && game.aegisUnlocked) {
+        ctx.strokeStyle = 'rgba(100,248,255,0.28)';
+        ctx.beginPath(); ctx.arc(ax, ay, 115, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = PAL.GRAY_MD; ctx.fillRect(ax - 46, ay - 2, 92, 4); ctx.fillRect(ax - 2, ay - 46, 4, 92);
+    ctx.fillStyle = PAL.GRAY_LT; ctx.fillRect(ax - 10, ay - 16, 20, 32);
+    ctx.fillStyle = game.churnBreach ? PAL.RED : (game.aegisUnlocked ? PAL.AEGIS : PAL.FUEL);
+    ctx.fillRect(ax - 4, ay - 10, 8, 20);
+
+    for (const po of game.pools) {
+        ctx.fillStyle = po.solar ? 'rgba(252,160,68,0.36)' : (po.vortex ? 'rgba(152,64,216,0.42)' : 'rgba(56,248,184,0.32)');
+        ctx.beginPath(); ctx.arc(po.x - camX, po.y - camY, po.r, 0, Math.PI * 2); ctx.fill();
+        if (po.vortex) {
+            ctx.strokeStyle = PAL.CYAN;
+            ctx.beginPath(); ctx.arc(po.x - camX, po.y - camY, po.r * (0.4 + 0.4 * Math.sin(game.time * 8)), 0, Math.PI * 2); ctx.stroke();
+        }
+    }
+
+    for (const g of game.gems) {
+        ctx.fillStyle = g.tier === 'red' ? PAL.RED_XP : (g.tier === 'green' ? PAL.GREEN_XP : PAL.BLUE_XP);
+        ctx.fillRect(Math.round(g.x - camX - 2), Math.round(g.y - camY - 2), 4, 4);
+    }
+
+    for (const c of game.chests) {
+        const cx = Math.round(c.x - camX), cy = Math.round(c.y - camY);
+        ctx.fillStyle = c.kind === 'fuel_crate' ? PAL.FUEL : PAL.GOLD;
+        ctx.fillRect(cx - 7, cy - 6, 14, 12);
+        ctx.strokeStyle = PAL.WHITE; ctx.strokeRect(cx - 7.5, cy - 6.5, 15, 13);
+        txtCenter(c.kind === 'fuel_crate' ? 'FUEL!' : 'CHEST', cx, cy - 14, PAL.AMBER, 4);
+    }
+
+    for (const ph of game.phantoms) {
+        const px2 = Math.round(ph.x - camX), py2 = Math.round(ph.y - camY);
+        ctx.fillStyle = 'rgba(100,248,255,0.75)'; ctx.fillRect(px2 - 4, py2 - 5, 8, 10);
+    }
+    for (const e of game.enemies) {
+        const ex = Math.round(e.x - camX), ey = Math.round(e.y - camY);
+        if (ex < -28 || ex > W + 28 || ey < -28 || ey > H + 28) continue;
+        const spr = SPR[e.spr] || SPR.wendigo;
+        if (e.isBoss) {
+            ctx.drawImage(spr, ex - 14, ey - 14, 28, 28);
+            if (e.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(ex - 14, ey - 14, 28, 28); }
+        } else {
+            const sc = e.isElite ? 1.35 : 1.0;
+            ctx.drawImage(spr, ex - 7 * sc, ey - 6 * sc, 14 * sc, 12 * sc);
+            if (e.chill > 0) { ctx.fillStyle = 'rgba(0,232,216,0.38)'; ctx.fillRect(ex - 6, ey - 5, 12, 10); }
+            if (e.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(ex - 6, ey - 5, 12, 10); }
+            if (e.hasOrb) {
+                const ox = ex + Math.cos(game.time * 4) * 14, oy = ey + Math.sin(game.time * 4) * 14;
+                ctx.fillStyle = PAL.AMBER; ctx.fillRect(Math.round(ox - 3), Math.round(oy - 3), 6, 6);
+                ctx.fillStyle = PAL.WHITE; ctx.fillRect(Math.round(ox - 1), Math.round(oy - 1), 2, 2);
+            }
+        }
+    }
+
+    const px = Math.round(p.x - camX), py = Math.round(p.y - camY);
+    if (p.weapons.orbitals && p.weapons.orbitals.evolved) {
+        ctx.strokeStyle = PAL.CYAN; ctx.beginPath(); ctx.arc(px, py, 30 * getAreaMult(), 0, Math.PI * 2); ctx.stroke();
+    }
+    if (p.foundationFire > 0) {
+        ctx.strokeStyle = PAL.GOLD; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, py, 16 + Math.sin(game.time * 16) * 2, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 1;
+    }
+    if (p.shield > 0) drawHexagonRing(px, py, 13, game.time * 1.8, PAL.AEGIS, PAL.AMBER);
+    if (!(p.invuln > 0 && p.shield <= 0 && Math.floor(p.invuln * 20) % 2 === 0)) {
+        ctx.drawImage(SPR[CHARACTERS[game.selectedChar].sprite], px - 7, py - 6);
+    }
+    if ((p.passives.crow || 0) >= 1) {
+        const cx = Math.round(px + Math.cos(game.time * 3.6) * 20), cy = Math.round(py - 8 + Math.sin(game.time * 3.6) * 12);
+        ctx.drawImage(SPR.crow_pet, cx - 6, cy - 3);
+    }
+    ctx.fillStyle = PAL.BLACK; ctx.fillRect(px - 10, py + 9, 20, 5);
+    ctx.fillStyle = PAL.RED;   ctx.fillRect(px - 9, py + 12, Math.round(18 * Math.max(0, p.hp / p.maxHp)), 1);
+    if (p.maxShield > 0 && p.shield > 0) {
+        ctx.fillStyle = PAL.AEGIS; ctx.fillRect(px - 9, py + 10, Math.round(18 * Math.min(1, p.shield / p.maxShield)), 1);
+    }
+    if (p.weapons.orbitals) {
+        const w = p.weapons.orbitals;
+        const count = w.evolved ? 6 : 2 + Math.floor(w.lv / 2);
+        const rad = (w.evolved ? 52 : 34 + w.lv * 2.5) * getAreaMult();
+        const rotSpd = (w.evolved ? 5.2 : 3.0) * getProjSpeedMult();
+        for (let i = 0; i < count; i++) {
+            const a = game.time * rotSpd + (i * Math.PI * 2) / count;
+            const ox = Math.round(px + Math.cos(a) * rad), oy = Math.round(py + Math.sin(a) * rad);
+            ctx.fillStyle = w.evolved ? PAL.AEGIS : PAL.GRAY_LT; ctx.fillRect(ox - 4, oy - 5, 8, 10);
+            ctx.fillStyle = w.evolved ? PAL.PURPLE : PAL.GOLD; ctx.fillRect(ox - 2, oy - 2, 4, 4);
+        }
+    }
+    for (const sw of game.shockwaves) {
+        ctx.strokeStyle = PAL.AEGIS; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sw.x - camX, sw.y - camY, sw.r, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1;
+    }
+    for (const s of game.slashes) {
+        if (s.circular) {
+            ctx.strokeStyle = PAL.CYAN; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(s.x - camX, s.y - camY, s.r, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1;
+        } else {
+            ctx.fillStyle = s.col; ctx.fillRect(Math.round(s.x - camX - s.w / 2), Math.round(s.y - camY - s.h / 2), s.w, s.h);
+        }
+    }
+    for (const ln of game.lightnings) {
+        ctx.strokeStyle = PAL.WHITE; ctx.beginPath(); ctx.moveTo(ln.x1 - camX, ln.y1 - camY); ctx.lineTo(ln.x2 - camX, ln.y2 - camY); ctx.stroke();
+    }
+    for (const pr of game.projectiles) {
+        ctx.fillStyle = pr.col; ctx.fillRect(Math.round(pr.x - camX - pr.r), Math.round(pr.y - camY - pr.r), pr.r * 2, pr.r * 2);
+    }
+    for (const b of game.beams) {
+        const bx = Math.round(b.x - camX), by = Math.round(b.y - camY);
+        ctx.fillStyle = b.col; ctx.fillRect(bx - 4, 0, 8, by);
+        ctx.strokeStyle = PAL.CYAN; ctx.beginPath(); ctx.arc(bx, by, b.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    for (const pt of game.particles) { ctx.fillStyle = pt.col; ctx.fillRect(Math.round(pt.x - camX), Math.round(pt.y - camY), 2, 2); }
+    for (const f of game.floats) txtCenter(f.txt, f.x - camX, f.y - camY, f.col, 4);
+}
+function drawHexagonRing(cx, cy, r, rot, col1, col2) {
+    ctx.strokeStyle = Math.floor(game.time * 10) % 2 === 0 ? col1 : col2;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+        const a = rot + (i * Math.PI) / 3;
+        const vx = Math.round(cx + Math.cos(a) * r), vy = Math.round(cy + Math.sin(a) * r);
+        if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = col2;
+    for (let i = 0; i < 6; i += 2) {
+        const a = rot + (i * Math.PI) / 3;
+        ctx.fillRect(Math.round(cx + Math.cos(a) * r) - 1, Math.round(cy + Math.sin(a) * r) - 1, 2, 2);
+    }
+}
+
+function renderHordeHUD() {
+    const p = game.p;
+    const nextIsPassive = ((p.level + 1) % 2 === 0);
+    ctx.fillStyle = '#10101a'; ctx.fillRect(0, 0, W, 8);
+    ctx.fillStyle = nextIsPassive ? PAL.CYAN : PAL.GOLD;
+    ctx.fillRect(0, 1, Math.round(W * Math.min(1, p.xp / p.nextXp)), 6);
+
+    txt(`LV ${p.level}`, 4, 2, PAL.WHITE, 4);
+    txtCenter(nextIsPassive ? 'NEXT LV: [PASSIVE RUNE]' : 'NEXT LV: [ACTIVE WEAPON]', W / 2, 2, PAL.WHITE, 4);
+    txt(`KILLS:${game.kills}`, W - 56, 2, PAL.AMBER, 4);
+
+    const wIds = Object.keys(p.weapons), pIds = Object.keys(p.passives);
+    for (let i = 0; i < 6; i++) {
+        const bx = 4 + i * 14;
+        ctx.fillStyle = '#141420'; ctx.fillRect(bx, 10, 12, 12);
+        ctx.strokeStyle = '#3c3c54'; ctx.strokeRect(bx + 0.5, 10.5, 11, 11);
+        if (wIds[i]) {
+            const w = p.weapons[wIds[i]], def = WEAPON_DEFS[wIds[i]];
+            ctx.fillStyle = w.evolved ? PAL.RED : def.col; ctx.fillRect(bx + 1, 11, 10, 10);
+            txt(w.evolved ? '★' : def.icon, bx + 2, 12, PAL.BLACK, 4); txt(String(w.lv), bx + 7, 16, PAL.WHITE, 4);
+        }
+        ctx.fillStyle = '#141420'; ctx.fillRect(bx, 23, 12, 12);
+        ctx.strokeStyle = '#3c3c54'; ctx.strokeRect(bx + 0.5, 23.5, 11, 11);
+        if (pIds[i]) {
+            const lv = p.passives[pIds[i]], def = PASSIVE_DEFS[pIds[i]];
+            ctx.fillStyle = def.col; ctx.fillRect(bx + 1, 24, 10, 10);
+            txt(def.icon, bx + 2, 25, PAL.BLACK, 4); txt(String(lv), bx + 7, 29, PAL.WHITE, 4);
+        }
+    }
+
+    const m = Math.floor(game.stageTimer / 60), s = Math.floor(game.stageTimer % 60);
+    txtCenter(`${m}:${String(s).padStart(2, '0')}`, W / 2, 11, PAL.WHITE, 7);
+    txtCenter(game.stage === 1 ? 'STG 1: IRON RETORT' : "STG 2: WORLD'S END", W / 2, 21, PAL.AMBER, 4);
+
+    const barX = 212, barW = 104;
+    ctx.fillStyle = '#141824'; ctx.fillRect(barX, 10, barW, 6);
+    if (p.maxShield > 0 && p.shield > 0) {
+        const sFill = Math.round((barW - 2) * Math.min(1, p.shield / p.maxShield));
+        ctx.fillStyle = PAL.AEGIS; ctx.fillRect(barX + 1, 11, sFill, 4);
+        ctx.strokeStyle = PAL.GOLD; ctx.strokeRect(barX + 0.5, 10.5, barW - 1, 5);
+        txt(`AEGIS:${Math.ceil(p.shield)}`, barX + 4, 11, PAL.WHITE, 4);
+    } else {
+        ctx.strokeStyle = '#34384c'; ctx.strokeRect(barX + 0.5, 10.5, barW - 1, 5);
+        txt('AEGIS: 0', barX + 4, 11, PAL.GRAY_MD, 4);
+    }
+
+    ctx.fillStyle = '#201014'; ctx.fillRect(barX, 18, barW, 7);
+    ctx.fillStyle = PAL.RED; ctx.fillRect(barX + 1, 19, Math.round((barW - 2) * Math.max(0, p.hp / p.maxHp)), 5);
+    ctx.strokeStyle = '#6c3840'; ctx.strokeRect(barX + 0.5, 18.5, barW - 1, 6);
+    txt(`HP:${Math.ceil(p.hp)}/${p.maxHp}`, barX + 4, 20, PAL.WHITE, 4);
+
+    if (game.churnBreach && game.stage === 2) {
+        if (Math.floor(game.time * 6) % 2 === 0) txt('CHURN BREACH!', barX + 14, 28, PAL.RED, 4);
+    } else if (p.foundationFire > 0) {
+        txt(`FIRE +200%:${Math.ceil(p.foundationFire)}s`, barX + 4, 28, PAL.GOLD, 4);
+    }
+
+    const boss = game.enemies.find(e => e.isBoss);
+    if (boss) {
+        ctx.fillStyle = 'rgba(8,8,12,0.90)'; ctx.fillRect(24, H - 22, W - 48, 16);
+        ctx.strokeStyle = PAL.GOLD; ctx.strokeRect(24.5, H - 21.5, W - 49, 15);
+        ctx.fillStyle = PAL.RED; ctx.fillRect(27, H - 12, Math.round((W - 54) * Math.max(0, boss.hp / boss.maxHp)), 4);
+        txtCenter(boss.name, W / 2, H - 19, PAL.GOLD, 4);
+    }
+}
+function renderHighway() {
+    const hw = game.hw;
+    const sx = game.shake > 0 ? Math.round((Math.random() - 0.5) * game.shake) : 0;
+    ctx.save(); ctx.translate(sx, 0);
+    ctx.fillStyle = PAL.SWAMP_BG; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = PAL.ROAD; ctx.fillRect(64, 0, 192, H);
+    ctx.fillStyle = PAL.ROAD_EDGE; ctx.fillRect(60, 0, 4, H); ctx.fillRect(256, 0, 4, H);
+
+    for (let y = -24 + hw.roadScroll; y < H + 24; y += 24) {
+        ctx.fillStyle = PAL.AMBER; ctx.fillRect(112, y, 2, 12); ctx.fillRect(160, y, 2, 12); ctx.fillRect(208, y, 2, 12);
+        ctx.fillStyle = '#1c442c'; ctx.fillRect(22, y, 16, 14); ctx.fillRect(282, y + 8, 16, 14);
+    }
+    for (const pk of hw.pickups) {
+        const px2 = Math.round(pk.x), py2 = Math.round(pk.y);
+        if (pk.kind === 'vine_boost') { ctx.fillStyle = PAL.FUEL; ctx.fillRect(px2 - 5, py2 - 5, 10, 10); txtCenter('+', px2, py2 - 3, PAL.BLACK, 5); }
+        else { ctx.fillStyle = PAL.CYAN; ctx.fillRect(px2 - 4, py2 - 4, 8, 8); ctx.fillStyle = PAL.WHITE; ctx.fillRect(px2 - 2, py2 - 2, 4, 4); }
+    }
+    for (const h of hw.hazards) {
+        const hx = Math.round(h.x), hy = Math.round(h.y);
+        if (h.kind === 'crown') ctx.drawImage(SPR.car_crown, hx - 8, hy - 9);
+        else if (h.kind === 'grimsby') ctx.drawImage(SPR.car_grimsby, hx - 8, hy - 10);
+        else if (h.kind === 'raider') ctx.drawImage(SPR.car_raider, hx - 8, hy - 7);
+        else if (h.kind === 'shackle') ctx.drawImage(SPR.shackle, hx - 7, hy - 6);
+        else if (h.kind === 'fissure') { ctx.fillStyle = PAL.PURPLE; ctx.fillRect(hx - 14, hy - 3, 28, 6); ctx.fillStyle = PAL.CYAN; ctx.fillRect(hx - 10, hy - 1, 20, 2); }
+        else { ctx.fillStyle = '#6c4828'; ctx.fillRect(hx - 14, hy - 4, 28, 8); ctx.fillStyle = '#9c7044'; ctx.fillRect(hx - 12, hy - 2, 24, 3); }
+    }
+    if (!(hw.invuln > 0 && Math.floor(hw.invuln * 20) % 2 === 0)) {
+        ctx.drawImage(SPR.cart_player, Math.round(hw.cartX - 8), Math.round(hw.cartY - 11));
+        if (hw.boostTimer > 0) { ctx.fillStyle = PAL.FUEL; ctx.fillRect(Math.round(hw.cartX - 4), Math.round(hw.cartY + 12), 8, 5); }
+    }
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(8,8,12,0.92)'; ctx.fillRect(0, 0, W, 30);
+    const prog = 1 - hw.timer / HIGHWAY_DURATION;
+    txt(`WORLD'S END: ${Math.ceil(hw.timer)}s`, 6, 4, PAL.AEGIS, 4);
+    ctx.fillStyle = '#202030'; ctx.fillRect(6, 11, 134, 6);
+    ctx.fillStyle = PAL.AEGIS; ctx.fillRect(6, 11, Math.round(134 * prog), 6);
+    txt(`XP SHARDS: +${game.bonusHighwayXp}`, 6, 20, PAL.CYAN, 4);
+
+    const redPct = Math.round(getCartVolatilityReduction() * 100);
+    txt(`VOLATILITY: ${hw.volatility}%`, 156, 4, hw.volatility >= 66 ? PAL.RED : PAL.GOLD, 4);
+    ctx.fillStyle = '#202030'; ctx.fillRect(156, 11, 156, 6);
+    ctx.fillStyle = hw.volatility >= 66 ? PAL.RED : PAL.FUEL;
+    ctx.fillRect(156, 11, Math.round(156 * (hw.volatility / 100)), 6);
+    txt(`PALE-CAP DAMPEN: -${redPct}%`, 156, 20, PAL.FUEL, 4);
+    if (game.bannerTimer > 0) txtCenter(game.banner, W / 2, 35, PAL.AMBER, 4);
+}
+
+function renderTitle() {
+    ctx.fillStyle = '#090912'; ctx.fillRect(0, 0, W, H);
+    txtCenter('CHRONICLES OF AETHELGARD // 8-BIT HORDE & FUEL CONVOY', W / 2, 10, PAL.CYAN, 4);
+    txtCenter('DARK FOREST SURVIVORS', W / 2, 22, PAL.WHITE, 9);
+    txtCenter('THE FUEL RUN', W / 2, 36, PAL.FUEL, 7);
+    txtCenter('EVEN LV = RUNIC PASSIVE  |  ODD LV = ACTIVE WEAPON', W / 2, 52, PAL.AMBER, 4);
+
+    CHARACTERS.forEach((ch, idx) => {
+        const bx = 12 + idx * 100, sel = game.selectedChar === idx;
+        ctx.fillStyle = sel ? '#1e1e34' : '#12121e'; ctx.fillRect(bx, 68, 96, 120);
+        ctx.strokeStyle = sel ? ch.col : '#383850'; ctx.strokeRect(bx + 0.5, 68.5, 95, 119);
+        ctx.drawImage(SPR[ch.sprite], bx + 34, 76, 28, 24);
+        txtCenter(`[${idx + 1}]`, bx + 48, 104, ch.col, 5);
+        txtCenter(ch.name, bx + 48, 115, PAL.WHITE, 4);
+        txtCenter(ch.title, bx + 48, 125, PAL.GRAY_LT, 4);
+        txtCenter(WEAPON_DEFS[ch.startWeapon].name, bx + 48, 138, PAL.GOLD, 4);
+        txtCenter(ch.perk, bx + 48, 150, PAL.FUEL, 4);
+        txtCenter(`HP:${ch.hp}${ch.shield ? ' +SHD:' + ch.shield : ''}`, bx + 48, 161, PAL.AEGIS, 4);
+        txtCenter(sel ? '► DEPLOY ◄' : 'SELECT', bx + 48, 175, sel ? PAL.AMBER : PAL.GRAY_MD, 4);
+    });
+
+    txtCenter("DELIVER FUEL FOR ANCHOR-STONE AEGIS OVERSHIELD!", W / 2, 198, PAL.AEGIS, 4);
+    if (Math.floor(Date.now() / 420) % 2 === 0) txtCenter('PRESS [SPACE / ENTER] OR CLICK A SEEKER TO START', W / 2, 215, PAL.GOLD, 5);
+}
+function renderLevelUpModal() {
+    ctx.fillStyle = 'rgba(8,8,14,0.92)'; ctx.fillRect(0, 0, W, H);
+    const isPassive = game.draftType === 'PASSIVE';
+    const headerCol = isPassive ? PAL.AEGIS : PAL.GOLD;
+    const headerTxt = isPassive ? `ᛉ RUNIC BODY-CARVING PASSIVE [LV ${game.p.level} EVEN]` : `⚔ COMBAT ARSENAL DRAFT [LV ${game.p.level} ODD]`;
+
+    txtCenter(headerTxt, W / 2, 16, headerCol, 5);
+    if (isPassive) txtCenter(`INSCRIBING SITE: ${game.draftSite} (${(game.p.carvedCount % 6) + 1}/6 FOR FIRE SURGE)`, W / 2, 30, PAL.AMBER, 4);
+    else txtCenter('PAIR LV 5+ WEAPON WITH ITS RUNIC PASSIVE TO EVOLVE!', W / 2, 30, PAL.CYAN, 4);
+    txtCenter('KEYS [1 / 2 / 3], CLICK, OR ARROWS + [SPACE]', W / 2, 43, PAL.GRAY_LT, 4);
+
+    game.draftOptions.forEach((opt, i) => {
+        const by = 62 + i * 52, sel = game.selectedDraftIdx === i;
+        ctx.fillStyle = sel ? '#22223a' : '#161626'; ctx.fillRect(18, by, W - 36, 46);
+        ctx.strokeStyle = sel ? PAL.WHITE : opt.def.col; ctx.lineWidth = sel ? 2 : 1;
+        ctx.strokeRect(18.5, by + 0.5, W - 37, 45); ctx.lineWidth = 1;
+
+        const lvTag = opt.nextLv ? `LV ${opt.nextLv}/${opt.maxLv}` : 'INSTANT';
+        const prefix = opt.def.rune ? `${opt.def.rune} ` : '';
+        txt(`[${i + 1}] ${prefix}${opt.def.name}`, 26, by + 7, opt.def.col, 5);
+        txt(lvTag, W - 70, by + 8, PAL.AMBER, 4);
+
+        if (opt.kind === 'weapon' && WEAPON_DEFS[opt.id]) {
+            const pId = WEAPON_DEFS[opt.id].evoWith, hasPair = (game.p.passives[pId] || 0) > 0;
+            txt(opt.def.desc, 26, by + 21, PAL.WHITE, 4);
+            txt(`EVO PAIR: ${PASSIVE_DEFS[pId].name} ${hasPair ? '[OWNED ✓]' : ''}`, 26, by + 33, hasPair ? PAL.FUEL : PAL.GRAY_LT, 4);
+        } else {
+            txt(opt.def.desc, 26, by + 23, PAL.WHITE, 4);
+            if (opt.def.house) txt(`ORIGIN: ${opt.def.house}`, 26, by + 34, PAL.CYAN, 4);
+        }
+    });
+}
+
+function renderTransitionBanner() {
+    const tb = game.transBanner;
+    ctx.fillStyle = '#090912'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = tb.col; ctx.lineWidth = 3; ctx.strokeRect(14, 58, W - 28, 120); ctx.lineWidth = 1;
+    txtCenter(tb.title, W / 2, 82, tb.col, 5);
+    txtCenter(tb.sub, W / 2, 108, PAL.WHITE, 4);
+    if (tb.detail) txtCenter(tb.detail, W / 2, 128, PAL.AMBER, 4);
+    txtCenter('PRESS [SPACE / ENTER] OR CLICK TO CONTINUE', W / 2, 156, PAL.GRAY_LT, 4);
+}
+
+function renderPauseOverlay() {
+    ctx.fillStyle = 'rgba(8,8,14,0.78)'; ctx.fillRect(0, 0, W, H);
+    txtCenter('PAUSED', W / 2, 100, PAL.GOLD, 10);
+    txtCenter('PRESS [P / ESC] TO RESUME', W / 2, 124, PAL.WHITE, 5);
+}
+
+function renderEndScreen(won) {
+    ctx.fillStyle = 'rgba(8,8,14,0.94)'; ctx.fillRect(0, 0, W, H);
+    txtCenter(won ? "KORVAN BANISHED — WORLD'S END HELD!" : 'CONSUMED BY THE CHURN', W / 2, 30, won ? PAL.AEGIS : PAL.RED, 7);
+    txtCenter(`SEEKER: ${CHARACTERS[game.selectedChar].name}`, W / 2, 60, PAL.WHITE, 5);
+    txtCenter(`LEVEL: ${game.p.level}  |  RUNES CARVED: ${game.p.carvedCount}  |  KILLS: ${game.kills}`, W / 2, 78, PAL.AMBER, 4);
+    txtCenter(`HIGHWAY OUTCOME: ${game.fuelRunResult}`, W / 2, 96, game.churnBreach ? PAL.RED : PAL.FUEL, 4);
+    const br = game.p.bindrunes.length > 0 ? game.p.bindrunes.join(', ') : 'NONE';
+    txtCenter(`BINDRUNES: ${br}`, W / 2, 116, PAL.CYAN, 4);
+    txtCenter('PRESS [SPACE / ENTER] OR CLICK TO RETURN TO TITLE', W / 2, 186, PAL.GOLD, 5);
+}
+
+function txt(str, x, y, col = PAL.WHITE, size = 4) {
+    ctx.font = `${size}px "Press Start 2P", monospace`;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = PAL.BLACK; ctx.fillText(str, Math.round(x) + 1, Math.round(y) + 1);
+    ctx.fillStyle = col; ctx.fillText(str, Math.round(x), Math.round(y));
+}
+
+function txtCenter(str, cx, y, col = PAL.WHITE, size = 4) {
+    ctx.font = `${size}px "Press Start 2P", monospace`;
+    ctx.textBaseline = 'top';
+    const w = ctx.measureText(str).width, x = Math.round(cx - w / 2);
+    ctx.fillStyle = PAL.BLACK; ctx.fillText(str, x + 1, Math.round(y) + 1);
+    ctx.fillStyle = col; ctx.fillText(str, x, Math.round(y));
+}
+
+let lastTs = performance.now();
+function loop(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+}
+
+window.onload = () => {
+    initSprites();
+    lastTs = performance.now();
+    requestAnimationFrame(loop);
+};
+
+</script>
+</body>
+</html>

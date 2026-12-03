@@ -57,6 +57,9 @@
     <script type="module">
         import CommanderUI from './src/systems/commander_ui.js';
 import { CandidateOnboarding } from './src/systems/candidate_onboarding.js';
+        import { mountMonolithDropdown } from '../monoliths/title_scroller.js';
+
+        mountMonolithDropdown({ containerSelector: '#mobile-title-screen .monolith-actions-row', exportsBasePath: '../monoliths/exports' });
 
         const titleScreen = document.getElementById('mobile-title-screen');
         const viewport = document.getElementById('text-commander-viewport');

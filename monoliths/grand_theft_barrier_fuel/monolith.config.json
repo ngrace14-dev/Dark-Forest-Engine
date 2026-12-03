@@ -1,0 +1,39 @@
+{
+  "id": "grand_theft_barrier_fuel",
+  "title": "DARK FOREST: GRAND THEFT BARRIER FUEL (CHRONICLES OF AETHELGARD)",
+  "shortTitle": "GRAND THEFT BARRIER FUEL",
+  "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
+  "version": "0.1.0",
+  "sharedRenderCore": true,
+  "engineBridge": "standalone (slated for src/core/commander_engine.js bridge)",
+  "modules": [
+    {
+      "file": "01_constants_and_audio.js",
+      "summary": "Canvas/HUD geometry, NES palette, Tile IDs, and WebAudio 8-bit chiptune synth"
+    },
+    {
+      "file": "02_sprites.js",
+      "summary": "Procedural 8-bit pixel sprite cache (Seeker, Wendigo, Houses, Huntsman, Shackle, 4 Convoy Wagons)"
+    },
+    {
+      "file": "03_lore_registry.js",
+      "summary": "Canonical 21-settlement registry, Known Characters Dossier, and Anthology Poems"
+    },
+    {
+      "file": "04_state_and_worldgen.js",
+      "summary": "Weapons, body rune sites, game state, 7x7 multi-screen Zelda grid generator, and entity spawner"
+    },
+    {
+      "file": "05_input_and_mechanics.js",
+      "summary": "Keyboard/touch/canvas handlers, Heat & Wanted Posters, Sunset Audit, Outfit Concession, Quarry, Shift, Cascade, Runes & Dialogs"
+    },
+    {
+      "file": "06_update_and_physics.js",
+      "summary": "Main update tick, foot/wagon movement, NPC/Bailiff/Hunter/Huntsman AI, Interiors, Terminus Quarry & collision"
+    },
+    {
+      "file": "07_renderer_and_loop.js",
+      "summary": "Top HUD, overworld/interior/quarry/Void renderers, Focus Eagle-Eye, Log Book UI, Title screen & 60fps loop"
+    }
+  ]
+}

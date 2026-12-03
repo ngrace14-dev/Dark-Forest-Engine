@@ -1,0 +1,39 @@
+{
+  "id": "fuel_crisis",
+  "title": "DARK FOREST SURVIVORS: THE FUEL RUN",
+  "shortTitle": "FUEL CRISIS: SURVIVORS",
+  "genre": "8-Bit Bullet-Hell Horde & Fuel Convoy",
+  "version": "0.1.0",
+  "sharedRenderCore": true,
+  "engineBridge": "standalone (slated for src/core/commander_engine.js Volatility bridge)",
+  "modules": [
+    {
+      "file": "01_constants_and_audio.js",
+      "summary": "Arena geometry, NES palette, Body Sites, and WebAudio 8-bit chiptune synth"
+    },
+    {
+      "file": "02_sprites.js",
+      "summary": "Procedural 8-bit sprites (3 Seekers, Crow pet, 8 horde foes/bosses, 4 highway vehicles, Shackle)"
+    },
+    {
+      "file": "03_heroes_weapons_passives.js",
+      "summary": "3 playable Seekers, 6 weapons with Bindrune evolutions, and 6 canonical House passives"
+    },
+    {
+      "file": "04_state_and_init.js",
+      "summary": "Game state, keyboard/touch/canvas inputs, stage & highway initialization, and stat multipliers"
+    },
+    {
+      "file": "05_horde_and_weapons.js",
+      "summary": "Main update loop, horde spawner, 6 auto-weapons + Bindrune evolutions, enemies, bosses & Overshield"
+    },
+    {
+      "file": "06_drafts_and_highway.js",
+      "summary": "Alternating Even/Odd level-up drafts, evolution chests, and 45s 4-lane King's Chain Highway Fuel Run"
+    },
+    {
+      "file": "07_renderer_and_loop.js",
+      "summary": "Horde arena, hex Aegis shield, HUD, Highway renderer, Title/Draft/Ending screens & 60fps loop"
+    }
+  ]
+}

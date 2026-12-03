@@ -1,0 +1,311 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DARK FOREST: GRAND THEFT BARRIER FUEL (CHRONICLES OF AETHELGARD)</title>
+    <style>
+        :root {
+            --nes-black: #08080c;
+            --nes-white: #f8f8f8;
+            --nes-amber: #fca044;
+            --nes-gold: #f8d878;
+            --nes-red: #d82800;
+            --nes-crimson: #881400;
+            --nes-cyan: #00e8d8;
+            --nes-green: #00a844;
+            --nes-gray: #7c7c88;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #09090e;
+            background-image: radial-gradient(#1b1b28 1px, transparent 1px);
+            background-size: 16px 16px;
+            color: var(--nes-white);
+            font-family: 'Press Start 2P', 'Lucida Console', 'Courier New', ui-monospace, monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+        .crt-shell {
+            background: linear-gradient(180deg, #1b1b26 0%, #101018 100%);
+            padding: 10px;
+            border-radius: 14px;
+            border: 3px solid #38384c;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), inset 0 2px 4px rgba(255,255,255,0.08);
+            max-width: 99vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .viewport-box {
+            position: relative;
+            width: min(94vw, 960px);
+            aspect-ratio: 320 / 240;
+            max-height: 78vh;
+            background: #000;
+            border: 4px solid #050508;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(252, 160, 68, 0.12);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        .scanlines {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.20) 50%,
+                rgba(0,0,0,0.20)
+            );
+            background-size: 100% 4px;
+            z-index: 10;
+        }
+        .nes-btn {
+            font-family: inherit;
+            font-size: 9px;
+            padding: 6px 10px;
+            background: linear-gradient(180deg, #2b2b3c 0%, #171722 100%);
+            color: #f8f8f8;
+            border: 2px solid #565672;
+            border-radius: 5px;
+            box-shadow: 0 3px 0 #08080c;
+            cursor: pointer;
+            transition: transform 0.06s, border-color 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .nes-btn:hover { border-color: #fca044; color: #f8d878; }
+        .nes-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #08080c; }
+        .nes-btn.on { border-color: #00e8d8; color: #88fcf4; }
+        .touch-btn {
+            background: rgba(30, 30, 44, 0.88);
+            border: 2px solid #6c6c8e;
+            border-radius: 8px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            touch-action: manipulation;
+        }
+        .touch-btn:active { background: #fca044; color: #000; }
+        /* Offline-First Utility Classes (Zero-CDN Replacement for Tailwind Shell) */
+        .top-bar {
+            width: 100%;
+            max-width: 980px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 12px;
+            margin-bottom: 6px;
+        }
+        .brand-wrap { display: flex; align-items: center; gap: 8px; }
+        .pulse-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            background: #f59e0b;
+            animation: nesPulse 1.6s infinite ease-in-out;
+        }
+        @keyframes nesPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+        .brand-title { font-size: 9px; color: #fbbf24; letter-spacing: 0.04em; }
+        .btn-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .guide-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            text-align: left;
+            overflow-y: auto;
+        }
+        .guide-inner { width: 100%; max-width: 672px; }
+        .guide-inner > * + * { margin-top: 10px; }
+        .guide-title {
+            color: #fbbf24;
+            font-size: 12px;
+            text-align: center;
+            border-bottom: 1px solid rgba(245, 158, 11, 0.4);
+            padding-bottom: 8px;
+            margin: 0 0 8px 0;
+        }
+        .guide-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            font-size: 8px;
+            line-height: 1.65;
+            background: rgba(24, 24, 27, 0.92);
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid #3f3f46;
+        }
+        .guide-grid p { margin: 2px 0; }
+        .key-strip {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 7px;
+            color: #a1a1aa;
+            margin-top: 6px;
+            padding: 0 4px;
+            gap: 8px;
+        }
+        .touch-bar {
+            width: 100%;
+            max-width: 980px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            margin-top: 8px;
+            gap: 8px;
+        }
+        .dpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            width: 112px;
+            height: 112px;
+        }
+        .action-pad { display: flex; align-items: center; gap: 6px; }
+        .pad-log { padding: 12px 10px; border-color: #fbbf24; color: #fcd34d; }
+        .pad-act { padding: 12px 10px; border-color: #22d3ee; color: #67e8f9; }
+        .pad-atk { width: 48px; height: 48px; border-radius: 9999px; border-color: #ef4444; color: #fca5a5; }
+        .c-cyan { color: #67e8f9; }
+        .c-amber { color: #fcd34d; }
+        .c-green { color: #4ade80; }
+        .c-red { color: #f87171; }
+        .c-yellow { color: #fde047; }
+        .c-purple { color: #d8b4fe; }
+        @media (min-width: 640px) {
+            .brand-title { font-size: 10px; }
+            .guide-title { font-size: 14px; }
+            .guide-grid { grid-template-columns: repeat(2, 1fr); font-size: 9px; }
+            .key-strip { font-size: 8px; }
+        }
+        @media (min-width: 768px) {
+            .touch-bar { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Console Utility Bar -->
+    <div class="top-bar">
+        <div class="brand-wrap">
+            <span class="pulse-dot"></span>
+            <span class="brand-title">DARK FOREST // GRAND THEFT BARRIER FUEL</span>
+        </div>
+        <div class="btn-strip">
+            <button id="btnLog" class="nes-btn on" title="Open Traveler's Log Book, Stats & Rune Carving (TAB / L)">📜 LOG [TAB]</button>
+            <button id="btnFocus" class="nes-btn" title="Toggle Seeker's Focus Eagle-Eye (F / Shift)">👁 FOCUS [F]</button>
+            <button id="btnWeapon" class="nes-btn" title="Cycle Equipped Weapon (Q)">⚔ WPN [Q]</button>
+            <button id="btnOutfit" class="nes-btn" title="Use 1x Campaign Outfit Change Concession (C)">🧥 OUTFIT [C]</button>
+            <button id="btnAudio" class="nes-btn on" title="Toggle 8-Bit Chiptune Audio (M)">♪ AUDIO [M]</button>
+            <button id="btnHelp" class="nes-btn" title="Controls & Lore Guide">? GUIDE</button>
+        </div>
+    </div>
+
+    <!-- Main 8-Bit NES CRT Frame -->
+    <div class="crt-shell">
+        <div class="viewport-box">
+            <canvas id="gameCanvas" width="320" height="240"></canvas>
+            <div class="scanlines"></div>
+
+            <!-- In-World Controls & Lore Reference Modal (No browser alerts!) -->
+            <div id="guideModal" class="hidden guide-modal">
+                <div class="guide-inner">
+                    <h2 class="guide-title">AETHELGARD SEEKER'S FIELD MANUAL</h2>
+                    <div class="guide-grid">
+                        <div>
+                            <p class="c-cyan" style="margin-bottom:4px;">CONTROLS:</p>
+                            <p><span class="c-amber">WASD / ARROWS:</span> Walk / Steer Convoy Wagon</p>
+                            <p><span class="c-amber">SPACE / Z / J:</span> Attack / Bolt-Caster / Drift Brake</p>
+                            <p><span class="c-amber">E / ENTER:</span> Hijack Wagon / Talk / Rip Poster / Mine</p>
+                            <p><span class="c-amber">Q:</span> Cycle Weapon (Dirk, Cleaver, Bolt-Caster, Bomb)</p>
+                            <p><span class="c-amber">F / SHIFT:</span> Seeker's Focus (Eagle-Eye Gold Plumes)</p>
+                            <p><span class="c-amber">TAB / L:</span> Log Book, 10 Stats, Dossier & Flesh Runes</p>
+                            <p><span class="c-amber">C:</span> 1x Campaign Outfit Change (Out of Guard LoS)</p>
+                        </div>
+                        <div>
+                            <p class="c-cyan" style="margin-bottom:4px;">LAWS OF THE CHURN:</p>
+                            <p>• <span class="c-green">DAY 1:</span> Enter <span class="c-amber">THE WEAVE</span> Tavern at Obsidian Citadel, then take a 5x Liaison Contract at the Board!</p>
+                            <p>• <span class="c-red">WANTED POSTERS:</span> Under 400 Heat, rip posters (-10 Heat). Leave <span class="c-yellow">AT LEAST 1</span> before Sunset so the Scribe ratchets your quota down (0 left = full re-post!).</p>
+                            <p>• <span class="c-purple">400+ INFAMY:</span> Bailiffs shadow you; arrest sends you to <span class="c-amber">TERMINUS PRISON QUARRY</span> (Mine, Sleep, or Lockpick out!).</p>
+                            <p>• <span class="c-cyan">14-DAY SHIFT & MIRAGE:</span> Unanchored woods scramble every 14 days. Stand on the Outer Rim during a Shift to witness the <span class="c-amber">Mountain Ring Rotate</span>!</p>
+                        </div>
+                    </div>
+                </div>
+                <button id="btnCloseGuide" class="nes-btn on" style="margin-top:8px;">RETURN TO AETHELGARD</button>
+            </div>
+        </div>
+
+        <!-- Compact Quick Key Strip -->
+        <div class="key-strip">
+            <span>[WASD/ARROWS] MOVE & DRIVE</span>
+            <span>[SPACE/J] SLASH / DRIFT / FIRE</span>
+            <span>[E/ENTER] HIJACK WAGON / TALK / RIP POSTER</span>
+            <span>[F] FOCUS EAGLE-EYE</span>
+            <span>[TAB] LOG & FLESH RUNES</span>
+            <span>[C] 1x OUTFIT</span>
+        </div>
+    </div>
+
+    <!-- Mobile Touch Pad -->
+    <div class="touch-bar">
+        <div class="dpad-grid">
+            <div></div>
+            <button data-key="ArrowUp" class="touch-btn">▲</button>
+            <div></div>
+            <button data-key="ArrowLeft" class="touch-btn">◀</button>
+            <button data-key="KeyF" class="touch-btn c-amber" style="font-size:7px;">EYE</button>
+            <button data-key="ArrowRight" class="touch-btn">▶</button>
+            <div></div>
+            <button data-key="ArrowDown" class="touch-btn">▼</button>
+            <div></div>
+        </div>
+        <div class="action-pad">
+            <button data-key="Tab" class="touch-btn pad-log">LOG</button>
+            <button data-key="KeyE" class="touch-btn pad-act">ACT<br>[E]</button>
+            <button data-key="Space" class="touch-btn pad-atk">ATK</button>
+        </div>
+    </div>
+
+<!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>

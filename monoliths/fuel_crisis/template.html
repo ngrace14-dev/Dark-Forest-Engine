@@ -1,0 +1,253 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DARK FOREST SURVIVORS: THE FUEL RUN</title>
+    <style>
+        :root {
+            --nes-black: #08080c;
+            --nes-white: #f8f8f8;
+            --nes-amber: #fca044;
+            --nes-gold: #f8d860;
+            --nes-red: #d82800;
+            --nes-cyan: #00e8d8;
+            --nes-fuel: #38f8b8;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #08080d;
+            background-image: radial-gradient(#1b1b2a 1px, transparent 1px);
+            background-size: 16px 16px;
+            color: var(--nes-white);
+            font-family: 'Press Start 2P', 'Lucida Console', 'Courier New', ui-monospace, monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+        .crt-shell {
+            background: linear-gradient(180deg, #1b1b28 0%, #0f0f17 100%);
+            padding: 10px;
+            border-radius: 14px;
+            border: 3px solid #3a3a52;
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.95), inset 0 2px 4px rgba(255,255,255,0.08);
+            max-width: 99vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .viewport-box {
+            position: relative;
+            width: min(94vw, 960px);
+            aspect-ratio: 320 / 240;
+            max-height: 78vh;
+            background: #000;
+            border: 4px solid #050508;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 0 32px rgba(56, 248, 184, 0.14);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        .scanlines {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.20) 50%,
+                rgba(0,0,0,0.20)
+            );
+            background-size: 100% 4px;
+            z-index: 10;
+        }
+        .nes-btn {
+            font-family: inherit;
+            font-size: 9px;
+            padding: 6px 10px;
+            background: linear-gradient(180deg, #2b2b3e 0%, #171724 100%);
+            color: #f8f8f8;
+            border: 2px solid #585876;
+            border-radius: 5px;
+            box-shadow: 0 3px 0 #08080c;
+            cursor: pointer;
+            transition: transform 0.06s, border-color 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .nes-btn:hover { border-color: #fca044; color: #f8d860; }
+        .nes-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #08080c; }
+        .nes-btn.on { border-color: #00e8d8; color: #88fcf4; }
+        .touch-btn {
+            background: rgba(30, 30, 44, 0.88);
+            border: 2px solid #6c6c8e;
+            border-radius: 8px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            touch-action: manipulation;
+        }
+        .touch-btn:active { background: #fca044; color: #000; }
+        /* Offline-First Utility Classes (Zero-CDN Replacement for Tailwind Shell) */
+        .top-bar {
+            width: 100%; max-width: 980px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 8px; padding: 0 12px; margin-bottom: 6px;
+        }
+        .brand-wrap { display: flex; align-items: center; gap: 8px; }
+        .pulse-dot {
+            display: inline-block; width: 10px; height: 10px; border-radius: 9999px;
+            background: #34d399; animation: nesPulse 1.6s infinite ease-in-out;
+        }
+        @keyframes nesPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+        .brand-title { font-size: 9px; color: #fbbf24; letter-spacing: 0.04em; }
+        .btn-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .guide-modal {
+            position: absolute; inset: 0; background: rgba(0, 0, 0, 0.95); z-index: 30;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            padding: 16px; text-align: left; overflow-y: auto;
+        }
+        .guide-inner { width: 100%; max-width: 672px; }
+        .guide-inner > * + * { margin-top: 10px; }
+        .guide-title {
+            color: #fbbf24; font-size: 12px; text-align: center;
+            border-bottom: 1px solid rgba(245, 158, 11, 0.4); padding-bottom: 8px; margin: 0 0 8px 0;
+        }
+        .guide-grid {
+            display: grid; grid-template-columns: 1fr; gap: 8px; font-size: 8px;
+            line-height: 1.65; background: rgba(24, 24, 27, 0.92); padding: 12px;
+            border-radius: 4px; border: 1px solid #3f3f46;
+        }
+        .guide-grid p { margin: 2px 0; }
+        .key-strip {
+            width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            font-size: 7px; color: #a1a1aa; margin-top: 6px; padding: 0 4px; gap: 8px;
+        }
+        .touch-bar {
+            width: 100%; max-width: 980px; display: flex; justify-content: space-between;
+            align-items: center; padding: 0 12px; margin-top: 8px; gap: 8px;
+        }
+        .dpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 112px; height: 112px; }
+        .action-pad { display: flex; align-items: center; gap: 6px; }
+        .pad-1 { padding: 12px; border-color: #fbbf24; color: #fcd34d; }
+        .pad-2 { padding: 12px; border-color: #22d3ee; color: #67e8f9; }
+        .pad-3 { padding: 12px; border-color: #34d399; color: #6ee7b7; }
+        .c-cyan { color: #67e8f9; } .c-amber { color: #fcd34d; } .c-amber-4 { color: #fbbf24; }
+        .c-emerald { color: #6ee7b7; } .c-red { color: #f87171; } .c-red-3 { color: #fca5a5; }
+        .c-purple { color: #d8b4fe; } .c-purple-4 { color: #c084fc; } .c-zinc { color: #d4d4d8; }
+        .c-cyan-2 { color: #a5f3fc; } .c-yellow { color: #fde047; } .c-yellow-2 { color: #fef08a; }
+        @media (min-width: 640px) {
+            .brand-title { font-size: 10px; }
+            .guide-title { font-size: 14px; }
+            .guide-grid { grid-template-columns: repeat(2, 1fr); font-size: 9px; }
+            .key-strip { font-size: 8px; }
+        }
+        @media (min-width: 768px) { .touch-bar { display: none; } }
+    </style>
+</head>
+<body>
+    <!-- Top Console Utility Bar -->
+    <div class="top-bar">
+        <div class="brand-wrap">
+            <span class="pulse-dot"></span>
+            <span class="brand-title">DARK FOREST SURVIVORS // THE FUEL RUN</span>
+        </div>
+        <div class="btn-strip">
+            <button id="btnPause" class="nes-btn" title="Pause Game (ESC / P)">⏸ PAUSE [P]</button>
+            <button id="btnAudio" class="nes-btn on" title="Toggle 8-Bit Chiptune Audio (M)">♪ AUDIO [M]</button>
+            <button id="btnHelp" class="nes-btn" title="Controls & Bindrune Evolutions">? GUIDE</button>
+        </div>
+    </div>
+
+    <!-- Main 8-Bit NES CRT Frame -->
+    <div class="crt-shell">
+        <div class="viewport-box">
+            <canvas id="gameCanvas" width="320" height="240"></canvas>
+            <div class="scanlines"></div>
+
+            <!-- In-World Controls & Bindrune Evolution Guide Modal -->
+            <div id="guideModal" class="hidden guide-modal">
+                <div class="guide-inner">
+                    <h2 class="guide-title">AETHELGARD SURVIVORS // FIELD MANUAL</h2>
+                    <div class="guide-grid">
+                        <div>
+                            <p class="c-cyan" style="margin-bottom:4px;">CONTROLS & ALTERNATING DRAFTS:</p>
+                            <p><span class="c-amber">WASD / ARROWS:</span> Move (Horde) & Steer/Boost (Fuel Run)</p>
+                            <p><span class="c-amber">EVEN LEVELS (2,4,6..):</span> <span class="c-cyan">ᛉ RUNIC BODY-CARVING PASSIVE</span></p>
+                            <p><span class="c-amber">ODD LEVELS (3,5,7..):</span> <span class="c-amber-4">⚔ COMBAT ARSENAL WEAPON</span></p>
+                            <p><span class="c-amber">1 / 2 / 3 or CLICK:</span> Select Draft Card | <span class="c-amber">SPACE/ENTER:</span> Confirm</p>
+                            <p class="c-emerald" style="margin:8px 0 4px 0;">ANCHOR-STONE BARRIER AEGIS (FUEL RUN):</p>
+                            <p>• <span class="c-cyan">DELIVERED (&lt;100%):</span> <span class="c-amber">100%–150% Max HP Overshield</span> (shockwave on hit, no stun, regens near Stage 2 Anchor-Stone) + 15s Foundation Fire (+200% Atk Spd, +50% Move)!</p>
+                            <p>• <span class="c-red">DETONATED (100%):</span> ZERO Overshield + <span class="c-red-3">CHURN BREACH</span> (+65% spawns, +25% speed, +20% HP, instant elites)!</p>
+                        </div>
+                        <div>
+                            <p class="c-cyan" style="margin-bottom:4px;">SIGNATURE BINDRUNE EVOLUTIONS (LV 5+ & CHEST):</p>
+                            <p>• <span class="c-cyan">Bolt-Caster</span> + Crow's Watch → <span class="c-amber">THE HOUND'S BRAND</span></p>
+                            <p>• <span class="c-amber">Great-Cleaver</span> + Tether-Iron → <span class="c-cyan">THE FRACTAL BLADE</span></p>
+                            <p>• <span class="c-purple">Blink Daggers</span> + Kinetic-Silk → <span class="c-red">THE PALE VERDICT</span></p>
+                            <p>• <span class="c-zinc">Basalt Tablets</span> + Vampire Vitae → <span class="c-cyan-2">THE CHARNEL SEAL</span></p>
+                            <p>• <span class="c-emerald">Siphon-Vine</span> + Pale-Cap → <span class="c-purple-4">WHISPERING NOOSE</span></p>
+                            <p>• <span class="c-yellow">Photonic Beam</span> + Gloom-Glass → <span class="c-yellow-2">SUNLIT COURT</span></p>
+                        </div>
+                    </div>
+                </div>
+                <button id="btnCloseGuide" class="nes-btn on" style="margin-top:8px;">RETURN TO BATTLE</button>
+            </div>
+        </div>
+
+        <div class="key-strip">
+            <span>[WASD / ARROWS] MOVE & STEER CART</span>
+            <span>[1 / 2 / 3] DRAFT RUNES & WEAPONS</span>
+            <span>[SPACE / ENTER] CONFIRM</span>
+            <span>[P / ESC] PAUSE | [M] AUDIO</span>
+        </div>
+    </div>
+
+    <!-- Mobile Touch Pad -->
+    <div class="touch-bar">
+        <div class="dpad-grid">
+            <div></div>
+            <button data-key="ArrowUp" class="touch-btn">▲</button>
+            <div></div>
+            <button data-key="ArrowLeft" class="touch-btn">◀</button>
+            <button data-key="KeyP" class="touch-btn c-amber" style="font-size:7px;">||</button>
+            <button data-key="ArrowRight" class="touch-btn">▶</button>
+            <div></div>
+            <button data-key="ArrowDown" class="touch-btn">▼</button>
+            <div></div>
+        </div>
+        <div class="action-pad">
+            <button data-key="Digit1" class="touch-btn pad-1">1</button>
+            <button data-key="Digit2" class="touch-btn pad-2">2</button>
+            <button data-key="Digit3" class="touch-btn pad-3">3</button>
+        </div>
+    </div>
+
+<!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>

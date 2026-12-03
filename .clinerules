@@ -59,6 +59,15 @@
 
 
 
+## 02-Token Preservation & Modular Monolith Protocol
+See also `.cline/token_preservation.md`.
+- **Indexed Key Mandatory:** Every HTML5 monolith MUST have an `[INDEXED_KEY]` header at the top of its standalone export and a `monolith.index.json` manifest in its workspace folder listing exact module filenames, responsibilities, and compiled line offsets.
+- **Lazy Context Fetching:** Before reading any monolith code, read ONLY `monolith.index.json` (or the first 45 lines `[INDEXED_KEY]` header of the standalone HTML). Only read the specific `modules/*.js` file or line slice required for the current task.
+- **Modular Source -> Single Offline-First Export:** Edit small, isolated files inside `monoliths/<game_id>/modules/` and run `node monoliths/build_monolith.mjs <game_id>` to compile a 100% self-contained, zero-CDN, offline-first `.html` file into `monoliths/exports/<game_id>.html`.
+- **No Full-File Rewrites on Monoliths:** Never rewrite an entire compiled monolith HTML file by hand. Always patch the targeted module and rebuild via `build_monolith.mjs`.
+- **Summary-First Responses & Milestone Memory Updates:** Summarize large outputs concisely; update `memory-bank/` at completed milestones rather than after trivial edits.
+
+
 
 
 

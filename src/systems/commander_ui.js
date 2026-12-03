@@ -42,8 +42,14 @@ import {
     renderPaperDollActorSvg,
     renderFlagshipCastSpriteSvg
 } from '../core/sprite_compositor.js';
+import { RendererCore, RenderHooks } from '../render_core/index.js';
 
 export const CommanderUI = {
+    RendererCore,
+    RenderHooks,
+    addRenderHook(phase, idOrFn, maybeFn) {
+        return RenderHooks.addHook(phase, idOrFn, maybeFn);
+    },
     containerId: 'commander-terminal-root',
     modalId: 'text-commander-viewport',
     activeBannerMsg: null,
@@ -99,27 +105,6 @@ export const CommanderUI = {
 
         const ovw = CommanderEngine.ForestOverworldEngine;
         if (!ovw) return;
-        const cw = canvas.width || 800;
-        const ch = canvas.height || 800;
-        ctx.clearRect(0, 0, cw, ch);
-        ctx.fillStyle = '#05070a';
-        ctx.fillRect(0, 0, cw, ch);
-
-        const z = Number(this.mapZoom || 2.2);
-        const panX = Number(this.mapPanX || 0);
-        const panY = Number(this.mapPanY || 0);
-        const scale = cw / 4000;
-
-        ctx.save();
-        ctx.translate(cw * 0.5, ch * 0.5);
-        ctx.scale(z, z);
-        ctx.translate(-cw * 0.5 + panX * scale, -ch * 0.5 + panY * scale);
-
-        const step = ovw.exploredCellSize || 100;
-        const cellPx = step * scale;
-        const partyX = ovw.partyX || 2260;
-        const partyY = ovw.partyY || 2180;
-        const sightR = ovw.sightRadius || 340;
         const biomeAssetMap = {
             DENSE_FOREST: GRIMDARK_ASSET_BY_TILE.g || GRIMDARK_ASSET_BY_TILE.h,
             CLEARING: GRIMDARK_ASSET_BY_TILE.o || GRIMDARK_ASSET_BY_TILE.t,
@@ -127,67 +112,18 @@ export const CommanderUI = {
             MOUNTAIN_RING: GRIMDARK_ASSET_BY_TILE.q || GRIMDARK_ASSET_BY_TILE.f,
             ROYAL_ROAD: GRIMDARK_ASSET_BY_TILE.p || GRIMDARK_ASSET_BY_TILE.o
         };
-
-        ctx.imageSmoothingEnabled = false;
-
-        for (let gx = 0; gx < 40; gx++) {
-            for (let gy = 0; gy < 40; gy++) {
-                const wx = gx * step + step * 0.5;
-                const wy = gy * step + step * 0.5;
-                const distToParty = Math.hypot(wx - partyX, wy - partyY);
-                const inLiveSight = distToParty <= sightR;
-                const isExplored = inLiveSight || ovw.isCellExplored?.(gx, gy) || (ovw.visitedSectors && ovw.visitedSectors.has(`${gx},${gy}`));
-
-                const rx = gx * cellPx;
-                const ry = gy * cellPx;
-                if (!isExplored) {
-                    // Clean, dark unexplored Fog of War (#05070a) with NES Zelda Sector Grid outline
-                    ctx.fillStyle = '#05070a';
-                    ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
-                    ctx.strokeStyle = 'rgba(14, 116, 144, 0.16)';
-                    ctx.lineWidth = Math.max(0.4, 0.8 / z);
-                    ctx.strokeRect(rx, ry, cellPx, cellPx);
-                    continue;
-                }
-                const biome = ovw.getBiomeAt ? ovw.getBiomeAt(wx, wy) : { color: '#112919', id: 'DENSE_FOREST' };
-                ctx.fillStyle = inLiveSight ? (biome.color || '#112919') : '#080d14';
-                ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
-
-                const bAsset = biomeAssetMap[biome.id] || GRIMDARK_ASSET_BY_TILE.g;
-                if (bAsset && (inLiveSight || (gx + gy) % 2 === 0)) {
-                    ctx.globalAlpha = inLiveSight ? 0.82 : 0.35;
-                    drawAsset8x8(ctx, bAsset, rx + cellPx * 0.15, ry + cellPx * 0.15, cellPx * 0.7, '#090d16');
-                    ctx.globalAlpha = 1.0;
-                }
-
-                ctx.strokeStyle = inLiveSight ? 'rgba(0, 245, 255, 0.35)' : 'rgba(30, 58, 95, 0.28)';
-                ctx.lineWidth = Math.max(0.5, 1.0 / z);
-                ctx.strokeRect(rx, ry, cellPx, cellPx);
-            }
-        }
-
-        // Highlight Current Active Sector Box & Target Compass Sector Box on the 40x40 Sector Chart
-        const curSec = ovw.getSectorCoords ? ovw.getSectorCoords(partyX, partyY) : { sx: Math.floor(partyX / 100), sy: Math.floor(partyY / 100) };
-        ctx.strokeStyle = '#00f5ff';
-        ctx.lineWidth = Math.max(1.5, 3.0 / z);
-        ctx.strokeRect(curSec.sx * cellPx, curSec.sy * cellPx, cellPx, cellPx);
-
-        if (ovw.compassTargetX !== undefined && ovw.compassTargetY !== undefined) {
-            const tgtSec = ovw.getSectorCoords ? ovw.getSectorCoords(ovw.compassTargetX, ovw.compassTargetY) : { sx: Math.floor(ovw.compassTargetX / 100), sy: Math.floor(ovw.compassTargetY / 100) };
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = Math.max(1.5, 2.6 / z);
-            ctx.strokeRect(tgtSec.sx * cellPx, tgtSec.sy * cellPx, cellPx, cellPx);
-        }
-
-        ctx.strokeStyle = CommanderEngine.CampaignManager.campaignMode === 'SOVEREIGN'
-            ? 'rgba(239, 68, 68, 0.6)'
-            : 'rgba(0, 245, 255, 0.55)';
-        ctx.lineWidth = 2.5 / z;
-        ctx.beginPath();
-        ctx.arc(partyX * scale, partyY * scale, sightR * scale, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.restore();
+        RendererCore.renderOverworldTerrainCanvas(ctx, {
+            canvasWidth: canvas.width || 800,
+            canvasHeight: canvas.height || 800,
+            ovw,
+            zoom: Number(this.mapZoom || 2.2),
+            panX: Number(this.mapPanX || 0),
+            panY: Number(this.mapPanY || 0),
+            campaignMode: CommanderEngine.CampaignManager.campaignMode,
+            biomeAssetMap,
+            drawAsset8x8,
+            time: Date.now() * 0.001
+        });
     },
 
     startOverworldMovementLoop() {

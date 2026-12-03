@@ -231,6 +231,9 @@
     <script type="module">
         import CommanderUI from './src/systems/commander_ui.js';
         import { CandidateOnboarding } from './src/systems/candidate_onboarding.js';
+        import { mountMonolithDropdown } from './monoliths/title_scroller.js';
+
+        mountMonolithDropdown({ containerSelector: '#start-actions', exportsBasePath: './monoliths/exports' });
 
         const softLaunchBtn = document.getElementById('btn-soft-launch');
         const closeViewportBtn = document.getElementById('btn-close-viewport');
