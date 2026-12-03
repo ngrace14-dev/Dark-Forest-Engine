@@ -28,6 +28,15 @@ import {
     drawAnchorStone2x2,
     renderAnchorStoneQuadrantSvg
 } from '../core/grimdark_expansion_models.js';
+import {
+    getNesZonePalette,
+    renderNesBrickWallSvg,
+    renderNesZeldaTreeSvg,
+    renderNesZeldaWaterSvg,
+    renderNesZeldaRoadSvg,
+    renderNesZeldaDoorSvg,
+    renderNesZOrderCanopyTopSvg
+} from '../core/nes_zelda_palette.js';
 
 export const CommanderUI = {
     containerId: 'commander-terminal-root',
@@ -2158,26 +2167,28 @@ export const CommanderUI = {
         const partnerBlip = (ltm.squadBlips || []).find(b => b.blipId === ltm.pairPartnerBlipId && b.blipId !== selectedBlip?.blipId)
             || (ltm.squadBlips || []).find(b => b.blipId !== selectedBlip?.blipId) || null;
 
+        const nesPal = getNesZonePalette(ltm);
         let gridSvg = '';
+        let zLayerTopSvg = '';
         for (let gy = 0; gy < (ltm.gridHeight || 20); gy++) {
             for (let gx = 0; gx < (ltm.gridWidth || 20); gx++) {
-                const tile = ltm.grid?.[gy]?.[gx] || { tileType: 'OPEN_GROUND', groundColor: '#131822', coverBonus: 0, label: 'Forest Floor' };
+                const tile = ltm.grid?.[gy]?.[gx] || { tileType: 'OPEN_GROUND', groundColor: nesPal.turf, coverBonus: 0, label: 'Forest Floor' };
                 const inLiveSight = ovw.isLocalCellInLiveSight ? ovw.isLocalCellInLiveSight(gx, gy) : true;
                 const isExplored = inLiveSight || (ltm.exploredLocalCells && ltm.exploredLocalCells.has(`${gx},${gy}`));
                 const x = gx * cellSize;
                 const y = gy * cellSize;
 
                 if (!isExplored) {
-                    gridSvg += `<g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});"><rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#05070a"/><title>Uncharted Local Fog (${gx}, ${gy})</title></g>`;
+                    gridSvg += `<g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${gx}, ${gy});"><rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#000000"/><title>Uncharted Local Fog (${gx}, ${gy})</title></g>`;
                     continue;
                 }
 
-                // Pass 1: Muted Walkable Ground (#131822 dark forest turf, #1c2230 flagstone, #18181b ash soil) + subtle 1-2px fleck (<25% luminance)
-                const baseGround = tile.groundColor || (tile.isRoadTile || tile.isVillageBlueprint ? '#1c2230' : '#131822');
-                const fillCol = inLiveSight ? baseGround : '#080c12';
+                // Pass 1: NES PPU Zone Turf & Walkable Floor
+                const baseGround = (tile.isRoadTile || tile.isVillageBlueprint) ? '#20242C' : nesPal.turf;
+                const fillCol = inLiveSight ? baseGround : '#080C10';
                 const fleckX = x + ((gx * 7 + gy * 13) % (cellSize - 6)) + 3;
                 const fleckY = y + ((gy * 11 + gx * 5) % (cellSize - 6)) + 3;
-                const fleckSvg = `<rect x="${fleckX}" y="${fleckY}" width="2" height="2" fill="#1e293b" opacity="${inLiveSight ? '0.45' : '0.2'}"/>`;
+                const fleckSvg = `<rect x="${fleckX}" y="${fleckY}" width="2" height="2" fill="${nesPal.roadFleck}" opacity="${inLiveSight ? '0.28' : '0.12'}"/>`;
 
                 // Pass 2: Outlined Obstacles, 4-Neighbor Autotiled Hollow Blueprint Walls/Doors, Loot & Props
                 const dimRatio = inLiveSight ? 1.0 : 0.42;
@@ -2187,10 +2198,11 @@ export const CommanderUI = {
                 if (tile.structureCode === 'anchor_stone_monolith' && tile.monolithQuadrant) {
                     const mono = VILLAGE_STRUCTURE_BY_CODE.anchor_stone_monolith;
                     const isShattered = tile.tileType === 'MONOLITH_SHATTERED' || tile.capitalTileCode === 33;
-                    const baseMono = renderAnchorStoneQuadrantSvg(mono, tile.monolithQuadrant.ox, tile.monolithQuadrant.oy, x, y, cellSize, '#090d16', isShattered ? dimRatio * 0.65 : dimRatio);
+                    const baseMono = renderAnchorStoneQuadrantSvg(mono, tile.monolithQuadrant.ox, tile.monolithQuadrant.oy, x, y, cellSize, '#000000', isShattered ? dimRatio * 0.65 : dimRatio);
+                    const auraGlow = !isShattered ? `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="rgba(0,240,255,0.18)" stroke="#00F0FF" stroke-width="1.2" opacity="${dimRatio}"/>` : '';
                     spriteSvg = isShattered
                         ? `${baseMono}<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="rgba(88,28,135,0.28)"/><path d="M ${x + 3} ${y + 3} L ${x + cellSize - 4} ${y + cellSize - 4} M ${x + cellSize - 4} ${y + 5} L ${x + 5} ${y + cellSize - 4}" stroke="#a855f7" stroke-width="2" stroke-dasharray="3,2"/>`
-                        : baseMono;
+                        : `${auraGlow}${baseMono}`;
                 } else if (tile.tileType === 'CHARRED_HUSK') {
                     spriteSvg = `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="#1c1917" stroke="#090d16" stroke-width="2" opacity="${dimRatio}"/><rect x="${x + 7}" y="${y + 7}" width="4" height="4" fill="#ea580c" opacity="${dimRatio * 0.85}"/><rect x="${x + 19}" y="${y + 18}" width="3" height="3" fill="#f97316" opacity="${dimRatio * 0.7}"/>`;
                 } else if (tile.tileType === 'RUBBLE_BREACH') {
@@ -2199,39 +2211,27 @@ export const CommanderUI = {
                     const mAsset = GRIMDARK_ASSET_BY_TILE['['] || GRIMDARK_ASSET_BY_TILE.K;
                     spriteSvg = `${renderAsset8x8Svg(mAsset, x, y, cellSize, '#090d16', dimRatio * 0.85)}<line x1="${x + 4}" y1="${y + 4}" x2="${x + cellSize - 4}" y2="${y + cellSize - 4}" stroke="#71717a" stroke-width="1.8"/>`;
                 } else if (tile.tileType === 'CANAL_WATER') {
-                    const topShore = !(mask & 1) ? `<rect x="${x}" y="${y}" width="${cellSize}" height="2" fill="#090d16"/>` : '';
-                    const rightShore = !(mask & 2) ? `<rect x="${x + cellSize - 2}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
-                    const botShore = !(mask & 4) ? `<rect x="${x}" y="${y + cellSize - 2}" width="${cellSize}" height="2" fill="#090d16"/>` : '';
-                    const leftShore = !(mask & 8) ? `<rect x="${x}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
-                    const waveRipple = `<rect x="${x + 6}" y="${y + 10}" width="10" height="2" fill="#0284c7" opacity="${dimRatio * 0.65}"/><rect x="${x + 14}" y="${y + 20}" width="10" height="2" fill="#38bdf8" opacity="${dimRatio * 0.45}"/>`;
-                    spriteSvg = `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#0f294a" opacity="${dimRatio}"/>${waveRipple}${topShore}${rightShore}${botShore}${leftShore}`;
+                    spriteSvg = renderNesZeldaWaterSvg(x, y, cellSize, mask, dimRatio);
                 } else if (tile.tileType === 'HIGH_RIDGE' && tile.capitalTileCode === 9) {
-                    const parapetCol = tile.isCopperTrim ? '#2dd4bf' : '#cbd5e1';
-                    spriteSvg = `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="#475569" stroke="${parapetCol}" stroke-width="1" opacity="${dimRatio * 0.9}"/>`;
-                } else if (tile.tileType === 'BLUEPRINT_WALL') {
-                    const wallFill = tile.color || '#334155';
-                    const wallHighlight = tile.isCopperTrim ? '#2dd4bf' : (tile.accent || '#64748b');
-                    const topEdge = !(mask & 1) ? `<rect x="${x}" y="${y}" width="${cellSize}" height="4" fill="${wallHighlight}" opacity="${dimRatio}"/>` : '';
-                    const botOutline = !(mask & 4) ? `<rect x="${x}" y="${y + cellSize - 2}" width="${cellSize}" height="2" fill="#090d16"/>` : '';
-                    const leftOutline = !(mask & 8) ? `<rect x="${x}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
-                    const rightOutline = !(mask & 2) ? `<rect x="${x + cellSize - 2}" y="${y}" width="2" height="${cellSize}" fill="#090d16"/>` : '';
+                    const parapetCol = tile.isCopperTrim ? '#28C8B0' : (tile.isPeatBrickTrim ? '#C84C0C' : nesPal.wallTop);
+                    spriteSvg = `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="${nesPal.wallBody}" stroke="${parapetCol}" stroke-width="1.2" opacity="${dimRatio * 0.92}"/>`;
+                } else if (tile.tileType === 'BLUEPRINT_WALL' || tile.tileType === 'CURTAIN_WALL') {
                     const bastionSpr = (tile.capitalTileCode === 10)
-                        ? renderAsset8x8Svg(GRIMDARK_ASSET_BY_TILE.T, x + 2, y + 2, cellSize - 4, '#090d16', dimRatio)
+                        ? renderAsset8x8Svg(GRIMDARK_ASSET_BY_TILE.T, x + 2, y + 2, cellSize - 4, '#000000', dimRatio)
                         : '';
-                    spriteSvg = `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="${wallFill}" opacity="${dimRatio}"/>${topEdge}${botOutline}${leftOutline}${rightOutline}${bastionSpr}`;
-                } else if (tile.tileType === 'BLUEPRINT_DOOR') {
-                    spriteSvg = `<rect x="${x + 2}" y="${y + 10}" width="${cellSize - 4}" height="12" fill="#451a03" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3,2" opacity="${dimRatio}"/>`;
+                    spriteSvg = `${renderNesBrickWallSvg(x, y, cellSize, nesPal, mask, dimRatio, Boolean(tile.isPeatBrickTrim), Boolean(tile.isCopperTrim))}${bastionSpr}`;
+                } else if (tile.tileType === 'BLUEPRINT_DOOR' || tile.tileType === 'BARBICAN_GATE') {
+                    spriteSvg = renderNesZeldaDoorSvg(x, y, cellSize, dimRatio);
                 } else if (tile.isRoadTile) {
-                    const roadFill = tile.capitalTileCode === 7 ? '#475569' : '#334155';
-                    const nConn = (mask & 1) ? `<rect x="${x + 8}" y="${y}" width="16" height="8" fill="${roadFill}" opacity="${dimRatio * 0.65}"/>` : '';
-                    const eConn = (mask & 2) ? `<rect x="${x + 24}" y="${y + 8}" width="8" height="16" fill="${roadFill}" opacity="${dimRatio * 0.65}"/>` : '';
-                    const sConn = (mask & 4) ? `<rect x="${x + 8}" y="${y + 24}" width="16" height="8" fill="${roadFill}" opacity="${dimRatio * 0.65}"/>` : '';
-                    const wConn = (mask & 8) ? `<rect x="${x}" y="${y + 8}" width="8" height="16" fill="${roadFill}" opacity="${dimRatio * 0.65}"/>` : '';
-                    const bridgeRails = tile.capitalTileCode === 7 ? `<rect x="${x + 4}" y="${y + 4}" width="${cellSize - 8}" height="${cellSize - 8}" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="${dimRatio}"/>` : '';
-                    spriteSvg = `<rect x="${x + 6}" y="${y + 6}" width="20" height="20" fill="${roadFill}" stroke="#090d16" stroke-width="1" opacity="${dimRatio * 0.75}"/>${nConn}${eConn}${sConn}${wConn}${bridgeRails}`;
+                    spriteSvg = tile.capitalTileCode === 7
+                        ? `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="#886838" stroke="#000000" stroke-width="1.5" opacity="${dimRatio}"/><rect x="${x + 6}" y="${y + 6}" width="${cellSize - 12}" height="${cellSize - 12}" fill="none" stroke="#D8B070" stroke-width="1.5" opacity="${dimRatio}"/>`
+                        : renderNesZeldaRoadSvg(x, y, cellSize, nesPal, dimRatio, tile.laneIndex ?? 0);
+                } else if ((tile.tileType === 'IRONBARK_CANOPY' || tile.tileType === 'IRONBARK_TREE') && !tile.isBush) {
+                    spriteSvg = renderNesZeldaTreeSvg(x, y, cellSize, nesPal, dimRatio);
+                    if (inLiveSight) zLayerTopSvg += renderNesZOrderCanopyTopSvg(x, y, cellSize, nesPal, dimRatio);
                 } else if (tile.tileType !== 'OPEN_GROUND' && tile.tileType !== 'BLUEPRINT_FLOOR') {
                     const asset = GRIMDARK_ASSET_BY_TILE[tile.assetTile] || GRIMDARK_ASSET_BY_ID[tile.assetId] || GRIMDARK_ASSET_BY_TILE.g;
-                    spriteSvg = renderAsset8x8Svg(asset, x, y, cellSize, '#090d16', dimRatio);
+                    spriteSvg = renderAsset8x8Svg(asset, x, y, cellSize, '#000000', dimRatio);
                 }
 
                 if (tile.interiorLootCode && INTERACTION_LOOT_BY_CODE[tile.interiorLootCode]) {
@@ -2375,10 +2375,11 @@ export const CommanderUI = {
             const actorModel = idx === 0
                 ? (isSov ? ALL_EXPANSION_MODELS_BY_ID.the_pale_sovereign : ALL_EXPANSION_MODELS_BY_ID.director_jess_nedaf)
                 : (idx === 1 ? ALL_EXPANSION_MODELS_BY_ID.house_noble : (idx === 2 ? ALL_EXPANSION_MODELS_BY_ID.expedition_scouts : ALL_EXPANSION_MODELS_BY_ID.armed_villagers));
-            const rawActorSpr = hiddenInBush ? '' : renderModel8x8Svg(actorModel, x + 4, y + 4, cellSize - 8, '#090d16', 1.0);
+            const rawActorSpr = hiddenInBush ? '' : renderModel8x8Svg(actorModel, x + 4, y + 4, cellSize - 8, '#000000', 1.0);
+            const bobY = (((ltm.turn || 0) + b.gx + b.gy) & 1) ? -1.5 : 0;
             const actorSpr = (b.isCrouched && !hiddenInBush)
                 ? `<g transform="translate(0, ${Math.round(cellSize * 0.14)}) scale(1, 0.85)" style="transform-origin:${cx}px ${y + cellSize}px;">${rawActorSpr}</g>`
-                : rawActorSpr;
+                : (bobY !== 0 && rawActorSpr ? `<g transform="translate(0, ${bobY})">${rawActorSpr}</g>` : rawActorSpr);
             const stealthBushRing = hiddenInBush
                 ? `<circle cx="${cx}" cy="${cy}" r="${Math.round(cellSize * 0.34)}" fill="none" stroke="rgba(74,222,128,0.42)" stroke-width="1.2" stroke-dasharray="2,3" pointer-events="none"/>`
                 : '';
@@ -2580,7 +2581,7 @@ export const CommanderUI = {
                             🎯🟦 NES ZELDA–STYLE LOCAL TACTICAL SECTOR [${navBearing.currentSectorCode}] // SEED #${ltm.seed} [${ltm.biome?.label?.toUpperCase() || 'FOREST SECTOR'}]
                         </div>
                         <div style="font-size:9px; color:#bae6fd; font-family:'Share Tech Mono',monospace;">
-                            📍 SECTOR: <b>${navBearing.currentSectorCode}</b> (${ltm.worldX}, ${ltm.worldY}) | ${rPhase.icon} <b>${rHourStr} ${rPhase.id}</b> (${vActorCount} NPCs) | 🧭 COMPASS PIN: <b style="color:#fde68a;">${navBearing.targetLabel.toUpperCase()} (${navBearing.targetSectorCode}) ➔ MARCH ${navBearing.cardinalDirection} (${navBearing.sectorHopsRemaining} SECTOR SCREENS / ~${navBearing.milesRemaining} MI)</b> | FOG CLEARED: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 20) * (ltm.gridHeight || 20)}</b>
+                            📍 SECTOR: <b>${navBearing.currentSectorCode}</b> (${ltm.worldX}, ${ltm.worldY}) | <span style="color:#facc15;">${nesPal.label}</span> | ${rPhase.icon} <b>${rHourStr} ${rPhase.id}</b> (${vActorCount} NPCs) | 🧭 COMPASS PIN: <b style="color:#fde68a;">${navBearing.targetLabel.toUpperCase()} (${navBearing.targetSectorCode}) ➔ MARCH ${navBearing.cardinalDirection} (${navBearing.sectorHopsRemaining} SECTOR SCREENS / ~${navBearing.milesRemaining} MI)</b> | FOG CLEARED: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 20) * (ltm.gridHeight || 20)}</b>
                         </div>
                     </div>
                     <div style="display:flex; gap:5px; flex-wrap:wrap;">
@@ -2610,6 +2611,7 @@ export const CommanderUI = {
                             ${focusPoiSvg}
                             ${merchantPinSvg}
                             ${blipsSvg}
+                            ${zLayerTopSvg}
                         </svg>
                     </div>
                     <!-- Dedicated Right-Hand Sidebar Panel: Sector Telemetry, Squad Roster, Screen-Flip Controls, D-Pad & SWING BLADE -->
