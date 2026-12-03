@@ -31,7 +31,9 @@ export const OPAQUE_TILE_TYPES = new Set([
     'BASALT_RUIN',
     'RUINED_MACHINERY',
     'SPORE_CLUSTER',
-    'TENDRIL_ROOT'
+    'TENDRIL_ROOT',
+    'MOUNTAIN_PEAK_IMPASSABLE',
+    'VOID_ABYSS_BOUNDARY'
 ]);
 
 export const ATTENUATING_TILE_TYPES = new Set([

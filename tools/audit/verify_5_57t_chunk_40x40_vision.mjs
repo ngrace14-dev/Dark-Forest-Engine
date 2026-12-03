@@ -50,10 +50,10 @@ async function runAudit() {
     assert.equal(edgeFogHit.isEdgeFogShimmer, true);
     console.log('[2/6] 3x3 100x100 Uint8Array streaming, distance-2 eviction & Anchor-Chain priority verified.');
 
-    // 3. 14-Day ShiftEpoch Wilderness Re-Seed vs. Anchored Bedrock Determinism
-    const wA = stream.generateChunk(5000n, -5000n).tiles.slice(0, 32);
+    // 3. 14-Day ShiftEpoch Wilderness Re-Seed vs. Anchored Bedrock Determinism (inside Forest r <= 421,283n)
+    const wA = stream.generateChunk(1200n, -1200n).tiles.slice(0, 32);
     stream.setContext({ shiftEpoch: 1 });
-    const wB = stream.generateChunk(5000n, -5000n).tiles.slice(0, 32);
+    const wB = stream.generateChunk(1200n, -1200n).tiles.slice(0, 32);
     assert.notDeepEqual(wA, wB, 'Unanchored wilderness chunks must re-seed across 14-day ShiftEpoch');
 
     // 4. Unobstructed 40x40 Player Vision vs. Directional NPC Cones

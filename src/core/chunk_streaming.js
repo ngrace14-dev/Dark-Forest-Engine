@@ -3,6 +3,11 @@
 // File: src/core/chunk_streaming.js
 // ============================================================================
 
+import {
+    WORLD_CONSTANTS,
+    classifyRadialBiomeBig
+} from './world_constants.js';
+
 export const FOREST_GRID_SPAN = 2360000n;
 export const FOREST_HALF_SPAN = 1180000n;
 export const FOREST_TOTAL_TILES = FOREST_GRID_SPAN * FOREST_GRID_SPAN; // 5,569,600,000,000 (~5.57T)
@@ -18,7 +23,10 @@ export const CHUNK_TILE_BYTE = Object.freeze({
     DESTRUCTIBLE_PROP: 4,
     HIGH_RIDGE: 5,
     ROAD_PATH: 6,
-    OCP_COVERT_CACHE: 7
+    OCP_COVERT_CACHE: 7,
+    MOUNTAIN_FOOTHILL_SCREE: 8,
+    MOUNTAIN_PEAK_IMPASSABLE: 9,
+    VOID_ABYSS_BOUNDARY: 10
 });
 
 export function toBigIntCoord(v, fallback = 0n) {
@@ -98,10 +106,30 @@ export class ChunkStreamManager {
         const skew = (((cSeed >>> 3) % 7) - 3) * 0.07;
 
         let rng = cSeed;
+        const baseWX = cx * CHUNK_SIZE;
+        const baseWY = cy * CHUNK_SIZE;
+        const maxChunkAbs = (baseWX < 0n ? -baseWX : baseWX) + (baseWY < 0n ? -baseWY : baseWY) + 200n;
+        const nearOrBeyondRing = maxChunkAbs >= WORLD_CONSTANTS.FOREST_INNER_RADIUS_TILES - 200n;
         for (let ly = 0; ly < CHUNK_WIDTH; ly++) {
             const rowOff = ly * CHUNK_WIDTH;
+            const wyBig = nearOrBeyondRing ? baseWY + BigInt(ly) : 0n;
             for (let lx = 0; lx < CHUNK_WIDTH; lx++) {
                 rng = (Math.imul(rng ^ (rng >>> 15), 0x2c1b3c6d) + Math.imul((lx + 1) * 73856093 ^ (ly + 1) * 19349663, 0x297a2d39)) >>> 0;
+                if (nearOrBeyondRing) {
+                    const zone = classifyRadialBiomeBig(baseWX + BigInt(lx), wyBig);
+                    if (zone === 'VOID_ABYSS_BOUNDARY') {
+                        tiles[rowOff + lx] = CHUNK_TILE_BYTE.VOID_ABYSS_BOUNDARY;
+                        continue;
+                    }
+                    if (zone === 'MOUNTAIN_PEAK_IMPASSABLE') {
+                        tiles[rowOff + lx] = CHUNK_TILE_BYTE.MOUNTAIN_PEAK_IMPASSABLE;
+                        continue;
+                    }
+                    if (zone === 'MOUNTAIN_FOOTHILLS_SCREE') {
+                        tiles[rowOff + lx] = CHUNK_TILE_BYTE.MOUNTAIN_FOOTHILL_SCREE;
+                        continue;
+                    }
+                }
                 const microN = (rng % 10000) / 10000;
                 const macroN = (Math.sin(lx * freqX + ly * skew + phX) + Math.cos(ly * freqY - lx * skew + phY)) * 0.5;
                 let code = CHUNK_TILE_BYTE.OPEN_GROUND;

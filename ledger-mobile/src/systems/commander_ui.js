@@ -2234,6 +2234,12 @@ export const CommanderUI = {
                 } else if (tile.tileType === 'RUINED_MACHINERY') {
                     const mAsset = GRIMDARK_ASSET_BY_TILE['['] || GRIMDARK_ASSET_BY_TILE.K;
                     spriteSvg = `${renderAsset8x8Svg(mAsset, x, y, cellSize, '#090d16', dimRatio * 0.85)}<line x1="${x + 4}" y1="${y + 4}" x2="${x + cellSize - 4}" y2="${y + cellSize - 4}" stroke="#71717a" stroke-width="1.8"/>`;
+                } else if (tile.tileType === 'VOID_ABYSS_BOUNDARY') {
+                    spriteSvg = `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#020617" stroke="#312e81" stroke-width="0.8" opacity="${dimRatio}"/><path d="M ${x + 2} ${y + 2} L ${x + cellSize - 2} ${y + cellSize - 2}" stroke="#4338ca" stroke-width="1" opacity="${dimRatio * 0.7}"/>`;
+                } else if (tile.tileType === 'MOUNTAIN_PEAK_IMPASSABLE') {
+                    spriteSvg = `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#0f172a" opacity="${dimRatio}"/><polygon points="${x + cellSize * 0.5},${y + 1} ${x + cellSize - 1},${y + cellSize - 1} ${x + 1},${y + cellSize - 1}" fill="#334155" stroke="#090d16" stroke-width="1" opacity="${dimRatio}"/><polygon points="${x + cellSize * 0.5},${y + 1} ${x + cellSize * 0.72},${y + cellSize * 0.45} ${x + cellSize * 0.28},${y + cellSize * 0.45}" fill="#bae6fd" opacity="${dimRatio}"/>`;
+                } else if (tile.tileType === 'MOUNTAIN_FOOTHILL_SCREE') {
+                    spriteSvg = `<rect x="${x + 1}" y="${y + 1}" width="${cellSize - 2}" height="${cellSize - 2}" fill="#1e293b" stroke="#475569" stroke-width="0.9" opacity="${dimRatio}"/><polygon points="${x + 4},${y + cellSize - 3} ${x + cellSize * 0.5},${y + 4} ${x + cellSize - 4},${y + cellSize - 3}" fill="#64748b" stroke="#090d16" stroke-width="0.8" opacity="${dimRatio}"/>`;
                 } else if (tile.tileType === 'CANAL_WATER') {
                     spriteSvg = renderNesZeldaWaterSvg(x, y, cellSize, mask, dimRatio);
                 } else if (tile.tileType === 'HIGH_RIDGE' && tile.capitalTileCode === 9) {
@@ -2628,7 +2634,7 @@ export const CommanderUI = {
                             🎯🟦 NES ZELDA–STYLE LOCAL TACTICAL SECTOR [${navBearing.currentSectorCode}] // SEED #${ltm.seed} [${ltm.biome?.label?.toUpperCase() || 'FOREST SECTOR'}]
                         </div>
                         <div style="font-size:9px; color:#bae6fd; font-family:'Share Tech Mono',monospace;">
-                            📍 SECTOR: <b>${navBearing.currentSectorCode}</b> (${ltm.worldXBig !== undefined ? ltm.worldXBig.toString() : ltm.worldX}, ${ltm.worldYBig !== undefined ? ltm.worldYBig.toString() : ltm.worldY}) | <span style="color:#facc15;">${nesPal.label}</span> | 40×40 UNOBSCURED (5.57T STREAM · ${ltm.chunkStreamMeta?.activeChunks || 9} CHUNKS) | ${rPhase.icon} <b>${rHourStr} ${rPhase.id}</b> (${vActorCount} NPCs) | 🧭 <b style="color:#fde68a;">${navBearing.targetLabel.toUpperCase()} (${navBearing.cardinalDirection})</b> | FOG: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 40) * (ltm.gridHeight || 40)}</b>
+                            📍 SECTOR: <b>${navBearing.currentSectorCode}</b> (${ltm.worldXBig !== undefined ? ltm.worldXBig.toString() : ltm.worldX}, ${ltm.worldYBig !== undefined ? ltm.worldYBig.toString() : ltm.worldY}) | <b>${ltm.radialTelemetry?.label || 'DIST FROM CAPITAL: 0 MI (0 TILES)'}</b>${ltm.radialTelemetry?.mountainApproachWarning ? ` <span style="color:#f87171; font-weight:900;">[🏔️⚠️ MOUNTAIN RING: 100-MILE BARRIER]</span>` : ''} | <span style="color:#facc15;">${nesPal.label}</span> | 40×40 UNOBSCURED | ${rPhase.icon} <b>${rHourStr} ${rPhase.id}</b> | FOG: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 40) * (ltm.gridHeight || 40)}</b>
                         </div>
                     </div>
                     <div style="display:flex; gap:5px; flex-wrap:wrap;">
@@ -2667,6 +2673,10 @@ export const CommanderUI = {
                         <div>
                             <div style="font-size:9.5px; color:#00f0ff; font-family:'Cinzel',serif; font-weight:900; border-bottom:1px solid #164e63; padding-bottom:3px; margin-bottom:5px;">
                                 🟦 SQUAD FORMATION &amp; ROSTER
+                            </div>
+                            <div style="background:rgba(15,23,42,0.9); border:1px solid ${ltm.radialTelemetry?.mountainApproachWarning ? '#ef4444' : '#334155'}; border-radius:4px; padding:4px 6px; margin-bottom:5px; font-size:7.5px; color:#bae6fd;">
+                                <div><b>🧭 ${ltm.radialTelemetry?.label || 'DIST FROM CAPITAL: 0 MI (0 TILES)'}</b></div>
+                                ${ltm.radialTelemetry?.mountainApproachWarning ? `<div style="color:#fca5a5; font-weight:900; margin-top:2px;">🏔️⚠️ MOUNTAIN RING: 100-MILE BARRIER (${ltm.radialTelemetry.zone}${ltm.radialTelemetry.mountainPenetrationMiles > 0 ? ` · ${ltm.radialTelemetry.mountainPenetrationMiles}/100 MI` : ''})</div>` : ''}
                             </div>
                             <div style="display:flex; gap:3px; flex-wrap:wrap; margin-bottom:6px;">
                                 <button class="cmd-btn" style="flex:1; padding:3px 5px; font-size:8px; background:${moveMode === 'SINGLE' ? '#0284c7' : '#0f172a'}; border-color:#00f0ff; color:#e0f2fe; font-weight:bold;" onclick="event.stopPropagation(); window.setSquadMovementMode('SINGLE')">1️⃣ Single</button>

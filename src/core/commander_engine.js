@@ -82,6 +82,15 @@ import {
     worldToChunkCoord,
     worldToChunkOffset
 } from './chunk_streaming.js';
+import {
+    WORLD_CONSTANTS,
+    bigIntSqrt,
+    classifyRadialBiomeBig,
+    clampCoordsToWorldOuterRadius,
+    computeRadialTelemetry
+} from './world_constants.js';
+
+export { WORLD_CONSTANTS };
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 rootScope.PLAYER_SURVIVOR_BASE = PLAYER_SURVIVOR_BASE;
@@ -89,6 +98,7 @@ rootScope.FLAGSHIP_CAST_SPRITES = FLAGSHIP_CAST_SPRITES;
 rootScope.ProceduralGearSpriteGenerator = ProceduralGearSpriteGenerator;
 rootScope.ChunkStreamManager = ChunkStreamManager;
 rootScope.FOREST_TOTAL_TILES = FOREST_TOTAL_TILES;
+rootScope.WORLD_CONSTANTS = WORLD_CONSTANTS;
 rootScope.VisionEngine = VisionEngine;
 rootScope.RoutinePatrolEngine = RoutinePatrolEngine;
 rootScope.GridInteractionEngine = GridInteractionEngine;
@@ -5032,6 +5042,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
     worldHeight: 4000,
     // 10,000,000 sq. mile (20x expanded) macro circular dominion:
     // Forest + Mountain Ring span r <= 1360px; Outer Dunes (r > 1360px) are inaccessible from the mobile overview.
+    WORLD_CONSTANTS,
     worldAreaSqMiles: 10000000,
     worldRadiusMiles: 1784.12,
     worldDiameterMiles: 3568.25,
@@ -7022,24 +7033,28 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
     openLocalTacticalMap(options = {}) {
         const isSov = CampaignManager.campaignMode === 'SOVEREIGN';
-        const wx = Math.round(Number(options.worldX ?? this.partyX ?? 2260));
-        const wy = Math.round(Number(options.worldY ?? this.partyY ?? 2180));
+        const rawPlayerXBig = toBigIntCoord(options.worldXBig ?? options.worldX ?? this.partyX ?? 2260);
+        const rawPlayerYBig = toBigIntCoord(options.worldYBig ?? options.worldY ?? this.partyY ?? 2180);
+        const clampedStart = clampCoordsToWorldOuterRadius(rawPlayerXBig, rawPlayerYBig);
+        const playerXBig = clampedStart.xBig;
+        const playerYBig = clampedStart.yBig;
+        const camXBig = playerXBig - 20n;
+        const camYBig = playerYBig - 20n;
+        const radialTelemetry = computeRadialTelemetry(playerXBig, playerYBig);
+        const wx = options.worldXBig !== undefined ? Number(BigInt.asIntN(53, playerXBig)) : Math.round(Number(options.worldX ?? this.partyX ?? 2260));
+        const wy = options.worldYBig !== undefined ? Number(BigInt.asIntN(53, playerYBig)) : Math.round(Number(options.worldY ?? this.partyY ?? 2180));
         const sectorInfo = this.getSectorCoords(wx, wy);
         const isTerminusSector = Number(this.partyNodeId) === 19 || Math.hypot(wx - 2260, wy - 3180) <= 135;
         const rawBiome = this.getBiomeAt(wx, wy);
-        // Inner Forest Scope Gate: standard 20x20 local tactical sectors represent Inner Dark Forest zones (r < 100km).
-        // Reserve mountain fortress geometry strictly for World's End Gate / House Terminus sectors.
-        const biome = (!isTerminusSector && (rawBiome.id === 'MOUNTAIN_RING' || rawBiome.id === 'OUTER_DUNES'))
-            ? { id: 'DENSE_FOREST', label: 'Inner Dark Forest (Ironbark Canopy)', speedMult: 0.78, color: '#131822' }
-            : rawBiome;
+        const biome = radialTelemetry.zone !== 'DARK_FOREST'
+            ? { id: 'MOUNTAIN_RING', label: 'The Mountain Ring (100-Mile Barrier)', speedMult: 0.45, color: '#0f172a' }
+            : ((!isTerminusSector && (rawBiome.id === 'MOUNTAIN_RING' || rawBiome.id === 'OUTER_DUNES'))
+                ? { id: 'DENSE_FOREST', label: 'Inner Dark Forest (Ironbark Canopy)', speedMult: 0.78, color: '#131822' }
+                : rawBiome);
         const gridW = 40;
         const gridH = 40;
         const worldSeed = Number(rootScope.EngineParams?.worldSeed || 1337);
         const shiftEpoch = Math.floor(((rootScope.EngineParams?.worldDay || 1) - 1) / 14);
-        const playerXBig = toBigIntCoord(options.worldXBig ?? wx);
-        const playerYBig = toBigIntCoord(options.worldYBig ?? wy);
-        const camXBig = playerXBig - 20n;
-        const camYBig = playerYBig - 20n;
         const settlements = CampaignManager.getBedrockTelemetry({ allowTwentyFirst: ShadowInfluenceEngine.isEpitaphRevealed() }) || [];
         const anchoredSettlementList = settlements.map((s, idx) => {
             const sc = this.getSettlementCoords(s, idx, settlements.length || 20);
@@ -7799,6 +7814,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             worldYBig: playerYBig,
             camXBig,
             camYBig,
+            radialTelemetry,
             forestTotalTiles: FOREST_TOTAL_TILES,
             chunkStreamMeta: {
                 chunkSize: 100,
@@ -8017,7 +8033,25 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         if (opts.useChunkByte && opts.chunkByte !== undefined && !isGreatLake) {
             const cb = Number(opts.chunkByte);
-            if (cb === CHUNK_TILE_BYTE.BASALT_RUIN) {
+            if (cb === CHUNK_TILE_BYTE.VOID_ABYSS_BOUNDARY) {
+                tileType = 'VOID_ABYSS_BOUNDARY';
+                assetTile = 'W';
+                groundColor = '#020617';
+                coverBonus = 80;
+                sightBlock = 1;
+            } else if (cb === CHUNK_TILE_BYTE.MOUNTAIN_PEAK_IMPASSABLE) {
+                tileType = 'MOUNTAIN_PEAK_IMPASSABLE';
+                assetTile = 'T';
+                groundColor = '#0f172a';
+                coverBonus = 65;
+                sightBlock = 1;
+            } else if (cb === CHUNK_TILE_BYTE.MOUNTAIN_FOOTHILL_SCREE) {
+                tileType = microN > 0.42 ? 'MOUNTAIN_FOOTHILL_SCREE' : 'HIGH_RIDGE';
+                assetTile = microN > 0.42 ? 'T' : 'q';
+                groundColor = '#1e293b';
+                coverBonus = 30;
+                sightBlock = microN > 0.42 ? 1 : -1;
+            } else if (cb === CHUNK_TILE_BYTE.BASALT_RUIN) {
                 tileType = 'BASALT_RUIN';
                 assetTile = isTerminus ? 'T' : 'S';
                 groundColor = '#1c2230';
@@ -8105,7 +8139,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const asset = GRIMDARK_ASSET_BY_TILE[assetTile] || GRIMDARK_ASSET_BY_TILE.t;
         const isBushTile = tileType === 'MIST_BRUSH' || tileType === 'SIPHON_VINE_BUSH' || assetTile === 'k';
         const isTreeTile = (tileType === 'IRONBARK_CANOPY' || tileType === 'IRONBARK_TREE') && !isBushTile;
-        const isWallTile = tileType === 'BASALT_RUIN' || tileType === 'CURTAIN_WALL' || tileType === 'BLUEPRINT_WALL' || tileType === 'ROWHOUSE_SOLID' || tileType === 'MONOLITH_2X2';
+        const isWallTile = tileType === 'BASALT_RUIN' || tileType === 'CURTAIN_WALL' || tileType === 'BLUEPRINT_WALL' || tileType === 'ROWHOUSE_SOLID' || tileType === 'MONOLITH_2X2' || tileType === 'MOUNTAIN_PEAK_IMPASSABLE' || tileType === 'VOID_ABYSS_BOUNDARY' || tileType === 'MOUNTAIN_FOOTHILL_SCREE';
         const isHarvestable = (tileType === 'IRONBARK_CANOPY' || tileType === 'DESTRUCTIBLE_PROP' || tileType === 'MIST_BRUSH');
         const harvestTool = tileType === 'IRONBARK_CANOPY' && !isBushTile
             ? 'axe'
@@ -8255,16 +8289,22 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         ltm.cameraOffsetX = (ltm.cameraOffsetX || 0) + stepX;
         ltm.cameraOffsetY = (ltm.cameraOffsetY || 0) + stepY;
-        ltm.worldXBig = toBigIntCoord(ltm.worldXBig ?? ltm.worldX ?? 2260) + BigInt(stepX);
-        ltm.worldYBig = toBigIntCoord(ltm.worldYBig ?? ltm.worldY ?? 2180) + BigInt(stepY);
-        ltm.camXBig = toBigIntCoord(ltm.camXBig ?? (ltm.worldXBig - 20n)) + BigInt(stepX);
-        ltm.camYBig = toBigIntCoord(ltm.camYBig ?? (ltm.worldYBig - 20n)) + BigInt(stepY);
+        const nextClamped = clampCoordsToWorldOuterRadius(
+            toBigIntCoord(ltm.worldXBig ?? ltm.worldX ?? 2260) + BigInt(stepX),
+            toBigIntCoord(ltm.worldYBig ?? ltm.worldY ?? 2180) + BigInt(stepY)
+        );
+        ltm.worldXBig = nextClamped.xBig;
+        ltm.worldYBig = nextClamped.yBig;
+        ltm.camXBig = ltm.worldXBig - 20n;
+        ltm.camYBig = ltm.worldYBig - 20n;
+        ltm.radialTelemetry = computeRadialTelemetry(ltm.worldXBig, ltm.worldYBig);
         ltm.worldX = Math.max(80, Math.min(3920, (ltm.worldX || this.partyX || 2260) + stepX * 3));
         ltm.worldY = Math.max(80, Math.min(3920, (ltm.worldY || this.partyY || 2180) + stepY * 3));
         this.partyX = ltm.worldX;
         this.partyY = ltm.worldY;
+        let pSlice = null;
         if (this.chunkStreamManager) {
-            const pSlice = this.chunkStreamManager.sliceViewport40x40(ltm.camXBig, ltm.camYBig, ltm.gridWidth || 40, ltm.gridHeight || 40);
+            pSlice = this.chunkStreamManager.sliceViewport40x40(ltm.camXBig, ltm.camYBig, ltm.gridWidth || 40, ltm.gridHeight || 40);
             ltm.chunkStreamMeta = {
                 chunkSize: 100,
                 bufferWindow: '3x3',
@@ -8292,7 +8332,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         for (let gy = 0; gy < ltm.gridHeight; gy++) {
             const row = [];
             for (let gx = 0; gx < ltm.gridWidth; gx++) {
-                const tile = this.getLocalTileAt(gx + ltm.cameraOffsetX, gy + ltm.cameraOffsetY);
+                const cb = pSlice?.rows?.[gy]?.[gx];
+                const tile = this.getLocalTileAt(gx + ltm.cameraOffsetX, gy + ltm.cameraOffsetY, null, null, {
+                    useChunkByte: Boolean(cb !== undefined && ltm.settlementId === null),
+                    chunkByte: cb
+                });
                 tile.gx = gx;
                 tile.gy = gy;
                 row.push(tile);
@@ -9019,6 +9063,15 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const prevRevealed = ltm.exploredLocalCells.size;
         const tile = positionSingleBlip(blip, gx, gy, false);
         ltm.selectedBlipId = blip.blipId;
+        if (ltm.worldXBig !== undefined && ltm.worldYBig !== undefined) {
+            const clampedMove = clampCoordsToWorldOuterRadius(
+                toBigIntCoord(ltm.worldXBig) + BigInt(dxMove),
+                toBigIntCoord(ltm.worldYBig) + BigInt(dyMove)
+            );
+            ltm.worldXBig = clampedMove.xBig;
+            ltm.worldYBig = clampedMove.yBig;
+            ltm.radialTelemetry = computeRadialTelemetry(ltm.worldXBig, ltm.worldYBig);
+        }
         const movedBlips = [blip];
 
         if (moveMode === 'PAIR' && ltm.squadBlips.length > 1) {
