@@ -2237,10 +2237,18 @@ export const CommanderUI = {
                 if (tile.interiorLootCode && INTERACTION_LOOT_BY_CODE[tile.interiorLootCode]) {
                     spriteSvg += renderModel8x8Svg(INTERACTION_LOOT_BY_CODE[tile.interiorLootCode], x + 4, y + 4, cellSize - 8, '#090d16', dimRatio);
                 }
+                if (tile.isCaravanLoadingDock) {
+                    spriteSvg += `<rect x="${x + 4}" y="${y + 4}" width="${cellSize - 8}" height="${cellSize - 8}" fill="none" stroke="#F8B800" stroke-width="1.5" stroke-dasharray="3,2" opacity="${dimRatio}"/>`;
+                }
+                if (tile.trueMasterSign) {
+                    spriteSvg += `<rect x="${x + cellSize - 11}" y="${y + 2}" width="9" height="9" rx="1.5" fill="#1E1B4B" stroke="#F8B800" stroke-width="1" opacity="${dimRatio}"/><text x="${x + cellSize - 6.5}" y="${y + 9}" text-anchor="middle" font-size="7" fill="#FDE68A">${tile.trueMasterSign.signIcon || '★'}</text>`;
+                }
                 if (tile.isIronAnchorChain) {
-                    spriteSvg += tile.isChainBreached
-                        ? `<line x1="${x + 2}" y1="${y + cellSize * 0.5}" x2="${x + 12}" y2="${y + cellSize * 0.5}" stroke="#ef4444" stroke-width="3" stroke-dasharray="3,2"/><line x1="${x + 20}" y1="${y + cellSize * 0.5}" x2="${x + cellSize - 2}" y2="${y + cellSize * 0.5}" stroke="#ef4444" stroke-width="3" stroke-dasharray="3,2"/>`
-                        : `<rect x="${x + 2}" y="${y + cellSize * 0.5 - 3}" width="${cellSize - 4}" height="6" rx="2" fill="#475569" stroke="#090d16" stroke-width="1.5" opacity="${dimRatio}"/><rect x="${x + 8}" y="${y + cellSize * 0.5 - 1.5}" width="16" height="3" fill="#94a3b8" opacity="${dimRatio}"/>`;
+                    const isChainDead = Boolean(tile.isChainBreached || ltm.isVillageDestroyed || ltm.isCapitalDestroyed);
+                    const pulseOn = (((ltm.turn || 0) + gx) & 1) === 0;
+                    spriteSvg += isChainDead
+                        ? `<line x1="${x + 2}" y1="${y + cellSize * 0.5}" x2="${x + 12}" y2="${y + cellSize * 0.5}" stroke="#3f3f46" stroke-width="3" stroke-dasharray="3,2"/><line x1="${x + 20}" y1="${y + cellSize * 0.5}" x2="${x + cellSize - 2}" y2="${y + cellSize * 0.5}" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="3,2"/>`
+                        : `<rect x="${x + 2}" y="${y + cellSize * 0.5 - 3}" width="${cellSize - 4}" height="6" rx="2" fill="#475569" stroke="#000000" stroke-width="1.5" opacity="${dimRatio}"/><rect x="${x + 8}" y="${y + cellSize * 0.5 - 1.5}" width="16" height="3" fill="${pulseOn ? '#22d3ee' : '#94a3b8'}" opacity="${dimRatio}"/>${pulseOn ? `<circle cx="${x + cellSize * 0.5}" cy="${y + cellSize * 0.5}" r="2.2" fill="#22d3ee" opacity="${dimRatio}"/>` : ''}`;
                 }
 
                 const enemySightTint = (inLiveSight && ovw.isLocalCellInEnemySight && ovw.isLocalCellInEnemySight(gx, gy))
@@ -2791,6 +2799,22 @@ export const CommanderUI = {
                                 ` : ''}
                             </div>
                         ` : ''}
+                        ${ltm.capitalSize >= 450 && ltm.capitalWaypoints ? (() => {
+                            const camCX = (ltm.capitalCamX || 0) + 10;
+                            const camCY = (ltm.capitalCamY || 0) + 10;
+                            const arrowFor = (wp) => {
+                                if (!wp) return '•';
+                                const dx = wp.gx - camCX;
+                                const dy = wp.gy - camCY;
+                                if (Math.hypot(dx, dy) <= 10) return '📍';
+                                return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? '➡️' : '⬅️') : (dy > 0 ? '⬇️' : '⬆️');
+                            };
+                            const wps = Object.values(ltm.capitalWaypoints);
+                            const monoWp = wps[0];
+                            const guildWp = wps[1];
+                            const gateWp = wps.find(w => w.id.includes('GATE')) || wps[wps.length - 1];
+                            return `<div style="background:rgba(15,23,42,0.85); border:1px solid #334155; border-radius:4px; padding:4px 6px; margin-bottom:5px; font-size:7.5px; color:#bae6fd;"><b>🧭 ANCHOR PIPS:</b> ${arrowFor(monoWp)} Monolith · ${arrowFor(gateWp)} Gate · ${arrowFor(guildWp)} True Master</div>`;
+                        })() : ''}
 
                         <div style="background:rgba(4,8,14,0.95); border:1px solid #00f0ff; border-radius:6px; padding:6px;">
                             <div style="font-size:8.5px; color:#67e8f9; font-weight:bold; margin-bottom:4px; text-align:center;">🎮 TACTILE D-PAD &amp; 8-BIT BLADE</div>

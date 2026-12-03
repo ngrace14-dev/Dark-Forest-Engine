@@ -27,6 +27,7 @@ assert.ok(capHtml.includes('stroke="#00F0FF"'), 'Capital Monolith must emit cyan
 
 // 2. Mire's Edge Peat-Brick Marsh -> NES PPU: PEAT-BRICK MARSH + NES Water waves (#3CBCFC) + Peat-Brick (#8C2C08)
 CommanderEngine.ForestOverworldEngine.jumpToMiresEdgeWaypoint('OUTER_MIRE_GATE_WEST');
+CommanderEngine.ForestOverworldEngine.moveLocalBlip(null, 5, 5, null, { ignoreSolid: true });
 const mireWallHtml = CommanderUI.buildLocalTacticalOverlayHtml(CommanderEngine.ForestOverworldEngine, false);
 assert.ok(mireWallHtml.includes('NES PPU: PEAT-BRICK MARSH'), 'Mire\'s Edge must switch to PEAT-BRICK MARSH NES palette');
 assert.ok(mireWallHtml.includes('#8C2C08'), 'Mire\'s Edge curtain wall must render peat-brick courses (#8C2C08)');

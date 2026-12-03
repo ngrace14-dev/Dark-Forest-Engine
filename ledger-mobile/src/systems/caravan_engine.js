@@ -9,6 +9,8 @@ const rootScope = typeof window !== 'undefined' ? window : globalThis;
 export const CANONICAL_TRADE_CORRIDORS = Object.freeze([
     { id: 'route_oak_cap', originId: 1, originName: 'Oakhaven', originHouse: 'House Oakheart', destId: 0, destName: 'The Capital', destHouse: 'House Aethel', commodity: 'ironbark_dust', fuelUnits: 12, resUnits: 16, coinValue: 45 },
     { id: 'route_retort_cap', originId: 14, originName: 'Shadowfen', originHouse: 'House Shadowfen', destId: 0, destName: 'The Capital', destHouse: 'House Aethel', commodity: 'pre_fuel_matrix', fuelUnits: 18, resUnits: 12, coinValue: 60 },
+    { id: 'route_retort_mire', originId: 14, originName: 'Shadowfen', originHouse: 'House Shadowfen', destId: 3, destName: "Mire's Edge", destHouse: 'House Mire', commodity: 'pre_fuel_matrix', fuelUnits: 10, resUnits: 12, coinValue: 34 },
+    { id: 'route_mire_cap', originId: 3, originName: "Mire's Edge", originHouse: 'House Mire', destId: 0, destName: 'The Capital', destHouse: 'House Aethel', commodity: 'pale_cap_rations', fuelUnits: 6, resUnits: 22, coinValue: 48 },
     { id: 'route_widow_oak', originId: 9, originName: "Widow's Web", originHouse: 'House Widow', destId: 1, destName: 'Oakhaven', destHouse: 'House Oakheart', commodity: 'cold_resin', fuelUnits: 8, resUnits: 14, coinValue: 38 },
     { id: 'route_black_grim', originId: 4, originName: 'Blackwood', originHouse: 'House Blackwood', destId: 13, destName: 'Grimsby', destHouse: 'House Grim', commodity: 'weevil_fluid', fuelUnits: 10, resUnits: 15, coinValue: 42 },
     { id: 'route_ashen_term', originId: 6, originName: 'Ashen Hold', originHouse: 'House Ashen', destId: 19, destName: 'Terminus', destHouse: 'House Terminus', commodity: 'basalt_tablets', fuelUnits: 9, resUnits: 18, coinValue: 50, crossesMountainRing: true },
@@ -40,6 +42,7 @@ export class CaravanLogisticsEngine {
         const list = (settlements && settlements.length > 0) ? settlements : [
             { id: 0, name: 'The Capital', house: 'House Aethel', barrierFuel: 500, industry: 'barrier_fuel' },
             { id: 1, name: 'Oakhaven', house: 'House Oakheart', barrierFuel: 50, industry: 'ironwood' },
+            { id: 3, name: "Mire's Edge", house: 'House Mire', barrierFuel: 50, industry: 'pale_cap_rations' },
             { id: 4, name: 'Blackwood', house: 'House Blackwood', barrierFuel: 50, industry: 'weevil_fluid' },
             { id: 5, name: 'Hollow Creek', house: 'House Hollow', barrierFuel: 50, industry: 'gator_leather' },
             { id: 6, name: 'Ashen Hold', house: 'House Ashen', barrierFuel: 50, industry: 'basalt_tablets' },
@@ -371,6 +374,9 @@ export class CaravanLogisticsEngine {
                 actor.gy = ny;
                 actor.facing = actor.laneDirection;
                 moved++;
+                if (actor.isMerchantCaravan && nextCell.isCaravanLoadingDock) {
+                    this.dockCaravanAtCommissary(ltm, actor);
+                }
             } else {
                 const alt = ltm.grid.flat().find(c => c && !c.solid && c.isRoadTile && c.roadLaneGroup === actor.roadLaneGroup && Math.hypot(c.gx - actor.gx, c.gy - actor.gy) <= 1.5 && (c.gx !== actor.gx || c.gy !== actor.gy));
                 if (alt) {
@@ -381,6 +387,23 @@ export class CaravanLogisticsEngine {
             }
         });
         return moved;
+    }
+
+    dockCaravanAtCommissary(ltm, gridCaravanActor) {
+        if (!gridCaravanActor || gridCaravanActor.dockedDelivered) return null;
+        const src = this.caravans.find(c => c.id === (gridCaravanActor.sourceCaravanId || gridCaravanActor.id));
+        if (!src || !src.alive || src.status === 'ASSAULTED_LOOTED') return null;
+        const receiver = this.settlementInventories.get(Number(ltm?.settlementId ?? src.destId));
+        const sender = this.settlementInventories.get(Number(src.originId));
+        if (!receiver) return null;
+        const rec = this.completeCaravanDelivery(src, sender, receiver);
+        if (rec) {
+            gridCaravanActor.dockedDelivered = true;
+            if (Array.isArray(ltm?.tacticalLogs)) {
+                ltm.tacticalLogs.unshift(`🐪📦 [COMMISSARY DOCK DELIVERY] ${src.name} offloaded ${rec.unitsDelivered}u ${rec.commodity} & ${rec.fuelDelivered}u Fuel at ${receiver.name} (${rec.saleCoin}c)!`);
+            }
+        }
+        return rec;
     }
 }
 

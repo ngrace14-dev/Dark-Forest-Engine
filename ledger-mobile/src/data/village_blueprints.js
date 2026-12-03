@@ -1969,6 +1969,49 @@ export function buildIronRetortHostilePacks(instance, camX = 0, camY = 0) {
 // ============================================================================
 // LINK 3: MIRE'S EDGE (HOUSE MIRE, chainIndex = 3)
 // ============================================================================
+export const MIRES_EDGE_TILE_META_OVERRIDE = Object.freeze({
+    INTACT: {
+        CURTAIN_WALL: { color: '#8C2C08', accent: '#C84C0C', groundColor: '#243414' },
+        RAMPART_WALK: { color: '#681800', accent: '#C84C0C', groundColor: '#243414' },
+        BASTION_TOWER: { color: '#7C2D12', accent: '#F8B800', groundColor: '#243414' },
+        CANAL_WATER: { color: '#0038A8', accent: '#3CBCFC', groundColor: '#0038A8' },
+        FARMLAND_FURROW: { color: '#38541C', accent: '#00A800', groundColor: '#243414' },
+        BLUEPRINT_WALL: { color: '#7C2D12', accent: '#C2410C', groundColor: '#20242C' },
+        ROWHOUSE_SOLID: { color: '#581800', accent: '#B88848', groundColor: '#20242C' }
+    },
+    RUIN: {
+        CURTAIN_WALL: { color: '#381C24', accent: '#882838', groundColor: '#201418' },
+        RAMPART_WALK: { color: '#2E1065', accent: '#7E22CE', groundColor: '#201418' },
+        MONOLITH_SHATTERED: { color: '#2E1065', accent: '#7E22CE', groundColor: '#1A1025' },
+        CANAL_WATER: { color: '#14532D', accent: '#4ADE80', groundColor: '#14532D' },
+        SPORE_CLUSTER: { color: '#881337', accent: '#FB7185', groundColor: '#201418' },
+        SLUDGE_CORRUPTION: { color: '#14532D', accent: '#4ADE80', groundColor: '#18181B' }
+    }
+});
+
+function stampCuratedRowhouseCluster20x20(instance, bx0, by0, zId) {
+    const { size, tileIds, zoneIds } = instance;
+    if (bx0 < 3 || by0 < 3 || bx0 + 18 >= size - 3 || by0 + 18 >= size - 3) return;
+    for (let oy = 0; oy < 18; oy++) {
+        for (let ox = 0; ox < 18; ox++) {
+            const tx = bx0 + ox;
+            const ty = by0 + oy;
+            const idx = ty * size + tx;
+            if (tileIds[idx] !== TILE_CODE.ROWHOUSE_SOLID && tileIds[idx] !== TILE_CODE.ALLEY_DIRT && tileIds[idx] !== TILE_CODE.TURF_DARK) continue;
+            zoneIds[idx] = zId;
+            // Perimeter & cross connecting alleys guarantee ZERO dead-end alleys
+            const isCrossAlley = (ox === 0 || ox === 17 || oy === 0 || oy === 17 || ox === 8 || ox === 9 || oy === 8 || oy === 9);
+            if (isCrossAlley) {
+                tileIds[idx] = TILE_CODE.ALLEY_DIRT;
+            } else if (ox >= 7 && ox <= 10 && oy >= 7 && oy <= 10) {
+                tileIds[idx] = (ox === 8 && oy === 8) ? TILE_CODE.WELL_FOUNTAIN : TILE_CODE.PLAZA_FLAGSTONE;
+            } else {
+                tileIds[idx] = TILE_CODE.ROWHOUSE_SOLID;
+            }
+        }
+    }
+}
+
 export const MIRES_EDGE_STAGE_SPECS = Object.freeze({
     STAGE_1_500: {
         stageId: 'STAGE_1_500',
@@ -2116,9 +2159,9 @@ function stampMiresEdgeStage1Core(instance) {
     });
 
     // 3. Raised Peat-Brick Farmsteads, Irrigation Ditches & 4 Cylindrical Grain Silos (dx: -84..-22, dy: -32..+18 — farmer True Master)
-    // Keep dy = -3..+3 unobstructed for West Anchor Chain Conduit!
+    // Keep dy = -3..+4 unobstructed for 8-Lane Highway & West Anchor Chain Conduit!
     for (let dy = -32; dy <= 18; dy++) {
-        if (Math.abs(dy) <= 3) continue;
+        if (dy >= -3 && dy <= 4) continue;
         const y = cy + dy;
         for (let dx = -64; dx <= -22; dx++) {
             const x = cx + dx;
@@ -2133,7 +2176,7 @@ function stampMiresEdgeStage1Core(instance) {
         }
     }
     // 4 Cylindrical Timber-and-Slate Grain Silos along western farmstead edge (dx: -84..-68)
-    [-28, -16, 5, 14].forEach((sy, sIdx) => {
+    [-28, -16, 6, 15].forEach((sy, sIdx) => {
         stampHollowStructure(instance, cx - 84, cy + sy, 14, 8, {
             title: `Bog-Grain Timber Silo #${sIdx + 1} (farmer True Master)`,
             zoneId: ZONE_CODE.FARMLAND_PASTURE, doorSide: 'EAST', propTile: TILE_CODE.MILL_WHEEL, apronTile: TILE_CODE.ALLEY_DIRT
@@ -2389,12 +2432,34 @@ export function buildMiresEdgeMapInstance(population = 500, worldSeed = 1337, sh
     if (phaseNumber >= 2) stampPeatBrickCurtainWall(instance, 179, 185, [-90, 0, 90, 180], 45);
     if (phaseNumber >= 3) stampPeatBrickCurtainWall(instance, 257, 265, [0, 60, 120, 180, -120, -60], 30);
 
-    // Pass 3: Core Bog-Agrarian Landmarks, Stage 2/3 Expansions & 1-in-5 Walk-In Farm Cottages
+    // Pass 3: Core Bog-Agrarian Landmarks, Curated 20x20 Rowhouse Clusters (Zero Dead-End Alleys), Stage 2/3 Expansions & Walk-In Cottages
+    const maxClusR = phaseNumber === 1 ? 82 : (phaseNumber === 2 ? 156 : 232);
+    for (let gy = cy - maxClusR; gy <= cy + maxClusR; gy += 22) {
+        for (let gx = cx - maxClusR; gx <= cx + maxClusR; gx += 22) {
+            const r = Math.hypot(gx - cx, gy - cy);
+            if (r < 28 || r > maxClusR) continue;
+            if (Math.abs(gy - cy) <= 10) continue;
+            stampCuratedRowhouseCluster20x20(instance, gx, gy, r <= 104 ? ZONE_CODE.RING1_COMMONS : (r <= 178 ? ZONE_CODE.RING2_COMMONS : ZONE_CODE.RING3_COMMONS));
+        }
+    }
     stampMiresEdgeStage1Core(instance);
     stampMiresEdgeStage2And3Expansions(instance, phaseNumber);
     stampThornvaleWalkInCottages(instance, phaseNumber);
 
-    // Pass 4: Arched Stone Bridge Gate Causeways + 2-Tile-Wide 50-Ton Iron Anchor Chain Conduit (dy = 0..1)
+    // Pass 4: 8-Lane Dual-Carriageway Highway (dy = -3..+4), Arched Stone Bridge Causeways & 50-Ton Iron Anchor Chain Median (dy = 0..1)
+    for (let dx = -outerWallRadius - 14; dx <= outerWallRadius + 14; dx++) {
+        const x = cx + dx;
+        if (x < 2 || x >= size - 2) continue;
+        for (let dyLane = -3; dyLane <= 4; dyLane++) {
+            const y = cy + dyLane;
+            const idx = y * size + x;
+            const cur = tileIds[idx];
+            if (cur === TILE_CODE.MONOLITH_2X2 || cur === TILE_CODE.BLUEPRINT_DOOR || cur === TILE_CODE.BLUEPRINT_FLOOR || cur === TILE_CODE.BARBICAN_GATE || cur === TILE_CODE.STONE_BRIDGE) continue;
+            if (cur === TILE_CODE.CANAL_WATER) tileIds[idx] = TILE_CODE.STONE_BRIDGE;
+            else if (cur !== TILE_CODE.PLAZA_FLAGSTONE) tileIds[idx] = TILE_CODE.COBBLE_AVENUE;
+            buildingIds[idx] = 0;
+        }
+    }
     const outerBridgeR = outerWallRadius + 14;
     stage.gateAnglesDeg.forEach(deg => {
         const rad = deg * (Math.PI / 180);
@@ -2421,6 +2486,19 @@ export function buildMiresEdgeMapInstance(population = 500, worldSeed = 1337, sh
         }
     }
 
+    const commX = phaseNumber >= 3 ? cx + 216 : cx + 34;
+    const commY = phaseNumber >= 3 ? cy + 4 : cy - 24;
+    instance.highwayTermini = {
+        westEntrance: { gx: cx - outerWallRadius, gy: cy, dyMin: -3, dyMax: 4, connectsTo: 'Link 2: The Iron Retort' },
+        eastExit: { gx: cx + outerWallRadius, gy: cy, dyMin: -3, dyMax: 4, connectsTo: 'Link 4: The Iron Slag Engine' },
+        commissaryDock: { gx: commX, gy: commY, label: phaseNumber >= 3 ? 'Grand Ration-Packing Commissary Dock' : 'Smokehouse & Silo Loading Bay' }
+    };
+    instance.trueMasterSignCoords = [
+        { gx: cx - 50, gy: cy - 35, signIcon: '🍄', discipline: 'gatherer' },
+        { gx: cx - 69, gy: cy + 10, signIcon: '🌾', discipline: 'farmer' },
+        { gx: cx + 35, gy: cy - 25, signIcon: '🔥', discipline: 'chef' }
+    ];
+
     instance.waypoints = {
         ANCHOR_MONOLITH_PLAZA: { id: 'ANCHOR_MONOLITH_PLAZA', label: '🏛️ Anchor-Chain Relay & 2×2 Monolith', gx: cx + 3, gy: cy + 3 },
         FUNGAL_GREENHOUSES: { id: 'FUNGAL_GREENHOUSES', label: '🍄 Fungal Conservatory Terraces (Gatherer)', gx: cx - 50, gy: cy - 32 },
@@ -2437,18 +2515,48 @@ export function buildMiresEdgeMapInstance(population = 500, worldSeed = 1337, sh
 export function sliceMiresEdgeViewport20x20(instance, rawCamX = 0, rawCamY = 0, viewW = 20, viewH = 20) {
     const slice = sliceThornvaleViewport20x20(instance, rawCamX, rawCamY, viewW, viewH);
     if (!slice || !slice.grid) return slice;
-    const { size, variantSeed } = instance;
+    const { size, cx, cy, variantSeed, isDestroyed, highwayTermini, trueMasterSignCoords } = instance;
+    const paletteSet = isDestroyed ? MIRES_EDGE_TILE_META_OVERRIDE.RUIN : MIRES_EDGE_TILE_META_OVERRIDE.INTACT;
+    const dock = highwayTermini?.commissaryDock || null;
+
     for (let gy = 0; gy < slice.viewH; gy++) {
         for (let gx = 0; gx < slice.viewW; gx++) {
             const cell = slice.grid[gy][gx];
             const wx = slice.camX + gx;
             const wy = slice.camY + gy;
+            const dy = wy - cy;
             const hasPeatBrick = Boolean(variantSeed[wy * size + wx] & 0x20);
             cell.isPeatBrickTrim = hasPeatBrick;
-            if (hasPeatBrick) {
-                cell.color = '#7c2d12';
-                cell.accent = '#c2410c';
+
+            const ovr = paletteSet[cell.tileType];
+            if (ovr) {
+                cell.color = ovr.color;
+                cell.accent = ovr.accent;
+                cell.groundColor = ovr.groundColor;
             }
+            if (hasPeatBrick) {
+                cell.color = isDestroyed ? '#381C24' : '#7c2d12';
+                cell.accent = isDestroyed ? '#882838' : '#c2410c';
+            }
+
+            if (cell.isRoadTile && dy >= -3 && dy <= 4) {
+                cell.roadWidthTiles = 8;
+                cell.roadLaneGroup = dy <= 0 ? 'OUTBOUND_4_LANES' : 'INBOUND_4_LANES';
+                cell.laneDirection = dy <= 0 ? 'WEST' : 'EAST';
+                cell.laneIndex = dy <= 0 ? (dy + 3) : (dy - 1);
+            }
+            if (dock && Math.abs(wx - dock.gx) <= 1 && Math.abs(wy - dock.gy) <= 1 && !cell.solid) {
+                cell.isCaravanLoadingDock = true;
+            }
+            const signMatch = (trueMasterSignCoords || []).find(s => s.gx === wx && s.gy === wy);
+            if (signMatch) cell.trueMasterSign = signMatch;
+
+            cell.zLayerOrder = (cell.tileType === 'MONOLITH_2X2' || cell.tileType === 'MONOLITH_SHATTERED' || cell.tileType === 'FOREST_PINE')
+                ? 3
+                : ((cell.tileType === 'BLUEPRINT_WALL' || cell.tileType === 'CURTAIN_WALL' || cell.tileType === 'ROWHOUSE_SOLID' || cell.tileType === 'BASTION_TOWER')
+                    ? 2
+                    : ((cell.interiorLootCode || cell.capitalTileCode === 19 || cell.capitalTileCode === 20 || cell.capitalTileCode === 17) ? 1 : 0));
+
             if (cell.label) cell.label = cell.label.replace(/^Thornvale/, "Mire's Edge");
         }
     }
