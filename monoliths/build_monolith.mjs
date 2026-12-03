@@ -101,9 +101,44 @@ function buildThreeBundleChunk() {
     ].join('\n');
 }
 
+function buildThreeAddonsChunk() {
+    const jsmDir = path.resolve(ROOT, '..', 'node_modules', 'three', 'examples', 'jsm');
+    const wrapAddon = (relPath, exportsArr) => {
+        const raw = fs.readFileSync(path.join(jsmDir, relPath), 'utf8').replace(/\r\n/g, '\n');
+        const impLines = [...raw.matchAll(/^import\s*\{([^}]*)\}\s*from\s*['"]three['"];?\s*$/gm)];
+        const threeImps = impLines.flatMap(m => m[1].split(',').map(s => s.trim()).filter(Boolean));
+        const stripped = raw
+            .replace(/^import\s*\{[^}]*\}\s*from\s*['"]three['"];?\s*$/gm, '')
+            .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\.\/utils\/BufferGeometryUtils\.js['"];?\s*$/gm, 'const { toTrianglesDrawMode } = __BufGeomUtils;')
+            .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\.\/utils\/SkeletonUtils\.js['"];?\s*$/gm, 'const { clone } = __SkelUtils;')
+            .replace(/^export\s*\{[^}]*\};?\s*$/gm, '');
+        return [
+            `(() => {`,
+            threeImps.length ? `const { ${Array.from(new Set(threeImps)).join(', ')} } = THREE;` : '',
+            stripped,
+            `return { ${exportsArr.join(', ')} };`,
+            `})()`
+        ].join('\n');
+    };
+
+    return [
+        '// === [MODULE: 00_three_addons_offline.js] — Offline OrbitControls, GLTFExporter, GLTFLoader ===',
+        'const THREE_ADDONS = (() => {',
+        `const __BufGeomUtils = ${wrapAddon('utils/BufferGeometryUtils.js', ['toTrianglesDrawMode'])};`,
+        `const __SkelUtils = ${wrapAddon('utils/SkeletonUtils.js', ['clone'])};`,
+        `const { OrbitControls } = ${wrapAddon('controls/OrbitControls.js', ['OrbitControls'])};`,
+        `const { GLTFExporter } = ${wrapAddon('exporters/GLTFExporter.js', ['GLTFExporter'])};`,
+        `const { GLTFLoader } = ${wrapAddon('loaders/GLTFLoader.js', ['GLTFLoader'])};`,
+        'return { OrbitControls, GLTFExporter, GLTFLoader };',
+        '})();',
+        'const { OrbitControls, GLTFExporter, GLTFLoader } = THREE_ADDONS;',
+        ''
+    ].join('\n');
+}
+
 function buildSharedRenderCoreChunk() {
     const coreDir = path.resolve(ROOT, '..', 'src', 'render_core');
-    const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js', 'renderer_4k.js'];
+    const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js', 'renderer_4k.js', 'rig_controller.js'];
     const stripEsm = (src) => src
         .replace(/\r\n/g, '\n')
         .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];\s*$/gm, '')
@@ -122,12 +157,15 @@ function buildSharedRenderCoreChunk() {
         parts[2],
         parts[3],
         parts[4],
-        'return { RendererCore, UltraHD4KRenderer, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
+        parts[5],
+        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
         '})();',
         'const RendererCore = DarkForestRenderCore.RendererCore;',
         'const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;',
+        'const RigController = DarkForestRenderCore.RigController;',
+        'const { BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis } = RigController;',
         'const RenderHooks = DarkForestRenderCore.RenderHooks;',
-        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RenderHooks = RenderHooks; }',
+        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.RenderHooks = RenderHooks; }',
         ''
     ].join('\n');
 }
@@ -165,6 +203,17 @@ if (config.bundleThree) {
         summary: 'Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)',
         sourceLines: threeChunk.split('\n').length - 1,
         chunkLines: threeChunk.split('\n').length
+    });
+}
+
+if (config.bundleThreeAddons) {
+    const addonsChunk = buildThreeAddonsChunk();
+    moduleParts.push(addonsChunk);
+    moduleMeta.push({
+        file: '00_three_addons_offline.js',
+        summary: 'Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)',
+        sourceLines: addonsChunk.split('\n').length - 1,
+        chunkLines: addonsChunk.split('\n').length
     });
 }
 
@@ -281,7 +330,7 @@ const indexManifest = {
     modules: finalEntries.map(e => ({
         file: e.file === '00_shared_render_core.js'
             ? 'src/render_core/'
-            : (e.file === '00_three_offline_bundle.js' ? 'node_modules/three/' : `modules/${e.file}`),
+            : ((e.file === '00_three_offline_bundle.js' || e.file === '00_three_addons_offline.js') ? 'node_modules/three/' : `modules/${e.file}`),
         summary: e.summary,
         sourceLines: e.sourceLines,
         exportLineRange: [e.startLine, e.endLine]

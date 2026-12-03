@@ -1,0 +1,37 @@
+{
+  "id": "rig_forge",
+  "title": "DARK FOREST 64 // .GLB CHARACTER, BEAST & RIG FORGE",
+  "shortTitle": "RIG FORGE (.GLB PIPELINE)",
+  "genre": "Internal 64-Bit Rigging, Image-to-3D & .GLB Asset Forge",
+  "version": "0.2.0",
+  "bundleThree": true,
+  "bundleThreeAddons": true,
+  "sharedRenderCore": true,
+  "engineBridge": "asset_pipeline (exports .GLB + manifest for dark_forest_64 & render_core)",
+  "modules": [
+    {
+      "file": "01_palette_and_presets.js",
+      "summary": "PaletteManager, 18 Aethelgard presets (Humanoids, Quadrupeds, Arachnids, Dragons, Props) & forgeState"
+    },
+    {
+      "file": "02_viewport_and_atlas.js",
+      "summary": "Three.js viewport, dual 480x270 Bayer Dither & 4K UHD pipeline, studio guides & 64x64 NearestFilter UV painter"
+    },
+    {
+      "file": "03_multi_chassis_builder.js",
+      "summary": "Non-indexed flat-shaded mesh merger & procedural Humanoid, Quadruped, Arachnid, Dragon & Prop builders"
+    },
+    {
+      "file": "04_image_to_3d_reconstructor.js",
+      "summary": "Local 2D-to-3D Silhouette Distance-Field Inflation + Auto-Slice & Palette/Proportion Transfer engine"
+    },
+    {
+      "file": "05_weapons_telemetry_and_export.js",
+      "summary": "blade_anchor weapons, animateChassis test bench, .GLB binary exporter, Manifest JSON & Blender 4.x Python generator"
+    },
+    {
+      "file": "06_external_validator_and_ui.js",
+      "summary": "External .GLB validator/auto-fixer, nodeMap inspector, UI event bindings & 60fps render loop"
+    }
+  ]
+}

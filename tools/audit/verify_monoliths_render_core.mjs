@@ -3,16 +3,36 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { RendererCore, UltraHD4KRenderer, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 
 console.log('================================================================================');
-console.log('🎨🛡️ VERIFYING ISOLATED RENDER CORE, 4K UHD PIPELINE & OFFLINE MONOLITHS');
+console.log('🎨🛡️ VERIFYING ISOLATED RENDER CORE, RIG CONTROLLER, 4K UHD & 4 OFFLINE MONOLITHS');
 console.log('================================================================================');
 
 // 1. Desktop & Mobile RenderCore Parity
 assert.equal(RendererCore.version, MobileRendererCore.version);
 assert.equal(PaletteManager.PAL.CYAN, '#00e8d8');
+assert.ok(BODY_PLANS.DRAGON.tail && BODY_PLANS.QUADRUPED.tail && BODY_PLANS.ARACHNID.tail, 'All beast/dragon chassis must have tail enabled');
+assert.deepEqual(getRequiredNodesForPlan('DRAGON', true).slice(0, 4), ['torso', 'head', 'left_arm', 'right_arm']);
+
+// 1b. Headless Multi-Chassis RigController Verification (Dragon Wings, Universal Tail & Static Prop)
+const mkNode = () => ({ position: { x: 0, y: 0, z: 0, copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; }, clone() { return { ...this }; } }, rotation: { x: 0, y: 0, z: 0, copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; }, clone() { return { ...this }; } } });
+const dRefs = { torso: mkNode(), head: mkNode(), left_leg: mkNode(), right_leg: mkNode(), left_wing: mkNode(), right_wing: mkNode(), tail: mkNode() };
+const dRest = Object.fromEntries(Object.entries(dRefs).map(([k, v]) => [k, { pos: v.position.clone(), rot: v.rotation.clone() }]));
+animateChassis(dRefs, dRest, 'WALK', 0.5, 'DRAGON');
+assert.ok(dRefs.left_wing.rotation.z > 0.45, 'Dragon wings must stay tucked during WALK');
+assert.notEqual(dRefs.tail.rotation.y, 0, 'Dragon tail must sway during WALK');
+animateChassis(dRefs, dRest, 'FLIGHT', 0.25, 'DRAGON');
+assert.ok(dRefs.left_wing.rotation.z > 0.30, 'Dragon wings must flap during FLIGHT');
+animateChassis(dRefs, dRest, 'DODGE_HOP', 0.25, 'DRAGON');
+assert.ok(dRefs.torso.position.y > 0.05, 'Dragon wing dodge hop must elevate torso');
+animateChassis(dRefs, dRest, 'WING_KNOCKBACK', 0.5, 'DRAGON');
+assert.ok(Math.abs(dRefs.left_wing.rotation.y) > 0.1, 'Dragon wing knockback must sweep forward');
+const propRef = { torso: mkNode() };
+const propRest = { torso: { pos: propRef.torso.position.clone(), rot: propRef.torso.rotation.clone() } };
+animateChassis(propRef, propRest, 'WALK', 1.0, 'PROP');
+assert.equal(propRef.torso.position.y, 0, 'Static PROP must skip animateChassis');
 
 let hookFired = false;
 RenderHooks.addHook('post-render', 'audit_test_hook', (_ctx, frame) => {
@@ -22,13 +42,35 @@ RenderHooks.run('post-render', { fillStyle: '', fillRect() {} }, { width: 320, h
 assert.equal(hookFired, true, 'RenderHooks must execute registered post-render hooks');
 RenderHooks.removeHook('post-render', 'audit_test_hook');
 
-// 2. Verify all 3 offline-first monolith exports exist & contain zero external http(s) script/link CDNs
+// 2. Verify all 4 offline-first monolith exports exist & contain zero external http(s) script/link CDNs
 const exportsDir = path.resolve('monoliths/exports');
-for (const file of ['grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html']) {
+for (const file of ['grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html']) {
     const html = fs.readFileSync(path.join(exportsDir, file), 'utf8');
     assert.ok(html.includes('[INDEXED_KEY]'), `${file} must have [INDEXED_KEY] header`);
     assert.equal(/<(script|link)[^>]+(src|href)=["']https?:\/\//i.test(html), false, `${file} must be 100% offline-first (zero CDNs)`);
 }
+
+// 3. Verify bundled Three.js + Addons + UltraHD4KRenderer + RigController inside rig_forge.html & dark_forest_64.html execute cleanly in headless VM
+const rfHtml = fs.readFileSync(path.join(exportsDir, 'rig_forge.html'), 'utf8');
+const rfIdx = JSON.parse(fs.readFileSync('monoliths/rig_forge/monolith.index.json', 'utf8'));
+const rfThree = rfIdx.modules.find(m => m.file === 'node_modules/three/' && m.summary.includes('WebGL runtime'));
+const rfAddons = rfIdx.modules.find(m => m.summary.includes('OrbitControls'));
+const rfCore = rfIdx.modules.find(m => m.file === 'src/render_core/');
+assert.ok(rfThree && rfAddons && rfCore, 'rig_forge index must track Three.js, Three addons, and src/render_core/');
+const rfLines = rfHtml.split('\n');
+const rfSlice = [
+    ...rfLines.slice(rfThree.exportLineRange[0] - 1, rfThree.exportLineRange[1]),
+    ...rfLines.slice(rfAddons.exportLineRange[0] - 1, rfAddons.exportLineRange[1]),
+    ...rfLines.slice(rfCore.exportLineRange[0] - 1, rfCore.exportLineRange[1]),
+    '({ OrbitControls, GLTFExporter, GLTFLoader, RigController })'
+].join('\n');
+const rfSandbox = { window: undefined, self: undefined };
+rfSandbox.window = rfSandbox; rfSandbox.self = rfSandbox;
+const rfOut = vm.runInNewContext(rfSlice, rfSandbox);
+assert.equal(typeof rfOut.OrbitControls, 'function', 'Bundled OrbitControls must exist');
+assert.equal(typeof rfOut.GLTFExporter, 'function', 'Bundled GLTFExporter must exist');
+assert.equal(typeof rfOut.GLTFLoader, 'function', 'Bundled GLTFLoader must exist');
+assert.equal(typeof rfOut.RigController.animateChassis, 'function', 'Bundled RigController.animateChassis must exist');
 
 // 3. Verify bundled Three.js + UltraHD4KRenderer inside dark_forest_64.html executes cleanly in headless VM
 const df64Html = fs.readFileSync(path.join(exportsDir, 'dark_forest_64.html'), 'utf8');

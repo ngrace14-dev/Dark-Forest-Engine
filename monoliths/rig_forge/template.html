@@ -1,0 +1,393 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DARK FOREST 64 // .GLB CHARACTER, BEAST &amp; RIG FORGE</title>
+    <style>
+        :root {
+            --void: #08080c; --panel: #10121e; --border: #3d3b5c;
+            --cyan: #2cf4e8; --amber: #ffbe3c; --emerald: #38f8a8; --crimson: #e02844;
+        }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        pre, code, textarea, input { user-select: text; -webkit-user-select: text; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: var(--void); color: #e8e4d9;
+            font-family: 'VT323', 'Consolas', 'Courier New', ui-monospace, monospace;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+        .pixel-font { font-family: 'Press Start 2P', 'Lucida Console', monospace; }
+        .title-font { font-family: 'Cinzel', Georgia, serif; }
+        .n64-card {
+            background: linear-gradient(180deg, rgba(19, 22, 38, 0.96) 0%, rgba(10, 11, 20, 0.98) 100%);
+            border: 1.5px solid var(--border); border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.75);
+        }
+        .forge-btn {
+            font-family: 'Press Start 2P', 'Lucida Console', monospace;
+            font-size: 8px; line-height: 1.4; padding: 7px 10px;
+            background: linear-gradient(180deg, #252844 0%, #141629 100%);
+            color: #e8e4d9; border: 1.5px solid #565382; border-radius: 4px;
+            cursor: pointer; transition: all 0.12s ease;
+        }
+        .forge-btn:hover { border-color: var(--amber); color: var(--amber); }
+        .forge-btn.active { background: linear-gradient(180deg, #133840 0%, #0b2026 100%); border-color: var(--cyan); color: var(--cyan); }
+        .forge-btn.primary { background: linear-gradient(180deg, #f5b938 0%, #c97e12 100%); border-color: #ffe59e; color: #090910; font-weight: bold; }
+        .forge-btn.primary:hover { background: linear-gradient(180deg, #3ef7ec 0%, #14b8ad 100%); border-color: #d5fffc; color: #051014; }
+        .tab-pill {
+            font-family: 'Press Start 2P', 'Lucida Console', monospace;
+            font-size: 7px; padding: 9px 5px; color: #8f8cb0;
+            background: transparent; border: 0; border-bottom: 2px solid transparent;
+            cursor: pointer; flex: 1; text-align: center;
+        }
+        .tab-pill.active { color: var(--cyan); border-bottom-color: var(--cyan); background: rgba(44, 244, 232, 0.08); }
+        #viewportWrap canvas { display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; image-rendering: crisp-edges; }
+        #pixelPaintCanvas, #imgPreviewCanvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+        #pixelPaintCanvas { cursor: crosshair; }
+        input[type="range"] { accent-color: #2cf4e8; }
+        select, input[type="text"], input[type="number"] {
+            background: #090a12; color: #e8e4d9; border: 1px solid #3f3f46; border-radius: 4px; padding: 4px 8px; font-family: inherit;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #090a12; }
+        ::-webkit-scrollbar-thumb { background: #413e66; border-radius: 3px; }
+        .app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
+        .vp-col { position: relative; flex: 1; height: 50vh; display: flex; flex-direction: column; background: #06070d; }
+        .side-col { width: 100%; height: 50vh; display: flex; flex-direction: column; background: #0c0e18; border-top: 1px solid #27272a; }
+        @media (min-width: 1024px) {
+            .app-shell { flex-direction: row; }
+            .vp-col { height: 100%; }
+            .side-col { width: 470px; height: 100%; border-top: 0; border-left: 1px solid #27272a; }
+        }
+        .relative { position: relative; } .absolute { position: absolute; }
+        .z-10 { z-index: 10; } .z-20 { z-index: 20; }
+        .flex { display: flex; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; } .flex-1 { flex: 1; } .shrink-0 { flex-shrink: 0; }
+        .items-center { align-items: center; } .items-start { align-items: flex-start; } .justify-between { justify-content: space-between; }
+        .grid { display: grid; } .grid-cols-2 { grid-template-columns: repeat(2, 1fr); } .grid-cols-3 { grid-template-columns: repeat(3, 1fr); } .grid-cols-8 { grid-template-columns: repeat(8, 1fr); }
+        .gap-1\.5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-2\.5 { gap: 10px; } .gap-3 { gap: 12px; }
+        .p-2 { padding: 8px; } .p-2\.5 { padding: 10px; } .p-3 { padding: 12px; } .p-3\.5 { padding: 14px; }
+        .px-1\.5 { padding-left: 6px; padding-right: 6px; } .px-2 { padding-left: 8px; padding-right: 8px; } .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; }
+        .py-0\.5 { padding-top: 2px; padding-bottom: 2px; } .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2\.5 { padding-top: 10px; padding-bottom: 10px; }
+        .pt-1 { padding-top: 4px; } .pt-2 { padding-top: 8px; } .mr-1 { margin-right: 4px; }
+        .w-full { width: 100%; } .w-40 { width: 160px; } .h-40 { height: 160px; } .w-28 { width: 112px; } .h-28 { height: 112px; } .h-7 { height: 28px; }
+        .space-y-1\.5 > * + * { margin-top: 6px; } .space-y-2 > * + * { margin-top: 8px; } .space-y-2\.5 > * + * { margin-top: 10px; } .space-y-3\.5 > * + * { margin-top: 14px; }
+        .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; }
+        .text-\[7px\] { font-size: 7px; } .text-\[8px\] { font-size: 8px; } .text-\[9px\] { font-size: 9px; }
+        .text-left { text-align: left; } .text-center { text-align: center; } .leading-tight { line-height: 1.25; } .leading-snug { line-height: 1.375; } .leading-relaxed { line-height: 1.6; }
+        .font-bold { font-weight: 700; } .font-black { font-weight: 900; } .tracking-wider { letter-spacing: 0.05em; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .block { display: block; } .rounded { border-radius: 4px; }
+        .overflow-hidden { overflow: hidden; } .overflow-y-auto { overflow-y: auto; } .overflow-x-auto { overflow-x: auto; } .pointer-events-none { pointer-events: none; } .cursor-pointer { cursor: pointer; }
+        .border { border: 1px solid #3f3f46; } .border-2 { border: 2px solid #3f3f46; } .border-b { border-bottom: 1px solid #27272a; } .border-t { border-top: 1px solid #27272a; } .border-dashed { border-style: dashed; }
+        .bg-black { background: #000; } .bg-black\/40 { background: rgba(0,0,0,0.4); } .bg-black\/45 { background: rgba(0,0,0,0.45); } .bg-black\/75 { background: rgba(0,0,0,0.75); } .bg-black\/80 { background: rgba(0,0,0,0.8); }
+        .bg-cyan-950\/60 { background: rgba(8,51,68,0.6); } .bg-cyan-950\/40 { background: rgba(8,51,68,0.4); }
+        .bg-emerald-950\/40 { background: rgba(2,44,34,0.4); } .bg-amber-950\/40 { background: rgba(69,26,3,0.4); } .bg-amber-950\/50 { background: rgba(69,26,3,0.5); }
+        .bg-red-950\/50 { background: rgba(69,10,10,0.5); } .bg-purple-950\/40 { background: rgba(59,7,100,0.4); }
+        .border-zinc-800 { border-color: #27272a; } .border-cyan-400\/80 { border-color: rgba(34,211,238,0.8); } .border-cyan-500\/40 { border-color: rgba(6,182,212,0.4); }
+        .border-cyan-500\/50 { border-color: rgba(6,182,212,0.5); } .border-cyan-500\/60 { border-color: rgba(6,182,212,0.6); }
+        .border-emerald-500\/50 { border-color: rgba(16,185,129,0.5); } .border-amber-500\/50 { border-color: rgba(245,158,11,0.5); }
+        .border-amber-400\/60 { border-color: rgba(251,191,36,0.6); } .border-purple-400\/60 { border-color: rgba(192,132,252,0.6); }
+        .text-cyan-200 { color: #a5f3fc; } .text-cyan-300 { color: #67e8f9; } .text-amber-200 { color: #fde68a; } .text-amber-300 { color: #fcd34d; }
+        .text-emerald-300 { color: #6ee7b7; } .text-emerald-400 { color: #34d399; } .text-purple-300 { color: #d8b4fe; }
+        .text-red-300 { color: #fca5a5; } .text-red-400 { color: #f87171; } .text-zinc-300 { color: #d4d4d8; } .text-zinc-400 { color: #a1a1aa; }
+    </style>
+</head>
+<body class="app-shell">
+    <div class="vp-col">
+        <div class="z-10 flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-black/75 border-b border-zinc-800">
+            <div class="flex items-center gap-2.5">
+                <span class="title-font text-base font-black text-amber-300 tracking-wider">DARK FOREST 64</span>
+                <span class="pixel-font text-[8px] text-cyan-300 bg-cyan-950/60 border border-cyan-500/40 px-2 py-1 rounded">.GLB RIG FORGE</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-sm">
+                <div id="badgeTris" class="px-2 py-0.5 rounded border border-emerald-500/50 bg-emerald-950/40 text-emerald-300">TRIS: 980</div>
+                <div id="badgeScale" class="px-2 py-0.5 rounded border border-cyan-500/50 bg-cyan-950/40 text-cyan-200">HEIGHT: 2.00u • PIVOT: (0,0,0)</div>
+                <div id="badgeNodes" class="px-2 py-0.5 rounded border border-amber-500/50 bg-amber-950/40 text-amber-200">NODES: 7/7 READY</div>
+            </div>
+        </div>
+
+        <div id="viewportWrap" class="relative flex-1 w-full overflow-hidden">
+            <div class="absolute z-10 flex flex-wrap gap-1.5" style="top:10px; left:10px;">
+                <button id="btnToggleDither" class="forge-btn active">📺 480x270 N64</button>
+                <button id="btnToggle4K" class="forge-btn">✨ 4K UHD</button>
+                <button id="btnToggleWire" class="forge-btn">🕸 WIRE</button>
+                <button id="btnTogglePivots" class="forge-btn active">⊕ PIVOTS</button>
+                <button id="btnResetCam" class="forge-btn">🎥 RESET</button>
+            </div>
+
+            <div id="toastBox" class="hidden absolute z-20 n64-card px-4 py-2 border-cyan-400/80 text-center pointer-events-none" style="top:48px; left:50%; transform:translateX(-50%);">
+                <span id="toastMsg" class="pixel-font text-[8px] text-cyan-200"></span>
+            </div>
+
+            <div class="absolute z-10 flex flex-wrap items-center justify-between gap-2 n64-card px-3 py-2" style="bottom:10px; left:10px; right:10px;">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="pixel-font text-[7px] text-zinc-400 mr-1">animate:</span>
+                    <button data-anim="WALK" class="anim-btn forge-btn active">WALK</button>
+                    <button data-anim="SPRINT" class="anim-btn forge-btn">SPRINT</button>
+                    <button data-anim="SLASH" class="anim-btn forge-btn">SLASH</button>
+                    <button data-anim="DODGE_HOP" class="anim-btn forge-btn">WING DODGE</button>
+                    <button data-anim="FLIGHT" class="anim-btn forge-btn">FLIGHT</button>
+                    <button data-anim="WING_KNOCKBACK" class="anim-btn forge-btn">GUST</button>
+                    <button data-anim="IDLE" class="anim-btn forge-btn">IDLE</button>
+                    <button data-anim="TPOSE" class="anim-btn forge-btn">REST</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="pixel-font text-[7px] text-amber-300">blade_anchor:</span>
+                    <select id="selTestWeapon" class="text-sm text-cyan-200">
+                        <option value="CLEAVER">Forgotten Great-Cleaver</option>
+                        <option value="BOLTCASTER">OCP Bolt-Caster</option>
+                        <option value="HALBERD">Terminus 300 Hook-Spear</option>
+                        <option value="PICKAXE">Prison Quarry Pickaxe</option>
+                        <option value="NONE">Empty Node</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="side-col">
+        <div class="flex border-b border-zinc-800 bg-black/40">
+            <button data-tab="BUILD" class="tab-pill active">1. CHASSIS</button>
+            <button data-tab="PAINT" class="tab-pill">2. 64px/PAL</button>
+            <button data-tab="IMAGE" class="tab-pill">3. IMG→3D</button>
+            <button data-tab="VALIDATE" class="tab-pill">4. CHECK</button>
+            <button data-tab="EXPORT" class="tab-pill">5. EXPORT</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-base">
+            <div id="tab-BUILD" class="tab-pane space-y-3.5">
+                <div class="n64-card p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="pixel-font text-[8px] text-amber-300">CHASSIS / BODY-PLAN SELECTOR</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5" id="chassisButtons">
+                        <button data-chassis="HUMANOID" class="chassis-btn forge-btn active">HUMANOID (7-NODE)</button>
+                        <button data-chassis="QUADRUPED" class="chassis-btn forge-btn">QUADRUPED (BEAST+TAIL)</button>
+                        <button data-chassis="ARACHNID" class="chassis-btn forge-btn">ARACHNID (8-LEG+TAIL)</button>
+                        <button data-chassis="DRAGON" class="chassis-btn forge-btn">DRAGON (WINGS+TAIL)</button>
+                        <button data-chassis="PROP" class="chassis-btn forge-btn">STATIC 3D PROP</button>
+                    </div>
+                    <label id="lblWingsAsArms" class="hidden text-xs text-cyan-200 flex items-center gap-2 cursor-pointer pt-1">
+                        <input id="chkWingsAsArms" type="checkbox">
+                        Map Dragon/Wyvern Wings → <code>left_arm / right_arm</code> (instead of dedicated wing nodes)
+                    </label>
+                </div>
+
+                <div class="n64-card p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="pixel-font text-[8px] text-amber-300">AETHELGARD PRESETS (HUMANS, BEASTS, PROPS)</span>
+                    </div>
+                    <div id="presetGrid" class="grid grid-cols-2 gap-1.5"></div>
+                </div>
+
+                <div class="n64-card p-3 space-y-2.5">
+                    <div class="pixel-font text-[8px] text-cyan-300">MODEL ID &amp; POLY BUDGET</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs text-zinc-400 block">modelName (Manifest ID)</label>
+                            <input id="inpModelName" type="text" value="unbound_seeker_v1" class="w-full text-amber-200 text-base">
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">Mesh Facet Density</label>
+                            <select id="selPolyTier" class="w-full text-cyan-200 text-base">
+                                <option value="6">Compact N64 (500–800 Tris)</option>
+                                <option value="8" selected>Standard OoT (800–1,400 Tris)</option>
+                                <option value="10">Hero / Boss (1,200–2,400 Tris)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="humanoidPartsPanel" class="grid grid-cols-2 gap-2 pt-1">
+                        <div>
+                            <label class="text-xs text-zinc-400 block">head Geometry</label>
+                            <select id="selHead" class="part-sel w-full">
+                                <option value="HOOD">Seeker Gothic Hood</option>
+                                <option value="GREATHELM">Terminus 300 Greathelm</option>
+                                <option value="NEDAF">Tactical Officer (Nedaf)</option>
+                                <option value="CROW">Whisper Beak Mask</option>
+                                <option value="INQUISITOR">Chancery Iron Miter</option>
+                                <option value="WENDIGO">Wendigo Stag-Skull &amp; Antlers</option>
+                                <option value="HUNTSMAN">Huntsman Stalker Hat</option>
+                                <option value="SKULL">Ossuary Rune-Skull</option>
+                                <option value="CROWN">Shattered Sovereign Crown</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">torso Geometry</label>
+                            <select id="selTorso" class="part-sel w-full">
+                                <option value="CLOAK">Duskendale Mantle &amp; Coat</option>
+                                <option value="PLATE">Aethelian Basalt Cuirass</option>
+                                <option value="TRENCH">OCP Director Trenchcoat</option>
+                                <option value="RIBS">Gaunt Ribcage &amp; Chains</option>
+                                <option value="TABARD">Chancery Inquisitor Tabard</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">Shoulder / Back</label>
+                            <select id="selShoulders" class="part-sel w-full">
+                                <option value="ASYM">Asymmetric Iron Pauldron</option>
+                                <option value="TWIN">Twin Fortress Pauldrons</option>
+                                <option value="CAPE">Feathered Crow Mantle</option>
+                                <option value="SPIKES">Frozen Sovereign Spikes</option>
+                                <option value="PACK">OCP Gloom-Glass Pack</option>
+                                <option value="NONE">Clean Shoulders</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">Arms / Claws</label>
+                            <select id="selArms" class="part-sel w-full">
+                                <option value="GAUNTLET">Flared Plate Gauntlets</option>
+                                <option value="WRAPPED">Ash-Tongue Wrapped Bracers</option>
+                                <option value="SLEEVE">Tactical Cuffed Sleeves</option>
+                                <option value="CLAWS">Elongated Wendigo Claws</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">Legs / Boots</label>
+                            <select id="selLegs" class="part-sel w-full">
+                                <option value="BOOTS">Buckled Highwayman Boots</option>
+                                <option value="GREAVES">Heavy Iron Sabatons</option>
+                                <option value="STALKER">Light Shin-Wraps</option>
+                                <option value="BEAST">Gaunt Stalker Shins</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">Manifest World Scale</label>
+                            <input id="inpManifestScale" type="number" step="0.1" min="0.5" max="5.0" value="1.00" class="w-full text-emerald-300">
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 pt-2 border-t border-zinc-800">
+                        <label class="text-sm text-cyan-200 flex items-center gap-2 cursor-pointer">
+                            <input id="chkLockHeight" type="checkbox" checked>
+                            Normalize Height to 2.00u &amp; Ground Feet at (0,0,0)
+                        </label>
+                        <div class="grid grid-cols-3 gap-2 text-xs text-zinc-400">
+                            <div><span>Bulk</span><input id="rngBulk" type="range" min="0.75" max="1.45" step="0.05" value="1.0" class="w-full"></div>
+                            <div><span>Width/Wings</span><input id="rngShoulder" type="range" min="0.80" max="1.45" step="0.05" value="1.0" class="w-full"></div>
+                            <div><span>Head/Scale</span><input id="rngHead" type="range" min="0.80" max="1.45" step="0.05" value="1.0" class="w-full"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="tab-PAINT" class="tab-pane hidden space-y-3.5">
+                <div class="n64-card p-3 space-y-2.5">
+                    <span class="pixel-font text-[8px] text-amber-300">COLORING MODE</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnModeVertex" class="forge-btn active">PALETTE VERTEX RGB</button>
+                        <button id="btnModeTex64" class="forge-btn">64×64 PIXEL TEXTURE</button>
+                    </div>
+                    <label class="text-sm text-zinc-300 flex items-center gap-2 cursor-pointer">
+                        <input id="chkVertexAO" type="checkbox" checked>
+                        Bake N64 Vertical Vertex Shading Gradient
+                    </label>
+                </div>
+
+                <div class="n64-card p-3 space-y-2.5">
+                    <div class="pixel-font text-[8px] text-cyan-300">PALETTEMANAGER SWATCH ASSIGNMENT</div>
+                    <div class="flex flex-wrap gap-1.5" id="channelButtons">
+                        <button data-chan="primary" class="chan-btn forge-btn active">1. Cloak/Body</button>
+                        <button data-chan="secondary" class="chan-btn forge-btn">2. Under-Suit</button>
+                        <button data-chan="trim" class="chan-btn forge-btn">3. Trim/Runes</button>
+                        <button data-chan="skin" class="chan-btn forge-btn">4. Skin/Bone</button>
+                        <button data-chan="eyes" class="chan-btn forge-btn">5. Eye Glow</button>
+                    </div>
+                    <div id="paletteSwatches" class="grid grid-cols-8 gap-1.5 pt-1"></div>
+                </div>
+
+                <div class="n64-card p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="pixel-font text-[8px] text-emerald-300">64×64 NEAREST-FILTER UV ATLAS</span>
+                        <button id="btnRegenAtlas" class="forge-btn">↻ STAMP RUNES</button>
+                    </div>
+                    <p class="text-xs text-zinc-400 leading-tight">TL: Torso • TR: Head • BL: Arms/Wings • BR: Legs/Tail. Exported .glb embeds NearestFilter.</p>
+                    <div class="flex items-start gap-3">
+                        <canvas id="pixelPaintCanvas" width="64" height="64" class="w-40 h-40 border-2 border-cyan-500/60 rounded bg-black shrink-0"></canvas>
+                        <div class="space-y-2 text-xs text-zinc-300">
+                            <div>Brush: <span id="lblBrushHex" class="text-cyan-300 font-bold">#2cf4e8</span></div>
+                            <div>Size:
+                                <select id="selBrushSize">
+                                    <option value="1">1×1 px</option>
+                                    <option value="2" selected>2×2 px</option>
+                                    <option value="4">4×4 px</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-IMAGE" class="tab-pane hidden space-y-3.5">
+                <div class="n64-card p-3 space-y-2.5 border-dashed border-cyan-400/80">
+                    <div class="pixel-font text-[8px] text-cyan-300">UPLOAD 2D IMAGE → 64-BIT .GLB (100% LOCAL)</div>
+                    <p class="text-xs text-zinc-300 leading-snug">Upload any PNG/JPG. Strips background, quantizes to 64×64 N64 pixel texture, and reconstructs 3D geometry locally in your browser.</p>
+                    <input id="inpRefImage" type="file" accept="image/*" class="block w-full text-sm text-zinc-300">
+                    <div class="flex items-start gap-3 pt-1">
+                        <canvas id="imgPreviewCanvas" width="64" height="64" class="w-28 h-28 border border-zinc-800 rounded bg-black shrink-0"></canvas>
+                        <div class="space-y-2 text-xs text-zinc-300 flex-1">
+                            <div>Mode:
+                                <select id="selImgMode" class="w-full mt-1">
+                                    <option value="INFLATE_PROP">A1. Silhouette Inflation (Static 3D Prop)</option>
+                                    <option value="INFLATE_RIG">A2. Silhouette Inflation (Auto-Sliced Rig)</option>
+                                    <option value="TRANSFER">B. Palette &amp; Proportion Transfer → 360° Rig</option>
+                                </select>
+                            </div>
+                            <div id="imgBgThreshWrap">
+                                <span>BG Strip Tolerance</span>
+                                <input id="rngBgTol" type="range" min="0" max="90" value="32" class="w-full">
+                            </div>
+                            <button id="btnRunImgTo3D" class="forge-btn primary w-full py-2">⚡ RECONSTRUCT 64-BIT 3D</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="tab-VALIDATE" class="tab-pane hidden space-y-3.5">
+                <div class="n64-card p-3 space-y-2 border-dashed border-amber-400/60">
+                    <div class="pixel-font text-[8px] text-amber-300">IMPORT EXTERNAL .GLB FOR INSPECTION</div>
+                    <p class="text-xs text-zinc-400 leading-snug">Test Blender or Meshy .glb files. Validates required chassis nodes, grounds feet at (0,0,0), and strips smooth normals.</p>
+                    <input id="inpExternalGlb" type="file" accept=".glb,.gltf" class="block w-full text-sm text-zinc-300">
+                    <div class="flex gap-2 pt-1">
+                        <button id="btnAutoFixGlb" class="forge-btn primary flex-1" disabled>✨ AUTO-FIX &amp; GROUND</button>
+                        <button id="btnReturnProc" class="forge-btn">↩ FORGE RIG</button>
+                    </div>
+                </div>
+
+                <div class="n64-card p-3 space-y-2">
+                    <div class="pixel-font text-[8px] text-cyan-300">CHASSIS NODE MATRIX</div>
+                    <div id="nodeMatrixList" class="space-y-1.5 text-sm"></div>
+                </div>
+
+                <div id="nodeMapWrap" class="hidden n64-card p-3 space-y-2 border-purple-400/60">
+                    <div class="pixel-font text-[8px] text-purple-300">REMAP CUSTOM BLENDER NODE NAMES</div>
+                    <div id="nodeMapSelectors" class="grid grid-cols-2 gap-1.5 text-xs"></div>
+                    <button id="btnApplyNodeMap" class="forge-btn w-full">APPLY NODE MAP &amp; RE-RIG</button>
+                </div>
+            </div>
+
+            <div id="tab-EXPORT" class="tab-pane hidden space-y-3.5">
+                <div class="n64-card p-3 space-y-2.5 border-emerald-500/50">
+                    <div class="pixel-font text-[8px] text-emerald-300">1. DOWNLOAD READY-TO-LOAD .GLB</div>
+                    <p class="text-xs text-zinc-300 leading-snug">Binary glTF 2.0 with chassis node names, flat normals, and 64×64 NearestFilter texture. Ready for Dark Forest 64!</p>
+                    <button id="btnExportGlb" class="forge-btn primary w-full py-2.5">⬇ EXPORT .GLB BINARY</button>
+                </div>
+
+                <div class="n64-card p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="pixel-font text-[8px] text-amber-300">2. ASSET MANIFEST JSON</span>
+                        <button id="btnCopyManifest" class="forge-btn">📋 COPY JSON</button>
+                    </div>
+                    <pre id="outManifestJson" class="bg-black/80 border border-zinc-800 rounded p-2 text-xs text-cyan-200 overflow-x-auto leading-relaxed"></pre>
+                </div>
+
+                <div class="n64-card p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="pixel-font text-[8px] text-purple-300">3. BLENDER 4.X AUTO-RIG SCRIPT</span>
+                        <button id="btnCopyBlender" class="forge-btn">📋 COPY .PY</button>
+                    </div>
+                    <pre id="outBlenderPy" class="bg-black/80 border border-zinc-800 rounded p-2 text-xs text-zinc-300 overflow-x-auto leading-tight" style="max-height:180px;"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+<!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>

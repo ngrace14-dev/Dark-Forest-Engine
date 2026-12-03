@@ -119,7 +119,13 @@ function updatePlayerAndVehicles(dt) {
         player.y = state.mode === 'QUARRY' ? 0 : getTerrainHeight(player.x, player.z);
         const activeRig = state.wendigoForm ? player.wendigoRig : player.rig;
         activeRig.position.set(player.x, player.y, player.z); activeRig.rotation.y = player.heading;
-        animateRig(activeRig, dt, player.speed, player.swingTimer, state.time);
+        if (activeRig.userData.customBound) {
+            const cb = activeRig.userData.customBound;
+            const mode = player.swingTimer > 0 ? 'SLASH' : (player.dodgeTimer > 0 ? 'DODGE_HOP' : (player.speed > 11.5 ? 'SPRINT' : (player.speed > 0.5 ? 'WALK' : 'IDLE')));
+            animateChassis(cb.nodeRefs, cb.restTransforms, mode, state.time, cb.chassis, { wingsAsArms: cb.wingsAsArms });
+        } else {
+            animateRig(activeRig, dt, player.speed, player.swingTimer, state.time);
+        }
         if (player.auraMesh) {
             player.auraMesh.material.opacity = state.foundationFireTimer > 0 ? (0.45 + 0.25 * Math.sin(state.time * 12)) : 0;
             player.auraMesh.rotation.y += dt * 2.8;
@@ -422,6 +428,42 @@ buildOverworldGeometry();
 buildPrisonQuarryScene();
 initPlayerMeshes();
 syncNoticeBoards();
+
+const btnLoadGlbEl = document.getElementById('btnLoadCustomGlb');
+const inpGlbEl = document.getElementById('inpCustomGlb');
+if (btnLoadGlbEl && inpGlbEl) {
+    btnLoadGlbEl.addEventListener('click', () => inpGlbEl.click());
+    inpGlbEl.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        f.arrayBuffer().then(buf => {
+            new GLTFLoader().parse(buf, '', (gltf) => {
+                const glbRoot = gltf.scene;
+                const hasWing = Boolean(glbRoot.getObjectByName('left_wing'));
+                const hasTail = Boolean(glbRoot.getObjectByName('tail'));
+                const chassis = hasWing ? 'DRAGON' : (hasTail ? 'QUADRUPED' : 'HUMANOID');
+                const bound = bindExternalGlbToChassis(glbRoot, { chassis, scale: 1.0 });
+                glbRoot.traverse(o => {
+                    if (o.isMesh) {
+                        o.castShadow = true; o.receiveShadow = true;
+                        if (o.material) {
+                            o.material.flatShading = true;
+                            if (o.material.map) { o.material.map.magFilter = THREE.NearestFilter; o.material.map.minFilter = THREE.NearestFilter; o.material.map.needsUpdate = true; }
+                            o.material.needsUpdate = true;
+                        }
+                    }
+                });
+                const prev = player.rig;
+                if (prev && prev.parent) prev.parent.remove(prev);
+                glbRoot.userData.customBound = bound;
+                glbRoot.position.set(player.x, player.y, player.z);
+                scene.add(glbRoot);
+                player.rig = glbRoot;
+                showToast(`LOADED CUSTOM .GLB (${chassis})!`, '#2cf4e8');
+            }, (err) => showToast('GLB ERROR: ' + err, '#f87171'));
+        });
+    });
+}
 
 let prevTime = performance.now();
 function animate(now) {

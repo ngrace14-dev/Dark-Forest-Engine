@@ -4,26 +4,35 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js 3D bridge)",
-  "stateSignature": "aab0f7f715ad4e62",
+  "stateSignature": "c3798e802ff2a6c8",
   "exportPath": "monoliths/exports/dark_forest_64.html",
-  "totalExportLines": 83663,
+  "totalExportLines": 96645,
   "modules": [
     {
       "file": "node_modules/three/",
       "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
       "sourceLines": 80710,
       "exportLineRange": [
-        360,
-        81069
+        363,
+        81072
+      ]
+    },
+    {
+      "file": "node_modules/three/",
+      "summary": "Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)",
+      "sourceLines": 12741,
+      "exportLineRange": [
+        81074,
+        93814
       ]
     },
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 599,
+      "sourceLines": 794,
       "exportLineRange": [
-        81071,
-        81669
+        93816,
+        94609
       ]
     },
     {
@@ -31,8 +40,8 @@
       "summary": "64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures",
       "sourceLines": 191,
       "exportLineRange": [
-        81671,
-        81862
+        94611,
+        94802
       ]
     },
     {
@@ -40,8 +49,8 @@
       "summary": "Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state",
       "sourceLines": 74,
       "exportLineRange": [
-        81864,
-        81938
+        94804,
+        94878
       ]
     },
     {
@@ -49,8 +58,8 @@
       "summary": "Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes",
       "sourceLines": 93,
       "exportLineRange": [
-        81940,
-        82033
+        94880,
+        94973
       ]
     },
     {
@@ -58,8 +67,8 @@
       "summary": "Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)",
       "sourceLines": 136,
       "exportLineRange": [
-        82035,
-        82171
+        94975,
+        95111
       ]
     },
     {
@@ -67,8 +76,8 @@
       "summary": "3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes",
       "sourceLines": 323,
       "exportLineRange": [
-        82173,
-        82496
+        95113,
+        95436
       ]
     },
     {
@@ -76,17 +85,17 @@
       "summary": "Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes",
       "sourceLines": 708,
       "exportLineRange": [
-        82498,
-        83206
+        95438,
+        96146
       ]
     },
     {
       "file": "modules/07_simulation_hud_and_loop.js",
       "summary": "Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop",
-      "sourceLines": 451,
+      "sourceLines": 493,
       "exportLineRange": [
-        83208,
-        83659
+        96148,
+        96641
       ]
     }
   ]
