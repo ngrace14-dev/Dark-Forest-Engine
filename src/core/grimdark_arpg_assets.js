@@ -1880,3 +1880,6 @@ export function renderBlueprintGrid(ctx, gridRows, tileSize = 32, floorColor = '
     }
   }
 }
+
+export { PLAYER_SURVIVOR_BASE, FLAGSHIP_CAST_SPRITES } from './player_survivor_sheet.js';
+

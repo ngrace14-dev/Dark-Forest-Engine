@@ -37,6 +37,11 @@ import {
     renderNesZeldaDoorSvg,
     renderNesZOrderCanopyTopSvg
 } from '../core/nes_zelda_palette.js';
+import {
+    CompositeSpriteCache,
+    renderPaperDollActorSvg,
+    renderFlagshipCastSpriteSvg
+} from '../core/sprite_compositor.js';
 
 export const CommanderUI = {
     containerId: 'commander-terminal-root',
@@ -1401,6 +1406,20 @@ export const CommanderUI = {
             this.renderExploreForestModal(false);
             return res;
         };
+        window.equipLocalBlipGear = (itemOrId = null, slotId = null, blipId = null) => {
+            const res = CommanderEngine.ForestOverworldEngine?.equipBlipGear?.(itemOrId, slotId, blipId);
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
+        window.forgeAndEquipLocalGear = (slot = 'armor', material = 'IRONBARK_PLATE', tier = 2) => {
+            const res = CommanderEngine.ForestOverworldEngine?.forgeAndEquipProceduralGear?.({ slot, material, tier });
+            if (res?.message) this.showBanner(res.message);
+            this.renderWarBoardReader();
+            this.renderExploreForestModal(false);
+            return res;
+        };
         window.toggleCrouch = (blipId = null) => window.toggleLocalCrouch(blipId);
         window.tradeWithLocalCaravan = (caravanId = null) => {
             const res = CommanderEngine.ForestOverworldEngine?.tradeWithLocalCaravan?.(caravanId);
@@ -2073,10 +2092,10 @@ export const CommanderUI = {
         }
         const ltmInline = ovw?.localTacticalMap;
         if (!ltmInline || !ltmInline.active) return '';
-        const cSz = 20;
+        const cSz = Math.max(8, Math.floor(400 / Math.max(20, ltmInline.gridWidth || 40)));
         let inlineCells = '';
-        for (let gy = 0; gy < (ltmInline.gridHeight || 20); gy++) {
-            for (let gx = 0; gx < (ltmInline.gridWidth || 20); gx++) {
+        for (let gy = 0; gy < (ltmInline.gridHeight || 40); gy++) {
+            for (let gx = 0; gx < (ltmInline.gridWidth || 40); gx++) {
                 const t = ltmInline.grid?.[gy]?.[gx] || { tileType: 'OPEN_GROUND', coverBonus: 0 };
                 const inSight = ovw.isLocalCellInLiveSight ? ovw.isLocalCellInLiveSight(gx, gy) : true;
                 const explored = inSight || (ltmInline.exploredLocalCells && ltmInline.exploredLocalCells.has(`${gx},${gy}`));
@@ -2159,19 +2178,24 @@ export const CommanderUI = {
         ltm.kidnapUnlocked = kidnapInfo.unlocked;
         ltm.kidnapUnlockReason = kidnapInfo.reason;
 
-        const cellSize = 32; // Strict 32x32 per tile -> 640x640 1:1 square resolution
-        const svgW = (ltm.gridWidth || 20) * cellSize;
-        const svgH = (ltm.gridHeight || 20) * cellSize;
+        const cellSize = 16; // 40x40 zoomed-out tactical grid @ 16px per tile = 640x640 1:1 native pixel density
+        const svgW = (ltm.gridWidth || 40) * cellSize;
+        const svgH = (ltm.gridHeight || 40) * cellSize;
         const selectedBlip = (ltm.squadBlips || []).find(b => b.blipId === ltm.selectedBlipId) || (ltm.squadBlips || [])[0] || null;
         const moveMode = ltm.squadMovementMode || 'SINGLE';
         const partnerBlip = (ltm.squadBlips || []).find(b => b.blipId === ltm.pairPartnerBlipId && b.blipId !== selectedBlip?.blipId)
             || (ltm.squadBlips || []).find(b => b.blipId !== selectedBlip?.blipId) || null;
 
         const nesPal = getNesZonePalette(ltm);
+        const symbolCache = new CompositeSpriteCache();
+        const chainSymOn = symbolCache.getOrRegisterSymbol('chain_pulse_on', () => `<rect x="1" y="${cellSize * 0.5 - 2}" width="${cellSize - 2}" height="4" rx="1" fill="#475569" stroke="#000000" stroke-width="1"/><rect x="3" y="${cellSize * 0.5 - 1}" width="${cellSize - 6}" height="2" fill="#22d3ee"/><circle cx="${cellSize * 0.5}" cy="${cellSize * 0.5}" r="1.5" fill="#22d3ee"/>`);
+        const chainSymOff = symbolCache.getOrRegisterSymbol('chain_pulse_off', () => `<rect x="1" y="${cellSize * 0.5 - 2}" width="${cellSize - 2}" height="4" rx="1" fill="#475569" stroke="#000000" stroke-width="1"/><rect x="3" y="${cellSize * 0.5 - 1}" width="${cellSize - 6}" height="2" fill="#94a3b8"/>`);
+        const chainSymDead = symbolCache.getOrRegisterSymbol('chain_snapped', () => `<line x1="1" y1="${cellSize * 0.5}" x2="${cellSize * 0.4}" y2="${cellSize * 0.5}" stroke="#3f3f46" stroke-width="2" stroke-dasharray="2,1"/><line x1="${cellSize * 0.6}" y1="${cellSize * 0.5}" x2="${cellSize - 1}" y2="${cellSize * 0.5}" stroke="#ef4444" stroke-width="2" stroke-dasharray="2,1"/>`);
+        const edgeShimmerSym = symbolCache.getOrRegisterSymbol('edge_fog_shimmer', () => `<rect x="0" y="0" width="${cellSize}" height="${cellSize}" fill="rgba(56,189,248,0.08)" stroke="rgba(165,243,252,0.28)" stroke-width="0.6" stroke-dasharray="2,2" pointer-events="none"/>`);
         let gridSvg = '';
         let zLayerTopSvg = '';
-        for (let gy = 0; gy < (ltm.gridHeight || 20); gy++) {
-            for (let gx = 0; gx < (ltm.gridWidth || 20); gx++) {
+        for (let gy = 0; gy < (ltm.gridHeight || 40); gy++) {
+            for (let gx = 0; gx < (ltm.gridWidth || 40); gx++) {
                 const tile = ltm.grid?.[gy]?.[gx] || { tileType: 'OPEN_GROUND', groundColor: nesPal.turf, coverBonus: 0, label: 'Forest Floor' };
                 const inLiveSight = ovw.isLocalCellInLiveSight ? ovw.isLocalCellInLiveSight(gx, gy) : true;
                 const isExplored = inLiveSight || (ltm.exploredLocalCells && ltm.exploredLocalCells.has(`${gx},${gy}`));
@@ -2235,20 +2259,22 @@ export const CommanderUI = {
                 }
 
                 if (tile.interiorLootCode && INTERACTION_LOOT_BY_CODE[tile.interiorLootCode]) {
-                    spriteSvg += renderModel8x8Svg(INTERACTION_LOOT_BY_CODE[tile.interiorLootCode], x + 4, y + 4, cellSize - 8, '#090d16', dimRatio);
+                    spriteSvg += renderModel8x8Svg(INTERACTION_LOOT_BY_CODE[tile.interiorLootCode], x + 2, y + 2, cellSize - 4, '#090d16', dimRatio);
                 }
                 if (tile.isCaravanLoadingDock) {
-                    spriteSvg += `<rect x="${x + 4}" y="${y + 4}" width="${cellSize - 8}" height="${cellSize - 8}" fill="none" stroke="#F8B800" stroke-width="1.5" stroke-dasharray="3,2" opacity="${dimRatio}"/>`;
+                    spriteSvg += `<rect x="${x + 2}" y="${y + 2}" width="${cellSize - 4}" height="${cellSize - 4}" fill="none" stroke="#F8B800" stroke-width="1.2" stroke-dasharray="2,1" opacity="${dimRatio}"/>`;
                 }
                 if (tile.trueMasterSign) {
-                    spriteSvg += `<rect x="${x + cellSize - 11}" y="${y + 2}" width="9" height="9" rx="1.5" fill="#1E1B4B" stroke="#F8B800" stroke-width="1" opacity="${dimRatio}"/><text x="${x + cellSize - 6.5}" y="${y + 9}" text-anchor="middle" font-size="7" fill="#FDE68A">${tile.trueMasterSign.signIcon || '★'}</text>`;
+                    spriteSvg += `<rect x="${x + cellSize - 8}" y="${y + 1}" width="7" height="7" rx="1" fill="#1E1B4B" stroke="#F8B800" stroke-width="0.8" opacity="${dimRatio}"/><text x="${x + cellSize - 4.5}" y="${y + 6.5}" text-anchor="middle" font-size="5" fill="#FDE68A">${tile.trueMasterSign.signIcon || '★'}</text>`;
                 }
                 if (tile.isIronAnchorChain) {
                     const isChainDead = Boolean(tile.isChainBreached || ltm.isVillageDestroyed || ltm.isCapitalDestroyed);
                     const pulseOn = (((ltm.turn || 0) + gx) & 1) === 0;
-                    spriteSvg += isChainDead
-                        ? `<line x1="${x + 2}" y1="${y + cellSize * 0.5}" x2="${x + 12}" y2="${y + cellSize * 0.5}" stroke="#3f3f46" stroke-width="3" stroke-dasharray="3,2"/><line x1="${x + 20}" y1="${y + cellSize * 0.5}" x2="${x + cellSize - 2}" y2="${y + cellSize * 0.5}" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="3,2"/>`
-                        : `<rect x="${x + 2}" y="${y + cellSize * 0.5 - 3}" width="${cellSize - 4}" height="6" rx="2" fill="#475569" stroke="#000000" stroke-width="1.5" opacity="${dimRatio}"/><rect x="${x + 8}" y="${y + cellSize * 0.5 - 1.5}" width="16" height="3" fill="${pulseOn ? '#22d3ee' : '#94a3b8'}" opacity="${dimRatio}"/>${pulseOn ? `<circle cx="${x + cellSize * 0.5}" cy="${y + cellSize * 0.5}" r="2.2" fill="#22d3ee" opacity="${dimRatio}"/>` : ''}`;
+                    const symRef = isChainDead ? chainSymDead : (pulseOn ? chainSymOn : chainSymOff);
+                    spriteSvg += `<use href="#${symRef.id}" x="${x}" y="${y}" opacity="${dimRatio}"/>`;
+                }
+                if (tile.isEdgeFogShimmer) {
+                    spriteSvg += `<use href="#${edgeShimmerSym.id}" x="${x}" y="${y}"/>`;
                 }
 
                 const enemySightTint = (inLiveSight && ovw.isLocalCellInEnemySight && ovw.isLocalCellInEnemySight(gx, gy))
@@ -2266,7 +2292,7 @@ export const CommanderUI = {
             const cy = y + cellSize * 0.5;
             if (e.isBreakableUrn) {
                 const urnModel = GRIMDARK_ASSET_BY_TILE[';'] || GRIMDARK_ASSET_BY_TILE['>'];
-                const spr = renderModel8x8Svg(urnModel, x + 6, y + 6, cellSize - 12, '#090d16', 1.0);
+                const spr = renderModel8x8Svg(urnModel, x + 2, y + 2, cellSize - 4, '#090d16', 1.0);
                 return `
                     <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${Math.max(0, e.gx - 1)}, ${e.gy}); window.swingLocalBlipSword();">
                         <title>${e.name} — Destructible Prop (Swing Blade [SPACE] to Shatter)</title>
@@ -2278,14 +2304,14 @@ export const CommanderUI = {
                 ? INTERACTION_LOOT_BY_CODE.barrier_fuel_item
                 : ((e.modelId && ALL_EXPANSION_MODELS_BY_ID[e.modelId])
                     || (e.isAdvancedUnit ? ALL_EXPANSION_MODELS_BY_ID.the_huntsman : ALL_EXPANSION_MODELS_BY_ID.wendigo_berzerker));
-            const spr = renderModel8x8Svg(model, x + 6, y + 6, cellSize - 12, '#090d16', 1.0);
+            const spr = renderModel8x8Svg(model, x + 2, y + 2, cellSize - 4, '#090d16', 1.0);
             const orbSpr = e.isAdvancedUnit
-                ? renderModel8x8Svg(INTERACTION_LOOT_BY_CODE.SOVEREIGN_ORB, x + cellSize - 14, y + 2, 12, '#090d16', 0.95)
+                ? renderModel8x8Svg(INTERACTION_LOOT_BY_CODE.SOVEREIGN_ORB, x + cellSize - 8, y + 1, 7, '#090d16', 0.95)
                 : '';
             const eFacing = String(e.facing || 'LEFT').toUpperCase();
             const eRotDeg = eFacing === 'RIGHT' ? 0 : (eFacing === 'DOWN' ? 90 : (eFacing === 'LEFT' ? 180 : -90));
             const alertCol = e.alertState === 'ALERTED' ? '#ef4444' : '#f59e0b';
-            const eDirChevron = e.isSupplyCache ? '' : `<g transform="translate(${cx}, ${cy}) rotate(${eRotDeg})" pointer-events="none"><polygon points="15,0 10,-4 10,4" fill="${alertCol}" stroke="#090d16" stroke-width="0.9"/></g>`;
+            const eDirChevron = e.isSupplyCache ? '' : `<g transform="translate(${cx}, ${cy}) rotate(${eRotDeg})" pointer-events="none"><polygon points="8,0 5,-2.5 5,2.5" fill="${alertCol}" stroke="#090d16" stroke-width="0.6"/></g>`;
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.moveLocalBlip('${selectedBlip?.blipId || ''}', ${Math.max(0, e.gx - 1)}, ${e.gy});">
                     <title>${e.name} (HP: ${e.hp}/${e.maxHp} | Poise: ${e.poise} | Facing: ${eFacing} | ${e.alertState || 'UNAWARE'})</title>
@@ -2302,16 +2328,16 @@ export const CommanderUI = {
             const cx = x + cellSize * 0.5;
             const cy = y + cellSize * 0.5;
             const model = ALL_EXPANSION_MODELS_BY_ID[v.modelId] || (v.isGuard ? ALL_EXPANSION_MODELS_BY_ID.armed_villagers : ALL_EXPANSION_MODELS_BY_ID.house_noble);
-            const spr = renderModel8x8Svg(model, x + 5, y + 5, cellSize - 10, '#090d16', 1.0);
+            const spr = renderModel8x8Svg(model, x + 2, y + 2, cellSize - 4, '#090d16', 1.0);
             const vf = String(v.facing || 'DOWN').toUpperCase();
             const vRot = vf === 'RIGHT' ? 0 : (vf === 'DOWN' ? 90 : (vf === 'LEFT' ? 180 : -90));
             const chevronCol = v.isGuard ? (v.alertState === 'ALERTED' ? '#ef4444' : '#f59e0b') : '#34d399';
             const badgeBorder = v.isGuard ? '#f59e0b' : '#10b981';
-            const vChevron = `<g transform="translate(${cx}, ${cy}) rotate(${vRot})" pointer-events="none"><polygon points="15,0 10,-3.5 10,3.5" fill="${chevronCol}" stroke="#090d16" stroke-width="0.9"/></g>`;
+            const vChevron = `<g transform="translate(${cx}, ${cy}) rotate(${vRot})" pointer-events="none"><polygon points="8,0 5,-2.5 5,2.5" fill="${chevronCol}" stroke="#090d16" stroke-width="0.6"/></g>`;
             return `
                 <g style="cursor:pointer;">
                     <title>${v.name} — ${v.occupation} [${v.routineTask || 'ACTIVE'} | Facing: ${vf}]</title>
-                    <circle cx="${cx}" cy="${cy}" r="13" fill="none" stroke="${badgeBorder}" stroke-width="0.9" stroke-dasharray="2,2" opacity="0.65"/>
+                    <circle cx="${cx}" cy="${cy}" r="${(cellSize * 0.42).toFixed(1)}" fill="none" stroke="${badgeBorder}" stroke-width="0.7" stroke-dasharray="2,2" opacity="0.65"/>
                     ${spr}
                     ${vChevron}
                 </g>
@@ -2325,16 +2351,16 @@ export const CommanderUI = {
             const cy = y + cellSize * 0.5;
             const isCar = Boolean(r.isMerchantCaravan);
             const model = isCar ? INTERACTION_LOOT_BY_CODE.barrier_fuel_item : ALL_EXPANSION_MODELS_BY_ID.expedition_scouts;
-            const spr = renderModel8x8Svg(model, x + 5, y + 5, cellSize - 10, '#090d16', 1.0);
+            const spr = renderModel8x8Svg(model, x + 2, y + 2, cellSize - 4, '#090d16', 1.0);
             const rf = String(r.laneDirection || r.facing || 'EAST').toUpperCase();
             const rRot = rf === 'RIGHT' || rf === 'EAST' ? 0 : (rf === 'DOWN' || rf === 'SOUTH' ? 90 : (rf === 'LEFT' || rf === 'WEST' ? 180 : -90));
             const col = isCar ? '#fbbf24' : '#38bdf8';
-            const rChev = `<g transform="translate(${cx}, ${cy}) rotate(${rRot})" pointer-events="none"><polygon points="15,0 10,-3.5 10,3.5" fill="${col}" stroke="#090d16" stroke-width="0.9"/></g>`;
+            const rChev = `<g transform="translate(${cx}, ${cy}) rotate(${rRot})" pointer-events="none"><polygon points="8,0 5,-2.5 5,2.5" fill="${col}" stroke="#090d16" stroke-width="0.6"/></g>`;
             const cargoTip = isCar ? `Cargo: ${r.cargoManifest?.commodityUnits || 0}u ${r.cargoManifest?.commodity || ''} / ${r.cargoManifest?.barrierFuel || 0}u Fuel / ${r.cargoManifest?.coin || 0}c` : 'Roaming Adventurers';
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); ${isCar ? `window.tradeWithLocalCaravan('${r.sourceCaravanId || r.id}')` : ''}">
                     <title>${r.name} [${r.roadLaneGroup} · ${rf}] (${cargoTip})</title>
-                    <circle cx="${cx}" cy="${cy}" r="13" fill="none" stroke="${col}" stroke-width="1.2" stroke-dasharray="3,2"/>
+                    <circle cx="${cx}" cy="${cy}" r="${(cellSize * 0.42).toFixed(1)}" fill="none" stroke="${col}" stroke-width="0.9" stroke-dasharray="2,1.5"/>
                     ${spr}
                     ${rChev}
                 </g>
@@ -2380,27 +2406,40 @@ export const CommanderUI = {
             const curCell = ltm.grid?.[b.gy]?.[b.gx];
             const inBush = Boolean(curCell && (curCell.isBush || curCell.tileType === 'MIST_BRUSH' || curCell.tileType === 'SIPHON_VINE_BUSH' || curCell.assetTile === 'k'));
             const hiddenInBush = Boolean(b.isCrouched && inBush);
-            const actorModel = idx === 0
-                ? (isSov ? ALL_EXPANSION_MODELS_BY_ID.the_pale_sovereign : ALL_EXPANSION_MODELS_BY_ID.director_jess_nedaf)
-                : (idx === 1 ? ALL_EXPANSION_MODELS_BY_ID.house_noble : (idx === 2 ? ALL_EXPANSION_MODELS_BY_ID.expedition_scouts : ALL_EXPANSION_MODELS_BY_ID.armed_villagers));
-            const rawActorSpr = hiddenInBush ? '' : renderModel8x8Svg(actorModel, x + 4, y + 4, cellSize - 8, '#000000', 1.0);
-            const bobY = (((ltm.turn || 0) + b.gx + b.gy) & 1) ? -1.5 : 0;
-            const actorSpr = (b.isCrouched && !hiddenInBush)
-                ? `<g transform="translate(0, ${Math.round(cellSize * 0.14)}) scale(1, 0.85)" style="transform-origin:${cx}px ${y + cellSize}px;">${rawActorSpr}</g>`
-                : (bobY !== 0 && rawActorSpr ? `<g transform="translate(0, ${bobY})">${rawActorSpr}</g>` : rawActorSpr);
+            const actionFrame = (showSlash || showToolSwing)
+                ? 'ATTACK'
+                : ((((ltm.turn || 0) + b.gx + b.gy) & 1) ? 'WALK_1' : 'WALK_0');
+            const bobY = (((ltm.turn || 0) + b.gx + b.gy) & 1) && !b.isCrouched ? -1.5 : 0;
+            const rawActorSpr = isSov
+                ? renderFlagshipCastSpriteSvg('KORVIN', x, y, cellSize, 1.0)
+                : renderPaperDollActorSvg({
+                    x,
+                    y: y + bobY,
+                    cellSize,
+                    facing,
+                    action: actionFrame,
+                    equipment: b.equipment || {},
+                    isCrouched: Boolean(b.isCrouched),
+                    hiddenInBush,
+                    barrierFuelAura: Boolean(ltm.barrierFuelAuraActive),
+                    voidTaint: Number(b.voidTaint || 0),
+                    symbolCache
+                });
+            const actorSpr = rawActorSpr;
             const stealthBushRing = hiddenInBush
                 ? `<circle cx="${cx}" cy="${cy}" r="${Math.round(cellSize * 0.34)}" fill="none" stroke="rgba(74,222,128,0.42)" stroke-width="1.2" stroke-dasharray="2,3" pointer-events="none"/>`
                 : '';
             // Clean Entity Framing: Subtle #00f0ff cyan corner brackets (2px corners) instead of harsh full white rectangle
             const cCol = isSel ? '#00f0ff' : 'rgba(0,240,255,0.45)';
-            const cW = isSel ? '2' : '1.2';
+            const cW = isSel ? '1.5' : '0.9';
+            const cLen = Math.max(4, Math.round(cellSize * 0.25));
             const cornerBracketsSvg = `
-                <path d="M ${x + 2} ${y + 8} L ${x + 2} ${y + 2} L ${x + 8} ${y + 2}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
-                <path d="M ${x + cellSize - 8} ${y + 2} L ${x + cellSize - 2} ${y + 2} L ${x + cellSize - 2} ${y + 8}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
-                <path d="M ${x + 2} ${y + cellSize - 8} L ${x + 2} ${y + cellSize - 2} L ${x + 8} ${y + cellSize - 2}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
-                <path d="M ${x + cellSize - 8} ${y + cellSize - 2} L ${x + cellSize - 2} ${y + cellSize - 2} L ${x + cellSize - 2} ${y + cellSize - 8}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
+                <path d="M ${x + 1} ${y + cLen} L ${x + 1} ${y + 1} L ${x + cLen} ${y + 1}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
+                <path d="M ${x + cellSize - cLen} ${y + 1} L ${x + cellSize - 1} ${y + 1} L ${x + cellSize - 1} ${y + cLen}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
+                <path d="M ${x + 1} ${y + cellSize - cLen} L ${x + 1} ${y + cellSize - 1} L ${x + cLen} ${y + cellSize - 1}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
+                <path d="M ${x + cellSize - cLen} ${y + cellSize - 1} L ${x + cellSize - 1} ${y + cellSize - 1} L ${x + cellSize - 1} ${y + cellSize - cLen}" fill="none" stroke="${cCol}" stroke-width="${cW}"/>
             `;
-            const blipChevron = `<g transform="translate(${cx}, ${cy}) rotate(${rotDeg})" pointer-events="none"><polygon points="15,0 10,-3.5 10,3.5" fill="${isSel ? '#00f5ff' : '#38bdf8'}" stroke="#090d16" stroke-width="0.9"/></g>`;
+            const blipChevron = `<g transform="translate(${cx}, ${cy}) rotate(${rotDeg})" pointer-events="none"><polygon points="8,0 5,-2.5 5,2.5" fill="${isSel ? '#00f5ff' : '#38bdf8'}" stroke="#090d16" stroke-width="0.6"/></g>`;
             return `
                 <g style="cursor:pointer;" onclick="event.stopPropagation(); window.selectLocalBlip('${b.blipId}');">
                     <title>#${idx + 1} ${b.name} (${b.role} | Facing: ${facing} | FOV: ${b.fovDegrees || 120}° | Stealth: ${b.stealthRating}%)</title>
@@ -2589,7 +2628,7 @@ export const CommanderUI = {
                             🎯🟦 NES ZELDA–STYLE LOCAL TACTICAL SECTOR [${navBearing.currentSectorCode}] // SEED #${ltm.seed} [${ltm.biome?.label?.toUpperCase() || 'FOREST SECTOR'}]
                         </div>
                         <div style="font-size:9px; color:#bae6fd; font-family:'Share Tech Mono',monospace;">
-                            📍 SECTOR: <b>${navBearing.currentSectorCode}</b> (${ltm.worldX}, ${ltm.worldY}) | <span style="color:#facc15;">${nesPal.label}</span> | ${rPhase.icon} <b>${rHourStr} ${rPhase.id}</b> (${vActorCount} NPCs) | 🧭 COMPASS PIN: <b style="color:#fde68a;">${navBearing.targetLabel.toUpperCase()} (${navBearing.targetSectorCode}) ➔ MARCH ${navBearing.cardinalDirection} (${navBearing.sectorHopsRemaining} SECTOR SCREENS / ~${navBearing.milesRemaining} MI)</b> | FOG CLEARED: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 20) * (ltm.gridHeight || 20)}</b>
+                            📍 SECTOR: <b>${navBearing.currentSectorCode}</b> (${ltm.worldXBig !== undefined ? ltm.worldXBig.toString() : ltm.worldX}, ${ltm.worldYBig !== undefined ? ltm.worldYBig.toString() : ltm.worldY}) | <span style="color:#facc15;">${nesPal.label}</span> | 40×40 UNOBSCURED (5.57T STREAM · ${ltm.chunkStreamMeta?.activeChunks || 9} CHUNKS) | ${rPhase.icon} <b>${rHourStr} ${rPhase.id}</b> (${vActorCount} NPCs) | 🧭 <b style="color:#fde68a;">${navBearing.targetLabel.toUpperCase()} (${navBearing.cardinalDirection})</b> | FOG: <b>${ltm.exploredLocalCells?.size || 0}/${(ltm.gridWidth || 40) * (ltm.gridHeight || 40)}</b>
                         </div>
                     </div>
                     <div style="display:flex; gap:5px; flex-wrap:wrap;">
@@ -2612,6 +2651,7 @@ export const CommanderUI = {
                          style="flex:1; display:flex; align-items:center; justify-content:center; background:#05070a; border:1px solid #155e75; border-radius:4px; padding:4px; overflow:hidden; cursor:crosshair;">
                         <svg id="local-tactical-grid-svg" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges"
                              style="aspect-ratio: 1 / 1; width: min(100%, 640px); max-height: 100%; height: auto; display:block; background:#07090f; border:1px solid #0e7490; image-rendering:pixelated;">
+                            ${symbolCache.buildDefsHtml()}
                             ${gridSvg}
                             ${enemiesSvg}
                             ${villageActorsSvg}
@@ -2844,6 +2884,17 @@ export const CommanderUI = {
                                 <button class="cmd-btn" style="flex:1; padding:3px 4px; font-size:7.5px; background:#064e3b; border-color:#34d399; color:#d1fae5; font-weight:bold;" onclick="event.stopPropagation(); window.startLocalHarvest()" title="Lock-On Harvest (Stardew Swing x Kenshi XP)">⛏️ HARVEST</button>
                                 ${hudSummary.activeLaborState?.active ? `<button class="cmd-btn" style="flex:1; padding:3px 4px; font-size:7.5px; background:#78350f; border-color:#fbbf24; color:#fde68a; font-weight:bold;" onclick="event.stopPropagation(); window.tickLocalLaborSwing()">🔁 SWING</button>` : ''}
                                 <button class="cmd-btn" style="flex:1; padding:3px 4px; font-size:7.5px; background:#1e293b; border-color:#94a3b8; color:#e2e8f0; font-weight:bold;" onclick="event.stopPropagation(); window.restLocalSquad()" title="Clear Fatigue (0%)">😴 REST (${hudSummary.fatiguePct || 0}%)</button>
+                            </div>
+                            <div style="margin-top:4px; background:rgba(15,23,42,0.85); border:1px solid #334155; border-radius:4px; padding:4px 5px;">
+                                <div style="font-size:7px; color:#a5f3fc; font-weight:bold; margin-bottom:2px;">🎒 PAPER-DOLL: ${selectedBlip?.equipment?.armor?.name || 'Loincloth'} | ${selectedBlip?.equipment?.weapon?.name || 'Bare Hands'}</div>
+                                <div style="display:flex; gap:2px; flex-wrap:wrap;">
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7px; border-color:#64748b; color:#e2e8f0;" onclick="event.stopPropagation(); window.equipLocalBlipGear(null, 'armor')">🧥 Loincloth</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7px; border-color:#818cf8; color:#c7d2fe;" onclick="event.stopPropagation(); window.equipLocalBlipGear('kinetic_silk_coat', 'armor')">👘 Silk</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7px; border-color:#38bdf8; color:#bae6fd;" onclick="event.stopPropagation(); window.equipLocalBlipGear('grimsby_plate', 'armor')">🛡️ Plate</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7px; border-color:#f59e0b; color:#fde68a;" onclick="event.stopPropagation(); window.equipLocalBlipGear('rusty_blade', 'weapon')">🗡️ Blade</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7px; border-color:#fbbf24; color:#fef08a;" onclick="event.stopPropagation(); window.equipLocalBlipGear('anchor_breaker_club', 'weapon')">🔨 Club</button>
+                                    <button class="cmd-btn" style="padding:2px 4px; font-size:7px; border-color:#34d399; color:#a7f3d0;" onclick="event.stopPropagation(); window.forgeAndEquipLocalGear('armor', 'GRIMSBY_RUNIC', 3)">✨ Forge</button>
+                                </div>
                             </div>
                             <div style="margin-top:4px; font-size:7.5px; color:#cbd5e1; background:${hudSummary.heat >= 250 ? 'rgba(69,10,10,0.75)' : 'rgba(15,23,42,0.75)'}; border:1px solid ${hudSummary.heat > 0 ? '#ef4444' : '#334155'}; border-radius:4px; padding:4px 5px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center;">

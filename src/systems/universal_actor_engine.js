@@ -203,7 +203,9 @@ export function rollActorBirthrightAndStats(actorSpec = {}, options = {}) {
         hp: actorSpec.hp ? Math.min(maxHp, actorSpec.hp) : maxHp,
         combatPower,
         fatigueCostMult: birthright.fatigueCostMult || 1.0,
-        sightRadius: Math.max(3, Math.min(8, Number(actorSpec.sightRadius || 5) + sightBonus)),
+        sightRadius: (actorSpec.isPlayer || actorSpec.unobstructedViewport)
+            ? Math.max(20, Number(actorSpec.sightRadius || 20))
+            : Math.max(3, Math.min(8, Number(actorSpec.sightRadius || 5) + sightBonus)),
         controlMode: actorSpec.controlMode || (actorSpec.isPlayerSquad ? 'DIRECT' : 'AUTONOMOUS'),
         knowledgeLedger: actorSpec.knowledgeLedger || { knownPOIs: [], knownCrimes: [], knownContracts: [], knownWeaknesses: [] }
     };

@@ -70,8 +70,25 @@ import { GridInteractionEngine } from '../systems/grid_interaction_engine.js';
 import { PrisonQuarryEngine } from '../systems/prison_quarry.js';
 import { UniversalActorEngine } from '../systems/universal_actor_engine.js';
 import CaravanLogisticsEngine from '../systems/caravan_engine.js';
+import { ProceduralGearSpriteGenerator } from '../systems/armor_generator.js';
+import { PLAYER_SURVIVOR_BASE, FLAGSHIP_CAST_SPRITES } from './player_survivor_sheet.js';
+import {
+    ChunkStreamManager,
+    FOREST_GRID_SPAN,
+    FOREST_HALF_SPAN,
+    FOREST_TOTAL_TILES,
+    CHUNK_TILE_BYTE,
+    toBigIntCoord,
+    worldToChunkCoord,
+    worldToChunkOffset
+} from './chunk_streaming.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
+rootScope.PLAYER_SURVIVOR_BASE = PLAYER_SURVIVOR_BASE;
+rootScope.FLAGSHIP_CAST_SPRITES = FLAGSHIP_CAST_SPRITES;
+rootScope.ProceduralGearSpriteGenerator = ProceduralGearSpriteGenerator;
+rootScope.ChunkStreamManager = ChunkStreamManager;
+rootScope.FOREST_TOTAL_TILES = FOREST_TOTAL_TILES;
 rootScope.VisionEngine = VisionEngine;
 rootScope.RoutinePatrolEngine = RoutinePatrolEngine;
 rootScope.GridInteractionEngine = GridInteractionEngine;
@@ -331,7 +348,10 @@ export const SQUAD_ARMORY_CATALOG = {
     gloom_lens_lantern: { id: 'gloom_lens_lantern', name: 'Gloom-Glass Ward Lantern', slot: 'trinket', preferredRole: 'scout', buyPrice: 9, sellPrice: 6, bonuses: { lore: 5, survival: 5 }, desc: '+5 Lore, +5 Survival' },
     blackwood_crossbow: { id: 'blackwood_crossbow', name: 'Blackwood Repeating Hand-Crossbow', slot: 'weapon', preferredRole: 'scout', buyPrice: 14, sellPrice: 9, bonuses: { meleeAtt: 7, stealth: 3 }, desc: '+7 Melee Att, +3 Stealth (Tier II Market)' },
     bleak_titan_buckler: { id: 'bleak_titan_buckler', name: 'Bleakmire Titan-Bone Greatshield', slot: 'armor', preferredRole: 'warden', buyPrice: 15, sellPrice: 10, bonuses: { meleeDef: 7, toughness: 5, maxHp: 30 }, desc: '+7 Melee Def, +5 Toughness, +30 Max HP (Tier II Market)' },
-    ashen_basalt_seal: { id: 'ashen_basalt_seal', name: 'Ashen Diamond-Cut Basalt Ward-Seal', slot: 'trinket', preferredRole: 'warden', buyPrice: 13, sellPrice: 8, bonuses: { lore: 6, poise: 20 }, desc: '+6 Lore, +20 Poise (Tier II Market)' }
+    ashen_basalt_seal: { id: 'ashen_basalt_seal', name: 'Ashen Diamond-Cut Basalt Ward-Seal', slot: 'trinket', preferredRole: 'warden', buyPrice: 13, sellPrice: 8, bonuses: { lore: 6, poise: 20 }, desc: '+6 Lore, +20 Poise (Tier II Market)' },
+    rusty_blade: { id: 'rusty_blade', name: 'Notched Rusty Iron Blade', slot: 'weapon', preferredRole: 'scout', buyPrice: 4, sellPrice: 2, bonuses: { meleeAtt: 2 }, desc: '+2 Melee Att (Starter Survivor Edge)' },
+    ironbark_tunic: { id: 'ironbark_tunic', name: 'Boiled Ironbark Leather Tunic', slot: 'armor', preferredRole: 'scout', buyPrice: 6, sellPrice: 3, bonuses: { meleeDef: 2, maxHp: 10 }, desc: '+2 Melee Def, +10 Max HP' },
+    anchor_breaker_club: { id: 'anchor_breaker_club', name: 'Anchor-Breaker Iron Club', slot: 'weapon', preferredRole: 'warden', buyPrice: 11, sellPrice: 7, bonuses: { meleeAtt: 6, poise: 10 }, desc: '+6 Melee Att, +10 Poise (Heavy Bludgeon)' }
 };
 
 // ============================================================================
@@ -1026,7 +1046,49 @@ const AgentRosterManager = rootScope.AgentRosterManager || {
 
         agent.equipment[item.slot] = { ...item };
         this._applyGearBonuses(agent, item);
+        this.syncAgentEquipmentToTacticalBlips(agent);
         return { success: true, agent, item, message: `Equipped [${item.name}] (${item.desc}) on ${agent.name}.` };
+    },
+
+    equipItem(agentId, slotId = null, itemOrId = null) {
+        const agent = this.agents.get(agentId);
+        if (!agent || !agent.alive) return { success: false, message: "Agent invalid or deceased." };
+        agent.equipment = agent.equipment || { weapon: null, armor: null, trinket: null };
+
+        if (!itemOrId) {
+            const slot = slotId || 'armor';
+            const prev = agent.equipment[slot];
+            if (prev) {
+                this._removeGearBonuses(agent, prev);
+                agent.equipment[slot] = null;
+            }
+            this.syncAgentEquipmentToTacticalBlips(agent);
+            return { success: true, agent, item: null, slot, message: `Unequipped ${slot} on ${agent.name} (bare survivor layer).` };
+        }
+
+        const item = typeof itemOrId === 'string' ? SQUAD_ARMORY_CATALOG[itemOrId] : itemOrId;
+        if (!item) return { success: false, message: `Unknown gear item: ${itemOrId}` };
+        const slot = slotId || item.slot || 'weapon';
+        const prevItem = agent.equipment[slot];
+        if (prevItem) this._removeGearBonuses(agent, prevItem);
+        const equipped = { ...item, slot };
+        equipped.spriteOverlay = ProceduralGearSpriteGenerator.generateGearSprite(equipped, 'S', 'IDLE');
+        agent.equipment[slot] = equipped;
+        this._applyGearBonuses(agent, equipped);
+        this.syncAgentEquipmentToTacticalBlips(agent);
+        return { success: true, agent, item: equipped, slot, message: `🛡️ Equipped [${equipped.name}] on ${agent.name} (${slot} paper-doll layer updated).` };
+    },
+
+    syncAgentEquipmentToTacticalBlips(agent) {
+        const ltm = rootScope.ForestOverworldEngine?.localTacticalMap;
+        if (!ltm || !Array.isArray(ltm.squadBlips) || !agent) return;
+        for (const b of ltm.squadBlips) {
+            if (b.agentId === agent.id) {
+                b.equipment = { ...(agent.equipment || { weapon: null, armor: null, trinket: null }) };
+                b.maxHp = agent.vitals?.maxHp || b.maxHp;
+                b.hp = Math.min(b.maxHp, b.hp || b.maxHp);
+            }
+        }
     },
 
     giveGearToSquadAutoSort(itemId = null) {
@@ -5130,11 +5192,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         }
 
         const ltm = this.localTacticalMap;
-        const hostilePacks = buildCapitalHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 10, ltm?.capitalCamY || preInst.cy - 10);
+        const hostilePacks = buildCapitalHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 20, ltm?.capitalCamY || preInst.cy - 20);
         this.capitalState.hostilePacksSpawned = hostilePacks.length;
 
         if (ltm?.active && ltm?.isCapitalMetropolis) {
-            const slice = sliceCapitalViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 20, 20);
+            const slice = sliceCapitalViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 40, 40);
             ltm.grid = slice.grid;
             ltm.isCapitalDestroyed = true;
             ltm.monolithStatus = 'SHATTERED_BARRIER_FAILURE';
@@ -5209,9 +5271,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const nextInst = this.getOrBuildCapitalInstance(pop);
         if (ltm?.active && ltm?.isCapitalMetropolis && prevStageId !== nextInst.stageId) {
-            const newCamX = Math.max(0, Math.min(nextInst.size - 20, nextInst.cx + relCamDX));
-            const newCamY = Math.max(0, Math.min(nextInst.size - 20, nextInst.cy + relCamDY));
-            const slice = sliceCapitalViewport20x20(nextInst, newCamX, newCamY, 20, 20);
+            const newCamX = Math.max(0, Math.min(nextInst.size - 40, nextInst.cx + relCamDX));
+            const newCamY = Math.max(0, Math.min(nextInst.size - 40, nextInst.cy + relCamDY));
+            const slice = sliceCapitalViewport20x20(nextInst, newCamX, newCamY, 40, 40);
             ltm.grid = slice.grid;
             ltm.capitalStageId = nextInst.stageId;
             ltm.capitalPhase = nextInst.phaseNumber;
@@ -5225,8 +5287,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             relBlips.forEach(rb => {
                 const b = ltm.squadBlips.find(sb => sb.blipId === rb.blipId);
                 if (b) {
-                    b.gx = Math.max(0, Math.min(19, (nextInst.cx + rb.dx) - slice.camX));
-                    b.gy = Math.max(0, Math.min(19, (nextInst.cy + rb.dy) - slice.camY));
+                    b.gx = Math.max(0, Math.min(39, (nextInst.cx + rb.dx) - slice.camX));
+                    b.gy = Math.max(0, Math.min(39, (nextInst.cy + rb.dy) - slice.camY));
                 }
             });
             this.recomputeLocalFogOfWar();
@@ -5258,9 +5320,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const wp = capInst.waypoints?.[waypointId] || capInst.waypoints?.INNER_CITADEL_MONOLITH;
         if (!wp) return { success: false, message: 'Capital waypoint not found.' };
 
-        const camX = Math.max(0, Math.min(capInst.size - 20, wp.gx - 10));
-        const camY = Math.max(0, Math.min(capInst.size - 20, wp.gy - 10));
-        const slice = sliceCapitalViewport20x20(capInst, camX, camY, 20, 20);
+        const camX = Math.max(0, Math.min(capInst.size - 40, wp.gx - 20));
+        const camY = Math.max(0, Math.min(capInst.size - 40, wp.gy - 20));
+        const slice = sliceCapitalViewport20x20(capInst, camX, camY, 40, 40);
         ltm.grid = slice.grid;
         ltm.capitalCamX = slice.camX;
         ltm.capitalCamY = slice.camY;
@@ -5273,13 +5335,13 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             ltm.enemyUnits = buildCapitalHostilePacks(capInst, slice.camX, slice.camY);
         }
 
-        const leadX = Math.max(0, Math.min(19, wp.gx - slice.camX));
-        const leadY = Math.max(0, Math.min(19, wp.gy - slice.camY));
+        const leadX = Math.max(0, Math.min(39, wp.gx - slice.camX));
+        const leadY = Math.max(0, Math.min(39, wp.gy - slice.camY));
         (ltm.squadBlips || []).forEach((b, idx) => {
             const ox = idx === 0 ? 0 : (idx % 2 === 1 ? 1 : -1);
             const oy = idx === 0 ? 0 : (idx > 2 ? 1 : 0);
-            const tx = Math.max(0, Math.min(19, leadX + ox));
-            const ty = Math.max(0, Math.min(19, leadY + oy));
+            const tx = Math.max(0, Math.min(39, leadX + ox));
+            const ty = Math.max(0, Math.min(39, leadY + oy));
             b.gx = !ltm.grid?.[ty]?.[tx]?.solid ? tx : leadX;
             b.gy = !ltm.grid?.[ty]?.[tx]?.solid ? ty : leadY;
         });
@@ -5366,9 +5428,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const nextInst = this.getOrBuildThornvaleInstance(pop);
         if (ltm?.active && ltm?.isThornvaleVillage && prevStageId !== nextInst.stageId) {
-            const newCamX = Math.max(0, Math.min(nextInst.size - 20, nextInst.cx + relCamDX));
-            const newCamY = Math.max(0, Math.min(nextInst.size - 20, nextInst.cy + relCamDY));
-            const slice = sliceThornvaleViewport20x20(nextInst, newCamX, newCamY, 20, 20);
+            const newCamX = Math.max(0, Math.min(nextInst.size - 40, nextInst.cx + relCamDX));
+            const newCamY = Math.max(0, Math.min(nextInst.size - 40, nextInst.cy + relCamDY));
+            const slice = sliceThornvaleViewport20x20(nextInst, newCamX, newCamY, 40, 40);
             ltm.grid = slice.grid;
             ltm.capitalStageId = nextInst.stageId;
             ltm.capitalPhase = nextInst.phaseNumber;
@@ -5382,8 +5444,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             relBlips.forEach(rb => {
                 const b = ltm.squadBlips.find(sb => sb.blipId === rb.blipId);
                 if (b) {
-                    b.gx = Math.max(0, Math.min(19, (nextInst.cx + rb.dx) - slice.camX));
-                    b.gy = Math.max(0, Math.min(19, (nextInst.cy + rb.dy) - slice.camY));
+                    b.gx = Math.max(0, Math.min(39, (nextInst.cx + rb.dx) - slice.camX));
+                    b.gy = Math.max(0, Math.min(39, (nextInst.cy + rb.dy) - slice.camY));
                 }
             });
             this.recomputeLocalFogOfWar();
@@ -5469,11 +5531,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         });
 
         const ltm = this.localTacticalMap;
-        const hostilePacks = buildThornvaleHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 10, ltm?.capitalCamY || preInst.cy - 10);
+        const hostilePacks = buildThornvaleHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 20, ltm?.capitalCamY || preInst.cy - 20);
         this.thornvaleState.hostilePacksSpawned = hostilePacks.length;
 
         if (ltm?.active && ltm?.isThornvaleVillage) {
-            const slice = sliceThornvaleViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 20, 20);
+            const slice = sliceThornvaleViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 40, 40);
             ltm.grid = slice.grid;
             ltm.isVillageDestroyed = true;
             ltm.isCapitalDestroyed = true;
@@ -5513,9 +5575,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const wp = tvInst.waypoints?.[waypointId] || tvInst.waypoints?.ANCHOR_MONOLITH_PLAZA;
         if (!wp) return { success: false, message: 'Thornvale waypoint not found.' };
 
-        const camX = Math.max(0, Math.min(tvInst.size - 20, wp.gx - 10));
-        const camY = Math.max(0, Math.min(tvInst.size - 20, wp.gy - 10));
-        const slice = sliceThornvaleViewport20x20(tvInst, camX, camY, 20, 20);
+        const camX = Math.max(0, Math.min(tvInst.size - 40, wp.gx - 20));
+        const camY = Math.max(0, Math.min(tvInst.size - 40, wp.gy - 20));
+        const slice = sliceThornvaleViewport20x20(tvInst, camX, camY, 40, 40);
         ltm.grid = slice.grid;
         ltm.capitalCamX = slice.camX;
         ltm.capitalCamY = slice.camY;
@@ -5530,13 +5592,13 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             ltm.enemyUnits = buildThornvaleHostilePacks(tvInst, slice.camX, slice.camY);
         }
 
-        const leadX = Math.max(0, Math.min(19, wp.gx - slice.camX));
-        const leadY = Math.max(0, Math.min(19, wp.gy - slice.camY));
+        const leadX = Math.max(0, Math.min(39, wp.gx - slice.camX));
+        const leadY = Math.max(0, Math.min(39, wp.gy - slice.camY));
         (ltm.squadBlips || []).forEach((b, idx) => {
             const ox = idx === 0 ? 0 : (idx % 2 === 1 ? 1 : -1);
             const oy = idx === 0 ? 0 : (idx > 2 ? 1 : 0);
-            const tx = Math.max(0, Math.min(19, leadX + ox));
-            const ty = Math.max(0, Math.min(19, leadY + oy));
+            const tx = Math.max(0, Math.min(39, leadX + ox));
+            const ty = Math.max(0, Math.min(39, leadY + oy));
             b.gx = !ltm.grid?.[ty]?.[tx]?.solid ? tx : leadX;
             b.gy = !ltm.grid?.[ty]?.[tx]?.solid ? ty : leadY;
         });
@@ -5624,9 +5686,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const nextInst = this.getOrBuildIronRetortInstance(pop);
         if (ltm?.active && ltm?.isIronRetortVillage && prevStageId !== nextInst.stageId) {
-            const newCamX = Math.max(0, Math.min(nextInst.size - 20, nextInst.cx + relCamDX));
-            const newCamY = Math.max(0, Math.min(nextInst.size - 20, nextInst.cy + relCamDY));
-            const slice = sliceIronRetortViewport20x20(nextInst, newCamX, newCamY, 20, 20);
+            const newCamX = Math.max(0, Math.min(nextInst.size - 40, nextInst.cx + relCamDX));
+            const newCamY = Math.max(0, Math.min(nextInst.size - 40, nextInst.cy + relCamDY));
+            const slice = sliceIronRetortViewport20x20(nextInst, newCamX, newCamY, 40, 40);
             ltm.grid = slice.grid;
             ltm.capitalStageId = nextInst.stageId;
             ltm.capitalPhase = nextInst.phaseNumber;
@@ -5640,8 +5702,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             relBlips.forEach(rb => {
                 const b = ltm.squadBlips.find(sb => sb.blipId === rb.blipId);
                 if (b) {
-                    b.gx = Math.max(0, Math.min(19, (nextInst.cx + rb.dx) - slice.camX));
-                    b.gy = Math.max(0, Math.min(19, (nextInst.cy + rb.dy) - slice.camY));
+                    b.gx = Math.max(0, Math.min(39, (nextInst.cx + rb.dx) - slice.camX));
+                    b.gy = Math.max(0, Math.min(39, (nextInst.cy + rb.dy) - slice.camY));
                 }
             });
             this.recomputeLocalFogOfWar();
@@ -5732,11 +5794,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         });
 
         const ltm = this.localTacticalMap;
-        const hostilePacks = buildIronRetortHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 10, ltm?.capitalCamY || preInst.cy - 10);
+        const hostilePacks = buildIronRetortHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 20, ltm?.capitalCamY || preInst.cy - 20);
         this.ironRetortState.hostilePacksSpawned = hostilePacks.length;
 
         if (ltm?.active && ltm?.isIronRetortVillage) {
-            const slice = sliceIronRetortViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 20, 20);
+            const slice = sliceIronRetortViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 40, 40);
             ltm.grid = slice.grid;
             ltm.isVillageDestroyed = true;
             ltm.isCapitalDestroyed = true;
@@ -5777,9 +5839,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const wp = irInst.waypoints?.[waypointId] || irInst.waypoints?.ANCHOR_MONOLITH_PLAZA;
         if (!wp) return { success: false, message: 'Iron Retort waypoint not found.' };
 
-        const camX = Math.max(0, Math.min(irInst.size - 20, wp.gx - 10));
-        const camY = Math.max(0, Math.min(irInst.size - 20, wp.gy - 10));
-        const slice = sliceIronRetortViewport20x20(irInst, camX, camY, 20, 20);
+        const camX = Math.max(0, Math.min(irInst.size - 40, wp.gx - 20));
+        const camY = Math.max(0, Math.min(irInst.size - 40, wp.gy - 20));
+        const slice = sliceIronRetortViewport20x20(irInst, camX, camY, 40, 40);
         ltm.grid = slice.grid;
         ltm.capitalCamX = slice.camX;
         ltm.capitalCamY = slice.camY;
@@ -5794,13 +5856,13 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             ltm.enemyUnits = buildIronRetortHostilePacks(irInst, slice.camX, slice.camY);
         }
 
-        const leadX = Math.max(0, Math.min(19, wp.gx - slice.camX));
-        const leadY = Math.max(0, Math.min(19, wp.gy - slice.camY));
+        const leadX = Math.max(0, Math.min(39, wp.gx - slice.camX));
+        const leadY = Math.max(0, Math.min(39, wp.gy - slice.camY));
         (ltm.squadBlips || []).forEach((b, idx) => {
             const ox = idx === 0 ? 0 : (idx % 2 === 1 ? 1 : -1);
             const oy = idx === 0 ? 0 : (idx > 2 ? 1 : 0);
-            const tx = Math.max(0, Math.min(19, leadX + ox));
-            const ty = Math.max(0, Math.min(19, leadY + oy));
+            const tx = Math.max(0, Math.min(39, leadX + ox));
+            const ty = Math.max(0, Math.min(39, leadY + oy));
             b.gx = !ltm.grid?.[ty]?.[tx]?.solid ? tx : leadX;
             b.gy = !ltm.grid?.[ty]?.[tx]?.solid ? ty : leadY;
         });
@@ -5888,9 +5950,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const nextInst = this.getOrBuildMiresEdgeInstance(pop);
         if (ltm?.active && ltm?.isMiresEdgeVillage && prevStageId !== nextInst.stageId) {
-            const newCamX = Math.max(0, Math.min(nextInst.size - 20, nextInst.cx + relCamDX));
-            const newCamY = Math.max(0, Math.min(nextInst.size - 20, nextInst.cy + relCamDY));
-            const slice = sliceMiresEdgeViewport20x20(nextInst, newCamX, newCamY, 20, 20);
+            const newCamX = Math.max(0, Math.min(nextInst.size - 40, nextInst.cx + relCamDX));
+            const newCamY = Math.max(0, Math.min(nextInst.size - 40, nextInst.cy + relCamDY));
+            const slice = sliceMiresEdgeViewport20x20(nextInst, newCamX, newCamY, 40, 40);
             ltm.grid = slice.grid;
             ltm.capitalStageId = nextInst.stageId;
             ltm.capitalPhase = nextInst.phaseNumber;
@@ -5904,8 +5966,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             relBlips.forEach(rb => {
                 const b = ltm.squadBlips.find(sb => sb.blipId === rb.blipId);
                 if (b) {
-                    b.gx = Math.max(0, Math.min(19, (nextInst.cx + rb.dx) - slice.camX));
-                    b.gy = Math.max(0, Math.min(19, (nextInst.cy + rb.dy) - slice.camY));
+                    b.gx = Math.max(0, Math.min(39, (nextInst.cx + rb.dx) - slice.camX));
+                    b.gy = Math.max(0, Math.min(39, (nextInst.cy + rb.dy) - slice.camY));
                 }
             });
             this.recomputeLocalFogOfWar();
@@ -5996,11 +6058,11 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         });
 
         const ltm = this.localTacticalMap;
-        const hostilePacks = buildMiresEdgeHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 10, ltm?.capitalCamY || preInst.cy - 10);
+        const hostilePacks = buildMiresEdgeHostilePacks(preInst, ltm?.capitalCamX || preInst.cx - 20, ltm?.capitalCamY || preInst.cy - 20);
         this.miresEdgeState.hostilePacksSpawned = hostilePacks.length;
 
         if (ltm?.active && ltm?.isMiresEdgeVillage) {
-            const slice = sliceMiresEdgeViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 20, 20);
+            const slice = sliceMiresEdgeViewport20x20(preInst, ltm.capitalCamX || 0, ltm.capitalCamY || 0, 40, 40);
             ltm.grid = slice.grid;
             ltm.isVillageDestroyed = true;
             ltm.isCapitalDestroyed = true;
@@ -6044,9 +6106,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const wp = meInst.waypoints?.[waypointId] || meInst.waypoints?.ANCHOR_MONOLITH_PLAZA;
         if (!wp) return { success: false, message: "Mire's Edge waypoint not found." };
 
-        const camX = Math.max(0, Math.min(meInst.size - 20, wp.gx - 10));
-        const camY = Math.max(0, Math.min(meInst.size - 20, wp.gy - 10));
-        const slice = sliceMiresEdgeViewport20x20(meInst, camX, camY, 20, 20);
+        const camX = Math.max(0, Math.min(meInst.size - 40, wp.gx - 20));
+        const camY = Math.max(0, Math.min(meInst.size - 40, wp.gy - 20));
+        const slice = sliceMiresEdgeViewport20x20(meInst, camX, camY, 40, 40);
         ltm.grid = slice.grid;
         ltm.capitalCamX = slice.camX;
         ltm.capitalCamY = slice.camY;
@@ -6061,13 +6123,13 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             ltm.enemyUnits = buildMiresEdgeHostilePacks(meInst, slice.camX, slice.camY);
         }
 
-        const leadX = Math.max(0, Math.min(19, wp.gx - slice.camX));
-        const leadY = Math.max(0, Math.min(19, wp.gy - slice.camY));
+        const leadX = Math.max(0, Math.min(39, wp.gx - slice.camX));
+        const leadY = Math.max(0, Math.min(39, wp.gy - slice.camY));
         (ltm.squadBlips || []).forEach((b, idx) => {
             const ox = idx === 0 ? 0 : (idx % 2 === 1 ? 1 : -1);
             const oy = idx === 0 ? 0 : (idx > 2 ? 1 : 0);
-            const tx = Math.max(0, Math.min(19, leadX + ox));
-            const ty = Math.max(0, Math.min(19, leadY + oy));
+            const tx = Math.max(0, Math.min(39, leadX + ox));
+            const ty = Math.max(0, Math.min(39, leadY + oy));
             b.gx = !ltm.grid?.[ty]?.[tx]?.solid ? tx : leadX;
             b.gy = !ltm.grid?.[ty]?.[tx]?.solid ? ty : leadY;
         });
@@ -6970,11 +7032,39 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const biome = (!isTerminusSector && (rawBiome.id === 'MOUNTAIN_RING' || rawBiome.id === 'OUTER_DUNES'))
             ? { id: 'DENSE_FOREST', label: 'Inner Dark Forest (Ironbark Canopy)', speedMult: 0.78, color: '#131822' }
             : rawBiome;
-        const gridW = 20;
-        const gridH = 20;
+        const gridW = 40;
+        const gridH = 40;
         const worldSeed = Number(rootScope.EngineParams?.worldSeed || 1337);
         const shiftEpoch = Math.floor(((rootScope.EngineParams?.worldDay || 1) - 1) / 14);
+        const playerXBig = toBigIntCoord(options.worldXBig ?? wx);
+        const playerYBig = toBigIntCoord(options.worldYBig ?? wy);
+        const camXBig = playerXBig - 20n;
+        const camYBig = playerYBig - 20n;
         const settlements = CampaignManager.getBedrockTelemetry({ allowTwentyFirst: ShadowInfluenceEngine.isEpitaphRevealed() }) || [];
+        const anchoredSettlementList = settlements.map((s, idx) => {
+            const sc = this.getSettlementCoords(s, idx, settlements.length || 20);
+            const isDestroyed = Boolean(
+                (Number(s.id) === 0 && this.capitalState?.isDestroyed)
+                || (Number(s.id) === 10 && this.thornvaleState?.isDestroyed)
+                || (Number(s.id) === 14 && this.ironRetortState?.isDestroyed)
+                || (Number(s.id) === 3 && this.miresEdgeState?.isDestroyed)
+                || (s.barrierFailed && Number(s.casualtyRatio || 0) >= 0.65)
+            );
+            return {
+                id: s.id,
+                name: s.name,
+                worldTileX: Number(s.id) === 0 ? 0 : sc.x,
+                worldTileY: Number(s.id) === 0 ? 0 : sc.y,
+                rOuter: Number(s.id) === 0 ? 60 : 40,
+                isDestroyed
+            };
+        });
+        if (!this.chunkStreamManager) {
+            this.chunkStreamManager = new ChunkStreamManager({ worldSeed, shiftEpoch, anchoredSettlements: anchoredSettlementList });
+        } else {
+            this.chunkStreamManager.setContext({ worldSeed, shiftEpoch, anchoredSettlements: anchoredSettlementList });
+        }
+        const chunkSlice = this.chunkStreamManager.sliceViewport40x40(camXBig, camYBig, gridW, gridH);
         const anchoredSettlement = settlements.find((s, idx) => {
             const sc = this.getSettlementCoords(s, idx, settlements.length || 20);
             return Math.hypot(sc.x - wx, sc.y - wy) <= 125;
@@ -7048,8 +7138,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 spawnX = capitalInstance.cx - (stage.outerWallRadius - 10);
                 spawnY = capitalInstance.cy;
             }
-            const camX = options.capitalCamX !== undefined ? Number(options.capitalCamX) : Math.max(0, Math.min(capitalInstance.size - gridW, spawnX - 10));
-            const camY = options.capitalCamY !== undefined ? Number(options.capitalCamY) : Math.max(0, Math.min(capitalInstance.size - gridH, spawnY - 10));
+            const camX = options.capitalCamX !== undefined ? Number(options.capitalCamX) : Math.max(0, Math.min(capitalInstance.size - gridW, spawnX - 20));
+            const camY = options.capitalCamY !== undefined ? Number(options.capitalCamY) : Math.max(0, Math.min(capitalInstance.size - gridH, spawnY - 20));
             capitalSlice = isMiresEdgeVillage
                 ? sliceMiresEdgeViewport20x20(capitalInstance, camX, camY, gridW, gridH)
                 : (isIronRetortVillage
@@ -7167,9 +7257,24 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 }
                 const isOuterUnanchoredBorder = anchoredSettlement && (gx <= 1 || gx >= gridW - 2 || gy <= 1 || gy >= gridH - 2);
                 const tileSeed = (anchoredSettlement && !isOuterUnanchoredBorder) ? blueprintSeed : wildernessSeed;
-                const tile = this.getLocalTileAt(gx, gy, tileSeed, biome, { isTerminusSector, isGreatLakeBasin, sectorX: sectorInfo.sx, sectorY: sectorInfo.sy });
+                const wxTileNum = chunkSlice.camXNum + gx;
+                const wyTileNum = chunkSlice.camYNum + gy;
+                const bedrockOverride = this.chunkStreamManager.resolveAnchoredBedrockOverride(wxTileNum, wyTileNum);
+                const chunkByte = chunkSlice.rows[gy][gx];
+                const tile = this.getLocalTileAt(gx, gy, tileSeed, biome, {
+                    isTerminusSector,
+                    isGreatLakeBasin,
+                    sectorX: sectorInfo.sx,
+                    sectorY: sectorInfo.sy,
+                    useChunkByte: Boolean(!anchoredSettlement && !settlementBlueprint && !bedrockOverride?.isAnchoredBedrock),
+                    chunkByte: (anchoredSettlement || bedrockOverride?.zeroOcpEnforced) && chunkByte === CHUNK_TILE_BYTE.OCP_COVERT_CACHE
+                        ? CHUNK_TILE_BYTE.OPEN_GROUND
+                        : chunkByte
+                });
                 tile.gx = gx;
                 tile.gy = gy;
+                tile.isEdgeFogShimmer = Boolean(bedrockOverride?.isEdgeFogShimmer || isOuterUnanchoredBorder);
+                tile.zeroOcpEnforced = Boolean(anchoredSettlement || bedrockOverride?.zeroOcpEnforced);
                 const roadMeta = getRoadLaneMeta(gx, gy);
                 if (roadMeta) {
                     const roadAsset = anchoredSettlement ? GRIMDARK_ASSET_BY_TILE.p : GRIMDARK_ASSET_BY_TILE.n;
@@ -7392,46 +7497,48 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             return { dx: cx, dy: cy };
         };
 
-        const leadBaseX = preserveGX !== null ? preserveGX : 10;
-        const leadBaseY = preserveGY !== null ? preserveGY : 10;
+        const leadBaseX = preserveGX !== null ? preserveGX : 20;
+        const leadBaseY = preserveGY !== null ? preserveGY : 20;
+        const maxC = gridW - 1;
+        const maxR = gridH - 1;
         const edgeSpawnMap = {
             SOUTH: [
-                { dx: leadBaseX, dy: 19 },
-                { dx: Math.max(0, leadBaseX - 1), dy: 19 },
-                { dx: Math.min(19, leadBaseX + 1), dy: 19 },
-                { dx: leadBaseX, dy: 18 },
-                { dx: Math.max(0, leadBaseX - 2), dy: 19 },
-                { dx: Math.min(19, leadBaseX + 2), dy: 19 }
+                { dx: leadBaseX, dy: maxR },
+                { dx: Math.max(0, leadBaseX - 1), dy: maxR },
+                { dx: Math.min(maxC, leadBaseX + 1), dy: maxR },
+                { dx: leadBaseX, dy: maxR - 1 },
+                { dx: Math.max(0, leadBaseX - 2), dy: maxR },
+                { dx: Math.min(maxC, leadBaseX + 2), dy: maxR }
             ],
             NORTH: [
                 { dx: leadBaseX, dy: 0 },
                 { dx: Math.max(0, leadBaseX - 1), dy: 0 },
-                { dx: Math.min(19, leadBaseX + 1), dy: 0 },
+                { dx: Math.min(maxC, leadBaseX + 1), dy: 0 },
                 { dx: leadBaseX, dy: 1 },
                 { dx: Math.max(0, leadBaseX - 2), dy: 0 },
-                { dx: Math.min(19, leadBaseX + 2), dy: 0 }
+                { dx: Math.min(maxC, leadBaseX + 2), dy: 0 }
             ],
             WEST: [
                 { dx: 0, dy: leadBaseY },
                 { dx: 0, dy: Math.max(0, leadBaseY - 1) },
-                { dx: 0, dy: Math.min(19, leadBaseY + 1) },
+                { dx: 0, dy: Math.min(maxR, leadBaseY + 1) },
                 { dx: 1, dy: leadBaseY },
                 { dx: 0, dy: Math.max(0, leadBaseY - 2) },
-                { dx: 0, dy: Math.min(19, leadBaseY + 2) }
+                { dx: 0, dy: Math.min(maxR, leadBaseY + 2) }
             ],
             EAST: [
-                { dx: 19, dy: leadBaseY },
-                { dx: 19, dy: Math.max(0, leadBaseY - 1) },
-                { dx: 19, dy: Math.min(19, leadBaseY + 1) },
-                { dx: 18, dy: leadBaseY },
-                { dx: 19, dy: Math.max(0, leadBaseY - 2) },
-                { dx: 19, dy: Math.min(19, leadBaseY + 2) }
+                { dx: maxC, dy: leadBaseY },
+                { dx: maxC, dy: Math.max(0, leadBaseY - 1) },
+                { dx: maxC, dy: Math.min(maxR, leadBaseY + 1) },
+                { dx: maxC - 1, dy: leadBaseY },
+                { dx: maxC, dy: Math.max(0, leadBaseY - 2) },
+                { dx: maxC, dy: Math.min(maxR, leadBaseY + 2) }
             ],
             CENTER: [
-                { dx: 8, dy: 15 },
-                { dx: 10, dy: 16 },
-                { dx: 7, dy: 14 },
-                { dx: 12, dy: 15 },
+                { dx: 10, dy: 15 },
+                { dx: 12, dy: 16 },
+                { dx: 8, dy: 14 },
+                { dx: 14, dy: 15 },
                 { dx: 9, dy: 13 },
                 { dx: 11, dy: 16 }
             ]
@@ -7440,9 +7547,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             ? [
                 { dx: capitalSpawnCoords.gx, dy: capitalSpawnCoords.gy },
                 { dx: Math.max(0, capitalSpawnCoords.gx - 1), dy: capitalSpawnCoords.gy },
-                { dx: Math.min(19, capitalSpawnCoords.gx + 1), dy: capitalSpawnCoords.gy },
+                { dx: Math.min(maxC, capitalSpawnCoords.gx + 1), dy: capitalSpawnCoords.gy },
                 { dx: capitalSpawnCoords.gx, dy: Math.max(0, capitalSpawnCoords.gy - 1) },
-                { dx: capitalSpawnCoords.gx, dy: Math.min(19, capitalSpawnCoords.gy + 1) },
+                { dx: capitalSpawnCoords.gx, dy: Math.min(maxR, capitalSpawnCoords.gy + 1) },
                 { dx: Math.max(0, capitalSpawnCoords.gx - 2), dy: capitalSpawnCoords.gy }
             ]
             : (edgeSpawnMap[entryEdge] || edgeSpawnMap.CENTER);
@@ -7453,8 +7560,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             const stealthSkill = Number(agt.skills?.stealth || 3);
             const survSkill = Number(agt.skills?.survival || 3);
             const martialSkill = Number(agt.skills?.meleeAtt || 3);
-            const ridgeBonus = grid[pos.dy]?.[pos.dx]?.tileType === 'HIGH_RIDGE' ? 1 : 0;
-            const sightRadius = Math.max(3, Math.min(7, Math.round(3.2 + (survSkill + stealthSkill) * 0.28) + ridgeBonus));
+            const sightRadius = 20; // Full 40x40 unobscured viewport vision
             const defaultFacing = entryEdge === 'SOUTH' ? 'UP' : (entryEdge === 'NORTH' ? 'DOWN' : (entryEdge === 'WEST' ? 'RIGHT' : (entryEdge === 'EAST' ? 'LEFT' : 'UP')));
             return UniversalActorEngine.rollActorBirthrightAndStats({
                 blipId: `blip_${agt.id}`,
@@ -7469,6 +7575,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 ca13CarvingTier: agt.cultivation?.stage || agt.ca13CarvingTier || 0,
                 knowledgeLedger: agt.knowledgeLedger,
                 isPlayerSquad: true,
+                isPlayer: true,
+                unobstructedViewport: true,
+                fovDegrees: 360,
                 controlMode: 'DIRECT',
                 gx: pos.dx,
                 gy: pos.dy,
@@ -7489,6 +7598,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 combatPosture: 'STANDING',
                 hiddenInBush: false,
                 movementSpeedMult: 1.0,
+                equipment: { ...(agt.equipment || { weapon: null, armor: null, trinket: null }) },
                 laborTools: { axe: true, pickaxe: true, sickle: true },
                 laborState: null
             }, { seed: `${agt.id}::${agt.name}` });
@@ -7685,11 +7795,24 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             capitalWaypoints: capitalInstance?.waypoints || null,
             worldX: wx,
             worldY: wy,
+            worldXBig: playerXBig,
+            worldYBig: playerYBig,
+            camXBig,
+            camYBig,
+            forestTotalTiles: FOREST_TOTAL_TILES,
+            chunkStreamMeta: {
+                chunkSize: 100,
+                bufferWindow: '3x3',
+                activeChunks: chunkSlice.activeChunks,
+                evictedChunks: chunkSlice.evictedChunks,
+                centerChunkX: chunkSlice.centerCx,
+                centerChunkY: chunkSlice.centerCy
+            },
             sectorX: sectorInfo.sx,
             sectorY: sectorInfo.sy,
             sectorCode: sectorInfo.code,
             entryEdge,
-            sectorScaleMiles: '1.2 mi × 1.2 mi Immediate Tactical Sector (60m per grid cell)',
+            sectorScaleMiles: '2.4 mi × 2.4 mi Immediate Tactical Sector (40×40 | 5.57T-Tile Forest Stream)',
             biome,
             targetEntityId: prey.id,
             targetName: prey.name || `${enemyFaction} Patrol`,
@@ -7892,7 +8015,53 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         let coverBonus = 0;
         let sightBlock = 0;
 
-        if (!isGreatLake && macroN > 0.58 && microN > 0.72) {
+        if (opts.useChunkByte && opts.chunkByte !== undefined && !isGreatLake) {
+            const cb = Number(opts.chunkByte);
+            if (cb === CHUNK_TILE_BYTE.BASALT_RUIN) {
+                tileType = 'BASALT_RUIN';
+                assetTile = isTerminus ? 'T' : 'S';
+                groundColor = '#1c2230';
+                coverBonus = 45;
+                sightBlock = 1;
+            } else if (cb === CHUNK_TILE_BYTE.DESTRUCTIBLE_PROP) {
+                tileType = 'DESTRUCTIBLE_PROP';
+                const breakableTiles = [';', '>', '[', '{', 'k'];
+                assetTile = breakableTiles[Math.floor((microN * 991) % breakableTiles.length)];
+                groundColor = '#18181b';
+                coverBonus = 30;
+                sightBlock = 0;
+            } else if (cb === CHUNK_TILE_BYTE.MIST_BRUSH) {
+                tileType = 'MIST_BRUSH';
+                const mistTiles = ['m', 'r', '%'];
+                assetTile = mistTiles[Math.floor((microN * 983) % mistTiles.length)];
+                groundColor = '#131822';
+                coverBonus = 35;
+                sightBlock = 0;
+            } else if (cb === CHUNK_TILE_BYTE.IRONBARK_CANOPY && biome.id !== 'OUTER_DUNES') {
+                tileType = 'IRONBARK_CANOPY';
+                const treeTiles = ['g', 'h', 's'];
+                assetTile = treeTiles[Math.floor((microN * 977) % treeTiles.length)];
+                groundColor = '#131822';
+                coverBonus = 25;
+                sightBlock = 0;
+            } else if (cb === CHUNK_TILE_BYTE.HIGH_RIDGE) {
+                tileType = 'HIGH_RIDGE';
+                assetTile = 'q';
+                groundColor = '#18181b';
+                coverBonus = 20;
+                sightBlock = -1;
+            } else if (cb === CHUNK_TILE_BYTE.OCP_COVERT_CACHE) {
+                tileType = 'DESTRUCTIBLE_PROP';
+                assetTile = 'C';
+                groundColor = '#18181b';
+                coverBonus = 35;
+                sightBlock = 0;
+            } else {
+                const groundTiles = ['o', 't'];
+                assetTile = groundTiles[Math.floor((microN * 967) % groundTiles.length)];
+                groundColor = assetTile === 'o' ? '#1c2230' : '#18181b';
+            }
+        } else if (!isGreatLake && macroN > 0.58 && microN > 0.72) {
             tileType = 'BASALT_RUIN';
             const ruinTiles = isTerminus ? ['T', 'B', 'G', 'W'] : ['T', 'S', 'V', '6', '!'];
             assetTile = ruinTiles[Math.floor((microN * 997) % ruinTiles.length)];
@@ -8040,21 +8209,27 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const stepY = Math.round(Number(dyTiles) || 0);
         if (stepX === 0 && stepY === 0) return { success: true, shifted: false };
 
-        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage || ltm.isIronRetortVillage) {
-            const capInst = ltm.isIronRetortVillage
-                ? this.getOrBuildIronRetortInstance()
-                : (ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance());
+        if (ltm.isCapitalMetropolis || ltm.isThornvaleVillage || ltm.isIronRetortVillage || ltm.isMiresEdgeVillage) {
+            const capInst = ltm.isMiresEdgeVillage
+                ? this.getOrBuildMiresEdgeInstance()
+                : (ltm.isIronRetortVillage
+                    ? this.getOrBuildIronRetortInstance()
+                    : (ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance()));
+            const viewW = ltm.gridWidth || 40;
+            const viewH = ltm.gridHeight || 40;
             const prevCamX = ltm.capitalCamX || 0;
             const prevCamY = ltm.capitalCamY || 0;
-            const nextCamX = Math.max(0, Math.min(capInst.size - 20, prevCamX + stepX));
-            const nextCamY = Math.max(0, Math.min(capInst.size - 20, prevCamY + stepY));
+            const nextCamX = Math.max(0, Math.min(capInst.size - viewW, prevCamX + stepX));
+            const nextCamY = Math.max(0, Math.min(capInst.size - viewH, prevCamY + stepY));
             const actualDX = nextCamX - prevCamX;
             const actualDY = nextCamY - prevCamY;
-            const slice = ltm.isIronRetortVillage
-                ? sliceIronRetortViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
-                : (ltm.isThornvaleVillage
-                    ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
-                    : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20));
+            const slice = ltm.isMiresEdgeVillage
+                ? sliceMiresEdgeViewport20x20(capInst, nextCamX, nextCamY, viewW, viewH)
+                : (ltm.isIronRetortVillage
+                    ? sliceIronRetortViewport20x20(capInst, nextCamX, nextCamY, viewW, viewH)
+                    : (ltm.isThornvaleVillage
+                        ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, viewW, viewH)
+                        : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, viewW, viewH)));
             ltm.capitalCamX = slice.camX;
             ltm.capitalCamY = slice.camY;
             ltm.grid = slice.grid;
@@ -8063,16 +8238,16 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 const [ox, oy] = String(key).split(',').map(Number);
                 const nx = ox - actualDX;
                 const ny = oy - actualDY;
-                if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) nextExplored.add(`${nx},${ny}`);
+                if (nx >= 0 && nx < viewW && ny >= 0 && ny < viewH) nextExplored.add(`${nx},${ny}`);
             });
             ltm.exploredLocalCells = nextExplored;
             (ltm.squadBlips || []).forEach(b => {
-                b.gx = Math.max(1, Math.min(18, b.gx - actualDX));
-                b.gy = Math.max(1, Math.min(18, b.gy - actualDY));
+                b.gx = Math.max(1, Math.min(viewW - 2, b.gx - actualDX));
+                b.gy = Math.max(1, Math.min(viewH - 2, b.gy - actualDY));
             });
             this.recomputeLocalFogOfWar();
-            const labelTag = ltm.isIronRetortVillage ? 'IRON RETORT LINK 2' : (ltm.isThornvaleVillage ? 'THORNVALE LINK 1' : 'CAPITAL');
-            const msg = `🏛️🟦 [${labelTag} VIEWPORT PANNED (${reason})] Sliced 20×20 window at (${slice.camX}, ${slice.camY}) inside ${capInst.stageId} (${capInst.size}×${capInst.size}).`;
+            const labelTag = ltm.isMiresEdgeVillage ? "MIRE'S EDGE LINK 3" : (ltm.isIronRetortVillage ? 'IRON RETORT LINK 2' : (ltm.isThornvaleVillage ? 'THORNVALE LINK 1' : 'CAPITAL'));
+            const msg = `🏛️🟦 [${labelTag} VIEWPORT PANNED (${reason})] Sliced ${viewW}×${viewH} window at (${slice.camX}, ${slice.camY}) inside ${capInst.stageId} (${capInst.size}×${capInst.size}).`;
             ltm.tacticalLogs.unshift(msg);
             if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
             return { success: true, shifted: (actualDX !== 0 || actualDY !== 0), capitalCamX: slice.camX, capitalCamY: slice.camY, message: msg };
@@ -8080,10 +8255,25 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         ltm.cameraOffsetX = (ltm.cameraOffsetX || 0) + stepX;
         ltm.cameraOffsetY = (ltm.cameraOffsetY || 0) + stepY;
+        ltm.worldXBig = toBigIntCoord(ltm.worldXBig ?? ltm.worldX ?? 2260) + BigInt(stepX);
+        ltm.worldYBig = toBigIntCoord(ltm.worldYBig ?? ltm.worldY ?? 2180) + BigInt(stepY);
+        ltm.camXBig = toBigIntCoord(ltm.camXBig ?? (ltm.worldXBig - 20n)) + BigInt(stepX);
+        ltm.camYBig = toBigIntCoord(ltm.camYBig ?? (ltm.worldYBig - 20n)) + BigInt(stepY);
         ltm.worldX = Math.max(80, Math.min(3920, (ltm.worldX || this.partyX || 2260) + stepX * 3));
         ltm.worldY = Math.max(80, Math.min(3920, (ltm.worldY || this.partyY || 2180) + stepY * 3));
         this.partyX = ltm.worldX;
         this.partyY = ltm.worldY;
+        if (this.chunkStreamManager) {
+            const pSlice = this.chunkStreamManager.sliceViewport40x40(ltm.camXBig, ltm.camYBig, ltm.gridWidth || 40, ltm.gridHeight || 40);
+            ltm.chunkStreamMeta = {
+                chunkSize: 100,
+                bufferWindow: '3x3',
+                activeChunks: pSlice.activeChunks,
+                evictedChunks: pSlice.evictedChunks,
+                centerChunkX: pSlice.centerCx,
+                centerChunkY: pSlice.centerCy
+            };
+        }
 
         // Shift explored cell coordinates by (-stepX, -stepY) so newly exposed edge cells start unexplored!
         const nextExplored = new Set();
@@ -8266,6 +8456,35 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             return { ...res, prisonQuarry: prisonRes.localTacticalMap };
         }
         return res;
+    },
+
+    equipBlipGear(itemOrId = null, slotId = null, blipId = null) {
+        const ltm = this.localTacticalMap;
+        const id = blipId || ltm?.selectedBlipId;
+        const blip = ltm
+            ? ((ltm.squadBlips || []).find(b => b.blipId === id || b.agentId === id) || (ltm.squadBlips || [])[0])
+            : null;
+        const targetAgentId = blip?.agentId || Array.from(AgentRosterManager.agents.keys())[0];
+        let res = { success: false, message: 'No squad unit available.' };
+        if (targetAgentId && AgentRosterManager.agents.has(targetAgentId)) {
+            res = AgentRosterManager.equipItem(targetAgentId, slotId, itemOrId);
+        } else if (blip) {
+            const item = typeof itemOrId === 'string' ? SQUAD_ARMORY_CATALOG[itemOrId] : itemOrId;
+            const slot = slotId || item?.slot || 'armor';
+            blip.equipment = blip.equipment || { weapon: null, armor: null, trinket: null };
+            blip.equipment[slot] = item ? { ...item, slot } : null;
+            res = { success: true, item: blip.equipment[slot], slot, message: item ? `🛡️ Equipped [${item.name}] on ${blip.name}.` : `Unequipped ${slot} on ${blip.name}.` };
+        }
+        if (ltm && res?.message) {
+            ltm.tacticalLogs.unshift(res.message);
+            if (ltm.tacticalLogs.length > 20) ltm.tacticalLogs.pop();
+        }
+        return res;
+    },
+
+    forgeAndEquipProceduralGear(opts = {}, blipId = null) {
+        const forged = ProceduralGearSpriteGenerator.generateProceduralGearItem(opts);
+        return this.equipBlipGear(forged, forged.slot, blipId);
     },
 
     getGridHudSummary() {
@@ -8842,6 +9061,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 : (ltm.isIronRetortVillage
                     ? this.getOrBuildIronRetortInstance()
                     : (ltm.isThornvaleVillage ? this.getOrBuildThornvaleInstance() : this.getOrBuildCapitalInstance()));
+            const viewW = ltm.gridWidth || 40;
+            const viewH = ltm.gridHeight || 40;
             const prevCamX = ltm.capitalCamX || 0;
             const prevCamY = ltm.capitalCamY || 0;
             const capTargetX = prevCamX + rawTargetX;
@@ -8851,9 +9072,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             let capExitDirX = 0;
             let capExitDirY = 0;
             if (capTargetX < 0 || (prevCamX === 0 && blip.gx === 0 && rawDx < 0)) capExitDirX = -1;
-            else if (capTargetX >= capInst.size || (prevCamX >= capInst.size - 20 && blip.gx === 19 && rawDx > 0)) capExitDirX = 1;
+            else if (capTargetX >= capInst.size || (prevCamX >= capInst.size - viewW && blip.gx === viewW - 1 && rawDx > 0)) capExitDirX = 1;
             if (capTargetY < 0 || (prevCamY === 0 && blip.gy === 0 && rawDy < 0)) capExitDirY = -1;
-            else if (capTargetY >= capInst.size || (prevCamY >= capInst.size - 20 && blip.gy === 19 && rawDy > 0)) capExitDirY = 1;
+            else if (capTargetY >= capInst.size || (prevCamY >= capInst.size - viewH && blip.gy === viewH - 1 && rawDy > 0)) capExitDirY = 1;
 
             if (capExitDirX !== 0 || capExitDirY !== 0) {
                 const flipRes = this.transitionToAdjacentSector(capExitDirX, capExitDirY, { exitGX: blip.gx, exitGY: blip.gy });
@@ -8862,19 +9083,19 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                     sectorTransitioned = true;
                     edgePanNote = ` 📺🧭 [EXITED ${ltm.isMiresEdgeVillage ? "MIRE'S EDGE" : (ltm.isIronRetortVillage ? 'THE IRON RETORT' : (ltm.isThornvaleVillage ? 'THORNVALE' : 'THE CAPITAL'))} -> ${flipRes.toSector}] Crossed ${flipRes.exitDirection} perimeter into wilderness!`;
                 }
-            } else if ((blip.gx <= 2 && prevCamX > 0) || (blip.gx >= 17 && prevCamX < capInst.size - 20) || (blip.gy <= 2 && prevCamY > 0) || (blip.gy >= 17 && prevCamY < capInst.size - 20)) {
-                const nextCamX = Math.max(0, Math.min(capInst.size - 20, prevCamX + blip.gx - 10));
-                const nextCamY = Math.max(0, Math.min(capInst.size - 20, prevCamY + blip.gy - 10));
+            } else if ((blip.gx <= 2 && prevCamX > 0) || (blip.gx >= viewW - 3 && prevCamX < capInst.size - viewW) || (blip.gy <= 2 && prevCamY > 0) || (blip.gy >= viewH - 3 && prevCamY < capInst.size - viewH)) {
+                const nextCamX = Math.max(0, Math.min(capInst.size - viewW, prevCamX + blip.gx - Math.floor(viewW / 2)));
+                const nextCamY = Math.max(0, Math.min(capInst.size - viewH, prevCamY + blip.gy - Math.floor(viewH / 2)));
                 const shiftX = nextCamX - prevCamX;
                 const shiftY = nextCamY - prevCamY;
                 if (shiftX !== 0 || shiftY !== 0) {
                     const slice = ltm.isMiresEdgeVillage
-                        ? sliceMiresEdgeViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                        ? sliceMiresEdgeViewport20x20(capInst, nextCamX, nextCamY, viewW, viewH)
                         : (ltm.isIronRetortVillage
-                            ? sliceIronRetortViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
+                            ? sliceIronRetortViewport20x20(capInst, nextCamX, nextCamY, viewW, viewH)
                             : (ltm.isThornvaleVillage
-                                ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, 20, 20)
-                                : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, 20, 20)));
+                                ? sliceThornvaleViewport20x20(capInst, nextCamX, nextCamY, viewW, viewH)
+                                : sliceCapitalViewport20x20(capInst, nextCamX, nextCamY, viewW, viewH)));
                     ltm.capitalCamX = slice.camX;
                     ltm.capitalCamY = slice.camY;
                     ltm.grid = slice.grid;
@@ -8883,16 +9104,16 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                         const [ox, oy] = String(key).split(',').map(Number);
                         const nx = ox - shiftX;
                         const ny = oy - shiftY;
-                        if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) nextExplored.add(`${nx},${ny}`);
+                        if (nx >= 0 && nx < viewW && ny >= 0 && ny < viewH) nextExplored.add(`${nx},${ny}`);
                     });
                     ltm.exploredLocalCells = nextExplored;
                     (ltm.squadBlips || []).forEach(b => {
-                        b.gx = Math.max(0, Math.min(19, b.gx - shiftX));
-                        b.gy = Math.max(0, Math.min(19, b.gy - shiftY));
+                        b.gx = Math.max(0, Math.min(viewW - 1, b.gx - shiftX));
+                        b.gy = Math.max(0, Math.min(viewH - 1, b.gy - shiftY));
                     });
                     this.recomputeLocalFogOfWar();
                     autoPanned = true;
-                    edgePanNote = ` 🏛️📺 [${ltm.isMiresEdgeVillage ? "MIRE'S EDGE" : (ltm.isIronRetortVillage ? 'IRON RETORT' : (ltm.isThornvaleVillage ? 'THORNVALE' : 'CAPITAL'))} 20×20 VIEWPORT SCROLLED -> (${slice.camX}, ${slice.camY})]`;
+                    edgePanNote = ` 🏛️📺 [${ltm.isMiresEdgeVillage ? "MIRE'S EDGE" : (ltm.isIronRetortVillage ? 'IRON RETORT' : (ltm.isThornvaleVillage ? 'THORNVALE' : 'CAPITAL'))} ${viewW}×${viewH} VIEWPORT SCROLLED -> (${slice.camX}, ${slice.camY})]`;
                 }
             }
         } else {

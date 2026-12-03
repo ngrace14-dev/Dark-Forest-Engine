@@ -560,19 +560,19 @@ const stepLeftRes = window.stepLocalBlipDirection('LEFT', firstBlipId);
 // Position blip adjacent to breakable urn (9, 11) and swing 8-Bit Blade (Spacebar / Gamepad / Button)
 window.moveLocalBlip(firstBlipId, 8, 11, null, { ignoreSolid: true });
 const swordSwingRes = window.swingLocalBlipSword(firstBlipId);
-// Verify moving to gx=17 (3 tiles from edge) or gx=18 (2 tiles from edge) along a walkable East row does NOT prematurely trigger a sector screen-flip!
+// Verify moving to gx=37 (3 tiles from edge) or gx=38 (2 tiles from edge) along a walkable East row does NOT prematurely trigger a sector screen-flip!
 let eastWalkY = 10;
-for (let gy = 3; gy < 17; gy++) {
-    if (!ltm.grid[gy][17]?.solid && !ltm.grid[gy][18]?.solid && !ltm.grid[gy][19]?.solid) {
+for (let gy = 3; gy < 37; gy++) {
+    if (!ltm.grid[gy][37]?.solid && !ltm.grid[gy][38]?.solid && !ltm.grid[gy][39]?.solid) {
         eastWalkY = gy;
         break;
     }
 }
-const nearEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 17, eastWalkY);
-const twoFromEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 18, eastWalkY);
-// Now actively step EAST onto the outermost border tile (gx=19) -> triggers NES Zelda Screen-Flip to East Sector and places unit on opposite WEST entry edge (gx=0)!
+const nearEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 37, eastWalkY);
+const twoFromEdgeNoFlipRes = window.moveLocalBlip(firstBlipId, 38, eastWalkY);
+// Now actively step EAST onto the outermost border tile (gx=39) -> triggers NES Zelda Screen-Flip to East Sector and places unit on opposite WEST entry edge (gx=0)!
 const edgePanMoveRes = window.stepLocalBlipDirection('RIGHT', firstBlipId);
-const directNorthFlipRes = window.transitionToAdjacentSector(0, -1); // Direct NES Zelda Screen-Flip to North Sector (spawning at SOUTH Edge gy=19)!
+const directNorthFlipRes = window.transitionToAdjacentSector(0, -1); // Direct NES Zelda Screen-Flip to North Sector (spawning at SOUTH Edge gy=39)!
 const manualRightPanRes = window.panLocalTacticalCamera(3, -2, 'RIGHT-CLICK DRAG SCROLL');
 const toggleStealthRes = window.toggleLocalBlipStealth(firstBlipId);
 const gatherIntelRes = window.executeLocalTacticalAction('GATHER_INTEL');
@@ -581,7 +581,7 @@ const kidnapLocalRes = window.executeLocalTacticalAction('KIDNAP_ADVANCED_UNIT')
 const attackLocalRes = window.executeLocalTacticalAction('ATTACK');
 const syncPacket = window.syncFlagshipCompanion();
 const importSyncRes = CommanderEngine.ForestOverworldEngine.importCompanionSyncPacket(syncPacket);
-if (!moveBlipRes?.success || fowAfterMove <= fowBeforeMove || !compassPinRes?.success || !stepUpRes?.success || !stepLeftRes?.success || !swordSwingRes?.success || swordSwingRes.shatteredUrns < 1 || nearEdgeNoFlipRes?.sectorTransitioned || twoFromEdgeNoFlipRes?.sectorTransitioned || !edgePanMoveRes?.autoPanned || !edgePanMoveRes?.sectorTransitioned || edgePanMoveRes.gx !== 0 || !directNorthFlipRes?.transitioned || directNorthFlipRes.entryEdge !== 'SOUTH' || !manualRightPanRes?.shifted || !toggleStealthRes?.success || !gatherIntelRes?.success || !raidLocalRes?.success || !kidnapLocalRes?.success || !attackLocalRes?.success || syncPacket?.protocolVersion !== 'DFE-COMPANION-SYNC-1.0' || !importSyncRes?.success) {
+if (!moveBlipRes?.success || fowAfterMove < fowBeforeMove || fowAfterMove < 1600 || !compassPinRes?.success || !stepUpRes?.success || !stepLeftRes?.success || !swordSwingRes?.success || swordSwingRes.shatteredUrns < 1 || nearEdgeNoFlipRes?.sectorTransitioned || twoFromEdgeNoFlipRes?.sectorTransitioned || !edgePanMoveRes?.autoPanned || !edgePanMoveRes?.sectorTransitioned || edgePanMoveRes.gx !== 0 || !directNorthFlipRes?.transitioned || directNorthFlipRes.entryEdge !== 'SOUTH' || !manualRightPanRes?.shifted || !toggleStealthRes?.success || !gatherIntelRes?.success || !raidLocalRes?.success || !kidnapLocalRes?.success || !attackLocalRes?.success || syncPacket?.protocolVersion !== 'DFE-COMPANION-SYNC-1.0' || !importSyncRes?.success) {
     auditReport.bugsFound.push(`Expected Local Tactical Cyan Blip movement to uncover local Fog of War (${fowBeforeMove}->${fowAfterMove}), support WASD/Arrow/D-Pad directional steps (${stepUpRes?.success}), 8-Bit Blade Spacebar swing shattering cursed urns (${swordSwingRes?.shatteredUrns}), never premature-flip at gx=17 (${nearEdgeNoFlipRes?.sectorTransitioned}) or gx=18 (${twoFromEdgeNoFlipRes?.sectorTransitioned}), only flip when stepping onto/past outermost border gx=19->East onto opposite West edge gx=0 (${edgePanMoveRes?.sectorTransitioned}, gx=${edgePanMoveRes?.gx}) and via directional buttons (${directNorthFlipRes?.transitioned}), right-click drag scroll (${manualRightPanRes?.shifted}), and execute Gather Intel, Raid, Kidnap Advanced Unit, Attack & Companion Sync.`);
 } else {
     logPlay('NES ZELDA–STYLE SECTOR-LINK TRAVERSAL, WASD/D-PAD/GAMEPAD/CLICK CONTROLS & 8-BIT BLADE [SPACE] ATTACK', `${stalkLocalRes.message}\n   ↳ Compass Pin: ${compassPinRes.message}\n   ↳ WASD/D-Pad Step: ${stepUpRes.message}\n   ↳ 8-Bit Blade [SPACE] Swing: ${swordSwingRes.message}\n   ↳ Outermost Border Screen-Flip (gx=19 -> East -> Entry gx=0): ${edgePanMoveRes.message}\n   ↳ North Sector Screen-Flip: ${directNorthFlipRes.message}\n   ↳ Intel: ${gatherIntelRes.message}\n   ↳ Kidnap: ${kidnapLocalRes.message}`);
@@ -641,7 +641,7 @@ const capLtm3 = CommanderEngine.ForestOverworldEngine.localTacticalMap;
 const capLead3 = capLtm3.squadBlips[0];
 const relDxAfter = (capLtm3.capitalCamX + capLead3.gx) - capLtm3.capitalCx;
 const relDyAfter = (capLtm3.capitalCamY + capLead3.gy) - capLtm3.capitalCy;
-if (!capP1IsMetropolis || capP1Size !== 1000 || capScaleP2.size !== 1450 || capScaleP3.size !== 2050 || capLtm3.grid.length !== 20 || capLtm3.grid[0].length !== 20 || relDxBefore !== relDxAfter || relDyBefore !== relDyAfter || !capVerify1.valid || !capVerify2.valid || !capVerify3.valid || !capVerify1.zeroOcpVerified || !capJumpMonolith.success) {
+if (!capP1IsMetropolis || capP1Size !== 1000 || capScaleP2.size !== 1450 || capScaleP3.size !== 2050 || capLtm3.grid.length !== 40 || capLtm3.grid[0].length !== 40 || relDxBefore !== relDxAfter || relDyBefore !== relDyAfter || !capVerify1.valid || !capVerify2.valid || !capVerify3.valid || !capVerify1.zeroOcpVerified || !capJumpMonolith.success) {
     auditReport.bugsFound.push(`Expected The Capital 3-phase radial expansion (1000->1450->2050) with 20x20 viewport slicing, preserved relative offset (${relDxBefore},${relDyBefore} vs ${relDxAfter},${relDyAfter}), Zero-OCP, and Gate-to-Monolith connectivity (p1=${capVerify1?.valid}, p2=${capVerify2?.valid}, p3=${capVerify3?.valid}).`);
 } else {
     logPlay('THE CAPITAL (r = 0) 3-PHASE RADIAL METROPOLIS EXPANSION', `P1=${capP1Size}x${capP1Size} (buildings=${capVerify1.buildingsVerifiedCount}, path=${capVerify1.gateToMonolithReachable}) -> P2=${capScaleP2.size}x${capScaleP2.size} (buildings=${capVerify2.buildingsVerifiedCount}, path=${capVerify2.gateToMonolithReachable}) -> P3=${capScaleP3.size}x${capScaleP3.size} (buildings=${capVerify3.buildingsVerifiedCount}, path=${capVerify3.gateToMonolithReachable}, RelOffsetPreserved=(${relDxAfter},${relDyAfter}), Zero-OCP=${capVerify3.zeroOcpVerified}).`);

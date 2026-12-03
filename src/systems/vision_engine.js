@@ -109,6 +109,9 @@ export function isCellElevated(cell) {
 
 export function getActorFovDegrees(actor) {
     if (!actor) return 100;
+    if ((actor.isPlayer || actor.unobstructedViewport) && !(Number.isFinite(Number(actor.fovDegrees)) && Number(actor.fovDegrees) > 0 && Number(actor.fovDegrees) < 360)) {
+        return 360;
+    }
     if (Number.isFinite(Number(actor.fovDegrees)) && Number(actor.fovDegrees) > 0) {
         return Math.max(30, Math.min(360, Number(actor.fovDegrees)));
     }
@@ -131,6 +134,9 @@ export function getActorFovDegrees(actor) {
 export function getActorSightRadius(actor, grid = null) {
     if (!actor) return 0;
     if (actor.isSupplyCache || actor.isBreakableUrn) return 0;
+    if (actor.isPlayer || actor.unobstructedViewport) {
+        return Math.max(20, Number(actor.sightRadius || 20));
+    }
     const base = Number.isFinite(Number(actor.sightRadius))
         ? Number(actor.sightRadius)
         : (actor.isAdvancedUnit ? 6 : (actor.blipId ? 4 : 5));
@@ -252,6 +258,10 @@ export function isCellInActorVisionCone(actor, gx, gy, grid = null, opts = {}) {
     if (distance === 0) {
         return { visible: true, inCone: true, inPeripheral: true, distance: 0 };
     }
+    if ((actor.isPlayer || actor.unobstructedViewport) && !(Number.isFinite(Number(actor.fovDegrees)) && Number(actor.fovDegrees) > 0 && Number(actor.fovDegrees) < 360)) {
+        const inViewport = Math.max(Math.abs(dx), Math.abs(dy)) <= sightRadius;
+        return { visible: inViewport, inCone: true, inPeripheral: true, distance, unobstructed: true };
+    }
     if (distance > sightRadius) {
         return { visible: false, inCone: false, inPeripheral: false, distance };
     }
@@ -310,7 +320,15 @@ export function computeActorVisibleCells(actor, grid, opts = {}) {
     if (sightRadius <= 0) return cells;
 
     const h = grid.length;
-    const w = grid[0]?.length || 20;
+    const w = grid[0]?.length || 40;
+    if ((actor.isPlayer || actor.unobstructedViewport) && !(Number.isFinite(Number(actor.fovDegrees)) && Number(actor.fovDegrees) > 0 && Number(actor.fovDegrees) < 360)) {
+        for (let gy = 0; gy < h; gy++) {
+            for (let gx = 0; gx < w; gx++) {
+                cells.add(`${gx},${gy}`);
+            }
+        }
+        return cells;
+    }
     const minX = Math.max(0, Math.floor((actor.gx || 0) - sightRadius));
     const maxX = Math.min(w - 1, Math.ceil((actor.gx || 0) + sightRadius));
     const minY = Math.max(0, Math.floor((actor.gy || 0) - sightRadius));
