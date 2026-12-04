@@ -5,7 +5,7 @@ TITLE: DARK FOREST 64: GRAND THEFT BARRIER FUEL
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js 3D bridge)
-STATE_SIGNATURE: c3798e802ff2a6c8
+STATE_SIGNATURE: df653543169077d3
 MODULES:
   - 00_three_offline_bundle.js   | L0363..L81072 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81074..L93814 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
@@ -15,8 +15,8 @@ MODULES:
   - 03_three_pipeline_and_shaders.js | L94880..L94973 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
   - 04_rigs_and_vehicles.js      | L94975..L95111 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
   - 05_world_builder.js          | L95113..L95436 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
-  - 06_gameplay_and_systems.js   | L95438..L96146 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
-  - 07_simulation_hud_and_loop.js | L96148..L96641 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
+  - 06_gameplay_and_systems.js   | L95438..L96169 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
+  - 07_simulation_hud_and_loop.js | L96171..L96664 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95524,6 +95524,29 @@ document.getElementById('btnStartGame').addEventListener('click', () => {
     document.getElementById('hudRoot').classList.remove('hidden');
     showToast('WELCOME TO AETHELGARD 64 — PRESS [U] TO TOGGLE 4K ULTRA-HD!', '#2cf4e8');
 });
+
+// Apply Mnemonic Calibration Imprint when launched from Royal Archive
+(function applyMnemonicCalibrationProfile() {
+    try {
+        const params = new URLSearchParams(window.location.search || '');
+        const stored = localStorage.getItem('df_mnemonic_calibration_v1');
+        const parsed = stored ? JSON.parse(stored) : null;
+        const birthright = params.get('birthright') || (parsed && parsed.birthright) || '';
+        const uhdParam = params.get('uhd');
+        const wantUhd = uhdParam !== null ? (uhdParam === '1') : Boolean(parsed && parsed.ultraHD);
+        if (birthright === 'FUEL_BORN') state.fuelCrates += 1;
+        else if (birthright === 'CHAMPION_KIN') { state.attrs.MELEE_ATT += 8; state.maxHp += 10; state.hp = state.maxHp; }
+        else if (birthright === 'ECHO_OF_THE_SEAL') { state.attrs.FOCUS += 8; state.attrs.STEALTH += 8; }
+        else if (birthright === 'HOUSE_REMNANT') { state.tallies += 15; state.storyDensity += 12; }
+        if (wantUhd && !state.ultraHD) toggleQualityMode();
+        if (params.get('autoStart') === '1') {
+            state.started = true;
+            document.getElementById('titleOverlay').classList.add('hidden');
+            document.getElementById('hudRoot').classList.remove('hidden');
+            showToast(`MNEMONIC LINK LOCKED (${birthright ? birthright.replace(/_/g, ' ') : 'SEEKER'}) — WELCOME BACK TO AETHELGARD`, '#38f8a8');
+        }
+    } catch (_e) {}
+})();
 document.getElementById('btnCamMode').addEventListener('click', toggleCameraMode);
 document.getElementById('btnQualityMode').addEventListener('click', toggleQualityMode);
 document.getElementById('btnTitleQuality').addEventListener('click', toggleQualityMode);

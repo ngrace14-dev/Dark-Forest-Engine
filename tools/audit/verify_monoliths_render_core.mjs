@@ -5,13 +5,20 @@ import vm from 'node:vm';
 
 import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
+import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
+import MobileMnemonicCalibration from '../../ledger-mobile/src/systems/mnemonic_calibration.js';
 
 console.log('================================================================================');
 console.log('🎨🛡️ VERIFYING ISOLATED RENDER CORE, RIG CONTROLLER, 4K UHD & 4 OFFLINE MONOLITHS');
 console.log('================================================================================');
 
-// 1. Desktop & Mobile RenderCore Parity
+// 1. Desktop & Mobile RenderCore + MnemonicCalibration Parity
 assert.equal(RendererCore.version, MobileRendererCore.version);
+assert.equal(MnemonicCalibration.computeCoherence(), MobileMnemonicCalibration.computeCoherence());
+MnemonicCalibration.state.freq = MnemonicCalibration.state.targetFreq;
+MnemonicCalibration.state.phase = MnemonicCalibration.state.targetPhase;
+MnemonicCalibration.state.gain = MnemonicCalibration.state.targetGain;
+assert.equal(MnemonicCalibration.computeCoherence(), 100, 'MnemonicCalibration must lock at 100% coherence when aligned');
 assert.equal(PaletteManager.PAL.CYAN, '#00e8d8');
 assert.ok(BODY_PLANS.DRAGON.tail && BODY_PLANS.QUADRUPED.tail && BODY_PLANS.ARACHNID.tail, 'All beast/dragon chassis must have tail enabled');
 assert.deepEqual(getRequiredNodesForPlan('DRAGON', true).slice(0, 4), ['torso', 'head', 'left_arm', 'right_arm']);

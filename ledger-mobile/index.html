@@ -26,7 +26,7 @@
         <div class="monolith-vignette"></div>
 
         <div class="monolith-overlay-content">
-            <div class="monolith-status-tag">Engine Ready // All Simulation Systems Online</div>
+            <div class="monolith-status-tag">Early Access Flagship // Mnemonic Signal Standby</div>
 
             <div class="monolith-actions-row">
                 <button id="btn-mobile-access-archive" class="monolith-stone-btn">
@@ -39,7 +39,7 @@
         </div>
     </div>
 
-        <!-- LAYER 2 (ROLE SELECTOR SCROLL) & LAYER 3 (GENERAL LEDGER GAMEPLAY SCROLL) -->
+    <!-- LAYER 2: MNEMONIC CALIBRATION RIG & DARK FOREST 64 VIEWPORT -->
     <div id="text-commander-viewport" class="hidden">
         <div class="archive-top-nav">
             <div class="archive-nav-brand">
@@ -47,7 +47,7 @@
             </div>
             <div class="archive-nav-steps">
                 <button id="btn-nav-landscape-fit" class="nav-step-btn active" title="Toggle Zero-Scroll Mobile Landscape Fit">📱 Landscape Fit: ON</button>
-                <button id="btn-nav-role-scroll" class="nav-step-btn" style="display:none;">Vantage Roles</button>
+                <button id="btn-nav-recalibrate" class="nav-step-btn">📡 Recalibrate</button>
                 <button id="btn-close-viewport" class="nav-step-btn">Title Scroll</button>
             </div>
         </div>
@@ -55,8 +55,7 @@
     </div>
 
     <script type="module">
-        import CommanderUI from './src/systems/commander_ui.js';
-import { CandidateOnboarding } from './src/systems/candidate_onboarding.js';
+        import { MnemonicCalibration } from './src/systems/mnemonic_calibration.js';
         import { mountMonolithDropdown } from '../monoliths/title_scroller.js';
 
         mountMonolithDropdown({ containerSelector: '#mobile-title-screen .monolith-actions-row', exportsBasePath: '../monoliths/exports' });
@@ -65,7 +64,7 @@ import { CandidateOnboarding } from './src/systems/candidate_onboarding.js';
         const viewport = document.getElementById('text-commander-viewport');
         const launchBtn = document.getElementById('btn-mobile-access-archive');
         const woodsBtn = document.getElementById('btn-mobile-enter-woods');
-        const roleScrollBtn = document.getElementById('btn-nav-role-scroll');
+        const recalibrateBtn = document.getElementById('btn-nav-recalibrate');
         const closeBtn = document.getElementById('btn-close-viewport');
         const titleFitBtn = document.getElementById('btn-title-landscape-fit');
         const navFitBtn = document.getElementById('btn-nav-landscape-fit');
@@ -102,21 +101,24 @@ import { CandidateOnboarding } from './src/systems/candidate_onboarding.js';
         titleFitBtn?.addEventListener('click', toggleLandscapeFit);
         navFitBtn?.addEventListener('click', toggleLandscapeFit);
 
-        CommanderUI.init('commander-terminal-root');
-
         launchBtn?.addEventListener('click', () => {
-            titleScreen?.classList.add('hidden');
-            viewport?.classList.remove('hidden');
-            CandidateOnboarding.start(CommanderUI);
+            MnemonicCalibration.start({
+                viewportId: 'text-commander-viewport',
+                containerId: 'commander-terminal-root',
+                exportsBasePath: '../monoliths/exports'
+            });
         });
 
-        roleScrollBtn?.addEventListener('click', () => {
-            CommanderUI.openRoleSelection();
+        recalibrateBtn?.addEventListener('click', () => {
+            MnemonicCalibration.start({
+                viewportId: 'text-commander-viewport',
+                containerId: 'commander-terminal-root',
+                exportsBasePath: '../monoliths/exports'
+            });
         });
 
         closeBtn?.addEventListener('click', () => {
-            CommanderUI.close();
-            titleScreen?.classList.remove('hidden');
+            MnemonicCalibration.close();
         });
     </script>
 </body>

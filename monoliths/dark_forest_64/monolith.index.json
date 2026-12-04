@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js 3D bridge)",
-  "stateSignature": "c3798e802ff2a6c8",
+  "stateSignature": "df653543169077d3",
   "exportPath": "monoliths/exports/dark_forest_64.html",
-  "totalExportLines": 96645,
+  "totalExportLines": 96668,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -83,10 +83,10 @@
     {
       "file": "modules/06_gameplay_and_systems.js",
       "summary": "Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes",
-      "sourceLines": 708,
+      "sourceLines": 731,
       "exportLineRange": [
         95438,
-        96146
+        96169
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop",
       "sourceLines": 493,
       "exportLineRange": [
-        96148,
-        96641
+        96171,
+        96664
       ]
     }
   ]

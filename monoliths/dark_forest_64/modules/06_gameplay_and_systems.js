@@ -87,6 +87,29 @@ document.getElementById('btnStartGame').addEventListener('click', () => {
     document.getElementById('hudRoot').classList.remove('hidden');
     showToast('WELCOME TO AETHELGARD 64 — PRESS [U] TO TOGGLE 4K ULTRA-HD!', '#2cf4e8');
 });
+
+// Apply Mnemonic Calibration Imprint when launched from Royal Archive
+(function applyMnemonicCalibrationProfile() {
+    try {
+        const params = new URLSearchParams(window.location.search || '');
+        const stored = localStorage.getItem('df_mnemonic_calibration_v1');
+        const parsed = stored ? JSON.parse(stored) : null;
+        const birthright = params.get('birthright') || (parsed && parsed.birthright) || '';
+        const uhdParam = params.get('uhd');
+        const wantUhd = uhdParam !== null ? (uhdParam === '1') : Boolean(parsed && parsed.ultraHD);
+        if (birthright === 'FUEL_BORN') state.fuelCrates += 1;
+        else if (birthright === 'CHAMPION_KIN') { state.attrs.MELEE_ATT += 8; state.maxHp += 10; state.hp = state.maxHp; }
+        else if (birthright === 'ECHO_OF_THE_SEAL') { state.attrs.FOCUS += 8; state.attrs.STEALTH += 8; }
+        else if (birthright === 'HOUSE_REMNANT') { state.tallies += 15; state.storyDensity += 12; }
+        if (wantUhd && !state.ultraHD) toggleQualityMode();
+        if (params.get('autoStart') === '1') {
+            state.started = true;
+            document.getElementById('titleOverlay').classList.add('hidden');
+            document.getElementById('hudRoot').classList.remove('hidden');
+            showToast(`MNEMONIC LINK LOCKED (${birthright ? birthright.replace(/_/g, ' ') : 'SEEKER'}) — WELCOME BACK TO AETHELGARD`, '#38f8a8');
+        }
+    } catch (_e) {}
+})();
 document.getElementById('btnCamMode').addEventListener('click', toggleCameraMode);
 document.getElementById('btnQualityMode').addEventListener('click', toggleQualityMode);
 document.getElementById('btnTitleQuality').addEventListener('click', toggleQualityMode);
