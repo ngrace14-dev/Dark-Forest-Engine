@@ -1,0 +1,93 @@
+{
+  "monolithId": "terrain_forge",
+  "title": "DARK FOREST 64 // .GLB MAP & TERRAIN FORGE",
+  "version": "0.1.0",
+  "offlineFirst": true,
+  "engineBridge": "asset_pipeline (exports terrain .GLB + manifest for dark_forest_64)",
+  "stateSignature": "ae3a7eb2e19b135d",
+  "exportPath": "monoliths/exports/terrain_forge.html",
+  "totalExportLines": 96074,
+  "modules": [
+    {
+      "file": "node_modules/three/",
+      "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
+      "sourceLines": 80710,
+      "exportLineRange": [
+        387,
+        81096
+      ]
+    },
+    {
+      "file": "node_modules/three/",
+      "summary": "Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)",
+      "sourceLines": 12741,
+      "exportLineRange": [
+        81098,
+        93838
+      ]
+    },
+    {
+      "file": "src/render_core/",
+      "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
+      "sourceLines": 1044,
+      "exportLineRange": [
+        93840,
+        94883
+      ]
+    },
+    {
+      "file": "modules/01_palettes_biomes_and_state.js",
+      "summary": "DF64 PaletteManager, 8 Aethelgard Biome Presets, Prop/Spawn Catalogs, 2D FBM noise & forgeState",
+      "sourceLines": 89,
+      "exportLineRange": [
+        94885,
+        94974
+      ]
+    },
+    {
+      "file": "modules/02_viewport_dither_and_64px.js",
+      "summary": "Three.js viewport, 480x270 N64 Bayer dither post-pass, 2.0u Seeker reference & 64x64 NearestFilter painter",
+      "sourceLines": 140,
+      "exportLineRange": [
+        94976,
+        95116
+      ]
+    },
+    {
+      "file": "modules/03_heightfield_and_props.js",
+      "summary": "Non-indexed flat-shaded heightfield + tabletop skirt rim, water plane & low-poly N64 prop/spawn builders",
+      "sourceLines": 321,
+      "exportLineRange": [
+        95118,
+        95439
+      ]
+    },
+    {
+      "file": "modules/04_sculpt_ramp_and_heightmap.js",
+      "summary": "Live 3D raycast sculpt brushes, graded RAMP/ROAD carve, Undo/Redo & Image/Heightmap->3D reconstruction",
+      "sourceLines": 278,
+      "exportLineRange": [
+        95441,
+        95719
+      ]
+    },
+    {
+      "file": "modules/05_external_validator_and_export.js",
+      "summary": "External .GLB inspector/auto-fixer, binary .GLB export, heightmap/atlas PNG, Manifest JSON & Blender .PY",
+      "sourceLines": 140,
+      "exportLineRange": [
+        95721,
+        95861
+      ]
+    },
+    {
+      "file": "modules/06_ui_and_loop.js",
+      "summary": "UI event wiring, Capital 8-Bit Blueprint quick-stamp & 60fps N64 render loop",
+      "sourceLines": 207,
+      "exportLineRange": [
+        95863,
+        96070
+      ]
+    }
+  ]
+}

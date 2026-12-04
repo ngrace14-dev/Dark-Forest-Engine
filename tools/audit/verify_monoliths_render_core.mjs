@@ -59,9 +59,9 @@ RenderHooks.run('post-render', { fillStyle: '', fillRect() {} }, { width: 320, h
 assert.equal(hookFired, true, 'RenderHooks must execute registered post-render hooks');
 RenderHooks.removeHook('post-render', 'audit_test_hook');
 
-// 2. Verify all 4 offline-first monolith exports exist & contain zero external http(s) script/link CDNs
+// 2. Verify all 5 offline-first monolith exports exist & contain zero external http(s) script/link CDNs
 const exportsDir = path.resolve('monoliths/exports');
-for (const file of ['grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html']) {
+for (const file of ['grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html', 'terrain_forge.html']) {
     const html = fs.readFileSync(path.join(exportsDir, file), 'utf8');
     assert.ok(html.includes('[INDEXED_KEY]'), `${file} must have [INDEXED_KEY] header`);
     assert.equal(/<(script|link)[^>]+(src|href)=["']https?:\/\//i.test(html), false, `${file} must be 100% offline-first (zero CDNs)`);
@@ -114,6 +114,17 @@ const ctxObj = vm.runInNewContext(threeAndCoreSlice, sandbox);
 assert.equal(typeof ctxObj.THREE.WebGLRenderer, 'function', 'Bundled THREE.WebGLRenderer must exist');
 assert.equal(typeof ctxObj.THREE.ShaderMaterial, 'function', 'Bundled THREE.ShaderMaterial must exist');
 assert.notEqual(ctxObj.THREE.ACESFilmicToneMapping, undefined, 'ACESFilmicToneMapping must be exported for 4K UHD');
+
+// 3b. Verify dark_forest_64 unified Forest -> Mountain -> Dunes heightfield continuity (zero detached plane)
+const loreMod = idxJson.modules.find(m => m.file === 'modules/02_world_and_lore_data.js');
+const heightSlice = [
+    ...lines.slice(loreMod.exportLineRange[0] - 1, loreMod.exportLineRange[1]),
+    '({ getTerrainHeight })'
+].join('\n');
+const hOut = vm.runInNewContext(heightSlice, {});
+assert.ok(Math.abs(hOut.getTerrainHeight(0, -135) - hOut.getTerrainHeight(0, -136)) < 1.0, 'Forest->Mountain boundary must be continuous');
+assert.ok(Math.abs(hOut.getTerrainHeight(0, -395) - hOut.getTerrainHeight(0, -397)) < 1.5, 'Mountain->Dunes boundary must be continuous');
+assert.ok(hOut.getTerrainHeight(0, -245) > hOut.getTerrainHeight(0, -100), 'Mountain hills must rise smoothly above forest floor');
 
 // 4. Test 4K Ultra-HD Quality Preset Switching headlessly
 const uhdDims = UltraHD4KRenderer.compute4KTargetDimensions(2560, 1440, 1, 1.5);

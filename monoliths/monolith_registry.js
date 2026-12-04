@@ -6,7 +6,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "DARK FOREST 64 (3D + 4K)",
     "genre": "64-Bit N64 / 4K UHD 3D Crime & Lore Action",
     "version": "0.1.0",
-    "stateSignature": "fbcb30e451cff471",
+    "stateSignature": "12dd42f8b72d0105",
     "exportFile": "dark_forest_64.html"
   },
   {
@@ -35,6 +35,15 @@ export const MONOLITH_CATALOG = [
     "version": "0.2.0",
     "stateSignature": "40fc54a6f3f38b24",
     "exportFile": "rig_forge.html"
+  },
+  {
+    "id": "terrain_forge",
+    "title": "DARK FOREST 64 // .GLB MAP & TERRAIN FORGE",
+    "shortTitle": "TERRAIN FORGE (.GLB MAP)",
+    "genre": "Internal 64-Bit Terrain Sculptor, Ramp Carve & .GLB Map Forge",
+    "version": "0.1.0",
+    "stateSignature": "ae3a7eb2e19b135d",
+    "exportFile": "terrain_forge.html"
   }
 ];
 if (typeof window !== "undefined") window.MONOLITH_CATALOG = MONOLITH_CATALOG;

@@ -12,16 +12,20 @@ const world = {
 };
 
 function buildOverworldGeometry() {
-    const segs = 96;
-    const terrainGeo = new THREE.PlaneGeometry(WORLD_HALF * 2.2, WORLD_HALF * 2.2, segs, segs);
+    // Unified seamless heightfield covering Forest (z: +300..-135) + Climbable 100-Mile Mountain Ring (z: -135..-410)
+    const tWidth = 640, tDepth = 710;
+    const terrainGeo = new THREE.PlaneGeometry(tWidth, tDepth, 112, 136);
     terrainGeo.rotateX(-Math.PI * 0.5);
+    terrainGeo.translate(0, 0, -55); // spans z = -410 to +300 seamlessly!
     const pos = terrainGeo.attributes.position;
     const colors = [], cTemp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
         const vx = pos.getX(i), vz = pos.getZ(i), vy = getTerrainHeight(vx, vz);
         pos.setY(i, vy);
-        if (vz < -135) cTemp.setHex(0xd8e4f2);
+        if (vz < -370) cTemp.setHex(0xc99c58);
+        else if (vz < -150) cTemp.setHex(0xd8e4f2);
+        else if (vz < -135) cTemp.setHex(0x8899ad);
         else if (Math.hypot(vx + 130, vz - 110) < 46) cTemp.setHex(0x163832);
         else if (Math.hypot(vx, vz) < 42) cTemp.setHex(0x272838);
         else cTemp.setHex(0x213629);
@@ -201,37 +205,37 @@ function buildOverworldGeometry() {
     overworldGroup.add(shackleRig);
     world.shackle = { mesh: shackleRig, angle: 0, x: 45, z: 0 };
 
-    // 100-Mile Traversable Mountain Ring (z: -196..-396, 2u = 1 mile) + 75-80mi Optical Mirage + Endless Dunes (z < -396)
-    const mPassFloor = new THREE.Mesh(
-        new THREE.PlaneGeometry(520, 210, 24, 16),
-        new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0xcbe0f5, flatShading: true })
-    );
-    mPassFloor.rotation.x = -Math.PI * 0.5;
-    mPassFloor.position.set(0, 7.2, -301);
-    overworldGroup.add(mPassFloor);
-
-    for (let mz = -208; mz >= -392; mz -= 14) {
-        [-28, -56, 28, 56].forEach((mx, idx) => {
-            const pk = new THREE.Mesh(new THREE.ConeGeometry(16 + (idx % 2) * 8, 28 + (Math.abs(mz) % 15), 5), new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0x9fb8d1, flatShading: true }));
-            pk.position.set(mx, 20, mz);
+    // Grounded Flanking Mountain Peaks (seated cleanly on getTerrainHeight, no detached plane!)
+    for (let mz = -208; mz >= -388; mz -= 16) {
+        [-32, -64, 32, 64].forEach((mx, idx) => {
+            const coneH = 26 + (Math.abs(mz) % 14);
+            const pk = new THREE.Mesh(new THREE.ConeGeometry(16 + (idx % 2) * 8, coneH, 5), new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0x9fb8d1, flatShading: true }));
+            pk.position.set(mx, getTerrainHeight(mx, mz) + coneH * 0.42, mz);
             overworldGroup.add(pk);
         });
     }
 
-    const dunesFloor = new THREE.Mesh(
-        new THREE.PlaneGeometry(1800, 1400, 24, 24),
+    // Seamless Rolling Endless Dunes Heightfield starting cleanly at z = -410
+    const dunesGeo = new THREE.PlaneGeometry(1200, 760, 44, 36);
+    dunesGeo.rotateX(-Math.PI * 0.5);
+    const dunesMesh = new THREE.Mesh(
+        dunesGeo,
         new THREE.MeshLambertMaterial({ color: 0xc99c58, flatShading: true })
     );
-    dunesFloor.rotation.x = -Math.PI * 0.5;
-    dunesFloor.position.set(0, 6.8, -1096);
-    overworldGroup.add(dunesFloor);
-    world.dunesFloor = dunesFloor;
+    dunesMesh.position.set(0, 0, -790);
+    const dPos = dunesGeo.attributes.position;
+    for (let i = 0; i < dPos.count; i++) {
+        dPos.setY(i, getTerrainHeight(dPos.getX(i), dPos.getZ(i) - 790));
+    }
+    dunesGeo.computeVertexNormals();
+    overworldGroup.add(dunesMesh);
+    world.dunesFloor = dunesMesh;
 
     const mirageGroup = new THREE.Group();
     const mirageMat = new THREE.MeshLambertMaterial({ color: 0xdbeafe, emissive: 0x1e3a5f, emissiveIntensity: 0.35, flatShading: true });
     for (let i = -5; i <= 5; i++) {
         const mp = new THREE.Mesh(new THREE.ConeGeometry(28, 46 + (Math.abs(i) % 2) * 14, 5), mirageMat);
-        mp.position.set(i * 34, 28, 0);
+        mp.position.set(i * 34, 24, 0);
         mirageGroup.add(mp);
     }
     mirageGroup.position.set(0, 0, -346);

@@ -259,8 +259,17 @@ function updateWorldSystems(dt) {
             world.mountainMirageWall.visible = true;
             world.mountainMirageWall.position.z = -348;
         }
-        if (world.dunesFloor && player.z < -360) {
-            world.dunesFloor.position.z = player.z - 520;
+        if (world.dunesFloor && player.z < -410) {
+            const snapZ = Math.min(-790, Math.round((player.z - 380) / 40) * 40);
+            if (world.dunesFloor.position.z !== snapZ) {
+                world.dunesFloor.position.z = snapZ;
+                const dp = world.dunesFloor.geometry.attributes.position;
+                for (let i = 0; i < dp.count; i++) {
+                    dp.setY(i, getTerrainHeight(dp.getX(i), dp.getZ(i) + snapZ));
+                }
+                dp.needsUpdate = true;
+                world.dunesFloor.geometry.computeVertexNormals();
+            }
         }
         state.mountainDepthMiles = Math.min(100, Number(mDepth.toFixed(1)));
         state.dunesOutwardMiles = mDepth > 100 ? Number((mDepth - 100).toFixed(1)) : 0;
@@ -321,7 +330,9 @@ function updateCamera(dt) {
     let desiredPos, lookTarget;
     if (state.camMode === 0 || state.mode === 'QUARRY') {
         const dist = (player.inVehicle ? 26 : 19) * state.camZoom, height = (player.inVehicle ? 21 : 15.5) * state.camZoom;
-        desiredPos = new THREE.Vector3(player.x + Math.sin(state.camYawOffset) * dist, player.y + height, player.z + Math.cos(state.camYawOffset) * dist);
+        const cx = player.x + Math.sin(state.camYawOffset) * dist, cz = player.z + Math.cos(state.camYawOffset) * dist;
+        const groundFloor = state.mode === 'QUARRY' ? 0 : getTerrainHeight(cx, cz);
+        desiredPos = new THREE.Vector3(cx, Math.max(groundFloor + 3.0, player.y + height), cz);
         lookTarget = new THREE.Vector3(player.x, player.y + 1.6, player.z);
     } else {
         const backDist = (player.inVehicle ? 11.5 : 6.8) * state.camZoom, upDist = (player.inVehicle ? 4.8 : 3.4) * state.camZoom;

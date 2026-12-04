@@ -1,0 +1,368 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DARK FOREST 64 // .GLB MAP &amp; TERRAIN FORGE</title>
+    <style>
+        :root {
+            --void: #08080c; --panel: #10121e; --border: #3d3b5c;
+            --cyan: #2cf4e8; --amber: #ffbe3c; --emerald: #38f8a8; --crimson: #e02844;
+        }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        pre, code, textarea, input { user-select: text; -webkit-user-select: text; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: var(--void); color: #e8e4d9;
+            font-family: 'VT323', 'Consolas', 'Courier New', ui-monospace, monospace;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+        .pixel-font { font-family: 'Press Start 2P', 'Lucida Console', monospace; }
+        .title-font { font-family: 'Cinzel', Georgia, serif; }
+        .n64-card {
+            background: linear-gradient(180deg, rgba(19, 22, 38, 0.96) 0%, rgba(10, 11, 20, 0.98) 100%);
+            border: 1.5px solid var(--border); border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.75);
+        }
+        .forge-btn {
+            font-family: 'Press Start 2P', 'Lucida Console', monospace;
+            font-size: 8px; line-height: 1.4; padding: 7px 9px;
+            background: linear-gradient(180deg, #252844 0%, #141629 100%);
+            color: #e8e4d9; border: 1.5px solid #565382; border-radius: 4px;
+            cursor: pointer; transition: all 0.12s ease;
+        }
+        .forge-btn:hover { border-color: var(--amber); color: var(--amber); }
+        .forge-btn.active { background: linear-gradient(180deg, #133840 0%, #0b2026 100%); border-color: var(--cyan); color: var(--cyan); }
+        .forge-btn.danger:hover { border-color: var(--crimson); color: var(--crimson); }
+        .forge-btn.primary { background: linear-gradient(180deg, #f5b938 0%, #c97e12 100%); border-color: #ffe59e; color: #090910; font-weight: bold; }
+        .forge-btn.primary:hover { background: linear-gradient(180deg, #3ef7ec 0%, #14b8ad 100%); border-color: #d5fffc; color: #051014; }
+        .tab-pill {
+            font-family: 'Press Start 2P', 'Lucida Console', monospace;
+            font-size: 7.5px; padding: 9px 6px; color: #8f8cb0;
+            background: transparent; border: 0; border-bottom: 2px solid transparent;
+            cursor: pointer; flex: 1; text-align: center;
+        }
+        .tab-pill.active { color: var(--cyan); border-bottom-color: var(--cyan); background: rgba(44, 244, 232, 0.08); }
+        #viewportWrap canvas { display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+        #pixelPaintCanvas, #imgPreview64 { image-rendering: pixelated; image-rendering: crisp-edges; cursor: crosshair; }
+        input[type="range"] { accent-color: #2cf4e8; }
+        select, input[type="text"] {
+            background: #090a12; color: #e8e4d9; border: 1px solid #3f3f46; border-radius: 4px; padding: 4px 8px; font-family: inherit;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #090a12; }
+        ::-webkit-scrollbar-thumb { background: #413e66; border-radius: 3px; }
+        .app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
+        .vp-col { position: relative; flex: 1; height: 52vh; display: flex; flex-direction: column; background: #06070d; }
+        .side-col { width: 100%; height: 48vh; display: flex; flex-direction: column; background: #0c0e18; border-top: 1px solid #27272a; }
+        @media (min-width: 1024px) {
+            .app-shell { flex-direction: row; }
+            .vp-col { height: 100%; }
+            .side-col { width: 495px; height: 100%; border-top: 0; border-left: 1px solid #27272a; }
+        }
+        .relative { position: relative; } .absolute { position: absolute; } .z-10 { z-index: 10; } .z-20 { z-index: 20; }
+        .flex { display: flex; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; } .flex-1 { flex: 1; } .shrink-0 { flex-shrink: 0; }
+        .items-center { align-items: center; } .items-start { align-items: flex-start; } .justify-between { justify-content: space-between; }
+        .grid { display: grid; } .grid-cols-2 { grid-template-columns: repeat(2, 1fr); } .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-cols-4 { grid-template-columns: repeat(4, 1fr); } .grid-cols-8 { grid-template-columns: repeat(8, 1fr); }
+        .gap-1 { gap: 4px; } .gap-1\.5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-2\.5 { gap: 10px; } .gap-3 { gap: 12px; }
+        .p-2 { padding: 8px; } .p-2\.5 { padding: 10px; } .p-3 { padding: 12px; } .p-3\.5 { padding: 14px; }
+        .px-1\.5 { padding-left: 6px; padding-right: 6px; } .px-2 { padding-left: 8px; padding-right: 8px; } .px-2\.5 { padding-left: 10px; padding-right: 10px; } .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; }
+        .py-0\.5 { padding-top: 2px; padding-bottom: 2px; } .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2\.5 { padding-top: 10px; padding-bottom: 10px; }
+        .pt-1 { padding-top: 4px; } .pt-1\.5 { padding-top: 6px; } .pt-2 { padding-top: 8px; } .pt-3 { padding-top: 12px; } .pr-1 { padding-right: 4px; } .mr-1 { margin-right: 4px; } .mb-0\.5 { margin-bottom: 2px; } .mb-1 { margin-bottom: 4px; }
+        .w-full { width: 100%; } .w-8 { width: 32px; } .w-20 { width: 80px; } .w-28 { width: 112px; } .h-28 { height: 112px; } .w-32 { width: 128px; } .h-32 { height: 128px; } .h-7 { height: 28px; }
+        .max-w-\[96\%\] { max-width: 96%; } .max-w-\[210px\] { max-width: 210px; } .max-h-48 { max-height: 192px; } .max-h-72 { max-height: 288px; }
+        .space-y-1 > * + * { margin-top: 4px; } .space-y-1\.5 > * + * { margin-top: 6px; } .space-y-2 > * + * { margin-top: 8px; } .space-y-2\.5 > * + * { margin-top: 10px; } .space-y-3\.5 > * + * { margin-top: 14px; }
+        .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; } .text-\[7px\] { font-size: 7px; } .text-\[8px\] { font-size: 8px; } .text-\[9px\] { font-size: 9px; } .text-\[11px\] { font-size: 11px; }
+        .text-left { text-align: left; } .text-center { text-align: center; } .leading-tight { line-height: 1.25; } .leading-snug { line-height: 1.375; } .leading-relaxed { line-height: 1.6; }
+        .font-bold { font-weight: 700; } .font-black { font-weight: 900; } .tracking-wider { letter-spacing: 0.05em; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .block { display: block; } .rounded { border-radius: 4px; }
+        .overflow-hidden { overflow: hidden; } .overflow-y-auto { overflow-y: auto; } .overflow-x-auto { overflow-x: auto; } .pointer-events-none { pointer-events: none; } .cursor-pointer { cursor: pointer; }
+        .border { border: 1px solid #3f3f46; } .border-2 { border: 2px solid #3f3f46; } .border-b { border-bottom: 1px solid #27272a; } .border-t { border-top: 1px solid #27272a; } .border-dashed { border-style: dashed; }
+        .bg-black { background: #000; } .bg-black\/40 { background: rgba(0,0,0,0.4); } .bg-black\/50 { background: rgba(0,0,0,0.5); } .bg-black\/75 { background: rgba(0,0,0,0.75); } .bg-black\/80 { background: rgba(0,0,0,0.8); }
+        .bg-cyan-950\/60 { background: rgba(8,51,68,0.6); } .bg-cyan-950\/40 { background: rgba(8,51,68,0.4); }
+        .bg-emerald-950\/40 { background: rgba(2,44,34,0.4); } .bg-amber-950\/40 { background: rgba(69,26,3,0.4); } .bg-amber-950\/50 { background: rgba(69,26,3,0.5); }
+        .border-zinc-800 { border-color: #27272a; } .border-zinc-600 { border-color: #52525b; }
+        .border-cyan-400\/60 { border-color: rgba(34,211,238,0.6); } .border-cyan-400\/80 { border-color: rgba(34,211,238,0.8); } .border-cyan-500\/40 { border-color: rgba(6,182,212,0.4); } .border-cyan-500\/50 { border-color: rgba(6,182,212,0.5); } .border-cyan-500\/60 { border-color: rgba(6,182,212,0.6); }
+        .border-emerald-500\/40 { border-color: rgba(16,185,129,0.4); } .border-emerald-500\/50 { border-color: rgba(16,185,129,0.5); }
+        .border-amber-400\/60 { border-color: rgba(251,191,36,0.6); } .border-amber-400\/70 { border-color: rgba(251,191,36,0.7); } .border-amber-500\/40 { border-color: rgba(245,158,11,0.4); } .border-amber-500\/50 { border-color: rgba(245,158,11,0.5); }
+        .text-cyan-200 { color: #a5f3fc; } .text-cyan-300 { color: #67e8f9; } .text-amber-200 { color: #fde68a; } .text-amber-300 { color: #fcd34d; }
+        .text-emerald-300 { color: #6ee7b7; } .text-purple-300 { color: #d8b4fe; } .text-zinc-300 { color: #d4d4d8; } .text-zinc-400 { color: #a1a1aa; } .text-zinc-500 { color: #71717a; }
+    </style>
+</head>
+<body class="app-shell">
+    <div class="vp-col">
+        <div class="z-10 flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-black/75 border-b border-zinc-800">
+            <div class="flex items-center gap-2.5">
+                <span class="title-font text-base font-black text-amber-300 tracking-wider">DARK FOREST 64</span>
+                <span class="pixel-font text-[8px] text-cyan-300 bg-cyan-950/60 border border-cyan-500/40 px-2 py-1 rounded">.GLB TERRAIN FORGE</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-sm">
+                <div id="badgeTris" class="px-2 py-0.5 rounded border border-emerald-500/50 bg-emerald-950/40 text-emerald-300">TRIS: 2,048</div>
+                <div id="badgeScale" class="px-2 py-0.5 rounded border border-cyan-500/50 bg-cyan-950/40 text-cyan-200">32×32u • ELEV: -2.0..8.5u</div>
+                <div id="badgeNodes" class="px-2 py-0.5 rounded border border-amber-500/50 bg-amber-950/40 text-amber-200">PROPS: 14 • SPAWNS: 4</div>
+            </div>
+        </div>
+
+        <div id="viewportWrap" class="relative flex-1 w-full overflow-hidden">
+            <div class="absolute z-10 flex flex-wrap gap-1.5 max-w-[96%]" style="top:10px; left:10px;">
+                <button id="btnToggleDither" class="forge-btn active">📺 480x270 N64 SHADER</button>
+                <button id="btnToggleWire" class="forge-btn">🕸 WIREFRAME</button>
+                <button id="btnToggleGuides" class="forge-btn active">⊕ GRID &amp; 2.0u SEEKER REF</button>
+                <button id="btnToggleWater" class="forge-btn active">🌊 WATER PLANE</button>
+                <button id="btnResetCam" class="forge-btn">🎥 RESET CAM</button>
+                <button id="btnUndo" class="forge-btn">↩ UNDO</button>
+                <button id="btnRedo" class="forge-btn">↪ REDO</button>
+            </div>
+
+            <div class="flex items-center gap-2 absolute z-10 bg-black/75 border border-zinc-800 rounded px-2.5 py-1 text-xs text-zinc-300 pointer-events-none" style="top:10px; right:10px;">
+                <span id="lblCursorTelemetry" class="text-cyan-300">X: 0.0 Z: 0.0 Y: 0.00u</span>
+                <span class="text-zinc-500">|</span>
+                <span class="text-amber-200">LMB: Sculpt • RMB/Alt: Orbit • [ / ]: Radius</span>
+            </div>
+
+            <div id="toastBox" class="hidden absolute z-20 n64-card px-4 py-2 border-cyan-400/80 text-center pointer-events-none" style="top:52px; left:50%; transform:translateX(-50%);">
+                <span id="toastMsg" class="pixel-font text-[8px] text-cyan-200"></span>
+            </div>
+
+            <div class="absolute z-10 flex flex-wrap items-center justify-between gap-2 n64-card px-3 py-2" style="bottom:10px; left:10px; right:10px;">
+                <div class="flex flex-wrap items-center gap-1">
+                    <span class="pixel-font text-[7px] text-zinc-400 mr-1">TOOL:</span>
+                    <button data-tool="RAISE" class="tool-btn forge-btn active">▲ RAISE</button>
+                    <button data-tool="LOWER" class="tool-btn forge-btn">▼ LOWER</button>
+                    <button data-tool="FLATTEN" class="tool-btn forge-btn">▬ FLATTEN</button>
+                    <button data-tool="TERRACE" class="tool-btn forge-btn">▤ TERRACE</button>
+                    <button data-tool="SMOOTH" class="tool-btn forge-btn">≈ SMOOTH</button>
+                    <button data-tool="NOISE" class="tool-btn forge-btn">⛰ CRAG</button>
+                    <button data-tool="RAMP" class="tool-btn forge-btn">📐 RAMP/ROAD</button>
+                    <button data-tool="PAINT" class="tool-btn forge-btn">🎨 PAINT</button>
+                    <button data-tool="PROP" class="tool-btn forge-btn">🌲 PROP/SPAWN</button>
+                    <button data-tool="ORBIT" class="tool-btn forge-btn">🎥 ORBIT</button>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="pixel-font text-[7px] text-amber-300">RAD:</span>
+                    <input id="rngQuickRadius" type="range" min="1.0" max="16.0" step="0.5" value="4.5" class="w-20">
+                    <span id="lblQuickRadius" class="text-cyan-300 w-8">4.5u</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="side-col">
+        <div class="flex border-b border-zinc-800 bg-black/40">
+            <button data-tab="SCULPT" class="tab-pill active">1. SCULPT/BIOME</button>
+            <button data-tab="IMG64" class="tab-pill">2. IMG→TERRAIN</button>
+            <button data-tab="PAINT" class="tab-pill">3. PAINT/PROPS</button>
+            <button data-tab="VALIDATE" class="tab-pill">4. CHECK .GLB</button>
+            <button data-tab="EXPORT" class="tab-pill">5. EXPORT</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-base">
+            <div id="tab-SCULPT" class="tab-pane space-y-3.5">
+                <div class="n64-card p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="pixel-font text-[8px] text-amber-300">AETHELGARD BIOME STARTERS (8)</span>
+                        <span class="text-xs text-zinc-400">1-Click Procedural World</span>
+                    </div>
+                    <div id="biomePresetGrid" class="grid grid-cols-2 gap-1.5"></div>
+                    <div class="pt-1 border-t border-zinc-800 flex items-center justify-between gap-2">
+                        <span class="text-xs text-cyan-200">8-Bit Capital Blueprints:</span>
+                        <button id="btnStampCapitalBlueprint" class="forge-btn">🏰 STAMP 8-BIT CAPITAL</button>
+                    </div>
+                </div>
+
+                <div class="n64-card p-3 space-y-2.5 border-cyan-500/40">
+                    <div class="flex items-center justify-between">
+                        <span class="pixel-font text-[8px] text-cyan-300">SCULPT BRUSH &amp; RAMP CONTROLS</span>
+                        <span id="lblActiveToolBadge" class="pixel-font text-[7px] text-amber-300 bg-amber-950/50 border border-amber-500/40 px-1.5 py-0.5 rounded">RAISE</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 text-xs">
+                        <div>
+                            <div class="flex justify-between text-zinc-300"><span>Brush Radius ([ / ])</span><span id="lblBrushRad" class="text-cyan-300">4.5u</span></div>
+                            <input id="rngBrushRadius" type="range" min="1.0" max="16.0" step="0.5" value="4.5" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-zinc-300"><span>Brush Strength</span><span id="lblBrushStr" class="text-cyan-300">0.45</span></div>
+                            <input id="rngBrushStrength" type="range" min="0.05" max="1.50" step="0.05" value="0.45" class="w-full">
+                        </div>
+                        <div>
+                            <label class="text-zinc-400 block mb-0.5">Falloff Profile</label>
+                            <select id="selFalloff" class="w-full text-cyan-200 text-sm">
+                                <option value="SMOOTH" selected>Smooth Cosine Dome</option>
+                                <option value="CONE">Linear N64 Peak Cone</option>
+                                <option value="BLOCK">Hard Flat Plateau Stamp</option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-zinc-300"><span>Terrace Step Height</span><span id="lblTerraceStep" class="text-amber-300">1.00u</span></div>
+                            <input id="rngTerraceStep" type="range" min="0.25" max="3.00" step="0.25" value="1.00" class="w-full">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-zinc-800 text-xs text-zinc-300">
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkPaintRampRoad" type="checkbox" checked> RAMP/ROAD auto-paints cobble</label>
+                        <button id="btnAutoBiomeColor" class="forge-btn">⚡ AUTO-COLOR ELEVATION &amp; CLIFFS</button>
+                    </div>
+                </div>
+                <div class="n64-card p-3 space-y-2.5">
+                    <div class="pixel-font text-[8px] text-emerald-300">WORLD DIMENSIONS, SKIRT &amp; WATER</div>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                            <label class="text-xs text-zinc-400 block">mapName (Manifest ID)</label>
+                            <input id="inpMapName" type="text" value="oakheart_dark_forest_v1" class="w-full text-amber-200">
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">Grid Facet Resolution</label>
+                            <select id="selGridRes" class="w-full text-cyan-200">
+                                <option value="16">16×16 (~512 Tris)</option>
+                                <option value="24">24×24 (~1,152 Tris)</option>
+                                <option value="32" selected>32×32 (~2,048 Tris)</option>
+                                <option value="48">48×48 (~4,608 Tris)</option>
+                                <option value="64">64×64 (~8,192 Tris)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">World Span (Seeker=2.0u)</label>
+                            <select id="selWorldSize" class="w-full text-emerald-300">
+                                <option value="16">16 × 16u (Diorama)</option>
+                                <option value="32" selected>32 × 32u (Arena)</option>
+                                <option value="64">64 × 64u (Wilderness)</option>
+                                <option value="128">128 × 128u (Sector)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">Water / Gloom Tint</label>
+                            <select id="selWaterTint" class="w-full text-cyan-200">
+                                <option value="#176b7d">Gloom-Glass Cyan</option>
+                                <option value="#234d2e">Hollow Mire Swamp</option>
+                                <option value="#1a1836">Obsidian Abyss</option>
+                                <option value="#8a182a">Cullfield Blood-Silt</option>
+                                <option value="#6fa8dc">Frost Wendigo Ice</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5 pt-1 border-t border-zinc-800 text-xs">
+                        <div class="flex justify-between text-zinc-300"><span>Water Plane Elevation</span><span id="lblWaterLevel" class="text-cyan-300">-0.35u</span></div>
+                        <input id="rngWaterLevel" type="range" min="-5.0" max="5.0" step="0.05" value="-0.35" class="w-full">
+                        <label class="flex items-center gap-1.5 cursor-pointer text-zinc-300 pt-1"><input id="chkSkirtRim" type="checkbox" checked> Solid Tabletop Base Skirt Rim</label>
+                    </div>
+                </div>
+            </div>
+            <div id="tab-IMG64" class="tab-pane hidden space-y-3.5">
+                <div class="n64-card p-3.5 space-y-2.5 border-amber-400/60">
+                    <div class="pixel-font text-[8px] text-amber-300">HEIGHTMAP / TOP-DOWN MAP → 64-BIT TERRAIN</div>
+                    <p class="text-sm text-zinc-300 leading-snug">Upload any PNG/JPG heightmap or top-down RPG map. Samples luminance into 3D elevation &amp; maps 64×64 NearestFilter pixels.</p>
+                    <input id="inpHeightImage" type="file" accept="image/*" class="block w-full text-sm text-zinc-300">
+                    <div class="pt-1">
+                        <span class="text-xs text-zinc-400 block mb-1">Or generate an instant procedural 2D heightmap sheet:</span>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button data-demoheight="CALDERA" class="demo-hm-btn forge-btn">🌋 CALDERA</button>
+                            <button data-demoheight="ISLANDS" class="demo-hm-btn forge-btn">🏝 ISLANDS</button>
+                            <button data-demoheight="CANYON" class="demo-hm-btn forge-btn">🌀 CANYON</button>
+                            <button data-demoheight="CITADEL" class="demo-hm-btn forge-btn">🏰 CITADEL</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="n64-card p-3 space-y-2.5">
+                    <div class="pixel-font text-[8px] text-cyan-300">HEIGHTFIELD EXTRACTION SETTINGS</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnHmBiome" class="forge-btn active">A. HEIGHT + BIOME COLORS</button>
+                        <button id="btnHmPhoto" class="forge-btn">B. RGB MAP + RELIEF</button>
+                    </div>
+                    <div class="flex items-start gap-3 pt-1">
+                        <div class="shrink-0 space-y-1 text-center">
+                            <canvas id="imgPreview64" width="64" height="64" class="w-28 h-28 border-2 border-amber-400/70 rounded bg-black"></canvas>
+                            <div class="text-[11px] text-zinc-400">64×64 Preview</div>
+                        </div>
+                        <div class="flex-1 space-y-2 text-xs">
+                            <div><div class="flex justify-between text-zinc-300"><span>Max Relief</span><span id="lblHmHeight" class="text-cyan-300">7.5u</span></div><input id="rngHmHeight" type="range" min="1.5" max="18.0" step="0.5" value="7.5" class="w-full"></div>
+                            <div><div class="flex justify-between text-zinc-300"><span>Terrace Quantize</span><span id="lblHmTerrace" class="text-amber-300">0.0u (Off)</span></div><input id="rngHmTerrace" type="range" min="0.0" max="2.5" step="0.25" value="0.0" class="w-full"></div>
+                            <div class="grid grid-cols-2 gap-2 items-center pt-1">
+                                <div><span class="text-zinc-400 block">Smooth</span><select id="selHmSmooth" class="w-full"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select></div>
+                                <label class="flex items-center gap-1.5 cursor-pointer text-zinc-300 pt-3"><input id="chkHmInvert" type="checkbox"> Invert</label>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="btnApplyHeightmap" class="forge-btn primary w-full py-2">⚡ REBUILD 64-BIT 3D TERRAIN FROM IMAGE</button>
+                </div>
+            </div>
+
+            <div id="tab-PAINT" class="tab-pane hidden space-y-3.5">
+                <div class="n64-card p-3 space-y-2">
+                    <span class="pixel-font text-[8px] text-amber-300">TERRAIN SHADING MODE</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnModeVertex" class="forge-btn active">PALETTE VERTEX RGB</button>
+                        <button id="btnModeTex64" class="forge-btn">64×64 PIXEL TEXTURE</button>
+                    </div>
+                    <label class="text-sm text-zinc-300 flex items-center gap-2 cursor-pointer"><input id="chkVertexAO" type="checkbox" checked> Bake N64 Cliff &amp; Elevation Shading</label>
+                </div>
+                <div class="n64-card p-3 space-y-2.5">
+                    <div class="flex items-center justify-between"><span class="pixel-font text-[8px] text-cyan-300">DF64 PALETTE &amp; 64×64 PAINTER</span><span id="lblBrushHex" class="text-xs text-amber-300 font-bold">#22422d</span></div>
+                    <div id="paletteSwatches" class="grid grid-cols-8 gap-1.5"></div>
+                    <div class="flex items-start gap-3 pt-2 border-t border-zinc-800">
+                        <canvas id="pixelPaintCanvas" width="64" height="64" class="w-32 h-32 border-2 border-cyan-500/60 rounded bg-black shrink-0"></canvas>
+                        <div class="space-y-1.5 text-xs text-zinc-300 flex-1">
+                            <div class="flex items-center justify-between"><span>2D Brush:</span><select id="selTexBrushSize"><option value="1">1×1</option><option value="2" selected>2×2</option><option value="4">4×4</option><option value="8">8×8</option></select></div>
+                            <button id="btnSyncTexFromVerts" class="forge-btn w-full">↻ BAKE TERRAIN → 64px</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="n64-card p-3 space-y-2.5 border-emerald-500/40">
+                    <div class="flex items-center justify-between"><span class="pixel-font text-[8px] text-emerald-300">N64 PROPS &amp; SPAWN NODES</span><span class="text-xs text-zinc-400">Click in PROP Mode</span></div>
+                    <div class="text-xs text-amber-200">3D Environment Props (`props_group`):</div>
+                    <div id="propTypeGrid" class="grid grid-cols-2 gap-1.5"></div>
+                    <div class="text-xs text-cyan-200 pt-1">Gameplay Empty Anchors (`spawns_group`):</div>
+                    <div id="spawnTypeGrid" class="grid grid-cols-3 gap-1.5"></div>
+                    <div class="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800 text-xs text-zinc-300">
+                        <div><span>Scale: <b id="lblPropScale" class="text-cyan-300">1.0×</b></span><input id="rngPropScale" type="range" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full"></div>
+                        <label class="flex items-center gap-1.5 cursor-pointer pt-2"><input id="chkPropRandYaw" type="checkbox" checked> Random Yaw</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer pt-2"><input id="chkPropSlope" type="checkbox"> Align Slope</label>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        <button id="btnScatterBiomeProps" class="forge-btn flex-1">🌲 AUTO-SCATTER PROPS</button>
+                        <button id="btnEraseLastProp" class="forge-btn">⌫ UNDO PROP</button>
+                        <button id="btnClearProps" class="forge-btn danger">🗑 CLEAR ALL</button>
+                    </div>
+                </div>
+            </div>
+            <div id="tab-VALIDATE" class="tab-pane hidden space-y-3.5">
+                <div class="n64-card p-3.5 space-y-2.5 border-dashed border-cyan-400/60">
+                    <div class="pixel-font text-[8px] text-cyan-300">LOAD &amp; INSPECT EXTERNAL .GLB MAP</div>
+                    <p class="text-sm text-zinc-300 leading-snug">Audit triangle budget, bounds, 2.0u Seeker clearance, flat shading &amp; spawn anchors.</p>
+                    <input id="inpGlbFile" type="file" accept=".glb,.gltf" class="block w-full text-sm text-zinc-300">
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        <button id="btnAutoFixExternal" class="forge-btn">⚡ AUTO-FIX FLAT + CENTER + NEAREST</button>
+                        <button id="btnReturnTerrainForge" class="forge-btn">↩ RETURN TO TERRAIN FORGE</button>
+                    </div>
+                </div>
+                <div class="n64-card p-3 space-y-2">
+                    <div class="pixel-font text-[8px] text-amber-300">MAP SCENE GRAPH &amp; SPAWN INSPECTOR</div>
+                    <div id="sceneInspectorList" class="space-y-1.5 text-sm max-h-72 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <div id="tab-EXPORT" class="tab-pane hidden space-y-3.5">
+                <div class="n64-card p-3.5 space-y-2.5 border-amber-400/60">
+                    <div class="pixel-font text-[9px] text-amber-300">1. DOWNLOAD BINARY .GLB MAP ASSET</div>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-zinc-300">
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkExportWater" type="checkbox" checked> Include water_plane</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkExportProps" type="checkbox" checked> Include props &amp; spawns</label>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button id="btnExportGLB" class="forge-btn primary flex-1 py-2.5">⬇ DOWNLOAD MAP .GLB</button>
+                        <button id="btnExportHeightPNG" class="forge-btn py-2.5">⬇ HEIGHT .PNG</button>
+                        <button id="btnExportAtlasPNG" class="forge-btn py-2.5">⬇ 64px .PNG</button>
+                    </div>
+                </div>
+                <div class="n64-card p-3 space-y-2">
+                    <div class="flex items-center justify-between"><span class="pixel-font text-[8px] text-cyan-300">2. MAP MANIFEST (.JSON)</span><div class="flex gap-1.5"><button id="btnCopyManifest" class="forge-btn">📋 COPY</button><button id="btnDownloadManifest" class="forge-btn">⬇ .JSON</button></div></div>
+                    <pre id="manifestPreview" class="bg-black/80 border border-zinc-800 rounded p-2.5 text-xs text-emerald-300 overflow-x-auto max-h-48 leading-relaxed"></pre>
+                </div>
+                <div class="n64-card p-3 space-y-2">
+                    <div class="flex items-center justify-between"><span class="pixel-font text-[8px] text-purple-300">3. BLENDER 4.x SCRIPT (.PY)</span><div class="flex gap-1.5"><button id="btnCopyBlenderPy" class="forge-btn">📋 COPY .PY</button><button id="btnDownloadBlenderPy" class="forge-btn">⬇ SAVE .PY</button></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+<!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>

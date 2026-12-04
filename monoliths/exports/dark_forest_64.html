@@ -5,18 +5,18 @@ TITLE: DARK FOREST 64: GRAND THEFT BARRIER FUEL
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js 3D bridge)
-STATE_SIGNATURE: fbcb30e451cff471
+STATE_SIGNATURE: 12dd42f8b72d0105
 MODULES:
   - 00_three_offline_bundle.js   | L0363..L81072 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81074..L93814 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
   - 00_shared_render_core.js     | L93816..L94859 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
   - 01_audio_and_textures.js     | L94861..L95052 | 64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures
-  - 02_world_and_lore_data.js    | L95054..L95128 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
-  - 03_three_pipeline_and_shaders.js | L95130..L95223 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
-  - 04_rigs_and_vehicles.js      | L95225..L95361 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
-  - 05_world_builder.js          | L95363..L95721 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
-  - 06_gameplay_and_systems.js   | L95723..L96454 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
-  - 07_simulation_hud_and_loop.js | L96456..L96982 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
+  - 02_world_and_lore_data.js    | L95054..L95135 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
+  - 03_three_pipeline_and_shaders.js | L95137..L95230 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
+  - 04_rigs_and_vehicles.js      | L95232..L95368 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
+  - 05_world_builder.js          | L95370..L95732 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
+  - 06_gameplay_and_systems.js   | L95734..L96465 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
+  - 07_simulation_hud_and_loop.js | L96467..L97004 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95057,11 +95057,18 @@ const TEX = {
 function getTerrainHeight(x, z) {
     if (Math.hypot(x, z) < 38) return 0;
     let h = Math.sin(x * 0.035) * Math.cos(z * 0.035) * 1.3;
-    if (z < -135) {
-        const t = Math.min(1, (-135 - z) / 85);
-        const passMask = Math.min(1, Math.abs(x) / 26);
+    if (z < -135 && z >= -396) {
+        const up = Math.min(1, (-135 - z) / 70);
+        const down = z < -340 ? Math.max(0, 1 - (-340 - z) / 56) : 1;
+        const passMask = Math.min(1, Math.abs(x) / 28);
         const epiMask = Math.min(1, Math.hypot(x - 175, z + 175) / 30);
-        h += t * 8.5 * Math.min(passMask * 0.35 + 0.25, epiMask * 0.5 + 0.25);
+        const ridgeWave = Math.sin(x * 0.045) * 1.8 + Math.cos(z * 0.055) * 2.1;
+        const passHill = z < -196 ? (Math.sin((z + 196) * 0.032) * 2.6 + 3.2) * down : 0;
+        h += up * down * 9.5 * Math.min(passMask * 0.48 + 0.25, epiMask * 0.55 + 0.25) + passHill + (z < -200 ? ridgeWave * down * 0.55 : 0);
+    } else if (z < -396) {
+        const duneFade = Math.min(1, (-396 - z) / 45);
+        const duneSwell = 2.4 + Math.sin(x * 0.024 + z * 0.015) * 2.6 + Math.cos(z * 0.036) * 1.4;
+        h = h * (1 - duneFade * 0.4) + duneSwell * duneFade;
     }
     const dSwamp = Math.hypot(x + 130, z - 110);
     if (dSwamp < 48) h -= (1 - dSwamp / 48) * 1.4;
@@ -95374,16 +95381,20 @@ const world = {
 };
 
 function buildOverworldGeometry() {
-    const segs = 96;
-    const terrainGeo = new THREE.PlaneGeometry(WORLD_HALF * 2.2, WORLD_HALF * 2.2, segs, segs);
+    // Unified seamless heightfield covering Forest (z: +300..-135) + Climbable 100-Mile Mountain Ring (z: -135..-410)
+    const tWidth = 640, tDepth = 710;
+    const terrainGeo = new THREE.PlaneGeometry(tWidth, tDepth, 112, 136);
     terrainGeo.rotateX(-Math.PI * 0.5);
+    terrainGeo.translate(0, 0, -55); // spans z = -410 to +300 seamlessly!
     const pos = terrainGeo.attributes.position;
     const colors = [], cTemp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
         const vx = pos.getX(i), vz = pos.getZ(i), vy = getTerrainHeight(vx, vz);
         pos.setY(i, vy);
-        if (vz < -135) cTemp.setHex(0xd8e4f2);
+        if (vz < -370) cTemp.setHex(0xc99c58);
+        else if (vz < -150) cTemp.setHex(0xd8e4f2);
+        else if (vz < -135) cTemp.setHex(0x8899ad);
         else if (Math.hypot(vx + 130, vz - 110) < 46) cTemp.setHex(0x163832);
         else if (Math.hypot(vx, vz) < 42) cTemp.setHex(0x272838);
         else cTemp.setHex(0x213629);
@@ -95563,37 +95574,37 @@ function buildOverworldGeometry() {
     overworldGroup.add(shackleRig);
     world.shackle = { mesh: shackleRig, angle: 0, x: 45, z: 0 };
 
-    // 100-Mile Traversable Mountain Ring (z: -196..-396, 2u = 1 mile) + 75-80mi Optical Mirage + Endless Dunes (z < -396)
-    const mPassFloor = new THREE.Mesh(
-        new THREE.PlaneGeometry(520, 210, 24, 16),
-        new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0xcbe0f5, flatShading: true })
-    );
-    mPassFloor.rotation.x = -Math.PI * 0.5;
-    mPassFloor.position.set(0, 7.2, -301);
-    overworldGroup.add(mPassFloor);
-
-    for (let mz = -208; mz >= -392; mz -= 14) {
-        [-28, -56, 28, 56].forEach((mx, idx) => {
-            const pk = new THREE.Mesh(new THREE.ConeGeometry(16 + (idx % 2) * 8, 28 + (Math.abs(mz) % 15), 5), new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0x9fb8d1, flatShading: true }));
-            pk.position.set(mx, 20, mz);
+    // Grounded Flanking Mountain Peaks (seated cleanly on getTerrainHeight, no detached plane!)
+    for (let mz = -208; mz >= -388; mz -= 16) {
+        [-32, -64, 32, 64].forEach((mx, idx) => {
+            const coneH = 26 + (Math.abs(mz) % 14);
+            const pk = new THREE.Mesh(new THREE.ConeGeometry(16 + (idx % 2) * 8, coneH, 5), new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0x9fb8d1, flatShading: true }));
+            pk.position.set(mx, getTerrainHeight(mx, mz) + coneH * 0.42, mz);
             overworldGroup.add(pk);
         });
     }
 
-    const dunesFloor = new THREE.Mesh(
-        new THREE.PlaneGeometry(1800, 1400, 24, 24),
+    // Seamless Rolling Endless Dunes Heightfield starting cleanly at z = -410
+    const dunesGeo = new THREE.PlaneGeometry(1200, 760, 44, 36);
+    dunesGeo.rotateX(-Math.PI * 0.5);
+    const dunesMesh = new THREE.Mesh(
+        dunesGeo,
         new THREE.MeshLambertMaterial({ color: 0xc99c58, flatShading: true })
     );
-    dunesFloor.rotation.x = -Math.PI * 0.5;
-    dunesFloor.position.set(0, 6.8, -1096);
-    overworldGroup.add(dunesFloor);
-    world.dunesFloor = dunesFloor;
+    dunesMesh.position.set(0, 0, -790);
+    const dPos = dunesGeo.attributes.position;
+    for (let i = 0; i < dPos.count; i++) {
+        dPos.setY(i, getTerrainHeight(dPos.getX(i), dPos.getZ(i) - 790));
+    }
+    dunesGeo.computeVertexNormals();
+    overworldGroup.add(dunesMesh);
+    world.dunesFloor = dunesMesh;
 
     const mirageGroup = new THREE.Group();
     const mirageMat = new THREE.MeshLambertMaterial({ color: 0xdbeafe, emissive: 0x1e3a5f, emissiveIntensity: 0.35, flatShading: true });
     for (let i = -5; i <= 5; i++) {
         const mp = new THREE.Mesh(new THREE.ConeGeometry(28, 46 + (Math.abs(i) % 2) * 14, 5), mirageMat);
-        mp.position.set(i * 34, 28, 0);
+        mp.position.set(i * 34, 24, 0);
         mirageGroup.add(mp);
     }
     mirageGroup.position.set(0, 0, -346);
@@ -96714,8 +96725,17 @@ function updateWorldSystems(dt) {
             world.mountainMirageWall.visible = true;
             world.mountainMirageWall.position.z = -348;
         }
-        if (world.dunesFloor && player.z < -360) {
-            world.dunesFloor.position.z = player.z - 520;
+        if (world.dunesFloor && player.z < -410) {
+            const snapZ = Math.min(-790, Math.round((player.z - 380) / 40) * 40);
+            if (world.dunesFloor.position.z !== snapZ) {
+                world.dunesFloor.position.z = snapZ;
+                const dp = world.dunesFloor.geometry.attributes.position;
+                for (let i = 0; i < dp.count; i++) {
+                    dp.setY(i, getTerrainHeight(dp.getX(i), dp.getZ(i) + snapZ));
+                }
+                dp.needsUpdate = true;
+                world.dunesFloor.geometry.computeVertexNormals();
+            }
         }
         state.mountainDepthMiles = Math.min(100, Number(mDepth.toFixed(1)));
         state.dunesOutwardMiles = mDepth > 100 ? Number((mDepth - 100).toFixed(1)) : 0;
@@ -96776,7 +96796,9 @@ function updateCamera(dt) {
     let desiredPos, lookTarget;
     if (state.camMode === 0 || state.mode === 'QUARRY') {
         const dist = (player.inVehicle ? 26 : 19) * state.camZoom, height = (player.inVehicle ? 21 : 15.5) * state.camZoom;
-        desiredPos = new THREE.Vector3(player.x + Math.sin(state.camYawOffset) * dist, player.y + height, player.z + Math.cos(state.camYawOffset) * dist);
+        const cx = player.x + Math.sin(state.camYawOffset) * dist, cz = player.z + Math.cos(state.camYawOffset) * dist;
+        const groundFloor = state.mode === 'QUARRY' ? 0 : getTerrainHeight(cx, cz);
+        desiredPos = new THREE.Vector3(cx, Math.max(groundFloor + 3.0, player.y + height), cz);
         lookTarget = new THREE.Vector3(player.x, player.y + 1.6, player.z);
     } else {
         const backDist = (player.inVehicle ? 11.5 : 6.8) * state.camZoom, upDist = (player.inVehicle ? 4.8 : 3.4) * state.camZoom;
