@@ -153,6 +153,7 @@
             <button data-tab="IMAGE" class="tab-pill">3. IMG→3D</button>
             <button data-tab="VALIDATE" class="tab-pill">4. CHECK</button>
             <button data-tab="EXPORT" class="tab-pill">5. EXPORT</button>
+            <button data-tab="CAPITAL" class="tab-pill">6. CAPITAL</button>
         </div>
         <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-base">
             <div id="tab-BUILD" class="tab-pane space-y-3.5">
@@ -384,6 +385,34 @@
                         <button id="btnCopyBlender" class="forge-btn">📋 COPY .PY</button>
                     </div>
                     <pre id="outBlenderPy" class="bg-black/80 border border-zinc-800 rounded p-2 text-xs text-zinc-300 overflow-x-auto leading-tight" style="max-height:180px;"></pre>
+                </div>
+            </div>
+
+            <div id="tab-CAPITAL" class="tab-pane hidden space-y-3.5">
+                <div class="n64-card p-3 space-y-2.5 border-cyan-500/50">
+                    <div class="pixel-font text-[8px] text-cyan-300">8-BIT CAPITAL BLUEPRINT → 64-BIT PROJECTION</div>
+                    <p class="text-xs text-zinc-300 leading-snug">Up-res your 8-bit <code>capital_blueprints.js</code> TypedArray stages into continuous flat-shaded 3D architecture (`2.0u/tile` decoupled scale — preserves fluid movement).</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs text-zinc-400 block">Capital Stage</label>
+                            <select id="selCapStage" class="w-full text-amber-200">
+                                <option value="1">Stage 1 (1000×1000 → 2000u)</option>
+                                <option value="2">Stage 2 (1450×1450 → 2900u)</option>
+                                <option value="3">Stage 3 (2050×2050 → 4100u)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block">Blueprint State</label>
+                            <select id="selCapState" class="w-full text-cyan-200">
+                                <option value="INTACT">Intact Metropolis</option>
+                                <option value="RUINED">Barrier Failure (Ruins)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="capTelemetryBox" class="bg-black/75 border border-zinc-800 rounded p-2 text-xs text-emerald-300 font-mono">
+                        Select Stage &amp; click Project to inspect 64-bit Capital dimensions.
+                    </div>
+                    <button id="btnBuildCapital64" class="forge-btn primary w-full py-2.5">🏰 PROJECT 64-BIT CAPITAL</button>
                 </div>
             </div>
         </div>

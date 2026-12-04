@@ -32,6 +32,10 @@
     {
       "file": "06_external_validator_and_ui.js",
       "summary": "External .GLB validator/auto-fixer, nodeMap inspector, UI event bindings & 60fps render loop"
+    },
+    {
+      "file": "07_capital_upres.js",
+      "summary": "64-Bit Capital Blueprint Structural Projection (Stage 1-3, Ruin Pass & .GLB Sector Export)"
     }
   ]
 }

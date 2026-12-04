@@ -99,14 +99,12 @@ function buildOverworldGeometry() {
             world.careerBoards.push({ settlement: s, x: cx, y: cy, z: cz });
         }
     });
-    [[-18, -18, 16], [18, -18, 18], [-18, 18, 14]].forEach(([tx, tz, th]) => {
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(7.5, th, 7.5), basaltMat);
-        tower.position.set(tx, th * 0.5, tz);
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(7.7, 0.45, 7.7), new THREE.MeshBasicMaterial({ color: 0xe02844 }));
-        strip.position.set(tx, th - 2.2, tz);
-        overworldGroup.add(tower, strip);
-        world.colliders.push({ x: tx, z: tz, r: 4.5 });
-    });
+    // 64-Bit Structural Projection of The Capital (Obsidian Citadel) from 8-Bit Blueprints
+    // Decoupled scale (2.0u/tile) preserves fluid free-roam movement while keeping canonical architecture!
+    const capLayout = buildCapitalCoreLayout(1, { halfSpan: 34, ruined: false });
+    const capProjected = projectGridTo64BitGroup(THREE, capLayout, { cellSize: 2.0 });
+    overworldGroup.add(capProjected.group);
+    capProjected.colliders.forEach(c => world.colliders.push(c));
 
     const depotPad = new THREE.Mesh(new THREE.BoxGeometry(11, 0.6, 9), ironMat);
     depotPad.position.set(-22, 0.3, -3);

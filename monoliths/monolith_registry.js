@@ -6,7 +6,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "DARK FOREST 64 (3D + 4K)",
     "genre": "64-Bit N64 / 4K UHD 3D Crime & Lore Action",
     "version": "0.1.0",
-    "stateSignature": "df653543169077d3",
+    "stateSignature": "450f99ecbea023cd",
     "exportFile": "dark_forest_64.html"
   },
   {
@@ -15,7 +15,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "FUEL CRISIS: SURVIVORS",
     "genre": "8-Bit Bullet-Hell Horde & Fuel Convoy",
     "version": "0.1.0",
-    "stateSignature": "feafb12fa9b0b837",
+    "stateSignature": "da641dfa47e0dafb",
     "exportFile": "fuel_crisis.html"
   },
   {
@@ -24,7 +24,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "GRAND THEFT BARRIER FUEL",
     "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
     "version": "0.1.0",
-    "stateSignature": "095a9c0f0263220b",
+    "stateSignature": "102f694bea358bb6",
     "exportFile": "grand_theft_barrier_fuel.html"
   },
   {
@@ -33,7 +33,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "RIG FORGE (.GLB PIPELINE)",
     "genre": "Internal 64-Bit Rigging, Image-to-3D & .GLB Asset Forge",
     "version": "0.2.0",
-    "stateSignature": "84b468ecf6c79f7d",
+    "stateSignature": "40fc54a6f3f38b24",
     "exportFile": "rig_forge.html"
   }
 ];

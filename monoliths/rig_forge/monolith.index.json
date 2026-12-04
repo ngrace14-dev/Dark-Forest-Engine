@@ -4,17 +4,17 @@
   "version": "0.2.0",
   "offlineFirst": true,
   "engineBridge": "asset_pipeline (exports .GLB + manifest for dark_forest_64 & render_core)",
-  "stateSignature": "84b468ecf6c79f7d",
+  "stateSignature": "40fc54a6f3f38b24",
   "exportPath": "monoliths/exports/rig_forge.html",
-  "totalExportLines": 95756,
+  "totalExportLines": 96074,
   "modules": [
     {
       "file": "node_modules/three/",
       "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
       "sourceLines": 80710,
       "exportLineRange": [
-        412,
-        81121
+        442,
+        81151
       ]
     },
     {
@@ -22,17 +22,17 @@
       "summary": "Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)",
       "sourceLines": 12741,
       "exportLineRange": [
-        81123,
-        93863
+        81153,
+        93893
       ]
     },
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 794,
+      "sourceLines": 1044,
       "exportLineRange": [
-        93865,
-        94658
+        93895,
+        94938
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "PaletteManager, 18 Aethelgard presets (Humanoids, Quadrupeds, Arachnids, Dragons, Props) & forgeState",
       "sourceLines": 69,
       "exportLineRange": [
-        94660,
-        94729
+        94940,
+        95009
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Three.js viewport, dual 480x270 Bayer Dither & 4K UHD pipeline, studio guides & 64x64 NearestFilter UV painter",
       "sourceLines": 119,
       "exportLineRange": [
-        94731,
-        94850
+        95011,
+        95130
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Non-indexed flat-shaded mesh merger & procedural Humanoid, Quadruped, Arachnid, Dragon & Prop builders",
       "sourceLines": 348,
       "exportLineRange": [
-        94852,
-        95200
+        95132,
+        95480
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Local 2D-to-3D Silhouette Distance-Field Inflation + Auto-Slice & Palette/Proportion Transfer engine",
       "sourceLines": 132,
       "exportLineRange": [
-        95202,
-        95334
+        95482,
+        95614
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "blade_anchor weapons, animateChassis test bench, .GLB binary exporter, Manifest JSON & Blender 4.x Python generator",
       "sourceLines": 135,
       "exportLineRange": [
-        95336,
-        95471
+        95616,
+        95751
       ]
     },
     {
@@ -85,8 +85,17 @@
       "summary": "External .GLB validator/auto-fixer, nodeMap inspector, UI event bindings & 60fps render loop",
       "sourceLines": 279,
       "exportLineRange": [
-        95473,
-        95752
+        95753,
+        96032
+      ]
+    },
+    {
+      "file": "modules/07_capital_upres.js",
+      "summary": "64-Bit Capital Blueprint Structural Projection (Stage 1-3, Ruin Pass & .GLB Sector Export)",
+      "sourceLines": 36,
+      "exportLineRange": [
+        96034,
+        96070
       ]
     }
   ]

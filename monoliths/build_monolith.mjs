@@ -138,7 +138,7 @@ function buildThreeAddonsChunk() {
 
 function buildSharedRenderCoreChunk() {
     const coreDir = path.resolve(ROOT, '..', 'src', 'render_core');
-    const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js', 'renderer_4k.js', 'rig_controller.js'];
+    const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js', 'renderer_4k.js', 'rig_controller.js', 'structural_projection.js'];
     const stripEsm = (src) => src
         .replace(/\r\n/g, '\n')
         .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];\s*$/gm, '')
@@ -158,14 +158,17 @@ function buildSharedRenderCoreChunk() {
         parts[3],
         parts[4],
         parts[5],
-        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
+        parts[6],
+        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
         '})();',
         'const RendererCore = DarkForestRenderCore.RendererCore;',
         'const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;',
         'const RigController = DarkForestRenderCore.RigController;',
         'const { BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis } = RigController;',
+        'const StructuralProjection = DarkForestRenderCore.StructuralProjection;',
+        'const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;',
         'const RenderHooks = DarkForestRenderCore.RenderHooks;',
-        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.RenderHooks = RenderHooks; }',
+        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.StructuralProjection = StructuralProjection; window.RenderHooks = RenderHooks; }',
         ''
     ].join('\n');
 }

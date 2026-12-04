@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
 import MobileMnemonicCalibration from '../../ledger-mobile/src/systems/mnemonic_calibration.js';
@@ -41,6 +41,16 @@ const propRest = { torso: { pos: propRef.torso.position.clone(), rot: propRef.to
 animateChassis(propRef, propRest, 'WALK', 1.0, 'PROP');
 assert.equal(propRef.torso.position.y, 0, 'Static PROP must skip animateChassis');
 
+// 1c. 8-Bit Capital -> 64-Bit Structural Projection Verification (Grid-Scaled 2.0u/tile, Decoupled Fluid Movement)
+assert.equal(STRUCTURAL_SCALE.CELL_WORLD_SIZE, 2.0);
+assert.equal(STRUCTURAL_SCALE.STAGE_SPECS[1].worldSize, 2000);
+assert.equal(STRUCTURAL_SCALE.STAGE_SPECS[2].worldSize, 2900);
+assert.equal(STRUCTURAL_SCALE.STAGE_SPECS[3].worldSize, 4100);
+const capS1 = buildCapitalCoreLayout(1, { halfSpan: 34, ruined: false });
+assert.equal(capS1.size, 69);
+assert.equal(capS1.sliceWorldDiameter, 138);
+assert.ok(capS1.tiles.includes(16) && capS1.tiles.includes(8) && capS1.tiles.includes(11), 'Capital slice must project MONOLITH_2X2, CURTAIN_WALL, and BARBICAN_GATE');
+
 let hookFired = false;
 RenderHooks.addHook('post-render', 'audit_test_hook', (_ctx, frame) => {
     if (frame?.tag === 'audit') hookFired = true;
@@ -69,7 +79,7 @@ const rfSlice = [
     ...rfLines.slice(rfThree.exportLineRange[0] - 1, rfThree.exportLineRange[1]),
     ...rfLines.slice(rfAddons.exportLineRange[0] - 1, rfAddons.exportLineRange[1]),
     ...rfLines.slice(rfCore.exportLineRange[0] - 1, rfCore.exportLineRange[1]),
-    '({ OrbitControls, GLTFExporter, GLTFLoader, RigController })'
+    '({ OrbitControls, GLTFExporter, GLTFLoader, RigController, StructuralProjection, THREE })'
 ].join('\n');
 const rfSandbox = { window: undefined, self: undefined };
 rfSandbox.window = rfSandbox; rfSandbox.self = rfSandbox;
@@ -78,6 +88,9 @@ assert.equal(typeof rfOut.OrbitControls, 'function', 'Bundled OrbitControls must
 assert.equal(typeof rfOut.GLTFExporter, 'function', 'Bundled GLTFExporter must exist');
 assert.equal(typeof rfOut.GLTFLoader, 'function', 'Bundled GLTFLoader must exist');
 assert.equal(typeof rfOut.RigController.animateChassis, 'function', 'Bundled RigController.animateChassis must exist');
+const projectedCapital = rfOut.StructuralProjection.projectGridTo64BitGroup(rfOut.THREE, capS1, { cellSize: 2.0 });
+assert.ok(projectedCapital.stats.mergedMeshes < projectedCapital.stats.rawTiles, 'Greedy horizontal run-merging must condense Capital tile draw calls');
+assert.ok(projectedCapital.colliders.length > 20, 'Projected Capital walls & towers must emit solid colliders');
 
 // 3. Verify bundled Three.js + UltraHD4KRenderer inside dark_forest_64.html executes cleanly in headless VM
 const df64Html = fs.readFileSync(path.join(exportsDir, 'dark_forest_64.html'), 'utf8');
