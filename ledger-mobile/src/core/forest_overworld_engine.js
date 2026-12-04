@@ -7,6 +7,7 @@ export {
     bigIntSqrt,
     computeRadialDistSqBig,
     classifyRadialBiomeBig,
+    evaluateMountainOpticalZone,
     clampCoordsToWorldOuterRadius,
     computeRadialTelemetry
 } from './world_constants.js';

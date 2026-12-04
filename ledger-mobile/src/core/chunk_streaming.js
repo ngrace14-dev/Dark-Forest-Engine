@@ -25,8 +25,8 @@ export const CHUNK_TILE_BYTE = Object.freeze({
     ROAD_PATH: 6,
     OCP_COVERT_CACHE: 7,
     MOUNTAIN_FOOTHILL_SCREE: 8,
-    MOUNTAIN_PEAK_IMPASSABLE: 9,
-    VOID_ABYSS_BOUNDARY: 10
+    MOUNTAIN_TRAVERSABLE_PEAKS: 9,
+    ENDLESS_DUNES: 10
 });
 
 export function toBigIntCoord(v, fallback = 0n) {
@@ -117,12 +117,12 @@ export class ChunkStreamManager {
                 rng = (Math.imul(rng ^ (rng >>> 15), 0x2c1b3c6d) + Math.imul((lx + 1) * 73856093 ^ (ly + 1) * 19349663, 0x297a2d39)) >>> 0;
                 if (nearOrBeyondRing) {
                     const zone = classifyRadialBiomeBig(baseWX + BigInt(lx), wyBig);
-                    if (zone === 'VOID_ABYSS_BOUNDARY') {
-                        tiles[rowOff + lx] = CHUNK_TILE_BYTE.VOID_ABYSS_BOUNDARY;
+                    if (zone === 'ENDLESS_DUNES') {
+                        tiles[rowOff + lx] = CHUNK_TILE_BYTE.ENDLESS_DUNES;
                         continue;
                     }
-                    if (zone === 'MOUNTAIN_PEAK_IMPASSABLE') {
-                        tiles[rowOff + lx] = CHUNK_TILE_BYTE.MOUNTAIN_PEAK_IMPASSABLE;
+                    if (zone === 'MOUNTAIN_TRAVERSABLE_PEAKS') {
+                        tiles[rowOff + lx] = CHUNK_TILE_BYTE.MOUNTAIN_TRAVERSABLE_PEAKS;
                         continue;
                     }
                     if (zone === 'MOUNTAIN_FOOTHILLS_SCREE') {

@@ -28,7 +28,8 @@ function processHotkeys() {
 
 function resolveStaticCollisions(x, z, radius = 1.0) {
     let nx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, x));
-    let nz = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, z));
+    // North (z < -196) is open through the 100-Mile Mountain Ring into the truly Endless Dunes!
+    let nz = Math.min(WORLD_HALF, z);
     if (state.mode === 'QUARRY') return { x: Math.max(-23.5, Math.min(23.5, nx)), z: Math.max(-23.5, Math.min(23.5, nz)) };
     for (const c of world.colliders) {
         const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), minD = c.r + radius;
@@ -243,6 +244,29 @@ function updateWorldSystems(dt) {
         }
     }
 
+    if (world.mountainMirageWall && state.mode === 'OVERWORLD') {
+        const mDepth = player.z < -196 ? (-196 - player.z) * 0.5 : 0; // 2u = 1 mile
+        if (mDepth < 75) {
+            // Miles 0-75: Mirage sits ahead, making mountains appear endless forward
+            world.mountainMirageWall.visible = true;
+            world.mountainMirageWall.position.z = Math.min(-346, player.z - 80);
+        } else if (mDepth < 80) {
+            // Miles 75-80: Inside the 5-mile optical illusion zone
+            world.mountainMirageWall.visible = true;
+            world.mountainMirageWall.position.z = player.z - 36;
+        } else {
+            // Miles 80-100 & 100+ Dunes: Mirage flips behind you at mile 78, revealing Dunes ahead while making mountains look endless behind!
+            world.mountainMirageWall.visible = true;
+            world.mountainMirageWall.position.z = -348;
+        }
+        if (world.dunesFloor && player.z < -360) {
+            world.dunesFloor.position.z = player.z - 520;
+        }
+        state.mountainDepthMiles = Math.min(100, Number(mDepth.toFixed(1)));
+        state.dunesOutwardMiles = mDepth > 100 ? Number((mDepth - 100).toFixed(1)) : 0;
+        state.mustReturnMiles = mDepth > 0 ? Number(mDepth.toFixed(1)) : 0;
+    }
+
     if (world.crowMesh) {
         world.crowMesh.visible = state.storyDensity >= 25 && state.mode === 'OVERWORLD';
         if (world.crowMesh.visible) {
@@ -317,7 +341,16 @@ function updateHUDAndPrompts() {
         const d = Math.hypot(s.x - player.x, s.z - player.z);
         if (d < bestD) { bestD = d; nearestS = s; }
     });
-    document.getElementById('hudRegionName').textContent = state.mode === 'QUARRY' ? 'TERMINUS PRISON QUARRY' : (bestD < 52 ? nearestS.name : 'THE CHURN // DARK FOREST');
+    const regionLabel = state.mode === 'QUARRY'
+        ? 'TERMINUS PRISON QUARRY'
+        : (state.dunesOutwardMiles > 0
+            ? `DUNES +${state.dunesOutwardMiles}MI (RET ${state.mustReturnMiles}MI)`
+            : (state.mountainDepthMiles > 0
+                ? (state.mountainDepthMiles >= 80
+                    ? `OUTER PEAKS ${state.mountainDepthMiles}/100 MI`
+                    : (state.mountainDepthMiles >= 75 ? `MOUNTAIN HAZE ${state.mountainDepthMiles} MI` : `MOUNTAIN RING ${state.mountainDepthMiles}/100 MI`))
+                : (bestD < 52 ? nearestS.name : 'THE CHURN // DARK FOREST')));
+    document.getElementById('hudRegionName').textContent = regionLabel;
     document.getElementById('hudIdentity').textContent = state.wendigoForm ? `FERAL WENDIGO (${state.wendigoKillsNeeded} PREY)` : (player.inVehicle ? player.inVehicle.spec.name.toUpperCase().slice(0, 20) : 'UNBOUND SEEKER');
     const phaseStr = state.day === 14 ? 'WHITE VOID' : (state.dayClock < 0.22 ? 'DAWN' : (state.dayClock < 0.62 ? 'DAY' : (state.dayClock < 0.75 ? 'SUNSET' : 'NIGHT')));
     document.getElementById('hudDayClock').textContent = `DAY ${state.day}/14 • ${phaseStr}`;

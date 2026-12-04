@@ -6582,38 +6582,45 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
     checkDuneHorizonBoundary(x, y) {
         const dist = Math.hypot((Number(x) || 2000) - 2000, (Number(y) || 2000) - 2000);
+        const mountainInnerPx = 1120;
         const maxRad = this.mountainOuterBoundaryRadiusPx || 1360;
-        if (dist > maxRad) {
-            const msg = `⛰️🌫️ [MOUNTAIN HORIZON MIRAGE] The mountains run on forever—there is no value in continuing. Turning back.`;
-            this.overworldLogs.unshift(msg);
-            if (this.overworldLogs.length > 25) this.overworldLogs.pop();
-            LogDispatchManager.dispatches.unshift({
-                id: `mountain_mirage_turnback_${Date.now()}`,
-                day: rootScope.EngineParams?.worldDay || 1,
-                type: 'OUTER MOUNTAIN MIRAGE',
-                sender: 'Forward Outrider Vanguard',
-                title: 'The Mountains Run On Forever — Turning Back',
-                body: msg,
-                read: false
-            });
-            return { blocked: true, dist, maxRad, message: msg };
-        }
-        return { blocked: false, dist, maxRad };
+        const mpp = this.milesPerPixel || 0.89206;
+        const mountainDepthMiles = dist > mountainInnerPx ? (dist - mountainInnerPx) * mpp : 0;
+        const clampedDepth = Math.min(100, mountainDepthMiles);
+        const dunesOutwardMiles = dist > maxRad ? Number(((dist - maxRad) * mpp).toFixed(1)) : 0;
+
+        let opticalPhase = 'FOREST';
+        if (dist > maxRad) opticalPhase = 'ENDLESS_DUNES';
+        else if (clampedDepth >= 80) opticalPhase = 'BEYOND_ILLUSION_80_100';
+        else if (clampedDepth >= 75) opticalPhase = 'INSIDE_ILLUSION_75_80';
+        else if (dist > mountainInnerPx) opticalPhase = 'BEFORE_ILLUSION_0_75';
+
+        // Mountains & Endless Dunes are traversable; catch is exact equal distance back!
+        return {
+            blocked: false,
+            dist,
+            maxRad,
+            opticalPhase,
+            mountainDepthMiles: Number(clampedDepth.toFixed(1)),
+            dunesOutwardMiles,
+            mustReturnMiles: Number((mountainDepthMiles).toFixed(1))
+        };
     },
 
     setWaypoint(worldX, worldY, options = {}) {
-        const tx = Math.max(80, Math.min(3920, Math.round(Number(worldX) || 2000)));
-        const ty = Math.max(80, Math.min(3920, Math.round(Number(worldY) || 2000)));
+        // Unclamped beyond 4000px when marching out into the truly Endless Dunes
+        const tx = Math.round(Number(worldX) || 2000);
+        const ty = Math.round(Number(worldY) || 2000);
         const boundaryCheck = this.checkDuneHorizonBoundary(tx, ty);
-        if (boundaryCheck.blocked) {
-            const returnRes = this.triggerAutoReturnToCamp('The mountains run on forever—there is no value in continuing. Turning back');
-            return {
-                ...returnRes,
-                success: false,
-                blockedByEndlessMountains: true,
-                dunesInaccessible: true,
-                message: boundaryCheck.message
-            };
+        if (boundaryCheck.opticalPhase === 'ENDLESS_DUNES') {
+            this.overworldLogs.unshift(`🏜️ [ENDLESS DUNES] You cleared the Mountain Ring (${boundaryCheck.dunesOutwardMiles} mi into the Dunes). You must march that exact same distance back.`);
+            if (this.overworldLogs.length > 25) this.overworldLogs.pop();
+        } else if (boundaryCheck.opticalPhase === 'BEYOND_ILLUSION_80_100') {
+            this.overworldLogs.unshift(`⛰️🏜️ [MOUNTAIN OUTER SLOPE] Beyond the 80-mile haze, the peaks fall away toward endless dunes ahead—while looking back shows endless mountains.`);
+            if (this.overworldLogs.length > 25) this.overworldLogs.pop();
+        } else if (boundaryCheck.opticalPhase === 'INSIDE_ILLUSION_75_80') {
+            this.overworldLogs.unshift(`🌫️⛰️ [OPTICAL HAZE] Shimmering mountain ridges fold endlessly on every side.`);
+            if (this.overworldLogs.length > 25) this.overworldLogs.pop();
         }
         if ((this.suppliesDaysRemaining ?? 3) <= 0) {
             return this.triggerAutoReturnToCamp('0 Days of Travel Supplies remaining');
@@ -6686,9 +6693,9 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const nextX = Number((this.partyX + (dx / dist) * stepPx).toFixed(1));
         const nextY = Number((this.partyY + (dy / dist) * stepPx).toFixed(1));
-        if (!this.isAutoReturning && this.checkDuneHorizonBoundary(nextX, nextY).blocked) {
-            return this.triggerAutoReturnToCamp('The mountains run on forever—there is no value in continuing. Turning back');
-        }
+        const boundInfo = this.checkDuneHorizonBoundary(nextX, nextY);
+        this.dunesPenetrationMiles = boundInfo.dunesOutwardMiles || 0;
+        this.mustReturnMiles = boundInfo.mustReturnMiles || 0;
         this.partyX = nextX;
         this.partyY = nextY;
         this.travelAccumulatorPx = (this.travelAccumulatorPx || 0) + stepPx;
@@ -7896,14 +7903,12 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         const sectorSpanPx = this.sectorCellSizePx || 100;
         const prevSector = this.getSectorCoords(this.partyX, this.partyY);
-        const nextWorldX = Math.max(80, Math.min(3920, Math.round((this.partyX || 2260) + stepX * sectorSpanPx)));
-        const nextWorldY = Math.max(80, Math.min(3920, Math.round((this.partyY || 2180) + stepY * sectorSpanPx)));
+        const nextWorldX = Math.round((this.partyX || 2260) + stepX * sectorSpanPx);
+        const nextWorldY = Math.round((this.partyY || 2180) + stepY * sectorSpanPx);
 
         const boundaryCheck = this.checkDuneHorizonBoundary(nextWorldX, nextWorldY);
-        if (boundaryCheck.blocked) {
-            const retRes = this.triggerAutoReturnToCamp('The mountains run on forever—there is no value in continuing. Turning back');
-            return { ...retRes, success: false, transitioned: false, blockedByEndlessMountains: true, dunesInaccessible: true, message: boundaryCheck.message };
-        }
+        this.dunesPenetrationMiles = boundaryCheck.dunesOutwardMiles || 0;
+        this.mustReturnMiles = boundaryCheck.mustReturnMiles || 0;
 
         const prevMode = this.localTacticalMap?.squadMovementMode || 'SINGLE';
         const leadBlip = (this.localTacticalMap?.squadBlips || []).find(b => b.blipId === this.localTacticalMap?.selectedBlipId)
@@ -8033,17 +8038,17 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         if (opts.useChunkByte && opts.chunkByte !== undefined && !isGreatLake) {
             const cb = Number(opts.chunkByte);
-            if (cb === CHUNK_TILE_BYTE.VOID_ABYSS_BOUNDARY) {
-                tileType = 'VOID_ABYSS_BOUNDARY';
-                assetTile = 'W';
-                groundColor = '#020617';
-                coverBonus = 80;
-                sightBlock = 1;
-            } else if (cb === CHUNK_TILE_BYTE.MOUNTAIN_PEAK_IMPASSABLE) {
-                tileType = 'MOUNTAIN_PEAK_IMPASSABLE';
+            if (cb === CHUNK_TILE_BYTE.ENDLESS_DUNES) {
+                tileType = 'ENDLESS_DUNES';
+                assetTile = 't';
+                groundColor = '#451a03';
+                coverBonus = 10;
+                sightBlock = 0;
+            } else if (cb === CHUNK_TILE_BYTE.MOUNTAIN_TRAVERSABLE_PEAKS) {
+                tileType = 'MOUNTAIN_TRAVERSABLE_PEAKS';
                 assetTile = 'T';
                 groundColor = '#0f172a';
-                coverBonus = 65;
+                coverBonus = 55;
                 sightBlock = 1;
             } else if (cb === CHUNK_TILE_BYTE.MOUNTAIN_FOOTHILL_SCREE) {
                 tileType = microN > 0.42 ? 'MOUNTAIN_FOOTHILL_SCREE' : 'HIGH_RIDGE';
@@ -8139,7 +8144,12 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         const asset = GRIMDARK_ASSET_BY_TILE[assetTile] || GRIMDARK_ASSET_BY_TILE.t;
         const isBushTile = tileType === 'MIST_BRUSH' || tileType === 'SIPHON_VINE_BUSH' || assetTile === 'k';
         const isTreeTile = (tileType === 'IRONBARK_CANOPY' || tileType === 'IRONBARK_TREE') && !isBushTile;
-        const isWallTile = tileType === 'BASALT_RUIN' || tileType === 'CURTAIN_WALL' || tileType === 'BLUEPRINT_WALL' || tileType === 'ROWHOUSE_SOLID' || tileType === 'MONOLITH_2X2' || tileType === 'MOUNTAIN_PEAK_IMPASSABLE' || tileType === 'VOID_ABYSS_BOUNDARY' || tileType === 'MOUNTAIN_FOOTHILL_SCREE';
+        const isMountainPeak = tileType === 'MOUNTAIN_TRAVERSABLE_PEAKS';
+        const isFoothill = tileType === 'MOUNTAIN_FOOTHILL_SCREE';
+        const isEndlessDunes = tileType === 'ENDLESS_DUNES';
+        const isWallTile = tileType === 'BASALT_RUIN' || tileType === 'CURTAIN_WALL' || tileType === 'BLUEPRINT_WALL' || tileType === 'ROWHOUSE_SOLID' || tileType === 'MONOLITH_2X2';
+        const moveCost = isMountainPeak ? 3.5 : (isFoothill ? 2.0 : (isEndlessDunes ? 1.5 : (isBushTile ? 2.0 : 1.0)));
+        const moveSpdMult = isMountainPeak ? 0.35 : (isFoothill ? 0.55 : (isEndlessDunes ? 0.65 : (isBushTile ? 0.5 : 1.0)));
         const isHarvestable = (tileType === 'IRONBARK_CANOPY' || tileType === 'DESTRUCTIBLE_PROP' || tileType === 'MIST_BRUSH');
         const harvestTool = tileType === 'IRONBARK_CANOPY' && !isBushTile
             ? 'axe'
@@ -8163,8 +8173,8 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             sightBlock,
             solid: Boolean(isTreeTile || isWallTile || (asset?.solid && tileType === 'HIGH_RIDGE')),
             isBush: isBushTile,
-            movementCost: isBushTile ? 2.0 : 1.0,
-            movementSpeedMult: isBushTile ? 0.5 : 1.0,
+            movementCost: moveCost,
+            movementSpeedMult: moveSpdMult,
             destructible: Boolean(asset?.destructible),
             interactive: Boolean(asset?.interactive || isHarvestable),
             harvestable: isHarvestable,

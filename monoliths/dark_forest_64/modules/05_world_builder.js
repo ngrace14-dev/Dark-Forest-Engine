@@ -200,6 +200,43 @@ function buildOverworldGeometry() {
     const shackleRig = buildArticulatedRig({ cloakCol: 0x090910, bodyCol: 0x111118, skinCol: 0x22222c, eyeCol: 0x9ca3af, weapon: 'none', scale: 1.15 });
     overworldGroup.add(shackleRig);
     world.shackle = { mesh: shackleRig, angle: 0, x: 45, z: 0 };
+
+    // 100-Mile Traversable Mountain Ring (z: -196..-396, 2u = 1 mile) + 75-80mi Optical Mirage + Endless Dunes (z < -396)
+    const mPassFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(520, 210, 24, 16),
+        new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0xcbe0f5, flatShading: true })
+    );
+    mPassFloor.rotation.x = -Math.PI * 0.5;
+    mPassFloor.position.set(0, 7.2, -301);
+    overworldGroup.add(mPassFloor);
+
+    for (let mz = -208; mz >= -392; mz -= 14) {
+        [-28, -56, 28, 56].forEach((mx, idx) => {
+            const pk = new THREE.Mesh(new THREE.ConeGeometry(16 + (idx % 2) * 8, 28 + (Math.abs(mz) % 15), 5), new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0x9fb8d1, flatShading: true }));
+            pk.position.set(mx, 20, mz);
+            overworldGroup.add(pk);
+        });
+    }
+
+    const dunesFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(1800, 1400, 24, 24),
+        new THREE.MeshLambertMaterial({ color: 0xc99c58, flatShading: true })
+    );
+    dunesFloor.rotation.x = -Math.PI * 0.5;
+    dunesFloor.position.set(0, 6.8, -1096);
+    overworldGroup.add(dunesFloor);
+    world.dunesFloor = dunesFloor;
+
+    const mirageGroup = new THREE.Group();
+    const mirageMat = new THREE.MeshLambertMaterial({ color: 0xdbeafe, emissive: 0x1e3a5f, emissiveIntensity: 0.35, flatShading: true });
+    for (let i = -5; i <= 5; i++) {
+        const mp = new THREE.Mesh(new THREE.ConeGeometry(28, 46 + (Math.abs(i) % 2) * 14, 5), mirageMat);
+        mp.position.set(i * 34, 28, 0);
+        mirageGroup.add(mp);
+    }
+    mirageGroup.position.set(0, 0, -346);
+    overworldGroup.add(mirageGroup);
+    world.mountainMirageWall = mirageGroup;
 }
 
 function buildNoticeBoard3D(x, y, z) {

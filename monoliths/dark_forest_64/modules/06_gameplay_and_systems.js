@@ -498,7 +498,7 @@ function openLoreNPCDialog(npc) {
             { label: 'STUDY OCP ARCHIVES (+10 LORE, 25T)', fn: () => trainWithMaster('LORE', 25, npc) }
         ]);
     } else if (npc.id === 'vane') {
-        openDialog("HIGH MARSHAL VANE // 300 GUARDIANS OF TERMINUS", `"Beyond this pass lies the 100-Mile Mirror and horrors older than the King's Chain. Remember the Terminus proverb: Every hurried ascension buries a future elder."`, [
+        openDialog("HIGH MARSHAL VANE // 300 GUARDIANS OF TERMINUS", `"Beyond World's End Gate the white peaks climb on forever. No patrol has ever found another side, and the frost takes everyone who refuses to turn back. Remember the Terminus proverb: Every hurried ascension buries a future elder."`, [
             { label: 'DRILL TOUGHNESS (+10 up to 150 Cap) [25T]', fn: () => trainWithMaster('TOUGHNESS', 25, npc) },
             { label: 'DRILL MELEE_DEF (+10 up to 150 Cap) [25T]', fn: () => trainWithMaster('MELEE_DEF', 25, npc) }
         ]);

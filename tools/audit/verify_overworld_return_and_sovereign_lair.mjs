@@ -71,15 +71,19 @@ if (ticksMarched < 50 || ForestOverworldEngine.partyX !== homeX || ForestOverwor
 }
 console.log(`[3/4] Timed Return Walk Verified: Squad started return walk at (${returnStartPos.x}, ${returnStartPos.y}) with 0/3 supplies, marched step-by-step across ${ticksMarched} movement ticks to Home Camp (${ForestOverworldEngine.partyX}, ${ForestOverworldEngine.partyY}), and restocked to ${ForestOverworldEngine.suppliesDaysRemaining}/${ForestOverworldEngine.maxSuppliesDays} Days upon arrival.`);
 
-// 4. Verify 20x Expanded Map Scale & Endless Mountain Turn-Back Boundary (Dunes Inaccessible)
+// 4. Verify 20x Expanded Map Scale & Traversable Mountains -> Endless Dunes with Equal Return Distance
 if (ForestOverworldEngine.worldAreaSqMiles < 5000000 || ForestOverworldEngine.milesPerPixel < 0.5) {
     failures.push(`Expected 10-30x expanded mobile overview world scale, got area=${ForestOverworldEngine.worldAreaSqMiles}, milesPerPixel=${ForestOverworldEngine.milesPerPixel}`);
 }
 const duneAttemptRes = ForestOverworldEngine.setWaypoint(3750, 3750);
-if (!duneAttemptRes.blockedByEndlessMountains || !duneAttemptRes.dunesInaccessible || !duneAttemptRes.message.toLowerCase().includes('mountains run on forever') || !duneAttemptRes.message.toLowerCase().includes('turning back')) {
-    failures.push(`Expected marching beyond the Mountain Ring into the Dunes to log "The mountains run on forever—there is no value in continuing. Turning back.", got ${JSON.stringify(duneAttemptRes)}`);
+if (!duneAttemptRes.success || !duneAttemptRes.isMoving) {
+    failures.push(`Expected marching beyond the Mountain Ring into the Endless Dunes to succeed, got ${JSON.stringify(duneAttemptRes)}`);
 }
-console.log(`[4/4] 20x Expanded World Scale (${ForestOverworldEngine.worldAreaSqMiles.toLocaleString()} sq. mi.) & Inaccessible Dunes Verified:\n  - Attempted Dune Waypoint (3750, 3750) -> "${duneAttemptRes.message}"`);
+const bCheck = ForestOverworldEngine.checkDuneHorizonBoundary(3750, 3750);
+if (bCheck.opticalPhase !== 'ENDLESS_DUNES' || bCheck.dunesOutwardMiles <= 0 || bCheck.mustReturnMiles <= bCheck.dunesOutwardMiles) {
+    failures.push(`Expected ENDLESS_DUNES boundary telemetry with equal return distance, got ${JSON.stringify(bCheck)}`);
+}
+console.log(`[4/4] 20x Expanded World Scale (${ForestOverworldEngine.worldAreaSqMiles.toLocaleString()} sq. mi.) & Traversable Endless Dunes Verified:\n  - Waypoint (3750, 3750) -> Dunes ${bCheck.dunesOutwardMiles} mi out | Total Return Distance: ${bCheck.mustReturnMiles} mi`);
 
 if (MobileCommanderEngine.ForestOverworldEngine?.SOVEREIGN_MOUNTAIN_LAIR?.mountainDepthPercent !== 25) {
     failures.push('Mobile General Ledger mirror is missing SOVEREIGN_MOUNTAIN_LAIR parity.');

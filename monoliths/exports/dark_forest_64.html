@@ -5,7 +5,7 @@ TITLE: DARK FOREST 64: GRAND THEFT BARRIER FUEL
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js 3D bridge)
-STATE_SIGNATURE: 450f99ecbea023cd
+STATE_SIGNATURE: fbcb30e451cff471
 MODULES:
   - 00_three_offline_bundle.js   | L0363..L81072 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81074..L93814 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
@@ -14,9 +14,9 @@ MODULES:
   - 02_world_and_lore_data.js    | L95054..L95128 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
   - 03_three_pipeline_and_shaders.js | L95130..L95223 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
   - 04_rigs_and_vehicles.js      | L95225..L95361 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
-  - 05_world_builder.js          | L95363..L95684 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
-  - 06_gameplay_and_systems.js   | L95686..L96417 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
-  - 07_simulation_hud_and_loop.js | L96419..L96912 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
+  - 05_world_builder.js          | L95363..L95721 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
+  - 06_gameplay_and_systems.js   | L95723..L96454 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
+  - 07_simulation_hud_and_loop.js | L96456..L96982 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95562,6 +95562,43 @@ function buildOverworldGeometry() {
     const shackleRig = buildArticulatedRig({ cloakCol: 0x090910, bodyCol: 0x111118, skinCol: 0x22222c, eyeCol: 0x9ca3af, weapon: 'none', scale: 1.15 });
     overworldGroup.add(shackleRig);
     world.shackle = { mesh: shackleRig, angle: 0, x: 45, z: 0 };
+
+    // 100-Mile Traversable Mountain Ring (z: -196..-396, 2u = 1 mile) + 75-80mi Optical Mirage + Endless Dunes (z < -396)
+    const mPassFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(520, 210, 24, 16),
+        new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0xcbe0f5, flatShading: true })
+    );
+    mPassFloor.rotation.x = -Math.PI * 0.5;
+    mPassFloor.position.set(0, 7.2, -301);
+    overworldGroup.add(mPassFloor);
+
+    for (let mz = -208; mz >= -392; mz -= 14) {
+        [-28, -56, 28, 56].forEach((mx, idx) => {
+            const pk = new THREE.Mesh(new THREE.ConeGeometry(16 + (idx % 2) * 8, 28 + (Math.abs(mz) % 15), 5), new THREE.MeshLambertMaterial({ map: TEX.snowRock, color: 0x9fb8d1, flatShading: true }));
+            pk.position.set(mx, 20, mz);
+            overworldGroup.add(pk);
+        });
+    }
+
+    const dunesFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(1800, 1400, 24, 24),
+        new THREE.MeshLambertMaterial({ color: 0xc99c58, flatShading: true })
+    );
+    dunesFloor.rotation.x = -Math.PI * 0.5;
+    dunesFloor.position.set(0, 6.8, -1096);
+    overworldGroup.add(dunesFloor);
+    world.dunesFloor = dunesFloor;
+
+    const mirageGroup = new THREE.Group();
+    const mirageMat = new THREE.MeshLambertMaterial({ color: 0xdbeafe, emissive: 0x1e3a5f, emissiveIntensity: 0.35, flatShading: true });
+    for (let i = -5; i <= 5; i++) {
+        const mp = new THREE.Mesh(new THREE.ConeGeometry(28, 46 + (Math.abs(i) % 2) * 14, 5), mirageMat);
+        mp.position.set(i * 34, 28, 0);
+        mirageGroup.add(mp);
+    }
+    mirageGroup.position.set(0, 0, -346);
+    overworldGroup.add(mirageGroup);
+    world.mountainMirageWall = mirageGroup;
 }
 
 function buildNoticeBoard3D(x, y, z) {
@@ -96183,7 +96220,7 @@ function openLoreNPCDialog(npc) {
             { label: 'STUDY OCP ARCHIVES (+10 LORE, 25T)', fn: () => trainWithMaster('LORE', 25, npc) }
         ]);
     } else if (npc.id === 'vane') {
-        openDialog("HIGH MARSHAL VANE // 300 GUARDIANS OF TERMINUS", `"Beyond this pass lies the 100-Mile Mirror and horrors older than the King's Chain. Remember the Terminus proverb: Every hurried ascension buries a future elder."`, [
+        openDialog("HIGH MARSHAL VANE // 300 GUARDIANS OF TERMINUS", `"Beyond World's End Gate the white peaks climb on forever. No patrol has ever found another side, and the frost takes everyone who refuses to turn back. Remember the Terminus proverb: Every hurried ascension buries a future elder."`, [
             { label: 'DRILL TOUGHNESS (+10 up to 150 Cap) [25T]', fn: () => trainWithMaster('TOUGHNESS', 25, npc) },
             { label: 'DRILL MELEE_DEF (+10 up to 150 Cap) [25T]', fn: () => trainWithMaster('MELEE_DEF', 25, npc) }
         ]);
@@ -96446,7 +96483,8 @@ function processHotkeys() {
 
 function resolveStaticCollisions(x, z, radius = 1.0) {
     let nx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, x));
-    let nz = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, z));
+    // North (z < -196) is open through the 100-Mile Mountain Ring into the truly Endless Dunes!
+    let nz = Math.min(WORLD_HALF, z);
     if (state.mode === 'QUARRY') return { x: Math.max(-23.5, Math.min(23.5, nx)), z: Math.max(-23.5, Math.min(23.5, nz)) };
     for (const c of world.colliders) {
         const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), minD = c.r + radius;
@@ -96661,6 +96699,29 @@ function updateWorldSystems(dt) {
         }
     }
 
+    if (world.mountainMirageWall && state.mode === 'OVERWORLD') {
+        const mDepth = player.z < -196 ? (-196 - player.z) * 0.5 : 0; // 2u = 1 mile
+        if (mDepth < 75) {
+            // Miles 0-75: Mirage sits ahead, making mountains appear endless forward
+            world.mountainMirageWall.visible = true;
+            world.mountainMirageWall.position.z = Math.min(-346, player.z - 80);
+        } else if (mDepth < 80) {
+            // Miles 75-80: Inside the 5-mile optical illusion zone
+            world.mountainMirageWall.visible = true;
+            world.mountainMirageWall.position.z = player.z - 36;
+        } else {
+            // Miles 80-100 & 100+ Dunes: Mirage flips behind you at mile 78, revealing Dunes ahead while making mountains look endless behind!
+            world.mountainMirageWall.visible = true;
+            world.mountainMirageWall.position.z = -348;
+        }
+        if (world.dunesFloor && player.z < -360) {
+            world.dunesFloor.position.z = player.z - 520;
+        }
+        state.mountainDepthMiles = Math.min(100, Number(mDepth.toFixed(1)));
+        state.dunesOutwardMiles = mDepth > 100 ? Number((mDepth - 100).toFixed(1)) : 0;
+        state.mustReturnMiles = mDepth > 0 ? Number(mDepth.toFixed(1)) : 0;
+    }
+
     if (world.crowMesh) {
         world.crowMesh.visible = state.storyDensity >= 25 && state.mode === 'OVERWORLD';
         if (world.crowMesh.visible) {
@@ -96735,7 +96796,16 @@ function updateHUDAndPrompts() {
         const d = Math.hypot(s.x - player.x, s.z - player.z);
         if (d < bestD) { bestD = d; nearestS = s; }
     });
-    document.getElementById('hudRegionName').textContent = state.mode === 'QUARRY' ? 'TERMINUS PRISON QUARRY' : (bestD < 52 ? nearestS.name : 'THE CHURN // DARK FOREST');
+    const regionLabel = state.mode === 'QUARRY'
+        ? 'TERMINUS PRISON QUARRY'
+        : (state.dunesOutwardMiles > 0
+            ? `DUNES +${state.dunesOutwardMiles}MI (RET ${state.mustReturnMiles}MI)`
+            : (state.mountainDepthMiles > 0
+                ? (state.mountainDepthMiles >= 80
+                    ? `OUTER PEAKS ${state.mountainDepthMiles}/100 MI`
+                    : (state.mountainDepthMiles >= 75 ? `MOUNTAIN HAZE ${state.mountainDepthMiles} MI` : `MOUNTAIN RING ${state.mountainDepthMiles}/100 MI`))
+                : (bestD < 52 ? nearestS.name : 'THE CHURN // DARK FOREST')));
+    document.getElementById('hudRegionName').textContent = regionLabel;
     document.getElementById('hudIdentity').textContent = state.wendigoForm ? `FERAL WENDIGO (${state.wendigoKillsNeeded} PREY)` : (player.inVehicle ? player.inVehicle.spec.name.toUpperCase().slice(0, 20) : 'UNBOUND SEEKER');
     const phaseStr = state.day === 14 ? 'WHITE VOID' : (state.dayClock < 0.22 ? 'DAWN' : (state.dayClock < 0.62 ? 'DAY' : (state.dayClock < 0.75 ? 'SUNSET' : 'NIGHT')));
     document.getElementById('hudDayClock').textContent = `DAY ${state.day}/14 • ${phaseStr}`;
