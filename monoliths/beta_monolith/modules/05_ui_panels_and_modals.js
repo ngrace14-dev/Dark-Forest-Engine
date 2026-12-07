@@ -43,13 +43,29 @@ const BetaUI = {
 
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
-        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 28 ? near.data.name.toUpperCase() : `THE CHURN (NEAREST: ${near.data.name.toUpperCase()})`);
+        const biome = RelativityTimeSystem.getBiome(GameState.x, GameState.z);
+        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 28 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (NEAR: ${near.data.name.toUpperCase()})`);
         document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
+        const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
+        const carried = WorldNodesSystem.carriedActorId ? WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId) : null;
+        let promptTxt = 'Move [WASD] • Strike/KO [J] • +1 Day [K] • Inspect Seat [SITE]';
+        if (carried && nearNode?.kind === 'CAGE') promptTxt = `[E] LOCK ${carried.name.toUpperCase()} IN ${nearNode.data.name.toUpperCase()} • [R] DROP/BIND`;
+        else if (carried) promptTxt = `Carrying ${carried.name} • Walk to a Cage [E] or [R] Drop/Bind`;
+        else if (nearNode?.kind === 'ACTOR') promptTxt = nearNode.data.isKO ? `[E] PICK UP KO'D ${nearNode.data.name.toUpperCase()}` : `[E] TALK (KENSHI) TO ${nearNode.data.name.toUpperCase()} • [J] STRIKE/KO`;
+        else if (nearNode?.kind === 'BOARD') promptTxt = `[E] OPEN ${nearNode.data.name.toUpperCase()} (QUEST BOARD MENU)`;
+        else if (nearNode?.kind === 'CAGE') promptTxt = `[E] INSPECT ${nearNode.data.name.toUpperCase()} (${nearNode.data.prisoners.length} Caged)`;
+        else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
+        else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
+        const promptEl = document.getElementById('hud-prompt');
+        if (promptEl) promptEl.textContent = promptTxt;
         document.getElementById('btn-cam').textContent = GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°';
         document.getElementById('btn-focus').classList.toggle('active', GameState.focusActive);
         document.getElementById('btn-void').classList.toggle('active', GameState.sensoryVoid);
 
         const pills = [];
+        if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
+        if (carried) pills.push(`<span class="badge" style="color:#fbbf24;">CARRYING: ${carried.name}</span>`);
+        if (HeraldSeedLifecycle.carryingSeed) pills.push(`<span class="badge" style="color:#4ade80;">CARRYING SEED (-WARMTH)</span>`);
         if (GameState.foundationFireTimer > 0) pills.push(`<span class="badge" style="color:#fbbf24; border-color:#f59e0b;">FOUNDATION FIRE +200%</span>`);
         if (GameState.crowAwakened) pills.push(`<span class="badge" style="color:#22d3ee;">CROW 1.5x WARD</span>`);
         if (GameState.orbMarkActive) pills.push(`<span class="badge" style="color:#fca5a5;">HUNTSMAN MARK</span>`);
@@ -57,6 +73,8 @@ const BetaUI = {
         if (GameState.perfectBreakthrough) pills.push(`<span class="badge" style="color:#e879f9;">195+ BREAKTHROUGH</span>`);
         if (MicroPhysicsAndVoid.voidTaint > 0) pills.push(`<span class="badge" style="color:#c084fc;">VOID TAINT ${Math.round(MicroPhysicsAndVoid.voidTaint * 100)}% (${MicroPhysicsAndVoid.weibullBloomMult}x)</span>`);
         if (GeometerSystem.entropyMultiplier > 1) pills.push(`<span class="badge" style="color:#f43f5e;">10x ENTROPY / 2.5x SURGE</span>`);
+        const shadeHouse = NOBLE_HOUSES_19[EntropyShadeSystem.currentVillageIdx];
+        if (shadeHouse) pills.push(`<span class="badge" style="color:#d8b4fe;">SHADE @ ${shadeHouse.seat.toUpperCase()}</span>`);
         document.getElementById('hud-status-pills').innerHTML = pills.join('');
     },
 
@@ -102,6 +120,10 @@ const BetaUI = {
             this.renderTacticalModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'ASSET_FORGE') {
             this.renderAssetForgeModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'TRADE') {
+            this.renderTradeModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'QUEST_BOARD') {
+            this.renderQuestBoardModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'FLESH') {
             this.renderFleshModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'SITE') {
@@ -688,5 +710,98 @@ const BetaUI = {
             await AssetRegistry.deleteGlbOverride(slotEl.value);
             this.toast(`Cleared ${slotEl.value} -> Procedural Fallback active.`);
         });
+    },
+
+    renderKenshiDialogue() {
+        const box = typeof document !== 'undefined' ? document.getElementById('kenshi-dialogue-box') : null;
+        if (!box) return;
+        const actor = DialogueRegistry.activeActorId ? WorldNodesSystem.getActor(DialogueRegistry.activeActorId) : null;
+        if (!actor) { box.classList.add('hidden'); return; }
+        box.classList.remove('hidden');
+        document.getElementById('kd-speaker').textContent = `${actor.name.toUpperCase()} (${actor.role})`;
+        document.getElementById('kd-line').textContent = DialogueRegistry.currentLine;
+        const optWrap = document.getElementById('kd-options');
+        optWrap.innerHTML = '';
+        DialogueRegistry.currentOptions.forEach((o, i) => {
+            const b = document.createElement('button');
+            b.className = 'btn-ui';
+            b.style.textAlign = 'left';
+            b.textContent = `${i + 1}. ${o.label}`;
+            b.onclick = o.fn;
+            optWrap.appendChild(b);
+        });
+    },
+
+    renderTradeModal(titleEl, subEl, bodyEl) {
+        const m = WorldNodesSystem.getActor(TradeWindowSystem.activeMerchantId) || WorldNodesSystem.actors[0];
+        titleEl.textContent = `TRADE WINDOW // ${m.name.toUpperCase()}`;
+        subEl.textContent = `Merchant Tallies: ${m.baseTallyReserve}T • Your Tallies: ${GameState.tallies}T • Fact Dossiers: ${CompactedHistoryEngine.packets.length}`;
+
+        const invGrid = document.createElement('div');
+        invGrid.className = 'grid-2';
+        const buyCard = document.createElement('div');
+        buyCard.className = 'sub-card';
+        buyCard.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:6px;">MERCHANT INVENTORY (BUY)</div>`;
+        Object.entries(m.inventory || {}).forEach(([k, qty]) => {
+            const price = TradeWindowSystem.prices[k] || 15;
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; font-size:11px;';
+            row.innerHTML = `<span>${k} (Stock: <b>${qty}</b>)</span>`;
+            const b = document.createElement('button');
+            b.className = 'btn-ui'; b.disabled = qty <= 0;
+            b.textContent = qty <= 0 ? 'OUT OF STOCK' : `BUY (${price}T)`;
+            b.onclick = () => { const r = TradeWindowSystem.buyItem(m.id, k); this.toast(r.msg); this.renderModal(); };
+            row.appendChild(b); buyCard.appendChild(row);
+        });
+
+        const sellCard = document.createElement('div');
+        sellCard.className = 'sub-card';
+        sellCard.innerHTML = `<div style="color:#22d3ee; font-weight:700; margin-bottom:6px;">SELL FACT DOSSIERS (INTEL)</div>`;
+        if (!CompactedHistoryEngine.packets.length) {
+            sellCard.innerHTML += `<div style="font-size:11px; color:#94a3b8;">No Fact Dossiers held. Knock out &amp; Cage a Specialist, or expose a Hidden Bad Deal!</div>`;
+        } else {
+            CompactedHistoryEngine.packets.forEach((pkt, idx) => {
+                const rival = pkt.ceiling === 'THE_CROWN' && m.houseId !== 'aethel';
+                const val = rival ? 70 : 35;
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; font-size:11px;';
+                row.innerHTML = `<span>${pkt.eventTitle} <span class="badge">${pkt.ceiling}</span></span>`;
+                const b = document.createElement('button');
+                b.className = 'btn-ui amber';
+                b.textContent = `SELL (+${val}T)`;
+                b.onclick = () => { const r = TradeWindowSystem.sellFactDossier(m.id, idx); this.toast(r.msg); this.renderModal(); };
+                row.appendChild(b); sellCard.appendChild(row);
+            });
+        }
+        invGrid.append(buyCard, sellCard);
+        bodyEl.appendChild(invGrid);
+    },
+
+    renderQuestBoardModal(titleEl, subEl, bodyEl) {
+        titleEl.textContent = `QUEST & CAREERS BOARD // GUILD RANK: ${GuildAndPoliticsSystem.ranks[GuildAndPoliticsSystem.guildRankIdx]}`;
+        subEl.textContent = 'Simulation-Backed Contracts (Careers, Anime Tropes & Fractal Cascade Recoveries)';
+        const avail = [...SKILL_MATRIX_56, VOID_NAVIGATOR_CAREER].filter(s => SkillEngine.canSeeCareerOnBoard(s, GameState.day, GameState.houseFavor));
+        const top = document.createElement('div');
+        top.className = 'grid-2';
+        const cCard = document.createElement('div');
+        cCard.className = 'sub-card';
+        cCard.innerHTML = `<div style="color:#34d399; font-weight:700; margin-bottom:6px;">DAY-${GameState.day} CAREER CONTRACTS (${avail.length} VISIBLE)</div>`;
+        avail.slice(0, 6).forEach(sk => {
+            const b = document.createElement('button'); b.className = 'btn-ui'; b.style.margin = '2px 4px 2px 0';
+            b.textContent = `T${sk.tier}: ${sk.name}`;
+            b.onclick = () => { ContractHunterSystem.acceptLiaisonContract(sk.id, sk.name); this.toast(`Accepted ${sk.name} — Shadow Hunter watching!`); this.closeModal(); };
+            cCard.appendChild(b);
+        });
+        const tCard = document.createElement('div');
+        tCard.className = 'sub-card';
+        tCard.innerHTML = `<div style="color:#fbbf24; font-weight:700; margin-bottom:6px;">GUILD ANIME TROPES & CASCADE BOUNTIES</div>`;
+        GuildAndPoliticsSystem.animeTropes.forEach(tr => {
+            const b = document.createElement('button'); b.className = 'btn-ui'; b.style.margin = '2px 4px 2px 0';
+            b.textContent = tr.name;
+            b.onclick = () => { const r = GuildAndPoliticsSystem.completeAnimeTrope(tr.id); this.toast(`${r.rank} • Completed ${tr.name} (+30T)`); this.renderModal(); };
+            tCard.appendChild(b);
+        });
+        top.append(cCard, tCard);
+        bodyEl.appendChild(top);
     }
 };

@@ -116,6 +116,32 @@ const World3D = {
             this.scene.add(new THREE.Line(g, riverMat));
         });
 
+        // Physical Living World Nodes: NPCs, Quest Boards, Cages, Seed & Wandering Entropy Shade
+        this.actorMeshes = {};
+        if (typeof WorldNodesSystem !== 'undefined') {
+            WorldNodesSystem.actors.forEach(a => {
+                const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc));
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 2.5, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
+                m.position.set(a.x, 1.25, a.z);
+                this.scene.add(m);
+                this.actorMeshes[a.id] = m;
+            });
+            WorldNodesSystem.questBoards.forEach(b => {
+                const bm = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.4), new THREE.MeshPhongMaterial({ color: 0xb45309, flatShading: true }));
+                bm.position.set(b.x, 1.4, b.z);
+                this.scene.add(bm);
+            });
+            WorldNodesSystem.cages.forEach(c => {
+                const cm = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.0, 2.8), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true }));
+                cm.position.set(c.x, 1.5, c.z);
+                this.scene.add(cm);
+            });
+        }
+        this.seedMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+        if (typeof HeraldSeedLifecycle !== 'undefined') this.seedMesh.position.set(HeraldSeedLifecycle.seedNode.x, 1.2, HeraldSeedLifecycle.seedNode.z);
+        this.entropyShadeMesh = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0x7e22ce, wireframe: true }));
+        this.scene.add(this.seedMesh, this.entropyShadeMesh);
+
         window.addEventListener('resize', () => {
             if (!this.camera || !this.renderer) return;
             this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -167,6 +193,39 @@ const World3D = {
                 if (b.mixer) b.mixer.update(0.016);
                 if (b.creatureUniforms) b.creatureUniforms.uTime.value = t;
             }
+        }
+        if (this.actorMeshes && typeof WorldNodesSystem !== 'undefined') {
+            WorldNodesSystem.actors.forEach(a => {
+                const m = this.actorMeshes[a.id];
+                if (!m) return;
+                if (a.carriedBy === 'player') {
+                    m.position.set(GameState.x + 0.8, 2.6, GameState.z);
+                    m.rotation.z = Math.PI * 0.5;
+                } else if (a.isKO || a.bound) {
+                    m.position.set(a.x, 0.55, a.z);
+                    m.rotation.z = Math.PI * 0.5;
+                } else {
+                    m.position.set(a.x, 1.25, a.z);
+                    m.rotation.z = 0;
+                }
+            });
+        }
+        if (this.entropyShadeMesh && typeof EntropyShadeSystem !== 'undefined') {
+            this.entropyShadeMesh.position.set(EntropyShadeSystem.x, 3.0 + Math.sin(t * 3) * 0.4, EntropyShadeSystem.z);
+            this.entropyShadeMesh.rotation.y = t * 1.4;
+        }
+        if (this.seedMesh && typeof HeraldSeedLifecycle !== 'undefined') {
+            this.seedMesh.visible = !HeraldSeedLifecycle.seedNode.pickedUp && !HeraldSeedLifecycle.seedNode.planted;
+            this.seedMesh.rotation.y = t * 2.0;
+        }
+        if (this.worldTreeMesh && this.worldTreeMesh.children[1]) {
+            this.worldTreeMesh.children[1].material.color.setHex(GameState.heraldOfSeed ? 0x22c55e : 0x166534);
+        }
+        if (typeof RelativityTimeSystem !== 'undefined') {
+            const flash = RelativityTimeSystem.visualShiftFlashTimer > 0;
+            const bgHex = flash ? 0xe2e8f0 : (RelativityTimeSystem.inTimeDilation ? 0x1e293b : 0x090b12);
+            this.scene.background.setHex(bgHex);
+            this.scene.fog.color.setHex(bgHex);
         }
 
         if (GameState.camMode === 'ISO') {

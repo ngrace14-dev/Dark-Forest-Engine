@@ -5,20 +5,21 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 711a1b6f88489cbc
+STATE_SIGNATURE: 694e95a7763f9326
 MODULES:
-  - 00_three_offline_bundle.js   | L0190..L80899 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L80901..L93641 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93643..L94985 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_codex_registries.js       | L94987..L95162 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L95164..L95378 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L95380..L95440 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L95442..L95802 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L95804..L96051 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L96053..L96306 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 04_three_world_viewport.js   | L96308..L96531 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L96533..L97225 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L97227..L97443 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_three_offline_bundle.js   | L0202..L80911 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L80913..L93653 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L93655..L94997 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 01_codex_registries.js       | L94999..L95174 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L95176..L95390 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L95392..L95452 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L95454..L95814 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L95816..L96063 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L96065..L96318 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L96320..L96660 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 04_three_world_viewport.js   | L96662..L96944 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L96946..L97753 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L97755..L98052 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -154,20 +155,31 @@ MODULES:
         </div>
 
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+            <div id="kenshi-dialogue-box" class="hidden iron-card" style="width:min(94vw, 680px); border-color:#fbbf24;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span id="kd-speaker" class="font-display" style="font-size:12px; font-weight:800; color:#fde68a;">SPEAKER</span>
+                    <span style="font-size:10px; color:#94a3b8;">Walk away to end</span>
+                </div>
+                <div id="kd-line" style="font-size:12px; color:#e2e8f0; margin-bottom:7px;"></div>
+                <div id="kd-options" style="display:flex; flex-direction:column; gap:4px;"></div>
+            </div>
             <div id="toast-box" class="toast-box hidden"></div>
             <div class="iron-card hotkey-bar">
                 <span class="pill-kv"><b>[WASD]</b> Move</span>
-                <span class="pill-kv"><b>[V]</b> 60° OTS / 25° Iso</span>
-                <span class="pill-kv"><b>[E]</b> Interact / Quarry</span>
-                <span class="pill-kv"><b>[T]</b> Rip Poster</span>
-                <span class="pill-kv"><b>[X]</b> Crow Blink</span>
-                <span class="pill-kv"><b>[Z]</b> Sensory Void</span>
-                <span class="pill-kv"><b>[C]</b> 48 Flesh-Runes</span>
-                <span class="pill-kv"><b>[M]</b> Crow's Eye</span>
-                <span class="pill-kv"><b>[B]</b> Observatory</span>
-                <span class="pill-kv"><b>[G]</b> Tactical/TD</span>
-                <span class="pill-kv"><b>[U]</b> .GLB Forge</span>
-                <span class="pill-kv"><b>[L]</b> Master Codex</span>
+                <span class="pill-kv"><b>[J]</b> Strike/KO</span>
+                <span class="pill-kv"><b>[E]</b> Interact/Carry/Cage</span>
+                <span class="pill-kv"><b>[R]</b> Drop/Bind</span>
+                <span class="pill-kv"><b>[K]</b> +1 Day</span>
+                <span class="pill-kv"><b>[V]</b> 60°/25° Cam</span>
+                <span class="pill-kv"><b>[T]</b> Poster</span>
+                <span class="pill-kv"><b>[X]</b> Blink</span>
+                <span class="pill-kv"><b>[Z]</b> Void</span>
+                <span class="pill-kv"><b>[C]</b> Flesh</span>
+                <span class="pill-kv"><b>[M]</b> Atlas</span>
+                <span class="pill-kv"><b>[B]</b> Obs</span>
+                <span class="pill-kv"><b>[G]</b> Tac/TD</span>
+                <span class="pill-kv"><b>[U]</b> .GLB</span>
+                <span class="pill-kv"><b>[L]</b> Codex</span>
             </div>
         </div>
     </div>
@@ -96304,6 +96316,348 @@ const CompanionSyncBridge = {
     }
 };
 
+// === [MODULE: 03e_living_world_nodes_and_dialogue.js] — Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation ===
+// === [MODULE: 03e_living_world_nodes_and_dialogue.js] — Phase 3.1: Physicalized World Nodes, Kenshi Kidnap/Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation ===
+
+const WorldNodesSystem = {
+    actors: [
+        {
+            id: 'npc_merchant_citadel', name: 'Factor Vex (Crown Quartermaster)', role: 'MERCHANT', houseId: 'aethel',
+            x: 12, z: 10, hp: 90, maxHp: 90, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            inventory: { fuelCrates: 3, rations: 6, ironCages: 2, coldResin: 4 }, baseTallyReserve: 220
+        },
+        {
+            id: 'npc_broker_crow', name: 'Whisper-Broker Nyx (House Crow)', role: 'MERCHANT', houseId: 'crow',
+            x: 98, z: 74, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            inventory: { fuelCrates: 1, rations: 3, ironCages: 3, coldResin: 6 }, baseTallyReserve: 340
+        },
+        {
+            id: 'npc_guard_citadel', name: 'Chancery Sentinel Gareth', role: 'GUARD', houseId: 'aethel',
+            x: -10, z: 12, hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            inventory: { rations: 2 }, baseTallyReserve: 45
+        },
+        {
+            id: 'npc_liaison_shadowfen', name: 'Retort Specialist Orin', role: 'SPECIALIST', houseId: 'shadowfen',
+            x: 24, z: -18, hp: 80, maxHp: 80, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            inventory: { coldResin: 3 }, baseTallyReserve: 60
+        },
+        {
+            id: 'npc_tavern_keep', name: 'The Weave Tavern Keep', role: 'TAVERN', houseId: 'aethel',
+            x: -14, z: -8, hp: 95, maxHp: 95, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            inventory: { rations: 10 }, baseTallyReserve: 120
+        }
+    ],
+    questBoards: [
+        { id: 'board_citadel', name: 'Obsidian Citadel Careers Board', houseId: 'aethel', x: 6, z: -10 },
+        { id: 'board_terminus', name: "World's End Gate Board", houseId: 'terminus', x: 6, z: -148 }
+    ],
+    cages: [
+        { id: 'cage_citadel_inquest', name: 'Basalt Inquest Cage', x: -22, z: -14, prisoners: [] },
+        { id: 'cage_rookery', name: 'Whisper-Cell Cage', x: 104, z: 84, prisoners: [] }
+    ],
+    carriedActorId: null,
+
+    getActor(id) { return this.actors.find(a => a.id === id) || null; },
+
+    findNearestActor(x, z, maxDist = 7.5, filterFn = null) {
+        let best = null, bestD = maxDist;
+        for (const a of this.actors) {
+            if (a.containedIn || a.carriedBy === 'player') continue;
+            if (filterFn && !filterFn(a)) continue;
+            const d = Math.hypot(a.x - x, a.z - z);
+            if (d < bestD) { bestD = d; best = a; }
+        }
+        return best;
+    },
+
+    findNearestNode(x, z, maxDist = 7.5) {
+        const carried = this.carriedActorId ? this.getActor(this.carriedActorId) : null;
+        if (carried) {
+            for (const c of this.cages) {
+                if (Math.hypot(c.x - x, c.z - z) < maxDist) return { kind: 'CAGE', data: c };
+            }
+        }
+        const actor = this.findNearestActor(x, z, maxDist);
+        if (actor) return { kind: 'ACTOR', data: actor };
+        for (const b of this.questBoards) {
+            if (Math.hypot(b.x - x, b.z - z) < maxDist) return { kind: 'BOARD', data: b };
+        }
+        for (const c of this.cages) {
+            if (Math.hypot(c.x - x, c.z - z) < maxDist) return { kind: 'CAGE', data: c };
+        }
+        return null;
+    },
+
+    strikeNearestActor(x, z, dmg = 34) {
+        const target = this.findNearestActor(x, z, 7.5, a => !a.isKO);
+        if (!target) return { hit: false, reason: 'No conscious actor within melee reach (7.5u).' };
+        target.hp = Math.max(1, target.hp - dmg);
+        SkillEngine.evolveInField('MELEE_ATT', 1.2);
+        GameState.heat = Math.min(600, GameState.heat + 25);
+        GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
+        if (target.hp <= target.maxHp * 0.15) {
+            target.isKO = true;
+            return { hit: true, knockedOut: true, actor: target };
+        }
+        return { hit: true, knockedOut: false, actor: target };
+    },
+
+    pickUpActor(actorId) {
+        if (this.carriedActorId) return { ok: false, reason: 'Already carrying an actor! Press [R] to drop/bind or [E] at a Cage.' };
+        const a = this.getActor(actorId);
+        if (!a || a.containedIn) return { ok: false, reason: 'Actor unavailable.' };
+        if (!a.isKO && !a.bound) return { ok: false, reason: `${a.name} is still conscious! Knock them out [J] to <=15% HP first.` };
+        a.carriedBy = 'player';
+        this.carriedActorId = a.id;
+        return { ok: true, actor: a };
+    },
+
+    dropOrBindCarried(x, z, bind = true) {
+        if (!this.carriedActorId) return { ok: false, reason: 'Not carrying anyone.' };
+        const a = this.getActor(this.carriedActorId);
+        this.carriedActorId = null;
+        if (!a) return { ok: false };
+        a.carriedBy = null;
+        a.x = x + 1.5;
+        a.z = z + 1.5;
+        if (bind) a.bound = true;
+        return { ok: true, actor: a, bound: a.bound };
+    },
+
+    lockCarriedInCage(cageId) {
+        if (!this.carriedActorId) return { ok: false, reason: 'Carry a KO/bound actor first before locking in a Cage.' };
+        const cage = this.cages.find(c => c.id === cageId);
+        const a = this.getActor(this.carriedActorId);
+        if (!cage || !a) return { ok: false };
+        a.carriedBy = null;
+        a.containedIn = cage.id;
+        a.bound = true;
+        a.x = cage.x;
+        a.z = cage.z;
+        this.carriedActorId = null;
+        if (!cage.prisoners.includes(a.id)) cage.prisoners.push(a.id);
+        if (!TacticalSector20x20.prisoners.some(p => p.id === a.id)) {
+            TacticalSector20x20.prisoners.push({ id: a.id, name: a.name, houseId: a.houseId, interrogated: false });
+        }
+        return { ok: true, actor: a, cage };
+    },
+
+    syncCarriedPosition(x, z) {
+        if (!this.carriedActorId) return;
+        const a = this.getActor(this.carriedActorId);
+        if (a) { a.x = x; a.z = z; }
+    }
+};
+
+const EntropyShadeSystem = {
+    x: 0, z: 0,
+    currentVillageIdx: 0,
+    visitedThisShift: new Set(),
+    mutationsTriggered: 0,
+
+    step(day, clock) {
+        const totalHouses = NOBLE_HOUSES_19.length;
+        const idx = Math.floor((((day - 1) + (clock / 24)) / 14) * totalHouses) % totalHouses;
+        const target = NOBLE_HOUSES_19[idx] || NOBLE_HOUSES_19[0];
+        this.x += (target.x - this.x) * 0.22;
+        this.z += (target.z - this.z) * 0.22;
+        this.currentVillageIdx = idx;
+        if (!this.visitedThisShift.has(target.id)) {
+            this.visitedThisShift.add(target.id);
+            this.mutationsTriggered++;
+            MicroPhysicsAndVoid.addVoidTaint(0.04, 0.55);
+            return { enteredHouse: target, mutationsTriggered: this.mutationsTriggered };
+        }
+        return null;
+    },
+
+    resetShift() {
+        this.visitedThisShift.clear();
+    }
+};
+
+const RelativityTimeSystem = {
+    inTimeDilation: false,
+    dilationDaysRemaining: 0,
+    visualShiftFlashTimer: 0,
+    horizonRotationDeg: 0,
+
+    getBiome(x, z) {
+        if (z <= -162) return 'ENDLESS_DUNES';
+        if (z <= -130) return 'MOUNTAIN_RING';
+        return 'DARK_FOREST';
+    },
+
+    onShiftTrigger(x, z) {
+        const biome = this.getBiome(x, z);
+        this.visualShiftFlashTimer = 4.0;
+        this.horizonRotationDeg = (this.horizonRotationDeg + 18) % 360;
+        if (biome === 'MOUNTAIN_RING' || biome === 'ENDLESS_DUNES') {
+            this.inTimeDilation = true;
+            this.dilationDaysRemaining = 7;
+            return { dilated: true, biome, extraDays: 7 };
+        }
+        this.inTimeDilation = false;
+        this.dilationDaysRemaining = 0;
+        return { dilated: false, biome, extraDays: 0 };
+    },
+
+    stepDilationDay() {
+        if (!this.inTimeDilation) return false;
+        this.dilationDaysRemaining = Math.max(0, this.dilationDaysRemaining - 1);
+        if (this.dilationDaysRemaining === 0) {
+            this.inTimeDilation = false;
+            return true;
+        }
+        return false;
+    },
+
+    checkForestReentry(x, z) {
+        if (!this.inTimeDilation) return null;
+        if (this.getBiome(x, z) === 'DARK_FOREST') {
+            const skipped = this.dilationDaysRemaining;
+            this.inTimeDilation = false;
+            this.dilationDaysRemaining = 0;
+            this.visualShiftFlashTimer = 2.5;
+            return { snapped: true, skippedDays: skipped };
+        }
+        return null;
+    }
+};
+const HeraldSeedLifecycle = {
+    seedNode: { x: -115, z: 40, pickedUp: false, planted: false, bloomed: false },
+    carryingSeed: false,
+    defenseTimer: 0,
+    ambushStalkers: [],
+
+    pickUpSeed(x, z) {
+        if (this.seedNode.pickedUp || this.seedNode.planted) return { ok: false };
+        if (Math.hypot(this.seedNode.x - x, this.seedNode.z - z) > 10) return { ok: false, reason: 'Too far from Seed Node (-115, 40).' };
+        this.seedNode.pickedUp = true;
+        this.carryingSeed = true;
+        return { ok: true, msg: 'Picked up the Luminous Seed! Carry it to the World-Tree (-95, -20) — it feeds on your warmth in transit.' };
+    },
+
+    plantAtWorldTree(x, z) {
+        if (!this.carryingSeed) return { ok: false, reason: 'Find and carry the Seed Node (-115, 40) first.' };
+        if (Math.hypot(SANCTUARIES.world_tree.x - x, SANCTUARIES.world_tree.z - z) > 16) {
+            return { ok: false, reason: 'Must stand at the World-Tree (-95, -20) to plant the Seed.' };
+        }
+        this.carryingSeed = false;
+        this.seedNode.planted = true;
+        this.defenseTimer = 10.0;
+        this.ambushStalkers = [
+            { id: 'seed_stalker_1', name: 'Sovereign Hound', hp: 50, x: SANCTUARIES.world_tree.x + 10, z: SANCTUARIES.world_tree.z + 8 },
+            { id: 'seed_stalker_2', name: 'Ash Stalker', hp: 50, x: SANCTUARIES.world_tree.x - 10, z: SANCTUARIES.world_tree.z + 8 }
+        ];
+        return { ok: true, msg: 'Seed planted into the World-Tree! Defend the roots for 10s against Sovereign Stalkers!' };
+    },
+
+    step(dt) {
+        if (this.carryingSeed) GameState.warmth = Math.max(0, GameState.warmth - 1.4 * dt);
+        if (this.seedNode.planted && !this.seedNode.bloomed && this.defenseTimer > 0) {
+            this.defenseTimer = Math.max(0, this.defenseTimer - dt);
+            if (this.defenseTimer <= 0) {
+                this.seedNode.bloomed = true;
+                GameState.heraldOfSeed = true;
+                GameState.storyDensity += 10;
+                CompactedHistoryEngine.mintFactPacket('HERALD_SEED', 'World-Tree Herald Bloom', 'Physical Seed planted & defended at the World-Tree.', 'SURFACE_VILLAGES', 'SUPPRESSED_ROOT');
+                return { bloomed: true };
+            }
+        }
+        return null;
+    }
+};
+
+const TradeWindowSystem = {
+    activeMerchantId: null,
+    prices: { fuelCrates: 28, rations: 8, ironCages: 18, coldResin: 14 },
+
+    buyItem(merchantId, itemKey) {
+        const m = WorldNodesSystem.getActor(merchantId);
+        if (!m || !m.inventory || (m.inventory[itemKey] || 0) <= 0) return { ok: false, msg: 'Out of stock in Merchant inventory.' };
+        const price = this.prices[itemKey] || 15;
+        if (GameState.tallies < price) return { ok: false, msg: `Need ${price} Tallies.` };
+        GameState.tallies -= price;
+        m.inventory[itemKey]--;
+        m.baseTallyReserve += price;
+        if (itemKey === 'fuelCrates') GameState.fuel++;
+        else if (itemKey === 'rations') GameState.hunger = Math.min(100, GameState.hunger + 35);
+        return { ok: true, msg: `Purchased 1 ${itemKey} (-${price}T) from ${m.name}.` };
+    },
+
+    sellFactDossier(merchantId, packetIndex = 0) {
+        const m = WorldNodesSystem.getActor(merchantId);
+        const pkt = CompactedHistoryEngine.packets[packetIndex];
+        if (!m || !pkt) return { ok: false, msg: 'No Fact Dossier or Merchant available.' };
+        const rivalBonus = (pkt.ceiling === 'THE_CROWN' && m.houseId !== 'aethel') ? 2.0 : 1.0;
+        const payout = Math.round(35 * rivalBonus);
+        GameState.tallies += payout;
+        m.baseTallyReserve = Math.max(0, m.baseTallyReserve - payout);
+        CompactedHistoryEngine.packets.splice(packetIndex, 1);
+        return { ok: true, payout, rivalBonus, dossierTitle: pkt.eventTitle, msg: `Sold "${pkt.eventTitle}" to ${m.name} (+${payout}T${rivalBonus > 1 ? ' • 2x Rival Bonus' : ''}).` };
+    }
+};
+
+const DialogueRegistry = {
+    activeActorId: null,
+    currentLine: '',
+    currentOptions: [],
+
+    openForActor(actor) {
+        if (!actor) return null;
+        this.activeActorId = actor.id;
+        const opts = [];
+
+        if (actor.isKO || actor.bound) {
+            this.currentLine = `[${actor.name} is ${actor.isKO ? 'UNCONSCIOUS' : 'BOUND'} • HP ${Math.round(actor.hp)}/${actor.maxHp}]`;
+            opts.push({ label: 'PICK UP / CARRY (KENSHI LAW)', fn: () => { const r = WorldNodesSystem.pickUpActor(actor.id); this.close(); BetaUI.toast(r.ok ? `Carrying ${r.actor.name} — take to a Cage [E] or Drop/Bind [R]` : r.reason); } });
+            opts.push({ label: 'LEAVE ON GROUND', fn: () => this.close() });
+            this.currentOptions = opts;
+            return this;
+        }
+
+        if (actor.role === 'MERCHANT') {
+            this.currentLine = GameState.heat >= 100
+                ? `"Keep your hood down, seeker. You've got ${Math.ceil(GameState.heat / 10)} Chancery posters hanging—make your trade quick."`
+                : `"Ledgers balanced. Looking to buy barrier fuel, iron cages, or offload any Fact Dossiers?"`;
+            opts.push({ label: 'OPEN TRADE WINDOW (BUY / SELL INFO)', fn: () => { TradeWindowSystem.activeMerchantId = actor.id; this.close(); BetaUI.openModal('TRADE'); } });
+            if (CompactedHistoryEngine.packets.length > 0) {
+                opts.push({ label: `QUICK-SELL TOP DOSSIER (${CompactedHistoryEngine.packets[0].eventTitle})`, fn: () => { const r = TradeWindowSystem.sellFactDossier(actor.id, 0); BetaUI.toast(r.msg); this.openForActor(actor); BetaUI.renderKenshiDialogue?.(); } });
+            }
+        } else if (actor.role === 'GUARD') {
+            this.currentLine = GameState.heat > 0
+                ? `"Halt! Chancery tallies show ${GameState.heat} Heat under your name."`
+                : `"Keep your blades sheathed inside the Citadel perimeter, hired hand."`;
+            if (GameState.heat > 0 && GameState.tallies >= 30) {
+                opts.push({ label: 'PAY CHANCERY BRIBE (-50 HEAT, 30T)', fn: () => { GameState.tallies -= 30; GameState.heat = Math.max(0, GameState.heat - 50); BetaUI.toast('Bribed Sentinel (-50 Heat).'); this.openForActor(actor); BetaUI.renderKenshiDialogue?.(); } });
+            }
+            if (WorldNodesSystem.carriedActorId) {
+                opts.push({ label: 'SURRENDER CARRIED PRISONER (+40T)', fn: () => { const a = WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId); WorldNodesSystem.carriedActorId = null; if (a) a.containedIn = 'chancery'; GameState.tallies += 40; BetaUI.toast('Turned in prisoner (+40T).'); this.close(); } });
+            }
+        } else if (actor.role === 'TAVERN') {
+            this.currentLine = `"${TavernWhisperAndDossier.getDay1Whisper(GameState.day)}"`;
+            opts.push({ label: 'BUY RATION & WARMTH REST (10T)', fn: () => { if (GameState.tallies >= 10) { GameState.tallies -= 10; GameState.hunger = 100; GameState.warmth = 100; GameState.hp = GameState.maxHp; BetaUI.toast('Rested & Fed (+100% Vitae/Hunger/Warmth).'); } else BetaUI.toast('Need 10 Tallies.'); this.close(); } });
+            opts.push({ label: 'OPEN KNOWN CHARACTERS DOSSIER', fn: () => { this.close(); BetaUI.openModal('CODEX', 'KORVAN'); } });
+        } else {
+            this.currentLine = GameState.heraldOfSeed
+                ? `"The World-Tree's roots hum around you, Herald. House ${actor.houseId.toUpperCase()} awaits your counsel."`
+                : `"Watch the Churn outside the domes—the Entropy Shade passes every 14 days."`;
+            opts.push({ label: 'ASK ABOUT LOCAL HOUSE SEAT', fn: () => { this.close(); BetaUI.openModal('SITE', 'OVERVIEW'); } });
+        }
+
+        opts.push({ label: 'WALK AWAY [ESC]', fn: () => this.close() });
+        this.currentOptions = opts;
+        return this;
+    },
+
+    close() {
+        this.activeActorId = null;
+        this.currentOptions = [];
+        if (typeof document !== 'undefined') document.getElementById('kenshi-dialogue-box')?.classList.add('hidden');
+    }
+};
+
 // === [MODULE: 04_three_world_viewport.js] — Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs ===
 // === [MODULE: 04_three_world_viewport.js] — Offline Three.js Dual Camera (60deg OTS / 25deg Classic Isometric) & 3D World ===
 
@@ -96423,6 +96777,32 @@ const World3D = {
             this.scene.add(new THREE.Line(g, riverMat));
         });
 
+        // Physical Living World Nodes: NPCs, Quest Boards, Cages, Seed & Wandering Entropy Shade
+        this.actorMeshes = {};
+        if (typeof WorldNodesSystem !== 'undefined') {
+            WorldNodesSystem.actors.forEach(a => {
+                const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc));
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 2.5, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
+                m.position.set(a.x, 1.25, a.z);
+                this.scene.add(m);
+                this.actorMeshes[a.id] = m;
+            });
+            WorldNodesSystem.questBoards.forEach(b => {
+                const bm = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.4), new THREE.MeshPhongMaterial({ color: 0xb45309, flatShading: true }));
+                bm.position.set(b.x, 1.4, b.z);
+                this.scene.add(bm);
+            });
+            WorldNodesSystem.cages.forEach(c => {
+                const cm = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.0, 2.8), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true }));
+                cm.position.set(c.x, 1.5, c.z);
+                this.scene.add(cm);
+            });
+        }
+        this.seedMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+        if (typeof HeraldSeedLifecycle !== 'undefined') this.seedMesh.position.set(HeraldSeedLifecycle.seedNode.x, 1.2, HeraldSeedLifecycle.seedNode.z);
+        this.entropyShadeMesh = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0x7e22ce, wireframe: true }));
+        this.scene.add(this.seedMesh, this.entropyShadeMesh);
+
         window.addEventListener('resize', () => {
             if (!this.camera || !this.renderer) return;
             this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -96474,6 +96854,39 @@ const World3D = {
                 if (b.mixer) b.mixer.update(0.016);
                 if (b.creatureUniforms) b.creatureUniforms.uTime.value = t;
             }
+        }
+        if (this.actorMeshes && typeof WorldNodesSystem !== 'undefined') {
+            WorldNodesSystem.actors.forEach(a => {
+                const m = this.actorMeshes[a.id];
+                if (!m) return;
+                if (a.carriedBy === 'player') {
+                    m.position.set(GameState.x + 0.8, 2.6, GameState.z);
+                    m.rotation.z = Math.PI * 0.5;
+                } else if (a.isKO || a.bound) {
+                    m.position.set(a.x, 0.55, a.z);
+                    m.rotation.z = Math.PI * 0.5;
+                } else {
+                    m.position.set(a.x, 1.25, a.z);
+                    m.rotation.z = 0;
+                }
+            });
+        }
+        if (this.entropyShadeMesh && typeof EntropyShadeSystem !== 'undefined') {
+            this.entropyShadeMesh.position.set(EntropyShadeSystem.x, 3.0 + Math.sin(t * 3) * 0.4, EntropyShadeSystem.z);
+            this.entropyShadeMesh.rotation.y = t * 1.4;
+        }
+        if (this.seedMesh && typeof HeraldSeedLifecycle !== 'undefined') {
+            this.seedMesh.visible = !HeraldSeedLifecycle.seedNode.pickedUp && !HeraldSeedLifecycle.seedNode.planted;
+            this.seedMesh.rotation.y = t * 2.0;
+        }
+        if (this.worldTreeMesh && this.worldTreeMesh.children[1]) {
+            this.worldTreeMesh.children[1].material.color.setHex(GameState.heraldOfSeed ? 0x22c55e : 0x166534);
+        }
+        if (typeof RelativityTimeSystem !== 'undefined') {
+            const flash = RelativityTimeSystem.visualShiftFlashTimer > 0;
+            const bgHex = flash ? 0xe2e8f0 : (RelativityTimeSystem.inTimeDilation ? 0x1e293b : 0x090b12);
+            this.scene.background.setHex(bgHex);
+            this.scene.fog.color.setHex(bgHex);
         }
 
         if (GameState.camMode === 'ISO') {
@@ -96575,13 +96988,29 @@ const BetaUI = {
 
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
-        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 28 ? near.data.name.toUpperCase() : `THE CHURN (NEAREST: ${near.data.name.toUpperCase()})`);
+        const biome = RelativityTimeSystem.getBiome(GameState.x, GameState.z);
+        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 28 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (NEAR: ${near.data.name.toUpperCase()})`);
         document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
+        const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
+        const carried = WorldNodesSystem.carriedActorId ? WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId) : null;
+        let promptTxt = 'Move [WASD] • Strike/KO [J] • +1 Day [K] • Inspect Seat [SITE]';
+        if (carried && nearNode?.kind === 'CAGE') promptTxt = `[E] LOCK ${carried.name.toUpperCase()} IN ${nearNode.data.name.toUpperCase()} • [R] DROP/BIND`;
+        else if (carried) promptTxt = `Carrying ${carried.name} • Walk to a Cage [E] or [R] Drop/Bind`;
+        else if (nearNode?.kind === 'ACTOR') promptTxt = nearNode.data.isKO ? `[E] PICK UP KO'D ${nearNode.data.name.toUpperCase()}` : `[E] TALK (KENSHI) TO ${nearNode.data.name.toUpperCase()} • [J] STRIKE/KO`;
+        else if (nearNode?.kind === 'BOARD') promptTxt = `[E] OPEN ${nearNode.data.name.toUpperCase()} (QUEST BOARD MENU)`;
+        else if (nearNode?.kind === 'CAGE') promptTxt = `[E] INSPECT ${nearNode.data.name.toUpperCase()} (${nearNode.data.prisoners.length} Caged)`;
+        else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
+        else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
+        const promptEl = document.getElementById('hud-prompt');
+        if (promptEl) promptEl.textContent = promptTxt;
         document.getElementById('btn-cam').textContent = GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°';
         document.getElementById('btn-focus').classList.toggle('active', GameState.focusActive);
         document.getElementById('btn-void').classList.toggle('active', GameState.sensoryVoid);
 
         const pills = [];
+        if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
+        if (carried) pills.push(`<span class="badge" style="color:#fbbf24;">CARRYING: ${carried.name}</span>`);
+        if (HeraldSeedLifecycle.carryingSeed) pills.push(`<span class="badge" style="color:#4ade80;">CARRYING SEED (-WARMTH)</span>`);
         if (GameState.foundationFireTimer > 0) pills.push(`<span class="badge" style="color:#fbbf24; border-color:#f59e0b;">FOUNDATION FIRE +200%</span>`);
         if (GameState.crowAwakened) pills.push(`<span class="badge" style="color:#22d3ee;">CROW 1.5x WARD</span>`);
         if (GameState.orbMarkActive) pills.push(`<span class="badge" style="color:#fca5a5;">HUNTSMAN MARK</span>`);
@@ -96589,6 +97018,8 @@ const BetaUI = {
         if (GameState.perfectBreakthrough) pills.push(`<span class="badge" style="color:#e879f9;">195+ BREAKTHROUGH</span>`);
         if (MicroPhysicsAndVoid.voidTaint > 0) pills.push(`<span class="badge" style="color:#c084fc;">VOID TAINT ${Math.round(MicroPhysicsAndVoid.voidTaint * 100)}% (${MicroPhysicsAndVoid.weibullBloomMult}x)</span>`);
         if (GeometerSystem.entropyMultiplier > 1) pills.push(`<span class="badge" style="color:#f43f5e;">10x ENTROPY / 2.5x SURGE</span>`);
+        const shadeHouse = NOBLE_HOUSES_19[EntropyShadeSystem.currentVillageIdx];
+        if (shadeHouse) pills.push(`<span class="badge" style="color:#d8b4fe;">SHADE @ ${shadeHouse.seat.toUpperCase()}</span>`);
         document.getElementById('hud-status-pills').innerHTML = pills.join('');
     },
 
@@ -96634,6 +97065,10 @@ const BetaUI = {
             this.renderTacticalModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'ASSET_FORGE') {
             this.renderAssetForgeModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'TRADE') {
+            this.renderTradeModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'QUEST_BOARD') {
+            this.renderQuestBoardModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'FLESH') {
             this.renderFleshModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'SITE') {
@@ -97220,6 +97655,99 @@ const BetaUI = {
             await AssetRegistry.deleteGlbOverride(slotEl.value);
             this.toast(`Cleared ${slotEl.value} -> Procedural Fallback active.`);
         });
+    },
+
+    renderKenshiDialogue() {
+        const box = typeof document !== 'undefined' ? document.getElementById('kenshi-dialogue-box') : null;
+        if (!box) return;
+        const actor = DialogueRegistry.activeActorId ? WorldNodesSystem.getActor(DialogueRegistry.activeActorId) : null;
+        if (!actor) { box.classList.add('hidden'); return; }
+        box.classList.remove('hidden');
+        document.getElementById('kd-speaker').textContent = `${actor.name.toUpperCase()} (${actor.role})`;
+        document.getElementById('kd-line').textContent = DialogueRegistry.currentLine;
+        const optWrap = document.getElementById('kd-options');
+        optWrap.innerHTML = '';
+        DialogueRegistry.currentOptions.forEach((o, i) => {
+            const b = document.createElement('button');
+            b.className = 'btn-ui';
+            b.style.textAlign = 'left';
+            b.textContent = `${i + 1}. ${o.label}`;
+            b.onclick = o.fn;
+            optWrap.appendChild(b);
+        });
+    },
+
+    renderTradeModal(titleEl, subEl, bodyEl) {
+        const m = WorldNodesSystem.getActor(TradeWindowSystem.activeMerchantId) || WorldNodesSystem.actors[0];
+        titleEl.textContent = `TRADE WINDOW // ${m.name.toUpperCase()}`;
+        subEl.textContent = `Merchant Tallies: ${m.baseTallyReserve}T • Your Tallies: ${GameState.tallies}T • Fact Dossiers: ${CompactedHistoryEngine.packets.length}`;
+
+        const invGrid = document.createElement('div');
+        invGrid.className = 'grid-2';
+        const buyCard = document.createElement('div');
+        buyCard.className = 'sub-card';
+        buyCard.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:6px;">MERCHANT INVENTORY (BUY)</div>`;
+        Object.entries(m.inventory || {}).forEach(([k, qty]) => {
+            const price = TradeWindowSystem.prices[k] || 15;
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; font-size:11px;';
+            row.innerHTML = `<span>${k} (Stock: <b>${qty}</b>)</span>`;
+            const b = document.createElement('button');
+            b.className = 'btn-ui'; b.disabled = qty <= 0;
+            b.textContent = qty <= 0 ? 'OUT OF STOCK' : `BUY (${price}T)`;
+            b.onclick = () => { const r = TradeWindowSystem.buyItem(m.id, k); this.toast(r.msg); this.renderModal(); };
+            row.appendChild(b); buyCard.appendChild(row);
+        });
+
+        const sellCard = document.createElement('div');
+        sellCard.className = 'sub-card';
+        sellCard.innerHTML = `<div style="color:#22d3ee; font-weight:700; margin-bottom:6px;">SELL FACT DOSSIERS (INTEL)</div>`;
+        if (!CompactedHistoryEngine.packets.length) {
+            sellCard.innerHTML += `<div style="font-size:11px; color:#94a3b8;">No Fact Dossiers held. Knock out &amp; Cage a Specialist, or expose a Hidden Bad Deal!</div>`;
+        } else {
+            CompactedHistoryEngine.packets.forEach((pkt, idx) => {
+                const rival = pkt.ceiling === 'THE_CROWN' && m.houseId !== 'aethel';
+                const val = rival ? 70 : 35;
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; font-size:11px;';
+                row.innerHTML = `<span>${pkt.eventTitle} <span class="badge">${pkt.ceiling}</span></span>`;
+                const b = document.createElement('button');
+                b.className = 'btn-ui amber';
+                b.textContent = `SELL (+${val}T)`;
+                b.onclick = () => { const r = TradeWindowSystem.sellFactDossier(m.id, idx); this.toast(r.msg); this.renderModal(); };
+                row.appendChild(b); sellCard.appendChild(row);
+            });
+        }
+        invGrid.append(buyCard, sellCard);
+        bodyEl.appendChild(invGrid);
+    },
+
+    renderQuestBoardModal(titleEl, subEl, bodyEl) {
+        titleEl.textContent = `QUEST & CAREERS BOARD // GUILD RANK: ${GuildAndPoliticsSystem.ranks[GuildAndPoliticsSystem.guildRankIdx]}`;
+        subEl.textContent = 'Simulation-Backed Contracts (Careers, Anime Tropes & Fractal Cascade Recoveries)';
+        const avail = [...SKILL_MATRIX_56, VOID_NAVIGATOR_CAREER].filter(s => SkillEngine.canSeeCareerOnBoard(s, GameState.day, GameState.houseFavor));
+        const top = document.createElement('div');
+        top.className = 'grid-2';
+        const cCard = document.createElement('div');
+        cCard.className = 'sub-card';
+        cCard.innerHTML = `<div style="color:#34d399; font-weight:700; margin-bottom:6px;">DAY-${GameState.day} CAREER CONTRACTS (${avail.length} VISIBLE)</div>`;
+        avail.slice(0, 6).forEach(sk => {
+            const b = document.createElement('button'); b.className = 'btn-ui'; b.style.margin = '2px 4px 2px 0';
+            b.textContent = `T${sk.tier}: ${sk.name}`;
+            b.onclick = () => { ContractHunterSystem.acceptLiaisonContract(sk.id, sk.name); this.toast(`Accepted ${sk.name} — Shadow Hunter watching!`); this.closeModal(); };
+            cCard.appendChild(b);
+        });
+        const tCard = document.createElement('div');
+        tCard.className = 'sub-card';
+        tCard.innerHTML = `<div style="color:#fbbf24; font-weight:700; margin-bottom:6px;">GUILD ANIME TROPES & CASCADE BOUNTIES</div>`;
+        GuildAndPoliticsSystem.animeTropes.forEach(tr => {
+            const b = document.createElement('button'); b.className = 'btn-ui'; b.style.margin = '2px 4px 2px 0';
+            b.textContent = tr.name;
+            b.onclick = () => { const r = GuildAndPoliticsSystem.completeAnimeTrope(tr.id); this.toast(`${r.rank} • Completed ${tr.name} (+30T)`); this.renderModal(); };
+            tCard.appendChild(b);
+        });
+        top.append(cCard, tCard);
+        bodyEl.appendChild(top);
     }
 };
 
@@ -97271,6 +97799,15 @@ function advanceDayAndShift(days = 1) {
         GameState.day++;
         const decayed = SkillEngine.applyDailyAtrophyRollover(GameState.day);
         if (decayed.length) BetaUI.toast(`>185 Differential Atrophy: ${decayed.slice(0, 3).join(', ')}`);
+        if (RelativityTimeSystem.inTimeDilation) {
+            const dilationExpired = RelativityTimeSystem.stepDilationDay();
+            if (dilationExpired) {
+                completeForestShiftAfterDilation();
+            } else {
+                BetaUI.toast(`Time Dilation (${RelativityTimeSystem.getBiome(GameState.x, GameState.z)}): ${RelativityTimeSystem.dilationDaysRemaining} extra days before Forest returns!`);
+            }
+            continue;
+        }
         if (GameState.day > 14 && GameState.clock >= 6.0) {
             triggerDawnShift0600();
         }
@@ -97278,32 +97815,60 @@ function advanceDayAndShift(days = 1) {
     BetaUI.syncHud();
 }
 
-function triggerDawnShift0600() {
+function completeForestShiftAfterDilation() {
     GameState.day = 1;
     GameState.shiftCount++;
+    EntropyShadeSystem.resetShift();
     CompactedHistoryEngine.erodeAllPackets();
     World3D.rebuildShiftFlora();
     FloraSystem.respawnAll();
     BetaSFX.shift();
+    BetaUI.toast(`FOREST RETURNED (SHIFT #${GameState.shiftCount}): Paths rotated & flora respawned!`);
+}
+
+function triggerDawnShift0600() {
+    const rel = RelativityTimeSystem.onShiftTrigger(GameState.x, GameState.z);
+    if (rel.dilated) {
+        BetaSFX.shift();
+        BetaUI.toast(`06:00 SHIFT WITNESSED FROM ${rel.biome}: +7 EXTRA DAYS TIME DILATION! (Entering Forest skips remaining time)`);
+        return;
+    }
+    completeForestShiftAfterDilation();
     if (GameState.hunger <= 15 && GameState.warmth <= 15 && !GameState.wendigoForm) {
         GameState.wendigoForm = true;
         GameState.wendigoKillsNeeded = 3;
         CompactedHistoryEngine.mintFactPacket('SHIFT', 'Frost-Starvation Wendigo Rebirth', 'Starvation + Freezing at 06:00 Dawn Shift turned a seeker feral.', 'SURFACE_VILLAGES', 'SUPPRESSED_ROOT');
     }
-    BetaUI.toast(`06:00 DAWN SHIFT #${GameState.shiftCount} (POEM #11)! Paths rotated & 28 biome flora nodes respawned.`);
 }
 
 function bindBetaInputs() {
     if (typeof window === 'undefined') return;
     window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
-        if (e.code === 'Escape' && GameState.activeModal) { BetaUI.closeModal(); return; }
+        if (e.code === 'Escape') {
+            if (GameState.activeModal) BetaUI.closeModal();
+            else if (DialogueRegistry.activeActorId) DialogueRegistry.close();
+            return;
+        }
         if (GameState.activeModal) return;
         if (e.code === 'KeyV') toggleCamMode();
         else if (e.code === 'KeyF') toggleFocusMode();
         else if (e.code === 'KeyX') triggerCrowShadowBlink();
         else if (e.code === 'KeyZ') toggleSensoryVoid();
         else if (e.code === 'KeyT') tearWantedPoster();
+        else if (e.code === 'KeyJ') {
+            const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
+            if (!hit.hit) BetaUI.toast(hit.reason);
+            else if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
+            else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
+        }
+        else if (e.code === 'KeyR') {
+            const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
+            BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
+        }
+        else if (e.code === 'KeyK') {
+            advanceDayAndShift(1);
+        }
         else if (e.code === 'KeyC') BetaUI.openModal('FLESH');
         else if (e.code === 'KeyM') BetaUI.openModal('ATLAS');
         else if (e.code === 'KeyB') BetaUI.openModal('OBSERVATORY');
@@ -97311,6 +97876,30 @@ function bindBetaInputs() {
         else if (e.code === 'KeyU') BetaUI.openModal('ASSET_FORGE');
         else if (e.code === 'KeyL') BetaUI.openModal('CODEX', 'POEMS');
         else if (e.code === 'KeyE') {
+            const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
+            if (WorldNodesSystem.carriedActorId && nearNode?.kind === 'CAGE') {
+                const lockRes = WorldNodesSystem.lockCarriedInCage(nearNode.data.id);
+                if (lockRes.ok) { BetaSFX.carve(); BetaUI.toast(`Locked ${lockRes.actor.name} inside ${lockRes.cage.name}! Inspect [G] Inquest Chamber!`); }
+                return;
+            }
+            if (nearNode?.kind === 'ACTOR') {
+                if (nearNode.data.isKO) {
+                    const pk = WorldNodesSystem.pickUpActor(nearNode.data.id);
+                    BetaUI.toast(pk.ok ? `Picked up KO'd ${pk.actor.name}! Carry to a Cage [E] or Drop/Bind [R].` : pk.reason);
+                } else {
+                    DialogueRegistry.openForActor(nearNode.data);
+                    BetaUI.renderKenshiDialogue();
+                }
+                return;
+            }
+            if (nearNode?.kind === 'BOARD') { BetaUI.openModal('QUEST_BOARD'); return; }
+            if (nearNode?.kind === 'CAGE') { BetaUI.openModal('TACTICAL'); return; }
+            const seedPick = HeraldSeedLifecycle.pickUpSeed(GameState.x, GameState.z);
+            if (seedPick.ok) { BetaSFX.coin(); BetaUI.toast(seedPick.msg); return; }
+            if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) {
+                const plant = HeraldSeedLifecycle.plantAtWorldTree(GameState.x, GameState.z);
+                BetaSFX.carve(); BetaUI.toast(plant.msg); return;
+            }
             const rescued = TileGrid5x5.rescueNearestLost(GameState.x, GameState.z);
             if (rescued) { BetaSFX.coin(); BetaUI.toast(`Rescued ${rescued.name} (+18T)!`); return; }
             const harv = FloraSystem.harvestNearest(GameState.x, GameState.z);
@@ -97360,9 +97949,29 @@ function stepSimulation(dt) {
                 if (res.spawnedLost) BetaUI.toast(`1% Deep-Wilderness Discovery: ${res.actor.name} spotted on [${tile.key}]!`);
             }
             MicroPhysicsAndVoid.rollMaterialPermutation();
+            WorldNodesSystem.syncCarriedPosition(GameState.x, GameState.z);
+            const snap = RelativityTimeSystem.checkForestReentry(GameState.x, GameState.z);
+            if (snap && snap.snapped) {
+                completeForestShiftAfterDilation();
+                BetaUI.toast(`Re-entered Dark Forest -> Skipped remaining ${snap.skippedDays} dilated days!`);
+            }
+            if (DialogueRegistry.activeActorId) {
+                const da = WorldNodesSystem.getActor(DialogueRegistry.activeActorId);
+                if (!da || Math.hypot(da.x - GameState.x, da.z - GameState.z) > 16) DialogueRegistry.close();
+            }
         }
     }
 
+    if (RelativityTimeSystem.visualShiftFlashTimer > 0) RelativityTimeSystem.visualShiftFlashTimer = Math.max(0, RelativityTimeSystem.visualShiftFlashTimer - dt);
+    const shadeEvt = EntropyShadeSystem.step(GameState.day, GameState.clock);
+    if (shadeEvt && shadeEvt.enteredHouse) {
+        BetaUI.toast(`ENTROPY SHADE entered ${shadeEvt.enteredHouse.seat} (Mutation Wave #${shadeEvt.mutationsTriggered})`);
+    }
+    const seedBloom = HeraldSeedLifecycle.step(dt);
+    if (seedBloom && seedBloom.bloomed) {
+        BetaSFX.carve();
+        BetaUI.toast('WORLD-TREE BLOOMED! You are now a Herald of the Seed!');
+    }
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);
     const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 8 * dt;

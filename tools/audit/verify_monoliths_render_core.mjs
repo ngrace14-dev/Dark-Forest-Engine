@@ -85,10 +85,10 @@ const betaHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'u
 const betaIdxJson = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
 const betaLines = betaHtml.split('\n');
 const betaMods = betaIdxJson.modules.filter(m => m.file.startsWith('modules/'));
-assert.equal(betaMods.length, 9, 'beta_monolith must compile all 9 Phase 2.6 modules');
+assert.equal(betaMods.length, 10, 'beta_monolith must compile all 10 Phase 3.1 modules');
 const betaSlice = [
     ...betaMods.flatMap(m => betaLines.slice(m.exportLineRange[0] - 1, m.exportLineRange[1])),
-    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge })'
+    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge, WorldNodesSystem, EntropyShadeSystem, RelativityTimeSystem, HeraldSeedLifecycle, TradeWindowSystem, DialogueRegistry })'
 ].join('\n');
 const betaVm = {
     window: {},
@@ -242,6 +242,40 @@ assert.equal(sovEv.unit.to, 'VAMPIRE');
 assert.equal(betaOut.CompanionSyncBridge.toggleHudPerspective(), 'MOBILE_COMMANDER_GLOBAL');
 const syncPkt = betaOut.CompanionSyncBridge.emitSyncPacket();
 assert.equal(syncPkt.protocol, 'DFE-COMPANION-SYNC-1.0');
+
+// Phase 3.1: Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue & Trade Window, Entropy Shade, 7-Day Mountain Time Dilation & Herald Seed Lifecycle
+const sp = betaOut.WorldNodesSystem.getActor('npc_liaison_shadowfen');
+assert.equal(betaOut.WorldNodesSystem.pickUpActor(sp.id).ok, false, 'Cannot pick up conscious actor');
+betaOut.WorldNodesSystem.strikeNearestActor(sp.x, sp.z, 40);
+const koStrike = betaOut.WorldNodesSystem.strikeNearestActor(sp.x, sp.z, 40);
+assert.equal(koStrike.knockedOut, true, 'Actor at <=15% HP must enter isKO state');
+assert.equal(betaOut.WorldNodesSystem.pickUpActor(sp.id).ok, true, 'Must pick up KO actor');
+const cageLock = betaOut.WorldNodesSystem.lockCarriedInCage('cage_citadel_inquest');
+assert.equal(cageLock.ok, true, 'Must lock carried actor inside physical Cage');
+const cageInq = betaOut.FacilityGrid6Stage.interrogatePrisoner(sp.id);
+assert.equal(cageInq.ok, true, 'Caged actor must be interrogatable in Inquest Chamber');
+
+const crowMerch = betaOut.WorldNodesSystem.getActor('npc_broker_crow');
+const dlg = betaOut.DialogueRegistry.openForActor(crowMerch);
+assert.ok(dlg.currentOptions.some(o => o.label.includes('TRADE WINDOW')));
+const sellRes = betaOut.TradeWindowSystem.sellFactDossier(crowMerch.id, 0);
+assert.equal(sellRes.ok, true, 'Selling Fact Dossier via Trade Window must pay Tallies');
+
+for (let d = 1; d <= 14; d++) betaOut.EntropyShadeSystem.step(d, 12);
+assert.ok(betaOut.EntropyShadeSystem.mutationsTriggered >= 14, 'Entropy Shade must wander through villages across the 14-day Shift');
+
+const relShift = betaOut.RelativityTimeSystem.onShiftTrigger(0, -155); // Terminus Mountain Ring
+assert.equal(relShift.dilated, true);
+assert.equal(betaOut.RelativityTimeSystem.dilationDaysRemaining, 7, 'Mountain Ring during Shift must grant +7 extra days');
+const snapOut = betaOut.RelativityTimeSystem.checkForestReentry(0, 0);
+assert.equal(snapOut.snapped, true);
+assert.equal(snapOut.skippedDays, 7, 'Entering Forest during dilation must skip remaining days');
+
+assert.equal(betaOut.HeraldSeedLifecycle.pickUpSeed(-115, 40).ok, true);
+assert.equal(betaOut.HeraldSeedLifecycle.plantAtWorldTree(-95, -20).ok, true);
+const bloomOut = betaOut.HeraldSeedLifecycle.step(11);
+assert.equal(bloomOut.bloomed, true);
+assert.equal(betaOut.GameState.heraldOfSeed, true);
 
 // 2c. Verify doom_voxel_world renders pixels cleanly onto 320x240 framebuffer with controller.js wired
 const dvHtml = fs.readFileSync(path.join(exportsDir, 'doom_voxel_world.html'), 'utf8');

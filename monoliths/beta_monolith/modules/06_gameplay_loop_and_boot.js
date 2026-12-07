@@ -45,6 +45,15 @@ function advanceDayAndShift(days = 1) {
         GameState.day++;
         const decayed = SkillEngine.applyDailyAtrophyRollover(GameState.day);
         if (decayed.length) BetaUI.toast(`>185 Differential Atrophy: ${decayed.slice(0, 3).join(', ')}`);
+        if (RelativityTimeSystem.inTimeDilation) {
+            const dilationExpired = RelativityTimeSystem.stepDilationDay();
+            if (dilationExpired) {
+                completeForestShiftAfterDilation();
+            } else {
+                BetaUI.toast(`Time Dilation (${RelativityTimeSystem.getBiome(GameState.x, GameState.z)}): ${RelativityTimeSystem.dilationDaysRemaining} extra days before Forest returns!`);
+            }
+            continue;
+        }
         if (GameState.day > 14 && GameState.clock >= 6.0) {
             triggerDawnShift0600();
         }
@@ -52,32 +61,60 @@ function advanceDayAndShift(days = 1) {
     BetaUI.syncHud();
 }
 
-function triggerDawnShift0600() {
+function completeForestShiftAfterDilation() {
     GameState.day = 1;
     GameState.shiftCount++;
+    EntropyShadeSystem.resetShift();
     CompactedHistoryEngine.erodeAllPackets();
     World3D.rebuildShiftFlora();
     FloraSystem.respawnAll();
     BetaSFX.shift();
+    BetaUI.toast(`FOREST RETURNED (SHIFT #${GameState.shiftCount}): Paths rotated & flora respawned!`);
+}
+
+function triggerDawnShift0600() {
+    const rel = RelativityTimeSystem.onShiftTrigger(GameState.x, GameState.z);
+    if (rel.dilated) {
+        BetaSFX.shift();
+        BetaUI.toast(`06:00 SHIFT WITNESSED FROM ${rel.biome}: +7 EXTRA DAYS TIME DILATION! (Entering Forest skips remaining time)`);
+        return;
+    }
+    completeForestShiftAfterDilation();
     if (GameState.hunger <= 15 && GameState.warmth <= 15 && !GameState.wendigoForm) {
         GameState.wendigoForm = true;
         GameState.wendigoKillsNeeded = 3;
         CompactedHistoryEngine.mintFactPacket('SHIFT', 'Frost-Starvation Wendigo Rebirth', 'Starvation + Freezing at 06:00 Dawn Shift turned a seeker feral.', 'SURFACE_VILLAGES', 'SUPPRESSED_ROOT');
     }
-    BetaUI.toast(`06:00 DAWN SHIFT #${GameState.shiftCount} (POEM #11)! Paths rotated & 28 biome flora nodes respawned.`);
 }
 
 function bindBetaInputs() {
     if (typeof window === 'undefined') return;
     window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
-        if (e.code === 'Escape' && GameState.activeModal) { BetaUI.closeModal(); return; }
+        if (e.code === 'Escape') {
+            if (GameState.activeModal) BetaUI.closeModal();
+            else if (DialogueRegistry.activeActorId) DialogueRegistry.close();
+            return;
+        }
         if (GameState.activeModal) return;
         if (e.code === 'KeyV') toggleCamMode();
         else if (e.code === 'KeyF') toggleFocusMode();
         else if (e.code === 'KeyX') triggerCrowShadowBlink();
         else if (e.code === 'KeyZ') toggleSensoryVoid();
         else if (e.code === 'KeyT') tearWantedPoster();
+        else if (e.code === 'KeyJ') {
+            const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
+            if (!hit.hit) BetaUI.toast(hit.reason);
+            else if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
+            else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
+        }
+        else if (e.code === 'KeyR') {
+            const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
+            BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
+        }
+        else if (e.code === 'KeyK') {
+            advanceDayAndShift(1);
+        }
         else if (e.code === 'KeyC') BetaUI.openModal('FLESH');
         else if (e.code === 'KeyM') BetaUI.openModal('ATLAS');
         else if (e.code === 'KeyB') BetaUI.openModal('OBSERVATORY');
@@ -85,6 +122,30 @@ function bindBetaInputs() {
         else if (e.code === 'KeyU') BetaUI.openModal('ASSET_FORGE');
         else if (e.code === 'KeyL') BetaUI.openModal('CODEX', 'POEMS');
         else if (e.code === 'KeyE') {
+            const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
+            if (WorldNodesSystem.carriedActorId && nearNode?.kind === 'CAGE') {
+                const lockRes = WorldNodesSystem.lockCarriedInCage(nearNode.data.id);
+                if (lockRes.ok) { BetaSFX.carve(); BetaUI.toast(`Locked ${lockRes.actor.name} inside ${lockRes.cage.name}! Inspect [G] Inquest Chamber!`); }
+                return;
+            }
+            if (nearNode?.kind === 'ACTOR') {
+                if (nearNode.data.isKO) {
+                    const pk = WorldNodesSystem.pickUpActor(nearNode.data.id);
+                    BetaUI.toast(pk.ok ? `Picked up KO'd ${pk.actor.name}! Carry to a Cage [E] or Drop/Bind [R].` : pk.reason);
+                } else {
+                    DialogueRegistry.openForActor(nearNode.data);
+                    BetaUI.renderKenshiDialogue();
+                }
+                return;
+            }
+            if (nearNode?.kind === 'BOARD') { BetaUI.openModal('QUEST_BOARD'); return; }
+            if (nearNode?.kind === 'CAGE') { BetaUI.openModal('TACTICAL'); return; }
+            const seedPick = HeraldSeedLifecycle.pickUpSeed(GameState.x, GameState.z);
+            if (seedPick.ok) { BetaSFX.coin(); BetaUI.toast(seedPick.msg); return; }
+            if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) {
+                const plant = HeraldSeedLifecycle.plantAtWorldTree(GameState.x, GameState.z);
+                BetaSFX.carve(); BetaUI.toast(plant.msg); return;
+            }
             const rescued = TileGrid5x5.rescueNearestLost(GameState.x, GameState.z);
             if (rescued) { BetaSFX.coin(); BetaUI.toast(`Rescued ${rescued.name} (+18T)!`); return; }
             const harv = FloraSystem.harvestNearest(GameState.x, GameState.z);
@@ -134,9 +195,29 @@ function stepSimulation(dt) {
                 if (res.spawnedLost) BetaUI.toast(`1% Deep-Wilderness Discovery: ${res.actor.name} spotted on [${tile.key}]!`);
             }
             MicroPhysicsAndVoid.rollMaterialPermutation();
+            WorldNodesSystem.syncCarriedPosition(GameState.x, GameState.z);
+            const snap = RelativityTimeSystem.checkForestReentry(GameState.x, GameState.z);
+            if (snap && snap.snapped) {
+                completeForestShiftAfterDilation();
+                BetaUI.toast(`Re-entered Dark Forest -> Skipped remaining ${snap.skippedDays} dilated days!`);
+            }
+            if (DialogueRegistry.activeActorId) {
+                const da = WorldNodesSystem.getActor(DialogueRegistry.activeActorId);
+                if (!da || Math.hypot(da.x - GameState.x, da.z - GameState.z) > 16) DialogueRegistry.close();
+            }
         }
     }
 
+    if (RelativityTimeSystem.visualShiftFlashTimer > 0) RelativityTimeSystem.visualShiftFlashTimer = Math.max(0, RelativityTimeSystem.visualShiftFlashTimer - dt);
+    const shadeEvt = EntropyShadeSystem.step(GameState.day, GameState.clock);
+    if (shadeEvt && shadeEvt.enteredHouse) {
+        BetaUI.toast(`ENTROPY SHADE entered ${shadeEvt.enteredHouse.seat} (Mutation Wave #${shadeEvt.mutationsTriggered})`);
+    }
+    const seedBloom = HeraldSeedLifecycle.step(dt);
+    if (seedBloom && seedBloom.bloomed) {
+        BetaSFX.carve();
+        BetaUI.toast('WORLD-TREE BLOOMED! You are now a Herald of the Seed!');
+    }
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);
     const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 8 * dt;

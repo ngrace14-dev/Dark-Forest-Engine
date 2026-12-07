@@ -132,20 +132,31 @@
         </div>
 
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+            <div id="kenshi-dialogue-box" class="hidden iron-card" style="width:min(94vw, 680px); border-color:#fbbf24;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span id="kd-speaker" class="font-display" style="font-size:12px; font-weight:800; color:#fde68a;">SPEAKER</span>
+                    <span style="font-size:10px; color:#94a3b8;">Walk away to end</span>
+                </div>
+                <div id="kd-line" style="font-size:12px; color:#e2e8f0; margin-bottom:7px;"></div>
+                <div id="kd-options" style="display:flex; flex-direction:column; gap:4px;"></div>
+            </div>
             <div id="toast-box" class="toast-box hidden"></div>
             <div class="iron-card hotkey-bar">
                 <span class="pill-kv"><b>[WASD]</b> Move</span>
-                <span class="pill-kv"><b>[V]</b> 60° OTS / 25° Iso</span>
-                <span class="pill-kv"><b>[E]</b> Interact / Quarry</span>
-                <span class="pill-kv"><b>[T]</b> Rip Poster</span>
-                <span class="pill-kv"><b>[X]</b> Crow Blink</span>
-                <span class="pill-kv"><b>[Z]</b> Sensory Void</span>
-                <span class="pill-kv"><b>[C]</b> 48 Flesh-Runes</span>
-                <span class="pill-kv"><b>[M]</b> Crow's Eye</span>
-                <span class="pill-kv"><b>[B]</b> Observatory</span>
-                <span class="pill-kv"><b>[G]</b> Tactical/TD</span>
-                <span class="pill-kv"><b>[U]</b> .GLB Forge</span>
-                <span class="pill-kv"><b>[L]</b> Master Codex</span>
+                <span class="pill-kv"><b>[J]</b> Strike/KO</span>
+                <span class="pill-kv"><b>[E]</b> Interact/Carry/Cage</span>
+                <span class="pill-kv"><b>[R]</b> Drop/Bind</span>
+                <span class="pill-kv"><b>[K]</b> +1 Day</span>
+                <span class="pill-kv"><b>[V]</b> 60°/25° Cam</span>
+                <span class="pill-kv"><b>[T]</b> Poster</span>
+                <span class="pill-kv"><b>[X]</b> Blink</span>
+                <span class="pill-kv"><b>[Z]</b> Void</span>
+                <span class="pill-kv"><b>[C]</b> Flesh</span>
+                <span class="pill-kv"><b>[M]</b> Atlas</span>
+                <span class="pill-kv"><b>[B]</b> Obs</span>
+                <span class="pill-kv"><b>[G]</b> Tac/TD</span>
+                <span class="pill-kv"><b>[U]</b> .GLB</span>
+                <span class="pill-kv"><b>[L]</b> Codex</span>
             </div>
         </div>
     </div>
