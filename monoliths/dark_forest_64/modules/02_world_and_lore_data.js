@@ -2,24 +2,8 @@
 // 3. TERRAIN HEIGHT FUNCTION & SETTLEMENT / LANDMARK DEFINITIONS
 // ============================================================================
 function getTerrainHeight(x, z) {
-    if (Math.hypot(x, z) < 38) return 0;
-    let h = Math.sin(x * 0.035) * Math.cos(z * 0.035) * 1.3;
-    if (z < -135 && z >= -396) {
-        const up = Math.min(1, (-135 - z) / 70);
-        const down = z < -340 ? Math.max(0, 1 - (-340 - z) / 56) : 1;
-        const passMask = Math.min(1, Math.abs(x) / 28);
-        const epiMask = Math.min(1, Math.hypot(x - 175, z + 175) / 30);
-        const ridgeWave = Math.sin(x * 0.045) * 1.8 + Math.cos(z * 0.055) * 2.1;
-        const passHill = z < -196 ? (Math.sin((z + 196) * 0.032) * 2.6 + 3.2) * down : 0;
-        h += up * down * 9.5 * Math.min(passMask * 0.48 + 0.25, epiMask * 0.55 + 0.25) + passHill + (z < -200 ? ridgeWave * down * 0.55 : 0);
-    } else if (z < -396) {
-        const duneFade = Math.min(1, (-396 - z) / 45);
-        const duneSwell = 2.4 + Math.sin(x * 0.024 + z * 0.015) * 2.6 + Math.cos(z * 0.036) * 1.4;
-        h = h * (1 - duneFade * 0.4) + duneSwell * duneFade;
-    }
-    const dSwamp = Math.hypot(x + 130, z - 110);
-    if (dSwamp < 48) h -= (1 - dSwamp / 48) * 1.4;
-    return h;
+    // Flattened terrain: near-zero altitude
+    return 0;
 }
 
 const SETTLEMENTS = [

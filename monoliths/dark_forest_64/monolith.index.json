@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js 3D bridge)",
-  "stateSignature": "ec45b31b59a2c6fe",
+  "stateSignature": "46ae988dfbe5e350",
   "exportPath": "monoliths/exports/dark_forest_64.html",
-  "totalExportLines": 97050,
+  "totalExportLines": 97033,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -47,10 +47,10 @@
     {
       "file": "modules/02_world_and_lore_data.js",
       "summary": "Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state",
-      "sourceLines": 81,
+      "sourceLines": 65,
       "exportLineRange": [
         95054,
-        95135
+        95119
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes",
       "sourceLines": 93,
       "exportLineRange": [
-        95137,
-        95230
+        95121,
+        95214
       ]
     },
     {
@@ -67,17 +67,17 @@
       "summary": "Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)",
       "sourceLines": 136,
       "exportLineRange": [
-        95232,
-        95368
+        95216,
+        95352
       ]
     },
     {
       "file": "modules/05_world_builder.js",
       "summary": "3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes",
-      "sourceLines": 404,
+      "sourceLines": 403,
       "exportLineRange": [
-        95370,
-        95774
+        95354,
+        95757
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes",
       "sourceLines": 731,
       "exportLineRange": [
-        95776,
-        96507
+        95759,
+        96490
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop",
       "sourceLines": 537,
       "exportLineRange": [
-        96509,
-        97046
+        96492,
+        97029
       ]
     }
   ]

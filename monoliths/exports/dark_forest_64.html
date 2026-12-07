@@ -5,18 +5,18 @@ TITLE: DARK FOREST 64: GRAND THEFT BARRIER FUEL
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js 3D bridge)
-STATE_SIGNATURE: ec45b31b59a2c6fe
+STATE_SIGNATURE: 46ae988dfbe5e350
 MODULES:
   - 00_three_offline_bundle.js   | L0363..L81072 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81074..L93814 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
   - 00_shared_render_core.js     | L93816..L94859 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
   - 01_audio_and_textures.js     | L94861..L95052 | 64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures
-  - 02_world_and_lore_data.js    | L95054..L95135 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
-  - 03_three_pipeline_and_shaders.js | L95137..L95230 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
-  - 04_rigs_and_vehicles.js      | L95232..L95368 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
-  - 05_world_builder.js          | L95370..L95774 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
-  - 06_gameplay_and_systems.js   | L95776..L96507 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
-  - 07_simulation_hud_and_loop.js | L96509..L97046 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
+  - 02_world_and_lore_data.js    | L95054..L95119 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
+  - 03_three_pipeline_and_shaders.js | L95121..L95214 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
+  - 04_rigs_and_vehicles.js      | L95216..L95352 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
+  - 05_world_builder.js          | L95354..L95757 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
+  - 06_gameplay_and_systems.js   | L95759..L96490 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
+  - 07_simulation_hud_and_loop.js | L96492..L97029 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95055,24 +95055,8 @@ const TEX = {
 // 3. TERRAIN HEIGHT FUNCTION & SETTLEMENT / LANDMARK DEFINITIONS
 // ============================================================================
 function getTerrainHeight(x, z) {
-    if (Math.hypot(x, z) < 38) return 0;
-    let h = Math.sin(x * 0.035) * Math.cos(z * 0.035) * 1.3;
-    if (z < -135 && z >= -396) {
-        const up = Math.min(1, (-135 - z) / 70);
-        const down = z < -340 ? Math.max(0, 1 - (-340 - z) / 56) : 1;
-        const passMask = Math.min(1, Math.abs(x) / 28);
-        const epiMask = Math.min(1, Math.hypot(x - 175, z + 175) / 30);
-        const ridgeWave = Math.sin(x * 0.045) * 1.8 + Math.cos(z * 0.055) * 2.1;
-        const passHill = z < -196 ? (Math.sin((z + 196) * 0.032) * 2.6 + 3.2) * down : 0;
-        h += up * down * 9.5 * Math.min(passMask * 0.48 + 0.25, epiMask * 0.55 + 0.25) + passHill + (z < -200 ? ridgeWave * down * 0.55 : 0);
-    } else if (z < -396) {
-        const duneFade = Math.min(1, (-396 - z) / 45);
-        const duneSwell = 2.4 + Math.sin(x * 0.024 + z * 0.015) * 2.6 + Math.cos(z * 0.036) * 1.4;
-        h = h * (1 - duneFade * 0.4) + duneSwell * duneFade;
-    }
-    const dSwamp = Math.hypot(x + 130, z - 110);
-    if (dSwamp < 48) h -= (1 - dSwamp / 48) * 1.4;
-    return h;
+    // Flattened terrain: near-zero altitude
+    return 0;
 }
 
 const SETTLEMENTS = [
@@ -95394,12 +95378,11 @@ const world = {
     for (let i = 0; i < pos.count; i++) {
         const vx = pos.getX(i), vz = pos.getZ(i), vy = getTerrainHeight(vx, vz);
         pos.setY(i, vy);
-        // Canonical Province Biome Coloring
+        // Biome-based coloring: Olive Green (Forest), Gray (Mountains), Tan (Dunes)
         const d = Math.hypot(vx, vz);
-        if (d > 400) cTemp.setHex(0xc99c58);      // Endless Dunes
-        else if (d > 280) cTemp.setHex(0xd8e4f2); // Mountain Peaks
-        else if (d > 100) cTemp.setHex(0x8899ad); // Mountain Foothills
-        else cTemp.setHex(0x213629);              // Dark Forest
+        if (d > 280) cTemp.setHex(0xd2b48c);      // Tan (Desert/Dunes)
+        else if (d > 100) cTemp.setHex(0x808080); // Gray (Mountains)
+        else cTemp.setHex(0x556b2f);              // Olive Green (Forest)
         colors.push(cTemp.r, cTemp.g, cTemp.b);
     }
     terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));

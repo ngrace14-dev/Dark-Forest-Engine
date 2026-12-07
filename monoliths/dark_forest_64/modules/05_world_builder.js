@@ -25,12 +25,11 @@ const world = {
     for (let i = 0; i < pos.count; i++) {
         const vx = pos.getX(i), vz = pos.getZ(i), vy = getTerrainHeight(vx, vz);
         pos.setY(i, vy);
-        // Canonical Province Biome Coloring
+        // Biome-based coloring: Olive Green (Forest), Gray (Mountains), Tan (Dunes)
         const d = Math.hypot(vx, vz);
-        if (d > 400) cTemp.setHex(0xc99c58);      // Endless Dunes
-        else if (d > 280) cTemp.setHex(0xd8e4f2); // Mountain Peaks
-        else if (d > 100) cTemp.setHex(0x8899ad); // Mountain Foothills
-        else cTemp.setHex(0x213629);              // Dark Forest
+        if (d > 280) cTemp.setHex(0xd2b48c);      // Tan (Desert/Dunes)
+        else if (d > 100) cTemp.setHex(0x808080); // Gray (Mountains)
+        else cTemp.setHex(0x556b2f);              // Olive Green (Forest)
         colors.push(cTemp.r, cTemp.g, cTemp.b);
     }
     terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
