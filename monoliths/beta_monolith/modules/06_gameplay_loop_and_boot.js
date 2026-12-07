@@ -73,6 +73,7 @@ function completeForestShiftAfterDilation() {
 }
 
 function triggerDawnShift0600() {
+    ShiftWaveSystem.triggerWave();
     const rel = RelativityTimeSystem.onShiftTrigger(GameState.x, GameState.z);
     if (rel.dilated) {
         BetaSFX.shift();
@@ -120,6 +121,18 @@ function bindBetaInputs() {
         else if (e.code === 'KeyB') BetaUI.openModal('OBSERVATORY');
         else if (e.code === 'KeyG') BetaUI.openModal('TACTICAL');
         else if (e.code === 'KeyU') BetaUI.openModal('ASSET_FORGE');
+        else if (e.code === 'KeyO' && typeof TomographicPipeline !== 'undefined') {
+            TomographicPipeline.enabled = !TomographicPipeline.enabled;
+            BetaUI.toast(TomographicPipeline.enabled ? `3-Layer Tomographic Brain-Scan ON (Slice ${Math.round(TomographicPipeline.clipMax * 48)}/48) • [ / ] to scrub` : 'Tomographic Brain-Scan OFF');
+        }
+        else if (e.code === 'BracketLeft' && typeof TomographicPipeline !== 'undefined') {
+            TomographicPipeline.clipMax = Math.max(0.08, Number((TomographicPipeline.clipMax - 0.08).toFixed(2)));
+            BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
+        }
+        else if (e.code === 'BracketRight' && typeof TomographicPipeline !== 'undefined') {
+            TomographicPipeline.clipMax = Math.min(1.0, Number((TomographicPipeline.clipMax + 0.08).toFixed(2)));
+            BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
+        }
         else if (e.code === 'KeyL') BetaUI.openModal('CODEX', 'POEMS');
         else if (e.code === 'KeyE') {
             const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
@@ -129,13 +142,8 @@ function bindBetaInputs() {
                 return;
             }
             if (nearNode?.kind === 'ACTOR') {
-                if (nearNode.data.isKO) {
-                    const pk = WorldNodesSystem.pickUpActor(nearNode.data.id);
-                    BetaUI.toast(pk.ok ? `Picked up KO'd ${pk.actor.name}! Carry to a Cage [E] or Drop/Bind [R].` : pk.reason);
-                } else {
-                    DialogueRegistry.openForActor(nearNode.data);
-                    BetaUI.renderKenshiDialogue();
-                }
+                DialogueRegistry.openForActor(nearNode.data);
+                BetaUI.renderKenshiDialogue();
                 return;
             }
             if (nearNode?.kind === 'BOARD') { BetaUI.openModal('QUEST_BOARD'); return; }
@@ -218,6 +226,16 @@ function stepSimulation(dt) {
         BetaSFX.carve();
         BetaUI.toast('WORLD-TREE BLOOMED! You are now a Herald of the Seed!');
     }
+    if (typeof NavigationAgendaSystem !== 'undefined') {
+        const agEvts = NavigationAgendaSystem.stepAgendas(dt, GameState.x, GameState.z);
+        for (const ev of agEvts) {
+            if (ev.kind === 'SNITCHED') BetaUI.toast(`SNITCHED! ${ev.actor.name} reported you to ${ev.guard.name} (+35 Heat)`);
+            else if (ev.kind === 'GUARD_STRIKE') { BetaSFX.carve(); BetaUI.toast(`GUARD ${ev.guard.name} STRUCK YOU (-12 Vitae)!`); }
+        }
+        WorldCollisionSystem.evaluateCollisions();
+        const waveRes = ShiftWaveSystem.step(dt, GameState.x, GameState.z);
+        if (waveRes && waveRes.msg) BetaUI.toast(waveRes.msg);
+    }
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);
     const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 8 * dt;
@@ -272,7 +290,7 @@ const BetaMonolith = {
     toggleSensoryVoid,
     init() {
         World3D.init();
-        World3D.loadSlotFromRegistry?.('seeker_player');
+        World3D.hydrateAllRegistrySlots?.();
         bindBetaInputs();
         BetaUI.syncHud();
         let prev = typeof performance !== 'undefined' ? performance.now() : 0;

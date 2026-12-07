@@ -78,8 +78,10 @@ const WorldNodesSystem = {
         GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
         if (target.hp <= target.maxHp * 0.15) {
             target.isKO = true;
+            if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
             return { hit: true, knockedOut: true, actor: target };
         }
+        if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
         return { hit: true, knockedOut: false, actor: target };
     },
 
@@ -291,8 +293,11 @@ const DialogueRegistry = {
         const opts = [];
 
         if (actor.isKO || actor.bound) {
-            this.currentLine = `[${actor.name} is ${actor.isKO ? 'UNCONSCIOUS' : 'BOUND'} • HP ${Math.round(actor.hp)}/${actor.maxHp}]`;
+            this.currentLine = `[${actor.name} is ${actor.isKO ? 'UNCONSCIOUS' : 'BOUND'} • HP ${Math.round(actor.hp)}/${actor.maxHp} • Agenda: ${actor.agenda || 'IDLE'}]`;
             opts.push({ label: 'PICK UP / CARRY (KENSHI LAW)', fn: () => { const r = WorldNodesSystem.pickUpActor(actor.id); this.close(); BetaUI.toast(r.ok ? `Carrying ${r.actor.name} — take to a Cage [E] or Drop/Bind [R]` : r.reason); } });
+            if (typeof NavigationAgendaSystem !== 'undefined') {
+                opts.push({ label: `LOOT INVENTORY (${actor.inventory?.fuelCrates || 0} Fuel, ${actor.baseTallyReserve || 0}T)`, fn: () => { const r = NavigationAgendaSystem.lootActor(actor.id); this.close(); BetaUI.toast(r.msg); } });
+            }
             opts.push({ label: 'LEAVE ON GROUND', fn: () => this.close() });
             this.currentOptions = opts;
             return this;

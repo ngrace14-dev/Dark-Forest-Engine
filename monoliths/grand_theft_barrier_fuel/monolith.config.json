@@ -5,7 +5,8 @@
   "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
   "version": "0.1.0",
   "sharedRenderCore": true,
-  "engineBridge": "standalone (slated for src/core/commander_engine.js bridge)",
+  "bundleCommanderBridge": true,
+  "engineBridge": "DFE-COMMANDER-BRIDGE-1.0 (src/core/commander_engine.js)",
   "modules": [
     {
       "file": "01_constants_and_audio.js",
@@ -34,6 +35,10 @@
     {
       "file": "07_renderer_and_loop.js",
       "summary": "Top HUD, overworld/interior/quarry/Void renderers, Focus Eagle-Eye, Log Book UI, Title screen & 60fps loop"
+    },
+    {
+      "file": "08_commander_bridge.js",
+      "summary": "Hooks GTBF crimes, 14-day Shifts, Fractal Cascades & Runes into CommanderBridge (src/core/commander_engine.js)"
     }
   ]
 }

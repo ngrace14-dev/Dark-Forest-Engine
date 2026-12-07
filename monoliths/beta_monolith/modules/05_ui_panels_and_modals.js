@@ -75,6 +75,16 @@ const BetaUI = {
         if (GeometerSystem.entropyMultiplier > 1) pills.push(`<span class="badge" style="color:#f43f5e;">10x ENTROPY / 2.5x SURGE</span>`);
         const shadeHouse = NOBLE_HOUSES_19[EntropyShadeSystem.currentVillageIdx];
         if (shadeHouse) pills.push(`<span class="badge" style="color:#d8b4fe;">SHADE @ ${shadeHouse.seat.toUpperCase()}</span>`);
+        if (typeof NavigationAgendaSystem !== 'undefined') {
+            const safe = NavigationAgendaSystem.isAnchoredSafe(GameState.x, GameState.z);
+            pills.push(`<span class="badge" style="color:${safe ? '#34d399' : '#fca5a5'};">${safe ? 'SAFE ANCHORED' : 'EXPOSED CHURN'}</span>`);
+            if (NavigationAgendaSystem.worldFeed.length) {
+                pills.push(`<span class="badge" style="color:#bae6fd;">${NavigationAgendaSystem.worldFeed[0]}</span>`);
+            }
+        }
+        if (typeof TomographicPipeline !== 'undefined' && TomographicPipeline.enabled) {
+            pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">MRI SLICE ${Math.round(TomographicPipeline.clipMax * 48)}/48</span>`);
+        }
         document.getElementById('hud-status-pills').innerHTML = pills.join('');
     },
 
@@ -137,6 +147,14 @@ const BetaUI = {
         titleEl.textContent = "CROW'S EYE LIVING ATLAS [M] // 56x18 & SYMBOLIC DREAMS";
         subEl.textContent = 'Observatory & Living Atlas driven by Curiosity & Story Density';
         bodyEl.innerHTML = `<div class="ascii-atlas">${this.buildAsciiAtlas()}</div>`;
+        if (typeof NavigationAgendaSystem !== 'undefined') {
+            const feedCard = document.createElement('div');
+            feedCard.className = 'sub-card';
+            feedCard.style.marginTop = '8px';
+            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount})</div>` +
+                (NavigationAgendaSystem.worldFeed.slice(0, 6).map(l => `<div style="font-size:11px; color:#cbd5e1;">${l}</div>`).join('') || '<div style="font-size:11px; color:#64748b;">Caravans patrolling roads...</div>');
+            bodyEl.appendChild(feedCard);
+        }
         const dreams = [
             'Dream I: The Chained Gladiator Beneath Bedrock',
             'Dream II: Six Thousand Years Missing From the Glass',

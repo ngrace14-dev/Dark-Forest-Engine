@@ -1,0 +1,139 @@
+{
+  "protocol": "TOMOGRAPHIC-LAYER1-ATLAS-1.0",
+  "generatedAt": "2026-12-07T23:47:13.030Z",
+  "archetypeCount": 22,
+  "archetypes": {
+    "obsidian_citadel": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 3368,
+      "sha16": "7db0dca428610e96"
+    },
+    "anchor_monolith": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 3368,
+      "sha16": "7db0dca428610e96"
+    },
+    "world_tree": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1368,
+      "sha16": "a14df9718594ebc1"
+    },
+    "inquest_chamber": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 3892,
+      "sha16": "6479389509803eef"
+    },
+    "dragon_hatchling": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "dragon_western": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "dragon_wyvern": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "dragon_drake": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "dragon_lung": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "dragon_hydra": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "dragon_lindworm": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "dragon_guivre": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "dragon_amphiptere": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "npc_knight_silverlance": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "npc_soldier_vaelgard": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "npc_mage_astral": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "npc_bandit_ironfang": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "siege_harpoon_ballista": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "fauna_stag": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "seeker_player": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "pale_sovereign": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    },
+    "bound_huntsman": {
+      "sliceCount": 32,
+      "gridSize": 16,
+      "nonEmptyVoxels": 1104,
+      "sha16": "6228a0f8c2e608bc"
+    }
+  }
+}

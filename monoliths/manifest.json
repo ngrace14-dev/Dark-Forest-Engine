@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T23:26:31.614Z",
+  "generatedAt": "2026-12-07T23:47:13.160Z",
   "monoliths": [
     {
       "id": "beta_monolith",
@@ -7,7 +7,7 @@
       "shortTitle": "BETA MONOLITH (PHASE 2.6)",
       "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
       "version": "2.6.0-beta",
-      "stateSignature": "694e95a7763f9326",
+      "stateSignature": "673efafeec4b87b9",
       "exportFile": "beta_monolith.html",
       "rosterHidden": true
     },

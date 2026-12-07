@@ -10,6 +10,7 @@ import { RendererCore } from './canvas_renderer.js';
 import { UltraHD4KRenderer } from './renderer_4k.js';
 import { RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } from './rig_controller.js';
 import { StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } from './structural_projection.js';
+import { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } from './tomographic_pipeline.js';
 import { AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
@@ -18,6 +19,10 @@ rootScope.RenderHooks = RenderHooks;
 rootScope.UltraHD4KRenderer = UltraHD4KRenderer;
 rootScope.RigController = RigController;
 rootScope.StructuralProjection = StructuralProjection;
+rootScope.TomographicLayer1Atlas = TomographicLayer1Atlas;
+rootScope.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer;
+rootScope.TomographicLayer3Shader = TomographicLayer3Shader;
+rootScope.TomographicPipeline = TomographicPipeline;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
@@ -41,6 +46,10 @@ export {
     STRUCTURAL_CATALOG_64,
     buildCapitalCoreLayout,
     projectGridTo64BitGroup,
+    TomographicLayer1Atlas,
+    TomographicLayer2GpuSlicer,
+    TomographicLayer3Shader,
+    TomographicPipeline,
     RenderHooks,
     createRenderHooks,
     PaletteManager,

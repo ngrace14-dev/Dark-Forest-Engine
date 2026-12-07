@@ -5,21 +5,22 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 694e95a7763f9326
+STATE_SIGNATURE: 673efafeec4b87b9
 MODULES:
-  - 00_three_offline_bundle.js   | L0202..L80911 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L80913..L93653 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93655..L94997 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_codex_registries.js       | L94999..L95174 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L95176..L95390 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L95392..L95452 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L95454..L95814 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L95816..L96063 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L96065..L96318 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L96320..L96660 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 04_three_world_viewport.js   | L96662..L96944 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L96946..L97753 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L97755..L98052 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_three_offline_bundle.js   | L0205..L80914 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L80916..L93656 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L93658..L95000 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 01_codex_registries.js       | L95002..L95177 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L95179..L95393 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L95395..L95455 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L95457..L95817 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L95819..L96066 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L96068..L96321 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L96323..L96668 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L96670..L96943 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 04_three_world_viewport.js   | L96945..L97273 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L97275..L98100 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L98102..L98417 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -179,6 +180,8 @@ MODULES:
                 <span class="pill-kv"><b>[B]</b> Obs</span>
                 <span class="pill-kv"><b>[G]</b> Tac/TD</span>
                 <span class="pill-kv"><b>[U]</b> .GLB</span>
+                <span class="pill-kv"><b>[O]</b> MRI Scan</span>
+                <span class="pill-kv"><b>[[ / ]]</b> Slice</span>
                 <span class="pill-kv"><b>[L]</b> Codex</span>
             </div>
         </div>
@@ -96397,8 +96400,10 @@ const WorldNodesSystem = {
         GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
         if (target.hp <= target.maxHp * 0.15) {
             target.isKO = true;
+            if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
             return { hit: true, knockedOut: true, actor: target };
         }
+        if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
         return { hit: true, knockedOut: false, actor: target };
     },
 
@@ -96610,8 +96615,11 @@ const DialogueRegistry = {
         const opts = [];
 
         if (actor.isKO || actor.bound) {
-            this.currentLine = `[${actor.name} is ${actor.isKO ? 'UNCONSCIOUS' : 'BOUND'} • HP ${Math.round(actor.hp)}/${actor.maxHp}]`;
+            this.currentLine = `[${actor.name} is ${actor.isKO ? 'UNCONSCIOUS' : 'BOUND'} • HP ${Math.round(actor.hp)}/${actor.maxHp} • Agenda: ${actor.agenda || 'IDLE'}]`;
             opts.push({ label: 'PICK UP / CARRY (KENSHI LAW)', fn: () => { const r = WorldNodesSystem.pickUpActor(actor.id); this.close(); BetaUI.toast(r.ok ? `Carrying ${r.actor.name} — take to a Cage [E] or Drop/Bind [R]` : r.reason); } });
+            if (typeof NavigationAgendaSystem !== 'undefined') {
+                opts.push({ label: `LOOT INVENTORY (${actor.inventory?.fuelCrates || 0} Fuel, ${actor.baseTallyReserve || 0}T)`, fn: () => { const r = NavigationAgendaSystem.lootActor(actor.id); this.close(); BetaUI.toast(r.msg); } });
+            }
             opts.push({ label: 'LEAVE ON GROUND', fn: () => this.close() });
             this.currentOptions = opts;
             return this;
@@ -96655,6 +96663,281 @@ const DialogueRegistry = {
         this.activeActorId = null;
         this.currentOptions = [];
         if (typeof document !== 'undefined') document.getElementById('kenshi-dialogue-box')?.classList.add('hidden');
+    }
+};
+
+// === [MODULE: 03f_kenshi_emergent_agents_and_shift_wave.js] — Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave ===
+// === [MODULE: 03f_kenshi_emergent_agents_and_shift_wave.js] — Phase 3.2: Autonomous Kenshi Agendas, Caravans, Procedural Agency, Collisions & Physical Shift Wave ===
+
+const NavigationAgendaSystem = {
+    worldFeed: [],
+    deliveriesCount: 0,
+    npcTradesCount: 0,
+    snitchCount: 0,
+
+    logFeed(msg) {
+        this.worldFeed.unshift(`[D${GameState.day} ${Math.floor(GameState.clock)}:00] ${msg}`);
+        if (this.worldFeed.length > 24) this.worldFeed.length = 24;
+    },
+
+    isAnchoredSafe(x, z) {
+        if (RelativityTimeSystem.getBiome(x, z) !== 'DARK_FOREST') return true;
+        for (const h of NOBLE_HOUSES_19) {
+            if (Math.hypot(x - h.x, z - h.z) <= 24) return true;
+        }
+        for (const s of Object.values(SANCTUARIES)) {
+            if (Math.hypot(x - s.x, z - s.z) <= 24) return true;
+        }
+        return false;
+    },
+
+    initWorldAgents() {
+        const extraAgents = [
+            {
+                id: 'caravan_aethel_crow', name: 'Supply Convoy Chief Hal', role: 'CARAVAN', houseId: 'aethel',
+                x: 22, z: 18, hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                inventory: { fuelCrates: 3, rations: 4, coldResin: 2 }, baseTallyReserve: 95,
+                agenda: 'CARAVAN_TRADE', route: ['aethel', 'crow', 'dusken'], routeIdx: 1, speed: 6.5
+            },
+            {
+                id: 'caravan_terminus_iron', name: 'Terminus Iron-Barge Driver', role: 'CARAVAN', houseId: 'terminus',
+                x: -4, z: -88, hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                inventory: { fuelCrates: 4, coldResin: 3, ironCages: 1 }, baseTallyReserve: 120,
+                agenda: 'CARAVAN_TRADE', route: ['terminus', 'aethel', 'thorn'], routeIdx: 1, speed: 6.0
+            },
+            {
+                id: 'emissary_mire_shadowfen', name: 'Mire-Shadowfen Envoy', role: 'EMISSARY', houseId: 'mire',
+                x: 42, z: 24, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                inventory: { coldResin: 5, rations: 2 }, baseTallyReserve: 80,
+                agenda: 'CARAVAN_TRADE', route: ['mire', 'shadowfen', 'aethel'], routeIdx: 1, speed: 7.2
+            }
+        ];
+        extraAgents.forEach(a => {
+            if (!WorldNodesSystem.getActor(a.id)) WorldNodesSystem.actors.push(a);
+        });
+        WorldNodesSystem.actors.forEach(a => {
+            if (a.homeX === undefined) { a.homeX = a.x; a.homeZ = a.z; }
+            if (!a.agenda) a.agenda = a.role === 'GUARD' ? 'PATROL' : (a.role === 'CARAVAN' || a.role === 'EMISSARY' ? 'CARAVAN_TRADE' : 'HOME_POST');
+            if (!a.speed) a.speed = a.role === 'GUARD' ? 8.2 : 5.5;
+            if (a.koTimer === undefined) a.koTimer = 0;
+            if (a.shadeCooldown === undefined) a.shadeCooldown = 0;
+            if (a.tradeCooldown === undefined) a.tradeCooldown = 0;
+        });
+    },
+
+    findNearestGuard(x, z) {
+        let best = null, bestD = Infinity;
+        for (const a of WorldNodesSystem.actors) {
+            if (a.role === 'GUARD' && !a.isKO && !a.containedIn && a.carriedBy !== 'player') {
+                const d = Math.hypot(a.x - x, a.z - z);
+                if (d < bestD) { bestD = d; best = a; }
+            }
+        }
+        return best;
+    },
+
+    reportAssaultOrRobbery(victim) {
+        if (!victim) return null;
+        victim.robbedByPlayer = true;
+        const guard = this.findNearestGuard(victim.x, victim.z);
+        if (victim.role === 'GUARD') {
+            victim.agenda = 'PURSUE_CRIMINAL';
+        } else if (guard) {
+            victim.agenda = 'SEEK_GUARD';
+            victim.targetGuardId = guard.id;
+        } else {
+            victim.agenda = 'COWARD_FLEE';
+        }
+        // Any nearby conscious witness also reacts with procedural agency
+        for (const w of WorldNodesSystem.actors) {
+            if (w.id === victim.id || w.isKO || w.containedIn || w.carriedBy === 'player') continue;
+            if (Math.hypot(w.x - victim.x, w.z - victim.z) <= 24) {
+                w.witnessedCrime = true;
+                if (w.role === 'GUARD') w.agenda = 'PURSUE_CRIMINAL';
+                else if (guard) { w.agenda = 'SEEK_GUARD'; w.targetGuardId = guard.id; }
+                else w.agenda = 'COWARD_FLEE';
+            }
+        }
+        this.logFeed(`${victim.name} mutated agenda -> ${victim.agenda}!`);
+        return victim.agenda;
+    },
+
+    lootActor(actorId) {
+        const a = WorldNodesSystem.getActor(actorId);
+        if (!a) return { ok: false, msg: 'Actor missing.' };
+        if (!a.isKO && !a.bound) return { ok: false, msg: `${a.name} is conscious! Knock them out [J] first to loot.` };
+        let lootedFuel = a.inventory?.fuelCrates || 0;
+        let lootedRations = a.inventory?.rations || 0;
+        const lootedTallies = a.baseTallyReserve || 0;
+        if (lootedFuel > 0) { GameState.fuel += lootedFuel; a.inventory.fuelCrates = 0; }
+        if (lootedRations > 0) { GameState.hunger = Math.min(100, GameState.hunger + lootedRations * 12); a.inventory.rations = 0; }
+        if (lootedTallies > 0) { GameState.tallies += lootedTallies; a.baseTallyReserve = 0; }
+        GameState.heat = Math.min(600, GameState.heat + 30);
+        GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
+        this.reportAssaultOrRobbery(a);
+        return { ok: true, lootedFuel, lootedRations, lootedTallies, msg: `Looted ${a.name}: +${lootedFuel} Fuel, +${lootedTallies}T (Witnesses alerted!)` };
+    },
+
+    stepAgendas(dt, playerX, playerZ) {
+        const events = [];
+        for (const a of WorldNodesSystem.actors) {
+            if (a.shadeCooldown > 0) a.shadeCooldown = Math.max(0, a.shadeCooldown - dt);
+            if (a.tradeCooldown > 0) a.tradeCooldown = Math.max(0, a.tradeCooldown - dt);
+            if (a.containedIn || a.carriedBy === 'player') continue;
+
+            if (a.isKO) {
+                if (!a.bound) {
+                    a.koTimer = (a.koTimer || 0) + dt;
+                    if (a.koTimer >= 18) {
+                        a.koTimer = 0; a.isKO = false;
+                        a.hp = Math.max(25, Math.round(a.maxHp * 0.4));
+                        if (a.robbedByPlayer) this.reportAssaultOrRobbery(a);
+                    }
+                }
+                continue;
+            }
+
+            let tx = a.homeX, tz = a.homeZ, spd = a.speed || 5.5;
+            if (ShiftWaveSystem.active && !this.isAnchoredSafe(a.x, a.z)) {
+                a.agenda = 'EVACUATE_SHIFT'; tx = 0; tz = -148; spd = 11.5;
+            } else if (a.agenda === 'EVACUATE_SHIFT' && !ShiftWaveSystem.active) {
+                a.agenda = a.route ? 'CARAVAN_TRADE' : (a.role === 'GUARD' ? 'PATROL' : 'HOME_POST');
+            }
+
+            if (a.agenda === 'CARAVAN_TRADE' && a.route && a.route.length) {
+                const hId = a.route[a.routeIdx % a.route.length];
+                const h = NOBLE_HOUSES_19.find(x => x.id === hId) || NOBLE_HOUSES_19[0];
+                tx = h.x; tz = h.z;
+                if (Math.hypot(tx - a.x, tz - a.z) < 4.5) {
+                    a.routeIdx = (a.routeIdx + 1) % a.route.length;
+                    this.deliveriesCount++;
+                    if (a.inventory) a.inventory.fuelCrates = Math.max(1, (a.inventory.fuelCrates || 1));
+                    this.logFeed(`${a.name} delivered Barrier Fuel & Trade Ledger to ${h.seat}.`);
+                    events.push({ kind: 'CARAVAN_DELIVERY', actor: a, house: h });
+                }
+            } else if (a.agenda === 'SEEK_GUARD') {
+                const g = WorldNodesSystem.getActor(a.targetGuardId) || this.findNearestGuard(a.x, a.z);
+                if (g && !g.isKO && !g.containedIn) {
+                    tx = g.x; tz = g.z; spd = 9.5;
+                    if (Math.hypot(tx - a.x, tz - a.z) < 5.0) {
+                        GameState.heat = Math.min(600, GameState.heat + 35);
+                        GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
+                        g.agenda = 'PURSUE_CRIMINAL'; a.agenda = 'COWARD_FLEE'; this.snitchCount++;
+                        this.logFeed(`${a.name} snitched to ${g.name}! (+35 Heat -> ${GameState.heat})`);
+                        events.push({ kind: 'SNITCHED', actor: a, guard: g });
+                    }
+                } else a.agenda = 'COWARD_FLEE';
+            } else if (a.agenda === 'COWARD_FLEE') {
+                tx = a.homeX + 18; tz = a.homeZ + 18; spd = 9.0;
+            } else if (a.role === 'GUARD') {
+                const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
+                const hostile = (!GameState.sensoryVoid && GameState.heat >= 100) || a.agenda === 'PURSUE_CRIMINAL';
+                if (hostile && dPlayer < 30) {
+                    tx = playerX; tz = playerZ; spd = 8.8;
+                    if (dPlayer < 3.6 && a.tradeCooldown <= 0) {
+                        a.tradeCooldown = 2.5; GameState.hp = Math.max(0, GameState.hp - 12);
+                        events.push({ kind: 'GUARD_STRIKE', guard: a });
+                    }
+                } else {
+                    const patrolAng = (GameState.clock * 0.6) % (Math.PI * 2);
+                    tx = a.homeX + Math.cos(patrolAng) * 8; tz = a.homeZ + Math.sin(patrolAng) * 8;
+                }
+            }
+
+            const dx = tx - a.x, dz = tz - a.z, dist = Math.hypot(dx, dz);
+            if (dist > 0.6) {
+                a.x += (dx / dist) * Math.min(dist, spd * dt);
+                a.z += (dz / dist) * Math.min(dist, spd * dt);
+            }
+        }
+        return events;
+    }
+};
+NavigationAgendaSystem.initWorldAgents();
+const WorldCollisionSystem = {
+    shadeCollisions: 0,
+
+    evaluateCollisions() {
+        const events = [];
+        for (const a of WorldNodesSystem.actors) {
+            if (a.containedIn || a.carriedBy === 'player' || a.isKO) continue;
+
+            // 1. Agent <-> Wandering Entropy Shade Collision -> Mints live FactPacket!
+            if (a.shadeCooldown <= 0 && Math.hypot(a.x - EntropyShadeSystem.x, a.z - EntropyShadeSystem.z) < 14) {
+                a.shadeCooldown = 16;
+                this.shadeCollisions++;
+                a.hp = Math.max(15, a.hp - 14);
+                if (a.inventory && a.inventory.fuelCrates > 0) a.inventory.fuelCrates--;
+                const pkt = CompactedHistoryEngine.mintFactPacket(
+                    'AGENT_SHADE_COLLISION',
+                    `${a.name} Struck by Entropy Shade`,
+                    `Autonomous collision near (${Math.round(a.x)},${Math.round(a.z)}); cargo & vitae fractured.`,
+                    'SURFACE_VILLAGES',
+                    'OBSERVATIONAL_TRUTH'
+                );
+                NavigationAgendaSystem.logFeed(`COLLISION: ${a.name} grazed Entropy Shade -> FactPacket minted!`);
+                events.push({ kind: 'SHADE_COLLISION', actor: a, packet: pkt });
+            }
+
+            // 2. Caravan <-> Merchant Autonomous NPC-to-NPC Barter
+            if ((a.role === 'CARAVAN' || a.role === 'EMISSARY') && a.tradeCooldown <= 0) {
+                for (const m of WorldNodesSystem.actors) {
+                    if (m.id === a.id || m.role !== 'MERCHANT' || m.isKO || m.containedIn) continue;
+                    if (Math.hypot(a.x - m.x, a.z - m.z) < 6.5) {
+                        a.tradeCooldown = 18;
+                        if ((a.inventory?.fuelCrates || 0) > 0) {
+                            a.inventory.fuelCrates--;
+                            m.inventory.fuelCrates = (m.inventory.fuelCrates || 0) + 1;
+                            a.baseTallyReserve += 24;
+                            m.baseTallyReserve = Math.max(0, m.baseTallyReserve - 24);
+                            NavigationAgendaSystem.npcTradesCount++;
+                            NavigationAgendaSystem.logFeed(`NPC BARTER: ${a.name} sold 1 Fuel Crate to ${m.name}.`);
+                            events.push({ kind: 'NPC_BARTER', seller: a, buyer: m });
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        return events;
+    }
+};
+
+const ShiftWaveSystem = {
+    active: false,
+    radius: 0,
+    maxRadius: 195,
+    waveSpeed: 48,
+    hitPlayerThisWave: false,
+    lastOutcome: 'IDLE',
+
+    triggerWave() {
+        this.active = true;
+        this.radius = 2;
+        this.hitPlayerThisWave = false;
+        this.lastOutcome = 'SWEEPING';
+    },
+
+    step(dt, playerX, playerZ) {
+        if (!this.active) return null;
+        this.radius += this.waveSpeed * dt;
+        const pDist = Math.hypot(playerX, playerZ);
+        if (!this.hitPlayerThisWave && this.radius >= pDist) {
+            this.hitPlayerThisWave = true;
+            if (NavigationAgendaSystem.isAnchoredSafe(playerX, playerZ)) {
+                this.lastOutcome = 'SAFE_ANCHORED';
+                return { outcome: 'SAFE_ANCHORED', msg: 'SHIFT WAVE PASSED: Anchored Bedrock Dome / Mountain Ring shielded you!' };
+            }
+            this.lastOutcome = 'SHEARED_IN_CHURN';
+            GameState.hp = Math.max(5, GameState.hp - 18);
+            GameState.ward = Math.max(0, GameState.ward - 35);
+            return { outcome: 'SHEARED_IN_CHURN', msg: 'CAUGHT IN UNANCHORED CHURN BY SHIFT WAVE! (-18 Vitae, -35 Ward)' };
+        }
+        if (this.radius >= this.maxRadius) {
+            this.active = false;
+            this.radius = 0;
+        }
+        return null;
     }
 };
 
@@ -96781,7 +97064,7 @@ const World3D = {
         this.actorMeshes = {};
         if (typeof WorldNodesSystem !== 'undefined') {
             WorldNodesSystem.actors.forEach(a => {
-                const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc));
+                const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'CARAVAN' ? 0x38bdf8 : (a.role === 'EMISSARY' ? 0xf472b6 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc))));
                 const m = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 2.5, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
                 m.position.set(a.x, 1.25, a.z);
                 this.scene.add(m);
@@ -96801,7 +97084,22 @@ const World3D = {
         this.seedMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
         if (typeof HeraldSeedLifecycle !== 'undefined') this.seedMesh.position.set(HeraldSeedLifecycle.seedNode.x, 1.2, HeraldSeedLifecycle.seedNode.z);
         this.entropyShadeMesh = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0x7e22ce, wireframe: true }));
-        this.scene.add(this.seedMesh, this.entropyShadeMesh);
+        this.shiftWaveRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.96, 1.0, 48),
+            new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+        );
+        this.shiftWaveRing.rotation.x = -Math.PI * 0.5;
+        this.shiftWaveRing.position.y = 0.25;
+        this.shiftWaveRing.visible = false;
+        this.scene.add(this.seedMesh, this.entropyShadeMesh, this.shiftWaveRing);
+
+        if (typeof TomographicLayer3Shader !== 'undefined') {
+            this.tomoStackMesh = TomographicLayer3Shader.createVolumetricStackMesh(48, 380, 34);
+            if (this.tomoStackMesh) {
+                this.tomoStackMesh.visible = false;
+                this.scene.add(this.tomoStackMesh);
+            }
+        }
 
         window.addEventListener('resize', () => {
             if (!this.camera || !this.renderer) return;
@@ -96888,6 +97186,25 @@ const World3D = {
             this.scene.background.setHex(bgHex);
             this.scene.fog.color.setHex(bgHex);
         }
+        if (this.shiftWaveRing && typeof ShiftWaveSystem !== 'undefined') {
+            this.shiftWaveRing.visible = ShiftWaveSystem.active;
+            if (ShiftWaveSystem.active) {
+                const r = Math.max(1, ShiftWaveSystem.radius);
+                this.shiftWaveRing.scale.set(r, r, 1);
+            }
+        }
+        if (this.tomoStackMesh && typeof TomographicPipeline !== 'undefined') {
+            this.tomoStackMesh.visible = TomographicPipeline.enabled;
+            if (TomographicPipeline.enabled && this.tomoStackMesh.material?.uniforms) {
+                const u = this.tomoStackMesh.material.uniforms;
+                u.uTime.value = t;
+                u.uClipMin.value = TomographicPipeline.clipMin;
+                u.uClipMax.value = TomographicPipeline.clipMax;
+                u.uShiftShear.value = ShiftWaveSystem?.active ? 1.0 : (RelativityTimeSystem?.visualShiftFlashTimer > 0 ? 0.65 : 0.05);
+                u.uVoidTaint.value = MicroPhysicsAndVoid?.voidTaint || 0;
+                u.uEntropyLevel.value = GeometerSystem?.entropyMultiplier || 1.0;
+            }
+        }
 
         if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
@@ -96924,6 +97241,9 @@ const World3D = {
             });
             if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
             this.customBindings[slotId] = bound;
+            if (typeof TomographicLayer2GpuSlicer !== 'undefined') {
+                this.customBindings[slotId].tomoSlices = TomographicLayer2GpuSlicer.captureDynamicSlices(bound.root, this.renderer, 16, 64);
+            }
             if (slotId === 'seeker_player' && this.playerMesh) {
                 while (this.playerMesh.children.length > 1) this.playerMesh.remove(this.playerMesh.children[0]);
                 this.playerMesh.add(bound.root);
@@ -96939,6 +97259,15 @@ const World3D = {
             new GLTFLoader().load(resolved.url, applyGltf);
         }
         return resolved;
+    },
+
+    async hydrateAllRegistrySlots() {
+        if (typeof ASSET_MANIFEST === 'undefined') return [];
+        const results = [];
+        for (const slotId of Object.keys(ASSET_MANIFEST)) {
+            results.push(await this.loadSlotFromRegistry(slotId));
+        }
+        return results;
     }
 };
 
@@ -97020,6 +97349,16 @@ const BetaUI = {
         if (GeometerSystem.entropyMultiplier > 1) pills.push(`<span class="badge" style="color:#f43f5e;">10x ENTROPY / 2.5x SURGE</span>`);
         const shadeHouse = NOBLE_HOUSES_19[EntropyShadeSystem.currentVillageIdx];
         if (shadeHouse) pills.push(`<span class="badge" style="color:#d8b4fe;">SHADE @ ${shadeHouse.seat.toUpperCase()}</span>`);
+        if (typeof NavigationAgendaSystem !== 'undefined') {
+            const safe = NavigationAgendaSystem.isAnchoredSafe(GameState.x, GameState.z);
+            pills.push(`<span class="badge" style="color:${safe ? '#34d399' : '#fca5a5'};">${safe ? 'SAFE ANCHORED' : 'EXPOSED CHURN'}</span>`);
+            if (NavigationAgendaSystem.worldFeed.length) {
+                pills.push(`<span class="badge" style="color:#bae6fd;">${NavigationAgendaSystem.worldFeed[0]}</span>`);
+            }
+        }
+        if (typeof TomographicPipeline !== 'undefined' && TomographicPipeline.enabled) {
+            pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">MRI SLICE ${Math.round(TomographicPipeline.clipMax * 48)}/48</span>`);
+        }
         document.getElementById('hud-status-pills').innerHTML = pills.join('');
     },
 
@@ -97082,6 +97421,14 @@ const BetaUI = {
         titleEl.textContent = "CROW'S EYE LIVING ATLAS [M] // 56x18 & SYMBOLIC DREAMS";
         subEl.textContent = 'Observatory & Living Atlas driven by Curiosity & Story Density';
         bodyEl.innerHTML = `<div class="ascii-atlas">${this.buildAsciiAtlas()}</div>`;
+        if (typeof NavigationAgendaSystem !== 'undefined') {
+            const feedCard = document.createElement('div');
+            feedCard.className = 'sub-card';
+            feedCard.style.marginTop = '8px';
+            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount})</div>` +
+                (NavigationAgendaSystem.worldFeed.slice(0, 6).map(l => `<div style="font-size:11px; color:#cbd5e1;">${l}</div>`).join('') || '<div style="font-size:11px; color:#64748b;">Caravans patrolling roads...</div>');
+            bodyEl.appendChild(feedCard);
+        }
         const dreams = [
             'Dream I: The Chained Gladiator Beneath Bedrock',
             'Dream II: Six Thousand Years Missing From the Glass',
@@ -97827,6 +98174,7 @@ function completeForestShiftAfterDilation() {
 }
 
 function triggerDawnShift0600() {
+    ShiftWaveSystem.triggerWave();
     const rel = RelativityTimeSystem.onShiftTrigger(GameState.x, GameState.z);
     if (rel.dilated) {
         BetaSFX.shift();
@@ -97874,6 +98222,18 @@ function bindBetaInputs() {
         else if (e.code === 'KeyB') BetaUI.openModal('OBSERVATORY');
         else if (e.code === 'KeyG') BetaUI.openModal('TACTICAL');
         else if (e.code === 'KeyU') BetaUI.openModal('ASSET_FORGE');
+        else if (e.code === 'KeyO' && typeof TomographicPipeline !== 'undefined') {
+            TomographicPipeline.enabled = !TomographicPipeline.enabled;
+            BetaUI.toast(TomographicPipeline.enabled ? `3-Layer Tomographic Brain-Scan ON (Slice ${Math.round(TomographicPipeline.clipMax * 48)}/48) • [ / ] to scrub` : 'Tomographic Brain-Scan OFF');
+        }
+        else if (e.code === 'BracketLeft' && typeof TomographicPipeline !== 'undefined') {
+            TomographicPipeline.clipMax = Math.max(0.08, Number((TomographicPipeline.clipMax - 0.08).toFixed(2)));
+            BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
+        }
+        else if (e.code === 'BracketRight' && typeof TomographicPipeline !== 'undefined') {
+            TomographicPipeline.clipMax = Math.min(1.0, Number((TomographicPipeline.clipMax + 0.08).toFixed(2)));
+            BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
+        }
         else if (e.code === 'KeyL') BetaUI.openModal('CODEX', 'POEMS');
         else if (e.code === 'KeyE') {
             const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
@@ -97883,13 +98243,8 @@ function bindBetaInputs() {
                 return;
             }
             if (nearNode?.kind === 'ACTOR') {
-                if (nearNode.data.isKO) {
-                    const pk = WorldNodesSystem.pickUpActor(nearNode.data.id);
-                    BetaUI.toast(pk.ok ? `Picked up KO'd ${pk.actor.name}! Carry to a Cage [E] or Drop/Bind [R].` : pk.reason);
-                } else {
-                    DialogueRegistry.openForActor(nearNode.data);
-                    BetaUI.renderKenshiDialogue();
-                }
+                DialogueRegistry.openForActor(nearNode.data);
+                BetaUI.renderKenshiDialogue();
                 return;
             }
             if (nearNode?.kind === 'BOARD') { BetaUI.openModal('QUEST_BOARD'); return; }
@@ -97972,6 +98327,16 @@ function stepSimulation(dt) {
         BetaSFX.carve();
         BetaUI.toast('WORLD-TREE BLOOMED! You are now a Herald of the Seed!');
     }
+    if (typeof NavigationAgendaSystem !== 'undefined') {
+        const agEvts = NavigationAgendaSystem.stepAgendas(dt, GameState.x, GameState.z);
+        for (const ev of agEvts) {
+            if (ev.kind === 'SNITCHED') BetaUI.toast(`SNITCHED! ${ev.actor.name} reported you to ${ev.guard.name} (+35 Heat)`);
+            else if (ev.kind === 'GUARD_STRIKE') { BetaSFX.carve(); BetaUI.toast(`GUARD ${ev.guard.name} STRUCK YOU (-12 Vitae)!`); }
+        }
+        WorldCollisionSystem.evaluateCollisions();
+        const waveRes = ShiftWaveSystem.step(dt, GameState.x, GameState.z);
+        if (waveRes && waveRes.msg) BetaUI.toast(waveRes.msg);
+    }
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);
     const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 8 * dt;
@@ -98026,7 +98391,7 @@ const BetaMonolith = {
     toggleSensoryVoid,
     init() {
         World3D.init();
-        World3D.loadSlotFromRegistry?.('seeker_player');
+        World3D.hydrateAllRegistrySlots?.();
         bindBetaInputs();
         BetaUI.syncHud();
         let prev = typeof performance !== 'undefined' ? performance.now() : 0;

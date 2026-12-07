@@ -120,7 +120,7 @@ const World3D = {
         this.actorMeshes = {};
         if (typeof WorldNodesSystem !== 'undefined') {
             WorldNodesSystem.actors.forEach(a => {
-                const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc));
+                const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'CARAVAN' ? 0x38bdf8 : (a.role === 'EMISSARY' ? 0xf472b6 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc))));
                 const m = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 2.5, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
                 m.position.set(a.x, 1.25, a.z);
                 this.scene.add(m);
@@ -140,7 +140,22 @@ const World3D = {
         this.seedMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
         if (typeof HeraldSeedLifecycle !== 'undefined') this.seedMesh.position.set(HeraldSeedLifecycle.seedNode.x, 1.2, HeraldSeedLifecycle.seedNode.z);
         this.entropyShadeMesh = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0x7e22ce, wireframe: true }));
-        this.scene.add(this.seedMesh, this.entropyShadeMesh);
+        this.shiftWaveRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.96, 1.0, 48),
+            new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+        );
+        this.shiftWaveRing.rotation.x = -Math.PI * 0.5;
+        this.shiftWaveRing.position.y = 0.25;
+        this.shiftWaveRing.visible = false;
+        this.scene.add(this.seedMesh, this.entropyShadeMesh, this.shiftWaveRing);
+
+        if (typeof TomographicLayer3Shader !== 'undefined') {
+            this.tomoStackMesh = TomographicLayer3Shader.createVolumetricStackMesh(48, 380, 34);
+            if (this.tomoStackMesh) {
+                this.tomoStackMesh.visible = false;
+                this.scene.add(this.tomoStackMesh);
+            }
+        }
 
         window.addEventListener('resize', () => {
             if (!this.camera || !this.renderer) return;
@@ -227,6 +242,25 @@ const World3D = {
             this.scene.background.setHex(bgHex);
             this.scene.fog.color.setHex(bgHex);
         }
+        if (this.shiftWaveRing && typeof ShiftWaveSystem !== 'undefined') {
+            this.shiftWaveRing.visible = ShiftWaveSystem.active;
+            if (ShiftWaveSystem.active) {
+                const r = Math.max(1, ShiftWaveSystem.radius);
+                this.shiftWaveRing.scale.set(r, r, 1);
+            }
+        }
+        if (this.tomoStackMesh && typeof TomographicPipeline !== 'undefined') {
+            this.tomoStackMesh.visible = TomographicPipeline.enabled;
+            if (TomographicPipeline.enabled && this.tomoStackMesh.material?.uniforms) {
+                const u = this.tomoStackMesh.material.uniforms;
+                u.uTime.value = t;
+                u.uClipMin.value = TomographicPipeline.clipMin;
+                u.uClipMax.value = TomographicPipeline.clipMax;
+                u.uShiftShear.value = ShiftWaveSystem?.active ? 1.0 : (RelativityTimeSystem?.visualShiftFlashTimer > 0 ? 0.65 : 0.05);
+                u.uVoidTaint.value = MicroPhysicsAndVoid?.voidTaint || 0;
+                u.uEntropyLevel.value = GeometerSystem?.entropyMultiplier || 1.0;
+            }
+        }
 
         if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
@@ -263,6 +297,9 @@ const World3D = {
             });
             if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
             this.customBindings[slotId] = bound;
+            if (typeof TomographicLayer2GpuSlicer !== 'undefined') {
+                this.customBindings[slotId].tomoSlices = TomographicLayer2GpuSlicer.captureDynamicSlices(bound.root, this.renderer, 16, 64);
+            }
             if (slotId === 'seeker_player' && this.playerMesh) {
                 while (this.playerMesh.children.length > 1) this.playerMesh.remove(this.playerMesh.children[0]);
                 this.playerMesh.add(bound.root);
@@ -278,5 +315,14 @@ const World3D = {
             new GLTFLoader().load(resolved.url, applyGltf);
         }
         return resolved;
+    },
+
+    async hydrateAllRegistrySlots() {
+        if (typeof ASSET_MANIFEST === 'undefined') return [];
+        const results = [];
+        for (const slotId of Object.keys(ASSET_MANIFEST)) {
+            results.push(await this.loadSlotFromRegistry(slotId));
+        }
+        return results;
     }
 };

@@ -140,7 +140,7 @@ function buildThreeAddonsChunk() {
 function buildSharedRenderCoreChunk() {
     const coreDir = path.resolve(ROOT, '..', 'src', 'render_core');
     const assetRegPath = path.resolve(ROOT, '..', 'src', 'core', 'asset_registry.js');
-    const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js', 'renderer_4k.js', 'rig_controller.js', 'structural_projection.js'];
+    const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js', 'renderer_4k.js', 'rig_controller.js', 'structural_projection.js', 'tomographic_pipeline.js'];
     const stripEsm = (src) => src
         .replace(/\r\n/g, '\n')
         .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];\s*$/gm, '')
@@ -162,8 +162,9 @@ function buildSharedRenderCoreChunk() {
         parts[4],
         parts[5],
         parts[6],
+        parts[7],
         assetRegSrc,
-        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
+        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
         '})();',
         'const RendererCore = DarkForestRenderCore.RendererCore;',
         'const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;',
@@ -173,11 +174,84 @@ function buildSharedRenderCoreChunk() {
         'const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;',
         'const StructuralProjection = DarkForestRenderCore.StructuralProjection;',
         'const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;',
+        'const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;',
         'const RenderHooks = DarkForestRenderCore.RenderHooks;',
-        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.RenderHooks = RenderHooks; }',
+        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }',
         ''
     ].join('\n');
 }
+
+function buildCommanderBridgeChunk() {
+    return [
+        '// === [MODULE: 00_commander_engine_bridge.js] — Headless CommanderEngine Bridge (DFE-COMMANDER-BRIDGE-1.0) ===',
+        'const CommanderBridge = {',
+        '    protocol: "DFE-COMMANDER-BRIDGE-1.0",',
+        '    attachedEngine: null,',
+        '    eventLog: [],',
+        '    channel: (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("aethelgard_companion_sync") : null,',
+        '    attachEngine(engine) {',
+        '        if (!engine || !engine.state) return false;',
+        '        this.attachedEngine = engine;',
+        '        return true;',
+        '    },',
+        '    async autoAttach() {',
+        '        const root = typeof window !== "undefined" ? window : globalThis;',
+        '        if (root.CommanderEngine) return this.attachEngine(root.CommanderEngine);',
+        '        if (typeof location !== "undefined" && location.protocol !== "file:") {',
+        '            try {',
+        '                const mod = await import("../../src/core/commander_engine.js");',
+        '                if (mod && mod.CommanderEngine) return this.attachEngine(mod.CommanderEngine);',
+        '            } catch (_) {}',
+        '        }',
+        '        return false;',
+        '    },',
+        '    syncFromGame(g) {',
+        '        if (!g || !g.p) return null;',
+        '        const snapshot = {',
+        '            protocol: this.protocol,',
+        '            day: g.day,',
+        '            perceivedYear: g.perceivedYear,',
+        '            fuelCrates: g.p.fuelCrates,',
+        '            heat: g.p.heat,',
+        '            storyDensity: g.p.storyDensity,',
+        '            blindSpotEntropy: g.blindSpotEntropy,',
+        '            dossiers: g.p.dossiers',
+        '        };',
+        '        if (this.attachedEngine && this.attachedEngine.state) {',
+        '            const st = this.attachedEngine.state;',
+        '            st.day = Math.max(st.day || 1, g.day);',
+        '            st.perceivedYear = g.perceivedYear;',
+        '            st.fuel = Math.max(0, (st.fuel || 0) + (g.p._lastSyncedFuel !== undefined ? (g.p.fuelCrates - g.p._lastSyncedFuel) : g.p.fuelCrates));',
+        '            g.p._lastSyncedFuel = g.p.fuelCrates;',
+        '            st.crownScrutiny = Math.min(100, Math.max(st.crownScrutiny || 0, Math.round(g.p.heat / 6)));',
+        '            st.blindSpotEntropy = Math.max(st.blindSpotEntropy || 0, g.blindSpotEntropy);',
+        '        }',
+        '        try { if (this.channel) this.channel.postMessage(snapshot); } catch (_) {}',
+        '        return snapshot;',
+        '    },',
+        '    pullToGame(g) {',
+        '        if (!g || !g.p || !this.attachedEngine || !this.attachedEngine.state) return false;',
+        '        const st = this.attachedEngine.state;',
+        '        g.day = st.day || g.day;',
+        '        g.blindSpotEntropy = Math.max(g.blindSpotEntropy, st.blindSpotEntropy || 0);',
+        '        return true;',
+        '    },',
+        '    emitEvent(kind, payload = {}) {',
+        '        const entry = { kind, payload, ts: Date.now() };',
+        '        this.eventLog.unshift(entry);',
+        '        if (this.eventLog.length > 40) this.eventLog.length = 40;',
+        '        if (this.attachedEngine && this.attachedEngine.state && Array.isArray(this.attachedEngine.state.dispatches)) {',
+        '            this.attachedEngine.state.dispatches.unshift(`[GTBF BRIDGE] ${kind}: ${payload.summary || JSON.stringify(payload)}`);',
+        '        }',
+        '        try { if (this.channel) this.channel.postMessage({ protocol: this.protocol, event: entry }); } catch (_) {}',
+        '        return entry;',
+        '    }',
+        '};',
+        'if (typeof window !== "undefined") window.CommanderBridge = CommanderBridge;',
+        ''
+    ].join('\n');
+}
+
 
 function buildOne(gameId) {
 const gameDir = path.join(ROOT, gameId);
@@ -234,6 +308,17 @@ if (config.sharedRenderCore) {
         summary: 'Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)',
         sourceLines: coreChunk.split('\n').length - 1,
         chunkLines: coreChunk.split('\n').length
+    });
+}
+
+if (config.bundleCommanderBridge) {
+    const bridgeChunk = buildCommanderBridgeChunk();
+    moduleParts.push(bridgeChunk);
+    moduleMeta.push({
+        file: '00_commander_engine_bridge.js',
+        summary: 'Headless CommanderEngine bridge adapter (DFE-COMMANDER-BRIDGE-1.0)',
+        sourceLines: bridgeChunk.split('\n').length - 1,
+        chunkLines: bridgeChunk.split('\n').length
     });
 }
 

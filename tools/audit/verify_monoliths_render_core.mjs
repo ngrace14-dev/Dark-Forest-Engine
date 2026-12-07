@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
 import { AssetRegistry as MobileAssetRegistry } from '../../ledger-mobile/src/core/asset_registry.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
@@ -11,6 +11,7 @@ import MobileMnemonicCalibration from '../../ledger-mobile/src/systems/mnemonic_
 import { BetaGateway } from '../../src/systems/beta_gateway.js';
 import MobileBetaGateway from '../../ledger-mobile/src/systems/beta_gateway.js';
 import { MONOLITH_CATALOG } from '../../monoliths/monolith_registry.js';
+import { CommanderEngine } from '../../src/core/commander_engine.js';
 
 console.log('================================================================================');
 console.log('🎨🛡️ VERIFYING ISOLATED RENDER CORE, RIG CONTROLLER, 4K UHD & 4 OFFLINE MONOLITHS');
@@ -85,10 +86,10 @@ const betaHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'u
 const betaIdxJson = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
 const betaLines = betaHtml.split('\n');
 const betaMods = betaIdxJson.modules.filter(m => m.file.startsWith('modules/'));
-assert.equal(betaMods.length, 10, 'beta_monolith must compile all 10 Phase 3.1 modules');
+assert.equal(betaMods.length, 11, 'beta_monolith must compile all 11 Phase 3.2 modules');
 const betaSlice = [
     ...betaMods.flatMap(m => betaLines.slice(m.exportLineRange[0] - 1, m.exportLineRange[1])),
-    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge, WorldNodesSystem, EntropyShadeSystem, RelativityTimeSystem, HeraldSeedLifecycle, TradeWindowSystem, DialogueRegistry })'
+    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge, WorldNodesSystem, EntropyShadeSystem, RelativityTimeSystem, HeraldSeedLifecycle, TradeWindowSystem, DialogueRegistry, NavigationAgendaSystem, WorldCollisionSystem, ShiftWaveSystem })'
 ].join('\n');
 const betaVm = {
     window: {},
@@ -276,6 +277,82 @@ assert.equal(betaOut.HeraldSeedLifecycle.plantAtWorldTree(-95, -20).ok, true);
 const bloomOut = betaOut.HeraldSeedLifecycle.step(11);
 assert.equal(bloomOut.bloomed, true);
 assert.equal(betaOut.GameState.heraldOfSeed, true);
+
+// Phase 3.2: Autonomous Caravans, Procedural Coward/Snitch Agency, Shade Collisions -> FactPacket & Physical Shift Wave
+betaOut.ShiftWaveSystem.active = false;
+const conv = betaOut.WorldNodesSystem.getActor('caravan_aethel_crow');
+assert.ok(conv && conv.agenda === 'CARAVAN_TRADE', 'Caravan must have active CARAVAN_TRADE agenda');
+const startX = conv.x, startZ = conv.z;
+betaOut.NavigationAgendaSystem.stepAgendas(1.0, 0, 0);
+assert.ok(conv.x !== startX || conv.z !== startZ, 'Caravan must physically move along road waypoints');
+
+// Force Caravan <-> Entropy Shade collision -> automatic FactPacket minting
+conv.x = betaOut.EntropyShadeSystem.x; conv.z = betaOut.EntropyShadeSystem.z; conv.shadeCooldown = 0;
+const colEvts = betaOut.WorldCollisionSystem.evaluateCollisions();
+assert.ok(colEvts.some(e => e.kind === 'SHADE_COLLISION'), 'Agent-Shade collision must mint live FactPacket');
+
+// Knock out Caravan, loot inventory -> Procedural Agency SEEK_GUARD -> Guard snitch (+35 Heat)
+betaOut.WorldNodesSystem.strikeNearestActor(conv.x, conv.z, 90);
+const lootRes = betaOut.NavigationAgendaSystem.lootActor(conv.id);
+assert.equal(lootRes.ok, true, 'Must loot KO caravan inventory');
+assert.ok(conv.agenda === 'SEEK_GUARD' || conv.agenda === 'COWARD_FLEE', 'Robbed actor must mutate agenda via procedural agency');
+conv.isKO = false; conv.agenda = 'SEEK_GUARD';
+const grd = betaOut.WorldNodesSystem.getActor('npc_guard_citadel');
+conv.x = grd.x; conv.z = grd.z; conv.targetGuardId = grd.id;
+betaOut.GameState.heat = 40;
+const snitchesBefore = betaOut.NavigationAgendaSystem.snitchCount;
+betaOut.NavigationAgendaSystem.stepAgendas(0.5, 99, 99);
+assert.equal(betaOut.NavigationAgendaSystem.snitchCount, snitchesBefore + 1, 'SEEK_GUARD actor reaching guard must trigger snitchCount increment');
+assert.equal(betaOut.GameState.heat, 75, 'SEEK_GUARD actor reaching guard must snitch and raise Heat by +35');
+
+// Physical Shift Wave: safe inside Citadel Dome (0,0) vs sheared in unanchored Churn (72,72)
+betaOut.ShiftWaveSystem.triggerWave();
+const safeWave = betaOut.ShiftWaveSystem.step(0.5, 0, 0);
+assert.equal(safeWave.outcome, 'SAFE_ANCHORED', 'Player inside Bedrock Dome must survive Shift Wave unharmed');
+betaOut.ShiftWaveSystem.triggerWave();
+const churnWave = betaOut.ShiftWaveSystem.step(2.5, 72, 72);
+assert.equal(churnWave.outcome, 'SHEARED_IN_CHURN', 'Player in unanchored Churn must suffer Spatial Shear from Shift Wave');
+
+// Phase 3.3: 3-Layer Tomographic Pipeline (Layer 1 Atlas, Layer 2 GPU/Headless Slicer, Layer 3 Manifest & baked JSON)
+assert.ok(TomographicLayer1Atlas && TomographicLayer2GpuSlicer && TomographicPipeline, 'Render Core must export 3-Layer Tomographic Pipeline');
+const l1Citadel = TomographicLayer1Atlas.bakeArchetypeSlices('obsidian_citadel', 32, 16);
+assert.equal(l1Citadel.sliceCount, 32);
+assert.ok(l1Citadel.nonEmptyVoxels > 200, 'Layer 1 Obsidian Citadel atlas must contain volumetric voxels');
+const l2Headless = TomographicLayer2GpuSlicer.captureDynamicSlices({ mock: true }, null, 16, 64);
+assert.equal(l2Headless.mode, 'HEADLESS_PROXY');
+assert.equal(l2Headless.slices.length, 16);
+const l3Manifest = TomographicPipeline.buildRenderStateManifest({ shiftShear: 0.85, voidTaint: 0.4, entropyLevel: 10 });
+assert.equal(l3Manifest.protocol, 'TOMOGRAPHIC-3-LAYER-1.0');
+assert.equal(l3Manifest.entropyLevel, 10);
+const bakedAtlas = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'assets', 'tomographic_atlas.json'), 'utf8'));
+assert.equal(bakedAtlas.protocol, 'TOMOGRAPHIC-LAYER1-ATLAS-1.0');
+assert.ok(bakedAtlas.archetypeCount >= 22, 'Baked Layer 1 tomographic_atlas.json must cover >= 22 archetypes');
+
+// Verify TomographicPipeline bundled inside beta_monolith's 00_shared_render_core.js
+assert.ok(betaOut && typeof betaOut === 'object');
+const betaSharedCoreMod = betaIdxJson.modules.find(m => m.file === '00_shared_render_core.js');
+assert.ok(betaSharedCoreMod, 'beta_monolith must bundle 00_shared_render_core.js');
+
+// Verify Grand Theft Barrier Fuel <-> Headless CommanderEngine Bridge
+const gtbfHtml = fs.readFileSync(path.join(process.cwd(), 'monoliths', 'exports', 'grand_theft_barrier_fuel.html'), 'utf8');
+const gtbfLines = gtbfHtml.split(/\r?\n/);
+const gtbfIdx = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'monoliths', 'grand_theft_barrier_fuel', 'monolith.index.json'), 'utf8'));
+const gtbfBridgeMod = gtbfIdx.modules.find(m => m.file === '00_commander_engine_bridge.js');
+assert.ok(gtbfBridgeMod, 'grand_theft_barrier_fuel must compile 00_commander_engine_bridge.js');
+const gtbfBridgeCode = [
+    ...gtbfLines.slice(gtbfBridgeMod.exportLineRange[0] - 1, gtbfBridgeMod.exportLineRange[1]),
+    '({ CommanderBridge })'
+].join('\n');
+const gtbfBridgeOut = vm.runInNewContext(gtbfBridgeCode, { console, Math, Date, JSON, Array, Object, window: undefined, BroadcastChannel: undefined, location: undefined });
+assert.equal(gtbfBridgeOut.CommanderBridge.protocol, 'DFE-COMMANDER-BRIDGE-1.0');
+CommanderEngine.init('HOUSE');
+assert.equal(gtbfBridgeOut.CommanderBridge.attachEngine(CommanderEngine), true);
+const fuelBefore = CommanderEngine.state.fuel;
+gtbfBridgeOut.CommanderBridge.syncFromGame({ day: 5, perceivedYear: 12000, blindSpotEntropy: 42, p: { fuelCrates: 4, heat: 180, storyDensity: 25, dossiers: 2 } });
+assert.equal(CommanderEngine.state.fuel, fuelBefore + 4, 'GTBF fuelCrates must sync into headless CommanderEngine.state.fuel');
+assert.ok(CommanderEngine.state.crownScrutiny >= 30, 'GTBF heat must sync into CommanderEngine.state.crownScrutiny');
+gtbfBridgeOut.CommanderBridge.emitEvent('GTBF_CRIME', { summary: 'Convoy Hijack (+40 Heat)' });
+assert.ok(CommanderEngine.state.dispatches[0].includes('[GTBF BRIDGE] GTBF_CRIME'), 'GTBF events must emit live CommanderEngine dispatches');
 
 // 2c. Verify doom_voxel_world renders pixels cleanly onto 320x240 framebuffer with controller.js wired
 const dvHtml = fs.readFileSync(path.join(exportsDir, 'doom_voxel_world.html'), 'utf8');

@@ -1,0 +1,275 @@
+// === [MODULE: 03f_kenshi_emergent_agents_and_shift_wave.js] — Phase 3.2: Autonomous Kenshi Agendas, Caravans, Procedural Agency, Collisions & Physical Shift Wave ===
+
+const NavigationAgendaSystem = {
+    worldFeed: [],
+    deliveriesCount: 0,
+    npcTradesCount: 0,
+    snitchCount: 0,
+
+    logFeed(msg) {
+        this.worldFeed.unshift(`[D${GameState.day} ${Math.floor(GameState.clock)}:00] ${msg}`);
+        if (this.worldFeed.length > 24) this.worldFeed.length = 24;
+    },
+
+    isAnchoredSafe(x, z) {
+        if (RelativityTimeSystem.getBiome(x, z) !== 'DARK_FOREST') return true;
+        for (const h of NOBLE_HOUSES_19) {
+            if (Math.hypot(x - h.x, z - h.z) <= 24) return true;
+        }
+        for (const s of Object.values(SANCTUARIES)) {
+            if (Math.hypot(x - s.x, z - s.z) <= 24) return true;
+        }
+        return false;
+    },
+
+    initWorldAgents() {
+        const extraAgents = [
+            {
+                id: 'caravan_aethel_crow', name: 'Supply Convoy Chief Hal', role: 'CARAVAN', houseId: 'aethel',
+                x: 22, z: 18, hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                inventory: { fuelCrates: 3, rations: 4, coldResin: 2 }, baseTallyReserve: 95,
+                agenda: 'CARAVAN_TRADE', route: ['aethel', 'crow', 'dusken'], routeIdx: 1, speed: 6.5
+            },
+            {
+                id: 'caravan_terminus_iron', name: 'Terminus Iron-Barge Driver', role: 'CARAVAN', houseId: 'terminus',
+                x: -4, z: -88, hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                inventory: { fuelCrates: 4, coldResin: 3, ironCages: 1 }, baseTallyReserve: 120,
+                agenda: 'CARAVAN_TRADE', route: ['terminus', 'aethel', 'thorn'], routeIdx: 1, speed: 6.0
+            },
+            {
+                id: 'emissary_mire_shadowfen', name: 'Mire-Shadowfen Envoy', role: 'EMISSARY', houseId: 'mire',
+                x: 42, z: 24, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                inventory: { coldResin: 5, rations: 2 }, baseTallyReserve: 80,
+                agenda: 'CARAVAN_TRADE', route: ['mire', 'shadowfen', 'aethel'], routeIdx: 1, speed: 7.2
+            }
+        ];
+        extraAgents.forEach(a => {
+            if (!WorldNodesSystem.getActor(a.id)) WorldNodesSystem.actors.push(a);
+        });
+        WorldNodesSystem.actors.forEach(a => {
+            if (a.homeX === undefined) { a.homeX = a.x; a.homeZ = a.z; }
+            if (!a.agenda) a.agenda = a.role === 'GUARD' ? 'PATROL' : (a.role === 'CARAVAN' || a.role === 'EMISSARY' ? 'CARAVAN_TRADE' : 'HOME_POST');
+            if (!a.speed) a.speed = a.role === 'GUARD' ? 8.2 : 5.5;
+            if (a.koTimer === undefined) a.koTimer = 0;
+            if (a.shadeCooldown === undefined) a.shadeCooldown = 0;
+            if (a.tradeCooldown === undefined) a.tradeCooldown = 0;
+        });
+    },
+
+    findNearestGuard(x, z) {
+        let best = null, bestD = Infinity;
+        for (const a of WorldNodesSystem.actors) {
+            if (a.role === 'GUARD' && !a.isKO && !a.containedIn && a.carriedBy !== 'player') {
+                const d = Math.hypot(a.x - x, a.z - z);
+                if (d < bestD) { bestD = d; best = a; }
+            }
+        }
+        return best;
+    },
+
+    reportAssaultOrRobbery(victim) {
+        if (!victim) return null;
+        victim.robbedByPlayer = true;
+        const guard = this.findNearestGuard(victim.x, victim.z);
+        if (victim.role === 'GUARD') {
+            victim.agenda = 'PURSUE_CRIMINAL';
+        } else if (guard) {
+            victim.agenda = 'SEEK_GUARD';
+            victim.targetGuardId = guard.id;
+        } else {
+            victim.agenda = 'COWARD_FLEE';
+        }
+        // Any nearby conscious witness also reacts with procedural agency
+        for (const w of WorldNodesSystem.actors) {
+            if (w.id === victim.id || w.isKO || w.containedIn || w.carriedBy === 'player') continue;
+            if (Math.hypot(w.x - victim.x, w.z - victim.z) <= 24) {
+                w.witnessedCrime = true;
+                if (w.role === 'GUARD') w.agenda = 'PURSUE_CRIMINAL';
+                else if (guard) { w.agenda = 'SEEK_GUARD'; w.targetGuardId = guard.id; }
+                else w.agenda = 'COWARD_FLEE';
+            }
+        }
+        this.logFeed(`${victim.name} mutated agenda -> ${victim.agenda}!`);
+        return victim.agenda;
+    },
+
+    lootActor(actorId) {
+        const a = WorldNodesSystem.getActor(actorId);
+        if (!a) return { ok: false, msg: 'Actor missing.' };
+        if (!a.isKO && !a.bound) return { ok: false, msg: `${a.name} is conscious! Knock them out [J] first to loot.` };
+        let lootedFuel = a.inventory?.fuelCrates || 0;
+        let lootedRations = a.inventory?.rations || 0;
+        const lootedTallies = a.baseTallyReserve || 0;
+        if (lootedFuel > 0) { GameState.fuel += lootedFuel; a.inventory.fuelCrates = 0; }
+        if (lootedRations > 0) { GameState.hunger = Math.min(100, GameState.hunger + lootedRations * 12); a.inventory.rations = 0; }
+        if (lootedTallies > 0) { GameState.tallies += lootedTallies; a.baseTallyReserve = 0; }
+        GameState.heat = Math.min(600, GameState.heat + 30);
+        GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
+        this.reportAssaultOrRobbery(a);
+        return { ok: true, lootedFuel, lootedRations, lootedTallies, msg: `Looted ${a.name}: +${lootedFuel} Fuel, +${lootedTallies}T (Witnesses alerted!)` };
+    },
+
+    stepAgendas(dt, playerX, playerZ) {
+        const events = [];
+        for (const a of WorldNodesSystem.actors) {
+            if (a.shadeCooldown > 0) a.shadeCooldown = Math.max(0, a.shadeCooldown - dt);
+            if (a.tradeCooldown > 0) a.tradeCooldown = Math.max(0, a.tradeCooldown - dt);
+            if (a.containedIn || a.carriedBy === 'player') continue;
+
+            if (a.isKO) {
+                if (!a.bound) {
+                    a.koTimer = (a.koTimer || 0) + dt;
+                    if (a.koTimer >= 18) {
+                        a.koTimer = 0; a.isKO = false;
+                        a.hp = Math.max(25, Math.round(a.maxHp * 0.4));
+                        if (a.robbedByPlayer) this.reportAssaultOrRobbery(a);
+                    }
+                }
+                continue;
+            }
+
+            let tx = a.homeX, tz = a.homeZ, spd = a.speed || 5.5;
+            if (ShiftWaveSystem.active && !this.isAnchoredSafe(a.x, a.z)) {
+                a.agenda = 'EVACUATE_SHIFT'; tx = 0; tz = -148; spd = 11.5;
+            } else if (a.agenda === 'EVACUATE_SHIFT' && !ShiftWaveSystem.active) {
+                a.agenda = a.route ? 'CARAVAN_TRADE' : (a.role === 'GUARD' ? 'PATROL' : 'HOME_POST');
+            }
+
+            if (a.agenda === 'CARAVAN_TRADE' && a.route && a.route.length) {
+                const hId = a.route[a.routeIdx % a.route.length];
+                const h = NOBLE_HOUSES_19.find(x => x.id === hId) || NOBLE_HOUSES_19[0];
+                tx = h.x; tz = h.z;
+                if (Math.hypot(tx - a.x, tz - a.z) < 4.5) {
+                    a.routeIdx = (a.routeIdx + 1) % a.route.length;
+                    this.deliveriesCount++;
+                    if (a.inventory) a.inventory.fuelCrates = Math.max(1, (a.inventory.fuelCrates || 1));
+                    this.logFeed(`${a.name} delivered Barrier Fuel & Trade Ledger to ${h.seat}.`);
+                    events.push({ kind: 'CARAVAN_DELIVERY', actor: a, house: h });
+                }
+            } else if (a.agenda === 'SEEK_GUARD') {
+                const g = WorldNodesSystem.getActor(a.targetGuardId) || this.findNearestGuard(a.x, a.z);
+                if (g && !g.isKO && !g.containedIn) {
+                    tx = g.x; tz = g.z; spd = 9.5;
+                    if (Math.hypot(tx - a.x, tz - a.z) < 5.0) {
+                        GameState.heat = Math.min(600, GameState.heat + 35);
+                        GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
+                        g.agenda = 'PURSUE_CRIMINAL'; a.agenda = 'COWARD_FLEE'; this.snitchCount++;
+                        this.logFeed(`${a.name} snitched to ${g.name}! (+35 Heat -> ${GameState.heat})`);
+                        events.push({ kind: 'SNITCHED', actor: a, guard: g });
+                    }
+                } else a.agenda = 'COWARD_FLEE';
+            } else if (a.agenda === 'COWARD_FLEE') {
+                tx = a.homeX + 18; tz = a.homeZ + 18; spd = 9.0;
+            } else if (a.role === 'GUARD') {
+                const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
+                const hostile = (!GameState.sensoryVoid && GameState.heat >= 100) || a.agenda === 'PURSUE_CRIMINAL';
+                if (hostile && dPlayer < 30) {
+                    tx = playerX; tz = playerZ; spd = 8.8;
+                    if (dPlayer < 3.6 && a.tradeCooldown <= 0) {
+                        a.tradeCooldown = 2.5; GameState.hp = Math.max(0, GameState.hp - 12);
+                        events.push({ kind: 'GUARD_STRIKE', guard: a });
+                    }
+                } else {
+                    const patrolAng = (GameState.clock * 0.6) % (Math.PI * 2);
+                    tx = a.homeX + Math.cos(patrolAng) * 8; tz = a.homeZ + Math.sin(patrolAng) * 8;
+                }
+            }
+
+            const dx = tx - a.x, dz = tz - a.z, dist = Math.hypot(dx, dz);
+            if (dist > 0.6) {
+                a.x += (dx / dist) * Math.min(dist, spd * dt);
+                a.z += (dz / dist) * Math.min(dist, spd * dt);
+            }
+        }
+        return events;
+    }
+};
+NavigationAgendaSystem.initWorldAgents();
+const WorldCollisionSystem = {
+    shadeCollisions: 0,
+
+    evaluateCollisions() {
+        const events = [];
+        for (const a of WorldNodesSystem.actors) {
+            if (a.containedIn || a.carriedBy === 'player' || a.isKO) continue;
+
+            // 1. Agent <-> Wandering Entropy Shade Collision -> Mints live FactPacket!
+            if (a.shadeCooldown <= 0 && Math.hypot(a.x - EntropyShadeSystem.x, a.z - EntropyShadeSystem.z) < 14) {
+                a.shadeCooldown = 16;
+                this.shadeCollisions++;
+                a.hp = Math.max(15, a.hp - 14);
+                if (a.inventory && a.inventory.fuelCrates > 0) a.inventory.fuelCrates--;
+                const pkt = CompactedHistoryEngine.mintFactPacket(
+                    'AGENT_SHADE_COLLISION',
+                    `${a.name} Struck by Entropy Shade`,
+                    `Autonomous collision near (${Math.round(a.x)},${Math.round(a.z)}); cargo & vitae fractured.`,
+                    'SURFACE_VILLAGES',
+                    'OBSERVATIONAL_TRUTH'
+                );
+                NavigationAgendaSystem.logFeed(`COLLISION: ${a.name} grazed Entropy Shade -> FactPacket minted!`);
+                events.push({ kind: 'SHADE_COLLISION', actor: a, packet: pkt });
+            }
+
+            // 2. Caravan <-> Merchant Autonomous NPC-to-NPC Barter
+            if ((a.role === 'CARAVAN' || a.role === 'EMISSARY') && a.tradeCooldown <= 0) {
+                for (const m of WorldNodesSystem.actors) {
+                    if (m.id === a.id || m.role !== 'MERCHANT' || m.isKO || m.containedIn) continue;
+                    if (Math.hypot(a.x - m.x, a.z - m.z) < 6.5) {
+                        a.tradeCooldown = 18;
+                        if ((a.inventory?.fuelCrates || 0) > 0) {
+                            a.inventory.fuelCrates--;
+                            m.inventory.fuelCrates = (m.inventory.fuelCrates || 0) + 1;
+                            a.baseTallyReserve += 24;
+                            m.baseTallyReserve = Math.max(0, m.baseTallyReserve - 24);
+                            NavigationAgendaSystem.npcTradesCount++;
+                            NavigationAgendaSystem.logFeed(`NPC BARTER: ${a.name} sold 1 Fuel Crate to ${m.name}.`);
+                            events.push({ kind: 'NPC_BARTER', seller: a, buyer: m });
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        return events;
+    }
+};
+
+const ShiftWaveSystem = {
+    active: false,
+    radius: 0,
+    maxRadius: 195,
+    waveSpeed: 48,
+    hitPlayerThisWave: false,
+    lastOutcome: 'IDLE',
+
+    triggerWave() {
+        this.active = true;
+        this.radius = 2;
+        this.hitPlayerThisWave = false;
+        this.lastOutcome = 'SWEEPING';
+    },
+
+    step(dt, playerX, playerZ) {
+        if (!this.active) return null;
+        this.radius += this.waveSpeed * dt;
+        const pDist = Math.hypot(playerX, playerZ);
+        if (!this.hitPlayerThisWave && this.radius >= pDist) {
+            this.hitPlayerThisWave = true;
+            if (NavigationAgendaSystem.isAnchoredSafe(playerX, playerZ)) {
+                this.lastOutcome = 'SAFE_ANCHORED';
+                return { outcome: 'SAFE_ANCHORED', msg: 'SHIFT WAVE PASSED: Anchored Bedrock Dome / Mountain Ring shielded you!' };
+            }
+            this.lastOutcome = 'SHEARED_IN_CHURN';
+            GameState.hp = Math.max(5, GameState.hp - 18);
+            GameState.ward = Math.max(0, GameState.ward - 35);
+            return { outcome: 'SHEARED_IN_CHURN', msg: 'CAUGHT IN UNANCHORED CHURN BY SHIFT WAVE! (-18 Vitae, -35 Ward)' };
+        }
+        if (this.radius >= this.maxRadius) {
+            this.active = false;
+            this.radius = 0;
+        }
+        return null;
+    }
+};
+
+
