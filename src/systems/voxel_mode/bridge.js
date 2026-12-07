@@ -6,19 +6,17 @@ window.VoxelBridge = {
         console.log('Voxel Bridge initialized');
     },
     
-    // Maps game state (Engine party pos, etc) to Voxel grid coordinates
+    // Sync state: Should be called within the engine's main requestAnimationFrame loop
     syncState(engineState) {
-        if (!engineState || !engineState.partyX || !engineState.partyZ) return;
+        if (!engineState) return;
         
         // Voxel World scaling: 1 engine unit = 2.0 voxel units
-        const voxelX = Math.floor(engineState.partyX * 0.5);
-        const voxelZ = Math.floor(engineState.partyZ * 0.5);
+        const voxelX = Math.floor((engineState.partyX || 0) * 0.5);
+        const voxelZ = Math.floor((engineState.partyZ || 0) * 0.5);
         
-        console.log(Syncing party to Voxel World at [, ]);
-        
-        // If Voxel Engine exists, update its local controller/renderer
-        if (window.RendererEngine) {
-            // Placeholder: Call RendererEngine.updatePlayerPosition(voxelX, voxelZ)
+        // Push state to Voxel monolith renderer
+        if (window.RendererEngine && typeof window.RendererEngine.updatePlayerPosition === 'function') {
+            window.RendererEngine.updatePlayerPosition(voxelX, 0, voxelZ);
         }
     }
 };

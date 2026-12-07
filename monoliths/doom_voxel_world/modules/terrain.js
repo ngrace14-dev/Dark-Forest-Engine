@@ -1,8 +1,8 @@
 // [INDEXED_KEY]: VOXEL_TERRAIN_MODULE
+// Heightmap generation and voxel material logic
+
 const TerrainEngine = {
-    // Deterministic heightmap params for regional profiles
     getGroundY(x, z, seed = 12345) {
-        // Simple deterministic noise proxy
         const val = (Math.sin(x * 0.1 + seed) * Math.cos(z * 0.1 + seed)) * 5;
         return Math.floor(val);
     },
@@ -12,3 +12,5 @@ const TerrainEngine = {
         return 1;                      // Surface
     }
 };
+
+window.TerrainEngine = TerrainEngine;
