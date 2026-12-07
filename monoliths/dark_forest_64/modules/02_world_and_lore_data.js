@@ -3,13 +3,24 @@
 // ============================================================================
 function getTerrainHeight(x, z) {
     // Basin Topography: The Forest is a grand geological bowl
-    // Inward slope from Mountain Ring (r=211,200,000 tiles) to Forest Attractor (r=0)
     const r = Math.hypot(x, z);
     const forestRadius = 211200000;
+    const depth = 5000;
+    let h = (r / forestRadius) * depth - depth;
+
+    // Mountain Ring (Appalachian & Ozark Styling)
+    if (r >= forestRadius && r <= 264000000) {
+        // Appalachian parallel ridge-and-valley folding (linear bands)
+        const angle = Math.atan2(z, x);
+        const fold = Math.sin(r * 0.0000005) * 1200;
+        
+        // Ozark dissected plateau undulation
+        const dome = Math.cos(x * 0.0000002) * Math.sin(z * 0.0000002) * 800;
+        
+        h += fold + dome + 4000;
+    }
     
-    // Basin depth factor: deeper in the center
-    const depth = 5000; // 5,000 unit depth in the bowl
-    return (r / forestRadius) * depth - depth;
+    return h;
 }
 
 const SETTLEMENTS = [

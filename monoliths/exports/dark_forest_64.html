@@ -5,18 +5,18 @@ TITLE: DARK FOREST 64: GRAND THEFT BARRIER FUEL
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js 3D bridge)
-STATE_SIGNATURE: e0741c368c582802
+STATE_SIGNATURE: 02528c161483aa59
 MODULES:
   - 00_three_offline_bundle.js   | L0363..L81072 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81074..L93814 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
   - 00_shared_render_core.js     | L93816..L94859 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
   - 01_audio_and_textures.js     | L94861..L95052 | 64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures
-  - 02_world_and_lore_data.js    | L95054..L95125 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
-  - 03_three_pipeline_and_shaders.js | L95127..L95220 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
-  - 04_rigs_and_vehicles.js      | L95222..L95358 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
-  - 05_world_builder.js          | L95360..L95763 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
-  - 06_gameplay_and_systems.js   | L95765..L96496 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
-  - 07_simulation_hud_and_loop.js | L96498..L97035 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
+  - 02_world_and_lore_data.js    | L95054..L95136 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
+  - 03_three_pipeline_and_shaders.js | L95138..L95231 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
+  - 04_rigs_and_vehicles.js      | L95233..L95369 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
+  - 05_world_builder.js          | L95371..L95774 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
+  - 06_gameplay_and_systems.js   | L95776..L96507 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
+  - 07_simulation_hud_and_loop.js | L96509..L97046 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95056,13 +95056,24 @@ const TEX = {
 // ============================================================================
 function getTerrainHeight(x, z) {
     // Basin Topography: The Forest is a grand geological bowl
-    // Inward slope from Mountain Ring (r=211,200,000 tiles) to Forest Attractor (r=0)
     const r = Math.hypot(x, z);
     const forestRadius = 211200000;
+    const depth = 5000;
+    let h = (r / forestRadius) * depth - depth;
+
+    // Mountain Ring (Appalachian & Ozark Styling)
+    if (r >= forestRadius && r <= 264000000) {
+        // Appalachian parallel ridge-and-valley folding (linear bands)
+        const angle = Math.atan2(z, x);
+        const fold = Math.sin(r * 0.0000005) * 1200;
+        
+        // Ozark dissected plateau undulation
+        const dome = Math.cos(x * 0.0000002) * Math.sin(z * 0.0000002) * 800;
+        
+        h += fold + dome + 4000;
+    }
     
-    // Basin depth factor: deeper in the center
-    const depth = 5000; // 5,000 unit depth in the bowl
-    return (r / forestRadius) * depth - depth;
+    return h;
 }
 
 const SETTLEMENTS = [
