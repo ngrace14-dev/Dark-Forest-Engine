@@ -6357,6 +6357,15 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         lairType: 'MOUNTAIN_CAVE',
         x: 2000,
         y: 3075, // Distance = 1075px from (2000,2000) -> strictly 25% into the Mountain Ring [980..1360]
+    // Calculate travel duration based on traversal type:
+    // [WOODS]: Direct path (1x distance)
+    // [ROAD]: Causeways/Chains (10x path distance due to causeway winding & elevation)
+    computeTravelDurationHours(milesFromCamp, isRoadTraversal = false) {
+        const effectiveMph = Math.max(1.1, (this.baseMarchSpeedMph || 2.8) * 0.85);
+        const distance = isRoadTraversal ? milesFromCamp * 10.0 : milesFromCamp;
+        return Math.max(1, Math.min(240, Math.ceil(distance / effectiveMph)));
+    },
+
         mountainDepthPercent: 25,
         rZone: 'MOUNTAIN_RING',
         biome: 'MOUNTAIN_RING'

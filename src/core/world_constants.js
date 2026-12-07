@@ -3,23 +3,31 @@
 // File: src/core/world_constants.js
 // ============================================================================
 
+// ============================================================================
+// Dark Forest Engine - Canonical World-Scale & Mountain Ring Constants (BigInt)
+// File: src/core/world_constants.js
+// ============================================================================
+
 export const WORLD_CONSTANTS = Object.freeze({
     TILE_SIZE_FEET: 5n,
     TILES_PER_MILE: 1056n,                  // 5,280 ft / 5 ft
     CHUNK_SIZE: 100n,                       // 100x100 tiles (500 ft x 500 ft)
-    FOREST_AREA_SQ_MILES: 500000,
-    FOREST_INNER_RADIUS_TILES: 421283n,     // ~398.94 miles from (0n, 0n)
-    MOUNTAIN_RING_THICKNESS_MILES: 100n,
-    MOUNTAIN_RING_THICKNESS_TILES: 105600n, // 100 miles * 1,056 tiles/mile (1,056 chunks thick)
-    MOUNTAIN_FOOTHILLS_THICKNESS_TILES: 5280n, // 5 miles * 1,056 tiles/mile
-    MOUNTAIN_FOOTHILLS_LIMIT: 426563n,      // 421,283n + 5,280n
-    MOUNTAIN_ILLUSION_START_MILES: 75n,     // Miles 0-75: illusion ahead makes mountains look infinite
-    MOUNTAIN_ILLUSION_END_MILES: 80n,       // Miles 75-80: inside the 5-mile optical illusion zone
-    MOUNTAIN_ILLUSION_START_TILES: 500483n, // 421,283n + 75 * 1,056n
-    MOUNTAIN_ILLUSION_END_TILES: 505763n,   // 421,283n + 80 * 1,056n
-    WORLD_OUTER_RADIUS_TILES: 526883n,      // 421,283n + 105,600n (~498.94 miles)
-    MOUNTAIN_APPROACH_WARNING_TILES: 415000n
+    WORLD_DIAMETER_MILES: 500000n,
+    WORLD_RADIUS_MILES: 250000n,
+    FOREST_AREA_SQ_MILES: 196349540849,
+    FOREST_INNER_RADIUS_TILES: 211200000n,
+    MOUNTAIN_RING_THICKNESS_MILES: 50000n,
+    MOUNTAIN_RING_THICKNESS_TILES: 52800000n,
+    MOUNTAIN_FOOTHILLS_THICKNESS_TILES: 2640000n,
+    MOUNTAIN_FOOTHILLS_LIMIT: 213840000n,
+    MOUNTAIN_ILLUSION_START_MILES: 37500n,
+    MOUNTAIN_ILLUSION_END_MILES: 40000n,
+    MOUNTAIN_ILLUSION_START_TILES: 250800000n,
+    MOUNTAIN_ILLUSION_END_TILES: 253440000n,
+    WORLD_OUTER_RADIUS_TILES: 264000000n,
+    MOUNTAIN_APPROACH_WARNING_TILES: 200000000n
 });
+
 
 const R_FOREST_SQ = WORLD_CONSTANTS.FOREST_INNER_RADIUS_TILES * WORLD_CONSTANTS.FOREST_INNER_RADIUS_TILES;
 const R_FOOTHILLS_SQ = WORLD_CONSTANTS.MOUNTAIN_FOOTHILLS_LIMIT * WORLD_CONSTANTS.MOUNTAIN_FOOTHILLS_LIMIT;

@@ -5,7 +5,7 @@ TITLE: DARK FOREST 64: GRAND THEFT BARRIER FUEL
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js 3D bridge)
-STATE_SIGNATURE: 12dd42f8b72d0105
+STATE_SIGNATURE: ec45b31b59a2c6fe
 MODULES:
   - 00_three_offline_bundle.js   | L0363..L81072 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81074..L93814 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
@@ -14,9 +14,9 @@ MODULES:
   - 02_world_and_lore_data.js    | L95054..L95135 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
   - 03_three_pipeline_and_shaders.js | L95137..L95230 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
   - 04_rigs_and_vehicles.js      | L95232..L95368 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
-  - 05_world_builder.js          | L95370..L95732 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
-  - 06_gameplay_and_systems.js   | L95734..L96465 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
-  - 07_simulation_hud_and_loop.js | L96467..L97004 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
+  - 05_world_builder.js          | L95370..L95774 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
+  - 06_gameplay_and_systems.js   | L95776..L96507 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
+  - 07_simulation_hud_and_loop.js | L96509..L97046 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95367,6 +95367,8 @@ function buildVehicleMesh(kind) {
 }
 
 // === [MODULE: 05_world_builder.js] — 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes ===
+// [INDEXED_KEY] Daggerfall Provincial Scale Expansion
+
 // ============================================================================
 // 9. BUILD SEAMLESS 3D AETHELGARD OVERWORLD, LANDMARKS, EPITAPH & QUARRY
 // ============================================================================
@@ -95379,6 +95381,46 @@ const world = {
     quarryRocks: [], quarryWardens: [],
     quarryCot: { x: -12, z: 8 }, quarryExitGate: { x: 0, z: -22 }
 };
+
+    // Daggerfall-Style Province-Scale Aethelgard: Seamless heightfield covering full dominion
+    // Expanded dimensions for Daggerfall-scale provincial expanse (500,000 sq mi)
+    const tWidth = 8000, tDepth = 8000;
+    const terrainGeo = new THREE.PlaneGeometry(tWidth, tDepth, 256, 256);
+    terrainGeo.rotateX(-Math.PI * 0.5);
+    
+    const pos = terrainGeo.attributes.position;
+    const colors = [], cTemp = new THREE.Color();
+    
+    for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vz = pos.getZ(i), vy = getTerrainHeight(vx, vz);
+        pos.setY(i, vy);
+        // Canonical Province Biome Coloring
+        const d = Math.hypot(vx, vz);
+        if (d > 400) cTemp.setHex(0xc99c58);      // Endless Dunes
+        else if (d > 280) cTemp.setHex(0xd8e4f2); // Mountain Peaks
+        else if (d > 100) cTemp.setHex(0x8899ad); // Mountain Foothills
+        else cTemp.setHex(0x213629);              // Dark Forest
+        colors.push(cTemp.r, cTemp.g, cTemp.b);
+    }
+    terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
+    overworldGroup.add(new THREE.Mesh(terrainGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+
+    // Add canonical 8-Lane Iron Anchor Chain causeways linking settlement network
+    const roadMat = new THREE.MeshLambertMaterial({ map: TEX.roadCobble });
+    const addRoadSegment = (x1, z1, x2, z2, width = 7.5) => {
+        const steps = Math.max(6, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 8));
+        for (let i = 0; i < steps; i++) {
+            const t0 = i / steps, t1 = (i + 1) / steps;
+            const mx = (x1 + (x2 - x1) * ((t0 + t1) * 0.5)), mz = (z1 + (z2 - z1) * ((t0 + t1) * 0.5));
+            const segLen = Math.hypot(x2 - x1, z2 - z1) / steps + 0.6, angle = Math.atan2(x2 - x1, z2 - z1);
+            const tile = new THREE.Mesh(new THREE.PlaneGeometry(width, segLen), roadMat);
+            tile.rotation.x = -Math.PI * 0.5; tile.rotation.z = -angle;
+            tile.position.set(mx, getTerrainHeight(mx, mz) + 0.08, mz);
+            overworldGroup.add(tile);
+        }
+    };
+    // [Insert road segments linking bedrock settlements here]
 
 function buildOverworldGeometry() {
     // Unified seamless heightfield covering Forest (z: +300..-135) + Climbable 100-Mile Mountain Ring (z: -135..-410)

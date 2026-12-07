@@ -1,3 +1,5 @@
+// [INDEXED_KEY] Daggerfall Provincial Scale Expansion
+
 // ============================================================================
 // 9. BUILD SEAMLESS 3D AETHELGARD OVERWORLD, LANDMARKS, EPITAPH & QUARRY
 // ============================================================================
@@ -10,6 +12,46 @@ const world = {
     quarryRocks: [], quarryWardens: [],
     quarryCot: { x: -12, z: 8 }, quarryExitGate: { x: 0, z: -22 }
 };
+
+    // Daggerfall-Style Province-Scale Aethelgard: Seamless heightfield covering full dominion
+    // Expanded dimensions for Daggerfall-scale provincial expanse (500,000 sq mi)
+    const tWidth = 8000, tDepth = 8000;
+    const terrainGeo = new THREE.PlaneGeometry(tWidth, tDepth, 256, 256);
+    terrainGeo.rotateX(-Math.PI * 0.5);
+    
+    const pos = terrainGeo.attributes.position;
+    const colors = [], cTemp = new THREE.Color();
+    
+    for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vz = pos.getZ(i), vy = getTerrainHeight(vx, vz);
+        pos.setY(i, vy);
+        // Canonical Province Biome Coloring
+        const d = Math.hypot(vx, vz);
+        if (d > 400) cTemp.setHex(0xc99c58);      // Endless Dunes
+        else if (d > 280) cTemp.setHex(0xd8e4f2); // Mountain Peaks
+        else if (d > 100) cTemp.setHex(0x8899ad); // Mountain Foothills
+        else cTemp.setHex(0x213629);              // Dark Forest
+        colors.push(cTemp.r, cTemp.g, cTemp.b);
+    }
+    terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
+    overworldGroup.add(new THREE.Mesh(terrainGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+
+    // Add canonical 8-Lane Iron Anchor Chain causeways linking settlement network
+    const roadMat = new THREE.MeshLambertMaterial({ map: TEX.roadCobble });
+    const addRoadSegment = (x1, z1, x2, z2, width = 7.5) => {
+        const steps = Math.max(6, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 8));
+        for (let i = 0; i < steps; i++) {
+            const t0 = i / steps, t1 = (i + 1) / steps;
+            const mx = (x1 + (x2 - x1) * ((t0 + t1) * 0.5)), mz = (z1 + (z2 - z1) * ((t0 + t1) * 0.5));
+            const segLen = Math.hypot(x2 - x1, z2 - z1) / steps + 0.6, angle = Math.atan2(x2 - x1, z2 - z1);
+            const tile = new THREE.Mesh(new THREE.PlaneGeometry(width, segLen), roadMat);
+            tile.rotation.x = -Math.PI * 0.5; tile.rotation.z = -angle;
+            tile.position.set(mx, getTerrainHeight(mx, mz) + 0.08, mz);
+            overworldGroup.add(tile);
+        }
+    };
+    // [Insert road segments linking bedrock settlements here]
 
 function buildOverworldGeometry() {
     // Unified seamless heightfield covering Forest (z: +300..-135) + Climbable 100-Mile Mountain Ring (z: -135..-410)

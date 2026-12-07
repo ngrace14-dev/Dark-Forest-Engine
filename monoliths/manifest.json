@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T02:15:50.304Z",
+  "generatedAt": "2026-12-07T05:17:57.821Z",
   "monoliths": [
     {
       "id": "dark_forest_64",
@@ -7,7 +7,7 @@
       "shortTitle": "DARK FOREST 64 (3D + 4K)",
       "genre": "64-Bit N64 / 4K UHD 3D Crime & Lore Action",
       "version": "0.1.0",
-      "stateSignature": "12dd42f8b72d0105",
+      "stateSignature": "ec45b31b59a2c6fe",
       "exportFile": "dark_forest_64.html"
     },
     {
