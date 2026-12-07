@@ -6,7 +6,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "DARK FOREST 64 (3D + 4K)",
     "genre": "64-Bit N64 / 4K UHD 3D Crime & Lore Action",
     "version": "0.1.0",
-    "stateSignature": "02528c161483aa59",
+    "stateSignature": "2e51a7406f54e2b9",
     "exportFile": "dark_forest_64.html"
   },
   {

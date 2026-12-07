@@ -515,6 +515,14 @@ function animate(now) {
     const dt = Math.min(0.05, (now - prevTime) / 1000);
     prevTime = now;
     processHotkeys();
+    // Apply Camera-Relative Floating Origin for GPU stability at provincial scale
+    const camOffset = new THREE.Vector3(camera.position.x, 0, camera.position.z);
+    
+    // Decouple camera-relative rendering by offsetting scene objects in the update loop
+    world.enemies.forEach(e => {
+        e.mesh.position.set(e.x - camOffset.x, e.y, e.z - camOffset.z);
+    });
+
     if (state.started) {
         updatePlayerAndVehicles(dt);
         updateEnemiesAndQuarry(dt);

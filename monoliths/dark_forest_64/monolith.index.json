@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js 3D bridge)",
-  "stateSignature": "02528c161483aa59",
+  "stateSignature": "2e51a7406f54e2b9",
   "exportPath": "monoliths/exports/dark_forest_64.html",
-  "totalExportLines": 97050,
+  "totalExportLines": 97058,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -92,10 +92,10 @@
     {
       "file": "modules/07_simulation_hud_and_loop.js",
       "summary": "Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop",
-      "sourceLines": 537,
+      "sourceLines": 545,
       "exportLineRange": [
         96509,
-        97046
+        97054
       ]
     }
   ]

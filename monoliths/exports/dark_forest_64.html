@@ -5,7 +5,7 @@ TITLE: DARK FOREST 64: GRAND THEFT BARRIER FUEL
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js 3D bridge)
-STATE_SIGNATURE: 02528c161483aa59
+STATE_SIGNATURE: 2e51a7406f54e2b9
 MODULES:
   - 00_three_offline_bundle.js   | L0363..L81072 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81074..L93814 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
@@ -16,7 +16,7 @@ MODULES:
   - 04_rigs_and_vehicles.js      | L95233..L95369 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
   - 05_world_builder.js          | L95371..L95774 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
   - 06_gameplay_and_systems.js   | L95776..L96507 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
-  - 07_simulation_hud_and_loop.js | L96509..L97046 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
+  - 07_simulation_hud_and_loop.js | L96509..L97054 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -97023,6 +97023,14 @@ function animate(now) {
     const dt = Math.min(0.05, (now - prevTime) / 1000);
     prevTime = now;
     processHotkeys();
+    // Apply Camera-Relative Floating Origin for GPU stability at provincial scale
+    const camOffset = new THREE.Vector3(camera.position.x, 0, camera.position.z);
+    
+    // Decouple camera-relative rendering by offsetting scene objects in the update loop
+    world.enemies.forEach(e => {
+        e.mesh.position.set(e.x - camOffset.x, e.y, e.z - camOffset.z);
+    });
+
     if (state.started) {
         updatePlayerAndVehicles(dt);
         updateEnemiesAndQuarry(dt);
