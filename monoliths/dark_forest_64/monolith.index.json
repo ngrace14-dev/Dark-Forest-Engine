@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js 3D bridge)",
-  "stateSignature": "2e51a7406f54e2b9",
+  "stateSignature": "0efc6d76ae23f8db",
   "exportPath": "monoliths/exports/dark_forest_64.html",
-  "totalExportLines": 97058,
+  "totalExportLines": 96665,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -74,10 +74,10 @@
     {
       "file": "modules/05_world_builder.js",
       "summary": "3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes",
-      "sourceLines": 403,
+      "sourceLines": 10,
       "exportLineRange": [
         95371,
-        95774
+        95381
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes",
       "sourceLines": 731,
       "exportLineRange": [
-        95776,
-        96507
+        95383,
+        96114
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop",
       "sourceLines": 545,
       "exportLineRange": [
-        96509,
-        97054
+        96116,
+        96661
       ]
     }
   ]
