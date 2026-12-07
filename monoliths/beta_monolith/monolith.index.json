@@ -1,0 +1,21 @@
+{
+  "monolithId": "beta_monolith",
+  "title": "DARK FOREST // BETA MONOLITH",
+  "version": "0.0.1-alpha",
+  "offlineFirst": true,
+  "engineBridge": "boilerplate-standby (ready for future module hooks)",
+  "stateSignature": "39e2338879975dcf",
+  "exportPath": "monoliths/exports/beta_monolith.html",
+  "totalExportLines": 206,
+  "modules": [
+    {
+      "file": "modules/01_beta_bootstrap.js",
+      "summary": "Boilerplate Beta Monolith bootstrap shell and module hook registry",
+      "sourceLines": 40,
+      "exportLineRange": [
+        162,
+        202
+      ]
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **Beta Monolith Home-Screen Path & Boilerplate Workspace (`monoliths/beta_monolith/`, `src/systems/beta_gateway.js`, Complete & Verified):**
+  - Scaffolded the isolated **`beta_monolith`** workspace (`monoliths/beta_monolith/monolith.config.json`, `template.html`, `modules/01_beta_bootstrap.js`, compiled via `build_monolith.mjs` into `monoliths/exports/beta_monolith.html` with `rosterHidden: true` so it stays out of the `🕹️ 8-BIT MONOLITHS (7) ▾` module roster until ready).
+  - Created `src/systems/beta_gateway.js` (mirrored to `ledger-mobile/src/systems/beta_gateway.js`) and mounted **`⚔️ BEGIN BETA`** (`#btn-begin-beta`) directly above the existing **`📜 ACCESS ROYAL ARCHIVE`** and **`🕹️ 8-BIT MONOLITHS (7) ▾`** row on both `index.html` and `ledger-mobile/index.html`, styled via `ledger-mobile/theme.css`.
 - **Isolated Modular HTML5 Monoliths Sandbox & Token Preservation Protocol (`monoliths/`, `.cline/token_preservation.md`, `.clinerules` — Active):**
   - Added Section `02-Token Preservation & Modular Monolith Protocol` to `.clinerules` and created `.cline/token_preservation.md` enforcing `[INDEXED_KEY]` header-first lazy reads, modular editing, and single-file offline-first exports.
   - Created `monoliths/` (`monoliths/README.md`, `monoliths/build_monolith.mjs`) compiling modular JS + zero-CDN inline-CSS `template.html` into standalone, offline-first `.html` files in `monoliths/exports/` with Node `vm.Script` syntax verification and zero external URL enforcement.

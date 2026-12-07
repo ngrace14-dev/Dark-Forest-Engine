@@ -22,6 +22,12 @@
             <div id="loading-container" class="loading-container mb-2" style="display:none;"><div id="loading-bar" class="loading-bar" style="width:100%;"></div></div>
             <p class="monolith-status-tag" id="loading-text">Early Access Flagship // Mnemonic Signal Standby</p>
 
+            <div id="beta-actions" class="monolith-beta-row">
+                <button id="btn-begin-beta" class="monolith-stone-btn beta-cta">
+                    ⚔️ BEGIN BETA
+                </button>
+            </div>
+
             <div id="start-actions" class="monolith-actions-row">
                 <button id="btn-soft-launch" class="monolith-stone-btn">
                     📜 ACCESS ROYAL ARCHIVE
@@ -36,7 +42,7 @@
     <!-- FULLSCREEN EARLY ACCESS ARCHIVE & 64-BIT SIMULATION VIEWPORT -->
     <div id="text-commander-viewport" class="fixed inset-0 z-[100] hidden bg-[#040608] flex flex-col">
         <div class="bg-black/95 border-b border-amber-900/60 p-2 px-4 flex justify-between items-center text-xs font-mono">
-            <span class="text-amber-400 font-bold tracking-widest">📜 DARK FORESTS // ROYAL ARCHIVE (EARLY ACCESS)</span>
+            <span id="viewport-brand-title" class="text-amber-400 font-bold tracking-widest">📜 DARK FORESTS // ROYAL ARCHIVE (EARLY ACCESS)</span>
             <div class="flex gap-2 items-center">
                 <button id="btn-recalibrate-machine" class="px-3 py-1 bg-cyan-950 border border-cyan-600 text-cyan-300 hover:bg-cyan-800 rounded text-xs transition-colors cursor-pointer">📡 Recalibrate</button>
                 <button id="btn-close-viewport" class="px-3 py-1 bg-red-950 border border-red-700 text-red-300 hover:bg-red-800 rounded text-xs transition-colors cursor-pointer">✖ Return to Title</button>
@@ -226,13 +232,15 @@
         <span id="inv-title" class="text-white text-[11px] font-bold text-center w-48 truncate">Title</span>
     </div>
 
-    <!-- 1. EARLY ACCESS BOOT: Mnemonic Calibration Machine -> Dark Forest 64 Flagship -->
+    <!-- 1. EARLY ACCESS BOOT: Beta Gateway + Mnemonic Calibration Machine -> Dark Forest 64 Flagship -->
     <script type="module">
+        import { BetaGateway } from './src/systems/beta_gateway.js';
         import { MnemonicCalibration } from './src/systems/mnemonic_calibration.js';
         import { mountMonolithDropdown } from './monoliths/title_scroller.js';
 
         mountMonolithDropdown({ containerSelector: '#start-actions', exportsBasePath: './monoliths/exports' });
 
+        const beginBetaBtn = document.getElementById('btn-begin-beta');
         const softLaunchBtn = document.getElementById('btn-soft-launch');
         const recalibrateBtn = document.getElementById('btn-recalibrate-machine');
         const closeViewportBtn = document.getElementById('btn-close-viewport');
@@ -242,9 +250,20 @@
         const loadingBar = document.getElementById('loading-bar');
         const loadingText = document.getElementById('loading-text');
 
+        // 0. Begin Beta -> Launches the Beta Monolith path
+        beginBetaBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            BetaGateway.start({
+                viewportId: 'text-commander-viewport',
+                containerId: 'commander-terminal-root',
+                exportsBasePath: './monoliths/exports'
+            });
+        });
+
         // 1. Access Royal Archive -> Opens Mnemonic Calibration Machine -> Launches Dark Forest 64
         softLaunchBtn?.addEventListener('click', (e) => {
             e.stopPropagation();
+            BetaGateway.close();
             MnemonicCalibration.start({
                 viewportId: 'text-commander-viewport',
                 containerId: 'commander-terminal-root',
@@ -261,6 +280,7 @@
         });
 
         closeViewportBtn?.addEventListener('click', () => {
+            if (BetaGateway.state.active) BetaGateway.close();
             MnemonicCalibration.close();
         });
 

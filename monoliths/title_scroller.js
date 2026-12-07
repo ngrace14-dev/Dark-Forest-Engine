@@ -7,7 +7,10 @@ import { MONOLITH_CATALOG } from './monolith_registry.js';
  */
 export function mountMonolithDropdown({ containerSelector, exportsBasePath }) {
     const row = document.querySelector(containerSelector);
-    if (!row || !Array.isArray(MONOLITH_CATALOG) || MONOLITH_CATALOG.length === 0) return;
+    const rosterCatalog = Array.isArray(MONOLITH_CATALOG)
+        ? MONOLITH_CATALOG.filter(item => !item.rosterHidden)
+        : [];
+    if (!row || rosterCatalog.length === 0) return;
 
     if (!document.getElementById('df-monolith-dropdown-styles')) {
         const style = document.createElement('style');
@@ -91,7 +94,7 @@ export function mountMonolithDropdown({ containerSelector, exportsBasePath }) {
     btn.className = 'monolith-stone-btn secondary';
     btn.setAttribute('aria-haspopup', 'listbox');
     btn.setAttribute('aria-expanded', 'false');
-    btn.textContent = `🕹️ 8-BIT MONOLITHS (${MONOLITH_CATALOG.length}) ▾`;
+    btn.textContent = `🕹️ 8-BIT MONOLITHS (${rosterCatalog.length}) ▾`;
 
     const panel = document.createElement('div');
     panel.id = 'monolith-scroller-panel';
@@ -100,11 +103,11 @@ export function mountMonolithDropdown({ containerSelector, exportsBasePath }) {
 
     const hdr = document.createElement('div');
     hdr.className = 'monolith-scroller-header';
-    hdr.textContent = `Select 8-Bit Standalone (${MONOLITH_CATALOG.length})`;
+    hdr.textContent = `Select 8-Bit Standalone (${rosterCatalog.length})`;
     panel.appendChild(hdr);
 
     const base = exportsBasePath.replace(/\/+$/, '');
-    for (const item of MONOLITH_CATALOG) {
+    for (const item of rosterCatalog) {
         const opt = document.createElement('a');
         opt.className = 'monolith-scroller-option';
         opt.setAttribute('role', 'option');

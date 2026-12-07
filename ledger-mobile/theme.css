@@ -1050,6 +1050,32 @@ body.mobile-landscape-fit .astrolabe-svg {
     backdrop-filter: blur(4px);
 }
 
+.monolith-beta-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 760px;
+    margin-bottom: 10px;
+}
+
+.monolith-stone-btn.beta-cta {
+    min-width: 260px;
+    color: #fef3c7;
+    background: linear-gradient(180deg, rgba(92, 56, 14, 0.94) 0%, rgba(36, 20, 6, 0.97) 100%);
+    border: 2px solid #fbbf24;
+    box-shadow:
+        0 0 24px rgba(251, 191, 36, 0.45),
+        inset 0 0 14px rgba(251, 191, 36, 0.25);
+}
+
+.monolith-stone-btn.beta-cta:hover {
+    background: linear-gradient(180deg, rgba(146, 84, 16, 0.96) 0%, rgba(69, 36, 8, 0.98) 100%);
+    box-shadow:
+        0 0 32px rgba(251, 191, 36, 0.8),
+        inset 0 0 18px rgba(254, 243, 199, 0.45);
+}
+
 .monolith-actions-row {
     display: flex;
     flex-direction: row;
@@ -1112,6 +1138,9 @@ body.mobile-landscape-fit .monolith-overlay-content,
         margin-bottom: 6px;
         font-size: 9.5px;
         padding: 2px 10px;
+    }
+    .monolith-beta-row {
+        margin-bottom: 6px;
     }
     .monolith-actions-row {
         gap: 8px;

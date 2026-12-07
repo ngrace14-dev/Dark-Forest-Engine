@@ -7,6 +7,9 @@ import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChas
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
 import MobileMnemonicCalibration from '../../ledger-mobile/src/systems/mnemonic_calibration.js';
+import { BetaGateway } from '../../src/systems/beta_gateway.js';
+import MobileBetaGateway from '../../ledger-mobile/src/systems/beta_gateway.js';
+import { MONOLITH_CATALOG } from '../../monoliths/monolith_registry.js';
 
 console.log('================================================================================');
 console.log('🎨🛡️ VERIFYING ISOLATED RENDER CORE, RIG CONTROLLER, 4K UHD & 4 OFFLINE MONOLITHS');
@@ -59,13 +62,33 @@ RenderHooks.run('post-render', { fillStyle: '', fillRect() {} }, { width: 320, h
 assert.equal(hookFired, true, 'RenderHooks must execute registered post-render hooks');
 RenderHooks.removeHook('post-render', 'audit_test_hook');
 
-// 2. Verify all 5 offline-first monolith exports exist & contain zero external http(s) script/link CDNs
+// 2. Verify all offline-first monolith exports exist & contain zero external http(s) script/link CDNs
 const exportsDir = path.resolve('monoliths/exports');
-for (const file of ['grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html', 'terrain_forge.html']) {
+for (const file of ['beta_monolith.html', 'grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html', 'terrain_forge.html']) {
     const html = fs.readFileSync(path.join(exportsDir, file), 'utf8');
     assert.ok(html.includes('[INDEXED_KEY]'), `${file} must have [INDEXED_KEY] header`);
     assert.equal(/<(script|link)[^>]+(src|href)=["']https?:\/\//i.test(html), false, `${file} must be 100% offline-first (zero CDNs)`);
 }
+
+// 2b. Verify BetaGateway parity, Beta Monolith boilerplate VM execution, and Home Screen button order
+assert.equal(BetaGateway.state.targetFile, MobileBetaGateway.state.targetFile);
+const betaEntry = MONOLITH_CATALOG.find(m => m.id === 'beta_monolith');
+assert.ok(betaEntry && betaEntry.rosterHidden === true, 'beta_monolith must register with rosterHidden: true so it stays separate from legacy module roster');
+for (const homePath of ['index.html', 'ledger-mobile/index.html']) {
+    const homeHtml = fs.readFileSync(homePath, 'utf8');
+    const betaIdx = homeHtml.indexOf('id="btn-begin-beta"');
+    const archiveIdx = homeHtml.indexOf('monolith-actions-row');
+    assert.ok(betaIdx !== -1 && archiveIdx !== -1 && betaIdx < archiveIdx, `${homePath} must place btn-begin-beta above monolith-actions-row`);
+}
+const betaHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'utf8');
+const betaIdxJson = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
+const betaBootMod = betaIdxJson.modules.find(m => m.file === 'modules/01_beta_bootstrap.js');
+assert.ok(betaBootMod, 'beta_monolith index must track 01_beta_bootstrap.js');
+const betaSlice = betaHtml.split('\n').slice(betaBootMod.exportLineRange[0] - 1, betaBootMod.exportLineRange[1]).join('\n') + '\n;({ BetaMonolith })';
+const betaVm = { window: {}, document: { readyState: 'complete', getElementById: () => null } };
+betaVm.window = betaVm;
+const betaOut = vm.runInNewContext(betaSlice, betaVm);
+assert.equal(betaOut.BetaMonolith.status, 'BOILERPLATE_STANDBY', 'BetaMonolith boilerplate must initialize to BOILERPLATE_STANDBY');
 
 // 3. Verify bundled Three.js + Addons + UltraHD4KRenderer + RigController inside rig_forge.html & dark_forest_64.html execute cleanly in headless VM
 const rfHtml = fs.readFileSync(path.join(exportsDir, 'rig_forge.html'), 'utf8');

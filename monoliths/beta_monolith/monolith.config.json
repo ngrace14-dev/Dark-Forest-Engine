@@ -1,0 +1,15 @@
+{
+  "id": "beta_monolith",
+  "title": "DARK FOREST // BETA MONOLITH",
+  "shortTitle": "BETA MONOLITH (WIP)",
+  "genre": "Beta Flagship Sandbox (Boilerplate Pass)",
+  "version": "0.0.1-alpha",
+  "rosterHidden": true,
+  "engineBridge": "boilerplate-standby (ready for future module hooks)",
+  "modules": [
+    {
+      "file": "01_beta_bootstrap.js",
+      "summary": "Boilerplate Beta Monolith bootstrap shell and module hook registry"
+    }
+  ]
+}

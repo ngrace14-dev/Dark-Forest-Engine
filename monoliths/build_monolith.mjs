@@ -38,7 +38,8 @@ function writeCatalogRegistry(ids) {
             genre: cfg.genre || '8-Bit Offline HTML5 Monolith',
             version: cfg.version || '0.1.0',
             stateSignature: idx.stateSignature || '',
-            exportFile: `${cfg.id}.html`
+            exportFile: `${cfg.id}.html`,
+            ...(cfg.rosterHidden ? { rosterHidden: true } : {})
         };
     });
 

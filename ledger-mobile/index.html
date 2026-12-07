@@ -28,6 +28,12 @@
         <div class="monolith-overlay-content">
             <div class="monolith-status-tag">Early Access Flagship // Mnemonic Signal Standby</div>
 
+            <div class="monolith-beta-row">
+                <button id="btn-begin-beta" class="monolith-stone-btn beta-cta">
+                    ⚔️ BEGIN BETA
+                </button>
+            </div>
+
             <div class="monolith-actions-row">
                 <button id="btn-mobile-access-archive" class="monolith-stone-btn">
                     📜 ACCESS ROYAL ARCHIVE
@@ -43,7 +49,7 @@
     <div id="text-commander-viewport" class="hidden">
         <div class="archive-top-nav">
             <div class="archive-nav-brand">
-                <span>📜 DARK FORESTS // ROYAL ARCHIVE</span>
+                <span id="viewport-brand-title">📜 DARK FORESTS // ROYAL ARCHIVE</span>
             </div>
             <div class="archive-nav-steps">
                 <button id="btn-nav-landscape-fit" class="nav-step-btn active" title="Toggle Zero-Scroll Mobile Landscape Fit">📱 Landscape Fit: ON</button>
@@ -55,6 +61,7 @@
     </div>
 
     <script type="module">
+        import { BetaGateway } from './src/systems/beta_gateway.js';
         import { MnemonicCalibration } from './src/systems/mnemonic_calibration.js';
         import { mountMonolithDropdown } from '../monoliths/title_scroller.js';
 
@@ -62,6 +69,7 @@
 
         const titleScreen = document.getElementById('mobile-title-screen');
         const viewport = document.getElementById('text-commander-viewport');
+        const beginBetaBtn = document.getElementById('btn-begin-beta');
         const launchBtn = document.getElementById('btn-mobile-access-archive');
         const woodsBtn = document.getElementById('btn-mobile-enter-woods');
         const recalibrateBtn = document.getElementById('btn-nav-recalibrate');
@@ -101,7 +109,16 @@
         titleFitBtn?.addEventListener('click', toggleLandscapeFit);
         navFitBtn?.addEventListener('click', toggleLandscapeFit);
 
+        beginBetaBtn?.addEventListener('click', () => {
+            BetaGateway.start({
+                viewportId: 'text-commander-viewport',
+                containerId: 'commander-terminal-root',
+                exportsBasePath: '../monoliths/exports'
+            });
+        });
+
         launchBtn?.addEventListener('click', () => {
+            BetaGateway.close();
             MnemonicCalibration.start({
                 viewportId: 'text-commander-viewport',
                 containerId: 'commander-terminal-root',
@@ -118,6 +135,7 @@
         });
 
         closeBtn?.addEventListener('click', () => {
+            if (BetaGateway.state.active) BetaGateway.close();
             MnemonicCalibration.close();
         });
     </script>
