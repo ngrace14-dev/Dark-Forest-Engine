@@ -45,21 +45,26 @@ function advanceDayAndShift(days = 1) {
         GameState.day++;
         const decayed = SkillEngine.applyDailyAtrophyRollover(GameState.day);
         if (decayed.length) BetaUI.toast(`>185 Differential Atrophy: ${decayed.slice(0, 3).join(', ')}`);
-        if (GameState.day > 14) {
-            GameState.day = 1;
-            GameState.shiftCount++;
-            CompactedHistoryEngine.erodeAllPackets();
-            World3D.rebuildShiftFlora();
-            BetaSFX.shift();
-            if (GameState.hunger <= 15 && GameState.warmth <= 15 && !GameState.wendigoForm) {
-                GameState.wendigoForm = true;
-                GameState.wendigoKillsNeeded = 3;
-                CompactedHistoryEngine.mintFactPacket('SHIFT', 'Frost-Starvation Wendigo Rebirth', 'Starvation + Freezing at Shift turned a seeker feral.', 'SURFACE_VILLAGES', 'SUPPRESSED_ROOT');
-            }
-            BetaUI.toast(`14-DAY WHITE VOID SHIFT #${GameState.shiftCount}! Unanchored flora & paths rotated.`);
+        if (GameState.day > 14 && GameState.clock >= 6.0) {
+            triggerDawnShift0600();
         }
     }
     BetaUI.syncHud();
+}
+
+function triggerDawnShift0600() {
+    GameState.day = 1;
+    GameState.shiftCount++;
+    CompactedHistoryEngine.erodeAllPackets();
+    World3D.rebuildShiftFlora();
+    FloraSystem.respawnAll();
+    BetaSFX.shift();
+    if (GameState.hunger <= 15 && GameState.warmth <= 15 && !GameState.wendigoForm) {
+        GameState.wendigoForm = true;
+        GameState.wendigoKillsNeeded = 3;
+        CompactedHistoryEngine.mintFactPacket('SHIFT', 'Frost-Starvation Wendigo Rebirth', 'Starvation + Freezing at 06:00 Dawn Shift turned a seeker feral.', 'SURFACE_VILLAGES', 'SUPPRESSED_ROOT');
+    }
+    BetaUI.toast(`06:00 DAWN SHIFT #${GameState.shiftCount} (POEM #11)! Paths rotated & 28 biome flora nodes respawned.`);
 }
 
 function bindBetaInputs() {
@@ -75,8 +80,17 @@ function bindBetaInputs() {
         else if (e.code === 'KeyT') tearWantedPoster();
         else if (e.code === 'KeyC') BetaUI.openModal('FLESH');
         else if (e.code === 'KeyM') BetaUI.openModal('ATLAS');
+        else if (e.code === 'KeyB') BetaUI.openModal('OBSERVATORY');
+        else if (e.code === 'KeyG') BetaUI.openModal('TACTICAL');
+        else if (e.code === 'KeyU') BetaUI.openModal('ASSET_FORGE');
         else if (e.code === 'KeyL') BetaUI.openModal('CODEX', 'POEMS');
-        else if (e.code === 'KeyE') BetaUI.openModal('SITE', 'OVERVIEW');
+        else if (e.code === 'KeyE') {
+            const rescued = TileGrid5x5.rescueNearestLost(GameState.x, GameState.z);
+            if (rescued) { BetaSFX.coin(); BetaUI.toast(`Rescued ${rescued.name} (+18T)!`); return; }
+            const harv = FloraSystem.harvestNearest(GameState.x, GameState.z);
+            if (harv) { BetaSFX.coin(); BetaUI.toast(`Harvested ${harv.yieldItem} (+10T)!`); return; }
+            BetaUI.openModal('SITE', 'OVERVIEW');
+        }
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -86,6 +100,9 @@ function bindBetaInputs() {
     document.getElementById('btn-void')?.addEventListener('click', toggleSensoryVoid);
     document.getElementById('btn-flesh')?.addEventListener('click', () => BetaUI.openModal('FLESH'));
     document.getElementById('btn-atlas')?.addEventListener('click', () => BetaUI.openModal('ATLAS'));
+    document.getElementById('btn-obs')?.addEventListener('click', () => BetaUI.openModal('OBSERVATORY'));
+    document.getElementById('btn-tac')?.addEventListener('click', () => BetaUI.openModal('TACTICAL'));
+    document.getElementById('btn-forge')?.addEventListener('click', () => BetaUI.openModal('ASSET_FORGE'));
     document.getElementById('btn-codex')?.addEventListener('click', () => BetaUI.openModal('CODEX', 'POEMS'));
     document.getElementById('btn-site')?.addEventListener('click', () => BetaUI.openModal('SITE', 'OVERVIEW'));
     document.getElementById('btn-modal-close')?.addEventListener('click', () => BetaUI.closeModal());
@@ -105,22 +122,31 @@ function stepSimulation(dt) {
         if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
         const mag = Math.hypot(ix, iz);
         if (mag > 0) {
-            const spd = GameState.foundationFireTimer > 0 ? 34 : 22;
+            const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
+            const spd = (GameState.foundationFireTimer > 0 ? 34 : 22) / Math.max(1, Math.sqrt(drift));
             GameState.heading = Math.atan2(ix, iz);
             GameState.x = Math.max(-175, Math.min(175, GameState.x + (ix / mag) * spd * dt));
             GameState.z = Math.max(-175, Math.min(175, GameState.z + (iz / mag) * spd * dt));
             SkillEngine.evolveInField('SURVIVAL', 0.08 * dt);
+            const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
+            if (tile.key !== TileGrid5x5.currentTileKey) {
+                const res = TileGrid5x5.evaluateTileEntry(tile.tx, tile.tz);
+                if (res.spawnedLost) BetaUI.toast(`1% Deep-Wilderness Discovery: ${res.actor.name} spotted on [${tile.key}]!`);
+            }
+            MicroPhysicsAndVoid.rollMaterialPermutation();
         }
     }
 
+    MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);
     const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 8 * dt;
     GameState.ward = Math.min(100, GameState.ward + wardRegen);
     GameState.hunger = Math.max(0, GameState.hunger - 0.12 * dt);
     GameState.warmth = Math.max(0, GameState.warmth - 0.10 * dt);
 
-    // 19:00 Sunset Scribe Audit + Day Clock
+    // 19:00 Sunset Scribe Audit + Day Clock + 24h Huntsman's Scorn tick
     GameState.clock += dt * 0.35;
+    HuntsmanMantleSystem.tickHours(dt * 0.35);
     if (GameState.clock >= 19.0 && GameState.sunsetAuditedDay !== GameState.day) {
         GameState.sunsetAuditedDay = GameState.day;
         if (GameState.heatCheckpoint > 0) {
@@ -137,6 +163,9 @@ function stepSimulation(dt) {
         GameState.clock -= 24.0;
         advanceDayAndShift(1);
     }
+    if (GameState.day > 14 && GameState.clock >= 6.0) {
+        triggerDawnShift0600();
+    }
 
     // Huntsman & Orb <45% HP check
     if (GameState.hp < GameState.maxHp * 0.45 && !GameState.sensoryVoid && !GameState.orbMarkActive) {
@@ -148,19 +177,21 @@ function stepSimulation(dt) {
 
 const BetaMonolith = {
     id: 'beta_monolith',
-    version: '2.3.0-beta',
-    status: 'PHASE_2_3R_ACTIVE',
+    version: '2.6.0-beta',
+    status: 'PHASE_2_6_ACTIVE',
     registeredHooks: [],
     registerHook(name, handler) {
         if (name && typeof handler === 'function') this.registeredHooks.push({ name, handler });
     },
     advanceDayAndShift,
+    triggerDawnShift0600,
     toggleCamMode,
     toggleFocusMode,
     triggerCrowShadowBlink,
     toggleSensoryVoid,
     init() {
         World3D.init();
+        World3D.loadSlotFromRegistry?.('seeker_player');
         bindBetaInputs();
         BetaUI.syncHud();
         let prev = typeof performance !== 'undefined' ? performance.now() : 0;

@@ -52,8 +52,9 @@ const BetaSFX = {
         o.connect(g); g.connect(this.ctx.destination);
         o.start(); o.stop(this.ctx.currentTime + dur);
     },
-    blink() { this.tone(520, 0.07, 'sine', 0.09); setTimeout(() => this.tone(780, 0.09, 'sine', 0.06), 45); },
-    carve() { this.tone(240, 0.12, 'sawtooth', 0.09); setTimeout(() => this.tone(480, 0.14, 'triangle', 0.08), 60); },
-    shift() { this.tone(110, 0.35, 'sawtooth', 0.11); setTimeout(() => this.tone(82, 0.45, 'sine', 0.1), 120); },
-    coin() { this.tone(660, 0.06, 'square', 0.06); setTimeout(() => this.tone(880, 0.08, 'square', 0.06), 55); }
+    later(fn, ms) { if (this.ctx && typeof setTimeout === 'function') setTimeout(fn, ms); },
+    blink() { this.tone(520, 0.07, 'sine', 0.09); this.later(() => this.tone(780, 0.09, 'sine', 0.06), 45); },
+    carve() { this.tone(240, 0.12, 'sawtooth', 0.09); this.later(() => this.tone(480, 0.14, 'triangle', 0.08), 60); },
+    shift() { this.tone(110, 0.35, 'sawtooth', 0.11); this.later(() => this.tone(82, 0.45, 'sine', 0.1), 120); },
+    coin() { this.tone(660, 0.06, 'square', 0.06); this.later(() => this.tone(880, 0.08, 'square', 0.06), 55); }
 };

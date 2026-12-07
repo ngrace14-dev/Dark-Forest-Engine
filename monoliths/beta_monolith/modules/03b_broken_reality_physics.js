@@ -1,0 +1,361 @@
+// === [MODULE: 03b_broken_reality_physics.js] — Phase 2.4: Dawn Shift, Denary Drift, 1% LOST, Cascade, Hydrology, Geometer & Weibull Void ===
+
+const TileGrid5x5 = {
+    COLS: 20,
+    ROWS: 20,
+    TILE_SPAN: 18,
+    visitedTiles: new Set(),
+    lostActors: [],
+    currentTileKey: '',
+    onRoad: true,
+    currentDenaryDrift: 1.0,
+    roadLinks: [
+        ['aethel', 'terminus'], ['aethel', 'crow'], ['aethel', 'dusken'],
+        ['aethel', 'thorn'], ['aethel', 'mire'], ['aethel', 'shadowfen']
+    ],
+
+    toTile(x, z) {
+        const tx = Math.max(0, Math.min(this.COLS - 1, Math.floor((x + 180) / this.TILE_SPAN)));
+        const tz = Math.max(0, Math.min(this.ROWS - 1, Math.floor((z + 180) / this.TILE_SPAN)));
+        return { tx, tz, key: `${tx},${tz}` };
+    },
+
+    tileCenter(tx, tz) {
+        return {
+            x: -180 + (tx + 0.5) * this.TILE_SPAN,
+            z: -180 + (tz + 0.5) * this.TILE_SPAN
+        };
+    },
+
+    isPointOnAnchoredRoad(x, z) {
+        for (const h of NOBLE_HOUSES_19) {
+            if (Math.hypot(x - h.x, z - h.z) <= 16) return true;
+        }
+        for (const s of Object.values(SANCTUARIES)) {
+            if (Math.hypot(x - s.x, z - s.z) <= 16) return true;
+        }
+        for (const [aId, bId] of this.roadLinks) {
+            const a = NOBLE_HOUSES_19.find(h => h.id === aId);
+            const b = NOBLE_HOUSES_19.find(h => h.id === bId);
+            if (!a || !b) continue;
+            const dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz;
+            if (len2 <= 0) continue;
+            const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / len2));
+            const px = a.x + t * dx, pz = a.z + t * dz;
+            if (Math.hypot(x - px, z - pz) <= 9) return true;
+        }
+        return false;
+    },
+
+    isAnchoredRoadOrVillage(tx, tz) {
+        const c = this.tileCenter(tx, tz);
+        return this.isPointOnAnchoredRoad(c.x, c.z);
+    },
+
+    computeDenaryDrift(x, z) {
+        const onRoad = this.isPointOnAnchoredRoad(x, z);
+        this.onRoad = onRoad;
+        if (onRoad) {
+            this.currentDenaryDrift = 1.0;
+            return 1.0;
+        }
+        const nav = SkillEngine.getSkill('navigator')?.points || 0;
+        const cart = SkillEngine.getSkill('cartographer')?.points || 0;
+        const mitigated = Math.max(1.0, Number((10.0 - (nav + cart) * 0.04).toFixed(2)));
+        this.currentDenaryDrift = mitigated;
+        return mitigated;
+    },
+
+    evaluateTileEntry(tx, tz, rngVal = Math.random()) {
+        const key = `${tx},${tz}`;
+        const isNew = !this.visitedTiles.has(key);
+        this.visitedTiles.add(key);
+        this.currentTileKey = key;
+        if (!isNew || this.isAnchoredRoadOrVillage(tx, tz)) return { spawnedLost: false, reason: isNew ? 'ROAD_OR_VILLAGE_BLOCKED' : 'ALREADY_VISITED' };
+        if (rngVal < 0.01) {
+            const c = this.tileCenter(tx, tz);
+            const actor = {
+                id: `LOST-${this.lostActors.length + 1}`,
+                name: `Lost Wayfarer #${this.lostActors.length + 1}`,
+                tx, tz, x: c.x, z: c.z, rescued: false
+            };
+            this.lostActors.push(actor);
+            return { spawnedLost: true, actor };
+        }
+        return { spawnedLost: false, reason: 'ROLL_MISS' };
+    },
+
+    rescueNearestLost(x, z) {
+        for (const a of this.lostActors) {
+            if (!a.rescued && Math.hypot(a.x - x, a.z - z) < 22) {
+                a.rescued = true;
+                GameState.tallies += 18;
+                GameState.storyDensity += 3;
+                return a;
+            }
+        }
+        return null;
+    }
+};
+
+const FloraSystem = {
+    species: [
+        { id: 'ironwood', name: 'Ironwood Heartwood', house: 'oakheart', yieldItem: 'Ironwood Bark', color: 0x65a30d },
+        { id: 'pale_cap', name: 'Pale-Cap Mushroom', house: 'bleak', yieldItem: 'Pale-Cap Binder', color: 0x67e8f9 },
+        { id: 'siphon_vine', name: 'Siphon-Vine Tendril', house: 'widow', yieldItem: 'Cold Vine Resin', color: 0xa855f7 },
+        { id: 'swamp_root', name: 'Mire Swamp-Root', house: 'mire', yieldItem: 'Toxic Root Extract', color: 0x22c55e }
+    ],
+    nodes: [],
+    harvestedCount: 0,
+
+    respawnAll() {
+        this.nodes = [];
+        const seed = GameState.shiftCount * 131 + 17;
+        for (let i = 0; i < 28; i++) {
+            const sp = this.species[i % this.species.length];
+            const ang = ((i * 137.5 + seed) % 360) * Math.PI / 180;
+            const rad = 28 + ((i * 23 + seed) % 140);
+            this.nodes.push({
+                id: `FLORA-${i + 1}`, ...sp,
+                x: Math.round(Math.cos(ang) * rad),
+                z: Math.round(Math.sin(ang) * rad),
+                harvested: false
+            });
+        }
+    },
+
+    harvestNearest(x, z) {
+        for (const n of this.nodes) {
+            if (!n.harvested && Math.hypot(n.x - x, n.z - z) < 16) {
+                n.harvested = true;
+                this.harvestedCount++;
+                GameState.tallies += 10;
+                SkillEngine.evolveInField('gatherer', 2.5);
+                return n;
+            }
+        }
+        return null;
+    }
+};
+FloraSystem.respawnAll();
+
+const FractalCascadeSystem = {
+    MASS_DEATH_THRESHOLD: 5,
+    tileDeaths: {},
+    cascades: [],
+    guildContracts: [],
+
+    recordTileMortality(tx, tz, count = 1) {
+        const key = `${tx},${tz}`;
+        this.tileDeaths[key] = (this.tileDeaths[key] || 0) + count;
+        if (this.tileDeaths[key] >= this.MASS_DEATH_THRESHOLD) {
+            this.tileDeaths[key] = 0;
+            return this.triggerCascade(tx, tz);
+        }
+        return null;
+    },
+
+    triggerCascade(epicenterTx, epicenterTz) {
+        const totalTiles = TileGrid5x5.COLS * TileGrid5x5.ROWS; // 400
+        const targetCount = Math.floor(totalTiles * 0.34); // strictly inside 25%..45%
+        const affected = new Set([`${epicenterTx},${epicenterTz}`]);
+        const queue = [[epicenterTx, epicenterTz]];
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        while (queue.length && affected.size < targetCount) {
+            const [cx, cz] = queue.shift();
+            for (const [dx, dz] of dirs) {
+                if (affected.size >= targetCount) break;
+                const nx = cx + dx, nz = cz + dz;
+                if (nx < 0 || nx >= TileGrid5x5.COLS || nz < 0 || nz >= TileGrid5x5.ROWS) continue;
+                const k = `${nx},${nz}`;
+                if (!affected.has(k)) {
+                    affected.add(k);
+                    queue.push([nx, nz]);
+                }
+            }
+        }
+        const ratio = Number((affected.size / totalTiles).toFixed(4));
+        const displacedCenter = TileGrid5x5.tileCenter((epicenterTx + 2) % TileGrid5x5.COLS, (epicenterTz + 2) % TileGrid5x5.ROWS);
+        const displacedActor = {
+            id: `CASCADE-LOST-${TileGrid5x5.lostActors.length + 1}`,
+            name: `Cascade-Displaced Scout #${TileGrid5x5.lostActors.length + 1}`,
+            tx: (epicenterTx + 2) % TileGrid5x5.COLS, tz: (epicenterTz + 2) % TileGrid5x5.ROWS,
+            x: displacedCenter.x, z: displacedCenter.z, rescued: false
+        };
+        TileGrid5x5.lostActors.push(displacedActor);
+
+        const cascade = {
+            id: `CASCADE-${this.cascades.length + 1}`,
+            epicenter: `${epicenterTx},${epicenterTz}`,
+            affectedTiles: Array.from(affected),
+            affectedRatio: ratio,
+            preservedDay: GameState.day,
+            preservedClock: GameState.clock
+        };
+        this.cascades.unshift(cascade);
+
+        const recId = `GUILD-REC-${this.guildContracts.length + 1}`;
+        const invId = `GUILD-INV-${this.guildContracts.length + 2}`;
+        this.guildContracts.unshift(
+            { id: invId, kind: 'FORENSIC_INVESTIGATION', title: `Forensic Audit of Cascade ${cascade.id}`, epicenter: cascade.epicenter, rewardTallies: 65, resolved: false },
+            { id: recId, kind: 'SEARCH_AND_RECOVERY', title: `Recover ${displacedActor.name}`, targetId: displacedActor.id, rewardTallies: 45, resolved: false }
+        );
+        return cascade;
+    },
+
+    resolveContract(contractId) {
+        const c = this.guildContracts.find(x => x.id === contractId);
+        if (!c || c.resolved) return null;
+        c.resolved = true;
+        GameState.tallies += c.rewardTallies;
+        if (c.kind === 'FORENSIC_INVESTIGATION') {
+            return CompactedHistoryEngine.mintFactPacket(
+                'GUILD_FORENSICS',
+                `Fractal Cascade ${c.epicenter} Dossier`,
+                `5-Property Dossier [Source:Guild | Owner:Order | Value:${c.rewardTallies} | Cost:High | Risk:Shear] — Localized mortality ruptured 4D tissue.`,
+                'SURFACE_VILLAGES',
+                'OBSERVATIONAL_TRUTH'
+            );
+        }
+        const actor = TileGrid5x5.lostActors.find(a => a.id === c.targetId);
+        if (actor) actor.rescued = true;
+        return actor || c;
+    }
+};
+
+const OrphicHydrology = {
+    idealBlueprintActive: true,
+    greatLakeSink: { x: -25, z: -55, radius: 22 },
+    tectonicVectors: [
+        { id: 'TV_NW', name: 'Terminus North-West Crest', sx: -120, sz: -150, dx: -25, dz: -55 },
+        { id: 'TV_NE', name: 'Ashen Caldera Spur', sx: 130, sz: -135, dx: -25, dz: -55 },
+        { id: 'TV_SW', name: 'Drowned Trench Fault', sx: -135, sz: 45, dx: -25, dz: -55 },
+        { id: 'TV_SE', name: 'Mire Lowland Sluice', sx: 100, sz: 115, dx: -25, dz: -55 }
+    ],
+    duneInfinityFeeds: [
+        { id: 'IF_NORTH_WEST', name: 'Dune Infinity Feed Alpha', sx: -80, sz: -175, target: 'Horizon Silt-Lock' },
+        { id: 'IF_NORTH_EAST', name: 'Dune Infinity Feed Beta', sx: 90, sz: -175, target: 'Horizon Silt-Lock' }
+    ],
+    tidewaterSurgeMult: 1.0
+};
+
+const GeometerSystem = {
+    isHostView: true,
+    geologicalDissonance: 0.25,
+    manifested: false,
+    calcificationStage: 0, // 1..4
+    slain: false,
+    entropyMultiplier: 1.0,
+    x: 42,
+    z: -48,
+    stageDialogues: [
+        'Stage 1 (Survey): "Every river vector obeys the ideal triangulation."',
+        'Stage 2 (Fractured Lattice): "My compass fractures—bedrock refuses Euclidean lines."',
+        'Stage 3 (Living Granite): "Skin turns to survey-stone; the Great Lake pulls my joints."',
+        'Stage 4 (Absolute Calcification): "I am the blueprint\'s final seam. Sever me and drown."'
+    ],
+
+    setDissonance(val) {
+        this.geologicalDissonance = Math.max(0, Math.min(1, Number(val)));
+        if (this.geologicalDissonance > 0.65 && !this.slain) {
+            this.manifested = true;
+            this.calcificationStage = Math.min(4, Math.max(1, Math.ceil((this.geologicalDissonance - 0.60) * 10)));
+        }
+        return { manifested: this.manifested, stage: this.calcificationStage };
+    },
+
+    getHostVisibleState(isHost = this.isHostView) {
+        if (!isHost) return { visible: false, reason: 'HOST_ONLY_REDACTED' };
+        return {
+            visible: this.manifested && !this.slain,
+            stage: this.calcificationStage,
+            dialogue: this.calcificationStage > 0 ? this.stageDialogues[this.calcificationStage - 1] : '',
+            dissonance: this.geologicalDissonance
+        };
+    },
+
+    slayGeometer() {
+        if (this.slain) return { ok: false };
+        this.slain = true;
+        this.manifested = false;
+        OrphicHydrology.idealBlueprintActive = false;
+        OrphicHydrology.tidewaterSurgeMult = 2.5;
+        this.entropyMultiplier = 10.0;
+        CompactedHistoryEngine.mintFactPacket(
+            'GEOMETER_DEATH',
+            'The Geometer Slain (Blueprint Wiped)',
+            'Ideal Geological Blueprint erased! 10x Entropy Multiplier & 2.5x Tidewater Storm Surge active.',
+            'HOUSE_TERMINUS',
+            'SUPPRESSED_ROOT'
+        );
+        return { ok: true, entropyMultiplier: this.entropyMultiplier, tidewaterSurgeMult: OrphicHydrology.tidewaterSurgeMult };
+    }
+};
+
+const MicroPhysicsAndVoid = {
+    materials: {
+        Ironbark: { density: 85, hardness: 72 },
+        Basalt: { density: 95, hardness: 92 },
+        'Siphon-Resin': { density: 42, hardness: 28 },
+        'Gloom-Glass': { density: 64, hardness: 88 }
+    },
+    materialPermutations: [],
+    phaseBreaches: [],
+    corruptionZones: [],
+    voidTaint: 0.0,
+    weibullBloomMult: 1.0,
+    shatterCount: 0,
+    voidFractures: [],
+
+    rollMaterialPermutation(rngVal = Math.random()) {
+        if (rngVal >= 1e-5) return null;
+        const keys = Object.keys(this.materials);
+        const a = keys[Math.floor((rngVal * 1e7) % keys.length)];
+        const b = keys[(keys.indexOf(a) + 1) % keys.length];
+        const tmpD = this.materials[a].density;
+        this.materials[a].density = this.materials[b].density;
+        this.materials[b].density = tmpD;
+        const evt = { id: `PERM-${this.materialPermutations.length + 1}`, pair: `${a} <-> ${b}`, prop: 'density' };
+        this.materialPermutations.unshift(evt);
+        return evt;
+    },
+
+    rollPhaseShiftBreach(rngVal = Math.random(), targetX = GameState.x, targetZ = GameState.z) {
+        if (rngVal >= 1e-7) return null;
+        const destX = Math.round(((rngVal * 1e9) % 240) - 120);
+        const destZ = Math.round(((rngVal * 7e8) % 240) - 120);
+        const tile = TileGrid5x5.toTile(destX, destZ);
+        const breach = { id: `BREACH-${this.phaseBreaches.length + 1}`, isSolid: false, from: [Math.round(targetX), Math.round(targetZ)], to: [destX, destZ] };
+        this.phaseBreaches.unshift(breach);
+        this.corruptionZones.unshift({ centerTx: tile.tx, centerTz: tile.tz, span: '5x5', radiusTiles: 2 });
+        GameState.x = destX;
+        GameState.z = destZ;
+        return breach;
+    },
+
+    addVoidTaint(delta = 0.18, u = 0.72) {
+        this.voidTaint = Math.max(0, Math.min(1.0, Number((this.voidTaint + delta).toFixed(3))));
+        const k = 1.8, lam = 1.0 + this.voidTaint * 2.4;
+        const safeU = Math.max(0.05, Math.min(0.99, u));
+        this.weibullBloomMult = Number((1.0 + lam * Math.pow(-Math.log(1 - safeU), 1 / k)).toFixed(2));
+        if (this.voidTaint >= 1.0) {
+            return this.triggerShatterEvent();
+        }
+        return { shattered: false, voidTaint: this.voidTaint, weibullBloomMult: this.weibullBloomMult };
+    },
+
+    triggerShatterEvent() {
+        this.shatterCount++;
+        this.voidTaint = 0.25;
+        const anomaly = { id: `VOID-FRAC-${this.voidFractures.length + 1}`, x: Math.round(GameState.x), z: Math.round(GameState.z), intensity: this.weibullBloomMult };
+        this.voidFractures.unshift(anomaly);
+        CompactedHistoryEngine.mintFactPacket('VOID_SHATTER', 'Terminal Void Shatter Event', `Taint hit 1.0; spawned ${anomaly.id} at (${anomaly.x},${anomaly.z}).`, 'THE_ORB_DUNE', 'SUPPRESSED_ROOT');
+        return { shattered: true, anomaly };
+    },
+
+    corruptLabel(label, isHost = GeometerSystem.isHostView) {
+        if (!isHost || this.voidTaint < 0.35) return label;
+        return String(label).replace(/[aeiou]/gi, (ch, idx) => (idx % 2 === 0 && this.voidTaint >= 0.65) ? 'ø' : ch);
+    }
+};
+

@@ -12,6 +12,7 @@
     { "file": "buildings.js", "summary": "Classic RPG building procedural templates" },
     { "file": "flora.js", "summary": "Standard trees, redwoods, and foliage scattering" },
     { "file": "characters.js", "summary": "Articulated voxel character rig system" },
-    { "file": "renderer.js", "summary": "Chunked face-culled voxel mesh renderer" }
+    { "file": "controller.js", "summary": "WASD/Arrow/Touch controls mapped to Voxel character & Doom camera" },
+    { "file": "renderer.js", "summary": "DOOM-style 320x240 voxel-space & raycasted chunk renderer" }
   ]
 }

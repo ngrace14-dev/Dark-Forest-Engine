@@ -4,17 +4,17 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone",
-  "stateSignature": "d513b3023f59ce5a",
+  "stateSignature": "f5e0097159022e46",
   "exportPath": "monoliths/exports/doom_voxel_world.html",
-  "totalExportLines": 1491,
+  "totalExportLines": 2159,
   "modules": [
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 1044,
+      "sourceLines": 1343,
       "exportLineRange": [
-        328,
-        1371
+        325,
+        1667
       ]
     },
     {
@@ -22,53 +22,62 @@
       "summary": "Global voxel material and color palette lookup",
       "sourceLines": 16,
       "exportLineRange": [
-        1373,
-        1389
+        1669,
+        1685
       ]
     },
     {
       "file": "modules/terrain.js",
       "summary": "Multi-region ground terrain generator",
-      "sourceLines": 16,
+      "sourceLines": 18,
       "exportLineRange": [
-        1391,
-        1407
+        1687,
+        1705
       ]
     },
     {
       "file": "modules/buildings.js",
       "summary": "Classic RPG building procedural templates",
-      "sourceLines": 11,
+      "sourceLines": 39,
       "exportLineRange": [
-        1409,
-        1420
+        1707,
+        1746
       ]
     },
     {
       "file": "modules/flora.js",
       "summary": "Standard trees, redwoods, and foliage scattering",
-      "sourceLines": 11,
+      "sourceLines": 30,
       "exportLineRange": [
-        1422,
-        1433
+        1748,
+        1778
       ]
     },
     {
       "file": "modules/characters.js",
       "summary": "Articulated voxel character rig system",
-      "sourceLines": 24,
+      "sourceLines": 32,
       "exportLineRange": [
-        1435,
-        1459
+        1780,
+        1812
+      ]
+    },
+    {
+      "file": "modules/controller.js",
+      "summary": "WASD/Arrow/Touch controls mapped to Voxel character & Doom camera",
+      "sourceLines": 72,
+      "exportLineRange": [
+        1814,
+        1886
       ]
     },
     {
       "file": "modules/renderer.js",
-      "summary": "Chunked face-culled voxel mesh renderer",
-      "sourceLines": 26,
+      "summary": "DOOM-style 320x240 voxel-space & raycasted chunk renderer",
+      "sourceLines": 267,
       "exportLineRange": [
-        1461,
-        1487
+        1888,
+        2155
       ]
     }
   ]

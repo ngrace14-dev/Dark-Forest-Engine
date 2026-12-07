@@ -25,7 +25,7 @@ const BetaUI = {
     },
 
     syncHud() {
-        if (typeof document === 'undefined') return;
+        if (typeof document === 'undefined' || !document.getElementById('hud-clock')) return;
         const hh = String(Math.floor(GameState.clock)).padStart(2, '0');
         const mm = String(Math.floor((GameState.clock % 1) * 60)).padStart(2, '0');
         document.getElementById('hud-clock').textContent = `DAY ${GameState.day}/14 • ${hh}:${mm}`;
@@ -42,8 +42,9 @@ const BetaUI = {
         document.getElementById('hud-identity').textContent = GameState.wendigoForm ? `FERAL WENDIGO (${GameState.wendigoKillsNeeded})` : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : 'SEEKER // PHASE 2.3R');
 
         const near = this.nearestSite();
-        document.getElementById('hud-site-name').textContent = near.dist < 28 ? near.data.name.toUpperCase() : `THE CHURN (NEAREST: ${near.data.name.toUpperCase()})`;
-        document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • Perceived 12,000 AF`;
+        const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
+        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 28 ? near.data.name.toUpperCase() : `THE CHURN (NEAREST: ${near.data.name.toUpperCase()})`);
+        document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
         document.getElementById('btn-cam').textContent = GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°';
         document.getElementById('btn-focus').classList.toggle('active', GameState.focusActive);
         document.getElementById('btn-void').classList.toggle('active', GameState.sensoryVoid);
@@ -54,6 +55,8 @@ const BetaUI = {
         if (GameState.orbMarkActive) pills.push(`<span class="badge" style="color:#fca5a5;">HUNTSMAN MARK</span>`);
         if (GameState.heraldOfSeed) pills.push(`<span class="badge" style="color:#4ade80;">HERALD OF THE SEED</span>`);
         if (GameState.perfectBreakthrough) pills.push(`<span class="badge" style="color:#e879f9;">195+ BREAKTHROUGH</span>`);
+        if (MicroPhysicsAndVoid.voidTaint > 0) pills.push(`<span class="badge" style="color:#c084fc;">VOID TAINT ${Math.round(MicroPhysicsAndVoid.voidTaint * 100)}% (${MicroPhysicsAndVoid.weibullBloomMult}x)</span>`);
+        if (GeometerSystem.entropyMultiplier > 1) pills.push(`<span class="badge" style="color:#f43f5e;">10x ENTROPY / 2.5x SURGE</span>`);
         document.getElementById('hud-status-pills').innerHTML = pills.join('');
     },
 
@@ -93,6 +96,12 @@ const BetaUI = {
 
         if (GameState.activeModal === 'ATLAS') {
             this.renderAtlasModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'OBSERVATORY') {
+            this.renderObservatoryModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'TACTICAL') {
+            this.renderTacticalModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'ASSET_FORGE') {
+            this.renderAssetForgeModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'FLESH') {
             this.renderFleshModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'SITE') {
@@ -184,7 +193,7 @@ const BetaUI = {
         const near = this.nearestSite();
         titleEl.textContent = `[SITE] ${near.data.name.toUpperCase()}`;
         subEl.textContent = near.kind === 'HOUSE' ? `${near.data.ruler} • ${near.data.monopoly}` : 'Sanctuary & Cosmological Landmark';
-        const tabs = [['OVERVIEW', '1. Seat & Sanctuaries'], ['PIPELINE', '2. 8-Stage Fuel & Blessed 10'], ['ACADEMY', '3. 56-Skill True Master'], ['CAREERS', '4. Day-1 Careers Board']];
+        const tabs = [['OVERVIEW', '1. Seat & Sanctuaries'], ['PIPELINE', '2. 8-Stage Fuel & Blessed 10'], ['ACADEMY', '3. 56-Skill True Master'], ['CAREERS', '4. Day-1 Careers Board'], ['POLITICS', '5. Guild, Whispers & Politics']];
         if (!tabs.some(t => t[0] === GameState.activeTab)) GameState.activeTab = 'OVERVIEW';
         tabs.forEach(([id, lbl]) => {
             const b = document.createElement('button');
@@ -195,6 +204,8 @@ const BetaUI = {
         });
         if (GameState.activeTab === 'OVERVIEW') {
             this.renderSiteOverview(near, bodyEl);
+        } else if (GameState.activeTab === 'POLITICS') {
+            this.renderSitePoliticsTab(near, bodyEl);
         } else if (GameState.activeTab === 'PIPELINE') {
             bodyEl.innerHTML = `<div class="grid-2">${FUEL_PIPELINE_8.map(s => `<div class="sub-card"><div style="color:#22d3ee; font-weight:700;">Stage ${s.stage}: ${s.name}</div><div style="font-size:11px; color:#cbd5e1;">Houses: ${s.houses.join(', ').toUpperCase()}</div><div style="font-size:10px; color:#94a3b8;">${s.input} → ${s.output} (Stock: ${s.stock})</div></div>`).join('')}</div>`;
             const b10 = document.createElement('div');
@@ -312,9 +323,9 @@ const BetaUI = {
     },
 
     renderCodexModal(titleEl, subEl, tabsEl, bodyEl) {
-        titleEl.textContent = 'MASTER CODEX & GENERAL LEDGER [L] // PHASES 1–6 + 2.1–2.3';
+        titleEl.textContent = 'MASTER CODEX & GENERAL LEDGER [L] // PHASES 1–6 + 2.1–2.5';
         subEl.textContent = `Day ${GameState.day}/14 • Shift #${GameState.shiftCount} • Decay Mode: ${CompactedHistoryEngine.decayMode}`;
-        const tabs = [['POEMS', '1. 11 Poems & History'], ['TALLIES', '2. Rúnakefli Stock/Foil'], ['SKILLS', '3. 56-Skill Matrix'], ['ENDGAME', '4. Quarry & Endgame Trinity']];
+        const tabs = [['POEMS', '1. 11 Poems & History'], ['TALLIES', '2. Rúnakefli Stock/Foil'], ['SKILLS', '3. 56-Skill Matrix'], ['ENDGAME', '4. Quarry & Endgame Trinity'], ['KORVAN', '5. Korvan, Huntsman & Parity']];
         if (!tabs.some(t => t[0] === GameState.activeTab)) GameState.activeTab = 'POEMS';
         tabs.forEach(([id, lbl]) => {
             const b = document.createElement('button');
@@ -375,6 +386,8 @@ const BetaUI = {
                 g.appendChild(c);
             });
             bodyEl.appendChild(g);
+        } else if (GameState.activeTab === 'KORVAN') {
+            this.renderKorvanTab(bodyEl);
         } else {
             this.renderCodexSkillsAndEndgame(bodyEl);
         }
@@ -415,5 +428,265 @@ const BetaUI = {
             row.appendChild(b);
         });
         bodyEl.appendChild(row);
+    },
+
+    renderObservatoryModal(titleEl, subEl, bodyEl) {
+        titleEl.textContent = 'BROKEN REALITY OBSERVATORY [B] // PHASE 2.4 TELEMETRY';
+        subEl.textContent = `Blueprint: ${OrphicHydrology.idealBlueprintActive ? 'INTACT' : 'WIPED'} • Entropy: ${GeometerSystem.entropyMultiplier}x • Tidewater Surge: ${OrphicHydrology.tidewaterSurgeMult}x`;
+
+        const gv = GeometerSystem.getHostVisibleState();
+        const topGrid = document.createElement('div');
+        topGrid.className = 'grid-2';
+        topGrid.innerHTML = `
+            <div class="sub-card">
+                <div style="color:#38bdf8; font-weight:700;">ORPHIC HYDROLOGY & THE GEOMETER (${GeometerSystem.isHostView ? 'HOST_ONLY' : 'CLIENT'})</div>
+                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Great Lake Sink: (${OrphicHydrology.greatLakeSink.x}, ${OrphicHydrology.greatLakeSink.z}) • 4 Tectonic Vectors + 2 Dune Infinity Feeds</div>
+                <div style="font-size:11px; color:#fbbf24;">Dissonance: ${GeometerSystem.geologicalDissonance.toFixed(2)} • ${gv.visible ? `Stage ${gv.stage}: ${gv.dialogue}` : (GeometerSystem.slain ? 'SLAIN (10x Entropy / 2.5x Surge)' : 'Dormant / Redacted')}</div>
+            </div>
+            <div class="sub-card">
+                <div style="color:#a855f7; font-weight:700;">STOCHASTIC MICRO-PHYSICS & WEIBULL VOID</div>
+                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Material Permutations: ${MicroPhysicsAndVoid.materialPermutations.length} (Ironbark density: ${MicroPhysicsAndVoid.materials.Ironbark.density})</div>
+                <div style="font-size:11px; color:#f472b6;">Phase Breaches: ${MicroPhysicsAndVoid.phaseBreaches.length} (5x5 Zones: ${MicroPhysicsAndVoid.corruptionZones.length}) • Void Taint: ${Math.round(MicroPhysicsAndVoid.voidTaint * 100)}% (Weibull: ${MicroPhysicsAndVoid.weibullBloomMult}x, Shatters: ${MicroPhysicsAndVoid.shatterCount})</div>
+            </div>
+        `;
+        bodyEl.appendChild(topGrid);
+
+        const actRow = document.createElement('div');
+        actRow.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px;';
+        [
+            ['TOGGLE HOST_ONLY VIEW', () => { GeometerSystem.isHostView = !GeometerSystem.isHostView; this.renderModal(); }],
+            ['SPIKE DISSONANCE (>0.65)', () => { GeometerSystem.setDissonance(0.85); this.toast('The Geometer manifested (HOST_ONLY)!'); this.renderModal(); }],
+            ['SLAY GEOMETER (10x ENTROPY)', () => { const r = GeometerSystem.slayGeometer(); if (r.ok) this.toast('Blueprint wiped: 10x Entropy & 2.5x Tidewater Surge!'); this.renderModal(); }],
+            ['+0.35 VOID TAINT (WEIBULL)', () => { const r = MicroPhysicsAndVoid.addVoidTaint(0.35); this.toast(r.shattered ? `VOID SHATTER! ${r.anomaly.id}` : `Weibull Bloom: ${r.weibullBloomMult}x`); this.renderModal(); }],
+            ['SIMULATE 1e-5 PERMUTATION', () => { const p = MicroPhysicsAndVoid.rollMaterialPermutation(1e-6); this.toast(p ? `Permuted ${p.pair}` : 'No fracture'); this.renderModal(); }],
+            ['SIMULATE 1e-7 PHASE BREACH', () => { const b = MicroPhysicsAndVoid.rollPhaseShiftBreach(1e-8); this.toast(b ? `Quantum Breach -> (${b.to[0]},${b.to[1]}) + 5x5 Zone` : 'Stable'); this.renderModal(); }],
+            ['HARVEST NEAREST FLORA', () => { const f = FloraSystem.harvestNearest(GameState.x, GameState.z); this.toast(f ? `Harvested ${f.yieldItem} (+10T)` : 'Move closer to forest flora'); this.renderModal(); }],
+            ['TRIGGER CASCADE (NO CLOCK RESET)', () => { const t = TileGrid5x5.toTile(GameState.x, GameState.z); const c = FractalCascadeSystem.recordTileMortality(t.tx, t.tz, 5); if (c) this.toast(`Cascade ${c.id}: ${(c.affectedRatio * 100).toFixed(1)}% tiles fractured!`); this.renderModal(); }]
+        ].forEach(([lbl, fn]) => {
+            const b = document.createElement('button');
+            b.className = 'btn-ui';
+            b.textContent = lbl;
+            b.onclick = fn;
+            actRow.appendChild(b);
+        });
+        bodyEl.appendChild(actRow);
+
+        const cWrap = document.createElement('div');
+        cWrap.className = 'grid-2';
+        FractalCascadeSystem.guildContracts.slice(0, 6).forEach(ct => {
+            const card = document.createElement('div');
+            card.className = 'sub-card';
+            card.innerHTML = `<div style="font-weight:700; color:#fde68a;">${ct.title} <span class="badge">${ct.kind}</span></div><div style="font-size:10px; color:#94a3b8;">Reward: +${ct.rewardTallies}T • ${ct.resolved ? 'RESOLVED' : 'OPEN'}</div>`;
+            if (!ct.resolved) {
+                const b = document.createElement('button');
+                b.className = 'btn-ui amber';
+                b.style.marginTop = '4px';
+                b.textContent = 'COMPLETE CONTRACT';
+                b.onclick = () => { FractalCascadeSystem.resolveContract(ct.id); BetaSFX.coin(); this.toast(`Resolved ${ct.id} (+${ct.rewardTallies}T)`); this.renderModal(); };
+                card.appendChild(b);
+            }
+            cWrap.appendChild(card);
+        });
+        bodyEl.appendChild(cWrap);
+    },
+
+    renderSitePoliticsTab(near, bodyEl) {
+        const seatId = near.kind === 'HOUSE' ? near.data.id : 'aethel';
+        const w = TavernWhisperAndDossier.getDay1Whisper(GameState.day);
+        const top = document.createElement('div');
+        top.className = 'sub-card';
+        top.innerHTML = `<div style="color:#fbbf24; font-weight:700;">DAY-1 TAVERN WHISPERS & GUILD RANK: ${GuildAndPoliticsSystem.ranks[GuildAndPoliticsSystem.guildRankIdx]}</div><div style="font-size:11px; color:#cbd5e1; margin:4px 0; font-style:italic;">"${w}"</div><div style="font-size:11px; color:#67e8f9;">Current House Patron: <b>${GuildAndPoliticsSystem.patronHouseId.toUpperCase()}</b> (Flips: ${GuildAndPoliticsSystem.allegianceHistory.length - 1}) • Favor: ${GameState.houseFavor[seatId] || 40}%</div>`;
+        bodyEl.appendChild(top);
+
+        const gRow = document.createElement('div');
+        gRow.className = 'grid-2';
+        const gCard = document.createElement('div');
+        gCard.className = 'sub-card';
+        gCard.innerHTML = `<div style="color:#34d399; font-weight:700; margin-bottom:4px;">5 ANIME TROPES & BAD DEALS</div>`;
+        GuildAndPoliticsSystem.animeTropes.forEach(tr => {
+            const b = document.createElement('button');
+            b.className = 'btn-ui';
+            b.style.margin = '2px 4px 2px 0';
+            b.textContent = `${tr.name}`;
+            b.onclick = () => { const r = GuildAndPoliticsSystem.completeAnimeTrope(tr.id); this.toast(`${r.rank} • Completed ${tr.name}`); this.renderModal(); };
+            gCard.appendChild(b);
+        });
+        const hb = document.createElement('button');
+        hb.className = 'btn-ui amber'; hb.style.margin = '4px 4px 0 0';
+        hb.textContent = 'EXPOSE HIDDEN BAD DEAL (STAGE-0 DOSSIER)';
+        hb.onclick = () => { GuildAndPoliticsSystem.executeHiddenBadDeal(seatId, true); this.toast('Trap exposed -> 5-Property Dossier minted to Stage 0!'); this.renderModal(); };
+        const bb = document.createElement('button');
+        bb.className = 'btn-ui crimson'; bb.style.margin = '4px 4px 0 0';
+        bb.textContent = 'BLATANT BAD DEAL (+18 HOUSE FAVOR, 5T)';
+        bb.onclick = () => { const r = GuildAndPoliticsSystem.executeBlatantBadDeal(seatId); this.toast(`Blatant Bad Deal: +18 Favor (${r.newFavor}%)`); this.renderModal(); };
+        const fl = document.createElement('button');
+        fl.className = 'btn-ui'; fl.style.margin = '4px 0 0 0';
+        fl.textContent = `FLIP ALLEGIANCE TO ${seatId.toUpperCase()}`;
+        fl.onclick = () => { GuildAndPoliticsSystem.flipAllegiance(seatId); this.toast(`Flipped allegiance to ${seatId.toUpperCase()}!`); this.renderModal(); };
+        gCard.append(hb, bb, fl);
+
+        const cCard = document.createElement('div');
+        cCard.className = 'sub-card';
+        const ac = ContractHunterSystem.activeContract;
+        cCard.innerHTML = `<div style="color:#c084fc; font-weight:700; margin-bottom:4px;">CONTRACT HUNTER & KNOWN CHARACTERS DOSSIER</div><div style="font-size:11px; color:#cbd5e1; margin-bottom:6px;">${ac ? `Active: ${ac.reagent} (${ac.hunterStatus})` : 'No active liaison contract.'}</div>`;
+        if (!ac) {
+            const b1 = document.createElement('button'); b1.className = 'btn-ui amber'; b1.textContent = 'ACCEPT LIAISON CONTRACT (5x XP)';
+            b1.onclick = () => { ContractHunterSystem.acceptLiaisonContract('gatherer', 'Pale-Cap Extract'); this.toast('Accepted Liaison Contract — Shadow Contract Hunter stalking!'); this.renderModal(); };
+            cCard.appendChild(b1);
+        } else if (ac.hunterStatus === 'STALKING') {
+            const b2 = document.createElement('button'); b2.className = 'btn-ui'; b2.textContent = 'COLLECT REAGENT (TRIGGERS AMBUSH)';
+            b2.onclick = () => { ContractHunterSystem.collectObjective(); this.toast('Reagent collected — Contract Hunter ambushing!'); this.renderModal(); };
+            cCard.appendChild(b2);
+        } else {
+            const bw = document.createElement('button'); bw.className = 'btn-ui'; bw.textContent = 'REPEL HUNTER (+55T)';
+            bw.onclick = () => { ContractHunterSystem.resolveAmbush(true); this.toast('Hunter repelled (+55T, 5x XP)!'); this.renderModal(); };
+            const bl = document.createElement('button'); bl.className = 'btn-ui crimson'; bl.style.marginLeft = '6px'; bl.textContent = 'LOSE AMBUSH (HUNTER REDEEMS)';
+            bl.onclick = () => { ContractHunterSystem.resolveAmbush(false); this.toast('Hunter looted contract & reagent and redeemed it at the board!'); this.renderModal(); };
+            cCard.append(bw, bl);
+        }
+        gRow.append(gCard, cCard);
+        bodyEl.appendChild(gRow);
+    },
+
+    renderKorvanTab(bodyEl) {
+        const top = document.createElement('div');
+        top.className = 'sub-card';
+        top.innerHTML = `<div style="color:#fca5a5; font-weight:700;">${KorvanSystem.name} • MANTLE HOLDER: ${HuntsmanMantleSystem.holderName}</div><div style="font-size:11px; color:#cbd5e1;">Heralds Mutated: ${KorvanSystem.heraldWendigos.length} • 24h Huntsman's Scorn: ${HuntsmanMantleSystem.scornHoursRemaining}h • Baseline: ${HuntsmanMantleSystem.lastHarvestedStats}</div>`;
+        bodyEl.appendChild(top);
+
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px;';
+        [
+            ['MACABRE COMMUNION (MUTATE HERALD)', () => { const r = KorvanSystem.performMacabreCommunion('Commander Lys', 55); this.toast(r.ok ? `Mutated ${r.herald.name}` : r.reason); this.renderModal(); }],
+            ['HUNTSMAN MARK CHECK (SENSORY VOID vs HIGH-DENSITY)', () => { const r = HuntsmanMantleSystem.evaluateCandidate({ name: 'Seeker', stats: 110, storyDensity: GameState.sensoryVoid ? 0 : GameState.storyDensity, sensoryVoid: GameState.sensoryVoid }); this.toast(r.marked ? 'Spherical Idol Marked!' : r.reason); this.renderModal(); }],
+            ['BEATDOWN TO 5% HP & 24H SCORN', () => { HuntsmanMantleSystem.inflictBeatdownAndScorn(GameState); this.toast('5% HP beatdown — 24h Huntsman Scorn inflicted!'); this.renderModal(); }],
+            ['APPLY T5 CRIME TO NPC (UNIVERSAL PARITY)', () => { const npc = TavernWhisperAndDossier.knownCharacters[0]; const r = ActorHeatSystem.applyCrime(npc, 560, 'Treachery'); this.toast(`${npc.name}: ${r.label} (Bounty Open: ${r.bountyOpen})`); this.renderModal(); }]
+        ].forEach(([lbl, fn]) => {
+            const b = document.createElement('button'); b.className = 'btn-ui'; b.textContent = lbl; b.onclick = fn; row.appendChild(b);
+        });
+        bodyEl.appendChild(row);
+
+        const dGrid = document.createElement('div');
+        dGrid.className = 'grid-2';
+        TavernWhisperAndDossier.knownCharacters.forEach(c => {
+            const card = document.createElement('div');
+            card.className = 'sub-card';
+            card.innerHTML = `<div style="font-weight:700; color:#fde68a;">${c.name} <span class="badge">${c.status}</span></div><div style="font-size:10px; color:#94a3b8;">${c.occupation} (Cap ${c.trainerCap}) • Tile [${c.tile}] • Heat ${c.heat}/600 (${c.posters} Posters)</div>`;
+            dGrid.appendChild(card);
+        });
+        bodyEl.appendChild(dGrid);
+    },
+
+    renderTacticalModal(titleEl, subEl, bodyEl) {
+        TacticalSector20x20.openScoutSector();
+        titleEl.textContent = 'OVERWORLD 4000x4000, 20x20 CYAN-BLIP GRID, 6-STAGE TD & SYNC [G]';
+        subEl.textContent = `Perspective: ${CompanionSyncBridge.hudPerspective} • Supplies: ${Overworld4000System.suppliesDays}d • Entropy: ${FacilityGrid6Stage.blindSpotEntropy}%`;
+
+        const top = document.createElement('div');
+        top.className = 'grid-2';
+        top.innerHTML = `
+            <div class="sub-card">
+                <div style="color:#22d3ee; font-weight:700;">4000x4000 OVERWORLD (500k SQ. MI.) & 3-DAY SUPPLY LOOP</div>
+                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Party: (${Math.round(Overworld4000System.partyX)}, ${Math.round(Overworld4000System.partyY)}) • Supplies: ${Overworld4000System.suppliesDays}d • ${Overworld4000System.returningToCamp ? `AUTO-RETURN (${Overworld4000System.returnTrekHoursRemaining}h)` : 'Field March Ready'}</div>
+                <div style="font-size:10px; color:#94a3b8;">20x20 Sector: ${TacticalSector20x20.cyanBlips.length} Cyan Blips • FoW Explored: ${TacticalSector20x20.exploredCells.size}/400 • Prisoners: ${TacticalSector20x20.prisoners.length}</div>
+            </div>
+            <div class="sub-card">
+                <div style="color:#fbbf24; font-weight:700;">ASYMMETRIC VILLAGE TD & WATCH DOGS SYNC BRIDGE</div>
+                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Order Wall Guards: ${AsymmetricTDSystem.orderLayer.wallGuardsMobilized ? 'MOBILIZED (3.8m/1.6m/1.2m)' : 'Standby'} • Fuel Runs: ${AsymmetricTDSystem.orderLayer.fuelExpeditionsCompleted}</div>
+                <div style="font-size:10px; color:#fca5a5;">Sovereign Probing Waves: ${AsymmetricTDSystem.sovereignLayer.probingWaves} • Evolutions: ${AsymmetricTDSystem.sovereignLayer.evolvedUnits.map(u => u.to).join(', ') || 'None'}</div>
+            </div>
+        `;
+        bodyEl.appendChild(top);
+
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px;';
+        [
+            ['MARCH OFF-ROAD (BURN SUPPLIES)', () => { const r = Overworld4000System.marchTo(3400, 3400); this.toast(r.returningToCamp ? `Supplies depleted -> Auto-Return Trek (${r.returnTrekHoursRemaining}h)!` : `Marched to (${r.partyX},${r.partyY}), ${r.suppliesDays}d left`); this.renderModal(); }],
+            ['STEP AUTO-RETURN TREK', () => { const r = Overworld4000System.stepReturnTrek(4); this.toast(r.completed ? 'Returned to Camp (3.0d restocked)!' : `Return trek: ${r.returnTrekHoursRemaining || 0}h left`); this.renderModal(); }],
+            ['CROSSFIRE ATTACK', () => { const r = TacticalSector20x20.crossfireAttack('en_1'); this.toast(r ? `Crossfire (${r.flankers} blips): ${r.dmg} dmg!` : 'No target'); this.renderModal(); }],
+            ['SUPPLY RAID (+FUEL)', () => { const r = TacticalSector20x20.supplyRaid(); this.toast(`Supply Raid: +2 Fuel, +1d Supplies (+35 Heat -> ${r.heat})`); this.renderModal(); }],
+            ['KIDNAP SPECIALIST -> INQUEST', () => { const r = TacticalSector20x20.kidnapAdvancedUnit('en_1'); if (r.ok) { const iq = FacilityGrid6Stage.interrogatePrisoner(r.prisoner.id); this.toast(`Kidnapped & Interrogated ${r.prisoner.name} -> Entropy ${iq.blindSpotEntropy}%!`); } else this.toast(r.reason); this.renderModal(); }],
+            ['ORDER: MOBILIZE WALLS & FUEL RUN', () => { AsymmetricTDSystem.orderLayer.mobilizeWalls(); AsymmetricTDSystem.orderLayer.dispatchAdventurerFuelRun(); this.toast('Order Walls Mobilized & Adventurer Fuel Run Complete (+3 Fuel)!'); this.renderModal(); }],
+            ['SOVEREIGN: WAVE & MACABRE HARVEST', () => { AsymmetricTDSystem.sovereignLayer.spawnProbingWave(); const ev = AsymmetricTDSystem.sovereignLayer.runMacabreHarvestEvolution(120); this.toast(ev.evolved ? `Macabre Harvest -> Evolved ${ev.unit.to}!` : ev.reason); this.renderModal(); }],
+            ['TOGGLE HIRED-HELP / COMMANDER & SYNC', () => { const p = CompanionSyncBridge.toggleHudPerspective(); const pkt = CompanionSyncBridge.emitSyncPacket(); this.toast(`${p} • Broadcast ${pkt.protocol} on ${CompanionSyncBridge.channelName}`); this.renderModal(); }]
+        ].forEach(([lbl, fn]) => {
+            const b = document.createElement('button'); b.className = 'btn-ui'; b.textContent = lbl; b.onclick = fn; row.appendChild(b);
+        });
+        bodyEl.appendChild(row);
+
+        const fGrid = document.createElement('div');
+        fGrid.className = 'grid-3';
+        FacilityGrid6Stage.slots.forEach(s => {
+            const card = document.createElement('div');
+            card.className = 'sub-card';
+            card.innerHTML = `<div style="font-size:11px; font-weight:700; color:#fde68a;">Stage ${s.stage}: ${s.name}</div><div style="font-size:10px; color:#94a3b8;">${s.built ? 'BUILT' : 'UNBUILT'} • Mount: ${s.mountHeightM}m • Guards: ${s.guardsAssigned}</div>`;
+            if (!s.built) {
+                const b = document.createElement('button'); b.className = 'btn-ui amber'; b.style.marginTop = '4px'; b.textContent = 'BUILD (20T)';
+                b.onclick = () => { const r = FacilityGrid6Stage.upgradeSlot(s.id); this.toast(r.ok ? `Built ${s.name}` : r.reason); this.renderModal(); };
+                card.appendChild(b);
+            }
+            fGrid.appendChild(card);
+        });
+        bodyEl.appendChild(fGrid);
+    },
+
+    renderAssetForgeModal(titleEl, subEl, bodyEl) {
+        titleEl.textContent = 'MESHY .GLB DRAG-AND-DROP ASSET FORGE [U] // INDEXEDDB';
+        subEl.textContent = 'Fallback Chain: IndexedDB Override → ./assets/<slot>.glb → Procedural Fallback';
+
+        const box = document.createElement('div');
+        box.className = 'sub-card';
+        box.innerHTML = `
+            <div id="betaGlbDrop" style="border:2px dashed #22d3ee; border-radius:6px; padding:18px; text-align:center; color:#a5f3fc; cursor:pointer; background:#05080f;">
+                Drag &amp; Drop any Meshy <b>.glb</b> here (or click to browse) to save into IndexedDB &amp; hot-swap live 3D!
+                <input id="betaGlbFile" type="file" accept=".glb,.gltf" class="hidden">
+            </div>
+            <div class="grid-3" style="margin-top:10px;">
+                <div><div style="font-size:10px; color:#94a3b8;">Target Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</select></div>
+                <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
+                <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px;">
+                <label style="font-size:11px; color:#cbd5e1;"><input id="betaTitanChk" type="checkbox"> Titan Stage VI–VIII Glow Pulse</label>
+                <button id="betaGlbClear" class="btn-ui crimson">CLEAR SLOT OVERRIDE</button>
+            </div>
+        `;
+        bodyEl.appendChild(box);
+
+        let rotDeg = 0;
+        const dropEl = box.querySelector('#betaGlbDrop');
+        const fileEl = box.querySelector('#betaGlbFile');
+        const slotEl = box.querySelector('#betaSlotSel');
+        const tintEl = box.querySelector('#betaTintSel');
+        const scaleEl = box.querySelector('#betaGlbScale');
+        const rotEl = box.querySelector('#betaGlbRot');
+        const titanEl = box.querySelector('#betaTitanChk');
+
+        const handleBuf = async (buf, fileName) => {
+            await AssetRegistry.saveGlbOverride(slotEl.value, buf, {
+                rotationYDeg: rotDeg, scale: Number(scaleEl.value || 1.0),
+                bloodline: tintEl.value, titanStage: titanEl.checked ? 7 : 1, fileName
+            });
+            await World3D.loadSlotFromRegistry(slotEl.value);
+            this.toast(`Saved & Hot-Swapped ${slotEl.value} (${fileName}) via IndexedDB!`);
+        };
+
+        dropEl.addEventListener('click', () => fileEl.click());
+        dropEl.addEventListener('dragover', (e) => { e.preventDefault(); dropEl.style.borderColor = '#fbbf24'; });
+        dropEl.addEventListener('dragleave', () => { dropEl.style.borderColor = '#22d3ee'; });
+        dropEl.addEventListener('drop', (e) => {
+            e.preventDefault(); dropEl.style.borderColor = '#22d3ee';
+            const f = e.dataTransfer?.files?.[0];
+            if (f) f.arrayBuffer().then(buf => handleBuf(buf, f.name));
+        });
+        fileEl.addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (f) f.arrayBuffer().then(buf => handleBuf(buf, f.name));
+        });
+        rotEl.addEventListener('click', () => { rotDeg = (rotDeg + 90) % 360; rotEl.textContent = `↻ 90° (${rotDeg}°)`; });
+        box.querySelector('#betaGlbClear').addEventListener('click', async () => {
+            await AssetRegistry.deleteGlbOverride(slotEl.value);
+            this.toast(`Cleared ${slotEl.value} -> Procedural Fallback active.`);
+        });
     }
 };

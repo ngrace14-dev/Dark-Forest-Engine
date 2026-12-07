@@ -94,7 +94,27 @@ const World3D = {
         this.orbMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true }));
         this.shackleMesh = new THREE.Mesh(new THREE.TorusKnotGeometry(1.2, 0.25, 32, 6), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true }));
         this.shackleMesh.position.set(38, 2.2, 38);
-        this.scene.add(this.crowMesh, this.orbMesh, this.shackleMesh);
+        this.geometerMesh = new THREE.Mesh(new THREE.OctahedronGeometry(2.8, 1), new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true }));
+        this.geometerMesh.position.set(GeometerSystem.x, 4.5, GeometerSystem.z);
+        this.geometerMesh.visible = false;
+        this.scene.add(this.crowMesh, this.orbMesh, this.shackleMesh, this.geometerMesh);
+
+        // Great Lake Sink + 4 Tectonic Watershed Vectors (Orphic Hydrology)
+        const lake = new THREE.Mesh(
+            new THREE.CircleGeometry(OrphicHydrology.greatLakeSink.radius, 28),
+            new THREE.MeshBasicMaterial({ color: 0x0c4a6e, transparent: true, opacity: 0.72 })
+        );
+        lake.rotation.x = -Math.PI * 0.5;
+        lake.position.set(OrphicHydrology.greatLakeSink.x, 0.08, OrphicHydrology.greatLakeSink.z);
+        this.scene.add(lake);
+        const riverMat = new THREE.LineBasicMaterial({ color: 0x0284c7 });
+        OrphicHydrology.tectonicVectors.forEach(tv => {
+            const g = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(tv.sx, 0.14, tv.sz),
+                new THREE.Vector3(tv.dx, 0.14, tv.dz)
+            ]);
+            this.scene.add(new THREE.Line(g, riverMat));
+        });
 
         window.addEventListener('resize', () => {
             if (!this.camera || !this.renderer) return;
@@ -137,6 +157,17 @@ const World3D = {
         this.orbMesh.visible = GameState.orbMarkActive;
         this.orbMesh.position.set(GameState.x - 1.6, 2.8 + Math.sin(t * 3) * 0.2, GameState.z - 1.2);
         this.shackleMesh.rotation.y = t * 0.8;
+        if (this.geometerMesh) {
+            const gv = GeometerSystem.getHostVisibleState();
+            this.geometerMesh.visible = gv.visible;
+            this.geometerMesh.rotation.y = t * 1.1;
+        }
+        if (this.customBindings) {
+            for (const b of Object.values(this.customBindings)) {
+                if (b.mixer) b.mixer.update(0.016);
+                if (b.creatureUniforms) b.creatureUniforms.uTime.value = t;
+            }
+        }
 
         if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
@@ -150,5 +181,43 @@ const World3D = {
             this.camera.lookAt(GameState.x + Math.sin(GameState.heading) * 7, 2.0, GameState.z + Math.cos(GameState.heading) * 7);
         }
         this.renderer.render(this.scene, this.camera);
+    },
+
+    customBindings: {},
+
+    async loadSlotFromRegistry(slotId = 'seeker_player') {
+        if (typeof AssetRegistry === 'undefined' || typeof GLTFLoader === 'undefined' || !this.scene) {
+            return { sourceType: 'PROCEDURAL_FALLBACK' };
+        }
+        const resolved = await AssetRegistry.resolveAssetSource(slotId);
+        if (resolved.sourceType === 'PROCEDURAL_FALLBACK') return resolved;
+
+        const applyGltf = (gltf) => {
+            const ov = resolved.override || {};
+            const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
+            const bound = RigController.bindMeshyGlb(THREE, gltf, {
+                chassis: ov.chassis || resolved.slot.chassis,
+                scale: ov.scale || resolved.slot.defaultScale || 1.0,
+                rotationYDeg: ov.rotationYDeg || 0,
+                bloodlineTint: tint,
+                titanStage: ov.titanStage || 1
+            });
+            if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
+            this.customBindings[slotId] = bound;
+            if (slotId === 'seeker_player' && this.playerMesh) {
+                while (this.playerMesh.children.length > 1) this.playerMesh.remove(this.playerMesh.children[0]);
+                this.playerMesh.add(bound.root);
+            } else {
+                bound.root.position.set(GameState.x + 8, 0, GameState.z - 8);
+                this.scene.add(bound.root);
+            }
+        };
+
+        if (resolved.override?.buffer) {
+            new GLTFLoader().parse(resolved.override.buffer.slice(0), '', applyGltf);
+        } else if (resolved.url) {
+            new GLTFLoader().load(resolved.url, applyGltf);
+        }
+        return resolved;
     }
 };

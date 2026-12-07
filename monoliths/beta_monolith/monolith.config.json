@@ -1,13 +1,14 @@
 {
   "id": "beta_monolith",
-  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.3R)",
-  "shortTitle": "BETA MONOLITH (PHASE 2.3R)",
+  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)",
+  "shortTitle": "BETA MONOLITH (PHASE 2.6)",
   "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
-  "version": "2.3.0-beta",
+  "version": "2.6.0-beta",
   "rosterHidden": true,
   "bundleThree": true,
+  "bundleThreeAddons": true,
   "sharedRenderCore": true,
-  "engineBridge": "beta-master-codex-2.3R",
+  "engineBridge": "beta-master-codex-2.6",
   "modules": [
     {
       "file": "01_codex_registries.js",
@@ -20,6 +21,18 @@
     {
       "file": "03_game_state_and_audio.js",
       "summary": "Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX"
+    },
+    {
+      "file": "03b_broken_reality_physics.js",
+      "summary": "Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void"
+    },
+    {
+      "file": "03c_guild_politics_and_korvan.js",
+      "summary": "Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle"
+    },
+    {
+      "file": "03d_overworld_tactical_td_sync.js",
+      "summary": "Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync"
     },
     {
       "file": "04_three_world_viewport.js",

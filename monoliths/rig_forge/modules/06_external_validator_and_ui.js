@@ -236,6 +236,80 @@ function initUI() {
         navigator.clipboard?.writeText(document.getElementById('outBlenderPy').textContent);
         showToast('COPIED BLENDER .PY');
     });
+
+    // Meshy Drag-and-Drop Asset Forge + IndexedDB Persistence
+    const slotSel = document.getElementById('selMeshySlot');
+    const bloodSel = document.getElementById('selMeshyBloodline');
+    const dropZone = document.getElementById('meshyDropZone');
+    const saveBtn = document.getElementById('btnMeshySaveSlot');
+    const statusEl = document.getElementById('meshySlotStatus');
+    let meshyRotDeg = 0, meshyScale = 1.0, lastGlbBuf = null, lastGlbFile = '', activeMeshyBind = null;
+
+    if (slotSel && typeof ASSET_MANIFEST !== 'undefined') {
+        slotSel.innerHTML = Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label} (${s.chassis})</option>`).join('');
+        bloodSel.innerHTML = Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+
+        const previewMeshyBuffer = (buf, fileName = 'meshy.glb') => {
+            lastGlbBuf = buf; lastGlbFile = fileName;
+            saveBtn.disabled = false;
+            new GLTFLoader().parse(buf.slice(0), '', (gltf) => {
+                const slot = ASSET_MANIFEST[slotSel.value] || { chassis: 'DRAGON', defaultScale: 1.0 };
+                const tint = BLOODLINE_TINTS[bloodSel.value] || BLOODLINE_TINTS.PALE_ASH;
+                const titanStage = document.getElementById('chkMeshyTitanGlow').checked ? 7 : 1;
+                scene.remove(activeRoot);
+                activeMeshyBind = RigController.bindMeshyGlb(THREE, gltf, {
+                    chassis: slot.chassis, scale: meshyScale, rotationYDeg: meshyRotDeg,
+                    bloodlineTint: tint, titanStage
+                });
+                activeRoot = activeMeshyBind.root;
+                scene.add(activeRoot);
+                forgeState.isExternalMode = true;
+                window.__activeMeshyBind = activeMeshyBind;
+                statusEl.textContent = `Loaded ${fileName} • ${activeMeshyBind.hasSkeletalClips ? `${activeMeshyBind.clips.length} Anim Clips` : 'Static GPU Vertex Shader Active'}`;
+                showToast(`MESHY .GLB BOUND TO ${slotSel.value.toUpperCase()}`);
+            }, (err) => showToast('GLB ERR: ' + err));
+        };
+
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = '#ffbe3c'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = ''; });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault(); dropZone.style.borderColor = '';
+            const f = e.dataTransfer?.files?.[0];
+            if (f) f.arrayBuffer().then(buf => previewMeshyBuffer(buf, f.name));
+        });
+        dropZone.addEventListener('click', () => document.getElementById('inpExternalGlb').click());
+        document.getElementById('inpExternalGlb').addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (f) f.arrayBuffer().then(buf => { lastGlbBuf = buf; lastGlbFile = f.name; saveBtn.disabled = false; });
+        });
+        document.getElementById('btnMeshyRot90').addEventListener('click', () => {
+            meshyRotDeg = (meshyRotDeg + 90) % 360;
+            document.getElementById('lblMeshyRot').textContent = `${meshyRotDeg}°`;
+            if (lastGlbBuf) previewMeshyBuffer(lastGlbBuf, lastGlbFile);
+        });
+        document.getElementById('rngMeshyScale').addEventListener('input', (e) => {
+            meshyScale = Number(e.target.value);
+            document.getElementById('lblMeshyScale').textContent = meshyScale.toFixed(2);
+            if (lastGlbBuf) previewMeshyBuffer(lastGlbBuf, lastGlbFile);
+        });
+        bloodSel.addEventListener('change', () => { if (lastGlbBuf) previewMeshyBuffer(lastGlbBuf, lastGlbFile); });
+        document.getElementById('chkMeshyTitanGlow').addEventListener('change', () => { if (lastGlbBuf) previewMeshyBuffer(lastGlbBuf, lastGlbFile); });
+        saveBtn.addEventListener('click', async () => {
+            if (!lastGlbBuf) return;
+            await AssetRegistry.saveGlbOverride(slotSel.value, lastGlbBuf, {
+                rotationYDeg: meshyRotDeg, scale: meshyScale, bloodline: bloodSel.value,
+                titanStage: document.getElementById('chkMeshyTitanGlow').checked ? 7 : 1,
+                fileName: lastGlbFile
+            });
+            statusEl.textContent = `SAVED TO INDEXEDDB: ${slotSel.value} (${lastGlbFile})`;
+            showToast(`SAVED ${slotSel.value.toUpperCase()} TO INDEXEDDB!`);
+        });
+        document.getElementById('btnMeshyClearSlot').addEventListener('click', async () => {
+            await AssetRegistry.deleteGlbOverride(slotSel.value);
+            statusEl.textContent = `Cleared IndexedDB slot ${slotSel.value} -> Procedural Fallback active.`;
+            showToast(`CLEARED ${slotSel.value.toUpperCase()}`);
+        });
+    }
 }
 
 // Viewport Resize & 60fps Render Loop
@@ -254,6 +328,10 @@ function renderLoop(now) {
     }
 
     animateChassis(nodeRefs, restTransforms, forgeState.animMode, forgeState.time, forgeState.chassis, { wingsAsArms: forgeState.wingsAsArms });
+    if (window.__activeMeshyBind) {
+        if (window.__activeMeshyBind.mixer) window.__activeMeshyBind.mixer.update(dt);
+        if (window.__activeMeshyBind.creatureUniforms) window.__activeMeshyBind.creatureUniforms.uTime.value = forgeState.time;
+    }
     orbit.update();
 
     if (forgeState.uhd4kOn) {

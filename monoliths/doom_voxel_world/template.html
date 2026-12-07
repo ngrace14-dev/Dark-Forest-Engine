@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DARK FOREST: GRAND THEFT BARRIER FUEL (CHRONICLES OF AETHELGARD)</title>
+    <title>DARK FOREST // DOOM-INSPIRED VOXEL WORLD</title>
     <style>
         :root {
             --nes-black: #08080c;
@@ -229,15 +229,13 @@
     <div class="top-bar">
         <div class="brand-wrap">
             <span class="pulse-dot"></span>
-            <span class="brand-title">DARK FOREST // GRAND THEFT BARRIER FUEL</span>
+            <span class="brand-title">DARK FOREST // DOOM VOXEL WORLD (320x240)</span>
         </div>
         <div class="btn-strip">
-            <button id="btnLog" class="nes-btn on" title="Open Traveler's Log Book, Stats & Rune Carving (TAB / L)">📜 LOG [TAB]</button>
-            <button id="btnFocus" class="nes-btn" title="Toggle Seeker's Focus Eagle-Eye (F / Shift)">👁 FOCUS [F]</button>
-            <button id="btnWeapon" class="nes-btn" title="Cycle Equipped Weapon (Q)">⚔ WPN [Q]</button>
-            <button id="btnOutfit" class="nes-btn" title="Use 1x Campaign Outfit Change Concession (C)">🧥 OUTFIT [C]</button>
-            <button id="btnAudio" class="nes-btn on" title="Toggle 8-Bit Chiptune Audio (M)">♪ AUDIO [M]</button>
-            <button id="btnHelp" class="nes-btn" title="Controls & Lore Guide">? GUIDE</button>
+            <button id="btnLog" class="nes-btn on" title="Toggle Field Manual (TAB)">📜 GUIDE [TAB]</button>
+            <button id="btnFocus" class="nes-btn" title="Toggle Doom Visor Focus (F)">👁 VISOR [F]</button>
+            <button id="btnWeapon" class="nes-btn" title="Cycle Hand Item (Q)">⚔ TORCH</button>
+            <button id="btnHelp" class="nes-btn" title="Controls & Voxel Guide">? GUIDE</button>
         </div>
     </div>
 
@@ -250,24 +248,22 @@
             <!-- In-World Controls & Lore Reference Modal (No browser alerts!) -->
             <div id="guideModal" class="hidden guide-modal">
                 <div class="guide-inner">
-                    <h2 class="guide-title">AETHELGARD SEEKER'S FIELD MANUAL</h2>
+                    <h2 class="guide-title">DOOM VOXEL WORLD // FIELD MANUAL</h2>
                     <div class="guide-grid">
                         <div>
                             <p class="c-cyan" style="margin-bottom:4px;">CONTROLS:</p>
-                            <p><span class="c-amber">WASD / ARROWS:</span> Walk / Steer Convoy Wagon</p>
-                            <p><span class="c-amber">SPACE / Z / J:</span> Attack / Bolt-Caster / Drift Brake</p>
-                            <p><span class="c-amber">E / ENTER:</span> Hijack Wagon / Talk / Rip Poster / Mine</p>
-                            <p><span class="c-amber">Q:</span> Cycle Weapon (Dirk, Cleaver, Bolt-Caster, Bomb)</p>
-                            <p><span class="c-amber">F / SHIFT:</span> Seeker's Focus (Eagle-Eye Gold Plumes)</p>
-                            <p><span class="c-amber">TAB / L:</span> Log Book, 10 Stats, Dossier & Flesh Runes</p>
-                            <p><span class="c-amber">C:</span> 1x Campaign Outfit Change (Out of Guard LoS)</p>
+                            <p><span class="c-amber">W / S / ▲ / ▼:</span> Move Forward / Backward</p>
+                            <p><span class="c-amber">A / D:</span> Strafe Left / Right</p>
+                            <p><span class="c-amber">◀ / ▶ / Q / E:</span> Turn Camera</p>
+                            <p><span class="c-amber">SHIFT:</span> Sprint</p>
+                            <p><span class="c-amber">F:</span> Toggle Doom Visor Contrast</p>
+                            <p><span class="c-amber">TAB / H:</span> Toggle Field Manual</p>
                         </div>
                         <div>
-                            <p class="c-cyan" style="margin-bottom:4px;">LAWS OF THE CHURN:</p>
-                            <p>• <span class="c-green">DAY 1:</span> Enter <span class="c-amber">THE WEAVE</span> Tavern at Obsidian Citadel, then take a 5x Liaison Contract at the Board!</p>
-                            <p>• <span class="c-red">WANTED POSTERS:</span> Under 400 Heat, rip posters (-10 Heat). Leave <span class="c-yellow">AT LEAST 1</span> before Sunset so the Scribe ratchets your quota down (0 left = full re-post!).</p>
-                            <p>• <span class="c-purple">400+ INFAMY:</span> Bailiffs shadow you; arrest sends you to <span class="c-amber">TERMINUS PRISON QUARRY</span> (Mine, Sleep, or Lockpick out!).</p>
-                            <p>• <span class="c-cyan">14-DAY SHIFT & MIRAGE:</span> Unanchored woods scramble every 14 days. Stand on the Outer Rim during a Shift to witness the <span class="c-amber">Mountain Ring Rotate</span>!</p>
+                            <p class="c-cyan" style="margin-bottom:4px;">VOXEL WORLD SYSTEMS:</p>
+                            <p>• <span class="c-green">VOXEL TERRAIN:</span> Procedural heightfield + King's Stone Causeway</p>
+                            <p>• <span class="c-amber">STRUCTURES:</span> Raycasted Tavern, Guild Hall &amp; Watchtower</p>
+                            <p>• <span class="c-cyan">FLORA &amp; ACTORS:</span> Chunk-seeded trees &amp; articulated voxel rigs</p>
                         </div>
                     </div>
                 </div>
@@ -277,12 +273,12 @@
 
         <!-- Compact Quick Key Strip -->
         <div class="key-strip">
-            <span>[WASD/ARROWS] MOVE & DRIVE</span>
-            <span>[SPACE/J] SLASH / DRIFT / FIRE</span>
-            <span>[E/ENTER] HIJACK WAGON / TALK / RIP POSTER</span>
-            <span>[F] FOCUS EAGLE-EYE</span>
-            <span>[TAB] LOG & FLESH RUNES</span>
-            <span>[C] 1x OUTFIT</span>
+            <span>[W/S] FORWARD/BACK</span>
+            <span>[A/D] STRAFE</span>
+            <span>[◀/▶ or Q/E] TURN</span>
+            <span>[SHIFT] SPRINT</span>
+            <span>[F] DOOM VISOR</span>
+            <span>[TAB] MANUAL</span>
         </div>
     </div>
 

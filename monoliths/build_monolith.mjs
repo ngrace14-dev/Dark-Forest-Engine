@@ -139,6 +139,7 @@ function buildThreeAddonsChunk() {
 
 function buildSharedRenderCoreChunk() {
     const coreDir = path.resolve(ROOT, '..', 'src', 'render_core');
+    const assetRegPath = path.resolve(ROOT, '..', 'src', 'core', 'asset_registry.js');
     const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js', 'renderer_4k.js', 'rig_controller.js', 'structural_projection.js'];
     const stripEsm = (src) => src
         .replace(/\r\n/g, '\n')
@@ -149,8 +150,9 @@ function buildSharedRenderCoreChunk() {
         .trim();
 
     const parts = files.map((f) => `// -- ${f} --\n${stripEsm(fs.readFileSync(path.join(coreDir, f), 'utf8'))}`);
+    const assetRegSrc = `// -- asset_registry.js --\n${stripEsm(fs.readFileSync(assetRegPath, 'utf8'))}`;
     return [
-        '// === [MODULE: 00_shared_render_core.js] — Auto-bundled from src/render_core/ ===',
+        '// === [MODULE: 00_shared_render_core.js] — Auto-bundled from src/render_core/ & src/core/asset_registry.js ===',
         'const DarkForestRenderCore = (() => {',
         parts[0],
         'const PAL = NES_CRIMSON_PALETTE;',
@@ -160,16 +162,19 @@ function buildSharedRenderCoreChunk() {
         parts[4],
         parts[5],
         parts[6],
-        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
+        assetRegSrc,
+        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
         '})();',
         'const RendererCore = DarkForestRenderCore.RendererCore;',
         'const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;',
         'const RigController = DarkForestRenderCore.RigController;',
-        'const { BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis } = RigController;',
+        'const { BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } = RigController;',
+        'const AssetRegistry = DarkForestRenderCore.AssetRegistry;',
+        'const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;',
         'const StructuralProjection = DarkForestRenderCore.StructuralProjection;',
         'const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;',
         'const RenderHooks = DarkForestRenderCore.RenderHooks;',
-        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.StructuralProjection = StructuralProjection; window.RenderHooks = RenderHooks; }',
+        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.RenderHooks = RenderHooks; }',
         ''
     ].join('\n');
 }

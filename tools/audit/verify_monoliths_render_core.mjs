@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { AssetRegistry as MobileAssetRegistry } from '../../ledger-mobile/src/core/asset_registry.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
 import MobileMnemonicCalibration from '../../ledger-mobile/src/systems/mnemonic_calibration.js';
@@ -64,7 +65,7 @@ RenderHooks.removeHook('post-render', 'audit_test_hook');
 
 // 2. Verify all offline-first monolith exports exist & contain zero external http(s) script/link CDNs
 const exportsDir = path.resolve('monoliths/exports');
-for (const file of ['beta_monolith.html', 'grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html', 'terrain_forge.html']) {
+for (const file of ['beta_monolith.html', 'doom_voxel_world.html', 'grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html', 'terrain_forge.html']) {
     const html = fs.readFileSync(path.join(exportsDir, file), 'utf8');
     assert.ok(html.includes('[INDEXED_KEY]'), `${file} must have [INDEXED_KEY] header`);
     assert.equal(/<(script|link)[^>]+(src|href)=["']https?:\/\//i.test(html), false, `${file} must be 100% offline-first (zero CDNs)`);
@@ -84,10 +85,10 @@ const betaHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'u
 const betaIdxJson = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
 const betaLines = betaHtml.split('\n');
 const betaMods = betaIdxJson.modules.filter(m => m.file.startsWith('modules/'));
-assert.equal(betaMods.length, 6, 'beta_monolith must compile all 6 Phase 2.3R modules');
+assert.equal(betaMods.length, 9, 'beta_monolith must compile all 9 Phase 2.6 modules');
 const betaSlice = [
     ...betaMods.flatMap(m => betaLines.slice(m.exportLineRange[0] - 1, m.exportLineRange[1])),
-    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine })'
+    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge })'
 ].join('\n');
 const betaVm = {
     window: {},
@@ -97,7 +98,7 @@ const betaVm = {
 };
 betaVm.window = betaVm;
 const betaOut = vm.runInNewContext(betaSlice, betaVm);
-assert.equal(betaOut.BetaMonolith.status, 'PHASE_2_3R_ACTIVE');
+assert.equal(betaOut.BetaMonolith.status, 'PHASE_2_6_ACTIVE');
 assert.equal(betaOut.NOBLE_HOUSES_19.length, 19);
 assert.equal(betaOut.NOBLE_HOUSES_19.filter(h => h.blessed10).length, 10);
 assert.equal(betaOut.FUEL_PIPELINE_8.length, 8);
@@ -136,6 +137,152 @@ assert.equal(pkt.stage, 0);
 for (let i = 0; i < 4; i++) betaOut.CompactedHistoryEngine.erodeAllPackets();
 assert.equal(pkt.stage, 4);
 
+// Phase 2.4: 06:00 Dawn Shift, Flora Respawn, 10x Denary Drift, 1% LOST, 25-45% Cascade, Hydrology, Geometer (HOST_ONLY) & Weibull Void
+assert.equal(betaOut.TileGrid5x5.computeDenaryDrift(0, 0), 1.0, 'Anchored Capital road/village must have 1.0x drift');
+assert.equal(betaOut.TileGrid5x5.computeDenaryDrift(170, 170), 1.2, 'Off-road Churn with 110 Nav + 110 Cart must mitigate 10x Denary drift to 1.2x');
+betaOut.SkillEngine.getSkill('navigator').points = 0;
+betaOut.SkillEngine.getSkill('cartographer').points = 0;
+assert.equal(betaOut.TileGrid5x5.computeDenaryDrift(170, 170), 10.0, 'Unmitigated off-road Churn must apply full 10x Denary drift');
+assert.equal(betaOut.TileGrid5x5.evaluateTileEntry(10, 10, 0.001).spawnedLost, false, 'Road/Capital tile must block LOST spawn');
+const wildRes = betaOut.TileGrid5x5.evaluateTileEntry(19, 19, 0.005);
+assert.equal(wildRes.spawnedLost, true, 'Deep-wilderness tile < 0.01 roll must spawn LOST actor');
+
+const prevDay = betaOut.GameState.day;
+const cascade = betaOut.FractalCascadeSystem.recordTileMortality(8, 8, 5);
+assert.ok(cascade && cascade.affectedRatio >= 0.25 && cascade.affectedRatio <= 0.45, 'Fractal Cascade must span 25%-45% adjacent tiles');
+assert.equal(betaOut.GameState.day, prevDay, 'Fractal Cascade must NOT reset 14-day Shift clock');
+assert.equal(betaOut.FractalCascadeSystem.guildContracts.length, 2, 'Cascade must mint Search & Recovery + Forensic Investigation contracts');
+
+betaOut.GameState.day = 15; betaOut.GameState.clock = 6.0;
+betaOut.BetaMonolith.advanceDayAndShift(0);
+betaOut.BetaMonolith.triggerDawnShift0600();
+assert.equal(betaOut.GameState.day, 1);
+assert.equal(betaOut.FloraSystem.nodes.length, 28);
+
+assert.equal(betaOut.OrphicHydrology.tectonicVectors.length, 4);
+betaOut.GeometerSystem.setDissonance(0.85);
+assert.equal(betaOut.GeometerSystem.getHostVisibleState(true).visible, true, 'Geometer must be visible to HOST');
+assert.equal(betaOut.GeometerSystem.getHostVisibleState(false).visible, false, 'Geometer must be hidden from non-HOST clients');
+const slayRes = betaOut.GeometerSystem.slayGeometer();
+assert.equal(slayRes.entropyMultiplier, 10.0);
+assert.equal(slayRes.tidewaterSurgeMult, 2.5);
+assert.equal(betaOut.OrphicHydrology.idealBlueprintActive, false);
+
+assert.ok(betaOut.MicroPhysicsAndVoid.rollMaterialPermutation(1e-6), '1e-5 material permutation must trigger');
+assert.ok(betaOut.MicroPhysicsAndVoid.rollPhaseShiftBreach(1e-8), '1e-7 phase-shift breach must trigger');
+assert.equal(betaOut.MicroPhysicsAndVoid.corruptionZones[0].span, '5x5');
+const voidRes = betaOut.MicroPhysicsAndVoid.addVoidTaint(1.0);
+assert.equal(voidRes.shattered, true, '1.0 Void Taint must trigger Shatter Event');
+
+// Phase 2.5: Tavern Whispers, 5 Guild Ranks & Anime Tropes, Hidden vs Blatant Bad Deals, 19-House Flip-Flop, Hunter Loot-Redeem, NPC Heat Parity, 24h Huntsman & Korvan
+assert.ok(betaOut.TavernWhisperAndDossier.getDay1Whisper(0).includes('Careers Board'));
+assert.equal(betaOut.TavernWhisperAndDossier.knownCharacters.length, 4);
+betaOut.ContractHunterSystem.acceptLiaisonContract('gatherer', 'Pale-Cap Extract');
+betaOut.ContractHunterSystem.collectObjective();
+const lostAmbush = betaOut.ContractHunterSystem.resolveAmbush(false);
+assert.equal(lostAmbush.outcome, 'STOLEN_AND_REDEEMED_BY_HUNTER');
+assert.equal(lostAmbush.contract.lootedContract && lostAmbush.contract.lootedReagent && lostAmbush.contract.redeemedAtBoard, true);
+
+const rankRes = betaOut.GuildAndPoliticsSystem.completeAnimeTrope('SUBJUGATION');
+assert.ok(rankRes.rank.includes('Rank II'));
+const hiddenRes = betaOut.GuildAndPoliticsSystem.executeHiddenBadDeal('crow', true);
+assert.equal(hiddenRes.packet.stage, 0, 'Hidden Bad Deal exposure must mint Stage-0 Fact Dossier');
+const blatantRes = betaOut.GuildAndPoliticsSystem.executeBlatantBadDeal('crow');
+assert.equal(blatantRes.payTallies, 5);
+assert.ok(blatantRes.newFavor > 40);
+const flipRes = betaOut.GuildAndPoliticsSystem.flipAllegiance('terminus');
+assert.equal(flipRes.currentHouseId, 'terminus');
+
+const npc = betaOut.TavernWhisperAndDossier.knownCharacters[0];
+const npcCrime = betaOut.ActorHeatSystem.applyCrime(npc, 560, 'Sabotage');
+assert.equal(npcCrime.bountyOpen, true, 'Universal NPC Heat Parity must open Guild Bounty at 550+');
+assert.equal(betaOut.ActorHeatSystem.remandUnitToQuarry(npc, 6).inQuarry, true);
+
+const mc = betaOut.KorvanSystem.performMacabreCommunion('Commander Lys', 55);
+assert.equal(mc.ok, true);
+assert.equal(betaOut.HuntsmanMantleSystem.evaluateCandidate({ name: 'Refugee', stats: 200, isRefugee: true }).marked, false);
+assert.equal(betaOut.HuntsmanMantleSystem.evaluateCandidate({ name: 'Ghost', stats: 200, sensoryVoid: true, storyDensity: 0 }).marked, false);
+assert.equal(betaOut.HuntsmanMantleSystem.evaluateCandidate({ name: 'Lord', stats: 120, storyDensity: 20 }).marked, true);
+const bd = betaOut.HuntsmanMantleSystem.inflictBeatdownAndScorn(betaOut.GameState);
+assert.equal(bd.hpPct, 5);
+assert.equal(bd.scornHoursRemaining, 24);
+
+// Phase 2.6: 4000x4000 Overworld 3-Day Supplies + Auto-Return, 20x20 Cyan-Blip FoW & Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync Bridge
+const m1 = betaOut.Overworld4000System.marchTo(3400, 3400);
+assert.ok(m1.suppliesDays < 3.0);
+const m2 = betaOut.Overworld4000System.marchTo(200, 200);
+assert.equal(m2.returningToCamp, true, 'Depleted 3-day supplies must trigger auto-return trek');
+const trekDone = betaOut.Overworld4000System.stepReturnTrek(40);
+assert.equal(trekDone.completed, true);
+assert.equal(betaOut.Overworld4000System.suppliesDays, 3.0);
+
+const sec = betaOut.TacticalSector20x20.openScoutSector();
+assert.equal(sec.grid, 20);
+assert.ok(sec.exploredCount > 0, 'Cyan Blip FoW must illuminate explored 20x20 cells');
+const cf = betaOut.TacticalSector20x20.crossfireAttack('en_1');
+assert.ok(cf.dmg >= 22);
+const raid = betaOut.TacticalSector20x20.supplyRaid();
+assert.equal(raid.fuelGained, 2);
+const kid = betaOut.TacticalSector20x20.kidnapAdvancedUnit('en_1');
+assert.equal(kid.ok, true);
+const iq = betaOut.FacilityGrid6Stage.interrogatePrisoner(kid.prisoner.id);
+assert.equal(iq.ok, true);
+assert.ok(iq.blindSpotEntropy > 18);
+
+assert.equal(betaOut.FacilityGrid6Stage.slots.length, 6);
+const mobilized = betaOut.AsymmetricTDSystem.orderLayer.mobilizeWalls();
+assert.ok(mobilized.every(s => s.mountHeightM > 0 && s.guardsAssigned >= 2));
+const fuelRun = betaOut.AsymmetricTDSystem.orderLayer.dispatchAdventurerFuelRun();
+assert.equal(fuelRun.expeditions, 1);
+betaOut.AsymmetricTDSystem.sovereignLayer.spawnProbingWave();
+const sovEv = betaOut.AsymmetricTDSystem.sovereignLayer.runMacabreHarvestEvolution(120);
+assert.equal(sovEv.evolved, true);
+assert.equal(sovEv.unit.to, 'VAMPIRE');
+
+assert.equal(betaOut.CompanionSyncBridge.toggleHudPerspective(), 'MOBILE_COMMANDER_GLOBAL');
+const syncPkt = betaOut.CompanionSyncBridge.emitSyncPacket();
+assert.equal(syncPkt.protocol, 'DFE-COMPANION-SYNC-1.0');
+
+// 2c. Verify doom_voxel_world renders pixels cleanly onto 320x240 framebuffer with controller.js wired
+const dvHtml = fs.readFileSync(path.join(exportsDir, 'doom_voxel_world.html'), 'utf8');
+const dvIdx = JSON.parse(fs.readFileSync('monoliths/doom_voxel_world/monolith.index.json', 'utf8'));
+const dvLines = dvHtml.split('\n');
+const dvMods = dvIdx.modules.filter(m => m.file.startsWith('modules/'));
+assert.ok(dvMods.some(m => m.file === 'modules/controller.js'), 'doom_voxel_world must bundle controller.js');
+const dvSlice = [
+    ...dvMods.flatMap(m => dvLines.slice(m.exportLineRange[0] - 1, m.exportLineRange[1])),
+    '({ RendererEngine: window.RendererEngine, VoxelController: window.VoxelController, FloraEngine: window.FloraEngine })'
+].join('\n');
+let dvPixelsPut = false;
+const dvCtx = {
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: (img) => { dvPixelsPut = img.data.some(v => v > 0); },
+    fillRect() {}, strokeRect() {}, fillText() {}, fillStyle: '', strokeStyle: '', font: ''
+};
+const dvCanvas = { width: 0, height: 0, getContext: () => dvCtx };
+const dvVm = { window: {}, document: undefined, requestAnimationFrame: () => {} };
+dvVm.window = dvVm;
+const dvOut = vm.runInNewContext(dvSlice, dvVm);
+dvVm.document = { getElementById: (id) => (id === 'gameCanvas' ? dvCanvas : null), readyState: 'complete', addEventListener() {} };
+assert.equal(dvOut.RendererEngine.init('gameCanvas'), true);
+dvOut.VoxelController.handleMovement({ dx: 2, dz: -2 });
+dvOut.RendererEngine.renderFrame(1.0);
+assert.equal(dvPixelsPut, true, 'doom_voxel_world RendererEngine must draw non-zero framebuffer pixels');
+assert.ok(dvOut.FloraEngine.trees.length > 0, 'doom_voxel_world FloraEngine must populate chunk trees');
+
+// 2d. Verify Meshy .GLB AssetRegistry Fallback Chain, Bloodlines (13) & RigController Vertex Shader / Box3 Normalization
+assert.equal(Object.keys(ASSET_MANIFEST).length, 18);
+assert.equal(Object.keys(BLOODLINE_TINTS).length, 13);
+assert.equal(Object.keys(MobileAssetRegistry.ASSET_MANIFEST).length, 18);
+const fbRes = await AssetRegistry.resolveAssetSource('dragon_western');
+assert.equal(fbRes.sourceType, 'PROCEDURAL_FALLBACK');
+await AssetRegistry.saveGlbOverride('dragon_western', new Uint8Array([1, 2, 3, 4]).buffer, { rotationYDeg: 90, scale: 4.5, bloodline: 'CRIMSON_WYRM', titanStage: 7 });
+const idbRes = await AssetRegistry.resolveAssetSource('dragon_western');
+assert.equal(idbRes.sourceType, 'INDEXED_DB');
+assert.equal(idbRes.override.rotationYDeg, 90);
+await AssetRegistry.deleteGlbOverride('dragon_western');
+assert.equal((await AssetRegistry.resolveAssetSource('dragon_western')).sourceType, 'PROCEDURAL_FALLBACK');
+
 // 3. Verify bundled Three.js + Addons + UltraHD4KRenderer + RigController inside rig_forge.html & dark_forest_64.html execute cleanly in headless VM
 const rfHtml = fs.readFileSync(path.join(exportsDir, 'rig_forge.html'), 'utf8');
 const rfIdx = JSON.parse(fs.readFileSync('monoliths/rig_forge/monolith.index.json', 'utf8'));
@@ -160,6 +307,17 @@ assert.equal(typeof rfOut.RigController.animateChassis, 'function', 'Bundled Rig
 const projectedCapital = rfOut.StructuralProjection.projectGridTo64BitGroup(rfOut.THREE, capS1, { cellSize: 2.0 });
 assert.ok(projectedCapital.stats.mergedMeshes < projectedCapital.stats.rawTiles, 'Greedy horizontal run-merging must condense Capital tile draw calls');
 assert.ok(projectedCapital.colliders.length > 20, 'Projected Capital walls & towers must emit solid colliders');
+
+// 3a. Verify bundled Meshy .GLB Normalization, Vertex Shader Injection & Bloodline Tinting inside rig_forge.html & beta_monolith.html
+assert.ok(rfHtml.includes('id="meshyDropZone"'), 'rig_forge.html must include Meshy Drag-and-Drop zone');
+assert.ok(betaHtml.includes('id="btn-forge"') && betaHtml.includes('GLTFLoader'), 'beta_monolith.html must bundle GLTFLoader & Asset Forge UI');
+const dummyDragon = new rfOut.THREE.Mesh(new rfOut.THREE.BoxGeometry(10, 4, 8), new rfOut.THREE.MeshStandardMaterial({ color: 0xffffff }));
+const meshyBound = rfOut.RigController.bindMeshyGlb(rfOut.THREE, { scene: dummyDragon, animations: [] }, {
+    chassis: 'DRAGON', scale: 3.0, rotationYDeg: 90, bloodlineTint: BLOODLINE_TINTS.CRIMSON_WYRM, titanStage: 7
+});
+assert.equal(meshyBound.hitboxes.length, 6, 'Dragon Meshy .GLB must attach 6 Kenshi anatomy hitboxes');
+assert.ok(meshyBound.creatureUniforms && meshyBound.creatureUniforms.uTitanGlow.value > 0, 'Stage VII Titan Dragon must enable glowing creatureUniforms');
+assert.equal(dummyDragon.material.color.getHexString(), 'b91c1c', 'Bloodline tint must recolor neutral PBR material cleanly');
 
 // 3. Verify bundled Three.js + UltraHD4KRenderer inside dark_forest_64.html executes cleanly in headless VM
 const df64Html = fs.readFileSync(path.join(exportsDir, 'dark_forest_64.html'), 'utf8');

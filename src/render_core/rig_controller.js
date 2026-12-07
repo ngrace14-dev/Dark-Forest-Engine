@@ -183,12 +183,149 @@ export function bindExternalGlbToChassis(gltfScene, manifest = {}) {
     return { root: gltfScene, nodeRefs, restTransforms, chassis, wingsAsArms };
 }
 
+export function buildKenshiAnatomyHitboxes(chassis = 'DRAGON', scale = 1.0) {
+    const s = Number(scale || 1.0);
+    if (chassis === 'DRAGON' || chassis === 'QUADRUPED') {
+        return [
+            { zone: 'HEAD',      offset: [0, 0.72 * s, 0.45 * s],  radius: 0.24 * s },
+            { zone: 'CORE',      offset: [0, 0.48 * s, 0],         radius: 0.32 * s },
+            { zone: 'L_WING',    offset: [-0.55 * s, 0.62 * s, 0], radius: 0.28 * s },
+            { zone: 'R_WING',    offset: [0.55 * s, 0.62 * s, 0],  radius: 0.28 * s },
+            { zone: 'FORECLAWS', offset: [0, 0.22 * s, 0.25 * s],  radius: 0.20 * s },
+            { zone: 'TAIL',      offset: [0, 0.30 * s, -0.48 * s], radius: 0.20 * s }
+        ];
+    }
+    return [
+        { zone: 'HEAD',      offset: [0, 0.88 * s, 0],        radius: 0.14 * s },
+        { zone: 'CORE',      offset: [0, 0.55 * s, 0],        radius: 0.22 * s },
+        { zone: 'FORECLAWS', offset: [0, 0.52 * s, 0.16 * s], radius: 0.18 * s }
+    ];
+}
+
+export function normalizeGlbToUnitBox(THREE, gltfScene, opts = {}) {
+    if (!THREE || !gltfScene) return null;
+    const pivotGroup = new THREE.Group();
+    const rotDeg = Number(opts.rotationYDeg || 0);
+    gltfScene.rotation.y += (rotDeg * Math.PI) / 180;
+    pivotGroup.add(gltfScene);
+
+    const box = new THREE.Box3().setFromObject(pivotGroup);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+    const normFactor = 1.0 / maxDim;
+    gltfScene.scale.multiplyScalar(normFactor);
+    gltfScene.position.set(-center.x * normFactor, -box.min.y * normFactor, -center.z * normFactor);
+
+    const finalScale = Number(opts.scale || 1.0);
+    pivotGroup.scale.setScalar(finalScale);
+    const hitboxes = buildKenshiAnatomyHitboxes(opts.chassis || 'DRAGON', finalScale);
+    pivotGroup.userData.meshyNormalized = { normFactor, finalScale, hitboxes };
+    return { root: pivotGroup, normFactor, finalScale, hitboxes };
+}
+
+export function injectCreatureVertexShader(THREE, material, uniformsRef = null) {
+    if (!material) return null;
+    const u = uniformsRef || {
+        uTime: { value: 0 },
+        uFlapAmp: { value: 0.26 },
+        uFoldAngle: { value: 0.0 },
+        uSlitherAmp: { value: 0.10 },
+        uBreathAmp: { value: 0.03 },
+        uTitanGlow: { value: 0.0 },
+        uGlowColor: { value: THREE ? new THREE.Color('#22d3ee') : { r: 0.13, g: 0.83, b: 0.93 } }
+    };
+    material.userData.creatureUniforms = u;
+    material.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, u);
+        shader.vertexShader = [
+            'uniform float uTime;', 'uniform float uFlapAmp;', 'uniform float uFoldAngle;',
+            'uniform float uSlitherAmp;', 'uniform float uBreathAmp;', shader.vertexShader
+        ].join('\n').replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            float wingSpan = max(0.0, abs(transformed.x) - 0.14);
+            transformed.y += sin(uTime * 5.2 - wingSpan * 2.4) * wingSpan * uFlapAmp - wingSpan * uFoldAngle;
+            float spineDist = max(0.0, -transformed.z);
+            transformed.x += sin(uTime * 4.0 + transformed.z * 3.8) * spineDist * uSlitherAmp;
+            transformed.xyz *= (1.0 + sin(uTime * 2.4) * uBreathAmp * (1.0 - min(1.0, abs(transformed.z))));`
+        );
+        shader.fragmentShader = [
+            'uniform float uTime;', 'uniform float uTitanGlow;', 'uniform vec3 uGlowColor;', shader.fragmentShader
+        ].join('\n').replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+            if (uTitanGlow > 0.01) {
+                float pulse = 0.55 + 0.45 * sin(uTime * 3.5);
+                totalEmissiveRadiance += uGlowColor * (uTitanGlow * pulse * 0.65);
+            }`
+        );
+    };
+    material.needsUpdate = true;
+    return u;
+}
+
+export function applyBloodlineTintAndTitanGlow(THREE, root, bloodlineTint = null, titanStage = 1) {
+    if (!root) return null;
+    const sharedUniforms = {
+        uTime: { value: 0 },
+        uFlapAmp: { value: 0.24 },
+        uFoldAngle: { value: 0.0 },
+        uSlitherAmp: { value: 0.09 },
+        uBreathAmp: { value: 0.03 },
+        uTitanGlow: { value: titanStage >= 6 ? Math.min(1.0, (titanStage - 5) * 0.35) : 0.0 },
+        uGlowColor: { value: THREE ? new THREE.Color(bloodlineTint?.glow || '#22d3ee') : null }
+    };
+    root.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => {
+                if (bloodlineTint?.color && m.color && typeof m.color.set === 'function') {
+                    m.color.set(bloodlineTint.color);
+                }
+                if (!m.userData.creatureShaderInjected) {
+                    m.userData.creatureShaderInjected = true;
+                    injectCreatureVertexShader(THREE, m, sharedUniforms);
+                }
+            });
+        }
+    });
+    root.userData.creatureUniforms = sharedUniforms;
+    return sharedUniforms;
+}
+
+export function bindMeshyGlb(THREE, gltf, manifest = {}) {
+    const rawScene = gltf?.scene || gltf;
+    const norm = normalizeGlbToUnitBox(THREE, rawScene, manifest);
+    const clips = gltf?.animations || [];
+    let mixer = null;
+    const actions = {};
+    if (clips.length > 0 && THREE?.AnimationMixer) {
+        mixer = new THREE.AnimationMixer(rawScene);
+        clips.forEach((clip) => { actions[clip.name] = mixer.clipAction(clip); });
+        const first = actions.Idle || actions.idle || Object.values(actions)[0];
+        if (first) first.play();
+    }
+    const creatureUniforms = (clips.length === 0 || manifest.chassis === 'DRAGON' || manifest.chassis === 'QUADRUPED')
+        ? applyBloodlineTintAndTitanGlow(THREE, norm.root, manifest.bloodlineTint || null, manifest.titanStage || 1)
+        : null;
+    return { root: norm.root, hitboxes: norm.hitboxes, mixer, actions, clips, creatureUniforms, hasSkeletalClips: clips.length > 0 };
+}
+
 export const RigController = {
     BODY_PLANS,
     getRequiredNodesForPlan,
     restoreRigRestPose,
     animateChassis,
-    bindExternalGlbToChassis
+    bindExternalGlbToChassis,
+    buildKenshiAnatomyHitboxes,
+    normalizeGlbToUnitBox,
+    injectCreatureVertexShader,
+    applyBloodlineTintAndTitanGlow,
+    bindMeshyGlb
 };
 
 export default RigController;

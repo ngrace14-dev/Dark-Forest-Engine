@@ -1,29 +1,38 @@
 {
   "monolithId": "beta_monolith",
-  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.3R)",
-  "version": "2.3.0-beta",
+  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)",
+  "version": "2.6.0-beta",
   "offlineFirst": true,
-  "engineBridge": "beta-master-codex-2.3R",
-  "stateSignature": "80c0b05c90c9980c",
+  "engineBridge": "beta-master-codex-2.6",
+  "stateSignature": "711a1b6f88489cbc",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 83156,
+  "totalExportLines": 97447,
   "modules": [
     {
       "file": "node_modules/three/",
       "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
       "sourceLines": 80710,
       "exportLineRange": [
-        180,
-        80889
+        190,
+        80899
+      ]
+    },
+    {
+      "file": "node_modules/three/",
+      "summary": "Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)",
+      "sourceLines": 12741,
+      "exportLineRange": [
+        80901,
+        93641
       ]
     },
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 1044,
+      "sourceLines": 1343,
       "exportLineRange": [
-        80891,
-        81934
+        93643,
+        94985
       ]
     },
     {
@@ -31,8 +40,8 @@
       "summary": "Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix",
       "sourceLines": 175,
       "exportLineRange": [
-        81936,
-        82111
+        94987,
+        95162
       ]
     },
     {
@@ -40,44 +49,71 @@
       "summary": "5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine",
       "sourceLines": 214,
       "exportLineRange": [
-        82113,
-        82327
+        95164,
+        95378
       ]
     },
     {
       "file": "modules/03_game_state_and_audio.js",
       "summary": "Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX",
-      "sourceLines": 59,
+      "sourceLines": 60,
       "exportLineRange": [
-        82329,
-        82388
+        95380,
+        95440
+      ]
+    },
+    {
+      "file": "modules/03b_broken_reality_physics.js",
+      "summary": "Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void",
+      "sourceLines": 360,
+      "exportLineRange": [
+        95442,
+        95802
+      ]
+    },
+    {
+      "file": "modules/03c_guild_politics_and_korvan.js",
+      "summary": "Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle",
+      "sourceLines": 247,
+      "exportLineRange": [
+        95804,
+        96051
+      ]
+    },
+    {
+      "file": "modules/03d_overworld_tactical_td_sync.js",
+      "summary": "Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync",
+      "sourceLines": 253,
+      "exportLineRange": [
+        96053,
+        96306
       ]
     },
     {
       "file": "modules/04_three_world_viewport.js",
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
-      "sourceLines": 154,
+      "sourceLines": 223,
       "exportLineRange": [
-        82390,
-        82544
+        96308,
+        96531
       ]
     },
     {
       "file": "modules/05_ui_panels_and_modals.js",
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
-      "sourceLines": 419,
+      "sourceLines": 692,
       "exportLineRange": [
-        82546,
-        82965
+        96533,
+        97225
       ]
     },
     {
       "file": "modules/06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
-      "sourceLines": 185,
+      "sourceLines": 216,
       "exportLineRange": [
-        82967,
-        83152
+        97227,
+        97443
       ]
     }
   ]

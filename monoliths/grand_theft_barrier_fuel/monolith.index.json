@@ -4,17 +4,17 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js bridge)",
-  "stateSignature": "102f694bea358bb6",
+  "stateSignature": "915f426ec148c6fd",
   "exportPath": "monoliths/exports/grand_theft_barrier_fuel.html",
-  "totalExportLines": 3974,
+  "totalExportLines": 4273,
   "modules": [
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 1044,
+      "sourceLines": 1343,
       "exportLineRange": [
         329,
-        1372
+        1671
       ]
     },
     {
@@ -22,8 +22,8 @@
       "summary": "Canvas/HUD geometry, NES palette, Tile IDs, and WebAudio 8-bit chiptune synth",
       "sourceLines": 177,
       "exportLineRange": [
-        1374,
-        1551
+        1673,
+        1850
       ]
     },
     {
@@ -31,8 +31,8 @@
       "summary": "Procedural 8-bit pixel sprite cache (Seeker, Wendigo, Houses, Huntsman, Shackle, 4 Convoy Wagons)",
       "sourceLines": 118,
       "exportLineRange": [
-        1553,
-        1671
+        1852,
+        1970
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Canonical 21-settlement registry, Known Characters Dossier, and Anthology Poems",
       "sourceLines": 198,
       "exportLineRange": [
-        1673,
-        1871
+        1972,
+        2170
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Weapons, body rune sites, game state, 7x7 multi-screen Zelda grid generator, and entity spawner",
       "sourceLines": 340,
       "exportLineRange": [
-        1873,
-        2213
+        2172,
+        2512
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Keyboard/touch/canvas handlers, Heat & Wanted Posters, Sunset Audit, Outfit Concession, Quarry, Shift, Cascade, Runes & Dialogs",
       "sourceLines": 527,
       "exportLineRange": [
-        2215,
-        2742
+        2514,
+        3041
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Main update tick, foot/wagon movement, NPC/Bailiff/Hunter/Huntsman AI, Interiors, Terminus Quarry & collision",
       "sourceLines": 673,
       "exportLineRange": [
-        2744,
-        3417
+        3043,
+        3716
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "Top HUD, overworld/interior/quarry/Void renderers, Focus Eagle-Eye, Log Book UI, Title screen & 60fps loop",
       "sourceLines": 551,
       "exportLineRange": [
-        3419,
-        3970
+        3718,
+        4269
       ]
     }
   ]

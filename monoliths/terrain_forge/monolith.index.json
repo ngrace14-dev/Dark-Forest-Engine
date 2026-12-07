@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "asset_pipeline (exports terrain .GLB + manifest for dark_forest_64)",
-  "stateSignature": "ae3a7eb2e19b135d",
+  "stateSignature": "e18fc6779b18c283",
   "exportPath": "monoliths/exports/terrain_forge.html",
-  "totalExportLines": 96074,
+  "totalExportLines": 96373,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -29,10 +29,10 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 1044,
+      "sourceLines": 1343,
       "exportLineRange": [
         93840,
-        94883
+        95182
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "DF64 PaletteManager, 8 Aethelgard Biome Presets, Prop/Spawn Catalogs, 2D FBM noise & forgeState",
       "sourceLines": 89,
       "exportLineRange": [
-        94885,
-        94974
+        95184,
+        95273
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Three.js viewport, 480x270 N64 Bayer dither post-pass, 2.0u Seeker reference & 64x64 NearestFilter painter",
       "sourceLines": 140,
       "exportLineRange": [
-        94976,
-        95116
+        95275,
+        95415
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Non-indexed flat-shaded heightfield + tabletop skirt rim, water plane & low-poly N64 prop/spawn builders",
       "sourceLines": 321,
       "exportLineRange": [
-        95118,
-        95439
+        95417,
+        95738
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Live 3D raycast sculpt brushes, graded RAMP/ROAD carve, Undo/Redo & Image/Heightmap->3D reconstruction",
       "sourceLines": 278,
       "exportLineRange": [
-        95441,
-        95719
+        95740,
+        96018
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "External .GLB inspector/auto-fixer, binary .GLB export, heightmap/atlas PNG, Manifest JSON & Blender .PY",
       "sourceLines": 140,
       "exportLineRange": [
-        95721,
-        95861
+        96020,
+        96160
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "UI event wiring, Capital 8-Bit Blueprint quick-stamp & 60fps N64 render loop",
       "sourceLines": 207,
       "exportLineRange": [
-        95863,
-        96070
+        96162,
+        96369
       ]
     }
   ]

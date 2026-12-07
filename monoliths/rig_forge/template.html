@@ -362,6 +362,40 @@
                     <div id="nodeMapSelectors" class="grid grid-cols-2 gap-1.5 text-xs"></div>
                     <button id="btnApplyNodeMap" class="forge-btn w-full">APPLY NODE MAP &amp; RE-RIG</button>
                 </div>
+
+                <div class="n64-card p-3 space-y-2 border-emerald-500/50">
+                    <div class="pixel-font text-[8px] text-emerald-300">MESHY .GLB DRAG-AND-DROP ASSET FORGE (INDEXEDDB)</div>
+                    <div id="meshyDropZone" class="border-2 border-dashed border-cyan-400/80 rounded p-3 text-center text-xs text-cyan-200 bg-black/45 cursor-pointer">
+                        Drag &amp; Drop a Meshy <code>.glb</code> here (or choose file above) to bind to a game slot
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <label class="text-zinc-400 block">Target Slot</label>
+                            <select id="selMeshySlot" class="w-full text-amber-200"></select>
+                        </div>
+                        <div>
+                            <label class="text-zinc-400 block">Bloodline Tint (13)</label>
+                            <select id="selMeshyBloodline" class="w-full text-cyan-200"></select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <label class="text-zinc-400 block">Scale (<span id="lblMeshyScale">1.00</span>×)</label>
+                            <input id="rngMeshyScale" type="range" min="0.55" max="14.0" step="0.05" value="1.0" class="w-full">
+                        </div>
+                        <div class="flex flex-col justify-between">
+                            <button id="btnMeshyRot90" class="forge-btn w-full">↻ ROTATE 90° (<span id="lblMeshyRot">0°</span>)</button>
+                            <label class="text-cyan-200 flex items-center gap-1.5 cursor-pointer">
+                                <input id="chkMeshyTitanGlow" type="checkbox"> Titan Stage VI–VIII Glow
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="btnMeshySaveSlot" class="forge-btn primary flex-1" disabled>💾 SAVE TO INDEXEDDB</button>
+                        <button id="btnMeshyClearSlot" class="forge-btn">🗑 CLEAR SLOT</button>
+                    </div>
+                    <div id="meshySlotStatus" class="text-xs text-zinc-400">Fallback Chain: IndexedDB → ./assets/&lt;slot&gt;.glb → Procedural</div>
+                </div>
             </div>
 
             <div id="tab-EXPORT" class="tab-pane hidden space-y-3.5">
