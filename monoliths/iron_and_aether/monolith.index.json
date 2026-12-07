@@ -1,0 +1,84 @@
+{
+  "monolithId": "iron_and_aether",
+  "title": "IRON & AETHER // Knights & Magic Squad Sandbox",
+  "version": "0.1.0",
+  "offlineFirst": true,
+  "engineBridge": "standalone",
+  "stateSignature": "3a1484592f135f11",
+  "exportPath": "monoliths/exports/iron_and_aether.html",
+  "totalExportLines": 1404,
+  "modules": [
+    {
+      "file": "src/render_core/",
+      "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
+      "sourceLines": 1044,
+      "exportLineRange": [
+        329,
+        1372
+      ]
+    },
+    {
+      "file": "modules/game.js",
+      "summary": "Main game logic loop and state management",
+      "sourceLines": 2,
+      "exportLineRange": [
+        1374,
+        1376
+      ]
+    },
+    {
+      "file": "modules/scene.js",
+      "summary": "Three.js setup with Kenshi-inspired atmosphere",
+      "sourceLines": 2,
+      "exportLineRange": [
+        1378,
+        1380
+      ]
+    },
+    {
+      "file": "modules/ui.js",
+      "summary": "Kenshi-style iron UI panels",
+      "sourceLines": 2,
+      "exportLineRange": [
+        1382,
+        1384
+      ]
+    },
+    {
+      "file": "modules/units.js",
+      "summary": "Single Actor Player + Companion Squad",
+      "sourceLines": 2,
+      "exportLineRange": [
+        1386,
+        1388
+      ]
+    },
+    {
+      "file": "modules/ai.js",
+      "summary": "Companion follow and combat behavior",
+      "sourceLines": 2,
+      "exportLineRange": [
+        1390,
+        1392
+      ]
+    },
+    {
+      "file": "modules/input.js",
+      "summary": "Input handler",
+      "sourceLines": 2,
+      "exportLineRange": [
+        1394,
+        1396
+      ]
+    },
+    {
+      "file": "modules/hud.js",
+      "summary": "HUD refresh logic",
+      "sourceLines": 2,
+      "exportLineRange": [
+        1398,
+        1400
+      ]
+    }
+  ]
+}

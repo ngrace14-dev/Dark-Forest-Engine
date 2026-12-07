@@ -28,6 +28,15 @@ export const MONOLITH_CATALOG = [
     "exportFile": "grand_theft_barrier_fuel.html"
   },
   {
+    "id": "iron_and_aether",
+    "title": "IRON & AETHER // Knights & Magic Squad Sandbox",
+    "shortTitle": "IRON & AETHER",
+    "genre": "Three.js 3D Sandbox Squad Manager",
+    "version": "0.1.0",
+    "stateSignature": "3a1484592f135f11",
+    "exportFile": "iron_and_aether.html"
+  },
+  {
     "id": "rig_forge",
     "title": "DARK FOREST 64 // .GLB CHARACTER, BEAST & RIG FORGE",
     "shortTitle": "RIG FORGE (.GLB PIPELINE)",

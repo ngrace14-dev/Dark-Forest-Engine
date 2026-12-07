@@ -1,0 +1,1403 @@
+<!--
+[INDEXED_KEY]
+MONOLITH_ID: iron_and_aether
+TITLE: IRON & AETHER // Knights & Magic Squad Sandbox
+VERSION: 0.1.0
+OFFLINE_FIRST: true
+ENGINE_BRIDGE: standalone
+STATE_SIGNATURE: 3a1484592f135f11
+MODULES:
+  - 00_shared_render_core.js     | L0329..L1372 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - game.js                      | L1374..L1376 | Main game logic loop and state management
+  - scene.js                     | L1378..L1380 | Three.js setup with Kenshi-inspired atmosphere
+  - ui.js                        | L1382..L1384 | Kenshi-style iron UI panels
+  - units.js                     | L1386..L1388 | Single Actor Player + Companion Squad
+  - ai.js                        | L1390..L1392 | Companion follow and combat behavior
+  - input.js                     | L1394..L1396 | Input handler
+  - hud.js                       | L1398..L1400 | HUD refresh logic
+[/INDEXED_KEY]
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DARK FOREST: GRAND THEFT BARRIER FUEL (CHRONICLES OF AETHELGARD)</title>
+    <style>
+        :root {
+            --nes-black: #08080c;
+            --nes-white: #f8f8f8;
+            --nes-amber: #fca044;
+            --nes-gold: #f8d878;
+            --nes-red: #d82800;
+            --nes-crimson: #881400;
+            --nes-cyan: #00e8d8;
+            --nes-green: #00a844;
+            --nes-gray: #7c7c88;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #09090e;
+            background-image: radial-gradient(#1b1b28 1px, transparent 1px);
+            background-size: 16px 16px;
+            color: var(--nes-white);
+            font-family: 'Press Start 2P', 'Lucida Console', 'Courier New', ui-monospace, monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+        .crt-shell {
+            background: linear-gradient(180deg, #1b1b26 0%, #101018 100%);
+            padding: 10px;
+            border-radius: 14px;
+            border: 3px solid #38384c;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), inset 0 2px 4px rgba(255,255,255,0.08);
+            max-width: 99vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .viewport-box {
+            position: relative;
+            width: min(94vw, 960px);
+            aspect-ratio: 320 / 240;
+            max-height: 78vh;
+            background: #000;
+            border: 4px solid #050508;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(252, 160, 68, 0.12);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        .scanlines {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.20) 50%,
+                rgba(0,0,0,0.20)
+            );
+            background-size: 100% 4px;
+            z-index: 10;
+        }
+        .nes-btn {
+            font-family: inherit;
+            font-size: 9px;
+            padding: 6px 10px;
+            background: linear-gradient(180deg, #2b2b3c 0%, #171722 100%);
+            color: #f8f8f8;
+            border: 2px solid #565672;
+            border-radius: 5px;
+            box-shadow: 0 3px 0 #08080c;
+            cursor: pointer;
+            transition: transform 0.06s, border-color 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .nes-btn:hover { border-color: #fca044; color: #f8d878; }
+        .nes-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #08080c; }
+        .nes-btn.on { border-color: #00e8d8; color: #88fcf4; }
+        .touch-btn {
+            background: rgba(30, 30, 44, 0.88);
+            border: 2px solid #6c6c8e;
+            border-radius: 8px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            touch-action: manipulation;
+        }
+        .touch-btn:active { background: #fca044; color: #000; }
+        /* Offline-First Utility Classes (Zero-CDN Replacement for Tailwind Shell) */
+        .top-bar {
+            width: 100%;
+            max-width: 980px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 12px;
+            margin-bottom: 6px;
+        }
+        .brand-wrap { display: flex; align-items: center; gap: 8px; }
+        .pulse-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            background: #f59e0b;
+            animation: nesPulse 1.6s infinite ease-in-out;
+        }
+        @keyframes nesPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+        .brand-title { font-size: 9px; color: #fbbf24; letter-spacing: 0.04em; }
+        .btn-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .guide-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            text-align: left;
+            overflow-y: auto;
+        }
+        .guide-inner { width: 100%; max-width: 672px; }
+        .guide-inner > * + * { margin-top: 10px; }
+        .guide-title {
+            color: #fbbf24;
+            font-size: 12px;
+            text-align: center;
+            border-bottom: 1px solid rgba(245, 158, 11, 0.4);
+            padding-bottom: 8px;
+            margin: 0 0 8px 0;
+        }
+        .guide-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            font-size: 8px;
+            line-height: 1.65;
+            background: rgba(24, 24, 27, 0.92);
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid #3f3f46;
+        }
+        .guide-grid p { margin: 2px 0; }
+        .key-strip {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 7px;
+            color: #a1a1aa;
+            margin-top: 6px;
+            padding: 0 4px;
+            gap: 8px;
+        }
+        .touch-bar {
+            width: 100%;
+            max-width: 980px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            margin-top: 8px;
+            gap: 8px;
+        }
+        .dpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            width: 112px;
+            height: 112px;
+        }
+        .action-pad { display: flex; align-items: center; gap: 6px; }
+        .pad-log { padding: 12px 10px; border-color: #fbbf24; color: #fcd34d; }
+        .pad-act { padding: 12px 10px; border-color: #22d3ee; color: #67e8f9; }
+        .pad-atk { width: 48px; height: 48px; border-radius: 9999px; border-color: #ef4444; color: #fca5a5; }
+        .c-cyan { color: #67e8f9; }
+        .c-amber { color: #fcd34d; }
+        .c-green { color: #4ade80; }
+        .c-red { color: #f87171; }
+        .c-yellow { color: #fde047; }
+        .c-purple { color: #d8b4fe; }
+        @media (min-width: 640px) {
+            .brand-title { font-size: 10px; }
+            .guide-title { font-size: 14px; }
+            .guide-grid { grid-template-columns: repeat(2, 1fr); font-size: 9px; }
+            .key-strip { font-size: 8px; }
+        }
+        @media (min-width: 768px) {
+            .touch-bar { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Console Utility Bar -->
+    <div class="top-bar">
+        <div class="brand-wrap">
+            <span class="pulse-dot"></span>
+            <span class="brand-title">DARK FOREST // GRAND THEFT BARRIER FUEL</span>
+        </div>
+        <div class="btn-strip">
+            <button id="btnLog" class="nes-btn on" title="Open Traveler's Log Book, Stats & Rune Carving (TAB / L)">📜 LOG [TAB]</button>
+            <button id="btnFocus" class="nes-btn" title="Toggle Seeker's Focus Eagle-Eye (F / Shift)">👁 FOCUS [F]</button>
+            <button id="btnWeapon" class="nes-btn" title="Cycle Equipped Weapon (Q)">⚔ WPN [Q]</button>
+            <button id="btnOutfit" class="nes-btn" title="Use 1x Campaign Outfit Change Concession (C)">🧥 OUTFIT [C]</button>
+            <button id="btnAudio" class="nes-btn on" title="Toggle 8-Bit Chiptune Audio (M)">♪ AUDIO [M]</button>
+            <button id="btnHelp" class="nes-btn" title="Controls & Lore Guide">? GUIDE</button>
+        </div>
+    </div>
+
+    <!-- Main 8-Bit NES CRT Frame -->
+    <div class="crt-shell">
+        <div class="viewport-box">
+            <canvas id="gameCanvas" width="320" height="240"></canvas>
+            <div class="scanlines"></div>
+
+            <!-- In-World Controls & Lore Reference Modal (No browser alerts!) -->
+            <div id="guideModal" class="hidden guide-modal">
+                <div class="guide-inner">
+                    <h2 class="guide-title">AETHELGARD SEEKER'S FIELD MANUAL</h2>
+                    <div class="guide-grid">
+                        <div>
+                            <p class="c-cyan" style="margin-bottom:4px;">CONTROLS:</p>
+                            <p><span class="c-amber">WASD / ARROWS:</span> Walk / Steer Convoy Wagon</p>
+                            <p><span class="c-amber">SPACE / Z / J:</span> Attack / Bolt-Caster / Drift Brake</p>
+                            <p><span class="c-amber">E / ENTER:</span> Hijack Wagon / Talk / Rip Poster / Mine</p>
+                            <p><span class="c-amber">Q:</span> Cycle Weapon (Dirk, Cleaver, Bolt-Caster, Bomb)</p>
+                            <p><span class="c-amber">F / SHIFT:</span> Seeker's Focus (Eagle-Eye Gold Plumes)</p>
+                            <p><span class="c-amber">TAB / L:</span> Log Book, 10 Stats, Dossier & Flesh Runes</p>
+                            <p><span class="c-amber">C:</span> 1x Campaign Outfit Change (Out of Guard LoS)</p>
+                        </div>
+                        <div>
+                            <p class="c-cyan" style="margin-bottom:4px;">LAWS OF THE CHURN:</p>
+                            <p>• <span class="c-green">DAY 1:</span> Enter <span class="c-amber">THE WEAVE</span> Tavern at Obsidian Citadel, then take a 5x Liaison Contract at the Board!</p>
+                            <p>• <span class="c-red">WANTED POSTERS:</span> Under 400 Heat, rip posters (-10 Heat). Leave <span class="c-yellow">AT LEAST 1</span> before Sunset so the Scribe ratchets your quota down (0 left = full re-post!).</p>
+                            <p>• <span class="c-purple">400+ INFAMY:</span> Bailiffs shadow you; arrest sends you to <span class="c-amber">TERMINUS PRISON QUARRY</span> (Mine, Sleep, or Lockpick out!).</p>
+                            <p>• <span class="c-cyan">14-DAY SHIFT & MIRAGE:</span> Unanchored woods scramble every 14 days. Stand on the Outer Rim during a Shift to witness the <span class="c-amber">Mountain Ring Rotate</span>!</p>
+                        </div>
+                    </div>
+                </div>
+                <button id="btnCloseGuide" class="nes-btn on" style="margin-top:8px;">RETURN TO AETHELGARD</button>
+            </div>
+        </div>
+
+        <!-- Compact Quick Key Strip -->
+        <div class="key-strip">
+            <span>[WASD/ARROWS] MOVE & DRIVE</span>
+            <span>[SPACE/J] SLASH / DRIFT / FIRE</span>
+            <span>[E/ENTER] HIJACK WAGON / TALK / RIP POSTER</span>
+            <span>[F] FOCUS EAGLE-EYE</span>
+            <span>[TAB] LOG & FLESH RUNES</span>
+            <span>[C] 1x OUTFIT</span>
+        </div>
+    </div>
+
+    <!-- Mobile Touch Pad -->
+    <div class="touch-bar">
+        <div class="dpad-grid">
+            <div></div>
+            <button data-key="ArrowUp" class="touch-btn">▲</button>
+            <div></div>
+            <button data-key="ArrowLeft" class="touch-btn">◀</button>
+            <button data-key="KeyF" class="touch-btn c-amber" style="font-size:7px;">EYE</button>
+            <button data-key="ArrowRight" class="touch-btn">▶</button>
+            <div></div>
+            <button data-key="ArrowDown" class="touch-btn">▼</button>
+            <div></div>
+        </div>
+        <div class="action-pad">
+            <button data-key="Tab" class="touch-btn pad-log">LOG</button>
+            <button data-key="KeyE" class="touch-btn pad-act">ACT<br>[E]</button>
+            <button data-key="Space" class="touch-btn pad-atk">ATK</button>
+        </div>
+    </div>
+
+<script>
+// === [MODULE: 00_shared_render_core.js] — Auto-bundled from src/render_core/ ===
+const DarkForestRenderCore = (() => {
+// -- palette_manager.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: Palette Manager
+// File: src/render_core/palette_manager.js
+// ============================================================================
+
+const NES_CRIMSON_PALETTE = Object.freeze({
+    BLACK: '#08080c',
+    VOID: '#f4f8ff',
+    WHITE: '#f8f8f8',
+    GRAY_DK: '#262632',
+    GRAY_MD: '#58586a',
+    GRAY_LT: '#9c9cae',
+    DIRT: '#4a3628',
+    ROAD: '#38343c',
+    ROAD_TRIM: '#6e6672',
+    FOREST_BG: '#122018',
+    TREE: '#1c4c2c',
+    TREE_LT: '#3c8044',
+    SWAMP_BG: '#182420',
+    SWAMP_POOL: '#2c5c48',
+    CRAG_BG: '#261818',
+    BASALT: '#302c3c',
+    BASALT_LT: '#524c66',
+    DUNE_SAND: '#d8a858',
+    DUNE_DARK: '#a07028',
+    WATER: '#143878',
+    WATER_LT: '#2c6cb8',
+    GOLD: '#fca044',
+    AMBER: '#f8d860',
+    CYAN: '#00e8d8',
+    AEGIS: '#64f8ff',
+    FUEL_GLOW: '#38f8b8',
+    RED: '#d82800',
+    BLOOD: '#881400',
+    PURPLE: '#8c38c8',
+    PINK: '#f078b8',
+    SKIN: '#f4b488',
+    WENDIGO: '#dce8f8'
+});
+
+const BIOME_VISUAL_STYLES = Object.freeze({
+    DENSE_FOREST: { fill: '#122018', accent: '#1c4c2c', fleck: '#3c8044', border: 'rgba(0, 245, 255, 0.28)' },
+    CLEARING:     { fill: '#1b2b1d', accent: '#2c482c', fleck: '#588848', border: 'rgba(74, 222, 128, 0.28)' },
+    RIVER:        { fill: '#143878', accent: '#2c6cb8', fleck: '#3CBCFC', border: 'rgba(56, 189, 248, 0.35)' },
+    MOUNTAIN_RING:{ fill: '#261818', accent: '#302c3c', fleck: '#524c66', border: 'rgba(252, 160, 68, 0.32)' },
+    ROYAL_ROAD:   { fill: '#38343c', accent: '#4a3628', fleck: '#6e6672', border: 'rgba(248, 216, 96, 0.35)' },
+    SWAMP:        { fill: '#182420', accent: '#2c5c48', fleck: '#38f8b8', border: 'rgba(56, 248, 184, 0.28)' },
+    ENDLESS_DUNES:{ fill: '#a07028', accent: '#d8a858', fleck: '#f8d860', border: 'rgba(252, 160, 68, 0.40)' }
+});
+
+const PaletteManager = {
+    PAL: NES_CRIMSON_PALETTE,
+    BIOME_VISUAL_STYLES,
+    getBiomeStyle(biomeId) {
+        return BIOME_VISUAL_STYLES[biomeId] || BIOME_VISUAL_STYLES.DENSE_FOREST;
+    }
+};
+const PAL = NES_CRIMSON_PALETTE;
+// -- render_hooks.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: RenderHooks Plugin System
+// File: src/render_core/render_hooks.js
+// ============================================================================
+
+const VALID_PHASES = ['pre-terrain', 'post-terrain', 'post-entities', 'post-render'];
+
+function createRenderHooks() {
+    const registry = {
+        'pre-terrain': [],
+        'post-terrain': [],
+        'post-entities': [],
+        'post-render': []
+    };
+
+    const enabledBuiltIns = {
+        vignette: true,
+        scanlineOverlay: false
+    };
+
+    return {
+        addHook(phase, idOrFn, maybeFn) {
+            if (!registry[phase]) throw new Error(`Unknown render hook phase: ${phase}`);
+            const id = typeof idOrFn === 'string' ? idOrFn : `hook_${registry[phase].length + 1}`;
+            const fn = typeof idOrFn === 'function' ? idOrFn : maybeFn;
+            if (typeof fn !== 'function') throw new Error('Render hook callback must be a function.');
+            registry[phase] = registry[phase].filter(h => h.id !== id);
+            registry[phase].push({ id, fn });
+            return id;
+        },
+
+        removeHook(phase, id) {
+            if (!registry[phase]) return false;
+            const before = registry[phase].length;
+            registry[phase] = registry[phase].filter(h => h.id !== id);
+            return registry[phase].length !== before;
+        },
+
+        clearPhase(phase) {
+            if (registry[phase]) registry[phase] = [];
+        },
+
+        listHooks() {
+            const out = {};
+            for (const p of VALID_PHASES) out[p] = registry[p].map(h => h.id);
+            return out;
+        },
+
+        setBuiltIn(name, isEnabled) {
+            if (Object.prototype.hasOwnProperty.call(enabledBuiltIns, name)) {
+                enabledBuiltIns[name] = Boolean(isEnabled);
+            }
+        },
+
+        run(phase, ctx, frame = {}) {
+            if (!ctx || !registry[phase]) return;
+            for (const entry of registry[phase]) {
+                try {
+                    entry.fn(ctx, frame);
+                } catch (err) {
+                    console.error(`[RenderHooks:${phase}:${entry.id}]`, err);
+                }
+            }
+            if (phase === 'post-render') {
+                const w = frame.width || ctx.canvas?.width || 320;
+                const h = frame.height || ctx.canvas?.height || 240;
+                if (enabledBuiltIns.vignette && typeof ctx.createRadialGradient === 'function') {
+                    const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+                    grad.addColorStop(0, 'rgba(0,0,0,0)');
+                    grad.addColorStop(1, 'rgba(4,6,10,0.38)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, w, h);
+                }
+                if (enabledBuiltIns.scanlineOverlay) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+                    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+                }
+            }
+        }
+    };
+}
+
+const RenderHooks = createRenderHooks();
+// -- sprite_cache.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: Procedural Sprite Cache
+// File: src/render_core/sprite_cache.js
+// ============================================================================
+
+function createSpriteCache() {
+    const cache = new Map();
+
+    return {
+        makePixelSprite(name, rows, cmap) {
+            if (typeof document === 'undefined') return null;
+            const c = document.createElement('canvas');
+            c.width = rows[0]?.length || 16;
+            c.height = rows.length || 16;
+            const x = c.getContext('2d');
+            if (x) {
+                for (let r = 0; r < rows.length; r++) {
+                    const row = rows[r];
+                    for (let col = 0; col < row.length; col++) {
+                        const ch = row[col];
+                        if (ch !== '.' && ch !== ' ' && cmap[ch]) {
+                            x.fillStyle = cmap[ch];
+                            x.fillRect(col, r, 1, 1);
+                        }
+                    }
+                }
+            }
+            cache.set(name, c);
+            return c;
+        },
+
+        get(name) {
+            return cache.get(name) || null;
+        },
+
+        has(name) {
+            return cache.has(name);
+        },
+
+        drawPixelSprite(ctx, name, dx, dy, dw = null, dh = null, angleRad = 0) {
+            const spr = cache.get(name);
+            if (!spr || !ctx) return false;
+            ctx.imageSmoothingEnabled = false;
+            const w = dw || spr.width;
+            const h = dh || spr.height;
+            if (angleRad !== 0) {
+                const quant = Math.round(angleRad / (Math.PI / 12)) * (Math.PI / 12);
+                ctx.save();
+                ctx.translate(Math.round(dx), Math.round(dy));
+                ctx.rotate(quant);
+                ctx.drawImage(spr, Math.round(-w * 0.5), Math.round(-h * 0.5), w, h);
+                ctx.restore();
+            } else {
+                ctx.drawImage(spr, Math.round(dx), Math.round(dy), w, h);
+            }
+            return true;
+        },
+
+        listKeys() {
+            return Array.from(cache.keys());
+        }
+    };
+}
+
+const SpriteCache = createSpriteCache();
+// -- canvas_renderer.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: Canvas 2D Core
+// File: src/render_core/canvas_renderer.js
+// ============================================================================
+
+
+
+
+const RendererCore = {
+    version: '1.0.0',
+    PaletteManager,
+    RenderHooks,
+    SpriteCache,
+
+    addHook(phase, idOrFn, maybeFn) {
+        return RenderHooks.addHook(phase, idOrFn, maybeFn);
+    },
+
+    removeHook(phase, id) {
+        return RenderHooks.removeHook(phase, id);
+    },
+
+    listHooks() {
+        return RenderHooks.listHooks();
+    },
+
+    setBuiltInEffect(name, enabled) {
+        RenderHooks.setBuiltIn(name, enabled);
+    },
+
+    drawBar(ctx, x, y, w, h, ratio, col, bgCol = '#22222c') {
+        if (!ctx) return;
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        ctx.fillStyle = col;
+        ctx.fillRect(
+            Math.round(x),
+            Math.round(y),
+            Math.max(0, Math.min(Math.round(w), Math.round(w * ratio))),
+            Math.round(h)
+        );
+    },
+
+    drawPixelText(ctx, str, x, y, col = PAL.WHITE, size = 4, align = 'left', fontFamily = '"Press Start 2P", monospace') {
+        if (!ctx) return;
+        ctx.font = `${size}px ${fontFamily}`;
+        ctx.textBaseline = 'top';
+        let rx = Math.round(x);
+        if (align === 'center') rx = Math.round(x - ctx.measureText(str).width / 2);
+        const ry = Math.round(y);
+        ctx.fillStyle = PAL.BLACK;
+        ctx.fillText(str, rx + 1, ry + 1);
+        ctx.fillStyle = col;
+        ctx.fillText(str, rx, ry);
+    },
+    /**
+     * Runs RenderHooks cleanly around any standalone monolith frame draw.
+     */
+    runPhase(phase, ctx, frame) {
+        RenderHooks.run(phase, ctx, frame);
+    },
+
+    /**
+     * Shared Overworld 40x40 Sector Canvas Renderer used by Mobile & Desktop CommanderUI.
+     * Integrates Crime-monolith pixel crispness + RenderHooks pipeline.
+     */
+    renderOverworldTerrainCanvas(ctx, {
+        canvasWidth = 800,
+        canvasHeight = 800,
+        ovw,
+        zoom = 2.2,
+        panX = 0,
+        panY = 0,
+        campaignMode = 'HOUSE',
+        biomeAssetMap = {},
+        drawAsset8x8 = null,
+        time = 0
+    } = {}) {
+        if (!ctx || !ovw) return;
+        const cw = canvasWidth;
+        const ch = canvasHeight;
+        const frame = {
+            kind: 'OVERWORLD_TERRAIN',
+            width: cw,
+            height: ch,
+            zoom,
+            panX,
+            panY,
+            campaignMode,
+            time
+        };
+
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.fillStyle = '#05070a';
+        ctx.fillRect(0, 0, cw, ch);
+
+        RenderHooks.run('pre-terrain', ctx, frame);
+
+        const z = Number(zoom || 2.2);
+        const scale = cw / 4000;
+
+        ctx.save();
+        ctx.translate(cw * 0.5, ch * 0.5);
+        ctx.scale(z, z);
+        ctx.translate(-cw * 0.5 + panX * scale, -ch * 0.5 + panY * scale);
+
+        const step = ovw.exploredCellSize || 100;
+        const cellPx = step * scale;
+        const partyX = ovw.partyX || 2260;
+        const partyY = ovw.partyY || 2180;
+        const sightR = ovw.sightRadius || 340;
+
+        for (let gx = 0; gx < 40; gx++) {
+            for (let gy = 0; gy < 40; gy++) {
+                const wx = gx * step + step * 0.5;
+                const wy = gy * step + step * 0.5;
+                const distToParty = Math.hypot(wx - partyX, wy - partyY);
+                const inLiveSight = distToParty <= sightR;
+                const isExplored = inLiveSight || ovw.isCellExplored?.(gx, gy) || (ovw.visitedSectors && ovw.visitedSectors.has(`${gx},${gy}`));
+
+                const rx = gx * cellPx;
+                const ry = gy * cellPx;
+                if (!isExplored) {
+                    ctx.fillStyle = '#05070a';
+                    ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
+                    ctx.strokeStyle = 'rgba(14, 116, 144, 0.16)';
+                    ctx.lineWidth = Math.max(0.4, 0.8 / z);
+                    ctx.strokeRect(rx, ry, cellPx, cellPx);
+                    continue;
+                }
+
+                const biome = ovw.getBiomeAt ? ovw.getBiomeAt(wx, wy) : { color: '#112919', id: 'DENSE_FOREST' };
+                const style = PaletteManager.getBiomeStyle(biome.id);
+                ctx.fillStyle = inLiveSight ? (biome.color || style.fill) : '#080d14';
+                ctx.fillRect(rx, ry, cellPx + 0.6, cellPx + 0.6);
+
+                if (inLiveSight && (gx * 11 + gy * 7) % 5 === 0) {
+                    ctx.fillStyle = style.fleck;
+                    ctx.globalAlpha = 0.28;
+                    ctx.fillRect(rx + cellPx * 0.35, ry + cellPx * 0.35, Math.max(1.5, cellPx * 0.14), Math.max(1.5, cellPx * 0.14));
+                    ctx.globalAlpha = 1.0;
+                }
+
+                const bAsset = biomeAssetMap[biome.id] || biomeAssetMap.DENSE_FOREST;
+                if (bAsset && drawAsset8x8 && (inLiveSight || (gx + gy) % 2 === 0)) {
+                    ctx.globalAlpha = inLiveSight ? 0.85 : 0.35;
+                    drawAsset8x8(ctx, bAsset, rx + cellPx * 0.15, ry + cellPx * 0.15, cellPx * 0.7, '#090d16');
+                    ctx.globalAlpha = 1.0;
+                }
+
+                ctx.strokeStyle = inLiveSight ? 'rgba(0, 245, 255, 0.35)' : 'rgba(30, 58, 95, 0.28)';
+                ctx.lineWidth = Math.max(0.5, 1.0 / z);
+                ctx.strokeRect(rx, ry, cellPx, cellPx);
+            }
+        }
+
+        RenderHooks.run('post-terrain', ctx, { ...frame, scale, cellPx, partyX, partyY, sightR });
+
+        const curSec = ovw.getSectorCoords ? ovw.getSectorCoords(partyX, partyY) : { sx: Math.floor(partyX / 100), sy: Math.floor(partyY / 100) };
+        ctx.strokeStyle = '#00f5ff';
+        ctx.lineWidth = Math.max(1.5, 3.0 / z);
+        ctx.strokeRect(curSec.sx * cellPx, curSec.sy * cellPx, cellPx, cellPx);
+
+        if (ovw.compassTargetX !== undefined && ovw.compassTargetY !== undefined) {
+            const tgtSec = ovw.getSectorCoords
+                ? ovw.getSectorCoords(ovw.compassTargetX, ovw.compassTargetY)
+                : { sx: Math.floor(ovw.compassTargetX / 100), sy: Math.floor(ovw.compassTargetY / 100) };
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = Math.max(1.5, 2.6 / z);
+            ctx.strokeRect(tgtSec.sx * cellPx, tgtSec.sy * cellPx, cellPx, cellPx);
+        }
+
+        ctx.strokeStyle = campaignMode === 'SOVEREIGN'
+            ? 'rgba(239, 68, 68, 0.6)'
+            : 'rgba(0, 245, 255, 0.55)';
+        ctx.lineWidth = 2.5 / z;
+        ctx.beginPath();
+        ctx.arc(partyX * scale, partyY * scale, sightR * scale, 0, Math.PI * 2);
+        ctx.stroke();
+
+        RenderHooks.run('post-entities', ctx, { ...frame, scale, cellPx, partyX, partyY, sightR });
+        ctx.restore();
+
+        RenderHooks.run('post-render', ctx, frame);
+    }
+};
+// -- renderer_4k.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: 64-Bit & 4K Ultra-HD Pipeline
+// File: src/render_core/renderer_4k.js
+// ============================================================================
+
+const UltraHD4KRenderer = {
+    version: '1.0.0',
+
+    createPostMaterial(texture, internalW = 480, internalH = 270) {
+        if (typeof THREE === 'undefined') return null;
+        return new THREE.ShaderMaterial({
+            uniforms: {
+                tDiffuse:     { value: texture },
+                uResolution:  { value: new THREE.Vector2(internalW, internalH) },
+                uFocus:       { value: 0.0 },
+                uVoidFlash:   { value: 0.0 },
+                uDamageFlash: { value: 0.0 },
+                uCreep:       { value: 0.0 },
+                uUltraHD:     { value: 0.0 },
+                uTime:        { value: 0.0 }
+            },
+            vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    gl_Position = vec4(position.xy, 0.0, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform sampler2D tDiffuse;
+                uniform vec2 uResolution;
+                uniform float uFocus;
+                uniform float uVoidFlash;
+                uniform float uDamageFlash;
+                uniform float uCreep;
+                uniform float uUltraHD;
+                uniform float uTime;
+                varying vec2 vUv;
+
+                float bayer4x4(vec2 p) {
+                    int x = int(mod(p.x, 4.0));
+                    int y = int(mod(p.y, 4.0));
+                    int idx = y * 4 + x;
+                    if (idx == 0) return 0.0/16.0;  if (idx == 1) return 8.0/16.0;  if (idx == 2) return 2.0/16.0;  if (idx == 3) return 10.0/16.0;
+                    if (idx == 4) return 12.0/16.0; if (idx == 5) return 4.0/16.0;  if (idx == 6) return 14.0/16.0; if (idx == 7) return 6.0/16.0;
+                    if (idx == 8) return 3.0/16.0;  if (idx == 9) return 11.0/16.0; if (idx == 10) return 1.0/16.0; if (idx == 11) return 9.0/16.0;
+                    if (idx == 12) return 15.0/16.0;if (idx == 13) return 7.0/16.0; if (idx == 14) return 13.0/16.0;return 5.0/16.0;
+                }
+
+                void main() {
+                    vec2 uv = vUv;
+                    if (uCreep > 0.01) {
+                        uv.x += sin(uv.y * 28.0 + uTime * 9.0) * 0.004 * uCreep;
+                    }
+
+                    vec3 col;
+                    if (uUltraHD > 0.5) {
+                        vec2 texel = 1.0 / max(uResolution, vec2(1.0));
+                        vec3 c0 = texture2D(tDiffuse, uv).rgb;
+                        vec3 b1 = texture2D(tDiffuse, uv + vec2(texel.x * 2.5, 0.0)).rgb;
+                        vec3 b2 = texture2D(tDiffuse, uv - vec2(texel.x * 2.5, 0.0)).rgb;
+                        vec3 b3 = texture2D(tDiffuse, uv + vec2(0.0, texel.y * 2.5)).rgb;
+                        vec3 b4 = texture2D(tDiffuse, uv - vec2(0.0, texel.y * 2.5)).rgb;
+                        vec3 b5 = texture2D(tDiffuse, uv + texel * 5.0).rgb;
+                        vec3 b6 = texture2D(tDiffuse, uv - texel * 5.0).rgb;
+                        vec3 blur = (b1 + b2 + b3 + b4) * 0.25;
+                        vec3 wideBlur = (b1 + b2 + b3 + b4 + b5 + b6) / 6.0;
+                        vec3 bloomMask = max(wideBlur - vec3(0.55), vec3(0.0));
+                        col = c0 + (c0 - blur) * 0.24 + bloomMask * 0.85;
+                        col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.15));
+                    } else {
+                        vec2 pix = floor(uv * uResolution);
+                        vec2 snappedUv = (pix + 0.5) / uResolution;
+                        col = texture2D(tDiffuse, snappedUv).rgb;
+                        col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.12));
+                        float d = (bayer4x4(pix) - 0.5) * (1.0 / 30.0);
+                        col = clamp(col + d, 0.0, 1.0);
+                        col = floor(col * vec3(31.0, 63.0, 31.0) + 0.5) / vec3(31.0, 63.0, 31.0);
+                    }
+
+                    if (uFocus > 0.01) {
+                        float luma = dot(col, vec3(0.299, 0.587, 0.114));
+                        float isGold = smoothstep(0.16, 0.45, col.r - col.b) * smoothstep(0.25, 0.6, col.g);
+                        float isCyan = smoothstep(0.16, 0.45, col.b - col.r) * smoothstep(0.3, 0.65, col.g);
+                        float keepColor = clamp(isGold + isCyan, 0.0, 1.0);
+                        vec3 focusTint = vec3(luma * 0.78, luma * 0.84, luma * 1.06);
+                        col = mix(col, mix(focusTint, col * 1.25, keepColor), uFocus * 0.85);
+                    }
+
+                    float dist = distance(vUv, vec2(0.5));
+                    col *= smoothstep(0.95, 0.26, dist * (0.86 + uFocus * 0.18));
+                    col = mix(col, vec3(0.95, 0.12, 0.18), uDamageFlash * 0.55);
+                    col = mix(col, vec3(0.96, 0.99, 1.0), uVoidFlash * 0.88);
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `
+        });
+    },
+    compute4KTargetDimensions(winW, winH, dpr = 1, supersample = 1.5) {
+        const w = Math.min(3840, Math.max(1280, Math.round(winW * Math.max(1, dpr) * supersample)));
+        const h = Math.min(2160, Math.max(720, Math.round(winH * Math.max(1, dpr) * supersample)));
+        return { width: w, height: h };
+    },
+
+    applyQualityPreset({
+        ultraHD = false,
+        renderer,
+        rt64,
+        rt4K,
+        postMat,
+        scene,
+        sunLight,
+        textures = {},
+        canvasEl = null
+    } = {}) {
+        if (!renderer || typeof THREE === 'undefined') return null;
+        const maxAniso = renderer.capabilities?.getMaxAnisotropy?.() || 4;
+
+        if (ultraHD) {
+            const dims = this.compute4KTargetDimensions(
+                typeof window !== 'undefined' ? window.innerWidth : 1920,
+                typeof window !== 'undefined' ? window.innerHeight : 1080,
+                typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1.5,
+                1.5
+            );
+            if (rt4K) rt4K.setSize(dims.width, dims.height);
+            renderer.setPixelRatio(typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+
+            if (sunLight) {
+                sunLight.castShadow = true;
+                sunLight.shadow.mapSize.width = 2048;
+                sunLight.shadow.mapSize.height = 2048;
+                sunLight.shadow.camera.near = 10;
+                sunLight.shadow.camera.far = 260;
+                const d = 110;
+                sunLight.shadow.camera.left = -d;
+                sunLight.shadow.camera.right = d;
+                sunLight.shadow.camera.top = d;
+                sunLight.shadow.camera.bottom = -d;
+                sunLight.shadow.bias = -0.0008;
+            }
+            if (postMat && rt4K) {
+                postMat.uniforms.tDiffuse.value = rt4K.texture;
+                postMat.uniforms.uResolution.value.set(dims.width, dims.height);
+                postMat.uniforms.uUltraHD.value = 1.0;
+            }
+            Object.values(textures).forEach(t => {
+                if (!t) return;
+                t.magFilter = THREE.LinearFilter;
+                t.minFilter = THREE.LinearMipmapLinearFilter;
+                t.anisotropy = maxAniso;
+                t.needsUpdate = true;
+            });
+            if (scene) {
+                scene.traverse(obj => {
+                    if (obj.isMesh) {
+                        if (obj.geometry?.type === 'PlaneGeometry' && obj.geometry.parameters?.width > 200) {
+                            obj.receiveShadow = true;
+                        } else if (!obj.material?.transparent) {
+                            obj.castShadow = true;
+                            obj.receiveShadow = true;
+                        }
+                    }
+                });
+            }
+            if (canvasEl) canvasEl.style.imageRendering = 'auto';
+            return dims;
+        } else {
+            renderer.setPixelRatio(1);
+            renderer.shadowMap.enabled = false;
+            renderer.toneMapping = THREE.NoToneMapping;
+            if (sunLight) sunLight.castShadow = false;
+            if (postMat && rt64) {
+                postMat.uniforms.tDiffuse.value = rt64.texture;
+                postMat.uniforms.uResolution.value.set(rt64.width, rt64.height);
+                postMat.uniforms.uUltraHD.value = 0.0;
+            }
+            Object.values(textures).forEach(t => {
+                if (!t) return;
+                t.magFilter = THREE.NearestFilter;
+                t.minFilter = THREE.NearestFilter;
+                t.anisotropy = 1;
+                t.needsUpdate = true;
+            });
+            if (canvasEl) canvasEl.style.imageRendering = 'pixelated';
+            return { width: rt64?.width || 480, height: rt64?.height || 270 };
+        }
+    }
+};
+// -- rig_controller.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: Multi-Chassis Rig Controller
+// File: src/render_core/rig_controller.js
+// ============================================================================
+
+const BODY_PLANS = Object.freeze({
+    HUMANOID: {
+        id: 'HUMANOID',
+        label: 'Humanoid (7-Node)',
+        nodes: ['torso', 'head', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'blade_anchor'],
+        tail: false, wings: false, defaultScale: 1.0, polyBudget: [500, 1500]
+    },
+    QUADRUPED: {
+        id: 'QUADRUPED',
+        label: 'Quadruped Beast (Wolf / Stag / Gator)',
+        nodes: ['torso', 'head', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'tail', 'blade_anchor'],
+        tail: true, wings: false, defaultScale: 1.15, polyBudget: [500, 1600]
+    },
+    ARACHNID: {
+        id: 'ARACHNID',
+        label: 'Arachnid / Carapace Horror (8-Leg)',
+        nodes: ['torso', 'head', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'tail', 'blade_anchor'],
+        tail: true, wings: false, defaultScale: 1.6, polyBudget: [600, 1800]
+    },
+    DRAGON: {
+        id: 'DRAGON',
+        label: 'Dragon / Wyvern (Wings + Tail)',
+        nodes: ['torso', 'head', 'left_leg', 'right_leg', 'left_wing', 'right_wing', 'tail', 'blade_anchor'],
+        armWingNodes: ['torso', 'head', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'tail', 'blade_anchor'],
+        tail: true, wings: true, defaultScale: 3.0, polyBudget: [1200, 2400]
+    },
+    PROP: {
+        id: 'PROP',
+        label: 'Static 3D Object / Prop',
+        nodes: ['torso'],
+        tail: false, wings: false, isStaticProp: true, defaultScale: 1.0, polyBudget: [64, 1500]
+    }
+});
+
+function getRequiredNodesForPlan(chassisType = 'HUMANOID', wingsAsArms = false) {
+    const plan = BODY_PLANS[chassisType] || BODY_PLANS.HUMANOID;
+    if (chassisType === 'DRAGON' && wingsAsArms && plan.armWingNodes) return plan.armWingNodes;
+    return plan.nodes;
+}
+
+function restoreRigRestPose(nodeRefs, restTransforms) {
+    for (const key of Object.keys(nodeRefs)) {
+        const node = nodeRefs[key], rest = restTransforms[key];
+        if (node && rest) {
+            node.position.copy(rest.pos);
+            node.rotation.copy(rest.rot);
+        }
+    }
+}
+function animateChassis(nodeRefs, restTransforms, mode = 'IDLE', time = 0, chassisType = 'HUMANOID', opts = {}) {
+    if (!nodeRefs || !restTransforms) return;
+    if (chassisType === 'PROP') return;
+
+    restoreRigRestPose(nodeRefs, restTransforms);
+    if (mode === 'TPOSE') return;
+
+    const refs = nodeRefs, rests = restTransforms, wingsAsArms = Boolean(opts.wingsAsArms);
+
+    // 1. Universal Tail Sway (Active across the board whenever a `tail` node exists!)
+    if (refs.tail && rests.tail) {
+        const tailFreq = (mode === 'SPRINT' || mode === 'FLIGHT') ? 5.5 : 2.6;
+        const tailAmp = mode === 'WING_KNOCKBACK' ? 0.35 : 0.18;
+        refs.tail.rotation.y = rests.tail.rot.y + Math.sin(time * tailFreq) * tailAmp;
+        refs.tail.rotation.x = rests.tail.rot.x + Math.cos(time * tailFreq * 0.5) * 0.06;
+    }
+
+    // 2. Quadruped & Arachnid Locomotion (Forelegs -> left_arm/right_arm, Hind -> left_leg/right_leg)
+    if (chassisType === 'QUADRUPED' || chassisType === 'ARACHNID') {
+        const isScuttle = chassisType === 'ARACHNID';
+        if (mode === 'WALK' || mode === 'SPRINT' || mode === 'DODGE_HOP') {
+            const spd = mode === 'SPRINT' ? (isScuttle ? 16 : 11.5) : (isScuttle ? 11 : 7.0);
+            const amp = mode === 'SPRINT' ? 0.62 : 0.40;
+            const w = time * spd;
+            if (refs.left_leg && rests.left_leg)   refs.left_leg.rotation.x  = rests.left_leg.rot.x  + Math.sin(w) * amp;
+            if (refs.right_leg && rests.right_leg) refs.right_leg.rotation.x = rests.right_leg.rot.x - Math.sin(w) * amp;
+            if (refs.left_arm && rests.left_arm)   refs.left_arm.rotation.x  = rests.left_arm.rot.x  - Math.sin(w + (isScuttle ? 0.6 : 0.3)) * amp;
+            if (refs.right_arm && rests.right_arm) refs.right_arm.rotation.x = rests.right_arm.rot.x + Math.sin(w + (isScuttle ? 0.6 : 0.3)) * amp;
+            if (refs.torso && rests.torso) refs.torso.position.y = rests.torso.pos.y + Math.abs(Math.sin(w * 2)) * (mode === 'DODGE_HOP' ? 0.14 : 0.03);
+        } else if (mode === 'SLASH' || mode === 'WING_KNOCKBACK') {
+            const pounce = Math.sin((time * 3.0) % Math.PI);
+            if (refs.torso && rests.torso)         refs.torso.rotation.x     = rests.torso.rot.x     - pounce * 0.25;
+            if (refs.left_arm && rests.left_arm)   refs.left_arm.rotation.x  = rests.left_arm.rot.x  - pounce * 0.85;
+            if (refs.right_arm && rests.right_arm) refs.right_arm.rotation.x = rests.right_arm.rot.x - pounce * 0.85;
+            if (refs.head && rests.head)           refs.head.rotation.x      = rests.head.rot.x      + pounce * 0.25;
+        } else {
+            const breath = Math.sin(time * 2.2);
+            if (refs.torso && rests.torso) refs.torso.position.y = rests.torso.pos.y + breath * 0.015;
+            if (refs.head && rests.head)   refs.head.rotation.y  = rests.head.rot.y + Math.sin(time * 1.1) * 0.12;
+        }
+        return;
+    }
+
+    // 3. Dragon / Wyvern (Wings tucked on IDLE/WALK; rapid flare on DODGE_HOP; full sweep on FLIGHT & WING_KNOCKBACK)
+    if (chassisType === 'DRAGON') {
+        const wL = wingsAsArms ? refs.left_arm : refs.left_wing, wR = wingsAsArms ? refs.right_arm : refs.right_wing;
+        const rL = wingsAsArms ? rests.left_arm : rests.left_wing, rR = wingsAsArms ? rests.right_arm : rests.right_wing;
+        if (mode === 'WALK' || mode === 'SPRINT') {
+            const spd = mode === 'SPRINT' ? 9.5 : 5.5, amp = mode === 'SPRINT' ? 0.58 : 0.36, w = time * spd;
+            if (refs.left_leg && rests.left_leg)   refs.left_leg.rotation.x  = rests.left_leg.rot.x + Math.sin(w) * amp;
+            if (refs.right_leg && rests.right_leg) refs.right_leg.rotation.x = rests.right_leg.rot.x - Math.sin(w) * amp;
+            if (wL && rL) wL.rotation.z = rL.rot.z + 0.55 + Math.sin(w * 2) * 0.04;
+            if (wR && rR) wR.rotation.z = rR.rot.z - 0.55 - Math.sin(w * 2) * 0.04;
+        } else if (mode === 'DODGE_HOP') {
+            const hop = Math.abs(Math.sin(time * 5.2));
+            if (refs.torso && rests.torso) refs.torso.position.y = rests.torso.pos.y + hop * 0.22;
+            if (wL && rL) wL.rotation.z = rL.rot.z - 0.35 + hop * 0.95;
+            if (wR && rR) wR.rotation.z = rR.rot.z + 0.35 - hop * 0.95;
+        } else if (mode === 'FLIGHT') {
+            const flap = Math.sin(time * 6.5);
+            if (refs.torso && rests.torso) { refs.torso.position.y = rests.torso.pos.y + 0.32 - flap * 0.08; refs.torso.rotation.x = rests.torso.rot.x + 0.14; }
+            if (refs.left_leg && rests.left_leg)   refs.left_leg.rotation.x  = rests.left_leg.rot.x + 0.45;
+            if (refs.right_leg && rests.right_leg) refs.right_leg.rotation.x = rests.right_leg.rot.x + 0.45;
+            if (wL && rL) wL.rotation.z = rL.rot.z - 0.10 + flap * 0.65;
+            if (wR && rR) wR.rotation.z = rR.rot.z + 0.10 - flap * 0.65;
+        } else if (mode === 'WING_KNOCKBACK' || mode === 'SLASH') {
+            const sweep = Math.sin((time * 2.6) % Math.PI);
+            if (wL && rL) { wL.rotation.y = rL.rot.y + sweep * 0.95; wL.rotation.z = rL.rot.z - 0.25; }
+            if (wR && rR) { wR.rotation.y = rR.rot.y - sweep * 0.95; wR.rotation.z = rR.rot.z + 0.25; }
+            if (refs.head && rests.head) refs.head.rotation.x = rests.head.rot.x + sweep * 0.28;
+        } else {
+            const breath = Math.sin(time * 2.0);
+            if (wL && rL) wL.rotation.z = rL.rot.z + 0.62 + breath * 0.04;
+            if (wR && rR) wR.rotation.z = rR.rot.z - 0.62 - breath * 0.04;
+            if (refs.head && rests.head) refs.head.rotation.y = rests.head.rot.y + Math.sin(time * 1.0) * 0.14;
+        }
+        return;
+    }
+    // 4. Standard HUMANOID Locomotion
+    if (mode === 'WALK' || mode === 'SPRINT' || mode === 'DODGE_HOP') {
+        const speed = mode === 'SPRINT' ? 11.0 : (mode === 'DODGE_HOP' ? 13.0 : 6.5);
+        const amp = mode === 'SPRINT' ? 0.72 : 0.46;
+        const w = time * speed;
+        if (refs.left_leg && rests.left_leg)   refs.left_leg.rotation.x  = rests.left_leg.rot.x + Math.sin(w) * amp;
+        if (refs.right_leg && rests.right_leg) refs.right_leg.rotation.x = rests.right_leg.rot.x - Math.sin(w) * amp;
+        if (refs.left_arm && rests.left_arm)   refs.left_arm.rotation.x  = rests.left_arm.rot.x - Math.sin(w) * amp * 0.85;
+        if (refs.right_arm && rests.right_arm) refs.right_arm.rotation.x = rests.right_arm.rot.x + Math.sin(w) * amp * 0.85;
+        if (refs.torso && rests.torso)         refs.torso.position.y     = rests.torso.pos.y + Math.abs(Math.sin(w * 2)) * (mode === 'DODGE_HOP' ? 0.12 : 0.035);
+        if (refs.head && rests.head)           refs.head.rotation.y      = rests.head.rot.y + Math.sin(w * 0.5) * 0.08;
+    } else if (mode === 'SLASH' || mode === 'WING_KNOCKBACK') {
+        const cycle = (time * 2.2) % 1.0;
+        const swing = cycle < 0.35
+            ? (-1.95 * (cycle / 0.35) + 0.2 * (1 - cycle / 0.35))
+            : (cycle < 0.65 ? (1.05 * ((cycle - 0.35) / 0.30) - 1.95 * (1 - (cycle - 0.35) / 0.30)) : (0.2 * ((cycle - 0.65) / 0.35) + 1.05 * (1 - (cycle - 0.65) / 0.35)));
+        if (refs.right_arm && rests.right_arm) refs.right_arm.rotation.x = rests.right_arm.rot.x + swing;
+        if (refs.left_arm && rests.left_arm)   refs.left_arm.rotation.x  = rests.left_arm.rot.x + 0.35;
+        if (refs.torso && rests.torso)         refs.torso.rotation.y     = rests.torso.rot.y - swing * 0.18;
+    } else {
+        const breath = Math.sin(time * 2.4);
+        if (refs.left_arm && rests.left_arm)   refs.left_arm.rotation.x  = rests.left_arm.rot.x + breath * 0.05;
+        if (refs.right_arm && rests.right_arm) refs.right_arm.rotation.x = rests.right_arm.rot.x - breath * 0.05;
+        if (refs.torso && rests.torso)         refs.torso.position.y     = rests.torso.pos.y + breath * 0.012;
+        if (refs.head && rests.head)           refs.head.rotation.y      = rests.head.rot.y + Math.sin(time * 1.1) * 0.14;
+    }
+}
+function bindExternalGlbToChassis(gltfScene, manifest = {}) {
+    const chassis = manifest.chassis || 'HUMANOID';
+    const wingsAsArms = Boolean(manifest.wingsAsArms);
+    const nodeMap = manifest.nodeMap || {};
+    const nodeRefs = {};
+    const restTransforms = {};
+    const reqNodes = getRequiredNodesForPlan(chassis, wingsAsArms);
+
+    reqNodes.forEach(reqKey => {
+        const targetName = nodeMap[reqKey] || reqKey;
+        const found = gltfScene.getObjectByName(targetName);
+        if (found) {
+            nodeRefs[reqKey] = found;
+            restTransforms[reqKey] = {
+                pos: found.position.clone(),
+                rot: found.rotation.clone()
+            };
+        }
+    });
+
+    if (manifest.scale && Number(manifest.scale) !== 1.0) {
+        gltfScene.scale.setScalar(Number(manifest.scale));
+    }
+    return { root: gltfScene, nodeRefs, restTransforms, chassis, wingsAsArms };
+}
+
+const RigController = {
+    BODY_PLANS,
+    getRequiredNodesForPlan,
+    restoreRigRestPose,
+    animateChassis,
+    bindExternalGlbToChassis
+};
+// -- structural_projection.js --
+// ============================================================================
+// Dark Forest Engine - Isolated Living Renderer: 8-Bit -> 64-Bit Structural Projection
+// File: src/render_core/structural_projection.js
+// Decouples Blueprint Layout (2D TypedArray/grid) from Fluid 3D Movement (2.0u/tile)
+// ============================================================================
+
+const STRUCTURAL_SCALE = Object.freeze({
+    CELL_WORLD_SIZE: 2.0, // 1 blueprint tile = 2.0u world units (matches 2.0u actor height & fluid movement)
+    STAGE_SPECS: {
+        1: { id: 'STAGE_1_2500', label: 'Phase 1: Walled Citadel (2,500 Pop)', gridSize: 1000, worldSize: 2000, wallR: 249, moatR: 259, coreHalf: 92 },
+        2: { id: 'STAGE_2_5000', label: 'Phase 2: Double-Walled City (5,000 Pop)', gridSize: 1450, worldSize: 2900, wallR: 465, moatR: 477, coreHalf: 118 },
+        3: { id: 'STAGE_3_10000', label: 'Phase 3: Colossal Metropolis (10,000 Pop)', gridSize: 2050, worldSize: 4100, wallR: 766, moatR: 780, coreHalf: 148 }
+    }
+});
+
+// Canonical TILE_CODE (0..34) -> 64-Bit Structural Mesh Spec
+const STRUCTURAL_CATALOG_64 = Object.freeze({
+    3:  { code: 'COBBLE_AVENUE',      kind: 'SURFACE', h: 0.10, col: 0x3b4254, trim: 0x64748b, solid: false, mergeable: true },
+    4:  { code: 'ALLEY_DIRT',         kind: 'SURFACE', h: 0.06, col: 0x262932, trim: 0x3f3f46, solid: false, mergeable: true },
+    5:  { code: 'PLAZA_FLAGSTONE',    kind: 'SURFACE', h: 0.12, col: 0x2b3344, trim: 0x475569, solid: false, mergeable: true },
+    6:  { code: 'CANAL_WATER',        kind: 'WATER',   h: 0.08, col: 0x0f3b66, trim: 0x2cf4e8, solid: true,  mergeable: true },
+    7:  { code: 'STONE_BRIDGE',       kind: 'BRIDGE',  h: 0.34, col: 0x4b5563, trim: 0x94a3b8, solid: false, mergeable: true },
+    8:  { code: 'CURTAIN_WALL',       kind: 'WALL',    h: 5.4,  col: 0x3b4252, trim: 0x67708a, solid: true,  mergeable: true },
+    9:  { code: 'RAMPART_WALK',       kind: 'SURFACE', h: 2.2,  col: 0x475569, trim: 0xcbd5e1, solid: false, mergeable: true },
+    10: { code: 'BASTION_TOWER',      kind: 'TOWER',   h: 9.2,  col: 0x2a3040, trim: 0x2cf4e8, solid: true,  mergeable: false },
+    11: { code: 'BARBICAN_GATE',      kind: 'GATE',    h: 6.4,  col: 0x475569, trim: 0xffbe3c, solid: false, mergeable: false },
+    12: { code: 'BLUEPRINT_WALL',     kind: 'WALL',    h: 3.8,  col: 0x334155, trim: 0x64748b, solid: true,  mergeable: true },
+    13: { code: 'BLUEPRINT_DOOR',     kind: 'GATE',    h: 3.8,  col: 0x334155, trim: 0xffbe3c, solid: false, mergeable: false },
+    14: { code: 'BLUEPRINT_FLOOR',    kind: 'SURFACE', h: 0.14, col: 0x1e2433, trim: 0x334155, solid: false, mergeable: true },
+    15: { code: 'ROWHOUSE_SOLID',     kind: 'BUILDING',h: 4.2,  col: 0x422e2a, trim: 0x78350f, solid: true,  mergeable: true },
+    16: { code: 'MONOLITH_2X2',       kind: 'MONOLITH',h: 7.5,  col: 0x2c3648, trim: 0x2cf4e8, solid: true,  mergeable: false },
+    17: { code: 'FUEL_VAT',           kind: 'PROP',    h: 2.6,  col: 0x0284c7, trim: 0x2cf4e8, solid: true,  mergeable: false },
+    18: { code: 'FUEL_CRATE',         kind: 'PROP',    h: 1.3,  col: 0x0369a1, trim: 0x67e8f9, solid: true,  mergeable: false },
+    19: { code: 'SMELTER_FURNACE',    kind: 'PROP',    h: 3.2,  col: 0x7c2d12, trim: 0xf59e0b, solid: true,  mergeable: false },
+    20: { code: 'MILL_WHEEL',         kind: 'PROP',    h: 2.8,  col: 0x78350f, trim: 0xd97706, solid: true,  mergeable: false },
+    21: { code: 'MARKET_STALL',       kind: 'PROP',    h: 1.9,  col: 0x92400e, trim: 0xfbbf24, solid: true,  mergeable: false },
+    22: { code: 'POSTER_BOARD',       kind: 'PROP',    h: 2.5,  col: 0x7f1d1d, trim: 0xfca5a5, solid: true,  mergeable: false },
+    23: { code: 'ASH_RUNE_ALTAR',     kind: 'PROP',    h: 2.0,  col: 0x581c87, trim: 0xc084fc, solid: true,  mergeable: false },
+    24: { code: 'WELL_FOUNTAIN',      kind: 'PROP',    h: 1.4,  col: 0x0369a1, trim: 0x7dd3fc, solid: true,  mergeable: false },
+    25: { code: 'GARDEN_HEDGE',       kind: 'WALL',    h: 1.6,  col: 0x15803d, trim: 0x4ade80, solid: true,  mergeable: true },
+    26: { code: 'RUBBLE_BREACH',      kind: 'SURFACE', h: 0.45, col: 0x374151, trim: 0x6b7280, solid: false, mergeable: true },
+    27: { code: 'CHARRED_HUSK',       kind: 'WALL',    h: 2.1,  col: 0x1c1917, trim: 0xea580c, solid: true,  mergeable: true },
+    33: { code: 'MONOLITH_SHATTERED', kind: 'MONOLITH',h: 4.2,  col: 0x2e1065, trim: 0xa855f7, solid: true,  mergeable: false },
+    34: { code: 'RUINED_MACHINERY',   kind: 'PROP',    h: 1.6,  col: 0x3f3f46, trim: 0x71717a, solid: true,  mergeable: false }
+});
+/**
+ * Generates a deterministic 2D TypedArray Capital blueprint slice matching `capital_blueprints.js`
+ * (`STAGE_1_2500` 1000x1000 -> 2000u, `STAGE_2_5000` 1450x1450 -> 2900u, `STAGE_3_10000` 2050x2050 -> 4100u).
+ */
+function buildCapitalCoreLayout(stageNum = 1, opts = {}) {
+    const spec = STRUCTURAL_SCALE.STAGE_SPECS[stageNum] || STRUCTURAL_SCALE.STAGE_SPECS[1];
+    const halfSpan = Math.min(110, Math.max(24, Number(opts.halfSpan || 46)));
+    const size = halfSpan * 2 + 1;
+    const cx = halfSpan, cy = halfSpan;
+    const tiles = new Uint8Array(size * size);
+    const ruined = Boolean(opts.ruined);
+
+    const setT = (dx, dy, code) => {
+        const x = cx + dx, y = cy + dy;
+        if (x >= 0 && x < size && y >= 0 && y < size) tiles[y * size + x] = code;
+    };
+    const fillRect = (x0, y0, w, h, code) => {
+        for (let dy = y0; dy < y0 + h; dy++) for (let dx = x0; dx < x0 + w; dx++) setT(dx, dy, code);
+    };
+    const stampBuilding = (x0, y0, w, h, doorSide, propCode) => {
+        for (let dy = y0; dy < y0 + h; dy++) {
+            for (let dx = x0; dx < x0 + w; dx++) {
+                const perim = (dx === x0 || dx === x0 + w - 1 || dy === y0 || dy === y0 + h - 1);
+                const isDoor =
+                    (doorSide === 'SOUTH' && dy === y0 + h - 1 && Math.abs(dx - (x0 + Math.floor(w / 2))) <= 1) ||
+                    (doorSide === 'NORTH' && dy === y0 && Math.abs(dx - (x0 + Math.floor(w / 2))) <= 1) ||
+                    (doorSide === 'EAST'  && dx === x0 + w - 1 && Math.abs(dy - (y0 + Math.floor(h / 2))) <= 1) ||
+                    (doorSide === 'WEST'  && dx === x0 && Math.abs(dy - (y0 + Math.floor(h / 2))) <= 1);
+                setT(dx, dy, isDoor ? 13 : (perim ? (ruined && (dx + dy) % 5 === 0 ? 26 : 12) : 14));
+            }
+        }
+        if (propCode) setT(x0 + Math.floor(w / 2), y0 + Math.floor(h / 2), ruined ? 34 : propCode);
+    };
+
+    // 1. Base Turf & Concentric Canal / Curtain Wall Rings (scaled proportionally to fit slice)
+    fillRect(-halfSpan, -halfSpan, size, size, ruined ? 28 : 1);
+    const wallR = Math.min(halfSpan - 5, Math.round(28 + (stageNum - 1) * 8));
+    const moatR = wallR + 3;
+    for (let dy = -halfSpan; dy <= halfSpan; dy++) {
+        for (let dx = -halfSpan; dx <= halfSpan; dx++) {
+            const r = Math.hypot(dx, dy);
+            if (Math.abs(r - moatR) <= 1.2) setT(dx, dy, ruined ? 29 : 6);
+            else if (Math.abs(r - wallR) <= 0.9) setT(dx, dy, ruined && ((dx * dy) % 7 === 0) ? 26 : 8);
+        }
+    }
+
+    // 2. 8-Tile Cobble Avenues & Barbican Gates + Bastion Towers
+    for (let d = -halfSpan; d <= halfSpan; d++) {
+        for (let w = -2; w <= 2; w++) {
+            const inMoat = Math.abs(Math.hypot(d, w) - moatR) <= 1.3;
+            const inWall = Math.abs(Math.hypot(d, w) - wallR) <= 1.1;
+            setT(d, w, inMoat ? 7 : (inWall ? 11 : 3));
+            setT(w, d, inMoat ? 7 : (inWall ? 11 : 3));
+        }
+    }
+    [[0, -wallR], [0, wallR], [-wallR, 0], [wallR, 0]].forEach(([bx, by]) => {
+        setT(bx - 3, by - 3, 10); setT(bx + 3, by + 3, 10);
+    });
+
+    // 3. Canonical Capital Core Landmarks (Keep, Plaza, Monolith 2x2, Refinery, Chancery, Cathedral, Market, Weave)
+    stampBuilding(4, -22, 16, 14, 'SOUTH', 23); // House Aethel Sovereign Keep
+    fillRect(6, -7, 12, 5, 5);                 // Anchor-Stone Plaza
+    [[11, -5], [12, -5], [11, -4], [12, -4]].forEach(([mx, my]) => setT(mx, my, ruined ? 33 : 16));
+    stampBuilding(20, -6, 11, 13, 'WEST', 17); // Royal Barrier Fuel Refinery
+    setT(23, -2, 18); setT(23, 2, 18);
+    stampBuilding(-22, -22, 15, 13, 'SOUTH', 23); // High Chancery & Split-Tally Vault
+    stampBuilding(-23, -6, 16, 13, 'EAST', 23);   // Iron Chantry Cathedral
+    fillRect(-8, 4, 17, 15, 5);                   // Grand Market & Weave Plaza
+    setT(0, 10, 24); setT(-4, 8, 21); setT(4, 8, 21); setT(0, 14, 22);
+    stampBuilding(-8, 13, 7, 7, 'NORTH', 21);     // The Weave Tavern
+    stampBuilding(3, 13, 7, 7, 'NORTH', 22);      // Adventurers Guildhall
+
+    // Ring Commons Rowhouses
+    for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2 + 0.22;
+        const rx = Math.round(Math.cos(ang) * (wallR - 7));
+        const ry = Math.round(Math.sin(ang) * (wallR - 7));
+        if (Math.abs(rx) > 5 && Math.abs(ry) > 5) fillRect(rx - 2, ry - 1, 4, 3, ruined ? 27 : 15);
+    }
+
+    return {
+        stageNum, spec, halfSpan, size, cx, cy, tiles, ruined,
+        worldDiameter: spec.worldSize,
+        sliceWorldDiameter: size * STRUCTURAL_SCALE.CELL_WORLD_SIZE
+    };
+}
+/**
+ * Projects a 2D Capital TypedArray layout into a 64-Bit flat-shaded Three.js Group
+ * using greedy horizontal run-merging (`SCALING_FACTOR = 2.0u/tile`) so walls, avenues,
+ * moats, and buildings form continuous architecture while preserving fluid non-snapped movement.
+ */
+function projectGridTo64BitGroup(THREE, layout, opts = {}) {
+    const cellSize = Number(opts.cellSize || STRUCTURAL_SCALE.CELL_WORLD_SIZE);
+    const { size, cx, cy, tiles } = layout;
+    const group = new THREE.Group();
+    group.name = `capital_64_stage_${layout.stageNum || 1}`;
+    const colliders = [];
+    const mats = {};
+    const getMat = (colHex, emissiveHex = 0x000000) => {
+        const k = `${colHex}_${emissiveHex}`;
+        if (!mats[k]) {
+            mats[k] = new THREE.MeshStandardMaterial({
+                color: colHex, emissive: emissiveHex, emissiveIntensity: emissiveHex ? 0.55 : 0,
+                roughness: 0.88, metalness: 0.14, flatShading: true, wireframe: Boolean(opts.wireframe)
+            });
+        }
+        return mats[k];
+    };
+
+    const visited = new Uint8Array(size * size);
+    let mergedMeshes = 0, rawTiles = 0;
+
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const idx = y * size + x;
+            if (visited[idx]) continue;
+            const code = tiles[idx];
+            const spec = STRUCTURAL_CATALOG_64[code];
+            if (!spec) continue;
+            rawTiles++;
+
+            if (spec.mergeable) {
+                let runLen = 1;
+                while (x + runLen < size && tiles[y * size + (x + runLen)] === code && !visited[y * size + (x + runLen)]) {
+                    visited[y * size + (x + runLen)] = 1;
+                    runLen++;
+                    rawTiles++;
+                }
+                visited[idx] = 1;
+                const w = runLen * cellSize;
+                const h = spec.h;
+                const d = cellSize;
+                const wx = ((x + (runLen - 1) * 0.5) - cx) * cellSize;
+                const wz = (y - cy) * cellSize;
+                const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), getMat(spec.col));
+                mesh.position.set(wx, h * 0.5, wz);
+                mesh.castShadow = h > 0.5;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+                mergedMeshes++;
+
+                if (spec.solid && h >= 1.5) {
+                    const steps = Math.max(1, Math.ceil(w / (cellSize * 2)));
+                    for (let s = 0; s < steps; s++) {
+                        colliders.push({ x: wx - w * 0.5 + (s + 0.5) * (w / steps), z: wz, r: cellSize * 0.72 });
+                    }
+                }
+            } else {
+                visited[idx] = 1;
+                const wx = (x - cx) * cellSize;
+                const wz = (y - cy) * cellSize;
+                if (spec.kind === 'TOWER') {
+                    const body = new THREE.Mesh(new THREE.CylinderGeometry(cellSize * 0.85, cellSize * 1.05, spec.h, 6), getMat(spec.col));
+                    body.position.set(wx, spec.h * 0.5, wz);
+                    const cap = new THREE.Mesh(new THREE.BoxGeometry(cellSize * 1.85, 0.55, cellSize * 1.85), getMat(spec.trim, 0x117a82));
+                    cap.position.set(wx, spec.h - 0.8, wz);
+                    group.add(body, cap);
+                    colliders.push({ x: wx, z: wz, r: cellSize * 1.15 });
+                } else if (spec.kind === 'GATE') {
+                    const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.6, spec.h, 0.8), getMat(spec.col));
+                    pillarL.position.set(wx - cellSize * 0.45, spec.h * 0.5, wz);
+                    const pillarR = pillarL.clone(); pillarR.position.x = wx + cellSize * 0.45;
+                    const arch = new THREE.Mesh(new THREE.BoxGeometry(cellSize * 1.2, 0.7, 0.85), getMat(spec.trim, 0x9c6b19));
+                    arch.position.set(wx, spec.h - 0.35, wz);
+                    group.add(pillarL, pillarR, arch);
+                } else if (spec.kind === 'MONOLITH') {
+                    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.2, spec.h, 6), getMat(spec.col, 0x105e68));
+                    spire.position.set(wx, spec.h * 0.5, wz);
+                    group.add(spire);
+                    colliders.push({ x: wx, z: wz, r: cellSize * 0.9 });
+                } else {
+                    const prop = new THREE.Mesh(new THREE.BoxGeometry(cellSize * 0.78, spec.h, cellSize * 0.78), getMat(spec.col, code === 17 || code === 23 ? 0x115e68 : 0x000000));
+                    prop.position.set(wx, spec.h * 0.5, wz);
+                    group.add(prop);
+                    if (spec.solid) colliders.push({ x: wx, z: wz, r: cellSize * 0.55 });
+                }
+                mergedMeshes++;
+            }
+        }
+    }
+
+    return {
+        group,
+        colliders,
+        stats: {
+            stageNum: layout.stageNum,
+            fullGridSize: `${layout.spec.gridSize}x${layout.spec.gridSize}`,
+            fullWorldSize: `${layout.worldDiameter}u x ${layout.worldDiameter}u`,
+            projectedSlice: `${size}x${size} (${layout.sliceWorldDiameter}u)`,
+            cellSize,
+            mergedMeshes,
+            rawTiles
+        }
+    };
+}
+
+const StructuralProjection = {
+    STRUCTURAL_SCALE,
+    STRUCTURAL_CATALOG_64,
+    buildCapitalCoreLayout,
+    projectGridTo64BitGroup
+};
+return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+})();
+const RendererCore = DarkForestRenderCore.RendererCore;
+const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
+const RigController = DarkForestRenderCore.RigController;
+const { BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis } = RigController;
+const StructuralProjection = DarkForestRenderCore.StructuralProjection;
+const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
+const RenderHooks = DarkForestRenderCore.RenderHooks;
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.StructuralProjection = StructuralProjection; window.RenderHooks = RenderHooks; }
+
+// === [MODULE: game.js] — Main game logic loop and state management ===
+// [INDEXED_KEY]: IRON_AND_AETHER_GAME_MODULE
+const Game = { day: 1 };
+
+// === [MODULE: scene.js] — Three.js setup with Kenshi-inspired atmosphere ===
+// [INDEXED_KEY]: IRON_AND_AETHER_SCENE_MODULE
+const Scene = {};
+
+// === [MODULE: ui.js] — Kenshi-style iron UI panels ===
+// [INDEXED_KEY]: IRON_AND_AETHER_UI_MODULE
+const UI = {};
+
+// === [MODULE: units.js] — Single Actor Player + Companion Squad ===
+// [INDEXED_KEY]: IRON_AND_AETHER_UNITS_MODULE
+const Units = {};
+
+// === [MODULE: ai.js] — Companion follow and combat behavior ===
+// [INDEXED_KEY]: IRON_AND_AETHER_AI_MODULE
+const AI = {};
+
+// === [MODULE: input.js] — Input handler ===
+// [INDEXED_KEY]: IRON_AND_AETHER_INPUT_MODULE
+const Input = {};
+
+// === [MODULE: hud.js] — HUD refresh logic ===
+// [INDEXED_KEY]: IRON_AND_AETHER_HUD_MODULE
+const HUD = {};
+
+</script>
+</body>
+</html>

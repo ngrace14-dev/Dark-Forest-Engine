@@ -1,0 +1,2 @@
+// [INDEXED_KEY]: IRON_AND_AETHER_INPUT_MODULE
+const Input = {};

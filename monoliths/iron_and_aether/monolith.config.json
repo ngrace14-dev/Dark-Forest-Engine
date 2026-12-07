@@ -1,0 +1,39 @@
+{
+  "id": "iron_and_aether",
+  "title": "IRON & AETHER // Knights & Magic Squad Sandbox",
+  "shortTitle": "IRON & AETHER",
+  "genre": "Three.js 3D Sandbox Squad Manager",
+  "version": "0.1.0",
+  "sharedRenderCore": true,
+  "engineBridge": "standalone",
+  "modules": [
+    {
+      "file": "game.js",
+      "summary": "Main game logic loop and state management"
+    },
+    {
+      "file": "scene.js",
+      "summary": "Three.js setup with Kenshi-inspired atmosphere"
+    },
+    {
+      "file": "ui.js",
+      "summary": "Kenshi-style iron UI panels"
+    },
+    {
+      "file": "units.js",
+      "summary": "Single Actor Player + Companion Squad"
+    },
+    {
+      "file": "ai.js",
+      "summary": "Companion follow and combat behavior"
+    },
+    {
+      "file": "input.js",
+      "summary": "Input handler"
+    },
+    {
+      "file": "hud.js",
+      "summary": "HUD refresh logic"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T06:54:38.576Z",
+  "generatedAt": "2026-12-07T07:45:41.137Z",
   "monoliths": [
     {
       "id": "dark_forest_64",
@@ -27,6 +27,15 @@
       "version": "0.1.0",
       "stateSignature": "102f694bea358bb6",
       "exportFile": "grand_theft_barrier_fuel.html"
+    },
+    {
+      "id": "iron_and_aether",
+      "title": "IRON & AETHER // Knights & Magic Squad Sandbox",
+      "shortTitle": "IRON & AETHER",
+      "genre": "Three.js 3D Sandbox Squad Manager",
+      "version": "0.1.0",
+      "stateSignature": "3a1484592f135f11",
+      "exportFile": "iron_and_aether.html"
     },
     {
       "id": "rig_forge",

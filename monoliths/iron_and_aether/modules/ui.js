@@ -1,0 +1,2 @@
+// [INDEXED_KEY]: IRON_AND_AETHER_UI_MODULE
+const UI = {};

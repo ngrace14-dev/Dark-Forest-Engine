@@ -1,0 +1,2 @@
+// [INDEXED_KEY]: IRON_AND_AETHER_UNITS_MODULE
+const Units = {};

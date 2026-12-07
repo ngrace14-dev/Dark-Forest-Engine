@@ -1,0 +1,2 @@
+// [INDEXED_KEY]: IRON_AND_AETHER_HUD_MODULE
+const HUD = {};
