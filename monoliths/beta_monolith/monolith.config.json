@@ -1,15 +1,37 @@
 {
   "id": "beta_monolith",
-  "title": "DARK FOREST // BETA MONOLITH",
-  "shortTitle": "BETA MONOLITH (WIP)",
-  "genre": "Beta Flagship Sandbox (Boilerplate Pass)",
-  "version": "0.0.1-alpha",
+  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.3R)",
+  "shortTitle": "BETA MONOLITH (PHASE 2.3R)",
+  "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
+  "version": "2.3.0-beta",
   "rosterHidden": true,
-  "engineBridge": "boilerplate-standby (ready for future module hooks)",
+  "bundleThree": true,
+  "sharedRenderCore": true,
+  "engineBridge": "beta-master-codex-2.3R",
   "modules": [
     {
-      "file": "01_beta_bootstrap.js",
-      "summary": "Boilerplate Beta Monolith bootstrap shell and module hook registry"
+      "file": "01_codex_registries.js",
+      "summary": "Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix"
+    },
+    {
+      "file": "02_epistemic_and_runes.js",
+      "summary": "5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine"
+    },
+    {
+      "file": "03_game_state_and_audio.js",
+      "summary": "Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX"
+    },
+    {
+      "file": "04_three_world_viewport.js",
+      "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs"
+    },
+    {
+      "file": "05_ui_panels_and_modals.js",
+      "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal"
+    },
+    {
+      "file": "06_gameplay_loop_and_boot.js",
+      "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }
   ]
 }

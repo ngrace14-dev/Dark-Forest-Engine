@@ -1,0 +1,154 @@
+// === [MODULE: 04_three_world_viewport.js] — Offline Three.js Dual Camera (60deg OTS / 25deg Classic Isometric) & 3D World ===
+
+const World3D = {
+    scene: null, camera: null, renderer: null,
+    playerMesh: null, seekerRing: null, crowMesh: null, orbMesh: null, shackleMesh: null,
+    houseNodes: [], worldTreeMesh: null, epitaphMesh: null, aegisMesh: null, beaconMesh: null,
+    sunLight: null, shiftGroup: null,
+
+    init() {
+        if (typeof THREE === 'undefined' || typeof document === 'undefined') return;
+        const wrap = document.getElementById('viewport-wrap');
+        if (!wrap) return;
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x090b12);
+        this.scene.fog = new THREE.FogExp2(0x090b12, 0.0042);
+
+        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 650);
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        wrap.innerHTML = '';
+        wrap.appendChild(this.renderer.domElement);
+
+        this.scene.add(new THREE.AmbientLight(0x8899bb, 0.55));
+        this.sunLight = new THREE.DirectionalLight(0xffe8c2, 1.15);
+        this.sunLight.position.set(80, 140, 90);
+        this.scene.add(this.sunLight);
+
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(520, 520, 48, 48),
+            new THREE.MeshLambertMaterial({ color: 0x111720 })
+        );
+        ground.rotation.x = -Math.PI * 0.5;
+        this.scene.add(ground);
+
+        const grid = new THREE.GridHelper(480, 48, 0x22d3ee, 0x1a2232);
+        grid.position.y = 0.05;
+        grid.material.opacity = 0.22;
+        grid.material.transparent = true;
+        this.scene.add(grid);
+
+        NOBLE_HOUSES_19.forEach(h => {
+            const g = new THREE.Group();
+            const mono = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.4, 2.0, h.id === 'aethel' ? 12 : 7, 6),
+                new THREE.MeshPhongMaterial({ color: h.col, flatShading: true })
+            );
+            mono.position.y = h.id === 'aethel' ? 6 : 3.5;
+            const dome = new THREE.Mesh(
+                new THREE.SphereGeometry(h.id === 'aethel' ? 18 : 11, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+                new THREE.MeshBasicMaterial({ color: h.col, wireframe: true, transparent: true, opacity: 0.22 })
+            );
+            g.add(mono, dome);
+            g.position.set(h.x, 0, h.z);
+            this.scene.add(g);
+            this.houseNodes.push({ house: h, group: g, mono, dome });
+        });
+
+        this.epitaphMesh = this.makeLandmark(SANCTUARIES.epitaph.x, SANCTUARIES.epitaph.z, 0xfbbf24, 9, 'OCT');
+        this.aegisMesh = this.makeLandmark(SANCTUARIES.aegis_rest.x, SANCTUARIES.aegis_rest.z, 0x38bdf8, 8, 'CYL');
+        this.beaconMesh = this.makeLandmark(SANCTUARIES.beacon_city.x, SANCTUARIES.beacon_city.z, 0xf43f5e, 10, 'ICO');
+
+        const wt = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.2, 24, 7), new THREE.MeshLambertMaterial({ color: 0x3f2e21 }));
+        trunk.position.y = 12;
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(12, 0), new THREE.MeshLambertMaterial({ color: 0x166534, flatShading: true }));
+        crown.position.y = 26;
+        wt.add(trunk, crown);
+        wt.position.set(SANCTUARIES.world_tree.x, 0, SANCTUARIES.world_tree.z);
+        this.scene.add(wt);
+        this.worldTreeMesh = wt;
+
+        this.shiftGroup = new THREE.Group();
+        this.scene.add(this.shiftGroup);
+        this.rebuildShiftFlora();
+
+        const pGroup = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), new THREE.MeshPhongMaterial({ color: 0x3b2f63 }));
+        body.position.y = 1.4;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshPhongMaterial({ color: 0xd6a37a }));
+        head.position.y = 2.75;
+        this.seekerRing = new THREE.Mesh(
+            new THREE.RingGeometry(1.3, 1.65, 24),
+            new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide })
+        );
+        this.seekerRing.rotation.x = -Math.PI * 0.5;
+        this.seekerRing.position.y = 0.08;
+        pGroup.add(body, head, this.seekerRing);
+        this.scene.add(pGroup);
+        this.playerMesh = pGroup;
+
+        this.crowMesh = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.0, 4), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+        this.orbMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true }));
+        this.shackleMesh = new THREE.Mesh(new THREE.TorusKnotGeometry(1.2, 0.25, 32, 6), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true }));
+        this.shackleMesh.position.set(38, 2.2, 38);
+        this.scene.add(this.crowMesh, this.orbMesh, this.shackleMesh);
+
+        window.addEventListener('resize', () => {
+            if (!this.camera || !this.renderer) return;
+            this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+            this.camera.updateProjectionMatrix();
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    },
+
+    makeLandmark(x, z, hex, h, kind) {
+        const geom = kind === 'OCT' ? new THREE.OctahedronGeometry(3.2, 0) : (kind === 'ICO' ? new THREE.IcosahedronGeometry(3.5, 0) : new THREE.CylinderGeometry(2.2, 2.8, h, 8));
+        const m = new THREE.Mesh(geom, new THREE.MeshPhongMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.22, flatShading: true }));
+        m.position.set(x, h * 0.5 + 1.5, z);
+        this.scene.add(m);
+        return m;
+    },
+
+    rebuildShiftFlora() {
+        if (!this.shiftGroup || typeof THREE === 'undefined') return;
+        while (this.shiftGroup.children.length) this.shiftGroup.remove(this.shiftGroup.children[0]);
+        const seed = GameState.shiftCount * 97 + 13;
+        const mat = new THREE.MeshLambertMaterial({ color: 0x1e3a2f, flatShading: true });
+        for (let i = 0; i < 64; i++) {
+            const a = ((i * 137.5 + seed) % 360) * Math.PI / 180;
+            const r = 24 + ((i * 29 + seed) % 155);
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 7.5, 5), mat);
+            cone.position.set(Math.cos(a) * r, 3.75, Math.sin(a) * r);
+            this.shiftGroup.add(cone);
+        }
+    },
+
+    updateCameraAndScene(t) {
+        if (!this.renderer || !this.camera || !this.playerMesh) return;
+        this.playerMesh.position.set(GameState.x, 0, GameState.z);
+        this.playerMesh.rotation.y = GameState.heading;
+        this.seekerRing.visible = GameState.camMode === 'ISO';
+
+        this.crowMesh.visible = GameState.crowAwakened;
+        this.crowMesh.position.set(GameState.x + Math.cos(t * 2.2) * 2.6, 4.2 + Math.sin(t * 4) * 0.25, GameState.z + Math.sin(t * 2.2) * 2.6);
+        this.orbMesh.visible = GameState.orbMarkActive;
+        this.orbMesh.position.set(GameState.x - 1.6, 2.8 + Math.sin(t * 3) * 0.2, GameState.z - 1.2);
+        this.shackleMesh.rotation.y = t * 0.8;
+
+        if (GameState.camMode === 'ISO') {
+            if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
+            this.camera.position.set(GameState.x + 42, 46, GameState.z + 42);
+            this.camera.lookAt(GameState.x, 1.2, GameState.z);
+        } else {
+            if (this.camera.fov !== 60) { this.camera.fov = 60; this.camera.updateProjectionMatrix(); }
+            const bx = GameState.x - Math.sin(GameState.heading) * 9.5;
+            const bz = GameState.z - Math.cos(GameState.heading) * 9.5;
+            this.camera.position.set(bx, 4.6, bz);
+            this.camera.lookAt(GameState.x + Math.sin(GameState.heading) * 7, 2.0, GameState.z + Math.cos(GameState.heading) * 7);
+        }
+        this.renderer.render(this.scene, this.camera);
+    }
+};

@@ -4,146 +4,157 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DARK FOREST // BETA MONOLITH</title>
+    <title>DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.3R)</title>
     <style>
         :root {
-            --bg-void: #05070b;
-            --bg-panel: #0c1118;
-            --border-iron: #334155;
-            --accent-amber: #fbbf24;
-            --accent-cyan: #22d3ee;
-            --text-main: #e2e8f0;
-            --text-muted: #94a3b8;
+            --iron-bg: rgba(13, 16, 23, 0.93);
+            --iron-panel: rgba(18, 22, 32, 0.95);
+            --iron-border: rgba(120, 113, 108, 0.45);
+            --amber: #fbbf24;
+            --cyan: #22d3ee;
+            --crimson: #ef4444;
+            --emerald: #34d399;
+            --purple: #c084fc;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
         }
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
         html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            background: radial-gradient(circle at 50% 25%, #0f1722 0%, #05070b 75%);
-            color: var(--text-main);
-            font-family: 'Consolas', 'Courier New', ui-monospace, monospace;
-            overflow: hidden;
-        }
-        #beta-root {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .beta-shell-card {
-            width: 100%;
-            max-width: 680px;
-            background: linear-gradient(180deg, rgba(14, 20, 30, 0.96) 0%, rgba(7, 10, 16, 0.98) 100%);
-            border: 2px solid var(--accent-amber);
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 28px rgba(251, 191, 36, 0.18);
-            border-radius: 8px;
-            padding: 24px 26px;
-        }
-        .beta-kicker {
-            font-size: 11px;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: var(--accent-cyan);
-            margin-bottom: 6px;
-        }
-        .beta-title {
-            margin: 0 0 8px;
-            font-family: Georgia, 'Times New Roman', serif;
-            font-size: clamp(22px, 4vw, 32px);
-            letter-spacing: 0.08em;
-            color: #fde68a;
-            text-transform: uppercase;
-        }
-        .beta-desc {
-            margin: 0 0 18px;
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background-color: #07090e; color: var(--text);
+            font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
             font-size: 13px;
-            line-height: 1.55;
-            color: var(--text-muted);
         }
-        .beta-status-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 10px;
-            margin-bottom: 18px;
+        .hidden { display: none !important; }
+        .font-display { font-family: Cinzel, Georgia, 'Times New Roman', serif; letter-spacing: 0.05em; }
+        .font-mono-ui { font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace; }
+        #viewport-wrap { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; transition: filter 0.22s ease; }
+        #viewport-wrap.focus-eagle-eye { filter: saturate(0.28) contrast(1.2) brightness(0.95); }
+        #viewport-wrap.sensory-void { filter: brightness(0.76) contrast(1.12) hue-rotate(-14deg); }
+        #viewport-wrap canvas { display: block; width: 100%; height: 100%; }
+        .hud-layer { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
+        .hud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+        .iron-card {
+            pointer-events: auto; background: var(--iron-bg);
+            border: 1px solid var(--iron-border); border-radius: 6px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.08);
+            padding: 8px 11px;
         }
-        .beta-status-cell {
-            background: rgba(5, 8, 13, 0.85);
-            border: 1px solid var(--border-iron);
-            border-radius: 5px;
-            padding: 10px 12px;
+        .bar-track { width: 100%; height: 7px; background: #0f172a; border: 1px solid #334155; border-radius: 3px; overflow: hidden; }
+        .bar-fill { height: 100%; transition: width 0.15s linear; }
+        .btn-ui {
+            pointer-events: auto; cursor: pointer;
+            background: linear-gradient(180deg, #1e2433 0%, #111520 100%);
+            color: var(--text); border: 1px solid #475569; border-radius: 4px;
+            padding: 5px 9px; font-size: 11px; font-weight: 600;
+            font-family: 'JetBrains Mono', Consolas, monospace;
         }
-        .beta-status-label {
-            font-size: 10px;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-        .beta-status-val {
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--accent-amber);
-        }
-        .beta-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
-            justify-content: space-between;
-            border-top: 1px solid #1e293b;
-            padding-top: 14px;
-        }
-        .beta-btn {
-            padding: 9px 16px;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            border-radius: 4px;
-            cursor: pointer;
-            border: 1.5px solid var(--border-iron);
-            background: #111827;
-            color: var(--text-main);
-            text-decoration: none;
-        }
-        .beta-btn:hover {
-            border-color: var(--accent-cyan);
-            color: var(--accent-cyan);
-        }
+        .btn-ui:hover { border-color: var(--amber); color: #fde68a; }
+        .btn-ui.active { border-color: var(--cyan); color: var(--cyan); background: #0d2630; }
+        .btn-ui.amber { border-color: #d97706; color: #fde68a; background: linear-gradient(180deg, #451a03 0%, #271002 100%); }
+        .btn-ui.crimson { border-color: #dc2626; color: #fecaca; background: linear-gradient(180deg, #450a0a 0%, #240505 100%); }
+        .modal-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(3, 5, 9, 0.84); display: flex; align-items: center; justify-content: center; padding: 14px; }
+        .modal-shell { width: 100%; max-width: 980px; max-height: 90vh; background: var(--iron-panel); border: 1.5px solid #64748b; border-radius: 8px; box-shadow: 0 24px 64px rgba(0,0,0,0.95); display: flex; flex-direction: column; overflow: hidden; }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: #0a0d14; border-bottom: 1px solid #334155; }
+        .modal-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 12px; background: #0d111a; border-bottom: 1px solid #1e293b; }
+        .tab-pill { cursor: pointer; background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 4px; padding: 5px 10px; font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', Consolas, monospace; }
+        .tab-pill.active { color: var(--cyan); border-color: rgba(34,211,238,0.45); background: rgba(34,211,238,0.09); }
+        .modal-body { padding: 12px 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+        .sub-card { background: rgba(9, 12, 18, 0.88); border: 1px solid #293244; border-radius: 5px; padding: 8px 10px; }
+        .badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-family: monospace; border: 1px solid #475569; }
+        .toast-box { align-self: center; pointer-events: none; background: rgba(8, 12, 20, 0.95); border: 1px solid var(--cyan); color: #cffafe; padding: 6px 14px; border-radius: 5px; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 11px; }
+        .ascii-atlas { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 11px; line-height: 1.18; background: #04060a; color: #a5f3fc; border: 1px solid #1e293b; border-radius: 5px; padding: 8px; overflow-x: auto; white-space: pre; }
+        .hotkey-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+        .pill-kv { font-size: 11px; color: #cbd5e1; }
+        .pill-kv b { color: var(--amber); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #090c12; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
     </style>
 </head>
 <body>
-    <div id="beta-root">
-        <div class="beta-shell-card">
-            <div class="beta-kicker">MONOLITH CHANNEL // BOILERPLATE PASS</div>
-            <h1 class="beta-title">DARK FOREST // BETA</h1>
-            <p class="beta-desc">
-                Beta Monolith workspace initialized and wired to the home-screen gateway.
-                Core runtime modules have not been hooked in yet; this shell serves as the clean entry point for active Beta development.
-            </p>
-            <div class="beta-status-grid">
-                <div class="beta-status-cell">
-                    <div class="beta-status-label">Monolith ID</div>
-                    <div class="beta-status-val" id="beta-stat-id">beta_monolith</div>
+    <div id="viewport-wrap"></div>
+
+    <!-- MAIN HUD -->
+    <div id="hud-root" class="hud-layer">
+        <div class="hud-row">
+            <div class="iron-card" style="min-width:255px; max-width:310px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;">
+                    <span class="font-display" style="font-size:13px; font-weight:800; color:#fde68a;" id="hud-identity">SEEKER // PHASE 2.3R</span>
+                    <span class="font-mono-ui" style="font-size:10px; color:#67e8f9;" id="hud-clock">DAY 1/14 • 08:00</span>
                 </div>
-                <div class="beta-status-cell">
-                    <div class="beta-status-label">Pipeline State</div>
-                    <div class="beta-status-val" id="beta-stat-state">BOILERPLATE_STANDBY</div>
+                <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:6px;">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; font-size:10px;"><span>VITAE</span><span id="hud-hp-txt">100 / 100</span></div>
+                        <div class="bar-track"><div id="hud-hp-bar" class="bar-fill" style="width:100%; background:#ef4444;"></div></div>
+                    </div>
+                    <div>
+                        <div style="display:flex; justify-content:space-between; font-size:10px;"><span>WARD / STAMINA</span><span id="hud-ward-txt">100%</span></div>
+                        <div class="bar-track"><div id="hud-ward-bar" class="bar-fill" style="width:100%; background:#22d3ee;"></div></div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:10px;">
+                        <div>HUNGER: <span id="hud-hunger" style="color:#fbbf24;">100%</span></div>
+                        <div>WARMTH: <span id="hud-warmth" style="color:#38bdf8;">100%</span></div>
+                    </div>
                 </div>
-                <div class="beta-status-cell">
-                    <div class="beta-status-label">Mounted Modules</div>
-                    <div class="beta-status-val" id="beta-stat-mods">0 Hooked (Prep Ready)</div>
+                <div class="font-mono-ui" style="display:grid; grid-template-columns:1fr 1fr; gap:3px; font-size:10px; border-top:1px solid #293244; padding-top:5px;">
+                    <div>Tallies: <b id="hud-tallies" style="color:#fde68a;">45</b></div>
+                    <div>Fuel: <b id="hud-fuel" style="color:#22d3ee;">2</b></div>
+                    <div>Story Dens: <b id="hud-density" style="color:#f472b6;">5</b></div>
+                    <div>Heat: <b id="hud-heat" style="color:#f87171;">0/600</b></div>
+                </div>
+                <div id="hud-status-pills" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:5px;"></div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                <div class="iron-card" style="display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; max-width:600px;">
+                    <button id="btn-cam" class="btn-ui">[V] CAM: ISO 25°</button>
+                    <button id="btn-focus" class="btn-ui">[F] FOCUS</button>
+                    <button id="btn-blink" class="btn-ui">[X] BLINK</button>
+                    <button id="btn-void" class="btn-ui">[Z] VOID</button>
+                    <button id="btn-flesh" class="btn-ui amber">[C] FLESH</button>
+                    <button id="btn-atlas" class="btn-ui">[M] ATLAS</button>
+                    <button id="btn-codex" class="btn-ui">[L] CODEX</button>
+                    <button id="btn-site" class="btn-ui amber">[SITE]</button>
+                    <button id="btn-audio" class="btn-ui active">♪ SFX</button>
+                </div>
+                <div class="iron-card" style="text-align:right; max-width:340px;">
+                    <div class="font-display" style="font-size:11px; color:#fbbf24;" id="hud-site-name">OBSIDIAN CITADEL // HOUSE AETHEL</div>
+                    <div class="font-mono-ui" style="font-size:10px; color:#94a3b8;" id="hud-coords">XYZ: (0, 0) • Perceived 12,000 AF</div>
+                    <div class="font-mono-ui" style="font-size:10px; color:#cbd5e1; margin-top:3px;" id="hud-prompt">Press [SITE] to inspect Seat, Pipeline &amp; Academy • [WASD] Move</div>
                 </div>
             </div>
-            <div class="beta-actions">
-                <span style="font-size: 11px; color: #64748b;">monoliths/beta_monolith/modules/</span>
-                <button type="button" id="btn-beta-ping" class="beta-btn">Verify Standby Hook</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+            <div id="toast-box" class="toast-box hidden"></div>
+            <div class="iron-card hotkey-bar">
+                <span class="pill-kv"><b>[WASD]</b> Move</span>
+                <span class="pill-kv"><b>[V]</b> 60° OTS / 25° Iso</span>
+                <span class="pill-kv"><b>[E]</b> Interact / Quarry</span>
+                <span class="pill-kv"><b>[T]</b> Rip Poster</span>
+                <span class="pill-kv"><b>[X]</b> Crow Blink</span>
+                <span class="pill-kv"><b>[Z]</b> Sensory Void</span>
+                <span class="pill-kv"><b>[C]</b> 48 Flesh-Runes</span>
+                <span class="pill-kv"><b>[M]</b> Crow's Eye</span>
+                <span class="pill-kv"><b>[L]</b> Master Codex</span>
             </div>
+        </div>
+    </div>
+
+    <div id="master-modal" class="modal-backdrop hidden">
+        <div class="modal-shell">
+            <div class="modal-head">
+                <div>
+                    <div class="font-display" id="modal-title" style="font-size:15px; font-weight:800; color:#fde68a;">MASTER CODEX</div>
+                    <div class="font-mono-ui" id="modal-sub" style="font-size:10px; color:#94a3b8;">Year 12,000 Perceived // 18,000 Objective</div>
+                </div>
+                <button id="btn-modal-close" class="btn-ui crimson">✕ CLOSE [ESC]</button>
+            </div>
+            <div id="modal-tabs" class="modal-tabs"></div>
+            <div id="modal-body" class="modal-body"></div>
         </div>
     </div>
 <!-- {{MONOLITH_MODULES_SCRIPT}} -->

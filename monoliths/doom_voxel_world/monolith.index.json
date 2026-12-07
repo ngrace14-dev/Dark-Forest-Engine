@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone",
-  "stateSignature": "1c56529b1cab0fd6",
+  "stateSignature": "d513b3023f59ce5a",
   "exportPath": "monoliths/exports/doom_voxel_world.html",
-  "totalExportLines": 1481,
+  "totalExportLines": 1491,
   "modules": [
     {
       "file": "src/render_core/",
@@ -56,10 +56,10 @@
     {
       "file": "modules/characters.js",
       "summary": "Articulated voxel character rig system",
-      "sourceLines": 14,
+      "sourceLines": 24,
       "exportLineRange": [
         1435,
-        1449
+        1459
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Chunked face-culled voxel mesh renderer",
       "sourceLines": 26,
       "exportLineRange": [
-        1451,
-        1477
+        1461,
+        1487
       ]
     }
   ]

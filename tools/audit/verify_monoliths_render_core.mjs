@@ -70,7 +70,7 @@ for (const file of ['beta_monolith.html', 'grand_theft_barrier_fuel.html', 'fuel
     assert.equal(/<(script|link)[^>]+(src|href)=["']https?:\/\//i.test(html), false, `${file} must be 100% offline-first (zero CDNs)`);
 }
 
-// 2b. Verify BetaGateway parity, Beta Monolith boilerplate VM execution, and Home Screen button order
+// 2b. Verify BetaGateway parity, Beta Monolith Phase 2.3R VM execution, and Home Screen button order
 assert.equal(BetaGateway.state.targetFile, MobileBetaGateway.state.targetFile);
 const betaEntry = MONOLITH_CATALOG.find(m => m.id === 'beta_monolith');
 assert.ok(betaEntry && betaEntry.rosterHidden === true, 'beta_monolith must register with rosterHidden: true so it stays separate from legacy module roster');
@@ -82,13 +82,59 @@ for (const homePath of ['index.html', 'ledger-mobile/index.html']) {
 }
 const betaHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'utf8');
 const betaIdxJson = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
-const betaBootMod = betaIdxJson.modules.find(m => m.file === 'modules/01_beta_bootstrap.js');
-assert.ok(betaBootMod, 'beta_monolith index must track 01_beta_bootstrap.js');
-const betaSlice = betaHtml.split('\n').slice(betaBootMod.exportLineRange[0] - 1, betaBootMod.exportLineRange[1]).join('\n') + '\n;({ BetaMonolith })';
-const betaVm = { window: {}, document: { readyState: 'complete', getElementById: () => null } };
+const betaLines = betaHtml.split('\n');
+const betaMods = betaIdxJson.modules.filter(m => m.file.startsWith('modules/'));
+assert.equal(betaMods.length, 6, 'beta_monolith must compile all 6 Phase 2.3R modules');
+const betaSlice = [
+    ...betaMods.flatMap(m => betaLines.slice(m.exportLineRange[0] - 1, m.exportLineRange[1])),
+    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine })'
+].join('\n');
+const betaVm = {
+    window: {},
+    document: { readyState: 'loading', getElementById: () => null, addEventListener: () => {} },
+    addEventListener: () => {},
+    performance: { now: () => 0 }
+};
 betaVm.window = betaVm;
 const betaOut = vm.runInNewContext(betaSlice, betaVm);
-assert.equal(betaOut.BetaMonolith.status, 'BOILERPLATE_STANDBY', 'BetaMonolith boilerplate must initialize to BOILERPLATE_STANDBY');
+assert.equal(betaOut.BetaMonolith.status, 'PHASE_2_3R_ACTIVE');
+assert.equal(betaOut.NOBLE_HOUSES_19.length, 19);
+assert.equal(betaOut.NOBLE_HOUSES_19.filter(h => h.blessed10).length, 10);
+assert.equal(betaOut.FUEL_PIPELINE_8.length, 8);
+assert.equal(betaOut.FOLK_POEMS_11.length, 11);
+assert.equal(betaOut.SKILL_MATRIX_56.length, 56);
+assert.equal(betaOut.SANCTUARIES.aegis_rest.paragons.length, 4);
+
+// Verify Day-1 Tier-1 Career Gating & Void-Navigator truth gating
+const day1Careers = betaOut.SKILL_MATRIX_56.filter(s => betaOut.SkillEngine.canSeeCareerOnBoard(s, 1, betaOut.GameState.houseFavor));
+assert.ok(day1Careers.length > 0 && day1Careers.every(s => s.tier === 1), 'Day 1 Careers Board must strictly expose Tier-1 careers only');
+const voidNav = betaOut.SkillEngine.getSkill('void_navigator');
+assert.equal(betaOut.SkillEngine.canSeeCareerOnBoard(voidNav, 5, betaOut.GameState.houseFavor), false, 'Void-Navigator must stay locked without 100+ Nav/Cart & truth');
+betaOut.SkillEngine.getSkill('navigator').points = 110;
+betaOut.SkillEngine.getSkill('cartographer').points = 110;
+betaOut.GameState.witnessedCosmologicalTruth = true;
+assert.equal(betaOut.SkillEngine.canSeeCareerOnBoard(voidNav, 5, betaOut.GameState.houseFavor), true, 'Void-Navigator must unlock once Nav/Cart >=100 & truth witnessed');
+
+// Verify Differential >185 Atrophy (1.50/d Combat vs 0.20/d Practical) & >195 Breakthrough
+const combatSk = betaOut.SkillEngine.getSkill('MELEE_ATT');
+const practicalSk = betaOut.SkillEngine.getSkill('chef');
+combatSk.points = 196; combatSk.lastUsedDay = 1;
+practicalSk.points = 196; practicalSk.lastUsedDay = 1;
+betaOut.SkillEngine.getSkill('FOCUS').points = 197;
+betaOut.SkillEngine.evolveInField('LORE', 176); // 20 + 176 = 196 -> 3+ skills > 195
+assert.equal(betaOut.GameState.perfectBreakthrough, true, '3+ skills >195 must trigger Perfect Cultivation Breakthrough');
+betaOut.SkillEngine.applyDailyAtrophyRollover(3);
+assert.equal(combatSk.points, 194.5, 'Combat skill >185 must decay at 1.50 pts/day');
+assert.equal(practicalSk.points, 195.8, 'Practical skill >185 must decay at 0.20 pts/day');
+
+// Verify RunicTallyEngine Stock/Foil checksums & CompactedHistoryEngine 5-stage erosion
+const stick = betaOut.RunicTallyEngine.mintSplitTally('aethel', 'ISSUE', 'FUEL', 15);
+assert.equal(betaOut.RunicTallyEngine.verifySplitTally(stick.stockShard, stick.foilShard).valid, true);
+assert.equal(betaOut.RunicTallyEngine.verifySplitTally(stick.stockShard, { ...stick.foilShard, notches: '|' }).valid, false);
+const pkt = betaOut.CompactedHistoryEngine.mintFactPacket('TEST', 'Test Event', 'Raw telemetry event');
+assert.equal(pkt.stage, 0);
+for (let i = 0; i < 4; i++) betaOut.CompactedHistoryEngine.erodeAllPackets();
+assert.equal(pkt.stage, 4);
 
 // 3. Verify bundled Three.js + Addons + UltraHD4KRenderer + RigController inside rig_forge.html & dark_forest_64.html execute cleanly in headless VM
 const rfHtml = fs.readFileSync(path.join(exportsDir, 'rig_forge.html'), 'utf8');

@@ -2,11 +2,11 @@
 export const MONOLITH_CATALOG = [
   {
     "id": "beta_monolith",
-    "title": "DARK FOREST // BETA MONOLITH",
-    "shortTitle": "BETA MONOLITH (WIP)",
-    "genre": "Beta Flagship Sandbox (Boilerplate Pass)",
-    "version": "0.0.1-alpha",
-    "stateSignature": "39e2338879975dcf",
+    "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.3R)",
+    "shortTitle": "BETA MONOLITH (PHASE 2.3R)",
+    "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
+    "version": "2.3.0-beta",
+    "stateSignature": "80c0b05c90c9980c",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -25,7 +25,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "VOXEL WORLD",
     "genre": "3D Voxel Sandbox",
     "version": "0.1.0",
-    "stateSignature": "1c56529b1cab0fd6",
+    "stateSignature": "d513b3023f59ce5a",
     "exportFile": "doom_voxel_world.html"
   },
   {
