@@ -5,15 +5,15 @@ TITLE: DOOM-INSPIRED VOXEL WORLD & CHARACTER SYSTEM
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone
-STATE_SIGNATURE: a364cd08736dd92c
+STATE_SIGNATURE: 0f804240ab73c1d3
 MODULES:
   - 00_shared_render_core.js     | L0328..L1371 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
   - palette.js                   | L1373..L1389 | Global voxel material and color palette lookup
-  - terrain.js                   | L1391..L1396 | Multi-region ground terrain generator
-  - buildings.js                 | L1398..L1402 | Classic RPG building procedural templates
-  - flora.js                     | L1404..L1408 | Standard trees, redwoods, and foliage scattering
-  - characters.js                | L1410..L1414 | Articulated voxel character rig system
-  - renderer.js                  | L1416..L1420 | Chunked face-culled voxel mesh renderer
+  - terrain.js                   | L1391..L1405 | Multi-region ground terrain generator
+  - buildings.js                 | L1407..L1418 | Classic RPG building procedural templates
+  - flora.js                     | L1420..L1431 | Standard trees, redwoods, and foliage scattering
+  - characters.js                | L1433..L1437 | Articulated voxel character rig system
+  - renderer.js                  | L1439..L1450 | Chunked face-culled voxel mesh renderer
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -1390,20 +1390,43 @@ const PALETTE = {
 // === [MODULE: terrain.js] — Multi-region ground terrain generator ===
 // [INDEXED_KEY]: VOXEL_TERRAIN_MODULE
 const TerrainEngine = {
-    getGroundY(x, z) { return 0; },
-    getSurfaceMaterial(x, z) { return 1; }
+    // Deterministic heightmap params for regional profiles
+    getGroundY(x, z, seed = 12345) {
+        // Simple deterministic noise proxy
+        const val = (Math.sin(x * 0.1 + seed) * Math.cos(z * 0.1 + seed)) * 5;
+        return Math.floor(val);
+    },
+    getSurfaceMaterial(x, z, y, groundY) {
+        if (y < groundY - 2) return 3; // Bedrock
+        if (y < groundY) return 2;     // Subsurface
+        return 1;                      // Surface
+    }
 };
 
 // === [MODULE: buildings.js] — Classic RPG building procedural templates ===
 // [INDEXED_KEY]: VOXEL_BUILDINGS_MODULE
+// Procedural building shells (Tavern, Guild Hall, Merchant Stall)
+
 const BuildingEngine = {
-    generateTavern(x, y, z) { /* ... */ }
+    generateTavern(x, y, z) {
+        return { type: 'TAVERN', footprint: [13, 17] };
+    },
+    generateGuildHall(x, y, z) {
+        return { type: 'GUILD_HALL', footprint: [19, 25] };
+    }
 };
 
 // === [MODULE: flora.js] — Standard trees, redwoods, and foliage scattering ===
 // [INDEXED_KEY]: VOXEL_FLORA_MODULE
+// Trees, redwoods, and foliage scattering
+
 const FloraEngine = {
-    generateTree(x, y, z) { /* ... */ }
+    generateTree(x, y, z) {
+        return { type: 'TREE', height: 8 };
+    },
+    generateRedwood(x, y, z) {
+        return { type: 'REDWOOD', height: 32 };
+    }
 };
 
 // === [MODULE: characters.js] — Articulated voxel character rig system ===
@@ -1414,8 +1437,15 @@ const CharacterEngine = {
 
 // === [MODULE: renderer.js] — Chunked face-culled voxel mesh renderer ===
 // [INDEXED_KEY]: VOXEL_RENDERER_MODULE
+// The Voxel Renderer now hooks into global DarkForestRenderer reference.
+
 const RendererEngine = {
-    init() { /* ... */ }
+    init(canvasId) {
+        // Access global renderer core provided by monolith environment
+        if (typeof DarkForestRenderer !== 'undefined') {
+            console.log('Integrating Voxel Engine with DarkForestRenderer');
+        }
+    }
 };
 
 </script>

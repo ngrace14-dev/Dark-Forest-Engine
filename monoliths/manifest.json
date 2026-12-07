@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T08:21:23.164Z",
+  "generatedAt": "2026-12-07T08:33:57.760Z",
   "monoliths": [
     {
       "id": "dark_forest_64",
@@ -16,7 +16,7 @@
       "shortTitle": "VOXEL WORLD",
       "genre": "3D Voxel Sandbox",
       "version": "0.1.0",
-      "stateSignature": "a364cd08736dd92c",
+      "stateSignature": "0f804240ab73c1d3",
       "exportFile": "doom_voxel_world.html"
     },
     {

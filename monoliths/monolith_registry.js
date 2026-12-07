@@ -15,7 +15,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "VOXEL WORLD",
     "genre": "3D Voxel Sandbox",
     "version": "0.1.0",
-    "stateSignature": "a364cd08736dd92c",
+    "stateSignature": "0f804240ab73c1d3",
     "exportFile": "doom_voxel_world.html"
   },
   {

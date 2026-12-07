@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone",
-  "stateSignature": "a364cd08736dd92c",
+  "stateSignature": "0f804240ab73c1d3",
   "exportPath": "monoliths/exports/doom_voxel_world.html",
-  "totalExportLines": 1424,
+  "totalExportLines": 1454,
   "modules": [
     {
       "file": "src/render_core/",
@@ -29,28 +29,28 @@
     {
       "file": "modules/terrain.js",
       "summary": "Multi-region ground terrain generator",
-      "sourceLines": 5,
+      "sourceLines": 14,
       "exportLineRange": [
         1391,
-        1396
+        1405
       ]
     },
     {
       "file": "modules/buildings.js",
       "summary": "Classic RPG building procedural templates",
-      "sourceLines": 4,
+      "sourceLines": 11,
       "exportLineRange": [
-        1398,
-        1402
+        1407,
+        1418
       ]
     },
     {
       "file": "modules/flora.js",
       "summary": "Standard trees, redwoods, and foliage scattering",
-      "sourceLines": 4,
+      "sourceLines": 11,
       "exportLineRange": [
-        1404,
-        1408
+        1420,
+        1431
       ]
     },
     {
@@ -58,17 +58,17 @@
       "summary": "Articulated voxel character rig system",
       "sourceLines": 4,
       "exportLineRange": [
-        1410,
-        1414
+        1433,
+        1437
       ]
     },
     {
       "file": "modules/renderer.js",
       "summary": "Chunked face-culled voxel mesh renderer",
-      "sourceLines": 4,
+      "sourceLines": 11,
       "exportLineRange": [
-        1416,
-        1420
+        1439,
+        1450
       ]
     }
   ]
