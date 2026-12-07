@@ -5,7 +5,7 @@ TITLE: DARK FOREST 64: GRAND THEFT BARRIER FUEL
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js 3D bridge)
-STATE_SIGNATURE: 0efc6d76ae23f8db
+STATE_SIGNATURE: b238cbf4b2faecdf
 MODULES:
   - 00_three_offline_bundle.js   | L0363..L81072 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81074..L93814 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
@@ -14,9 +14,9 @@ MODULES:
   - 02_world_and_lore_data.js    | L95054..L95136 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
   - 03_three_pipeline_and_shaders.js | L95138..L95231 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
   - 04_rigs_and_vehicles.js      | L95233..L95369 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
-  - 05_world_builder.js          | L95371..L95381 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
-  - 06_gameplay_and_systems.js   | L95383..L96114 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
-  - 07_simulation_hud_and_loop.js | L96116..L96661 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
+  - 05_world_builder.js          | L95371..L95390 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
+  - 06_gameplay_and_systems.js   | L95392..L96123 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
+  - 07_simulation_hud_and_loop.js | L96125..L96670 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95370,12 +95370,21 @@ function buildVehicleMesh(kind) {
 // === [MODULE: 05_world_builder.js] — 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes ===
 // [INDEXED_KEY]: WORLD_BUILDER_BRIDGE
 // Replaced smooth polygon renderer with DOOM Voxel World generator
-const { TerrainEngine } = window;
-const { BuildingEngine } = window;
-const { FloraEngine } = window;
+const { TerrainEngine, BuildingEngine, FloraEngine } = window;
 
 const buildVoxelWorld = (scene) => {
     console.log('Building DOOM-style Voxel world into scene...');
+    
+    // Example: Scattering flora across a small chunk area
+    for (let x = -8; x < 8; x++) {
+        for (let z = -8; z < 8; z++) {
+            if (Math.random() < 0.05) {
+                const y = TerrainEngine.getGroundY(x, z);
+                // Implementation: Create voxel block mesh and add to scene
+                // Placeholder: Use scene.add(...) with voxel box geometry
+            }
+        }
+    }
 };
 window.buildVoxelWorld = buildVoxelWorld;
 
