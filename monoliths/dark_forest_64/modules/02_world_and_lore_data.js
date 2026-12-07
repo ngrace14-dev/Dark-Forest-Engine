@@ -2,8 +2,14 @@
 // 3. TERRAIN HEIGHT FUNCTION & SETTLEMENT / LANDMARK DEFINITIONS
 // ============================================================================
 function getTerrainHeight(x, z) {
-    // Flattened terrain: near-zero altitude
-    return 0;
+    // Basin Topography: The Forest is a grand geological bowl
+    // Inward slope from Mountain Ring (r=211,200,000 tiles) to Forest Attractor (r=0)
+    const r = Math.hypot(x, z);
+    const forestRadius = 211200000;
+    
+    // Basin depth factor: deeper in the center
+    const depth = 5000; // 5,000 unit depth in the bowl
+    return (r / forestRadius) * depth - depth;
 }
 
 const SETTLEMENTS = [
