@@ -10,6 +10,15 @@ export const MONOLITH_CATALOG = [
     "exportFile": "dark_forest_64.html"
   },
   {
+    "id": "doom_voxel_world",
+    "title": "DOOM-INSPIRED VOXEL WORLD & CHARACTER SYSTEM",
+    "shortTitle": "VOXEL WORLD",
+    "genre": "3D Voxel Sandbox",
+    "version": "0.1.0",
+    "stateSignature": "a364cd08736dd92c",
+    "exportFile": "doom_voxel_world.html"
+  },
+  {
     "id": "fuel_crisis",
     "title": "DARK FOREST SURVIVORS: THE FUEL RUN",
     "shortTitle": "FUEL CRISIS: SURVIVORS",

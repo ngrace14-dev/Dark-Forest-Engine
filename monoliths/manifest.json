@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T07:45:41.137Z",
+  "generatedAt": "2026-12-07T08:21:23.164Z",
   "monoliths": [
     {
       "id": "dark_forest_64",
@@ -9,6 +9,15 @@
       "version": "0.1.0",
       "stateSignature": "2e51a7406f54e2b9",
       "exportFile": "dark_forest_64.html"
+    },
+    {
+      "id": "doom_voxel_world",
+      "title": "DOOM-INSPIRED VOXEL WORLD & CHARACTER SYSTEM",
+      "shortTitle": "VOXEL WORLD",
+      "genre": "3D Voxel Sandbox",
+      "version": "0.1.0",
+      "stateSignature": "a364cd08736dd92c",
+      "exportFile": "doom_voxel_world.html"
     },
     {
       "id": "fuel_crisis",
