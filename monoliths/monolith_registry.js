@@ -6,7 +6,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "BETA MONOLITH (PHASE 2.6)",
     "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
     "version": "2.6.0-beta",
-    "stateSignature": "6f35c61f21f3e933",
+    "stateSignature": "ade387f60391699a",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -43,7 +43,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "GRAND THEFT BARRIER FUEL",
     "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
     "version": "0.1.0",
-    "stateSignature": "0f77906ff4c075dc",
+    "stateSignature": "6fd632a8448b5eab",
     "exportFile": "grand_theft_barrier_fuel.html"
   },
   {

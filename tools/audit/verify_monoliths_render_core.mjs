@@ -370,6 +370,19 @@ const cageObj = betaOut.WorldNodesSystem.cages.find(c => c.id === 'cage_citadel_
 const cageDlg = betaOut.DialogueRegistry.openForCage(cageObj);
 assert.ok(cageDlg.currentOptions.some(o => o.label.includes('RANSOM / RELEASE')), 'Occupied Cage must offer Kenshi Ransom/Release options');
 
+// Wendigo Mountain / End-Game Gating
+const wendigo1 = betaOut.HostileThreatsSystem.threats.find(t => t.id === 'probing_wendigo_1');
+betaOut.GameState.storyDensity = 20; betaOut.GameState.shiftCount = 1; betaOut.GameState.wendigoForm = false;
+betaOut.HostileThreatsSystem.step(0.2, 0, 0);
+assert.equal(wendigo1.active, false, 'Wendigos must remain dormant in early-game Dark Forest');
+betaOut.HostileThreatsSystem.step(0.2, -70, -145);
+assert.equal(wendigo1.active, true, 'Wendigos must activate when entering Mountain Ring (z <= -130)');
+betaOut.HostileThreatsSystem.step(0.2, 0, 0);
+assert.equal(wendigo1.active, false, 'Wendigos deactivate when leaving Mountains before end-game');
+betaOut.GameState.storyDensity = 125;
+betaOut.HostileThreatsSystem.step(0.2, 0, 0);
+assert.equal(wendigo1.active, true, 'Wendigos must activate near end-game (storyDensity >= 120)');
+
 // 2c. Verify doom_voxel_world renders pixels cleanly onto 320x240 framebuffer with controller.js wired
 const dvHtml = fs.readFileSync(path.join(exportsDir, 'doom_voxel_world.html'), 'utf8');
 const dvIdx = JSON.parse(fs.readFileSync('monoliths/doom_voxel_world/monolith.index.json', 'utf8'));

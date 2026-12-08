@@ -5,7 +5,7 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 6f35c61f21f3e933
+STATE_SIGNATURE: ade387f60391699a
 MODULES:
   - 00_three_offline_bundle.js   | L0206..L80915 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80917..L93657 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
@@ -18,10 +18,10 @@ MODULES:
   - 03d_overworld_tactical_td_sync.js | L96273..L96526 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
   - 03e_living_world_nodes_and_dialogue.js | L96528..L96873 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
   - 03f_kenshi_emergent_agents_and_shift_wave.js | L96875..L97148 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L97150..L97291 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L97293..L97659 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L97661..L98488 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L98490..L98832 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 03g_physical_threats_hunters_and_flora.js | L97150..L97297 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L97299..L97665 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L97667..L98494 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L98496..L98838 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -97151,8 +97151,8 @@ const ShiftWaveSystem = {
 
 const HostileThreatsSystem = {
     threats: [
-        { id: 'probing_wendigo_1', name: 'Probing Lesser Wendigo', kind: 'WENDIGO', x: 54, z: 36, homeX: 54, homeZ: 36, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: true },
-        { id: 'probing_wendigo_2', name: 'Ash-Spine Wendigo', kind: 'WENDIGO', x: -64, z: 48, homeX: -64, homeZ: 48, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: true },
+        { id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO', x: -72, z: -144, homeX: -72, homeZ: -144, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: false },
+        { id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO', x: 68, z: -146, homeX: 68, homeZ: -146, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: false },
         { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 9.8, active: false },
         { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -85, z: -85, homeX: -85, homeZ: -85, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 10.2, active: false }
     ],
@@ -97197,6 +97197,12 @@ const HostileThreatsSystem = {
         if (vesper) vesper.active = hasContract && !vesper.isKO;
         const huntsman = this.threats.find(t => t.id === 'huntsman_enforcer');
         if (huntsman) huntsman.active = (GameState.orbMarkActive && !GameState.sensoryVoid && !huntsman.isKO);
+
+        const inMountains = (pz <= -130);
+        const isEndGame = (GameState.storyDensity >= 120 || GameState.shiftCount >= 3 || GameState.wendigoForm);
+        this.threats.forEach(t => {
+            if (t.kind === 'WENDIGO') t.active = !t.isKO && (inMountains || isEndGame);
+        });
 
         for (const t of this.threats) {
             if (!t.active || t.isKO) continue;

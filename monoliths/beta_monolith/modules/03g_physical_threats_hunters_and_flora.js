@@ -2,8 +2,8 @@
 
 const HostileThreatsSystem = {
     threats: [
-        { id: 'probing_wendigo_1', name: 'Probing Lesser Wendigo', kind: 'WENDIGO', x: 54, z: 36, homeX: 54, homeZ: 36, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: true },
-        { id: 'probing_wendigo_2', name: 'Ash-Spine Wendigo', kind: 'WENDIGO', x: -64, z: 48, homeX: -64, homeZ: 48, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: true },
+        { id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO', x: -72, z: -144, homeX: -72, homeZ: -144, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: false },
+        { id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO', x: 68, z: -146, homeX: 68, homeZ: -146, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: false },
         { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 9.8, active: false },
         { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -85, z: -85, homeX: -85, homeZ: -85, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 10.2, active: false }
     ],
@@ -48,6 +48,12 @@ const HostileThreatsSystem = {
         if (vesper) vesper.active = hasContract && !vesper.isKO;
         const huntsman = this.threats.find(t => t.id === 'huntsman_enforcer');
         if (huntsman) huntsman.active = (GameState.orbMarkActive && !GameState.sensoryVoid && !huntsman.isKO);
+
+        const inMountains = (pz <= -130);
+        const isEndGame = (GameState.storyDensity >= 120 || GameState.shiftCount >= 3 || GameState.wendigoForm);
+        this.threats.forEach(t => {
+            if (t.kind === 'WENDIGO') t.active = !t.isKO && (inMountains || isEndGame);
+        });
 
         for (const t of this.threats) {
             if (!t.active || t.isKO) continue;

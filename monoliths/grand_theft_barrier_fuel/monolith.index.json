@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "DFE-COMMANDER-BRIDGE-1.0 (src/core/commander_engine.js)",
-  "stateSignature": "0f77906ff4c075dc",
+  "stateSignature": "6fd632a8448b5eab",
   "exportPath": "monoliths/exports/grand_theft_barrier_fuel.html",
-  "totalExportLines": 4584,
+  "totalExportLines": 4586,
   "modules": [
     {
       "file": "src/render_core/",
@@ -56,10 +56,10 @@
     {
       "file": "modules/04_state_and_worldgen.js",
       "summary": "Weapons, body rune sites, game state, 7x7 multi-screen Zelda grid generator, and entity spawner",
-      "sourceLines": 340,
+      "sourceLines": 342,
       "exportLineRange": [
         2457,
-        2797
+        2799
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Keyboard/touch/canvas handlers, Heat & Wanted Posters, Sunset Audit, Outfit Concession, Quarry, Shift, Cascade, Runes & Dialogs",
       "sourceLines": 527,
       "exportLineRange": [
-        2799,
-        3326
+        2801,
+        3328
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "Main update tick, foot/wagon movement, NPC/Bailiff/Hunter/Huntsman AI, Interiors, Terminus Quarry & collision",
       "sourceLines": 673,
       "exportLineRange": [
-        3328,
-        4001
+        3330,
+        4003
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Top HUD, overworld/interior/quarry/Void renderers, Focus Eagle-Eye, Log Book UI, Title screen & 60fps loop",
       "sourceLines": 551,
       "exportLineRange": [
-        4003,
-        4554
+        4005,
+        4556
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Hooks GTBF crimes, 14-day Shifts, Fractal Cascades & Runes into CommanderBridge (src/core/commander_engine.js)",
       "sourceLines": 24,
       "exportLineRange": [
-        4556,
-        4580
+        4558,
+        4582
       ]
     }
   ]

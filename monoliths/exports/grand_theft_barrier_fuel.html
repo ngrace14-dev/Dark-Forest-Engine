@@ -5,18 +5,18 @@ TITLE: DARK FOREST: GRAND THEFT BARRIER FUEL (CHRONICLES OF AETHELGARD)
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: DFE-COMMANDER-BRIDGE-1.0 (src/core/commander_engine.js)
-STATE_SIGNATURE: 0f77906ff4c075dc
+STATE_SIGNATURE: 6fd632a8448b5eab
 MODULES:
   - 00_shared_render_core.js     | L0331..L1877 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
   - 00_commander_engine_bridge.js | L1879..L1956 | Headless CommanderEngine bridge adapter (DFE-COMMANDER-BRIDGE-1.0)
   - 01_constants_and_audio.js    | L1958..L2135 | Canvas/HUD geometry, NES palette, Tile IDs, and WebAudio 8-bit chiptune synth
   - 02_sprites.js                | L2137..L2255 | Procedural 8-bit pixel sprite cache (Seeker, Wendigo, Houses, Huntsman, Shackle, 4 Convoy Wagons)
   - 03_lore_registry.js          | L2257..L2455 | Canonical 21-settlement registry, Known Characters Dossier, and Anthology Poems
-  - 04_state_and_worldgen.js     | L2457..L2797 | Weapons, body rune sites, game state, 7x7 multi-screen Zelda grid generator, and entity spawner
-  - 05_input_and_mechanics.js    | L2799..L3326 | Keyboard/touch/canvas handlers, Heat & Wanted Posters, Sunset Audit, Outfit Concession, Quarry, Shift, Cascade, Runes & Dialogs
-  - 06_update_and_physics.js     | L3328..L4001 | Main update tick, foot/wagon movement, NPC/Bailiff/Hunter/Huntsman AI, Interiors, Terminus Quarry & collision
-  - 07_renderer_and_loop.js      | L4003..L4554 | Top HUD, overworld/interior/quarry/Void renderers, Focus Eagle-Eye, Log Book UI, Title screen & 60fps loop
-  - 08_commander_bridge.js       | L4556..L4580 | Hooks GTBF crimes, 14-day Shifts, Fractal Cascades & Runes into CommanderBridge (src/core/commander_engine.js)
+  - 04_state_and_worldgen.js     | L2457..L2799 | Weapons, body rune sites, game state, 7x7 multi-screen Zelda grid generator, and entity spawner
+  - 05_input_and_mechanics.js    | L2801..L3328 | Keyboard/touch/canvas handlers, Heat & Wanted Posters, Sunset Audit, Outfit Concession, Quarry, Shift, Cascade, Runes & Dialogs
+  - 06_update_and_physics.js     | L3330..L4003 | Main update tick, foot/wagon movement, NPC/Bailiff/Hunter/Huntsman AI, Interiors, Terminus Quarry & collision
+  - 07_renderer_and_loop.js      | L4005..L4556 | Top HUD, overworld/interior/quarry/Void renderers, Focus Eagle-Eye, Log Book UI, Title screen & 60fps loop
+  - 08_commander_bridge.js       | L4558..L4582 | Hooks GTBF crimes, 14-day Shifts, Fractal Cascades & Runes into CommanderBridge (src/core/commander_engine.js)
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -2767,7 +2767,9 @@ function populateCurrentScreenEntities() {
             game.npcs.push({ id: 'the_shackle', name: 'The Shackle', role: 'shackle', sprite: 'shackle', x: 160, y: 96, hp: 9999, maxHp: 9999, speed: 18, invincible: true, ang: 0, wanderTimer: 4 });
         }
         const isNight = game.dayClock >= 42;
-        const wendigoCount = scr.region === 'dunes' ? 0 : (isNight ? 3 : (Math.random() < 0.65 ? 2 : 1));
+        const inMountains = (scr.region === 'mountain_ring' || scr.region === 'mountain_hidden');
+        const isEndGame = (game.p.storyDensity >= 120 || game.p.isWendigoRebirth || game.blindSpotEntropy >= 75);
+        const wendigoCount = (inMountains || isEndGame) ? (isNight ? 2 : 1) : (isNight && Math.random() < 0.02 ? 1 : 0);
         for (let w = 0; w < wendigoCount; w++) {
             game.npcs.push({
                 id: 'wendigo_' + w, name: 'Feral Wendigo', role: 'wendigo', sprite: 'wendigo',

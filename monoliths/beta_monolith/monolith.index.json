@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "6f35c61f21f3e933",
+  "stateSignature": "ade387f60391699a",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 98836,
+  "totalExportLines": 98842,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -110,10 +110,10 @@
     {
       "file": "modules/03g_physical_threats_hunters_and_flora.js",
       "summary": "Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation",
-      "sourceLines": 141,
+      "sourceLines": 147,
       "exportLineRange": [
         97150,
-        97291
+        97297
       ]
     },
     {
@@ -121,8 +121,8 @@
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
       "sourceLines": 366,
       "exportLineRange": [
-        97293,
-        97659
+        97299,
+        97665
       ]
     },
     {
@@ -130,8 +130,8 @@
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
       "sourceLines": 827,
       "exportLineRange": [
-        97661,
-        98488
+        97667,
+        98494
       ]
     },
     {
@@ -139,8 +139,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 342,
       "exportLineRange": [
-        98490,
-        98832
+        98496,
+        98838
       ]
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T00:10:08.944Z",
+  "generatedAt": "2026-12-08T04:01:28.029Z",
   "monoliths": [
     {
       "id": "beta_monolith",
@@ -7,7 +7,7 @@
       "shortTitle": "BETA MONOLITH (PHASE 2.6)",
       "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
       "version": "2.6.0-beta",
-      "stateSignature": "6f35c61f21f3e933",
+      "stateSignature": "ade387f60391699a",
       "exportFile": "beta_monolith.html",
       "rosterHidden": true
     },
@@ -44,7 +44,7 @@
       "shortTitle": "GRAND THEFT BARRIER FUEL",
       "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
       "version": "0.1.0",
-      "stateSignature": "0f77906ff4c075dc",
+      "stateSignature": "6fd632a8448b5eab",
       "exportFile": "grand_theft_barrier_fuel.html"
     },
     {

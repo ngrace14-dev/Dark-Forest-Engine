@@ -311,7 +311,9 @@ function populateCurrentScreenEntities() {
             game.npcs.push({ id: 'the_shackle', name: 'The Shackle', role: 'shackle', sprite: 'shackle', x: 160, y: 96, hp: 9999, maxHp: 9999, speed: 18, invincible: true, ang: 0, wanderTimer: 4 });
         }
         const isNight = game.dayClock >= 42;
-        const wendigoCount = scr.region === 'dunes' ? 0 : (isNight ? 3 : (Math.random() < 0.65 ? 2 : 1));
+        const inMountains = (scr.region === 'mountain_ring' || scr.region === 'mountain_hidden');
+        const isEndGame = (game.p.storyDensity >= 120 || game.p.isWendigoRebirth || game.blindSpotEntropy >= 75);
+        const wendigoCount = (inMountains || isEndGame) ? (isNight ? 2 : 1) : (isNight && Math.random() < 0.02 ? 1 : 0);
         for (let w = 0; w < wendigoCount; w++) {
             game.npcs.push({
                 id: 'wendigo_' + w, name: 'Feral Wendigo', role: 'wendigo', sprite: 'wendigo',
