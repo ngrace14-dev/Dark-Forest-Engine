@@ -96,7 +96,8 @@
   - [x] **Layer 1 Offline Slice Atlas Baker (`TomographicLayer1Atlas`, `tools/slice_3d_assets.mjs`):** Headless CLI baker slicing 22 archetypes (`obsidian_citadel`, `anchor_monolith`, `world_tree`, `inquest_chamber`, + all 18 `ASSET_MANIFEST` slots) into `assets/tomographic_atlas.json`.
   - [x] **Layer 2 Real-Time GPU / Headless Slicer (`TomographicLayer2GpuSlicer`):** Captures dynamic `.glb` / 3D objects through an orthographic `WebGLRenderTarget` sandwich (`captureDynamicSlices`) with automatic `HEADLESS_PROXY` fallback, triggered automatically when `World3D.loadSlotFromRegistry` hot-swaps a `.GLB`.
   - [x] **Layer 3 Procedural Cosmological & "Grammar of Chaos" Shader Stack (`TomographicLayer3Shader` + `[O]` / `[ / ]` MRI Scan in `beta_monolith`):** Instanced 48-slice GLSL volumetric stack rendering Laniakea dendritic river streamlines, horizon ring, Attractor core, Void Taint pulses, and 14-day Shift slice-shearing, plus `World3D.hydrateAllRegistrySlots()` auto-hydrating `ASSET_MANIFEST` slots with 3-layer fallback (`IndexedDB` → `./assets/<id>.glb` → procedural).
-- [ ] **Bridge *Grand Theft Barrier Fuel* Monolith to Headless `commander_engine.js`:** Wire an optional/bundled headless bridge from `src/core/commander_engine.js` into `monoliths/grand_theft_barrier_fuel/` while preserving single-file offline-first HTML5 export capability.
+- [x] **Bridge *Grand Theft Barrier Fuel* Monolith to Headless `commander_engine.js` (`monoliths/build_monolith.mjs`, `monoliths/grand_theft_barrier_fuel/modules/08_commander_bridge.js`):** Added `"bundleCommanderBridge": true` (`00_commander_engine_bridge.js` / `DFE-COMMANDER-BRIDGE-1.0`) to `build_monolith.mjs`, synchronizing `fuelCrates`, `heat -> crownScrutiny`, `blindSpotEntropy`, `day`, and `GTBF_*` dispatches bidirectionally with `src/core/commander_engine.js` (`CampaignManager` + `LogDispatchManager`) and `BroadcastChannel('aethelgard_companion_sync')` while preserving 100% single-file zero-CDN offline HTML5 export.
+- [x] **Beta Launch Roadmap — Phase 3.4 (Physical Contract Hunters, Roaming Wendigos, Huntsman Enforcer, 3D Flora & Kenshi Cage Dialogue in `beta_monolith`, `03g_physical_threats_hunters_and_flora.js`):** Rendered all 28 `FloraSystem` nodes in 3D (`floraMeshes`), physicalized `vesper_contract_hunter` stalking & ambush charging on real flora harvest, added roaming `WENDIGO` and `HUNTSMAN` (`5% HP + 24h Scorn`) 3D threats (`[J]` melee combat), and added `DialogueRegistry.openForCage` (`[E]` at occupied Cages for direct in-world Interrogation & +45T Ransom/Release).
 
 
 
@@ -106,7 +107,7 @@
 
 
 
-- [ ] **July 3D Beta Milestone ("The Tomographic Observer" — 3-Layer Hybrid Volumetric Slice Stack):** Build the 3D world & Crow's Eye supercluster map using a **Hybrid Tomographic Pipeline** (Layer 1: Pre-baked high-poly `.glb`/`.obj` 3D asset slice atlases; Layer 2: Real-time in-browser GPU orthographic slicing for dynamic units/facilities; Layer 3: Procedural GLSL Laniakea river & *Grammar of Chaos* shader slices). See `memory-bank/july_beta_plan.md`.
+- [x] **July 3D Beta Milestone ("The Tomographic Observer" — 3-Layer Hybrid Volumetric Slice Stack):** Built the 3-Layer Hybrid Tomographic Pipeline in Phase 3.3 (`src/render_core/tomographic_pipeline.js`, `tools/slice_3d_assets.mjs`, `assets/tomographic_atlas.json`, and `[O]` / `[ / ]` in `beta_monolith`); drop-in ready for official Meshy `.glb` files via `assets/<slot>.glb` or `[U]` IndexedDB Asset Forge. See `memory-bank/july_beta_plan.md`.
 
 ## 3. Known Issues
 - None currently failing; `tools/test_commander_logic.mjs` passes 100% of Phase 1 & Phase 2 checks.

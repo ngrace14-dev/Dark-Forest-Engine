@@ -156,6 +156,26 @@ const World3D = {
                 this.scene.add(this.tomoStackMesh);
             }
         }
+        this.threatMeshes = {};
+        if (typeof HostileThreatsSystem !== 'undefined') {
+            HostileThreatsSystem.threats.forEach(th => {
+                const col = th.kind === 'HUNTSMAN' ? 0xfbbf24 : (th.kind === 'CONTRACT_HUNTER' ? 0xf97316 : 0xdc2626);
+                const m = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.8, 5), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
+                m.position.set(th.x, 1.4, th.z);
+                m.visible = th.active;
+                this.scene.add(m);
+                this.threatMeshes[th.id] = m;
+            });
+        }
+        this.floraMeshes = {};
+        if (typeof FloraSystem !== 'undefined') {
+            FloraSystem.nodes.forEach(fn => {
+                const fm = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshPhongMaterial({ color: fn.color || 0x4ade80, emissive: fn.color || 0x4ade80, emissiveIntensity: 0.25 }));
+                fm.position.set(fn.x, 0.9, fn.z);
+                this.scene.add(fm);
+                this.floraMeshes[fn.id] = fm;
+            });
+        }
 
         window.addEventListener('resize', () => {
             if (!this.camera || !this.renderer) return;
@@ -260,6 +280,24 @@ const World3D = {
                 u.uVoidTaint.value = MicroPhysicsAndVoid?.voidTaint || 0;
                 u.uEntropyLevel.value = GeometerSystem?.entropyMultiplier || 1.0;
             }
+        }
+        if (this.threatMeshes && typeof HostileThreatsSystem !== 'undefined') {
+            HostileThreatsSystem.threats.forEach(th => {
+                const m = this.threatMeshes[th.id];
+                if (!m) return;
+                m.visible = th.active && !th.isKO;
+                m.position.set(th.x, 1.4 + Math.sin(t * 4) * 0.15, th.z);
+                m.rotation.y = t * 1.5;
+            });
+        }
+        if (this.floraMeshes && typeof FloraSystem !== 'undefined') {
+            FloraSystem.nodes.forEach(fn => {
+                const fm = this.floraMeshes[fn.id];
+                if (!fm) return;
+                fm.visible = !fn.harvested;
+                fm.position.set(fn.x, 0.9, fn.z);
+                fm.rotation.y = t * 1.1;
+            });
         }
 
         if (GameState.camMode === 'ISO') {

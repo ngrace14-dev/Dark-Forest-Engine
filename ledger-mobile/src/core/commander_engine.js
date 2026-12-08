@@ -6357,16 +6357,6 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
         lairType: 'MOUNTAIN_CAVE',
         x: 2000,
         y: 3075, // Distance = 1075px from (2000,2000) -> strictly 25% into the Mountain Ring [980..1360]
-    // 1:1 Real-Time Calibration
-    // TimeScale locked to 1.0; speed is 2.8mph base (deliberate march).
-    // Travel duration in hours = distance in miles / march speed.
-    computeTravelDurationHours(milesFromCamp, isRoadTraversal = false) {
-        const baseSpeedMph = 2.8; 
-        const distance = isRoadTraversal ? milesFromCamp * 10.0 : milesFromCamp;
-        // 1:1 real-time march: 1 mile takes 1/2.8 hours (approx 21.4 mins)
-        return distance / baseSpeedMph;
-    },
-
         mountainDepthPercent: 25,
         rZone: 'MOUNTAIN_RING',
         biome: 'MOUNTAIN_RING'

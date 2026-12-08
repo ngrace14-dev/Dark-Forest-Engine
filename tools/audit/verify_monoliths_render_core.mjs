@@ -11,7 +11,7 @@ import MobileMnemonicCalibration from '../../ledger-mobile/src/systems/mnemonic_
 import { BetaGateway } from '../../src/systems/beta_gateway.js';
 import MobileBetaGateway from '../../ledger-mobile/src/systems/beta_gateway.js';
 import { MONOLITH_CATALOG } from '../../monoliths/monolith_registry.js';
-import { CommanderEngine } from '../../src/core/commander_engine.js';
+import CommanderEngine from '../../src/core/commander_engine.js';
 
 console.log('================================================================================');
 console.log('🎨🛡️ VERIFYING ISOLATED RENDER CORE, RIG CONTROLLER, 4K UHD & 4 OFFLINE MONOLITHS');
@@ -86,10 +86,10 @@ const betaHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'u
 const betaIdxJson = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
 const betaLines = betaHtml.split('\n');
 const betaMods = betaIdxJson.modules.filter(m => m.file.startsWith('modules/'));
-assert.equal(betaMods.length, 11, 'beta_monolith must compile all 11 Phase 3.2 modules');
+assert.equal(betaMods.length, 12, 'beta_monolith must compile all 12 Phase 3.4 modules');
 const betaSlice = [
     ...betaMods.flatMap(m => betaLines.slice(m.exportLineRange[0] - 1, m.exportLineRange[1])),
-    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge, WorldNodesSystem, EntropyShadeSystem, RelativityTimeSystem, HeraldSeedLifecycle, TradeWindowSystem, DialogueRegistry, NavigationAgendaSystem, WorldCollisionSystem, ShiftWaveSystem })'
+    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge, WorldNodesSystem, EntropyShadeSystem, RelativityTimeSystem, HeraldSeedLifecycle, TradeWindowSystem, DialogueRegistry, NavigationAgendaSystem, WorldCollisionSystem, ShiftWaveSystem, HostileThreatsSystem })'
 ].join('\n');
 const betaVm = {
     window: {},
@@ -328,31 +328,47 @@ const bakedAtlas = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'assets',
 assert.equal(bakedAtlas.protocol, 'TOMOGRAPHIC-LAYER1-ATLAS-1.0');
 assert.ok(bakedAtlas.archetypeCount >= 22, 'Baked Layer 1 tomographic_atlas.json must cover >= 22 archetypes');
 
-// Verify TomographicPipeline bundled inside beta_monolith's 00_shared_render_core.js
+// Verify TomographicPipeline bundled inside beta_monolith's src/render_core/ bundle
 assert.ok(betaOut && typeof betaOut === 'object');
-const betaSharedCoreMod = betaIdxJson.modules.find(m => m.file === '00_shared_render_core.js');
-assert.ok(betaSharedCoreMod, 'beta_monolith must bundle 00_shared_render_core.js');
+const betaSharedCoreMod = betaIdxJson.modules.find(m => m.file === 'src/render_core/');
+assert.ok(betaSharedCoreMod, 'beta_monolith must bundle src/render_core/');
+const betaCoreText = betaLines.slice(betaSharedCoreMod.exportLineRange[0] - 1, betaSharedCoreMod.exportLineRange[1]).join('\n');
+assert.ok(betaCoreText.includes('TomographicLayer1Atlas') && betaCoreText.includes('TomographicPipeline'), 'beta_monolith render core bundle must include TomographicPipeline');
 
 // Verify Grand Theft Barrier Fuel <-> Headless CommanderEngine Bridge
 const gtbfHtml = fs.readFileSync(path.join(process.cwd(), 'monoliths', 'exports', 'grand_theft_barrier_fuel.html'), 'utf8');
 const gtbfLines = gtbfHtml.split(/\r?\n/);
 const gtbfIdx = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'monoliths', 'grand_theft_barrier_fuel', 'monolith.index.json'), 'utf8'));
-const gtbfBridgeMod = gtbfIdx.modules.find(m => m.file === '00_commander_engine_bridge.js');
-assert.ok(gtbfBridgeMod, 'grand_theft_barrier_fuel must compile 00_commander_engine_bridge.js');
+const gtbfBridgeMod = gtbfIdx.modules.find(m => m.file === 'modules/00_commander_engine_bridge.js');
+assert.ok(gtbfBridgeMod, 'grand_theft_barrier_fuel must compile modules/00_commander_engine_bridge.js');
 const gtbfBridgeCode = [
     ...gtbfLines.slice(gtbfBridgeMod.exportLineRange[0] - 1, gtbfBridgeMod.exportLineRange[1]),
     '({ CommanderBridge })'
 ].join('\n');
 const gtbfBridgeOut = vm.runInNewContext(gtbfBridgeCode, { console, Math, Date, JSON, Array, Object, window: undefined, BroadcastChannel: undefined, location: undefined });
 assert.equal(gtbfBridgeOut.CommanderBridge.protocol, 'DFE-COMMANDER-BRIDGE-1.0');
-CommanderEngine.init('HOUSE');
 assert.equal(gtbfBridgeOut.CommanderBridge.attachEngine(CommanderEngine), true);
-const fuelBefore = CommanderEngine.state.fuel;
+const fuelBefore = CommanderEngine.CampaignManager.state.house.barrierFuelUnits;
 gtbfBridgeOut.CommanderBridge.syncFromGame({ day: 5, perceivedYear: 12000, blindSpotEntropy: 42, p: { fuelCrates: 4, heat: 180, storyDensity: 25, dossiers: 2 } });
-assert.equal(CommanderEngine.state.fuel, fuelBefore + 4, 'GTBF fuelCrates must sync into headless CommanderEngine.state.fuel');
-assert.ok(CommanderEngine.state.crownScrutiny >= 30, 'GTBF heat must sync into CommanderEngine.state.crownScrutiny');
+assert.equal(CommanderEngine.CampaignManager.state.house.barrierFuelUnits, fuelBefore + 4, 'GTBF fuelCrates must sync into headless CommanderEngine barrierFuelUnits');
+assert.ok(CommanderEngine.CampaignManager.state.house.crownScrutiny >= 30, 'GTBF heat must sync into CommanderEngine crownScrutiny');
 gtbfBridgeOut.CommanderBridge.emitEvent('GTBF_CRIME', { summary: 'Convoy Hijack (+40 Heat)' });
-assert.ok(CommanderEngine.state.dispatches[0].includes('[GTBF BRIDGE] GTBF_CRIME'), 'GTBF events must emit live CommanderEngine dispatches');
+assert.ok(CommanderEngine.LogDispatchManager.dispatches[0].includes('[GTBF BRIDGE] GTBF_CRIME'), 'GTBF events must emit live CommanderEngine dispatches');
+
+// Phase 3.4: Physical Contract Hunter (Vesper), Roaming Wendigos & Kenshi Cage Dialogue
+betaOut.ContractHunterSystem.acceptLiaisonContract('gatherer', 'Siphon-Vine Cold Resin');
+betaOut.HostileThreatsSystem.step(0.5, 0, 0);
+const vesper = betaOut.HostileThreatsSystem.threats.find(t => t.id === 'vesper_contract_hunter');
+assert.equal(vesper.active, true, 'Accepting Liaison contract must activate physical Vesper threat');
+betaOut.ContractHunterSystem.collectObjective();
+vesper.x = 2; vesper.z = 2;
+betaOut.HostileThreatsSystem.strikeNearestThreat(0, 0, 120);
+assert.equal(vesper.isKO, true, 'Slaying physical Vesper threat must resolve ambush');
+assert.equal(betaOut.ContractHunterSystem.activeContract, null, 'Slaying Vesper must auto-redeem active contract');
+
+const cageObj = betaOut.WorldNodesSystem.cages.find(c => c.id === 'cage_citadel_inquest');
+const cageDlg = betaOut.DialogueRegistry.openForCage(cageObj);
+assert.ok(cageDlg.currentOptions.some(o => o.label.includes('RANSOM / RELEASE')), 'Occupied Cage must offer Kenshi Ransom/Release options');
 
 // 2c. Verify doom_voxel_world renders pixels cleanly onto 320x240 framebuffer with controller.js wired
 const dvHtml = fs.readFileSync(path.join(exportsDir, 'doom_voxel_world.html'), 'utf8');

@@ -104,6 +104,12 @@ function bindBetaInputs() {
         else if (e.code === 'KeyZ') toggleSensoryVoid();
         else if (e.code === 'KeyT') tearWantedPoster();
         else if (e.code === 'KeyJ') {
+            const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
+            if (thHit) {
+                BetaSFX.carve();
+                BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
+                return;
+            }
             const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
             if (!hit.hit) BetaUI.toast(hit.reason);
             else if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
@@ -147,7 +153,13 @@ function bindBetaInputs() {
                 return;
             }
             if (nearNode?.kind === 'BOARD') { BetaUI.openModal('QUEST_BOARD'); return; }
-            if (nearNode?.kind === 'CAGE') { BetaUI.openModal('TACTICAL'); return; }
+            if (nearNode?.kind === 'CAGE') {
+                if (nearNode.data.prisoners.length > 0 && typeof DialogueRegistry.openForCage === 'function') {
+                    DialogueRegistry.openForCage(nearNode.data);
+                    BetaUI.renderKenshiDialogue();
+                } else BetaUI.openModal('TACTICAL');
+                return;
+            }
             const seedPick = HeraldSeedLifecycle.pickUpSeed(GameState.x, GameState.z);
             if (seedPick.ok) { BetaSFX.coin(); BetaUI.toast(seedPick.msg); return; }
             if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) {
@@ -157,7 +169,14 @@ function bindBetaInputs() {
             const rescued = TileGrid5x5.rescueNearestLost(GameState.x, GameState.z);
             if (rescued) { BetaSFX.coin(); BetaUI.toast(`Rescued ${rescued.name} (+18T)!`); return; }
             const harv = FloraSystem.harvestNearest(GameState.x, GameState.z);
-            if (harv) { BetaSFX.coin(); BetaUI.toast(`Harvested ${harv.yieldItem} (+10T)!`); return; }
+            if (harv) {
+                BetaSFX.coin();
+                if (ContractHunterSystem.activeContract && !ContractHunterSystem.activeContract.itemCollected) {
+                    ContractHunterSystem.collectObjective();
+                    BetaUI.toast(`Harvested ${harv.yieldItem} (+10T) -> CONTRACT OBJECTIVE SECURED! Vesper is charging!`);
+                } else BetaUI.toast(`Harvested ${harv.yieldItem} (+10T)!`);
+                return;
+            }
             BetaUI.openModal('SITE', 'OVERVIEW');
         }
     });
@@ -210,7 +229,7 @@ function stepSimulation(dt) {
                 BetaUI.toast(`Re-entered Dark Forest -> Skipped remaining ${snap.skippedDays} dilated days!`);
             }
             if (DialogueRegistry.activeActorId) {
-                const da = WorldNodesSystem.getActor(DialogueRegistry.activeActorId);
+                const da = WorldNodesSystem.getActor(DialogueRegistry.activeActorId) || WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId);
                 if (!da || Math.hypot(da.x - GameState.x, da.z - GameState.z) > 16) DialogueRegistry.close();
             }
         }
@@ -235,6 +254,14 @@ function stepSimulation(dt) {
         WorldCollisionSystem.evaluateCollisions();
         const waveRes = ShiftWaveSystem.step(dt, GameState.x, GameState.z);
         if (waveRes && waveRes.msg) BetaUI.toast(waveRes.msg);
+    }
+    if (typeof HostileThreatsSystem !== 'undefined') {
+        const thEvts = HostileThreatsSystem.step(dt, GameState.x, GameState.z);
+        for (const te of thEvts) {
+            if (te.kind === 'HUNTSMAN_SCORN') { BetaSFX.carve(); BetaUI.toast('THE HUNTSMAN & ORB STRUCK YOU TO 5% HP! 24h SCORN ACTIVE!'); }
+            else if (te.kind === 'HUNTER_STOLE_CONTRACT') { BetaSFX.carve(); BetaUI.toast(`${te.threat.name} DROPPED YOU & STOLE YOUR CONTRACT!`); }
+            else if (te.kind === 'THREAT_STRIKE') { BetaSFX.carve(); BetaUI.toast(`${te.threat.name} hit you (-${te.dmg} Vitae)!`); }
+        }
     }
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);

@@ -1,0 +1,142 @@
+// === [MODULE: 03g_physical_threats_hunters_and_flora.js] — Phase 3.4: Physical Contract Hunters, Roaming Wendigos, Huntsman Enforcer & Cage Kenshi Dialogue ===
+
+const HostileThreatsSystem = {
+    threats: [
+        { id: 'probing_wendigo_1', name: 'Probing Lesser Wendigo', kind: 'WENDIGO', x: 54, z: 36, homeX: 54, homeZ: 36, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: true },
+        { id: 'probing_wendigo_2', name: 'Ash-Spine Wendigo', kind: 'WENDIGO', x: -64, z: 48, homeX: -64, homeZ: 48, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: true },
+        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 9.8, active: false },
+        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -85, z: -85, homeX: -85, homeZ: -85, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 10.2, active: false }
+    ],
+
+    findNearestThreat(x, z, maxDist = 8.0) {
+        let best = null, bestD = maxDist;
+        for (const t of this.threats) {
+            if (!t.active || t.isKO || t.hp <= 0) continue;
+            const d = Math.hypot(t.x - x, t.z - z);
+            if (d < bestD) { bestD = d; best = t; }
+        }
+        return best;
+    },
+
+    strikeNearestThreat(x, z, dmg = 38) {
+        const t = this.findNearestThreat(x, z, 8.0);
+        if (!t) return null;
+        t.hp = Math.max(0, t.hp - dmg);
+        SkillEngine.evolveInField('MELEE_ATT', 1.5);
+        if (t.hp <= 0) {
+            t.isKO = true;
+            t.active = false;
+            GameState.tallies += 22;
+            GameState.storyDensity += 5;
+            if (t.kind === 'CONTRACT_HUNTER' && ContractHunterSystem.activeContract) {
+                ContractHunterSystem.activeContract.hunterStatus = 'AMBUSH_READY';
+                ContractHunterSystem.resolveAmbush(true);
+            }
+            if (GameState.wendigoForm && GameState.wendigoKillsNeeded > 0) {
+                GameState.wendigoKillsNeeded--;
+                if (GameState.wendigoKillsNeeded === 0) GameState.wendigoForm = false;
+            }
+            return { hit: true, slain: true, threat: t };
+        }
+        return { hit: true, slain: false, threat: t };
+    },
+
+    step(dt, px, pz) {
+        const events = [];
+        const hasContract = Boolean(ContractHunterSystem.activeContract);
+        const vesper = this.threats.find(t => t.id === 'vesper_contract_hunter');
+        if (vesper) vesper.active = hasContract && !vesper.isKO;
+        const huntsman = this.threats.find(t => t.id === 'huntsman_enforcer');
+        if (huntsman) huntsman.active = (GameState.orbMarkActive && !GameState.sensoryVoid && !huntsman.isKO);
+
+        for (const t of this.threats) {
+            if (!t.active || t.isKO) continue;
+            if (t.atkCooldown > 0) t.atkCooldown = Math.max(0, t.atkCooldown - dt);
+            const dPlayer = Math.hypot(px - t.x, pz - t.z);
+            let tx = t.homeX, tz = t.homeZ, spd = t.speed;
+
+            if (t.kind === 'CONTRACT_HUNTER') {
+                if (ContractHunterSystem.activeContract?.hunterStatus === 'AMBUSH_READY') {
+                    tx = px; tz = pz; spd = 11.2;
+                    if (dPlayer < 3.5 && t.atkCooldown <= 0) {
+                        t.atkCooldown = 2.2;
+                        GameState.hp = Math.max(10, GameState.hp - 18);
+                        if (GameState.hp <= 15) {
+                            const r = ContractHunterSystem.resolveAmbush(false);
+                            events.push({ kind: 'HUNTER_STOLE_CONTRACT', threat: t, res: r });
+                        } else events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 18 });
+                    }
+                } else {
+                    const ang = Math.atan2(t.z - pz, t.x - px);
+                    tx = px + Math.cos(ang) * 20; tz = pz + Math.sin(ang) * 20; spd = 8.4;
+                }
+            } else if (t.kind === 'HUNTSMAN') {
+                tx = px; tz = pz;
+                if (dPlayer < 3.8 && t.atkCooldown <= 0) {
+                    t.atkCooldown = 4.0;
+                    const scorn = HuntsmanMantleSystem.inflictBeatdownAndScorn(GameState);
+                    t.active = false;
+                    events.push({ kind: 'HUNTSMAN_SCORN', threat: t, scorn });
+                }
+            } else {
+                if (dPlayer < 28 && !GameState.sensoryVoid) {
+                    tx = px; tz = pz;
+                    if (dPlayer < 3.4 && t.atkCooldown <= 0) {
+                        t.atkCooldown = 2.4;
+                        GameState.hp = Math.max(0, GameState.hp - 14);
+                        events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14 });
+                    }
+                } else {
+                    const pAng = (GameState.clock * 0.9 + t.homeX) % (Math.PI * 2);
+                    tx = t.homeX + Math.cos(pAng) * 14; tz = t.homeZ + Math.sin(pAng) * 14;
+                }
+            }
+
+            const dx = tx - t.x, dz = tz - t.z, dist = Math.hypot(dx, dz);
+            if (dist > 0.6) {
+                t.x += (dx / dist) * Math.min(dist, spd * dt);
+                t.z += (dz / dist) * Math.min(dist, spd * dt);
+            }
+        }
+        return events;
+    }
+};
+
+if (typeof DialogueRegistry !== 'undefined') {
+    DialogueRegistry.openForCage = function (cage) {
+        if (!cage) return null;
+        this.activeActorId = cage.id;
+        this.currentLine = `[${cage.name} • Prisoners Held: ${cage.prisoners.length}]`;
+        const opts = [];
+        cage.prisoners.forEach(pid => {
+            const actor = WorldNodesSystem.getActor(pid);
+            const pEntry = TacticalSector20x20.prisoners.find(x => x.id === pid);
+            const labelName = actor ? actor.name : (pEntry ? pEntry.name : pid);
+            if (pEntry && !pEntry.interrogated) {
+                opts.push({
+                    label: `INTERROGATE ${labelName.toUpperCase()} (EXTRACT HOUSE SECRET)`,
+                    fn: () => {
+                        const r = FacilityGrid6Stage.interrogatePrisoner(pid);
+                        this.close();
+                        BetaUI.toast(r.ok ? `EXTRACTED SECRET: ${r.secretEntry.secret} (+FactPacket)` : r.reason);
+                    }
+                });
+            }
+            opts.push({
+                label: `RANSOM / RELEASE ${labelName.toUpperCase()} (+45T)`,
+                fn: () => {
+                    cage.prisoners = cage.prisoners.filter(x => x !== pid);
+                    if (actor) { actor.containedIn = null; actor.bound = false; actor.isKO = false; actor.hp = actor.maxHp; actor.x = cage.x + 3; actor.z = cage.z + 3; }
+                    GameState.tallies += 45;
+                    this.close();
+                    BetaUI.toast(`Ransomed ${labelName} (+45T)!`);
+                }
+            });
+        });
+        opts.push({ label: 'OPEN INQUEST / TACTICAL CHAMBER [G]', fn: () => { this.close(); BetaUI.openModal('TACTICAL'); } });
+        opts.push({ label: 'WALK AWAY [ESC]', fn: () => this.close() });
+        this.currentOptions = opts;
+        return this;
+    };
+}
+

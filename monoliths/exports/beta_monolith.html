@@ -5,22 +5,23 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 673efafeec4b87b9
+STATE_SIGNATURE: 6f35c61f21f3e933
 MODULES:
-  - 00_three_offline_bundle.js   | L0205..L80914 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L80916..L93656 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93658..L95000 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_codex_registries.js       | L95002..L95177 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L95179..L95393 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L95395..L95455 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L95457..L95817 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L95819..L96066 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L96068..L96321 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L96323..L96668 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L96670..L96943 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 04_three_world_viewport.js   | L96945..L97273 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L97275..L98100 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L98102..L98417 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_three_offline_bundle.js   | L0206..L80915 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L80917..L93657 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L93659..L95205 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 01_codex_registries.js       | L95207..L95382 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L95384..L95598 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L95600..L95660 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L95662..L96022 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L96024..L96271 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L96273..L96526 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L96528..L96873 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L96875..L97148 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L97150..L97291 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L97293..L97659 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L97661..L98488 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L98490..L98832 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -94825,6 +94826,209 @@ const StructuralProjection = {
     buildCapitalCoreLayout,
     projectGridTo64BitGroup
 };
+// -- tomographic_pipeline.js --
+// ============================================================================
+// Dark Forest Engine - 3-Layer Hybrid Tomographic Volumetric Pipeline
+// File: src/render_core/tomographic_pipeline.js
+// ============================================================================
+
+const TomographicLayer1Atlas = {
+    bakeArchetypeSlices(archetypeId, sliceCount = 32, gridSize = 16) {
+        const slices = [];
+        let nonEmptyVoxels = 0;
+        for (let z = 0; z < sliceCount; z++) {
+            const nz = (z + 0.5) / sliceCount; // 0 (bedrock) .. 1 (canopy/crown)
+            const mask = new Uint8Array(gridSize * gridSize);
+            let activeCells = 0;
+            for (let y = 0; y < gridSize; y++) {
+                const ny = ((y + 0.5) / gridSize) * 2 - 1;
+                for (let x = 0; x < gridSize; x++) {
+                    const nx = ((x + 0.5) / gridSize) * 2 - 1;
+                    const r = Math.hypot(nx, ny);
+                    let filled = false;
+                    if (archetypeId === 'obsidian_citadel' || archetypeId === 'anchor_monolith') {
+                        const taper = 0.85 - nz * 0.45;
+                        filled = Math.abs(nx) <= taper && Math.abs(ny) <= taper;
+                    } else if (archetypeId === 'world_tree') {
+                        filled = nz < 0.55 ? r <= (0.28 - nz * 0.14) : r <= (0.85 * Math.sin((nz - 0.55) * Math.PI * 2.1));
+                    } else if (archetypeId === 'inquest_chamber') {
+                        const wall = Math.max(Math.abs(nx), Math.abs(ny)) > 0.62 && Math.max(Math.abs(nx), Math.abs(ny)) <= 0.88;
+                        const core = r < 0.25 && nz < 0.6;
+                        filled = wall || core || nz < 0.12;
+                    } else {
+                        // Dragon / Creature / Seeker silhouette volume
+                        const bodyR = 0.52 * Math.sin(Math.max(0.05, nz) * Math.PI);
+                        filled = r <= bodyR || (nz > 0.45 && nz < 0.72 && Math.abs(nx) < 0.88 && Math.abs(ny) < 0.22);
+                    }
+                    if (filled) {
+                        mask[y * gridSize + x] = 1;
+                        activeCells++;
+                        nonEmptyVoxels++;
+                    }
+                }
+            }
+            slices.push({ sliceIndex: z, depthRatio: Number(nz.toFixed(4)), activeCells });
+        }
+        return { archetypeId, sliceCount, gridSize, nonEmptyVoxels, slices };
+    }
+};
+
+const TomographicLayer2GpuSlicer = {
+    captureDynamicSlices(object3D, renderer, sliceCount = 16, res = 64) {
+        // Pure-JS headless fallback if no WebGLRenderer / THREE present
+        if (typeof THREE === 'undefined' || !renderer || !object3D) {
+            return {
+                mode: 'HEADLESS_PROXY',
+                sliceCount,
+                resolution: res,
+                slices: Array.from({ length: sliceCount }, (_, i) => ({
+                    index: i,
+                    t: Number(((i + 0.5) / sliceCount).toFixed(3))
+                }))
+            };
+        }
+        const box = new THREE.Box3().setFromObject(object3D);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const maxSpan = Math.max(size.x, size.z, 1);
+        const minY = box.min.y;
+        const heightY = Math.max(size.y, 0.5);
+        const slabH = heightY / sliceCount;
+
+        const ortho = new THREE.OrthographicCamera(-maxSpan * 0.6, maxSpan * 0.6, maxSpan * 0.6, -maxSpan * 0.6, 0.01, slabH);
+        ortho.up.set(0, 0, -1);
+        const sliceScene = new THREE.Scene();
+        const clone = object3D.clone();
+        sliceScene.add(clone);
+        sliceScene.add(new THREE.AmbientLight(0xffffff, 1.4));
+
+        const rt = new THREE.WebGLRenderTarget(res, res, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+        const prevTarget = renderer.getRenderTarget();
+        const slices = [];
+        for (let i = 0; i < sliceCount; i++) {
+            const topY = minY + (i + 1) * slabH;
+            ortho.position.set(center.x, topY, center.z);
+            ortho.lookAt(center.x, minY, center.z);
+            ortho.near = 0.001;
+            ortho.far = slabH * 1.05;
+            ortho.updateProjectionMatrix();
+            renderer.setRenderTarget(rt);
+            renderer.clear();
+            renderer.render(sliceScene, ortho);
+            slices.push({ index: i, yMin: Number((topY - slabH).toFixed(3)), yMax: Number(topY.toFixed(3)) });
+        }
+        renderer.setRenderTarget(prevTarget);
+        rt.dispose();
+        return { mode: 'GPU_RENDER_TARGET', sliceCount, resolution: res, slices };
+    }
+};
+
+const TomographicLayer3Shader = {
+    createMaterial(sliceCount = 48) {
+        if (typeof THREE === 'undefined') return null;
+        return new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            uniforms: {
+                uTime: { value: 0.0 },
+                uClipMin: { value: 0.0 },
+                uClipMax: { value: 1.0 },
+                uShiftShear: { value: 0.0 },
+                uVoidTaint: { value: 0.0 },
+                uEntropyLevel: { value: 1.0 },
+                uSliceCount: { value: sliceCount }
+            },
+            vertexShader: `
+                attribute float aSliceNorm;
+                varying float vSliceNorm;
+                varying vec2 vUv;
+                uniform float uTime;
+                uniform float uShiftShear;
+                void main() {
+                    vSliceNorm = aSliceNorm;
+                    vUv = uv;
+                    vec4 worldPos = instanceMatrix * vec4(position, 1.0);
+                    worldPos.x += sin(aSliceNorm * 18.0 + uTime * 4.5) * uShiftShear * 6.5;
+                    gl_Position = projectionMatrix * viewMatrix * worldPos;
+                }
+            `,
+            fragmentShader: `
+                varying float vSliceNorm;
+                varying vec2 vUv;
+                uniform float uTime;
+                uniform float uClipMin;
+                uniform float uClipMax;
+                uniform float uShiftShear;
+                uniform float uVoidTaint;
+                uniform float uEntropyLevel;
+                void main() {
+                    if (vSliceNorm < uClipMin || vSliceNorm > uClipMax) discard;
+                    vec2 p = (vUv - 0.5) * 2.0;
+                    float r = length(p);
+                    float ang = atan(p.y, p.x);
+                    // Laniakea dendritic subterranean rivers flowing inward toward Attractor r=0
+                    float dendrite = abs(sin(ang * 7.0 + r * 9.0 - uTime * 0.45) * cos(r * 12.0 + sin(ang * 3.0)));
+                    float riverMask = smoothstep(0.55, 0.88, dendrite) * smoothstep(0.08, 0.92, r);
+                    // Bedrock chain rings + 100-mile Mountain Event Horizon slice band
+                    float horizonRing = smoothstep(0.035, 0.0, abs(r - 0.72));
+                    float attractorCore = smoothstep(0.16, 0.0, r) * (1.0 - vSliceNorm * 0.6);
+                    float bedrockMask = step(vSliceNorm, 0.25) * riverMask;
+                    vec3 col = vec3(0.04, 0.25, 0.48) * riverMask
+                             + vec3(0.14, 0.82, 0.94) * (horizonRing + bedrockMask * 0.9)
+                             + vec3(0.98, 0.72, 0.22) * attractorCore
+                             + vec3(0.68, 0.22, 0.94) * uVoidTaint * smoothstep(0.4, 0.95, sin(r * 22.0 + uTime * 3.0));
+                    float alpha = clamp((riverMask * 0.22 + horizonRing * 0.55 + attractorCore * 0.65) * (0.35 + uShiftShear * 0.5), 0.0, 0.75);
+                    if (alpha < 0.03) discard;
+                    gl_FragColor = vec4(col, alpha);
+                }
+            `
+        });
+    },
+
+    createVolumetricStackMesh(sliceCount = 48, span = 380, maxHeight = 36) {
+        if (typeof THREE === 'undefined') return null;
+        const geo = new THREE.PlaneGeometry(span, span, 1, 1);
+        geo.rotateX(-Math.PI * 0.5);
+        const norms = new Float32Array(sliceCount);
+        const mat = this.createMaterial(sliceCount);
+        const mesh = new THREE.InstancedMesh(geo, mat, sliceCount);
+        const dummy = new THREE.Object3D();
+        for (let i = 0; i < sliceCount; i++) {
+            const norm = (i + 0.5) / sliceCount;
+            norms[i] = norm;
+            dummy.position.set(0, 0.2 + norm * maxHeight, 0);
+            dummy.updateMatrix();
+            mesh.setMatrixAt(i, dummy.matrix);
+        }
+        geo.setAttribute('aSliceNorm', new THREE.InstancedBufferAttribute(norms, 1));
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.frustumCulled = false;
+        return mesh;
+    }
+};
+
+const TomographicPipeline = {
+    version: '3.3.0',
+    enabled: false,
+    clipMin: 0.0,
+    clipMax: 1.0,
+    buildRenderStateManifest(sim = {}) {
+        return {
+            protocol: 'TOMOGRAPHIC-3-LAYER-1.0',
+            sliceIndex: Math.round((this.clipMax || 1) * 48),
+            clipMin: this.clipMin,
+            clipMax: this.clipMax,
+            shiftShear: Number(sim.shiftShear || 0),
+            voidTaint: Number(sim.voidTaint || 0),
+            entropyLevel: Number(sim.entropyLevel || 1),
+            settlementCount: Number(sim.settlementCount || 20),
+            activeCollisionTags: Array.isArray(sim.activeCollisionTags) ? sim.activeCollisionTags : []
+        };
+    }
+};
 // -- asset_registry.js --
 // ============================================================================
 // Dark Forest Engine - Meshy .GLB Asset Manifest, Bloodlines & IndexedDB Registry
@@ -94985,7 +95189,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -94995,8 +95199,9 @@ const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
+const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 01_codex_registries.js] — Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix ===
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
@@ -96941,6 +97146,149 @@ const ShiftWaveSystem = {
     }
 };
 
+// === [MODULE: 03g_physical_threats_hunters_and_flora.js] — Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation ===
+// === [MODULE: 03g_physical_threats_hunters_and_flora.js] — Phase 3.4: Physical Contract Hunters, Roaming Wendigos, Huntsman Enforcer & Cage Kenshi Dialogue ===
+
+const HostileThreatsSystem = {
+    threats: [
+        { id: 'probing_wendigo_1', name: 'Probing Lesser Wendigo', kind: 'WENDIGO', x: 54, z: 36, homeX: 54, homeZ: 36, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: true },
+        { id: 'probing_wendigo_2', name: 'Ash-Spine Wendigo', kind: 'WENDIGO', x: -64, z: 48, homeX: -64, homeZ: 48, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: true },
+        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 9.8, active: false },
+        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -85, z: -85, homeX: -85, homeZ: -85, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 10.2, active: false }
+    ],
+
+    findNearestThreat(x, z, maxDist = 8.0) {
+        let best = null, bestD = maxDist;
+        for (const t of this.threats) {
+            if (!t.active || t.isKO || t.hp <= 0) continue;
+            const d = Math.hypot(t.x - x, t.z - z);
+            if (d < bestD) { bestD = d; best = t; }
+        }
+        return best;
+    },
+
+    strikeNearestThreat(x, z, dmg = 38) {
+        const t = this.findNearestThreat(x, z, 8.0);
+        if (!t) return null;
+        t.hp = Math.max(0, t.hp - dmg);
+        SkillEngine.evolveInField('MELEE_ATT', 1.5);
+        if (t.hp <= 0) {
+            t.isKO = true;
+            t.active = false;
+            GameState.tallies += 22;
+            GameState.storyDensity += 5;
+            if (t.kind === 'CONTRACT_HUNTER' && ContractHunterSystem.activeContract) {
+                ContractHunterSystem.activeContract.hunterStatus = 'AMBUSH_READY';
+                ContractHunterSystem.resolveAmbush(true);
+            }
+            if (GameState.wendigoForm && GameState.wendigoKillsNeeded > 0) {
+                GameState.wendigoKillsNeeded--;
+                if (GameState.wendigoKillsNeeded === 0) GameState.wendigoForm = false;
+            }
+            return { hit: true, slain: true, threat: t };
+        }
+        return { hit: true, slain: false, threat: t };
+    },
+
+    step(dt, px, pz) {
+        const events = [];
+        const hasContract = Boolean(ContractHunterSystem.activeContract);
+        const vesper = this.threats.find(t => t.id === 'vesper_contract_hunter');
+        if (vesper) vesper.active = hasContract && !vesper.isKO;
+        const huntsman = this.threats.find(t => t.id === 'huntsman_enforcer');
+        if (huntsman) huntsman.active = (GameState.orbMarkActive && !GameState.sensoryVoid && !huntsman.isKO);
+
+        for (const t of this.threats) {
+            if (!t.active || t.isKO) continue;
+            if (t.atkCooldown > 0) t.atkCooldown = Math.max(0, t.atkCooldown - dt);
+            const dPlayer = Math.hypot(px - t.x, pz - t.z);
+            let tx = t.homeX, tz = t.homeZ, spd = t.speed;
+
+            if (t.kind === 'CONTRACT_HUNTER') {
+                if (ContractHunterSystem.activeContract?.hunterStatus === 'AMBUSH_READY') {
+                    tx = px; tz = pz; spd = 11.2;
+                    if (dPlayer < 3.5 && t.atkCooldown <= 0) {
+                        t.atkCooldown = 2.2;
+                        GameState.hp = Math.max(10, GameState.hp - 18);
+                        if (GameState.hp <= 15) {
+                            const r = ContractHunterSystem.resolveAmbush(false);
+                            events.push({ kind: 'HUNTER_STOLE_CONTRACT', threat: t, res: r });
+                        } else events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 18 });
+                    }
+                } else {
+                    const ang = Math.atan2(t.z - pz, t.x - px);
+                    tx = px + Math.cos(ang) * 20; tz = pz + Math.sin(ang) * 20; spd = 8.4;
+                }
+            } else if (t.kind === 'HUNTSMAN') {
+                tx = px; tz = pz;
+                if (dPlayer < 3.8 && t.atkCooldown <= 0) {
+                    t.atkCooldown = 4.0;
+                    const scorn = HuntsmanMantleSystem.inflictBeatdownAndScorn(GameState);
+                    t.active = false;
+                    events.push({ kind: 'HUNTSMAN_SCORN', threat: t, scorn });
+                }
+            } else {
+                if (dPlayer < 28 && !GameState.sensoryVoid) {
+                    tx = px; tz = pz;
+                    if (dPlayer < 3.4 && t.atkCooldown <= 0) {
+                        t.atkCooldown = 2.4;
+                        GameState.hp = Math.max(0, GameState.hp - 14);
+                        events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14 });
+                    }
+                } else {
+                    const pAng = (GameState.clock * 0.9 + t.homeX) % (Math.PI * 2);
+                    tx = t.homeX + Math.cos(pAng) * 14; tz = t.homeZ + Math.sin(pAng) * 14;
+                }
+            }
+
+            const dx = tx - t.x, dz = tz - t.z, dist = Math.hypot(dx, dz);
+            if (dist > 0.6) {
+                t.x += (dx / dist) * Math.min(dist, spd * dt);
+                t.z += (dz / dist) * Math.min(dist, spd * dt);
+            }
+        }
+        return events;
+    }
+};
+
+if (typeof DialogueRegistry !== 'undefined') {
+    DialogueRegistry.openForCage = function (cage) {
+        if (!cage) return null;
+        this.activeActorId = cage.id;
+        this.currentLine = `[${cage.name} • Prisoners Held: ${cage.prisoners.length}]`;
+        const opts = [];
+        cage.prisoners.forEach(pid => {
+            const actor = WorldNodesSystem.getActor(pid);
+            const pEntry = TacticalSector20x20.prisoners.find(x => x.id === pid);
+            const labelName = actor ? actor.name : (pEntry ? pEntry.name : pid);
+            if (pEntry && !pEntry.interrogated) {
+                opts.push({
+                    label: `INTERROGATE ${labelName.toUpperCase()} (EXTRACT HOUSE SECRET)`,
+                    fn: () => {
+                        const r = FacilityGrid6Stage.interrogatePrisoner(pid);
+                        this.close();
+                        BetaUI.toast(r.ok ? `EXTRACTED SECRET: ${r.secretEntry.secret} (+FactPacket)` : r.reason);
+                    }
+                });
+            }
+            opts.push({
+                label: `RANSOM / RELEASE ${labelName.toUpperCase()} (+45T)`,
+                fn: () => {
+                    cage.prisoners = cage.prisoners.filter(x => x !== pid);
+                    if (actor) { actor.containedIn = null; actor.bound = false; actor.isKO = false; actor.hp = actor.maxHp; actor.x = cage.x + 3; actor.z = cage.z + 3; }
+                    GameState.tallies += 45;
+                    this.close();
+                    BetaUI.toast(`Ransomed ${labelName} (+45T)!`);
+                }
+            });
+        });
+        opts.push({ label: 'OPEN INQUEST / TACTICAL CHAMBER [G]', fn: () => { this.close(); BetaUI.openModal('TACTICAL'); } });
+        opts.push({ label: 'WALK AWAY [ESC]', fn: () => this.close() });
+        this.currentOptions = opts;
+        return this;
+    };
+}
+
 // === [MODULE: 04_three_world_viewport.js] — Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs ===
 // === [MODULE: 04_three_world_viewport.js] — Offline Three.js Dual Camera (60deg OTS / 25deg Classic Isometric) & 3D World ===
 
@@ -97100,6 +97448,26 @@ const World3D = {
                 this.scene.add(this.tomoStackMesh);
             }
         }
+        this.threatMeshes = {};
+        if (typeof HostileThreatsSystem !== 'undefined') {
+            HostileThreatsSystem.threats.forEach(th => {
+                const col = th.kind === 'HUNTSMAN' ? 0xfbbf24 : (th.kind === 'CONTRACT_HUNTER' ? 0xf97316 : 0xdc2626);
+                const m = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.8, 5), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
+                m.position.set(th.x, 1.4, th.z);
+                m.visible = th.active;
+                this.scene.add(m);
+                this.threatMeshes[th.id] = m;
+            });
+        }
+        this.floraMeshes = {};
+        if (typeof FloraSystem !== 'undefined') {
+            FloraSystem.nodes.forEach(fn => {
+                const fm = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshPhongMaterial({ color: fn.color || 0x4ade80, emissive: fn.color || 0x4ade80, emissiveIntensity: 0.25 }));
+                fm.position.set(fn.x, 0.9, fn.z);
+                this.scene.add(fm);
+                this.floraMeshes[fn.id] = fm;
+            });
+        }
 
         window.addEventListener('resize', () => {
             if (!this.camera || !this.renderer) return;
@@ -97204,6 +97572,24 @@ const World3D = {
                 u.uVoidTaint.value = MicroPhysicsAndVoid?.voidTaint || 0;
                 u.uEntropyLevel.value = GeometerSystem?.entropyMultiplier || 1.0;
             }
+        }
+        if (this.threatMeshes && typeof HostileThreatsSystem !== 'undefined') {
+            HostileThreatsSystem.threats.forEach(th => {
+                const m = this.threatMeshes[th.id];
+                if (!m) return;
+                m.visible = th.active && !th.isKO;
+                m.position.set(th.x, 1.4 + Math.sin(t * 4) * 0.15, th.z);
+                m.rotation.y = t * 1.5;
+            });
+        }
+        if (this.floraMeshes && typeof FloraSystem !== 'undefined') {
+            FloraSystem.nodes.forEach(fn => {
+                const fm = this.floraMeshes[fn.id];
+                if (!fm) return;
+                fm.visible = !fn.harvested;
+                fm.position.set(fn.x, 0.9, fn.z);
+                fm.rotation.y = t * 1.1;
+            });
         }
 
         if (GameState.camMode === 'ISO') {
@@ -98008,9 +98394,11 @@ const BetaUI = {
         const box = typeof document !== 'undefined' ? document.getElementById('kenshi-dialogue-box') : null;
         if (!box) return;
         const actor = DialogueRegistry.activeActorId ? WorldNodesSystem.getActor(DialogueRegistry.activeActorId) : null;
-        if (!actor) { box.classList.add('hidden'); return; }
+        const cage = (!actor && DialogueRegistry.activeActorId) ? WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId) : null;
+        const speakerObj = actor || cage;
+        if (!speakerObj) { box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
-        document.getElementById('kd-speaker').textContent = `${actor.name.toUpperCase()} (${actor.role})`;
+        document.getElementById('kd-speaker').textContent = actor ? `${actor.name.toUpperCase()} (${actor.role})` : `${cage.name.toUpperCase()} (CAGE)`;
         document.getElementById('kd-line').textContent = DialogueRegistry.currentLine;
         const optWrap = document.getElementById('kd-options');
         optWrap.innerHTML = '';
@@ -98205,6 +98593,12 @@ function bindBetaInputs() {
         else if (e.code === 'KeyZ') toggleSensoryVoid();
         else if (e.code === 'KeyT') tearWantedPoster();
         else if (e.code === 'KeyJ') {
+            const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
+            if (thHit) {
+                BetaSFX.carve();
+                BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
+                return;
+            }
             const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
             if (!hit.hit) BetaUI.toast(hit.reason);
             else if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
@@ -98248,7 +98642,13 @@ function bindBetaInputs() {
                 return;
             }
             if (nearNode?.kind === 'BOARD') { BetaUI.openModal('QUEST_BOARD'); return; }
-            if (nearNode?.kind === 'CAGE') { BetaUI.openModal('TACTICAL'); return; }
+            if (nearNode?.kind === 'CAGE') {
+                if (nearNode.data.prisoners.length > 0 && typeof DialogueRegistry.openForCage === 'function') {
+                    DialogueRegistry.openForCage(nearNode.data);
+                    BetaUI.renderKenshiDialogue();
+                } else BetaUI.openModal('TACTICAL');
+                return;
+            }
             const seedPick = HeraldSeedLifecycle.pickUpSeed(GameState.x, GameState.z);
             if (seedPick.ok) { BetaSFX.coin(); BetaUI.toast(seedPick.msg); return; }
             if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) {
@@ -98258,7 +98658,14 @@ function bindBetaInputs() {
             const rescued = TileGrid5x5.rescueNearestLost(GameState.x, GameState.z);
             if (rescued) { BetaSFX.coin(); BetaUI.toast(`Rescued ${rescued.name} (+18T)!`); return; }
             const harv = FloraSystem.harvestNearest(GameState.x, GameState.z);
-            if (harv) { BetaSFX.coin(); BetaUI.toast(`Harvested ${harv.yieldItem} (+10T)!`); return; }
+            if (harv) {
+                BetaSFX.coin();
+                if (ContractHunterSystem.activeContract && !ContractHunterSystem.activeContract.itemCollected) {
+                    ContractHunterSystem.collectObjective();
+                    BetaUI.toast(`Harvested ${harv.yieldItem} (+10T) -> CONTRACT OBJECTIVE SECURED! Vesper is charging!`);
+                } else BetaUI.toast(`Harvested ${harv.yieldItem} (+10T)!`);
+                return;
+            }
             BetaUI.openModal('SITE', 'OVERVIEW');
         }
     });
@@ -98311,7 +98718,7 @@ function stepSimulation(dt) {
                 BetaUI.toast(`Re-entered Dark Forest -> Skipped remaining ${snap.skippedDays} dilated days!`);
             }
             if (DialogueRegistry.activeActorId) {
-                const da = WorldNodesSystem.getActor(DialogueRegistry.activeActorId);
+                const da = WorldNodesSystem.getActor(DialogueRegistry.activeActorId) || WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId);
                 if (!da || Math.hypot(da.x - GameState.x, da.z - GameState.z) > 16) DialogueRegistry.close();
             }
         }
@@ -98336,6 +98743,14 @@ function stepSimulation(dt) {
         WorldCollisionSystem.evaluateCollisions();
         const waveRes = ShiftWaveSystem.step(dt, GameState.x, GameState.z);
         if (waveRes && waveRes.msg) BetaUI.toast(waveRes.msg);
+    }
+    if (typeof HostileThreatsSystem !== 'undefined') {
+        const thEvts = HostileThreatsSystem.step(dt, GameState.x, GameState.z);
+        for (const te of thEvts) {
+            if (te.kind === 'HUNTSMAN_SCORN') { BetaSFX.carve(); BetaUI.toast('THE HUNTSMAN & ORB STRUCK YOU TO 5% HP! 24h SCORN ACTIVE!'); }
+            else if (te.kind === 'HUNTER_STOLE_CONTRACT') { BetaSFX.carve(); BetaUI.toast(`${te.threat.name} DROPPED YOU & STOLE YOUR CONTRACT!`); }
+            else if (te.kind === 'THREAT_STRIKE') { BetaSFX.carve(); BetaUI.toast(`${te.threat.name} hit you (-${te.dmg} Vitae)!`); }
+        }
     }
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);

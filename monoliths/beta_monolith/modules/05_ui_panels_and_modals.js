@@ -734,9 +734,11 @@ const BetaUI = {
         const box = typeof document !== 'undefined' ? document.getElementById('kenshi-dialogue-box') : null;
         if (!box) return;
         const actor = DialogueRegistry.activeActorId ? WorldNodesSystem.getActor(DialogueRegistry.activeActorId) : null;
-        if (!actor) { box.classList.add('hidden'); return; }
+        const cage = (!actor && DialogueRegistry.activeActorId) ? WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId) : null;
+        const speakerObj = actor || cage;
+        if (!speakerObj) { box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
-        document.getElementById('kd-speaker').textContent = `${actor.name.toUpperCase()} (${actor.role})`;
+        document.getElementById('kd-speaker').textContent = actor ? `${actor.name.toUpperCase()} (${actor.role})` : `${cage.name.toUpperCase()} (CAGE)`;
         document.getElementById('kd-line').textContent = DialogueRegistry.currentLine;
         const optWrap = document.getElementById('kd-options');
         optWrap.innerHTML = '';
