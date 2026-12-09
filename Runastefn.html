@@ -1,0 +1,2480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b080a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316100c' stroke='%23d97706' stroke-width='3'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%23fde68a'%3E%E1%9B%9F%3C/text%3E%3C/svg%3E">
+    <title>Rúnastefn — Standalone Digital Tabletop App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --skin-tile-bg: linear-gradient(145deg, #2e2016, #1c130d);
+            --skin-tile-border: #8c6239;
+            --skin-tile-glow: rgba(234, 179, 8, 0.28);
+            --skin-rune-color: #fef3c7;
+            --skin-accent: #f59e0b;
+            --skin-dock-bg: rgba(18, 12, 9, 0.84);
+            --skin-dock-border: rgba(140, 98, 57, 0.55);
+            --rival-primary: #2a1218;
+            --rival-secondary: #0f090c;
+            --rival-aura: rgba(225, 29, 72, 0.25);
+        }
+
+        /* 10 Tactical Game Board Skins */
+        body[data-skin="bog-oak"] {
+            --skin-tile-bg: linear-gradient(145deg, #2e2016, #19100a);
+            --skin-tile-border: #92400e;
+            --skin-tile-glow: rgba(245, 158, 11, 0.35);
+            --skin-rune-color: #fde68a;
+            --skin-accent: #f59e0b;
+            --skin-dock-bg: rgba(20, 13, 9, 0.84);
+            --skin-dock-border: rgba(180, 83, 9, 0.55);
+        }
+        body[data-skin="draugr-bone"] {
+            --skin-tile-bg: linear-gradient(145deg, #3b332b, #231d18);
+            --skin-tile-border: #991b1b;
+            --skin-tile-glow: rgba(220, 38, 38, 0.38);
+            --skin-rune-color: #fecaca;
+            --skin-accent: #ef4444;
+            --skin-dock-bg: rgba(26, 17, 17, 0.86);
+            --skin-dock-border: rgba(153, 27, 27, 0.6);
+        }
+        body[data-skin="obsidian-silver"] {
+            --skin-tile-bg: linear-gradient(145deg, #1e2430, #0f131a);
+            --skin-tile-border: #94a3b8;
+            --skin-tile-glow: rgba(203, 213, 225, 0.32);
+            --skin-rune-color: #f1f5f9;
+            --skin-accent: #cbd5e1;
+            --skin-dock-bg: rgba(12, 16, 23, 0.86);
+            --skin-dock-border: rgba(148, 163, 184, 0.5);
+        }
+        body[data-skin="frost-steel"] {
+            --skin-tile-bg: linear-gradient(145deg, #172b3a, #0c1924);
+            --skin-tile-border: #38bdf8;
+            --skin-tile-glow: rgba(56, 189, 248, 0.36);
+            --skin-rune-color: #e0f2fe;
+            --skin-accent: #38bdf8;
+            --skin-dock-bg: rgba(10, 21, 31, 0.86);
+            --skin-dock-border: rgba(56, 189, 248, 0.5);
+        }
+        body[data-skin="velvet-boudoir"] {
+            --skin-tile-bg: linear-gradient(145deg, #3b1322, #1f0912);
+            --skin-tile-border: #f472b6;
+            --skin-tile-glow: rgba(244, 114, 182, 0.35);
+            --skin-rune-color: #fce7f3;
+            --skin-accent: #f472b6;
+            --skin-dock-bg: rgba(28, 9, 17, 0.86);
+            --skin-dock-border: rgba(244, 114, 182, 0.5);
+        }
+        body[data-skin="verdigris-brass"] {
+            --skin-tile-bg: linear-gradient(145deg, #17332b, #0d1f1a);
+            --skin-tile-border: #34d399;
+            --skin-tile-glow: rgba(52, 211, 153, 0.34);
+            --skin-rune-color: #d1fae5;
+            --skin-accent: #10b981;
+            --skin-dock-bg: rgba(11, 24, 20, 0.86);
+            --skin-dock-border: rgba(52, 211, 153, 0.5);
+        }
+        body[data-skin="cathedral-slate"] {
+            --skin-tile-bg: linear-gradient(145deg, #27272a, #141417);
+            --skin-tile-border: #eab308;
+            --skin-tile-glow: rgba(234, 179, 8, 0.3);
+            --skin-rune-color: #fef9c3;
+            --skin-accent: #eab308;
+            --skin-dock-bg: rgba(18, 18, 21, 0.86);
+            --skin-dock-border: rgba(234, 179, 8, 0.48);
+        }
+        body[data-skin="wyrm-cinder"] {
+            --skin-tile-bg: linear-gradient(145deg, #291815, #140b09);
+            --skin-tile-border: #ea580c;
+            --skin-tile-glow: rgba(249, 115, 22, 0.42);
+            --skin-rune-color: #ffedd5;
+            --skin-accent: #f97316;
+            --skin-dock-bg: rgba(20, 11, 9, 0.88);
+            --skin-dock-border: rgba(234, 88, 12, 0.6);
+        }
+        body[data-skin="ivory-relic"] {
+            --skin-tile-bg: linear-gradient(145deg, #443d34, #29241e);
+            --skin-tile-border: #d6d3d1;
+            --skin-tile-glow: rgba(245, 245, 244, 0.3);
+            --skin-rune-color: #fafaf9;
+            --skin-accent: #e7e5e4;
+            --skin-dock-bg: rgba(28, 24, 20, 0.86);
+            --skin-dock-border: rgba(214, 211, 209, 0.5);
+        }
+        body[data-skin="astral-abyss"] {
+            --skin-tile-bg: linear-gradient(145deg, #1e1b38, #0d0b1c);
+            --skin-tile-border: #a855f7;
+            --skin-tile-glow: rgba(168, 85, 247, 0.42);
+            --skin-rune-color: #f3e8ff;
+            --skin-accent: #c084fc;
+            --skin-dock-bg: rgba(12, 10, 26, 0.84);
+            --skin-dock-border: rgba(168, 85, 247, 0.55);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b080a;
+            color: #f3ead8;
+            overflow-x: hidden;
+        }
+        .font-display {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Full-Bleed Static Grimdark Backdrop Layer */
+        #backdropStage {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: radial-gradient(circle at 50% 28%, var(--rival-aura), transparent 58%),
+                        linear-gradient(180deg, var(--rival-primary) 0%, var(--rival-secondary) 100%);
+            transition: background 0.6s ease;
+        }
+        #backdropImage {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 18%;
+            image-rendering: pixelated;
+            transition: opacity 0.45s ease, transform 0.6s ease;
+        }
+        /* Subtle top/bottom vignette so HUD pills and carved runes stay razor-sharp */
+        #backdropVignette {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: linear-gradient(
+                180deg,
+                rgba(8, 6, 8, 0.72) 0%,
+                rgba(8, 6, 8, 0.12) 26%,
+                rgba(8, 6, 8, 0.18) 54%,
+                rgba(8, 6, 8, 0.88) 84%,
+                rgba(8, 6, 8, 0.96) 100%
+            );
+        }
+
+        /* Diegetic Carved Rune Tiles */
+        .rune-tile {
+            background: var(--skin-tile-bg);
+            border: 2px solid var(--skin-tile-border);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .rune-tile:hover {
+            transform: translateY(-4px) scale(1.03);
+            border-color: var(--skin-accent);
+            box-shadow: 0 12px 26px var(--skin-tile-glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+        .rune-tile.selected {
+            border-color: var(--skin-accent);
+            transform: translateY(-3px);
+            box-shadow: 0 0 22px var(--skin-tile-glow), inset 0 0 12px var(--skin-tile-glow);
+        }
+        .rune-glyph-ink {
+            color: var(--skin-rune-color);
+            text-shadow: 0 0 12px var(--skin-tile-glow);
+        }
+
+        /* Clutter-Free Translucent Obsidian Glass Panels */
+        .glass-hud {
+            background: var(--skin-dock-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--skin-dock-border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+        }
+        /* Docked 24-Rune Elder Futhark Matrix (6x4 Tabletop Grid) */
+        #futharkDock {
+            background-size: cover;
+            background-position: center;
+        }
+        /* Slide-over drawer transitions */
+        .drawer-backdrop {
+            transition: opacity 0.25s ease;
+        }
+        .drawer-panel {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Stage 3 (0% -> 25%): Tactile Animations & Etch Feedback */
+        @keyframes staveShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        @keyframes runeEtchPulse {
+            0% { transform: scale(0.92); filter: brightness(1.6); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .animate-stave-shake {
+            animation: staveShake 0.34s ease-in-out;
+        }
+        .animate-rune-etch {
+            animation: runeEtchPulse 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .futhark-key-hint {
+            box-shadow: 0 0 14px rgba(16, 185, 129, 0.55), inset 0 0 8px rgba(16, 185, 129, 0.3);
+            border-color: #34d399 !important;
+        }
+    </style>
+</head>
+<body data-skin="bog-oak" class="min-h-screen flex flex-col justify-between selection:bg-amber-700 selection:text-white relative">
+
+    <!-- Full-Bleed Static Grimdark Pixel-Anime Backdrop Layer -->
+    <div id="backdropStage" aria-hidden="true">
+        <img id="backdropImage" src="watermarked_img_5982208604769690134.jpg" alt="" class="hidden" />
+        <!-- Atmospheric Gothic Pixel-Art Canvas Fallback when no external photo URL is loaded -->
+        <div id="proceduralCourtStage" class="w-full h-full flex flex-col items-center justify-center relative overflow-hidden">
+            <div class="absolute inset-0 opacity-25" style="background-image: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.18) 1px, transparent 1px); background-size: 16px 16px;"></div>
+            <div id="rivalPortraitFrame" class="relative z-10 flex flex-col items-center justify-center text-center px-6 -mt-20 sm:-mt-28 transition-all duration-500">
+                <div id="rivalCrestBadge" class="w-32 h-32 sm:w-44 sm:h-44 rounded-full border-2 border-amber-500/40 bg-black/50 backdrop-blur-md flex flex-col items-center justify-center shadow-2xl mb-3">
+                    <span id="rivalCrestNum" class="font-mono text-[10px] tracking-widest text-amber-400/80 uppercase">COURT #01</span>
+                    <span id="rivalCrestGlyph" class="text-5xl sm:text-6xl text-amber-100 drop-shadow-[0_0_16px_rgba(245,158,11,0.5)] my-1">ᚹ</span>
+                    <span id="rivalMoodTag" class="text-[10px] font-semibold uppercase tracking-wider text-rose-300">Composed</span>
+                </div>
+                <p id="rivalBackdropQuote" class="max-w-md text-xs sm:text-sm italic text-amber-100/90 bg-black/55 px-4 py-1.5 rounded-full border border-white/10 shadow-lg">
+                    “Another horn, little lord? Your vowels are trembling.”
+                </p>
+            </div>
+        </div>
+    </div>
+    <div id="backdropVignette" aria-hidden="true"></div>
+
+    <!-- Clutter-Free Floating Top HUD Bar -->
+    <header class="relative z-20 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4 flex flex-wrap items-center justify-between gap-2">
+        <!-- Brand & Mode Pill -->
+        <div class="glass-hud rounded-full px-3.5 py-1.5 flex items-center gap-2">
+            <span class="font-display text-sm sm:text-base font-black tracking-widest text-amber-200">RÚNASTEFN</span>
+            <span class="h-3.5 w-px bg-white/15"></span>
+            <select id="modeSelect" aria-label="Game Mode" class="bg-transparent text-[11px] sm:text-xs font-semibold text-amber-300 focus:outline-none cursor-pointer">
+                <option value="attrition" class="bg-stone-950 text-amber-100">Endless Merry-Go-Round</option>
+                <option value="race" class="bg-stone-950 text-amber-100">Fledgling's Race</option>
+            </select>
+            <span class="h-3.5 w-px bg-white/15"></span>
+            <select id="difficultySelect" aria-label="AI Difficulty" class="bg-transparent text-[11px] font-semibold text-rose-300 focus:outline-none cursor-pointer" title="Rival AI Strategic Depth">
+                <option value="novice" class="bg-stone-950 text-amber-100">Novice</option>
+                <option value="courtier" selected class="bg-stone-950 text-amber-100">Courtier</option>
+                <option value="grandmaster" class="bg-stone-950 text-amber-100">Grandmaster</option>
+            </select>
+        </div>
+
+        <!-- Compact Rival & Player Draught Pills -->
+        <div class="flex items-center gap-2 order-3 sm:order-2 w-full sm:w-auto justify-center">
+            <!-- Player Pill -->
+            <div id="p1Card" class="glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-l-2 border-l-emerald-400">
+                <span id="p1TurnBadge" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Your Turn"></span>
+                <span class="text-[11px] font-bold text-stone-200">Valen</span>
+                <span id="p1Draughts" class="font-mono text-xs font-bold text-amber-300">0 🍺</span>
+                <span id="p1Composure" class="hidden md:inline font-mono text-[10px] text-emerald-400">Steady</span>
+            </div>
+
+            <!-- Duel Clock Pill -->
+            <div class="glass-hud rounded-full px-3 py-1 flex items-center gap-2" title="Duel Candle Timer">
+                <select id="clockSelect" aria-label="Duel Clock" class="bg-transparent font-mono text-[11px] font-bold text-amber-200 focus:outline-none cursor-pointer">
+                    <option value="standard" class="bg-stone-950">90s</option>
+                    <option value="blitz" class="bg-stone-950">30s</option>
+                    <option value="async" class="bg-stone-950">Async</option>
+                </select>
+                <span id="timerDisplay" class="font-mono text-xs font-bold text-amber-400">01:30</span>
+                <div class="w-10 h-1.5 rounded-full bg-stone-800 overflow-hidden hidden sm:block">
+                    <div id="timerBar" class="h-full bg-amber-500 transition-all duration-500" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- Rival Pill -->
+            <div id="p2Card" class="glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-r-2 border-r-rose-500">
+                <span id="p2TurnBadge" class="hidden w-2 h-2 rounded-full bg-rose-400 animate-ping" title="Rival Thinking"></span>
+                <span id="rivalHudName" class="text-[11px] font-bold text-rose-200">Lady Soren</span>
+                <span id="p2Draughts" class="font-mono text-xs font-bold text-rose-300">0 🍺</span>
+                <span id="p2Composure" class="hidden md:inline font-mono text-[10px] text-emerald-400">Steady</span>
+            </div>
+        </div>
+
+        <!-- Minimal Drawer Triggers -->
+        <div class="flex items-center gap-1.5 order-2 sm:order-3">
+            <button id="openCourtDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-full px-3 py-1.5 text-[11px] font-semibold text-amber-100 flex items-center gap-1.5 transition">
+                <span>🎭</span><span class="hidden sm:inline">Court &amp; Skins</span>
+            </button>
+            <button id="openHistoryDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-full px-3 py-1.5 text-[11px] font-semibold text-stone-200 flex items-center gap-1.5 transition">
+                <span>📜</span><span id="chainCountLabel" class="font-mono">1</span>
+            </button>
+            <button id="lexiconDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-full px-3 py-1.5 text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5 transition">
+                <span>ᛟ</span><span class="hidden sm:inline">Lexicon</span>
+            </button>
+            <button id="hintToggleBtn" type="button" class="glass-hud hover:border-emerald-400/80 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-stone-300 transition" title="Highlight Valid Runes for Selected Slot">
+                💡
+            </button>
+            <button id="soundToggleBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition" title="Toggle Carved Stone & Horn Audio">
+                🔊
+            </button>
+            <button id="newMatchBtn" type="button" class="glass-hud hover:border-rose-400/80 rounded-full px-3 py-1.5 text-[11px] font-semibold text-rose-200 transition" title="Start New Duel">
+                ↻
+            </button>
+        </div>
+    </header>
+
+    <!-- Diegetic Lower-Center Arena & Docked Rune Matrix (Overlays Lower Foreground cleanly) -->
+    <main class="relative z-10 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-4 sm:pb-6 mt-auto flex flex-col items-center gap-3">
+
+        <!-- Optional Target Stave Pill (Only visible in Fledgling's Race mode) -->
+        <div id="targetBanner" class="hidden glass-hud rounded-full px-4 py-1.5 flex items-center gap-3 border border-amber-500/50">
+            <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Target Stave:</span>
+            <span id="targetRunes" class="font-display text-base font-bold text-amber-100 tracking-widest">ᚹ ᛟ ᚱ</span>
+            <span id="targetPhonetic" class="font-mono text-[11px] text-stone-300">W-O-R</span>
+        </div>
+
+        <!-- Floating Active Stave Bar (Acts as diegetic horizontal framing bar) -->
+        <section id="activeStavePanel" aria-label="Active Rune Stave" class="w-full glass-hud rounded-2xl p-3 sm:p-4 flex flex-col items-center">
+            <div class="w-full flex items-center justify-between text-[11px] px-1 mb-2">
+                <div class="flex items-center gap-2">
+                    <span id="activePhonetic" class="font-mono font-bold text-amber-300">F-U-TH</span>
+                    <span class="text-stone-500">·</span>
+                    <span id="activeMeaning" class="italic text-stone-300 truncate max-w-[180px] sm:max-w-xs">"Primordial spark / root"</span>
+                </div>
+                <span id="valenceLabel" class="font-mono text-[11px] text-amber-400">Legal Exits: 3</span>
+            </div>
+
+            <!-- Carved Rune Tiles Row -->
+            <div id="activeWordContainer" class="flex items-center justify-center gap-2 sm:gap-3 my-1"></div>
+
+            <!-- Compact Mutation Controls & Live Feedback Toast -->
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2.5 border-t border-white/10">
+                <div class="flex items-center gap-2">
+                    <button id="insertModeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-semibold text-amber-200 transition">
+                        + Insert Rune
+                    </button>
+                    <button id="deleteRuneBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-semibold text-rose-200 transition">
+                        − Delete Slot
+                    </button>
+                    <button id="courierPassBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-emerald-900/50 hover:bg-emerald-800/60 border border-emerald-500/40 text-[11px] font-semibold text-emerald-200 transition">
+                        Seal Courier
+                    </button>
+                </div>
+                <span id="clockModeTag" class="hidden sm:inline font-mono text-[10px] text-stone-400">90s / Turn</span>
+            </div>
+
+            <div id="statusToast" role="status" aria-live="polite" class="mt-2.5 w-full py-1.5 px-3 rounded-lg text-[11px] sm:text-xs bg-black/50 border border-white/10 text-stone-300 text-center">
+                Select a rune tile above, then tap an Elder Futhark glyph below to etch your shift.
+            </div>
+        </section>
+
+        <!-- Docked 24-Rune Elder Futhark Matrix (6x4 Tabletop Grid) -->
+        <section id="futharkDock" aria-label="Elder Futhark Matrix" class="w-full glass-hud rounded-2xl p-2.5 sm:p-3.5 relative overflow-hidden">
+            <div class="absolute inset-0 bg-black/55 pointer-events-none"></div>
+            <div id="futharkGrid" class="relative z-10 grid grid-cols-6 sm:grid-cols-8 gap-1.5 sm:gap-2"></div>
+        </section>
+    </main>
+
+    <!-- Slide-Over Drawer: 20-Rival Court & 10 Tactical Board Skins -->
+    <aside id="courtDrawer" class="hidden fixed inset-0 z-40 flex justify-end">
+        <div id="courtDrawerBackdrop" class="drawer-backdrop fixed inset-0 bg-black/75 backdrop-blur-xs"></div>
+        <div class="drawer-panel relative z-10 w-full max-w-md h-full bg-[#120d0b] border-l border-amber-700/50 flex flex-col shadow-2xl">
+            <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-base font-bold text-amber-200">High-Court Rivals &amp; Board Skins</h2>
+                    <p class="text-[11px] text-stone-400">Select your opponent backdrop or swap carved board themes</p>
+                </div>
+                <button id="closeCourtDrawerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-stone-200">✕</button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-5 text-xs">
+                <!-- Lifetime High-Court Ledger Stats -->
+                <div class="p-3 rounded-xl bg-amber-950/20 border border-amber-700/35 flex items-center justify-between">
+                    <div>
+                        <span class="font-display font-bold text-amber-300 text-[11px] uppercase tracking-wider block">Lord Valen's Court Record</span>
+                        <span id="courtStatsSummary" class="font-mono text-[11px] text-stone-300">0 Wins · 0 Losses · 0 Checkmates</span>
+                    </div>
+                    <button id="resetStatsBtn" type="button" class="text-[10px] text-stone-400 hover:text-rose-300 underline">Reset</button>
+                </div>
+
+                <!-- Custom Portrait Drop-in Slot -->
+                <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-display font-bold text-amber-300 text-[11px] uppercase tracking-wider">Custom Rival Portrait Art</span>
+                        <button id="clearCustomArtBtn" type="button" class="text-[10px] text-rose-400 hover:underline hidden">Reset Art</button>
+                    </div>
+                    <p class="text-[11px] text-stone-400">Load any single 9:16 rival portrait directly onto the active stage:</p>
+                    <label class="block w-full py-2 px-3 rounded-lg bg-amber-900/40 hover:bg-amber-800/50 border border-amber-600/50 text-center text-amber-100 font-semibold cursor-pointer transition">
+                        📁 Upload Single Rival Portrait
+                        <input id="customArtInput" type="file" accept="image/*" class="hidden" />
+                    </label>
+                </div>
+
+                <!-- Stage 4 (0% -> 25%): App Packaging & Permanent 30-Asset Baker -->
+                <div class="p-3 rounded-xl bg-emerald-950/20 border border-emerald-600/40 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-display font-bold text-emerald-300 text-[11px] uppercase tracking-wider">📦 Standalone App Packer</span>
+                        <span id="bakedAssetBadge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">0 / 30 Baked</span>
+                    </div>
+                    <p class="text-[11px] text-stone-300 leading-relaxed">
+                        Select your <span class="font-mono text-amber-200">IMG_4215–IMG_4244</span> files once to store them in the App Vault, then export a permanent standalone <span class="font-mono text-emerald-200">.html</span> app with all art embedded forever.
+                    </p>
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="block w-full py-2 px-3 rounded-lg bg-emerald-900/45 hover:bg-emerald-800/60 border border-emerald-500/50 text-center text-emerald-100 font-semibold cursor-pointer transition">
+                            🗂️ Batch-Import All 30 Assets
+                            <input id="batchAssetInput" type="file" accept="image/*" multiple class="hidden" />
+                        </label>
+                        <button id="exportPackagedAppBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-amber-700 to-emerald-800 hover:from-amber-600 hover:to-emerald-700 border border-amber-400/50 text-center text-white font-semibold shadow transition">
+                            💾 Export Permanent Standalone App
+                        </button>
+                    </div>
+                    <div id="packerStatusText" class="text-[10px] font-mono text-stone-400">Ready to bundle local artwork into self-contained HTML.</div>
+                    <div id="packagingPreflightList" class="pt-1.5 border-t border-emerald-800/40 text-[10px] font-mono text-emerald-300/90 space-y-0.5"></div>
+                </div>
+
+                <!-- 10 Tactical Game Board Skins -->
+                <div>
+                    <h3 class="font-display text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">10 Tactical Game Board Skins</h3>
+                    <div id="skinSelectorGrid" class="grid grid-cols-1 gap-1.5"></div>
+                </div>
+
+                <!-- 20 Grimdark Pixel-Anime Rivals -->
+                <div>
+                    <h3 class="font-display text-xs font-bold uppercase tracking-wider text-rose-400 mb-2">20 High-Court Rivals</h3>
+                    <div id="rivalSelectorGrid" class="grid grid-cols-1 gap-1.5"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Slide-Over Drawer: Match History Scroll & Out-Degree Valence -->
+    <aside id="historyDrawer" class="hidden fixed inset-0 z-40 flex justify-end">
+        <div id="historyDrawerBackdrop" class="drawer-backdrop fixed inset-0 bg-black/75 backdrop-blur-xs"></div>
+        <div class="drawer-panel relative z-10 w-full max-w-sm h-full bg-[#120d0b] border-l border-amber-700/50 flex flex-col shadow-2xl">
+            <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-base font-bold text-amber-200">Match History Scroll</h2>
+                    <p class="text-[11px] text-stone-400">Chain lineage &amp; Out-Degree Valence (V)</p>
+                </div>
+                <button id="closeHistoryDrawerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-stone-200">✕</button>
+            </div>
+            <ul id="historyList" class="p-4 overflow-y-auto space-y-2 flex-1"></ul>
+        </div>
+    </aside>
+
+    <!-- Elder Futhark Lexicon & Rules Modal Drawer -->
+    <div id="lexiconModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#120d0b] rounded-2xl max-w-2xl w-full max-h-[82vh] flex flex-col border border-amber-700/70 overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-stone-800 flex items-center justify-between bg-[#16100c]">
+                <div>
+                    <h3 class="font-display text-lg font-bold text-amber-200">Elder Futhark Lexicon &amp; Legal Shifts</h3>
+                    <p class="text-xs text-stone-400">Live phonetic index &amp; reachable neighbors from your current stave</p>
+                </div>
+                <button id="closeLexiconBtn" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold">
+                    Close ✕
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5 text-xs">
+                <div>
+                    <h4 class="font-display text-xs uppercase tracking-wider text-emerald-400 font-bold mb-2">Reachable Shifts From Active Stave</h4>
+                    <div id="reachableList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
+                <div>
+                    <h4 class="font-display text-xs uppercase tracking-wider text-amber-400 font-bold mb-2">Full Canonical Stave Corpus (3–6 Runes)</h4>
+                    <div id="fullLexiconGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stage 3 (75% -> 100%): Post-Match Summary & Dead-Zone Telemetry Modal -->
+    <div id="matchEndModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-[#120d0b] rounded-2xl max-w-md w-full border border-amber-500/60 overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-white/10 bg-gradient-to-r from-amber-950/60 to-rose-950/40 flex items-center justify-between">
+                <div>
+                    <span id="matchEndKicker" class="text-[10px] font-mono uppercase tracking-widest text-amber-400">DUEL CONCLUDED</span>
+                    <h3 id="matchEndTitle" class="font-display text-lg font-black text-amber-100">Victory in the High Court</h3>
+                </div>
+                <button id="closeMatchEndBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-stone-200">✕</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs">
+                <p id="matchEndSubtitle" class="text-stone-300 leading-relaxed"></p>
+
+                <!-- Telemetry & Draught Recap -->
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                        <div class="text-[10px] text-stone-400 uppercase">Shifts</div>
+                        <div id="summaryShifts" class="font-mono text-base font-bold text-amber-200 mt-0.5">0</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                        <div class="text-[10px] text-stone-400 uppercase">Valen 🍺</div>
+                        <div id="summaryP1Draughts" class="font-mono text-base font-bold text-emerald-300 mt-0.5">0</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                        <div id="summaryRivalLabel" class="text-[10px] text-stone-400 uppercase truncate">Rival 🍺</div>
+                        <div id="summaryP2Draughts" class="font-mono text-base font-bold text-rose-300 mt-0.5">0</div>
+                    </div>
+                </div>
+
+                <!-- Dead-Zone Telemetry Turning Point -->
+                <div class="p-3 rounded-xl bg-amber-950/25 border border-amber-700/40 space-y-1">
+                    <div class="text-[10px] font-display uppercase tracking-wider text-amber-400 font-bold">Dead-Zone Telemetry</div>
+                    <div id="summaryTelemetry" class="text-[11px] text-stone-300"></div>
+                </div>
+
+                <!-- Progression Actions -->
+                <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                    <button id="rematchBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-amber-100 transition">
+                        ↻ Rematch Rival
+                    </button>
+                    <button id="nextRivalBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-700 to-rose-800 hover:from-amber-600 hover:to-rose-700 border border-amber-400/50 font-semibold text-white shadow-lg transition">
+                        Next Rival →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        // Permanently baked Base64 asset dictionary (populated automatically on Export)
+        window.EMBEDDED_ASSETS = window.EMBEDDED_ASSETS || {};
+
+        // =========================================================================
+        // STAGE 4 (0% -> 25%): INDEXEDDB ASSET VAULT & STANDALONE HTML BUNDLER
+        // =========================================================================
+        const AssetVault = (() => {
+            const DB_NAME = 'RunastefnAssetVault';
+            const STORE_NAME = 'images';
+            const memoryCache = new Map();
+
+            function openDB() {
+                return new Promise((resolve, reject) => {
+                    if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+                    const req = indexedDB.open(DB_NAME, 1);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(STORE_NAME)) {
+                            db.createObjectStore(STORE_NAME);
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            async function put(key, dataUrl) {
+                memoryCache.set(key, dataUrl);
+                try {
+                    const db = await openDB();
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readwrite');
+                        tx.objectStore(STORE_NAME).put(dataUrl, key);
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    });
+                } catch (_) {}
+            }
+
+            async function get(key) {
+                if (window.EMBEDDED_ASSETS && window.EMBEDDED_ASSETS[key]) {
+                    return window.EMBEDDED_ASSETS[key];
+                }
+                if (memoryCache.has(key)) {
+                    return memoryCache.get(key);
+                }
+                try {
+                    const db = await openDB();
+                    const val = await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readonly');
+                        const req = tx.objectStore(STORE_NAME).get(key);
+                        req.onsuccess = () => resolve(req.result || null);
+                        req.onerror = () => reject(req.error);
+                    });
+                    if (val) memoryCache.set(key, val);
+                    return val;
+                } catch (_) {
+                    return null;
+                }
+            }
+
+            async function getAllMap() {
+                const combined = Object.assign({}, window.EMBEDDED_ASSETS || {});
+                try {
+                    const db = await openDB();
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readonly');
+                        const store = tx.objectStore(STORE_NAME);
+                        const cursorReq = store.openCursor();
+                        cursorReq.onsuccess = (e) => {
+                            const cursor = e.target.result;
+                            if (cursor) {
+                                combined[cursor.key] = cursor.value;
+                                memoryCache.set(cursor.key, cursor.value);
+                                cursor.continue();
+                            } else {
+                                resolve();
+                            }
+                        };
+                        cursorReq.onerror = () => reject(cursorReq.error);
+                    });
+                } catch (_) {}
+                for (const [k, v] of memoryCache.entries()) {
+                    combined[k] = v;
+                }
+                return combined;
+            }
+
+            return { put, get, getAllMap };
+        })();
+
+        // =========================================================================
+        // STAGE 2 (0% -> 25%): 20-RIVAL COURT ROSTER & 10 TACTICAL BOARD SKINS
+        // =========================================================================
+        const BOARD_SKINS = Object.freeze([
+            { id: 'bog-oak', name: '01 · Carved Bog-Oak & Ember', previewImg: 'IMG_4235.jpeg', accent: '#f59e0b' },
+            { id: 'draugr-bone', name: '02 · Draugr Bone & Dried Blood', previewImg: 'IMG_4236.jpeg', accent: '#ef4444' },
+            { id: 'obsidian-silver', name: '03 · Obsidian Glass & Moon-Silver', previewImg: 'IMG_4237.jpeg', accent: '#cbd5e1' },
+            { id: 'frost-steel', name: '04 · Valkyrie Frost-Steel', previewImg: 'IMG_4238.jpeg', accent: '#38bdf8' },
+            { id: 'velvet-boudoir', name: '05 · Velvet Boudoir & Rose-Gold', previewImg: 'IMG_4239.jpeg', accent: '#f472b6' },
+            { id: 'verdigris-brass', name: '06 · Alchemist Verdigris Brass', previewImg: 'IMG_4240.jpeg', accent: '#10b981' },
+            { id: 'cathedral-slate', name: '07 · Ashen Cathedral Slate', previewImg: 'IMG_4241.jpeg', accent: '#eab308' },
+            { id: 'wyrm-cinder', name: '08 · Wyrm-Scale & Cinder', previewImg: 'IMG_4242.jpeg', accent: '#f97316' },
+            { id: 'ivory-relic', name: '09 · Ivory Relic & Rosary Chain', previewImg: 'IMG_4243.jpeg', accent: '#e7e5e4' },
+            { id: 'astral-abyss', name: '10 · Astral Abyss (Endgame)', previewImg: 'IMG_4244.jpeg', accent: '#c084fc' }
+        ]);
+
+        const RIVAL_ROSTER = Object.freeze([
+            { id: 'soren', num: '01', name: 'Lady Soren', title: 'Wolf-Crested Valkyrie', portraitImg: 'watermarked_img_5982208604769690134.jpg', defaultSkin: 'bog-oak', primary: '#2d1118', secondary: '#0d070a', aura: 'rgba(225, 29, 72, 0.32)', taunt: '“Another horn, little lord? Your vowels are trembling.”' },
+            { id: 'freja', num: '02', name: 'Lady Freja', title: 'The Blood-Mead Matriarch', portraitImg: 'IMG_4215.jpeg', defaultSkin: 'velvet-boudoir', primary: '#3b0f19', secondary: '#120609', aura: 'rgba(220, 38, 38, 0.35)', taunt: '“Lean closer to the hearth… let me pour your forfeit.”' },
+            { id: 'astrid', num: '03', name: 'Sister Astrid', title: 'Fallen Abbess of the Ash-Choir', portraitImg: 'IMG_4216.jpeg', defaultSkin: 'cathedral-slate', primary: '#1f1824', secondary: '#09070c', aura: 'rgba(168, 85, 247, 0.25)', taunt: '“Forgive me, Father, for the consonant trap I am about to lay.”' },
+            { id: 'brynhild', num: '04', name: 'Valkyrie Brynhild', title: 'Shieldmaiden Off-Duty', portraitImg: 'IMG_4217.jpeg', defaultSkin: 'wyrm-cinder', primary: '#2b1b14', secondary: '#0d0806', aura: 'rgba(249, 115, 22, 0.28)', taunt: '“D-don’t stare at my cloak! Watch the rune stave, whelp!”' },
+            { id: 'morrigan', num: '05', name: 'Morrigan', title: 'The Raven-Feather Seeress', portraitImg: 'IMG_4218.jpeg', defaultSkin: 'astral-abyss', primary: '#161329', secondary: '#070612', aura: 'rgba(139, 92, 246, 0.34)', taunt: '“My ravens already whispered your final three shifts.”' },
+            { id: 'ylva', num: '06', name: 'Countess Ylva', title: 'Pale Heiress of Frost-Keep', portraitImg: 'IMG_4220.jpeg', defaultSkin: 'frost-steel', primary: '#102233', secondary: '#060d14', aura: 'rgba(56, 189, 248, 0.3)', taunt: '“How quaint—you think a common three-rune root can pierce my court?”' },
+            { id: 'helga', num: '07', name: 'Helga', title: 'The Forge-Master’s Daughter', portraitImg: 'IMG_4221.jpeg', defaultSkin: 'wyrm-cinder', primary: '#33160c', secondary: '#120704', aura: 'rgba(234, 88, 12, 0.36)', taunt: '“Careful—this iron stave bites harder than the forge!”' },
+            { id: 'sigrid', num: '08', name: 'Sigrid', title: 'The Chained Oracle of Wyrd', portraitImg: 'IMG_4222.jpeg', defaultSkin: 'obsidian-silver', primary: '#112426', secondary: '#060e10', aura: 'rgba(45, 212, 191, 0.28)', taunt: '“Blindfolded, yet I see every dead end you walk toward.”' },
+            { id: 'thyra', num: '09', name: 'Thyra', title: 'Fenrir’s Hound-Mistress', portraitImg: 'IMG_4223.jpeg', defaultSkin: 'draugr-bone', primary: '#291811', secondary: '#0d0705', aura: 'rgba(217, 119, 6, 0.3)', taunt: '“Run if you like, little hare—my wolves love a cornered prey.”' },
+            { id: 'eira', num: '10', name: 'Eira', title: 'The Alchemist of Black Nightshade', portraitImg: 'IMG_4224.jpeg', defaultSkin: 'verdigris-brass', primary: '#0f291e', secondary: '#05120c', aura: 'rgba(16, 185, 129, 0.34)', taunt: '“Oops—mind the fumes! That draught might make you dizzy.”' },
+            { id: 'gudrun', num: '11', name: 'Gudrun', title: 'Corsair Queen of the Iron Fjords', portraitImg: 'IMG_4225.jpeg', defaultSkin: 'bog-oak', primary: '#16222b', secondary: '#070c10', aura: 'rgba(245, 158, 11, 0.28)', taunt: '“Drink up, landlubber—the sea claims those who hesitate!”' },
+            { id: 'svala', num: '12', name: 'Svala', title: 'The Doll-Jointed Clockwork Maiden', portraitImg: 'IMG_4226.jpeg', defaultSkin: 'verdigris-brass', primary: '#261e16', secondary: '#0c0906', aura: 'rgba(251, 191, 36, 0.3)', taunt: '“Tick… tock… my runic core calculates a 99.4% checkmate.”' },
+            { id: 'ragna', num: '13', name: 'Ragna', title: 'Berserker Countess of the Crimson Jarl', portraitImg: 'IMG_4227.jpeg', defaultSkin: 'draugr-bone', primary: '#331111', secondary: '#120505', aura: 'rgba(239, 68, 68, 0.36)', taunt: '“Hah! Finally a rival with enough spine to reach five runes!”' },
+            { id: 'liv', num: '14', name: 'Liv', title: 'The Whispering Courtesan of Uppsal', portraitImg: 'IMG_4228.jpeg', defaultSkin: 'velvet-boudoir', primary: '#361024', secondary: '#12050c', aura: 'rgba(244, 114, 182, 0.36)', taunt: '“One more misstep, darling, and you owe me far more than ale…”' },
+            { id: 'hilda', num: '15', name: 'Hilda', title: 'The Plague-Doctor Inquisitor', portraitImg: 'IMG_4229.jpeg', defaultSkin: 'cathedral-slate', primary: '#181c20', secondary: '#07090b', aura: 'rgba(148, 163, 184, 0.26)', taunt: '“Every illegal consonant is a sin—and I love issuing penance.”' },
+            { id: 'solveig', num: '16', name: 'Solveig', title: 'The Hearth-Warden’s Widow', portraitImg: 'IMG_4230.jpeg', defaultSkin: 'ivory-relic', primary: '#261b14', secondary: '#0d0906', aura: 'rgba(217, 119, 6, 0.25)', taunt: '“Stay by the fire a little longer… there is no rush to lose.”' },
+            { id: 'kara', num: '17', name: 'Kára', title: 'Storm-Caller of the Valkyrie Choir', portraitImg: 'IMG_4231.jpeg', defaultSkin: 'frost-steel', primary: '#111d30', secondary: '#060a12', aura: 'rgba(96, 165, 250, 0.38)', taunt: '“Thunder answers my runes! Let’s see your stave weather the gale!”' },
+            { id: 'ingrid', num: '18', name: 'Ingrid', title: 'The Tax-Collector of the Obsidian Crown', portraitImg: 'IMG_4232.jpeg', defaultSkin: 'ivory-relic', primary: '#241b12', secondary: '#0b0805', aura: 'rgba(234, 179, 8, 0.3)', taunt: '“Your draught debt is compounding with interest, Lord Valen.”' },
+            { id: 'disa', num: '19', name: 'Disa', title: 'The Barrow-Wight Princess', portraitImg: 'IMG_4233.jpeg', defaultSkin: 'obsidian-silver', primary: '#0f2424', secondary: '#050d0d', aura: 'rgba(52, 211, 153, 0.3)', taunt: '“Join me in the quiet dark… where no legal shifts remain…”' },
+            { id: 'skadi', num: '20', name: 'Queen Skadi', title: 'Sovereign of the Endless Winter', portraitImg: 'IMG_4234.jpeg', defaultSkin: 'frost-steel', primary: '#122036', secondary: '#060b14', aura: 'rgba(125, 211, 252, 0.38)', taunt: '“Kneel before the winter throne. Your chain ends in frost.”' }
+        ]);
+
+        // =========================================================================
+        // STAGE 1 (0% -> 25%): HARDENED CORE DATA STRUCTURES & STATE ENGINE
+        // =========================================================================
+        const ELDER_FUTHARK = Object.freeze([
+            { glyph: 'ᚠ', phoneme: 'F', name: 'Fehu', type: 'C' },
+            { glyph: 'ᚢ', phoneme: 'U', name: 'Uruz', type: 'V' },
+            { glyph: 'ᚦ', phoneme: 'TH', name: 'Thurisaz', type: 'C' },
+            { glyph: 'ᚨ', phoneme: 'A', name: 'Ansuz', type: 'V' },
+            { glyph: 'ᚱ', phoneme: 'R', name: 'Raidho', type: 'C' },
+            { glyph: 'ᚲ', phoneme: 'K', name: 'Kenaz', type: 'C' },
+            { glyph: 'ᚷ', phoneme: 'G', name: 'Gebo', type: 'C' },
+            { glyph: 'ᚹ', phoneme: 'W', name: 'Wunjo', type: 'C' },
+            { glyph: 'ᚺ', phoneme: 'H', name: 'Hagalaz', type: 'C' },
+            { glyph: 'ᚾ', phoneme: 'N', name: 'Nauthiz', type: 'C' },
+            { glyph: 'ᛁ', phoneme: 'I', name: 'Isa', type: 'V' },
+            { glyph: 'ᛃ', phoneme: 'J', name: 'Jera', type: 'C' },
+            { glyph: 'ᛇ', phoneme: 'EI', name: 'Eihwaz', type: 'V' },
+            { glyph: 'ᛈ', phoneme: 'P', name: 'Perthro', type: 'C' },
+            { glyph: 'ᛉ', phoneme: 'Z', name: 'Algiz', type: 'C' },
+            { glyph: 'ᛊ', phoneme: 'S', name: 'Sowilo', type: 'C' },
+            { glyph: 'ᛏ', phoneme: 'T', name: 'Tiwaz', type: 'C' },
+            { glyph: 'ᛒ', phoneme: 'B', name: 'Berkano', type: 'C' },
+            { glyph: 'ᛖ', phoneme: 'E', name: 'Ehwaz', type: 'V' },
+            { glyph: 'ᛗ', phoneme: 'M', name: 'Mannaz', type: 'C' },
+            { glyph: 'ᛚ', phoneme: 'L', name: 'Laguz', type: 'C' },
+            { glyph: 'ᛜ', phoneme: 'NG', name: 'Ingwaz', type: 'C' },
+            { glyph: 'ᛞ', phoneme: 'D', name: 'Dagaz', type: 'C' },
+            { glyph: 'ᛟ', phoneme: 'O', name: 'Othala', type: 'V' }
+        ]);
+
+        // Curated starting anchors & race pairs for replayability
+        const ANCHOR_SCENARIOS = Object.freeze([
+            { anchor: ['ᚠ', 'ᚢ', 'ᚦ'], target: ['ᚹ', 'ᛟ', 'ᚱ'], label: 'F-U-TH → W-O-R' },
+            { anchor: ['ᛒ', 'ᚨ', 'ᚱ'], target: ['ᚺ', 'ᛖ', 'ᛚ'], label: 'B-A-R → H-E-L' },
+            { anchor: ['ᛊ', 'ᛟ', 'ᛚ'], target: ['ᛗ', 'ᚨ', 'ᚾ'], label: 'S-O-L → M-A-N' },
+            { anchor: ['ᚲ', 'ᛁ', 'ᚾ'], target: ['ᛊ', 'ᛟ', 'ᛜ'], label: 'K-I-N → S-O-NG' }
+        ]);
+
+        const CLOCK_CONFIGS = Object.freeze({
+            standard: { seconds: 90, label: '90s / Turn' },
+            blitz: { seconds: 30, label: '30s / Turn' },
+            async: { seconds: null, label: 'Courier Mode' }
+        });
+
+        const GAME_STATE = {
+            mode: 'attrition',        // 'attrition' | 'race'
+            difficulty: 'courtier',   // 'novice' | 'courtier' | 'grandmaster'
+            clockMode: 'standard',    // 'standard' | 'blitz' | 'async'
+            rivalId: 'soren',         // Active Rival Portrait ID (01-20)
+            skinId: 'bog-oak',        // Active Board Skin ID (01-10)
+            customBackdropUrl: null,  // Optional user-loaded local/custom portrait URL
+            anchorRunes: ['ᚠ', 'ᚢ', 'ᚦ'],
+            currentRunes: ['ᚠ', 'ᚢ', 'ᚦ'],
+            targetRunes: ['ᚹ', 'ᛟ', 'ᚱ'],
+            selectedIndex: 0,
+            insertMode: false,
+            turn: 1,                  // 1 = Player, 2 = Rival AI
+            isProcessingTurn: false,  // Re-entrancy lock against double clicks / race conditions
+            draughts: { 1: 0, 2: 0 },
+            visited: new Set(['ᚠᚢᚦ']),
+            history: [],              // Stores { player, wordStr, phonetic, meaning, valence }
+            timerInterval: null,
+            secondsRemaining: 90,
+            gameOver: false,
+            soundEnabled: true,
+            hintsEnabled: false,
+            stats: { wins: 0, losses: 0, checkmates: 0 }
+        };
+
+        // =========================================================================
+        // STAGE 3 (0% -> 25%): PROCEDURAL WEB AUDIO SYNTHESIZER (ZERO EXTERNAL URLS)
+        // =========================================================================
+        const SoundFX = (() => {
+            let ctx = null;
+            function ensureCtx() {
+                if (!GAME_STATE.soundEnabled) return null;
+                if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    ctx = new AudioCtx();
+                }
+                if (ctx && ctx.state === 'suspended') {
+                    ctx.resume().catch(() => {});
+                }
+                return ctx;
+            }
+            function playTone(freq, type, duration, gainVal = 0.08, endFreq = null) {
+                try {
+                    const ac = ensureCtx();
+                    if (!ac) return;
+                    const osc = ac.createOscillator();
+                    const gain = ac.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, ac.currentTime);
+                    if (endFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(endFreq, ac.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(gainVal, ac.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(ac.destination);
+                    osc.start();
+                    osc.stop(ac.currentTime + duration);
+                } catch (_) {}
+            }
+            return {
+                select: () => playTone(320, 'triangle', 0.07, 0.05, 420),
+                etch: () => {
+                    playTone(220, 'sine', 0.16, 0.09, 440);
+                    setTimeout(() => playTone(554.37, 'triangle', 0.22, 0.06), 60);
+                },
+                error: () => playTone(140, 'sawtooth', 0.22, 0.07, 85),
+                victory: () => {
+                    playTone(392.0, 'triangle', 0.25, 0.09);
+                    setTimeout(() => playTone(493.88, 'triangle', 0.25, 0.09), 110);
+                    setTimeout(() => playTone(587.33, 'triangle', 0.45, 0.11), 220);
+                }
+            };
+        })();
+
+        // Safe DOM lookup helper to prevent null-reference crashes
+        function getEl(id) {
+            const el = document.getElementById(id);
+            if (!el) {
+                console.warn(`[Rúnastefn] Missing DOM node: #${id}`);
+            }
+            return el;
+        }
+
+        function getActiveRival() {
+            return RIVAL_ROSTER.find(r => r.id === GAME_STATE.rivalId) || RIVAL_ROSTER[0];
+        }
+
+        function loadCourtStats() {
+            try {
+                const raw = localStorage.getItem('runastefn_court_stats');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    GAME_STATE.stats = {
+                        wins: Number(parsed.wins) || 0,
+                        losses: Number(parsed.losses) || 0,
+                        checkmates: Number(parsed.checkmates) || 0
+                    };
+                }
+            } catch (_) {}
+            renderCourtStats();
+        }
+
+        function recordMatchOutcome(playerWon, wasCheckmate = false) {
+            if (playerWon) {
+                GAME_STATE.stats.wins += 1;
+                if (wasCheckmate) GAME_STATE.stats.checkmates += 1;
+            } else {
+                GAME_STATE.stats.losses += 1;
+            }
+            try {
+                localStorage.setItem('runastefn_court_stats', JSON.stringify(GAME_STATE.stats));
+            } catch (_) {}
+            renderCourtStats();
+        }
+
+        function renderCourtStats() {
+            const summary = getEl('courtStatsSummary');
+            if (summary) {
+                const { wins, losses, checkmates } = GAME_STATE.stats;
+                summary.textContent = `${wins} Wins · ${losses} Losses · ${checkmates} Checkmates`;
+            }
+        }
+
+        // =========================================================================
+        // STAGE 1 (25% -> 50%): EXPANDED LEXICON, HARDENED VALIDATOR & DUEL CLOCK
+        // =========================================================================
+        const LEXICON = Object.freeze({
+            // 3-Rune Foundational Roots
+            'ᚠᚢᚦ': { phonetic: 'F-U-TH', meaning: 'Primordial spark / root' },
+            'ᚠᚨᚦ': { phonetic: 'F-A-TH', meaning: 'Embrace / fathom' },
+            'ᚹᚨᚦ': { phonetic: 'W-A-TH', meaning: 'Ford / shallow crossing' },
+            'ᚠᚨᚱ': { phonetic: 'F-A-R', meaning: 'Journey / passage' },
+            'ᚹᚨᚱ': { phonetic: 'W-A-R', meaning: 'Wary / defense' },
+            'ᚹᛟᚱ': { phonetic: 'W-O-R', meaning: 'Weary / spent spirit' },
+            'ᚠᛟᚱ': { phonetic: 'F-O-R', meaning: 'Furrow / before' },
+            'ᚦᛟᚱ': { phonetic: 'TH-O-R', meaning: 'Thunder / boldness' },
+            'ᛒᚨᚱ': { phonetic: 'B-A-R', meaning: 'Barrow / bare' },
+            'ᛒᛖᚱ': { phonetic: 'B-E-R', meaning: 'Bear / carry' },
+            'ᚺᛖᚱ': { phonetic: 'H-E-R', meaning: 'Host / warband' },
+            'ᚺᛖᛚ': { phonetic: 'H-E-L', meaning: 'Concealed realm / hall' },
+            'ᚹᛖᛚ': { phonetic: 'W-E-L', meaning: 'Wellspring / fortune' },
+            'ᛊᛟᛚ': { phonetic: 'S-O-L', meaning: 'Sun / hearth-light' },
+            'ᛊᛟᚾ': { phonetic: 'S-O-N', meaning: 'Son / kinsman' },
+            'ᛗᛟᚾ': { phonetic: 'M-O-N', meaning: 'Moon / mind' },
+            'ᛗᚨᚾ': { phonetic: 'M-A-N', meaning: 'Mortal / thinker' },
+            'ᛞᚨᚷ': { phonetic: 'D-A-G', meaning: 'Day / dawn' },
+            'ᛚᚨᚷ': { phonetic: 'L-A-G', meaning: 'Law / water' },
+            'ᚲᛁᚾ': { phonetic: 'K-I-N', meaning: 'Bloodline / clan' },
+            'ᚲᛁᛜ': { phonetic: 'K-I-NG', meaning: 'Sovereign / chieftain' },
+            'ᚱᛁᛜ': { phonetic: 'R-I-NG', meaning: 'Oath-ring / circle' },
+            'ᛊᛁᛜ': { phonetic: 'S-I-NG', meaning: 'Chant / incantation' },
+            'ᚹᛁᛜ': { phonetic: 'W-I-NG', meaning: 'Flight / omen-wing' },
+            'ᚠᚢᚱ': { phonetic: 'F-U-R', meaning: 'Fire / pine-torch' },
+            'ᚷᚢᚦ': { phonetic: 'G-U-TH', meaning: 'Battle-cry / deity' },
+            'ᛒᚨᚦ': { phonetic: 'B-A-TH', meaning: 'Warming hearth-water' },
+            'ᚹᛁᚦ': { phonetic: 'W-I-TH', meaning: 'Binding / against' },
+            'ᛚᚨᚦ': { phonetic: 'L-A-TH', meaning: 'Summons / invitation' },
+            'ᚠᚨᚾ': { phonetic: 'F-A-N', meaning: 'Fen / banner' },
+            'ᛒᚨᚾ': { phonetic: 'B-A-N', meaning: 'Proclamation / curse' },
+            'ᚠᛟᛚ': { phonetic: 'F-O-L', meaning: 'Foal / swift runner' },
+            'ᚦᚨᚱ': { phonetic: 'TH-A-R', meaning: 'There / yonder post' },
+            'ᚦᛟᚾ': { phonetic: 'TH-O-N', meaning: 'Thence / decree' },
+            'ᛒᛖᚾ': { phonetic: 'B-E-N', meaning: 'Wound / prayer-boon' },
+            'ᚺᚨᚱ': { phonetic: 'H-A-R', meaning: 'Hoary / high one' },
+            'ᚺᚨᛚ': { phonetic: 'H-A-L', meaning: 'Mead-hall / stone' },
+            'ᚹᚨᛚ': { phonetic: 'W-A-L', meaning: 'Slain / rampart' },
+            'ᚹᛁᛚ': { phonetic: 'W-I-L', meaning: 'Resolve / desire' },
+            'ᛊᚨᛚ': { phonetic: 'S-A-L', meaning: 'Great hall / tribute' },
+            'ᛊᚢᚾ': { phonetic: 'S-U-N', meaning: 'True sun / south' },
+            'ᛗᛟᛞ': { phonetic: 'M-O-D', meaning: 'Courage / wrathful spirit' },
+            'ᚹᛟᛞ': { phonetic: 'W-O-D', meaning: 'Frenzy / inspiration' },
+            'ᚹᛁᚾ': { phonetic: 'W-I-N', meaning: 'Joy / kinsman-friend' },
+            'ᚲᛖᚾ': { phonetic: 'K-E-N', meaning: 'Torch / lore-sight' },
+            'ᚱᚢᚾ': { phonetic: 'R-U-N', meaning: 'Mystery / carved whisper' },
+            'ᛊᛟᛜ': { phonetic: 'S-O-NG', meaning: 'Ballad / skaldic lay' },
+
+            // 4-Rune Tactical Staves
+            'ᚹᚨᚱᛞ': { phonetic: 'W-A-R-D', meaning: 'Guardian / watch' },
+            'ᚹᛟᚱᛞ': { phonetic: 'W-O-R-D', meaning: 'Spoken oath / decree' },
+            'ᚠᛟᚱᛞ': { phonetic: 'F-O-R-D', meaning: 'River crossing' },
+            'ᚺᚨᚱᛞ': { phonetic: 'H-A-R-D', meaning: 'Unyielding / stern' },
+            'ᚺᚨᚾᛞ': { phonetic: 'H-A-N-D', meaning: 'Grip / pledge' },
+            'ᛚᚨᚾᛞ': { phonetic: 'L-A-N-D', meaning: 'Domain / estate' },
+            'ᛒᚨᚾᛞ': { phonetic: 'B-A-N-D', meaning: 'Fetter / fellowship' },
+            'ᛒᛟᚾᛞ': { phonetic: 'B-O-N-D', meaning: 'Yeoman / binding tie' },
+            'ᚺᛖᛚᛗ': { phonetic: 'H-E-L-M', meaning: 'Crown / rudder' },
+            'ᚺᛟᛚᛗ': { phonetic: 'H-O-L-M', meaning: 'Islet / dueling ground' },
+            'ᚺᛟᛚᛞ': { phonetic: 'H-O-L-D', meaning: 'Stronghold / loyalty' },
+            'ᚷᛟᛚᛞ': { phonetic: 'G-O-L-D', meaning: 'Tribute / treasure' },
+            'ᚠᛟᛚᚲ': { phonetic: 'F-O-L-K', meaning: 'People / retinue' },
+            'ᚹᛟᛚᚠ': { phonetic: 'W-O-L-F', meaning: 'Outlaw / predator' },
+            'ᛒᛖᚱᚷ': { phonetic: 'B-E-R-G', meaning: 'Mountain / refuge' },
+            'ᛒᚢᚱᚷ': { phonetic: 'B-U-R-G', meaning: 'Fortified borough' },
+            'ᛒᚱᛁᛜ': { phonetic: 'B-R-I-NG', meaning: 'Offer / carry forth' },
+            'ᚱᚢᚾᚨ': { phonetic: 'R-U-N-A', meaning: 'Whispered secret / rune' },
+            'ᛗᚨᚾᚨ': { phonetic: 'M-A-N-A', meaning: 'Ancestral memory' },
+            'ᚠᚨᚱᚨ': { phonetic: 'F-A-R-A', meaning: 'Wayfarer / expedition' },
+            'ᚹᚨᚱᚾ': { phonetic: 'W-A-R-N', meaning: 'Heed / foreboding' },
+            'ᛒᚨᚱᚾ': { phonetic: 'B-A-R-N', meaning: 'Child / heir of the hall' },
+            'ᚺᛖᚱᛞ': { phonetic: 'H-E-R-D', meaning: 'Flock / retinue guard' },
+            'ᚹᛖᛚᛞ': { phonetic: 'W-E-L-D', meaning: 'Wield / command' },
+            'ᛊᛟᛚᛞ': { phonetic: 'S-O-L-D', meaning: 'Paid retainer / wage' },
+            'ᛊᚨᚾᛞ': { phonetic: 'S-A-N-D', meaning: 'Shore / hourglass grit' },
+            'ᛒᛟᛚᛞ': { phonetic: 'B-O-L-D', meaning: 'Daring / noble-hearted' },
+            'ᚠᛟᚱᛗ': { phonetic: 'F-O-R-M', meaning: 'Shape / rite' },
+            'ᚹᛟᚱᛗ': { phonetic: 'W-O-R-M', meaning: 'Serpent / wyrm' },
+            'ᚹᚱᚨᚦ': { phonetic: 'W-R-A-TH', meaning: 'Fury / twisted wrath' },
+
+            // 5- and 6-Rune High-Court Endgame Compounds
+            'ᛒᚱᚨᚾᛞ': { phonetic: 'B-R-A-N-D', meaning: 'Torch / tempered blade' },
+            'ᚷᚱᚨᚾᛞ': { phonetic: 'G-R-A-N-D', meaning: 'Gravel / broad shore' },
+            'ᛊᛏᚱᚨᚾᛞ': { phonetic: 'S-T-R-A-N-D', meaning: 'Coastline / thread (High-leverage 6-rune lock)' },
+            'ᛊᚹᛟᚱᛞ': { phonetic: 'S-W-O-R-D', meaning: 'Longsword / judgement' },
+            'ᛊᚹᚨᚱᛞ': { phonetic: 'S-W-A-R-D', meaning: 'Turf / ancestral soil' },
+            'ᛊᛏᛟᚱᛗ': { phonetic: 'S-T-O-R-M', meaning: 'Tempest / assault' },
+            'ᚹᚱᚨᛁᚦ': { phonetic: 'W-R-A-I-TH', meaning: 'Specter / shadow-oath' },
+            'ᛊᚲᚨᛚᛞ': { phonetic: 'S-K-A-L-D', meaning: 'Court poet / chronicler' },
+            'ᛊᚲᛁᛚᛞ': { phonetic: 'S-K-I-L-D', meaning: 'Shield / heraldic crest' },
+            'ᚦᚱᛟᚾᚷ': { phonetic: 'TH-R-O-NG', meaning: 'Press of nobles / crowd' },
+            'ᚦᚱᛟᚾᛖ': { phonetic: 'TH-R-O-N-E', meaning: 'High seat / sovereignty' },
+            'ᚹᛁᛉᛞᛟᛗ': { phonetic: 'W-I-Z-D-O-M', meaning: 'Lore-mastery / foresight' },
+            'ᚠᚱᛁᛞᛟᛗ': { phonetic: 'F-R-I-D-O-M', meaning: 'Peace-right / autonomy' }
+        });
+
+        const VALID_GLYPH_SET = new Set(ELDER_FUTHARK.map(r => r.glyph));
+        const RUNE_META_MAP = Object.freeze(
+            ELDER_FUTHARK.reduce((acc, item) => {
+                acc[item.glyph] = item;
+                return acc;
+            }, {})
+        );
+
+        // Checks whether adjacent identical consonants violate the No-Double-Consonant Law
+        function hasDoubleConsonant(runeArray) {
+            if (!Array.isArray(runeArray)) return true;
+            for (let i = 0; i < runeArray.length - 1; i++) {
+                const curr = RUNE_META_MAP[runeArray[i]];
+                const next = RUNE_META_MAP[runeArray[i + 1]];
+                if (!curr || !next) return true;
+                if (curr.type === 'C' && curr.glyph === next.glyph) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Verifies Levenshtein edit distance === 1 (substitution, insertion, or deletion)
+        function isSingleRuneShift(prevArr, nextArr) {
+            if (!Array.isArray(prevArr) || !Array.isArray(nextArr)) return false;
+            const lenDiff = Math.abs(prevArr.length - nextArr.length);
+            if (lenDiff > 1) return false;
+
+            if (lenDiff === 0) {
+                let diffs = 0;
+                for (let i = 0; i < prevArr.length; i++) {
+                    if (prevArr[i] !== nextArr[i]) diffs++;
+                }
+                return diffs === 1;
+            }
+
+            const shorter = prevArr.length < nextArr.length ? prevArr : nextArr;
+            const longer = prevArr.length < nextArr.length ? nextArr : prevArr;
+            let i = 0;
+            let j = 0;
+            let skipped = false;
+
+            while (i < shorter.length && j < longer.length) {
+                if (shorter[i] === longer[j]) {
+                    i++;
+                    j++;
+                } else {
+                    if (skipped) return false;
+                    skipped = true;
+                    j++;
+                }
+            }
+            return true;
+        }
+
+        // Deterministic 5-step validation pipeline with try/catch hardening
+        function validateMove(candidateArr, currentArr = GAME_STATE.currentRunes, visitedSet = GAME_STATE.visited) {
+            try {
+                if (!Array.isArray(candidateArr)) {
+                    return { valid: false, reason: 'Malformed rune stave sequence.' };
+                }
+
+                // Check 1: Bounds & Valid Elder Futhark glyphs
+                if (candidateArr.length < 3 || candidateArr.length > 6) {
+                    return { valid: false, reason: 'Stave must contain between 3 and 6 Elder Futhark runes.' };
+                }
+                if (GAME_STATE.mode === 'race' && candidateArr.length !== GAME_STATE.targetRunes.length) {
+                    return { valid: false, reason: `Fledgling's Race locks stave length at ${GAME_STATE.targetRunes.length} runes.` };
+                }
+                for (const g of candidateArr) {
+                    if (!VALID_GLYPH_SET.has(g)) {
+                        return { valid: false, reason: `Unknown glyph "${g}" outside Elder Futhark.` };
+                    }
+                }
+
+                // Check 2: Single-Rune Mutation (Edit Distance = 1)
+                if (!isSingleRuneShift(currentArr, candidateArr)) {
+                    return { valid: false, reason: 'Law I Violation: Alter, insert, or delete exactly ONE rune.' };
+                }
+
+                // Check 3: No Double Consonants
+                if (hasDoubleConsonant(candidateArr)) {
+                    return { valid: false, reason: 'Law II Violation: Consecutive identical consonants are forbidden.' };
+                }
+
+                const wordStr = candidateArr.join('');
+
+                // Check 4: Non-Repetition of Staves
+                if (visitedSet.has(wordStr)) {
+                    return { valid: false, reason: `Law III Violation: "${wordStr}" was already etched into this match's ledger.` };
+                }
+
+                // Check 5: Canonical Lexicon Presence
+                const entry = LEXICON[wordStr];
+                if (!entry) {
+                    return { valid: false, reason: `"${wordStr}" is not recognized in the Elder Futhark phonetic corpus.` };
+                }
+
+                return { valid: true, wordStr, entry };
+            } catch (err) {
+                console.error('[Rúnastefn] Validation pipeline error:', err);
+                return { valid: false, reason: 'Internal validation fault. Please try another rune.' };
+            }
+        }
+
+        // Computes all legal unvisited single-rune shifts from any stave (Out-Degree Valence)
+        function getLegalNeighbors(runeArr = GAME_STATE.currentRunes, visitedSet = GAME_STATE.visited) {
+            const neighbors = [];
+            try {
+                for (const wordStr of Object.keys(LEXICON)) {
+                    if (visitedSet.has(wordStr)) continue;
+                    const candidateArr = Array.from(wordStr);
+                    if (GAME_STATE.mode === 'race' && candidateArr.length !== GAME_STATE.targetRunes.length) continue;
+                    if (!hasDoubleConsonant(candidateArr) && isSingleRuneShift(runeArr, candidateArr)) {
+                        neighbors.push({
+                            wordStr,
+                            runes: candidateArr,
+                            phonetic: LEXICON[wordStr].phonetic,
+                            meaning: LEXICON[wordStr].meaning
+                        });
+                    }
+                }
+            } catch (err) {
+                console.error('[Rúnastefn] Graph neighbor scan failed:', err);
+            }
+            return neighbors;
+        }
+
+        // Duel Candle Timer Engine (Live Blitz / Tavern Standard / Async Courier)
+        function stopTurnTimer() {
+            if (GAME_STATE.timerInterval) {
+                clearInterval(GAME_STATE.timerInterval);
+                GAME_STATE.timerInterval = null;
+            }
+        }
+
+        function updateTimerDisplay() {
+            const timerDisplay = getEl('timerDisplay');
+            const timerBar = getEl('timerBar');
+            const clockModeTag = getEl('clockModeTag');
+            const courierBtn = getEl('courierPassBtn');
+            const cfg = CLOCK_CONFIGS[GAME_STATE.clockMode] || CLOCK_CONFIGS.standard;
+
+            if (clockModeTag) clockModeTag.textContent = cfg.label;
+
+            if (!cfg.seconds) {
+                if (timerDisplay) timerDisplay.textContent = 'ASYNC';
+                if (timerBar) {
+                    timerBar.style.width = '100%';
+                    timerBar.className = 'h-full bg-emerald-500 transition-all duration-500';
+                }
+                if (courierBtn) courierBtn.classList.remove('hidden');
+                return;
+            }
+
+            if (courierBtn) courierBtn.classList.add('hidden');
+            const mins = String(Math.floor(GAME_STATE.secondsRemaining / 60)).padStart(2, '0');
+            const secs = String(GAME_STATE.secondsRemaining % 60).padStart(2, '0');
+            if (timerDisplay) timerDisplay.textContent = `${mins}:${secs}`;
+
+            if (timerBar) {
+                const pct = Math.max(0, Math.min(100, (GAME_STATE.secondsRemaining / cfg.seconds) * 100));
+                timerBar.style.width = `${pct}%`;
+                timerBar.className = pct <= 25
+                    ? 'h-full bg-rose-500 transition-all duration-500'
+                    : 'h-full bg-amber-500 transition-all duration-500';
+            }
+        }
+
+        function handleTimeOut() {
+            stopTurnTimer();
+            if (GAME_STATE.gameOver) return;
+            GAME_STATE.gameOver = true;
+            const playerWon = GAME_STATE.turn !== 1;
+            recordMatchOutcome(playerWon, false);
+            const rivalName = getActiveRival().name;
+            const loser = GAME_STATE.turn === 1 ? 'Lord Valen (You)' : rivalName;
+            const winner = GAME_STATE.turn === 1 ? rivalName : 'Lord Valen (You)';
+            updatePlayerCards();
+            const msg = `⏳ The Duel Candle burned out on ${loser}! Victory awarded to ${winner} by Law IV Forfeit.`;
+            setStatusToast(msg, 'victory');
+            openMatchEndModal(playerWon, 'Law IV Candle Forfeit', msg);
+        }
+
+        function startTurnTimer() {
+            stopTurnTimer();
+            const cfg = CLOCK_CONFIGS[GAME_STATE.clockMode] || CLOCK_CONFIGS.standard;
+            GAME_STATE.secondsRemaining = cfg.seconds || 0;
+            updateTimerDisplay();
+
+            if (!cfg.seconds || GAME_STATE.gameOver) return;
+
+            GAME_STATE.timerInterval = setInterval(() => {
+                if (GAME_STATE.gameOver) {
+                    stopTurnTimer();
+                    return;
+                }
+                GAME_STATE.secondsRemaining--;
+                updateTimerDisplay();
+                if (GAME_STATE.secondsRemaining <= 0) {
+                    handleTimeOut();
+                }
+            }, 1000);
+        }
+
+        // =========================================================================
+        // STAGE 1 (50% -> 75%): HARDENED UI RENDERERS, TELEMETRY & MOVE COMMITMENT
+        // =========================================================================
+        function setStatusToast(message, tone = 'neutral') {
+            const toast = getEl('statusToast');
+            const stavePanel = getEl('activeStavePanel');
+            if (tone === 'error') {
+                SoundFX.error();
+                if (stavePanel) {
+                    stavePanel.classList.remove('animate-stave-shake');
+                    void stavePanel.offsetWidth;
+                    stavePanel.classList.add('animate-stave-shake');
+                }
+            } else if (tone === 'victory') {
+                SoundFX.victory();
+            }
+            if (!toast) return;
+            const styles = {
+                neutral: 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-[11px] sm:text-xs bg-black/50 border border-white/10 text-stone-300 text-center',
+                error: 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-[11px] sm:text-xs bg-rose-950/90 border border-rose-700 text-rose-200 text-center',
+                success: 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-[11px] sm:text-xs bg-emerald-950/90 border border-emerald-700 text-emerald-200 text-center',
+                victory: 'mt-2.5 w-full py-2 px-3 rounded-lg text-[11px] sm:text-xs bg-amber-950/95 border border-amber-500 text-amber-200 font-semibold shadow-lg text-center'
+            };
+            toast.className = styles[tone] || styles.neutral;
+            toast.textContent = message;
+        }
+
+        function updatePlayerCards() {
+            const p1Draughts = getEl('p1Draughts');
+            const p2Draughts = getEl('p2Draughts');
+            const p1Composure = getEl('p1Composure');
+            const p2Composure = getEl('p2Composure');
+            const p1Card = getEl('p1Card');
+            const p2Card = getEl('p2Card');
+            const p1Badge = getEl('p1TurnBadge');
+            const p2Badge = getEl('p2TurnBadge');
+
+            if (p1Draughts) p1Draughts.textContent = `${GAME_STATE.draughts[1]} 🍺`;
+            if (p2Draughts) p2Draughts.textContent = `${GAME_STATE.draughts[2]} 🍺`;
+
+            const formatComposure = (draughtCount) => {
+                const pct = Math.max(10, 100 - draughtCount * 12);
+                if (pct >= 75) return { label: `Steady ${pct}%`, cls: 'hidden md:inline font-mono text-[10px] text-emerald-400' };
+                if (pct >= 45) return { label: `Flushed ${pct}%`, cls: 'hidden md:inline font-mono text-[10px] text-amber-400' };
+                return { label: `Faltering ${pct}%`, cls: 'hidden md:inline font-mono text-[10px] text-rose-400' };
+            };
+
+            const c1 = formatComposure(GAME_STATE.draughts[1]);
+            const c2 = formatComposure(GAME_STATE.draughts[2]);
+            if (p1Composure) {
+                p1Composure.textContent = c1.label;
+                p1Composure.className = c1.cls;
+            }
+            if (p2Composure) {
+                p2Composure.textContent = c2.label;
+                p2Composure.className = c2.cls;
+            }
+
+            const isP1Turn = GAME_STATE.turn === 1 && !GAME_STATE.gameOver;
+            if (p1Card) {
+                p1Card.className = isP1Turn
+                    ? 'glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-l-2 border-l-emerald-400 transition'
+                    : 'glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-l-2 border-l-stone-700 opacity-75 transition';
+            }
+            if (p2Card) {
+                p2Card.className = !isP1Turn && !GAME_STATE.gameOver
+                    ? 'glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-r-2 border-r-rose-500 transition'
+                    : 'glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-r-2 border-r-stone-700 opacity-75 transition';
+            }
+            if (p1Badge) p1Badge.classList.toggle('hidden', !isP1Turn);
+            if (p2Badge) p2Badge.classList.toggle('hidden', isP1Turn || GAME_STATE.gameOver);
+            if (typeof updateRivalReaction === 'function') {
+                updateRivalReaction();
+            }
+        }
+
+        function renderActiveWord() {
+            const container = getEl('activeWordContainer');
+            const phoneticEl = getEl('activePhonetic');
+            const meaningEl = getEl('activeMeaning');
+            const chainLabel = getEl('chainCountLabel');
+            const valenceLabel = getEl('valenceLabel');
+
+            if (!container) return;
+            container.innerHTML = '';
+
+            GAME_STATE.currentRunes.forEach((glyph, idx) => {
+                const meta = RUNE_META_MAP[glyph] || { phoneme: '?', name: 'Unknown' };
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isSelected = !GAME_STATE.insertMode && GAME_STATE.selectedIndex === idx;
+                btn.className = `rune-tile w-14 h-18 sm:w-18 sm:h-22 rounded-xl py-2 px-2.5 flex flex-col items-center justify-center cursor-pointer ${isSelected ? 'selected' : ''}`;
+                btn.innerHTML = `
+                    <span class="text-2xl sm:text-4xl rune-glyph-ink font-bold leading-none">${glyph}</span>
+                    <span class="text-[10px] font-mono text-amber-400/90 mt-1">${meta.phoneme}</span>
+                    <span class="text-[8px] text-stone-400">Slot ${idx + 1}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    if (GAME_STATE.gameOver || GAME_STATE.turn !== 1 || GAME_STATE.isProcessingTurn) return;
+                    SoundFX.select();
+                    GAME_STATE.insertMode = false;
+                    GAME_STATE.selectedIndex = idx;
+                    const insertBtn = getEl('insertModeBtn');
+                    if (insertBtn) insertBtn.classList.remove('ring-2', 'ring-amber-400');
+                    renderActiveWord();
+                    renderFutharkKeyboard();
+                    setStatusToast(`Slot ${idx + 1} (${meta.name}) selected. Choose a rune below to substitute.`);
+                });
+                container.appendChild(btn);
+            });
+
+            // Optional trailing insertion slot indicator when + Insert Rune mode is active
+            if (GAME_STATE.insertMode && GAME_STATE.currentRunes.length < 6) {
+                const ghost = document.createElement('div');
+                ghost.className = 'w-14 h-18 sm:w-18 sm:h-22 rounded-xl py-2 px-2.5 border-2 border-dashed border-amber-500/70 bg-amber-950/20 flex flex-col items-center justify-center text-amber-400 animate-pulse';
+                ghost.innerHTML = `
+                    <span class="text-xl font-bold">+</span>
+                    <span class="text-[9px] font-mono mt-1">NEW</span>
+                `;
+                container.appendChild(ghost);
+            }
+
+            const activeStr = GAME_STATE.currentRunes.join('');
+            const lexEntry = LEXICON[activeStr];
+            if (phoneticEl) phoneticEl.textContent = lexEntry ? lexEntry.phonetic : GAME_STATE.currentRunes.join('-');
+            if (meaningEl) meaningEl.textContent = lexEntry ? `"${lexEntry.meaning}"` : '"Uncharted stave"';
+            if (chainLabel) chainLabel.textContent = `${GAME_STATE.history.length}`;
+
+            const neighbors = getLegalNeighbors();
+            if (valenceLabel) {
+                valenceLabel.textContent = `Legal Exits: ${neighbors.length}`;
+                valenceLabel.className = neighbors.length <= 1
+                    ? 'font-mono text-[11px] text-rose-400 font-semibold'
+                    : 'font-mono text-[11px] text-amber-400 font-medium';
+            }
+            renderFutharkKeyboard();
+        }
+
+        function renderHistoryScroll() {
+            const list = getEl('historyList');
+            if (!list) return;
+            list.innerHTML = '';
+            const rivalUpper = getActiveRival().name.toUpperCase();
+
+            GAME_STATE.history.forEach((item, index) => {
+                const li = document.createElement('li');
+                const isAnchor = item.player === 0;
+                const actorLabel = isAnchor
+                    ? 'ANCHOR ROOT'
+                    : item.player === 1
+                        ? 'LORD VALEN (+1 🍺)'
+                        : `${rivalUpper} (+1 🍺)`;
+                const valenceColor = item.valence === 0
+                    ? 'text-rose-400 bg-rose-950/70 border-rose-700/60'
+                    : item.valence <= 2
+                        ? 'text-amber-300 bg-amber-950/60 border-amber-700/50'
+                        : 'text-stone-400 bg-stone-900 border-stone-700/60';
+
+                li.className = 'p-2.5 rounded-lg bg-[#16100c] border border-stone-800/90 flex flex-col gap-1';
+                li.innerHTML = `
+                    <div class="flex items-center justify-between text-[10px]">
+                        <span class="font-semibold tracking-wider ${isAnchor ? 'text-amber-400' : item.player === 1 ? 'text-emerald-400' : 'text-rose-300'}">
+                            #${index + 1} · ${actorLabel}
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded border font-mono text-[9px] ${valenceColor}" title="Out-Degree Valence (Remaining legal moves after this stave)">
+                            V:${item.valence}
+                        </span>
+                    </div>
+                    <div class="flex items-baseline justify-between">
+                        <span class="font-display text-base font-bold text-amber-100 tracking-widest">${item.wordStr}</span>
+                        <span class="font-mono text-[11px] text-amber-400/90">${item.phonetic}</span>
+                    </div>
+                    <div class="text-[11px] text-stone-400 italic truncate">${item.meaning}</div>
+                `;
+                list.appendChild(li);
+            });
+
+            list.scrollTop = list.scrollHeight;
+        }
+
+        // Stage 3 (25% -> 50%): Computes which Futhark keys yield a legal shift for the active slot/mode
+        function getValidGlyphHints() {
+            const validSet = new Set();
+            if (!GAME_STATE.hintsEnabled || GAME_STATE.gameOver || GAME_STATE.turn !== 1) return validSet;
+
+            ELDER_FUTHARK.forEach((rune) => {
+                if (GAME_STATE.insertMode) {
+                    if (GAME_STATE.mode === 'race' || GAME_STATE.currentRunes.length >= 6) return;
+                    for (let pos = 0; pos <= GAME_STATE.currentRunes.length; pos++) {
+                        const probe = [
+                            ...GAME_STATE.currentRunes.slice(0, pos),
+                            rune.glyph,
+                            ...GAME_STATE.currentRunes.slice(pos)
+                        ];
+                        if (validateMove(probe).valid) {
+                            validSet.add(rune.glyph);
+                            break;
+                        }
+                    }
+                } else {
+                    const candidate = [...GAME_STATE.currentRunes];
+                    candidate[GAME_STATE.selectedIndex] = rune.glyph;
+                    if (validateMove(candidate).valid) {
+                        validSet.add(rune.glyph);
+                    }
+                }
+            });
+            return validSet;
+        }
+
+        function renderFutharkKeyboard() {
+            const grid = getEl('futharkGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            const hintGlyphs = getValidGlyphHints();
+
+            ELDER_FUTHARK.forEach((rune) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isVowel = rune.type === 'V';
+                const isHinted = hintGlyphs.has(rune.glyph);
+                btn.className = `py-1.5 sm:py-2 px-1 rounded-lg border text-center transition active:scale-95 flex flex-col items-center justify-center ${
+                    isVowel
+                        ? 'bg-amber-950/40 hover:bg-amber-900/55 border-amber-600/60'
+                        : 'bg-black/45 hover:bg-white/10 border-white/15'
+                } ${isHinted ? 'futhark-key-hint' : ''}`;
+                btn.title = `${rune.name} (${rune.phoneme}) — ${isVowel ? 'Vowel' : 'Consonant'}${isHinted ? ' · Valid Shift' : ''}`;
+                btn.innerHTML = `
+                    <span class="text-base sm:text-xl rune-glyph-ink font-bold leading-none">${rune.glyph}</span>
+                    <span class="text-[9px] font-mono mt-0.5 ${isHinted ? 'text-emerald-300 font-bold' : isVowel ? 'text-amber-400' : 'text-stone-400'}">${rune.phoneme}</span>
+                `;
+                btn.addEventListener('click', () => handleRuneKeyClick(rune.glyph));
+                grid.appendChild(btn);
+            });
+        }
+
+        // =========================================================================
+        // STAGE 2 (50% -> 75%): BOARD SKIN & 20-RIVAL COURT CONTROLLERS
+        // =========================================================================
+        function applyBoardSkin(skinId, persist = true) {
+            const skin = BOARD_SKINS.find(s => s.id === skinId) || BOARD_SKINS[0];
+            GAME_STATE.skinId = skin.id;
+            document.body.dataset.skin = skin.id;
+
+            // Resolve skin texture from AssetVault (baked Base64 / IndexedDB) or local path
+            const dock = getEl('futharkDock');
+            if (dock && skin.previewImg) {
+                AssetVault.get(skin.previewImg).then((cachedDataUrl) => {
+                    const src = cachedDataUrl || skin.previewImg;
+                    const probe = new Image();
+                    probe.onload = () => {
+                        dock.style.backgroundImage = `url('${src}')`;
+                    };
+                    probe.onerror = () => {
+                        dock.style.backgroundImage = '';
+                    };
+                    probe.src = src;
+                });
+            }
+
+            if (persist) {
+                try {
+                    localStorage.setItem('runastefn_skin_id', skin.id);
+                } catch (_) {}
+            }
+            renderCourtAndSkinSelectors();
+        }
+
+        function updateRivalReaction() {
+            const rival = getActiveRival();
+            const moodEl = getEl('rivalMoodTag');
+            const quoteEl = getEl('rivalBackdropQuote');
+            const crestGlyphEl = getEl('rivalCrestGlyph');
+            const rivalDraughts = GAME_STATE.draughts[2];
+            const neighbors = getLegalNeighbors();
+
+            if (crestGlyphEl && GAME_STATE.currentRunes.length > 0) {
+                crestGlyphEl.textContent = GAME_STATE.currentRunes[GAME_STATE.currentRunes.length - 1];
+            }
+
+            if (!moodEl || !quoteEl) return;
+
+            if (GAME_STATE.gameOver) {
+                if (GAME_STATE.turn === 1) {
+                    moodEl.textContent = 'Checkmate · Victorious';
+                    moodEl.className = 'text-[10px] font-semibold uppercase tracking-wider text-amber-300';
+                    quoteEl.textContent = '“Not a single legal rune remains. Drink deep and admit defeat, Lord Valen.”';
+                } else {
+                    moodEl.textContent = 'Cornered · Defeated';
+                    moodEl.className = 'text-[10px] font-semibold uppercase tracking-wider text-rose-400';
+                    quoteEl.textContent = '“Tch… you wedged my consonants shut. Name your wager, victor.”';
+                }
+                return;
+            }
+
+            if (neighbors.length <= 1) {
+                moodEl.textContent = 'Dead-Zone Alert';
+                moodEl.className = 'text-[10px] font-semibold uppercase tracking-wider text-rose-400 animate-pulse';
+                quoteEl.textContent = '“Careful now… one false glyph and the chain collapses around you.”';
+            } else if (rivalDraughts >= 4) {
+                moodEl.textContent = `Intoxicated (${rivalDraughts} 🍺)`;
+                moodEl.className = 'text-[10px] font-semibold uppercase tracking-wider text-pink-300';
+                quoteEl.textContent = '“H-hey… the runes are starting to blur… don’t think I’m yielding yet!”';
+            } else if (rivalDraughts >= 2) {
+                moodEl.textContent = `Flushed (${rivalDraughts} 🍺)`;
+                moodEl.className = 'text-[10px] font-semibold uppercase tracking-wider text-amber-300';
+                quoteEl.textContent = rival.taunt;
+            } else {
+                moodEl.textContent = 'Composed';
+                moodEl.className = 'text-[10px] font-semibold uppercase tracking-wider text-emerald-300';
+                quoteEl.textContent = rival.taunt;
+            }
+        }
+
+        function selectRival(rivalId, syncSkin = true, persist = true) {
+            const rival = RIVAL_ROSTER.find(r => r.id === rivalId) || RIVAL_ROSTER[0];
+            GAME_STATE.rivalId = rival.id;
+
+            const root = document.documentElement;
+            root.style.setProperty('--rival-primary', rival.primary);
+            root.style.setProperty('--rival-secondary', rival.secondary);
+            root.style.setProperty('--rival-aura', rival.aura);
+
+            const hudName = getEl('rivalHudName');
+            const crestNum = getEl('rivalCrestNum');
+            if (hudName) hudName.textContent = rival.name;
+            if (crestNum) crestNum.textContent = `COURT #${rival.num} · ${rival.name.toUpperCase()}`;
+
+            // Load portrait image from AssetVault (baked Base64 / IndexedDB) or local filename
+            if (!GAME_STATE.customBackdropUrl && rival.portraitImg) {
+                const imgEl = getEl('backdropImage');
+                const procEl = getEl('proceduralCourtStage');
+                if (imgEl && procEl) {
+                    AssetVault.get(rival.portraitImg).then((cachedDataUrl) => {
+                        const src = cachedDataUrl || rival.portraitImg;
+                        imgEl.onload = () => {
+                            imgEl.classList.remove('hidden');
+                            procEl.classList.add('hidden');
+                        };
+                        imgEl.onerror = () => {
+                            imgEl.classList.add('hidden');
+                            procEl.classList.remove('hidden');
+                        };
+                        imgEl.src = src;
+                    });
+                }
+            }
+
+            if (syncSkin && rival.defaultSkin) {
+                applyBoardSkin(rival.defaultSkin, persist);
+            } else {
+                renderCourtAndSkinSelectors();
+            }
+
+            if (persist) {
+                try {
+                    localStorage.setItem('runastefn_rival_id', rival.id);
+                } catch (_) {}
+            }
+
+            updateRivalReaction();
+        }
+
+        // =========================================================================
+        // STAGE 4 (50% -> 75%): COURT & SKIN SELECTOR RENDERER + PWA MANIFEST
+        // =========================================================================
+        async function renderCourtAndSkinSelectors() {
+            const skinGrid = getEl('skinSelectorGrid');
+            const rivalGrid = getEl('rivalSelectorGrid');
+            if (!skinGrid || !rivalGrid) return;
+
+            const cachedAssets = await AssetVault.getAllMap();
+
+            // Render 10 Tactical Game Board Skins
+            skinGrid.innerHTML = '';
+            BOARD_SKINS.forEach((skin) => {
+                const isActive = GAME_STATE.skinId === skin.id;
+                const isBaked = Boolean(cachedAssets[skin.previewImg]);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between transition ${
+                    isActive
+                        ? 'bg-amber-950/55 border-amber-400 text-amber-100 shadow'
+                        : 'bg-white/5 hover:bg-white/10 border-white/10 text-stone-300'
+                }`;
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background:${skin.accent}"></span>
+                        <span class="font-semibold truncate">${skin.name}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                        <span class="font-mono text-[9px] px-1.5 py-0.5 rounded ${isBaked ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/50' : 'bg-stone-900 text-stone-500'}">
+                            ${isBaked ? '✓ BAKED' : skin.previewImg}
+                        </span>
+                        ${isActive ? '<span class="text-[10px] font-bold text-amber-300">ACTIVE</span>' : ''}
+                    </div>
+                `;
+                btn.addEventListener('click', () => {
+                    SoundFX.select();
+                    applyBoardSkin(skin.id, true);
+                    setStatusToast(`Board skin switched to ${skin.name}.`);
+                });
+                skinGrid.appendChild(btn);
+            });
+
+            // Render 20 High-Court Rivals
+            rivalGrid.innerHTML = '';
+            RIVAL_ROSTER.forEach((rival) => {
+                const isActive = GAME_STATE.rivalId === rival.id;
+                const isBaked = Boolean(cachedAssets[rival.portraitImg]);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between transition ${
+                    isActive
+                        ? 'bg-rose-950/55 border-rose-400 text-rose-100 shadow'
+                        : 'bg-white/5 hover:bg-white/10 border-white/10 text-stone-300'
+                }`;
+                btn.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-mono text-[10px] text-amber-400">#${rival.num}</span>
+                            <span class="font-bold truncate">${rival.name}</span>
+                        </div>
+                        <div class="text-[10px] text-stone-400 italic truncate">${rival.title}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                        <span class="font-mono text-[9px] px-1.5 py-0.5 rounded ${isBaked ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/50' : 'bg-stone-900 text-stone-500'}">
+                            ${isBaked ? '✓ BAKED' : rival.portraitImg}
+                        </span>
+                        ${isActive ? '<span class="text-[10px] font-bold text-rose-300">SEATED</span>' : ''}
+                    </div>
+                `;
+                btn.addEventListener('click', () => {
+                    SoundFX.select();
+                    setCustomBackdropArt(null);
+                    selectRival(rival.id, true, true);
+                    setStatusToast(`Challenged Court #${rival.num}: ${rival.name} (${rival.title}).`);
+                });
+                rivalGrid.appendChild(btn);
+            });
+        }
+
+        function initStandalonePWAManifest() {
+            try {
+                const manifest = {
+                    name: 'Rúnastefn — Digital Tabletop',
+                    short_name: 'Rúnastefn',
+                    description: 'Grimdark Elder Futhark phonetic word-duel & high-court attrition tabletop game.',
+                    start_url: '.',
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#0b080a',
+                    theme_color: '#0b080a',
+                    icons: [
+                        {
+                            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%2316100c' stroke='%23d97706' stroke-width='8'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='110' fill='%23fde68a'%3E%E1%9B%9F%3C/text%3E%3C/svg%3E",
+                            sizes: '192x192',
+                            type: 'image/svg+xml'
+                        }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = manifestUrl;
+                document.head.appendChild(link);
+            } catch (err) {
+                console.warn('[Rúnastefn] PWA manifest injection skipped:', err);
+            }
+        }
+
+        // Stage 4 (75% -> 100%): Pre-Flight App Packaging Diagnostics & Global Error Guard
+        function runPackagingDiagnostics() {
+            const listEl = getEl('packagingPreflightList');
+            const lexiconCount = Object.keys(LEXICON).length;
+            const futharkCount = ELDER_FUTHARK.length;
+            const rivalCount = RIVAL_ROSTER.length;
+            const skinCount = BOARD_SKINS.length;
+            const hasIndexedDB = Boolean(window.indexedDB);
+            const hasBlobExport = typeof Blob !== 'undefined' && typeof URL.createObjectURL === 'function';
+
+            if (listEl) {
+                listEl.innerHTML = `
+                    <div>✓ Engine: ${futharkCount} Runes · ${lexiconCount} Canonical Staves</div>
+                    <div>✓ Roster: ${rivalCount} High-Court Rivals · ${skinCount} Board Skins</div>
+                    <div>✓ App Vault: ${hasIndexedDB ? 'IndexedDB Ready' : 'Memory Fallback'} · ${hasBlobExport ? 'HTML Packer Ready' : 'Export Limited'}</div>
+                `;
+            }
+        }
+
+        window.addEventListener('error', (event) => {
+            console.error('[Rúnastefn Runtime Guard]', event.error || event.message);
+        });
+        window.addEventListener('unhandledrejection', (event) => {
+            console.warn('[Rúnastefn Async Guard]', event.reason);
+        });
+
+        // =========================================================================
+        // STAGE 4 (25% -> 50%): BATCH ASSET BAKER & PERMANENT HTML EXPORTER
+        // =========================================================================
+        const ALL_EXPECTED_ASSET_KEYS = Object.freeze([
+            ...RIVAL_ROSTER.map(r => r.portraitImg),
+            ...BOARD_SKINS.map(s => s.previewImg)
+        ]);
+
+        async function refreshPackerBadge() {
+            const badge = getEl('bakedAssetBadge');
+            const statusText = getEl('packerStatusText');
+            const map = await AssetVault.getAllMap();
+            let count = 0;
+            for (const key of ALL_EXPECTED_ASSET_KEYS) {
+                if (map[key]) count++;
+            }
+            if (badge) {
+                badge.textContent = `${count} / ${ALL_EXPECTED_ASSET_KEYS.length} Baked`;
+            }
+            if (statusText && count > 0) {
+                statusText.textContent = `${count} asset(s) cached in Vault & ready for permanent HTML export.`;
+            }
+            return count;
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleBatchAssetImport(fileList) {
+            const files = Array.from(fileList || []);
+            if (!files.length) return;
+            const statusText = getEl('packerStatusText');
+            if (statusText) statusText.textContent = `Baking ${files.length} asset(s) into Vault...`;
+
+            let matched = 0;
+            for (const file of files) {
+                try {
+                    const dataUrl = await readFileAsDataUrl(file);
+                    const normalizedName = file.name.trim();
+                    // Direct filename match (e.g., IMG_4215.jpeg or watermarked_img_5982208604769690134.jpg)
+                    const directKey = ALL_EXPECTED_ASSET_KEYS.find(
+                        k => k.toLowerCase() === normalizedName.toLowerCase()
+                    );
+                    if (directKey) {
+                        await AssetVault.put(directKey, dataUrl);
+                        matched++;
+                    } else if (normalizedName.includes('5982208604769690134')) {
+                        await AssetVault.put('watermarked_img_5982208604769690134.jpg', dataUrl);
+                        matched++;
+                    } else {
+                        // Also store under raw filename for custom inspection
+                        await AssetVault.put(normalizedName, dataUrl);
+                        matched++;
+                    }
+                } catch (err) {
+                    console.warn('[Rúnastefn] Failed to bake asset:', file.name, err);
+                }
+            }
+
+            const totalBaked = await refreshPackerBadge();
+            selectRival(GAME_STATE.rivalId, false, false);
+            applyBoardSkin(GAME_STATE.skinId, false);
+            await renderCourtAndSkinSelectors();
+            if (statusText) {
+                statusText.textContent = `Imported ${matched} file(s). Vault now holds ${totalBaked} / ${ALL_EXPECTED_ASSET_KEYS.length} canonical assets.`;
+            }
+            setStatusToast(`🗂️ Baked ${matched} artwork asset(s) into the App Vault!`, 'success');
+        }
+
+        async function exportPackagedStandaloneApp() {
+            const statusText = getEl('packerStatusText');
+            if (statusText) statusText.textContent = 'Serializing standalone HTML bundle...';
+
+            try {
+                const allAssets = await AssetVault.getAllMap();
+                const bakedKeys = Object.keys(allAssets);
+                const serializedMap = JSON.stringify(allAssets);
+
+                // Clone current document HTML and inject the permanent Base64 asset map
+                const docClone = document.documentElement.cloneNode(true);
+                // Reset transient runtime DOM state in the exported snapshot
+                const modalIds = ['courtDrawer', 'historyDrawer', 'lexiconModal', 'matchEndModal'];
+                modalIds.forEach((id) => {
+                    const el = docClone.querySelector(`#${id}`);
+                    if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+                });
+
+                let htmlSource = '<!DOCTYPE html>\n' + docClone.outerHTML;
+                const marker = 'window.EMBEDDED_ASSETS = window.EMBEDDED_ASSETS || {};';
+                const replacement = `window.EMBEDDED_ASSETS = ${serializedMap};`;
+
+                if (htmlSource.includes(marker)) {
+                    htmlSource = htmlSource.replace(marker, replacement);
+                } else {
+                    htmlSource = htmlSource.replace(
+                        '<script>',
+                        `<script>\n        ${replacement}\n`
+                    );
+                }
+
+                const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'runastefn_packaged.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+                if (statusText) {
+                    statusText.textContent = `Exported runastefn_packaged.html with ${bakedKeys.length} permanently embedded asset(s)!`;
+                }
+                setStatusToast(`💾 Exported standalone app (runastefn_packaged.html) with ${bakedKeys.length} embedded images!`, 'victory');
+            } catch (err) {
+                console.error('[Rúnastefn] Standalone export failed:', err);
+                if (statusText) statusText.textContent = 'Export encountered an error. Check console details.';
+                setStatusToast('Export failed—ensure browser storage permissions allow Blob downloads.', 'error');
+            }
+        }
+
+        function handleRuneKeyClick(glyph) {
+            if (GAME_STATE.gameOver) {
+                setStatusToast('This duel has concluded. Click "↻" to begin a fresh match.', 'neutral');
+                return;
+            }
+            if (GAME_STATE.turn !== 1 || GAME_STATE.isProcessingTurn) {
+                setStatusToast(`Hold your hand—${getActiveRival().name} is still considering her shift.`, 'neutral');
+                return;
+            }
+
+            if (GAME_STATE.insertMode) {
+                if (GAME_STATE.mode === 'race') {
+                    setStatusToast('Rune insertion is disabled in Fledgling\'s Race mode.', 'error');
+                    return;
+                }
+                if (GAME_STATE.currentRunes.length >= 6) {
+                    setStatusToast('Maximum stave length of 6 runes reached.', 'error');
+                    return;
+                }
+                // Try appending first; if invalid, automatically probe valid insertion positions
+                const appendCandidate = [...GAME_STATE.currentRunes, glyph];
+                if (validateMove(appendCandidate).valid) {
+                    commitMove(appendCandidate, 1);
+                    return;
+                }
+                for (let pos = 0; pos <= GAME_STATE.currentRunes.length; pos++) {
+                    const probe = [
+                        ...GAME_STATE.currentRunes.slice(0, pos),
+                        glyph,
+                        ...GAME_STATE.currentRunes.slice(pos)
+                    ];
+                    if (validateMove(probe).valid) {
+                        commitMove(probe, 1);
+                        return;
+                    }
+                }
+                setStatusToast(`Inserting "${glyph}" at any slot produces no valid unvisited Elder Futhark stave.`, 'error');
+                return;
+            }
+
+            // Standard single-rune substitution at selectedIndex
+            const candidate = [...GAME_STATE.currentRunes];
+            candidate[GAME_STATE.selectedIndex] = glyph;
+            commitMove(candidate, 1);
+        }
+
+        function commitMove(candidateArr, playerNum) {
+            if (GAME_STATE.gameOver) return false;
+            const rivalName = getActiveRival().name;
+
+            const result = validateMove(candidateArr);
+            if (!result.valid) {
+                if (playerNum === 1) {
+                    setStatusToast(result.reason, 'error');
+                }
+                return false;
+            }
+
+            GAME_STATE.isProcessingTurn = true;
+            stopTurnTimer();
+
+            // Apply valid shift & draught penalty
+            SoundFX.etch();
+            GAME_STATE.currentRunes = [...candidateArr];
+            GAME_STATE.visited.add(result.wordStr);
+            GAME_STATE.draughts[playerNum] += 1;
+            GAME_STATE.insertMode = false;
+            GAME_STATE.selectedIndex = Math.min(GAME_STATE.selectedIndex, GAME_STATE.currentRunes.length - 1);
+
+            const stavePanel = getEl('activeStavePanel');
+            if (stavePanel) {
+                stavePanel.classList.remove('animate-rune-etch');
+                void stavePanel.offsetWidth;
+                stavePanel.classList.add('animate-rune-etch');
+            }
+
+            const insertBtn = getEl('insertModeBtn');
+            if (insertBtn) insertBtn.classList.remove('ring-2', 'ring-amber-400');
+
+            const remainingNeighbors = getLegalNeighbors(GAME_STATE.currentRunes, GAME_STATE.visited);
+            GAME_STATE.history.push({
+                player: playerNum,
+                wordStr: result.wordStr,
+                phonetic: result.entry.phonetic,
+                meaning: result.entry.meaning,
+                valence: remainingNeighbors.length
+            });
+
+            renderActiveWord();
+            renderHistoryScroll();
+
+            // Check Fledgling's Race target victory
+            if (GAME_STATE.mode === 'race' && result.wordStr === GAME_STATE.targetRunes.join('')) {
+                GAME_STATE.gameOver = true;
+                GAME_STATE.isProcessingTurn = false;
+                const playerWon = playerNum === 1;
+                recordMatchOutcome(playerWon, false);
+                updatePlayerCards();
+                const victor = playerWon ? 'Lord Valen (You)' : rivalName;
+                const msg = `🏆 Target Stave "${result.wordStr}" (${result.entry.phonetic}) forged! ${victor} wins the Race!`;
+                setStatusToast(msg, 'victory');
+                openMatchEndModal(playerWon, "Fledgling's Race Victory", msg);
+                return true;
+            }
+
+            // Check Dead-End Checkmate (zero legal moves remaining for opponent)
+            if (remainingNeighbors.length === 0) {
+                GAME_STATE.gameOver = true;
+                GAME_STATE.isProcessingTurn = false;
+                const playerWon = playerNum === 1;
+                recordMatchOutcome(playerWon, true);
+                updatePlayerCards();
+                const victor = playerWon ? 'Lord Valen (You)' : rivalName;
+                const cornered = playerWon ? rivalName : 'Lord Valen';
+                const msg = `⚔️ DEAD-END CHECKMATE! "${result.wordStr}" leaves ${cornered} with 0 legal exits. ${victor} claims victory!`;
+                setStatusToast(msg, 'victory');
+                openMatchEndModal(playerWon, 'Dead-End Checkmate', msg);
+                return true;
+            }
+
+            // Pass turn to opponent
+            GAME_STATE.turn = playerNum === 1 ? 2 : 1;
+            updatePlayerCards();
+
+            if (GAME_STATE.turn === 2) {
+                setStatusToast(`Etched "${result.wordStr}" (${result.entry.phonetic}) · +1 🍺. ${rivalName} is weighing her counter-shift...`, 'success');
+                startTurnTimer();
+                setTimeout(() => {
+                    GAME_STATE.isProcessingTurn = false;
+                    executeRivalTurn();
+                }, 750);
+            } else {
+                GAME_STATE.isProcessingTurn = false;
+                setStatusToast(`${rivalName} shifted to "${result.wordStr}" (${result.entry.phonetic}). Your move—${remainingNeighbors.length} legal exits remain.`, 'neutral');
+                startTurnTimer();
+            }
+
+            return true;
+        }
+
+        // =========================================================================
+        // STAGE 3 (50% -> 75%): MULTI-TIER RIVAL AI (NOVICE / COURTIER / GRANDMASTER)
+        // =========================================================================
+        let scenarioCursor = 0;
+
+        function computeRuneDistance(arrA, arrB) {
+            let dist = Math.abs(arrA.length - arrB.length);
+            const minLen = Math.min(arrA.length, arrB.length);
+            for (let i = 0; i < minLen; i++) {
+                if (arrA[i] !== arrB[i]) dist++;
+            }
+            return dist;
+        }
+
+        function executeRivalTurn() {
+            if (GAME_STATE.gameOver || GAME_STATE.turn !== 2) return;
+            const rivalName = getActiveRival().name;
+
+            try {
+                const legalMoves = getLegalNeighbors(GAME_STATE.currentRunes, GAME_STATE.visited);
+                if (legalMoves.length === 0) {
+                    GAME_STATE.gameOver = true;
+                    recordMatchOutcome(true, true);
+                    updatePlayerCards();
+                    setStatusToast(`⚔️ ${rivalName} has zero legal shifts remaining! Victory belongs to Lord Valen!`, 'victory');
+                    return;
+                }
+
+                // Novice tier picks organically from legal moves with minimal lookahead
+                if (GAME_STATE.difficulty === 'novice') {
+                    const pick = legalMoves[Math.floor(Math.random() * legalMoves.length)];
+                    commitMove(pick.runes, 2);
+                    return;
+                }
+
+                // Courtier (1-ply) & Grandmaster (2-ply minimax lookahead)
+                const scoredMoves = legalMoves.map((move) => {
+                    const nextVisited = new Set(GAME_STATE.visited);
+                    nextVisited.add(move.wordStr);
+                    const replyMoves = getLegalNeighbors(move.runes, nextVisited);
+                    const replyExits = replyMoves.length;
+
+                    let score = 0;
+                    if (GAME_STATE.mode === 'race') {
+                        const targetStr = GAME_STATE.targetRunes.join('');
+                        if (move.wordStr === targetStr) {
+                            score += 10000;
+                        } else {
+                            const dist = computeRuneDistance(move.runes, GAME_STATE.targetRunes);
+                            score += (10 - dist) * 25 + replyExits * 2;
+                            if (GAME_STATE.difficulty === 'grandmaster') {
+                                const playerCanWinNext = replyMoves.some(rm => rm.wordStr === targetStr);
+                                if (playerCanWinNext) score -= 5000;
+                            }
+                        }
+                    } else {
+                        if (replyExits === 0) {
+                            score += 5000;
+                        } else if (replyExits === 1) {
+                            score -= 90;
+                        } else if (replyExits === 2) {
+                            score += 45;
+                        } else {
+                            score += Math.max(0, 30 - replyExits * 3);
+                        }
+
+                        // Grandmaster 2-ply lookahead: check if player has an immediate terminal counter
+                        if (GAME_STATE.difficulty === 'grandmaster' && replyExits > 0) {
+                            let playerImmediateCheckmates = 0;
+                            let forcedTrapCount = 0;
+                            for (const rm of replyMoves) {
+                                const v2 = new Set(nextVisited);
+                                v2.add(rm.wordStr);
+                                const thirdExits = getLegalNeighbors(rm.runes, v2).length;
+                                if (thirdExits === 0) playerImmediateCheckmates++;
+                                if (thirdExits === 1) forcedTrapCount++;
+                            }
+                            if (playerImmediateCheckmates > 0) {
+                                score -= 900 * playerImmediateCheckmates;
+                            }
+                            if (forcedTrapCount === replyExits) {
+                                score += 600; // Every player reply leaves them with 1 exit
+                            }
+                        }
+                    }
+                    score += Math.random() * (GAME_STATE.difficulty === 'grandmaster' ? 2 : 8);
+                    return { move, score };
+                });
+
+                scoredMoves.sort((a, b) => b.score - a.score);
+                const chosen = scoredMoves[0].move;
+                commitMove(chosen.runes, 2);
+            } catch (err) {
+                console.error('[Rúnastefn] Rival AI fault:', err);
+                const fallback = getLegalNeighbors()[0];
+                if (fallback) commitMove(fallback.runes, 2);
+            }
+        }
+
+        function openLexiconModal() {
+            const modal = getEl('lexiconModal');
+            const reachableList = getEl('reachableList');
+            const fullGrid = getEl('fullLexiconGrid');
+            if (!modal || !reachableList || !fullGrid) return;
+
+            // Populate reachable one-click shifts from the current stave
+            reachableList.innerHTML = '';
+            const neighbors = getLegalNeighbors(GAME_STATE.currentRunes, GAME_STATE.visited);
+            if (neighbors.length === 0) {
+                reachableList.innerHTML = '<div class="col-span-full text-rose-400 italic py-2">No legal single-rune shifts remain from this stave (Dead Zone).</div>';
+            } else {
+                neighbors.forEach((n) => {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'p-2.5 rounded-lg bg-emerald-950/30 hover:bg-emerald-900/50 border border-emerald-700/60 text-left flex items-center justify-between transition';
+                    card.innerHTML = `
+                        <div>
+                            <div class="font-display text-base font-bold text-amber-100 tracking-widest">${n.wordStr} <span class="font-mono text-xs text-emerald-300 font-normal">(${n.phonetic})</span></div>
+                            <div class="text-[11px] text-stone-300 italic">${n.meaning}</div>
+                        </div>
+                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded bg-emerald-800/60 text-emerald-100">Play →</span>
+                    `;
+                    card.addEventListener('click', () => {
+                        closeLexiconModal();
+                        if (!GAME_STATE.gameOver && GAME_STATE.turn === 1 && !GAME_STATE.isProcessingTurn) {
+                            commitMove(n.runes, 1);
+                        }
+                    });
+                    reachableList.appendChild(card);
+                });
+            }
+
+            // Populate full canonical lexicon grouped by length
+            fullGrid.innerHTML = '';
+            Object.entries(LEXICON).forEach(([wordStr, info]) => {
+                const isVisited = GAME_STATE.visited.has(wordStr);
+                const item = document.createElement('div');
+                item.className = `p-2 rounded-lg border flex items-center justify-between ${
+                    isVisited
+                        ? 'bg-stone-950/60 border-stone-800 opacity-50'
+                        : 'bg-[#1a130e] border-stone-800'
+                }`;
+                item.innerHTML = `
+                    <div>
+                        <span class="font-display text-sm font-bold text-amber-200 tracking-widest">${wordStr}</span>
+                        <span class="font-mono text-[10px] text-amber-400/80 ml-1.5">${info.phonetic}</span>
+                        <div class="text-[10px] text-stone-400 italic">${info.meaning}</div>
+                    </div>
+                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded ${isVisited ? 'bg-rose-950 text-rose-300' : 'bg-stone-800 text-stone-300'}">
+                        ${isVisited ? 'ETCHED' : `${Array.from(wordStr).length}R`}
+                    </span>
+                `;
+                fullGrid.appendChild(item);
+            });
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeLexiconModal() {
+            const modal = getEl('lexiconModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // Stage 3 (75% -> 100%): Post-Match Summary & Dead-Zone Telemetry
+        function openMatchEndModal(playerWon, reasonTitle, detailText) {
+            const modal = getEl('matchEndModal');
+            if (!modal) return;
+            const rival = getActiveRival();
+
+            const kicker = getEl('matchEndKicker');
+            const title = getEl('matchEndTitle');
+            const subtitle = getEl('matchEndSubtitle');
+            const shiftsEl = getEl('summaryShifts');
+            const p1El = getEl('summaryP1Draughts');
+            const p2El = getEl('summaryP2Draughts');
+            const rivalLbl = getEl('summaryRivalLabel');
+            const telemetryEl = getEl('summaryTelemetry');
+
+            if (kicker) {
+                kicker.textContent = playerWon ? `VICTORY · ${reasonTitle.toUpperCase()}` : `DEFEAT · ${reasonTitle.toUpperCase()}`;
+                kicker.className = playerWon
+                    ? 'text-[10px] font-mono uppercase tracking-widest text-emerald-400'
+                    : 'text-[10px] font-mono uppercase tracking-widest text-rose-400';
+            }
+            if (title) title.textContent = playerWon ? `${rival.name} Yields the Table` : `${rival.name} Claims the Chain`;
+            if (subtitle) subtitle.textContent = detailText;
+            if (shiftsEl) shiftsEl.textContent = `${Math.max(0, GAME_STATE.history.length - 1)}`;
+            if (p1El) p1El.textContent = `${GAME_STATE.draughts[1]}`;
+            if (p2El) p2El.textContent = `${GAME_STATE.draughts[2]}`;
+            if (rivalLbl) rivalLbl.textContent = `${rival.name} 🍺`;
+
+            if (telemetryEl) {
+                const chokePoint = GAME_STATE.history.find((h, idx) => idx > 0 && h.valence <= 1);
+                if (chokePoint) {
+                    const actor = chokePoint.player === 1 ? 'Lord Valen' : rival.name;
+                    telemetryEl.textContent = `Turning point on "${chokePoint.wordStr}" (${chokePoint.phonetic}) etched by ${actor}, narrowing the graph to V:${chokePoint.valence} exit(s).`;
+                } else {
+                    const last = GAME_STATE.history[GAME_STATE.history.length - 1];
+                    telemetryEl.textContent = `Chain concluded at "${last ? last.wordStr : ''}" across ${GAME_STATE.history.length} total nodes.`;
+                }
+            }
+
+            setTimeout(() => modal.classList.remove('hidden'), 450);
+        }
+
+        function closeMatchEndModal() {
+            const modal = getEl('matchEndModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function advanceToNextRival() {
+            const idx = RIVAL_ROSTER.findIndex(r => r.id === GAME_STATE.rivalId);
+            const nextRival = RIVAL_ROSTER[(idx + 1) % RIVAL_ROSTER.length];
+            closeMatchEndModal();
+            selectRival(nextRival.id, true, true);
+            initMatch(true);
+            setStatusToast(`Court #${nextRival.num}: ${nextRival.name} (${nextRival.title}) steps up to the rune table.`);
+        }
+
+        function initMatch(advanceScenario = false) {
+            stopTurnTimer();
+            closeMatchEndModal();
+            if (advanceScenario) {
+                scenarioCursor = (scenarioCursor + 1) % ANCHOR_SCENARIOS.length;
+            }
+            const scenario = ANCHOR_SCENARIOS[scenarioCursor];
+            GAME_STATE.anchorRunes = [...scenario.anchor];
+            GAME_STATE.currentRunes = [...scenario.anchor];
+            GAME_STATE.targetRunes = [...scenario.target];
+            GAME_STATE.selectedIndex = 0;
+            GAME_STATE.insertMode = false;
+            GAME_STATE.turn = 1;
+            GAME_STATE.isProcessingTurn = false;
+            GAME_STATE.draughts = { 1: 0, 2: 0 };
+            GAME_STATE.gameOver = false;
+
+            const anchorStr = GAME_STATE.anchorRunes.join('');
+            GAME_STATE.visited = new Set([anchorStr]);
+            const anchorEntry = LEXICON[anchorStr] || { phonetic: GAME_STATE.anchorRunes.join('-'), meaning: 'Starting Anchor Root' };
+            const initialValence = getLegalNeighbors(GAME_STATE.currentRunes, GAME_STATE.visited).length;
+
+            GAME_STATE.history = [{
+                player: 0,
+                wordStr: anchorStr,
+                phonetic: anchorEntry.phonetic,
+                meaning: anchorEntry.meaning,
+                valence: initialValence
+            }];
+
+            const targetBanner = getEl('targetBanner');
+            const targetRunesEl = getEl('targetRunes');
+            const targetPhoneticEl = getEl('targetPhonetic');
+            if (targetBanner) {
+                targetBanner.classList.toggle('hidden', GAME_STATE.mode !== 'race');
+            }
+            if (targetRunesEl) targetRunesEl.textContent = GAME_STATE.targetRunes.join(' ');
+            const targetEntry = LEXICON[GAME_STATE.targetRunes.join('')];
+            if (targetPhoneticEl && targetEntry) targetPhoneticEl.textContent = targetEntry.phonetic;
+
+            renderActiveWord();
+            renderFutharkKeyboard();
+            renderHistoryScroll();
+            updatePlayerCards();
+            startTurnTimer();
+
+            const rivalName = getActiveRival().name;
+            setStatusToast(
+                GAME_STATE.mode === 'race'
+                    ? `Fledgling's Race begun against ${rivalName}! Forge "${GAME_STATE.targetRunes.join('')}" (${targetEntry ? targetEntry.phonetic : ''}) first.`
+                    : `Endless Merry-Go-Round begun against ${rivalName} on anchor "${anchorStr}" (${anchorEntry.phonetic}).`,
+                'neutral'
+            );
+        }
+
+        function setCustomBackdropArt(dataUrl) {
+            const imgEl = getEl('backdropImage');
+            const procEl = getEl('proceduralCourtStage');
+            const clearBtn = getEl('clearCustomArtBtn');
+            GAME_STATE.customBackdropUrl = dataUrl || null;
+
+            if (dataUrl && imgEl && procEl) {
+                imgEl.src = dataUrl;
+                imgEl.classList.remove('hidden');
+                procEl.classList.add('hidden');
+                if (clearBtn) clearBtn.classList.remove('hidden');
+            } else if (imgEl && procEl) {
+                imgEl.src = '';
+                imgEl.classList.add('hidden');
+                procEl.classList.remove('hidden');
+                if (clearBtn) clearBtn.classList.add('hidden');
+            }
+        }
+
+        function toggleDrawer(drawerId, show) {
+            const drawer = getEl(drawerId);
+            if (!drawer) return;
+            if (show) {
+                drawer.classList.remove('hidden');
+            } else {
+                drawer.classList.add('hidden');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initStandalonePWAManifest();
+            runPackagingDiagnostics();
+            loadCourtStats();
+            refreshPackerBadge();
+            renderCourtAndSkinSelectors();
+
+            // Restore saved Rival & Board Skin preferences
+            try {
+                const savedRival = localStorage.getItem('runastefn_rival_id');
+                const savedSkin = localStorage.getItem('runastefn_skin_id');
+                if (savedRival) selectRival(savedRival, false, false);
+                else selectRival('soren', false, false);
+                if (savedSkin) applyBoardSkin(savedSkin, false);
+                else applyBoardSkin('bog-oak', false);
+            } catch (_) {
+                selectRival('soren', true, false);
+            }
+
+            const insertBtn = getEl('insertModeBtn');
+            const deleteBtn = getEl('deleteRuneBtn');
+            const modeSelect = getEl('modeSelect');
+            const difficultySelect = getEl('difficultySelect');
+            const clockSelect = getEl('clockSelect');
+            const newMatchBtn = getEl('newMatchBtn');
+            const courierBtn = getEl('courierPassBtn');
+            const lexiconBtn = getEl('lexiconDrawerBtn');
+            const closeLexiconBtn = getEl('closeLexiconBtn');
+            const lexiconModal = getEl('lexiconModal');
+            const soundToggleBtn = getEl('soundToggleBtn');
+            const hintToggleBtn = getEl('hintToggleBtn');
+            const resetStatsBtn = getEl('resetStatsBtn');
+
+            if (difficultySelect) {
+                difficultySelect.addEventListener('change', (e) => {
+                    GAME_STATE.difficulty = e.target.value;
+                    const label = e.target.options[e.target.selectedIndex].text;
+                    setStatusToast(`Rival AI rank set to ${label}.`);
+                });
+            }
+
+            if (resetStatsBtn) {
+                resetStatsBtn.addEventListener('click', () => {
+                    GAME_STATE.stats = { wins: 0, losses: 0, checkmates: 0 };
+                    try { localStorage.removeItem('runastefn_court_stats'); } catch (_) {}
+                    renderCourtStats();
+                    setStatusToast('High-Court duel ledger reset.');
+                });
+            }
+
+            if (hintToggleBtn) {
+                hintToggleBtn.addEventListener('click', () => {
+                    GAME_STATE.hintsEnabled = !GAME_STATE.hintsEnabled;
+                    hintToggleBtn.classList.toggle('border-emerald-400', GAME_STATE.hintsEnabled);
+                    hintToggleBtn.classList.toggle('text-emerald-300', GAME_STATE.hintsEnabled);
+                    renderFutharkKeyboard();
+                    setStatusToast(
+                        GAME_STATE.hintsEnabled
+                            ? '💡 Runic Sight enabled: valid shifts for the selected slot are highlighted.'
+                            : 'Runic Sight disabled.'
+                    );
+                });
+            }
+
+            if (soundToggleBtn) {
+                soundToggleBtn.addEventListener('click', () => {
+                    GAME_STATE.soundEnabled = !GAME_STATE.soundEnabled;
+                    soundToggleBtn.textContent = GAME_STATE.soundEnabled ? '🔊' : '🔇';
+                    if (GAME_STATE.soundEnabled) SoundFX.select();
+                });
+            }
+
+            // Stage 2 Drawers & Custom Rival Portrait Art Controls
+            const openCourtBtn = getEl('openCourtDrawerBtn');
+            const closeCourtBtn = getEl('closeCourtDrawerBtn');
+            const courtBackdrop = getEl('courtDrawerBackdrop');
+            const openHistoryBtn = getEl('openHistoryDrawerBtn');
+            const closeHistoryBtn = getEl('closeHistoryDrawerBtn');
+            const historyBackdrop = getEl('historyDrawerBackdrop');
+            const customArtInput = getEl('customArtInput');
+            const clearCustomArtBtn = getEl('clearCustomArtBtn');
+            const batchAssetInput = getEl('batchAssetInput');
+            const exportPackagedAppBtn = getEl('exportPackagedAppBtn');
+
+            if (batchAssetInput) {
+                batchAssetInput.addEventListener('change', (e) => {
+                    if (e.target.files && e.target.files.length) {
+                        handleBatchAssetImport(e.target.files);
+                    }
+                });
+            }
+
+            if (exportPackagedAppBtn) {
+                exportPackagedAppBtn.addEventListener('click', () => {
+                    exportPackagedStandaloneApp();
+                });
+            }
+
+            if (openCourtBtn) openCourtBtn.addEventListener('click', () => toggleDrawer('courtDrawer', true));
+            if (closeCourtBtn) closeCourtBtn.addEventListener('click', () => toggleDrawer('courtDrawer', false));
+            if (courtBackdrop) courtBackdrop.addEventListener('click', () => toggleDrawer('courtDrawer', false));
+
+            if (openHistoryBtn) openHistoryBtn.addEventListener('click', () => toggleDrawer('historyDrawer', true));
+            if (closeHistoryBtn) closeHistoryBtn.addEventListener('click', () => toggleDrawer('historyDrawer', false));
+            if (historyBackdrop) historyBackdrop.addEventListener('click', () => toggleDrawer('historyDrawer', false));
+
+            if (customArtInput) {
+                customArtInput.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        if (ev.target && typeof ev.target.result === 'string') {
+                            setCustomBackdropArt(ev.target.result);
+                            setStatusToast(`Loaded custom rival artwork (${file.name}) onto the full-bleed stage.`, 'success');
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            if (clearCustomArtBtn) {
+                clearCustomArtBtn.addEventListener('click', () => {
+                    setCustomBackdropArt(null);
+                    if (customArtInput) customArtInput.value = '';
+                    selectRival(GAME_STATE.rivalId, false, false);
+                    setStatusToast('Reverted backdrop to active High-Court rival portrait.');
+                });
+            }
+
+            if (insertBtn) {
+                insertBtn.addEventListener('click', () => {
+                    if (GAME_STATE.gameOver || GAME_STATE.turn !== 1 || GAME_STATE.isProcessingTurn) return;
+                    if (GAME_STATE.mode === 'race') {
+                        setStatusToast('Rune insertion is locked in Fledgling\'s Race mode.', 'error');
+                        return;
+                    }
+                    if (GAME_STATE.currentRunes.length >= 6) {
+                        setStatusToast('Stave has reached the 6-rune high-court maximum.', 'error');
+                        return;
+                    }
+                    GAME_STATE.insertMode = !GAME_STATE.insertMode;
+                    insertBtn.classList.toggle('ring-2', GAME_STATE.insertMode);
+                    insertBtn.classList.toggle('ring-amber-400', GAME_STATE.insertMode);
+                    renderActiveWord();
+                    setStatusToast(
+                        GAME_STATE.insertMode
+                            ? 'Insert Mode active: click any rune in the Futhark Matrix below to insert it.'
+                            : 'Insert Mode cancelled. Select a rune tile to substitute.'
+                    );
+                });
+            }
+
+            if (deleteBtn) {
+                deleteBtn.addEventListener('click', () => {
+                    if (GAME_STATE.gameOver || GAME_STATE.turn !== 1 || GAME_STATE.isProcessingTurn) return;
+                    if (GAME_STATE.mode === 'race') {
+                        setStatusToast('Rune deletion is locked in Fledgling\'s Race mode.', 'error');
+                        return;
+                    }
+                    if (GAME_STATE.currentRunes.length <= 3) {
+                        setStatusToast('Law I Bound: Staves cannot contract below 3 runes.', 'error');
+                        return;
+                    }
+                    const candidate = GAME_STATE.currentRunes.filter((_, idx) => idx !== GAME_STATE.selectedIndex);
+                    commitMove(candidate, 1);
+                });
+            }
+
+            if (modeSelect) {
+                modeSelect.addEventListener('change', (e) => {
+                    GAME_STATE.mode = e.target.value;
+                    initMatch(false);
+                });
+            }
+
+            if (clockSelect) {
+                clockSelect.addEventListener('change', (e) => {
+                    GAME_STATE.clockMode = e.target.value;
+                    startTurnTimer();
+                    setStatusToast(`Duel Clock switched to ${CLOCK_CONFIGS[GAME_STATE.clockMode].label}.`);
+                });
+            }
+
+            if (newMatchBtn) {
+                newMatchBtn.addEventListener('click', () => initMatch(true));
+            }
+
+            if (courierBtn) {
+                courierBtn.addEventListener('click', () => {
+                    setStatusToast('📜 Courier Stave sealed and dispatched across the realm. Awaiting your next shift...', 'success');
+                });
+            }
+
+            if (lexiconBtn) {
+                lexiconBtn.addEventListener('click', openLexiconModal);
+            }
+
+            if (closeLexiconBtn) {
+                closeLexiconBtn.addEventListener('click', closeLexiconModal);
+            }
+
+            if (lexiconModal) {
+                lexiconModal.addEventListener('click', (e) => {
+                    if (e.target === lexiconModal) closeLexiconModal();
+                });
+            }
+
+            const closeMatchEndBtn = getEl('closeMatchEndBtn');
+            const rematchBtn = getEl('rematchBtn');
+            const nextRivalBtn = getEl('nextRivalBtn');
+            const matchEndModal = getEl('matchEndModal');
+
+            if (closeMatchEndBtn) closeMatchEndBtn.addEventListener('click', closeMatchEndModal);
+            if (rematchBtn) rematchBtn.addEventListener('click', () => initMatch(true));
+            if (nextRivalBtn) nextRivalBtn.addEventListener('click', advanceToNextRival);
+            if (matchEndModal) {
+                matchEndModal.addEventListener('click', (e) => {
+                    if (e.target === matchEndModal) closeMatchEndModal();
+                });
+            }
+
+            // Stage 3 (25% -> 50%): Keyboard Shortcuts for Desktop & Mobile External Keyboards
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeLexiconModal();
+                    closeMatchEndModal();
+                    toggleDrawer('courtDrawer', false);
+                    toggleDrawer('historyDrawer', false);
+                    return;
+                }
+                if (GAME_STATE.gameOver || GAME_STATE.turn !== 1 || GAME_STATE.isProcessingTurn) return;
+                if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+
+                if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    SoundFX.select();
+                    GAME_STATE.insertMode = false;
+                    if (insertBtn) insertBtn.classList.remove('ring-2', 'ring-amber-400');
+                    GAME_STATE.selectedIndex = (GAME_STATE.selectedIndex - 1 + GAME_STATE.currentRunes.length) % GAME_STATE.currentRunes.length;
+                    renderActiveWord();
+                } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    SoundFX.select();
+                    GAME_STATE.insertMode = false;
+                    if (insertBtn) insertBtn.classList.remove('ring-2', 'ring-amber-400');
+                    GAME_STATE.selectedIndex = (GAME_STATE.selectedIndex + 1) % GAME_STATE.currentRunes.length;
+                    renderActiveWord();
+                } else if (/^[1-6]$/.test(e.key)) {
+                    const idx = Number(e.key) - 1;
+                    if (idx < GAME_STATE.currentRunes.length) {
+                        SoundFX.select();
+                        GAME_STATE.insertMode = false;
+                        if (insertBtn) insertBtn.classList.remove('ring-2', 'ring-amber-400');
+                        GAME_STATE.selectedIndex = idx;
+                        renderActiveWord();
+                    }
+                } else if (e.key === '+' || e.key === '=') {
+                    if (insertBtn) insertBtn.click();
+                } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                    if (deleteBtn) deleteBtn.click();
+                }
+            });
+
+            initMatch(false);
+        });
+    </script>
+</body>
+</html>
