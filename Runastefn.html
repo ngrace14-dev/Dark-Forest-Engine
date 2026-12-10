@@ -13,108 +13,130 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --skin-tile-bg: linear-gradient(145deg, #2e2016, #1c130d);
-            --skin-tile-border: #8c6239;
-            --skin-tile-glow: rgba(234, 179, 8, 0.28);
+            --skin-tile-bg: linear-gradient(160deg, #3c2a1d 0%, #241811 100%);
+            --skin-tile-border: #9c6f44;
+            --skin-tile-lip: #140c08;
+            --skin-tile-glow: rgba(234, 179, 8, 0.32);
             --skin-rune-color: #fef3c7;
             --skin-accent: #f59e0b;
-            --skin-dock-bg: rgba(18, 12, 9, 0.84);
-            --skin-dock-border: rgba(140, 98, 57, 0.55);
+            --skin-dock-bg: rgba(18, 12, 9, 0.88);
+            --skin-dock-border: rgba(156, 111, 68, 0.6);
+            --skin-rack-ledge: #2a1b12;
             --rival-primary: #2a1218;
             --rival-secondary: #0f090c;
             --rival-aura: rgba(225, 29, 72, 0.25);
         }
 
-        /* 10 Tactical Game Board Skins */
+        /* 10 Tactical Game Board Skins (Tuned for 3D Scrabble Tiles & Rack Ledges) */
         body[data-skin="bog-oak"] {
-            --skin-tile-bg: linear-gradient(145deg, #2e2016, #19100a);
-            --skin-tile-border: #92400e;
-            --skin-tile-glow: rgba(245, 158, 11, 0.35);
+            --skin-tile-bg: linear-gradient(160deg, #3d291a 0%, #21150d 100%);
+            --skin-tile-border: #b45309;
+            --skin-tile-lip: #120a05;
+            --skin-tile-glow: rgba(245, 158, 11, 0.38);
             --skin-rune-color: #fde68a;
             --skin-accent: #f59e0b;
-            --skin-dock-bg: rgba(20, 13, 9, 0.84);
-            --skin-dock-border: rgba(180, 83, 9, 0.55);
+            --skin-dock-bg: rgba(20, 13, 9, 0.88);
+            --skin-dock-border: rgba(180, 83, 9, 0.6);
+            --skin-rack-ledge: #2b1a10;
         }
         body[data-skin="draugr-bone"] {
-            --skin-tile-bg: linear-gradient(145deg, #3b332b, #231d18);
-            --skin-tile-border: #991b1b;
-            --skin-tile-glow: rgba(220, 38, 38, 0.38);
+            --skin-tile-bg: linear-gradient(160deg, #4a4035 0%, #2b241d 100%);
+            --skin-tile-border: #b91c1c;
+            --skin-tile-lip: #17110e;
+            --skin-tile-glow: rgba(220, 38, 38, 0.4);
             --skin-rune-color: #fecaca;
             --skin-accent: #ef4444;
-            --skin-dock-bg: rgba(26, 17, 17, 0.86);
-            --skin-dock-border: rgba(153, 27, 27, 0.6);
+            --skin-dock-bg: rgba(26, 17, 17, 0.88);
+            --skin-dock-border: rgba(153, 27, 27, 0.65);
+            --skin-rack-ledge: #2d1c1a;
         }
         body[data-skin="obsidian-silver"] {
-            --skin-tile-bg: linear-gradient(145deg, #1e2430, #0f131a);
+            --skin-tile-bg: linear-gradient(160deg, #27303f 0%, #131822 100%);
             --skin-tile-border: #94a3b8;
-            --skin-tile-glow: rgba(203, 213, 225, 0.32);
+            --skin-tile-lip: #090c12;
+            --skin-tile-glow: rgba(203, 213, 225, 0.34);
             --skin-rune-color: #f1f5f9;
             --skin-accent: #cbd5e1;
-            --skin-dock-bg: rgba(12, 16, 23, 0.86);
-            --skin-dock-border: rgba(148, 163, 184, 0.5);
+            --skin-dock-bg: rgba(12, 16, 23, 0.88);
+            --skin-dock-border: rgba(148, 163, 184, 0.55);
+            --skin-rack-ledge: #1b222e;
         }
         body[data-skin="frost-steel"] {
-            --skin-tile-bg: linear-gradient(145deg, #172b3a, #0c1924);
+            --skin-tile-bg: linear-gradient(160deg, #1d3649 0%, #0e1d2a 100%);
             --skin-tile-border: #38bdf8;
-            --skin-tile-glow: rgba(56, 189, 248, 0.36);
+            --skin-tile-lip: #07111a;
+            --skin-tile-glow: rgba(56, 189, 248, 0.38);
             --skin-rune-color: #e0f2fe;
             --skin-accent: #38bdf8;
-            --skin-dock-bg: rgba(10, 21, 31, 0.86);
-            --skin-dock-border: rgba(56, 189, 248, 0.5);
+            --skin-dock-bg: rgba(10, 21, 31, 0.88);
+            --skin-dock-border: rgba(56, 189, 248, 0.55);
+            --skin-rack-ledge: #132838;
         }
         body[data-skin="velvet-boudoir"] {
-            --skin-tile-bg: linear-gradient(145deg, #3b1322, #1f0912);
+            --skin-tile-bg: linear-gradient(160deg, #4a182b 0%, #260b16 100%);
             --skin-tile-border: #f472b6;
-            --skin-tile-glow: rgba(244, 114, 182, 0.35);
+            --skin-tile-lip: #16050c;
+            --skin-tile-glow: rgba(244, 114, 182, 0.38);
             --skin-rune-color: #fce7f3;
             --skin-accent: #f472b6;
-            --skin-dock-bg: rgba(28, 9, 17, 0.86);
-            --skin-dock-border: rgba(244, 114, 182, 0.5);
+            --skin-dock-bg: rgba(28, 9, 17, 0.88);
+            --skin-dock-border: rgba(244, 114, 182, 0.55);
+            --skin-rack-ledge: #33101e;
         }
         body[data-skin="verdigris-brass"] {
-            --skin-tile-bg: linear-gradient(145deg, #17332b, #0d1f1a);
+            --skin-tile-bg: linear-gradient(160deg, #1e4036 0%, #10241e 100%);
             --skin-tile-border: #34d399;
-            --skin-tile-glow: rgba(52, 211, 153, 0.34);
+            --skin-tile-lip: #071410;
+            --skin-tile-glow: rgba(52, 211, 153, 0.36);
             --skin-rune-color: #d1fae5;
             --skin-accent: #10b981;
-            --skin-dock-bg: rgba(11, 24, 20, 0.86);
-            --skin-dock-border: rgba(52, 211, 153, 0.5);
+            --skin-dock-bg: rgba(11, 24, 20, 0.88);
+            --skin-dock-border: rgba(52, 211, 153, 0.55);
+            --skin-rack-ledge: #152e26;
         }
         body[data-skin="cathedral-slate"] {
-            --skin-tile-bg: linear-gradient(145deg, #27272a, #141417);
+            --skin-tile-bg: linear-gradient(160deg, #323238 0%, #19191d 100%);
             --skin-tile-border: #eab308;
-            --skin-tile-glow: rgba(234, 179, 8, 0.3);
+            --skin-tile-lip: #0d0d10;
+            --skin-tile-glow: rgba(234, 179, 8, 0.34);
             --skin-rune-color: #fef9c3;
             --skin-accent: #eab308;
-            --skin-dock-bg: rgba(18, 18, 21, 0.86);
-            --skin-dock-border: rgba(234, 179, 8, 0.48);
+            --skin-dock-bg: rgba(18, 18, 21, 0.88);
+            --skin-dock-border: rgba(234, 179, 8, 0.52);
+            --skin-rack-ledge: #242429;
         }
         body[data-skin="wyrm-cinder"] {
-            --skin-tile-bg: linear-gradient(145deg, #291815, #140b09);
+            --skin-tile-bg: linear-gradient(160deg, #361f1a 0%, #1a0d0b 100%);
             --skin-tile-border: #ea580c;
-            --skin-tile-glow: rgba(249, 115, 22, 0.42);
+            --skin-tile-lip: #0f0605;
+            --skin-tile-glow: rgba(249, 115, 22, 0.44);
             --skin-rune-color: #ffedd5;
             --skin-accent: #f97316;
-            --skin-dock-bg: rgba(20, 11, 9, 0.88);
-            --skin-dock-border: rgba(234, 88, 12, 0.6);
+            --skin-dock-bg: rgba(20, 11, 9, 0.9);
+            --skin-dock-border: rgba(234, 88, 12, 0.65);
+            --skin-rack-ledge: #291511;
         }
         body[data-skin="ivory-relic"] {
-            --skin-tile-bg: linear-gradient(145deg, #443d34, #29241e);
-            --skin-tile-border: #d6d3d1;
-            --skin-tile-glow: rgba(245, 245, 244, 0.3);
+            --skin-tile-bg: linear-gradient(160deg, #574e42 0%, #332d25 100%);
+            --skin-tile-border: #e7e5e4;
+            --skin-tile-lip: #1c1813;
+            --skin-tile-glow: rgba(245, 245, 244, 0.34);
             --skin-rune-color: #fafaf9;
             --skin-accent: #e7e5e4;
-            --skin-dock-bg: rgba(28, 24, 20, 0.86);
-            --skin-dock-border: rgba(214, 211, 209, 0.5);
+            --skin-dock-bg: rgba(28, 24, 20, 0.88);
+            --skin-dock-border: rgba(214, 211, 209, 0.55);
+            --skin-rack-ledge: #3b342b;
         }
         body[data-skin="astral-abyss"] {
-            --skin-tile-bg: linear-gradient(145deg, #1e1b38, #0d0b1c);
+            --skin-tile-bg: linear-gradient(160deg, #28234a 0%, #120f26 100%);
             --skin-tile-border: #a855f7;
-            --skin-tile-glow: rgba(168, 85, 247, 0.42);
+            --skin-tile-lip: #090714;
+            --skin-tile-glow: rgba(168, 85, 247, 0.44);
             --skin-rune-color: #f3e8ff;
             --skin-accent: #c084fc;
-            --skin-dock-bg: rgba(12, 10, 26, 0.84);
-            --skin-dock-border: rgba(168, 85, 247, 0.55);
+            --skin-dock-bg: rgba(12, 10, 26, 0.88);
+            --skin-dock-border: rgba(168, 85, 247, 0.6);
+            --skin-rack-ledge: #1c1836;
         }
 
         body {
@@ -132,7 +154,7 @@
             position: fixed;
             inset: 0;
             z-index: 0;
-            background: radial-gradient(circle at 50% 28%, var(--rival-aura), transparent 58%),
+            background: radial-gradient(circle at 50% 26%, var(--rival-aura), transparent 58%),
                         linear-gradient(180deg, var(--rival-primary) 0%, var(--rival-secondary) 100%);
             transition: background 0.6s ease;
         }
@@ -140,11 +162,10 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            object-position: center 18%;
+            object-position: center 15%;
             image-rendering: pixelated;
             transition: opacity 0.45s ease, transform 0.6s ease;
         }
-        /* Subtle top/bottom vignette so HUD pills and carved runes stay razor-sharp */
         #backdropVignette {
             position: fixed;
             inset: 0;
@@ -152,34 +173,100 @@
             pointer-events: none;
             background: linear-gradient(
                 180deg,
-                rgba(8, 6, 8, 0.72) 0%,
-                rgba(8, 6, 8, 0.12) 26%,
-                rgba(8, 6, 8, 0.18) 54%,
-                rgba(8, 6, 8, 0.88) 84%,
-                rgba(8, 6, 8, 0.96) 100%
+                rgba(8, 6, 8, 0.78) 0%,
+                rgba(8, 6, 8, 0.08) 22%,
+                rgba(8, 6, 8, 0.16) 50%,
+                rgba(8, 6, 8, 0.9) 80%,
+                rgba(8, 6, 8, 0.98) 100%
             );
         }
 
-        /* Diegetic Carved Rune Tiles */
-        .rune-tile {
+        /* Scrabble Board Recessed Frame & 6-Socket Track */
+        .scrabble-board-frame {
+            background: var(--skin-dock-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid var(--skin-dock-border);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+        .scrabble-board-groove {
+            background: rgba(7, 5, 6, 0.78);
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.9);
+        }
+        .board-socket {
+            position: relative;
+            aspect-ratio: 1 / 1.08;
+            border-radius: 0.75rem;
+            border: 1.5px dashed rgba(255, 255, 255, 0.15);
+            background: rgba(18, 14, 12, 0.65);
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85);
+            transition: all 0.18s ease;
+        }
+        .board-socket.bonus-dw {
+            background: radial-gradient(circle, rgba(180, 83, 9, 0.22), rgba(18, 13, 10, 0.78));
+            border-color: rgba(245, 158, 11, 0.35);
+        }
+        .board-socket.bonus-tl {
+            background: radial-gradient(circle, rgba(14, 116, 144, 0.24), rgba(11, 18, 24, 0.78));
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+        .board-socket.bonus-tw {
+            background: radial-gradient(circle, rgba(190, 18, 60, 0.25), rgba(22, 10, 14, 0.82));
+            border-color: rgba(244, 63, 94, 0.4);
+        }
+        .board-socket.insert-target {
+            border: 2px dashed var(--skin-accent);
+            background: rgba(245, 158, 11, 0.16);
+            box-shadow: 0 0 16px var(--skin-tile-glow), inset 0 0 10px var(--skin-tile-glow);
+        }
+
+        /* 3D Beveled Scrabble Carved Rune Tiles (Board & Rack) */
+        .scrabble-tile {
+            position: relative;
             background: var(--skin-tile-bg);
-            border: 2px solid var(--skin-tile-border);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+            border: 1.5px solid var(--skin-tile-border);
+            border-bottom-width: 5px;
+            border-bottom-color: var(--skin-tile-lip);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.24);
+            transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+            user-select: none;
         }
-        .rune-tile:hover {
-            transform: translateY(-4px) scale(1.03);
-            border-color: var(--skin-accent);
-            box-shadow: 0 12px 26px var(--skin-tile-glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-        }
-        .rune-tile.selected {
-            border-color: var(--skin-accent);
+        .scrabble-tile:hover {
             transform: translateY(-3px);
-            box-shadow: 0 0 22px var(--skin-tile-glow), inset 0 0 12px var(--skin-tile-glow);
+            border-color: var(--skin-accent);
+            border-bottom-color: var(--skin-tile-lip);
+            box-shadow: 0 10px 20px var(--skin-tile-glow), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+        }
+        .scrabble-tile:active {
+            transform: translateY(1px);
+            border-bottom-width: 3px;
+        }
+        .scrabble-tile.selected {
+            border-color: var(--skin-accent);
+            border-bottom-color: var(--skin-accent);
+            transform: translateY(-5px) scale(1.03);
+            box-shadow: 0 0 22px var(--skin-tile-glow), 0 10px 18px rgba(0, 0, 0, 0.8), inset 0 0 10px var(--skin-tile-glow);
         }
         .rune-glyph-ink {
             color: var(--skin-rune-color);
-            text-shadow: 0 0 12px var(--skin-tile-glow);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 10px var(--skin-tile-glow);
+        }
+
+        /* Angled Wooden/Stone Scrabble Tile Rack */
+        #futharkDock {
+            background-color: #160f0b;
+            background-size: cover;
+            background-position: center;
+            border: 2px solid var(--skin-dock-border);
+            border-bottom: 6px solid var(--skin-tile-lip);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.88), inset 0 2px 0 rgba(255, 255, 255, 0.14);
+        }
+        .scrabble-rack-rail {
+            background: linear-gradient(180deg, rgba(8, 5, 4, 0.55) 0%, var(--skin-rack-ledge) 88%, #090605 100%);
+            border-radius: 0.85rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.78);
         }
 
         /* Clutter-Free Translucent Obsidian Glass Panels */
@@ -188,14 +275,8 @@
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
             border: 1px solid var(--skin-dock-border);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
         }
-        /* Docked 24-Rune Elder Futhark Matrix (6x4 Tabletop Grid) */
-        #futharkDock {
-            background-size: cover;
-            background-position: center;
-        }
-        /* Slide-over drawer transitions */
         .drawer-backdrop {
             transition: opacity 0.25s ease;
         }
@@ -203,7 +284,7 @@
             transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        /* Stage 3 (0% -> 25%): Tactile Animations & Etch Feedback */
+        /* Tactile Animations & Etch Feedback */
         @keyframes staveShake {
             0%, 100% { transform: translateX(0); }
             20% { transform: translateX(-6px); }
@@ -212,7 +293,7 @@
             80% { transform: translateX(4px); }
         }
         @keyframes runeEtchPulse {
-            0% { transform: scale(0.92); filter: brightness(1.6); }
+            0% { transform: scale(0.95); filter: brightness(1.45); }
             100% { transform: scale(1); filter: brightness(1); }
         }
         .animate-stave-shake {
@@ -222,7 +303,7 @@
             animation: runeEtchPulse 0.28s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .futhark-key-hint {
-            box-shadow: 0 0 14px rgba(16, 185, 129, 0.55), inset 0 0 8px rgba(16, 185, 129, 0.3);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.65), inset 0 0 8px rgba(16, 185, 129, 0.35) !important;
             border-color: #34d399 !important;
         }
     </style>
@@ -235,13 +316,13 @@
         <!-- Atmospheric Gothic Pixel-Art Canvas Fallback when no external photo URL is loaded -->
         <div id="proceduralCourtStage" class="w-full h-full flex flex-col items-center justify-center relative overflow-hidden">
             <div class="absolute inset-0 opacity-25" style="background-image: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.18) 1px, transparent 1px); background-size: 16px 16px;"></div>
-            <div id="rivalPortraitFrame" class="relative z-10 flex flex-col items-center justify-center text-center px-6 -mt-20 sm:-mt-28 transition-all duration-500">
-                <div id="rivalCrestBadge" class="w-32 h-32 sm:w-44 sm:h-44 rounded-full border-2 border-amber-500/40 bg-black/50 backdrop-blur-md flex flex-col items-center justify-center shadow-2xl mb-3">
+            <div id="rivalPortraitFrame" class="relative z-10 flex flex-col items-center justify-center text-center px-6 -mt-32 sm:-mt-36 transition-all duration-500">
+                <div id="rivalCrestBadge" class="w-28 h-28 sm:w-40 sm:h-40 rounded-full border-2 border-amber-500/40 bg-black/55 backdrop-blur-md flex flex-col items-center justify-center shadow-2xl mb-2.5">
                     <span id="rivalCrestNum" class="font-mono text-[10px] tracking-widest text-amber-400/80 uppercase">COURT #01</span>
-                    <span id="rivalCrestGlyph" class="text-5xl sm:text-6xl text-amber-100 drop-shadow-[0_0_16px_rgba(245,158,11,0.5)] my-1">ᚹ</span>
+                    <span id="rivalCrestGlyph" class="text-4xl sm:text-6xl text-amber-100 drop-shadow-[0_0_16px_rgba(245,158,11,0.5)] my-0.5">ᚹ</span>
                     <span id="rivalMoodTag" class="text-[10px] font-semibold uppercase tracking-wider text-rose-300">Composed</span>
                 </div>
-                <p id="rivalBackdropQuote" class="max-w-md text-xs sm:text-sm italic text-amber-100/90 bg-black/55 px-4 py-1.5 rounded-full border border-white/10 shadow-lg">
+                <p id="rivalBackdropQuote" class="max-w-md text-xs sm:text-sm italic text-amber-100/90 bg-black/60 px-4 py-1.5 rounded-full border border-white/10 shadow-lg">
                     “Another horn, little lord? Your vowels are trembling.”
                 </p>
             </div>
@@ -249,128 +330,156 @@
     </div>
     <div id="backdropVignette" aria-hidden="true"></div>
 
-    <!-- Clutter-Free Floating Top HUD Bar -->
-    <header class="relative z-20 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4 flex flex-wrap items-center justify-between gap-2">
-        <!-- Brand & Mode Pill -->
-        <div class="glass-hud rounded-full px-3.5 py-1.5 flex items-center gap-2">
-            <span class="font-display text-sm sm:text-base font-black tracking-widest text-amber-200">RÚNASTEFN</span>
-            <span class="h-3.5 w-px bg-white/15"></span>
-            <select id="modeSelect" aria-label="Game Mode" class="bg-transparent text-[11px] sm:text-xs font-semibold text-amber-300 focus:outline-none cursor-pointer">
-                <option value="attrition" class="bg-stone-950 text-amber-100">Endless Merry-Go-Round</option>
-                <option value="race" class="bg-stone-950 text-amber-100">Fledgling's Race</option>
-            </select>
-            <span class="h-3.5 w-px bg-white/15"></span>
-            <select id="difficultySelect" aria-label="AI Difficulty" class="bg-transparent text-[11px] font-semibold text-rose-300 focus:outline-none cursor-pointer" title="Rival AI Strategic Depth">
-                <option value="novice" class="bg-stone-950 text-amber-100">Novice</option>
-                <option value="courtier" selected class="bg-stone-950 text-amber-100">Courtier</option>
-                <option value="grandmaster" class="bg-stone-950 text-amber-100">Grandmaster</option>
-            </select>
-        </div>
-
-        <!-- Compact Rival & Player Draught Pills -->
-        <div class="flex items-center gap-2 order-3 sm:order-2 w-full sm:w-auto justify-center">
-            <!-- Player Pill -->
-            <div id="p1Card" class="glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-l-2 border-l-emerald-400">
-                <span id="p1TurnBadge" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Your Turn"></span>
-                <span class="text-[11px] font-bold text-stone-200">Valen</span>
-                <span id="p1Draughts" class="font-mono text-xs font-bold text-amber-300">0 🍺</span>
-                <span id="p1Composure" class="hidden md:inline font-mono text-[10px] text-emerald-400">Steady</span>
+    <!-- Scrabble-Inspired Top Match Scoreboard & Quick Settings Bar -->
+    <header class="relative z-20 w-full max-w-5xl mx-auto px-2.5 sm:px-6 pt-2.5 sm:pt-3.5 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand, Mode & AI Tier Pill -->
+            <div class="glass-hud rounded-xl px-3 py-1.5 flex items-center gap-2">
+                <span class="font-display text-xs sm:text-sm font-black tracking-widest text-amber-200">RÚNASTEFN</span>
+                <span class="h-3.5 w-px bg-white/15"></span>
+                <select id="modeSelect" aria-label="Game Mode" class="bg-transparent text-[11px] font-semibold text-amber-300 focus:outline-none cursor-pointer">
+                    <option value="attrition" class="bg-stone-950 text-amber-100">Merry-Go-Round</option>
+                    <option value="race" class="bg-stone-950 text-amber-100">Fledgling's Race</option>
+                </select>
+                <span class="h-3.5 w-px bg-white/15"></span>
+                <select id="difficultySelect" aria-label="AI Difficulty" class="bg-transparent text-[11px] font-semibold text-rose-300 focus:outline-none cursor-pointer" title="Rival AI Strategic Depth">
+                    <option value="novice" class="bg-stone-950 text-amber-100">Novice</option>
+                    <option value="courtier" selected class="bg-stone-950 text-amber-100">Courtier</option>
+                    <option value="grandmaster" class="bg-stone-950 text-amber-100">Grandmaster</option>
+                </select>
             </div>
 
-            <!-- Duel Clock Pill -->
-            <div class="glass-hud rounded-full px-3 py-1 flex items-center gap-2" title="Duel Candle Timer">
-                <select id="clockSelect" aria-label="Duel Clock" class="bg-transparent font-mono text-[11px] font-bold text-amber-200 focus:outline-none cursor-pointer">
-                    <option value="standard" class="bg-stone-950">90s</option>
-                    <option value="blitz" class="bg-stone-950">30s</option>
-                    <option value="async" class="bg-stone-950">Async</option>
-                </select>
-                <span id="timerDisplay" class="font-mono text-xs font-bold text-amber-400">01:30</span>
-                <div class="w-10 h-1.5 rounded-full bg-stone-800 overflow-hidden hidden sm:block">
+            <!-- Utility Triggers -->
+            <div class="flex items-center gap-1.5">
+                <button id="openCourtDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-amber-100 flex items-center gap-1.5 transition" title="Select Rival & Board Skin">
+                    <span>🎭</span><span class="hidden sm:inline">Court &amp; Skins</span>
+                </button>
+                <button id="openHistoryDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-stone-200 flex items-center gap-1 transition" title="Played Stave Ledger">
+                    <span>📜</span><span id="chainCountLabel" class="font-mono">1</span>
+                </button>
+                <button id="soundToggleBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition" title="Toggle Carved Stone & Horn Audio">
+                    🔊
+                </button>
+                <button id="newMatchBtn" type="button" class="glass-hud hover:border-rose-400/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-rose-200 transition" title="Start New Duel">
+                    ↻
+                </button>
+            </div>
+        </div>
+
+        <!-- Scrabble Dual Player Score Plaques & Center Turn Clock -->
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 max-w-xl mx-auto w-full">
+            <!-- Player 1 Score Plaque -->
+            <div id="p1Card" class="glass-hud rounded-xl px-3 py-1.5 flex items-center justify-between border-l-4 border-l-emerald-400 transition">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span id="p1TurnBadge" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <span class="text-xs font-bold text-stone-100 truncate">Lord Valen</span>
+                    </div>
+                    <span id="p1Composure" class="block font-mono text-[10px] text-emerald-400">Steady 100%</span>
+                </div>
+                <span id="p1Draughts" class="font-mono text-sm font-black text-amber-300 bg-black/45 px-2 py-0.5 rounded-lg border border-white/10">0 🍺</span>
+            </div>
+
+            <!-- Center Scrabble Clock Medallion -->
+            <div class="glass-hud rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center min-w-[78px]" title="Duel Candle Timer">
+                <div class="flex items-center gap-1">
+                    <select id="clockSelect" aria-label="Duel Clock" class="bg-transparent font-mono text-[10px] font-semibold text-stone-300 focus:outline-none cursor-pointer">
+                        <option value="standard" class="bg-stone-950">90s</option>
+                        <option value="blitz" class="bg-stone-950">30s</option>
+                        <option value="async" class="bg-stone-950">Async</option>
+                    </select>
+                    <span id="timerDisplay" class="font-mono text-xs font-black text-amber-400">01:30</span>
+                </div>
+                <div class="w-full h-1 rounded-full bg-stone-800 overflow-hidden mt-1">
                     <div id="timerBar" class="h-full bg-amber-500 transition-all duration-500" style="width: 100%"></div>
                 </div>
+                <span id="clockModeTag" class="hidden">90s / Turn</span>
             </div>
 
-            <!-- Rival Pill -->
-            <div id="p2Card" class="glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-r-2 border-r-rose-500">
-                <span id="p2TurnBadge" class="hidden w-2 h-2 rounded-full bg-rose-400 animate-ping" title="Rival Thinking"></span>
-                <span id="rivalHudName" class="text-[11px] font-bold text-rose-200">Lady Soren</span>
-                <span id="p2Draughts" class="font-mono text-xs font-bold text-rose-300">0 🍺</span>
-                <span id="p2Composure" class="hidden md:inline font-mono text-[10px] text-emerald-400">Steady</span>
+            <!-- Rival Score Plaque -->
+            <div id="p2Card" class="glass-hud rounded-xl px-3 py-1.5 flex items-center justify-between border-r-4 border-r-stone-700 opacity-80 transition">
+                <span id="p2Draughts" class="font-mono text-sm font-black text-rose-300 bg-black/45 px-2 py-0.5 rounded-lg border border-white/10">0 🍺</span>
+                <div class="min-w-0 text-right">
+                    <div class="flex items-center justify-end gap-1.5">
+                        <span id="rivalHudName" class="text-xs font-bold text-rose-100 truncate">Lady Soren</span>
+                        <span id="p2TurnBadge" class="hidden w-2 h-2 rounded-full bg-rose-400 animate-ping shrink-0"></span>
+                    </div>
+                    <span id="p2Composure" class="block font-mono text-[10px] text-emerald-400">Steady 100%</span>
+                </div>
             </div>
-        </div>
-
-        <!-- Minimal Drawer Triggers -->
-        <div class="flex items-center gap-1.5 order-2 sm:order-3">
-            <button id="openCourtDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-full px-3 py-1.5 text-[11px] font-semibold text-amber-100 flex items-center gap-1.5 transition">
-                <span>🎭</span><span class="hidden sm:inline">Court &amp; Skins</span>
-            </button>
-            <button id="openHistoryDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-full px-3 py-1.5 text-[11px] font-semibold text-stone-200 flex items-center gap-1.5 transition">
-                <span>📜</span><span id="chainCountLabel" class="font-mono">1</span>
-            </button>
-            <button id="lexiconDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-full px-3 py-1.5 text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5 transition">
-                <span>ᛟ</span><span class="hidden sm:inline">Lexicon</span>
-            </button>
-            <button id="hintToggleBtn" type="button" class="glass-hud hover:border-emerald-400/80 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-stone-300 transition" title="Highlight Valid Runes for Selected Slot">
-                💡
-            </button>
-            <button id="soundToggleBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition" title="Toggle Carved Stone & Horn Audio">
-                🔊
-            </button>
-            <button id="newMatchBtn" type="button" class="glass-hud hover:border-rose-400/80 rounded-full px-3 py-1.5 text-[11px] font-semibold text-rose-200 transition" title="Start New Duel">
-                ↻
-            </button>
         </div>
     </header>
 
-    <!-- Diegetic Lower-Center Arena & Docked Rune Matrix (Overlays Lower Foreground cleanly) -->
-    <main class="relative z-10 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-4 sm:pb-6 mt-auto flex flex-col items-center gap-3">
+    <!-- Scrabble Tabletop Arena: 6-Socket Board Track + Action Controls + 3D Tile Rack -->
+    <main class="relative z-10 w-full max-w-2xl mx-auto px-2.5 sm:px-5 pb-3 sm:pb-5 mt-auto flex flex-col items-center gap-2.5">
 
-        <!-- Optional Target Stave Pill (Only visible in Fledgling's Race mode) -->
-        <div id="targetBanner" class="hidden glass-hud rounded-full px-4 py-1.5 flex items-center gap-3 border border-amber-500/50">
-            <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Target Stave:</span>
+        <!-- Optional Target Stave Banner (Only visible in Fledgling's Race mode) -->
+        <div id="targetBanner" class="hidden glass-hud rounded-xl px-4 py-1.5 flex items-center gap-3 border border-amber-500/50">
+            <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Target Word:</span>
             <span id="targetRunes" class="font-display text-base font-bold text-amber-100 tracking-widest">ᚹ ᛟ ᚱ</span>
             <span id="targetPhonetic" class="font-mono text-[11px] text-stone-300">W-O-R</span>
         </div>
 
-        <!-- Floating Active Stave Bar (Acts as diegetic horizontal framing bar) -->
-        <section id="activeStavePanel" aria-label="Active Rune Stave" class="w-full glass-hud rounded-2xl p-3 sm:p-4 flex flex-col items-center">
-            <div class="w-full flex items-center justify-between text-[11px] px-1 mb-2">
-                <div class="flex items-center gap-2">
-                    <span id="activePhonetic" class="font-mono font-bold text-amber-300">F-U-TH</span>
-                    <span class="text-stone-500">·</span>
-                    <span id="activeMeaning" class="italic text-stone-300 truncate max-w-[180px] sm:max-w-xs">"Primordial spark / root"</span>
+        <!-- Center Scrabble 6-Socket Carved Stave Board -->
+        <section id="activeStavePanel" aria-label="Scrabble Rune Board" class="w-full scrabble-board-frame rounded-2xl p-2.5 sm:p-3.5 flex flex-col gap-2">
+            <!-- Stave Readout Header Ribbon -->
+            <div class="w-full flex items-center justify-between text-[11px] px-1">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="activePhonetic" class="font-mono font-black text-amber-300 tracking-wider">F-U-TH</span>
+                    <span id="staveScoreBadge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-600/40 text-amber-200 shrink-0">6 PTS</span>
+                    <span class="text-stone-500 hidden sm:inline">·</span>
+                    <span id="activeMeaning" class="italic text-stone-300 truncate hidden sm:inline">"Primordial spark / root"</span>
                 </div>
-                <span id="valenceLabel" class="font-mono text-[11px] text-amber-400">Legal Exits: 3</span>
+                <span id="valenceLabel" class="font-mono text-[11px] text-amber-400 shrink-0">Legal Exits: 3</span>
             </div>
 
-            <!-- Carved Rune Tiles Row -->
-            <div id="activeWordContainer" class="flex items-center justify-center gap-2 sm:gap-3 my-1"></div>
-
-            <!-- Compact Mutation Controls & Live Feedback Toast -->
-            <div class="w-full flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2.5 border-t border-white/10">
-                <div class="flex items-center gap-2">
-                    <button id="insertModeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-semibold text-amber-200 transition">
-                        + Insert Rune
-                    </button>
-                    <button id="deleteRuneBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-semibold text-rose-200 transition">
-                        − Delete Slot
-                    </button>
-                    <button id="courierPassBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-emerald-900/50 hover:bg-emerald-800/60 border border-emerald-500/40 text-[11px] font-semibold text-emerald-200 transition">
-                        Seal Courier
-                    </button>
-                </div>
-                <span id="clockModeTag" class="hidden sm:inline font-mono text-[10px] text-stone-400">90s / Turn</span>
+            <!-- 6-Socket Recessed Scrabble Board Row -->
+            <div class="scrabble-board-groove rounded-xl p-2 sm:p-2.5 w-full">
+                <div id="activeWordContainer" class="grid grid-cols-6 gap-1.5 sm:gap-2.5 w-full"></div>
             </div>
 
-            <div id="statusToast" role="status" aria-live="polite" class="mt-2.5 w-full py-1.5 px-3 rounded-lg text-[11px] sm:text-xs bg-black/50 border border-white/10 text-stone-300 text-center">
-                Select a rune tile above, then tap an Elder Futhark glyph below to etch your shift.
+            <!-- Live Status & Rule Feedback Strip -->
+            <div id="statusToast" role="status" aria-live="polite" class="w-full py-1 px-2.5 rounded-lg text-[11px] bg-black/50 border border-white/10 text-stone-300 text-center truncate">
+                Tap a board tile to swap it, or tap an open bonus square (+ EXPAND) to add a rune.
             </div>
         </section>
 
-        <!-- Docked 24-Rune Elder Futhark Matrix (6x4 Tabletop Grid) -->
-        <section id="futharkDock" aria-label="Elder Futhark Matrix" class="w-full glass-hud rounded-2xl p-2.5 sm:p-3.5 relative overflow-hidden">
-            <div class="absolute inset-0 bg-black/55 pointer-events-none"></div>
-            <div id="futharkGrid" class="relative z-10 grid grid-cols-6 sm:grid-cols-8 gap-1.5 sm:gap-2"></div>
+        <!-- Scrabble Tabletop Action Strip (Between Board & Tile Rack) -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-1.5 px-0.5">
+            <div class="flex items-center gap-1.5">
+                <button id="insertModeBtn" type="button" class="glass-hud hover:border-amber-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-bold text-amber-200 flex items-center gap-1 transition" title="Place a new rune onto an open board socket (+)">
+                    <span>＋</span><span>Expand</span>
+                </button>
+                <button id="deleteRuneBtn" type="button" class="glass-hud hover:border-rose-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-bold text-rose-200 flex items-center gap-1 transition" title="Remove selected tile from the board (Backspace)">
+                    <span>－</span><span>Contract</span>
+                </button>
+                <button id="courierPassBtn" type="button" class="hidden glass-hud border-emerald-500/50 px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-emerald-200 transition">
+                    Seal Courier
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button id="shuffleRackBtn" type="button" class="glass-hud hover:border-amber-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-semibold text-stone-200 flex items-center gap-1 transition" title="Shuffle tiles on your rack">
+                    <span>🔀</span><span class="hidden sm:inline">Shuffle</span>
+                </button>
+                <button id="resetRackOrderBtn" type="button" class="hidden glass-hud hover:border-amber-400/80 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-amber-300 transition" title="Restore canonical Elder Futhark order">
+                    ⇄ A–Z
+                </button>
+                <button id="hintToggleBtn" type="button" class="glass-hud hover:border-emerald-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-semibold text-stone-200 flex items-center gap-1 transition" title="Highlight playable tiles on your rack">
+                    <span>💡</span><span class="hidden sm:inline">Sight</span>
+                </button>
+                <button id="lexiconDrawerBtn" type="button" class="glass-hud hover:border-emerald-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-semibold text-emerald-300 flex items-center gap-1 transition" title="Open Elder Futhark Dictionary & Legal Moves">
+                    <span>ᛟ</span><span>Words</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Scrabble 3D Wooden/Stone Tile Rack (24 Elder Futhark Tiles) -->
+        <section id="futharkDock" aria-label="Scrabble Rune Tile Rack" class="w-full rounded-2xl p-2 sm:p-3 relative overflow-hidden">
+            <div class="absolute inset-0 bg-black/60 pointer-events-none"></div>
+            <div class="scrabble-rack-rail relative z-10 p-2 sm:p-2.5">
+                <div id="futharkGrid" class="grid grid-cols-6 sm:grid-cols-8 gap-1.5 sm:gap-2"></div>
+            </div>
         </section>
     </main>
 
@@ -671,30 +780,30 @@
         // STAGE 1 (0% -> 25%): HARDENED CORE DATA STRUCTURES & STATE ENGINE
         // =========================================================================
         const ELDER_FUTHARK = Object.freeze([
-            { glyph: 'ᚠ', phoneme: 'F', name: 'Fehu', type: 'C' },
-            { glyph: 'ᚢ', phoneme: 'U', name: 'Uruz', type: 'V' },
-            { glyph: 'ᚦ', phoneme: 'TH', name: 'Thurisaz', type: 'C' },
-            { glyph: 'ᚨ', phoneme: 'A', name: 'Ansuz', type: 'V' },
-            { glyph: 'ᚱ', phoneme: 'R', name: 'Raidho', type: 'C' },
-            { glyph: 'ᚲ', phoneme: 'K', name: 'Kenaz', type: 'C' },
-            { glyph: 'ᚷ', phoneme: 'G', name: 'Gebo', type: 'C' },
-            { glyph: 'ᚹ', phoneme: 'W', name: 'Wunjo', type: 'C' },
-            { glyph: 'ᚺ', phoneme: 'H', name: 'Hagalaz', type: 'C' },
-            { glyph: 'ᚾ', phoneme: 'N', name: 'Nauthiz', type: 'C' },
-            { glyph: 'ᛁ', phoneme: 'I', name: 'Isa', type: 'V' },
-            { glyph: 'ᛃ', phoneme: 'J', name: 'Jera', type: 'C' },
-            { glyph: 'ᛇ', phoneme: 'EI', name: 'Eihwaz', type: 'V' },
-            { glyph: 'ᛈ', phoneme: 'P', name: 'Perthro', type: 'C' },
-            { glyph: 'ᛉ', phoneme: 'Z', name: 'Algiz', type: 'C' },
-            { glyph: 'ᛊ', phoneme: 'S', name: 'Sowilo', type: 'C' },
-            { glyph: 'ᛏ', phoneme: 'T', name: 'Tiwaz', type: 'C' },
-            { glyph: 'ᛒ', phoneme: 'B', name: 'Berkano', type: 'C' },
-            { glyph: 'ᛖ', phoneme: 'E', name: 'Ehwaz', type: 'V' },
-            { glyph: 'ᛗ', phoneme: 'M', name: 'Mannaz', type: 'C' },
-            { glyph: 'ᛚ', phoneme: 'L', name: 'Laguz', type: 'C' },
-            { glyph: 'ᛜ', phoneme: 'NG', name: 'Ingwaz', type: 'C' },
-            { glyph: 'ᛞ', phoneme: 'D', name: 'Dagaz', type: 'C' },
-            { glyph: 'ᛟ', phoneme: 'O', name: 'Othala', type: 'V' }
+            { glyph: 'ᚠ', phoneme: 'F', name: 'Fehu', type: 'C', points: 2 },
+            { glyph: 'ᚢ', phoneme: 'U', name: 'Uruz', type: 'V', points: 1 },
+            { glyph: 'ᚦ', phoneme: 'TH', name: 'Thurisaz', type: 'C', points: 3 },
+            { glyph: 'ᚨ', phoneme: 'A', name: 'Ansuz', type: 'V', points: 1 },
+            { glyph: 'ᚱ', phoneme: 'R', name: 'Raidho', type: 'C', points: 1 },
+            { glyph: 'ᚲ', phoneme: 'K', name: 'Kenaz', type: 'C', points: 2 },
+            { glyph: 'ᚷ', phoneme: 'G', name: 'Gebo', type: 'C', points: 2 },
+            { glyph: 'ᚹ', phoneme: 'W', name: 'Wunjo', type: 'C', points: 2 },
+            { glyph: 'ᚺ', phoneme: 'H', name: 'Hagalaz', type: 'C', points: 2 },
+            { glyph: 'ᚾ', phoneme: 'N', name: 'Nauthiz', type: 'C', points: 1 },
+            { glyph: 'ᛁ', phoneme: 'I', name: 'Isa', type: 'V', points: 1 },
+            { glyph: 'ᛃ', phoneme: 'J', name: 'Jera', type: 'C', points: 4 },
+            { glyph: 'ᛇ', phoneme: 'EI', name: 'Eihwaz', type: 'V', points: 3 },
+            { glyph: 'ᛈ', phoneme: 'P', name: 'Perthro', type: 'C', points: 4 },
+            { glyph: 'ᛉ', phoneme: 'Z', name: 'Algiz', type: 'C', points: 4 },
+            { glyph: 'ᛊ', phoneme: 'S', name: 'Sowilo', type: 'C', points: 1 },
+            { glyph: 'ᛏ', phoneme: 'T', name: 'Tiwaz', type: 'C', points: 1 },
+            { glyph: 'ᛒ', phoneme: 'B', name: 'Berkano', type: 'C', points: 2 },
+            { glyph: 'ᛖ', phoneme: 'E', name: 'Ehwaz', type: 'V', points: 1 },
+            { glyph: 'ᛗ', phoneme: 'M', name: 'Mannaz', type: 'C', points: 2 },
+            { glyph: 'ᛚ', phoneme: 'L', name: 'Laguz', type: 'C', points: 1 },
+            { glyph: 'ᛜ', phoneme: 'NG', name: 'Ingwaz', type: 'C', points: 4 },
+            { glyph: 'ᛞ', phoneme: 'D', name: 'Dagaz', type: 'C', points: 2 },
+            { glyph: 'ᛟ', phoneme: 'O', name: 'Othala', type: 'V', points: 1 }
         ]);
 
         // Curated starting anchors & race pairs for replayability
@@ -733,6 +842,8 @@
             gameOver: false,
             soundEnabled: true,
             hintsEnabled: false,
+            rackOrder: Array.from({ length: 24 }, (_, i) => i),
+            isRackShuffled: false,
             stats: { wins: 0, losses: 0, checkmates: 0 }
         };
 
@@ -773,6 +884,11 @@
             }
             return {
                 select: () => playTone(320, 'triangle', 0.07, 0.05, 420),
+                shuffle: () => {
+                    playTone(260, 'triangle', 0.05, 0.05, 340);
+                    setTimeout(() => playTone(310, 'triangle', 0.05, 0.05, 390), 45);
+                    setTimeout(() => playTone(370, 'triangle', 0.06, 0.05, 450), 90);
+                },
                 etch: () => {
                     playTone(220, 'sine', 0.16, 0.09, 440);
                     setTimeout(() => playTone(554.37, 'triangle', 0.22, 0.06), 60);
@@ -1159,10 +1275,10 @@
             }
             if (!toast) return;
             const styles = {
-                neutral: 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-[11px] sm:text-xs bg-black/50 border border-white/10 text-stone-300 text-center',
-                error: 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-[11px] sm:text-xs bg-rose-950/90 border border-rose-700 text-rose-200 text-center',
-                success: 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-[11px] sm:text-xs bg-emerald-950/90 border border-emerald-700 text-emerald-200 text-center',
-                victory: 'mt-2.5 w-full py-2 px-3 rounded-lg text-[11px] sm:text-xs bg-amber-950/95 border border-amber-500 text-amber-200 font-semibold shadow-lg text-center'
+                neutral: 'w-full py-1 px-2.5 rounded-lg text-[11px] bg-black/50 border border-white/10 text-stone-300 text-center truncate',
+                error: 'w-full py-1 px-2.5 rounded-lg text-[11px] bg-rose-950/90 border border-rose-700 text-rose-200 text-center truncate',
+                success: 'w-full py-1 px-2.5 rounded-lg text-[11px] bg-emerald-950/90 border border-emerald-700 text-emerald-200 text-center truncate',
+                victory: 'w-full py-1.5 px-2.5 rounded-lg text-[11px] bg-amber-950/95 border border-amber-500 text-amber-200 font-semibold shadow-lg text-center'
             };
             toast.className = styles[tone] || styles.neutral;
             toast.textContent = message;
@@ -1183,9 +1299,9 @@
 
             const formatComposure = (draughtCount) => {
                 const pct = Math.max(10, 100 - draughtCount * 12);
-                if (pct >= 75) return { label: `Steady ${pct}%`, cls: 'hidden md:inline font-mono text-[10px] text-emerald-400' };
-                if (pct >= 45) return { label: `Flushed ${pct}%`, cls: 'hidden md:inline font-mono text-[10px] text-amber-400' };
-                return { label: `Faltering ${pct}%`, cls: 'hidden md:inline font-mono text-[10px] text-rose-400' };
+                if (pct >= 75) return { label: `Steady ${pct}%`, cls: 'block font-mono text-[10px] text-emerald-400' };
+                if (pct >= 45) return { label: `Flushed ${pct}%`, cls: 'block font-mono text-[10px] text-amber-400' };
+                return { label: `Faltering ${pct}%`, cls: 'block font-mono text-[10px] text-rose-400' };
             };
 
             const c1 = formatComposure(GAME_STATE.draughts[1]);
@@ -1202,13 +1318,13 @@
             const isP1Turn = GAME_STATE.turn === 1 && !GAME_STATE.gameOver;
             if (p1Card) {
                 p1Card.className = isP1Turn
-                    ? 'glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-l-2 border-l-emerald-400 transition'
-                    : 'glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-l-2 border-l-stone-700 opacity-75 transition';
+                    ? 'glass-hud rounded-xl px-3 py-1.5 flex items-center justify-between border-l-4 border-l-emerald-400 ring-1 ring-emerald-400/35 transition'
+                    : 'glass-hud rounded-xl px-3 py-1.5 flex items-center justify-between border-l-4 border-l-stone-700 opacity-75 transition';
             }
             if (p2Card) {
                 p2Card.className = !isP1Turn && !GAME_STATE.gameOver
-                    ? 'glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-r-2 border-r-rose-500 transition'
-                    : 'glass-hud rounded-full px-3 py-1 flex items-center gap-2 border-r-2 border-r-stone-700 opacity-75 transition';
+                    ? 'glass-hud rounded-xl px-3 py-1.5 flex items-center justify-between border-r-4 border-r-rose-500 ring-1 ring-rose-500/35 transition'
+                    : 'glass-hud rounded-xl px-3 py-1.5 flex items-center justify-between border-r-4 border-r-stone-700 opacity-75 transition';
             }
             if (p1Badge) p1Badge.classList.toggle('hidden', !isP1Turn);
             if (p2Badge) p2Badge.classList.toggle('hidden', isP1Turn || GAME_STATE.gameOver);
@@ -1217,51 +1333,107 @@
             }
         }
 
+        const BOARD_SOCKET_META = Object.freeze([
+            { tag: '★ ROOT', bonusCls: '' },
+            { tag: '2R', bonusCls: '' },
+            { tag: '3R CORE', bonusCls: '' },
+            { tag: '2× EXPAND', bonusCls: 'bonus-dw' },
+            { tag: '3× COURT', bonusCls: 'bonus-tl' },
+            { tag: '★ 6R LOCK', bonusCls: 'bonus-tw' }
+        ]);
+
         function renderActiveWord() {
             const container = getEl('activeWordContainer');
             const phoneticEl = getEl('activePhonetic');
             const meaningEl = getEl('activeMeaning');
             const chainLabel = getEl('chainCountLabel');
             const valenceLabel = getEl('valenceLabel');
+            const scoreBadge = getEl('staveScoreBadge');
 
             if (!container) return;
             container.innerHTML = '';
 
-            GAME_STATE.currentRunes.forEach((glyph, idx) => {
-                const meta = RUNE_META_MAP[glyph] || { phoneme: '?', name: 'Unknown' };
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                const isSelected = !GAME_STATE.insertMode && GAME_STATE.selectedIndex === idx;
-                btn.className = `rune-tile w-14 h-18 sm:w-18 sm:h-22 rounded-xl py-2 px-2.5 flex flex-col items-center justify-center cursor-pointer ${isSelected ? 'selected' : ''}`;
-                btn.innerHTML = `
-                    <span class="text-2xl sm:text-4xl rune-glyph-ink font-bold leading-none">${glyph}</span>
-                    <span class="text-[10px] font-mono text-amber-400/90 mt-1">${meta.phoneme}</span>
-                    <span class="text-[8px] text-stone-400">Slot ${idx + 1}</span>
-                `;
-                btn.addEventListener('click', () => {
-                    if (GAME_STATE.gameOver || GAME_STATE.turn !== 1 || GAME_STATE.isProcessingTurn) return;
-                    SoundFX.select();
-                    GAME_STATE.insertMode = false;
-                    GAME_STATE.selectedIndex = idx;
-                    const insertBtn = getEl('insertModeBtn');
-                    if (insertBtn) insertBtn.classList.remove('ring-2', 'ring-amber-400');
-                    renderActiveWord();
-                    renderFutharkKeyboard();
-                    setStatusToast(`Slot ${idx + 1} (${meta.name}) selected. Choose a rune below to substitute.`);
-                });
-                container.appendChild(btn);
-            });
+            let totalPoints = 0;
 
-            // Optional trailing insertion slot indicator when + Insert Rune mode is active
-            if (GAME_STATE.insertMode && GAME_STATE.currentRunes.length < 6) {
-                const ghost = document.createElement('div');
-                ghost.className = 'w-14 h-18 sm:w-18 sm:h-22 rounded-xl py-2 px-2.5 border-2 border-dashed border-amber-500/70 bg-amber-950/20 flex flex-col items-center justify-center text-amber-400 animate-pulse';
-                ghost.innerHTML = `
-                    <span class="text-xl font-bold">+</span>
-                    <span class="text-[9px] font-mono mt-1">NEW</span>
-                `;
-                container.appendChild(ghost);
+            // Render all 6 Scrabble Board Sockets
+            for (let idx = 0; idx < 6; idx++) {
+                const socketInfo = BOARD_SOCKET_META[idx];
+                const hasRune = idx < GAME_STATE.currentRunes.length;
+
+                if (hasRune) {
+                    const glyph = GAME_STATE.currentRunes[idx];
+                    const meta = RUNE_META_MAP[glyph] || { phoneme: '?', name: 'Unknown', points: 1 };
+                    totalPoints += meta.points || 1;
+
+                    const isSelected = !GAME_STATE.insertMode && GAME_STATE.selectedIndex === idx;
+                    const tileBtn = document.createElement('button');
+                    tileBtn.type = 'button';
+                    tileBtn.className = `scrabble-tile aspect-[1/1.08] w-full rounded-xl p-1.5 flex flex-col items-center justify-between cursor-pointer ${isSelected ? 'selected' : ''}`;
+                    tileBtn.title = `Board Slot ${idx + 1}: ${meta.name} (${meta.phoneme}) · ${meta.points || 1} pts`;
+                    tileBtn.innerHTML = `
+                        <div class="w-full flex items-center justify-between px-0.5 leading-none">
+                            <span class="text-[9px] sm:text-[10px] font-mono font-bold text-amber-300/90">${meta.phoneme}</span>
+                            <span class="text-[8px] font-mono text-stone-400">#${idx + 1}</span>
+                        </div>
+                        <span class="text-2xl sm:text-3xl rune-glyph-ink font-black leading-none my-auto">${glyph}</span>
+                        <div class="w-full flex items-center justify-between px-0.5 leading-none">
+                            <span class="text-[7px] uppercase tracking-tighter ${isSelected ? 'text-amber-300 font-bold' : 'text-stone-400/75'}">${isSelected ? '▲SWAP' : ''}</span>
+                            <span class="text-[9px] sm:text-[10px] font-mono font-bold text-stone-300/90">${meta.points || 1}</span>
+                        </div>
+                    `;
+                    tileBtn.addEventListener('click', () => {
+                        if (GAME_STATE.gameOver || GAME_STATE.turn !== 1 || GAME_STATE.isProcessingTurn) return;
+                        SoundFX.select();
+                        GAME_STATE.insertMode = false;
+                        GAME_STATE.selectedIndex = idx;
+                        const insertBtn = getEl('insertModeBtn');
+                        if (insertBtn) insertBtn.classList.remove('ring-2', 'ring-amber-400');
+                        renderActiveWord();
+                        setStatusToast(`Selected Tile #${idx + 1} (${meta.name}). Tap a tile on your rack below to swap it.`);
+                    });
+                    container.appendChild(tileBtn);
+                } else {
+                    const isNextExpandSlot = idx === GAME_STATE.currentRunes.length;
+                    const isRaceLocked = GAME_STATE.mode === 'race';
+                    const isActiveInsertSocket = GAME_STATE.insertMode && isNextExpandSlot && !isRaceLocked;
+
+                    const emptySocket = document.createElement('button');
+                    emptySocket.type = 'button';
+                    emptySocket.className = `board-socket w-full p-1 flex flex-col items-center justify-center text-center ${socketInfo.bonusCls} ${
+                        isActiveInsertSocket ? 'insert-target animate-pulse' : ''
+                    } ${!isRaceLocked && isNextExpandSlot ? 'cursor-pointer hover:border-amber-400/70' : 'opacity-65 cursor-default'}`;
+
+                    emptySocket.innerHTML = isRaceLocked
+                        ? `<span class="text-xs text-stone-600">🔒</span><span class="text-[8px] font-mono text-stone-500 mt-0.5">LOCKED</span>`
+                        : isActiveInsertSocket
+                            ? `<span class="text-base font-black text-amber-300 leading-none">＋</span><span class="text-[8px] font-mono font-bold text-amber-200 mt-1">DROP TILE</span>`
+                            : `<span class="text-[8px] sm:text-[9px] font-display font-bold tracking-tight text-stone-300/80 leading-tight">${socketInfo.tag}</span>${
+                                isNextExpandSlot ? '<span class="text-[8px] font-mono text-amber-400/80 mt-0.5">+ Tap</span>' : ''
+                            }`;
+
+                    if (!isRaceLocked && isNextExpandSlot) {
+                        emptySocket.addEventListener('click', () => {
+                            if (GAME_STATE.gameOver || GAME_STATE.turn !== 1 || GAME_STATE.isProcessingTurn) return;
+                            SoundFX.select();
+                            GAME_STATE.insertMode = !GAME_STATE.insertMode;
+                            const insertBtn = getEl('insertModeBtn');
+                            if (insertBtn) {
+                                insertBtn.classList.toggle('ring-2', GAME_STATE.insertMode);
+                                insertBtn.classList.toggle('ring-amber-400', GAME_STATE.insertMode);
+                            }
+                            renderActiveWord();
+                            setStatusToast(
+                                GAME_STATE.insertMode
+                                    ? `Expansion Socket #${idx + 1} armed! Tap a rune tile on your rack to expand the word.`
+                                    : 'Expansion cancelled. Select an active board tile to swap.'
+                            );
+                        });
+                    }
+                    container.appendChild(emptySocket);
+                }
             }
+
+            if (scoreBadge) scoreBadge.textContent = `${totalPoints} PTS`;
 
             const activeStr = GAME_STATE.currentRunes.join('');
             const lexEntry = LEXICON[activeStr];
@@ -1273,8 +1445,8 @@
             if (valenceLabel) {
                 valenceLabel.textContent = `Legal Exits: ${neighbors.length}`;
                 valenceLabel.className = neighbors.length <= 1
-                    ? 'font-mono text-[11px] text-rose-400 font-semibold'
-                    : 'font-mono text-[11px] text-amber-400 font-medium';
+                    ? 'font-mono text-[11px] text-rose-400 font-semibold shrink-0'
+                    : 'font-mono text-[11px] text-amber-400 font-medium shrink-0';
             }
             renderFutharkKeyboard();
         }
@@ -1357,20 +1529,26 @@
             grid.innerHTML = '';
             const hintGlyphs = getValidGlyphHints();
 
-            ELDER_FUTHARK.forEach((rune) => {
+            GAME_STATE.rackOrder.forEach((runeIdx) => {
+                const rune = ELDER_FUTHARK[runeIdx];
+                if (!rune) return;
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 const isVowel = rune.type === 'V';
                 const isHinted = hintGlyphs.has(rune.glyph);
-                btn.className = `py-1.5 sm:py-2 px-1 rounded-lg border text-center transition active:scale-95 flex flex-col items-center justify-center ${
-                    isVowel
-                        ? 'bg-amber-950/40 hover:bg-amber-900/55 border-amber-600/60'
-                        : 'bg-black/45 hover:bg-white/10 border-white/15'
-                } ${isHinted ? 'futhark-key-hint' : ''}`;
-                btn.title = `${rune.name} (${rune.phoneme}) — ${isVowel ? 'Vowel' : 'Consonant'}${isHinted ? ' · Valid Shift' : ''}`;
+                btn.className = `scrabble-tile rounded-lg py-1.5 px-1.5 flex flex-col items-center justify-between min-h-[48px] sm:min-h-[54px] cursor-pointer ${
+                    isHinted ? 'futhark-key-hint' : ''
+                }`;
+                btn.title = `${rune.name} (${rune.phoneme}) · ${rune.points} pts — ${isVowel ? 'Vowel' : 'Consonant'}${isHinted ? ' · Valid Play!' : ''}`;
                 btn.innerHTML = `
-                    <span class="text-base sm:text-xl rune-glyph-ink font-bold leading-none">${rune.glyph}</span>
-                    <span class="text-[9px] font-mono mt-0.5 ${isHinted ? 'text-emerald-300 font-bold' : isVowel ? 'text-amber-400' : 'text-stone-400'}">${rune.phoneme}</span>
+                    <div class="w-full flex items-center justify-between leading-none">
+                        <span class="text-[8px] sm:text-[9px] font-mono font-bold ${isHinted ? 'text-emerald-300' : isVowel ? 'text-amber-300' : 'text-stone-400'}">${rune.phoneme}</span>
+                        ${isVowel ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400/85" title="Vowel Hinge"></span>' : '<span></span>'}
+                    </div>
+                    <span class="text-lg sm:text-xl rune-glyph-ink font-black leading-none my-0.5">${rune.glyph}</span>
+                    <div class="w-full flex items-center justify-end leading-none">
+                        <span class="text-[8px] font-mono font-semibold text-stone-400/90">${rune.points}</span>
+                    </div>
                 `;
                 btn.addEventListener('click', () => handleRuneKeyClick(rune.glyph));
                 grid.appendChild(btn);
@@ -2240,7 +2418,36 @@
             const lexiconModal = getEl('lexiconModal');
             const soundToggleBtn = getEl('soundToggleBtn');
             const hintToggleBtn = getEl('hintToggleBtn');
+            const shuffleRackBtn = getEl('shuffleRackBtn');
+            const resetRackOrderBtn = getEl('resetRackOrderBtn');
             const resetStatsBtn = getEl('resetStatsBtn');
+
+            if (shuffleRackBtn) {
+                shuffleRackBtn.addEventListener('click', () => {
+                    SoundFX.shuffle();
+                    const arr = [...GAME_STATE.rackOrder];
+                    for (let i = arr.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [arr[i], arr[j]] = [arr[j], arr[i]];
+                    }
+                    GAME_STATE.rackOrder = arr;
+                    GAME_STATE.isRackShuffled = true;
+                    if (resetRackOrderBtn) resetRackOrderBtn.classList.remove('hidden');
+                    renderFutharkKeyboard();
+                    setStatusToast('🔀 Shuffled your Elder Futhark tile rack.');
+                });
+            }
+
+            if (resetRackOrderBtn) {
+                resetRackOrderBtn.addEventListener('click', () => {
+                    SoundFX.select();
+                    GAME_STATE.rackOrder = Array.from({ length: 24 }, (_, i) => i);
+                    GAME_STATE.isRackShuffled = false;
+                    resetRackOrderBtn.classList.add('hidden');
+                    renderFutharkKeyboard();
+                    setStatusToast('Restored canonical Elder Futhark rack order.');
+                });
+            }
 
             if (difficultySelect) {
                 difficultySelect.addEventListener('change', (e) => {
@@ -2267,7 +2474,7 @@
                     renderFutharkKeyboard();
                     setStatusToast(
                         GAME_STATE.hintsEnabled
-                            ? '💡 Runic Sight enabled: valid shifts for the selected slot are highlighted.'
+                            ? '💡 Runic Sight enabled: playable tiles on your rack are highlighted in emerald.'
                             : 'Runic Sight disabled.'
                     );
                 });
@@ -2356,8 +2563,8 @@
                     renderActiveWord();
                     setStatusToast(
                         GAME_STATE.insertMode
-                            ? 'Insert Mode active: click any rune in the Futhark Matrix below to insert it.'
-                            : 'Insert Mode cancelled. Select a rune tile to substitute.'
+                            ? 'Expansion socket armed: tap any rune tile on your rack to place it.'
+                            : 'Expansion cancelled. Select a board tile to swap.'
                     );
                 });
             }
