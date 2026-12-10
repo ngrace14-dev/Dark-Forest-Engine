@@ -17,8 +17,8 @@ function toggleFocusMode() {
 }
 
 function triggerCrowShadowBlink() {
-    GameState.x = Math.max(-175, Math.min(175, GameState.x + Math.sin(GameState.heading) * 18));
-    GameState.z = Math.max(-175, Math.min(175, GameState.z + Math.cos(GameState.heading) * 18));
+    GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 28));
+    GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 28));
     SkillEngine.evolveInField('shadow_blink_ambush', 2.0);
     BetaSFX.blink();
     BetaUI.toast('House Crow Spatial-Fold Shadow-Blink [X] executed!');
@@ -211,10 +211,11 @@ function stepSimulation(dt) {
         const mag = Math.hypot(ix, iz);
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
-            const spd = (GameState.foundationFireTimer > 0 ? 34 : 22) / Math.max(1, Math.sqrt(drift));
+            const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.75 : 1.0;
+            const spd = ((GameState.foundationFireTimer > 0 ? 48 : 30) * sprint) / Math.max(1, Math.sqrt(drift));
             GameState.heading = Math.atan2(ix, iz);
-            GameState.x = Math.max(-175, Math.min(175, GameState.x + (ix / mag) * spd * dt));
-            GameState.z = Math.max(-175, Math.min(175, GameState.z + (iz / mag) * spd * dt));
+            GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
+            GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
             SkillEngine.evolveInField('SURVIVAL', 0.08 * dt);
             const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
             if (tile.key !== TileGrid5x5.currentTileKey) {

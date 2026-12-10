@@ -1,5 +1,9 @@
 // === [MODULE: 03e_living_world_nodes_and_dialogue.js] — Phase 3.1: Physicalized World Nodes, Kenshi Kidnap/Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation ===
 
+const _crowPos = CHAINED_SETTLEMENTS_20.find(s => s.id === 'crow') || { x: 110, z: 78 };
+const _shadowPos = CHAINED_SETTLEMENTS_20.find(s => s.id === 'shadowfen') || { x: 78, z: -94 };
+const _termPos = CHAINED_SETTLEMENTS_20.find(s => s.id === 'terminus') || { x: 0, z: -1980 };
+
 const WorldNodesSystem = {
     actors: [
         {
@@ -9,7 +13,7 @@ const WorldNodesSystem = {
         },
         {
             id: 'npc_broker_crow', name: 'Whisper-Broker Nyx (House Crow)', role: 'MERCHANT', houseId: 'crow',
-            x: 98, z: 74, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            x: _crowPos.x + 8, z: _crowPos.z + 6, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
             inventory: { fuelCrates: 1, rations: 3, ironCages: 3, coldResin: 6 }, baseTallyReserve: 340
         },
         {
@@ -19,7 +23,7 @@ const WorldNodesSystem = {
         },
         {
             id: 'npc_liaison_shadowfen', name: 'Retort Specialist Orin', role: 'SPECIALIST', houseId: 'shadowfen',
-            x: 24, z: -18, hp: 80, maxHp: 80, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            x: _shadowPos.x + 8, z: _shadowPos.z - 6, hp: 80, maxHp: 80, isKO: false, bound: false, carriedBy: null, containedIn: null,
             inventory: { coldResin: 3 }, baseTallyReserve: 60
         },
         {
@@ -30,13 +34,62 @@ const WorldNodesSystem = {
     ],
     questBoards: [
         { id: 'board_citadel', name: 'Obsidian Citadel Careers Board', houseId: 'aethel', x: 6, z: -10 },
-        { id: 'board_terminus', name: "World's End Gate Board", houseId: 'terminus', x: 6, z: -148 }
+        { id: 'board_terminus', name: "World's End Gate Board", houseId: 'terminus', x: _termPos.x + 6, z: _termPos.z + 8 }
     ],
     cages: [
         { id: 'cage_citadel_inquest', name: 'Basalt Inquest Cage', x: -22, z: -14, prisoners: [] },
-        { id: 'cage_rookery', name: 'Whisper-Cell Cage', x: 104, z: 84, prisoners: [] }
+        { id: 'cage_rookery', name: 'Whisper-Cell Cage', x: _crowPos.x - 10, z: _crowPos.z + 10, prisoners: [] }
     ],
     carriedActorId: null,
+
+    initAllSettlementPopulations() {
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            if (!this.actors.some(a => a.houseId === s.id && a.role === 'MERCHANT')) {
+                this.actors.push({
+                    id: `npc_merchant_${s.id}`,
+                    name: `${s.seat} Quartermaster`,
+                    role: 'MERCHANT',
+                    houseId: s.id,
+                    x: s.x + 9, z: s.z + 7,
+                    hp: 90, maxHp: 90, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { fuelCrates: 2, rations: 5, ironCages: 1, coldResin: 3 },
+                    baseTallyReserve: 160
+                });
+            }
+            if (!this.actors.some(a => a.houseId === s.id && a.role === 'GUARD')) {
+                this.actors.push({
+                    id: `npc_guard_${s.id}`,
+                    name: `${s.seat} Chain-Warden`,
+                    role: 'GUARD',
+                    houseId: s.id,
+                    x: s.x - 9, z: s.z + 8,
+                    hp: 115, maxHp: 115, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 2 },
+                    baseTallyReserve: 45
+                });
+            }
+            if (!this.questBoards.some(b => b.houseId === s.id)) {
+                this.questBoards.push({
+                    id: `board_${s.id}`,
+                    name: `${s.seat} Careers Board`,
+                    houseId: s.id,
+                    x: s.x + 6, z: s.z - 9
+                });
+            }
+        }
+        if (!this.actors.some(a => a.id === 'npc_epitaph_archivist')) {
+            this.actors.push({
+                id: 'npc_epitaph_archivist',
+                name: 'Archivist Soren (Epitaph #21)',
+                role: 'SPECIALIST',
+                houseId: 'epitaph',
+                x: SANCTUARIES.epitaph.x + 6, z: SANCTUARIES.epitaph.z + 6,
+                hp: 120, maxHp: 120, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                inventory: { rations: 8 },
+                baseTallyReserve: 250
+            });
+        }
+    },
 
     getActor(id) { return this.actors.find(a => a.id === id) || null; },
 
@@ -131,6 +184,7 @@ const WorldNodesSystem = {
         if (a) { a.x = x; a.z = z; }
     }
 };
+WorldNodesSystem.initAllSettlementPopulations();
 
 const EntropyShadeSystem = {
     x: 0, z: 0,
@@ -166,8 +220,9 @@ const RelativityTimeSystem = {
     horizonRotationDeg: 0,
 
     getBiome(x, z) {
-        if (z <= -162) return 'ENDLESS_DUNES';
-        if (z <= -130) return 'MOUNTAIN_RING';
+        const r = Math.hypot(x, z);
+        if (r > WORLD_SCALE.MOUNTAIN_OUTER_RADIUS) return 'ENDLESS_DUNES';
+        if (r > WORLD_SCALE.FOREST_RADIUS) return 'MOUNTAIN_RING';
         return 'DARK_FOREST';
     },
 

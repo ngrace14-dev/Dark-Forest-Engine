@@ -5,23 +5,23 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: ade387f60391699a
+STATE_SIGNATURE: 0190c0cc627ec478
 MODULES:
   - 00_three_offline_bundle.js   | L0206..L80915 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80917..L93657 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
   - 00_shared_render_core.js     | L93659..L95205 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_codex_registries.js       | L95207..L95382 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L95384..L95598 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L95600..L95660 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L95662..L96022 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L96024..L96271 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L96273..L96526 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L96528..L96873 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L96875..L97148 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L97150..L97297 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L97299..L97665 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L97667..L98494 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L98496..L98838 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 01_codex_registries.js       | L95207..L95429 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L95431..L95645 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L95647..L95707 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L95709..L96088 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L96090..L96337 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L96339..L96592 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L96594..L96994 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L96996..L97271 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L97273..L97420 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L97422..L97869 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L97871..L98719 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L98721..L99064 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95206,6 +95206,31 @@ if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; w
 // === [MODULE: 01_codex_registries.js] — Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix ===
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
 
+const WORLD_SCALE = {
+    UNITS_PER_MILE: 5.0,
+    FOREST_RADIUS: 2000,          // 400 miles radius (~500,000 sq mi Dark Forest basin)
+    MOUNTAIN_WIDTH: 500,          // 100-mile wide Mountain Ring (r = 2000..2500)
+    MOUNTAIN_OUTER_RADIUS: 2500,  // Beyond r = 2500 opens the Truly Endless Dunes
+    WORLD_ROAM_LIMIT: 10000       // Unclamped deep Dunes roaming horizon
+};
+
+const CHAIN_ORDER_IDS = [
+    'aethel', 'oakheart', 'gallows', 'thorn', 'dusken', 'crow', 'widow',
+    'mire', 'hollow', 'bleak', 'grim', 'wraith', 'blackwood', 'cull',
+    'ashen', 'gloom', 'shadowfen', 'blightwatch', 'aegis_rest', 'terminus'
+];
+
+function computeLinearChainCoords(orderIdx, totalCount = 20) {
+    if (orderIdx <= 0) return { x: 0, z: 0 };
+    const t = orderIdx / (totalCount - 1);
+    const radius = Math.round(240 + ((orderIdx - 1) / (totalCount - 2)) * 1740); // 240 .. 1980
+    const theta = 1.5 * Math.PI - t * 2.0 * Math.PI; // Single non-branching outward spiral ending at North Gate (0, -1980)
+    return {
+        x: Math.round(Math.cos(theta) * radius),
+        z: Math.round(Math.sin(theta) * radius)
+    };
+}
+
 const HOUSES_RAW = [
     'aethel|House Aethel (The Crown)|Obsidian Citadel|King Alaric|Royal Undercroft|Royal Crucible & Final Runic Fuel Imprinting|8: Final Imprinting|councilor|Bleeds a chained proto-wendigo Vampire Lord for Royal Spiced Wine longevity|0|0|#fbbf24|1',
     'terminus|House Terminus|World\'s End Gate|High Marshal Vane|Hidden Deep Manor (Council of 300)|Border Containment & Reality-Metric Surveying|0: Horizon Guard|warden|300 pure-blooded nobles safeguard the 6,000-year White Void memory gap|0|-155|#e2e8f0|2',
@@ -95230,9 +95255,12 @@ const HOUSES_RAW = [
 
 const NOBLE_HOUSES_19 = HOUSES_RAW.map(line => {
     const [id, name, seat, ruler, secondarySeat, monopoly, pipelineStage, capSkill, secret, x, z, col, blessedRank] = line.split('|');
+    const chainIdx = CHAIN_ORDER_IDS.indexOf(id);
+    const pos = chainIdx >= 0 ? computeLinearChainCoords(chainIdx, CHAIN_ORDER_IDS.length) : { x: Number(x), z: Number(z) };
     return {
         id, name, seat, ruler, secondarySeat, monopoly, pipelineStage, capSkill, secret,
-        x: Number(x), z: Number(z), col, blessedRank: Number(blessedRank),
+        chainIdx,
+        x: pos.x, z: pos.z, col, blessedRank: Number(blessedRank),
         blessed10: Number(blessedRank) <= 10,
         fuelLevel: 0.9, favor: id === 'aethel' ? 55 : 40, allied: false,
         memoryFrame: (id === 'terminus') ? '18,000 Objective (Deep Council)' : '12,000 Perceived'
@@ -95251,16 +95279,18 @@ const FUEL_PIPELINE_8 = [
     { stage: 8, name: 'Royal Crucible Imprinting', houses: ['aethel'], input: 'Pre-Fuel Matrix + Alembics', output: 'Imprinted Barrier Fuel Crates', stock: 8 }
 ];
 
+const _aegisPos = computeLinearChainCoords(CHAIN_ORDER_IDS.indexOf('aegis_rest'), CHAIN_ORDER_IDS.length);
 const SANCTUARIES = {
     epitaph: {
-        id: 'epitaph', name: 'Epitaph (Settlement #21)', x: 155, z: -155,
+        id: 'epitaph', name: 'Epitaph (Settlement #21)', x: 1590, z: -1590, // 50mi deep inside the 100-mile Mountain Ring (r ≈ 2248)
         sigil: 'Golden Wheat Stalk Wound Around a Blood-Stained Cleaver on White',
         runes: ['Cultivation Runes (18,000y Uncorrupted Grain)', 'Simple House Runes (Smokeless Radiant Heat)', 'Lost Illusion Runes (0 Story Density Sensory Void)'],
         secret: 'Direct descendants of Korvan\'s vanguard; exempt from Crown fuel network; fabricate noble Story Density to draw the Huntsman while holding a Terminus Truce.',
         cleaverStolen: false
     },
     aegis_rest: {
-        id: 'aegis_rest', name: 'Aegis Rest (Outer Ward Sanctuary)', x: -155, z: -145,
+        id: 'aegis_rest', name: 'Aegis Rest (Outer Ward Sanctuary)', seat: 'Aegis Rest', chainIdx: CHAIN_ORDER_IDS.indexOf('aegis_rest'),
+        x: _aegisPos.x, z: _aegisPos.z, col: '#38bdf8',
         paragons: [
             { id: 'matias', name: 'Holy General Matias Everfall', discipline: 'Photonic Containment Runes', desc: 'Channels ancient Sunlit Court radiation that incinerates Churn rot via spatial stabilization.' },
             { id: 'nyx', name: 'Duchess Nyx Mercer', discipline: 'Metaphysical Anchor Runes', desc: 'Tethers departing gravitational soul-points back into corporeal vessels before dissolution.' },
@@ -95273,10 +95303,27 @@ const SANCTUARIES = {
         desc: 'Tall and upright, once said to hold the Master\'s Light. Strike a bargain if it is pleased to become a Herald of the Seed.'
     },
     beacon_city: {
-        id: 'beacon_city', name: 'Beacon City (Core Anomaly)', x: 145, z: 145,
+        id: 'beacon_city', name: 'Beacon City (Core Anomaly)', x: 1240, z: 1240,
         desc: 'Ancient spherical core relic emitting deep-time telemetry across the Churn.'
     }
 };
+
+// All 20 Public Surface Settlements along the Single Non-Branching King's Chain (Link 0 -> Link 19)
+const CHAINED_SETTLEMENTS_20 = CHAIN_ORDER_IDS.map((id, idx) => {
+    const h = NOBLE_HOUSES_19.find(x => x.id === id);
+    if (h) return { ...h, chainIdx: idx, kind: 'HOUSE' };
+    return {
+        id: 'aegis_rest',
+        name: 'Aegis Rest (Outer Ward)',
+        seat: 'Aegis Rest',
+        ruler: 'Holy General Matias Everfall',
+        col: '#38bdf8',
+        x: SANCTUARIES.aegis_rest.x,
+        z: SANCTUARIES.aegis_rest.z,
+        chainIdx: idx,
+        kind: 'SANCTUARY'
+    };
+});
 
 const POEMS_RAW = [
     '1|Poem #1: The Denary Road|OBSERVATIONAL_TRUTH|SURFACE_VILLAGES|11|Denary (10x off-road drift)|Roads are traveled are safe alone but a Denary bit farther you will roam to reach the destination of your home.',
@@ -95664,53 +95711,69 @@ const BetaSFX = {
 const TileGrid5x5 = {
     COLS: 20,
     ROWS: 20,
-    TILE_SPAN: 18,
+    TILE_SPAN: 200, // 20x20 grid spans [-2000, 2000] across the 4,000u Dark Forest basin
     visitedTiles: new Set(),
     lostActors: [],
     currentTileKey: '',
     onRoad: true,
     currentDenaryDrift: 1.0,
-    roadLinks: [
-        ['aethel', 'terminus'], ['aethel', 'crow'], ['aethel', 'dusken'],
-        ['aethel', 'thorn'], ['aethel', 'mire'], ['aethel', 'shadowfen']
-    ],
+    // Strictly single, non-branching King's Chain (Link 0 Capital -> Link 19 Terminus)
+    roadLinks: CHAIN_ORDER_IDS.slice(0, -1).map((id, idx) => [id, CHAIN_ORDER_IDS[idx + 1]]),
 
     toTile(x, z) {
-        const tx = Math.max(0, Math.min(this.COLS - 1, Math.floor((x + 180) / this.TILE_SPAN)));
-        const tz = Math.max(0, Math.min(this.ROWS - 1, Math.floor((z + 180) / this.TILE_SPAN)));
+        const tx = Math.max(0, Math.min(this.COLS - 1, Math.floor((x + 2000) / this.TILE_SPAN)));
+        const tz = Math.max(0, Math.min(this.ROWS - 1, Math.floor((z + 2000) / this.TILE_SPAN)));
         return { tx, tz, key: `${tx},${tz}` };
     },
 
     tileCenter(tx, tz) {
         return {
-            x: -180 + (tx + 0.5) * this.TILE_SPAN,
-            z: -180 + (tz + 0.5) * this.TILE_SPAN
+            x: -2000 + (tx + 0.5) * this.TILE_SPAN,
+            z: -2000 + (tz + 0.5) * this.TILE_SPAN
         };
     },
 
     isPointOnAnchoredRoad(x, z) {
-        for (const h of NOBLE_HOUSES_19) {
-            if (Math.hypot(x - h.x, z - h.z) <= 16) return true;
-        }
-        for (const s of Object.values(SANCTUARIES)) {
-            if (Math.hypot(x - s.x, z - s.z) <= 16) return true;
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            if (Math.hypot(x - s.x, z - s.z) <= 26) return true;
         }
         for (const [aId, bId] of this.roadLinks) {
-            const a = NOBLE_HOUSES_19.find(h => h.id === aId);
-            const b = NOBLE_HOUSES_19.find(h => h.id === bId);
+            const a = CHAINED_SETTLEMENTS_20.find(h => h.id === aId);
+            const b = CHAINED_SETTLEMENTS_20.find(h => h.id === bId);
             if (!a || !b) continue;
             const dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz;
             if (len2 <= 0) continue;
             const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / len2));
             const px = a.x + t * dx, pz = a.z + t * dz;
-            if (Math.hypot(x - px, z - pz) <= 9) return true;
+            if (Math.hypot(x - px, z - pz) <= 12) return true;
         }
         return false;
     },
 
     isAnchoredRoadOrVillage(tx, tz) {
-        const c = this.tileCenter(tx, tz);
-        return this.isPointOnAnchoredRoad(c.x, c.z);
+        const minX = -2000 + tx * this.TILE_SPAN;
+        const maxX = minX + this.TILE_SPAN;
+        const minZ = -2000 + tz * this.TILE_SPAN;
+        const maxZ = minZ + this.TILE_SPAN;
+        // Check if any anchored settlement falls inside or touches this 5x5-mile tile
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            const cx = Math.max(minX, Math.min(maxX, s.x));
+            const cz = Math.max(minZ, Math.min(maxZ, s.z));
+            if (Math.hypot(s.x - cx, s.z - cz) <= 28) return true;
+        }
+        // Check if any road chain segment crosses this tile
+        for (const [aId, bId] of this.roadLinks) {
+            const a = CHAINED_SETTLEMENTS_20.find(h => h.id === aId);
+            const b = CHAINED_SETTLEMENTS_20.find(h => h.id === bId);
+            if (!a || !b) continue;
+            for (let step = 0; step <= 8; step++) {
+                const u = step / 8;
+                const px = a.x + (b.x - a.x) * u;
+                const pz = a.z + (b.z - a.z) * u;
+                if (px >= minX - 12 && px <= maxX + 12 && pz >= minZ - 12 && pz <= maxZ + 12) return true;
+            }
+        }
+        return false;
     },
 
     computeDenaryDrift(x, z) {
@@ -95772,10 +95835,10 @@ const FloraSystem = {
     respawnAll() {
         this.nodes = [];
         const seed = GameState.shiftCount * 131 + 17;
-        for (let i = 0; i < 28; i++) {
+        for (let i = 0; i < 140; i++) {
             const sp = this.species[i % this.species.length];
             const ang = ((i * 137.5 + seed) % 360) * Math.PI / 180;
-            const rad = 28 + ((i * 23 + seed) % 140);
+            const rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % 1680));
             this.nodes.push({
                 id: `FLORA-${i + 1}`, ...sp,
                 x: Math.round(Math.cos(ang) * rad),
@@ -95884,18 +95947,21 @@ const FractalCascadeSystem = {
     }
 };
 
+const _wraithSeat = CHAINED_SETTLEMENTS_20.find(s => s.id === 'wraith') || { x: 574, z: 1061 };
+const _lakeX = Math.round(_wraithSeat.x * 1.15);
+const _lakeZ = Math.round(_wraithSeat.z * 1.15);
 const OrphicHydrology = {
     idealBlueprintActive: true,
-    greatLakeSink: { x: -25, z: -55, radius: 22 },
+    greatLakeSink: { x: _lakeX, z: _lakeZ, radius: 220 },
     tectonicVectors: [
-        { id: 'TV_NW', name: 'Terminus North-West Crest', sx: -120, sz: -150, dx: -25, dz: -55 },
-        { id: 'TV_NE', name: 'Ashen Caldera Spur', sx: 130, sz: -135, dx: -25, dz: -55 },
-        { id: 'TV_SW', name: 'Drowned Trench Fault', sx: -135, sz: 45, dx: -25, dz: -55 },
-        { id: 'TV_SE', name: 'Mire Lowland Sluice', sx: 100, sz: 115, dx: -25, dz: -55 }
+        { id: 'TV_NW', name: 'Terminus North-West Crest', sx: -1450, sz: -1650, dx: _lakeX, dz: _lakeZ },
+        { id: 'TV_NE', name: 'Ashen Caldera Spur', sx: 1520, sz: -1580, dx: _lakeX, dz: _lakeZ },
+        { id: 'TV_SW', name: 'Drowned Trench Fault', sx: -1580, sz: 1460, dx: _lakeX, dz: _lakeZ },
+        { id: 'TV_SE', name: 'Mire Lowland Sluice', sx: 1480, sz: 1520, dx: _lakeX, dz: _lakeZ }
     ],
     duneInfinityFeeds: [
-        { id: 'IF_NORTH_WEST', name: 'Dune Infinity Feed Alpha', sx: -80, sz: -175, target: 'Horizon Silt-Lock' },
-        { id: 'IF_NORTH_EAST', name: 'Dune Infinity Feed Beta', sx: 90, sz: -175, target: 'Horizon Silt-Lock' }
+        { id: 'IF_NORTH_WEST', name: 'Dune Infinity Feed Alpha', sx: -950, sz: -2650, target: 'Horizon Silt-Lock' },
+        { id: 'IF_NORTH_EAST', name: 'Dune Infinity Feed Beta', sx: 950, sz: -2650, target: 'Horizon Silt-Lock' }
     ],
     tidewaterSurgeMult: 1.0
 };
@@ -96288,8 +96354,8 @@ const Overworld4000System = {
         const tx = Math.max(0, Math.min(this.MAP_SIZE, Number(targetX)));
         const ty = Math.max(0, Math.min(this.MAP_SIZE, Number(targetY)));
         const distPx = Math.hypot(tx - this.partyX, ty - this.partyY);
-        const worldX = ((tx - 2000) / 2000) * 175;
-        const worldZ = ((ty - 2000) / 2000) * 175;
+        const worldX = ((tx - 2000) / 2000) * WORLD_SCALE.FOREST_RADIUS;
+        const worldZ = ((ty - 2000) / 2000) * WORLD_SCALE.FOREST_RADIUS;
         const drift = TileGrid5x5.computeDenaryDrift(worldX, worldZ);
         const supplyBurn = Number(((distPx / 450) * (0.4 + drift * 0.12)).toFixed(2));
         this.partyX = tx;
@@ -96527,6 +96593,10 @@ const CompanionSyncBridge = {
 // === [MODULE: 03e_living_world_nodes_and_dialogue.js] — Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation ===
 // === [MODULE: 03e_living_world_nodes_and_dialogue.js] — Phase 3.1: Physicalized World Nodes, Kenshi Kidnap/Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation ===
 
+const _crowPos = CHAINED_SETTLEMENTS_20.find(s => s.id === 'crow') || { x: 110, z: 78 };
+const _shadowPos = CHAINED_SETTLEMENTS_20.find(s => s.id === 'shadowfen') || { x: 78, z: -94 };
+const _termPos = CHAINED_SETTLEMENTS_20.find(s => s.id === 'terminus') || { x: 0, z: -1980 };
+
 const WorldNodesSystem = {
     actors: [
         {
@@ -96536,7 +96606,7 @@ const WorldNodesSystem = {
         },
         {
             id: 'npc_broker_crow', name: 'Whisper-Broker Nyx (House Crow)', role: 'MERCHANT', houseId: 'crow',
-            x: 98, z: 74, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            x: _crowPos.x + 8, z: _crowPos.z + 6, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
             inventory: { fuelCrates: 1, rations: 3, ironCages: 3, coldResin: 6 }, baseTallyReserve: 340
         },
         {
@@ -96546,7 +96616,7 @@ const WorldNodesSystem = {
         },
         {
             id: 'npc_liaison_shadowfen', name: 'Retort Specialist Orin', role: 'SPECIALIST', houseId: 'shadowfen',
-            x: 24, z: -18, hp: 80, maxHp: 80, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            x: _shadowPos.x + 8, z: _shadowPos.z - 6, hp: 80, maxHp: 80, isKO: false, bound: false, carriedBy: null, containedIn: null,
             inventory: { coldResin: 3 }, baseTallyReserve: 60
         },
         {
@@ -96557,13 +96627,62 @@ const WorldNodesSystem = {
     ],
     questBoards: [
         { id: 'board_citadel', name: 'Obsidian Citadel Careers Board', houseId: 'aethel', x: 6, z: -10 },
-        { id: 'board_terminus', name: "World's End Gate Board", houseId: 'terminus', x: 6, z: -148 }
+        { id: 'board_terminus', name: "World's End Gate Board", houseId: 'terminus', x: _termPos.x + 6, z: _termPos.z + 8 }
     ],
     cages: [
         { id: 'cage_citadel_inquest', name: 'Basalt Inquest Cage', x: -22, z: -14, prisoners: [] },
-        { id: 'cage_rookery', name: 'Whisper-Cell Cage', x: 104, z: 84, prisoners: [] }
+        { id: 'cage_rookery', name: 'Whisper-Cell Cage', x: _crowPos.x - 10, z: _crowPos.z + 10, prisoners: [] }
     ],
     carriedActorId: null,
+
+    initAllSettlementPopulations() {
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            if (!this.actors.some(a => a.houseId === s.id && a.role === 'MERCHANT')) {
+                this.actors.push({
+                    id: `npc_merchant_${s.id}`,
+                    name: `${s.seat} Quartermaster`,
+                    role: 'MERCHANT',
+                    houseId: s.id,
+                    x: s.x + 9, z: s.z + 7,
+                    hp: 90, maxHp: 90, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { fuelCrates: 2, rations: 5, ironCages: 1, coldResin: 3 },
+                    baseTallyReserve: 160
+                });
+            }
+            if (!this.actors.some(a => a.houseId === s.id && a.role === 'GUARD')) {
+                this.actors.push({
+                    id: `npc_guard_${s.id}`,
+                    name: `${s.seat} Chain-Warden`,
+                    role: 'GUARD',
+                    houseId: s.id,
+                    x: s.x - 9, z: s.z + 8,
+                    hp: 115, maxHp: 115, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 2 },
+                    baseTallyReserve: 45
+                });
+            }
+            if (!this.questBoards.some(b => b.houseId === s.id)) {
+                this.questBoards.push({
+                    id: `board_${s.id}`,
+                    name: `${s.seat} Careers Board`,
+                    houseId: s.id,
+                    x: s.x + 6, z: s.z - 9
+                });
+            }
+        }
+        if (!this.actors.some(a => a.id === 'npc_epitaph_archivist')) {
+            this.actors.push({
+                id: 'npc_epitaph_archivist',
+                name: 'Archivist Soren (Epitaph #21)',
+                role: 'SPECIALIST',
+                houseId: 'epitaph',
+                x: SANCTUARIES.epitaph.x + 6, z: SANCTUARIES.epitaph.z + 6,
+                hp: 120, maxHp: 120, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                inventory: { rations: 8 },
+                baseTallyReserve: 250
+            });
+        }
+    },
 
     getActor(id) { return this.actors.find(a => a.id === id) || null; },
 
@@ -96658,6 +96777,7 @@ const WorldNodesSystem = {
         if (a) { a.x = x; a.z = z; }
     }
 };
+WorldNodesSystem.initAllSettlementPopulations();
 
 const EntropyShadeSystem = {
     x: 0, z: 0,
@@ -96693,8 +96813,9 @@ const RelativityTimeSystem = {
     horizonRotationDeg: 0,
 
     getBiome(x, z) {
-        if (z <= -162) return 'ENDLESS_DUNES';
-        if (z <= -130) return 'MOUNTAIN_RING';
+        const r = Math.hypot(x, z);
+        if (r > WORLD_SCALE.MOUNTAIN_OUTER_RADIUS) return 'ENDLESS_DUNES';
+        if (r > WORLD_SCALE.FOREST_RADIUS) return 'MOUNTAIN_RING';
         return 'DARK_FOREST';
     },
 
@@ -96887,11 +97008,11 @@ const NavigationAgendaSystem = {
 
     isAnchoredSafe(x, z) {
         if (RelativityTimeSystem.getBiome(x, z) !== 'DARK_FOREST') return true;
-        for (const h of NOBLE_HOUSES_19) {
-            if (Math.hypot(x - h.x, z - h.z) <= 24) return true;
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            if (Math.hypot(x - s.x, z - s.z) <= 28) return true;
         }
         for (const s of Object.values(SANCTUARIES)) {
-            if (Math.hypot(x - s.x, z - s.z) <= 24) return true;
+            if (Math.hypot(x - s.x, z - s.z) <= 28) return true;
         }
         return false;
     },
@@ -96900,21 +97021,21 @@ const NavigationAgendaSystem = {
         const extraAgents = [
             {
                 id: 'caravan_aethel_crow', name: 'Supply Convoy Chief Hal', role: 'CARAVAN', houseId: 'aethel',
-                x: 22, z: 18, hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -36, z: -98, hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { fuelCrates: 3, rations: 4, coldResin: 2 }, baseTallyReserve: 95,
-                agenda: 'CARAVAN_TRADE', route: ['aethel', 'crow', 'dusken'], routeIdx: 1, speed: 6.5
+                agenda: 'CARAVAN_TRADE', route: ['aethel', 'oakheart', 'gallows', 'thorn', 'dusken', 'crow'], routeIdx: 1, speed: 14.0
             },
             {
                 id: 'caravan_terminus_iron', name: 'Terminus Iron-Barge Driver', role: 'CARAVAN', houseId: 'terminus',
-                x: -4, z: -88, hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -140, z: -1680, hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { fuelCrates: 4, coldResin: 3, ironCages: 1 }, baseTallyReserve: 120,
-                agenda: 'CARAVAN_TRADE', route: ['terminus', 'aethel', 'thorn'], routeIdx: 1, speed: 6.0
+                agenda: 'CARAVAN_TRADE', route: ['terminus', 'aegis_rest', 'blightwatch', 'shadowfen'], routeIdx: 1, speed: 15.0
             },
             {
                 id: 'emissary_mire_shadowfen', name: 'Mire-Shadowfen Envoy', role: 'EMISSARY', houseId: 'mire',
-                x: 42, z: 24, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -320, z: 760, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { coldResin: 5, rations: 2 }, baseTallyReserve: 80,
-                agenda: 'CARAVAN_TRADE', route: ['mire', 'shadowfen', 'aethel'], routeIdx: 1, speed: 7.2
+                agenda: 'CARAVAN_TRADE', route: CHAIN_ORDER_IDS.slice(7, 17), routeIdx: 1, speed: 16.0
             }
         ];
         extraAgents.forEach(a => {
@@ -97004,16 +97125,18 @@ const NavigationAgendaSystem = {
 
             let tx = a.homeX, tz = a.homeZ, spd = a.speed || 5.5;
             if (ShiftWaveSystem.active && !this.isAnchoredSafe(a.x, a.z)) {
-                a.agenda = 'EVACUATE_SHIFT'; tx = 0; tz = -148; spd = 11.5;
+                a.agenda = 'EVACUATE_SHIFT';
+                const nearest = CHAINED_SETTLEMENTS_20.reduce((best, s) => Math.hypot(s.x - a.x, s.z - a.z) < Math.hypot(best.x - a.x, best.z - a.z) ? s : best, CHAINED_SETTLEMENTS_20[0]);
+                tx = nearest.x; tz = nearest.z; spd = 18.0;
             } else if (a.agenda === 'EVACUATE_SHIFT' && !ShiftWaveSystem.active) {
                 a.agenda = a.route ? 'CARAVAN_TRADE' : (a.role === 'GUARD' ? 'PATROL' : 'HOME_POST');
             }
 
             if (a.agenda === 'CARAVAN_TRADE' && a.route && a.route.length) {
                 const hId = a.route[a.routeIdx % a.route.length];
-                const h = NOBLE_HOUSES_19.find(x => x.id === hId) || NOBLE_HOUSES_19[0];
+                const h = CHAINED_SETTLEMENTS_20.find(x => x.id === hId) || CHAINED_SETTLEMENTS_20[0];
                 tx = h.x; tz = h.z;
-                if (Math.hypot(tx - a.x, tz - a.z) < 4.5) {
+                if (Math.hypot(tx - a.x, tz - a.z) < 6.0) {
                     a.routeIdx = (a.routeIdx + 1) % a.route.length;
                     this.deliveriesCount++;
                     if (a.inventory) a.inventory.fuelCrates = Math.max(1, (a.inventory.fuelCrates || 1));
@@ -97111,8 +97234,8 @@ const WorldCollisionSystem = {
 const ShiftWaveSystem = {
     active: false,
     radius: 0,
-    maxRadius: 195,
-    waveSpeed: 48,
+    maxRadius: WORLD_SCALE.FOREST_RADIUS + 100,
+    waveSpeed: 340,
     hitPlayerThisWave: false,
     lastOutcome: 'IDLE',
 
@@ -97151,10 +97274,10 @@ const ShiftWaveSystem = {
 
 const HostileThreatsSystem = {
     threats: [
-        { id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO', x: -72, z: -144, homeX: -72, homeZ: -144, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: false },
-        { id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO', x: 68, z: -146, homeX: 68, homeZ: -146, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: false },
+        { id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO', x: -380, z: -2120, homeX: -380, homeZ: -2120, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: false },
+        { id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO', x: 380, z: -2140, homeX: 380, homeZ: -2140, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: false },
         { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 9.8, active: false },
-        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -85, z: -85, homeX: -85, homeZ: -85, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 10.2, active: false }
+        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 10.2, active: false }
     ],
 
     findNearestThreat(x, z, maxDist = 8.0) {
@@ -97198,7 +97321,7 @@ const HostileThreatsSystem = {
         const huntsman = this.threats.find(t => t.id === 'huntsman_enforcer');
         if (huntsman) huntsman.active = (GameState.orbMarkActive && !GameState.sensoryVoid && !huntsman.isKO);
 
-        const inMountains = (pz <= -130);
+        const inMountains = (Math.hypot(px, pz) > WORLD_SCALE.FOREST_RADIUS);
         const isEndGame = (GameState.storyDensity >= 120 || GameState.shiftCount >= 3 || GameState.wendigoForm);
         this.threats.forEach(t => {
             if (t.kind === 'WENDIGO') t.active = !t.isKO && (inMountains || isEndGame);
@@ -97311,9 +97434,9 @@ const World3D = {
 
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x090b12);
-        this.scene.fog = new THREE.FogExp2(0x090b12, 0.0042);
+        this.scene.fog = new THREE.FogExp2(0x090b12, 0.0014);
 
-        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 650);
+        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 2600);
         this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -97322,33 +97445,100 @@ const World3D = {
 
         this.scene.add(new THREE.AmbientLight(0x8899bb, 0.55));
         this.sunLight = new THREE.DirectionalLight(0xffe8c2, 1.15);
-        this.sunLight.position.set(80, 140, 90);
+        this.sunLight.position.set(180, 320, 210);
         this.scene.add(this.sunLight);
 
+        // Truly Endless Dunes base plane + Dark Forest circular basin + 100-Mile Mountain Ring
+        const dunesPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(24000, 24000, 16, 16),
+            new THREE.MeshLambertMaterial({ color: 0x5c4d32 })
+        );
+        dunesPlane.rotation.x = -Math.PI * 0.5;
+        dunesPlane.position.y = -0.15;
+        this.scene.add(dunesPlane);
+        this.dunesPlane = dunesPlane;
+
         const ground = new THREE.Mesh(
-            new THREE.PlaneGeometry(520, 520, 48, 48),
+            new THREE.CircleGeometry(WORLD_SCALE.FOREST_RADIUS + 40, 72),
             new THREE.MeshLambertMaterial({ color: 0x111720 })
         );
         ground.rotation.x = -Math.PI * 0.5;
         this.scene.add(ground);
 
-        const grid = new THREE.GridHelper(480, 48, 0x22d3ee, 0x1a2232);
+        const grid = new THREE.GridHelper(WORLD_SCALE.FOREST_RADIUS * 2, 80, 0x22d3ee, 0x1a2232);
         grid.position.y = 0.05;
-        grid.material.opacity = 0.22;
+        grid.material.opacity = 0.16;
         grid.material.transparent = true;
         this.scene.add(grid);
 
-        NOBLE_HOUSES_19.forEach(h => {
+        // 100-Mile Mountain Ring (r = 2000..2500, encircling the Dark Forest with North Gate Pass at Terminus)
+        const mountainRingFloor = new THREE.Mesh(
+            new THREE.RingGeometry(WORLD_SCALE.FOREST_RADIUS, WORLD_SCALE.MOUNTAIN_OUTER_RADIUS, 72),
+            new THREE.MeshLambertMaterial({ color: 0x292d38, side: THREE.DoubleSide })
+        );
+        mountainRingFloor.rotation.x = -Math.PI * 0.5;
+        mountainRingFloor.position.y = 0.02;
+        this.scene.add(mountainRingFloor);
+
+        const mtnGeom = new THREE.ConeGeometry(42, 110, 5);
+        const mtnMat = new THREE.MeshLambertMaterial({ color: 0x3b4252, flatShading: true });
+        const mtnInst = new THREE.InstancedMesh(mtnGeom, mtnMat, 240);
+        const mtnDummy = new THREE.Object3D();
+        let mIdx = 0;
+        for (let i = 0; i < 240; i++) {
+            const ang = (i / 240) * Math.PI * 2 + ((i % 3) * 0.015);
+            const band = (i % 5) / 4;
+            const rad = WORLD_SCALE.FOREST_RADIUS + 45 + band * (WORLD_SCALE.MOUNTAIN_WIDTH - 90);
+            const mx = Math.cos(ang) * rad;
+            const mz = Math.sin(ang) * rad;
+            const inTerminusPass = (mz < -1940 && Math.abs(mx) < 55);
+            const hScale = inTerminusPass ? 0.01 : (0.75 + ((i * 37) % 100) / 80);
+            mtnDummy.position.set(mx, 55 * hScale - 2, mz);
+            mtnDummy.scale.set(1.0 + (i % 3) * 0.35, hScale, 1.0 + ((i + 1) % 3) * 0.35);
+            mtnDummy.rotation.y = i * 1.1;
+            mtnDummy.updateMatrix();
+            mtnInst.setMatrixAt(mIdx++, mtnDummy.matrix);
+        }
+        mtnInst.instanceMatrix.needsUpdate = true;
+        this.scene.add(mtnInst);
+
+        // Single Non-Branching King's Chain Road & 50-Ton Anchor Chain (Link 0 -> Link 19, ZERO branches)
+        const chainPoints = CHAINED_SETTLEMENTS_20.map(s => new THREE.Vector3(s.x, 0.14, s.z));
+        for (let i = 0; i < chainPoints.length - 1; i++) {
+            const a = chainPoints[i], b = chainPoints[i + 1];
+            const dist = a.distanceTo(b);
+            const roadSeg = new THREE.Mesh(
+                new THREE.PlaneGeometry(14, dist),
+                new THREE.MeshLambertMaterial({ color: 0x3b352d })
+            );
+            roadSeg.rotation.x = -Math.PI * 0.5;
+            roadSeg.rotation.z = -Math.atan2(b.x - a.x, b.z - a.z);
+            roadSeg.position.set((a.x + b.x) * 0.5, 0.10, (a.z + b.z) * 0.5);
+            this.scene.add(roadSeg);
+        }
+        const chainLineGeom = new THREE.BufferGeometry().setFromPoints(chainPoints.map(p => new THREE.Vector3(p.x, 0.35, p.z)));
+        this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
+
+        // Populate all 20 Public Surface Settlements along the Chain
+        CHAINED_SETTLEMENTS_20.forEach(h => {
             const g = new THREE.Group();
+            const isCap = h.id === 'aethel';
             const mono = new THREE.Mesh(
-                new THREE.CylinderGeometry(1.4, 2.0, h.id === 'aethel' ? 12 : 7, 6),
+                new THREE.CylinderGeometry(1.6, 2.4, isCap ? 14 : 8, 6),
                 new THREE.MeshPhongMaterial({ color: h.col, flatShading: true })
             );
-            mono.position.y = h.id === 'aethel' ? 6 : 3.5;
+            mono.position.y = isCap ? 7 : 4;
             const dome = new THREE.Mesh(
-                new THREE.SphereGeometry(h.id === 'aethel' ? 18 : 11, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+                new THREE.SphereGeometry(isCap ? 26 : 18, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
                 new THREE.MeshBasicMaterial({ color: h.col, wireframe: true, transparent: true, opacity: 0.22 })
             );
+            const pMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+            const pGeo = new THREE.BoxGeometry(2.2, isCap ? 7 : 4.5, 2.2);
+            [[-14, -14], [14, -14], [-14, 14], [14, 14]].forEach(([px, pz]) => {
+                const pillar = new THREE.Mesh(pGeo, pMat);
+                pillar.position.set(px, isCap ? 3.5 : 2.25, pz);
+                g.add(pillar);
+            });
             g.add(mono, dome);
             g.position.set(h.x, 0, h.z);
             this.scene.add(g);
@@ -97448,7 +97638,7 @@ const World3D = {
         this.scene.add(this.seedMesh, this.entropyShadeMesh, this.shiftWaveRing);
 
         if (typeof TomographicLayer3Shader !== 'undefined') {
-            this.tomoStackMesh = TomographicLayer3Shader.createVolumetricStackMesh(48, 380, 34);
+            this.tomoStackMesh = TomographicLayer3Shader.createVolumetricStackMesh(48, 4200, 120);
             if (this.tomoStackMesh) {
                 this.tomoStackMesh.visible = false;
                 this.scene.add(this.tomoStackMesh);
@@ -97495,14 +97685,28 @@ const World3D = {
         if (!this.shiftGroup || typeof THREE === 'undefined') return;
         while (this.shiftGroup.children.length) this.shiftGroup.remove(this.shiftGroup.children[0]);
         const seed = GameState.shiftCount * 97 + 13;
-        const mat = new THREE.MeshLambertMaterial({ color: 0x1e3a2f, flatShading: true });
-        for (let i = 0; i < 64; i++) {
-            const a = ((i * 137.5 + seed) % 360) * Math.PI / 180;
-            const r = 24 + ((i * 29 + seed) % 155);
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 7.5, 5), mat);
-            cone.position.set(Math.cos(a) * r, 3.75, Math.sin(a) * r);
-            this.shiftGroup.add(cone);
+        const mat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
+        const treeGeom = new THREE.ConeGeometry(2.6, 10.5, 5);
+        const maxTrees = 1200;
+        const inst = new THREE.InstancedMesh(treeGeom, mat, maxTrees);
+        const dummy = new THREE.Object3D();
+        let placed = 0;
+        for (let i = 0; i < 2400 && placed < maxTrees; i++) {
+            const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
+            const r = 45 + Math.sqrt((i + 1) / 2400) * (WORLD_SCALE.FOREST_RADIUS - 70);
+            const tx = Math.cos(a) * r;
+            const tz = Math.sin(a) * r;
+            if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
+            const s = 0.75 + ((i * 19) % 10) * 0.08;
+            dummy.position.set(tx, 5.25 * s, tz);
+            dummy.scale.set(s, s, s);
+            dummy.rotation.y = i * 0.7;
+            dummy.updateMatrix();
+            inst.setMatrixAt(placed++, dummy.matrix);
         }
+        inst.count = placed;
+        inst.instanceMatrix.needsUpdate = true;
+        this.shiftGroup.add(inst);
     },
 
     updateCameraAndScene(t) {
@@ -97678,10 +97882,10 @@ const BetaUI = {
     },
 
     nearestSite() {
-        let best = { kind: 'HOUSE', data: NOBLE_HOUSES_19[0], dist: 9999 };
-        for (const h of NOBLE_HOUSES_19) {
+        let best = { kind: 'HOUSE', data: CHAINED_SETTLEMENTS_20[0], dist: 9999 };
+        for (const h of CHAINED_SETTLEMENTS_20) {
             const d = Math.hypot(h.x - GameState.x, h.z - GameState.z);
-            if (d < best.dist) best = { kind: 'HOUSE', data: h, dist: d };
+            if (d < best.dist) best = { kind: h.kind === 'SANCTUARY' ? 'AEGIS_REST' : 'HOUSE', data: h, dist: d };
         }
         for (const [k, s] of Object.entries(SANCTUARIES)) {
             const d = Math.hypot(s.x - GameState.x, s.z - GameState.z);
@@ -97710,8 +97914,9 @@ const BetaUI = {
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
         const biome = RelativityTimeSystem.getBiome(GameState.x, GameState.z);
-        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 28 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (NEAR: ${near.data.name.toUpperCase()})`);
-        document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
+        const distMi = Math.round(Math.hypot(GameState.x, GameState.z) / WORLD_SCALE.UNITS_PER_MILE);
+        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`);
+        document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
         const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
         const carried = WorldNodesSystem.carriedActorId ? WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId) : null;
         let promptTxt = 'Move [WASD] • Strike/KO [J] • +1 Day [K] • Inspect Seat [SITE]';
@@ -97768,16 +97973,36 @@ const BetaUI = {
 
     buildAsciiAtlas() {
         const W = 56, H = 18;
-        const grid = Array.from({ length: H }, () => Array(W).fill('.'));
-        const mapX = (wx) => Math.max(0, Math.min(W - 1, Math.round(((wx + 180) / 360) * (W - 1))));
-        const mapY = (wz) => Math.max(0, Math.min(H - 1, Math.round(((wz + 180) / 360) * (H - 1))));
-        NOBLE_HOUSES_19.forEach(h => { grid[mapY(h.z)][mapX(h.x)] = h.id === 'aethel' ? 'C' : (h.blessed10 ? 'B' : 'h'); });
+        const SPAN = WORLD_SCALE.MOUNTAIN_OUTER_RADIUS; // 2500 -> encompasses 4000u Forest + 100-mi Mountain Ring
+        const grid = Array.from({ length: H }, (_, gy) => Array.from({ length: W }, (__, gx) => {
+            const wx = ((gx / (W - 1)) * 2 - 1) * SPAN;
+            const wz = ((gy / (H - 1)) * 2 - 1) * SPAN;
+            const r = Math.hypot(wx, wz);
+            if (r > WORLD_SCALE.MOUNTAIN_OUTER_RADIUS) return '~';
+            if (r > WORLD_SCALE.FOREST_RADIUS) return '^';
+            return '.';
+        }));
+        const mapX = (wx) => Math.max(0, Math.min(W - 1, Math.round(((wx + SPAN) / (SPAN * 2)) * (W - 1))));
+        const mapY = (wz) => Math.max(0, Math.min(H - 1, Math.round(((wz + SPAN) / (SPAN * 2)) * (H - 1))));
+        // Plot single non-branching King's Chain links (0 -> 1 -> ... -> 19)
+        for (let i = 0; i < CHAINED_SETTLEMENTS_20.length - 1; i++) {
+            const a = CHAINED_SETTLEMENTS_20[i], b = CHAINED_SETTLEMENTS_20[i + 1];
+            for (let s = 1; s < 10; s++) {
+                const u = s / 10;
+                const px = mapX(a.x + (b.x - a.x) * u);
+                const py = mapY(a.z + (b.z - a.z) * u);
+                if (grid[py][px] === '.' || grid[py][px] === '^') grid[py][px] = '-';
+            }
+        }
+        CHAINED_SETTLEMENTS_20.forEach(h => {
+            const ch = h.id === 'aethel' ? 'C' : (h.id === 'terminus' ? 'G' : (h.id === 'aegis_rest' ? 'A' : (h.blessed10 ? 'B' : 'h')));
+            grid[mapY(h.z)][mapX(h.x)] = ch;
+        });
         grid[mapY(SANCTUARIES.epitaph.z)][mapX(SANCTUARIES.epitaph.x)] = 'E';
-        grid[mapY(SANCTUARIES.aegis_rest.z)][mapX(SANCTUARIES.aegis_rest.x)] = 'A';
         grid[mapY(SANCTUARIES.world_tree.z)][mapX(SANCTUARIES.world_tree.x)] = 'T';
         grid[mapY(SANCTUARIES.beacon_city.z)][mapX(SANCTUARIES.beacon_city.x)] = 'O';
         grid[mapY(GameState.z)][mapX(GameState.x)] = '@';
-        return grid.map(r => r.join('')).join('\n') + '\nLegend: [@] You  [C] Citadel  [B] Blessed-10  [h] Tributary  [E] Epitaph  [A] Aegis Rest  [T] World-Tree  [O] Beacon';
+        return grid.map(r => r.join('')).join('\n') + '\nLegend: [@] You  [C] Citadel  [B] Blessed-10  [h] Tributary  [A] Aegis Rest  [G] Terminus Gate  [-] Linear Chain  [^] 100-Mi Mountains  [~] Dunes  [E] Epitaph';
     },
 
     renderModal() {
@@ -98013,8 +98238,8 @@ const BetaUI = {
         `;
         const rites = sWrap.children[1];
         [
-            ['WARP EPITAPH & STEAL GREAT-CLEAVER', () => { GameState.x = 155; GameState.z = -155; SANCTUARIES.epitaph.cleaverStolen = true; GameState.epitaphTruthWitnessed = true; GameState.witnessedCosmologicalTruth = true; SkillEngine.evolveInField('LORE', 8); this.toast('Witnessed Epitaph 18,000y Ledger & Korvan Great-Cleaver!'); }],
-            ['WARP AEGI\'S REST', () => { GameState.x = -155; GameState.z = -145; this.toast('Arrived at Aegis Rest (Origin Natives).'); }],
+            ['WARP EPITAPH & STEAL GREAT-CLEAVER', () => { GameState.x = SANCTUARIES.epitaph.x; GameState.z = SANCTUARIES.epitaph.z; SANCTUARIES.epitaph.cleaverStolen = true; GameState.epitaphTruthWitnessed = true; GameState.witnessedCosmologicalTruth = true; SkillEngine.evolveInField('LORE', 8); this.toast('Witnessed Epitaph 18,000y Ledger & Korvan Great-Cleaver!'); }],
+            ['WARP AEGI\'S REST', () => { GameState.x = SANCTUARIES.aegis_rest.x; GameState.z = SANCTUARIES.aegis_rest.z; this.toast('Arrived at Aegis Rest (Origin Natives).'); }],
             ['WORLD-TREE SEED BARGAIN (POEM #9)', () => { GameState.x = -95; GameState.z = -20; GameState.heraldOfSeed = true; GameState.storyDensity += 10; this.toast('Pact sealed: You are a Herald of the Seed!'); }],
             ['300-GUARDIAN SIEGE / CAUSAL FRACTAL BLADE', () => { GameState.siegeActive = true; GameState.siegeWave++; GameState.fractalBladeUnlocked = true; GameState.beaconShattered = true; this.toast(`300-Guardian Siege Wave ${GameState.siegeWave} — Causal Fractal Blade & Beacon Core Shattered!`); }]
         ].forEach(([lbl, fn]) => {
@@ -98512,8 +98737,8 @@ function toggleFocusMode() {
 }
 
 function triggerCrowShadowBlink() {
-    GameState.x = Math.max(-175, Math.min(175, GameState.x + Math.sin(GameState.heading) * 18));
-    GameState.z = Math.max(-175, Math.min(175, GameState.z + Math.cos(GameState.heading) * 18));
+    GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 28));
+    GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 28));
     SkillEngine.evolveInField('shadow_blink_ambush', 2.0);
     BetaSFX.blink();
     BetaUI.toast('House Crow Spatial-Fold Shadow-Blink [X] executed!');
@@ -98706,10 +98931,11 @@ function stepSimulation(dt) {
         const mag = Math.hypot(ix, iz);
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
-            const spd = (GameState.foundationFireTimer > 0 ? 34 : 22) / Math.max(1, Math.sqrt(drift));
+            const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.75 : 1.0;
+            const spd = ((GameState.foundationFireTimer > 0 ? 48 : 30) * sprint) / Math.max(1, Math.sqrt(drift));
             GameState.heading = Math.atan2(ix, iz);
-            GameState.x = Math.max(-175, Math.min(175, GameState.x + (ix / mag) * spd * dt));
-            GameState.z = Math.max(-175, Math.min(175, GameState.z + (iz / mag) * spd * dt));
+            GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
+            GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
             SkillEngine.evolveInField('SURVIVAL', 0.08 * dt);
             const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
             if (tile.key !== TileGrid5x5.currentTileKey) {

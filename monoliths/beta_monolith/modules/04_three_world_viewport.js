@@ -13,9 +13,9 @@ const World3D = {
 
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x090b12);
-        this.scene.fog = new THREE.FogExp2(0x090b12, 0.0042);
+        this.scene.fog = new THREE.FogExp2(0x090b12, 0.0014);
 
-        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 650);
+        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 2600);
         this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -24,33 +24,100 @@ const World3D = {
 
         this.scene.add(new THREE.AmbientLight(0x8899bb, 0.55));
         this.sunLight = new THREE.DirectionalLight(0xffe8c2, 1.15);
-        this.sunLight.position.set(80, 140, 90);
+        this.sunLight.position.set(180, 320, 210);
         this.scene.add(this.sunLight);
 
+        // Truly Endless Dunes base plane + Dark Forest circular basin + 100-Mile Mountain Ring
+        const dunesPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(24000, 24000, 16, 16),
+            new THREE.MeshLambertMaterial({ color: 0x5c4d32 })
+        );
+        dunesPlane.rotation.x = -Math.PI * 0.5;
+        dunesPlane.position.y = -0.15;
+        this.scene.add(dunesPlane);
+        this.dunesPlane = dunesPlane;
+
         const ground = new THREE.Mesh(
-            new THREE.PlaneGeometry(520, 520, 48, 48),
+            new THREE.CircleGeometry(WORLD_SCALE.FOREST_RADIUS + 40, 72),
             new THREE.MeshLambertMaterial({ color: 0x111720 })
         );
         ground.rotation.x = -Math.PI * 0.5;
         this.scene.add(ground);
 
-        const grid = new THREE.GridHelper(480, 48, 0x22d3ee, 0x1a2232);
+        const grid = new THREE.GridHelper(WORLD_SCALE.FOREST_RADIUS * 2, 80, 0x22d3ee, 0x1a2232);
         grid.position.y = 0.05;
-        grid.material.opacity = 0.22;
+        grid.material.opacity = 0.16;
         grid.material.transparent = true;
         this.scene.add(grid);
 
-        NOBLE_HOUSES_19.forEach(h => {
+        // 100-Mile Mountain Ring (r = 2000..2500, encircling the Dark Forest with North Gate Pass at Terminus)
+        const mountainRingFloor = new THREE.Mesh(
+            new THREE.RingGeometry(WORLD_SCALE.FOREST_RADIUS, WORLD_SCALE.MOUNTAIN_OUTER_RADIUS, 72),
+            new THREE.MeshLambertMaterial({ color: 0x292d38, side: THREE.DoubleSide })
+        );
+        mountainRingFloor.rotation.x = -Math.PI * 0.5;
+        mountainRingFloor.position.y = 0.02;
+        this.scene.add(mountainRingFloor);
+
+        const mtnGeom = new THREE.ConeGeometry(42, 110, 5);
+        const mtnMat = new THREE.MeshLambertMaterial({ color: 0x3b4252, flatShading: true });
+        const mtnInst = new THREE.InstancedMesh(mtnGeom, mtnMat, 240);
+        const mtnDummy = new THREE.Object3D();
+        let mIdx = 0;
+        for (let i = 0; i < 240; i++) {
+            const ang = (i / 240) * Math.PI * 2 + ((i % 3) * 0.015);
+            const band = (i % 5) / 4;
+            const rad = WORLD_SCALE.FOREST_RADIUS + 45 + band * (WORLD_SCALE.MOUNTAIN_WIDTH - 90);
+            const mx = Math.cos(ang) * rad;
+            const mz = Math.sin(ang) * rad;
+            const inTerminusPass = (mz < -1940 && Math.abs(mx) < 55);
+            const hScale = inTerminusPass ? 0.01 : (0.75 + ((i * 37) % 100) / 80);
+            mtnDummy.position.set(mx, 55 * hScale - 2, mz);
+            mtnDummy.scale.set(1.0 + (i % 3) * 0.35, hScale, 1.0 + ((i + 1) % 3) * 0.35);
+            mtnDummy.rotation.y = i * 1.1;
+            mtnDummy.updateMatrix();
+            mtnInst.setMatrixAt(mIdx++, mtnDummy.matrix);
+        }
+        mtnInst.instanceMatrix.needsUpdate = true;
+        this.scene.add(mtnInst);
+
+        // Single Non-Branching King's Chain Road & 50-Ton Anchor Chain (Link 0 -> Link 19, ZERO branches)
+        const chainPoints = CHAINED_SETTLEMENTS_20.map(s => new THREE.Vector3(s.x, 0.14, s.z));
+        for (let i = 0; i < chainPoints.length - 1; i++) {
+            const a = chainPoints[i], b = chainPoints[i + 1];
+            const dist = a.distanceTo(b);
+            const roadSeg = new THREE.Mesh(
+                new THREE.PlaneGeometry(14, dist),
+                new THREE.MeshLambertMaterial({ color: 0x3b352d })
+            );
+            roadSeg.rotation.x = -Math.PI * 0.5;
+            roadSeg.rotation.z = -Math.atan2(b.x - a.x, b.z - a.z);
+            roadSeg.position.set((a.x + b.x) * 0.5, 0.10, (a.z + b.z) * 0.5);
+            this.scene.add(roadSeg);
+        }
+        const chainLineGeom = new THREE.BufferGeometry().setFromPoints(chainPoints.map(p => new THREE.Vector3(p.x, 0.35, p.z)));
+        this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
+
+        // Populate all 20 Public Surface Settlements along the Chain
+        CHAINED_SETTLEMENTS_20.forEach(h => {
             const g = new THREE.Group();
+            const isCap = h.id === 'aethel';
             const mono = new THREE.Mesh(
-                new THREE.CylinderGeometry(1.4, 2.0, h.id === 'aethel' ? 12 : 7, 6),
+                new THREE.CylinderGeometry(1.6, 2.4, isCap ? 14 : 8, 6),
                 new THREE.MeshPhongMaterial({ color: h.col, flatShading: true })
             );
-            mono.position.y = h.id === 'aethel' ? 6 : 3.5;
+            mono.position.y = isCap ? 7 : 4;
             const dome = new THREE.Mesh(
-                new THREE.SphereGeometry(h.id === 'aethel' ? 18 : 11, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+                new THREE.SphereGeometry(isCap ? 26 : 18, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
                 new THREE.MeshBasicMaterial({ color: h.col, wireframe: true, transparent: true, opacity: 0.22 })
             );
+            const pMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+            const pGeo = new THREE.BoxGeometry(2.2, isCap ? 7 : 4.5, 2.2);
+            [[-14, -14], [14, -14], [-14, 14], [14, 14]].forEach(([px, pz]) => {
+                const pillar = new THREE.Mesh(pGeo, pMat);
+                pillar.position.set(px, isCap ? 3.5 : 2.25, pz);
+                g.add(pillar);
+            });
             g.add(mono, dome);
             g.position.set(h.x, 0, h.z);
             this.scene.add(g);
@@ -150,7 +217,7 @@ const World3D = {
         this.scene.add(this.seedMesh, this.entropyShadeMesh, this.shiftWaveRing);
 
         if (typeof TomographicLayer3Shader !== 'undefined') {
-            this.tomoStackMesh = TomographicLayer3Shader.createVolumetricStackMesh(48, 380, 34);
+            this.tomoStackMesh = TomographicLayer3Shader.createVolumetricStackMesh(48, 4200, 120);
             if (this.tomoStackMesh) {
                 this.tomoStackMesh.visible = false;
                 this.scene.add(this.tomoStackMesh);
@@ -197,14 +264,28 @@ const World3D = {
         if (!this.shiftGroup || typeof THREE === 'undefined') return;
         while (this.shiftGroup.children.length) this.shiftGroup.remove(this.shiftGroup.children[0]);
         const seed = GameState.shiftCount * 97 + 13;
-        const mat = new THREE.MeshLambertMaterial({ color: 0x1e3a2f, flatShading: true });
-        for (let i = 0; i < 64; i++) {
-            const a = ((i * 137.5 + seed) % 360) * Math.PI / 180;
-            const r = 24 + ((i * 29 + seed) % 155);
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 7.5, 5), mat);
-            cone.position.set(Math.cos(a) * r, 3.75, Math.sin(a) * r);
-            this.shiftGroup.add(cone);
+        const mat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
+        const treeGeom = new THREE.ConeGeometry(2.6, 10.5, 5);
+        const maxTrees = 1200;
+        const inst = new THREE.InstancedMesh(treeGeom, mat, maxTrees);
+        const dummy = new THREE.Object3D();
+        let placed = 0;
+        for (let i = 0; i < 2400 && placed < maxTrees; i++) {
+            const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
+            const r = 45 + Math.sqrt((i + 1) / 2400) * (WORLD_SCALE.FOREST_RADIUS - 70);
+            const tx = Math.cos(a) * r;
+            const tz = Math.sin(a) * r;
+            if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
+            const s = 0.75 + ((i * 19) % 10) * 0.08;
+            dummy.position.set(tx, 5.25 * s, tz);
+            dummy.scale.set(s, s, s);
+            dummy.rotation.y = i * 0.7;
+            dummy.updateMatrix();
+            inst.setMatrixAt(placed++, dummy.matrix);
         }
+        inst.count = placed;
+        inst.instanceMatrix.needsUpdate = true;
+        this.shiftGroup.add(inst);
     },
 
     updateCameraAndScene(t) {

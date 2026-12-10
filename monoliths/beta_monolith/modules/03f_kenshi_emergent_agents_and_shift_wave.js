@@ -13,11 +13,11 @@ const NavigationAgendaSystem = {
 
     isAnchoredSafe(x, z) {
         if (RelativityTimeSystem.getBiome(x, z) !== 'DARK_FOREST') return true;
-        for (const h of NOBLE_HOUSES_19) {
-            if (Math.hypot(x - h.x, z - h.z) <= 24) return true;
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            if (Math.hypot(x - s.x, z - s.z) <= 28) return true;
         }
         for (const s of Object.values(SANCTUARIES)) {
-            if (Math.hypot(x - s.x, z - s.z) <= 24) return true;
+            if (Math.hypot(x - s.x, z - s.z) <= 28) return true;
         }
         return false;
     },
@@ -26,21 +26,21 @@ const NavigationAgendaSystem = {
         const extraAgents = [
             {
                 id: 'caravan_aethel_crow', name: 'Supply Convoy Chief Hal', role: 'CARAVAN', houseId: 'aethel',
-                x: 22, z: 18, hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -36, z: -98, hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { fuelCrates: 3, rations: 4, coldResin: 2 }, baseTallyReserve: 95,
-                agenda: 'CARAVAN_TRADE', route: ['aethel', 'crow', 'dusken'], routeIdx: 1, speed: 6.5
+                agenda: 'CARAVAN_TRADE', route: ['aethel', 'oakheart', 'gallows', 'thorn', 'dusken', 'crow'], routeIdx: 1, speed: 14.0
             },
             {
                 id: 'caravan_terminus_iron', name: 'Terminus Iron-Barge Driver', role: 'CARAVAN', houseId: 'terminus',
-                x: -4, z: -88, hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -140, z: -1680, hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { fuelCrates: 4, coldResin: 3, ironCages: 1 }, baseTallyReserve: 120,
-                agenda: 'CARAVAN_TRADE', route: ['terminus', 'aethel', 'thorn'], routeIdx: 1, speed: 6.0
+                agenda: 'CARAVAN_TRADE', route: ['terminus', 'aegis_rest', 'blightwatch', 'shadowfen'], routeIdx: 1, speed: 15.0
             },
             {
                 id: 'emissary_mire_shadowfen', name: 'Mire-Shadowfen Envoy', role: 'EMISSARY', houseId: 'mire',
-                x: 42, z: 24, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -320, z: 760, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { coldResin: 5, rations: 2 }, baseTallyReserve: 80,
-                agenda: 'CARAVAN_TRADE', route: ['mire', 'shadowfen', 'aethel'], routeIdx: 1, speed: 7.2
+                agenda: 'CARAVAN_TRADE', route: CHAIN_ORDER_IDS.slice(7, 17), routeIdx: 1, speed: 16.0
             }
         ];
         extraAgents.forEach(a => {
@@ -130,16 +130,18 @@ const NavigationAgendaSystem = {
 
             let tx = a.homeX, tz = a.homeZ, spd = a.speed || 5.5;
             if (ShiftWaveSystem.active && !this.isAnchoredSafe(a.x, a.z)) {
-                a.agenda = 'EVACUATE_SHIFT'; tx = 0; tz = -148; spd = 11.5;
+                a.agenda = 'EVACUATE_SHIFT';
+                const nearest = CHAINED_SETTLEMENTS_20.reduce((best, s) => Math.hypot(s.x - a.x, s.z - a.z) < Math.hypot(best.x - a.x, best.z - a.z) ? s : best, CHAINED_SETTLEMENTS_20[0]);
+                tx = nearest.x; tz = nearest.z; spd = 18.0;
             } else if (a.agenda === 'EVACUATE_SHIFT' && !ShiftWaveSystem.active) {
                 a.agenda = a.route ? 'CARAVAN_TRADE' : (a.role === 'GUARD' ? 'PATROL' : 'HOME_POST');
             }
 
             if (a.agenda === 'CARAVAN_TRADE' && a.route && a.route.length) {
                 const hId = a.route[a.routeIdx % a.route.length];
-                const h = NOBLE_HOUSES_19.find(x => x.id === hId) || NOBLE_HOUSES_19[0];
+                const h = CHAINED_SETTLEMENTS_20.find(x => x.id === hId) || CHAINED_SETTLEMENTS_20[0];
                 tx = h.x; tz = h.z;
-                if (Math.hypot(tx - a.x, tz - a.z) < 4.5) {
+                if (Math.hypot(tx - a.x, tz - a.z) < 6.0) {
                     a.routeIdx = (a.routeIdx + 1) % a.route.length;
                     this.deliveriesCount++;
                     if (a.inventory) a.inventory.fuelCrates = Math.max(1, (a.inventory.fuelCrates || 1));
@@ -237,8 +239,8 @@ const WorldCollisionSystem = {
 const ShiftWaveSystem = {
     active: false,
     radius: 0,
-    maxRadius: 195,
-    waveSpeed: 48,
+    maxRadius: WORLD_SCALE.FOREST_RADIUS + 100,
+    waveSpeed: 340,
     hitPlayerThisWave: false,
     lastOutcome: 'IDLE',
 

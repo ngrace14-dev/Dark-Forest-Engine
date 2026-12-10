@@ -12,10 +12,10 @@ const BetaUI = {
     },
 
     nearestSite() {
-        let best = { kind: 'HOUSE', data: NOBLE_HOUSES_19[0], dist: 9999 };
-        for (const h of NOBLE_HOUSES_19) {
+        let best = { kind: 'HOUSE', data: CHAINED_SETTLEMENTS_20[0], dist: 9999 };
+        for (const h of CHAINED_SETTLEMENTS_20) {
             const d = Math.hypot(h.x - GameState.x, h.z - GameState.z);
-            if (d < best.dist) best = { kind: 'HOUSE', data: h, dist: d };
+            if (d < best.dist) best = { kind: h.kind === 'SANCTUARY' ? 'AEGIS_REST' : 'HOUSE', data: h, dist: d };
         }
         for (const [k, s] of Object.entries(SANCTUARIES)) {
             const d = Math.hypot(s.x - GameState.x, s.z - GameState.z);
@@ -44,8 +44,9 @@ const BetaUI = {
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
         const biome = RelativityTimeSystem.getBiome(GameState.x, GameState.z);
-        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 28 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (NEAR: ${near.data.name.toUpperCase()})`);
-        document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
+        const distMi = Math.round(Math.hypot(GameState.x, GameState.z) / WORLD_SCALE.UNITS_PER_MILE);
+        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`);
+        document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
         const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
         const carried = WorldNodesSystem.carriedActorId ? WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId) : null;
         let promptTxt = 'Move [WASD] • Strike/KO [J] • +1 Day [K] • Inspect Seat [SITE]';
@@ -102,16 +103,36 @@ const BetaUI = {
 
     buildAsciiAtlas() {
         const W = 56, H = 18;
-        const grid = Array.from({ length: H }, () => Array(W).fill('.'));
-        const mapX = (wx) => Math.max(0, Math.min(W - 1, Math.round(((wx + 180) / 360) * (W - 1))));
-        const mapY = (wz) => Math.max(0, Math.min(H - 1, Math.round(((wz + 180) / 360) * (H - 1))));
-        NOBLE_HOUSES_19.forEach(h => { grid[mapY(h.z)][mapX(h.x)] = h.id === 'aethel' ? 'C' : (h.blessed10 ? 'B' : 'h'); });
+        const SPAN = WORLD_SCALE.MOUNTAIN_OUTER_RADIUS; // 2500 -> encompasses 4000u Forest + 100-mi Mountain Ring
+        const grid = Array.from({ length: H }, (_, gy) => Array.from({ length: W }, (__, gx) => {
+            const wx = ((gx / (W - 1)) * 2 - 1) * SPAN;
+            const wz = ((gy / (H - 1)) * 2 - 1) * SPAN;
+            const r = Math.hypot(wx, wz);
+            if (r > WORLD_SCALE.MOUNTAIN_OUTER_RADIUS) return '~';
+            if (r > WORLD_SCALE.FOREST_RADIUS) return '^';
+            return '.';
+        }));
+        const mapX = (wx) => Math.max(0, Math.min(W - 1, Math.round(((wx + SPAN) / (SPAN * 2)) * (W - 1))));
+        const mapY = (wz) => Math.max(0, Math.min(H - 1, Math.round(((wz + SPAN) / (SPAN * 2)) * (H - 1))));
+        // Plot single non-branching King's Chain links (0 -> 1 -> ... -> 19)
+        for (let i = 0; i < CHAINED_SETTLEMENTS_20.length - 1; i++) {
+            const a = CHAINED_SETTLEMENTS_20[i], b = CHAINED_SETTLEMENTS_20[i + 1];
+            for (let s = 1; s < 10; s++) {
+                const u = s / 10;
+                const px = mapX(a.x + (b.x - a.x) * u);
+                const py = mapY(a.z + (b.z - a.z) * u);
+                if (grid[py][px] === '.' || grid[py][px] === '^') grid[py][px] = '-';
+            }
+        }
+        CHAINED_SETTLEMENTS_20.forEach(h => {
+            const ch = h.id === 'aethel' ? 'C' : (h.id === 'terminus' ? 'G' : (h.id === 'aegis_rest' ? 'A' : (h.blessed10 ? 'B' : 'h')));
+            grid[mapY(h.z)][mapX(h.x)] = ch;
+        });
         grid[mapY(SANCTUARIES.epitaph.z)][mapX(SANCTUARIES.epitaph.x)] = 'E';
-        grid[mapY(SANCTUARIES.aegis_rest.z)][mapX(SANCTUARIES.aegis_rest.x)] = 'A';
         grid[mapY(SANCTUARIES.world_tree.z)][mapX(SANCTUARIES.world_tree.x)] = 'T';
         grid[mapY(SANCTUARIES.beacon_city.z)][mapX(SANCTUARIES.beacon_city.x)] = 'O';
         grid[mapY(GameState.z)][mapX(GameState.x)] = '@';
-        return grid.map(r => r.join('')).join('\n') + '\nLegend: [@] You  [C] Citadel  [B] Blessed-10  [h] Tributary  [E] Epitaph  [A] Aegis Rest  [T] World-Tree  [O] Beacon';
+        return grid.map(r => r.join('')).join('\n') + '\nLegend: [@] You  [C] Citadel  [B] Blessed-10  [h] Tributary  [A] Aegis Rest  [G] Terminus Gate  [-] Linear Chain  [^] 100-Mi Mountains  [~] Dunes  [E] Epitaph';
     },
 
     renderModal() {
@@ -347,8 +368,8 @@ const BetaUI = {
         `;
         const rites = sWrap.children[1];
         [
-            ['WARP EPITAPH & STEAL GREAT-CLEAVER', () => { GameState.x = 155; GameState.z = -155; SANCTUARIES.epitaph.cleaverStolen = true; GameState.epitaphTruthWitnessed = true; GameState.witnessedCosmologicalTruth = true; SkillEngine.evolveInField('LORE', 8); this.toast('Witnessed Epitaph 18,000y Ledger & Korvan Great-Cleaver!'); }],
-            ['WARP AEGI\'S REST', () => { GameState.x = -155; GameState.z = -145; this.toast('Arrived at Aegis Rest (Origin Natives).'); }],
+            ['WARP EPITAPH & STEAL GREAT-CLEAVER', () => { GameState.x = SANCTUARIES.epitaph.x; GameState.z = SANCTUARIES.epitaph.z; SANCTUARIES.epitaph.cleaverStolen = true; GameState.epitaphTruthWitnessed = true; GameState.witnessedCosmologicalTruth = true; SkillEngine.evolveInField('LORE', 8); this.toast('Witnessed Epitaph 18,000y Ledger & Korvan Great-Cleaver!'); }],
+            ['WARP AEGI\'S REST', () => { GameState.x = SANCTUARIES.aegis_rest.x; GameState.z = SANCTUARIES.aegis_rest.z; this.toast('Arrived at Aegis Rest (Origin Natives).'); }],
             ['WORLD-TREE SEED BARGAIN (POEM #9)', () => { GameState.x = -95; GameState.z = -20; GameState.heraldOfSeed = true; GameState.storyDensity += 10; this.toast('Pact sealed: You are a Herald of the Seed!'); }],
             ['300-GUARDIAN SIEGE / CAUSAL FRACTAL BLADE', () => { GameState.siegeActive = true; GameState.siegeWave++; GameState.fractalBladeUnlocked = true; GameState.beaconShattered = true; this.toast(`300-Guardian Siege Wave ${GameState.siegeWave} — Causal Fractal Blade & Beacon Core Shattered!`); }]
         ].forEach(([lbl, fn]) => {

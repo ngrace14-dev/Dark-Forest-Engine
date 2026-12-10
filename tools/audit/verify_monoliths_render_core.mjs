@@ -89,7 +89,7 @@ const betaMods = betaIdxJson.modules.filter(m => m.file.startsWith('modules/'));
 assert.equal(betaMods.length, 12, 'beta_monolith must compile all 12 Phase 3.4 modules');
 const betaSlice = [
     ...betaMods.flatMap(m => betaLines.slice(m.exportLineRange[0] - 1, m.exportLineRange[1])),
-    '({ BetaMonolith, GameState, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge, WorldNodesSystem, EntropyShadeSystem, RelativityTimeSystem, HeraldSeedLifecycle, TradeWindowSystem, DialogueRegistry, NavigationAgendaSystem, WorldCollisionSystem, ShiftWaveSystem, HostileThreatsSystem })'
+    '({ BetaMonolith, BetaUI, GameState, WORLD_SCALE, CHAINED_SETTLEMENTS_20, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge, WorldNodesSystem, EntropyShadeSystem, RelativityTimeSystem, HeraldSeedLifecycle, TradeWindowSystem, DialogueRegistry, NavigationAgendaSystem, WorldCollisionSystem, ShiftWaveSystem, HostileThreatsSystem })'
 ].join('\n');
 const betaVm = {
     window: {},
@@ -101,6 +101,32 @@ betaVm.window = betaVm;
 const betaOut = vm.runInNewContext(betaSlice, betaVm);
 assert.equal(betaOut.BetaMonolith.status, 'PHASE_2_6_ACTIVE');
 assert.equal(betaOut.NOBLE_HOUSES_19.length, 19);
+assert.equal(betaOut.CHAINED_SETTLEMENTS_20.length, 20, 'All 20 public surface settlements must populate');
+assert.equal(betaOut.TileGrid5x5.roadLinks.length, 19, 'King\'s Chain must have exactly 19 sequential links across 20 settlements');
+{
+    const deg = {};
+    for (const [a, b] of betaOut.TileGrid5x5.roadLinks) {
+        deg[a] = (deg[a] || 0) + 1;
+        deg[b] = (deg[b] || 0) + 1;
+    }
+    assert.ok(Object.values(deg).every(d => d <= 2), 'Village road chain must be strictly non-branching (degree <= 2)');
+    assert.equal(deg.aethel, 1, 'Capital must be a chain endpoint (degree 1)');
+    assert.equal(deg.terminus, 1, 'Terminus must be a chain endpoint (degree 1)');
+}
+for (const s of betaOut.CHAINED_SETTLEMENTS_20) {
+    assert.ok(betaOut.WorldNodesSystem.actors.some(a => a.houseId === s.id && a.role === 'MERCHANT'), `${s.seat} must have a populated Merchant`);
+    assert.ok(betaOut.WorldNodesSystem.actors.some(a => a.houseId === s.id && a.role === 'GUARD'), `${s.seat} must have a populated Guard`);
+    assert.ok(betaOut.WorldNodesSystem.questBoards.some(b => b.houseId === s.id), `${s.seat} must have a populated Careers Board`);
+}
+assert.equal(betaOut.WORLD_SCALE.FOREST_RADIUS, 2000);
+assert.equal(betaOut.WORLD_SCALE.MOUNTAIN_WIDTH, 500);
+assert.equal(betaOut.RelativityTimeSystem.getBiome(0, 1990), 'DARK_FOREST', 'Southern forest edge must remain open & traversable');
+assert.equal(betaOut.RelativityTimeSystem.getBiome(0, -2250), 'MOUNTAIN_RING', '100-mile Mountain Ring must span r = 2000..2500');
+assert.equal(betaOut.RelativityTimeSystem.getBiome(0, -2600), 'ENDLESS_DUNES', 'Endless Dunes must open beyond r = 2500');
+{
+    const atlas = betaOut.BetaUI.buildAsciiAtlas();
+    assert.ok(atlas.includes('C') && atlas.includes('G') && atlas.includes('A') && atlas.includes('^') && atlas.includes('-'), 'Crow\'s Eye Atlas must render Capital, Terminus Gate, Aegis Rest, 100-Mi Mountains, and linear chain');
+}
 assert.equal(betaOut.NOBLE_HOUSES_19.filter(h => h.blessed10).length, 10);
 assert.equal(betaOut.FUEL_PIPELINE_8.length, 8);
 assert.equal(betaOut.FOLK_POEMS_11.length, 11);
@@ -158,7 +184,7 @@ betaOut.GameState.day = 15; betaOut.GameState.clock = 6.0;
 betaOut.BetaMonolith.advanceDayAndShift(0);
 betaOut.BetaMonolith.triggerDawnShift0600();
 assert.equal(betaOut.GameState.day, 1);
-assert.equal(betaOut.FloraSystem.nodes.length, 28);
+assert.ok(betaOut.FloraSystem.nodes.length >= 140);
 
 assert.equal(betaOut.OrphicHydrology.tectonicVectors.length, 4);
 betaOut.GeometerSystem.setDissonance(0.85);
@@ -265,7 +291,7 @@ assert.equal(sellRes.ok, true, 'Selling Fact Dossier via Trade Window must pay T
 for (let d = 1; d <= 14; d++) betaOut.EntropyShadeSystem.step(d, 12);
 assert.ok(betaOut.EntropyShadeSystem.mutationsTriggered >= 14, 'Entropy Shade must wander through villages across the 14-day Shift');
 
-const relShift = betaOut.RelativityTimeSystem.onShiftTrigger(0, -155); // Terminus Mountain Ring
+const relShift = betaOut.RelativityTimeSystem.onShiftTrigger(0, -2250); // 100-Mile Mountain Ring
 assert.equal(relShift.dilated, true);
 assert.equal(betaOut.RelativityTimeSystem.dilationDaysRemaining, 7, 'Mountain Ring during Shift must grant +7 extra days');
 const snapOut = betaOut.RelativityTimeSystem.checkForestReentry(0, 0);
@@ -375,8 +401,8 @@ const wendigo1 = betaOut.HostileThreatsSystem.threats.find(t => t.id === 'probin
 betaOut.GameState.storyDensity = 20; betaOut.GameState.shiftCount = 1; betaOut.GameState.wendigoForm = false;
 betaOut.HostileThreatsSystem.step(0.2, 0, 0);
 assert.equal(wendigo1.active, false, 'Wendigos must remain dormant in early-game Dark Forest');
-betaOut.HostileThreatsSystem.step(0.2, -70, -145);
-assert.equal(wendigo1.active, true, 'Wendigos must activate when entering Mountain Ring (z <= -130)');
+betaOut.HostileThreatsSystem.step(0.2, -380, -2120);
+assert.equal(wendigo1.active, true, 'Wendigos must activate when entering Mountain Ring (r > 2000)');
 betaOut.HostileThreatsSystem.step(0.2, 0, 0);
 assert.equal(wendigo1.active, false, 'Wendigos deactivate when leaving Mountains before end-game');
 betaOut.GameState.storyDensity = 125;

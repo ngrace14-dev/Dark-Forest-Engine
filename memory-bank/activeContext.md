@@ -1,6 +1,10 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **Beta Monolith Lore Bible Parity Overhaul (`monoliths/beta_monolith/`, Complete & Verified):**
+  - Audited player-facing beta content (`beta_monolith` + `dark_forest_64`) against `Design bible` & `Local Lore Codex` and repaired `beta_monolith`:
+    - **20-Settlement Single Non-Branching King's Chain (`01_codex_registries.js`, `03b_broken_reality_physics.js`):** Replaced the 7-village hexagonal spoke `roadLinks` with the lore-faithful 20-settlement sequential chain (`CHAINED_SETTLEMENTS_20`: `aethel` at `(0,0)` -> 18 intermediate Houses/`Aegis Rest` -> `terminus` at `(0,-1980)`, 19 non-branching links, degree `<= 2`, zero branches/loops) plus hidden `Epitaph (#21)` inside the Mountain Ring at `(1590,-1590)`.
+    - **Full 20-Settlement Population & 3D World Scale (`03e_living_world_nodes_and_dialogue.js`, `04_three_world_viewport.js`, `05_ui_panels_and_modals.js`, `06_gameplay_loop_and_boot.js`):** Populated all 20 settlements (and Epitaph) with Merchants, Guards, and Careers Boards (`initAllSettlementPopulations`), rendered 3D settlement monoliths/domes/pillars and continuous non-branching road & cyan chain links, expanded the Dark Forest to `4,000×4,000` (`FOREST_RADIUS = 2000`, `1,200` instanced trees, `140` flora nodes, `radius = 220` Great Lake) encircled by a 360° 100-mile Mountain Ring (`r = 2000..2500`, 240 instanced peaks + North Terminus Pass) opening into the Endless Dunes (`r > 2500`), and removed the `[-175, 175]` clamps blocking the southern forest edge.
 - **Beta Launch Roadmap — Phase 3.4 Complete (`03g_physical_threats_hunters_and_flora.js`, `monoliths/beta_monolith/`, Complete & Verified):**
   - Physicalized remaining threat & containment loops inside the live 3D world of `beta_monolith`:
     - **Physical Contract Hunter (`vesper_contract_hunter`):** Spawns in-world when a Liaison contract is accepted, stalks `20u` behind the player during `STALKING`, charges (`11.2u/s`) when a real 3D flora node is harvested (`[E]`), and either drops the player to loot & redeem the contract or is defeated (`[J]`) to auto-redeem the `5x` skill payout.

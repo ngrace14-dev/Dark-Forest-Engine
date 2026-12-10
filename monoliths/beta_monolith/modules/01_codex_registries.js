@@ -1,5 +1,30 @@
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
 
+const WORLD_SCALE = {
+    UNITS_PER_MILE: 5.0,
+    FOREST_RADIUS: 2000,          // 400 miles radius (~500,000 sq mi Dark Forest basin)
+    MOUNTAIN_WIDTH: 500,          // 100-mile wide Mountain Ring (r = 2000..2500)
+    MOUNTAIN_OUTER_RADIUS: 2500,  // Beyond r = 2500 opens the Truly Endless Dunes
+    WORLD_ROAM_LIMIT: 10000       // Unclamped deep Dunes roaming horizon
+};
+
+const CHAIN_ORDER_IDS = [
+    'aethel', 'oakheart', 'gallows', 'thorn', 'dusken', 'crow', 'widow',
+    'mire', 'hollow', 'bleak', 'grim', 'wraith', 'blackwood', 'cull',
+    'ashen', 'gloom', 'shadowfen', 'blightwatch', 'aegis_rest', 'terminus'
+];
+
+function computeLinearChainCoords(orderIdx, totalCount = 20) {
+    if (orderIdx <= 0) return { x: 0, z: 0 };
+    const t = orderIdx / (totalCount - 1);
+    const radius = Math.round(240 + ((orderIdx - 1) / (totalCount - 2)) * 1740); // 240 .. 1980
+    const theta = 1.5 * Math.PI - t * 2.0 * Math.PI; // Single non-branching outward spiral ending at North Gate (0, -1980)
+    return {
+        x: Math.round(Math.cos(theta) * radius),
+        z: Math.round(Math.sin(theta) * radius)
+    };
+}
+
 const HOUSES_RAW = [
     'aethel|House Aethel (The Crown)|Obsidian Citadel|King Alaric|Royal Undercroft|Royal Crucible & Final Runic Fuel Imprinting|8: Final Imprinting|councilor|Bleeds a chained proto-wendigo Vampire Lord for Royal Spiced Wine longevity|0|0|#fbbf24|1',
     'terminus|House Terminus|World\'s End Gate|High Marshal Vane|Hidden Deep Manor (Council of 300)|Border Containment & Reality-Metric Surveying|0: Horizon Guard|warden|300 pure-blooded nobles safeguard the 6,000-year White Void memory gap|0|-155|#e2e8f0|2',
@@ -24,9 +49,12 @@ const HOUSES_RAW = [
 
 const NOBLE_HOUSES_19 = HOUSES_RAW.map(line => {
     const [id, name, seat, ruler, secondarySeat, monopoly, pipelineStage, capSkill, secret, x, z, col, blessedRank] = line.split('|');
+    const chainIdx = CHAIN_ORDER_IDS.indexOf(id);
+    const pos = chainIdx >= 0 ? computeLinearChainCoords(chainIdx, CHAIN_ORDER_IDS.length) : { x: Number(x), z: Number(z) };
     return {
         id, name, seat, ruler, secondarySeat, monopoly, pipelineStage, capSkill, secret,
-        x: Number(x), z: Number(z), col, blessedRank: Number(blessedRank),
+        chainIdx,
+        x: pos.x, z: pos.z, col, blessedRank: Number(blessedRank),
         blessed10: Number(blessedRank) <= 10,
         fuelLevel: 0.9, favor: id === 'aethel' ? 55 : 40, allied: false,
         memoryFrame: (id === 'terminus') ? '18,000 Objective (Deep Council)' : '12,000 Perceived'
@@ -45,16 +73,18 @@ const FUEL_PIPELINE_8 = [
     { stage: 8, name: 'Royal Crucible Imprinting', houses: ['aethel'], input: 'Pre-Fuel Matrix + Alembics', output: 'Imprinted Barrier Fuel Crates', stock: 8 }
 ];
 
+const _aegisPos = computeLinearChainCoords(CHAIN_ORDER_IDS.indexOf('aegis_rest'), CHAIN_ORDER_IDS.length);
 const SANCTUARIES = {
     epitaph: {
-        id: 'epitaph', name: 'Epitaph (Settlement #21)', x: 155, z: -155,
+        id: 'epitaph', name: 'Epitaph (Settlement #21)', x: 1590, z: -1590, // 50mi deep inside the 100-mile Mountain Ring (r ≈ 2248)
         sigil: 'Golden Wheat Stalk Wound Around a Blood-Stained Cleaver on White',
         runes: ['Cultivation Runes (18,000y Uncorrupted Grain)', 'Simple House Runes (Smokeless Radiant Heat)', 'Lost Illusion Runes (0 Story Density Sensory Void)'],
         secret: 'Direct descendants of Korvan\'s vanguard; exempt from Crown fuel network; fabricate noble Story Density to draw the Huntsman while holding a Terminus Truce.',
         cleaverStolen: false
     },
     aegis_rest: {
-        id: 'aegis_rest', name: 'Aegis Rest (Outer Ward Sanctuary)', x: -155, z: -145,
+        id: 'aegis_rest', name: 'Aegis Rest (Outer Ward Sanctuary)', seat: 'Aegis Rest', chainIdx: CHAIN_ORDER_IDS.indexOf('aegis_rest'),
+        x: _aegisPos.x, z: _aegisPos.z, col: '#38bdf8',
         paragons: [
             { id: 'matias', name: 'Holy General Matias Everfall', discipline: 'Photonic Containment Runes', desc: 'Channels ancient Sunlit Court radiation that incinerates Churn rot via spatial stabilization.' },
             { id: 'nyx', name: 'Duchess Nyx Mercer', discipline: 'Metaphysical Anchor Runes', desc: 'Tethers departing gravitational soul-points back into corporeal vessels before dissolution.' },
@@ -67,10 +97,27 @@ const SANCTUARIES = {
         desc: 'Tall and upright, once said to hold the Master\'s Light. Strike a bargain if it is pleased to become a Herald of the Seed.'
     },
     beacon_city: {
-        id: 'beacon_city', name: 'Beacon City (Core Anomaly)', x: 145, z: 145,
+        id: 'beacon_city', name: 'Beacon City (Core Anomaly)', x: 1240, z: 1240,
         desc: 'Ancient spherical core relic emitting deep-time telemetry across the Churn.'
     }
 };
+
+// All 20 Public Surface Settlements along the Single Non-Branching King's Chain (Link 0 -> Link 19)
+const CHAINED_SETTLEMENTS_20 = CHAIN_ORDER_IDS.map((id, idx) => {
+    const h = NOBLE_HOUSES_19.find(x => x.id === id);
+    if (h) return { ...h, chainIdx: idx, kind: 'HOUSE' };
+    return {
+        id: 'aegis_rest',
+        name: 'Aegis Rest (Outer Ward)',
+        seat: 'Aegis Rest',
+        ruler: 'Holy General Matias Everfall',
+        col: '#38bdf8',
+        x: SANCTUARIES.aegis_rest.x,
+        z: SANCTUARIES.aegis_rest.z,
+        chainIdx: idx,
+        kind: 'SANCTUARY'
+    };
+});
 
 const POEMS_RAW = [
     '1|Poem #1: The Denary Road|OBSERVATIONAL_TRUTH|SURFACE_VILLAGES|11|Denary (10x off-road drift)|Roads are traveled are safe alone but a Denary bit farther you will roam to reach the destination of your home.',
