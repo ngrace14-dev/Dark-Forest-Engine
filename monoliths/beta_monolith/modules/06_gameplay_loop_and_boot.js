@@ -212,7 +212,7 @@ function stepSimulation(dt) {
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
             const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.75 : 1.0;
-            const spd = ((GameState.foundationFireTimer > 0 ? 48 : 30) * sprint) / Math.max(1, Math.sqrt(drift));
+            const spd = 30 * sprint; // Constant 30 u/s walk speed (10 min/mile); towns & roads apply no speed buff
             GameState.heading = Math.atan2(ix, iz);
             GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
             GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));

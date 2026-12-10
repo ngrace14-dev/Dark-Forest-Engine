@@ -5,7 +5,7 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 41fdf8e54756cf5f
+STATE_SIGNATURE: eb9a9701950a04f6
 MODULES:
   - 00_three_offline_bundle.js   | L0206..L80915 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80917..L93657 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
@@ -98962,7 +98962,7 @@ function stepSimulation(dt) {
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
             const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.75 : 1.0;
-            const spd = ((GameState.foundationFireTimer > 0 ? 48 : 30) * sprint) / Math.max(1, Math.sqrt(drift));
+            const spd = 30 * sprint; // Constant 30 u/s walk speed (10 min/mile); towns & roads apply no speed buff
             GameState.heading = Math.atan2(ix, iz);
             GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
             GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
