@@ -1,0 +1,34 @@
+{
+  "id": "runastefn",
+  "title": "RÚNASTEFN — ELDER FUTHARK TABLETOP CARD DUEL",
+  "shortTitle": "RÚNASTEFN (CARD DUEL)",
+  "genre": "Mobile Tabletop Card & Rune Duel",
+  "version": "0.1.0",
+  "engineBridge": "standalone",
+  "modules": [
+    {
+      "file": "01_vault_and_roster.js",
+      "summary": "Embedded asset vault (IndexedDB), 20 High-Court Rivals & 10 Tactical Board Skins"
+    },
+    {
+      "file": "02_futhark_state_and_audio.js",
+      "summary": "24 Elder Futhark runes, anchor scenarios, duel clock configs, game state & WebAudio synth"
+    },
+    {
+      "file": "03_lexicon_and_validator.js",
+      "summary": "Canonical Elder Futhark lexicon, 5-step shift validator, valence graph & duel candle timer"
+    },
+    {
+      "file": "04_renderers_and_skins.js",
+      "summary": "6-socket Scrabble board, 24-tile rack, match history scroll, rival reactions & skin controller"
+    },
+    {
+      "file": "05_packer_and_gameplay.js",
+      "summary": "Standalone HTML asset baker/exporter, move commitment, multi-tier Rival AI & summary modals"
+    },
+    {
+      "file": "06_boot_and_controls.js",
+      "summary": "DOMContentLoaded initialization, UI event wiring & keyboard shortcuts"
+    }
+  ]
+}

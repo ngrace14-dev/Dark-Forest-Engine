@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T21:04:02.765Z",
+  "generatedAt": "2026-12-10T00:41:19.705Z",
   "monoliths": [
     {
       "id": "beta_monolith",
@@ -64,6 +64,15 @@
       "version": "0.2.0",
       "stateSignature": "8682004dc299737e",
       "exportFile": "rig_forge.html"
+    },
+    {
+      "id": "runastefn",
+      "title": "RÚNASTEFN — ELDER FUTHARK TABLETOP CARD DUEL",
+      "shortTitle": "RÚNASTEFN (CARD DUEL)",
+      "genre": "Mobile Tabletop Card & Rune Duel",
+      "version": "0.1.0",
+      "stateSignature": "eb98e95a7cda86eb",
+      "exportFile": "runastefn.html"
     },
     {
       "id": "terrain_forge",

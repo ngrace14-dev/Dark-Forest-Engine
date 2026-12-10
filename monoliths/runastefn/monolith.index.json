@@ -1,0 +1,66 @@
+{
+  "monolithId": "runastefn",
+  "title": "RÚNASTEFN — ELDER FUTHARK TABLETOP CARD DUEL",
+  "version": "0.1.0",
+  "offlineFirst": true,
+  "engineBridge": "standalone",
+  "stateSignature": "eb98e95a7cda86eb",
+  "exportPath": "monoliths/exports/runastefn.html",
+  "totalExportLines": 2589,
+  "modules": [
+    {
+      "file": "modules/01_vault_and_roster.js",
+      "summary": "Embedded asset vault (IndexedDB), 20 High-Court Rivals & 10 Tactical Board Skins",
+      "sourceLines": 131,
+      "exportLineRange": [
+        542,
+        673
+      ]
+    },
+    {
+      "file": "modules/02_futhark_state_and_audio.js",
+      "summary": "24 Elder Futhark runes, anchor scenarios, duel clock configs, game state & WebAudio synth",
+      "sourceLines": 174,
+      "exportLineRange": [
+        675,
+        849
+      ]
+    },
+    {
+      "file": "modules/03_lexicon_and_validator.js",
+      "summary": "Canonical Elder Futhark lexicon, 5-step shift validator, valence graph & duel candle timer",
+      "sourceLines": 305,
+      "exportLineRange": [
+        851,
+        1156
+      ]
+    },
+    {
+      "file": "modules/04_renderers_and_skins.js",
+      "summary": "6-socket Scrabble board, 24-tile rack, match history scroll, rival reactions & skin controller",
+      "sourceLines": 503,
+      "exportLineRange": [
+        1158,
+        1661
+      ]
+    },
+    {
+      "file": "modules/05_packer_and_gameplay.js",
+      "summary": "Standalone HTML asset baker/exporter, move commitment, multi-tier Rival AI & summary modals",
+      "sourceLines": 596,
+      "exportLineRange": [
+        1663,
+        2259
+      ]
+    },
+    {
+      "file": "modules/06_boot_and_controls.js",
+      "summary": "DOMContentLoaded initialization, UI event wiring & keyboard shortcuts",
+      "sourceLines": 324,
+      "exportLineRange": [
+        2261,
+        2585
+      ]
+    }
+  ]
+}

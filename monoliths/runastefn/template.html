@@ -1,0 +1,526 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b080a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316100c' stroke='%23d97706' stroke-width='3'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%23fde68a'%3E%E1%9B%9F%3C/text%3E%3C/svg%3E">
+    <title>Rúnastefn — Standalone Digital Tabletop App</title>
+    <style>
+        /* Offline-First Base Reset & Fonts (Zero-CDN Replacement for Tailwind + Google Fonts) */
+        *, ::before, ::after { box-sizing: border-box; border: 0 solid currentColor; }
+        html { line-height: 1.5; -webkit-text-size-adjust: 100%; }
+        body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background-color: #0b080a; color: #f3ead8; overflow-x: hidden; }
+        h1, h2, h3, h4, p, ul { margin: 0; padding: 0; }
+        ul { list-style: none; }
+        button, input, select { font-family: inherit; font-size: 100%; font-weight: inherit; line-height: inherit; color: inherit; margin: 0; padding: 0; }
+        button { background-color: transparent; background-image: none; cursor: pointer; }
+        select { background-color: transparent; }
+        .font-display { font-family: 'Cinzel', Georgia, 'Times New Roman', serif; }
+        .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+        :root {
+            --skin-tile-bg: linear-gradient(160deg, #3c2a1d 0%, #241811 100%);
+            --skin-tile-border: #9c6f44;
+            --skin-tile-lip: #140c08;
+            --skin-tile-glow: rgba(234, 179, 8, 0.32);
+            --skin-rune-color: #fef3c7;
+            --skin-accent: #f59e0b;
+            --skin-dock-bg: rgba(18, 12, 9, 0.88);
+            --skin-dock-border: rgba(156, 111, 68, 0.6);
+            --skin-rack-ledge: #2a1b12;
+            --rival-primary: #2a1218;
+            --rival-secondary: #0f090c;
+            --rival-aura: rgba(225, 29, 72, 0.25);
+        }
+        body[data-skin="bog-oak"] { --skin-tile-bg: linear-gradient(160deg, #3d291a 0%, #21150d 100%); --skin-tile-border: #b45309; --skin-tile-lip: #120a05; --skin-tile-glow: rgba(245, 158, 11, 0.38); --skin-rune-color: #fde68a; --skin-accent: #f59e0b; --skin-dock-bg: rgba(20, 13, 9, 0.88); --skin-dock-border: rgba(180, 83, 9, 0.6); --skin-rack-ledge: #2b1a10; }
+        body[data-skin="draugr-bone"] { --skin-tile-bg: linear-gradient(160deg, #4a4035 0%, #2b241d 100%); --skin-tile-border: #b91c1c; --skin-tile-lip: #17110e; --skin-tile-glow: rgba(220, 38, 38, 0.4); --skin-rune-color: #fecaca; --skin-accent: #ef4444; --skin-dock-bg: rgba(26, 17, 17, 0.88); --skin-dock-border: rgba(153, 27, 27, 0.65); --skin-rack-ledge: #2d1c1a; }
+        body[data-skin="obsidian-silver"] { --skin-tile-bg: linear-gradient(160deg, #27303f 0%, #131822 100%); --skin-tile-border: #94a3b8; --skin-tile-lip: #090c12; --skin-tile-glow: rgba(203, 213, 225, 0.34); --skin-rune-color: #f1f5f9; --skin-accent: #cbd5e1; --skin-dock-bg: rgba(12, 16, 23, 0.88); --skin-dock-border: rgba(148, 163, 184, 0.55); --skin-rack-ledge: #1b222e; }
+        body[data-skin="frost-steel"] { --skin-tile-bg: linear-gradient(160deg, #1d3649 0%, #0e1d2a 100%); --skin-tile-border: #38bdf8; --skin-tile-lip: #07111a; --skin-tile-glow: rgba(56, 189, 248, 0.38); --skin-rune-color: #e0f2fe; --skin-accent: #38bdf8; --skin-dock-bg: rgba(10, 21, 31, 0.88); --skin-dock-border: rgba(56, 189, 248, 0.55); --skin-rack-ledge: #132838; }
+        body[data-skin="velvet-boudoir"] { --skin-tile-bg: linear-gradient(160deg, #4a182b 0%, #260b16 100%); --skin-tile-border: #f472b6; --skin-tile-lip: #16050c; --skin-tile-glow: rgba(244, 114, 182, 0.38); --skin-rune-color: #fce7f3; --skin-accent: #f472b6; --skin-dock-bg: rgba(28, 9, 17, 0.88); --skin-dock-border: rgba(244, 114, 182, 0.55); --skin-rack-ledge: #33101e; }
+        body[data-skin="verdigris-brass"] { --skin-tile-bg: linear-gradient(160deg, #1e4036 0%, #10241e 100%); --skin-tile-border: #34d399; --skin-tile-lip: #071410; --skin-tile-glow: rgba(52, 211, 153, 0.36); --skin-rune-color: #d1fae5; --skin-accent: #10b981; --skin-dock-bg: rgba(11, 24, 20, 0.88); --skin-dock-border: rgba(52, 211, 153, 0.55); --skin-rack-ledge: #152e26; }
+        body[data-skin="cathedral-slate"] { --skin-tile-bg: linear-gradient(160deg, #323238 0%, #19191d 100%); --skin-tile-border: #eab308; --skin-tile-lip: #0d0d10; --skin-tile-glow: rgba(234, 179, 8, 0.34); --skin-rune-color: #fef9c3; --skin-accent: #eab308; --skin-dock-bg: rgba(18, 18, 21, 0.88); --skin-dock-border: rgba(234, 179, 8, 0.52); --skin-rack-ledge: #242429; }
+        body[data-skin="wyrm-cinder"] { --skin-tile-bg: linear-gradient(160deg, #361f1a 0%, #1a0d0b 100%); --skin-tile-border: #ea580c; --skin-tile-lip: #0f0605; --skin-tile-glow: rgba(249, 115, 22, 0.44); --skin-rune-color: #ffedd5; --skin-accent: #f97316; --skin-dock-bg: rgba(20, 11, 9, 0.9); --skin-dock-border: rgba(234, 88, 12, 0.65); --skin-rack-ledge: #291511; }
+        body[data-skin="ivory-relic"] { --skin-tile-bg: linear-gradient(160deg, #574e42 0%, #332d25 100%); --skin-tile-border: #e7e5e4; --skin-tile-lip: #1c1813; --skin-tile-glow: rgba(245, 245, 244, 0.34); --skin-rune-color: #fafaf9; --skin-accent: #e7e5e4; --skin-dock-bg: rgba(28, 24, 20, 0.88); --skin-dock-border: rgba(214, 211, 209, 0.55); --skin-rack-ledge: #3b342b; }
+        body[data-skin="astral-abyss"] { --skin-tile-bg: linear-gradient(160deg, #28234a 0%, #120f26 100%); --skin-tile-border: #a855f7; --skin-tile-lip: #090714; --skin-tile-glow: rgba(168, 85, 247, 0.44); --skin-rune-color: #f3e8ff; --skin-accent: #c084fc; --skin-dock-bg: rgba(12, 10, 26, 0.88); --skin-dock-border: rgba(168, 85, 247, 0.6); --skin-rack-ledge: #1c1836; }
+        #backdropStage { position: fixed; inset: 0; z-index: 0; background: radial-gradient(circle at 50% 26%, var(--rival-aura), transparent 58%), linear-gradient(180deg, var(--rival-primary) 0%, var(--rival-secondary) 100%); transition: background 0.6s ease; }
+        #backdropImage { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; image-rendering: pixelated; transition: opacity 0.45s ease, transform 0.6s ease; }
+        #backdropVignette { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(175deg, rgba(8, 6, 8, 0.78) 0%, rgba(8, 6, 8, 0.08) 22%, rgba(8, 6, 8, 0.16) 50%, rgba(8, 6, 8, 0.9) 80%, rgba(8, 6, 8, 0.98) 100%); }
+        .scrabble-board-frame { background: var(--skin-dock-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 2px solid var(--skin-dock-border); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+        .scrabble-board-groove { background: rgba(7, 5, 6, 0.78); border: 2px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.9); }
+        .board-socket { position: relative; aspect-ratio: 1 / 1.08; border-radius: 0.75rem; border: 1.5px dashed rgba(255, 255, 255, 0.15); background: rgba(18, 14, 12, 0.65); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85); transition: all 0.18s ease; }
+        .board-socket.bonus-dw { background: radial-gradient(circle, rgba(180, 83, 9, 0.22), rgba(18, 13, 10, 0.78)); border-color: rgba(245, 158, 11, 0.35); }
+        .board-socket.bonus-tl { background: radial-gradient(circle, rgba(14, 116, 144, 0.24), rgba(11, 18, 24, 0.78)); border-color: rgba(56, 189, 248, 0.35); }
+        .board-socket.bonus-tw { background: radial-gradient(circle, rgba(190, 18, 60, 0.25), rgba(22, 10, 14, 0.82)); border-color: rgba(244, 63, 94, 0.4); }
+        .board-socket.insert-target { border: 2px dashed var(--skin-accent); background: rgba(245, 158, 11, 0.16); box-shadow: 0 0 16px var(--skin-tile-glow), inset 0 0 10px var(--skin-tile-glow); }
+        .scrabble-tile { position: relative; background: var(--skin-tile-bg); border: 1.5px solid var(--skin-tile-border); border-bottom-width: 5px; border-bottom-color: var(--skin-tile-lip); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.24); transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, box-shadow 0.16s ease; user-select: none; }
+        .scrabble-tile:hover { transform: translateY(-3px); border-color: var(--skin-accent); border-bottom-color: var(--skin-tile-lip); box-shadow: 0 10px 20px var(--skin-tile-glow), inset 0 1px 2px rgba(255, 255, 255, 0.35); }
+        .scrabble-tile:active { transform: translateY(1px); border-bottom-width: 3px; }
+        .scrabble-tile.selected { border-color: var(--skin-accent); border-bottom-color: var(--skin-accent); transform: translateY(-5px) scale(1.03); box-shadow: 0 0 22px var(--skin-tile-glow), 0 10px 18px rgba(0, 0, 0, 0.8), inset 0 0 10px var(--skin-tile-glow); }
+        .rune-glyph-ink { color: var(--skin-rune-color); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 10px var(--skin-tile-glow); }
+        #futharkDock { background-color: #160f0b; background-size: cover; background-position: center; border: 2px solid var(--skin-dock-border); border-bottom: 6px solid var(--skin-tile-lip); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.88), inset 0 2px 0 rgba(255, 255, 255, 0.14); }
+        .scrabble-rack-rail { background: linear-gradient(180deg, rgba(8, 5, 4, 0.55) 0%, var(--skin-rack-ledge) 88%, #090605 100%); border-radius: 0.85rem; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.78); }
+        .glass-hud { background: var(--skin-dock-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--skin-dock-border); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65); }
+        .drawer-backdrop { transition: opacity 0.25s ease; }
+        .drawer-panel { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes staveShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+        @keyframes runeEtchPulse { 0% { transform: scale(0.95); filter: brightness(1.45); } 100% { transform: scale(1); filter: brightness(1); } }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        @keyframes ping { 75%, 100% { transform: scale(2); opacity: 0; } }
+        .animate-stave-shake { animation: staveShake 0.34s ease-in-out; }
+        .animate-rune-etch { animation: runeEtchPulse 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+        .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        .animate-ping { animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite; }
+        .futhark-key-hint { box-shadow: 0 0 15px rgba(16, 185, 129, 0.65), inset 0 0 8px rgba(16, 185, 129, 0.35) !important; border-color: #34d399 !important; }
+        /* Offline-First Utility Classes */
+        .hidden { display: none !important; }
+        .block { display: block; }
+        .flex { display: flex; }
+        .grid { display: grid; }
+        .fixed { position: fixed; }
+        .relative { position: relative; }
+        .inset-0 { inset: 0; }
+        .z-10 { z-index: 10; } .z-20 { z-index: 20; } .z-40 { z-index: 40; } .z-50 { z-index: 50; }
+        .flex-1 { flex: 1 1 0%; }
+        .flex-col { flex-direction: column; }
+        .flex-wrap { flex-wrap: wrap; }
+        .shrink-0 { flex-shrink: 0; }
+        .items-center { align-items: center; }
+        .items-baseline { align-items: baseline; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .justify-end { justify-content: flex-end; }
+        .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        .grid-cols-\[1fr_auto_1fr\] { grid-template-columns: 1fr auto 1fr; }
+        .col-span-full { grid-column: 1 / -1; }
+        .min-h-screen { min-height: 100vh; }
+        .min-h-\[48px\] { min-height: 48px; }
+        .max-h-\[82vh\] { max-height: 82vh; }
+        .min-w-0 { min-width: 0; }
+        .min-w-\[78px\] { min-width: 78px; }
+        .w-full { width: 100%; } .w-px { width: 1px; } .w-1\.5 { width: 0.375rem; } .w-2 { width: 0.5rem; } .w-3 { width: 0.75rem; } .w-28 { width: 7rem; }
+        .h-1 { height: 0.25rem; } .h-1\.5 { height: 0.375rem; } .h-2 { height: 0.5rem; } .h-3 { height: 0.75rem; } .h-3\.5 { height: 0.875rem; } .h-28 { height: 7rem; } .h-full { height: 100%; }
+        .max-w-sm { max-width: 24rem; } .max-w-md { max-width: 28rem; } .max-w-xl { max-width: 36rem; } .max-w-2xl { max-width: 42rem; } .max-w-5xl { max-width: 64rem; }
+        .aspect-\[1\/1\.08\] { aspect-ratio: 1 / 1.08; }
+        .mx-auto { margin-left: auto; margin-right: auto; }
+        .my-0\.5 { margin-top: 0.125rem; margin-bottom: 0.125rem; }
+        .my-auto { margin-top: auto; margin-bottom: auto; }
+        .mt-0\.5 { margin-top: 0.125rem; } .mt-1 { margin-top: 0.25rem; } .mt-auto { margin-top: auto; }
+        .mb-2 { margin-bottom: 0.5rem; } .mb-2\.5 { margin-bottom: 0.625rem; }
+        .ml-1\.5 { margin-left: 0.375rem; } .ml-2 { margin-left: 0.5rem; }
+        .-mt-32 { margin-top: -8rem; }
+        .p-1 { padding: 0.25rem; } .p-1\.5 { padding: 0.375rem; } .p-2 { padding: 0.5rem; } .p-2\.5 { padding: 0.625rem; } .p-3 { padding: 0.75rem; } .p-4 { padding: 1rem; } .p-5 { padding: 1.25rem; }
+        .px-0\.5 { padding-left: 0.125rem; padding-right: 0.125rem; }
+        .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+        .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+        .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+        .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+        .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+        .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+        .pt-1 { padding-top: 0.25rem; } .pt-1\.5 { padding-top: 0.375rem; } .pt-2\.5 { padding-top: 0.625rem; }
+        .pb-3 { padding-bottom: 0.75rem; }
+        .gap-1 { gap: 0.25rem; } .gap-1\.5 { gap: 0.375rem; } .gap-2 { gap: 0.5rem; } .gap-2\.5 { gap: 0.625rem; } .gap-3 { gap: 0.75rem; }
+        .space-y-0\.5 > * + * { margin-top: 0.125rem; }
+        .space-y-1 > * + * { margin-top: 0.25rem; }
+        .space-y-2 > * + * { margin-top: 0.5rem; }
+        .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+        .space-y-4 > * + * { margin-top: 1rem; }
+        .space-y-5 > * + * { margin-top: 1.25rem; }
+        .text-left { text-align: left; } .text-center { text-align: center; } .text-right { text-align: right; }
+        .text-\[7px\] { font-size: 7px; } .text-\[8px\] { font-size: 8px; } .text-\[9px\] { font-size: 9px; } .text-\[10px\] { font-size: 10px; } .text-\[11px\] { font-size: 11px; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; } .text-sm { font-size: 0.875rem; line-height: 1.25rem; } .text-base { font-size: 1rem; line-height: 1.5rem; } .text-lg { font-size: 1.125rem; line-height: 1.75rem; } .text-2xl { font-size: 1.5rem; line-height: 2rem; } .text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+        .font-normal { font-weight: 400; } .font-medium { font-weight: 500; } .font-semibold { font-weight: 600; } .font-bold { font-weight: 700; } .font-black { font-weight: 900; }
+        .italic { font-style: italic; } .uppercase { text-transform: uppercase; } .underline { text-decoration: underline; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .leading-none { line-height: 1; } .leading-tight { line-height: 1.25; } .leading-relaxed { line-height: 1.625; }
+        .tracking-tight { letter-spacing: -0.025em; } .tracking-tighter { letter-spacing: -0.05em; } .tracking-wider { letter-spacing: 0.05em; } .tracking-widest { letter-spacing: 0.1em; }
+        .rounded { border-radius: 0.25rem; } .rounded-lg { border-radius: 0.5rem; } .rounded-xl { border-radius: 0.75rem; } .rounded-2xl { border-radius: 1rem; } .rounded-full { border-radius: 9999px; }
+        .border { border-width: 1px; } .border-2 { border-width: 2px; } .border-t { border-top-width: 1px; } .border-b { border-bottom-width: 1px; } .border-l { border-left-width: 1px; } .border-l-4 { border-left-width: 4px; } .border-r-4 { border-right-width: 4px; }
+        .ring-1 { box-shadow: 0 0 0 1px rgba(255,255,255,0.1); } .ring-2 { box-shadow: 0 0 0 2px #fbbf24; }
+        .ring-amber-400 { --ring-c: #fbbf24; box-shadow: 0 0 0 2px #fbbf24; }
+        .ring-emerald-400\/35 { box-shadow: 0 0 0 1px rgba(52,211,153,0.35), 0 8px 24px rgba(0,0,0,0.65); }
+        .ring-rose-500\/35 { box-shadow: 0 0 0 1px rgba(244,63,94,0.35), 0 8px 24px rgba(0,0,0,0.65); }
+        .shadow { box-shadow: 0 1px 3px 0 rgba(0,0,0,0.4), 0 1px 2px -1px rgba(0,0,0,0.4); }
+        .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5), 0 4px 6px -4px rgba(0,0,0,0.5); }
+        .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.75); }
+        .drop-shadow-\[0_0_16px_rgba\(245\,158\,11\,0\.5\)\] { filter: drop-shadow(0 0 16px rgba(245,158,11,0.5)); }
+        .backdrop-blur-xs { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+        .backdrop-blur-sm { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+        .backdrop-blur-md { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .opacity-25 { opacity: 0.25; } .opacity-50 { opacity: 0.5; } .opacity-65 { opacity: 0.65; } .opacity-75 { opacity: 0.75; } .opacity-80 { opacity: 0.8; }
+        .overflow-hidden { overflow: hidden; } .overflow-y-auto { overflow-y: auto; }
+        .pointer-events-none { pointer-events: none; } .cursor-pointer { cursor: pointer; } .cursor-default { cursor: default; }
+        .transition { transition-property: color, background-color, border-color, opacity, box-shadow, transform; transition-duration: 150ms; }
+        .transition-all { transition-property: all; transition-duration: 150ms; } .duration-500 { transition-duration: 500ms; }
+        .focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
+        .selection\:bg-amber-700 *::selection, .selection\:bg-amber-700::selection { background-color: #b45309; color: #ffffff; }
+        .bg-transparent { background-color: transparent; }
+        .bg-\[\#120d0b\] { background-color: #120d0b; } .bg-\[\#16100c\] { background-color: #16100c; } .bg-\[\#1a130e\] { background-color: #1a130e; }
+        .bg-white\/5 { background-color: rgba(255,255,255,0.05); } .bg-white\/10 { background-color: rgba(255,255,255,0.1); } .bg-white\/15 { background-color: rgba(255,255,255,0.15); }
+        .bg-black\/45 { background-color: rgba(0,0,0,0.45); } .bg-black\/50 { background-color: rgba(0,0,0,0.5); } .bg-black\/55 { background-color: rgba(0,0,0,0.55); } .bg-black\/60 { background-color: rgba(0,0,0,0.6); } .bg-black\/75 { background-color: rgba(0,0,0,0.75); } .bg-black\/80 { background-color: rgba(0,0,0,0.8); } .bg-black\/85 { background-color: rgba(0,0,0,0.85); }
+        .bg-stone-800 { background-color: #292524; } .bg-stone-900 { background-color: #1c1917; } .bg-stone-950 { background-color: #0c0a09; } .bg-stone-950\/60 { background-color: rgba(12,10,9,0.6); }
+        .bg-amber-400\/85 { background-color: rgba(251,191,36,0.85); } .bg-amber-500 { background-color: #f59e0b; } .bg-amber-900\/40 { background-color: rgba(120,53,15,0.4); }
+        .bg-amber-950\/20 { background-color: rgba(69,26,3,0.2); } .bg-amber-950\/25 { background-color: rgba(69,26,3,0.25); } .bg-amber-950\/55 { background-color: rgba(69,26,3,0.55); } .bg-amber-950\/60 { background-color: rgba(69,26,3,0.6); } .bg-amber-950\/70 { background-color: rgba(69,26,3,0.7); } .bg-amber-950\/95 { background-color: rgba(69,26,3,0.95); }
+        .bg-emerald-400 { background-color: #34d399; } .bg-emerald-500 { background-color: #10b981; } .bg-emerald-800\/60 { background-color: rgba(6,95,70,0.6); } .bg-emerald-900\/45 { background-color: rgba(6,78,59,0.45); }
+        .bg-emerald-950 { background-color: #022c22; } .bg-emerald-950\/20 { background-color: rgba(2,44,34,0.2); } .bg-emerald-950\/30 { background-color: rgba(2,44,34,0.3); } .bg-emerald-950\/90 { background-color: rgba(2,44,34,0.9); }
+        .bg-rose-400 { background-color: #fb7185; } .bg-rose-500 { background-color: #f43f5e; } .bg-rose-950 { background-color: #4c0519; } .bg-rose-950\/55 { background-color: rgba(76,5,25,0.55); } .bg-rose-950\/90 { background-color: rgba(76,5,25,0.9); }
+        .bg-gradient-to-r { --tw-grad-from: transparent; --tw-grad-to: transparent; background-image: linear-gradient(to right, var(--tw-grad-from), var(--tw-grad-to)); }
+        .from-amber-700 { --tw-grad-from: #b45309; } .from-amber-950\/60 { --tw-grad-from: rgba(69,26,3,0.6); }
+        .to-emerald-800 { --tw-grad-to: #065f46; } .to-rose-800 { --tw-grad-to: #9f1239; } .to-rose-950\/40 { --tw-grad-to: rgba(76,5,25,0.4); }
+        .hover\:from-amber-600:hover { --tw-grad-from: #d97706; } .hover\:to-emerald-700:hover { --tw-grad-to: #047857; } .hover\:to-rose-700:hover { --tw-grad-to: #be123c; }
+        .hover\:bg-amber-800\/50:hover { background-color: rgba(146,64,14,0.5); } .hover\:bg-emerald-800\/60:hover { background-color: rgba(6,95,70,0.6); } .hover\:bg-emerald-900\/50:hover { background-color: rgba(6,78,59,0.5); }
+        .hover\:bg-stone-700:hover { background-color: #44403c; } .hover\:bg-white\/10:hover { background-color: rgba(255,255,255,0.1); } .hover\:bg-white\/15:hover { background-color: rgba(255,255,255,0.15); } .hover\:bg-white\/20:hover { background-color: rgba(255,255,255,0.2); }
+        .hover\:border-amber-400\/70:hover { border-color: rgba(251,191,36,0.7); } .hover\:border-amber-400\/80:hover { border-color: rgba(251,191,36,0.8); } .hover\:border-emerald-400\/80:hover { border-color: rgba(52,211,153,0.8); } .hover\:border-rose-400\/80:hover { border-color: rgba(251,113,133,0.8); }
+        .hover\:text-rose-300:hover { color: #fda4af; } .hover\:underline:hover { text-decoration: underline; }
+        .border-white\/10 { border-color: rgba(255,255,255,0.1); } .border-white\/15 { border-color: rgba(255,255,255,0.15); } .border-white\/30 { border-color: rgba(255,255,255,0.3); }
+        .border-stone-700\/60 { border-color: rgba(68,64,60,0.6); } .border-stone-800 { border-color: #292524; } .border-stone-800\/90 { border-color: rgba(41,37,36,0.9); }
+        .border-amber-400 { border-color: #fbbf24; } .border-amber-400\/50 { border-color: rgba(251,191,36,0.5); } .border-amber-500 { border-color: #f59e0b; } .border-amber-500\/40 { border-color: rgba(245,158,11,0.4); } .border-amber-500\/50 { border-color: rgba(245,158,11,0.5); } .border-amber-500\/60 { border-color: rgba(245,158,11,0.6); }
+        .border-amber-600\/40 { border-color: rgba(217,119,6,0.4); } .border-amber-600\/50 { border-color: rgba(217,119,6,0.5); } .border-amber-700\/35 { border-color: rgba(180,83,9,0.35); } .border-amber-700\/40 { border-color: rgba(180,83,9,0.4); } .border-amber-700\/50 { border-color: rgba(180,83,9,0.5); } .border-amber-700\/70 { border-color: rgba(180,83,9,0.7); }
+        .border-emerald-400 { border-color: #34d399; } .border-emerald-500\/50 { border-color: rgba(16,185,129,0.5); } .border-emerald-600\/40 { border-color: rgba(5,150,105,0.4); } .border-emerald-700 { border-color: #047857; } .border-emerald-700\/50 { border-color: rgba(4,120,87,0.5); } .border-emerald-700\/60 { border-color: rgba(4,120,87,0.6); } .border-emerald-800\/40 { border-color: rgba(6,95,70,0.4); }
+        .border-rose-400 { border-color: #fb7185; } .border-rose-700 { border-color: #be123c; } .border-rose-700\/60 { border-color: rgba(190,18,60,0.6); }
+        .border-l-emerald-400 { border-left-color: #34d399; } .border-l-stone-700 { border-left-color: #44403c; } .border-r-rose-500 { border-right-color: #f43f5e; } .border-r-stone-700 { border-right-color: #44403c; }
+        .text-white { color: #ffffff; } .text-pink-300 { color: #f9a8d4; }
+        .text-stone-100 { color: #f5f5f4; } .text-stone-200 { color: #e7e5e4; } .text-stone-300 { color: #d6d3d1; } .text-stone-300\/80 { color: rgba(214,211,209,0.8); } .text-stone-300\/90 { color: rgba(214,211,209,0.9); }
+        .text-stone-400 { color: #a8a29e; } .text-stone-400\/75 { color: rgba(168,162,158,0.75); } .text-stone-400\/90 { color: rgba(168,162,158,0.9); } .text-stone-500 { color: #78716c; } .text-stone-600 { color: #57534e; }
+        .text-amber-100 { color: #fef3c7; } .text-amber-100\/90 { color: rgba(254,243,199,0.9); } .text-amber-200 { color: #fde68a; } .text-amber-300 { color: #fcd34d; } .text-amber-300\/90 { color: rgba(252,211,77,0.9); } .text-amber-400 { color: #fbbf24; } .text-amber-400\/80 { color: rgba(251,191,36,0.8); } .text-amber-400\/90 { color: rgba(251,191,36,0.9); }
+        .text-emerald-100 { color: #d1fae5; } .text-emerald-200 { color: #a7f3d0; } .text-emerald-300 { color: #6ee7b7; } .text-emerald-300\/90 { color: rgba(110,231,183,0.9); } .text-emerald-400 { color: #34d399; }
+        .text-rose-100 { color: #ffe4e6; } .text-rose-200 { color: #fecdd3; } .text-rose-300 { color: #fda4af; } .text-rose-400 { color: #fb7185; }
+        @media (min-width: 640px) {
+            .sm\:inline { display: inline; }
+            .sm\:flex-row { flex-direction: row; }
+            .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .sm\:grid-cols-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+            .sm\:w-40 { width: 10rem; } .sm\:h-40 { height: 10rem; } .sm\:min-h-\[54px\] { min-height: 54px; }
+            .sm\:-mt-36 { margin-top: -9rem; }
+            .sm\:p-2\.5 { padding: 0.625rem; } .sm\:p-3 { padding: 0.75rem; } .sm\:p-3\.5 { padding: 0.875rem; }
+            .sm\:px-3 { padding-left: 0.75rem; padding-right: 0.75rem; } .sm\:px-5 { padding-left: 1.25rem; padding-right: 1.25rem; } .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+            .sm\:pt-3\.5 { padding-top: 0.875rem; } .sm\:pb-5 { padding-bottom: 1.25rem; }
+            .sm\:gap-2 { gap: 0.5rem; } .sm\:gap-2\.5 { gap: 0.625rem; }
+            .sm\:text-\[9px\] { font-size: 9px; } .sm\:text-\[10px\] { font-size: 10px; }
+            .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; } .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; } .sm\:text-3xl { font-size: 1.875rem; line-height: 2.25rem; } .sm\:text-6xl { font-size: 3.75rem; line-height: 1; }
+        }
+    </style>
+</head>
+<body data-skin="bog-oak" class="min-h-screen flex flex-col justify-between selection:bg-amber-700 selection:text-white relative">
+    <!-- Full-Bleed Static Grimdark Pixel-Anime Backdrop Layer -->
+    <div id="backdropStage" aria-hidden="true">
+        <img id="backdropImage" src="watermarked_img_5982208604769690134.jpg" alt="" class="hidden" />
+        <div id="proceduralCourtStage" class="w-full h-full flex flex-col items-center justify-center relative overflow-hidden">
+            <div class="absolute inset-0 opacity-25" style="background-image: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.18) 1px, transparent 1px); background-size: 16px 16px;"></div>
+            <div id="rivalPortraitFrame" class="relative z-10 flex flex-col items-center justify-center text-center px-6 -mt-32 sm:-mt-36 transition-all duration-500">
+                <div id="rivalCrestBadge" class="w-28 h-28 sm:w-40 sm:h-40 rounded-full border-2 border-amber-500/40 bg-black/55 backdrop-blur-md flex flex-col items-center justify-center shadow-2xl mb-2.5">
+                    <span id="rivalCrestNum" class="font-mono text-[10px] tracking-widest text-amber-400/80 uppercase">COURT #01</span>
+                    <span id="rivalCrestGlyph" class="text-4xl sm:text-6xl text-amber-100 drop-shadow-[0_0_16px_rgba(245,158,11,0.5)] my-0.5">ᚹ</span>
+                    <span id="rivalMoodTag" class="text-[10px] font-semibold uppercase tracking-wider text-rose-300">Composed</span>
+                </div>
+                <p id="rivalBackdropQuote" class="max-w-md text-xs sm:text-sm italic text-amber-100/90 bg-black/60 px-4 py-1.5 rounded-full border border-white/10 shadow-lg">
+                    “Another horn, little lord? Your vowels are trembling.”
+                </p>
+            </div>
+        </div>
+    </div>
+    <div id="backdropVignette" aria-hidden="true"></div>
+
+    <!-- Scrabble-Inspired Top Match Scoreboard & Quick Settings Bar -->
+    <header class="relative z-20 w-full max-w-5xl mx-auto px-2.5 sm:px-6 pt-2.5 sm:pt-3.5 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="glass-hud rounded-xl px-3 py-1.5 flex items-center gap-2">
+                <span class="font-display text-xs sm:text-sm font-black tracking-widest text-amber-200">RÚNASTEFN</span>
+                <span class="h-3.5 w-px bg-white/15"></span>
+                <select id="modeSelect" aria-label="Game Mode" class="bg-transparent text-[11px] font-semibold text-amber-300 focus:outline-none cursor-pointer">
+                    <option value="attrition" class="bg-stone-950 text-amber-100">Merry-Go-Round</option>
+                    <option value="race" class="bg-stone-950 text-amber-100">Fledgling's Race</option>
+                </select>
+                <span class="h-3.5 w-px bg-white/15"></span>
+                <select id="difficultySelect" aria-label="AI Difficulty" class="bg-transparent text-[11px] font-semibold text-rose-300 focus:outline-none cursor-pointer" title="Rival AI Strategic Depth">
+                    <option value="novice" class="bg-stone-950 text-amber-100">Novice</option>
+                    <option value="courtier" selected class="bg-stone-950 text-amber-100">Courtier</option>
+                    <option value="grandmaster" class="bg-stone-950 text-amber-100">Grandmaster</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button id="openCourtDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-amber-100 flex items-center gap-1.5 transition" title="Select Rival & Board Skin">
+                    <span>🎭</span><span class="hidden sm:inline">Court &amp; Skins</span>
+                </button>
+                <button id="openHistoryDrawerBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-stone-200 flex items-center gap-1 transition" title="Played Stave Ledger">
+                    <span>📜</span><span id="chainCountLabel" class="font-mono">1</span>
+                </button>
+                <button id="soundToggleBtn" type="button" class="glass-hud hover:border-amber-400/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition" title="Toggle Carved Stone & Horn Audio">
+                    🔊
+                </button>
+                <button id="newMatchBtn" type="button" class="glass-hud hover:border-rose-400/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-rose-200 transition" title="Start New Duel">
+                    ↻
+                </button>
+            </div>
+        </div>
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 max-w-xl mx-auto w-full">
+            <div id="p1Card" class="glass-hud rounded-xl px-3 py-1.5 flex items-center justify-between border-l-4 border-l-emerald-400 transition">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span id="p1TurnBadge" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <span class="text-xs font-bold text-stone-100 truncate">Lord Valen</span>
+                    </div>
+                    <span id="p1Composure" class="block font-mono text-[10px] text-emerald-400">Steady 100%</span>
+                </div>
+                <span id="p1Draughts" class="font-mono text-sm font-black text-amber-300 bg-black/45 px-2 py-0.5 rounded-lg border border-white/10">0 🍺</span>
+            </div>
+
+            <div class="glass-hud rounded-xl px-2.5 py-1.5 flex flex-col items-center justify-center min-w-[78px]" title="Duel Candle Timer">
+                <div class="flex items-center gap-1">
+                    <select id="clockSelect" aria-label="Duel Clock" class="bg-transparent font-mono text-[10px] font-semibold text-stone-300 focus:outline-none cursor-pointer">
+                        <option value="standard" class="bg-stone-950">90s</option>
+                        <option value="blitz" class="bg-stone-950">30s</option>
+                        <option value="async" class="bg-stone-950">Async</option>
+                    </select>
+                    <span id="timerDisplay" class="font-mono text-xs font-black text-amber-400">01:30</span>
+                </div>
+                <div class="w-full h-1 rounded-full bg-stone-800 overflow-hidden mt-1">
+                    <div id="timerBar" class="h-full bg-amber-500 transition-all duration-500" style="width: 100%"></div>
+                </div>
+                <span id="clockModeTag" class="hidden">90s / Turn</span>
+            </div>
+
+            <div id="p2Card" class="glass-hud rounded-xl px-3 py-1.5 flex items-center justify-between border-r-4 border-r-stone-700 opacity-80 transition">
+                <span id="p2Draughts" class="font-mono text-sm font-black text-rose-300 bg-black/45 px-2 py-0.5 rounded-lg border border-white/10">0 🍺</span>
+                <div class="min-w-0 text-right">
+                    <div class="flex items-center justify-end gap-1.5">
+                        <span id="rivalHudName" class="text-xs font-bold text-rose-100 truncate">Lady Soren</span>
+                        <span id="p2TurnBadge" class="hidden w-2 h-2 rounded-full bg-rose-400 animate-ping shrink-0"></span>
+                    </div>
+                    <span id="p2Composure" class="block font-mono text-[10px] text-emerald-400">Steady 100%</span>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- Scrabble Tabletop Arena: 6-Socket Board Track + Action Controls + 3D Tile Rack -->
+    <main class="relative z-10 w-full max-w-2xl mx-auto px-2.5 sm:px-5 pb-3 sm:pb-5 mt-auto flex flex-col items-center gap-2.5">
+        <div id="targetBanner" class="hidden glass-hud rounded-xl px-4 py-1.5 flex items-center gap-3 border border-amber-500/50">
+            <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Target Word:</span>
+            <span id="targetRunes" class="font-display text-base font-bold text-amber-100 tracking-widest">ᚹ ᛟ ᚱ</span>
+            <span id="targetPhonetic" class="font-mono text-[11px] text-stone-300">W-O-R</span>
+        </div>
+
+        <section id="activeStavePanel" aria-label="Scrabble Rune Board" class="w-full scrabble-board-frame rounded-2xl p-2.5 sm:p-3.5 flex flex-col gap-2">
+            <div class="w-full flex items-center justify-between text-[11px] px-1">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="activePhonetic" class="font-mono font-black text-amber-300 tracking-wider">F-U-TH</span>
+                    <span id="staveScoreBadge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-600/40 text-amber-200 shrink-0">6 PTS</span>
+                    <span class="text-stone-500 hidden sm:inline">·</span>
+                    <span id="activeMeaning" class="italic text-stone-300 truncate hidden sm:inline">"Primordial spark / root"</span>
+                </div>
+                <span id="valenceLabel" class="font-mono text-[11px] text-amber-400 shrink-0">Legal Exits: 3</span>
+            </div>
+
+            <div class="scrabble-board-groove rounded-xl p-2 sm:p-2.5 w-full">
+                <div id="activeWordContainer" class="grid grid-cols-6 gap-1.5 sm:gap-2.5 w-full"></div>
+            </div>
+
+            <div id="statusToast" role="status" aria-live="polite" class="w-full py-1 px-2.5 rounded-lg text-[11px] bg-black/50 border border-white/10 text-stone-300 text-center truncate">
+                Tap a board tile to swap it, or tap an open bonus square (+ EXPAND) to add a rune.
+            </div>
+        </section>
+
+        <div class="w-full flex flex-wrap items-center justify-between gap-1.5 px-0.5">
+            <div class="flex items-center gap-1.5">
+                <button id="insertModeBtn" type="button" class="glass-hud hover:border-amber-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-bold text-amber-200 flex items-center gap-1 transition" title="Place a new rune onto an open board socket (+)">
+                    <span>＋</span><span>Expand</span>
+                </button>
+                <button id="deleteRuneBtn" type="button" class="glass-hud hover:border-rose-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-bold text-rose-200 flex items-center gap-1 transition" title="Remove selected tile from the board (Backspace)">
+                    <span>－</span><span>Contract</span>
+                </button>
+                <button id="courierPassBtn" type="button" class="hidden glass-hud border-emerald-500/50 px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-emerald-200 transition">
+                    Seal Courier
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button id="shuffleRackBtn" type="button" class="glass-hud hover:border-amber-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-semibold text-stone-200 flex items-center gap-1 transition" title="Shuffle tiles on your rack">
+                    <span>🔀</span><span class="hidden sm:inline">Shuffle</span>
+                </button>
+                <button id="resetRackOrderBtn" type="button" class="hidden glass-hud hover:border-amber-400/80 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-amber-300 transition" title="Restore canonical Elder Futhark order">
+                    ⇄ A–Z
+                </button>
+                <button id="hintToggleBtn" type="button" class="glass-hud hover:border-emerald-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-semibold text-stone-200 flex items-center gap-1 transition" title="Highlight playable tiles on your rack">
+                    <span>💡</span><span class="hidden sm:inline">Sight</span>
+                </button>
+                <button id="lexiconDrawerBtn" type="button" class="glass-hud hover:border-emerald-400/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-semibold text-emerald-300 flex items-center gap-1 transition" title="Open Elder Futhark Dictionary & Legal Moves">
+                    <span>ᛟ</span><span>Words</span>
+                </button>
+            </div>
+        </div>
+
+        <section id="futharkDock" aria-label="Scrabble Rune Tile Rack" class="w-full rounded-2xl p-2 sm:p-3 relative overflow-hidden">
+            <div class="absolute inset-0 bg-black/60 pointer-events-none"></div>
+            <div class="scrabble-rack-rail relative z-10 p-2 sm:p-2.5">
+                <div id="futharkGrid" class="grid grid-cols-6 sm:grid-cols-8 gap-1.5 sm:gap-2"></div>
+            </div>
+        </section>
+    </main>
+    <!-- Slide-Over Drawer: 20-Rival Court & 10 Tactical Board Skins -->
+    <aside id="courtDrawer" class="hidden fixed inset-0 z-40 flex justify-end">
+        <div id="courtDrawerBackdrop" class="drawer-backdrop fixed inset-0 bg-black/75 backdrop-blur-xs"></div>
+        <div class="drawer-panel relative z-10 w-full max-w-md h-full bg-[#120d0b] border-l border-amber-700/50 flex flex-col shadow-2xl">
+            <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-base font-bold text-amber-200">High-Court Rivals &amp; Board Skins</h2>
+                    <p class="text-[11px] text-stone-400">Select your opponent backdrop or swap carved board themes</p>
+                </div>
+                <button id="closeCourtDrawerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-stone-200">✕</button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-5 text-xs">
+                <div class="p-3 rounded-xl bg-amber-950/20 border border-amber-700/35 flex items-center justify-between">
+                    <div>
+                        <span class="font-display font-bold text-amber-300 text-[11px] uppercase tracking-wider block">Lord Valen's Court Record</span>
+                        <span id="courtStatsSummary" class="font-mono text-[11px] text-stone-300">0 Wins · 0 Losses · 0 Checkmates</span>
+                    </div>
+                    <button id="resetStatsBtn" type="button" class="text-[10px] text-stone-400 hover:text-rose-300 underline">Reset</button>
+                </div>
+
+                <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-display font-bold text-amber-300 text-[11px] uppercase tracking-wider">Custom Rival Portrait Art</span>
+                        <button id="clearCustomArtBtn" type="button" class="text-[10px] text-rose-400 hover:underline hidden">Reset Art</button>
+                    </div>
+                    <p class="text-[11px] text-stone-400">Load any single 9:16 rival portrait directly onto the active stage:</p>
+                    <label class="block w-full py-2 px-3 rounded-lg bg-amber-900/40 hover:bg-amber-800/50 border border-amber-600/50 text-center text-amber-100 font-semibold cursor-pointer transition">
+                        📁 Upload Single Rival Portrait
+                        <input id="customArtInput" type="file" accept="image/*" class="hidden" />
+                    </label>
+                </div>
+
+                <div class="p-3 rounded-xl bg-emerald-950/20 border border-emerald-600/40 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-display font-bold text-emerald-300 text-[11px] uppercase tracking-wider">📦 Standalone App Packer</span>
+                        <span id="bakedAssetBadge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">0 / 30 Baked</span>
+                    </div>
+                    <p class="text-[11px] text-stone-300 leading-relaxed">
+                        Select your <span class="font-mono text-amber-200">IMG_4215–IMG_4244</span> files once to store them in the App Vault, then export a permanent standalone <span class="font-mono text-emerald-200">.html</span> app with all art embedded forever.
+                    </p>
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="block w-full py-2 px-3 rounded-lg bg-emerald-900/45 hover:bg-emerald-800/60 border border-emerald-500/50 text-center text-emerald-100 font-semibold cursor-pointer transition">
+                            🗂️ Batch-Import All 30 Assets
+                            <input id="batchAssetInput" type="file" accept="image/*" multiple class="hidden" />
+                        </label>
+                        <button id="exportPackagedAppBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-amber-700 to-emerald-800 hover:from-amber-600 hover:to-emerald-700 border border-amber-400/50 text-center text-white font-semibold shadow transition">
+                            💾 Export Permanent Standalone App
+                        </button>
+                    </div>
+                    <div id="packerStatusText" class="text-[10px] font-mono text-stone-400">Ready to bundle local artwork into self-contained HTML.</div>
+                    <div id="packagingPreflightList" class="pt-1.5 border-t border-emerald-800/40 text-[10px] font-mono text-emerald-300/90 space-y-0.5"></div>
+                </div>
+
+                <div>
+                    <h3 class="font-display text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">10 Tactical Game Board Skins</h3>
+                    <div id="skinSelectorGrid" class="grid grid-cols-1 gap-1.5"></div>
+                </div>
+
+                <div>
+                    <h3 class="font-display text-xs font-bold uppercase tracking-wider text-rose-400 mb-2">20 High-Court Rivals</h3>
+                    <div id="rivalSelectorGrid" class="grid grid-cols-1 gap-1.5"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+    <!-- Slide-Over Drawer: Match History Scroll & Out-Degree Valence -->
+    <aside id="historyDrawer" class="hidden fixed inset-0 z-40 flex justify-end">
+        <div id="historyDrawerBackdrop" class="drawer-backdrop fixed inset-0 bg-black/75 backdrop-blur-xs"></div>
+        <div class="drawer-panel relative z-10 w-full max-w-sm h-full bg-[#120d0b] border-l border-amber-700/50 flex flex-col shadow-2xl">
+            <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display text-base font-bold text-amber-200">Match History Scroll</h2>
+                    <p class="text-[11px] text-stone-400">Chain lineage &amp; Out-Degree Valence (V)</p>
+                </div>
+                <button id="closeHistoryDrawerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-stone-200">✕</button>
+            </div>
+            <ul id="historyList" class="p-4 overflow-y-auto space-y-2 flex-1"></ul>
+        </div>
+    </aside>
+
+    <!-- Elder Futhark Lexicon & Rules Modal Drawer -->
+    <div id="lexiconModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#120d0b] rounded-2xl max-w-2xl w-full max-h-[82vh] flex flex-col border border-amber-700/70 overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-stone-800 flex items-center justify-between bg-[#16100c]">
+                <div>
+                    <h3 class="font-display text-lg font-bold text-amber-200">Elder Futhark Lexicon &amp; Legal Shifts</h3>
+                    <p class="text-xs text-stone-400">Live phonetic index &amp; reachable neighbors from your current stave</p>
+                </div>
+                <button id="closeLexiconBtn" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold">
+                    Close ✕
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5 text-xs">
+                <div>
+                    <h4 class="font-display text-xs uppercase tracking-wider text-emerald-400 font-bold mb-2">Reachable Shifts From Active Stave</h4>
+                    <div id="reachableList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
+                <div>
+                    <h4 class="font-display text-xs uppercase tracking-wider text-amber-400 font-bold mb-2">Full Canonical Stave Corpus (3–6 Runes)</h4>
+                    <div id="fullLexiconGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stage 3 (75% -> 100%): Post-Match Summary & Dead-Zone Telemetry Modal -->
+    <div id="matchEndModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-[#120d0b] rounded-2xl max-w-md w-full border border-amber-500/60 overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-white/10 bg-gradient-to-r from-amber-950/60 to-rose-950/40 flex items-center justify-between">
+                <div>
+                    <span id="matchEndKicker" class="text-[10px] font-mono uppercase tracking-widest text-amber-400">DUEL CONCLUDED</span>
+                    <h3 id="matchEndTitle" class="font-display text-lg font-black text-amber-100">Victory in the High Court</h3>
+                </div>
+                <button id="closeMatchEndBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-stone-200">✕</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs">
+                <p id="matchEndSubtitle" class="text-stone-300 leading-relaxed"></p>
+
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                        <div class="text-[10px] text-stone-400 uppercase">Shifts</div>
+                        <div id="summaryShifts" class="font-mono text-base font-bold text-amber-200 mt-0.5">0</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                        <div class="text-[10px] text-stone-400 uppercase">Valen 🍺</div>
+                        <div id="summaryP1Draughts" class="font-mono text-base font-bold text-emerald-300 mt-0.5">0</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                        <div id="summaryRivalLabel" class="text-[10px] text-stone-400 uppercase truncate">Rival 🍺</div>
+                        <div id="summaryP2Draughts" class="font-mono text-base font-bold text-rose-300 mt-0.5">0</div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-amber-950/25 border border-amber-700/40 space-y-1">
+                    <div class="text-[10px] font-display uppercase tracking-wider text-amber-400 font-bold">Dead-Zone Telemetry</div>
+                    <div id="summaryTelemetry" class="text-[11px] text-stone-300"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                    <button id="rematchBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-amber-100 transition">
+                        ↻ Rematch Rival
+                    </button>
+                    <button id="nextRivalBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-700 to-rose-800 hover:from-amber-600 hover:to-rose-700 border border-amber-400/50 font-semibold text-white shadow-lg transition">
+                        Next Rival →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>

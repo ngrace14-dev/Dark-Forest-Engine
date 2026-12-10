@@ -65,6 +65,15 @@ export const MONOLITH_CATALOG = [
     "exportFile": "rig_forge.html"
   },
   {
+    "id": "runastefn",
+    "title": "RÚNASTEFN — ELDER FUTHARK TABLETOP CARD DUEL",
+    "shortTitle": "RÚNASTEFN (CARD DUEL)",
+    "genre": "Mobile Tabletop Card & Rune Duel",
+    "version": "0.1.0",
+    "stateSignature": "eb98e95a7cda86eb",
+    "exportFile": "runastefn.html"
+  },
+  {
     "id": "terrain_forge",
     "title": "DARK FOREST 64 // .GLB MAP & TERRAIN FORGE",
     "shortTitle": "TERRAIN FORGE (.GLB MAP)",
