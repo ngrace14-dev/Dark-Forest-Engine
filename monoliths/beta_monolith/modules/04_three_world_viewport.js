@@ -27,9 +27,9 @@ const World3D = {
         this.sunLight.position.set(180, 320, 210);
         this.scene.add(this.sunLight);
 
-        // Truly Endless Dunes base plane + Dark Forest circular basin + 100-Mile Mountain Ring
+        // Sliding ground plane, basin grid, and biome horizon so WebGL float32 stays crisp across 36,000,000u
         const dunesPlane = new THREE.Mesh(
-            new THREE.PlaneGeometry(24000, 24000, 16, 16),
+            new THREE.PlaneGeometry(8000, 8000, 16, 16),
             new THREE.MeshLambertMaterial({ color: 0x5c4d32 })
         );
         dunesPlane.rotation.x = -Math.PI * 0.5;
@@ -38,27 +38,21 @@ const World3D = {
         this.dunesPlane = dunesPlane;
 
         const ground = new THREE.Mesh(
-            new THREE.CircleGeometry(WORLD_SCALE.FOREST_RADIUS + 40, 72),
+            new THREE.PlaneGeometry(6000, 6000, 12, 12),
             new THREE.MeshLambertMaterial({ color: 0x111720 })
         );
         ground.rotation.x = -Math.PI * 0.5;
         this.scene.add(ground);
+        this.groundPlane = ground;
 
-        const grid = new THREE.GridHelper(WORLD_SCALE.FOREST_RADIUS * 2, 80, 0x22d3ee, 0x1a2232);
+        const grid = new THREE.GridHelper(1600, 80, 0x22d3ee, 0x1a2232);
         grid.position.y = 0.05;
         grid.material.opacity = 0.16;
         grid.material.transparent = true;
         this.scene.add(grid);
+        this.gridHelper = grid;
 
-        // 100-Mile Mountain Ring (r = 2000..2500, encircling the Dark Forest with North Gate Pass at Terminus)
-        const mountainRingFloor = new THREE.Mesh(
-            new THREE.RingGeometry(WORLD_SCALE.FOREST_RADIUS, WORLD_SCALE.MOUNTAIN_OUTER_RADIUS, 72),
-            new THREE.MeshLambertMaterial({ color: 0x292d38, side: THREE.DoubleSide })
-        );
-        mountainRingFloor.rotation.x = -Math.PI * 0.5;
-        mountainRingFloor.position.y = 0.02;
-        this.scene.add(mountainRingFloor);
-
+        // 100-Mile Mountain Ring sentinel peaks & North Gate Pass at Terminus
         const mtnGeom = new THREE.ConeGeometry(42, 110, 5);
         const mtnMat = new THREE.MeshLambertMaterial({ color: 0x3b4252, flatShading: true });
         const mtnInst = new THREE.InstancedMesh(mtnGeom, mtnMat, 240);
@@ -70,7 +64,7 @@ const World3D = {
             const rad = WORLD_SCALE.FOREST_RADIUS + 45 + band * (WORLD_SCALE.MOUNTAIN_WIDTH - 90);
             const mx = Math.cos(ang) * rad;
             const mz = Math.sin(ang) * rad;
-            const inTerminusPass = (mz < -1940 && Math.abs(mx) < 55);
+            const inTerminusPass = (mz < -(WORLD_SCALE.FOREST_RADIUS - 60) && Math.abs(mx) < 120);
             const hScale = inTerminusPass ? 0.01 : (0.75 + ((i * 37) % 100) / 80);
             mtnDummy.position.set(mx, 55 * hScale - 2, mz);
             mtnDummy.scale.set(1.0 + (i % 3) * 0.35, hScale, 1.0 + ((i + 1) % 3) * 0.35);
@@ -266,26 +260,31 @@ const World3D = {
         const seed = GameState.shiftCount * 97 + 13;
         const mat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
         const treeGeom = new THREE.ConeGeometry(2.6, 10.5, 5);
-        const maxTrees = 1200;
+        const maxTrees = 900;
         const inst = new THREE.InstancedMesh(treeGeom, mat, maxTrees);
         const dummy = new THREE.Object3D();
+        const cx = Math.round(GameState.x / 400) * 400;
+        const cz = Math.round(GameState.z / 400) * 400;
         let placed = 0;
-        for (let i = 0; i < 2400 && placed < maxTrees; i++) {
+        for (let i = 0; i < 1600 && placed < maxTrees; i++) {
             const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
-            const r = 45 + Math.sqrt((i + 1) / 2400) * (WORLD_SCALE.FOREST_RADIUS - 70);
-            const tx = Math.cos(a) * r;
-            const tz = Math.sin(a) * r;
+            const r = 45 + Math.sqrt((i + 1) / 1600) * 1400;
+            const tx = cx + Math.cos(a) * r;
+            const tz = cz + Math.sin(a) * r;
+            if (Math.hypot(tx, tz) > WORLD_SCALE.FOREST_RADIUS) continue;
             if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
             const s = 0.75 + ((i * 19) % 10) * 0.08;
-            dummy.position.set(tx, 5.25 * s, tz);
+            dummy.position.set(tx - cx, 5.25 * s, tz - cz);
             dummy.scale.set(s, s, s);
             dummy.rotation.y = i * 0.7;
             dummy.updateMatrix();
             inst.setMatrixAt(placed++, dummy.matrix);
         }
         inst.count = placed;
+        inst.position.set(cx, 0, cz);
         inst.instanceMatrix.needsUpdate = true;
         this.shiftGroup.add(inst);
+        this._floraChunkOrigin = { x: cx, z: cz };
     },
 
     updateCameraAndScene(t) {
@@ -293,6 +292,19 @@ const World3D = {
         this.playerMesh.position.set(GameState.x, 0, GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.seekerRing.visible = GameState.camMode === 'ISO';
+
+        const snapX = Math.round(GameState.x / 20) * 20;
+        const snapZ = Math.round(GameState.z / 20) * 20;
+        if (this.dunesPlane) this.dunesPlane.position.set(snapX, -0.15, snapZ);
+        if (this.groundPlane) {
+            this.groundPlane.position.set(snapX, 0, snapZ);
+            const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
+            this.groundPlane.material.color.setHex(biomeNow === 'ENDLESS_DUNES' ? 0x5c4d32 : (biomeNow === 'MOUNTAIN_RING' ? 0x292d38 : 0x111720));
+        }
+        if (this.gridHelper) this.gridHelper.position.set(snapX, 0.05, snapZ);
+        if (this._floraChunkOrigin && Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650) {
+            this.rebuildShiftFlora();
+        }
 
         this.crowMesh.visible = GameState.crowAwakened;
         this.crowMesh.position.set(GameState.x + Math.cos(t * 2.2) * 2.6, 4.2 + Math.sin(t * 4) * 0.25, GameState.z + Math.sin(t * 2.2) * 2.6);

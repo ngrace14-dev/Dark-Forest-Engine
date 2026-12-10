@@ -1,6 +1,11 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **Beta Monolith 10-Min/Mile Map Scale Expansion (`monoliths/beta_monolith/`, Complete & Verified):**
+  - Preserved the actor's normal walking speed (`30` world units/sec on road) and expanded `WORLD_SCALE` (`3,600x` relative to the `5 u/mi` baseline) so **1 mile takes 10 minutes (600 seconds) of travel (`UNITS_PER_MILE = 18000`)**: `FOREST_RADIUS = 7,200,000` (400 mi), `MOUNTAIN_WIDTH = 1,800,000` (100 mi), `MOUNTAIN_OUTER_RADIUS = 9,000,000` (500 mi), `WORLD_ROAM_LIMIT = 36,000,000` (2,000 mi).
+  - Scaled `CHAINED_SETTLEMENTS_20`, `SANCTUARIES` (`epitaph`, `beacon_city`), `TileGrid5x5` (`TILE_SPAN = 720,000`), `FloraSystem`, `OrphicHydrology`, `NavigationAgendaSystem`, `ShiftWaveSystem`, and `HostileThreatsSystem` (`01_codex_registries.js`, `03b`, `03f`, `03g`, `05_ui_panels_and_modals.js`). Added sliding ground/grid/flora chunking in `04_three_world_viewport.js` to avoid WebGL `float32` precision jitter across the `36M`-unit expanse. Verified via `node tools/audit/verify_monoliths_render_core.mjs`.
+- **Rúnastefn Mobile Tabletop Card Game Added to 8-Bit Monolith Selector (`monoliths/runastefn/`, Complete & Verified):**
+  - Modularized `Runastefn.html` into zero-CDN offline-first `monoliths/runastefn/` (`monolith.config.json`, `template.html`, 6 JS modules), compiled `monoliths/exports/runastefn.html`, and registered `runastefn` in `monoliths/monolith_registry.js` for the `🕹️ 8-BIT MONOLITHS` title dropdown (awaiting the user's art-synced replacement of `Runastefn.html` to re-bundle with baked art).
 - **Beta Monolith Lore Bible Parity Overhaul (`monoliths/beta_monolith/`, Complete & Verified):**
   - Audited player-facing beta content (`beta_monolith` + `dark_forest_64`) against `Design bible` & `Local Lore Codex` and repaired `beta_monolith`:
     - **20-Settlement Single Non-Branching King's Chain (`01_codex_registries.js`, `03b_broken_reality_physics.js`):** Replaced the 7-village hexagonal spoke `roadLinks` with the lore-faithful 20-settlement sequential chain (`CHAINED_SETTLEMENTS_20`: `aethel` at `(0,0)` -> 18 intermediate Houses/`Aegis Rest` -> `terminus` at `(0,-1980)`, 19 non-branching links, degree `<= 2`, zero branches/loops) plus hidden `Epitaph (#21)` inside the Mountain Ring at `(1590,-1590)`.

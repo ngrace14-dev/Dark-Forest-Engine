@@ -118,11 +118,13 @@ for (const s of betaOut.CHAINED_SETTLEMENTS_20) {
     assert.ok(betaOut.WorldNodesSystem.actors.some(a => a.houseId === s.id && a.role === 'GUARD'), `${s.seat} must have a populated Guard`);
     assert.ok(betaOut.WorldNodesSystem.questBoards.some(b => b.houseId === s.id), `${s.seat} must have a populated Careers Board`);
 }
-assert.equal(betaOut.WORLD_SCALE.FOREST_RADIUS, 2000);
-assert.equal(betaOut.WORLD_SCALE.MOUNTAIN_WIDTH, 500);
-assert.equal(betaOut.RelativityTimeSystem.getBiome(0, 1990), 'DARK_FOREST', 'Southern forest edge must remain open & traversable');
-assert.equal(betaOut.RelativityTimeSystem.getBiome(0, -2250), 'MOUNTAIN_RING', '100-mile Mountain Ring must span r = 2000..2500');
-assert.equal(betaOut.RelativityTimeSystem.getBiome(0, -2600), 'ENDLESS_DUNES', 'Endless Dunes must open beyond r = 2500');
+assert.equal(betaOut.WORLD_SCALE.UNITS_PER_MILE, 18000, '1 mile at 30 u/s must take 10 minutes (18,000 units)');
+assert.equal(betaOut.WORLD_SCALE.UNITS_PER_MILE / 30, 600, 'Travel time per mile at normal walk speed must be 600s (10 min)');
+assert.equal(betaOut.WORLD_SCALE.FOREST_RADIUS, 7200000);
+assert.equal(betaOut.WORLD_SCALE.MOUNTAIN_WIDTH, 1800000);
+assert.equal(betaOut.RelativityTimeSystem.getBiome(0, 7164000), 'DARK_FOREST', 'Southern forest edge must remain open & traversable');
+assert.equal(betaOut.RelativityTimeSystem.getBiome(0, -8100000), 'MOUNTAIN_RING', '100-mile Mountain Ring must span r = 7.2M..9.0M');
+assert.equal(betaOut.RelativityTimeSystem.getBiome(0, -9360000), 'ENDLESS_DUNES', 'Endless Dunes must open beyond r = 9.0M');
 {
     const atlas = betaOut.BetaUI.buildAsciiAtlas();
     assert.ok(atlas.includes('C') && atlas.includes('G') && atlas.includes('A') && atlas.includes('^') && atlas.includes('-'), 'Crow\'s Eye Atlas must render Capital, Terminus Gate, Aegis Rest, 100-Mi Mountains, and linear chain');
@@ -291,7 +293,7 @@ assert.equal(sellRes.ok, true, 'Selling Fact Dossier via Trade Window must pay T
 for (let d = 1; d <= 14; d++) betaOut.EntropyShadeSystem.step(d, 12);
 assert.ok(betaOut.EntropyShadeSystem.mutationsTriggered >= 14, 'Entropy Shade must wander through villages across the 14-day Shift');
 
-const relShift = betaOut.RelativityTimeSystem.onShiftTrigger(0, -2250); // 100-Mile Mountain Ring
+const relShift = betaOut.RelativityTimeSystem.onShiftTrigger(0, -8100000); // 100-Mile Mountain Ring
 assert.equal(relShift.dilated, true);
 assert.equal(betaOut.RelativityTimeSystem.dilationDaysRemaining, 7, 'Mountain Ring during Shift must grant +7 extra days');
 const snapOut = betaOut.RelativityTimeSystem.checkForestReentry(0, 0);
@@ -401,8 +403,8 @@ const wendigo1 = betaOut.HostileThreatsSystem.threats.find(t => t.id === 'probin
 betaOut.GameState.storyDensity = 20; betaOut.GameState.shiftCount = 1; betaOut.GameState.wendigoForm = false;
 betaOut.HostileThreatsSystem.step(0.2, 0, 0);
 assert.equal(wendigo1.active, false, 'Wendigos must remain dormant in early-game Dark Forest');
-betaOut.HostileThreatsSystem.step(0.2, -380, -2120);
-assert.equal(wendigo1.active, true, 'Wendigos must activate when entering Mountain Ring (r > 2000)');
+betaOut.HostileThreatsSystem.step(0.2, -1368000, -7632000);
+assert.equal(wendigo1.active, true, 'Wendigos must activate when entering Mountain Ring (r > FOREST_RADIUS)');
 betaOut.HostileThreatsSystem.step(0.2, 0, 0);
 assert.equal(wendigo1.active, false, 'Wendigos deactivate when leaving Mountains before end-game');
 betaOut.GameState.storyDensity = 125;

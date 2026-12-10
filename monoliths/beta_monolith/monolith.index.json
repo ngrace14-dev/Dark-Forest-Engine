@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "0190c0cc627ec478",
+  "stateSignature": "41fdf8e54756cf5f",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 99068,
+  "totalExportLines": 99098,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -38,10 +38,10 @@
     {
       "file": "modules/01_codex_registries.js",
       "summary": "Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix",
-      "sourceLines": 222,
+      "sourceLines": 225,
       "exportLineRange": [
         95207,
-        95429
+        95432
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine",
       "sourceLines": 214,
       "exportLineRange": [
-        95431,
-        95645
+        95434,
+        95648
       ]
     },
     {
@@ -58,17 +58,17 @@
       "summary": "Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX",
       "sourceLines": 60,
       "exportLineRange": [
-        95647,
-        95707
+        95650,
+        95710
       ]
     },
     {
       "file": "modules/03b_broken_reality_physics.js",
       "summary": "Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void",
-      "sourceLines": 379,
+      "sourceLines": 383,
       "exportLineRange": [
-        95709,
-        96088
+        95712,
+        96095
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle",
       "sourceLines": 247,
       "exportLineRange": [
-        96090,
-        96337
+        96097,
+        96344
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync",
       "sourceLines": 253,
       "exportLineRange": [
-        96339,
-        96592
+        96346,
+        96599
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation",
       "sourceLines": 400,
       "exportLineRange": [
-        96594,
-        96994
+        96601,
+        97001
       ]
     },
     {
@@ -103,35 +103,35 @@
       "summary": "Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave",
       "sourceLines": 275,
       "exportLineRange": [
-        96996,
-        97271
+        97003,
+        97278
       ]
     },
     {
       "file": "modules/03g_physical_threats_hunters_and_flora.js",
       "summary": "Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation",
-      "sourceLines": 147,
+      "sourceLines": 157,
       "exportLineRange": [
-        97273,
-        97420
+        97280,
+        97437
       ]
     },
     {
       "file": "modules/04_three_world_viewport.js",
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
-      "sourceLines": 447,
+      "sourceLines": 459,
       "exportLineRange": [
-        97422,
-        97869
+        97439,
+        97898
       ]
     },
     {
       "file": "modules/05_ui_panels_and_modals.js",
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
-      "sourceLines": 848,
+      "sourceLines": 849,
       "exportLineRange": [
-        97871,
-        98719
+        97900,
+        98749
       ]
     },
     {
@@ -139,8 +139,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 343,
       "exportLineRange": [
-        98721,
-        99064
+        98751,
+        99094
       ]
     }
   ]

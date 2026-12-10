@@ -5,23 +5,23 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 0190c0cc627ec478
+STATE_SIGNATURE: 41fdf8e54756cf5f
 MODULES:
   - 00_three_offline_bundle.js   | L0206..L80915 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80917..L93657 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
   - 00_shared_render_core.js     | L93659..L95205 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_codex_registries.js       | L95207..L95429 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L95431..L95645 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L95647..L95707 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L95709..L96088 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L96090..L96337 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L96339..L96592 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L96594..L96994 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L96996..L97271 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L97273..L97420 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L97422..L97869 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L97871..L98719 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L98721..L99064 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 01_codex_registries.js       | L95207..L95432 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L95434..L95648 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L95650..L95710 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L95712..L96095 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L96097..L96344 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L96346..L96599 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L96601..L97001 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L97003..L97278 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L97280..L97437 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L97439..L97898 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L97900..L98749 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L98751..L99094 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95207,11 +95207,12 @@ if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; w
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
 
 const WORLD_SCALE = {
-    UNITS_PER_MILE: 5.0,
-    FOREST_RADIUS: 2000,          // 400 miles radius (~500,000 sq mi Dark Forest basin)
-    MOUNTAIN_WIDTH: 500,          // 100-mile wide Mountain Ring (r = 2000..2500)
-    MOUNTAIN_OUTER_RADIUS: 2500,  // Beyond r = 2500 opens the Truly Endless Dunes
-    WORLD_ROAM_LIMIT: 10000       // Unclamped deep Dunes roaming horizon
+    UNITS_PER_MILE: 18000,           // 30 u/s walk speed * 600s (10 min) = 18,000 u/mile
+    MAP_SCALE_MULT: 3600,            // 18000 / 5.0 relative to legacy 5 u/mi baseline
+    FOREST_RADIUS: 7200000,          // 400 miles radius (~500,000 sq mi Dark Forest basin)
+    MOUNTAIN_WIDTH: 1800000,         // 100-mile wide Mountain Ring (r = 7,200,000..9,000,000)
+    MOUNTAIN_OUTER_RADIUS: 9000000,  // Beyond r = 9,000,000 opens the Truly Endless Dunes
+    WORLD_ROAM_LIMIT: 36000000       // Unclamped deep Dunes roaming horizon (2,000 mi)
 };
 
 const CHAIN_ORDER_IDS = [
@@ -95223,8 +95224,10 @@ const CHAIN_ORDER_IDS = [
 function computeLinearChainCoords(orderIdx, totalCount = 20) {
     if (orderIdx <= 0) return { x: 0, z: 0 };
     const t = orderIdx / (totalCount - 1);
-    const radius = Math.round(240 + ((orderIdx - 1) / (totalCount - 2)) * 1740); // 240 .. 1980
-    const theta = 1.5 * Math.PI - t * 2.0 * Math.PI; // Single non-branching outward spiral ending at North Gate (0, -1980)
+    const minR = Math.round(WORLD_SCALE.FOREST_RADIUS * 0.12); // 864,000 (48 mi)
+    const maxR = Math.round(WORLD_SCALE.FOREST_RADIUS * 0.99); // 7,128,000 (396 mi)
+    const radius = Math.round(minR + ((orderIdx - 1) / (totalCount - 2)) * (maxR - minR));
+    const theta = 1.5 * Math.PI - t * 2.0 * Math.PI; // Single non-branching outward spiral ending at North Gate (0, -7128000)
     return {
         x: Math.round(Math.cos(theta) * radius),
         z: Math.round(Math.sin(theta) * radius)
@@ -95282,7 +95285,7 @@ const FUEL_PIPELINE_8 = [
 const _aegisPos = computeLinearChainCoords(CHAIN_ORDER_IDS.indexOf('aegis_rest'), CHAIN_ORDER_IDS.length);
 const SANCTUARIES = {
     epitaph: {
-        id: 'epitaph', name: 'Epitaph (Settlement #21)', x: 1590, z: -1590, // 50mi deep inside the 100-mile Mountain Ring (r ≈ 2248)
+        id: 'epitaph', name: 'Epitaph (Settlement #21)', x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.795), z: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.795), // 50mi deep inside the 100-mile Mountain Ring
         sigil: 'Golden Wheat Stalk Wound Around a Blood-Stained Cleaver on White',
         runes: ['Cultivation Runes (18,000y Uncorrupted Grain)', 'Simple House Runes (Smokeless Radiant Heat)', 'Lost Illusion Runes (0 Story Density Sensory Void)'],
         secret: 'Direct descendants of Korvan\'s vanguard; exempt from Crown fuel network; fabricate noble Story Density to draw the Huntsman while holding a Terminus Truce.',
@@ -95303,7 +95306,7 @@ const SANCTUARIES = {
         desc: 'Tall and upright, once said to hold the Master\'s Light. Strike a bargain if it is pleased to become a Herald of the Seed.'
     },
     beacon_city: {
-        id: 'beacon_city', name: 'Beacon City (Core Anomaly)', x: 1240, z: 1240,
+        id: 'beacon_city', name: 'Beacon City (Core Anomaly)', x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.62), z: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.62),
         desc: 'Ancient spherical core relic emitting deep-time telemetry across the Churn.'
     }
 };
@@ -95711,7 +95714,7 @@ const BetaSFX = {
 const TileGrid5x5 = {
     COLS: 20,
     ROWS: 20,
-    TILE_SPAN: 200, // 20x20 grid spans [-2000, 2000] across the 4,000u Dark Forest basin
+    TILE_SPAN: Math.round((WORLD_SCALE.FOREST_RADIUS * 2) / 20), // 20x20 grid spans [-FOREST_RADIUS, +FOREST_RADIUS]
     visitedTiles: new Set(),
     lostActors: [],
     currentTileKey: '',
@@ -95721,15 +95724,17 @@ const TileGrid5x5 = {
     roadLinks: CHAIN_ORDER_IDS.slice(0, -1).map((id, idx) => [id, CHAIN_ORDER_IDS[idx + 1]]),
 
     toTile(x, z) {
-        const tx = Math.max(0, Math.min(this.COLS - 1, Math.floor((x + 2000) / this.TILE_SPAN)));
-        const tz = Math.max(0, Math.min(this.ROWS - 1, Math.floor((z + 2000) / this.TILE_SPAN)));
+        const halfSpan = WORLD_SCALE.FOREST_RADIUS;
+        const tx = Math.max(0, Math.min(this.COLS - 1, Math.floor((x + halfSpan) / this.TILE_SPAN)));
+        const tz = Math.max(0, Math.min(this.ROWS - 1, Math.floor((z + halfSpan) / this.TILE_SPAN)));
         return { tx, tz, key: `${tx},${tz}` };
     },
 
     tileCenter(tx, tz) {
+        const halfSpan = WORLD_SCALE.FOREST_RADIUS;
         return {
-            x: -2000 + (tx + 0.5) * this.TILE_SPAN,
-            z: -2000 + (tz + 0.5) * this.TILE_SPAN
+            x: -halfSpan + (tx + 0.5) * this.TILE_SPAN,
+            z: -halfSpan + (tz + 0.5) * this.TILE_SPAN
         };
     },
 
@@ -95751,9 +95756,10 @@ const TileGrid5x5 = {
     },
 
     isAnchoredRoadOrVillage(tx, tz) {
-        const minX = -2000 + tx * this.TILE_SPAN;
+        const halfSpan = WORLD_SCALE.FOREST_RADIUS;
+        const minX = -halfSpan + tx * this.TILE_SPAN;
         const maxX = minX + this.TILE_SPAN;
-        const minZ = -2000 + tz * this.TILE_SPAN;
+        const minZ = -halfSpan + tz * this.TILE_SPAN;
         const maxZ = minZ + this.TILE_SPAN;
         // Check if any anchored settlement falls inside or touches this 5x5-mile tile
         for (const s of CHAINED_SETTLEMENTS_20) {
@@ -95838,7 +95844,7 @@ const FloraSystem = {
         for (let i = 0; i < 140; i++) {
             const sp = this.species[i % this.species.length];
             const ang = ((i * 137.5 + seed) % 360) * Math.PI / 180;
-            const rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % 1680));
+            const rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % (WORLD_SCALE.FOREST_RADIUS - 300)));
             this.nodes.push({
                 id: `FLORA-${i + 1}`, ...sp,
                 x: Math.round(Math.cos(ang) * rad),
@@ -95950,18 +95956,19 @@ const FractalCascadeSystem = {
 const _wraithSeat = CHAINED_SETTLEMENTS_20.find(s => s.id === 'wraith') || { x: 574, z: 1061 };
 const _lakeX = Math.round(_wraithSeat.x * 1.15);
 const _lakeZ = Math.round(_wraithSeat.z * 1.15);
+const _fr = WORLD_SCALE.FOREST_RADIUS;
 const OrphicHydrology = {
     idealBlueprintActive: true,
-    greatLakeSink: { x: _lakeX, z: _lakeZ, radius: 220 },
+    greatLakeSink: { x: _lakeX, z: _lakeZ, radius: Math.round(_fr * 0.11) },
     tectonicVectors: [
-        { id: 'TV_NW', name: 'Terminus North-West Crest', sx: -1450, sz: -1650, dx: _lakeX, dz: _lakeZ },
-        { id: 'TV_NE', name: 'Ashen Caldera Spur', sx: 1520, sz: -1580, dx: _lakeX, dz: _lakeZ },
-        { id: 'TV_SW', name: 'Drowned Trench Fault', sx: -1580, sz: 1460, dx: _lakeX, dz: _lakeZ },
-        { id: 'TV_SE', name: 'Mire Lowland Sluice', sx: 1480, sz: 1520, dx: _lakeX, dz: _lakeZ }
+        { id: 'TV_NW', name: 'Terminus North-West Crest', sx: -Math.round(_fr * 0.725), sz: -Math.round(_fr * 0.825), dx: _lakeX, dz: _lakeZ },
+        { id: 'TV_NE', name: 'Ashen Caldera Spur', sx: Math.round(_fr * 0.76), sz: -Math.round(_fr * 0.79), dx: _lakeX, dz: _lakeZ },
+        { id: 'TV_SW', name: 'Drowned Trench Fault', sx: -Math.round(_fr * 0.79), sz: Math.round(_fr * 0.73), dx: _lakeX, dz: _lakeZ },
+        { id: 'TV_SE', name: 'Mire Lowland Sluice', sx: Math.round(_fr * 0.74), sz: Math.round(_fr * 0.76), dx: _lakeX, dz: _lakeZ }
     ],
     duneInfinityFeeds: [
-        { id: 'IF_NORTH_WEST', name: 'Dune Infinity Feed Alpha', sx: -950, sz: -2650, target: 'Horizon Silt-Lock' },
-        { id: 'IF_NORTH_EAST', name: 'Dune Infinity Feed Beta', sx: 950, sz: -2650, target: 'Horizon Silt-Lock' }
+        { id: 'IF_NORTH_WEST', name: 'Dune Infinity Feed Alpha', sx: -Math.round(_fr * 0.475), sz: -Math.round(WORLD_SCALE.MOUNTAIN_OUTER_RADIUS * 1.06), target: 'Horizon Silt-Lock' },
+        { id: 'IF_NORTH_EAST', name: 'Dune Infinity Feed Beta', sx: Math.round(_fr * 0.475), sz: -Math.round(WORLD_SCALE.MOUNTAIN_OUTER_RADIUS * 1.06), target: 'Horizon Silt-Lock' }
     ],
     tidewaterSurgeMult: 1.0
 };
@@ -97027,13 +97034,13 @@ const NavigationAgendaSystem = {
             },
             {
                 id: 'caravan_terminus_iron', name: 'Terminus Iron-Barge Driver', role: 'CARAVAN', houseId: 'terminus',
-                x: -140, z: -1680, hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -140, z: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.84), hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { fuelCrates: 4, coldResin: 3, ironCages: 1 }, baseTallyReserve: 120,
                 agenda: 'CARAVAN_TRADE', route: ['terminus', 'aegis_rest', 'blightwatch', 'shadowfen'], routeIdx: 1, speed: 15.0
             },
             {
                 id: 'emissary_mire_shadowfen', name: 'Mire-Shadowfen Envoy', role: 'EMISSARY', houseId: 'mire',
-                x: -320, z: 760, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.16), z: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.38), hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { coldResin: 5, rations: 2 }, baseTallyReserve: 80,
                 agenda: 'CARAVAN_TRADE', route: CHAIN_ORDER_IDS.slice(7, 17), routeIdx: 1, speed: 16.0
             }
@@ -97234,8 +97241,8 @@ const WorldCollisionSystem = {
 const ShiftWaveSystem = {
     active: false,
     radius: 0,
-    maxRadius: WORLD_SCALE.FOREST_RADIUS + 100,
-    waveSpeed: 340,
+    maxRadius: WORLD_SCALE.FOREST_RADIUS + Math.round(WORLD_SCALE.MOUNTAIN_WIDTH * 0.2),
+    waveSpeed: Math.round(WORLD_SCALE.FOREST_RADIUS / 6),
     hitPlayerThisWave: false,
     lastOutcome: 'IDLE',
 
@@ -97274,8 +97281,18 @@ const ShiftWaveSystem = {
 
 const HostileThreatsSystem = {
     threats: [
-        { id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO', x: -380, z: -2120, homeX: -380, homeZ: -2120, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: false },
-        { id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO', x: 380, z: -2140, homeX: 380, homeZ: -2140, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: false },
+        {
+            id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO',
+            x: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
+            homeX: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
+            hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: false
+        },
+        {
+            id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO',
+            x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
+            homeX: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
+            hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: false
+        },
         { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 9.8, active: false },
         { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 10.2, active: false }
     ],
@@ -97448,9 +97465,9 @@ const World3D = {
         this.sunLight.position.set(180, 320, 210);
         this.scene.add(this.sunLight);
 
-        // Truly Endless Dunes base plane + Dark Forest circular basin + 100-Mile Mountain Ring
+        // Sliding ground plane, basin grid, and biome horizon so WebGL float32 stays crisp across 36,000,000u
         const dunesPlane = new THREE.Mesh(
-            new THREE.PlaneGeometry(24000, 24000, 16, 16),
+            new THREE.PlaneGeometry(8000, 8000, 16, 16),
             new THREE.MeshLambertMaterial({ color: 0x5c4d32 })
         );
         dunesPlane.rotation.x = -Math.PI * 0.5;
@@ -97459,27 +97476,21 @@ const World3D = {
         this.dunesPlane = dunesPlane;
 
         const ground = new THREE.Mesh(
-            new THREE.CircleGeometry(WORLD_SCALE.FOREST_RADIUS + 40, 72),
+            new THREE.PlaneGeometry(6000, 6000, 12, 12),
             new THREE.MeshLambertMaterial({ color: 0x111720 })
         );
         ground.rotation.x = -Math.PI * 0.5;
         this.scene.add(ground);
+        this.groundPlane = ground;
 
-        const grid = new THREE.GridHelper(WORLD_SCALE.FOREST_RADIUS * 2, 80, 0x22d3ee, 0x1a2232);
+        const grid = new THREE.GridHelper(1600, 80, 0x22d3ee, 0x1a2232);
         grid.position.y = 0.05;
         grid.material.opacity = 0.16;
         grid.material.transparent = true;
         this.scene.add(grid);
+        this.gridHelper = grid;
 
-        // 100-Mile Mountain Ring (r = 2000..2500, encircling the Dark Forest with North Gate Pass at Terminus)
-        const mountainRingFloor = new THREE.Mesh(
-            new THREE.RingGeometry(WORLD_SCALE.FOREST_RADIUS, WORLD_SCALE.MOUNTAIN_OUTER_RADIUS, 72),
-            new THREE.MeshLambertMaterial({ color: 0x292d38, side: THREE.DoubleSide })
-        );
-        mountainRingFloor.rotation.x = -Math.PI * 0.5;
-        mountainRingFloor.position.y = 0.02;
-        this.scene.add(mountainRingFloor);
-
+        // 100-Mile Mountain Ring sentinel peaks & North Gate Pass at Terminus
         const mtnGeom = new THREE.ConeGeometry(42, 110, 5);
         const mtnMat = new THREE.MeshLambertMaterial({ color: 0x3b4252, flatShading: true });
         const mtnInst = new THREE.InstancedMesh(mtnGeom, mtnMat, 240);
@@ -97491,7 +97502,7 @@ const World3D = {
             const rad = WORLD_SCALE.FOREST_RADIUS + 45 + band * (WORLD_SCALE.MOUNTAIN_WIDTH - 90);
             const mx = Math.cos(ang) * rad;
             const mz = Math.sin(ang) * rad;
-            const inTerminusPass = (mz < -1940 && Math.abs(mx) < 55);
+            const inTerminusPass = (mz < -(WORLD_SCALE.FOREST_RADIUS - 60) && Math.abs(mx) < 120);
             const hScale = inTerminusPass ? 0.01 : (0.75 + ((i * 37) % 100) / 80);
             mtnDummy.position.set(mx, 55 * hScale - 2, mz);
             mtnDummy.scale.set(1.0 + (i % 3) * 0.35, hScale, 1.0 + ((i + 1) % 3) * 0.35);
@@ -97687,26 +97698,31 @@ const World3D = {
         const seed = GameState.shiftCount * 97 + 13;
         const mat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
         const treeGeom = new THREE.ConeGeometry(2.6, 10.5, 5);
-        const maxTrees = 1200;
+        const maxTrees = 900;
         const inst = new THREE.InstancedMesh(treeGeom, mat, maxTrees);
         const dummy = new THREE.Object3D();
+        const cx = Math.round(GameState.x / 400) * 400;
+        const cz = Math.round(GameState.z / 400) * 400;
         let placed = 0;
-        for (let i = 0; i < 2400 && placed < maxTrees; i++) {
+        for (let i = 0; i < 1600 && placed < maxTrees; i++) {
             const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
-            const r = 45 + Math.sqrt((i + 1) / 2400) * (WORLD_SCALE.FOREST_RADIUS - 70);
-            const tx = Math.cos(a) * r;
-            const tz = Math.sin(a) * r;
+            const r = 45 + Math.sqrt((i + 1) / 1600) * 1400;
+            const tx = cx + Math.cos(a) * r;
+            const tz = cz + Math.sin(a) * r;
+            if (Math.hypot(tx, tz) > WORLD_SCALE.FOREST_RADIUS) continue;
             if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
             const s = 0.75 + ((i * 19) % 10) * 0.08;
-            dummy.position.set(tx, 5.25 * s, tz);
+            dummy.position.set(tx - cx, 5.25 * s, tz - cz);
             dummy.scale.set(s, s, s);
             dummy.rotation.y = i * 0.7;
             dummy.updateMatrix();
             inst.setMatrixAt(placed++, dummy.matrix);
         }
         inst.count = placed;
+        inst.position.set(cx, 0, cz);
         inst.instanceMatrix.needsUpdate = true;
         this.shiftGroup.add(inst);
+        this._floraChunkOrigin = { x: cx, z: cz };
     },
 
     updateCameraAndScene(t) {
@@ -97714,6 +97730,19 @@ const World3D = {
         this.playerMesh.position.set(GameState.x, 0, GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.seekerRing.visible = GameState.camMode === 'ISO';
+
+        const snapX = Math.round(GameState.x / 20) * 20;
+        const snapZ = Math.round(GameState.z / 20) * 20;
+        if (this.dunesPlane) this.dunesPlane.position.set(snapX, -0.15, snapZ);
+        if (this.groundPlane) {
+            this.groundPlane.position.set(snapX, 0, snapZ);
+            const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
+            this.groundPlane.material.color.setHex(biomeNow === 'ENDLESS_DUNES' ? 0x5c4d32 : (biomeNow === 'MOUNTAIN_RING' ? 0x292d38 : 0x111720));
+        }
+        if (this.gridHelper) this.gridHelper.position.set(snapX, 0.05, snapZ);
+        if (this._floraChunkOrigin && Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650) {
+            this.rebuildShiftFlora();
+        }
 
         this.crowMesh.visible = GameState.crowAwakened;
         this.crowMesh.position.set(GameState.x + Math.cos(t * 2.2) * 2.6, 4.2 + Math.sin(t * 4) * 0.25, GameState.z + Math.sin(t * 2.2) * 2.6);
@@ -97914,7 +97943,8 @@ const BetaUI = {
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
         const biome = RelativityTimeSystem.getBiome(GameState.x, GameState.z);
-        const distMi = Math.round(Math.hypot(GameState.x, GameState.z) / WORLD_SCALE.UNITS_PER_MILE);
+        const distMiRaw = Math.hypot(GameState.x, GameState.z) / WORLD_SCALE.UNITS_PER_MILE;
+        const distMi = distMiRaw < 10 ? distMiRaw.toFixed(2) : Math.round(distMiRaw);
         document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`);
         document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
         const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);

@@ -2,8 +2,18 @@
 
 const HostileThreatsSystem = {
     threats: [
-        { id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO', x: -380, z: -2120, homeX: -380, homeZ: -2120, hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: false },
-        { id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO', x: 380, z: -2140, homeX: 380, homeZ: -2140, hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: false },
+        {
+            id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO',
+            x: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
+            homeX: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
+            hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: false
+        },
+        {
+            id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO',
+            x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
+            homeX: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
+            hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: false
+        },
         { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 9.8, active: false },
         { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 10.2, active: false }
     ],

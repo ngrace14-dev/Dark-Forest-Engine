@@ -32,13 +32,13 @@ const NavigationAgendaSystem = {
             },
             {
                 id: 'caravan_terminus_iron', name: 'Terminus Iron-Barge Driver', role: 'CARAVAN', houseId: 'terminus',
-                x: -140, z: -1680, hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -140, z: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.84), hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { fuelCrates: 4, coldResin: 3, ironCages: 1 }, baseTallyReserve: 120,
                 agenda: 'CARAVAN_TRADE', route: ['terminus', 'aegis_rest', 'blightwatch', 'shadowfen'], routeIdx: 1, speed: 15.0
             },
             {
                 id: 'emissary_mire_shadowfen', name: 'Mire-Shadowfen Envoy', role: 'EMISSARY', houseId: 'mire',
-                x: -320, z: 760, hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.16), z: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.38), hp: 85, maxHp: 85, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { coldResin: 5, rations: 2 }, baseTallyReserve: 80,
                 agenda: 'CARAVAN_TRADE', route: CHAIN_ORDER_IDS.slice(7, 17), routeIdx: 1, speed: 16.0
             }
@@ -239,8 +239,8 @@ const WorldCollisionSystem = {
 const ShiftWaveSystem = {
     active: false,
     radius: 0,
-    maxRadius: WORLD_SCALE.FOREST_RADIUS + 100,
-    waveSpeed: 340,
+    maxRadius: WORLD_SCALE.FOREST_RADIUS + Math.round(WORLD_SCALE.MOUNTAIN_WIDTH * 0.2),
+    waveSpeed: Math.round(WORLD_SCALE.FOREST_RADIUS / 6),
     hitPlayerThisWave: false,
     lastOutcome: 'IDLE',
 

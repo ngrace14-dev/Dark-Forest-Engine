@@ -1,11 +1,12 @@
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
 
 const WORLD_SCALE = {
-    UNITS_PER_MILE: 5.0,
-    FOREST_RADIUS: 2000,          // 400 miles radius (~500,000 sq mi Dark Forest basin)
-    MOUNTAIN_WIDTH: 500,          // 100-mile wide Mountain Ring (r = 2000..2500)
-    MOUNTAIN_OUTER_RADIUS: 2500,  // Beyond r = 2500 opens the Truly Endless Dunes
-    WORLD_ROAM_LIMIT: 10000       // Unclamped deep Dunes roaming horizon
+    UNITS_PER_MILE: 18000,           // 30 u/s walk speed * 600s (10 min) = 18,000 u/mile
+    MAP_SCALE_MULT: 3600,            // 18000 / 5.0 relative to legacy 5 u/mi baseline
+    FOREST_RADIUS: 7200000,          // 400 miles radius (~500,000 sq mi Dark Forest basin)
+    MOUNTAIN_WIDTH: 1800000,         // 100-mile wide Mountain Ring (r = 7,200,000..9,000,000)
+    MOUNTAIN_OUTER_RADIUS: 9000000,  // Beyond r = 9,000,000 opens the Truly Endless Dunes
+    WORLD_ROAM_LIMIT: 36000000       // Unclamped deep Dunes roaming horizon (2,000 mi)
 };
 
 const CHAIN_ORDER_IDS = [
@@ -17,8 +18,10 @@ const CHAIN_ORDER_IDS = [
 function computeLinearChainCoords(orderIdx, totalCount = 20) {
     if (orderIdx <= 0) return { x: 0, z: 0 };
     const t = orderIdx / (totalCount - 1);
-    const radius = Math.round(240 + ((orderIdx - 1) / (totalCount - 2)) * 1740); // 240 .. 1980
-    const theta = 1.5 * Math.PI - t * 2.0 * Math.PI; // Single non-branching outward spiral ending at North Gate (0, -1980)
+    const minR = Math.round(WORLD_SCALE.FOREST_RADIUS * 0.12); // 864,000 (48 mi)
+    const maxR = Math.round(WORLD_SCALE.FOREST_RADIUS * 0.99); // 7,128,000 (396 mi)
+    const radius = Math.round(minR + ((orderIdx - 1) / (totalCount - 2)) * (maxR - minR));
+    const theta = 1.5 * Math.PI - t * 2.0 * Math.PI; // Single non-branching outward spiral ending at North Gate (0, -7128000)
     return {
         x: Math.round(Math.cos(theta) * radius),
         z: Math.round(Math.sin(theta) * radius)
@@ -76,7 +79,7 @@ const FUEL_PIPELINE_8 = [
 const _aegisPos = computeLinearChainCoords(CHAIN_ORDER_IDS.indexOf('aegis_rest'), CHAIN_ORDER_IDS.length);
 const SANCTUARIES = {
     epitaph: {
-        id: 'epitaph', name: 'Epitaph (Settlement #21)', x: 1590, z: -1590, // 50mi deep inside the 100-mile Mountain Ring (r ≈ 2248)
+        id: 'epitaph', name: 'Epitaph (Settlement #21)', x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.795), z: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.795), // 50mi deep inside the 100-mile Mountain Ring
         sigil: 'Golden Wheat Stalk Wound Around a Blood-Stained Cleaver on White',
         runes: ['Cultivation Runes (18,000y Uncorrupted Grain)', 'Simple House Runes (Smokeless Radiant Heat)', 'Lost Illusion Runes (0 Story Density Sensory Void)'],
         secret: 'Direct descendants of Korvan\'s vanguard; exempt from Crown fuel network; fabricate noble Story Density to draw the Huntsman while holding a Terminus Truce.',
@@ -97,7 +100,7 @@ const SANCTUARIES = {
         desc: 'Tall and upright, once said to hold the Master\'s Light. Strike a bargain if it is pleased to become a Herald of the Seed.'
     },
     beacon_city: {
-        id: 'beacon_city', name: 'Beacon City (Core Anomaly)', x: 1240, z: 1240,
+        id: 'beacon_city', name: 'Beacon City (Core Anomaly)', x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.62), z: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.62),
         desc: 'Ancient spherical core relic emitting deep-time telemetry across the Churn.'
     }
 };

@@ -3,7 +3,7 @@
 const TileGrid5x5 = {
     COLS: 20,
     ROWS: 20,
-    TILE_SPAN: 200, // 20x20 grid spans [-2000, 2000] across the 4,000u Dark Forest basin
+    TILE_SPAN: Math.round((WORLD_SCALE.FOREST_RADIUS * 2) / 20), // 20x20 grid spans [-FOREST_RADIUS, +FOREST_RADIUS]
     visitedTiles: new Set(),
     lostActors: [],
     currentTileKey: '',
@@ -13,15 +13,17 @@ const TileGrid5x5 = {
     roadLinks: CHAIN_ORDER_IDS.slice(0, -1).map((id, idx) => [id, CHAIN_ORDER_IDS[idx + 1]]),
 
     toTile(x, z) {
-        const tx = Math.max(0, Math.min(this.COLS - 1, Math.floor((x + 2000) / this.TILE_SPAN)));
-        const tz = Math.max(0, Math.min(this.ROWS - 1, Math.floor((z + 2000) / this.TILE_SPAN)));
+        const halfSpan = WORLD_SCALE.FOREST_RADIUS;
+        const tx = Math.max(0, Math.min(this.COLS - 1, Math.floor((x + halfSpan) / this.TILE_SPAN)));
+        const tz = Math.max(0, Math.min(this.ROWS - 1, Math.floor((z + halfSpan) / this.TILE_SPAN)));
         return { tx, tz, key: `${tx},${tz}` };
     },
 
     tileCenter(tx, tz) {
+        const halfSpan = WORLD_SCALE.FOREST_RADIUS;
         return {
-            x: -2000 + (tx + 0.5) * this.TILE_SPAN,
-            z: -2000 + (tz + 0.5) * this.TILE_SPAN
+            x: -halfSpan + (tx + 0.5) * this.TILE_SPAN,
+            z: -halfSpan + (tz + 0.5) * this.TILE_SPAN
         };
     },
 
@@ -43,9 +45,10 @@ const TileGrid5x5 = {
     },
 
     isAnchoredRoadOrVillage(tx, tz) {
-        const minX = -2000 + tx * this.TILE_SPAN;
+        const halfSpan = WORLD_SCALE.FOREST_RADIUS;
+        const minX = -halfSpan + tx * this.TILE_SPAN;
         const maxX = minX + this.TILE_SPAN;
-        const minZ = -2000 + tz * this.TILE_SPAN;
+        const minZ = -halfSpan + tz * this.TILE_SPAN;
         const maxZ = minZ + this.TILE_SPAN;
         // Check if any anchored settlement falls inside or touches this 5x5-mile tile
         for (const s of CHAINED_SETTLEMENTS_20) {
@@ -130,7 +133,7 @@ const FloraSystem = {
         for (let i = 0; i < 140; i++) {
             const sp = this.species[i % this.species.length];
             const ang = ((i * 137.5 + seed) % 360) * Math.PI / 180;
-            const rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % 1680));
+            const rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % (WORLD_SCALE.FOREST_RADIUS - 300)));
             this.nodes.push({
                 id: `FLORA-${i + 1}`, ...sp,
                 x: Math.round(Math.cos(ang) * rad),
@@ -242,18 +245,19 @@ const FractalCascadeSystem = {
 const _wraithSeat = CHAINED_SETTLEMENTS_20.find(s => s.id === 'wraith') || { x: 574, z: 1061 };
 const _lakeX = Math.round(_wraithSeat.x * 1.15);
 const _lakeZ = Math.round(_wraithSeat.z * 1.15);
+const _fr = WORLD_SCALE.FOREST_RADIUS;
 const OrphicHydrology = {
     idealBlueprintActive: true,
-    greatLakeSink: { x: _lakeX, z: _lakeZ, radius: 220 },
+    greatLakeSink: { x: _lakeX, z: _lakeZ, radius: Math.round(_fr * 0.11) },
     tectonicVectors: [
-        { id: 'TV_NW', name: 'Terminus North-West Crest', sx: -1450, sz: -1650, dx: _lakeX, dz: _lakeZ },
-        { id: 'TV_NE', name: 'Ashen Caldera Spur', sx: 1520, sz: -1580, dx: _lakeX, dz: _lakeZ },
-        { id: 'TV_SW', name: 'Drowned Trench Fault', sx: -1580, sz: 1460, dx: _lakeX, dz: _lakeZ },
-        { id: 'TV_SE', name: 'Mire Lowland Sluice', sx: 1480, sz: 1520, dx: _lakeX, dz: _lakeZ }
+        { id: 'TV_NW', name: 'Terminus North-West Crest', sx: -Math.round(_fr * 0.725), sz: -Math.round(_fr * 0.825), dx: _lakeX, dz: _lakeZ },
+        { id: 'TV_NE', name: 'Ashen Caldera Spur', sx: Math.round(_fr * 0.76), sz: -Math.round(_fr * 0.79), dx: _lakeX, dz: _lakeZ },
+        { id: 'TV_SW', name: 'Drowned Trench Fault', sx: -Math.round(_fr * 0.79), sz: Math.round(_fr * 0.73), dx: _lakeX, dz: _lakeZ },
+        { id: 'TV_SE', name: 'Mire Lowland Sluice', sx: Math.round(_fr * 0.74), sz: Math.round(_fr * 0.76), dx: _lakeX, dz: _lakeZ }
     ],
     duneInfinityFeeds: [
-        { id: 'IF_NORTH_WEST', name: 'Dune Infinity Feed Alpha', sx: -950, sz: -2650, target: 'Horizon Silt-Lock' },
-        { id: 'IF_NORTH_EAST', name: 'Dune Infinity Feed Beta', sx: 950, sz: -2650, target: 'Horizon Silt-Lock' }
+        { id: 'IF_NORTH_WEST', name: 'Dune Infinity Feed Alpha', sx: -Math.round(_fr * 0.475), sz: -Math.round(WORLD_SCALE.MOUNTAIN_OUTER_RADIUS * 1.06), target: 'Horizon Silt-Lock' },
+        { id: 'IF_NORTH_EAST', name: 'Dune Infinity Feed Beta', sx: Math.round(_fr * 0.475), sz: -Math.round(WORLD_SCALE.MOUNTAIN_OUTER_RADIUS * 1.06), target: 'Horizon Silt-Lock' }
     ],
     tidewaterSurgeMult: 1.0
 };
