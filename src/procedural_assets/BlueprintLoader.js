@@ -99,7 +99,7 @@ export function resolveAssetBlueprint(manifest, assetId) {
  */
 export class BlueprintLoader {
     constructor(manifest = null) {
-        this.manifest = manifest || loadBlueprintManifestSync();
+        this.manifest = manifest || globalThis.__EMBEDDED_BLUEPRINT_MANIFEST || loadBlueprintManifestSync();
         validateBlueprintManifest(this.manifest);
     }
 

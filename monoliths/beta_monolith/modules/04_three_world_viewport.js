@@ -19,13 +19,20 @@ const World3D = {
         this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         wrap.innerHTML = '';
         wrap.appendChild(this.renderer.domElement);
 
-        this.scene.add(new THREE.AmbientLight(0x8899bb, 0.55));
-        this.sunLight = new THREE.DirectionalLight(0xffe8c2, 1.15);
+        this.scene.add(new THREE.AmbientLight(0x8fa4c8, 0.52));
+        this.scene.add(new THREE.HemisphereLight(0x9fb8de, 0x26211c, 0.68));
+        this.sunLight = new THREE.DirectionalLight(0xffe8c2, 1.25);
         this.sunLight.position.set(180, 320, 210);
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.width = 1024;
+        this.sunLight.shadow.mapSize.height = 1024;
         this.scene.add(this.sunLight);
+        this.procLoader = (typeof BlueprintLoader !== 'undefined') ? new BlueprintLoader() : null;
 
         // Sliding ground plane, basin grid, and biome horizon so WebGL float32 stays crisp across 36,000,000u
         const dunesPlane = new THREE.Mesh(
@@ -92,27 +99,73 @@ const World3D = {
         const chainLineGeom = new THREE.BufferGeometry().setFromPoints(chainPoints.map(p => new THREE.Vector3(p.x, 0.35, p.z)));
         this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
 
-        // Populate all 20 Public Surface Settlements along the Chain
-        CHAINED_SETTLEMENTS_20.forEach(h => {
+        // Populate all 20 Public Surface Settlements with 50-100x InstancedMesh Layouts & ARCH_PALETTE Blueprints
+        const layoutSlugMap = {
+            aethel: 'capital_aethelgard',
+            terminus: 'terminus_gate',
+            thorn: 'thornvale',
+            shadowfen: 'iron_retort',
+            mire: 'mires_edge'
+        };
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : {};
+        const protoClusterIds = ['timber_apothecary', 'sunken_townhouse_facade', 'blacksmith_forge_smelter', 'plague_infirmary'];
+        const protoCache = {};
+        const getProto = (id, lod = 'TACTICAL') => {
+            if (!this.procLoader) return null;
+            const k = `${id}_${lod}`;
+            if (!protoCache[k]) protoCache[k] = this.procLoader.instantiate(id, { lod });
+            return protoCache[k].clone(true);
+        };
+
+        CHAINED_SETTLEMENTS_20.forEach((h, sIdx) => {
             const g = new THREE.Group();
             const isCap = h.id === 'aethel';
-            const mono = new THREE.Mesh(
-                new THREE.CylinderGeometry(1.6, 2.4, isCap ? 14 : 8, 6),
-                new THREE.MeshPhongMaterial({ color: h.col, flatShading: true })
-            );
-            mono.position.y = isCap ? 7 : 4;
+            const slug = layoutSlugMap[h.id];
+            let mono = null;
+
+            if (slug && layoutCfgs[slug] && this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
+                const layout = VillageLayoutEngine.generate(layoutCfgs[slug]);
+                const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, { lod: isCap ? 'TACTICAL' : 'LOW' });
+                g.add(instCity);
+                mono = getProto('runic_waypoint_obelisk', 'HERO');
+                if (mono) {
+                    mono.scale.setScalar(isCap ? 1.85 : 1.35);
+                    g.add(mono);
+                }
+            } else if (this.procLoader) {
+                mono = getProto('runic_waypoint_obelisk', 'HERO');
+                if (mono) {
+                    mono.scale.setScalar(1.35);
+                    g.add(mono);
+                }
+                const ringOffsets = [[-12, -10, 0], [12, -10, Math.PI * 0.5], [-12, 10, -Math.PI * 0.5], [12, 10, Math.PI]];
+                ringOffsets.forEach(([bx, bz, bry], idx) => {
+                    const bId = protoClusterIds[(sIdx + idx) % protoClusterIds.length];
+                    const bMesh = getProto(bId, 'TACTICAL');
+                    if (bMesh) {
+                        bMesh.position.set(bx, 0, bz);
+                        bMesh.rotation.y = bry;
+                        g.add(bMesh);
+                    }
+                });
+                const brazier = getProto('iron_brazier', 'TACTICAL');
+                if (brazier) { brazier.position.set(4.5, 0, 4.5); g.add(brazier); }
+            }
+
+            if (!mono) {
+                mono = new THREE.Mesh(
+                    new THREE.CylinderGeometry(1.6, 2.4, isCap ? 14 : 8, 6),
+                    new THREE.MeshPhongMaterial({ color: h.col, flatShading: true })
+                );
+                mono.position.y = isCap ? 7 : 4;
+                g.add(mono);
+            }
+
             const dome = new THREE.Mesh(
                 new THREE.SphereGeometry(isCap ? 26 : 18, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-                new THREE.MeshBasicMaterial({ color: h.col, wireframe: true, transparent: true, opacity: 0.22 })
+                new THREE.MeshBasicMaterial({ color: h.col, wireframe: true, transparent: true, opacity: 0.16 })
             );
-            const pMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
-            const pGeo = new THREE.BoxGeometry(2.2, isCap ? 7 : 4.5, 2.2);
-            [[-14, -14], [14, -14], [-14, 14], [14, 14]].forEach(([px, pz]) => {
-                const pillar = new THREE.Mesh(pGeo, pMat);
-                pillar.position.set(px, isCap ? 3.5 : 2.25, pz);
-                g.add(pillar);
-            });
-            g.add(mono, dome);
+            g.add(dome);
             g.position.set(h.x, 0, h.z);
             this.scene.add(g);
             this.houseNodes.push({ house: h, group: g, mono, dome });
@@ -137,17 +190,25 @@ const World3D = {
         this.rebuildShiftFlora();
 
         const pGroup = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), new THREE.MeshPhongMaterial({ color: 0x3b2f63 }));
-        body.position.y = 1.4;
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshPhongMaterial({ color: 0xd6a37a }));
-        head.position.y = 2.75;
+        if (this.procLoader) {
+            const knight = this.procLoader.instantiate('paladin_knight', { lod: 'HERO' });
+            knight.scale.setScalar(1.35);
+            pGroup.add(knight);
+            this.playerRig = knight;
+        } else {
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), new THREE.MeshPhongMaterial({ color: 0x3b2f63 }));
+            body.position.y = 1.4;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshPhongMaterial({ color: 0xd6a37a }));
+            head.position.y = 2.75;
+            pGroup.add(body, head);
+        }
         this.seekerRing = new THREE.Mesh(
             new THREE.RingGeometry(1.3, 1.65, 24),
             new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide })
         );
         this.seekerRing.rotation.x = -Math.PI * 0.5;
         this.seekerRing.position.y = 0.08;
-        pGroup.add(body, head, this.seekerRing);
+        pGroup.add(this.seekerRing);
         this.scene.add(pGroup);
         this.playerMesh = pGroup;
 
@@ -177,24 +238,49 @@ const World3D = {
             this.scene.add(new THREE.Line(g, riverMat));
         });
 
-        // Physical Living World Nodes: NPCs, Quest Boards, Cages, Seed & Wandering Entropy Shade
+        // Physical Living World Nodes: Procedural NPCs, Quest Boards, Cages, Seed & Wandering Entropy Shade
         this.actorMeshes = {};
         if (typeof WorldNodesSystem !== 'undefined') {
+            const npcVariants = {
+                MERCHANT: 'npc_mage_astral',
+                GUARD: 'npc_knight_silverlance',
+                CARAVAN: 'npc_soldier_vaelgard',
+                EMISSARY: 'npc_knight_silverlance',
+                TAVERN: 'npc_soldier_vaelgard'
+            };
+            const npcProtoCache = {};
             WorldNodesSystem.actors.forEach(a => {
-                const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'CARAVAN' ? 0x38bdf8 : (a.role === 'EMISSARY' ? 0xf472b6 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc))));
-                const m = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 2.5, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
-                m.position.set(a.x, 1.25, a.z);
+                let m = null;
+                if (this.procLoader) {
+                    const vId = npcVariants[a.role] || 'npc_bandit_ironfang';
+                    if (!npcProtoCache[vId]) npcProtoCache[vId] = this.procLoader.instantiate(vId, { lod: 'TACTICAL' });
+                    m = npcProtoCache[vId].clone(true);
+                    m.scale.setScalar(1.25);
+                    m.userData.baseY = 0;
+                    m.position.set(a.x, 0, a.z);
+                } else {
+                    const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'CARAVAN' ? 0x38bdf8 : (a.role === 'EMISSARY' ? 0xf472b6 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc))));
+                    m = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 2.5, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
+                    m.userData.baseY = 1.25;
+                    m.position.set(a.x, 1.25, a.z);
+                }
                 this.scene.add(m);
                 this.actorMeshes[a.id] = m;
             });
+            const boardProto = this.procLoader ? this.procLoader.instantiate('weathered_street_lamp_post', { lod: 'TACTICAL' }) : null;
             WorldNodesSystem.questBoards.forEach(b => {
-                const bm = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.4), new THREE.MeshPhongMaterial({ color: 0xb45309, flatShading: true }));
-                bm.position.set(b.x, 1.4, b.z);
+                const bm = boardProto
+                    ? boardProto.clone(true)
+                    : new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.4), new THREE.MeshPhongMaterial({ color: 0xb45309, flatShading: true }));
+                bm.position.set(b.x, boardProto ? 0 : 1.4, b.z);
                 this.scene.add(bm);
             });
+            const cageProto = this.procLoader ? this.procLoader.instantiate('iron_cell_door_frame', { lod: 'TACTICAL' }) : null;
             WorldNodesSystem.cages.forEach(c => {
-                const cm = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.0, 2.8), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true }));
-                cm.position.set(c.x, 1.5, c.z);
+                const cm = cageProto
+                    ? cageProto.clone(true)
+                    : new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.0, 2.8), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true }));
+                cm.position.set(c.x, cageProto ? 0 : 1.5, c.z);
                 this.scene.add(cm);
             });
         }
@@ -258,10 +344,23 @@ const World3D = {
         if (!this.shiftGroup || typeof THREE === 'undefined') return;
         while (this.shiftGroup.children.length) this.shiftGroup.remove(this.shiftGroup.children[0]);
         const seed = GameState.shiftCount * 97 + 13;
-        const mat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
-        const treeGeom = new THREE.ConeGeometry(2.6, 10.5, 5);
+        let treeGeom = null;
+        let treeMat = null;
+        if (this.procLoader) {
+            const oak = this.procLoader.instantiate('gnarled_dead_oak', { lod: 'LOW' });
+            const oakMesh = oak.children.find(ch => ch.isMesh);
+            if (oakMesh) {
+                treeGeom = oakMesh.geometry;
+                treeMat = oakMesh.material;
+            }
+        }
+        if (!treeGeom) {
+            treeGeom = new THREE.ConeGeometry(2.6, 10.5, 5);
+            treeGeom.translate(0, 5.25, 0);
+            treeMat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
+        }
         const maxTrees = 900;
-        const inst = new THREE.InstancedMesh(treeGeom, mat, maxTrees);
+        const inst = new THREE.InstancedMesh(treeGeom, treeMat, maxTrees);
         const dummy = new THREE.Object3D();
         const cx = Math.round(GameState.x / 400) * 400;
         const cz = Math.round(GameState.z / 400) * 400;
@@ -274,7 +373,7 @@ const World3D = {
             if (Math.hypot(tx, tz) > WORLD_SCALE.FOREST_RADIUS) continue;
             if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
             const s = 0.75 + ((i * 19) % 10) * 0.08;
-            dummy.position.set(tx - cx, 5.25 * s, tz - cz);
+            dummy.position.set(tx - cx, 0, tz - cz);
             dummy.scale.set(s, s, s);
             dummy.rotation.y = i * 0.7;
             dummy.updateMatrix();
@@ -283,6 +382,7 @@ const World3D = {
         inst.count = placed;
         inst.position.set(cx, 0, cz);
         inst.instanceMatrix.needsUpdate = true;
+        inst.computeBoundingSphere();
         this.shiftGroup.add(inst);
         this._floraChunkOrigin = { x: cx, z: cz };
     },
@@ -292,6 +392,17 @@ const World3D = {
         this.playerMesh.position.set(GameState.x, 0, GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.seekerRing.visible = GameState.camMode === 'ISO';
+        if (this.playerRig?.userData?.bones) {
+            const b = this.playerRig.userData.bones;
+            const swing = GameState._moving ? Math.sin(t * 10) * 0.55 : Math.sin(t * 1.5) * 0.04;
+            if (b.upperLeg_L) b.upperLeg_L.rotation.x = swing;
+            if (b.upperLeg_R) b.upperLeg_R.rotation.x = -swing;
+            if (b.upperArm_L) b.upperArm_L.rotation.x = -swing * 0.7;
+            if (b.upperArm_R) b.upperArm_R.rotation.x = swing * 0.7;
+        }
+        if (typeof updateLeadOutlinesVisibility === 'function' && this.camera) {
+            updateLeadOutlinesVisibility(this.scene, this.camera.position, 25.0);
+        }
 
         const snapX = Math.round(GameState.x / 20) * 20;
         const snapZ = Math.round(GameState.z / 20) * 20;
@@ -333,7 +444,7 @@ const World3D = {
                     m.position.set(a.x, 0.55, a.z);
                     m.rotation.z = Math.PI * 0.5;
                 } else {
-                    m.position.set(a.x, 1.25, a.z);
+                    m.position.set(a.x, m.userData?.baseY ?? 1.25, a.z);
                     m.rotation.z = 0;
                 }
             });

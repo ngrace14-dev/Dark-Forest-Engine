@@ -112,7 +112,8 @@ function buildThreeAddonsChunk() {
             .replace(/^import\s*\{[^}]*\}\s*from\s*['"]three['"];?\s*$/gm, '')
             .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\.\/utils\/BufferGeometryUtils\.js['"];?\s*$/gm, 'const { toTrianglesDrawMode } = __BufGeomUtils;')
             .replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.\.\/utils\/SkeletonUtils\.js['"];?\s*$/gm, 'const { clone } = __SkelUtils;')
-            .replace(/^export\s*\{[^}]*\};?\s*$/gm, '');
+            .replace(/^export\s+\{[^}]*\};?\s*$/gm, '')
+            .replace(/^export\s+(function|const|let|var|class)\s+/gm, '$1 ');
         return [
             `(() => {`,
             threeImps.length ? `const { ${Array.from(new Set(threeImps)).join(', ')} } = THREE;` : '',
@@ -123,18 +124,113 @@ function buildThreeAddonsChunk() {
     };
 
     return [
-        '// === [MODULE: 00_three_addons_offline.js] — Offline OrbitControls, GLTFExporter, GLTFLoader ===',
+        '// === [MODULE: 00_three_addons_offline.js] — Offline OrbitControls, GLTFExporter, GLTFLoader, mergeGeometries ===',
         'const THREE_ADDONS = (() => {',
-        `const __BufGeomUtils = ${wrapAddon('utils/BufferGeometryUtils.js', ['toTrianglesDrawMode'])};`,
+        `const __BufGeomUtils = ${wrapAddon('utils/BufferGeometryUtils.js', ['toTrianglesDrawMode', 'mergeGeometries'])};`,
         `const __SkelUtils = ${wrapAddon('utils/SkeletonUtils.js', ['clone'])};`,
         `const { OrbitControls } = ${wrapAddon('controls/OrbitControls.js', ['OrbitControls'])};`,
         `const { GLTFExporter } = ${wrapAddon('exporters/GLTFExporter.js', ['GLTFExporter'])};`,
         `const { GLTFLoader } = ${wrapAddon('loaders/GLTFLoader.js', ['GLTFLoader'])};`,
-        'return { OrbitControls, GLTFExporter, GLTFLoader };',
+        'const mergeGeometries = __BufGeomUtils.mergeGeometries;',
+        'return { OrbitControls, GLTFExporter, GLTFLoader, mergeGeometries };',
         '})();',
-        'const { OrbitControls, GLTFExporter, GLTFLoader } = THREE_ADDONS;',
+        'const { OrbitControls, GLTFExporter, GLTFLoader, mergeGeometries } = THREE_ADDONS;',
         ''
     ].join('\n');
+}
+
+function wrapEsmToScopedExpr(absPath, extraPrelude = '') {
+    let raw = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n');
+    raw = raw.replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];\s*$/gm, '');
+    raw = raw.replace(/\bimport\.meta\.url\b/g, "(typeof location !== 'undefined' ? location.href : 'file:///')");
+    const exported = new Set();
+    let defaultExpr = null;
+
+    raw = raw.replace(/^export\s+(const|let|var|function|class)\s+([A-Za-z0-9_$]+)/gm, (_, kw, name) => {
+        exported.add(name);
+        return `${kw} ${name}`;
+    });
+    raw = raw.replace(/^export\s*\{([^}]*)\};?\s*$/gm, (_, list) => {
+        for (const tok of list.split(',')) {
+            const parts = tok.trim().split(/\s+as\s+/);
+            const localName = parts[0]?.trim();
+            const alias = parts[1]?.trim() || localName;
+            if (localName && localName !== 'default') {
+                exported.add(alias === localName ? localName : `${alias}: ${localName}`);
+            }
+        }
+        return '';
+    });
+    raw = raw.replace(/^export\s+default\s+([^;\n]+);?\s*$/gm, (_, expr) => {
+        defaultExpr = expr.trim();
+        return '';
+    });
+
+    const expList = Array.from(exported);
+    if (defaultExpr && !expList.some(e => e.startsWith('default:'))) {
+        expList.push(`default: ${defaultExpr}`);
+    }
+    return `(() => {\n${extraPrelude}\n${raw}\nreturn { ${expList.join(', ')} };\n})()`;
+}
+
+function buildInfoEconomyChunk() {
+    const sysDir = path.resolve(ROOT, '..', 'src', 'systems');
+    const lines = [
+        '// === [MODULE: 00_info_economy_bundle.js] — Headless GraphEngine, NarrativeManifestEngine & CaravanLogisticsEngine ===',
+        'const DarkForestInfoEconomy = (() => {',
+        `const _gMod = ${wrapEsmToScopedExpr(path.join(sysDir, 'graph_engine.js'))};`,
+        'const { TERRAIN_ROUTE_TYPES, PACKET_ALIGNMENT, LAYOUT_SLUG_TO_NODE_ID, CANONICAL_GRAPH_NODES } = _gMod;',
+        'const GraphEngine = _gMod.default;',
+        `const _nMod = ${wrapEsmToScopedExpr(path.join(sysDir, 'narrative_manifest.js'))};`,
+        'const { PACKET_TYPES, CLAIM_STATES, deriveClaimState, createFactPacket, propagatePacketAlongEdge, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact } = _nMod;',
+        'const NarrativeManifestEngine = _nMod.default;',
+        `const _cMod = ${wrapEsmToScopedExpr(path.join(sysDir, 'caravan_engine.js'))};`,
+        'const { CANONICAL_TRADE_CORRIDORS, ADVENTURER_ROAM_PARTIES } = _cMod;',
+        'const CaravanLogisticsEngine = _cMod.default;',
+        'return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };',
+        '})();',
+        'const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;',
+        'if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }',
+        ''
+    ];
+    return lines.join('\n');
+}
+
+function buildProceduralAssetsChunk() {
+    const procDir = path.resolve(ROOT, '..', 'src', 'procedural_assets');
+    const bpManifestRaw = fs.readFileSync(path.resolve(ROOT, '..', 'assets', 'blueprints', 'blueprint_manifest.json'), 'utf8');
+    const layoutRaw = fs.readFileSync(path.resolve(ROOT, '..', 'assets', 'blueprints', 'settlement_layouts.json'), 'utf8');
+
+    const lines = [
+        '// === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===',
+        `globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = ${bpManifestRaw.trim()};`,
+        `globalThis.__EMBEDDED_SETTLEMENT_LAYOUTS = ${layoutRaw.trim()};`,
+        'const DarkForestProceduralAssets = (() => {',
+        `const { PALETTE, mulberry32, resolveColorHex, makeTransformMatrix, normalizePrimitiveGeometry, buildBoxGeometry, buildCylinderGeometry, buildWedgeGeometry, buildPyramidGeometry, buildPlaneGeometry, buildTaperedBoxGeometry, buildTorusRingGeometry, generateHelixSegments, generateCatenaryChainLinks, PrimitiveFactory } = ${wrapEsmToScopedExpr(path.join(procDir, 'PrimitiveFactory.js'))};`,
+        `const { CHARACTER_PALETTE, ARCH_PALETTE, applyDeterministicFacetNormals, updateLeadOutlinesVisibility, resolveFacetColor, createFacetGeometry, LOD_RANK, FacetCollector } = ${wrapEsmToScopedExpr(path.join(procDir, 'FacetFactory.js'))};`,
+        `const { GeometryCollector } = ${wrapEsmToScopedExpr(path.join(procDir, 'GeometryComposer.js'))};`,
+        `const { AddArchitecturalPlinth, AddCornerQuoins, CreateVoussoirArch, CreateShingledRoofSlope, AddGableRoof, AddTimberJoineryWall, AddJettyCorbels, AddMullionedWindow, AddStoneChimney, AddCrate, AddGrainSack, AddBulgedBarrel, BuildCrownGearAndPinion, BuildWaterwheelRotor, BuildBlacksmithAnvilAndTongs, BuildDoubleBellows, BuildTripHammerAssembly, BuildWindmillSailCross, BuildSawmillSashAndCarriage, BuildAlembicAndWormTub, BuildTreadwheelCrane, BuildSluiceFlume } = ${wrapEsmToScopedExpr(path.join(procDir, 'MicroDetails.js'))};`,
+        `const { ArticulatedCharacterBuilder, FacetAssembler } = ${wrapEsmToScopedExpr(path.join(procDir, 'CharacterAssembler.js'))};`,
+        `const { buildWatermill, buildBlacksmith, buildWindmill, buildSawmill } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch1_water_forge_wind_lumber.js'))};`,
+        `const { buildBrewery, buildTannery, buildStoneMason, buildBakery } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch2_brew_tannery_mason_bakery.js'))};`,
+        `const { buildWeaver, buildAlchemist, buildCooperage, buildFishery } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch3_weaver_alchemist_cooper_fishery.js'))};`,
+        `const { buildPaladinKnight, buildHeaterShield, buildPaladinSword, buildIronbarkBundle, buildSiphonVineFlask, buildSlagWeevilLantern, buildPaleCapReliquary } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch4_characters_items.js'))};`,
+        `const { buildRuinedBasilicaSpire, buildDefiledStainedGlassArchway, buildMonolithicFlyingButtress, buildStoneOssuaryVault, buildDomedMausoleumTomb, buildBarbicanGatehouse, buildSpikedCurtainWall, buildGarrisonWatchtower, buildIronDrawbridgeRampart, buildBattlementCornerBastion } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch5_sacred_fortifications.js'))};`,
+        `const { buildTimberApothecary, buildBlacksmithForgeSmelter, buildPlagueInfirmary, buildSunkenTownhouseFacade, buildWeatheredStoneWatermill, buildWallNicheBurialArch, buildVaultedCryptCorner, buildStatueCryptPillar, buildSpiralStoneStaircase, buildSarcophagusChamberAlcove } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch6_town_catacombs.js'))};`,
+        `const { buildIronCellDoorFrame, buildDampWallWithShackles, buildSubterraneanGuardAlcove, buildDrainageGrateFloorTile, buildRaisedInterrogationPlatform, buildVaultedBrickDrainTunnel, buildRustedPipeManifold, buildAqueductPillarArch, buildSluiceGateControlFrame, buildSlimeInspectionWalkway } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch7_dungeon_sewer.js'))};`,
+        `const { buildGnarledDeadOak, buildWeepingWillowLichen, buildTwistedBrambleThicket, buildHollowBurntStumpCluster, buildBioluminescentMushrooms, buildRazorEdgedSlateSpire, buildMossyBoulderCluster, buildOverhangingCliffFacade, buildFracturedCaveArch, buildCrumblingLedgeShelf, buildMuddyCartTrackSegment, buildCrackedFlagstonePaving, buildBrokenCobblestoneJunction, buildSludgePuddleOverlay, buildBlackenedAshSoilPatch } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch8_foliage_geology_roads.js'))};`,
+        `const { buildSpikedKneelingBench, buildBlindfoldedSaintEffigy, buildPenitentialPillar, buildRunicObsidianAltar, buildCharcoalSacrificePit, buildSkullFusedPillarColumn, buildBoneVaultingArchway, buildGargoyleSanguineSpout, buildInterlockedJawBalustrade, buildRelicWallPanel, buildChitinousDoorOvergrowth, buildBlackSludgeVeinOverlay, buildFleshySporePodCluster, buildFloatingObsidianMonolith, buildCorruptedTendrilRoot } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch9_reliquaries_eldritch.js'))};`,
+        `const { buildRustedIronBoundChest, buildOrnateStoneSarcophagus, buildRottenWoodenStorageCask, buildCarvedBoneUrn, buildIronVaultLocker, buildFragileClayAmphora, buildStackedWineBarrels, buildBrittleSkeletalRemains, buildRottenCargoCrate, buildDryTimberBarricade, buildIronBrazier, buildHangingCageTorchSconce, buildRunicWaypointObelisk, buildDrippingCandleCluster, buildWeatheredStreetLampPost } = ${wrapEsmToScopedExpr(path.join(procDir, 'recipes', 'batch10_props_lighting.js'))};`,
+        `const { BuildingRegistry, WorldArchitectureRegistry, CharacterItemRegistry, BUILDING_DEFINITIONS, WORLD_ARCHITECTURE_DEFINITIONS, CHARACTER_ITEM_DEFINITIONS } = ${wrapEsmToScopedExpr(path.join(procDir, 'BuildingRegistry.js'))};`,
+        `const { BlueprintLoader, validateBlueprintManifest, resolveAssetBlueprint } = ${wrapEsmToScopedExpr(path.join(procDir, 'BlueprintLoader.js'))};`,
+        `const { LayoutMode, OBB2D, VillageLayoutEngine } = ${wrapEsmToScopedExpr(path.join(procDir, 'VillageLayoutEngine.js'))};`,
+        'return { ARCH_PALETTE, updateLeadOutlinesVisibility, BuildingRegistry, WorldArchitectureRegistry, CharacterItemRegistry, BlueprintLoader, LayoutMode, VillageLayoutEngine, EMBEDDED_BLUEPRINT_MANIFEST: globalThis.__EMBEDDED_BLUEPRINT_MANIFEST, EMBEDDED_SETTLEMENT_LAYOUTS: globalThis.__EMBEDDED_SETTLEMENT_LAYOUTS };',
+        '})();',
+        'const { ARCH_PALETTE, updateLeadOutlinesVisibility, BuildingRegistry, WorldArchitectureRegistry, CharacterItemRegistry, BlueprintLoader, LayoutMode, VillageLayoutEngine, EMBEDDED_BLUEPRINT_MANIFEST, EMBEDDED_SETTLEMENT_LAYOUTS } = DarkForestProceduralAssets;',
+        'if (typeof window !== "undefined") { window.DarkForestProceduralAssets = DarkForestProceduralAssets; window.BlueprintLoader = BlueprintLoader; window.VillageLayoutEngine = VillageLayoutEngine; window.updateLeadOutlinesVisibility = updateLeadOutlinesVisibility; window.EMBEDDED_BLUEPRINT_MANIFEST = EMBEDDED_BLUEPRINT_MANIFEST; window.EMBEDDED_SETTLEMENT_LAYOUTS = EMBEDDED_SETTLEMENT_LAYOUTS; }',
+        ''
+    ];
+    return lines.join('\n');
 }
 
 function buildSharedRenderCoreChunk() {
@@ -324,6 +420,28 @@ if (config.sharedRenderCore) {
     });
 }
 
+if (config.bundleProceduralAssets) {
+    const procChunk = buildProceduralAssetsChunk();
+    moduleParts.push(procChunk);
+    moduleMeta.push({
+        file: '00_procedural_assets_bundle.js',
+        summary: 'Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)',
+        sourceLines: procChunk.split('\n').length - 1,
+        chunkLines: procChunk.split('\n').length
+    });
+}
+
+if (config.bundleInfoEconomy) {
+    const infoChunk = buildInfoEconomyChunk();
+    moduleParts.push(infoChunk);
+    moduleMeta.push({
+        file: '00_info_economy_bundle.js',
+        summary: 'Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)',
+        sourceLines: infoChunk.split('\n').length - 1,
+        chunkLines: infoChunk.split('\n').length
+    });
+}
+
 if (config.bundleCommanderBridge) {
     const bridgeChunk = buildCommanderBridgeChunk();
     moduleParts.push(bridgeChunk);
@@ -437,7 +555,11 @@ const indexManifest = {
     modules: finalEntries.map(e => ({
         file: e.file === '00_shared_render_core.js'
             ? 'src/render_core/'
-            : ((e.file === '00_three_offline_bundle.js' || e.file === '00_three_addons_offline.js') ? 'node_modules/three/' : `modules/${e.file}`),
+            : (e.file === '00_procedural_assets_bundle.js'
+                ? 'src/procedural_assets/'
+                : (e.file === '00_info_economy_bundle.js'
+                    ? 'src/systems/'
+                    : ((e.file === '00_three_offline_bundle.js' || e.file === '00_three_addons_offline.js') ? 'node_modules/three/' : `modules/${e.file}`))),
         summary: e.summary,
         sourceLines: e.sourceLines,
         exportLineRange: [e.startLine, e.endLine]

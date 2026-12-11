@@ -8,6 +8,8 @@
   "bundleThree": true,
   "bundleThreeAddons": true,
   "sharedRenderCore": true,
+  "bundleProceduralAssets": true,
+  "bundleInfoEconomy": true,
   "engineBridge": "beta-master-codex-2.6",
   "modules": [
     {

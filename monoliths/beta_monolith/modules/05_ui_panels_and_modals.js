@@ -387,7 +387,7 @@ const BetaUI = {
     renderCodexModal(titleEl, subEl, tabsEl, bodyEl) {
         titleEl.textContent = 'MASTER CODEX & GENERAL LEDGER [L] // PHASES 1–6 + 2.1–2.5';
         subEl.textContent = `Day ${GameState.day}/14 • Shift #${GameState.shiftCount} • Decay Mode: ${CompactedHistoryEngine.decayMode}`;
-        const tabs = [['POEMS', '1. 11 Poems & History'], ['TALLIES', '2. Rúnakefli Stock/Foil'], ['SKILLS', '3. 56-Skill Matrix'], ['ENDGAME', '4. Quarry & Endgame Trinity'], ['KORVAN', '5. Korvan, Huntsman & Parity']];
+        const tabs = [['POEMS', '1. 11 Poems & History'], ['TALLIES', '2. Rúnakefli Stock/Foil'], ['SKILLS', '3. 56-Skill Matrix'], ['ENDGAME', '4. Quarry & Endgame Trinity'], ['KORVAN', '5. Korvan, Huntsman & Parity'], ['INTEL', '6. Info Economy & Intel']];
         if (!tabs.some(t => t[0] === GameState.activeTab)) GameState.activeTab = 'POEMS';
         tabs.forEach(([id, lbl]) => {
             const b = document.createElement('button');
@@ -450,6 +450,8 @@ const BetaUI = {
             bodyEl.appendChild(g);
         } else if (GameState.activeTab === 'KORVAN') {
             this.renderKorvanTab(bodyEl);
+        } else if (GameState.activeTab === 'INTEL') {
+            this.renderInfoEconomyTab(bodyEl);
         } else {
             this.renderCodexSkillsAndEndgame(bodyEl);
         }
@@ -845,5 +847,151 @@ const BetaUI = {
         });
         top.append(cCard, tCard);
         bodyEl.appendChild(top);
+
+        if (typeof GraphEngine !== 'undefined' && typeof CaravanLogisticsEngine !== 'undefined') {
+            const near = this.nearestSite();
+            const slug = near.kind === 'HOUSE' ? near.data.id : 'aethel';
+            const nodeId = GraphEngine.resolveNodeId(slug) ?? 0;
+            const intel = CaravanLogisticsEngine.getSettlementIntel(nodeId);
+            const sigs = [...(intel.arrivedPackets || []), ...(intel.rumors || [])];
+            const iCard = document.createElement('div');
+            iCard.className = 'sub-card';
+            iCard.style.marginTop = '8px';
+            iCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">CORRIDOR INTEL & CALIBRATION LEADS AT ${near.data.name.toUpperCase()} (${sigs.length} Signals)</div>`;
+            if (!sigs.length) {
+                iCard.innerHTML += `<div style="font-size:11px; color:#94a3b8;">No courier packets or diffused rumors at this node yet. Advance 1 Day [K] or open [L] Codex → Info Economy!</div>`;
+            } else {
+                sigs.slice(0, 6).forEach(pkt => {
+                    const row = document.createElement('div');
+                    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid #1e293b; padding:5px 0; font-size:11px;';
+                    row.innerHTML = `<div><b style="color:${pkt.calibrationRequired ? '#f43f5e' : '#67e8f9'};">[${pkt.claimState}]</b> ${pkt.payload?.title || pkt.packetType}<br><span style="color:#94a3b8; font-size:10px;">${pkt.packetType} • Hops: ${pkt.hops} • Distortion: ${Math.round((pkt.distortionScore || 0) * 100)}% • Target: ${pkt.payload?.targetHouse || 'Unknown'}</span></div>`;
+                    if (pkt.calibrationRequired && typeof calibrateFactPacket === 'function') {
+                        const cost = Math.max(2, pkt.calibrationCost || 4);
+                        const calBtn = document.createElement('button');
+                        calBtn.className = 'btn-ui amber';
+                        calBtn.textContent = `CALIBRATE (${cost}T)`;
+                        calBtn.onclick = () => {
+                            if (GameState.tallies < cost) { this.toast(`Need ${cost} Tallies for split-tally calibration.`); return; }
+                            GameState.tallies -= cost;
+                            const cal = calibrateFactPacket(pkt, { verified: true });
+                            if (cal.calibrated) {
+                                Object.assign(pkt, cal.packet);
+                                CompactedHistoryEngine.mintFactPacket('CALIBRATED', pkt.payload.title, `Restored via Rúnakefli Split-Tally: ${pkt.payload.source} | ${pkt.payload.risk}`, 'THE_CROWN', 'OBSERVATIONAL_TRUTH');
+                                SkillEngine.evolveInField('LORE', 5);
+                                BetaSFX.coin();
+                                this.toast(`Calibrated & Restored [${pkt.payload.title}] (+5 LORE)!`);
+                                this.renderModal();
+                            }
+                        };
+                        row.appendChild(calBtn);
+                    }
+                    iCard.appendChild(row);
+                });
+            }
+            bodyEl.appendChild(iCard);
+        }
+    },
+
+    renderInfoEconomyTab(bodyEl) {
+        if (typeof GraphEngine === 'undefined' || typeof CaravanLogisticsEngine === 'undefined') {
+            bodyEl.innerHTML = `<div class="sub-card">Information Economy bundle offline.</div>`;
+            return;
+        }
+        const near = this.nearestSite();
+        const slug = near.kind === 'HOUSE' ? near.data.id : 'aethel';
+        const nodeId = GraphEngine.resolveNodeId(slug) ?? 0;
+        const node = GraphEngine.getNode(nodeId);
+        const intel = CaravanLogisticsEngine.getSettlementIntel(nodeId);
+        const neighbors = GraphEngine.getDiffusionNeighbors(nodeId);
+
+        const top = document.createElement('div');
+        top.className = 'grid-2';
+        top.innerHTML = `
+            <div class="sub-card">
+                <div style="color:#38bdf8; font-weight:700;">SETTLEMENT GRAPH (${node?.name || 'The Capital'})</div>
+                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">VoidTaint: <b>${Math.round((GraphEngine.getNodeTaint(nodeId) || 0) * 100)}%</b> • Links: ${neighbors.map(n => `${n.name} (${n.terrainType})`).join(', ')}</div>
+                <div style="font-size:10px; color:#94a3b8;">ORDERLY Intel: VoidTaint adds latency & redaction. HERESY Rumors: VoidTaint accelerates spread & mutates claims.</div>
+            </div>
+            <div class="sub-card">
+                <div style="color:#fbbf24; font-weight:700;">HYBRID PROPAGATION LEDGER</div>
+                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Carrier Packets: <b>${CaravanLogisticsEngine.totalPacketsDelivered}</b> • Rumor Hops: <b>${CaravanLogisticsEngine.totalPassiveDiffusions}</b></div>
+                <div style="font-size:10px; color:#94a3b8;">Arrived Here: ${intel.arrivedPackets.length} • Rumors Here: ${intel.rumors.length} • Live Caravans: ${CaravanLogisticsEngine.caravans.filter(c => c.alive).length}</div>
+            </div>
+        `;
+        bodyEl.appendChild(top);
+
+        const actRow = document.createElement('div');
+        actRow.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin:8px 0;';
+        [
+            ['+24H CARAVAN & DIFFUSION TICK', () => {
+                const tick = CaravanLogisticsEngine.advanceNetworkTick(1.0);
+                BetaSFX.coin();
+                this.toast(`Network Tick: ${tick.packetsDelivered.length} Carrier Packets, ${tick.passiveDiffusions} Rumor Hops!`);
+                this.renderModal();
+            }],
+            ['DISPATCH FACT DOSSIER', () => {
+                const liveC = CaravanLogisticsEngine.caravans.find(c => c.alive);
+                if (!liveC) { this.toast('No live caravans available.'); return; }
+                const res = CaravanLogisticsEngine.dispatchCarrierPacket(liveC.id, {
+                    packetType: 'FACT_DOSSIER', title: `${liveC.originName} Siphon-Resin Audit`,
+                    source: `${liveC.originName} Seal Vault`, owner: liveC.originHouse, targetHouse: liveC.destHouse, valueFuel: 14, valueRes: 18
+                });
+                this.toast(res.success ? `Loaded FACT_DOSSIER onto ${liveC.name}!` : 'Dispatch failed.');
+                this.renderModal();
+            }],
+            ['SEED & DIFFUSE HERESY (+12H)', () => {
+                CaravanLogisticsEngine.seedRumorAtSettlement(nodeId, { packetType: 'OMEN_HERESY', title: `Anchor Stress Omen near ${node?.name || 'Citadel'}` });
+                CaravanLogisticsEngine.totalHoursElapsed += 12;
+                const d = CaravanLogisticsEngine.stepPassiveRumorDiffusion(true);
+                this.toast(`Seeded & Diffused OMEN_HERESY (${d.diffusedCount} neighbor hops)!`);
+                this.renderModal();
+            }],
+            ['INTERCEPT CARAVAN (SEIZE INTEL)', () => {
+                const liveC = CaravanLogisticsEngine.caravans.find(c => c.alive);
+                if (!liveC) { this.toast('All caravans raided.'); return; }
+                const r = CaravanLogisticsEngine.assaultCaravan(liveC.id, { name: 'Seeker', isPlayer: true });
+                if (r.success) {
+                    GameState.fuel += r.lootedFuel; GameState.heat = Math.min(600, GameState.heat + 65);
+                    (r.lootedPackets || []).forEach(pk => CompactedHistoryEngine.mintFactPacket('INTERCEPT', pk.payload.title, `Seized from ${liveC.name}`, 'THE_CROWN', 'OBSERVATIONAL_TRUTH'));
+                    BetaSFX.carve();
+                    this.toast(`Intercepted ${liveC.name}: +${r.lootedFuel} Fuel, ${r.lootedPackets?.length || 0} FactPackets (+65 Heat)!`);
+                }
+                this.renderModal();
+            }]
+        ].forEach(([lbl, fn]) => {
+            const b = document.createElement('button'); b.className = 'btn-ui'; b.textContent = lbl; b.onclick = fn; actRow.appendChild(b);
+        });
+        bodyEl.appendChild(actRow);
+        const list = document.createElement('div');
+        list.className = 'grid-2';
+        const allPackets = [...intel.arrivedPackets, ...intel.rumors];
+        if (!allPackets.length) {
+            list.innerHTML = `<div class="sub-card" style="grid-column:span 2; color:#94a3b8;">No arrived packets or rumors here yet. Click "+24H CARAVAN & DIFFUSION TICK"!</div>`;
+        } else {
+            allPackets.slice(0, 8).forEach(pkt => {
+                const c = document.createElement('div');
+                c.className = 'sub-card';
+                const p = pkt.payload || {};
+                c.innerHTML = `<div style="font-weight:700; color:${pkt.alignment === 'HERESY' ? '#e879f9' : '#fde68a'};">${p.title || pkt.packetType} <span class="badge">${pkt.claimState}</span></div><div style="font-size:10px; color:#94a3b8; margin:3px 0;">${pkt.packetType} (${pkt.alignment}) • Hops: ${pkt.hops} • ${pkt.transitHours}h • Dist: ${Math.round((pkt.distortionScore || 0) * 100)}% • Mut: ${Math.round((pkt.mutationScore || 0) * 100)}%</div><div style="font-size:10px; color:#cbd5e1;">Source: ${p.source} • Owner: ${p.owner}</div><div style="font-size:10px; color:#fca5a5;">Risk: ${p.risk}</div>`;
+                if (pkt.calibrationRequired && typeof calibrateFactPacket === 'function') {
+                    const cost = Math.max(2, pkt.calibrationCost || 4);
+                    const b = document.createElement('button'); b.className = 'btn-ui amber'; b.style.marginTop = '5px';
+                    b.textContent = `CALIBRATE WITH RÚNAKEFLI (${cost}T)`;
+                    b.onclick = () => {
+                        if (GameState.tallies < cost) { this.toast(`Need ${cost} Tallies.`); return; }
+                        GameState.tallies -= cost;
+                        const cal = calibrateFactPacket(pkt, { verified: true });
+                        if (cal.calibrated) {
+                            Object.assign(pkt, cal.packet);
+                            CompactedHistoryEngine.mintFactPacket('CALIBRATED', pkt.payload.title, `Restored via Rúnakefli: ${pkt.payload.source}`, 'THE_CROWN', 'OBSERVATIONAL_TRUTH');
+                            BetaSFX.coin(); this.toast(`Calibrated [${pkt.payload.title}] to VERIFIED!`); this.renderModal();
+                        }
+                    };
+                    c.appendChild(b);
+                }
+                list.appendChild(c);
+            });
+        }
+        bodyEl.appendChild(list);
     }
 };

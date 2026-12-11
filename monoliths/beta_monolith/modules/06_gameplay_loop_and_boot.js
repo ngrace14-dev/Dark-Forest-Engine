@@ -57,6 +57,15 @@ function advanceDayAndShift(days = 1) {
         if (GameState.day > 14 && GameState.clock >= 6.0) {
             triggerDawnShift0600();
         }
+        if (typeof CaravanLogisticsEngine !== 'undefined') {
+            const net = CaravanLogisticsEngine.advanceNetworkTick(1.0);
+            if (net.packetsDelivered?.length) {
+                const pkt = net.packetsDelivered[0];
+                const msg = `📜 [INTEL ARRIVED] ${pkt.payload?.title || pkt.packetType} (${pkt.claimState} • Distortion ${Math.round((pkt.distortionScore || 0) * 100)}%)`;
+                NavigationAgendaSystem?.worldFeed?.unshift(msg);
+                BetaUI.toast(msg);
+            }
+        }
     }
     BetaUI.syncHud();
 }
@@ -209,6 +218,7 @@ function stepSimulation(dt) {
         if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
         if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
         const mag = Math.hypot(ix, iz);
+        GameState._moving = mag > 0;
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
             const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.75 : 1.0;
@@ -317,6 +327,34 @@ const BetaMonolith = {
     triggerCrowShadowBlink,
     toggleSensoryVoid,
     init() {
+        if (typeof CaravanLogisticsEngine !== 'undefined') {
+            CaravanLogisticsEngine.ensureInitialized();
+            const oakCar = CaravanLogisticsEngine.caravans.find(c => c.originId === 1 && c.destId === 0);
+            if (oakCar) {
+                oakCar.directionSign = 1;
+                oakCar.progress = 0.85;
+                CaravanLogisticsEngine.dispatchCarrierPacket(oakCar.id, {
+                    packetType: 'FACT_DOSSIER',
+                    title: 'Ironbark Quota & Tether Deficit',
+                    source: 'Oakhaven Weighhouse Ledger #12',
+                    owner: 'House Oakheart',
+                    targetHouse: 'House Oakheart',
+                    valueFuel: 12,
+                    valueRes: 18,
+                    coinValue: 45,
+                    commodity: 'ironbark_dust',
+                    distortionScore: 0.32,
+                    missingFields: ['source'],
+                    seed: 40401
+                });
+            }
+            CaravanLogisticsEngine.seedRumorAtSettlement('blighted_watch', {
+                packetType: 'OMEN_HERESY',
+                title: 'Three-Bell Anchor Flicker Beyond Blightwatch',
+                seed: 40402
+            });
+            CaravanLogisticsEngine.advanceNetworkTick(1.0);
+        }
         World3D.init();
         World3D.hydrateAllRegistrySlots?.();
         bindBetaInputs();
