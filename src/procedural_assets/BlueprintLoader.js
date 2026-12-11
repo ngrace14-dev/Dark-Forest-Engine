@@ -119,6 +119,7 @@ export class BlueprintLoader {
         const opts = {
             lod: runtimeOverrides.lod ?? bp.lod ?? 'HERO',
             equipWeapons: runtimeOverrides.equipWeapons ?? bp.equipWeapons ?? true,
+            carryCue: runtimeOverrides.carryCue ?? bp.carryCue ?? null,
             materialOverrides: {
                 ...(bp.materialOverrides || {}),
                 ...(runtimeOverrides.materialOverrides || {})

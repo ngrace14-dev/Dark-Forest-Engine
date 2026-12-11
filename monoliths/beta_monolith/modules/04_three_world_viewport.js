@@ -53,11 +53,56 @@ const World3D = {
         this.groundPlane = ground;
 
         const grid = new THREE.GridHelper(1600, 80, 0x22d3ee, 0x1a2232);
-        grid.position.y = 0.05;
-        grid.material.opacity = 0.16;
+        grid.position.y = 0.012;
+        grid.material.opacity = 0.14;
         grid.material.transparent = true;
         this.scene.add(grid);
         this.gridHelper = grid;
+
+        // Shared soft radial-gradient ground contact shadow helper (prevents floating silhouettes)
+        this._shadowDiscGeo = new THREE.PlaneGeometry(1.35, 1.35);
+        this._shadowDiscGeo.rotateX(-Math.PI * 0.5);
+        let shadowTex = null;
+        if (typeof document !== 'undefined') {
+            const sc = document.createElement('canvas');
+            sc.width = 64; sc.height = 64;
+            const sctx = sc.getContext('2d');
+            if (sctx) {
+                const grad = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+                grad.addColorStop(0, 'rgba(4, 6, 12, 0.72)');
+                grad.addColorStop(0.55, 'rgba(4, 6, 12, 0.38)');
+                grad.addColorStop(1, 'rgba(4, 6, 12, 0.0)');
+                sctx.fillStyle = grad;
+                sctx.fillRect(0, 0, 64, 64);
+                shadowTex = new THREE.CanvasTexture(sc);
+            }
+        }
+        this._shadowMat = new THREE.MeshBasicMaterial({
+            map: shadowTex,
+            color: shadowTex ? 0xffffff : 0x05070c,
+            transparent: true,
+            opacity: shadowTex ? 0.92 : 0.48,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -2
+        });
+        this._attachContactShadow = (parent, scale = 1.0, roleRimColor = null) => {
+            const sh = new THREE.Mesh(this._shadowDiscGeo, this._shadowMat);
+            sh.position.y = 0.03;
+            sh.scale.setScalar(scale);
+            sh.renderOrder = 1;
+            parent.add(sh);
+            if (roleRimColor) {
+                const rim = new THREE.Mesh(
+                    new THREE.RingGeometry(0.46 * scale, 0.58 * scale, 20),
+                    new THREE.MeshBasicMaterial({ color: roleRimColor, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false })
+                );
+                rim.rotation.x = -Math.PI * 0.5;
+                rim.position.y = 0.035;
+                rim.renderOrder = 2;
+                parent.add(rim);
+            }
+        };
 
         // 100-Mile Mountain Ring sentinel peaks & North Gate Pass at Terminus
         const mtnGeom = new THREE.ConeGeometry(42, 110, 5);
@@ -93,7 +138,7 @@ const World3D = {
             );
             roadSeg.rotation.x = -Math.PI * 0.5;
             roadSeg.rotation.z = -Math.atan2(b.x - a.x, b.z - a.z);
-            roadSeg.position.set((a.x + b.x) * 0.5, 0.10, (a.z + b.z) * 0.5);
+            roadSeg.position.set((a.x + b.x) * 0.5, 0.01, (a.z + b.z) * 0.5);
             this.scene.add(roadSeg);
         }
         const chainLineGeom = new THREE.BufferGeometry().setFromPoints(chainPoints.map(p => new THREE.Vector3(p.x, 0.35, p.z)));
@@ -192,23 +237,24 @@ const World3D = {
         const pGroup = new THREE.Group();
         if (this.procLoader) {
             const knight = this.procLoader.instantiate('paladin_knight', { lod: 'HERO' });
-            knight.scale.setScalar(1.35);
+            knight.scale.setScalar(0.42);
             pGroup.add(knight);
             this.playerRig = knight;
         } else {
-            const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), new THREE.MeshPhongMaterial({ color: 0x3b2f63 }));
-            body.position.y = 1.4;
-            const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshPhongMaterial({ color: 0xd6a37a }));
-            head.position.y = 2.75;
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 0.30), new THREE.MeshPhongMaterial({ color: 0x3b2f63 }));
+            body.position.y = 0.65;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), new THREE.MeshPhongMaterial({ color: 0xd6a37a }));
+            head.position.y = 1.25;
             pGroup.add(body, head);
         }
         this.seekerRing = new THREE.Mesh(
-            new THREE.RingGeometry(1.3, 1.65, 24),
+            new THREE.RingGeometry(0.48, 0.64, 24),
             new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide })
         );
         this.seekerRing.rotation.x = -Math.PI * 0.5;
         this.seekerRing.position.y = 0.08;
         pGroup.add(this.seekerRing);
+        this._attachContactShadow(pGroup, 1.05, null);
         this.scene.add(pGroup);
         this.playerMesh = pGroup;
 
@@ -238,31 +284,33 @@ const World3D = {
             this.scene.add(new THREE.Line(g, riverMat));
         });
 
-        // Physical Living World Nodes: Procedural NPCs, Quest Boards, Cages, Seed & Wandering Entropy Shade
+        // Physical Living World Nodes: Distinct Lean Civilians, Brigandine Guards, Quest Boards & Cages
         this.actorMeshes = {};
         if (typeof WorldNodesSystem !== 'undefined') {
             const npcVariants = {
-                MERCHANT: 'npc_mage_astral',
-                GUARD: 'npc_knight_silverlance',
-                CARAVAN: 'npc_soldier_vaelgard',
-                EMISSARY: 'npc_knight_silverlance',
-                TAVERN: 'npc_soldier_vaelgard'
+                MERCHANT: 'npc_villager_merchant',
+                GUARD: 'npc_caravan_guard',
+                CARAVAN: 'npc_traveler_porter',
+                EMISSARY: 'npc_courier_scribe',
+                TAVERN: 'npc_villager_merchant'
             };
             const npcProtoCache = {};
             WorldNodesSystem.actors.forEach(a => {
                 let m = null;
                 if (this.procLoader) {
-                    const vId = npcVariants[a.role] || 'npc_bandit_ironfang';
+                    const vId = npcVariants[a.role] || 'npc_courier_scribe';
                     if (!npcProtoCache[vId]) npcProtoCache[vId] = this.procLoader.instantiate(vId, { lod: 'TACTICAL' });
                     m = npcProtoCache[vId].clone(true);
-                    m.scale.setScalar(1.25);
+                    m.scale.setScalar(0.40);
                     m.userData.baseY = 0;
+                    m.userData.archetype = npcProtoCache[vId].userData.archetype || 'CIVILIAN';
                     m.position.set(a.x, 0, a.z);
+                    this._attachContactShadow(m, 2.2, a.role === 'GUARD' ? 0x64748b : null);
                 } else {
                     const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'CARAVAN' ? 0x38bdf8 : (a.role === 'EMISSARY' ? 0xf472b6 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc))));
-                    m = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 2.5, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
-                    m.userData.baseY = 1.25;
-                    m.position.set(a.x, 1.25, a.z);
+                    m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.30, 1.35, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
+                    m.userData.baseY = 0.68;
+                    m.position.set(a.x, 0.68, a.z);
                 }
                 this.scene.add(m);
                 this.actorMeshes[a.id] = m;
@@ -273,6 +321,7 @@ const World3D = {
                     ? boardProto.clone(true)
                     : new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.4), new THREE.MeshPhongMaterial({ color: 0xb45309, flatShading: true }));
                 bm.position.set(b.x, boardProto ? 0 : 1.4, b.z);
+                if (boardProto) this._attachContactShadow(bm, 1.15, null);
                 this.scene.add(bm);
             });
             const cageProto = this.procLoader ? this.procLoader.instantiate('iron_cell_door_frame', { lod: 'TACTICAL' }) : null;
@@ -281,12 +330,19 @@ const World3D = {
                     ? cageProto.clone(true)
                     : new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.0, 2.8), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true }));
                 cm.position.set(c.x, cageProto ? 0 : 1.5, c.z);
+                if (cageProto) this._attachContactShadow(cm, 1.8, null);
                 this.scene.add(cm);
             });
         }
         this.seedMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
         if (typeof HeraldSeedLifecycle !== 'undefined') this.seedMesh.position.set(HeraldSeedLifecycle.seedNode.x, 1.2, HeraldSeedLifecycle.seedNode.z);
-        this.entropyShadeMesh = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0x7e22ce, wireframe: true }));
+        if (this.procLoader) {
+            this.entropyShadeMesh = this.procLoader.instantiate('entropy_shade_unit', { lod: 'HERO' });
+            this.entropyShadeMesh.scale.setScalar(0.56);
+            this._attachContactShadow(this.entropyShadeMesh, 2.4, 0x0d9488);
+        } else {
+            this.entropyShadeMesh = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0x7e22ce, wireframe: true }));
+        }
         this.shiftWaveRing = new THREE.Mesh(
             new THREE.RingGeometry(0.96, 1.0, 48),
             new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
@@ -305,10 +361,19 @@ const World3D = {
         }
         this.threatMeshes = {};
         if (typeof HostileThreatsSystem !== 'undefined') {
+            const wendigoProto = this.procLoader ? this.procLoader.instantiate('hostile_wendigo', { lod: 'TACTICAL' }) : null;
             HostileThreatsSystem.threats.forEach(th => {
-                const col = th.kind === 'HUNTSMAN' ? 0xfbbf24 : (th.kind === 'CONTRACT_HUNTER' ? 0xf97316 : 0xdc2626);
-                const m = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.8, 5), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
-                m.position.set(th.x, 1.4, th.z);
+                let m = null;
+                if (wendigoProto) {
+                    m = wendigoProto.clone(true);
+                    m.scale.setScalar(th.kind === 'HUNTSMAN' ? 0.50 : 0.44);
+                    m.position.set(th.x, 0, th.z);
+                    this._attachContactShadow(m, 2.3, 0x991b1b);
+                } else {
+                    const col = th.kind === 'HUNTSMAN' ? 0xfbbf24 : (th.kind === 'CONTRACT_HUNTER' ? 0xf97316 : 0xdc2626);
+                    m = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.45, 5), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
+                    m.position.set(th.x, 0.72, th.z);
+                }
                 m.visible = th.active;
                 this.scene.add(m);
                 this.threatMeshes[th.id] = m;
@@ -395,8 +460,10 @@ const World3D = {
         if (this.playerRig?.userData?.bones) {
             const b = this.playerRig.userData.bones;
             const swing = GameState._moving ? Math.sin(t * 10) * 0.55 : Math.sin(t * 1.5) * 0.04;
-            if (b.upperLeg_L) b.upperLeg_L.rotation.x = swing;
-            if (b.upperLeg_R) b.upperLeg_R.rotation.x = -swing;
+            const legL = b.thigh_L || b.upperLeg_L;
+            const legR = b.thigh_R || b.upperLeg_R;
+            if (legL) legL.rotation.x = swing;
+            if (legR) legR.rotation.x = -swing;
             if (b.upperArm_L) b.upperArm_L.rotation.x = -swing * 0.7;
             if (b.upperArm_R) b.upperArm_R.rotation.x = swing * 0.7;
         }
@@ -412,7 +479,7 @@ const World3D = {
             const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
             this.groundPlane.material.color.setHex(biomeNow === 'ENDLESS_DUNES' ? 0x5c4d32 : (biomeNow === 'MOUNTAIN_RING' ? 0x292d38 : 0x111720));
         }
-        if (this.gridHelper) this.gridHelper.position.set(snapX, 0.05, snapZ);
+        if (this.gridHelper) this.gridHelper.position.set(snapX, 0.012, snapZ);
         if (this._floraChunkOrigin && Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650) {
             this.rebuildShiftFlora();
         }
@@ -434,24 +501,33 @@ const World3D = {
             }
         }
         if (this.actorMeshes && typeof WorldNodesSystem !== 'undefined') {
-            WorldNodesSystem.actors.forEach(a => {
+            WorldNodesSystem.actors.forEach((a, idx) => {
                 const m = this.actorMeshes[a.id];
                 if (!m) return;
                 if (a.carriedBy === 'player') {
-                    m.position.set(GameState.x + 0.8, 2.6, GameState.z);
+                    m.position.set(GameState.x + 0.35, 1.05, GameState.z);
                     m.rotation.z = Math.PI * 0.5;
                 } else if (a.isKO || a.bound) {
-                    m.position.set(a.x, 0.55, a.z);
+                    m.position.set(a.x, 0.25, a.z);
                     m.rotation.z = Math.PI * 0.5;
                 } else {
-                    m.position.set(a.x, m.userData?.baseY ?? 1.25, a.z);
+                    m.position.set(a.x, m.userData?.baseY ?? 0.68, a.z);
                     m.rotation.z = 0;
+                    const nb = m.userData?.bones;
+                    if (nb) {
+                        const sw = Math.sin(t * 4.5 + idx) * 0.18;
+                        if (nb.thigh_L) nb.thigh_L.rotation.x = sw;
+                        if (nb.thigh_R) nb.thigh_R.rotation.x = -sw;
+                    }
                 }
             });
         }
         if (this.entropyShadeMesh && typeof EntropyShadeSystem !== 'undefined') {
-            this.entropyShadeMesh.position.set(EntropyShadeSystem.x, 3.0 + Math.sin(t * 3) * 0.4, EntropyShadeSystem.z);
-            this.entropyShadeMesh.rotation.y = t * 1.4;
+            // Subtle eerie hover + jitter drift instead of heroic breathing
+            const jx = Math.sin(t * 8.3) * 0.12;
+            const jz = Math.cos(t * 7.1) * 0.12;
+            this.entropyShadeMesh.position.set(EntropyShadeSystem.x + jx, 0.35 + Math.sin(t * 4.2) * 0.22, EntropyShadeSystem.z + jz);
+            this.entropyShadeMesh.rotation.y = Math.sin(t * 1.7) * 0.45 + t * 0.6;
         }
         if (this.seedMesh && typeof HeraldSeedLifecycle !== 'undefined') {
             this.seedMesh.visible = !HeraldSeedLifecycle.seedNode.pickedUp && !HeraldSeedLifecycle.seedNode.planted;
@@ -486,12 +562,19 @@ const World3D = {
             }
         }
         if (this.threatMeshes && typeof HostileThreatsSystem !== 'undefined') {
-            HostileThreatsSystem.threats.forEach(th => {
+            HostileThreatsSystem.threats.forEach((th, idx) => {
                 const m = this.threatMeshes[th.id];
                 if (!m) return;
                 m.visible = th.active && !th.isKO;
-                m.position.set(th.x, 1.4 + Math.sin(t * 4) * 0.15, th.z);
-                m.rotation.y = t * 1.5;
+                const jitter = Math.sin(t * 9.5 + idx) * 0.06;
+                m.position.set(th.x + jitter, 0.14 + Math.sin(t * 5 + idx) * 0.08, th.z);
+                m.rotation.y = Math.atan2(GameState.x - th.x, GameState.z - th.z);
+                const tb = m.userData?.bones;
+                if (tb) {
+                    const sw = Math.sin(t * 8 + idx) * 0.35;
+                    if (tb.thigh_L) tb.thigh_L.rotation.x = sw;
+                    if (tb.thigh_R) tb.thigh_R.rotation.x = -sw;
+                }
             });
         }
         if (this.floraMeshes && typeof FloraSystem !== 'undefined') {
@@ -506,14 +589,14 @@ const World3D = {
 
         if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
-            this.camera.position.set(GameState.x + 42, 46, GameState.z + 42);
-            this.camera.lookAt(GameState.x, 1.2, GameState.z);
+            this.camera.position.set(GameState.x + 22, 24, GameState.z + 22);
+            this.camera.lookAt(GameState.x, 0.7, GameState.z);
         } else {
             if (this.camera.fov !== 60) { this.camera.fov = 60; this.camera.updateProjectionMatrix(); }
-            const bx = GameState.x - Math.sin(GameState.heading) * 9.5;
-            const bz = GameState.z - Math.cos(GameState.heading) * 9.5;
-            this.camera.position.set(bx, 4.6, bz);
-            this.camera.lookAt(GameState.x + Math.sin(GameState.heading) * 7, 2.0, GameState.z + Math.cos(GameState.heading) * 7);
+            const bx = GameState.x - Math.sin(GameState.heading) * 4.2;
+            const bz = GameState.z - Math.cos(GameState.heading) * 4.2;
+            this.camera.position.set(bx, 2.1, bz);
+            this.camera.lookAt(GameState.x + Math.sin(GameState.heading) * 3.5, 1.0, GameState.z + Math.cos(GameState.heading) * 3.5);
         }
         this.renderer.render(this.scene, this.camera);
     },

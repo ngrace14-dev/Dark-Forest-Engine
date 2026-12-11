@@ -85,7 +85,9 @@
     "NECROTIC_RELIQUARY_FACET": { "description": "Penitential shrines, obsidian altars, bone vaults, and skull-fused masonry" },
     "ELDRITCH_CORRUPTION_FACET": { "description": "Chitinous carapace plates, sludge veins, spore pods, and floating obsidian monoliths" },
     "INTERACTIVE_PROP_FACET": { "description": "Loot chests, sarcophagi, casks, amphoras, crates, and barricades with distance culling" },
-    "LIGHTING_WAYPOINT_FACET": { "description": "Braziers, sconces, candle clusters, street lamps, and runic waypoint obelisks" }
+    "LIGHTING_WAYPOINT_FACET": { "description": "Braziers, sconces, candle clusters, street lamps, and runic waypoint obelisks" },
+    "LEAN_CIVILIAN_ARCHETYPE": { "description": "Lean matte cloth/leather civilian silhouette without heavy armor plates or plumes" },
+    "JAGGED_THREAT_ARCHETYPE": { "description": "Dark desaturated obsidian/ash threat silhouette with jagged ridges and eerie emissive core" }
   },
   "assets": {
     "watermill": {
@@ -1046,6 +1048,93 @@
       "materials": ["IRON_METAL", "STEEL_DARK", "AMBER_GLASS", "GOLD_TRIM"],
       "traits": ["LIGHTING_WAYPOINT_FACET"],
       "sockets": ["base", "flame_light"]
+    },
+    "villager_archetype": {
+      "category": "character",
+      "displayName": "LEAN CIVILIAN TOWNSFOLK",
+      "seed": 4401,
+      "materials": ["CLOTH", "WOOD_DARK", "WOOD_LIGHT", "AMBER_GLASS"],
+      "traits": ["LEAN_CIVILIAN_ARCHETYPE"],
+      "sockets": []
+    },
+    "npc_villager_merchant": {
+      "category": "character",
+      "extends": "villager_archetype",
+      "displayName": "Guild Merchant / Factor",
+      "seed": 4411,
+      "carryCue": "satchel",
+      "materials": ["CLOTH", "WOOD_DARK", "AMBER_GLASS"],
+      "traits": ["LEAN_CIVILIAN_ARCHETYPE"],
+      "sockets": [],
+      "materialOverrides": { "tunicColor": "#5c4d3c", "cloakColor": "#3f4c43", "hoodColor": "#473729" }
+    },
+    "npc_courier_scribe": {
+      "category": "character",
+      "extends": "villager_archetype",
+      "displayName": "Chancery Courier / Scribe",
+      "seed": 4412,
+      "carryCue": "lantern",
+      "materials": ["CLOTH", "WOOD_LIGHT", "AMBER_GLASS"],
+      "traits": ["LEAN_CIVILIAN_ARCHETYPE"],
+      "sockets": [],
+      "materialOverrides": { "tunicColor": "#4b525c", "cloakColor": "#2f3640", "hoodColor": "#3b424d" }
+    },
+    "npc_traveler_porter": {
+      "category": "character",
+      "extends": "villager_archetype",
+      "displayName": "Caravan Porter / Townsfolk",
+      "seed": 4413,
+      "carryCue": "pack",
+      "materials": ["CLOTH", "WOOD_DARK"],
+      "traits": ["LEAN_CIVILIAN_ARCHETYPE"],
+      "sockets": [],
+      "materialOverrides": { "tunicColor": "#635345", "cloakColor": "#4c4338", "hoodColor": "#3e3126" }
+    },
+    "caravan_guard_archetype": {
+      "category": "character",
+      "displayName": "CARAVAN & TOWN GUARD",
+      "seed": 4402,
+      "materials": ["STEEL_DARK", "IRON_METAL", "WOOD_DARK"],
+      "traits": ["LEAN_CIVILIAN_ARCHETYPE"],
+      "sockets": []
+    },
+    "npc_caravan_guard": {
+      "category": "character",
+      "extends": "caravan_guard_archetype",
+      "displayName": "House Watchman / Caravan Guard",
+      "seed": 4421,
+      "materials": ["STEEL_DARK", "IRON_METAL", "WOOD_DARK"],
+      "traits": ["LEAN_CIVILIAN_ARCHETYPE"],
+      "sockets": [],
+      "materialOverrides": { "tunicColor": "#38414d" }
+    },
+    "enemy_archetype": {
+      "category": "character",
+      "displayName": "ENTROPY SHADE / HOSTILE WENDIGO",
+      "seed": 4403,
+      "materials": ["OBSIDIAN", "BASALT", "CRIMSON_GLASS", "TEAL_GLASS"],
+      "traits": ["JAGGED_THREAT_ARCHETYPE"],
+      "sockets": []
+    },
+    "entropy_shade_unit": {
+      "category": "character",
+      "extends": "enemy_archetype",
+      "displayName": "Wandering Entropy Shade",
+      "seed": 4431,
+      "materials": ["OBSIDIAN", "TEAL_GLASS"],
+      "traits": ["JAGGED_THREAT_ARCHETYPE"],
+      "sockets": [],
+      "materialOverrides": { "carapaceColor": "#141821", "boneColor": "#4b5563", "emissiveColor": "TEAL_GLASS" }
+    },
+    "hostile_wendigo": {
+      "category": "character",
+      "extends": "enemy_archetype",
+      "displayName": "Feral Wendigo / Blood Threat",
+      "seed": 4432,
+      "materials": ["OBSIDIAN", "CRIMSON_GLASS", "PALE_CAP"],
+      "traits": ["JAGGED_THREAT_ARCHETYPE"],
+      "sockets": [],
+      "materialOverrides": { "carapaceColor": "#1c1518", "boneColor": "#9ca3af", "emissiveColor": "CRIMSON_GLASS" }
     }
   }
 }

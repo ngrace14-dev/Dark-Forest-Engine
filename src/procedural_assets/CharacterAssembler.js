@@ -15,9 +15,12 @@ export class ArticulatedCharacterBuilder {
         this.sockets = {};
     }
 
-    addBoneSection(sectionId, label, pivotPos = [0, 0, 0], parentId = null, pivotRotDeg = [0, 0, 0]) {
+    addBoneSection(sectionId, label, pivotPos = [0, 0, 0], parentId = null, pivotRotDeg = [0, 0, 0], archetype = 'KNIGHT') {
+        if (archetype !== 'KNIGHT' && (sectionId === 'pauldron_L' || sectionId === 'pauldron_R')) {
+            return null;
+        }
         const idx = this.nodes.size;
-        const collector = new FacetCollector(this.seed + idx * 131, sectionId);
+        const collector = new FacetCollector(this.seed + idx * 131, sectionId, { architectureMode: false });
         this.nodes.set(sectionId, {
             id: sectionId,
             label,
@@ -36,7 +39,9 @@ export class ArticulatedCharacterBuilder {
     }
 
     addFacet(sectionId, type, props = {}, localOrigin = null, localRotDeg = null) {
-        return this.getCollector(sectionId).addFacet(type, props, localOrigin, localRotDeg);
+        const node = this.nodes.get(sectionId);
+        if (!node) return this;
+        return node.collector.addFacet(type, props, localOrigin, localRotDeg);
     }
 
     addSocket(socketName, boneId, localPos = [0, 0, 0], localRotDeg = [0, 0, 0]) {

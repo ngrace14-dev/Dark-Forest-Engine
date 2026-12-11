@@ -6,16 +6,16 @@ const HostileThreatsSystem = {
             id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO',
             x: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
             homeX: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
-            hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 7.4, active: false
+            hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 2.4, active: false
         },
         {
             id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO',
             x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
             homeX: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
-            hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 7.8, active: false
+            hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 2.5, active: false
         },
-        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 9.8, active: false },
-        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 10.2, active: false }
+        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 3.1, active: false },
+        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 3.3, active: false }
     ],
 
     findNearestThreat(x, z, maxDist = 8.0) {
@@ -73,8 +73,8 @@ const HostileThreatsSystem = {
 
             if (t.kind === 'CONTRACT_HUNTER') {
                 if (ContractHunterSystem.activeContract?.hunterStatus === 'AMBUSH_READY') {
-                    tx = px; tz = pz; spd = 11.2;
-                    if (dPlayer < 3.5 && t.atkCooldown <= 0) {
+                    tx = px; tz = pz; spd = 3.6;
+                    if (dPlayer < 2.2 && t.atkCooldown <= 0) {
                         t.atkCooldown = 2.2;
                         GameState.hp = Math.max(10, GameState.hp - 18);
                         if (GameState.hp <= 15) {
@@ -84,11 +84,11 @@ const HostileThreatsSystem = {
                     }
                 } else {
                     const ang = Math.atan2(t.z - pz, t.x - px);
-                    tx = px + Math.cos(ang) * 20; tz = pz + Math.sin(ang) * 20; spd = 8.4;
+                    tx = px + Math.cos(ang) * 14; tz = pz + Math.sin(ang) * 14; spd = 2.7;
                 }
             } else if (t.kind === 'HUNTSMAN') {
                 tx = px; tz = pz;
-                if (dPlayer < 3.8 && t.atkCooldown <= 0) {
+                if (dPlayer < 2.4 && t.atkCooldown <= 0) {
                     t.atkCooldown = 4.0;
                     const scorn = HuntsmanMantleSystem.inflictBeatdownAndScorn(GameState);
                     t.active = false;

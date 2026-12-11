@@ -481,3 +481,143 @@ export function buildPaleCapReliquary(seed = 4304) {
     grp.userData.itemCategory = 'commodity';
     return grp;
 }
+
+/**
+ * LEAN CIVILIAN / MERCHANT / COURIER ARCHETYPE (~28 facets vs 187 on Knight)
+ * Narrower shoulders, muted matte cloth/leather tunic, hood/cap (no plumes or armor plates),
+ * single carry cue (satchel, staff, lantern, or pack), same kinematic bone keys (torso, head, upperArm_L/R, upperLeg_L/R).
+ */
+export function buildVillagerArchetype(seed = 4401, opts = {}) {
+    const ov = opts.materialOverrides || {};
+    const tunic = { color: ov.tunicColor || '#5c4d3c', metalness: 0.02, roughness: 0.92 };
+    const cloak = { color: ov.cloakColor || '#3d4a3f', metalness: 0.02, roughness: 0.90 };
+    const hood = { color: ov.hoodColor || '#4a3b2c', metalness: 0.02, roughness: 0.90 };
+    const skin = { color: '#cfa17c', metalness: 0.02, roughness: 0.85 };
+    const leather = { color: '#3a281a', metalness: 0.04, roughness: 0.88 };
+    const wood = { color: '#6b4d34', metalness: 0.02, roughness: 0.90 };
+    const amber = { color: P.AMBER_GLASS, metalness: 0.1, roughness: 0.2, stainedGlass: true };
+    const carryCue = ov.carryCue || opts.carryCue || 'satchel';
+
+    const b = new ArticulatedCharacterBuilder('Character_CivilianVillager', seed);
+    b.addBoneSection('pelvis', 'Pelvis', [0, 1.56, 0], null);
+    b.addBoneSection('torso', 'Torso', [0, 0.44, 0], 'pelvis');
+    b.addBoneSection('head', 'Head & Hood', [0, 0.56, 0.02], 'torso');
+    b.addBoneSection('upperArm_L', 'Arm L', [-0.46, 0.18, 0.02], 'torso', [0, 0, -6]);
+    b.addBoneSection('upperArm_R', 'Arm R', [0.46, 0.18, 0.02], 'torso', [0, 0, 6]);
+    b.addBoneSection('thigh_L', 'Leg L', [-0.18, -0.14, 0], 'pelvis');
+    b.addBoneSection('thigh_R', 'Leg R', [0.18, -0.14, 0], 'pelvis');
+
+    b.addFacet('pelvis', 'cylinder', { pos: [0, 0, 0], scale: [0.58, 0.22, 0.40], ...leather });
+    b.addFacet('pelvis', 'trapezoid', { pos: [0, -0.22, 0], rot: [0, 0, 180], scale: [0.64, 0.36, 0.65], ...tunic });
+    b.addFacet('torso', 'trapezoid', { pos: [0, -0.02, 0], scale: [0.64, 0.78, 0.44], ...tunic });
+    b.addFacet('torso', 'trapezoid', { pos: [0, 0.12, -0.14], rot: [12, 0, 0], scale: [0.56, 0.58, 0.32], ...cloak });
+
+    b.addFacet('head', 'box', { pos: [0, 0.12, 0.02], scale: [0.34, 0.36, 0.34], ...skin });
+    b.addFacet('head', 'pentagon', { pos: [0, 0.22, -0.02], rot: [-8, 0, 0], scale: [0.42, 0.40, 0.85], ...hood });
+    b.addFacet('head', 'trapezoid', { pos: [0, 0.32, 0.05], rot: [18, 0, 0], scale: [0.38, 0.14, 0.45], ...hood });
+
+    for (const s of ['L', 'R']) {
+        b.addFacet(`upperArm_${s}`, 'cylinder', { pos: [0, -0.24, 0], scale: [0.16, 0.56, 0.16], ...tunic });
+        b.addFacet(`upperArm_${s}`, 'box', { pos: [0, -0.56, 0], scale: [0.13, 0.14, 0.13], ...skin });
+        b.addFacet(`thigh_${s}`, 'cylinder', { pos: [0, -0.48, 0], scale: [0.19, 0.96, 0.19], ...leather });
+        b.addFacet(`thigh_${s}`, 'box', { pos: [0, -0.98, 0.05], scale: [0.18, 0.14, 0.28], ...leather });
+    }
+
+    if (carryCue === 'pack') {
+        b.addFacet('torso', 'box', { pos: [0, 0.06, -0.32], scale: [0.46, 0.54, 0.26], ...leather });
+        b.addFacet('torso', 'cylinder', { pos: [0, 0.36, -0.30], rot: [0, 0, 90], scale: [0.16, 0.48, 0.16], ...cloak });
+    } else if (carryCue === 'staff') {
+        b.addFacet('upperArm_R', 'cylinder', { pos: [0.06, -0.22, 0.18], rot: [8, 0, 0], scale: [0.07, 1.85, 0.07], ...wood });
+        b.addFacet('upperArm_R', 'octahedron', { pos: [0.06, 0.72, 0.24], scale: [0.12, 0.18, 0.12], ...amber });
+    } else if (carryCue === 'lantern') {
+        b.addFacet('upperArm_L', 'box', { pos: [-0.04, -0.64, 0.18], scale: [0.14, 0.22, 0.14], ...amber });
+    } else {
+        b.addFacet('pelvis', 'box', { pos: [0.32, -0.08, 0.04], rot: [0, 0, -10], scale: [0.18, 0.30, 0.26], ...leather });
+    }
+
+    const rig = b.compileRig();
+    rig.userData.archetype = 'CIVILIAN';
+    return rig;
+}
+
+/**
+ * TOWN GUARD ARCHETYPE (~28 facets): Lean brigandine + plain kettle helm + spear/halberd (no gold/plumes)
+ */
+export function buildCaravanGuardArchetype(seed = 4402, opts = {}) {
+    const ov = opts.materialOverrides || {};
+    const brig = { color: ov.tunicColor || '#38414d', metalness: 0.28, roughness: 0.72 };
+    const iron = { color: '#525b66', metalness: 0.45, roughness: 0.55 };
+    const leather = { color: '#3b2c20', metalness: 0.04, roughness: 0.88 };
+    const wood = { color: '#593e28', metalness: 0.02, roughness: 0.90 };
+    const skin = { color: '#cfa17c', metalness: 0.02, roughness: 0.85 };
+
+    const b = new ArticulatedCharacterBuilder('Character_CaravanGuard', seed);
+    b.addBoneSection('pelvis', 'Pelvis', [0, 1.62, 0], null);
+    b.addBoneSection('torso', 'Torso', [0, 0.46, 0], 'pelvis');
+    b.addBoneSection('head', 'Kettle Helm', [0, 0.56, 0.02], 'torso');
+    b.addBoneSection('upperArm_L', 'Arm L', [-0.52, 0.20, 0.02], 'torso', [0, 0, -8]);
+    b.addBoneSection('upperArm_R', 'Arm R', [0.52, 0.20, 0.02], 'torso', [0, 0, 8]);
+    b.addBoneSection('thigh_L', 'Leg L', [-0.20, -0.14, 0], 'pelvis');
+    b.addBoneSection('thigh_R', 'Leg R', [0.20, -0.14, 0], 'pelvis');
+
+    b.addFacet('pelvis', 'cylinder', { pos: [0, 0, 0], scale: [0.64, 0.24, 0.44], ...leather });
+    b.addFacet('torso', 'trapezoid', { pos: [0, 0, 0], scale: [0.74, 0.82, 0.48], ...brig });
+    b.addFacet('torso', 'trapezoid', { pos: [0, 0.14, 0.18], scale: [0.54, 0.46, 0.20], ...iron });
+    b.addFacet('head', 'box', { pos: [0, 0.08, 0.02], scale: [0.34, 0.34, 0.34], ...skin });
+    b.addFacet('head', 'cone', { pos: [0, 0.30, 0], scale: [0.54, 0.24, 0.54], ...iron });
+
+    for (const s of ['L', 'R']) {
+        b.addFacet(`upperArm_${s}`, 'cylinder', { pos: [0, -0.24, 0], scale: [0.18, 0.58, 0.18], ...brig });
+        b.addFacet(`thigh_${s}`, 'cylinder', { pos: [0, -0.50, 0], scale: [0.21, 1.0, 0.21], ...leather });
+        b.addFacet(`thigh_${s}`, 'box', { pos: [0, -1.02, 0.06], scale: [0.20, 0.16, 0.30], ...iron });
+    }
+    b.addFacet('upperArm_L', 'hexagon', { pos: [-0.14, -0.44, 0.10], rot: [0, 90, 0], scale: [0.44, 0.44, 0.22], ...iron });
+    b.addFacet('upperArm_R', 'cylinder', { pos: [0.06, -0.05, 0.22], rot: [6, 0, 0], scale: [0.06, 2.35, 0.06], ...wood });
+    b.addFacet('upperArm_R', 'triangle', { pos: [0.06, 1.24, 0.34], rot: [6, 0, 0], scale: [0.16, 0.38, 0.12], ...iron });
+
+    const rig = b.compileRig();
+    rig.userData.archetype = 'GUARD';
+    return rig;
+}
+
+/**
+ * ENTROPY SHADE / HOSTILE WENDIGO ARCHETYPE (~22 facets)
+ * Jagged, desaturated obsidian/ash shards, horned skull crest, clawed limbs, eerie crimson/teal emissive core.
+ */
+export function buildEnemyArchetype(seed = 4403, opts = {}) {
+    const ov = opts.materialOverrides || {};
+    const carapace = { color: ov.carapaceColor || '#151922', metalness: 0.08, roughness: 0.80, allowCrystalRidge: true, normalIntensity: 0.22 };
+    const ashBone = { color: ov.boneColor || '#6b7280', metalness: 0.05, roughness: 0.72, allowCrystalRidge: true, normalIntensity: 0.18 };
+    const coreGlow = { color: ov.emissiveColor || P.CRIMSON_GLASS, metalness: 0.1, roughness: 0.16, stainedGlass: true };
+
+    const b = new ArticulatedCharacterBuilder('Character_EntropyThreat', seed);
+    b.addBoneSection('pelvis', 'Pelvis', [0, 1.66, 0], null);
+    b.addBoneSection('torso', 'Hunched Thorax', [0, 0.46, 0.08], 'pelvis', [14, 0, 0]);
+    b.addBoneSection('head', 'Horned Skull', [0, 0.56, 0.14], 'torso', [8, 0, 0]);
+    b.addBoneSection('upperArm_L', 'Claw Arm L', [-0.56, 0.24, 0.08], 'torso', [-18, 0, -16]);
+    b.addBoneSection('upperArm_R', 'Claw Arm R', [0.56, 0.24, 0.08], 'torso', [-18, 0, 16]);
+    b.addBoneSection('thigh_L', 'Stalker Leg L', [-0.22, -0.14, 0], 'pelvis');
+    b.addBoneSection('thigh_R', 'Stalker Leg R', [0.22, -0.14, 0], 'pelvis');
+
+    b.addFacet('pelvis', 'octahedron', { pos: [0, 0, 0], scale: [0.58, 0.36, 0.46], ...carapace });
+    b.addFacet('torso', 'octahedron', { pos: [0, 0.08, 0.04], scale: [0.42, 0.52, 0.32], ...coreGlow });
+    b.addFacet('torso', 'trapezoid', { pos: [0, 0.14, 0], scale: [0.84, 0.78, 0.52], ...carapace });
+    for (let sp = 0; sp < 4; sp++) {
+        b.addFacet('torso', 'triangle', { pos: [(sp - 1.5) * 0.22, 0.46, -0.22], rot: [-38, 0, (sp - 1.5) * 14], scale: [0.16, 0.65, 0.18], ...ashBone });
+    }
+
+    b.addFacet('head', 'octahedron', { pos: [0, 0.10, 0.04], scale: [0.36, 0.42, 0.38], ...ashBone });
+    b.addFacet('head', 'octahedron', { pos: [0, 0.08, 0.20], scale: [0.20, 0.12, 0.10], ...coreGlow });
+    b.addFacet('head', 'triangle', { pos: [-0.24, 0.44, -0.04], rot: [-14, 0, 26], scale: [0.14, 0.62, 0.16], ...carapace });
+    b.addFacet('head', 'triangle', { pos: [0.24, 0.48, -0.04], rot: [-14, 0, -22], scale: [0.14, 0.68, 0.16], ...carapace });
+
+    for (const s of ['L', 'R']) {
+        b.addFacet(`upperArm_${s}`, 'taperedBox', { pos: [0, -0.32, 0], scale: [0.18, 0.78, 0.18], ...carapace });
+        b.addFacet(`upperArm_${s}`, 'triangle', { pos: [0, -0.88, 0.10], rot: [22, 0, 180], scale: [0.18, 0.56, 0.16], ...ashBone });
+        b.addFacet(`thigh_${s}`, 'taperedBox', { pos: [0, -0.50, 0], scale: [0.22, 1.05, 0.22], ...carapace });
+    }
+
+    const rig = b.compileRig();
+    rig.userData.archetype = 'THREAT';
+    return rig;
+}

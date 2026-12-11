@@ -49,7 +49,7 @@ const NavigationAgendaSystem = {
         WorldNodesSystem.actors.forEach(a => {
             if (a.homeX === undefined) { a.homeX = a.x; a.homeZ = a.z; }
             if (!a.agenda) a.agenda = a.role === 'GUARD' ? 'PATROL' : (a.role === 'CARAVAN' || a.role === 'EMISSARY' ? 'CARAVAN_TRADE' : 'HOME_POST');
-            if (!a.speed) a.speed = a.role === 'GUARD' ? 8.2 : 5.5;
+            if (!a.speed) a.speed = a.role === 'GUARD' ? 2.6 : 1.8;
             if (a.koTimer === undefined) a.koTimer = 0;
             if (a.shadeCooldown === undefined) a.shadeCooldown = 0;
             if (a.tradeCooldown === undefined) a.tradeCooldown = 0;
@@ -128,11 +128,11 @@ const NavigationAgendaSystem = {
                 continue;
             }
 
-            let tx = a.homeX, tz = a.homeZ, spd = a.speed || 5.5;
+            let tx = a.homeX, tz = a.homeZ, spd = a.speed || 1.8;
             if (ShiftWaveSystem.active && !this.isAnchoredSafe(a.x, a.z)) {
                 a.agenda = 'EVACUATE_SHIFT';
                 const nearest = CHAINED_SETTLEMENTS_20.reduce((best, s) => Math.hypot(s.x - a.x, s.z - a.z) < Math.hypot(best.x - a.x, best.z - a.z) ? s : best, CHAINED_SETTLEMENTS_20[0]);
-                tx = nearest.x; tz = nearest.z; spd = 18.0;
+                tx = nearest.x; tz = nearest.z; spd = 5.8;
             } else if (a.agenda === 'EVACUATE_SHIFT' && !ShiftWaveSystem.active) {
                 a.agenda = a.route ? 'CARAVAN_TRADE' : (a.role === 'GUARD' ? 'PATROL' : 'HOME_POST');
             }
@@ -151,7 +151,7 @@ const NavigationAgendaSystem = {
             } else if (a.agenda === 'SEEK_GUARD') {
                 const g = WorldNodesSystem.getActor(a.targetGuardId) || this.findNearestGuard(a.x, a.z);
                 if (g && !g.isKO && !g.containedIn) {
-                    tx = g.x; tz = g.z; spd = 9.5;
+                    tx = g.x; tz = g.z; spd = 3.0;
                     if (Math.hypot(tx - a.x, tz - a.z) < 5.0) {
                         GameState.heat = Math.min(600, GameState.heat + 35);
                         GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
@@ -161,13 +161,13 @@ const NavigationAgendaSystem = {
                     }
                 } else a.agenda = 'COWARD_FLEE';
             } else if (a.agenda === 'COWARD_FLEE') {
-                tx = a.homeX + 18; tz = a.homeZ + 18; spd = 9.0;
+                tx = a.homeX + 18; tz = a.homeZ + 18; spd = 2.9;
             } else if (a.role === 'GUARD') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
                 const hostile = (!GameState.sensoryVoid && GameState.heat >= 100) || a.agenda === 'PURSUE_CRIMINAL';
                 if (hostile && dPlayer < 30) {
-                    tx = playerX; tz = playerZ; spd = 8.8;
-                    if (dPlayer < 3.6 && a.tradeCooldown <= 0) {
+                    tx = playerX; tz = playerZ; spd = 2.8;
+                    if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5; GameState.hp = Math.max(0, GameState.hp - 12);
                         events.push({ kind: 'GUARD_STRIKE', guard: a });
                     }

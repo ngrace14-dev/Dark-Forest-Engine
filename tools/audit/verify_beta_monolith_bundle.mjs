@@ -19,7 +19,7 @@ ctx.window = ctx;
 vm.runInNewContext(match[1], ctx);
 
 const loader = new ctx.BlueprintLoader();
-assert.equal(loader.listAssetIds().length, 98, 'Expected 98 embedded blueprints inside beta_monolith.html');
+assert.equal(loader.listAssetIds().length, 107, 'Expected 107 embedded blueprints inside beta_monolith.html');
 
 const capLayout = ctx.VillageLayoutEngine.generate(ctx.EMBEDDED_SETTLEMENT_LAYOUTS.settlements.capital_aethelgard);
 const capScene = ctx.VillageLayoutEngine.instantiateScene(capLayout, loader, { lod: 'TACTICAL' });
@@ -28,6 +28,22 @@ assert.ok(capScene.userData.layoutStats.drawCallCount <= 60);
 
 const knight = loader.instantiate('paladin_knight', { lod: 'HERO' });
 assert.ok(knight.userData.stats.facetCount >= 180);
+
+const villager = loader.instantiate('npc_villager_merchant', { lod: 'TACTICAL' });
+assert.equal(villager.userData.archetype, 'CIVILIAN');
+assert.ok(villager.userData.stats.facetCount <= 45, `Expected lean villager <= 45 facets, got ${villager.userData.stats.facetCount}`);
+
+const guard = loader.instantiate('npc_caravan_guard', { lod: 'TACTICAL' });
+assert.equal(guard.userData.archetype, 'GUARD');
+assert.ok(guard.userData.stats.facetCount <= 45);
+
+const shade = loader.instantiate('entropy_shade_unit', { lod: 'HERO' });
+assert.equal(shade.userData.archetype, 'THREAT');
+assert.ok(shade.userData.stats.facetCount <= 45);
+
+const thornLayout = ctx.VillageLayoutEngine.generate(ctx.EMBEDDED_SETTLEMENT_LAYOUTS.settlements.thornvale);
+const thornScene = ctx.VillageLayoutEngine.instantiateScene(thornLayout, loader, { lod: 'TACTICAL' });
+assert.ok(thornScene.children.some(c => c.name === 'Instanced_PropContactShadows'), 'Expected pooled prop ground contact shadows');
 
 ctx.CaravanLogisticsEngine.ensureInitialized();
 const tick = ctx.CaravanLogisticsEngine.advanceNetworkTick(1.0);
@@ -38,5 +54,8 @@ console.log('✅ beta_monolith.html VM Runtime Check PASSED:', {
     capBuildings: capScene.userData.layoutStats.buildings,
     capDrawCalls: capScene.userData.layoutStats.drawCallCount,
     knightFacets: knight.userData.stats.facetCount,
+    villagerFacets: villager.userData.stats.facetCount,
+    guardFacets: guard.userData.stats.facetCount,
+    shadeFacets: shade.userData.stats.facetCount,
     packetsDelivered: tick.packetsDelivered.length
 });

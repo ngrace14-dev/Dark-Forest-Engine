@@ -35,7 +35,10 @@ import {
     buildIronbarkBundle,
     buildSiphonVineFlask,
     buildSlagWeevilLantern,
-    buildPaleCapReliquary
+    buildPaleCapReliquary,
+    buildVillagerArchetype,
+    buildCaravanGuardArchetype,
+    buildEnemyArchetype
 } from './recipes/batch4_characters_items.js';
 import {
     buildRuinedBasilicaSpire,
@@ -179,7 +182,10 @@ export const CHARACTER_ITEM_DEFINITIONS = Object.freeze([
     { id: 'ironbark_bundle', category: 'commodity', name: 'IRONBARK BILLETS', seed: 4301, build: buildIronbarkBundle },
     { id: 'siphon_vine_flask', category: 'commodity', name: 'SIPHON-VINE COLD RESIN', seed: 4302, build: buildSiphonVineFlask },
     { id: 'slag_weevil_lantern', category: 'commodity', name: 'SLAG-WEEVIL FLUID LANTERN', seed: 4303, build: buildSlagWeevilLantern },
-    { id: 'pale_cap_reliquary', category: 'commodity', name: 'PALE CAP & BASALT TABLET', seed: 4304, build: buildPaleCapReliquary }
+    { id: 'pale_cap_reliquary', category: 'commodity', name: 'PALE CAP & BASALT TABLET', seed: 4304, build: buildPaleCapReliquary },
+    { id: 'villager_archetype', category: 'character', name: 'LEAN CIVILIAN TOWNSFOLK', seed: 4401, build: buildVillagerArchetype },
+    { id: 'caravan_guard_archetype', category: 'character', name: 'CARAVAN & TOWN GUARD', seed: 4402, build: buildCaravanGuardArchetype },
+    { id: 'enemy_archetype', category: 'character', name: 'ENTROPY SHADE / WENDIGO', seed: 4403, build: buildEnemyArchetype }
 ]);
 
 export const WORLD_ARCHITECTURE_DEFINITIONS = Object.freeze([

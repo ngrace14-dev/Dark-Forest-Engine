@@ -954,6 +954,37 @@ export const VillageLayoutEngine = {
             }
         }
 
+        for (const p of layout.props) {
+            // Skip shadow for flat ground overlays if any
+        }
+        if (useInstancing && layout.props.length > 0) {
+            const shadowGeo = new THREE.CircleGeometry(1.05, 10);
+            shadowGeo.rotateX(-Math.PI * 0.5);
+            const shadowMat = new THREE.MeshBasicMaterial({
+                color: 0x05070c,
+                transparent: true,
+                opacity: 0.48,
+                depthWrite: false
+            });
+            const shadowInst = new THREE.InstancedMesh(shadowGeo, shadowMat, layout.props.length);
+            shadowInst.name = `Instanced_PropContactShadows`;
+            shadowInst.renderOrder = 1;
+            for (let i = 0; i < layout.props.length; i++) {
+                const pr = layout.props[i];
+                dummy.position.set(pr.x, 0.028, pr.z);
+                dummy.rotation.set(0, 0, 0);
+                dummy.scale.set(1, 1, 1);
+                dummy.updateMatrix();
+                shadowInst.setMatrixAt(i, dummy.matrix);
+            }
+            shadowInst.instanceMatrix.needsUpdate = true;
+            shadowInst.computeBoundingBox();
+            shadowInst.computeBoundingSphere();
+            group.add(shadowInst);
+            instancedPoolCount++;
+            drawCallCount++;
+        }
+
         group.userData.layoutStats = {
             id: layout.id,
             mode: layout.mode,
