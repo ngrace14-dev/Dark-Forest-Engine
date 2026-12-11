@@ -5,7 +5,7 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 2a4d877a8799951d
+STATE_SIGNATURE: 831cb1aced0d6c03
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
@@ -21,9 +21,9 @@ MODULES:
   - 03e_living_world_nodes_and_dialogue.js | L108861..L109261 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
   - 03f_kenshi_emergent_agents_and_shift_wave.js | L109263..L109538 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
   - 03g_physical_threats_hunters_and_flora.js | L109540..L109697 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L109699..L110352 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L110354..L111351 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L111353..L111734 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 04_three_world_viewport.js   | L109699..L110363 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L110365..L111362 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L111364..L111745 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -109993,12 +109993,20 @@ const World3D = {
                 TAVERN: 'npc_villager_merchant'
             };
             const npcProtoCache = {};
+            const rebindClonedBones = (grp) => {
+                const bones = {};
+                grp.traverse((ch) => {
+                    if (ch.userData?.isBone && ch.name) bones[ch.name] = ch;
+                });
+                grp.userData.bones = bones;
+                return grp;
+            };
             WorldNodesSystem.actors.forEach(a => {
                 let m = null;
                 if (this.procLoader) {
                     const vId = npcVariants[a.role] || 'npc_courier_scribe';
                     if (!npcProtoCache[vId]) npcProtoCache[vId] = this.procLoader.instantiate(vId, { lod: 'TACTICAL' });
-                    m = npcProtoCache[vId].clone(true);
+                    m = rebindClonedBones(npcProtoCache[vId].clone(true));
                     m.scale.setScalar(0.40);
                     m.userData.baseY = 0;
                     m.userData.archetype = npcProtoCache[vId].userData.archetype || 'CIVILIAN';
@@ -110064,6 +110072,9 @@ const World3D = {
                 let m = null;
                 if (wendigoProto) {
                     m = wendigoProto.clone(true);
+                    const bones = {};
+                    m.traverse((ch) => { if (ch.userData?.isBone && ch.name) bones[ch.name] = ch; });
+                    m.userData.bones = bones;
                     m.scale.setScalar(th.kind === 'HUNTSMAN' ? 0.50 : 0.44);
                     m.position.set(th.x, 0, th.z);
                     this._attachContactShadow(m, 2.3, 0x991b1b);
@@ -110214,8 +110225,8 @@ const World3D = {
                     const nb = m.userData?.bones;
                     if (nb) {
                         const sw = Math.sin(t * 4.5 + idx) * 0.18;
-                        if (nb.thigh_L) nb.thigh_L.rotation.x = sw;
-                        if (nb.thigh_R) nb.thigh_R.rotation.x = -sw;
+                        if (nb.thigh_L?.rotation) nb.thigh_L.rotation.x = sw;
+                        if (nb.thigh_R?.rotation) nb.thigh_R.rotation.x = -sw;
                     }
                 }
             });
@@ -110270,8 +110281,8 @@ const World3D = {
                 const tb = m.userData?.bones;
                 if (tb) {
                     const sw = Math.sin(t * 8 + idx) * 0.35;
-                    if (tb.thigh_L) tb.thigh_L.rotation.x = sw;
-                    if (tb.thigh_R) tb.thigh_R.rotation.x = -sw;
+                    if (tb.thigh_L?.rotation) tb.thigh_L.rotation.x = sw;
+                    if (tb.thigh_R?.rotation) tb.thigh_R.rotation.x = -sw;
                 }
             });
         }

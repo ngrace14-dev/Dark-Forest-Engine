@@ -6,7 +6,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "BETA MONOLITH (PHASE 2.6)",
     "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
     "version": "2.6.0-beta",
-    "stateSignature": "2a4d877a8799951d",
+    "stateSignature": "831cb1aced0d6c03",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },

@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "2a4d877a8799951d",
+  "stateSignature": "831cb1aced0d6c03",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 111738,
+  "totalExportLines": 111749,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -137,10 +137,10 @@
     {
       "file": "modules/04_three_world_viewport.js",
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
-      "sourceLines": 653,
+      "sourceLines": 664,
       "exportLineRange": [
         109699,
-        110352
+        110363
       ]
     },
     {
@@ -148,8 +148,8 @@
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
       "sourceLines": 997,
       "exportLineRange": [
-        110354,
-        111351
+        110365,
+        111362
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 381,
       "exportLineRange": [
-        111353,
-        111734
+        111364,
+        111745
       ]
     }
   ]

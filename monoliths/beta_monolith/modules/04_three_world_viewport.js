@@ -295,12 +295,20 @@ const World3D = {
                 TAVERN: 'npc_villager_merchant'
             };
             const npcProtoCache = {};
+            const rebindClonedBones = (grp) => {
+                const bones = {};
+                grp.traverse((ch) => {
+                    if (ch.userData?.isBone && ch.name) bones[ch.name] = ch;
+                });
+                grp.userData.bones = bones;
+                return grp;
+            };
             WorldNodesSystem.actors.forEach(a => {
                 let m = null;
                 if (this.procLoader) {
                     const vId = npcVariants[a.role] || 'npc_courier_scribe';
                     if (!npcProtoCache[vId]) npcProtoCache[vId] = this.procLoader.instantiate(vId, { lod: 'TACTICAL' });
-                    m = npcProtoCache[vId].clone(true);
+                    m = rebindClonedBones(npcProtoCache[vId].clone(true));
                     m.scale.setScalar(0.40);
                     m.userData.baseY = 0;
                     m.userData.archetype = npcProtoCache[vId].userData.archetype || 'CIVILIAN';
@@ -366,6 +374,9 @@ const World3D = {
                 let m = null;
                 if (wendigoProto) {
                     m = wendigoProto.clone(true);
+                    const bones = {};
+                    m.traverse((ch) => { if (ch.userData?.isBone && ch.name) bones[ch.name] = ch; });
+                    m.userData.bones = bones;
                     m.scale.setScalar(th.kind === 'HUNTSMAN' ? 0.50 : 0.44);
                     m.position.set(th.x, 0, th.z);
                     this._attachContactShadow(m, 2.3, 0x991b1b);
@@ -516,8 +527,8 @@ const World3D = {
                     const nb = m.userData?.bones;
                     if (nb) {
                         const sw = Math.sin(t * 4.5 + idx) * 0.18;
-                        if (nb.thigh_L) nb.thigh_L.rotation.x = sw;
-                        if (nb.thigh_R) nb.thigh_R.rotation.x = -sw;
+                        if (nb.thigh_L?.rotation) nb.thigh_L.rotation.x = sw;
+                        if (nb.thigh_R?.rotation) nb.thigh_R.rotation.x = -sw;
                     }
                 }
             });
@@ -572,8 +583,8 @@ const World3D = {
                 const tb = m.userData?.bones;
                 if (tb) {
                     const sw = Math.sin(t * 8 + idx) * 0.35;
-                    if (tb.thigh_L) tb.thigh_L.rotation.x = sw;
-                    if (tb.thigh_R) tb.thigh_R.rotation.x = -sw;
+                    if (tb.thigh_L?.rotation) tb.thigh_L.rotation.x = sw;
+                    if (tb.thigh_R?.rotation) tb.thigh_R.rotation.x = -sw;
                 }
             });
         }

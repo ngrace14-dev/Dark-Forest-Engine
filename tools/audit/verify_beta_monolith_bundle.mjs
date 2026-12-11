@@ -16,7 +16,8 @@ const ctx = {
 ctx.globalThis = ctx;
 ctx.window = ctx;
 
-vm.runInNewContext(match[1], ctx);
+const vmCtx = vm.createContext(ctx);
+vm.runInContext(match[1], vmCtx);
 
 const loader = new ctx.BlueprintLoader();
 assert.equal(loader.listAssetIds().length, 107, 'Expected 107 embedded blueprints inside beta_monolith.html');
@@ -48,6 +49,47 @@ assert.ok(thornScene.children.some(c => c.name === 'Instanced_PropContactShadows
 ctx.CaravanLogisticsEngine.ensureInitialized();
 const tick = ctx.CaravanLogisticsEngine.advanceNetworkTick(1.0);
 assert.ok(tick.packetsDelivered.length >= 1, 'Expected carrier packets delivered inside beta_monolith bundle');
+
+// Full World3D.init() + updateCameraAndScene(1.0) smoke test inside VM with mock DOM/WebGLRenderer
+const mockEl = () => ({
+    innerHTML: '',
+    textContent: '',
+    style: {},
+    classList: { add: () => {}, remove: () => {}, toggle: () => {} },
+    appendChild: () => {},
+    addEventListener: () => {}
+});
+ctx.document = {
+    getElementById: () => mockEl(),
+    createElement: (tag) => tag === 'canvas'
+        ? { width: 64, height: 64, getContext: () => ({ createRadialGradient: () => ({ addColorStop: () => {} }), fillStyle: '', fillRect: () => {} }) }
+        : mockEl(),
+    addEventListener: () => {},
+    readyState: 'complete'
+};
+ctx.innerWidth = 1280;
+ctx.innerHeight = 720;
+ctx.devicePixelRatio = 1;
+ctx.addEventListener = () => {};
+try {
+    vm.runInContext(`
+        Object.defineProperty(THREE, 'WebGLRenderer', {
+            configurable: true,
+            value: class {
+                constructor() { this.domElement = { style: {} }; this.shadowMap = {}; }
+                setSize() {}
+                setPixelRatio() {}
+                render() {}
+            }
+        });
+        World3D.init();
+        World3D.updateCameraAndScene(1.0);
+        World3D.updateCameraAndScene(2.0);
+    `, vmCtx);
+} catch (err) {
+    console.error('WORLD3D VM ERROR:', err?.stack || err);
+    process.exit(1);
+}
 
 console.log('✅ beta_monolith.html VM Runtime Check PASSED:', {
     blueprints: loader.listAssetIds().length,
