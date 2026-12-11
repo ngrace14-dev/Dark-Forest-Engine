@@ -1,0 +1,1051 @@
+{
+  "$schema": "dark-forest-blueprint-manifest-v1",
+  "version": "1.0.0",
+  "styleGuide": {
+    "gridSnapMeters": 0.5,
+    "shadeJitterMax": 0.06,
+    "tiltJitterDegMax": 2.5,
+    "bevelDefaults": {
+      "depth": 0.14,
+      "bevelSize": 0.035,
+      "bevelThickness": 0.045
+    },
+    "buildingConstraints": {
+      "minPrimitives": 400,
+      "maxMergedMeshes": 6,
+      "tileSizeMeters": 12.0,
+      "gridSpacingMeters": 8.0
+    },
+    "allowedFacetTypes": [
+      "triangle",
+      "trapezoid",
+      "pentagon",
+      "hexagon",
+      "octagon",
+      "chevron",
+      "octahedron",
+      "diamond",
+      "rhombus",
+      "pyramid",
+      "prism",
+      "box",
+      "cylinder",
+      "cone",
+      "sphere",
+      "icosahedron",
+      "torus",
+      "taperedBox",
+      "capsule"
+    ]
+  },
+  "materialTokens": {
+    "STONE_BASE": { "hex": "#5A636D", "roughness": 0.88, "metalness": 0.08 },
+    "STONE_BRICK": { "hex": "#7D848C", "roughness": 0.88, "metalness": 0.08 },
+    "WOOD_DARK": { "hex": "#4A3321", "roughness": 0.85, "metalness": 0.05 },
+    "WOOD_LIGHT": { "hex": "#7D5B3E", "roughness": 0.85, "metalness": 0.05 },
+    "THATCH": { "hex": "#D1A354", "roughness": 0.92, "metalness": 0.02 },
+    "ROOF_TILE": { "hex": "#9E4E38", "roughness": 0.84, "metalness": 0.06 },
+    "BRICK": { "hex": "#AB5A42", "roughness": 0.86, "metalness": 0.05 },
+    "IRON_METAL": { "hex": "#2F3338", "roughness": 0.42, "metalness": 0.78 },
+    "WATER": { "hex": "#3D7F99", "roughness": 0.22, "metalness": 0.05, "translucent": true },
+    "CLOTH": { "hex": "#E0D1B8", "roughness": 0.90, "metalness": 0.02 },
+    "COPPER": { "hex": "#B05C38", "roughness": 0.34, "metalness": 0.72 },
+    "STEEL_BRIGHT": { "hex": "#E2E8F0", "roughness": 0.22, "metalness": 0.80 },
+    "STEEL_MID": { "hex": "#94A3B8", "roughness": 0.28, "metalness": 0.76 },
+    "STEEL_DARK": { "hex": "#334155", "roughness": 0.42, "metalness": 0.65 },
+    "GOLD_TRIM": { "hex": "#EAB308", "roughness": 0.20, "metalness": 0.86 },
+    "OBSIDIAN": { "hex": "#090D16", "roughness": 0.80, "metalness": 0.20 },
+    "SAPPHIRE_GLASS": { "hex": "#2563EB", "roughness": 0.16, "metalness": 0.25, "stainedGlass": true },
+    "SKY_GLASS": { "hex": "#38BDF8", "roughness": 0.15, "metalness": 0.30, "stainedGlass": true },
+    "CRIMSON_GLASS": { "hex": "#DC2626", "roughness": 0.20, "metalness": 0.22, "stainedGlass": true },
+    "AMBER_GLASS": { "hex": "#D97706", "roughness": 0.25, "metalness": 0.55, "stainedGlass": true },
+    "TEAL_GLASS": { "hex": "#0D9488", "roughness": 0.18, "metalness": 0.25, "stainedGlass": true },
+    "IRONBARK": { "hex": "#3D2E28", "roughness": 0.78, "metalness": 0.10 },
+    "SIPHON_RESIN": { "hex": "#39B3A4", "roughness": 0.16, "metalness": 0.20, "stainedGlass": true },
+    "SLAG_FLUID": { "hex": "#FF7B29", "roughness": 0.14, "metalness": 0.22, "stainedGlass": true },
+    "PALE_CAP": { "hex": "#DCE6E8", "roughness": 0.48, "metalness": 0.12 },
+    "BASALT": { "hex": "#2A2E35", "roughness": 0.72, "metalness": 0.18 }
+  },
+  "traits": {
+    "MASONRY_CORNER_QUOINS": { "description": "Alternating long/short corner stone blocks with shade jitter" },
+    "SHINGLED_GABLE_ROOF": { "description": "Rafters + staggered roof shake courses (+/- 2.2 deg pitch jitter) + ridge log" },
+    "HALF_TIMBER_JOINERY": { "description": "Mortised timber bays with 6-sided dowel pegs and iron L-straps" },
+    "ARCHED_VOUSSOIR_PORTAL": { "description": "9 radial tapered arch stones with oversized keystone" },
+    "KINETIC_MECHANICAL": { "description": "Dedicated child kinematic subgroup tagged with userData.kinematic" },
+    "FACETED_PLATE_ARMOR": { "description": "9-section beveled polygon & diamond facet rig with articulated bones" },
+    "HERALDIC_LOADOUT": { "description": "Equipped heater shield and broadsword attached to hand sockets" },
+    "LORE_COMMODITY": { "description": "Canonical Dark Forest trade monopoly item (non-generic resource)" },
+    "SACRED_GOTHIC_FACET": { "description": "Stained-glass Gothic masonry constructed from beveled trapezoids, pentagons, octagons, and lancet triangles" },
+    "FORTIFICATION_FACET": { "description": "Defensive bastion masonry with battered talus plinths, machicolations, portcullis lattice, and iron spikes" },
+    "TOWN_FACET_BUILDING": { "description": "Grimdark civilian town structure with jetty half-timbering, diamond slates, and crooked silhouettes" },
+    "CATACOMB_MODULAR_KIT": { "description": "Subterranean burial crypt arch, rib vaulting, spiral stair, and effigy pillar modules" },
+    "DUNGEON_SEWER_KIT": { "description": "Dungeon prison cell, shackle wall, barrel-vault drain, pipe manifold, and sluice control kits" },
+    "BLIGHTED_FOLIAGE_FACET": { "description": "Gnarled trees, briar brambles, and bioluminescent mushrooms with LOD thorn/gill culling" },
+    "GEOLOGY_TERRAIN_FACET": { "description": "Faceted slate spires, mossy boulders, cave arches, and road/decal overlays" },
+    "NECROTIC_RELIQUARY_FACET": { "description": "Penitential shrines, obsidian altars, bone vaults, and skull-fused masonry" },
+    "ELDRITCH_CORRUPTION_FACET": { "description": "Chitinous carapace plates, sludge veins, spore pods, and floating obsidian monoliths" },
+    "INTERACTIVE_PROP_FACET": { "description": "Loot chests, sarcophagi, casks, amphoras, crates, and barricades with distance culling" },
+    "LIGHTING_WAYPOINT_FACET": { "description": "Braziers, sconces, candle clusters, street lamps, and runic waypoint obelisks" }
+  },
+  "assets": {
+    "watermill": {
+      "category": "industry_building",
+      "displayName": "WATERMILL & GRAIN MILL",
+      "seed": 101,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "THATCH", "WATER", "IRON_METAL", "CLOTH"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "HALF_TIMBER_JOINERY", "ARCHED_VOUSSOIR_PORTAL", "KINETIC_MECHANICAL"],
+      "sockets": ["foundation", "waterwheel", "chimney", "entrance", "sluice"]
+    },
+    "blacksmith": {
+      "category": "industry_building",
+      "displayName": "BLACKSMITH & SMELTER",
+      "seed": 202,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "ROOF_TILE", "BRICK", "IRON_METAL", "WATER"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "ARCHED_VOUSSOIR_PORTAL", "KINETIC_MECHANICAL"],
+      "sockets": ["foundation", "chimney", "smelter", "entrance"]
+    },
+    "windmill": {
+      "category": "industry_building",
+      "displayName": "WINDMILL",
+      "seed": 303,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "ROOF_TILE", "CLOTH", "IRON_METAL"],
+      "traits": ["ARCHED_VOUSSOIR_PORTAL", "KINETIC_MECHANICAL"],
+      "sockets": ["foundation", "sails", "tailpole", "entrance"]
+    },
+    "sawmill": {
+      "category": "industry_building",
+      "displayName": "LUMBER MILL & SAWMILL",
+      "seed": 404,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "IRON_METAL"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "KINETIC_MECHANICAL"],
+      "sockets": ["foundation", "conveyor", "logstack", "entrance"]
+    },
+    "brewery": {
+      "category": "industry_building",
+      "displayName": "BREWERY & MALT HOUSE",
+      "seed": 505,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BRICK", "COPPER", "WOOD_DARK", "WOOD_LIGHT", "ROOF_TILE", "IRON_METAL"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "HALF_TIMBER_JOINERY", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["foundation", "chimney", "vats", "entrance"]
+    },
+    "tannery": {
+      "category": "industry_building",
+      "displayName": "TANNERY & LEATHERWORKER",
+      "seed": 606,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "WATER", "CLOTH"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "HALF_TIMBER_JOINERY"],
+      "sockets": ["foundation", "vats", "racks", "entrance"]
+    },
+    "stonemason": {
+      "category": "industry_building",
+      "displayName": "STONE MASON & QUARRY SHED",
+      "seed": 707,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "IRON_METAL"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "KINETIC_MECHANICAL"],
+      "sockets": ["foundation", "crane", "chimney", "entrance"]
+    },
+    "bakery": {
+      "category": "industry_building",
+      "displayName": "BAKERY & FLOUR STORE",
+      "seed": 808,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BRICK", "WOOD_DARK", "WOOD_LIGHT", "ROOF_TILE", "CLOTH"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "HALF_TIMBER_JOINERY", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["foundation", "oven", "chimney", "dock"]
+    },
+    "weaver": {
+      "category": "industry_building",
+      "displayName": "WEAVER & CLOTHIER",
+      "seed": 909,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "THATCH", "CLOTH"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "HALF_TIMBER_JOINERY", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["foundation", "loom", "dyeyard", "entrance"]
+    },
+    "alchemist": {
+      "category": "industry_building",
+      "displayName": "ALCHEMIST & APOTHECARY",
+      "seed": 1010,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "COPPER", "WATER", "CLOTH"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "HALF_TIMBER_JOINERY", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["foundation", "alembic", "chimney", "entrance"]
+    },
+    "cooperage": {
+      "category": "industry_building",
+      "displayName": "COOPERAGE & CARTSMITH",
+      "seed": 1111,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "ROOF_TILE", "IRON_METAL"],
+      "traits": ["MASONRY_CORNER_QUOINS", "SHINGLED_GABLE_ROOF", "HALF_TIMBER_JOINERY", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["foundation", "wagon", "chimney", "entrance"]
+    },
+    "fishery": {
+      "category": "industry_building",
+      "displayName": "FISHERY & SMOKEHOUSE",
+      "seed": 1212,
+      "materials": ["STONE_BASE", "WOOD_DARK", "WOOD_LIGHT", "ROOF_TILE", "WATER"],
+      "traits": ["SHINGLED_GABLE_ROOF", "HALF_TIMBER_JOINERY"],
+      "sockets": ["foundation", "dock", "chimney", "smokehouse"]
+    },
+    "paladin_knight": {
+      "category": "character",
+      "displayName": "STAINED-GLASS PALADIN KNIGHT",
+      "seed": 4200,
+      "materials": ["STEEL_BRIGHT", "STEEL_MID", "STEEL_DARK", "GOLD_TRIM", "SAPPHIRE_GLASS", "CRIMSON_GLASS", "AMBER_GLASS"],
+      "traits": ["FACETED_PLATE_ARMOR", "HERALDIC_LOADOUT"],
+      "sockets": ["head_crest", "shield_mount", "weapon_mount", "back_cape"],
+      "materialOverrides": {}
+    },
+    "npc_knight_silverlance": {
+      "category": "character",
+      "extends": "paladin_knight",
+      "displayName": "Silverlance Knight (House Aethel)",
+      "seed": 4210,
+      "materials": ["STEEL_BRIGHT", "GOLD_TRIM", "SKY_GLASS", "SAPPHIRE_GLASS"],
+      "traits": ["FACETED_PLATE_ARMOR", "HERALDIC_LOADOUT"],
+      "sockets": ["head_crest", "shield_mount", "weapon_mount", "back_cape"],
+      "materialOverrides": {
+        "primaryMetal": "STEEL_BRIGHT",
+        "trimMetal": "GOLD_TRIM",
+        "accentGlass": "SKY_GLASS",
+        "cloakPrimary": "SAPPHIRE_GLASS",
+        "cloakSecondary": "STEEL_BRIGHT"
+      }
+    },
+    "npc_soldier_vaelgard": {
+      "category": "character",
+      "extends": "paladin_knight",
+      "displayName": "Vaelgard Pikeman (House Terminus)",
+      "seed": 4220,
+      "materials": ["STEEL_MID", "STEEL_DARK", "IRON_METAL", "AMBER_GLASS"],
+      "traits": ["FACETED_PLATE_ARMOR"],
+      "sockets": ["head_crest", "shield_mount", "weapon_mount", "back_cape"],
+      "equipWeapons": true,
+      "materialOverrides": {
+        "primaryMetal": "STEEL_MID",
+        "trimMetal": "IRON_METAL",
+        "accentGlass": "AMBER_GLASS",
+        "cloakPrimary": "STEEL_DARK",
+        "cloakSecondary": "BASALT"
+      }
+    },
+    "npc_mage_astral": {
+      "category": "character",
+      "extends": "paladin_knight",
+      "displayName": "Astral Battle-Mage (Barrier Order)",
+      "seed": 4230,
+      "materials": ["GOLD_TRIM", "SKY_GLASS", "TEAL_GLASS", "OBSIDIAN"],
+      "traits": ["FACETED_PLATE_ARMOR"],
+      "sockets": ["head_crest", "shield_mount", "weapon_mount", "back_cape"],
+      "equipWeapons": false,
+      "materialOverrides": {
+        "primaryMetal": "OBSIDIAN",
+        "trimMetal": "GOLD_TRIM",
+        "accentGlass": "SKY_GLASS",
+        "cloakPrimary": "TEAL_GLASS",
+        "cloakSecondary": "SAPPHIRE_GLASS"
+      }
+    },
+    "npc_bandit_ironfang": {
+      "category": "character",
+      "extends": "paladin_knight",
+      "displayName": "Ironfang Brigand",
+      "seed": 4240,
+      "materials": ["IRON_METAL", "BASALT", "CRIMSON_GLASS", "COPPER"],
+      "traits": ["FACETED_PLATE_ARMOR", "HERALDIC_LOADOUT"],
+      "sockets": ["head_crest", "shield_mount", "weapon_mount", "back_cape"],
+      "materialOverrides": {
+        "primaryMetal": "IRON_METAL",
+        "trimMetal": "COPPER",
+        "accentGlass": "CRIMSON_GLASS",
+        "cloakPrimary": "BASALT",
+        "cloakSecondary": "CRIMSON_GLASS"
+      }
+    },
+    "heater_shield": {
+      "category": "shield",
+      "displayName": "HERALDIC HEATER SHIELD",
+      "seed": 4101,
+      "materials": ["GOLD_TRIM", "STEEL_MID", "SAPPHIRE_GLASS", "CRIMSON_GLASS"],
+      "traits": ["HERALDIC_LOADOUT"],
+      "sockets": []
+    },
+    "paladin_sword": {
+      "category": "weapon",
+      "displayName": "PALADIN BROAD SWORD",
+      "seed": 4102,
+      "materials": ["STEEL_BRIGHT", "STEEL_MID", "GOLD_TRIM", "SKY_GLASS"],
+      "traits": ["HERALDIC_LOADOUT"],
+      "sockets": []
+    },
+    "ironbark_bundle": {
+      "category": "commodity",
+      "displayName": "IRONBARK BILLETS",
+      "seed": 4301,
+      "materials": ["IRONBARK", "IRON_METAL", "AMBER_GLASS", "GOLD_TRIM"],
+      "traits": ["LORE_COMMODITY"],
+      "sockets": []
+    },
+    "siphon_vine_flask": {
+      "category": "commodity",
+      "displayName": "SIPHON-VINE COLD RESIN",
+      "seed": 4302,
+      "materials": ["SIPHON_RESIN", "GOLD_TRIM", "STEEL_BRIGHT"],
+      "traits": ["LORE_COMMODITY"],
+      "sockets": []
+    },
+    "slag_weevil_lantern": {
+      "category": "commodity",
+      "displayName": "SLAG-WEEVIL FLUID LANTERN",
+      "seed": 4303,
+      "materials": ["SLAG_FLUID", "STEEL_DARK", "GOLD_TRIM"],
+      "traits": ["LORE_COMMODITY"],
+      "sockets": []
+    },
+    "pale_cap_reliquary": {
+      "category": "commodity",
+      "displayName": "PALE CAP & BASALT TABLET",
+      "seed": 4304,
+      "materials": ["PALE_CAP", "BASALT", "SKY_GLASS"],
+      "traits": ["LORE_COMMODITY"],
+      "sockets": []
+    },
+    "ruined_basilica_spire": {
+      "category": "sacred_architecture",
+      "displayName": "RUINED GOTHIC BASILICA SPIRE",
+      "seed": 5001,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "GOLD_TRIM", "OBSIDIAN", "STEEL_DARK"],
+      "traits": ["SACRED_GOTHIC_FACET"],
+      "sockets": ["base", "spire_top"]
+    },
+    "defiled_stained_glass_archway": {
+      "category": "sacred_architecture",
+      "displayName": "DEFILED STAINED-GLASS ARCHWAY",
+      "seed": 5002,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "GOLD_TRIM", "SAPPHIRE_GLASS", "CRIMSON_GLASS", "AMBER_GLASS", "TEAL_GLASS", "SKY_GLASS"],
+      "traits": ["SACRED_GOTHIC_FACET", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["base", "portal_center"]
+    },
+    "monolithic_flying_buttress": {
+      "category": "sacred_architecture",
+      "displayName": "MONOLITHIC FLYING BUTTRESS",
+      "seed": 5003,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "GOLD_TRIM"],
+      "traits": ["SACRED_GOTHIC_FACET"],
+      "sockets": ["base", "wall_anchor"]
+    },
+    "stone_ossuary_vault_entrance": {
+      "category": "sacred_architecture",
+      "displayName": "STONE OSSUARY VAULT ENTRANCE",
+      "seed": 5004,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "OBSIDIAN", "PALE_CAP", "GOLD_TRIM", "CRIMSON_GLASS"],
+      "traits": ["SACRED_GOTHIC_FACET", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["base", "portal_center"]
+    },
+    "domed_mausoleum_tomb": {
+      "category": "sacred_architecture",
+      "displayName": "DOMED MAUSOLEUM TOMB",
+      "seed": 5005,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "OBSIDIAN", "GOLD_TRIM", "AMBER_GLASS"],
+      "traits": ["SACRED_GOTHIC_FACET"],
+      "sockets": ["base", "entrance"]
+    },
+    "barbican_gatehouse": {
+      "category": "fortification",
+      "displayName": "BARBICAN GATEHOUSE",
+      "seed": 5006,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "OBSIDIAN", "IRON_METAL", "STEEL_BRIGHT"],
+      "traits": ["FORTIFICATION_FACET", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["base", "gate_passage", "wall_L", "wall_R"]
+    },
+    "spiked_curtain_wall": {
+      "category": "fortification",
+      "displayName": "SPIKED CURTAIN WALL SEGMENT",
+      "seed": 5007,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "IRON_METAL", "STEEL_BRIGHT"],
+      "traits": ["FORTIFICATION_FACET"],
+      "sockets": ["base", "link_L", "link_R"]
+    },
+    "garrison_watchtower": {
+      "category": "fortification",
+      "displayName": "GARRISON WATCHTOWER",
+      "seed": 5008,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "WOOD_DARK", "WOOD_LIGHT", "IRON_METAL", "GOLD_TRIM", "OBSIDIAN"],
+      "traits": ["FORTIFICATION_FACET"],
+      "sockets": ["base", "watch_deck"]
+    },
+    "iron_drawbridge_rampart": {
+      "category": "fortification",
+      "displayName": "IRON DRAWBRIDGE RAMPART",
+      "seed": 5009,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "OBSIDIAN", "WOOD_DARK", "IRON_METAL", "STEEL_DARK", "STEEL_BRIGHT", "GOLD_TRIM"],
+      "traits": ["FORTIFICATION_FACET", "KINETIC_MECHANICAL"],
+      "sockets": ["base", "hinge_pivot"]
+    },
+    "battlement_corner_bastion": {
+      "category": "fortification",
+      "displayName": "BATTLEMENT CORNER BASTION",
+      "seed": 5010,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "OBSIDIAN"],
+      "traits": ["FORTIFICATION_FACET", "MASONRY_CORNER_QUOINS"],
+      "sockets": ["base", "prow_bartizan"]
+    },
+    "timber_apothecary": {
+      "category": "town_building",
+      "displayName": "TIMBER APOTHECARY",
+      "seed": 5011,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 85,
+      "materials": ["STONE_BASE", "STONE_BRICK", "WOOD_DARK", "WOOD_LIGHT", "CLOTH", "STEEL_DARK", "ROOF_TILE", "IRON_METAL", "TEAL_GLASS", "AMBER_GLASS"],
+      "traits": ["TOWN_FACET_BUILDING", "HALF_TIMBER_JOINERY"],
+      "sockets": ["base", "entrance"]
+    },
+    "blacksmith_forge_smelter": {
+      "category": "town_building",
+      "displayName": "BLACKSMITH FORGE & SMELTER",
+      "seed": 5012,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 85,
+      "materials": ["STONE_BASE", "STONE_BRICK", "IRON_METAL", "STEEL_DARK", "STEEL_BRIGHT", "WOOD_DARK", "SLAG_FLUID", "WATER"],
+      "traits": ["TOWN_FACET_BUILDING"],
+      "sockets": ["base", "anvil"]
+    },
+    "plague_infirmary": {
+      "category": "town_building",
+      "displayName": "PLAGUE INFIRMARY",
+      "seed": 5013,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 85,
+      "materials": ["STONE_BASE", "CLOTH", "WOOD_DARK", "WOOD_LIGHT", "OBSIDIAN", "STEEL_DARK", "BASALT"],
+      "traits": ["TOWN_FACET_BUILDING"],
+      "sockets": ["base", "entrance"]
+    },
+    "sunken_townhouse_facade": {
+      "category": "town_building",
+      "displayName": "SUNKEN TOWNHOUSE FACADE",
+      "seed": 5014,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 85,
+      "materials": ["STONE_BASE", "STONE_BRICK", "OBSIDIAN", "WOOD_DARK", "AMBER_GLASS"],
+      "traits": ["TOWN_FACET_BUILDING"],
+      "sockets": ["base", "entrance"]
+    },
+    "weathered_stone_watermill": {
+      "category": "town_building",
+      "displayName": "WEATHERED STONE WATERMILL",
+      "seed": 5015,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 85,
+      "materials": ["STONE_BASE", "WOOD_DARK", "WOOD_LIGHT", "STEEL_DARK", "IRON_METAL", "WATER"],
+      "traits": ["TOWN_FACET_BUILDING", "KINETIC_MECHANICAL"],
+      "sockets": ["base", "waterwheel"]
+    },
+    "wall_niche_burial_arch": {
+      "category": "catacomb_kit",
+      "displayName": "WALL NICHE BURIAL ARCH",
+      "seed": 5016,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["STONE_BASE", "STONE_BRICK", "OBSIDIAN", "GOLD_TRIM", "PALE_CAP"],
+      "traits": ["CATACOMB_MODULAR_KIT", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["base"]
+    },
+    "vaulted_crypt_corner": {
+      "category": "catacomb_kit",
+      "displayName": "VAULTED CRYPT CORNER",
+      "seed": 5017,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["STONE_BASE", "STONE_BRICK", "GOLD_TRIM"],
+      "traits": ["CATACOMB_MODULAR_KIT"],
+      "sockets": ["base", "vault_boss"]
+    },
+    "statue_crypt_pillar": {
+      "category": "catacomb_kit",
+      "displayName": "STATUE CRYPT PILLAR",
+      "seed": 5018,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "PALE_CAP", "OBSIDIAN", "GOLD_TRIM"],
+      "traits": ["CATACOMB_MODULAR_KIT"],
+      "sockets": ["base"]
+    },
+    "spiral_stone_staircase": {
+      "category": "catacomb_kit",
+      "displayName": "SPIRAL STONE STAIRCASE",
+      "seed": 5019,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "GOLD_TRIM"],
+      "traits": ["CATACOMB_MODULAR_KIT"],
+      "sockets": ["base", "top_landing"]
+    },
+    "sarcophagus_chamber_alcove": {
+      "category": "catacomb_kit",
+      "displayName": "SARCOPHAGUS CHAMBER ALCOVE",
+      "seed": 5020,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "GOLD_TRIM"],
+      "traits": ["CATACOMB_MODULAR_KIT"],
+      "sockets": ["base", "sarcophagus_center"]
+    },
+    "iron_cell_door_frame": {
+      "category": "dungeon_kit",
+      "displayName": "IRON CELL DOOR FRAME",
+      "seed": 5021,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["STONE_BASE", "STONE_BRICK", "IRON_METAL", "STEEL_DARK", "GOLD_TRIM", "OBSIDIAN"],
+      "traits": ["DUNGEON_SEWER_KIT", "KINETIC_MECHANICAL"],
+      "sockets": ["base", "door_hinge"]
+    },
+    "damp_wall_with_shackles": {
+      "category": "dungeon_kit",
+      "displayName": "DAMP WALL WITH SHACKLES",
+      "seed": 5022,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "OBSIDIAN", "IRON_METAL", "STEEL_DARK", "STEEL_BRIGHT"],
+      "traits": ["DUNGEON_SEWER_KIT"],
+      "sockets": ["base"]
+    },
+    "subterranean_guard_alcove": {
+      "category": "dungeon_kit",
+      "displayName": "SUBTERRANEAN GUARD ALCOVE",
+      "seed": 5023,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["STONE_BASE", "STONE_BRICK", "IRON_METAL", "WOOD_DARK", "WOOD_LIGHT", "STEEL_BRIGHT"],
+      "traits": ["DUNGEON_SEWER_KIT"],
+      "sockets": ["base", "weapon_rack"]
+    },
+    "drainage_grate_floor_tile": {
+      "category": "dungeon_kit",
+      "displayName": "DRAINAGE GRATE FLOOR TILE",
+      "seed": 5024,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["STONE_BASE", "STONE_BRICK", "OBSIDIAN", "IRON_METAL", "STEEL_DARK", "TEAL_GLASS"],
+      "traits": ["DUNGEON_SEWER_KIT"],
+      "sockets": ["base"]
+    },
+    "raised_interrogation_platform": {
+      "category": "dungeon_kit",
+      "displayName": "RAISED INTERROGATION PLATFORM",
+      "seed": 5025,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["STONE_BASE", "STONE_BRICK", "IRON_METAL", "STEEL_DARK", "GOLD_TRIM"],
+      "traits": ["DUNGEON_SEWER_KIT"],
+      "sockets": ["base", "dais_center"]
+    },
+    "vaulted_brick_drain_tunnel": {
+      "category": "sewer_kit",
+      "displayName": "VAULTED BRICK DRAIN TUNNEL",
+      "seed": 5026,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 50,
+      "materials": ["BRICK", "STONE_BASE", "STONE_BRICK", "BASALT", "TEAL_GLASS"],
+      "traits": ["DUNGEON_SEWER_KIT"],
+      "sockets": ["base", "tunnel_north", "tunnel_south"]
+    },
+    "rusted_pipe_manifold": {
+      "category": "sewer_kit",
+      "displayName": "RUSTED PIPE MANIFOLD",
+      "seed": 5027,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["IRON_METAL", "STEEL_DARK", "COPPER", "GOLD_TRIM"],
+      "traits": ["DUNGEON_SEWER_KIT"],
+      "sockets": ["base", "pipe_L", "pipe_R"]
+    },
+    "aqueduct_pillar_arch": {
+      "category": "sewer_kit",
+      "displayName": "AQUEDUCT PILLAR ARCH",
+      "seed": 5028,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 90,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "GOLD_TRIM", "WATER"],
+      "traits": ["DUNGEON_SEWER_KIT", "ARCHED_VOUSSOIR_PORTAL"],
+      "sockets": ["base", "channel_L", "channel_R"]
+    },
+    "sluice_gate_control_frame": {
+      "category": "sewer_kit",
+      "displayName": "SLUICE GATE CONTROL FRAME",
+      "seed": 5029,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["STONE_BASE", "STONE_BRICK", "IRON_METAL", "STEEL_DARK", "STEEL_BRIGHT", "GOLD_TRIM"],
+      "traits": ["DUNGEON_SEWER_KIT", "KINETIC_MECHANICAL"],
+      "sockets": ["base", "gate_leaf"]
+    },
+    "slime_inspection_walkway": {
+      "category": "sewer_kit",
+      "displayName": "SLIME INSPECTION WALKWAY",
+      "seed": 5030,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["WOOD_DARK", "WOOD_LIGHT", "IRON_METAL", "TEAL_GLASS"],
+      "traits": ["DUNGEON_SEWER_KIT"],
+      "sockets": ["base", "walk_north", "walk_south"]
+    },
+    "gnarled_dead_oak": {
+      "category": "foliage",
+      "displayName": "GNARLED DEAD OAK",
+      "seed": 5031,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 75,
+      "materials": ["WOOD_DARK", "WOOD_LIGHT", "IRONBARK"],
+      "traits": ["BLIGHTED_FOLIAGE_FACET"],
+      "sockets": ["base"]
+    },
+    "weeping_willow_lichen": {
+      "category": "foliage",
+      "displayName": "WEEPING WILLOW WITH LICHEN",
+      "seed": 5032,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 75,
+      "materials": ["WOOD_DARK", "WOOD_LIGHT", "OBSIDIAN", "THATCH"],
+      "traits": ["BLIGHTED_FOLIAGE_FACET"],
+      "sockets": ["base"]
+    },
+    "twisted_bramble_thicket": {
+      "category": "foliage",
+      "displayName": "TWISTED BRAMBLE THICKET",
+      "seed": 5033,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["WOOD_DARK", "IRONBARK", "BASALT"],
+      "traits": ["BLIGHTED_FOLIAGE_FACET"],
+      "sockets": ["base"]
+    },
+    "hollow_burnt_stump_cluster": {
+      "category": "foliage",
+      "displayName": "HOLLOW BURNT STUMP CLUSTER",
+      "seed": 5034,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["OBSIDIAN", "WOOD_DARK", "STONE_BRICK", "SLAG_FLUID"],
+      "traits": ["BLIGHTED_FOLIAGE_FACET"],
+      "sockets": ["base"]
+    },
+    "bioluminescent_mushrooms": {
+      "category": "foliage",
+      "displayName": "BIOLUMINESCENT MUSHROOMS",
+      "seed": 5035,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 55,
+      "materials": ["STONE_BRICK", "SKY_GLASS", "SIPHON_RESIN"],
+      "traits": ["BLIGHTED_FOLIAGE_FACET"],
+      "sockets": ["base"]
+    },
+    "razor_edged_slate_spire": {
+      "category": "geology",
+      "displayName": "RAZOR-EDGED SLATE SPIRE",
+      "seed": 5036,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 100,
+      "materials": ["STEEL_DARK", "STONE_BASE", "STONE_BRICK"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base"]
+    },
+    "mossy_boulder_cluster": {
+      "category": "geology",
+      "displayName": "MOSSY BOULDER CLUSTER",
+      "seed": 5037,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 70,
+      "materials": ["STONE_BASE", "STONE_BRICK"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base"]
+    },
+    "overhanging_cliff_facade": {
+      "category": "geology",
+      "displayName": "OVERHANGING CLIFF FACADE",
+      "seed": 5038,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 100,
+      "materials": ["STONE_BASE", "STONE_BRICK", "STEEL_DARK"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base"]
+    },
+    "fractured_cave_arch": {
+      "category": "geology",
+      "displayName": "FRACTURED CAVE ARCH",
+      "seed": 5039,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 100,
+      "materials": ["STONE_BASE", "STONE_BRICK", "STEEL_DARK"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base", "arch_passage"]
+    },
+    "crumbling_ledge_shelf": {
+      "category": "geology",
+      "displayName": "CRUMBLING LEDGE SHELF",
+      "seed": 5040,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 75,
+      "materials": ["STONE_BASE", "STONE_BRICK", "STEEL_DARK"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base"]
+    },
+    "muddy_cart_track_segment": {
+      "category": "terrain",
+      "displayName": "MUDDY CART TRACK SEGMENT",
+      "seed": 5041,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 60,
+      "materials": ["OBSIDIAN", "WOOD_DARK", "TEAL_GLASS"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base", "road_north", "road_south"]
+    },
+    "cracked_flagstone_paving": {
+      "category": "terrain",
+      "displayName": "CRACKED FLAGSTONE PAVING",
+      "seed": 5042,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 60,
+      "materials": ["STONE_BASE", "STONE_BRICK", "STEEL_DARK"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base"]
+    },
+    "broken_cobblestone_junction": {
+      "category": "terrain",
+      "displayName": "BROKEN COBBLESTONE JUNCTION",
+      "seed": 5043,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 60,
+      "materials": ["STONE_BASE", "STONE_BRICK", "STEEL_DARK", "OBSIDIAN"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base"]
+    },
+    "sludge_puddle_overlay": {
+      "category": "terrain",
+      "displayName": "SLUDGE PUDDLE OVERLAY",
+      "seed": 5044,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 25,
+      "materials": ["TEAL_GLASS", "SIPHON_RESIN"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base"]
+    },
+    "blackened_ash_soil_patch": {
+      "category": "terrain",
+      "displayName": "BLACKENED ASH SOIL PATCH",
+      "seed": 5045,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["OBSIDIAN", "STONE_BRICK"],
+      "traits": ["GEOLOGY_TERRAIN_FACET"],
+      "sockets": ["base"]
+    },
+    "spiked_kneeling_bench": {
+      "category": "reliquary",
+      "displayName": "SPIKED KNEELING BENCH",
+      "seed": 5046,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["WOOD_DARK", "WOOD_LIGHT", "STEEL_BRIGHT", "IRON_METAL"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["base"]
+    },
+    "blindfolded_saint_effigy": {
+      "category": "reliquary",
+      "displayName": "BLINDFOLDED SAINT EFFIGY",
+      "seed": 5047,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 65,
+      "materials": ["STONE_BASE", "STONE_BRICK", "PALE_CAP", "GOLD_TRIM"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["base"]
+    },
+    "penitential_pillar": {
+      "category": "reliquary",
+      "displayName": "PENITENTIAL PILLAR",
+      "seed": 5048,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 65,
+      "materials": ["STONE_BASE", "STONE_BRICK", "IRON_METAL", "STEEL_BRIGHT"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["base"]
+    },
+    "runic_obsidian_altar": {
+      "category": "reliquary",
+      "displayName": "RUNIC OBSIDIAN ALTAR",
+      "seed": 5049,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 65,
+      "materials": ["OBSIDIAN", "BASALT", "GOLD_TRIM", "CRIMSON_GLASS"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["base", "altar_top"]
+    },
+    "charcoal_sacrifice_pit": {
+      "category": "reliquary",
+      "displayName": "CHARCOAL SACRIFICE PIT",
+      "seed": 5050,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["STONE_BASE", "IRON_METAL", "OBSIDIAN", "SLAG_FLUID", "CRIMSON_GLASS"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["base"]
+    },
+    "skull_fused_pillar_column": {
+      "category": "necrotic",
+      "displayName": "SKULL-FUSED PILLAR COLUMN",
+      "seed": 5051,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 65,
+      "materials": ["STONE_BASE", "STONE_BRICK", "PALE_CAP", "OBSIDIAN"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["base"]
+    },
+    "bone_vaulting_archway": {
+      "category": "necrotic",
+      "displayName": "BONE VAULTING ARCHWAY",
+      "seed": 5052,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 65,
+      "materials": ["STONE_BASE", "PALE_CAP"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["base", "arch_passage"]
+    },
+    "gargoyle_sanguine_spout": {
+      "category": "necrotic",
+      "displayName": "GARGOYLE SANGUINE SPOUT",
+      "seed": 5053,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 50,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "CRIMSON_GLASS"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["wall_mount"]
+    },
+    "interlocked_jaw_balustrade": {
+      "category": "necrotic",
+      "displayName": "INTERLOCKED JAW BALUSTRADE",
+      "seed": 5054,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 50,
+      "materials": ["STONE_BASE", "PALE_CAP"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["base", "link_L", "link_R"]
+    },
+    "relic_wall_panel": {
+      "category": "necrotic",
+      "displayName": "RELIC WALL PANEL",
+      "seed": 5055,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["STONE_BASE", "STONE_BRICK", "OBSIDIAN", "PALE_CAP", "GOLD_TRIM"],
+      "traits": ["NECROTIC_RELIQUARY_FACET"],
+      "sockets": ["base"]
+    },
+    "chitinous_door_overgrowth": {
+      "category": "eldritch",
+      "displayName": "CHITINOUS DOOR OVERGROWTH",
+      "seed": 5056,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 50,
+      "materials": ["STONE_BASE", "WOOD_DARK", "OBSIDIAN"],
+      "traits": ["ELDRITCH_CORRUPTION_FACET"],
+      "sockets": ["base"]
+    },
+    "black_sludge_vein_overlay": {
+      "category": "eldritch",
+      "displayName": "BLACK SLUDGE VEIN OVERLAY",
+      "seed": 5057,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 25,
+      "materials": ["OBSIDIAN", "TEAL_GLASS"],
+      "traits": ["ELDRITCH_CORRUPTION_FACET"],
+      "sockets": ["base"]
+    },
+    "fleshy_spore_pod_cluster": {
+      "category": "eldritch",
+      "displayName": "FLESHY SPORE POD CLUSTER",
+      "seed": 5058,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["BRICK", "SLAG_FLUID"],
+      "traits": ["ELDRITCH_CORRUPTION_FACET"],
+      "sockets": ["base"]
+    },
+    "floating_obsidian_monolith": {
+      "category": "eldritch",
+      "displayName": "FLOATING OBSIDIAN MONOLITH",
+      "seed": 5059,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 75,
+      "materials": ["OBSIDIAN", "CRIMSON_GLASS"],
+      "traits": ["ELDRITCH_CORRUPTION_FACET", "KINETIC_MECHANICAL"],
+      "sockets": ["base", "rift_core"]
+    },
+    "corrupted_tendril_root": {
+      "category": "eldritch",
+      "displayName": "CORRUPTED TENDRIL ROOT",
+      "seed": 5060,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["BRICK", "OBSIDIAN"],
+      "traits": ["ELDRITCH_CORRUPTION_FACET"],
+      "sockets": ["base"]
+    },
+    "rusted_iron_bound_chest": {
+      "category": "prop",
+      "displayName": "RUSTED IRON-BOUND CHEST",
+      "seed": 5061,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["WOOD_DARK", "WOOD_LIGHT", "IRON_METAL", "STEEL_BRIGHT", "GOLD_TRIM"],
+      "traits": ["INTERACTIVE_PROP_FACET", "KINETIC_MECHANICAL"],
+      "sockets": ["base", "lid_hinge"]
+    },
+    "ornate_stone_sarcophagus": {
+      "category": "prop",
+      "displayName": "ORNATE STONE SARCOPHAGUS",
+      "seed": 5062,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 45,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "GOLD_TRIM"],
+      "traits": ["INTERACTIVE_PROP_FACET"],
+      "sockets": ["base"]
+    },
+    "rotten_wooden_storage_cask": {
+      "category": "prop",
+      "displayName": "ROTTEN WOODEN STORAGE CASK",
+      "seed": 5063,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 30,
+      "materials": ["WOOD_DARK", "WOOD_LIGHT", "OBSIDIAN", "IRON_METAL", "STEEL_BRIGHT"],
+      "traits": ["INTERACTIVE_PROP_FACET"],
+      "sockets": ["base"]
+    },
+    "carved_bone_urn": {
+      "category": "prop",
+      "displayName": "CARVED BONE URN",
+      "seed": 5064,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 30,
+      "materials": ["STONE_BASE", "PALE_CAP", "GOLD_TRIM"],
+      "traits": ["INTERACTIVE_PROP_FACET"],
+      "sockets": ["base"]
+    },
+    "iron_vault_locker": {
+      "category": "prop",
+      "displayName": "IRON VAULT LOCKER",
+      "seed": 5065,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["STEEL_DARK", "IRON_METAL", "GOLD_TRIM", "STEEL_BRIGHT"],
+      "traits": ["INTERACTIVE_PROP_FACET", "KINETIC_MECHANICAL"],
+      "sockets": ["base", "door_hinge"]
+    },
+    "fragile_clay_amphora": {
+      "category": "prop",
+      "displayName": "FRAGILE CLAY AMPHORA",
+      "seed": 5066,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 30,
+      "materials": ["ROOF_TILE"],
+      "traits": ["INTERACTIVE_PROP_FACET"],
+      "sockets": ["base"]
+    },
+    "stacked_wine_barrels": {
+      "category": "prop",
+      "displayName": "STACKED WINE BARRELS",
+      "seed": 5067,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 35,
+      "materials": ["WOOD_DARK", "WOOD_LIGHT", "IRON_METAL"],
+      "traits": ["INTERACTIVE_PROP_FACET"],
+      "sockets": ["base"]
+    },
+    "brittle_skeletal_remains": {
+      "category": "prop",
+      "displayName": "BRITTLE SKELETAL REMAINS",
+      "seed": 5068,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 30,
+      "materials": ["PALE_CAP", "OBSIDIAN"],
+      "traits": ["INTERACTIVE_PROP_FACET"],
+      "sockets": ["base"]
+    },
+    "rotten_cargo_crate": {
+      "category": "prop",
+      "displayName": "ROTTEN CARGO CRATE",
+      "seed": 5069,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 30,
+      "materials": ["WOOD_DARK", "WOOD_LIGHT"],
+      "traits": ["INTERACTIVE_PROP_FACET"],
+      "sockets": ["base"]
+    },
+    "dry_timber_barricade": {
+      "category": "prop",
+      "displayName": "DRY TIMBER BARRICADE",
+      "seed": 5070,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 40,
+      "materials": ["WOOD_DARK", "WOOD_LIGHT", "IRON_METAL"],
+      "traits": ["INTERACTIVE_PROP_FACET"],
+      "sockets": ["base"]
+    },
+    "iron_brazier": {
+      "category": "lighting",
+      "displayName": "IRON BRAZIER",
+      "seed": 5071,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 60,
+      "materials": ["IRON_METAL", "STEEL_DARK", "SLAG_FLUID"],
+      "traits": ["LIGHTING_WAYPOINT_FACET"],
+      "sockets": ["base", "flame_light"]
+    },
+    "hanging_cage_torch_sconce": {
+      "category": "lighting",
+      "displayName": "HANGING CAGE TORCH SCONCE",
+      "seed": 5072,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 25,
+      "materials": ["IRON_METAL", "STEEL_DARK", "SLAG_FLUID"],
+      "traits": ["LIGHTING_WAYPOINT_FACET"],
+      "sockets": ["wall_mount", "flame_light"]
+    },
+    "runic_waypoint_obelisk": {
+      "category": "lighting",
+      "displayName": "RUNIC WAYPOINT OBELISK",
+      "seed": 5073,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 100,
+      "materials": ["STONE_BASE", "STONE_BRICK", "BASALT", "OBSIDIAN", "SKY_GLASS"],
+      "traits": ["LIGHTING_WAYPOINT_FACET", "KINETIC_MECHANICAL"],
+      "sockets": ["base", "crystal_core"]
+    },
+    "dripping_candle_cluster": {
+      "category": "lighting",
+      "displayName": "DRIPPING CANDLE CLUSTER",
+      "seed": 5074,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 22,
+      "materials": ["GOLD_TRIM", "CLOTH", "SLAG_FLUID"],
+      "traits": ["LIGHTING_WAYPOINT_FACET"],
+      "sockets": ["base", "flame_light"]
+    },
+    "weathered_street_lamp_post": {
+      "category": "lighting",
+      "displayName": "WEATHERED STREET LAMP POST",
+      "seed": 5075,
+      "lodTiers": ["HERO", "TACTICAL", "LOW"],
+      "cullDistanceMeters": 60,
+      "materials": ["IRON_METAL", "STEEL_DARK", "AMBER_GLASS", "GOLD_TRIM"],
+      "traits": ["LIGHTING_WAYPOINT_FACET"],
+      "sockets": ["base", "flame_light"]
+    }
+  }
+}

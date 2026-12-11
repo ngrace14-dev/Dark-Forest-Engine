@@ -1,0 +1,106 @@
+{
+  "$schema": "dark-forest-settlement-layouts-v1",
+  "version": "1.0.0",
+  "settlements": {
+    "capital_aethelgard": {
+      "id": "capital_aethelgard",
+      "name": "The Capital (House Aethel / Obsidian Citadel)",
+      "mode": "GRID",
+      "seed": 6001,
+      "perimeterRadius": 195,
+      "plazaRadius": 28,
+      "anchorAssetId": "runic_waypoint_obelisk",
+      "blockW": 24,
+      "blockD": 40,
+      "avenueWidth": 8,
+      "crossStreetWidth": 4,
+      "alleyWidth": 2,
+      "gridTiers": {
+        "plazaMax": 30,
+        "chanceryMax": 90,
+        "rowhouseMax": 180
+      },
+      "river": { "enabled": true, "width": 10, "offsetZ": 68, "meander": 0 },
+      "plazaAssets": ["defiled_stained_glass_archway", "blindfolded_saint_effigy", "timber_apothecary"],
+      "civicAssets": ["ruined_basilica_spire", "domed_mausoleum_tomb", "timber_apothecary", "plague_infirmary", "alchemist", "brewery"],
+      "rowhouseAssets": ["sunken_townhouse_facade", "timber_apothecary", "plague_infirmary", "bakery", "weaver"]
+    },
+    "terminus_gate": {
+      "id": "terminus_gate",
+      "name": "World's End Gate (House Terminus)",
+      "mode": "GRID",
+      "seed": 6002,
+      "perimeterRadius": 150,
+      "plazaRadius": 24,
+      "anchorAssetId": "runic_waypoint_obelisk",
+      "blockW": 24,
+      "blockD": 36,
+      "avenueWidth": 8,
+      "crossStreetWidth": 4,
+      "alleyWidth": 2,
+      "gridTiers": {
+        "plazaMax": 26,
+        "chanceryMax": 75,
+        "rowhouseMax": 140
+      },
+      "river": { "enabled": false },
+      "plazaAssets": ["defiled_stained_glass_archway", "garrison_watchtower", "penitential_pillar"],
+      "civicAssets": ["garrison_watchtower", "blacksmith_forge_smelter", "stonemason", "plague_infirmary"],
+      "rowhouseAssets": ["sunken_townhouse_facade", "blacksmith_forge_smelter", "cooperage"]
+    },
+    "thornvale": {
+      "id": "thornvale",
+      "name": "Thornvale (House Thorn — Link 1)",
+      "mode": "ORGANIC",
+      "seed": 6003,
+      "perimeterRadius": 115,
+      "plazaRadius": 20,
+      "anchorAssetId": "runic_waypoint_obelisk",
+      "river": { "enabled": true, "width": 8, "offsetZ": 42, "meander": 14 },
+      "industryAnchors": [
+        { "assetId": "watermill", "constraint": "RIVER", "zoneRadius": 18 },
+        { "assetId": "tannery", "constraint": "RIVER", "zoneRadius": 16 },
+        { "assetId": "alchemist", "constraint": "INNER_RING", "zoneRadius": 15 },
+        { "assetId": "weaver", "constraint": "INNER_RING", "zoneRadius": 14 },
+        { "assetId": "blacksmith", "constraint": "WALL_CLEARING", "zoneRadius": 15 },
+        { "assetId": "sawmill", "constraint": "WALL_CLEARING", "zoneRadius": 17 }
+      ]
+    },
+    "iron_retort": {
+      "id": "iron_retort",
+      "name": "The Iron Retort (House Shadowfen — Link 2)",
+      "mode": "ORGANIC",
+      "seed": 6004,
+      "perimeterRadius": 120,
+      "plazaRadius": 20,
+      "anchorAssetId": "runic_waypoint_obelisk",
+      "river": { "enabled": true, "width": 9, "offsetZ": 46, "meander": 12 },
+      "industryAnchors": [
+        { "assetId": "weathered_stone_watermill", "constraint": "RIVER", "zoneRadius": 16 },
+        { "assetId": "tannery", "constraint": "RIVER", "zoneRadius": 16 },
+        { "assetId": "alchemist", "constraint": "INNER_RING", "zoneRadius": 16 },
+        { "assetId": "brewery", "constraint": "INNER_RING", "zoneRadius": 15 },
+        { "assetId": "blacksmith_forge_smelter", "constraint": "WALL_CLEARING", "zoneRadius": 16 },
+        { "assetId": "stonemason", "constraint": "WALL_CLEARING", "zoneRadius": 18 }
+      ]
+    },
+    "mires_edge": {
+      "id": "mires_edge",
+      "name": "Mire's Edge (House Mire — Link 3)",
+      "mode": "ORGANIC",
+      "seed": 6005,
+      "perimeterRadius": 125,
+      "plazaRadius": 22,
+      "anchorAssetId": "runic_waypoint_obelisk",
+      "river": { "enabled": true, "width": 10, "offsetZ": 48, "meander": 16 },
+      "industryAnchors": [
+        { "assetId": "fishery", "constraint": "RIVER", "zoneRadius": 18 },
+        { "assetId": "tannery", "constraint": "RIVER", "zoneRadius": 16 },
+        { "assetId": "watermill", "constraint": "RIVER", "zoneRadius": 17 },
+        { "assetId": "bakery", "constraint": "INNER_RING", "zoneRadius": 15 },
+        { "assetId": "cooperage", "constraint": "WALL_CLEARING", "zoneRadius": 16 },
+        { "assetId": "sawmill", "constraint": "WALL_CLEARING", "zoneRadius": 18 }
+      ]
+    }
+  }
+}

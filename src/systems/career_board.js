@@ -10,6 +10,9 @@
 
 import CareerManager, { CAREER_QUEST_PROFICIENCY_MULTIPLIER } from './careers.js';
 import LogBook from './log_book.js';
+import GraphEngine, { PACKET_ALIGNMENT } from './graph_engine.js';
+import CaravanLogisticsEngine from './caravan_engine.js';
+import truthRecoveryObservatory from './truth_recovery_observatory.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 
@@ -155,7 +158,8 @@ export class CareerBoardSystem {
             villageName,
             boardTitle: `${villageName} Village Careers Board`,
             availableCareers: Array.from(merchantsByCareer.keys()),
-            merchantsByCareer
+            merchantsByCareer,
+            intelLeads: []
         };
 
         this.villageBoards.set(villageId, board);
@@ -331,6 +335,138 @@ export class CareerBoardSystem {
             proficiencyReward: xpReward,
             logEntry
         };
+    }
+
+    /**
+     * Step 4 (Information Economy): Converts arrived carrier FactPackets and diffused rumors
+     * at a settlement into actionable GuildBoard / True Master Seat leads and TruthRecoveryObservatory
+     * split-tally calibration tasks.
+     */
+    ingestSettlementIntelLeads(villageId = 'village_oakhaven', options = {}) {
+        const cleanSlug = String(villageId).replace(/^village_/, '');
+        const nodeId = GraphEngine.resolveNodeId(cleanSlug) ?? GraphEngine.resolveNodeId(villageId);
+        const node = nodeId !== null ? GraphEngine.getNode(nodeId) : null;
+        const board = this.ensureVillageCareerBoard(villageId, node?.name || options.villageName || 'Oakhaven');
+        const engine = options.caravanEngine || CaravanLogisticsEngine;
+        const intel = nodeId !== null ? engine.getSettlementIntel(nodeId) : { arrivedPackets: [], rumors: [] };
+
+        const allSignals = [...(intel.arrivedPackets || []), ...(intel.rumors || [])];
+        const newLeads = [];
+
+        for (const pkt of allSignals) {
+            if (board.intelLeads.some(l => l.packetId === pkt.id)) continue;
+
+            let leadType = 'TRADE_ARBITRAGE_CONTRACT';
+            let careerId = 'merchant';
+            let questType = 'FETCH_AND_RECOVER';
+            let calTask = null;
+
+            if (pkt.calibrationRequired || pkt.claimState === 'CORRUPTED' || (pkt.missingFields || []).length > 0) {
+                leadType = 'SPLIT_TALLY_CALIBRATION';
+                careerId = 'historian';
+                questType = 'INVESTIGATE_ANOMALY';
+                calTask = truthRecoveryObservatory.registerDistortedPacketForCalibration(pkt, nodeId);
+            } else if (pkt.alignment === PACKET_ALIGNMENT.HERESY || pkt.packetType === 'OMEN_HERESY' || pkt.packetType === 'RUMOR_TALK') {
+                leadType = 'TRUE_MASTER_SEAT_LEAD';
+                careerId = pkt.claimState === 'MYTH_MUTATED' ? 'rune_scholar' : 'hunter';
+                questType = 'INVESTIGATE_ANOMALY';
+            }
+
+            const merchant = board.merchantsByCareer.get(careerId) || Array.from(board.merchantsByCareer.values())[0];
+            const lead = {
+                leadId: `lead_${pkt.id}`,
+                packetId: pkt.id,
+                leadType,
+                careerId: merchant?.careerId || careerId,
+                merchantId: merchant?.merchantId || null,
+                merchantName: merchant?.merchantName || 'Guild Factor',
+                questType,
+                title: `[${leadType}] ${pkt.payload?.title || 'Corridor Intel'}`,
+                targetHouse: pkt.payload?.targetHouse || 'House Gallows',
+                commodity: pkt.payload?.value?.commodity || 'ironbark_dust',
+                claimState: pkt.claimState,
+                distortionScore: pkt.distortionScore,
+                mutationScore: pkt.mutationScore,
+                calibrationRequired: Boolean(calTask),
+                calibrationTaskId: calTask?.taskId || null,
+                calibrationCost: calTask?.calibrationCost || 0,
+                baseProficiencyXP: Math.round((merchant?.baseProficiencyXP || 75) * (calTask ? 1.35 : 1.15)),
+                accepted: false
+            };
+
+            board.intelLeads.unshift(lead);
+            newLeads.push(lead);
+        }
+
+        if (board.intelLeads.length > 30) board.intelLeads.length = 30;
+        return {
+            villageId,
+            nodeId,
+            newLeadsCount: newLeads.length,
+            totalLeads: board.intelLeads.length,
+            calibrationPending: board.intelLeads.filter(l => l.calibrationRequired).length,
+            leads: newLeads
+        };
+    }
+
+    acceptIntelLeadContract(villageId, leadId, playerActor = { id: 'player', name: 'Player' }) {
+        const board = this.ensureVillageCareerBoard(villageId);
+        const lead = (board.intelLeads || []).find(l => l.leadId === leadId);
+        if (!lead) return { ok: false, reason: `Intel lead "${leadId}" not found on ${board.boardTitle}.` };
+        if (lead.accepted) return { ok: false, reason: `Intel lead "${leadId}" already accepted.` };
+
+        lead.accepted = true;
+        const contractId = `intel_contract_${this._nextContractId++}_${lead.careerId}`;
+        const contract = {
+            contractId,
+            leadId: lead.leadId,
+            packetId: lead.packetId,
+            villageId,
+            villageName: board.villageName,
+            careerId: lead.careerId,
+            careerName: this.careerManager?.definitions?.[lead.careerId]?.name || lead.careerId,
+            merchantId: lead.merchantId,
+            merchantName: lead.merchantName,
+            questType: lead.questType,
+            leadType: lead.leadType,
+            title: lead.title,
+            objectiveDescription: lead.calibrationRequired
+                ? `Calibrate distorted dossier [${lead.title}] via Rúnakefli split-tally (Cost: ${lead.calibrationCost}) for ${lead.merchantName}.`
+                : `Investigate or arbitrage [${lead.title}] implicating ${lead.targetHouse} (${lead.commodity}).`,
+            targetItemKey: lead.commodity,
+            targetItemDisplayName: lead.title,
+            targetSector: lead.targetHouse,
+            baseProficiencyXP: lead.baseProficiencyXP,
+            proficiencyMultiplier: CAREER_QUEST_PROFICIENCY_MULTIPLIER,
+            expectedProficiencyXP: lead.baseProficiencyXP * CAREER_QUEST_PROFICIENCY_MULTIPLIER,
+            calibrationRequired: lead.calibrationRequired,
+            calibrationCost: lead.calibrationCost,
+            hasContractDocument: true,
+            hasObjectiveItem: false,
+            status: 'IN_FIELD'
+        };
+
+        this.activeContracts.set(contractId, contract);
+        const logEntry = this.logBook.recordTask({
+            questId: contractId,
+            villageId,
+            villageName: board.villageName,
+            careerId: lead.careerId,
+            merchantName: lead.merchantName,
+            taskType: lead.leadType,
+            title: lead.title,
+            objectiveDescription: contract.objectiveDescription,
+            targetItem: lead.title,
+            targetSector: lead.targetHouse,
+            initialAdvice: lead.calibrationRequired
+                ? `Bring the stock and foil Rúnakefli tally halves to the Truth Recovery Observatory to restore redacted fields.`
+                : `Verify the corridor lead against ${lead.targetHouse} before returning to the Guild Board.`,
+            status: 'IN_FIELD'
+        });
+
+        this._applyEngineLaw5Nudge('careerCommerceScalar', 6.0);
+        rootScope.EventBus?.emit?.('CAREER_CONTRACT_ACCEPTED', { contract, playerActor, logEntry });
+        return { ok: true, contract, logEntry };
     }
 }
 

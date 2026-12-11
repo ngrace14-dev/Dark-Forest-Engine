@@ -1,8 +1,16 @@
 // ============================================================================
 // Dark Forest Engine - Physicalized Caravan Logistics, 8-Tile Dual-Carriageway
-// Traffic & Highway Assault/Trade Economy
-// File: src/systems/caravan_engine.js
+// Traffic, Carrier PropagationStack & Throttled Rumor Diffusion
+// File: ledger-mobile/src/systems/caravan_engine.js
 // ============================================================================
+
+import GraphEngine, { PACKET_ALIGNMENT } from './graph_engine.js';
+import {
+    createFactPacket,
+    propagatePacketAlongPath,
+    propagatePacketAlongEdge,
+    toRealityVaultFact
+} from './narrative_manifest.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 
@@ -28,17 +36,25 @@ export class CaravanLogisticsEngine {
         this.caravans = [];
         this.adventurers = [];
         this.settlementInventories = new Map();
+        this.settlementIntelLedger = new Map();
+        this.packetDeliveryLog = [];
         this.tradeLedger = [];
         this.assaultLedger = [];
         this.totalDeliveriesCompleted = 0;
         this.totalUnitsDelivered = 0;
         this.totalCaravansAssaulted = 0;
+        this.totalPacketsDelivered = 0;
+        this.totalPassiveDiffusions = 0;
+        this.totalHoursElapsed = 0;
+        this.lastDiffusionHour = 0;
+        this.passiveDiffusionIntervalHours = 12;
         this.initialized = false;
     }
 
     ensureInitialized(settlements = [], getCoordsFn = null) {
         if (this.initialized && this.caravans.length > 0) return;
         this.settlementInventories.clear();
+        this.settlementIntelLedger.clear();
         const list = (settlements && settlements.length > 0) ? settlements : [
             { id: 0, name: 'The Capital', house: 'House Aethel', barrierFuel: 500, industry: 'barrier_fuel' },
             { id: 1, name: 'Oakhaven', house: 'House Oakheart', barrierFuel: 50, industry: 'ironwood' },
@@ -55,17 +71,41 @@ export class CaravanLogisticsEngine {
         ];
         list.forEach((s, idx) => {
             const coords = getCoordsFn ? getCoordsFn(s, idx, list.length) : { x: 2000 + (s.id % 5) * 140 - 280, y: 2000 + Math.floor(s.id / 5) * 120 - 200 };
-            this.settlementInventories.set(Number(s.id), {
-                settlementId: Number(s.id), name: s.name, house: s.house, x: coords.x, y: coords.y,
-                barrierFuel: Number(s.barrierFuel ?? 50), resources: 40, coin: s.id === 0 ? 500 : 120,
+            const sid = Number(s.id);
+            this.settlementInventories.set(sid, {
+                settlementId: sid, name: s.name, house: s.house, x: coords.x, y: coords.y,
+                barrierFuel: Number(s.barrierFuel ?? 50), resources: 40, coin: sid === 0 ? 500 : 120,
                 commodity: s.industry || 'ironbark_dust', stockUnits: 45
             });
+            this.settlementIntelLedger.set(sid, { arrivedPackets: [], rumors: [], corruptedCount: 0 });
         });
+        for (const node of GraphEngine.listNodes({ includeHidden: false })) {
+            if (!this.settlementIntelLedger.has(node.id)) {
+                this.settlementIntelLedger.set(node.id, { arrivedPackets: [], rumors: [], corruptedCount: 0 });
+            }
+        }
         this.caravans = CANONICAL_TRADE_CORRIDORS.map((r, idx) => {
             const orig = this.settlementInventories.get(r.originId) || { x: 2260, y: 2180, name: r.originName, house: r.originHouse };
             const dest = this.settlementInventories.get(r.destId) || { x: 2000, y: 2000, name: r.destName, house: r.destHouse };
             const startProg = Number(((idx * 0.17 + 0.15) % 0.85).toFixed(2));
             const dir = idx % 2 === 0 ? 1 : -1;
+            const routePath = GraphEngine.getShortestPath(r.originId, r.destId, { alignment: PACKET_ALIGNMENT.ORDERLY });
+            const initialPacket = createFactPacket({
+                packetType: 'TRADE_INTELLIGENCE',
+                originNodeId: dir >= 0 ? r.originId : r.destId,
+                targetNodeId: dir >= 0 ? r.destId : r.originId,
+                originHouse: dir >= 0 ? r.originHouse : r.destHouse,
+                targetHouse: dir >= 0 ? r.destHouse : r.originHouse,
+                title: `${r.commodity} Freight Manifest (${r.originName} -> ${r.destName})`,
+                source: `${r.originName} Weighhouse Dispatch`,
+                owner: r.originHouse,
+                valueFuel: r.fuelUnits,
+                valueRes: r.resUnits,
+                coinValue: r.coinValue,
+                commodity: r.commodity,
+                costPaid: `${Math.round(routePath.totalTravelHours || 12)}h Corridor Escort`,
+                riskDesc: `Exposes ${r.originHouse} ${r.commodity} surplus & toll margin.`
+            });
             return {
                 id: `caravan_${r.id}`,
                 name: `${r.originName} -> ${r.destName} Merchant Caravan`,
@@ -76,22 +116,43 @@ export class CaravanLogisticsEngine {
                 directionSign: dir, laneIndex: idx % 4, progress: startProg,
                 x: Math.round(orig.x + (dest.x - orig.x) * startProg),
                 y: Math.round(orig.y + (dest.y - orig.y) * startProg),
+                routeHours: routePath.totalTravelHours || 16,
                 crossesMountainRing: Boolean(r.crossesMountainRing),
                 status: 'IN_TRANSIT', alive: true, hp: 120, maxHp: 120, guardPower: 42,
-                cargoManifest: { commodity: r.commodity, commodityUnits: r.resUnits, barrierFuel: r.fuelUnits, coin: r.coinValue }
+                cargoManifest: { commodity: r.commodity, commodityUnits: r.resUnits, barrierFuel: r.fuelUnits, coin: r.coinValue },
+                propagationStack: [initialPacket]
             };
         });
         this.adventurers = ADVENTURER_ROAM_PARTIES.map((a, idx) => {
             const orig = this.settlementInventories.get(a.originId) || { x: 2260, y: 2180 };
             const dest = this.settlementInventories.get(a.destId) || { x: 2000, y: 2000 };
             const prog = 0.25 + idx * 0.2;
+            const routePath = GraphEngine.getShortestPath(a.originId, a.destId, { alignment: PACKET_ALIGNMENT.ORDERLY });
+            const guildPacket = createFactPacket({
+                packetType: 'GUILD_DISPATCH',
+                originNodeId: a.originId,
+                targetNodeId: a.destId,
+                originHouse: a.faction,
+                targetHouse: GraphEngine.getNode(a.destId)?.house || 'House Aethel',
+                title: `${a.name} Field Reconnaissance Seal`,
+                source: `${a.name} Courier Pouch`,
+                owner: a.faction,
+                valueFuel: 8,
+                valueRes: 14,
+                coinValue: a.coin,
+                commodity: 'field_recon',
+                costPaid: `${Math.round(routePath.totalTravelHours || 10)}h Outrider Dispatch`,
+                riskDesc: `Border patrol intel carried by ${a.name}.`
+            });
             return {
                 id: a.id, name: a.name, entityType: 'ADVENTURER_PARTY', faction: a.faction,
                 originId: a.originId, destId: a.destId, directionSign: idx % 2 === 0 ? 1 : -1,
                 laneIndex: (idx + 1) % 4, progress: prog,
                 x: Math.round(orig.x + (dest.x - orig.x) * prog),
                 y: Math.round(orig.y + (dest.y - orig.y) * prog),
-                power: a.power, coin: a.coin, alive: true
+                routeHours: routePath.totalTravelHours || 14,
+                power: a.power, coin: a.coin, alive: true,
+                propagationStack: [guildPacket]
             };
         });
         this.initialized = true;
@@ -99,11 +160,18 @@ export class CaravanLogisticsEngine {
 
     advanceNetworkTick(daysDelta = 1.0) {
         this.ensureInitialized();
-        const step = Math.max(0.05, Number(daysDelta || 1) * 0.25);
+        const hoursElapsed = Math.max(1, Number(daysDelta || 1) * 24);
+        this.totalHoursElapsed += hoursElapsed;
+        const baseStep = Math.max(0.05, Number(daysDelta || 1) * 0.25);
         const deliveries = [];
+        const packetsDelivered = [];
 
         this.caravans.forEach(c => {
             if (!c.alive || c.status === 'ASSAULTED_LOOTED') return;
+            const pathRes = GraphEngine.getShortestPath(c.originId, c.destId, { alignment: PACKET_ALIGNMENT.ORDERLY });
+            const routeHours = Math.max(8, pathRes?.totalTravelHours || c.routeHours || 16);
+            c.routeHours = routeHours;
+            const step = Math.max(baseStep * 0.65, Math.min(0.65, hoursElapsed / routeHours));
             c.progress = Number((c.progress + c.directionSign * step).toFixed(3));
             const orig = this.settlementInventories.get(c.originId);
             const dest = this.settlementInventories.get(c.destId);
@@ -112,9 +180,13 @@ export class CaravanLogisticsEngine {
                 const arrivingAtDest = c.progress >= 1.0;
                 const receiver = arrivingAtDest ? dest : orig;
                 const sender = arrivingAtDest ? orig : dest;
+                const fromId = arrivingAtDest ? c.originId : c.destId;
+                const toId = arrivingAtDest ? c.destId : c.originId;
                 c.progress = arrivingAtDest ? 1.0 : 0.0;
                 const deliv = this.completeCaravanDelivery(c, sender, receiver);
                 if (deliv) deliveries.push(deliv);
+                const arrived = this.deliverCarrierPropagationStack(c, fromId, toId);
+                if (arrived.length > 0) packetsDelivered.push(...arrived);
                 c.directionSign = arrivingAtDest ? -1 : 1;
             }
             if (orig && dest) {
@@ -125,9 +197,20 @@ export class CaravanLogisticsEngine {
 
         this.adventurers.forEach(a => {
             if (!a.alive) return;
-            a.progress = Number((a.progress + a.directionSign * (step * 1.15)).toFixed(3));
-            if (a.progress >= 1.0) { a.progress = 1.0; a.directionSign = -1; }
-            else if (a.progress <= 0.0) { a.progress = 0.0; a.directionSign = 1; }
+            const pathRes = GraphEngine.getShortestPath(a.originId, a.destId, { alignment: PACKET_ALIGNMENT.ORDERLY });
+            const routeHours = Math.max(8, pathRes?.totalTravelHours || a.routeHours || 14);
+            a.routeHours = routeHours;
+            const advStep = Math.max(baseStep * 0.85, Math.min(0.75, (hoursElapsed * 1.15) / routeHours));
+            a.progress = Number((a.progress + a.directionSign * advStep).toFixed(3));
+            if (a.progress >= 1.0 || a.progress <= 0.0) {
+                const arrivingAtDest = a.progress >= 1.0;
+                const fromId = arrivingAtDest ? a.originId : a.destId;
+                const toId = arrivingAtDest ? a.destId : a.originId;
+                a.progress = arrivingAtDest ? 1.0 : 0.0;
+                const arrived = this.deliverCarrierPropagationStack(a, fromId, toId);
+                if (arrived.length > 0) packetsDelivered.push(...arrived);
+                a.directionSign = arrivingAtDest ? -1 : 1;
+            }
             const orig = this.settlementInventories.get(a.originId);
             const dest = this.settlementInventories.get(a.destId);
             if (orig && dest) {
@@ -135,7 +218,14 @@ export class CaravanLogisticsEngine {
                 a.y = Math.round(orig.y + (dest.y - orig.y) * a.progress);
             }
         });
-        return { deliveries, activeCaravans: this.caravans.filter(c => c.alive).length };
+
+        const diffusion = this.stepPassiveRumorDiffusion();
+        return {
+            deliveries,
+            packetsDelivered,
+            passiveDiffusions: diffusion.diffusedCount,
+            activeCaravans: this.caravans.filter(c => c.alive).length
+        };
     }
 
     completeCaravanDelivery(caravan, sender, receiver) {
@@ -228,17 +318,25 @@ export class CaravanLogisticsEngine {
         const lootedFuel = Number(m.barrierFuel || 0);
         const lootedRes = Number(m.commodityUnits || 0);
         const lootedCoin = Number(m.coin || 0);
+        const lootedPackets = Array.isArray(c.propagationStack) ? [...c.propagationStack] : [];
 
         c.alive = false;
         c.hp = 0;
         c.status = 'ASSAULTED_LOOTED';
         c.cargoManifest = { commodity: m.commodity, commodityUnits: 0, barrierFuel: 0, coin: 0 };
+        c.propagationStack = [];
         this.totalCaravansAssaulted += 1;
 
         if (attacker.isPlayer !== false && rootScope.FacilityEngine) {
             rootScope.FacilityEngine.settlementResources = (rootScope.FacilityEngine.settlementResources || 0) + lootedRes;
             const h = rootScope.CampaignManager?.state?.house;
             if (h) h.barrierFuelUnits = Math.min(120, (h.barrierFuelUnits || 20) + lootedFuel);
+            if (rootScope.RealityEditorVault?.discoverFact) {
+                for (const pkt of lootedPackets) {
+                    const vf = toRealityVaultFact(pkt);
+                    if (vf) rootScope.RealityEditorVault.discoverFact(vf);
+                }
+            }
         }
 
         if (c.originHouse) rootScope.CampaignManager?.mutateWarBoard?.(c.originHouse, -3, 'SKIRMISH', `${c.name} raided on highway`);
@@ -252,7 +350,8 @@ export class CaravanLogisticsEngine {
             lootedCommodity: m.commodity,
             lootedRes,
             lootedFuel,
-            lootedCoin
+            lootedCoin,
+            lootedPackets
         };
         this.assaultLedger.unshift(rec);
         if (this.assaultLedger.length > 30) this.assaultLedger.pop();
@@ -404,6 +503,150 @@ export class CaravanLogisticsEngine {
             }
         }
         return rec;
+    }
+
+    dispatchCarrierPacket(carrierId, packetOpts = {}) {
+        this.ensureInitialized();
+        const carrier = this.caravans.find(c => c.id === carrierId) || this.adventurers.find(a => a.id === carrierId);
+        if (!carrier || !carrier.alive || carrier.status === 'ASSAULTED_LOOTED') {
+            return { success: false, reason: 'CARRIER_UNAVAILABLE', packet: null };
+        }
+        const pkt = packetOpts.packetType && packetOpts.payload
+            ? packetOpts
+            : createFactPacket({
+                originNodeId: carrier.originId,
+                targetNodeId: carrier.destId,
+                originHouse: carrier.originHouse || carrier.faction || 'House Aethel',
+                targetHouse: carrier.destHouse || 'House Aethel',
+                createdDay: rootScope.EngineParams?.worldDay || 1,
+                ...packetOpts
+            });
+        carrier.propagationStack ??= [];
+        carrier.propagationStack.push(pkt);
+        return { success: true, carrierId: carrier.id, packet: pkt };
+    }
+
+    deliverCarrierPropagationStack(carrier, fromNodeId, toNodeId) {
+        if (!carrier || !Array.isArray(carrier.propagationStack) || carrier.propagationStack.length === 0) return [];
+        const day = rootScope.EngineParams?.worldDay || 1;
+        const ledger = this.settlementIntelLedger.get(Number(toNodeId)) || { arrivedPackets: [], rumors: [], corruptedCount: 0 };
+        this.settlementIntelLedger.set(Number(toNodeId), ledger);
+
+        const delivered = [];
+        const stack = carrier.propagationStack.splice(0, carrier.propagationStack.length);
+        for (const pkt of stack) {
+            const pathRes = GraphEngine.getShortestPath(fromNodeId, toNodeId, { alignment: pkt.alignment });
+            const arrivedPkt = pathRes.found ? propagatePacketAlongPath(pkt, pathRes, { day }) : pkt;
+            ledger.arrivedPackets.unshift(arrivedPkt);
+            if (ledger.arrivedPackets.length > 24) ledger.arrivedPackets.pop();
+            if (arrivedPkt.calibrationRequired) ledger.corruptedCount += 1;
+
+            this.totalPacketsDelivered += 1;
+            const logEntry = {
+                packetId: arrivedPkt.id,
+                carrierId: carrier.id,
+                fromNodeId,
+                toNodeId,
+                claimState: arrivedPkt.claimState,
+                distortionScore: arrivedPkt.distortionScore,
+                transitHours: arrivedPkt.transitHours,
+                day
+            };
+            this.packetDeliveryLog.unshift(logEntry);
+            if (this.packetDeliveryLog.length > 40) this.packetDeliveryLog.pop();
+            delivered.push(arrivedPkt);
+            rootScope.EventBus?.emit('CARRIER_INTEL_ARRIVED', arrivedPkt);
+        }
+
+        const receiver = this.settlementInventories.get(Number(toNodeId));
+        const sender = this.settlementInventories.get(Number(fromNodeId));
+        if (receiver && sender) {
+            carrier.propagationStack.push(createFactPacket({
+                packetType: carrier.entityType === 'ADVENTURER_PARTY' ? 'GUILD_DISPATCH' : 'TRADE_INTELLIGENCE',
+                originNodeId: toNodeId,
+                targetNodeId: fromNodeId,
+                originHouse: receiver.house,
+                targetHouse: sender.house,
+                title: `${receiver.commodity || 'supply'} Return Ledger (${receiver.name} -> ${sender.name})`,
+                source: `${receiver.name} Weighhouse`,
+                owner: receiver.house,
+                valueFuel: Math.max(4, Math.floor((receiver.barrierFuel || 20) * 0.1)),
+                valueRes: Math.max(6, Math.floor((receiver.resources || 20) * 0.25)),
+                commodity: receiver.commodity || 'ironbark_dust',
+                createdDay: day
+            }));
+        }
+        return delivered;
+    }
+
+    seedRumorAtSettlement(nodeIdOrSlug, packetOpts = {}) {
+        this.ensureInitialized();
+        const nodeId = GraphEngine.resolveNodeId(nodeIdOrSlug);
+        if (nodeId === null) return null;
+        const node = GraphEngine.getNode(nodeId);
+        const pkt = createFactPacket({
+            packetType: 'RUMOR_TALK',
+            alignment: PACKET_ALIGNMENT.HERESY,
+            carrierBound: false,
+            allowPassiveDiffusion: true,
+            originNodeId: nodeId,
+            originHouse: node?.house || 'House Aethel',
+            targetHouse: packetOpts.targetHouse || node?.house || 'House Gallows',
+            createdDay: rootScope.EngineParams?.worldDay || 1,
+            ...packetOpts
+        });
+        const ledger = this.settlementIntelLedger.get(nodeId) || { arrivedPackets: [], rumors: [], corruptedCount: 0 };
+        ledger.rumors.unshift(pkt);
+        if (ledger.rumors.length > 16) ledger.rumors.pop();
+        this.settlementIntelLedger.set(nodeId, ledger);
+        return pkt;
+    }
+
+    stepPassiveRumorDiffusion(force = false) {
+        if (!force && (this.totalHoursElapsed - this.lastDiffusionHour) < this.passiveDiffusionIntervalHours) {
+            return { ran: false, diffusedCount: 0 };
+        }
+        this.lastDiffusionHour = this.totalHoursElapsed;
+        const day = rootScope.EngineParams?.worldDay || 1;
+        let diffusedCount = 0;
+        const staged = [];
+
+        for (const [nodeId, ledger] of this.settlementIntelLedger.entries()) {
+            const spreadable = (ledger.rumors || []).filter(p => p.allowPassiveDiffusion && (p.hops || 0) < 4);
+            if (spreadable.length === 0) continue;
+            const latest = spreadable[0];
+            const neighbors = GraphEngine.getDiffusionNeighbors(nodeId, { alignment: latest.alignment });
+            for (const nb of neighbors) {
+                const targetLedger = this.settlementIntelLedger.get(nb.neighborId);
+                if (!targetLedger) continue;
+                const alreadyHas = targetLedger.rumors.some(r => r.id === latest.id || (r.originNodeId === latest.originNodeId && r.payload?.title === latest.payload?.title));
+                if (alreadyHas) continue;
+                const mutated = propagatePacketAlongEdge(latest, nb, {
+                    fromNodeId: nodeId,
+                    toNodeId: nb.neighborId,
+                    day,
+                    stepTag: `diff_${this.totalHoursElapsed}`
+                });
+                staged.push({ targetId: nb.neighborId, packet: mutated });
+                break;
+            }
+        }
+
+        for (const item of staged) {
+            const targetLedger = this.settlementIntelLedger.get(item.targetId);
+            if (!targetLedger) continue;
+            targetLedger.rumors.unshift(item.packet);
+            if (targetLedger.rumors.length > 16) targetLedger.rumors.pop();
+            diffusedCount += 1;
+            this.totalPassiveDiffusions += 1;
+        }
+        return { ran: true, diffusedCount };
+    }
+
+    getSettlementIntel(nodeIdOrSlug) {
+        const nodeId = GraphEngine.resolveNodeId(nodeIdOrSlug);
+        if (nodeId === null) return { arrivedPackets: [], rumors: [], corruptedCount: 0 };
+        return this.settlementIntelLedger.get(nodeId) || { arrivedPackets: [], rumors: [], corruptedCount: 0 };
     }
 }
 
