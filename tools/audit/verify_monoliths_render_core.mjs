@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, MotionRegistry, KinematicsBridge, buildStudioCharacterRig, WEAPON_CONFIGS, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, RigController, BODY_PLANS, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, MotionRegistry, KinematicsBridge, buildStudioCharacterRig, WEAPON_CONFIGS, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
 import { AssetRegistry as MobileAssetRegistry } from '../../ledger-mobile/src/core/asset_registry.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
@@ -806,5 +806,13 @@ const klOut = vm.runInContext(`
 `, klVm);
 assert.equal(klOut.rigName, 'studio_seeker_rig', 'kinematics_lab.html must instantiate studio_seeker_rig');
 assert.ok(klOut.t1.speed > 0 && klOut.t2.gaitLabel.includes('Sequence:') && klOut.t2.actionLabel === 'batto', 'kinematics_lab.html VM loop must step gait & Batto Draw combo cleanly');
+
+assert.equal(ctxObj.THREE.GLSL3 !== undefined && ProceduralSurfaceManager.version === '1.0.0', true, 'ProceduralSurfaceManager must be exported');
+const cobbleMat1 = ProceduralSurfaceManager.createWetCobbleMaterial(ctxObj.THREE, { tileScale: 9.5 });
+const cobbleMat2 = ProceduralSurfaceManager.createWetCobbleMaterial(ctxObj.THREE, { tileScale: 9.5 });
+assert.equal(cobbleMat1, cobbleMat2, 'ProceduralSurfaceManager must cache wet cobblestone ShaderMaterial across villages');
+assert.ok(cobbleMat1.fragmentShader.includes('perturbNormalFromHeight') && cobbleMat1.uniforms.uLanternPos, 'Wet cobblestone shader must include height-derivative normal perturbation & lantern uniforms');
+ProceduralSurfaceManager.syncVillageGroundUniforms(cobbleMat1, { lanternPos: { x: 12, y: 2.2, z: -8 } });
+assert.equal(cobbleMat1.uniforms.uLanternPos.value.x, 12, 'syncVillageGroundUniforms must track player/lantern coordinates');
 
 console.log('✅ ALL RENDER CORE, 4K UHD PIPELINE & 3 OFFLINE MONOLITH CHECKS PASSED!');

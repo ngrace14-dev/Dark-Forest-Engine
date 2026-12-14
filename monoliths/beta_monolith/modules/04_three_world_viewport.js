@@ -3,7 +3,7 @@
 const World3D = {
     scene: null, camera: null, renderer: null,
     playerMesh: null, seekerRing: null, crowMesh: null, orbMesh: null, shackleMesh: null,
-    houseNodes: [], jobBoardMeshes: [], poiMarkers: [],
+    houseNodes: [], jobBoardMeshes: [], villageGroundMeshes: [], poiMarkers: [],
     worldTreeMesh: null, epitaphMesh: null, aegisMesh: null, beaconMesh: null,
     sunLight: null, shiftGroup: null,
 
@@ -245,11 +245,25 @@ const World3D = {
             return protoCache[k].clone(true);
         };
 
+        this.villageGroundMeshes = [];
+        this.villageCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, { tileScale: 9.5, bumpStrength: 1.35 })
+            : null;
         CHAINED_SETTLEMENTS_20.forEach((h, sIdx) => {
             const g = new THREE.Group();
             const isCap = h.id === 'aethel';
             const slug = layoutSlugMap[h.id];
             let mono = null;
+
+            const cobbleDisc = new THREE.Mesh(
+                new THREE.CircleGeometry(isCap ? 28 : 19, 36),
+                this.villageCobbleMat || new THREE.MeshLambertMaterial({ color: 0x1e2530 })
+            );
+            cobbleDisc.rotation.x = -Math.PI * 0.5;
+            cobbleDisc.position.y = 0.025;
+            cobbleDisc.receiveShadow = true;
+            g.add(cobbleDisc);
+            this.villageGroundMeshes.push(cobbleDisc);
 
             if (slug && layoutCfgs[slug] && this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
                 const layout = VillageLayoutEngine.generate(layoutCfgs[slug]);
@@ -724,6 +738,15 @@ const World3D = {
             const bgHex = flash ? 0xe2e8f0 : (RelativityTimeSystem.inTimeDilation ? 0x1e293b : 0x090b12);
             this.scene.background.setHex(bgHex);
             this.scene.fog.color.setHex(bgHex);
+        }
+        if (this.villageCobbleMat && typeof ProceduralSurfaceManager !== 'undefined') {
+            ProceduralSurfaceManager.syncVillageGroundUniforms(this.villageCobbleMat, {
+                camera: this.camera,
+                sunLight: this.sunLight,
+                lanternPos: { x: GameState.x, y: 2.2, z: GameState.z },
+                fogColor: this.scene?.fog?.color,
+                fogDensity: this.scene?.fog?.density
+            });
         }
         if (this.shiftWaveRing && typeof ShiftWaveSystem !== 'undefined') {
             this.shiftWaveRing.visible = ShiftWaveSystem.active;
