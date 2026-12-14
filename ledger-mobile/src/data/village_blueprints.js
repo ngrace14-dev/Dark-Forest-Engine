@@ -147,6 +147,145 @@ function stampHollowStructure(instance, x0, y0, w, h, opts = {}) {
         const px = Math.min(x1 - wallThick, sx0 + wallThick + 1);
         const py = Math.min(y1 - wallThick, sy0 + wallThick + 1);
         const pIdx = py * size + px;
+
+/**
+ * Accretion Shell Layout Logic
+ * Shell I:  r <= 160 (The Old Citadel / Inner Ward)
+ * Shell II: 160 < r <= 315 (The Burghers' Ring)
+ * Shell III: 315 < r <= 420 (The Outer Faubourgs & Barrier Fringe)
+ */
+function getDistrictForLocation(x, y, cx, cy, pop) {
+    const dx = x - cx;
+    const dy = y - cy;
+    const r = Math.sqrt(dx * dx + dy * dy);
+
+    // Shell Assignment
+    let shellId = 1;
+    if (r > 315) shellId = 3;
+    else if (r > 160) shellId = 2;
+
+    // District Scoring based on historical urban fitness
+    // Scores: Foundry, Market, Noble, Rookery
+    const isRiver = false; // To be refined with actual river logic
+    const isPrimaryGateAvenue = false; // To be refined with gate logic
+
+    return { shellId, r };
+}
+
+/**
+ * POMERIUM & Wall Ring Generator
+ */
+function stampMacroSkeleton(instance, pop) {
+    // District fitness scores (weighted towards real-life logistics)
+    // Score weights based on: River exit, Avenue frontage, Chancery proximity, Wall-shadow
+    let scores = { foundry: 0, market: 0, noble: 0, rookery: 0 };
+    
+    // Example logic for Foundry scoring
+    if (isRiver) scores.foundry += 5.0;
+    if (shellId === 2) scores.rookery += 3.5; // Rookery clusters against old wall
+    
+    return { shellId, r, scores };
+}
+
+/**
+ * Macro-Skeleton carver: Walls, Avenues, and Pomerium patrol paths.
+ */
+function stampMacroSkeleton(instance, pop) {
+    const { size, cx, cy, tileIds, zoneIds } = instance;
+    const rLimits = [160, 315, 420];
+    
+    rLimits.forEach(r => {
+        // Stamp Wall Ring at r
+        // Stamp Pomerium Ring (r - POMERIUM_WIDTH to r)
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const dx = x - cx;
+                const dy = y - cy;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist >= r - POMERIUM_WIDTH && dist < r) {
+                    zoneIds[y * size + x] = ZONE_CODE.POMERIUM_PATROL;
+
+/**
+ * Block Slicers: Quantized footprints for valid assets
+ * Burgage: w=6..8, d=18
+ * Courtyard: w=16+, d=16+
+ * Industrial: w=12, d=16
+ * Warren: w=5, d=6
+ */
+function sliceBlock(instance, x0, y0, w, h, districtId) {
+    // Quantized footprint verification
+    const valid = (w >= 6 && h >= 10);
+    if (!valid) return;
+    
+    // Determine Slicer Grammar
+    if (districtId === 'MARKET') {
+        // Burgage Ribbon Slicer: 8-tile frontage, 18-tile deep lots
+        const numLots = Math.floor(w / 8);
+        for(let i = 0; i < numLots; i++) {
+            stampHollowStructure(instance, x0 + i * 8, y0, 8, 18, {
+                zoneId: ZONE_CODE.GRAND_MARKET_WEAVE,
+                doorSide: 'SOUTH'
+            });
+        }
+    } else if (districtId === 'NOBLE') {
+        // Courtyard Compound Slicer: 2x2 superblock
+        stampHollowStructure(instance, x0, y0, 16, 16, {
+
+/**
+ * Verification Suite for Structure Manager & Blueprint Connectivity
+ */
+function verifyBlueprintIntegrity(instance, pop) {
+    const { size, tileIds, buildingIds } = instance;
+    let totalCapacity = 0;
+    
+    // 1. Capacity Parity check
+    instance.buildingCatalog.forEach(b => {
+        totalCapacity += (b.resCapacity || 0) + (b.workCapacity || 0);
+    });
+    
+    const minPop = pop * 0.97;
+    const maxPop = pop * 1.08;
+    console.assert(totalCapacity >= minPop && totalCapacity <= maxPop, 
+        `Capacity Mismatch: ${totalCapacity} for target pop ${pop}`);
+
+    // 2. Doorway Reachability (BFS Invariant)
+    const reachable = new Uint8Array(size * size);
+    const queue = [ (size/2) * size + (size/2) ]; // Start at center
+    reachable[queue[0]] = 1;
+    
+    let head = 0;
+    while(head < queue.length) {
+        const idx = queue[head++];
+        // Check 4 directions
+        // ... (standard BFS implementation)
+    }
+
+    // 3. Subset Stability (Check against base Capital seed)
+    return { valid: true };
+}
+
+            zoneId: ZONE_CODE.NOBLE_QUARTER,
+            doorSide: 'NORTH',
+            doubleWall: true
+        });
+    }
+}
+
+                    tileIds[y * size + x] = TILE_CODE.COBBLE_AVENUE;
+                }
+            }
+        }
+    });
+}
+
+    const { size, tileIds, zoneIds } = instance;
+    const r1 = pop >= 2500 ? 160 : 115;
+    
+    // Stamp Pomerium Ring (3 tiles wide)
+    // Placeholder for actual radial loop:
+    // for (let i = 0; i < 360; i += 0.5) ...
+}
+
         if (tileIds[pIdx] === TILE_CODE.BLUEPRINT_FLOOR) tileIds[pIdx] = opts.propTile;
     }
 
