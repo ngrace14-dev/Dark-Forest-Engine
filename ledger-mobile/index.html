@@ -26,7 +26,7 @@
         <div class="monolith-vignette"></div>
 
         <div class="monolith-overlay-content">
-            <div class="monolith-status-tag">Early Access Flagship // Mnemonic Signal Standby</div>
+            <div class="monolith-status-tag">⚔️ JULY BETA PUSH // OFFICIAL BETA PRODUCTION LOCKDOWN</div>
 
             <div class="monolith-beta-row">
                 <button id="btn-begin-beta" class="monolith-stone-btn beta-cta">
@@ -35,8 +35,8 @@
             </div>
 
             <div class="monolith-actions-row">
-                <button id="btn-mobile-access-archive" class="monolith-stone-btn">
-                    📜 ACCESS ROYAL ARCHIVE
+                <button id="btn-mobile-access-archive" disabled class="monolith-stone-btn" style="opacity:0.48;cursor:not-allowed;" title="Royal Archive / Dark Forest 64 sunset during July Beta Push">
+                    🔒 ROYAL ARCHIVE SUNSET
                 </button>
                 <button id="btn-title-landscape-fit" class="monolith-stone-btn secondary" style="font-size: 10.5px; padding: 8px 12px;">
                     📱 Landscape Fit: ON (No-Scroll)
@@ -62,7 +62,6 @@
 
     <script type="module">
         import { BetaGateway } from './src/systems/beta_gateway.js';
-        import { MnemonicCalibration } from './src/systems/mnemonic_calibration.js';
         import { mountMonolithDropdown } from '../monoliths/title_scroller.js';
 
         mountMonolithDropdown({ containerSelector: '#mobile-title-screen .monolith-actions-row', exportsBasePath: '../monoliths/exports' });
@@ -70,9 +69,6 @@
         const titleScreen = document.getElementById('mobile-title-screen');
         const viewport = document.getElementById('text-commander-viewport');
         const beginBetaBtn = document.getElementById('btn-begin-beta');
-        const launchBtn = document.getElementById('btn-mobile-access-archive');
-        const woodsBtn = document.getElementById('btn-mobile-enter-woods');
-        const recalibrateBtn = document.getElementById('btn-nav-recalibrate');
         const closeBtn = document.getElementById('btn-close-viewport');
         const titleFitBtn = document.getElementById('btn-title-landscape-fit');
         const navFitBtn = document.getElementById('btn-nav-landscape-fit');
@@ -117,26 +113,8 @@
             });
         });
 
-        launchBtn?.addEventListener('click', () => {
-            BetaGateway.close();
-            MnemonicCalibration.start({
-                viewportId: 'text-commander-viewport',
-                containerId: 'commander-terminal-root',
-                exportsBasePath: '../monoliths/exports'
-            });
-        });
-
-        recalibrateBtn?.addEventListener('click', () => {
-            MnemonicCalibration.start({
-                viewportId: 'text-commander-viewport',
-                containerId: 'commander-terminal-root',
-                exportsBasePath: '../monoliths/exports'
-            });
-        });
-
         closeBtn?.addEventListener('click', () => {
             if (BetaGateway.state.active) BetaGateway.close();
-            MnemonicCalibration.close();
         });
     </script>
 </body>

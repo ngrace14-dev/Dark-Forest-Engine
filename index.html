@@ -20,7 +20,7 @@
 
         <div class="monolith-overlay-content">
             <div id="loading-container" class="loading-container mb-2" style="display:none;"><div id="loading-bar" class="loading-bar" style="width:100%;"></div></div>
-            <p class="monolith-status-tag" id="loading-text">Early Access Flagship // Mnemonic Signal Standby</p>
+            <p class="monolith-status-tag" id="loading-text">⚔️ JULY BETA PUSH // OFFICIAL BETA PRODUCTION LOCKDOWN</p>
 
             <div id="beta-actions" class="monolith-beta-row">
                 <button id="btn-begin-beta" class="monolith-stone-btn beta-cta">
@@ -29,8 +29,8 @@
             </div>
 
             <div id="start-actions" class="monolith-actions-row">
-                <button id="btn-soft-launch" class="monolith-stone-btn">
-                    📜 ACCESS ROYAL ARCHIVE
+                <button id="btn-soft-launch" disabled class="monolith-stone-btn" style="opacity:0.48;cursor:not-allowed;" title="Royal Archive / Dark Forest 64 sunset during July Beta Push">
+                    🔒 ROYAL ARCHIVE SUNSET
                 </button>
                 <button id="btn-start" class="hidden monolith-stone-btn secondary" style="display:none !important;">
                     ⚔️ ENTER THE WOODS (3D SANDBOX)
@@ -235,19 +235,16 @@
     <!-- 1. EARLY ACCESS BOOT: Beta Gateway + Mnemonic Calibration Machine -> Dark Forest 64 Flagship -->
     <script type="module">
         import { BetaGateway } from './src/systems/beta_gateway.js';
-        import { MnemonicCalibration } from './src/systems/mnemonic_calibration.js';
         import { mountMonolithDropdown } from './monoliths/title_scroller.js';
 
         mountMonolithDropdown({ containerSelector: '#start-actions', exportsBasePath: './monoliths/exports' });
 
         const beginBetaBtn = document.getElementById('btn-begin-beta');
-        const softLaunchBtn = document.getElementById('btn-soft-launch');
-        const recalibrateBtn = document.getElementById('btn-recalibrate-machine');
         const closeViewportBtn = document.getElementById('btn-close-viewport');
         const loadingBar = document.getElementById('loading-bar');
         const loadingText = document.getElementById('loading-text');
 
-        // 0. Begin Beta -> Launches the Beta Monolith path
+        // 0. Begin Beta -> Sole active game path during July Beta Push
         beginBetaBtn?.addEventListener('click', (e) => {
             e.stopPropagation();
             BetaGateway.start({
@@ -257,33 +254,13 @@
             });
         });
 
-        // 1. Access Royal Archive -> Opens Mnemonic Calibration Machine -> Launches Dark Forest 64
-        softLaunchBtn?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            BetaGateway.close();
-            MnemonicCalibration.start({
-                viewportId: 'text-commander-viewport',
-                containerId: 'commander-terminal-root',
-                exportsBasePath: './monoliths/exports'
-            });
-        });
-
-        recalibrateBtn?.addEventListener('click', () => {
-            MnemonicCalibration.start({
-                viewportId: 'text-commander-viewport',
-                containerId: 'commander-terminal-root',
-                exportsBasePath: './monoliths/exports'
-            });
-        });
-
         closeViewportBtn?.addEventListener('click', () => {
             if (BetaGateway.state.active) BetaGateway.close();
-            MnemonicCalibration.close();
         });
 
         function onEngineReady() {
             if (loadingBar) loadingBar.style.width = '100%';
-            if (loadingText) loadingText.innerText = 'Early Access Flagship // Mnemonic Signal Standby';
+            if (loadingText) loadingText.innerText = '⚔️ JULY BETA PUSH // OFFICIAL BETA PRODUCTION LOCKDOWN';
         }
 
         window.EventBus?.on('ENGINE_READY', onEngineReady);

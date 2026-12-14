@@ -8,7 +8,7 @@ import {
     createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm
 } from './solver.js';
 import { STANCE_CONFIGS, WEAPON_CONFIGS, MotionRegistry } from './presets.js';
-import { buildStudioCharacterRig, updateStudioEquipmentVisibility } from './studio_rig_builder.js';
+import { buildStudioCharacterRig, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots } from './studio_rig_builder.js';
 import { stepDodgeManeuver, stepParkourManeuver } from './maneuvers.js';
 import {
     createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage,
@@ -56,6 +56,16 @@ export function createKinematicsController(THREE, opts = {}) {
         injuredBlend: opts.injuredGait ? 1.0 : 0.0,
         boltLoaded: true,
         swordIsSheathed: false,
+        paletteId: opts.paletteId || 'teal',
+        gearHead: opts.gearHead || 'kabuto',
+        gearChest: opts.gearChest || 'plate',
+        gearPack: opts.gearPack || 'none',
+        gearLegs: opts.gearLegs || 'hakama',
+        gearBoots: opts.gearBoots || 'plated',
+        encumbranceMult: 1.0,
+        encumbranceKg: 14.5,
+        encumbrancePct: 100,
+        timeScale: opts.timeScale ?? 1.0,
         pivotFootSide: 'none',
         pelvisWorldPos: new THREE.Vector3(initX, KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, initZ),
         effectiveHipRest: KINEMATICS_CONSTANTS.REST_HIP_HEIGHT,
@@ -91,6 +101,13 @@ export function createKinematicsController(THREE, opts = {}) {
         }
     };
     updateStudioEquipmentVisibility(rig, state);
+    applyArmorPalette(rig, state.paletteId);
+    {
+        const initEnc = applyKenshiGearSlots(rig, state);
+        state.encumbranceMult = initEnc.encumbranceMult;
+        state.encumbranceKg = initEnc.totalKg;
+        state.encumbrancePct = initEnc.speedPct;
+    }
 
     const ctrl = {
         rig, state, lFoot, rFoot,
@@ -99,12 +116,14 @@ export function createKinematicsController(THREE, opts = {}) {
             if (w !== 'sword_1h' && state.offHandType === 'scabbard') state.offHandType = 'none';
             if (!state.combo.active) { state.combo.stanceTimer = 0; state.combo.stanceBlend = 0; }
             updateStudioEquipmentVisibility(rig, state);
+            ctrl.setGearSlots({});
         },
         setOffHand(o) {
             if (o === 'scabbard' && state.weaponType !== 'sword_1h') return;
             state.offHandType = o;
             if (!state.combo.active) { state.combo.stanceTimer = 0; state.combo.stanceBlend = 0; }
             updateStudioEquipmentVisibility(rig, state);
+            ctrl.setGearSlots({});
         },
         setCarryStyle(c) {
             const norm = c === 'ready_guard' ? 'ready' : c;
@@ -120,6 +139,25 @@ export function createKinematicsController(THREE, opts = {}) {
             state.injuredGait = Boolean(enabled);
             return state.injuredGait;
         },
+        setPalette(paletteId) {
+            state.paletteId = paletteId;
+            return applyArmorPalette(rig, paletteId);
+        },
+        setGearSlots(slots = {}) {
+            if (slots.head !== undefined) state.gearHead = slots.head;
+            if (slots.chest !== undefined) state.gearChest = slots.chest;
+            if (slots.pack !== undefined) state.gearPack = slots.pack;
+            if (slots.legs !== undefined) state.gearLegs = slots.legs;
+            if (slots.boots !== undefined) state.gearBoots = slots.boots;
+            const enc = applyKenshiGearSlots(rig, state);
+            state.encumbranceMult = enc.encumbranceMult;
+            state.encumbranceKg = enc.totalKg;
+            state.encumbrancePct = enc.speedPct;
+            return enc;
+        },
+        getEncumbrance() {
+            return { totalKg: state.encumbranceKg, speedPct: state.encumbrancePct, encumbranceMult: state.encumbranceMult };
+        },
         snapTo(x, z, yaw = state.yaw) {
             const y = sampleHeight(x, z);
             const r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -130,22 +168,23 @@ export function createKinematicsController(THREE, opts = {}) {
             snapFootState(rFoot, x - r.x * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, y, z - r.z * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, yaw);
         },
         triggerAction() {
+            const isUnarmed = state.weaponType === 'unarmed';
             const isBatto = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard';
+            const isSpear = state.weaponType === 'spear';
             const isXbow = state.weaponType === 'crossbow';
             const isRifle = state.weaponType === 'rifle';
-            const isAxe = state.weaponType === 'axe_2h' || state.weaponType === 'axe_1h';
+            const isAxe = state.weaponType === 'axe_2h' || state.weaponType === 'axe_1h' || state.weaponType === 'warhammer_2h' || state.weaponType === 'mace_1h';
             const isSword = state.weaponType === 'sword_2h' || state.weaponType === 'sword_1h';
-            const isSpear = state.weaponType === 'spear';
-            if (!isXbow && !isRifle && !isAxe && !isSword && !isSpear) {
+            if (!isUnarmed && !isXbow && !isRifle && !isAxe && !isSword && !isSpear) {
                 state.weaponType = 'sword_2h'; state.twoHandCarryStyle = 'low_carry';
                 updateStudioEquipmentVisibility(rig, state);
             }
             state.crouchEnabled = false;
             const c = state.combo;
             c.active = true; c.time = 0;
-            c.kind = isBatto ? 'batto' : (isXbow ? 'crossbow' : (isRifle ? 'rifle' : (isAxe ? 'axe' : 'sword')));
-            c.duration = isBatto ? 2.05 : (isXbow ? 2.45 : (isRifle ? 0.72 : 1.88));
-            c.phase = isBatto ? 'unlatch' : ((isXbow || isRifle) ? 'raise' : 'init');
+            c.kind = isUnarmed ? 'unarmed_3hit' : (isBatto ? 'batto' : (isSpear ? 'spear_3hit' : (isXbow ? 'crossbow' : (isRifle ? 'rifle' : (isAxe ? 'axe' : 'sword')))));
+            c.duration = isUnarmed ? 1.45 : (isBatto ? 2.05 : (isSpear ? 1.95 : (isXbow ? 2.45 : (isRifle ? 0.72 : 1.88))));
+            c.phase = isUnarmed ? 'jab1' : (isBatto ? 'unlatch' : (isSpear ? 'thrust1' : ((isXbow || isRifle) ? 'raise' : 'init')));
             c.stanceBlend = 1.0; c.stanceTimer = isXbow ? 3.2 : 2.6;
             c.lungeVel = 0; c.impactTriggered = false; c.impactTimer = 0;
             return c.kind;
@@ -239,7 +278,47 @@ export function createKinematicsController(THREE, opts = {}) {
 
         if (combo.active) {
             combo.time += clampedDt;
-            if (combo.kind === 'batto') {
+            if (combo.kind === 'unarmed_3hit') {
+                const t = combo.time;
+                if (t < 0.44) {
+                    const u = kSmoothstep(0, 0.44, t);
+                    combo.phase = 'jab1'; comboYawTorque = THREE.MathUtils.lerp(0.12, -0.26, Math.sin(u * Math.PI)); combo.lungeVel = 0.95 * Math.sin(u * Math.PI);
+                } else if (t < 0.92) {
+                    const u = kSmoothstep(0.44, 0.92, t);
+                    combo.phase = 'cross2'; comboYawTorque = THREE.MathUtils.lerp(-0.22, 0.34, Math.sin(u * Math.PI)); combo.lungeVel = 1.15 * Math.sin(u * Math.PI);
+                } else {
+                    const u = kSmoothstep(0.92, combo.duration, t);
+                    combo.phase = 'uppercut3'; comboYawTorque = THREE.MathUtils.lerp(0.28, -0.20, u);
+                    comboHipDrop = -0.11 * Math.sin(u * Math.PI); comboTorsoPitch = 0.14 * Math.sin(u * Math.PI);
+                    combo.lungeVel = 1.35 * Math.sin(u * Math.PI);
+                }
+            } else if (combo.kind === 'spear_3hit') {
+                const t = combo.time;
+                if (t < 0.50) {
+                    const u = kSmoothstep(0, 0.50, t), pulse = Math.sin(u * Math.PI);
+                    combo.phase = 'thrust1'; comboHipDrop = -0.09 * pulse; comboTorsoPitch = 0.14 * pulse;
+                    comboYawTorque = THREE.MathUtils.lerp(0.18, -0.24, u); combo.lungeVel = 2.4 * pulse; combo.trailActive = u > 0.2;
+                } else if (t < 1.02) {
+                    const u = kSmoothstep(0.50, 1.02, t);
+                    combo.phase = 'sweep2'; comboHipDrop = -0.07; comboYawTorque = THREE.MathUtils.lerp(-0.34, 0.38, u);
+                    combo.lungeVel = 1.2 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 1.56) {
+                    const u = kSmoothstep(1.02, 1.56, t);
+                    combo.phase = 'cleave3'; comboYawTorque = THREE.MathUtils.lerp(0.38, -0.08, u);
+                    comboTorsoPitch = THREE.MathUtils.lerp(-0.12, 0.28, kSmoothstep(0.35, 1, u));
+                    comboHipDrop = THREE.MathUtils.lerp(-0.04, -0.15, kSmoothstep(0.35, 1, u));
+                    combo.lungeVel = 1.9 * Math.sin(u * Math.PI); combo.trailActive = u > 0.2;
+                    if (!combo.impactTriggered && u >= 0.78) {
+                        combo.impactTriggered = true; combo.impactTimer = 0.45;
+                        const imp = state.pos.clone().addScaledVector(preFwd, 1.15);
+                        imp.y = sampleHeight(imp.x, imp.z) + 0.04; combo.lastImpactPos = imp;
+                    }
+                } else {
+                    const u = kSmoothstep(1.56, combo.duration, t);
+                    combo.phase = 'reset_guard'; comboHipDrop = THREE.MathUtils.lerp(-0.15, -0.05, u);
+                    comboTorsoPitch = THREE.MathUtils.lerp(0.28, 0.05, u); comboYawTorque = THREE.MathUtils.lerp(-0.08, 0.14, u); combo.lungeVel = 0;
+                }
+            } else if (combo.kind === 'batto') {
                 const t = combo.time;
                 if (t < 0.34) {
                     const u = kSmoothstep(0, 0.34, t);
@@ -350,7 +429,7 @@ export function createKinematicsController(THREE, opts = {}) {
             const baseSpd = (isRunning && !state.crouchEnabled && !state.injuredGait) ? Math.max(state.targetSpeed * 1.5, 3.5) : state.targetSpeed;
             const injMult = state.injuredGait ? 0.78 : 1.0;
             const cCap = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(1.45, baseSpd, state.crouchSprintBlend) : THREE.MathUtils.lerp(1.45, 2.95, state.crouchSprintBlend);
-            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult * injMult;
+            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult * injMult * state.encumbranceMult;
             const desiredVel = hasMove ? inputVec.clone().multiplyScalar(maxSpd) : new THREE.Vector3();
             if (combo.lungeVel) desiredVel.addScaledVector(preFwd, combo.lungeVel * mob.speedMult);
             state.vel.lerp(desiredVel, moveAlpha);
@@ -377,7 +456,7 @@ export function createKinematicsController(THREE, opts = {}) {
             const baseSpd = (isRunning && !state.injuredGait) ? Math.max(state.targetSpeed, 3.5) : state.targetSpeed;
             const injMult = state.injuredGait ? 0.78 : 1.0;
             const cCap = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(1.45, baseSpd, state.crouchSprintBlend) : THREE.MathUtils.lerp(1.45, 2.95, state.crouchSprintBlend);
-            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult * injMult;
+            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult * injMult * state.encumbranceMult;
             state.vel.lerp(cFwd.clone().multiplyScalar(fwdInput * maxSpd + combo.lungeVel * mob.speedMult), moveAlpha);
             state.pos.addScaledVector(state.vel, clampedDt);
             if (isTurn && !mob.crawling) {
@@ -415,6 +494,7 @@ export function createKinematicsController(THREE, opts = {}) {
         const bothAirborne = !mob.crawling && lFoot.isStepping && rFoot.isStepping;
         state.bothAirborne = bothAirborne;
         const scabbardAlertDrop = (state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && state.oneHandCarryStyle !== 'low_carry' && !combo.active) ? -0.05 : 0;
+        const spearAlertDrop = (state.weaponType === 'spear' && state.twoHandCarryStyle !== 'low_carry' && !combo.active) ? -0.04 : 0;
         const walkBob = -0.028 * Math.pow(Math.sin(state.stridePhase), 2) * kClamp(speed / 1.8, 0, 1);
         const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(state.stridePhase))) * runBlend;
         const limpSideDir = mob.limpSide !== 0 ? mob.limpSide : (inj > 0.01 ? -1 : 0);
@@ -423,7 +503,7 @@ export function createKinematicsController(THREE, opts = {}) {
         const crouchHF = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(0.50, 0.96, state.crouchSprintBlend) : THREE.MathUtils.lerp(0.50, 0.56, state.crouchSprintBlend);
         const effHipRest = mob.crawling
             ? 0.25 + Math.sin(state.stridePhase) * 0.025
-            : (KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop - inj * 0.045 - state.dodge.counterBlend * 0.08 + scabbardAlertDrop + limpDrop);
+            : (KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop - inj * 0.045 - state.dodge.counterBlend * 0.08 + scabbardAlertDrop + spearAlertDrop + limpDrop);
         state.effectiveHipRest = effHipRest;
 
         const maxSafeY = lowestFootY + (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * 0.94;
@@ -459,6 +539,22 @@ export function createKinematicsController(THREE, opts = {}) {
         rig.spine.quaternion.copy(state.smoothedQuats.spine);
         rig.chest.quaternion.copy(state.smoothedQuats.chest);
         rig.head.quaternion.copy(state.smoothedQuats.head);
+        if (rig.scarfSegs?.length || rig.sashSegs?.length) {
+            const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            const windBack = 0.16 + speed * 0.24 + (combo.active ? 0.28 : 0);
+            const flutter = Math.sin(state.stridePhase * 1.5 + nowMs * 0.007) * (0.06 + speed * 0.05);
+            const turnSway = -twist * 0.35;
+            (rig.scarfSegs || []).forEach((seg, idx) => {
+                const wave = Math.sin(nowMs * 0.009 - idx * 0.85) * (0.05 + speed * 0.04);
+                seg.rotation.x = (idx === 0 ? windBack : windBack * 0.28) + wave;
+                seg.rotation.z = turnSway * (0.35 + idx * 0.15) + flutter * 0.5;
+            });
+            (rig.sashSegs || []).forEach((seg, idx) => {
+                const wave = Math.cos(nowMs * 0.008 - idx * 0.9) * (0.04 + speed * 0.04);
+                seg.rotation.x = (idx === 0 ? windBack * 0.85 : windBack * 0.22) + wave;
+                seg.rotation.z = -0.14 + turnSway * 0.4;
+            });
+        }
         rig.root.updateMatrixWorld(true);
         return { crouchCurve, charFwd, charRight, speed, weaponCfg, inj };
     }
@@ -485,7 +581,41 @@ export function createKinematicsController(THREE, opts = {}) {
             lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
+        } else if (state.weaponType === 'unarmed' || weaponCfg.isUnarmed) {
+            const armSwing = speed > 0.12 && !combo.active ? Math.sin(state.stridePhase) * (0.14 + 0.16 * state.runBlend) * (1 - 0.45 * inj) : 0;
+            let rLoc = new THREE.Vector3(-0.24, -0.20 + Math.max(0, -armSwing) * 0.34, 0.08 - armSwing);
+            let lLoc = new THREE.Vector3(0.24, -0.20 + Math.max(0, armSwing) * 0.34, 0.08 + armSwing);
+            if (inj > 0.05 && !combo.active) {
+                lLoc.lerp(new THREE.Vector3(0.08, -0.06, 0.22), inj);
+            }
+            if (combo.active && combo.kind === 'unarmed_3hit') {
+                if (combo.phase === 'jab1') {
+                    const ext = Math.sin(kSmoothstep(0, 0.44, combo.time) * Math.PI);
+                    lLoc.set(THREE.MathUtils.lerp(0.20, 0.10, ext), THREE.MathUtils.lerp(0.06, 0.14, ext), THREE.MathUtils.lerp(0.24, 0.56, ext));
+                    rLoc.set(-0.20, 0.06, 0.22);
+                } else if (combo.phase === 'cross2') {
+                    const ext = Math.sin(kSmoothstep(0.44, 0.92, combo.time) * Math.PI);
+                    rLoc.set(THREE.MathUtils.lerp(-0.20, -0.06, ext), THREE.MathUtils.lerp(0.06, 0.14, ext), THREE.MathUtils.lerp(0.22, 0.58, ext));
+                    lLoc.set(0.22, 0.05, 0.18);
+                } else {
+                    const ext = Math.sin(kSmoothstep(0.92, combo.duration, combo.time) * Math.PI);
+                    lLoc.set(THREE.MathUtils.lerp(0.20, 0.04, ext), THREE.MathUtils.lerp(-0.04, 0.32, ext), THREE.MathUtils.lerp(0.20, 0.46, ext));
+                    rLoc.set(-0.20, 0.06, 0.22);
+                }
+            }
+            rHandTarget = rLoc.applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            lHandTarget = lLoc.applyQuaternion(chestWorldQuat).add(chestWorldPos);
         } else if (weaponCfg.isTwoHand && mob.canUseTwoHand) {
+            const isStowed2H = !combo.active && state.twoHandCarryStyle === 'back_stowed';
+            if (isStowed2H) {
+                const armSw = speed > 0.12 ? Math.sin(state.stridePhase) * 0.14 * moveAmp : 0;
+                rHandTarget = new THREE.Vector3(-0.25, -0.22 + Math.max(0, -armSw) * 0.3, 0.10 - armSw).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                lHandTarget = new THREE.Vector3(0.25, -0.22 + Math.max(0, armSw) * 0.3, 0.10 + armSw).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                rig.twoHandWeaponRoot.position.copy(chestWorldPos).add(new THREE.Vector3(0.06, 0.18, -0.20).applyQuaternion(chestWorldQuat));
+                rig.twoHandWeaponRoot.quaternion.copy(chestWorldQuat)
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, 0.52))
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -Math.PI * 0.5));
+            } else {
             const isLow = state.twoHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
             const isMelee2H = state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h';
             const readyOff = isMelee2H ? new THREE.Vector3(-0.08, 0.06, 0.34) : new THREE.Vector3(-0.06, 0.08, 0.30);
@@ -520,6 +650,25 @@ export function createKinematicsController(THREE, opts = {}) {
                         wPos.copy(new THREE.Vector3(-0.08, 0.19, 0.32).applyQuaternion(chestWorldQuat).add(chestWorldPos));
                         wPitch = 0; wYaw = 0.04;
                     }
+                } else if (combo.kind === 'spear_3hit') {
+                    if (combo.phase === 'thrust1') {
+                        const u = kSmoothstep(0, 0.50, combo.time);
+                        const coilBack = Math.sin(Math.min(1, u * 3.0) * Math.PI) * -0.10;
+                        const thrustExt = kSmoothstep(0.18, 0.78, u) * 0.42 - kSmoothstep(0.78, 1.0, u) * 0.12;
+                        wPos.copy(new THREE.Vector3(-0.14, THREE.MathUtils.lerp(-0.06, 0.02, u), 0.18 + coilBack + thrustExt).applyQuaternion(chestWorldQuat).add(chestWorldPos));
+                        wPitch = THREE.MathUtils.lerp(0.12, -0.04, u); wYaw = THREE.MathUtils.lerp(0.20, 0.06, u);
+                    } else if (combo.phase === 'sweep2') {
+                        const u = kSmoothstep(0.50, 1.02, combo.time);
+                        wPos.copy(new THREE.Vector3(THREE.MathUtils.lerp(-0.26, 0.24, u), 0.04, 0.34 + Math.sin(u * Math.PI) * 0.10).applyQuaternion(chestWorldQuat).add(chestWorldPos));
+                        wPitch = 0.06; wYaw = THREE.MathUtils.lerp(-0.58, 0.72, u); wRoll = 0.22;
+                    } else if (combo.phase === 'cleave3') {
+                        const u = kSmoothstep(1.02, 1.56, combo.time), lift = kSmoothstep(0, 0.38, u), slam = kSmoothstep(0.38, 1, u);
+                        wPos.copy(new THREE.Vector3(THREE.MathUtils.lerp(0.10, -0.12, u), THREE.MathUtils.lerp(0.06, 0.42, lift) - 0.46 * slam, THREE.MathUtils.lerp(0.20, 0.42, slam)).applyQuaternion(chestWorldQuat).add(chestWorldPos));
+                        wPitch = THREE.MathUtils.lerp(-0.1, -1.05, lift) + 1.65 * slam; wYaw = 0.08; wRoll = 0;
+                    } else {
+                        wPos.copy(readyOff.applyQuaternion(chestWorldQuat).add(chestWorldPos));
+                        wPitch = rPitch; wYaw = 0.18;
+                    }
                 } else {
                     if (combo.phase === 'init') {
                         const u = kSmoothstep(0, 0.28, combo.time);
@@ -549,7 +698,9 @@ export function createKinematicsController(THREE, opts = {}) {
             rig.twoHandWeaponRoot.position.copy(wPos); rig.twoHandWeaponRoot.quaternion.copy(wQ);
             rHandTarget.set(...weaponCfg.rGrip).applyQuaternion(wQ).add(wPos);
             lHandTarget.set(...weaponCfg.lGrip).applyQuaternion(wQ).add(wPos);
+            }
         } else {
+            const isStowed1H = !combo.active && state.oneHandCarryStyle === 'back_stowed';
             const isLow = state.oneHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
             const hasScabbard = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && mob.canUseOffHand;
             const lowH = new THREE.Vector3(-0.23, -0.24, 0.04 + Math.sin(state.stridePhase) * 0.035 * moveAmp);
@@ -638,7 +789,7 @@ export function createKinematicsController(THREE, opts = {}) {
             }
 
             let rQ = chestWorldQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, rYaw)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, rPitch)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, rRoll));
-            if (hasScabbard) {
+            if (hasScabbard && !isStowed1H) {
                 const sq = buildScabQuat();
                 rig.offHandRoot.position.copy(scabPosW);
                 rig.offHandRoot.quaternion.copy(sq);
@@ -662,13 +813,20 @@ export function createKinematicsController(THREE, opts = {}) {
                     rQ = chestWorldQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, rYaw)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, rPitch)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, rRoll));
                 }
             }
-            rig.oneHandWeaponRoot.position.copy(rHandTarget); rig.oneHandWeaponRoot.quaternion.copy(rQ);
+            if (isStowed1H) {
+                rig.oneHandWeaponRoot.position.copy(chestWorldPos).add(new THREE.Vector3(0.06, 0.18, -0.20).applyQuaternion(chestWorldQuat));
+                rig.oneHandWeaponRoot.quaternion.copy(chestWorldQuat)
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, 0.52))
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -Math.PI * 0.5));
+            } else {
+                rig.oneHandWeaponRoot.position.copy(rHandTarget); rig.oneHandWeaponRoot.quaternion.copy(rQ);
+            }
         }
         if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
         if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
     }
     ctrl.stepFromInput = function stepFromInput(dt, { fwdInput = 0, rightInput = 0, turnInput = 0, cameraYaw = null, isRunning = false } = {}) {
-        const clampedDt = kClamp(dt, 0.001, 0.05);
+        const clampedDt = kClamp(dt * (state.timeScale || 1.0), 0.0005, 0.075);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-10.0 * clampedDt);
         const runActive = Boolean(isRunning || state.forceRun);
@@ -754,7 +912,7 @@ export function createKinematicsController(THREE, opts = {}) {
             ? state.combo.phase.toUpperCase()
             : (state.dodge.active ? state.dodge.phase.toUpperCase() : (state.parkour.active ? state.parkour.phase.toUpperCase() : (state.injuredGait && speed > 0.15 ? 'Limp' : (state.runBlend > 0.35 ? 'Sprint' : (speed > 0.15 ? 'Walk' : 'Stance')))));
         const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
-        const actionLabel = state.combo.active ? state.combo.kind : (wCfg.isTwoHand ? state.twoHandCarryStyle : state.oneHandCarryStyle);
+        const actionLabel = state.combo.active ? state.combo.kind : ((wCfg.isUnarmed || state.weaponType === 'unarmed') ? 'unarmed' : (wCfg.isTwoHand ? state.twoHandCarryStyle : state.oneHandCarryStyle));
 
         return {
             speed,

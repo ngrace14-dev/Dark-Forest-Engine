@@ -28,7 +28,7 @@ export const BetaGateway = {
         if (mobileTitle) mobileTitle.classList.add('hidden');
 
         const brandEl = document.getElementById('viewport-brand-title');
-        if (brandEl) brandEl.textContent = '⚔️ DARK FOREST // BETA MONOLITH (BOILERPLATE)';
+        if (brandEl) brandEl.textContent = '⚔️ DARK FOREST // JULY BETA PUSH (PHASE 2.6 ACTIVE)';
 
         const recalBtn = document.getElementById('btn-recalibrate-machine') || document.getElementById('btn-nav-recalibrate');
         if (recalBtn) recalBtn.classList.add('hidden');

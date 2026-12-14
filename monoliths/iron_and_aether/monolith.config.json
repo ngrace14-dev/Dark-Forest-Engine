@@ -4,6 +4,9 @@
   "shortTitle": "IRON & AETHER",
   "genre": "Three.js 3D Sandbox Squad Manager",
   "version": "0.1.0",
+  "status": "SUNSET",
+  "sunset": true,
+  "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
   "sharedRenderCore": true,
   "engineBridge": "standalone",
   "modules": [

@@ -13,15 +13,17 @@ const LabUI = {
     syncActionLabels() {
         const st = LabRig.ctrl?.state;
         if (!st) return;
+        const isUnarmed = st.weaponType === 'unarmed';
         const isBatto = st.weaponType === 'sword_1h' && st.offHandType === 'scabbard';
+        const isSpear = st.weaponType === 'spear';
         const isRanged = st.weaponType === 'crossbow' || st.weaponType === 'rifle';
-        const isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h';
-        const label = isBatto ? 'Battō Draw' : (isRanged ? 'Fire / Reload' : (isA ? '3-Axe Cleave' : '3-Swing Combo'));
+        const isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h' || st.weaponType === 'warhammer_2h' || st.weaponType === 'mace_1h';
+        const label = isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire / Reload' : (isA ? 'Heavy Cleave' : '3-Swing Combo'))));
         this.hudCache?.setText('btn-combo', `${label} (Space)`);
-        this.hudCache?.setText('pad-combo', isBatto ? 'Battō Draw' : (isRanged ? 'Fire/Load' : 'Combo'));
+        this.hudCache?.setText('pad-combo', isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire/Load' : 'Combo'))));
         const wCfg = WEAPON_CONFIGS[st.weaponType] || WEAPON_CONFIGS.sword_2h;
         const off = document.getElementById('offhand-section');
-        if (off) { off.style.opacity = wCfg.isTwoHand ? '0.5' : '1'; off.style.pointerEvents = wCfg.isTwoHand ? 'none' : 'auto'; }
+        if (off) { off.style.opacity = (wCfg.isTwoHand || isUnarmed) ? '0.5' : '1'; off.style.pointerEvents = (wCfg.isTwoHand || isUnarmed) ? 'none' : 'auto'; }
         const scabBtn = document.querySelector?.('.offhand-btn[data-offhand="scabbard"]');
         if (scabBtn) {
             const allowScab = st.weaponType === 'sword_1h';
@@ -30,6 +32,8 @@ const LabUI = {
         }
         this.setActiveGroup('.offhand-btn', 'data-offhand', st.offHandType);
         this.setActiveGroup('.carry-btn', 'data-carry', wCfg.isTwoHand ? st.twoHandCarryStyle : st.oneHandCarryStyle);
+        const enc = LabRig.ctrl?.getEncumbrance?.();
+        if (enc) this.hudCache?.setText('encumbrance-val', `Load: ${enc.totalKg.toFixed(1)} kg (${enc.speedPct}%)`);
     },
 
     syncHud() {
@@ -176,6 +180,26 @@ const LabUI = {
         document.getElementById('slider-stride')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.strideScale = parseFloat(e.target.value); this.hudCache?.setText('val-stride', `${ctrl.state.strideScale.toFixed(2)}x`); } });
         document.getElementById('slider-lean')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.leanScale = parseFloat(e.target.value); this.hudCache?.setText('val-lean', `${ctrl.state.leanScale.toFixed(2)}x`); } });
         document.getElementById('slider-slerp')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.slerpRate = parseFloat(e.target.value); this.hudCache?.setText('val-slerp', ctrl.state.slerpRate.toFixed(1)); } });
+        document.getElementById('slider-timescale')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.timeScale = parseFloat(e.target.value); this.hudCache?.setText('val-timescale', `${ctrl.state.timeScale.toFixed(2)}x`); } });
+        const syncGear = () => {
+            if (!ctrl) return;
+            const enc = ctrl.setGearSlots({
+                head: document.getElementById('slot-head')?.value,
+                chest: document.getElementById('slot-chest')?.value,
+                pack: document.getElementById('slot-pack')?.value,
+                legs: document.getElementById('slot-legs')?.value
+            });
+            if (enc) this.hudCache?.setText('encumbrance-val', `Load: ${enc.totalKg.toFixed(1)} kg (${enc.speedPct}%)`);
+        };
+        ['slot-head', 'slot-chest', 'slot-pack', 'slot-legs'].forEach((id) => document.getElementById(id)?.addEventListener('change', syncGear));
+        document.getElementById('palette-select')?.addEventListener('change', (e) => ctrl?.setPalette(e.target.value));
+        document.getElementById('camera-select')?.addEventListener('change', (e) => {
+            const p = e.target.value;
+            LabRig.camPreset = p;
+            if (p === 'side') { orb.yaw = (ctrl?.state.yaw || 0) + Math.PI * 0.5; orb.pitch = 0.16; }
+            else if (p === 'front') { orb.yaw = (ctrl?.state.yaw || 0) + 0.42; orb.pitch = 0.24; }
+            else if (p === 'rear') { orb.yaw = (ctrl?.state.yaw || 0) + Math.PI; orb.pitch = 0.22; }
+        });
         document.querySelectorAll('.limb-btn').forEach((b) => b.addEventListener('click', () => {
             if (!ctrl) return;
             const id = b.getAttribute('data-limb');

@@ -1,5 +1,13 @@
 {
-  "generatedAt": "2026-12-14T20:21:06.351Z",
+  "generatedAt": "2026-12-14T20:56:32.951Z",
+  "productionStatus": {
+    "phase": "JULY_BETA_PUSH",
+    "betaLocked": true,
+    "activeTarget": "beta_monolith",
+    "activeCount": 1,
+    "sunsetCount": 9,
+    "note": "Official July Beta Push lockdown — all production focus invested in Beta Monolith; all other standalone games sunset."
+  },
   "monoliths": [
     {
       "id": "beta_monolith",
@@ -7,7 +15,9 @@
       "shortTitle": "BETA MONOLITH (PHASE 2.6)",
       "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
       "version": "2.6.0-beta",
-      "stateSignature": "675cb86916475356",
+      "status": "BETA_PUSH_ACTIVE",
+      "sunset": false,
+      "stateSignature": "cf42c1ae6e41b7c1",
       "exportFile": "beta_monolith.html",
       "rosterHidden": true
     },
@@ -17,6 +27,9 @@
       "shortTitle": "DARK FOREST 64 (3D + 4K)",
       "genre": "64-Bit N64 / 4K UHD 3D Crime & Lore Action",
       "version": "0.1.0",
+      "status": "SUNSET",
+      "sunset": true,
+      "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
       "stateSignature": "82f834e5a40cbbfb",
       "exportFile": "dark_forest_64.html"
     },
@@ -26,6 +39,9 @@
       "shortTitle": "VOXEL WORLD",
       "genre": "3D Voxel Sandbox",
       "version": "0.1.0",
+      "status": "SUNSET",
+      "sunset": true,
+      "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
       "stateSignature": "ff5ac0b1d5064a7d",
       "exportFile": "doom_voxel_world.html"
     },
@@ -35,6 +51,9 @@
       "shortTitle": "FUEL CRISIS: SURVIVORS",
       "genre": "8-Bit Bullet-Hell Horde & Fuel Convoy",
       "version": "0.1.0",
+      "status": "SUNSET",
+      "sunset": true,
+      "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
       "stateSignature": "b299b380cd79c6d6",
       "exportFile": "fuel_crisis.html"
     },
@@ -44,6 +63,9 @@
       "shortTitle": "GRAND THEFT BARRIER FUEL",
       "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
       "version": "0.1.0",
+      "status": "SUNSET",
+      "sunset": true,
+      "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
       "stateSignature": "41f51d1e1efd10c1",
       "exportFile": "grand_theft_barrier_fuel.html"
     },
@@ -53,6 +75,9 @@
       "shortTitle": "IRON & AETHER",
       "genre": "Three.js 3D Sandbox Squad Manager",
       "version": "0.1.0",
+      "status": "SUNSET",
+      "sunset": true,
+      "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
       "stateSignature": "6ecc6c9f6ffb4a48",
       "exportFile": "iron_and_aether.html"
     },
@@ -62,7 +87,10 @@
       "shortTitle": "KINEMATICS STUDIO (IK LAB)",
       "genre": "3D Procedural IK & Combat Movement Sandbox",
       "version": "1.0.0",
-      "stateSignature": "ac10549b87069d63",
+      "status": "SUNSET",
+      "sunset": true,
+      "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
+      "stateSignature": "cd54f7c03fe4e4f5",
       "exportFile": "kinematics_lab.html"
     },
     {
@@ -71,6 +99,9 @@
       "shortTitle": "RIG FORGE (.GLB PIPELINE)",
       "genre": "Internal 64-Bit Rigging, Image-to-3D & .GLB Asset Forge",
       "version": "0.2.0",
+      "status": "SUNSET",
+      "sunset": true,
+      "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
       "stateSignature": "229c0453fd4d8ceb",
       "exportFile": "rig_forge.html"
     },
@@ -80,6 +111,9 @@
       "shortTitle": "RÚNASTEFN (CARD DUEL)",
       "genre": "Mobile Tabletop Card & Rune Duel",
       "version": "0.1.0",
+      "status": "SUNSET",
+      "sunset": true,
+      "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
       "stateSignature": "eb98e95a7cda86eb",
       "exportFile": "runastefn.html"
     },
@@ -89,6 +123,9 @@
       "shortTitle": "TERRAIN FORGE (.GLB MAP)",
       "genre": "Internal 64-Bit Terrain Sculptor, Ramp Carve & .GLB Map Forge",
       "version": "0.1.0",
+      "status": "SUNSET",
+      "sunset": true,
+      "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
       "stateSignature": "2ca0bf2198d9947f",
       "exportFile": "terrain_forge.html"
     }

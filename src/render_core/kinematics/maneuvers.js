@@ -15,7 +15,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 
     const dFwd = new THREE.Vector3(Math.sin(dg.baseYaw), 0, Math.cos(dg.baseYaw));
     const dRight = new THREE.Vector3(Math.cos(dg.baseYaw), 0, -Math.sin(dg.baseYaw));
-    let dgHipDrop = 0, dgYaw = dg.baseYaw, dgTorsoPitch = 0.08, dgTorsoRoll = 0, dgTorsoTwist = 0;
+    let dgHipDrop = 0, dgYaw = dg.baseYaw, dgTorsoPitch = 0.08, dgTorsoRoll = 0, dgTorsoTwist = 0, dgHeadLead = 0;
     const dgOffset = new THREE.Vector3(), lTarget = new THREE.Vector3(), rTarget = new THREE.Vector3();
     let lStep = false, rStep = false, lPitchOv = 0, rPitchOv = 0;
 
@@ -69,7 +69,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
         const slipDir = dRight.clone().multiplyScalar(dg.dir);
         if (dg.time < 0.16) {
             const u = kSmoothstep(0, 0.16, dg.time);
-            dg.phase = 'drop'; dgHipDrop = -0.14 * u; dgTorsoPitch = 0.18 * u; dgTorsoRoll = 0.16 * dg.dir * u;
+            dg.phase = 'drop'; dgHipDrop = -0.14 * u; dgTorsoPitch = 0.18 * u; dgTorsoRoll = 0.16 * dg.dir * u; dgHeadLead = dg.dir * 0.24 * u;
             dgOffset.addScaledVector(slipDir, 0.08 * u).addScaledVector(dFwd, -0.05 * u);
             lTarget.copy(dg.anchorFootStart); rTarget.copy(dg.leadFootStart);
         } else if (dg.time < 0.44) {
@@ -77,6 +77,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             dg.phase = 'slip'; dgHipDrop = -0.18 - 0.04 * Math.sin(Math.PI * u); dgTorsoPitch = 0.24;
             dgTorsoRoll = 0.34 * dg.dir * Math.sin(Math.PI * (0.25 + 0.75 * u));
             dgYaw = dg.baseYaw + 0.28 * dg.dir * u;
+            dgHeadLead = dg.dir * THREE.MathUtils.lerp(0.24, 0.68, u);
             dgOffset.addScaledVector(slipDir, THREE.MathUtils.lerp(0.08, 0.56, u)).addScaledVector(dFwd, -0.10 * u);
             if (dg.dir > 0) {
                 rTarget.copy(dg.leadFootStart).addScaledVector(slipDir, 0.12 * u);
@@ -92,6 +93,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             dg.phase = 'spin'; dgHipDrop = -0.15 * (1 - 0.3 * Math.sin(Math.PI * u));
             dgYaw = dg.baseYaw + dg.dir * (0.28 + (Math.PI * 2 - 0.28) * spinEase);
             dgTorsoPitch = 0.14; dgTorsoRoll = 0.12 * dg.dir * (1 - u); dgTorsoTwist = 0.35 * dg.dir * Math.sin(Math.PI * u);
+            dgHeadLead = dg.dir * (0.68 * (1 - u) + Math.sin(Math.PI * u) * 0.22);
             dgOffset.addScaledVector(slipDir, THREE.MathUtils.lerp(0.56, 0.86, u)).addScaledVector(dFwd, Math.sin(Math.PI * u) * 0.10);
             dg.swirlAlpha = Math.sin(Math.PI * u) * 0.75;
             if (dg.dir > 0) {
@@ -152,7 +154,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 
     state.smoothedQuats.spine.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.45)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, dgTorsoRoll * 0.5)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgTorsoTwist * 0.5)), slerpAlpha);
     state.smoothedQuats.chest.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.55)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, dgTorsoRoll * 0.5)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgTorsoTwist * 0.5)), slerpAlpha);
-    state.smoothedQuats.head.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -dgTorsoPitch * 0.75)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, -dgTorsoRoll * 0.65)), slerpAlpha);
+    state.smoothedQuats.head.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgHeadLead)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -dgTorsoPitch * 0.75)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, -dgTorsoRoll * 0.65)), slerpAlpha);
     rig.spine.quaternion.copy(state.smoothedQuats.spine); rig.chest.quaternion.copy(state.smoothedQuats.chest); rig.head.quaternion.copy(state.smoothedQuats.head);
     rig.root.updateMatrixWorld(true);
 

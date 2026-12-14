@@ -4,6 +4,9 @@
   "shortTitle": "RÚNASTEFN (CARD DUEL)",
   "genre": "Mobile Tabletop Card & Rune Duel",
   "version": "0.1.0",
+  "status": "SUNSET",
+  "sunset": true,
+  "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
   "engineBridge": "standalone",
   "modules": [
     {

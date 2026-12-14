@@ -51,6 +51,30 @@ const LabScene = {
         this.terrainGeo.computeVertexNormals();
         if (this.gridHelper) this.gridHelper.visible = this.terrainType === 'flat';
         if (this.flankRamp) this.flankRamp.visible = this.terrainType === 'flat';
+        if (this.dojoRings) this.dojoRings.visible = this.terrainType === 'flat';
+    },
+
+    createArenaTileTexture() {
+        if (typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext?.('2d');
+        if (!ctx || typeof ctx.strokeRect !== 'function') return null;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 1600; i++) {
+            const x = ((i * 73) % 512), y = ((i * 137) % 512);
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.045)';
+            ctx.fillRect(x, y, 2, 2);
+        }
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(2, 2, 252, 252); ctx.strokeRect(258, 2, 252, 252);
+        ctx.strokeRect(2, 258, 252, 252); ctx.strokeRect(258, 258, 252, 252);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(20, 20);
+        return tex;
     },
 
     init() {
@@ -85,13 +109,28 @@ const LabScene = {
 
         this.terrainGeo = new THREE.PlaneGeometry(56, 56, 120, 120);
         this.terrainGeo.rotateX(-Math.PI / 2);
-        const terrainMesh = new THREE.Mesh(this.terrainGeo, new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.86, metalness: 0.08 }));
+        const arenaMap = this.createArenaTileTexture();
+        const terrainMesh = new THREE.Mesh(this.terrainGeo, new THREE.MeshStandardMaterial({
+            color: arenaMap ? 0xffffff : 0x1e293b,
+            map: arenaMap || null,
+            roughness: 0.78,
+            metalness: 0.16
+        }));
         terrainMesh.receiveShadow = true;
         this.scene.add(terrainMesh);
 
         this.gridHelper = new THREE.GridHelper(56, 56, 0x334155, 0x1e293b);
         this.gridHelper.position.y = 0.005;
         this.scene.add(this.gridHelper);
+
+        const dojoRings = new THREE.Group();
+        const ringOuter = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.44, 64), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
+        ringOuter.rotation.x = -Math.PI / 2; ringOuter.position.y = 0.006;
+        const ringInner = new THREE.Mesh(new THREE.RingGeometry(0.92, 0.96, 48), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.6, side: THREE.DoubleSide }));
+        ringInner.rotation.x = -Math.PI / 2; ringInner.position.y = 0.006;
+        dojoRings.add(ringOuter, ringInner);
+        this.dojoRings = dojoRings;
+        this.scene.add(dojoRings);
         this.rebuildTerrainGeometry();
 
         const wallGroup = new THREE.Group();

@@ -7,10 +7,29 @@ import { MONOLITH_CATALOG } from './monolith_registry.js';
  */
 export function mountMonolithDropdown({ containerSelector, exportsBasePath }) {
     const row = document.querySelector(containerSelector);
-    const rosterCatalog = Array.isArray(MONOLITH_CATALOG)
-        ? MONOLITH_CATALOG.filter(item => !item.rosterHidden)
+    const activeCatalog = Array.isArray(MONOLITH_CATALOG)
+        ? MONOLITH_CATALOG.filter(item => !item.rosterHidden && !item.sunset && item.status !== 'SUNSET')
         : [];
-    if (!row || rosterCatalog.length === 0) return;
+    const sunsetCount = Array.isArray(MONOLITH_CATALOG)
+        ? MONOLITH_CATALOG.filter(item => item.sunset || item.status === 'SUNSET').length
+        : 0;
+    if (!row) return;
+
+    if (activeCatalog.length === 0) {
+        const lockedBtn = document.createElement('button');
+        lockedBtn.id = 'btn-monolith-scroller';
+        lockedBtn.type = 'button';
+        lockedBtn.disabled = true;
+        lockedBtn.className = 'monolith-stone-btn secondary';
+        lockedBtn.style.opacity = '0.52';
+        lockedBtn.style.cursor = 'not-allowed';
+        lockedBtn.title = 'All non-Beta standalone games are sunset during the July Beta Push.';
+        lockedBtn.textContent = `🔒 LEGACY GAMES SUNSET (${sunsetCount} LOCKED)`;
+        row.appendChild(lockedBtn);
+        return;
+    }
+
+    const rosterCatalog = activeCatalog;
 
     if (!document.getElementById('df-monolith-dropdown-styles')) {
         const style = document.createElement('style');

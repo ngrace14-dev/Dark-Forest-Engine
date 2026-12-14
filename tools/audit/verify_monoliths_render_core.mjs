@@ -10,7 +10,7 @@ import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
 import MobileMnemonicCalibration from '../../ledger-mobile/src/systems/mnemonic_calibration.js';
 import { BetaGateway } from '../../src/systems/beta_gateway.js';
 import MobileBetaGateway from '../../ledger-mobile/src/systems/beta_gateway.js';
-import { MONOLITH_CATALOG } from '../../monoliths/monolith_registry.js';
+import { MONOLITH_CATALOG, PRODUCTION_STATUS } from '../../monoliths/monolith_registry.js';
 import CommanderEngine from '../../src/core/commander_engine.js';
 
 console.log('================================================================================');
@@ -74,8 +74,14 @@ for (const file of ['beta_monolith.html', 'doom_voxel_world.html', 'grand_theft_
 
 // 2b. Verify BetaGateway parity, Beta Monolith Phase 2.3R VM execution, and Home Screen button order
 assert.equal(BetaGateway.state.targetFile, MobileBetaGateway.state.targetFile);
+assert.equal(PRODUCTION_STATUS?.phase, 'JULY_BETA_PUSH', 'Production status must officially flag JULY_BETA_PUSH');
+assert.equal(PRODUCTION_STATUS?.betaLocked, true, 'Production status must enforce Beta Push lockdown');
 const betaEntry = MONOLITH_CATALOG.find(m => m.id === 'beta_monolith');
-assert.ok(betaEntry && betaEntry.rosterHidden === true, 'beta_monolith must register with rosterHidden: true so it stays separate from legacy module roster');
+assert.ok(betaEntry && betaEntry.rosterHidden === true && betaEntry.sunset === false && betaEntry.status === 'BETA_PUSH_ACTIVE', 'beta_monolith must be the sole active BETA_PUSH_ACTIVE flagship');
+for (const nonBeta of MONOLITH_CATALOG.filter(m => m.id !== 'beta_monolith')) {
+    assert.equal(nonBeta.sunset, true, `${nonBeta.id} must be flagged sunset: true during July Beta Push`);
+    assert.equal(nonBeta.status, 'SUNSET', `${nonBeta.id} must carry status: SUNSET`);
+}
 for (const homePath of ['index.html', 'ledger-mobile/index.html']) {
     const homeHtml = fs.readFileSync(homePath, 'utf8');
     const betaIdx = homeHtml.indexOf('id="btn-begin-beta"');
@@ -634,7 +640,7 @@ assert.ok(MotionRegistry.list().includes('studio_ik_v1'), 'MotionRegistry must r
 const kScene = new ctxObj.THREE.Scene();
 const kCtrl = KinematicsBridge.createController(ctxObj.THREE, { scene: kScene, weaponType: 'sword_2h', stance: 'athletic' });
 assert.equal(kCtrl.rig.root.name, 'studio_seeker_rig', 'Studio character rig must instantiate cleanly');
-assert.equal(Object.keys(WEAPON_CONFIGS).length, 7, 'All 7 Studio weapon presets must be available');
+assert.equal(Object.keys(WEAPON_CONFIGS).length, 10, 'All 10 Studio weapon/unarmed presets must be available');
 const telWalk = kCtrl.stepFromInput(0.016, { fwdInput: 1, turnInput: 0, isRunning: false });
 assert.ok(telWalk.speed > 0, 'stepFromInput must accelerate forward velocity');
 const telExt = kCtrl.stepFromExternal(0.016, { x: 0.4, z: 14.2, yaw: 0.5, isRunning: true });
@@ -679,6 +685,37 @@ assert.equal(kCtrl.state.boltLoaded, false, 'Crossbow fire phase must unload bol
 for (let i = 0; i < 45; i++) kCtrl.stepFromInput(0.05, {});
 assert.equal(kCtrl.state.boltLoaded, true, 'Crossbow reload phase must restore boltLoaded');
 kCtrl.setWeapon('sword_2h');
+
+kCtrl.setWeapon('unarmed');
+assert.equal(kCtrl.rig.twoHandWeaponRoot.visible, false);
+assert.equal(kCtrl.rig.oneHandWeaponRoot.visible, false);
+assert.equal(kCtrl.triggerAction(), 'unarmed_3hit', 'Unarmed triggerAction must launch Martial 3-Hit');
+kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'jab1');
+for (let i = 0; i < 10; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'cross2');
+kCtrl.state.combo.active = false;
+
+kCtrl.setWeapon('spear');
+assert.equal(kCtrl.triggerAction(), 'spear_3hit', 'Spear triggerAction must launch Spear 3-Hit');
+kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'thrust1');
+for (let i = 0; i < 11; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'sweep2');
+kCtrl.state.combo.active = false;
+kCtrl.setWeapon('sword_2h');
+assert.ok(kCtrl.rig.scarfSegs.length === 4 && kCtrl.rig.sashSegs.length === 3, 'Sculpted studio rig must include 4-segment scarf and 3-segment sash');
+kCtrl.setPalette('crimson');
+assert.equal(kCtrl.rig.materials.primary.color.getHex(), 0x881337, 'setPalette must recolor primary armor material');
+const encHeavy = kCtrl.setGearSlots({ head: 'strawhat', chest: 'dustcoat', pack: 'trader', legs: 'plated' });
+assert.ok(kCtrl.rig.gearMeshes.strawHatGroup.visible && kCtrl.rig.gearMeshes.traderPackGroup.visible && kCtrl.rig.gearMeshes.dustcoatTails.visible, 'Kenshi gear slots must toggle sculpted headgear, dustcoat & backpack meshes');
+assert.ok(encHeavy.totalKg > 25 && encHeavy.encumbranceMult < 0.9, 'Heavy trader pack + legplates must apply encumbrance penalty');
+kCtrl.setGearSlots({ head: 'kabuto', chest: 'plate', pack: 'none', legs: 'hakama' });
+kCtrl.setPalette('teal');
+kCtrl.setCarryStyle('back_stowed');
+kCtrl.stepFromInput(0.016, {});
+assert.ok(kCtrl.rig.twoHandWeaponRoot.position.z < kCtrl.rig.chest.getWorldPosition(new ctxObj.THREE.Vector3()).z + 0.5, 'back_stowed must mount weapon onto back');
+kCtrl.setCarryStyle('low_carry');
 
 // 6c. Verify Kenshi-Style Limb Loss, Physical Drop, Weapon Downgrade, Limp/Crawl & Prosthetics
 const sevArm = kCtrl.damageLimb('L_ARM', 210);

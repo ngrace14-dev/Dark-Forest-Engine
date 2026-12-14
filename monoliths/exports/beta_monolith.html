@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 675cb86916475356
+STATE_SIGNATURE: cf42c1ae6e41b7c1
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93662..L97746 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L97748..L108481 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L108483..L110003 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L110005..L110230 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L110232..L110446 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L110448..L110508 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L110510..L110893 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L110895..L111142 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L111144..L111397 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L111399..L111806 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L111808..L112083 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L112085..L112242 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L112244..L113137 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L113139..L114178 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L114180..L114584 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93662..L98123 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L98125..L108858 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L108860..L110380 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L110382..L110607 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L110609..L110823 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L110825..L110885 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L110887..L111270 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L111272..L111519 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L111521..L111774 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L111776..L112183 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L112185..L112460 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L112462..L112619 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L112621..L113514 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L113516..L114555 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L114557..L114961 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95851,13 +95851,31 @@ const STANCE_CONFIGS = Object.freeze({
 });
 
 const WEAPON_CONFIGS = Object.freeze({
-    sword_2h: { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, 0.01],     lGrip: [0, 0, -0.17],    bladeLen: 0.98 },
-    axe_2h:   { isTwoHand: true,  leanBias: 0.06, rGrip: [0, 0, 0.28],     lGrip: [0, 0, -0.18],    bladeLen: 0.82 },
-    crossbow: { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.02, -0.05], lGrip: [0, -0.01, 0.28], bladeLen: 0.55 },
-    spear:    { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, -0.18],    lGrip: [0, 0, 0.34],     bladeLen: 1.25 },
-    rifle:    { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.03, 0.04], lGrip: [0, -0.01, 0.34], bladeLen: 0.72 },
-    sword_1h: { isTwoHand: false, leanBias: 0.03, bladeLen: 0.76 },
-    axe_1h:   { isTwoHand: false, leanBias: 0.05, bladeLen: 0.52 }
+    unarmed:      { isTwoHand: false, isUnarmed: true, leanBias: 0.02, bladeLen: 0 },
+    sword_2h:     { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, 0.01],     lGrip: [0, 0, -0.17],    bladeLen: 0.98 },
+    axe_2h:       { isTwoHand: true,  leanBias: 0.06, rGrip: [0, 0, 0.28],     lGrip: [0, 0, -0.18],    bladeLen: 0.82 },
+    warhammer_2h: { isTwoHand: true,  leanBias: 0.07, rGrip: [0, 0, 0.26],     lGrip: [0, 0, -0.16],    bladeLen: 0.92 },
+    crossbow:     { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.02, -0.05], lGrip: [0, -0.01, 0.28], bladeLen: 0.55 },
+    spear:        { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, -0.18],    lGrip: [0, 0, 0.34],     bladeLen: 1.25 },
+    rifle:        { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.03, 0.04], lGrip: [0, -0.01, 0.34], bladeLen: 0.72 },
+    sword_1h:     { isTwoHand: false, leanBias: 0.03, bladeLen: 0.76 },
+    axe_1h:       { isTwoHand: false, leanBias: 0.05, bladeLen: 0.52 },
+    mace_1h:      { isTwoHand: false, leanBias: 0.04, bladeLen: 0.56 }
+});
+
+const ARMOR_PALETTES = Object.freeze({
+    teal:     { label: 'Vanguard Teal',  primary: 0x33656c, dark: 0x1e293b, trim: 0xd97706 },
+    crimson:  { label: 'Crimson Ronin',  primary: 0x881337, dark: 0x18181b, trim: 0xf59e0b },
+    obsidian: { label: 'Shadow Steel',   primary: 0x334155, dark: 0x0f172a, trim: 0x38bdf8 },
+    cobalt:   { label: 'Royal Cobalt',   primary: 0x1d4ed8, dark: 0x1e1b4b, trim: 0xeab308 }
+});
+
+const GEAR_SLOT_WEIGHTS = Object.freeze({
+    head:  { kabuto: 3.5, strawhat: 0.8, hood: 1.0, none: 0 },
+    chest: { plate: 8.0, dustcoat: 3.5, gi: 1.5 },
+    pack:  { none: 0, thief: 4.5, trader: 14.0 },
+    legs:  { plated: 5.5, hakama: 2.5, cargo: 1.2 },
+    boots: { plated: 3.0, sandals: 0.8 }
 });
 
 const OFFHAND_OPTIONS = Object.freeze(['none', 'scabbard', 'shield', 'torch', 'dagger']);
@@ -95904,16 +95922,18 @@ const MotionRegistry = {
 
 
 function buildStudioMaterials(THREE, palette = {}) {
+    const primary = new THREE.MeshStandardMaterial({ color: palette.primary ?? palette.tunic ?? 0x33656c, roughness: 0.45, metalness: 0.22 });
+    const dark = new THREE.MeshStandardMaterial({ color: palette.dark ?? palette.pants ?? 0x1e293b, roughness: 0.42, metalness: 0.38 });
+    const trim = new THREE.MeshStandardMaterial({ color: palette.trim ?? palette.gold ?? 0xd97706, roughness: 0.32, metalness: 0.72 });
+    const skin = new THREE.MeshStandardMaterial({ color: palette.skin ?? 0xd6b49c, roughness: 0.58, metalness: 0.04 });
+    const leather = new THREE.MeshStandardMaterial({ color: palette.leather ?? palette.wood ?? 0x78350f, roughness: 0.65, metalness: 0.1 });
+    const steel = new THREE.MeshStandardMaterial({ color: palette.steel ?? 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+    const scabbard = new THREE.MeshStandardMaterial({ color: palette.scabbard ?? 0x0f172a, roughness: 0.35, metalness: 0.45 });
+    const eyeGlow = new THREE.MeshStandardMaterial({ color: palette.eyeGlow ?? 0x38bdf8, emissive: palette.eyeGlow ?? 0x38bdf8, emissiveIntensity: 1.4, roughness: 0.2 });
+    const cloth = new THREE.MeshStandardMaterial({ color: palette.cloth ?? 0x0f172a, roughness: 0.72, metalness: 0.08 });
     return {
-        tunic: new THREE.MeshStandardMaterial({ color: palette.tunic ?? 0x3b5949, roughness: 0.78 }),
-        trim:  new THREE.MeshStandardMaterial({ color: palette.trim  ?? 0x94a3b8, roughness: 0.45, metalness: 0.5 }),
-        pants: new THREE.MeshStandardMaterial({ color: palette.pants ?? 0x1e293b, roughness: 0.82 }),
-        boot:  new THREE.MeshStandardMaterial({ color: palette.boot  ?? 0x0f172a, roughness: 0.65 }),
-        skin:  new THREE.MeshStandardMaterial({ color: palette.skin  ?? 0xd6b49c, roughness: 0.65 }),
-        helm:  new THREE.MeshStandardMaterial({ color: palette.helm  ?? 0x334155, roughness: 0.42, metalness: 0.45 }),
-        steel: new THREE.MeshStandardMaterial({ color: palette.steel ?? 0xe2e8f0, roughness: 0.28, metalness: 0.78 }),
-        wood:  new THREE.MeshStandardMaterial({ color: palette.wood  ?? 0x78350f, roughness: 0.82 }),
-        gold:  new THREE.MeshStandardMaterial({ color: palette.gold  ?? 0xd97706, roughness: 0.35, metalness: 0.65 })
+        primary, dark, trim, skin, leather, steel, scabbard, eyeGlow, cloth,
+        tunic: primary, pants: dark, boot: leather, helm: dark, wood: leather, gold: trim
     };
 }
 
@@ -95934,6 +95954,9 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         twoHandMeshes: {},
         oneHandMeshes: {},
         offHandMeshes: {},
+        scarfSegs: [],
+        sashSegs: [],
+        gearMeshes: {},
         boltMesh: null,
         scabbardMesh: null,
         materials: mats
@@ -95941,68 +95964,175 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     rig.root.name = opts.name || 'studio_seeker_rig';
     rig.root.add(rig.pelvis);
 
-    const pelvisMesh = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.13, 0.18), mats.pants);
-    const beltMesh = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.045, 0.195), mats.trim);
-    beltMesh.position.y = 0.045;
-    rig.pelvis.add(pelvisMesh, beltMesh);
+    const pelvisCore = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.135, 0.14, 14), mats.dark);
+    pelvisCore.scale.set(1.12, 1.0, 0.82);
+    const sashBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.156, 0.055, 14), mats.leather);
+    sashBelt.scale.set(1.14, 1.0, 0.84); sashBelt.position.y = 0.045;
+    const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.058, 0.025), mats.trim);
+    beltBuckle.position.set(0, 0.045, 0.132);
+    rig.pelvis.add(pelvisCore, sashBelt, beltBuckle);
 
-    rig.spine.position.set(0, 0.065, 0);
+    let sashParent = rig.pelvis;
+    for (let i = 0; i < 3; i++) {
+        const seg = new THREE.Group();
+        seg.position.set(i === 0 ? 0.12 : 0, i === 0 ? 0.02 : -0.10, i === 0 ? -0.11 : 0);
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.046 - i * 0.006, 0.11, 0.012), mats.trim);
+        ribbon.position.y = -0.05;
+        seg.add(ribbon); sashParent.add(seg); rig.sashSegs.push(seg); sashParent = seg;
+    }
+
+    [-1, 1].forEach((side) => {
+        const tasset = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.148, 0.155), mats.primary);
+        tasset.position.set(side * 0.176, -0.025, 0); tasset.rotation.z = side * -0.16;
+        const tassetTrim = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.022, 0.16), mats.trim);
+        tassetTrim.position.set(side * 0.184, -0.092, 0); tassetTrim.rotation.z = side * -0.16;
+        rig.pelvis.add(tasset, tassetTrim);
+    });
+
+    rig.spine.position.set(0, 0.07, 0);
     rig.pelvis.add(rig.spine);
-    const abdomenMesh = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.18, 0.16), mats.tunic);
-    abdomenMesh.position.y = 0.09;
+    const abdomenMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.142, 0.18, 14), mats.primary);
+    abdomenMesh.scale.set(1.15, 1.0, 0.82); abdomenMesh.position.y = 0.09;
     rig.spine.add(abdomenMesh);
+    [0.04, 0.10].forEach((ly) => {
+        const lame = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.154, 0.024, 14), mats.dark);
+        lame.scale.set(1.16, 1.0, 0.84); lame.position.y = ly;
+        rig.spine.add(lame);
+    });
 
     rig.chest.position.set(0, 0.18, 0);
     rig.spine.add(rig.chest);
-    const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.25, 0.20), mats.tunic);
-    chestMesh.position.y = 0.125;
-    rig.chest.add(chestMesh);
+    const chestTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.165, 0.26, 14), mats.primary);
+    chestTorso.scale.set(1.18, 1.0, 0.84); chestTorso.position.y = 0.13;
+    const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.17, 0.05), mats.dark);
+    chestPlate.position.set(0, 0.155, 0.158); chestPlate.rotation.x = -0.08;
+    const chestCrest = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.095, 0.018), mats.trim);
+    chestCrest.position.set(0, 0.165, 0.182); chestCrest.rotation.x = -0.08;
+    const collarMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.112, 0.06, 12), mats.dark);
+    collarMesh.position.y = 0.275;
+    const collarTrim = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.009, 8, 18), mats.trim);
+    collarTrim.rotation.x = Math.PI / 2; collarTrim.position.y = 0.302;
+    rig.chest.add(chestTorso, chestPlate, chestCrest, collarMesh, collarTrim);
 
-    rig.neck.position.set(0, 0.26, 0);
+    let scarfParent = rig.chest;
+    for (let i = 0; i < 4; i++) {
+        const seg = new THREE.Group();
+        seg.position.set(0, i === 0 ? 0.24 : -0.105, i === 0 ? -0.165 : 0);
+        const clothPiece = new THREE.Mesh(new THREE.BoxGeometry(0.14 - i * 0.012, 0.115, 0.018), mats.cloth);
+        clothPiece.position.y = -0.052;
+        seg.add(clothPiece); scarfParent.add(seg); rig.scarfSegs.push(seg); scarfParent = seg;
+    }
+
+    rig.neck.position.set(0, 0.28, 0);
     rig.chest.add(rig.neck);
-    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.052, 0.06, 12), mats.skin);
-    neckMesh.position.y = 0.025;
+    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.054, 0.075, 10), mats.skin);
+    neckMesh.position.y = 0.035;
     rig.neck.add(neckMesh);
 
-    rig.head.position.set(0, 0.055, 0);
+    rig.head.position.set(0, 0.07, 0);
     rig.neck.add(rig.head);
-    const headGeo = new THREE.SphereGeometry(0.098, 20, 16);
-    headGeo.scale(0.88, 1.04, 0.94);
-    const headMesh = new THREE.Mesh(headGeo, mats.skin);
-    headMesh.position.y = 0.075;
-    const helmGeo = new THREE.SphereGeometry(0.104, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56);
-    helmGeo.scale(0.90, 1.02, 0.96);
-    const helmMesh = new THREE.Mesh(helmGeo, mats.helm);
-    helmMesh.position.set(0, 0.082, 0);
-    const eyeGeo = new THREE.SphereGeometry(0.012, 8, 8);
-    const eyeL = new THREE.Mesh(eyeGeo, mats.helm);
-    eyeL.position.set(0.036, 0.072, 0.088);
-    const eyeR = new THREE.Mesh(eyeGeo, mats.helm);
-    eyeR.position.set(-0.036, 0.072, 0.088);
-    rig.head.add(headMesh, helmMesh, eyeL, eyeR);
+    const skullMesh = new THREE.Mesh(new THREE.SphereGeometry(0.114, 18, 16), mats.skin);
+    skullMesh.scale.set(0.92, 1.12, 0.98); skullMesh.position.y = 0.105;
+    const helmCap = new THREE.Mesh(new THREE.SphereGeometry(0.120, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), mats.dark);
+    helmCap.scale.set(0.95, 1.08, 1.03); helmCap.position.set(0, 0.11, -0.004);
+    const neckGuard = new THREE.Mesh(new THREE.CylinderGeometry(0.114, 0.132, 0.062, 16, 1, true, Math.PI * 0.65, Math.PI * 1.7), mats.dark);
+    neckGuard.position.set(0, 0.084, -0.01);
+    const headband = new THREE.Mesh(new THREE.CylinderGeometry(0.120, 0.120, 0.024, 16), mats.dark);
+    headband.scale.set(0.95, 1.0, 1.02); headband.position.set(0, 0.118, 0.002);
+    const browPlate = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.020, 0.024), mats.trim);
+    browPlate.position.set(0, 0.118, 0.112);
+    rig.head.add(skullMesh, helmCap, neckGuard, headband, browPlate);
+    [-1, 1].forEach((side) => {
+        const horn = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.074, 0.012), mats.trim);
+        horn.position.set(side * 0.026, 0.156, 0.112); horn.rotation.z = side * -0.44; horn.rotation.x = 0.18;
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.010, 0.014), mats.eyeGlow);
+        eye.position.set(side * 0.035, 0.098, 0.108); eye.rotation.y = side * 0.22;
+        rig.head.add(horn, eye);
+    });
+    const noseBridge = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.032, 0.022), mats.skin);
+    noseBridge.position.set(0, 0.082, 0.110);
+    rig.head.add(noseBridge);
+
+    const strawHatGroup = new THREE.Group();
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.125, 20), mats.leather);
+    hatCone.position.set(0, 0.20, 0);
+    const hatRim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.012, 8, 24), mats.trim);
+    hatRim.rotation.x = Math.PI / 2; hatRim.position.set(0, 0.145, 0);
+    strawHatGroup.add(hatCone, hatRim); strawHatGroup.visible = false;
+    rig.head.add(strawHatGroup);
+
+    const ashHoodGroup = new THREE.Group();
+    const hoodCowl = new THREE.Mesh(new THREE.SphereGeometry(0.130, 16, 14), mats.cloth);
+    hoodCowl.scale.set(1.02, 1.14, 1.08); hoodCowl.position.set(0, 0.11, -0.012);
+    const hoodMask = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.118, 0.062, 14), mats.cloth);
+    hoodMask.position.set(0, 0.064, 0.008);
+    ashHoodGroup.add(hoodCowl, hoodMask); ashHoodGroup.visible = false;
+    rig.head.add(ashHoodGroup);
+
+    const dustcoatTails = new THREE.Group();
+    [-1, 1].forEach((side) => {
+        const coatFlap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.024), mats.cloth);
+        coatFlap.position.set(side * 0.11, -0.16, -0.125); coatFlap.rotation.x = 0.14; coatFlap.rotation.z = side * -0.08;
+        dustcoatTails.add(coatFlap);
+    });
+    dustcoatTails.visible = false;
+    rig.pelvis.add(dustcoatTails);
+
+    const thiefPackGroup = new THREE.Group();
+    const thiefBag = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 0.12), mats.dark);
+    thiefBag.position.set(0, 0.13, -0.20);
+    const thiefRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.26, 10), mats.leather);
+    thiefRoll.rotation.z = Math.PI / 2; thiefRoll.position.set(0, 0.29, -0.20);
+    thiefPackGroup.add(thiefBag, thiefRoll); thiefPackGroup.visible = false;
+    rig.chest.add(thiefPackGroup);
+
+    const traderPackGroup = new THREE.Group();
+    const woodFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.18), mats.leather);
+    woodFrame.position.set(0, 0.18, -0.23);
+    const crateTop = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.16), mats.trim);
+    crateTop.position.set(0, 0.42, -0.23);
+    traderPackGroup.add(woodFrame, crateTop); traderPackGroup.visible = false;
+    rig.chest.add(traderPackGroup);
+
+    rig.gearMeshes = {
+        helmCap, neckGuard, headband, browPlate, strawHatGroup, ashHoodGroup,
+        chestPlate, chestCrest, dustcoatTails, thiefPackGroup, traderPackGroup,
+        legPlates: []
+    };
 
     const buildLeg = (isLeft) => {
         const sign = isLeft ? 1 : -1;
         const hip = new THREE.Group();
         hip.position.set(sign * HIP_HALF_WIDTH, -0.03, 0);
         rig.pelvis.add(hip);
-        const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.105, LEG_L1, 0.11), mats.pants);
+        const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.066, 10, 10), mats.dark);
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.052, LEG_L1, 12), mats.dark);
         thigh.position.y = -LEG_L1 * 0.5;
-        const knee = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mats.trim);
-        knee.position.y = -LEG_L1;
-        hip.add(thigh, knee);
+        const thighPlate = new THREE.Mesh(new THREE.BoxGeometry(0.080, 0.21, 0.030), mats.primary);
+        thighPlate.position.set(sign * 0.032, -LEG_L1 * 0.45, 0.046); thighPlate.rotation.y = sign * 0.35;
+        thighPlate.visible = false;
+        rig.gearMeshes.legPlates.push(thighPlate);
+        const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.054, 10, 10), mats.skin);
+        kneeCap.position.y = -LEG_L1;
+        const kneeGuard = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.070, 0.034), mats.trim);
+        kneeGuard.position.set(0, -LEG_L1, 0.044);
+        hip.add(hipJoint, thigh, thighPlate, kneeCap, kneeGuard);
         const shin = new THREE.Group();
         shin.position.set(0, -LEG_L1, 0);
         hip.add(shin);
-        const shinMesh = new THREE.Mesh(new THREE.BoxGeometry(0.09, LEG_L2, 0.095), mats.pants);
+        const shinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.040, LEG_L2, 12), mats.dark);
         shinMesh.position.y = -LEG_L2 * 0.5;
-        shin.add(shinMesh);
+        const gaiter = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.045, LEG_L2 * 0.55, 12), mats.primary);
+        gaiter.position.y = -LEG_L2 * 0.62;
+        shin.add(shinMesh, gaiter);
         const foot = new THREE.Group();
         foot.position.set(0, -LEG_L2, 0);
         shin.add(foot);
-        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.065, 0.21), mats.boot);
-        boot.position.set(0, -0.025, 0.045);
-        foot.add(boot);
+        const bootUpper = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.055, 0.18), mats.leather);
+        bootUpper.position.set(0, -0.025, 0.038);
+        const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.018, 0.19), mats.dark);
+        bootSole.position.set(0, -0.052, 0.038);
+        foot.add(bootUpper, bootSole);
         return { hip, shin, foot };
     };
 
@@ -96015,17 +96145,31 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         const shoulder = new THREE.Group();
         shoulder.position.set(sign * SHOULDER_HALF_WIDTH, 0.22, 0);
         rig.chest.add(shoulder);
-        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.085, ARM_L1, 0.085), mats.tunic);
+        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.070, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65), mats.dark);
+        pauldron.rotation.z = sign * -0.35;
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.042, ARM_L1, 10), mats.primary);
         upper.position.y = -ARM_L1 * 0.5;
-        shoulder.add(upper);
+        shoulder.add(pauldron, upper);
         const elbow = new THREE.Group();
         elbow.position.set(0, -ARM_L1, 0);
         shoulder.add(elbow);
-        const fore = new THREE.Mesh(new THREE.BoxGeometry(0.075, ARM_L2, 0.075), mats.tunic);
-        fore.position.y = -ARM_L2 * 0.5;
-        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.075, 0.068), mats.skin);
-        hand.position.y = -ARM_L2 - 0.02;
-        elbow.add(fore, hand);
+        const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), mats.skin);
+        const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.035, ARM_L2 * 0.52, 10), mats.skin);
+        fore.position.y = -ARM_L2 * 0.26;
+        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.039, ARM_L2 * 0.48, 10), mats.dark);
+        bracer.position.y = -ARM_L2 * 0.72;
+        const bracerTrim = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.006, 6, 14), mats.trim);
+        bracerTrim.rotation.x = Math.PI / 2; bracerTrim.position.y = -ARM_L2 * 0.94;
+        const hand = new THREE.Group();
+        hand.position.set(0, -ARM_L2, 0);
+        const fist = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.064, 0.060), mats.leather);
+        fist.position.y = -0.024;
+        const knuckleGuard = new THREE.Mesh(new THREE.BoxGeometry(0.060, 0.018, 0.064), mats.trim);
+        knuckleGuard.position.y = -0.032;
+        const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.034, 0.022), mats.leather);
+        thumb.position.set(-sign * 0.028, -0.022, 0.026); thumb.rotation.z = sign * 0.35;
+        hand.add(fist, knuckleGuard, thumb);
+        elbow.add(elbowJoint, fore, bracer, bracerTrim, hand);
         return { shoulder, elbow, hand };
     };
 
@@ -96085,11 +96229,15 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.twoHandMeshes.crossbow = xbow;
 
     const spear = new THREE.Group();
-    const spShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 1.65, 8), mats.wood);
+    const spShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.72, 10), mats.wood);
     spShaft.rotation.x = Math.PI / 2; spShaft.position.z = 0.30;
-    const spTip = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.22, 6), mats.steel);
-    spTip.rotation.x = Math.PI / 2; spTip.position.z = 1.22;
-    spear.add(spShaft, spTip);
+    const spButt = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.08, 8), mats.boot);
+    spButt.rotation.x = Math.PI / 2; spButt.position.z = -0.54;
+    const spCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.06, 8), mats.gold);
+    spCollar.rotation.x = Math.PI / 2; spCollar.position.z = 1.14;
+    const spTip = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.24, 6), mats.steel);
+    spTip.rotation.x = Math.PI / 2; spTip.scale.set(0.55, 1.0, 1.2); spTip.position.z = 1.27;
+    spear.add(spShaft, spButt, spCollar, spTip);
     rig.twoHandWeaponRoot.add(spear);
     rig.twoHandMeshes.spear = spear;
 
@@ -96123,6 +96271,24 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.oneHandWeaponRoot.add(axe1h);
     rig.oneHandMeshes.axe_1h = axe1h;
 
+    const mace1h = new THREE.Group();
+    const m1Shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.62, 8), mats.leather);
+    m1Shaft.rotation.x = Math.PI / 2; m1Shaft.position.z = 0.20;
+    const m1Head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.072, 0), mats.steel);
+    m1Head.position.z = 0.50;
+    mace1h.add(m1Shaft, m1Head);
+    rig.oneHandWeaponRoot.add(mace1h);
+    rig.oneHandMeshes.mace_1h = mace1h;
+
+    const warhammer2h = new THREE.Group();
+    const whHaft = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.022, 1.32, 8), mats.leather);
+    whHaft.rotation.x = Math.PI / 2; whHaft.position.z = 0.42;
+    const whHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 0.16), mats.steel);
+    whHead.position.z = 1.02;
+    warhammer2h.add(whHaft, whHead);
+    rig.twoHandWeaponRoot.add(warhammer2h);
+    rig.twoHandMeshes.warhammer_2h = warhammer2h;
+
     const shield = new THREE.Group();
     const shBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.025, 16), mats.helm);
     shBody.rotation.x = Math.PI / 2;
@@ -96153,11 +96319,13 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.offHandMeshes.dagger = dagger;
 
     const scabbard = new THREE.Group();
-    const scCollar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.048, 0.04), mats.gold);
-    scCollar.position.z = 0.02;
-    const scBody = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.042, 0.78), mats.boot);
+    const scCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.045, 10), mats.trim);
+    scCollar.rotation.x = Math.PI / 2; scCollar.position.z = 0.02;
+    const scBody = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.048, 0.80), mats.scabbard);
     scBody.position.z = 0.43;
-    scabbard.add(scCollar, scBody);
+    const scChape = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.052, 0.05), mats.trim);
+    scChape.position.z = 0.83;
+    scabbard.add(scCollar, scBody, scChape);
     rig.offHandRoot.add(scabbard);
     rig.offHandMeshes.scabbard = scabbard;
     rig.scabbardMesh = scabbard;
@@ -96169,14 +96337,63 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     return rig;
 }
 
+function applyArmorPalette(rig, paletteId = 'teal') {
+    const p = ARMOR_PALETTES[paletteId] || ARMOR_PALETTES.teal;
+    const m = rig?.materials;
+    if (!m) return p;
+    m.primary?.color?.setHex?.(p.primary);
+    m.dark?.color?.setHex?.(p.dark);
+    m.trim?.color?.setHex?.(p.trim);
+    m.eyeGlow?.color?.setHex?.(p.trim);
+    m.eyeGlow?.emissive?.setHex?.(p.trim);
+    return p;
+}
+
+function applyKenshiGearSlots(rig, state) {
+    const gm = rig?.gearMeshes;
+    const head = state?.gearHead || 'kabuto';
+    const chest = state?.gearChest || 'plate';
+    const pack = state?.gearPack || 'none';
+    const legs = state?.gearLegs || 'hakama';
+    const boots = state?.gearBoots || 'plated';
+    if (gm) {
+        const isKabuto = head === 'kabuto';
+        if (gm.helmCap) gm.helmCap.visible = isKabuto;
+        if (gm.neckGuard) gm.neckGuard.visible = isKabuto;
+        if (gm.headband) gm.headband.visible = isKabuto;
+        if (gm.browPlate) gm.browPlate.visible = isKabuto;
+        if (gm.strawHatGroup) gm.strawHatGroup.visible = head === 'strawhat';
+        if (gm.ashHoodGroup) gm.ashHoodGroup.visible = head === 'hood';
+        if (gm.chestPlate) gm.chestPlate.visible = chest === 'plate';
+        if (gm.chestCrest) gm.chestCrest.visible = chest === 'plate';
+        if (gm.dustcoatTails) gm.dustcoatTails.visible = chest === 'dustcoat';
+        if (gm.thiefPackGroup) gm.thiefPackGroup.visible = pack === 'thief';
+        if (gm.traderPackGroup) gm.traderPackGroup.visible = pack === 'trader';
+        if (Array.isArray(gm.legPlates)) gm.legPlates.forEach((p) => { p.visible = legs === 'plated'; });
+    }
+    const wCfg = WEAPON_CONFIGS[state?.weaponType] || WEAPON_CONFIGS.sword_2h;
+    let totalKg = 2.0
+        + (GEAR_SLOT_WEIGHTS.head[head] ?? 0)
+        + (GEAR_SLOT_WEIGHTS.chest[chest] ?? 0)
+        + (GEAR_SLOT_WEIGHTS.pack[pack] ?? 0)
+        + (GEAR_SLOT_WEIGHTS.legs[legs] ?? 0)
+        + (GEAR_SLOT_WEIGHTS.boots[boots] ?? 0);
+    if (!wCfg.isUnarmed && state?.weaponType !== 'unarmed') totalKg += wCfg.isTwoHand ? 6.5 : 3.0;
+    if (state?.offHandType === 'shield') totalKg += 4.5;
+    else if (state?.offHandType === 'scabbard') totalKg += 1.2;
+    const speedPct = Math.max(62, Math.min(108, Math.round(108 - Math.max(0, totalKg - 10) * 1.15)));
+    return { totalKg, speedPct, encumbranceMult: speedPct / 100 };
+}
+
 function updateStudioEquipmentVisibility(rig, state) {
     if (!rig || !state) return;
     const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
-    rig.twoHandWeaponRoot.visible = wCfg.isTwoHand;
-    rig.oneHandWeaponRoot.visible = !wCfg.isTwoHand;
-    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = k === state.weaponType; });
-    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = k === state.weaponType; });
-    const showOffHand = !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
+    const isUnarmed = Boolean(wCfg.isUnarmed || state.weaponType === 'unarmed');
+    rig.twoHandWeaponRoot.visible = !isUnarmed && wCfg.isTwoHand;
+    rig.oneHandWeaponRoot.visible = !isUnarmed && !wCfg.isTwoHand;
+    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = !isUnarmed && k === state.weaponType; });
+    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = !isUnarmed && k === state.weaponType; });
+    const showOffHand = !isUnarmed && !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
         && (state.offHandType !== 'scabbard' || state.weaponType === 'sword_1h');
     rig.offHandRoot.visible = showOffHand;
     Object.keys(rig.offHandMeshes).forEach((k) => { rig.offHandMeshes[k].visible = k === state.offHandType; });
@@ -96199,7 +96416,7 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 
     const dFwd = new THREE.Vector3(Math.sin(dg.baseYaw), 0, Math.cos(dg.baseYaw));
     const dRight = new THREE.Vector3(Math.cos(dg.baseYaw), 0, -Math.sin(dg.baseYaw));
-    let dgHipDrop = 0, dgYaw = dg.baseYaw, dgTorsoPitch = 0.08, dgTorsoRoll = 0, dgTorsoTwist = 0;
+    let dgHipDrop = 0, dgYaw = dg.baseYaw, dgTorsoPitch = 0.08, dgTorsoRoll = 0, dgTorsoTwist = 0, dgHeadLead = 0;
     const dgOffset = new THREE.Vector3(), lTarget = new THREE.Vector3(), rTarget = new THREE.Vector3();
     let lStep = false, rStep = false, lPitchOv = 0, rPitchOv = 0;
 
@@ -96253,7 +96470,7 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
         const slipDir = dRight.clone().multiplyScalar(dg.dir);
         if (dg.time < 0.16) {
             const u = kSmoothstep(0, 0.16, dg.time);
-            dg.phase = 'drop'; dgHipDrop = -0.14 * u; dgTorsoPitch = 0.18 * u; dgTorsoRoll = 0.16 * dg.dir * u;
+            dg.phase = 'drop'; dgHipDrop = -0.14 * u; dgTorsoPitch = 0.18 * u; dgTorsoRoll = 0.16 * dg.dir * u; dgHeadLead = dg.dir * 0.24 * u;
             dgOffset.addScaledVector(slipDir, 0.08 * u).addScaledVector(dFwd, -0.05 * u);
             lTarget.copy(dg.anchorFootStart); rTarget.copy(dg.leadFootStart);
         } else if (dg.time < 0.44) {
@@ -96261,6 +96478,7 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             dg.phase = 'slip'; dgHipDrop = -0.18 - 0.04 * Math.sin(Math.PI * u); dgTorsoPitch = 0.24;
             dgTorsoRoll = 0.34 * dg.dir * Math.sin(Math.PI * (0.25 + 0.75 * u));
             dgYaw = dg.baseYaw + 0.28 * dg.dir * u;
+            dgHeadLead = dg.dir * THREE.MathUtils.lerp(0.24, 0.68, u);
             dgOffset.addScaledVector(slipDir, THREE.MathUtils.lerp(0.08, 0.56, u)).addScaledVector(dFwd, -0.10 * u);
             if (dg.dir > 0) {
                 rTarget.copy(dg.leadFootStart).addScaledVector(slipDir, 0.12 * u);
@@ -96276,6 +96494,7 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             dg.phase = 'spin'; dgHipDrop = -0.15 * (1 - 0.3 * Math.sin(Math.PI * u));
             dgYaw = dg.baseYaw + dg.dir * (0.28 + (Math.PI * 2 - 0.28) * spinEase);
             dgTorsoPitch = 0.14; dgTorsoRoll = 0.12 * dg.dir * (1 - u); dgTorsoTwist = 0.35 * dg.dir * Math.sin(Math.PI * u);
+            dgHeadLead = dg.dir * (0.68 * (1 - u) + Math.sin(Math.PI * u) * 0.22);
             dgOffset.addScaledVector(slipDir, THREE.MathUtils.lerp(0.56, 0.86, u)).addScaledVector(dFwd, Math.sin(Math.PI * u) * 0.10);
             dg.swirlAlpha = Math.sin(Math.PI * u) * 0.75;
             if (dg.dir > 0) {
@@ -96336,7 +96555,7 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 
     state.smoothedQuats.spine.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.45)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, dgTorsoRoll * 0.5)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgTorsoTwist * 0.5)), slerpAlpha);
     state.smoothedQuats.chest.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.55)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, dgTorsoRoll * 0.5)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgTorsoTwist * 0.5)), slerpAlpha);
-    state.smoothedQuats.head.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -dgTorsoPitch * 0.75)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, -dgTorsoRoll * 0.65)), slerpAlpha);
+    state.smoothedQuats.head.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgHeadLead)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -dgTorsoPitch * 0.75)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, -dgTorsoRoll * 0.65)), slerpAlpha);
     rig.spine.quaternion.copy(state.smoothedQuats.spine); rig.chest.quaternion.copy(state.smoothedQuats.chest); rig.head.quaternion.copy(state.smoothedQuats.head);
     rig.root.updateMatrixWorld(true);
 
@@ -96829,6 +97048,16 @@ function createKinematicsController(THREE, opts = {}) {
         injuredBlend: opts.injuredGait ? 1.0 : 0.0,
         boltLoaded: true,
         swordIsSheathed: false,
+        paletteId: opts.paletteId || 'teal',
+        gearHead: opts.gearHead || 'kabuto',
+        gearChest: opts.gearChest || 'plate',
+        gearPack: opts.gearPack || 'none',
+        gearLegs: opts.gearLegs || 'hakama',
+        gearBoots: opts.gearBoots || 'plated',
+        encumbranceMult: 1.0,
+        encumbranceKg: 14.5,
+        encumbrancePct: 100,
+        timeScale: opts.timeScale ?? 1.0,
         pivotFootSide: 'none',
         pelvisWorldPos: new THREE.Vector3(initX, KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, initZ),
         effectiveHipRest: KINEMATICS_CONSTANTS.REST_HIP_HEIGHT,
@@ -96864,6 +97093,13 @@ function createKinematicsController(THREE, opts = {}) {
         }
     };
     updateStudioEquipmentVisibility(rig, state);
+    applyArmorPalette(rig, state.paletteId);
+    {
+        const initEnc = applyKenshiGearSlots(rig, state);
+        state.encumbranceMult = initEnc.encumbranceMult;
+        state.encumbranceKg = initEnc.totalKg;
+        state.encumbrancePct = initEnc.speedPct;
+    }
 
     const ctrl = {
         rig, state, lFoot, rFoot,
@@ -96872,12 +97108,14 @@ function createKinematicsController(THREE, opts = {}) {
             if (w !== 'sword_1h' && state.offHandType === 'scabbard') state.offHandType = 'none';
             if (!state.combo.active) { state.combo.stanceTimer = 0; state.combo.stanceBlend = 0; }
             updateStudioEquipmentVisibility(rig, state);
+            ctrl.setGearSlots({});
         },
         setOffHand(o) {
             if (o === 'scabbard' && state.weaponType !== 'sword_1h') return;
             state.offHandType = o;
             if (!state.combo.active) { state.combo.stanceTimer = 0; state.combo.stanceBlend = 0; }
             updateStudioEquipmentVisibility(rig, state);
+            ctrl.setGearSlots({});
         },
         setCarryStyle(c) {
             const norm = c === 'ready_guard' ? 'ready' : c;
@@ -96893,6 +97131,25 @@ function createKinematicsController(THREE, opts = {}) {
             state.injuredGait = Boolean(enabled);
             return state.injuredGait;
         },
+        setPalette(paletteId) {
+            state.paletteId = paletteId;
+            return applyArmorPalette(rig, paletteId);
+        },
+        setGearSlots(slots = {}) {
+            if (slots.head !== undefined) state.gearHead = slots.head;
+            if (slots.chest !== undefined) state.gearChest = slots.chest;
+            if (slots.pack !== undefined) state.gearPack = slots.pack;
+            if (slots.legs !== undefined) state.gearLegs = slots.legs;
+            if (slots.boots !== undefined) state.gearBoots = slots.boots;
+            const enc = applyKenshiGearSlots(rig, state);
+            state.encumbranceMult = enc.encumbranceMult;
+            state.encumbranceKg = enc.totalKg;
+            state.encumbrancePct = enc.speedPct;
+            return enc;
+        },
+        getEncumbrance() {
+            return { totalKg: state.encumbranceKg, speedPct: state.encumbrancePct, encumbranceMult: state.encumbranceMult };
+        },
         snapTo(x, z, yaw = state.yaw) {
             const y = sampleHeight(x, z);
             const r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -96903,22 +97160,23 @@ function createKinematicsController(THREE, opts = {}) {
             snapFootState(rFoot, x - r.x * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, y, z - r.z * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, yaw);
         },
         triggerAction() {
+            const isUnarmed = state.weaponType === 'unarmed';
             const isBatto = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard';
+            const isSpear = state.weaponType === 'spear';
             const isXbow = state.weaponType === 'crossbow';
             const isRifle = state.weaponType === 'rifle';
-            const isAxe = state.weaponType === 'axe_2h' || state.weaponType === 'axe_1h';
+            const isAxe = state.weaponType === 'axe_2h' || state.weaponType === 'axe_1h' || state.weaponType === 'warhammer_2h' || state.weaponType === 'mace_1h';
             const isSword = state.weaponType === 'sword_2h' || state.weaponType === 'sword_1h';
-            const isSpear = state.weaponType === 'spear';
-            if (!isXbow && !isRifle && !isAxe && !isSword && !isSpear) {
+            if (!isUnarmed && !isXbow && !isRifle && !isAxe && !isSword && !isSpear) {
                 state.weaponType = 'sword_2h'; state.twoHandCarryStyle = 'low_carry';
                 updateStudioEquipmentVisibility(rig, state);
             }
             state.crouchEnabled = false;
             const c = state.combo;
             c.active = true; c.time = 0;
-            c.kind = isBatto ? 'batto' : (isXbow ? 'crossbow' : (isRifle ? 'rifle' : (isAxe ? 'axe' : 'sword')));
-            c.duration = isBatto ? 2.05 : (isXbow ? 2.45 : (isRifle ? 0.72 : 1.88));
-            c.phase = isBatto ? 'unlatch' : ((isXbow || isRifle) ? 'raise' : 'init');
+            c.kind = isUnarmed ? 'unarmed_3hit' : (isBatto ? 'batto' : (isSpear ? 'spear_3hit' : (isXbow ? 'crossbow' : (isRifle ? 'rifle' : (isAxe ? 'axe' : 'sword')))));
+            c.duration = isUnarmed ? 1.45 : (isBatto ? 2.05 : (isSpear ? 1.95 : (isXbow ? 2.45 : (isRifle ? 0.72 : 1.88))));
+            c.phase = isUnarmed ? 'jab1' : (isBatto ? 'unlatch' : (isSpear ? 'thrust1' : ((isXbow || isRifle) ? 'raise' : 'init')));
             c.stanceBlend = 1.0; c.stanceTimer = isXbow ? 3.2 : 2.6;
             c.lungeVel = 0; c.impactTriggered = false; c.impactTimer = 0;
             return c.kind;
@@ -97012,7 +97270,47 @@ function createKinematicsController(THREE, opts = {}) {
 
         if (combo.active) {
             combo.time += clampedDt;
-            if (combo.kind === 'batto') {
+            if (combo.kind === 'unarmed_3hit') {
+                const t = combo.time;
+                if (t < 0.44) {
+                    const u = kSmoothstep(0, 0.44, t);
+                    combo.phase = 'jab1'; comboYawTorque = THREE.MathUtils.lerp(0.12, -0.26, Math.sin(u * Math.PI)); combo.lungeVel = 0.95 * Math.sin(u * Math.PI);
+                } else if (t < 0.92) {
+                    const u = kSmoothstep(0.44, 0.92, t);
+                    combo.phase = 'cross2'; comboYawTorque = THREE.MathUtils.lerp(-0.22, 0.34, Math.sin(u * Math.PI)); combo.lungeVel = 1.15 * Math.sin(u * Math.PI);
+                } else {
+                    const u = kSmoothstep(0.92, combo.duration, t);
+                    combo.phase = 'uppercut3'; comboYawTorque = THREE.MathUtils.lerp(0.28, -0.20, u);
+                    comboHipDrop = -0.11 * Math.sin(u * Math.PI); comboTorsoPitch = 0.14 * Math.sin(u * Math.PI);
+                    combo.lungeVel = 1.35 * Math.sin(u * Math.PI);
+                }
+            } else if (combo.kind === 'spear_3hit') {
+                const t = combo.time;
+                if (t < 0.50) {
+                    const u = kSmoothstep(0, 0.50, t), pulse = Math.sin(u * Math.PI);
+                    combo.phase = 'thrust1'; comboHipDrop = -0.09 * pulse; comboTorsoPitch = 0.14 * pulse;
+                    comboYawTorque = THREE.MathUtils.lerp(0.18, -0.24, u); combo.lungeVel = 2.4 * pulse; combo.trailActive = u > 0.2;
+                } else if (t < 1.02) {
+                    const u = kSmoothstep(0.50, 1.02, t);
+                    combo.phase = 'sweep2'; comboHipDrop = -0.07; comboYawTorque = THREE.MathUtils.lerp(-0.34, 0.38, u);
+                    combo.lungeVel = 1.2 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 1.56) {
+                    const u = kSmoothstep(1.02, 1.56, t);
+                    combo.phase = 'cleave3'; comboYawTorque = THREE.MathUtils.lerp(0.38, -0.08, u);
+                    comboTorsoPitch = THREE.MathUtils.lerp(-0.12, 0.28, kSmoothstep(0.35, 1, u));
+                    comboHipDrop = THREE.MathUtils.lerp(-0.04, -0.15, kSmoothstep(0.35, 1, u));
+                    combo.lungeVel = 1.9 * Math.sin(u * Math.PI); combo.trailActive = u > 0.2;
+                    if (!combo.impactTriggered && u >= 0.78) {
+                        combo.impactTriggered = true; combo.impactTimer = 0.45;
+                        const imp = state.pos.clone().addScaledVector(preFwd, 1.15);
+                        imp.y = sampleHeight(imp.x, imp.z) + 0.04; combo.lastImpactPos = imp;
+                    }
+                } else {
+                    const u = kSmoothstep(1.56, combo.duration, t);
+                    combo.phase = 'reset_guard'; comboHipDrop = THREE.MathUtils.lerp(-0.15, -0.05, u);
+                    comboTorsoPitch = THREE.MathUtils.lerp(0.28, 0.05, u); comboYawTorque = THREE.MathUtils.lerp(-0.08, 0.14, u); combo.lungeVel = 0;
+                }
+            } else if (combo.kind === 'batto') {
                 const t = combo.time;
                 if (t < 0.34) {
                     const u = kSmoothstep(0, 0.34, t);
@@ -97123,7 +97421,7 @@ function createKinematicsController(THREE, opts = {}) {
             const baseSpd = (isRunning && !state.crouchEnabled && !state.injuredGait) ? Math.max(state.targetSpeed * 1.5, 3.5) : state.targetSpeed;
             const injMult = state.injuredGait ? 0.78 : 1.0;
             const cCap = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(1.45, baseSpd, state.crouchSprintBlend) : THREE.MathUtils.lerp(1.45, 2.95, state.crouchSprintBlend);
-            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult * injMult;
+            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult * injMult * state.encumbranceMult;
             const desiredVel = hasMove ? inputVec.clone().multiplyScalar(maxSpd) : new THREE.Vector3();
             if (combo.lungeVel) desiredVel.addScaledVector(preFwd, combo.lungeVel * mob.speedMult);
             state.vel.lerp(desiredVel, moveAlpha);
@@ -97150,7 +97448,7 @@ function createKinematicsController(THREE, opts = {}) {
             const baseSpd = (isRunning && !state.injuredGait) ? Math.max(state.targetSpeed, 3.5) : state.targetSpeed;
             const injMult = state.injuredGait ? 0.78 : 1.0;
             const cCap = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(1.45, baseSpd, state.crouchSprintBlend) : THREE.MathUtils.lerp(1.45, 2.95, state.crouchSprintBlend);
-            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult * injMult;
+            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult * injMult * state.encumbranceMult;
             state.vel.lerp(cFwd.clone().multiplyScalar(fwdInput * maxSpd + combo.lungeVel * mob.speedMult), moveAlpha);
             state.pos.addScaledVector(state.vel, clampedDt);
             if (isTurn && !mob.crawling) {
@@ -97188,6 +97486,7 @@ function createKinematicsController(THREE, opts = {}) {
         const bothAirborne = !mob.crawling && lFoot.isStepping && rFoot.isStepping;
         state.bothAirborne = bothAirborne;
         const scabbardAlertDrop = (state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && state.oneHandCarryStyle !== 'low_carry' && !combo.active) ? -0.05 : 0;
+        const spearAlertDrop = (state.weaponType === 'spear' && state.twoHandCarryStyle !== 'low_carry' && !combo.active) ? -0.04 : 0;
         const walkBob = -0.028 * Math.pow(Math.sin(state.stridePhase), 2) * kClamp(speed / 1.8, 0, 1);
         const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(state.stridePhase))) * runBlend;
         const limpSideDir = mob.limpSide !== 0 ? mob.limpSide : (inj > 0.01 ? -1 : 0);
@@ -97196,7 +97495,7 @@ function createKinematicsController(THREE, opts = {}) {
         const crouchHF = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(0.50, 0.96, state.crouchSprintBlend) : THREE.MathUtils.lerp(0.50, 0.56, state.crouchSprintBlend);
         const effHipRest = mob.crawling
             ? 0.25 + Math.sin(state.stridePhase) * 0.025
-            : (KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop - inj * 0.045 - state.dodge.counterBlend * 0.08 + scabbardAlertDrop + limpDrop);
+            : (KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop - inj * 0.045 - state.dodge.counterBlend * 0.08 + scabbardAlertDrop + spearAlertDrop + limpDrop);
         state.effectiveHipRest = effHipRest;
 
         const maxSafeY = lowestFootY + (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * 0.94;
@@ -97232,6 +97531,22 @@ function createKinematicsController(THREE, opts = {}) {
         rig.spine.quaternion.copy(state.smoothedQuats.spine);
         rig.chest.quaternion.copy(state.smoothedQuats.chest);
         rig.head.quaternion.copy(state.smoothedQuats.head);
+        if (rig.scarfSegs?.length || rig.sashSegs?.length) {
+            const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            const windBack = 0.16 + speed * 0.24 + (combo.active ? 0.28 : 0);
+            const flutter = Math.sin(state.stridePhase * 1.5 + nowMs * 0.007) * (0.06 + speed * 0.05);
+            const turnSway = -twist * 0.35;
+            (rig.scarfSegs || []).forEach((seg, idx) => {
+                const wave = Math.sin(nowMs * 0.009 - idx * 0.85) * (0.05 + speed * 0.04);
+                seg.rotation.x = (idx === 0 ? windBack : windBack * 0.28) + wave;
+                seg.rotation.z = turnSway * (0.35 + idx * 0.15) + flutter * 0.5;
+            });
+            (rig.sashSegs || []).forEach((seg, idx) => {
+                const wave = Math.cos(nowMs * 0.008 - idx * 0.9) * (0.04 + speed * 0.04);
+                seg.rotation.x = (idx === 0 ? windBack * 0.85 : windBack * 0.22) + wave;
+                seg.rotation.z = -0.14 + turnSway * 0.4;
+            });
+        }
         rig.root.updateMatrixWorld(true);
         return { crouchCurve, charFwd, charRight, speed, weaponCfg, inj };
     }
@@ -97258,7 +97573,41 @@ function createKinematicsController(THREE, opts = {}) {
             lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
+        } else if (state.weaponType === 'unarmed' || weaponCfg.isUnarmed) {
+            const armSwing = speed > 0.12 && !combo.active ? Math.sin(state.stridePhase) * (0.14 + 0.16 * state.runBlend) * (1 - 0.45 * inj) : 0;
+            let rLoc = new THREE.Vector3(-0.24, -0.20 + Math.max(0, -armSwing) * 0.34, 0.08 - armSwing);
+            let lLoc = new THREE.Vector3(0.24, -0.20 + Math.max(0, armSwing) * 0.34, 0.08 + armSwing);
+            if (inj > 0.05 && !combo.active) {
+                lLoc.lerp(new THREE.Vector3(0.08, -0.06, 0.22), inj);
+            }
+            if (combo.active && combo.kind === 'unarmed_3hit') {
+                if (combo.phase === 'jab1') {
+                    const ext = Math.sin(kSmoothstep(0, 0.44, combo.time) * Math.PI);
+                    lLoc.set(THREE.MathUtils.lerp(0.20, 0.10, ext), THREE.MathUtils.lerp(0.06, 0.14, ext), THREE.MathUtils.lerp(0.24, 0.56, ext));
+                    rLoc.set(-0.20, 0.06, 0.22);
+                } else if (combo.phase === 'cross2') {
+                    const ext = Math.sin(kSmoothstep(0.44, 0.92, combo.time) * Math.PI);
+                    rLoc.set(THREE.MathUtils.lerp(-0.20, -0.06, ext), THREE.MathUtils.lerp(0.06, 0.14, ext), THREE.MathUtils.lerp(0.22, 0.58, ext));
+                    lLoc.set(0.22, 0.05, 0.18);
+                } else {
+                    const ext = Math.sin(kSmoothstep(0.92, combo.duration, combo.time) * Math.PI);
+                    lLoc.set(THREE.MathUtils.lerp(0.20, 0.04, ext), THREE.MathUtils.lerp(-0.04, 0.32, ext), THREE.MathUtils.lerp(0.20, 0.46, ext));
+                    rLoc.set(-0.20, 0.06, 0.22);
+                }
+            }
+            rHandTarget = rLoc.applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            lHandTarget = lLoc.applyQuaternion(chestWorldQuat).add(chestWorldPos);
         } else if (weaponCfg.isTwoHand && mob.canUseTwoHand) {
+            const isStowed2H = !combo.active && state.twoHandCarryStyle === 'back_stowed';
+            if (isStowed2H) {
+                const armSw = speed > 0.12 ? Math.sin(state.stridePhase) * 0.14 * moveAmp : 0;
+                rHandTarget = new THREE.Vector3(-0.25, -0.22 + Math.max(0, -armSw) * 0.3, 0.10 - armSw).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                lHandTarget = new THREE.Vector3(0.25, -0.22 + Math.max(0, armSw) * 0.3, 0.10 + armSw).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                rig.twoHandWeaponRoot.position.copy(chestWorldPos).add(new THREE.Vector3(0.06, 0.18, -0.20).applyQuaternion(chestWorldQuat));
+                rig.twoHandWeaponRoot.quaternion.copy(chestWorldQuat)
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, 0.52))
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -Math.PI * 0.5));
+            } else {
             const isLow = state.twoHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
             const isMelee2H = state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h';
             const readyOff = isMelee2H ? new THREE.Vector3(-0.08, 0.06, 0.34) : new THREE.Vector3(-0.06, 0.08, 0.30);
@@ -97293,6 +97642,25 @@ function createKinematicsController(THREE, opts = {}) {
                         wPos.copy(new THREE.Vector3(-0.08, 0.19, 0.32).applyQuaternion(chestWorldQuat).add(chestWorldPos));
                         wPitch = 0; wYaw = 0.04;
                     }
+                } else if (combo.kind === 'spear_3hit') {
+                    if (combo.phase === 'thrust1') {
+                        const u = kSmoothstep(0, 0.50, combo.time);
+                        const coilBack = Math.sin(Math.min(1, u * 3.0) * Math.PI) * -0.10;
+                        const thrustExt = kSmoothstep(0.18, 0.78, u) * 0.42 - kSmoothstep(0.78, 1.0, u) * 0.12;
+                        wPos.copy(new THREE.Vector3(-0.14, THREE.MathUtils.lerp(-0.06, 0.02, u), 0.18 + coilBack + thrustExt).applyQuaternion(chestWorldQuat).add(chestWorldPos));
+                        wPitch = THREE.MathUtils.lerp(0.12, -0.04, u); wYaw = THREE.MathUtils.lerp(0.20, 0.06, u);
+                    } else if (combo.phase === 'sweep2') {
+                        const u = kSmoothstep(0.50, 1.02, combo.time);
+                        wPos.copy(new THREE.Vector3(THREE.MathUtils.lerp(-0.26, 0.24, u), 0.04, 0.34 + Math.sin(u * Math.PI) * 0.10).applyQuaternion(chestWorldQuat).add(chestWorldPos));
+                        wPitch = 0.06; wYaw = THREE.MathUtils.lerp(-0.58, 0.72, u); wRoll = 0.22;
+                    } else if (combo.phase === 'cleave3') {
+                        const u = kSmoothstep(1.02, 1.56, combo.time), lift = kSmoothstep(0, 0.38, u), slam = kSmoothstep(0.38, 1, u);
+                        wPos.copy(new THREE.Vector3(THREE.MathUtils.lerp(0.10, -0.12, u), THREE.MathUtils.lerp(0.06, 0.42, lift) - 0.46 * slam, THREE.MathUtils.lerp(0.20, 0.42, slam)).applyQuaternion(chestWorldQuat).add(chestWorldPos));
+                        wPitch = THREE.MathUtils.lerp(-0.1, -1.05, lift) + 1.65 * slam; wYaw = 0.08; wRoll = 0;
+                    } else {
+                        wPos.copy(readyOff.applyQuaternion(chestWorldQuat).add(chestWorldPos));
+                        wPitch = rPitch; wYaw = 0.18;
+                    }
                 } else {
                     if (combo.phase === 'init') {
                         const u = kSmoothstep(0, 0.28, combo.time);
@@ -97322,7 +97690,9 @@ function createKinematicsController(THREE, opts = {}) {
             rig.twoHandWeaponRoot.position.copy(wPos); rig.twoHandWeaponRoot.quaternion.copy(wQ);
             rHandTarget.set(...weaponCfg.rGrip).applyQuaternion(wQ).add(wPos);
             lHandTarget.set(...weaponCfg.lGrip).applyQuaternion(wQ).add(wPos);
+            }
         } else {
+            const isStowed1H = !combo.active && state.oneHandCarryStyle === 'back_stowed';
             const isLow = state.oneHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
             const hasScabbard = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && mob.canUseOffHand;
             const lowH = new THREE.Vector3(-0.23, -0.24, 0.04 + Math.sin(state.stridePhase) * 0.035 * moveAmp);
@@ -97411,7 +97781,7 @@ function createKinematicsController(THREE, opts = {}) {
             }
 
             let rQ = chestWorldQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, rYaw)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, rPitch)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, rRoll));
-            if (hasScabbard) {
+            if (hasScabbard && !isStowed1H) {
                 const sq = buildScabQuat();
                 rig.offHandRoot.position.copy(scabPosW);
                 rig.offHandRoot.quaternion.copy(sq);
@@ -97435,13 +97805,20 @@ function createKinematicsController(THREE, opts = {}) {
                     rQ = chestWorldQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, rYaw)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, rPitch)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, rRoll));
                 }
             }
-            rig.oneHandWeaponRoot.position.copy(rHandTarget); rig.oneHandWeaponRoot.quaternion.copy(rQ);
+            if (isStowed1H) {
+                rig.oneHandWeaponRoot.position.copy(chestWorldPos).add(new THREE.Vector3(0.06, 0.18, -0.20).applyQuaternion(chestWorldQuat));
+                rig.oneHandWeaponRoot.quaternion.copy(chestWorldQuat)
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, 0.52))
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -Math.PI * 0.5));
+            } else {
+                rig.oneHandWeaponRoot.position.copy(rHandTarget); rig.oneHandWeaponRoot.quaternion.copy(rQ);
+            }
         }
         if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
         if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
     }
     ctrl.stepFromInput = function stepFromInput(dt, { fwdInput = 0, rightInput = 0, turnInput = 0, cameraYaw = null, isRunning = false } = {}) {
-        const clampedDt = kClamp(dt, 0.001, 0.05);
+        const clampedDt = kClamp(dt * (state.timeScale || 1.0), 0.0005, 0.075);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-10.0 * clampedDt);
         const runActive = Boolean(isRunning || state.forceRun);
@@ -97527,7 +97904,7 @@ function createKinematicsController(THREE, opts = {}) {
             ? state.combo.phase.toUpperCase()
             : (state.dodge.active ? state.dodge.phase.toUpperCase() : (state.parkour.active ? state.parkour.phase.toUpperCase() : (state.injuredGait && speed > 0.15 ? 'Limp' : (state.runBlend > 0.35 ? 'Sprint' : (speed > 0.15 ? 'Walk' : 'Stance')))));
         const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
-        const actionLabel = state.combo.active ? state.combo.kind : (wCfg.isTwoHand ? state.twoHandCarryStyle : state.oneHandCarryStyle);
+        const actionLabel = state.combo.active ? state.combo.kind : ((wCfg.isUnarmed || state.weaponType === 'unarmed') ? 'unarmed' : (wCfg.isTwoHand ? state.twoHandCarryStyle : state.oneHandCarryStyle));
 
         return {
             speed,

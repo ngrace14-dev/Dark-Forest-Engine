@@ -73,6 +73,8 @@ const LabRig = {
         scene.add(this.dodgeSwirlMesh);
     },
 
+    camPreset: 'orbit',
+
     updateVfxAndDebug(dt) {
         if (!this.ctrl) return;
         const c = this.ctrl.state.combo;
@@ -174,6 +176,8 @@ const LabRig = {
         }
 
         const orb = LabScene.camOrbit, pPos = this.ctrl.state.pelvisWorldPos;
+        if (this.camPreset === 'side') orb.yaw = this.ctrl.state.yaw + Math.PI * 0.5;
+        else if (this.camPreset === 'rear') orb.yaw = this.ctrl.state.yaw + Math.PI;
         orb.target.lerp(new THREE.Vector3(pPos.x, pPos.y + 0.15, pPos.z), 1 - Math.exp(-10 * dt));
         LabScene.camera.position.set(
             orb.target.x + orb.distance * Math.cos(orb.pitch) * Math.sin(orb.yaw),

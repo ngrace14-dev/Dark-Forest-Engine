@@ -124,17 +124,21 @@
     </div>
     <span class="lbl">Primary Weapon</span>
     <div class="grid2">
+      <button class="btn weapon-btn" data-weapon="unarmed">Unarmed (Free)</button>
       <button class="btn active weapon-btn" data-weapon="sword_1h">Sword (1H)</button>
       <button class="btn weapon-btn" data-weapon="axe_1h">Battle Axe (1H)</button>
+      <button class="btn weapon-btn" data-weapon="mace_1h">Jitte / Mace (1H)</button>
       <button class="btn weapon-btn" data-weapon="sword_2h">Greatsword (2H)</button>
       <button class="btn weapon-btn" data-weapon="axe_2h">Battle Axe (2H)</button>
+      <button class="btn weapon-btn" data-weapon="warhammer_2h">Warhammer (2H)</button>
       <button class="btn weapon-btn" data-weapon="crossbow">Crossbow (2H)</button>
       <button class="btn weapon-btn" data-weapon="spear">Spear (2H)</button>
-      <button class="btn weapon-btn" style="grid-column:span 2;" data-weapon="rifle">Carbine Rifle</button>
+      <button class="btn weapon-btn" data-weapon="rifle">Carbine Rifle</button>
     </div>
     <span class="lbl">Weapon Carry Style</span>
-    <div class="grid2">
-      <button class="btn active carry-btn" data-carry="low_carry">Low-Carry (Tip Down)</button>
+    <div class="grid3">
+      <button class="btn active carry-btn" data-carry="low_carry">Low-Carry</button>
+      <button class="btn carry-btn" data-carry="back_stowed">Back Stowed</button>
       <button class="btn carry-btn" data-carry="ready">Ready Guard</button>
     </div>
     <div id="offhand-section">
@@ -152,11 +156,24 @@
       <button class="btn active gait-btn" data-gait="healthy">Healthy Stride</button>
       <button class="btn gait-btn" data-gait="injured">Injured Hurried</button>
     </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#fbbf24;">Kenshi Gear Slots</span>
+      <span id="encumbrance-val" style="font-size:10px;color:#cbd5e1;font-family:monospace;">Load: 14.5 kg (100%)</span>
+    </div>
+    <div class="grid2" style="margin-top:6px;font-size:10px;">
+      <div class="stat-card"><div class="stat-lbl">Headgear</div><select id="slot-head" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="kabuto" selected>Samurai Kabuto</option><option value="strawhat">Straw Hat</option><option value="hood">Ashlander Hood</option><option value="none">Bare Head</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Body Armor</div><select id="slot-chest" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="plate" selected>Samurai Plate</option><option value="dustcoat">Drifter Dustcoat</option><option value="gi">Martial Gi</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Backpack</div><select id="slot-pack" style="width:100%;background:transparent;color:#fcd34d;border:0;font-size:11px;font-weight:600;"><option value="none" selected>None (Light)</option><option value="thief">Thieves Pack</option><option value="trader">Trader Pack</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Legwear</div><select id="slot-legs" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="hakama" selected>Armored Greaves</option><option value="plated">Samurai Legplates</option><option value="cargo">Drifter Pants</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Armor Palette</div><select id="palette-select" style="width:100%;background:transparent;color:#fde68a;border:0;font-size:11px;font-weight:600;"><option value="teal" selected>Vanguard Teal</option><option value="crimson">Crimson Ronin</option><option value="obsidian">Shadow Steel</option><option value="cobalt">Royal Cobalt</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Camera Angle</div><select id="camera-select" style="width:100%;background:transparent;color:#a5f3fc;border:0;font-size:11px;font-weight:600;"><option value="orbit" selected>Free Orbit</option><option value="side">Side Profile</option><option value="front">Front 3/4</option><option value="rear">Over Shoulder</option></select></div>
+    </div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:11px;">
       <div><div class="row"><span>Move Speed</span><span id="val-speed" style="color:#7dd3fc;">1.95 m/s</span></div><input id="slider-speed" type="range" min="0.8" max="5.4" step="0.05" value="1.95" class="slider" /></div>
       <div><div class="row"><span>Stride Reach &amp; Cadence</span><span id="val-stride" style="color:#7dd3fc;">1.00x</span></div><input id="slider-stride" type="range" min="0.7" max="1.45" step="0.05" value="1.00" class="slider" /></div>
       <div><div class="row"><span>Torso Lean Multiplier</span><span id="val-lean" style="color:#fcd34d;">1.00x</span></div><input id="slider-lean" type="range" min="0.0" max="1.8" step="0.05" value="1.00" class="slider" /></div>
       <div><div class="row"><span>Quaternion Slerp Stiffness</span><span id="val-slerp" style="color:#6ee7b7;">16.0</span></div><input id="slider-slerp" type="range" min="5" max="32" step="1" value="16" class="slider" /></div>
+      <div><div class="row"><span>Simulation Time Scale</span><span id="val-timescale" style="color:#7dd3fc;">1.00x</span></div><input id="slider-timescale" type="range" min="0.20" max="1.50" step="0.05" value="1.00" class="slider" /></div>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
