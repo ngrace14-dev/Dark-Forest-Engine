@@ -123,7 +123,7 @@ function updatePlayerAndVehicles(dt) {
         if (activeRig.userData.customBound) {
             const cb = activeRig.userData.customBound;
             const mode = player.swingTimer > 0 ? 'SLASH' : (player.dodgeTimer > 0 ? 'DODGE_HOP' : (player.speed > 11.5 ? 'SPRINT' : (player.speed > 0.5 ? 'WALK' : 'IDLE')));
-            animateChassis(cb.nodeRefs, cb.restTransforms, mode, state.time, cb.chassis, { wingsAsArms: cb.wingsAsArms });
+            (typeof animateWithClipOrChassis === 'function' ? animateWithClipOrChassis : animateChassis)(cb.nodeRefs, cb.restTransforms, mode, state.time, cb.chassis, { wingsAsArms: cb.wingsAsArms });
         } else {
             animateRig(activeRig, dt, player.speed, player.swingTimer, state.time);
         }
@@ -344,6 +344,12 @@ function updateCamera(dt) {
     camera.lookAt(lookTarget);
 }
 
+const df64HudCache = (typeof createHudDiffCache === 'function') ? createHudDiffCache() : null;
+const setDf64Txt = (id, v) => { if (df64HudCache) df64HudCache.setText(id, v); else { const e = document.getElementById(id); if (e) e.textContent = v; } };
+const setDf64W = (id, v) => { if (df64HudCache) df64HudCache.setStyle(id, 'width', v); else { const e = document.getElementById(id); if (e) e.style.width = v; } };
+const setDf64Html = (id, h) => { if (df64HudCache) df64HudCache.setHtml(id, h); else { const e = document.getElementById(id); if (e) e.innerHTML = h; } };
+const setDf64Cls = (id, cls, f) => { if (df64HudCache) df64HudCache.setClassToggle(id, cls, f); else document.getElementById(id)?.classList.toggle(cls, f); };
+
 function updateHUDAndPrompts() {
     if (!state.started) return;
     let nearestS = SETTLEMENTS[0], bestD = 9999;
@@ -361,52 +367,56 @@ function updateHUDAndPrompts() {
                     ? `OUTER PEAKS ${state.mountainDepthMiles}/100 MI`
                     : (state.mountainDepthMiles >= 75 ? `MOUNTAIN HAZE ${state.mountainDepthMiles} MI` : `MOUNTAIN RING ${state.mountainDepthMiles}/100 MI`))
                 : (bestD < 52 ? nearestS.name : 'THE CHURN // DARK FOREST')));
-    document.getElementById('hudRegionName').textContent = regionLabel;
-    document.getElementById('hudIdentity').textContent = state.wendigoForm ? `FERAL WENDIGO (${state.wendigoKillsNeeded} PREY)` : (player.inVehicle ? player.inVehicle.spec.name.toUpperCase().slice(0, 20) : 'UNBOUND SEEKER');
+    setDf64Txt('hudRegionName', regionLabel);
+    setDf64Txt('hudIdentity', state.wendigoForm ? `FERAL WENDIGO (${state.wendigoKillsNeeded} PREY)` : (player.inVehicle ? player.inVehicle.spec.name.toUpperCase().slice(0, 20) : 'UNBOUND SEEKER'));
     const phaseStr = state.day === 14 ? 'WHITE VOID' : (state.dayClock < 0.22 ? 'DAWN' : (state.dayClock < 0.62 ? 'DAY' : (state.dayClock < 0.75 ? 'SUNSET' : 'NIGHT')));
-    document.getElementById('hudDayClock').textContent = `DAY ${state.day}/14 • ${phaseStr}`;
-    document.getElementById('hudHpText').textContent = `${Math.max(0, Math.round(state.hp))} / ${state.maxHp}`;
-    document.getElementById('hudHpBar').style.width = `${Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100))}%`;
+    setDf64Txt('hudDayClock', `DAY ${state.day}/14 • ${phaseStr}`);
+    setDf64Txt('hudHpText', `${Math.max(0, Math.round(state.hp))} / ${state.maxHp}`);
+    setDf64W('hudHpBar', `${Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100))}%`);
 
     if (player.inVehicle) {
         const v = player.inVehicle, pct = Math.max(0, Math.round((v.hp / v.maxHp) * 100));
-        document.getElementById('hudStamLabel').textContent = 'CONVOY HULL';
-        document.getElementById('hudStamText').textContent = `${pct}%`;
-        document.getElementById('hudStamBar').style.width = `${pct}%`;
+        setDf64Txt('hudStamLabel', 'CONVOY HULL');
+        setDf64Txt('hudStamText', `${pct}%`);
+        setDf64W('hudStamBar', `${pct}%`);
     } else {
-        document.getElementById('hudStamLabel').textContent = state.storyDensity >= 25 ? 'STAMINA (CROW 1.5x)' : 'STAMINA';
-        document.getElementById('hudStamText').textContent = `${Math.round(state.stamina)}%`;
-        document.getElementById('hudStamBar').style.width = `${state.stamina}%`;
+        setDf64Txt('hudStamLabel', state.storyDensity >= 25 ? 'STAMINA (CROW 1.5x)' : 'STAMINA');
+        setDf64Txt('hudStamText', `${Math.round(state.stamina)}%`);
+        setDf64W('hudStamBar', `${state.stamina}%`);
     }
-    document.getElementById('hudTallies').textContent = state.tallies;
-    document.getElementById('hudFuel').textContent = state.fuelCrates;
-    document.getElementById('hudDossiers').textContent = state.dossiers;
-    document.getElementById('hudStory').textContent = state.storyDensity;
+    setDf64Txt('hudTallies', state.tallies);
+    setDf64Txt('hudFuel', state.fuelCrates);
+    setDf64Txt('hudDossiers', state.dossiers);
+    setDf64Txt('hudStory', state.storyDensity);
 
-    const buffRow = document.getElementById('hudBuffRow'); let pills = '';
+    let pills = '';
     if (state.foundationFireTimer > 0) pills += `<span class="pixel-font text-[6px] bg-amber-500 text-black px-1.5 py-0.5 rounded">🔥 SURGE ${Math.ceil(state.foundationFireTimer)}s</span>`;
     if (state.scornTimer > 0) pills += `<span class="pixel-font text-[6px] bg-zinc-700 text-amber-200 px-1.5 py-0.5 rounded">👁 SCORN ${Math.ceil(state.scornTimer)}s</span>`;
     if (state.storyDensity >= 25) pills += `<span class="pixel-font text-[6px] bg-indigo-950 text-cyan-300 border border-cyan-500/40 px-1.5 py-0.5 rounded">🐦 CROW WATCH</span>`;
     if (state.orbActive) pills += `<span class="pixel-font text-[6px] bg-amber-950 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded">◉ THE ORB</span>`;
-    buffRow.innerHTML = pills;
+    setDf64Html('hudBuffRow', pills);
 
     const h = state.heat;
     const tierName = h <= 0 ? 'CLEAR' : (h < 100 ? 'T1 SHADOW' : (h < 250 ? 'T2 CORDON' : (h < 400 ? 'T3 ENFORCERS' : (h < 550 ? 'T4 INFAMY' : 'T5 BOUNTY'))));
-    document.getElementById('hudHeatTier').textContent = tierName;
-    document.getElementById('hudHeatVal').textContent = h;
-    document.getElementById('hudPosterCount').textContent = Math.ceil(h / 10);
-    document.getElementById('hudHeatChk').textContent = state.heatCheckpoint;
-    document.getElementById('hudBailiffTag').classList.toggle('hidden', h < 400);
-    if (state.mode === 'QUARRY') document.getElementById('quarryHoursText').textContent = `SENTENCE: ${state.quarryHours.toFixed(1)} HRS`;
+    setDf64Txt('hudHeatTier', tierName);
+    setDf64Txt('hudHeatVal', h);
+    setDf64Txt('hudPosterCount', Math.ceil(h / 10));
+    setDf64Txt('hudHeatChk', state.heatCheckpoint);
+    setDf64Cls('hudBailiffTag', 'hidden', h < 400);
+    if (state.mode === 'QUARRY') setDf64Txt('quarryHoursText', `SENTENCE: ${state.quarryHours.toFixed(1)} HRS`);
     const qEl = document.getElementById('hudQuestText');
-    if (state.mode === 'QUARRY') qEl.textContent = 'Quarry: Swing Pickaxe [Click/J] on rocks, sleep on Cot [E], or sneak past Red Cones to Gate [E].';
-    else if (!state.visitedWeave) qEl.textContent = 'Day 1: Enter The Weave purple portal [19,15] in Obsidian Citadel or hijack a Convoy [E]!';
-    else if (state.activeContract) {
-        qEl.textContent = state.activeContract.collected
-            ? 'Contract item in hand! Defeat any ambushing Hunter & redeem at a Careers Board [E]!'
-            : `${state.activeContract.title} at [${Math.round(state.activeContract.x)}, ${Math.round(state.activeContract.z)}].`;
-    } else if (!state.epitaphRevealed) qEl.textContent = "Hijack Fuel Convoys, fence crates at The Rookery [135,95], & pulse Focus [F] in NE Mountains [152,-152]!";
-    else qEl.textContent = "Primal Mystery Uncovered! Forge Ash-Tongue Flesh-Runes [TAB] & rule the King's Chain!";
+    if (qEl) {
+        let qTxt;
+        if (state.mode === 'QUARRY') qTxt = 'Quarry: Swing Pickaxe [Click/J] on rocks, sleep on Cot [E], or sneak past Red Cones to Gate [E].';
+        else if (!state.visitedWeave) qTxt = 'Day 1: Enter The Weave purple portal [19,15] in Obsidian Citadel or hijack a Convoy [E]!';
+        else if (state.activeContract) {
+            qTxt = state.activeContract.collected
+                ? 'Contract item in hand! Defeat any ambushing Hunter & redeem at a Careers Board [E]!'
+                : `${state.activeContract.title} at [${Math.round(state.activeContract.x)}, ${Math.round(state.activeContract.z)}].`;
+        } else if (!state.epitaphRevealed) qTxt = "Hijack Fuel Convoys, fence crates at The Rookery [135,95], & pulse Focus [F] in NE Mountains [152,-152]!";
+        else qTxt = "Primal Mystery Uncovered! Forge Ash-Tongue Flesh-Runes [TAB] & rule the King's Chain!";
+        setDf64Txt('hudQuestText', qTxt);
+    }
 
     let promptMsg = '';
     if (state.mode === 'QUARRY') {
@@ -509,37 +519,37 @@ if (btnLoadGlbEl && inpGlbEl) {
     });
 }
 
-let prevTime = performance.now();
-function animate(now) {
-    requestAnimationFrame(animate);
-    const dt = Math.min(0.05, (now - prevTime) / 1000);
-    prevTime = now;
-    processHotkeys();
-    // Apply Camera-Relative Floating Origin for GPU stability at provincial scale
-    const camOffset = new THREE.Vector3(camera.position.x, 0, camera.position.z);
-    
-    // Decouple camera-relative rendering by offsetting scene objects in the update loop
-    world.enemies.forEach(e => {
-        e.mesh.position.set(e.x - camOffset.x, e.y, e.z - camOffset.z);
-    });
-
-    if (state.started) {
-        updatePlayerAndVehicles(dt);
-        updateEnemiesAndQuarry(dt);
-        updateWorldSystems(dt);
-        updateHUDAndPrompts();
-        renderRadarMinimap();
-        sfx.updateBGM(dt, state.mode === 'QUARRY', state.dayClock >= 0.72);
-    } else {
-        state.time += dt;
-    }
-    updateCamera(dt);
-
-    const activeRT = state.ultraHD ? rt4K : rt64;
-    renderer.setRenderTarget(activeRT);
-    renderer.render(scene, camera);
-
-    renderer.setRenderTarget(null);
-    renderer.render(postScene, postCam);
-}
-requestAnimationFrame(animate);
+const df64Loop = (typeof createGameLoop === 'function')
+    ? createGameLoop({
+        onUpdate: (dt) => {
+            processHotkeys();
+            if (state.started) {
+                updatePlayerAndVehicles(dt);
+                updateEnemiesAndQuarry(dt);
+                updateWorldSystems(dt);
+                sfx.updateBGM(dt, state.mode === 'QUARRY', state.dayClock >= 0.72);
+            } else {
+                state.time += dt;
+            }
+            updateCamera(dt);
+        },
+        onRender: () => {
+            // Apply Camera-Relative Floating Origin for GPU stability at provincial scale
+            const camOffset = new THREE.Vector3(camera.position.x, 0, camera.position.z);
+            world.enemies.forEach(e => {
+                e.mesh.position.set(e.x - camOffset.x, e.y, e.z - camOffset.z);
+            });
+            const activeRT = state.ultraHD ? rt4K : rt64;
+            renderer.setRenderTarget(activeRT);
+            renderer.render(scene, camera);
+            renderer.setRenderTarget(null);
+            renderer.render(postScene, postCam);
+        },
+        onHudSync: () => {
+            if (!state.started) return;
+            updateHUDAndPrompts();
+            renderRadarMinimap();
+        },
+        hudHz: 15
+    }).start()
+    : null;

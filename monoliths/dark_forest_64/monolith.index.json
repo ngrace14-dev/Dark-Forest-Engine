@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js 3D bridge)",
-  "stateSignature": "e27e9f0fee4d77b9",
+  "stateSignature": "bb1c4038dec853d3",
   "exportPath": "monoliths/exports/dark_forest_64.html",
-  "totalExportLines": 97177,
+  "totalExportLines": 97718,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -20,19 +20,19 @@
     {
       "file": "node_modules/three/",
       "summary": "Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)",
-      "sourceLines": 12741,
+      "sourceLines": 12742,
       "exportLineRange": [
         81074,
-        93814
+        93815
       ]
     },
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 1547,
+      "sourceLines": 2098,
       "exportLineRange": [
-        93816,
-        95362
+        93817,
+        95914
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures",
       "sourceLines": 191,
       "exportLineRange": [
-        95364,
-        95555
+        95916,
+        96107
       ]
     },
     {
@@ -49,17 +49,17 @@
       "summary": "Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state",
       "sourceLines": 82,
       "exportLineRange": [
-        95557,
-        95639
+        96109,
+        96191
       ]
     },
     {
       "file": "modules/03_three_pipeline_and_shaders.js",
       "summary": "Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes",
-      "sourceLines": 93,
+      "sourceLines": 90,
       "exportLineRange": [
-        95641,
-        95734
+        96193,
+        96283
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)",
       "sourceLines": 136,
       "exportLineRange": [
-        95736,
-        95872
+        96285,
+        96421
       ]
     },
     {
@@ -76,26 +76,26 @@
       "summary": "3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes",
       "sourceLines": 19,
       "exportLineRange": [
-        95874,
-        95893
+        96423,
+        96442
       ]
     },
     {
       "file": "modules/06_gameplay_and_systems.js",
       "summary": "Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes",
-      "sourceLines": 731,
+      "sourceLines": 713,
       "exportLineRange": [
-        95895,
-        96626
+        96444,
+        97157
       ]
     },
     {
       "file": "modules/07_simulation_hud_and_loop.js",
       "summary": "Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop",
-      "sourceLines": 545,
+      "sourceLines": 555,
       "exportLineRange": [
-        96628,
-        97173
+        97159,
+        97714
       ]
     }
   ]

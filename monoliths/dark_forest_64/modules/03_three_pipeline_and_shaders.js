@@ -2,20 +2,13 @@
 // 5. THREE.JS SCENE, DUAL 64-BIT & 4K ULTRA-HD PIPELINE + BARRIER DOMES
 // ============================================================================
 const container = document.getElementById('renderContainer');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(1);
-container.appendChild(renderer.domElement);
-
-// Dual Framebuffers: 480x270 N64 Target vs. 4K Ultra-HD Target (via src/render_core/renderer_4k.js!)
+const uhdDims = UltraHD4KRenderer.compute4KTargetDimensions(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, 1.5);
 const rt64 = new THREE.WebGLRenderTarget(INTERNAL_W, INTERNAL_H, {
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
     format: THREE.RGBAFormat,
     depthBuffer: true
 });
-
-const uhdDims = UltraHD4KRenderer.compute4KTargetDimensions(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, 1.5);
 const rt4K = new THREE.WebGLRenderTarget(uhdDims.width, uhdDims.height, {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
@@ -24,27 +17,31 @@ const rt4K = new THREE.WebGLRenderTarget(uhdDims.width, uhdDims.height, {
     depthBuffer: true
 });
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x16192b);
-scene.fog = new THREE.FogExp2(0x16192b, 0.0085);
-
-const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.4, 340);
-
 const postScene = new THREE.Scene();
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const postMat = UltraHD4KRenderer.createPostMaterial(rt64.texture, INTERNAL_W, INTERNAL_H);
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
-window.addEventListener('resize', () => {
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    if (state.ultraHD) {
-        const dims = UltraHD4KRenderer.compute4KTargetDimensions(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, 1.5);
-        rt4K.setSize(dims.width, dims.height);
-        postMat.uniforms.uResolution.value.set(dims.width, dims.height);
-    }
-});
+const viewport3d = (typeof Viewport3DCore !== 'undefined')
+    ? Viewport3DCore.create(THREE, container, {
+        bgColor: 0x16192b,
+        fogDensity: 0.0085,
+        fov: 52,
+        near: 0.4,
+        far: 340,
+        pixelRatio: 1,
+        onResize: () => {
+            if (state.ultraHD) {
+                const dims = UltraHD4KRenderer.compute4KTargetDimensions(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, 1.5);
+                rt4K.setSize(dims.width, dims.height);
+                postMat.uniforms.uResolution.value.set(dims.width, dims.height);
+            }
+        }
+    })
+    : null;
+const scene = viewport3d.scene;
+const camera = viewport3d.camera;
+const renderer = viewport3d.renderer;
 
 const overworldGroup = new THREE.Group();
 const quarryGroup = new THREE.Group();

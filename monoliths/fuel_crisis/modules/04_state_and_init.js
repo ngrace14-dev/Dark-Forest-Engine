@@ -50,26 +50,13 @@ const game = {
 // ============================================================================
 const keys = {};
 const pressed = {};
-
-function setKey(code, down) {
-    if (down && !keys[code]) pressed[code] = true;
-    keys[code] = down;
-    if (down) sfx.init();
-}
-
-window.addEventListener('keydown', (e) => {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-    setKey(e.code, true);
-});
-window.addEventListener('keyup', (e) => setKey(e.code, false));
-
-document.querySelectorAll('[data-key]').forEach(btn => {
-    const code = btn.getAttribute('data-key');
-    btn.addEventListener('touchstart', (e) => { e.preventDefault(); setKey(code, true); }, { passive: false });
-    btn.addEventListener('touchend', (e) => { setKey(code, false); }, { passive: false });
-    btn.addEventListener('mousedown', () => setKey(code, true));
-    btn.addEventListener('mouseup', () => setKey(code, false));
-});
+const fuelInput = (typeof createInputManager === 'function')
+    ? createInputManager({
+        keysTarget: keys,
+        pressedTarget: pressed,
+        onFirstInput: () => sfx.init()
+    }).attachWindowListeners()
+    : null;
 
 document.getElementById('btnPause').addEventListener('click', () => { sfx.init(); togglePause(); });
 document.getElementById('btnAudio').addEventListener('click', (e) => {

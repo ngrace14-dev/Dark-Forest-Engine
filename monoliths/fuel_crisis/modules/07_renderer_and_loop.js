@@ -379,7 +379,15 @@ function renderEndScreen(won) {
     txtCenter('PRESS [SPACE / ENTER] OR CLICK TO RETURN TO TITLE', W / 2, 186, PAL.GOLD, 5);
 }
 
+const fuelLoop = (typeof createGameLoop === 'function')
+    ? createGameLoop({
+        onUpdate: (dt) => update(dt),
+        onRender: () => render()
+    })
+    : null;
+
 function txt(str, x, y, col = PAL.WHITE, size = 4) {
+    if (typeof RendererCore !== 'undefined') return RendererCore.drawText(ctx, str, x, y, col, size);
     ctx.font = `${size}px "Press Start 2P", monospace`;
     ctx.textBaseline = 'top';
     ctx.fillStyle = PAL.BLACK; ctx.fillText(str, Math.round(x) + 1, Math.round(y) + 1);
@@ -387,6 +395,7 @@ function txt(str, x, y, col = PAL.WHITE, size = 4) {
 }
 
 function txtCenter(str, cx, y, col = PAL.WHITE, size = 4) {
+    if (typeof RendererCore !== 'undefined') return RendererCore.drawCenteredText(ctx, str, cx, y, col, size);
     ctx.font = `${size}px "Press Start 2P", monospace`;
     ctx.textBaseline = 'top';
     const w = ctx.measureText(str).width, x = Math.round(cx - w / 2);
@@ -394,17 +403,7 @@ function txtCenter(str, cx, y, col = PAL.WHITE, size = 4) {
     ctx.fillStyle = col; ctx.fillText(str, x, Math.round(y));
 }
 
-let lastTs = performance.now();
-function loop(now) {
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
-    lastTs = now;
-    update(dt);
-    render();
-    requestAnimationFrame(loop);
-}
-
 window.onload = () => {
     initSprites();
-    lastTs = performance.now();
-    requestAnimationFrame(loop);
+    if (fuelLoop) fuelLoop.start();
 };

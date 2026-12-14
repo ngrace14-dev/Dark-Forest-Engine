@@ -11,18 +11,34 @@ const World3D = {
         const wrap = document.getElementById('viewport-wrap');
         if (!wrap) return;
 
-        this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x090b12);
-        this.scene.fog = new THREE.FogExp2(0x090b12, 0.0014);
-
-        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 2600);
-        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        wrap.innerHTML = '';
-        wrap.appendChild(this.renderer.domElement);
+        if (typeof Viewport3DCore !== 'undefined') {
+            this._viewport = Viewport3DCore.create(THREE, wrap, {
+                bgColor: 0x090b12,
+                fogDensity: 0.0014,
+                fov: 25,
+                near: 0.5,
+                far: 2600,
+                shadows: true
+            });
+            this.scene = this._viewport.scene;
+            this.camera = this._viewport.camera;
+            this.renderer = this._viewport.renderer;
+            this._shadowFactory = this._viewport.shadows;
+            this._attachContactShadow = (parent, scale = 1.0, roleRimColor = null) => this._shadowFactory.attach(parent, scale, roleRimColor);
+        } else {
+            this.scene = new THREE.Scene();
+            this.scene.background = new THREE.Color(0x090b12);
+            this.scene.fog = new THREE.FogExp2(0x090b12, 0.0014);
+            this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 2600);
+            this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+            this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+            this.renderer.shadowMap.enabled = true;
+            this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            wrap.innerHTML = '';
+            wrap.appendChild(this.renderer.domElement);
+            this._attachContactShadow = () => {};
+        }
 
         this.scene.add(new THREE.AmbientLight(0x8fa4c8, 0.52));
         this.scene.add(new THREE.HemisphereLight(0x9fb8de, 0x26211c, 0.68));
@@ -58,51 +74,6 @@ const World3D = {
         grid.material.transparent = true;
         this.scene.add(grid);
         this.gridHelper = grid;
-
-        // Shared soft radial-gradient ground contact shadow helper (prevents floating silhouettes)
-        this._shadowDiscGeo = new THREE.PlaneGeometry(1.35, 1.35);
-        this._shadowDiscGeo.rotateX(-Math.PI * 0.5);
-        let shadowTex = null;
-        if (typeof document !== 'undefined') {
-            const sc = document.createElement('canvas');
-            sc.width = 64; sc.height = 64;
-            const sctx = sc.getContext('2d');
-            if (sctx) {
-                const grad = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-                grad.addColorStop(0, 'rgba(4, 6, 12, 0.72)');
-                grad.addColorStop(0.55, 'rgba(4, 6, 12, 0.38)');
-                grad.addColorStop(1, 'rgba(4, 6, 12, 0.0)');
-                sctx.fillStyle = grad;
-                sctx.fillRect(0, 0, 64, 64);
-                shadowTex = new THREE.CanvasTexture(sc);
-            }
-        }
-        this._shadowMat = new THREE.MeshBasicMaterial({
-            map: shadowTex,
-            color: shadowTex ? 0xffffff : 0x05070c,
-            transparent: true,
-            opacity: shadowTex ? 0.92 : 0.48,
-            depthWrite: false,
-            polygonOffset: true,
-            polygonOffsetFactor: -2
-        });
-        this._attachContactShadow = (parent, scale = 1.0, roleRimColor = null) => {
-            const sh = new THREE.Mesh(this._shadowDiscGeo, this._shadowMat);
-            sh.position.y = 0.03;
-            sh.scale.setScalar(scale);
-            sh.renderOrder = 1;
-            parent.add(sh);
-            if (roleRimColor) {
-                const rim = new THREE.Mesh(
-                    new THREE.RingGeometry(0.46 * scale, 0.58 * scale, 20),
-                    new THREE.MeshBasicMaterial({ color: roleRimColor, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false })
-                );
-                rim.rotation.x = -Math.PI * 0.5;
-                rim.position.y = 0.035;
-                rim.renderOrder = 2;
-                parent.add(rim);
-            }
-        };
 
         // 100-Mile Mountain Ring sentinel peaks & North Gate Pass at Terminus
         const mtnGeom = new THREE.ConeGeometry(42, 110, 5);
@@ -400,12 +371,7 @@ const World3D = {
             });
         }
 
-        window.addEventListener('resize', () => {
-            if (!this.camera || !this.renderer) return;
-            this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
-            this.camera.updateProjectionMatrix();
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
-        });
+        // Resize listener handled cleanly by Viewport3DCore
     },
 
     makeLandmark(x, z, hex, h, kind) {
@@ -469,17 +435,24 @@ const World3D = {
         this.playerMesh.rotation.y = GameState.heading;
         this.seekerRing.visible = GameState.camMode === 'ISO';
         if (this.playerRig?.userData?.bones) {
-            const b = this.playerRig.userData.bones;
-            const swing = GameState._moving ? Math.sin(t * 10) * 0.55 : Math.sin(t * 1.5) * 0.04;
-            const legL = b.thigh_L || b.upperLeg_L;
-            const legR = b.thigh_R || b.upperLeg_R;
-            if (legL) legL.rotation.x = swing;
-            if (legR) legR.rotation.x = -swing;
-            if (b.upperArm_L) b.upperArm_L.rotation.x = -swing * 0.7;
-            if (b.upperArm_R) b.upperArm_R.rotation.x = swing * 0.7;
+            if (typeof animateWithClipOrChassis === 'function') {
+                animateWithClipOrChassis(this.playerRig.userData.bones, null, GameState._moving ? 'WALK' : 'IDLE', t, 'HUMANOID');
+            } else {
+                const b = this.playerRig.userData.bones;
+                const swing = GameState._moving ? Math.sin(t * 10) * 0.55 : Math.sin(t * 1.5) * 0.04;
+                const legL = b.thigh_L || b.upperLeg_L, legR = b.thigh_R || b.upperLeg_R;
+                if (legL) legL.rotation.x = swing;
+                if (legR) legR.rotation.x = -swing;
+            }
         }
         if (typeof updateLeadOutlinesVisibility === 'function' && this.camera) {
-            updateLeadOutlinesVisibility(this.scene, this.camera.position, 25.0);
+            const cPos = this.camera.position;
+            const prevCam = this._lastOutlineCam;
+            if (!prevCam || Math.hypot(cPos.x - prevCam.x, cPos.z - prevCam.z) > 2.5 || (t - (this._lastOutlineT || 0)) > 0.16) {
+                updateLeadOutlinesVisibility(this.scene, cPos, 25.0);
+                this._lastOutlineCam = { x: cPos.x, z: cPos.z };
+                this._lastOutlineT = t;
+            }
         }
 
         const snapX = Math.round(GameState.x / 20) * 20;
@@ -525,7 +498,7 @@ const World3D = {
                     m.position.set(a.x, m.userData?.baseY ?? 0.68, a.z);
                     m.rotation.z = 0;
                     const nb = m.userData?.bones;
-                    if (nb) {
+                    if (nb && Math.abs(a.x - GameState.x) < 70 && Math.abs(a.z - GameState.z) < 70) {
                         const sw = Math.sin(t * 4.5 + idx) * 0.18;
                         if (nb.thigh_L?.rotation) nb.thigh_L.rotation.x = sw;
                         if (nb.thigh_R?.rotation) nb.thigh_R.rotation.x = -sw;
@@ -577,11 +550,12 @@ const World3D = {
                 const m = this.threatMeshes[th.id];
                 if (!m) return;
                 m.visible = th.active && !th.isKO;
+                if (!m.visible) return;
                 const jitter = Math.sin(t * 9.5 + idx) * 0.06;
                 m.position.set(th.x + jitter, 0.14 + Math.sin(t * 5 + idx) * 0.08, th.z);
                 m.rotation.y = Math.atan2(GameState.x - th.x, GameState.z - th.z);
                 const tb = m.userData?.bones;
-                if (tb) {
+                if (tb && Math.abs(th.x - GameState.x) < 70 && Math.abs(th.z - GameState.z) < 70) {
                     const sw = Math.sin(t * 8 + idx) * 0.35;
                     if (tb.thigh_L?.rotation) tb.thigh_L.rotation.x = sw;
                     if (tb.thigh_R?.rotation) tb.thigh_R.rotation.x = -sw;
@@ -593,12 +567,22 @@ const World3D = {
                 const fm = this.floraMeshes[fn.id];
                 if (!fm) return;
                 fm.visible = !fn.harvested;
-                fm.position.set(fn.x, 0.9, fn.z);
-                fm.rotation.y = t * 1.1;
+                if (fm.visible && Math.abs(fn.x - GameState.x) < 90 && Math.abs(fn.z - GameState.z) < 90) {
+                    fm.position.set(fn.x, 0.9, fn.z);
+                    fm.rotation.y = t * 1.1;
+                }
             });
         }
 
-        if (GameState.camMode === 'ISO') {
+        if (typeof CameraRig3D !== 'undefined') {
+            CameraRig3D.applyFollowCamera(this.camera, {
+                mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
+                targetX: GameState.x,
+                targetY: 0,
+                targetZ: GameState.z,
+                heading: GameState.heading
+            });
+        } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
             this.camera.position.set(GameState.x + 22, 24, GameState.z + 22);
             this.camera.lookAt(GameState.x, 0.7, GameState.z);

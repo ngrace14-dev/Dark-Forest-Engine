@@ -491,7 +491,15 @@ function renderTitleScreen() {
     }
 }
 
+const gtbfLoop = (typeof createGameLoop === 'function')
+    ? createGameLoop({
+        onUpdate: (dt) => update(dt),
+        onRender: () => render()
+    })
+    : null;
+
 function txt(str, x, y, col = PAL.WHITE, size = 4) {
+    if (typeof RendererCore !== 'undefined') return RendererCore.drawText(ctx, str, x, y, col, size);
     ctx.font = `${size}px "Press Start 2P", monospace`;
     ctx.textBaseline = 'top';
     ctx.fillStyle = PAL.BLACK;
@@ -501,6 +509,7 @@ function txt(str, x, y, col = PAL.WHITE, size = 4) {
 }
 
 function txtCenter(str, cx, y, col = PAL.WHITE, size = 4) {
+    if (typeof RendererCore !== 'undefined') return RendererCore.drawCenteredText(ctx, str, cx, y, col, size);
     ctx.font = `${size}px "Press Start 2P", monospace`;
     ctx.textBaseline = 'top';
     const w = ctx.measureText(str).width;
@@ -512,6 +521,7 @@ function txtCenter(str, cx, y, col = PAL.WHITE, size = 4) {
 }
 
 function wrapText(str, x, y, maxW, col, size, lineH) {
+    if (typeof RendererCore !== 'undefined') return RendererCore.drawWrappedText(ctx, str, x, y, maxW, col, size, lineH);
     ctx.font = `${size}px "Press Start 2P", monospace`;
     const words = str.split(' ');
     let line = '';
@@ -530,22 +540,9 @@ function wrapText(str, x, y, maxW, col, size, lineH) {
     return cy + lineH;
 }
 
-// ============================================================================
-// MAIN 60 FPS ANIMATION LOOP
-// ============================================================================
-let lastTs = performance.now();
-function loop(now) {
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
-    lastTs = now;
-    update(dt);
-    render();
-    requestAnimationFrame(loop);
-}
-
 window.onload = () => {
     initAllSprites();
     buildAllScreens(false);
     spawnWorldConvoyWagons();
-    lastTs = performance.now();
-    requestAnimationFrame(loop);
+    if (gtbfLoop) gtbfLoop.start();
 };

@@ -4,17 +4,17 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "DFE-COMMANDER-BRIDGE-1.0 (src/core/commander_engine.js)",
-  "stateSignature": "6fd632a8448b5eab",
+  "stateSignature": "f49add9e273081ba",
   "exportPath": "monoliths/exports/grand_theft_barrier_fuel.html",
-  "totalExportLines": 4586,
+  "totalExportLines": 5119,
   "modules": [
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 1547,
+      "sourceLines": 2098,
       "exportLineRange": [
         331,
-        1877
+        2428
       ]
     },
     {
@@ -22,8 +22,8 @@
       "summary": "Headless CommanderEngine bridge adapter (DFE-COMMANDER-BRIDGE-1.0)",
       "sourceLines": 78,
       "exportLineRange": [
-        1879,
-        1956
+        2430,
+        2507
       ]
     },
     {
@@ -31,8 +31,8 @@
       "summary": "Canvas/HUD geometry, NES palette, Tile IDs, and WebAudio 8-bit chiptune synth",
       "sourceLines": 177,
       "exportLineRange": [
-        1958,
-        2135
+        2509,
+        2686
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Procedural 8-bit pixel sprite cache (Seeker, Wendigo, Houses, Huntsman, Shackle, 4 Convoy Wagons)",
       "sourceLines": 118,
       "exportLineRange": [
-        2137,
-        2255
+        2688,
+        2806
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Canonical 21-settlement registry, Known Characters Dossier, and Anthology Poems",
       "sourceLines": 198,
       "exportLineRange": [
-        2257,
-        2455
+        2808,
+        3006
       ]
     },
     {
@@ -58,17 +58,17 @@
       "summary": "Weapons, body rune sites, game state, 7x7 multi-screen Zelda grid generator, and entity spawner",
       "sourceLines": 342,
       "exportLineRange": [
-        2457,
-        2799
+        3008,
+        3350
       ]
     },
     {
       "file": "modules/05_input_and_mechanics.js",
       "summary": "Keyboard/touch/canvas handlers, Heat & Wanted Posters, Sunset Audit, Outfit Concession, Quarry, Shift, Cascade, Runes & Dialogs",
-      "sourceLines": 527,
+      "sourceLines": 512,
       "exportLineRange": [
-        2801,
-        3328
+        3352,
+        3864
       ]
     },
     {
@@ -76,17 +76,17 @@
       "summary": "Main update tick, foot/wagon movement, NPC/Bailiff/Hunter/Huntsman AI, Interiors, Terminus Quarry & collision",
       "sourceLines": 673,
       "exportLineRange": [
-        3330,
-        4003
+        3866,
+        4539
       ]
     },
     {
       "file": "modules/07_renderer_and_loop.js",
       "summary": "Top HUD, overworld/interior/quarry/Void renderers, Focus Eagle-Eye, Log Book UI, Title screen & 60fps loop",
-      "sourceLines": 551,
+      "sourceLines": 548,
       "exportLineRange": [
-        4005,
-        4556
+        4541,
+        5089
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Hooks GTBF crimes, 14-day Shifts, Fractal Cascades & Runes into CommanderBridge (src/core/commander_engine.js)",
       "sourceLines": 24,
       "exportLineRange": [
-        4558,
-        4582
+        5091,
+        5115
       ]
     }
   ]

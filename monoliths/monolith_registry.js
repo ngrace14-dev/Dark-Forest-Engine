@@ -6,7 +6,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "BETA MONOLITH (PHASE 2.6)",
     "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
     "version": "2.6.0-beta",
-    "stateSignature": "831cb1aced0d6c03",
+    "stateSignature": "96e49974245f3ec9",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "DARK FOREST 64 (3D + 4K)",
     "genre": "64-Bit N64 / 4K UHD 3D Crime & Lore Action",
     "version": "0.1.0",
-    "stateSignature": "e27e9f0fee4d77b9",
+    "stateSignature": "bb1c4038dec853d3",
     "exportFile": "dark_forest_64.html"
   },
   {
@@ -25,7 +25,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "VOXEL WORLD",
     "genre": "3D Voxel Sandbox",
     "version": "0.1.0",
-    "stateSignature": "86d630c6df99256b",
+    "stateSignature": "e47281fb9ef00ffa",
     "exportFile": "doom_voxel_world.html"
   },
   {
@@ -34,7 +34,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "FUEL CRISIS: SURVIVORS",
     "genre": "8-Bit Bullet-Hell Horde & Fuel Convoy",
     "version": "0.1.0",
-    "stateSignature": "42abd9eaf6874def",
+    "stateSignature": "699d0d72bccc89e1",
     "exportFile": "fuel_crisis.html"
   },
   {
@@ -43,7 +43,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "GRAND THEFT BARRIER FUEL",
     "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
     "version": "0.1.0",
-    "stateSignature": "6fd632a8448b5eab",
+    "stateSignature": "f49add9e273081ba",
     "exportFile": "grand_theft_barrier_fuel.html"
   },
   {
@@ -52,7 +52,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "IRON & AETHER",
     "genre": "Three.js 3D Sandbox Squad Manager",
     "version": "0.1.0",
-    "stateSignature": "56fe67a906cd0209",
+    "stateSignature": "a5ff03742d787030",
     "exportFile": "iron_and_aether.html"
   },
   {
@@ -61,7 +61,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "RIG FORGE (.GLB PIPELINE)",
     "genre": "Internal 64-Bit Rigging, Image-to-3D & .GLB Asset Forge",
     "version": "0.2.0",
-    "stateSignature": "8682004dc299737e",
+    "stateSignature": "b6c25107e4bc23ac",
     "exportFile": "rig_forge.html"
   },
   {
@@ -79,7 +79,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "TERRAIN FORGE (.GLB MAP)",
     "genre": "Internal 64-Bit Terrain Sculptor, Ramp Carve & .GLB Map Forge",
     "version": "0.1.0",
-    "stateSignature": "23c70430920d69cf",
+    "stateSignature": "d2d55c426b9e96b0",
     "exportFile": "terrain_forge.html"
   }
 ];

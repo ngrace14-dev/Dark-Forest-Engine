@@ -5,18 +5,18 @@ TITLE: DARK FOREST 64 // .GLB CHARACTER, BEAST & RIG FORGE
 VERSION: 0.2.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: asset_pipeline (exports .GLB + manifest for dark_forest_64 & render_core)
-STATE_SIGNATURE: 8682004dc299737e
+STATE_SIGNATURE: b6c25107e4bc23ac
 MODULES:
   - 00_three_offline_bundle.js   | L0476..L81185 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L81187..L93927 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93929..L95475 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_palette_and_presets.js    | L95477..L95546 | PaletteManager, 18 Aethelgard presets (Humanoids, Quadrupeds, Arachnids, Dragons, Props) & forgeState
-  - 02_viewport_and_atlas.js     | L95548..L95667 | Three.js viewport, dual 480x270 Bayer Dither & 4K UHD pipeline, studio guides & 64x64 NearestFilter UV painter
-  - 03_multi_chassis_builder.js  | L95669..L96017 | Non-indexed flat-shaded mesh merger & procedural Humanoid, Quadruped, Arachnid, Dragon & Prop builders
-  - 04_image_to_3d_reconstructor.js | L96019..L96151 | Local 2D-to-3D Silhouette Distance-Field Inflation + Auto-Slice & Palette/Proportion Transfer engine
-  - 05_weapons_telemetry_and_export.js | L96153..L96288 | blade_anchor weapons, animateChassis test bench, .GLB binary exporter, Manifest JSON & Blender 4.x Python generator
-  - 06_external_validator_and_ui.js | L96290..L96647 | External .GLB validator/auto-fixer, nodeMap inspector, UI event bindings & 60fps render loop
-  - 07_capital_upres.js          | L96649..L96685 | 64-Bit Capital Blueprint Structural Projection (Stage 1-3, Ruin Pass & .GLB Sector Export)
+  - 00_three_addons_offline.js   | L81187..L93928 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L93930..L96027 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 01_palette_and_presets.js    | L96029..L96098 | PaletteManager, 18 Aethelgard presets (Humanoids, Quadrupeds, Arachnids, Dragons, Props) & forgeState
+  - 02_viewport_and_atlas.js     | L96100..L96219 | Three.js viewport, dual 480x270 Bayer Dither & 4K UHD pipeline, studio guides & 64x64 NearestFilter UV painter
+  - 03_multi_chassis_builder.js  | L96221..L96569 | Non-indexed flat-shaded mesh merger & procedural Humanoid, Quadruped, Arachnid, Dragon & Prop builders
+  - 04_image_to_3d_reconstructor.js | L96571..L96703 | Local 2D-to-3D Silhouette Distance-Field Inflation + Auto-Slice & Palette/Proportion Transfer engine
+  - 05_weapons_telemetry_and_export.js | L96705..L96840 | blade_anchor weapons, animateChassis test bench, .GLB binary exporter, Manifest JSON & Blender 4.x Python generator
+  - 06_external_validator_and_ui.js | L96842..L97199 | External .GLB validator/auto-fixer, nodeMap inspector, UI event bindings & 60fps render loop
+  - 07_capital_upres.js          | L97201..L97237 | 64-Bit Capital Blueprint Structural Projection (Stage 1-3, Ruin Pass & .GLB Sector Export)
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -81183,7 +81183,7 @@ return Object.assign({}, __ThreeCore, { PMREMGenerator, ShaderChunk, ShaderLib, 
 return __ThreeMod;
 })();
 
-// === [MODULE: 00_three_addons_offline.js] — Offline OrbitControls, GLTFExporter, GLTFLoader ===
+// === [MODULE: 00_three_addons_offline.js] — Offline OrbitControls, GLTFExporter, GLTFLoader, mergeGeometries ===
 const THREE_ADDONS = (() => {
 const __BufGeomUtils = (() => {
 const { BufferAttribute, BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, MathUtils, TriangleFanDrawMode, TriangleStripDrawMode, TrianglesDrawMode, Vector3 } = THREE;
@@ -82682,7 +82682,7 @@ function remapAttribute( attribute, sourceIndices, buffers = new Map() ) {
 }
 
 
-return { toTrianglesDrawMode };
+return { toTrianglesDrawMode, mergeGeometries };
 })();
 const __SkelUtils = (() => {
 const { AnimationClip, AnimationMixer, Matrix4, Quaternion, QuaternionKeyframeTrack, SkeletonHelper, Vector3, VectorKeyframeTrack } = THREE;
@@ -93921,9 +93921,10 @@ function addPrimitiveAttributes( geometry, primitiveDef, parser ) {
 
 return { GLTFLoader };
 })();
-return { OrbitControls, GLTFExporter, GLTFLoader };
+const mergeGeometries = __BufGeomUtils.mergeGeometries;
+return { OrbitControls, GLTFExporter, GLTFLoader, mergeGeometries };
 })();
-const { OrbitControls, GLTFExporter, GLTFLoader } = THREE_ADDONS;
+const { OrbitControls, GLTFExporter, GLTFLoader, mergeGeometries } = THREE_ADDONS;
 
 // === [MODULE: 00_shared_render_core.js] — Auto-bundled from src/render_core/ & src/core/asset_registry.js ===
 const DarkForestRenderCore = (() => {
@@ -94191,6 +94192,35 @@ const RendererCore = {
         ctx.fillText(str, rx + 1, ry + 1);
         ctx.fillStyle = col;
         ctx.fillText(str, rx, ry);
+    },
+
+    drawText(ctx, str, x, y, col = PAL.WHITE, size = 4) {
+        return this.drawPixelText(ctx, str, x, y, col, size, 'left');
+    },
+
+    drawCenteredText(ctx, str, cx, y, col = PAL.WHITE, size = 4) {
+        return this.drawPixelText(ctx, str, cx, y, col, size, 'center');
+    },
+
+    drawWrappedText(ctx, str, x, y, maxW, col = PAL.WHITE, size = 4, lineH = 10, fontFamily = '"Press Start 2P", monospace') {
+        if (!ctx) return y;
+        ctx.font = `${size}px ${fontFamily}`;
+        const words = String(str || '').split(' ');
+        let line = '';
+        let cy = y;
+        for (let i = 0; i < words.length; i++) {
+            const w = words[i];
+            const test = line ? `${line} ${w}` : w;
+            if (ctx.measureText(test).width > maxW && line) {
+                this.drawPixelText(ctx, line, x, cy, col, size, 'left', fontFamily);
+                line = w;
+                cy += lineH;
+            } else {
+                line = test;
+            }
+        }
+        if (line) this.drawPixelText(ctx, line, x, cy, col, size, 'left', fontFamily);
+        return cy + lineH;
     },
     /**
      * Runs RenderHooks cleanly around any standalone monolith frame draw.
@@ -94836,11 +94866,117 @@ function bindMeshyGlb(THREE, gltf, manifest = {}) {
     return { root: norm.root, hitboxes: norm.hitboxes, mixer, actions, clips, creatureUniforms, hasSkeletalClips: clips.length > 0 };
 }
 
+const BONE_ALIASES = Object.freeze({
+    left_leg: ['left_leg', 'thigh_L', 'upperLeg_L'],
+    right_leg: ['right_leg', 'thigh_R', 'upperLeg_R'],
+    left_arm: ['left_arm', 'upperArm_L'],
+    right_arm: ['right_arm', 'upperArm_R'],
+    torso: ['torso', 'spine', 'chest'],
+    head: ['head'],
+    tail: ['tail'],
+    left_wing: ['left_wing'],
+    right_wing: ['right_wing']
+});
+
+const AnimationClipRegistry = {
+    clips: new Map(),
+    register(clipId, clipDef) {
+        if (!clipId || !clipDef || !clipDef.tracks) return null;
+        const normalized = {
+            id: clipId,
+            chassis: clipDef.chassis || 'HUMANOID',
+            duration: Math.max(0.05, Number(clipDef.duration || 1.0)),
+            loop: clipDef.loop !== false,
+            tracks: clipDef.tracks
+        };
+        this.clips.set(clipId, normalized);
+        return normalized;
+    },
+    get(clipId) {
+        return this.clips.get(clipId) || null;
+    },
+    list() {
+        return Array.from(this.clips.keys());
+    }
+};
+
+function resolveBoneNode(nodeRefs, key) {
+    if (!nodeRefs) return null;
+    if (nodeRefs[key]) return nodeRefs[key];
+    const aliases = BONE_ALIASES[key];
+    if (aliases) {
+        for (let i = 0; i < aliases.length; i++) {
+            if (nodeRefs[aliases[i]]) return nodeRefs[aliases[i]];
+        }
+    }
+    return null;
+}
+
+function sampleTrackValue(keys, phase) {
+    if (!Array.isArray(keys) || keys.length === 0) return 0;
+    if (keys.length === 1) return Number(keys[0].v ?? keys[0][1] ?? 0);
+    for (let i = 0; i < keys.length - 1; i++) {
+        const a = keys[i], b = keys[i + 1];
+        const t0 = Number(a.t ?? a[0] ?? 0), t1 = Number(b.t ?? b[0] ?? 1);
+        if (phase >= t0 && phase <= t1) {
+            const span = Math.max(0.0001, t1 - t0);
+            const u = (phase - t0) / span;
+            const v0 = Number(a.v ?? a[1] ?? 0), v1 = Number(b.v ?? b[1] ?? 0);
+            return v0 + (v1 - v0) * u;
+        }
+    }
+    const last = keys[keys.length - 1];
+    return Number(last.v ?? last[1] ?? 0);
+}
+
+function animateWithClipOrChassis(nodeRefs, restTransforms = null, mode = 'IDLE', time = 0, chassisType = 'HUMANOID', opts = {}) {
+    if (!nodeRefs) return;
+    const clipId = opts.clipId || (mode === 'WALK' ? 'WALK_STUDIO_DEFAULT' : null);
+    const clip = clipId ? AnimationClipRegistry.get(clipId) : null;
+    if (clip && (!clip.chassis || clip.chassis === chassisType)) {
+        if (restTransforms) restoreRigRestPose(nodeRefs, restTransforms);
+        const rawT = time * (opts.speedMult || 1.0);
+        const phase = clip.loop ? ((rawT % clip.duration) / clip.duration) : Math.min(1, rawT / clip.duration);
+        for (const [boneKey, ch] of Object.entries(clip.tracks)) {
+            const node = resolveBoneNode(nodeRefs, boneKey);
+            if (!node) continue;
+            const rest = restTransforms?.[boneKey];
+            const rxBase = rest ? rest.rot.x : 0, ryBase = rest ? rest.rot.y : 0, rzBase = rest ? rest.rot.z : 0;
+            const pyBase = rest ? rest.pos.y : node.position.y;
+            if (ch.rx) node.rotation.x = rxBase + sampleTrackValue(ch.rx, phase);
+            if (ch.ry) node.rotation.y = ryBase + sampleTrackValue(ch.ry, phase);
+            if (ch.rz) node.rotation.z = rzBase + sampleTrackValue(ch.rz, phase);
+            if (ch.py) node.position.y = pyBase + sampleTrackValue(ch.py, phase);
+        }
+        return;
+    }
+    if (restTransforms) {
+        animateChassis(nodeRefs, restTransforms, mode, time, chassisType, opts);
+        return;
+    }
+    // Lightweight fallback for rigs with nodeRefs without restTransforms (e.g. CharacterAssembler skeletons)
+    const moving = mode === 'WALK' || mode === 'SPRINT';
+    const spd = mode === 'SPRINT' ? 11.0 : (moving ? 9.5 : 1.5);
+    const amp = mode === 'SPRINT' ? 0.72 : (moving ? 0.52 : 0.04);
+    const swing = Math.sin(time * spd) * amp;
+    const legL = resolveBoneNode(nodeRefs, 'left_leg');
+    const legR = resolveBoneNode(nodeRefs, 'right_leg');
+    const armL = resolveBoneNode(nodeRefs, 'left_arm');
+    const armR = resolveBoneNode(nodeRefs, 'right_arm');
+    if (legL) legL.rotation.x = swing;
+    if (legR) legR.rotation.x = -swing;
+    if (armL) armL.rotation.x = -swing * 0.7;
+    if (armR) armR.rotation.x = swing * 0.7;
+}
+
 const RigController = {
     BODY_PLANS,
+    BONE_ALIASES,
+    AnimationClipRegistry,
     getRequiredNodesForPlan,
     restoreRigRestPose,
     animateChassis,
+    animateWithClipOrChassis,
     bindExternalGlbToChassis,
     buildKenshiAnatomyHitboxes,
     normalizeGlbToUnitBox,
@@ -95299,6 +95435,415 @@ const TomographicPipeline = {
         };
     }
 };
+// -- input_manager.js --
+// ============================================================================
+// Dark Forest Engine - Unified Input Manager (Keyboard, Pointer, Touch)
+// File: src/render_core/input_manager.js
+// ============================================================================
+
+function createInputManager(opts = {}) {
+    const keys = opts.keysTarget || {};
+    const pressed = opts.pressedTarget || {};
+    const actions = new Map();
+    const listeners = [];
+    const pointer = { dragging: false, lastX: 0, lastY: 0 };
+    let firstFired = false;
+
+    const triggerFirst = () => {
+        if (!firstFired) {
+            firstFired = true;
+            if (typeof opts.onFirstInput === 'function') opts.onFirstInput();
+        }
+    };
+    const isBlocked = () => (typeof opts.isBlocked === 'function' ? Boolean(opts.isBlocked()) : false);
+    const setKeyState = (code, isDown) => {
+        if (isDown && !keys[code]) pressed[code] = true;
+        keys[code] = isDown;
+        if (isDown) triggerFirst();
+    };
+    const listen = (target, type, fn, options) => {
+        if (!target || typeof target.addEventListener !== 'function') return;
+        target.addEventListener(type, fn, options);
+        listeners.push({ target, type, fn, options });
+    };
+    const prevent = new Set(opts.preventDefaultCodes || ['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+    const manager = {
+        keys, pressed, pointer,
+        bindAction(codeOrCodes, handler, { allowWhenBlocked = false } = {}) {
+            const list = Array.isArray(codeOrCodes) ? codeOrCodes : [codeOrCodes];
+            for (const c of list) actions.set(c, { handler, allowWhenBlocked });
+            return manager;
+        },
+        unbindAction(code) { actions.delete(code); },
+        isDown(code) { return Boolean(keys[code]); },
+        anyDown(codes) {
+            for (let i = 0; i < codes.length; i++) if (keys[codes[i]]) return true;
+            return false;
+        },
+        consumePress(code) {
+            if (!pressed[code]) return false;
+            pressed[code] = false;
+            return true;
+        },
+        clearPressed() { for (const k of Object.keys(pressed)) pressed[k] = false; },
+        getMoveVector(b = {}) {
+            const x = (manager.anyDown(b.right || ['KeyD', 'ArrowRight']) ? 1 : 0) - (manager.anyDown(b.left || ['KeyA', 'ArrowLeft']) ? 1 : 0);
+            const y = (manager.anyDown(b.down || ['KeyS', 'ArrowDown']) ? 1 : 0) - (manager.anyDown(b.up || ['KeyW', 'ArrowUp']) ? 1 : 0);
+            const mag = Math.hypot(x, y);
+            return mag > 0 ? { x: x / mag, y: y / mag, rawX: x, rawY: y, mag } : { x: 0, y: 0, rawX: 0, rawY: 0, mag: 0 };
+        },
+        setKey(code, isDown) { setKeyState(code, Boolean(isDown)); }
+    };
+    manager._internal = { actions, listeners, pointer, triggerFirst, isBlocked, setKeyState, listen, prevent, opts };
+
+    manager.attachWindowListeners = function attachWindowListeners(win = (typeof window !== 'undefined' ? window : null), doc = (typeof document !== 'undefined' ? document : null)) {
+        if (!win) return manager;
+        listen(win, 'keydown', (e) => {
+            if (prevent.has(e.code)) e.preventDefault();
+            const wasDown = Boolean(keys[e.code]);
+            setKeyState(e.code, true);
+            if (!wasDown) {
+                const act = actions.get(e.code);
+                if (act && (act.allowWhenBlocked || !isBlocked())) act.handler(e);
+            }
+        });
+        listen(win, 'keyup', (e) => setKeyState(e.code, false));
+        listen(win, 'blur', () => {
+            for (const k of Object.keys(keys)) keys[k] = false;
+            manager.clearPressed();
+            pointer.dragging = false;
+        });
+        if (doc && typeof doc.querySelectorAll === 'function') {
+            doc.querySelectorAll('[data-key]').forEach((btn) => {
+                const code = btn.getAttribute('data-key');
+                if (!code) return;
+                listen(btn, 'touchstart', (e) => { e.preventDefault(); setKeyState(code, true); }, { passive: false });
+                listen(btn, 'touchend', (e) => { e.preventDefault(); setKeyState(code, false); }, { passive: false });
+                listen(btn, 'mousedown', () => setKeyState(code, true));
+                listen(btn, 'mouseup', () => setKeyState(code, false));
+            });
+            doc.querySelectorAll('[data-hold]').forEach((btn) => {
+                const code = btn.getAttribute('data-hold');
+                if (!code) return;
+                listen(btn, 'touchstart', (e) => { e.preventDefault(); setKeyState(code, true); }, { passive: false });
+                listen(btn, 'touchend', () => setKeyState(code, false));
+            });
+            doc.querySelectorAll('[data-tap]').forEach((btn) => {
+                const code = btn.getAttribute('data-tap');
+                if (!code) return;
+                listen(btn, 'touchstart', (e) => {
+                    e.preventDefault();
+                    triggerFirst();
+                    const mapped = typeof opts.mapTapCode === 'function' ? opts.mapTapCode(code) : code;
+                    pressed[mapped] = true;
+                    const act = actions.get(mapped);
+                    if (act && (act.allowWhenBlocked || !isBlocked())) act.handler(e);
+                }, { passive: false });
+            });
+        }
+        if (opts.pointerTarget) {
+            listen(opts.pointerTarget, 'mousedown', (e) => {
+                if (isBlocked()) return;
+                triggerFirst();
+                if (typeof opts.onPointerDown === 'function') opts.onPointerDown(e, pointer);
+            });
+            listen(win, 'mouseup', (e) => { pointer.dragging = false; opts.onPointerUp?.(e, pointer); });
+            listen(win, 'mousemove', (e) => { opts.onPointerMove?.(e, pointer); });
+            listen(win, 'wheel', (e) => { opts.onWheel?.(e); }, { passive: true });
+        }
+        return manager;
+    };
+
+    manager.dispose = function dispose() {
+        while (listeners.length) {
+            const l = listeners.pop();
+            l.target.removeEventListener(l.type, l.fn, l.options);
+        }
+    };
+
+    return manager;
+}
+
+const InputManager = { create: createInputManager };
+// -- runtime_loop.js --
+// ============================================================================
+// Dark Forest Engine - Unified Game Loop & Throttled HUD Diff Cache
+// File: src/render_core/runtime_loop.js
+// ============================================================================
+
+function createHudDiffCache() {
+    const cache = new Map();
+
+    return {
+        setText(elOrId, text) {
+            const str = String(text ?? '');
+            const key = typeof elOrId === 'string' ? `txt:${elOrId}` : elOrId;
+            if (!key) return false;
+            if (cache.get(key) === str) return false;
+            const el = typeof elOrId === 'string'
+                ? (typeof document !== 'undefined' ? document.getElementById(elOrId) : null)
+                : elOrId;
+            if (!el) return false;
+            el.textContent = str;
+            cache.set(key, str);
+            return true;
+        },
+
+        setStyle(elOrId, prop, value) {
+            const valStr = String(value ?? '');
+            const key = typeof elOrId === 'string' ? `sty:${elOrId}:${prop}` : `${prop}`;
+            if (typeof elOrId !== 'string') {
+                if (!elOrId?.style) return false;
+                if (elOrId.style[prop] === valStr) return false;
+                elOrId.style[prop] = valStr;
+                return true;
+            }
+            if (cache.get(key) === valStr) return false;
+            const el = typeof document !== 'undefined' ? document.getElementById(elOrId) : null;
+            if (!el) return false;
+            el.style[prop] = valStr;
+            cache.set(key, valStr);
+            return true;
+        },
+
+        setHtml(elOrId, html) {
+            const str = String(html ?? '');
+            const key = typeof elOrId === 'string' ? `html:${elOrId}` : elOrId;
+            if (!key) return false;
+            if (cache.get(key) === str) return false;
+            const el = typeof elOrId === 'string'
+                ? (typeof document !== 'undefined' ? document.getElementById(elOrId) : null)
+                : elOrId;
+            if (!el) return false;
+            el.innerHTML = str;
+            cache.set(key, str);
+            return true;
+        },
+
+        setClassToggle(elOrId, cls, force) {
+            const flag = Boolean(force);
+            const key = typeof elOrId === 'string' ? `cls:${elOrId}:${cls}` : null;
+            if (key && cache.get(key) === flag) return false;
+            const el = typeof elOrId === 'string'
+                ? (typeof document !== 'undefined' ? document.getElementById(elOrId) : null)
+                : elOrId;
+            if (!el) return false;
+            el.classList.toggle(cls, flag);
+            if (key) cache.set(key, flag);
+            return true;
+        },
+
+        clear() {
+            cache.clear();
+        }
+    };
+}
+
+function createGameLoop({
+    onUpdate = null,
+    onRender = null,
+    onHudSync = null,
+    hudHz = 12,
+    maxDt = 0.05,
+    minDt = 0.0005
+} = {}) {
+    let running = false;
+    let paused = false;
+    let rafId = null;
+    let prevTime = 0;
+    let hudAccum = 0;
+    const hudInterval = hudHz > 0 ? (1 / hudHz) : 0;
+
+    const raf = (cb) => {
+        if (typeof requestAnimationFrame === 'function') return requestAnimationFrame(cb);
+        return setTimeout(() => cb(Date.now()), 16);
+    };
+    const cancelRaf = (id) => {
+        if (id == null) return;
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id);
+        else clearTimeout(id);
+    };
+
+    const stepFrame = (now) => {
+        const rawDt = prevTime > 0 ? (now - prevTime) / 1000 : 0.016;
+        prevTime = now;
+        const dt = Math.min(maxDt, Math.max(minDt, rawDt));
+
+        if (!paused && typeof onUpdate === 'function') {
+            onUpdate(dt, now * 0.001);
+        }
+        if (typeof onRender === 'function') {
+            onRender(now * 0.001, dt);
+        }
+        if (typeof onHudSync === 'function') {
+            hudAccum += Math.min(0.25, Math.max(minDt, rawDt));
+            if (hudInterval === 0 || hudAccum >= hudInterval) {
+                hudAccum = hudInterval > 0 ? (hudAccum % hudInterval) : 0;
+                onHudSync(dt, now * 0.001);
+            }
+        }
+    };
+
+    const tick = (now) => {
+        if (!running) return;
+        stepFrame(now);
+        if (running) rafId = raf(tick);
+    };
+
+    return {
+        start(nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now())) {
+            if (running) return this;
+            running = true;
+            prevTime = nowMs;
+            hudAccum = hudInterval; // Force immediate first HUD sync
+            rafId = raf(tick);
+            return this;
+        },
+        stop() {
+            running = false;
+            cancelRaf(rafId);
+            rafId = null;
+            return this;
+        },
+        setPaused(flag) {
+            paused = Boolean(flag);
+            return this;
+        },
+        isRunning() { return running; },
+        isPaused() { return paused; },
+        stepOnce: stepFrame,
+        forceHudSync() {
+            if (typeof onHudSync === 'function') onHudSync(0, prevTime * 0.001);
+        }
+    };
+}
+
+const RuntimeLoop = { createGameLoop, createHudDiffCache };
+// -- viewport_3d.js --
+// ============================================================================
+// Dark Forest Engine - Shared 3D Viewport, Camera Rigs & Contact Shadows
+// File: src/render_core/viewport_3d.js
+// ============================================================================
+
+function createContactShadowFactory(THREE) {
+    if (!THREE) return null;
+    const discGeo = new THREE.PlaneGeometry(1.35, 1.35);
+    discGeo.rotateX(-Math.PI * 0.5);
+    let shadowTex = null;
+    if (typeof document !== 'undefined') {
+        const sc = document.createElement('canvas');
+        sc.width = 64; sc.height = 64;
+        const sctx = sc.getContext('2d');
+        if (sctx) {
+            const grad = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+            grad.addColorStop(0, 'rgba(4, 6, 12, 0.72)');
+            grad.addColorStop(0.55, 'rgba(4, 6, 12, 0.38)');
+            grad.addColorStop(1, 'rgba(4, 6, 12, 0.0)');
+            sctx.fillStyle = grad;
+            sctx.fillRect(0, 0, 64, 64);
+            shadowTex = new THREE.CanvasTexture(sc);
+        }
+    }
+    const shadowMat = new THREE.MeshBasicMaterial({
+        map: shadowTex, color: shadowTex ? 0xffffff : 0x05070c,
+        transparent: true, opacity: shadowTex ? 0.92 : 0.48,
+        depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
+    });
+    const rimCache = new Map();
+
+    return {
+        discGeo,
+        shadowMat,
+        attach(parent, scale = 1.0, roleRimColor = null) {
+            const sh = new THREE.Mesh(discGeo, shadowMat);
+            sh.position.y = 0.03;
+            sh.scale.setScalar(scale);
+            sh.renderOrder = 1;
+            parent.add(sh);
+            if (roleRimColor) {
+                const key = `${scale}_${roleRimColor}`;
+                if (!rimCache.has(key)) {
+                    rimCache.set(key, {
+                        geo: new THREE.RingGeometry(0.46 * scale, 0.58 * scale, 20),
+                        mat: new THREE.MeshBasicMaterial({ color: roleRimColor, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false })
+                    });
+                }
+                const c = rimCache.get(key);
+                const rim = new THREE.Mesh(c.geo, c.mat);
+                rim.rotation.x = -Math.PI * 0.5;
+                rim.position.y = 0.035;
+                rim.renderOrder = 2;
+                parent.add(rim);
+            }
+            return sh;
+        }
+    };
+}
+
+const CameraRig3D = {
+    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, dt = 0.016, lerpRate = 0, minY = 0 } = {}) {
+        if (!camera) return;
+        let desiredFov = 25, px = targetX + 22, py = 24, pz = targetZ + 22, lx = targetX, ly = targetY + 0.7, lz = targetZ;
+        if (mode === 'ISO') {
+            desiredFov = 25;
+            px = targetX + 22 * zoom; py = targetY + 24 * zoom; pz = targetZ + 22 * zoom;
+        } else if (mode === 'OTS') {
+            desiredFov = 60;
+            px = targetX - Math.sin(heading) * 4.2 * zoom; py = targetY + 2.1; pz = targetZ - Math.cos(heading) * 4.2 * zoom;
+            lx = targetX + Math.sin(heading) * 3.5; ly = targetY + 1.0; lz = targetZ + Math.cos(heading) * 3.5;
+        } else if (mode === 'CHASE') {
+            desiredFov = 52;
+            const yaw = heading + yawOffset;
+            px = targetX - Math.sin(yaw) * 14 * zoom; py = Math.max(minY, targetY + 7.2 * zoom); pz = targetZ - Math.cos(yaw) * 14 * zoom;
+            lx = targetX + Math.sin(heading) * 6; ly = targetY + 2.1; lz = targetZ + Math.cos(heading) * 6;
+        }
+        if (camera.fov !== desiredFov) { camera.fov = desiredFov; camera.updateProjectionMatrix(); }
+        if (lerpRate > 0 && camera.position) {
+            const a = Math.min(1, dt * lerpRate);
+            camera.position.x += (px - camera.position.x) * a;
+            camera.position.y += (py - camera.position.y) * a;
+            camera.position.z += (pz - camera.position.z) * a;
+        } else {
+            camera.position.set(px, py, pz);
+        }
+        camera.lookAt(lx, ly, lz);
+    }
+};
+
+const Viewport3DCore = {
+    create(THREE, containerEl, opts = {}) {
+        if (!THREE || !containerEl) return null;
+        const winW = typeof window !== 'undefined' ? window.innerWidth : (opts.width || 1280);
+        const winH = typeof window !== 'undefined' ? Math.max(1, window.innerHeight) : (opts.height || 720);
+        const scene = new THREE.Scene();
+        if (opts.bgColor !== undefined) scene.background = new THREE.Color(opts.bgColor);
+        if (opts.fogDensity) scene.fog = new THREE.FogExp2(opts.bgColor ?? 0x090b12, opts.fogDensity);
+        const camera = new THREE.PerspectiveCamera(opts.fov || 25, winW / winH, opts.near || 0.5, opts.far || 2600);
+        const renderer = new THREE.WebGLRenderer({ antialias: opts.antialias !== false, powerPreference: 'high-performance' });
+        renderer.setSize(winW, winH);
+        renderer.setPixelRatio(opts.pixelRatio ?? Math.min(2, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1));
+        if (opts.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+        containerEl.innerHTML = '';
+        containerEl.appendChild(renderer.domElement);
+        const onResize = () => {
+            if (typeof window === 'undefined') return;
+            const w = window.innerWidth, h = Math.max(1, window.innerHeight);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            opts.onResize?.(w, h);
+        };
+        if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
+        return {
+            scene, camera, renderer, shadows: createContactShadowFactory(THREE),
+            dispose() {
+                if (typeof window !== 'undefined') window.removeEventListener('resize', onResize);
+                renderer.dispose?.();
+            }
+        };
+    }
+};
 // -- asset_registry.js --
 // ============================================================================
 // Dark Forest Engine - Meshy .GLB Asset Manifest, Bloodlines & IndexedDB Registry
@@ -95459,19 +96004,26 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
 const RigController = DarkForestRenderCore.RigController;
-const { BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } = RigController;
+const { BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } = RigController;
+const InputManager = DarkForestRenderCore.InputManager;
+const { create: createInputManager } = InputManager;
+const RuntimeLoop = DarkForestRenderCore.RuntimeLoop;
+const { createGameLoop, createHudDiffCache } = RuntimeLoop;
+const Viewport3DCore = DarkForestRenderCore.Viewport3DCore;
+const CameraRig3D = DarkForestRenderCore.CameraRig3D;
+const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 01_palette_and_presets.js] — PaletteManager, 18 Aethelgard presets (Humanoids, Quadrupeds, Arachnids, Dragons, Props) & forgeState ===
 // ============================================================================

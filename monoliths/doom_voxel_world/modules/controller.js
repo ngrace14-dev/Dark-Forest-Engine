@@ -19,20 +19,16 @@ window.VoxelController = {
 
     bindInputs() {
         if (typeof window === 'undefined') return;
-        window.addEventListener('keydown', (e) => {
-            this.keys[e.code] = true;
-            if (e.code === 'KeyF' && window.RendererEngine) window.RendererEngine.toggleVisor();
-            if (e.code === 'Tab' || e.code === 'KeyH') {
-                e.preventDefault();
-                document.getElementById('guideModal')?.classList.toggle('hidden');
-            }
-        });
-        window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
-        document.querySelectorAll('[data-key]').forEach(btn => {
-            const code = btn.getAttribute('data-key');
-            btn.addEventListener('touchstart', (e) => { e.preventDefault(); this.keys[code] = true; }, { passive: false });
-            btn.addEventListener('touchend', () => { this.keys[code] = false; });
-        });
+        if (this._input) this._input.dispose();
+        if (typeof createInputManager === 'function') {
+            this._input = createInputManager({ keysTarget: this.keys })
+                .bindAction('KeyF', () => { if (window.RendererEngine) window.RendererEngine.toggleVisor(); })
+                .bindAction(['Tab', 'KeyH'], (e) => {
+                    e.preventDefault();
+                    document.getElementById('guideModal')?.classList.toggle('hidden');
+                }, { allowWhenBlocked: true })
+                .attachWindowListeners();
+        }
     },
 
     step(dt) {

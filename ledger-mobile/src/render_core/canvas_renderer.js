@@ -54,6 +54,35 @@ export const RendererCore = {
         ctx.fillStyle = col;
         ctx.fillText(str, rx, ry);
     },
+
+    drawText(ctx, str, x, y, col = PAL.WHITE, size = 4) {
+        return this.drawPixelText(ctx, str, x, y, col, size, 'left');
+    },
+
+    drawCenteredText(ctx, str, cx, y, col = PAL.WHITE, size = 4) {
+        return this.drawPixelText(ctx, str, cx, y, col, size, 'center');
+    },
+
+    drawWrappedText(ctx, str, x, y, maxW, col = PAL.WHITE, size = 4, lineH = 10, fontFamily = '"Press Start 2P", monospace') {
+        if (!ctx) return y;
+        ctx.font = `${size}px ${fontFamily}`;
+        const words = String(str || '').split(' ');
+        let line = '';
+        let cy = y;
+        for (let i = 0; i < words.length; i++) {
+            const w = words[i];
+            const test = line ? `${line} ${w}` : w;
+            if (ctx.measureText(test).width > maxW && line) {
+                this.drawPixelText(ctx, line, x, cy, col, size, 'left', fontFamily);
+                line = w;
+                cy += lineH;
+            } else {
+                line = test;
+            }
+        }
+        if (line) this.drawPixelText(ctx, line, x, cy, col, size, 'left', fontFamily);
+        return cy + lineH;
+    },
     /**
      * Runs RenderHooks cleanly around any standalone monolith frame draw.
      */

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
 import { AssetRegistry as MobileAssetRegistry } from '../../ledger-mobile/src/core/asset_registry.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
@@ -562,5 +562,68 @@ UltraHD4KRenderer.applyQualityPreset({
 });
 assert.equal(mockPostMat.uniforms.uUltraHD.value, 0.0, '64-Bit mode must disable uUltraHD');
 assert.equal(mockRenderer.shadowMap.enabled, false, '64-Bit mode must disable soft shadows');
+
+// 5. Verify Unified Player-Facing Layer (InputManager, RuntimeLoop + HudDiffCache, CameraRig3D & AnimationClipRegistry)
+let blockedFlag = false;
+let actionHits = 0;
+const fakeListeners = {};
+const fakeWin = {
+    addEventListener(t, fn) { (fakeListeners[t] = fakeListeners[t] || []).push(fn); },
+    removeEventListener(t, fn) { if (fakeListeners[t]) fakeListeners[t] = fakeListeners[t].filter(f => f !== fn); }
+};
+const inpMgr = createInputManager({ isBlocked: () => blockedFlag })
+    .bindAction('KeyF', () => { actionHits++; })
+    .attachWindowListeners(fakeWin, null);
+fakeListeners.keydown[0]({ code: 'KeyW', preventDefault() {} });
+fakeListeners.keydown[0]({ code: 'KeyF', preventDefault() {} });
+assert.equal(actionHits, 1, 'InputManager must fire bound action once on initial keydown');
+assert.equal(inpMgr.consumePress('KeyW'), true, 'InputManager must record edge-triggered press');
+assert.equal(inpMgr.consumePress('KeyW'), false, 'consumePress must clear edge flag');
+assert.equal(inpMgr.getMoveVector().rawY, -1, 'InputManager getMoveVector must normalize WASD/Arrow keys');
+blockedFlag = true;
+fakeListeners.keydown[0]({ code: 'KeyF', preventDefault() {} });
+assert.equal(actionHits, 1, 'InputManager must suppress non-whitelisted actions while modal blocked');
+inpMgr.dispose();
+assert.equal(fakeListeners.keydown.length, 0, 'InputManager dispose() must remove all attached listeners');
+
+let hudWrites = 0;
+const fakeEl = { _t: '', get textContent() { return this._t; }, set textContent(v) { hudWrites++; this._t = v; }, style: {} };
+const hudCache = createHudDiffCache();
+hudCache.setText(fakeEl, 'DAY 1/14');
+hudCache.setText(fakeEl, 'DAY 1/14');
+assert.equal(hudWrites, 1, 'HudDiffCache must skip redundant DOM writes for identical text');
+
+let updateSteps = 0, hudSteps = 0;
+const gameLoop = createGameLoop({
+    onUpdate: () => { updateSteps++; },
+    onRender: () => {},
+    onHudSync: () => { hudSteps++; },
+    hudHz: 10
+});
+gameLoop.stepOnce(100);
+gameLoop.stepOnce(116);
+gameLoop.stepOnce(132);
+assert.equal(updateSteps, 3, 'GameLoop must step simulation on every frame');
+assert.equal(hudSteps, 0, 'GameLoop must throttle HUD syncs below hudHz interval');
+gameLoop.stepOnce(250);
+assert.equal(hudSteps, 1, 'GameLoop must fire HUD sync once interval elapses');
+
+AnimationClipRegistry.register('WALK_TEST_STUDIO', {
+    chassis: 'HUMANOID',
+    duration: 1.0,
+    loop: true,
+    tracks: {
+        left_leg: { rx: [[0, 0], [0.5, 0.8], [1.0, 0]] },
+        right_leg: { rx: [[0, 0], [0.5, -0.8], [1.0, 0]] }
+    }
+});
+const aliasRig = { thigh_L: mkNode(), thigh_R: mkNode() };
+animateWithClipOrChassis(aliasRig, null, 'WALK', 0.25, 'HUMANOID', { clipId: 'WALK_TEST_STUDIO' });
+assert.ok(Math.abs(aliasRig.thigh_L.rotation.x - 0.4) < 0.01, 'AnimationClipRegistry must interpolate keyframes & resolve thigh_L alias');
+
+const mockCam = { fov: 60, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, updateProjectionMatrix() {}, lookAt() {} };
+CameraRig3D.applyFollowCamera(mockCam, { mode: 'ISO', targetX: 10, targetZ: 20 });
+assert.equal(mockCam.fov, 25, 'CameraRig3D ISO mode must enforce 25deg FOV');
+assert.equal(mockCam.position.x, 32, 'CameraRig3D ISO mode must offset camera symmetrically');
 
 console.log('✅ ALL RENDER CORE, 4K UHD PIPELINE & 3 OFFLINE MONOLITH CHECKS PASSED!');

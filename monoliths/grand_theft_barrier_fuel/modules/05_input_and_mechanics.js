@@ -3,28 +3,13 @@
 // ============================================================================
 const keys = {};
 const pressed = {};
-
-function onKey(code, isDown) {
-    if (isDown && !keys[code]) pressed[code] = true;
-    keys[code] = isDown;
-    if (isDown) sfx.init();
-}
-
-window.addEventListener('keydown', (e) => {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) {
-        e.preventDefault();
-    }
-    onKey(e.code, true);
-});
-window.addEventListener('keyup', (e) => onKey(e.code, false));
-
-document.querySelectorAll('[data-key]').forEach(btn => {
-    const code = btn.getAttribute('data-key');
-    btn.addEventListener('touchstart', (e) => { e.preventDefault(); onKey(code, true); }, { passive: false });
-    btn.addEventListener('touchend', (e) => { e.preventDefault(); onKey(code, false); }, { passive: false });
-    btn.addEventListener('mousedown', () => onKey(code, true));
-    btn.addEventListener('mouseup', () => onKey(code, false));
-});
+const gtbfInput = (typeof createInputManager === 'function')
+    ? createInputManager({
+        keysTarget: keys,
+        pressedTarget: pressed,
+        onFirstInput: () => sfx.init()
+    }).attachWindowListeners()
+    : null;
 
 document.getElementById('btnLog').addEventListener('click', () => { sfx.init(); toggleLogBook(); });
 document.getElementById('btnFocus').addEventListener('click', () => { sfx.init(); toggleFocusMode(); });

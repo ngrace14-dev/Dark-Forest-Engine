@@ -5,18 +5,18 @@ TITLE: DARK FOREST 64: GRAND THEFT BARRIER FUEL
 VERSION: 0.1.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone (slated for src/core/commander_engine.js 3D bridge)
-STATE_SIGNATURE: e27e9f0fee4d77b9
+STATE_SIGNATURE: bb1c4038dec853d3
 MODULES:
   - 00_three_offline_bundle.js   | L0363..L81072 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L81074..L93814 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93816..L95362 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_audio_and_textures.js     | L95364..L95555 | 64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures
-  - 02_world_and_lore_data.js    | L95557..L95639 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
-  - 03_three_pipeline_and_shaders.js | L95641..L95734 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
-  - 04_rigs_and_vehicles.js      | L95736..L95872 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
-  - 05_world_builder.js          | L95874..L95893 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
-  - 06_gameplay_and_systems.js   | L95895..L96626 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
-  - 07_simulation_hud_and_loop.js | L96628..L97173 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
+  - 00_three_addons_offline.js   | L81074..L93815 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L93817..L95914 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 01_audio_and_textures.js     | L95916..L96107 | 64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures
+  - 02_world_and_lore_data.js    | L96109..L96191 | Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state
+  - 03_three_pipeline_and_shaders.js | L96193..L96283 | Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes
+  - 04_rigs_and_vehicles.js      | L96285..L96421 | Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)
+  - 05_world_builder.js          | L96423..L96442 | 3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes
+  - 06_gameplay_and_systems.js   | L96444..L97157 | Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes
+  - 07_simulation_hud_and_loop.js | L97159..L97714 | Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -81070,7 +81070,7 @@ return Object.assign({}, __ThreeCore, { PMREMGenerator, ShaderChunk, ShaderLib, 
 return __ThreeMod;
 })();
 
-// === [MODULE: 00_three_addons_offline.js] — Offline OrbitControls, GLTFExporter, GLTFLoader ===
+// === [MODULE: 00_three_addons_offline.js] — Offline OrbitControls, GLTFExporter, GLTFLoader, mergeGeometries ===
 const THREE_ADDONS = (() => {
 const __BufGeomUtils = (() => {
 const { BufferAttribute, BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, MathUtils, TriangleFanDrawMode, TriangleStripDrawMode, TrianglesDrawMode, Vector3 } = THREE;
@@ -82569,7 +82569,7 @@ function remapAttribute( attribute, sourceIndices, buffers = new Map() ) {
 }
 
 
-return { toTrianglesDrawMode };
+return { toTrianglesDrawMode, mergeGeometries };
 })();
 const __SkelUtils = (() => {
 const { AnimationClip, AnimationMixer, Matrix4, Quaternion, QuaternionKeyframeTrack, SkeletonHelper, Vector3, VectorKeyframeTrack } = THREE;
@@ -93808,9 +93808,10 @@ function addPrimitiveAttributes( geometry, primitiveDef, parser ) {
 
 return { GLTFLoader };
 })();
-return { OrbitControls, GLTFExporter, GLTFLoader };
+const mergeGeometries = __BufGeomUtils.mergeGeometries;
+return { OrbitControls, GLTFExporter, GLTFLoader, mergeGeometries };
 })();
-const { OrbitControls, GLTFExporter, GLTFLoader } = THREE_ADDONS;
+const { OrbitControls, GLTFExporter, GLTFLoader, mergeGeometries } = THREE_ADDONS;
 
 // === [MODULE: 00_shared_render_core.js] — Auto-bundled from src/render_core/ & src/core/asset_registry.js ===
 const DarkForestRenderCore = (() => {
@@ -94078,6 +94079,35 @@ const RendererCore = {
         ctx.fillText(str, rx + 1, ry + 1);
         ctx.fillStyle = col;
         ctx.fillText(str, rx, ry);
+    },
+
+    drawText(ctx, str, x, y, col = PAL.WHITE, size = 4) {
+        return this.drawPixelText(ctx, str, x, y, col, size, 'left');
+    },
+
+    drawCenteredText(ctx, str, cx, y, col = PAL.WHITE, size = 4) {
+        return this.drawPixelText(ctx, str, cx, y, col, size, 'center');
+    },
+
+    drawWrappedText(ctx, str, x, y, maxW, col = PAL.WHITE, size = 4, lineH = 10, fontFamily = '"Press Start 2P", monospace') {
+        if (!ctx) return y;
+        ctx.font = `${size}px ${fontFamily}`;
+        const words = String(str || '').split(' ');
+        let line = '';
+        let cy = y;
+        for (let i = 0; i < words.length; i++) {
+            const w = words[i];
+            const test = line ? `${line} ${w}` : w;
+            if (ctx.measureText(test).width > maxW && line) {
+                this.drawPixelText(ctx, line, x, cy, col, size, 'left', fontFamily);
+                line = w;
+                cy += lineH;
+            } else {
+                line = test;
+            }
+        }
+        if (line) this.drawPixelText(ctx, line, x, cy, col, size, 'left', fontFamily);
+        return cy + lineH;
     },
     /**
      * Runs RenderHooks cleanly around any standalone monolith frame draw.
@@ -94723,11 +94753,117 @@ function bindMeshyGlb(THREE, gltf, manifest = {}) {
     return { root: norm.root, hitboxes: norm.hitboxes, mixer, actions, clips, creatureUniforms, hasSkeletalClips: clips.length > 0 };
 }
 
+const BONE_ALIASES = Object.freeze({
+    left_leg: ['left_leg', 'thigh_L', 'upperLeg_L'],
+    right_leg: ['right_leg', 'thigh_R', 'upperLeg_R'],
+    left_arm: ['left_arm', 'upperArm_L'],
+    right_arm: ['right_arm', 'upperArm_R'],
+    torso: ['torso', 'spine', 'chest'],
+    head: ['head'],
+    tail: ['tail'],
+    left_wing: ['left_wing'],
+    right_wing: ['right_wing']
+});
+
+const AnimationClipRegistry = {
+    clips: new Map(),
+    register(clipId, clipDef) {
+        if (!clipId || !clipDef || !clipDef.tracks) return null;
+        const normalized = {
+            id: clipId,
+            chassis: clipDef.chassis || 'HUMANOID',
+            duration: Math.max(0.05, Number(clipDef.duration || 1.0)),
+            loop: clipDef.loop !== false,
+            tracks: clipDef.tracks
+        };
+        this.clips.set(clipId, normalized);
+        return normalized;
+    },
+    get(clipId) {
+        return this.clips.get(clipId) || null;
+    },
+    list() {
+        return Array.from(this.clips.keys());
+    }
+};
+
+function resolveBoneNode(nodeRefs, key) {
+    if (!nodeRefs) return null;
+    if (nodeRefs[key]) return nodeRefs[key];
+    const aliases = BONE_ALIASES[key];
+    if (aliases) {
+        for (let i = 0; i < aliases.length; i++) {
+            if (nodeRefs[aliases[i]]) return nodeRefs[aliases[i]];
+        }
+    }
+    return null;
+}
+
+function sampleTrackValue(keys, phase) {
+    if (!Array.isArray(keys) || keys.length === 0) return 0;
+    if (keys.length === 1) return Number(keys[0].v ?? keys[0][1] ?? 0);
+    for (let i = 0; i < keys.length - 1; i++) {
+        const a = keys[i], b = keys[i + 1];
+        const t0 = Number(a.t ?? a[0] ?? 0), t1 = Number(b.t ?? b[0] ?? 1);
+        if (phase >= t0 && phase <= t1) {
+            const span = Math.max(0.0001, t1 - t0);
+            const u = (phase - t0) / span;
+            const v0 = Number(a.v ?? a[1] ?? 0), v1 = Number(b.v ?? b[1] ?? 0);
+            return v0 + (v1 - v0) * u;
+        }
+    }
+    const last = keys[keys.length - 1];
+    return Number(last.v ?? last[1] ?? 0);
+}
+
+function animateWithClipOrChassis(nodeRefs, restTransforms = null, mode = 'IDLE', time = 0, chassisType = 'HUMANOID', opts = {}) {
+    if (!nodeRefs) return;
+    const clipId = opts.clipId || (mode === 'WALK' ? 'WALK_STUDIO_DEFAULT' : null);
+    const clip = clipId ? AnimationClipRegistry.get(clipId) : null;
+    if (clip && (!clip.chassis || clip.chassis === chassisType)) {
+        if (restTransforms) restoreRigRestPose(nodeRefs, restTransforms);
+        const rawT = time * (opts.speedMult || 1.0);
+        const phase = clip.loop ? ((rawT % clip.duration) / clip.duration) : Math.min(1, rawT / clip.duration);
+        for (const [boneKey, ch] of Object.entries(clip.tracks)) {
+            const node = resolveBoneNode(nodeRefs, boneKey);
+            if (!node) continue;
+            const rest = restTransforms?.[boneKey];
+            const rxBase = rest ? rest.rot.x : 0, ryBase = rest ? rest.rot.y : 0, rzBase = rest ? rest.rot.z : 0;
+            const pyBase = rest ? rest.pos.y : node.position.y;
+            if (ch.rx) node.rotation.x = rxBase + sampleTrackValue(ch.rx, phase);
+            if (ch.ry) node.rotation.y = ryBase + sampleTrackValue(ch.ry, phase);
+            if (ch.rz) node.rotation.z = rzBase + sampleTrackValue(ch.rz, phase);
+            if (ch.py) node.position.y = pyBase + sampleTrackValue(ch.py, phase);
+        }
+        return;
+    }
+    if (restTransforms) {
+        animateChassis(nodeRefs, restTransforms, mode, time, chassisType, opts);
+        return;
+    }
+    // Lightweight fallback for rigs with nodeRefs without restTransforms (e.g. CharacterAssembler skeletons)
+    const moving = mode === 'WALK' || mode === 'SPRINT';
+    const spd = mode === 'SPRINT' ? 11.0 : (moving ? 9.5 : 1.5);
+    const amp = mode === 'SPRINT' ? 0.72 : (moving ? 0.52 : 0.04);
+    const swing = Math.sin(time * spd) * amp;
+    const legL = resolveBoneNode(nodeRefs, 'left_leg');
+    const legR = resolveBoneNode(nodeRefs, 'right_leg');
+    const armL = resolveBoneNode(nodeRefs, 'left_arm');
+    const armR = resolveBoneNode(nodeRefs, 'right_arm');
+    if (legL) legL.rotation.x = swing;
+    if (legR) legR.rotation.x = -swing;
+    if (armL) armL.rotation.x = -swing * 0.7;
+    if (armR) armR.rotation.x = swing * 0.7;
+}
+
 const RigController = {
     BODY_PLANS,
+    BONE_ALIASES,
+    AnimationClipRegistry,
     getRequiredNodesForPlan,
     restoreRigRestPose,
     animateChassis,
+    animateWithClipOrChassis,
     bindExternalGlbToChassis,
     buildKenshiAnatomyHitboxes,
     normalizeGlbToUnitBox,
@@ -95186,6 +95322,415 @@ const TomographicPipeline = {
         };
     }
 };
+// -- input_manager.js --
+// ============================================================================
+// Dark Forest Engine - Unified Input Manager (Keyboard, Pointer, Touch)
+// File: src/render_core/input_manager.js
+// ============================================================================
+
+function createInputManager(opts = {}) {
+    const keys = opts.keysTarget || {};
+    const pressed = opts.pressedTarget || {};
+    const actions = new Map();
+    const listeners = [];
+    const pointer = { dragging: false, lastX: 0, lastY: 0 };
+    let firstFired = false;
+
+    const triggerFirst = () => {
+        if (!firstFired) {
+            firstFired = true;
+            if (typeof opts.onFirstInput === 'function') opts.onFirstInput();
+        }
+    };
+    const isBlocked = () => (typeof opts.isBlocked === 'function' ? Boolean(opts.isBlocked()) : false);
+    const setKeyState = (code, isDown) => {
+        if (isDown && !keys[code]) pressed[code] = true;
+        keys[code] = isDown;
+        if (isDown) triggerFirst();
+    };
+    const listen = (target, type, fn, options) => {
+        if (!target || typeof target.addEventListener !== 'function') return;
+        target.addEventListener(type, fn, options);
+        listeners.push({ target, type, fn, options });
+    };
+    const prevent = new Set(opts.preventDefaultCodes || ['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
+    const manager = {
+        keys, pressed, pointer,
+        bindAction(codeOrCodes, handler, { allowWhenBlocked = false } = {}) {
+            const list = Array.isArray(codeOrCodes) ? codeOrCodes : [codeOrCodes];
+            for (const c of list) actions.set(c, { handler, allowWhenBlocked });
+            return manager;
+        },
+        unbindAction(code) { actions.delete(code); },
+        isDown(code) { return Boolean(keys[code]); },
+        anyDown(codes) {
+            for (let i = 0; i < codes.length; i++) if (keys[codes[i]]) return true;
+            return false;
+        },
+        consumePress(code) {
+            if (!pressed[code]) return false;
+            pressed[code] = false;
+            return true;
+        },
+        clearPressed() { for (const k of Object.keys(pressed)) pressed[k] = false; },
+        getMoveVector(b = {}) {
+            const x = (manager.anyDown(b.right || ['KeyD', 'ArrowRight']) ? 1 : 0) - (manager.anyDown(b.left || ['KeyA', 'ArrowLeft']) ? 1 : 0);
+            const y = (manager.anyDown(b.down || ['KeyS', 'ArrowDown']) ? 1 : 0) - (manager.anyDown(b.up || ['KeyW', 'ArrowUp']) ? 1 : 0);
+            const mag = Math.hypot(x, y);
+            return mag > 0 ? { x: x / mag, y: y / mag, rawX: x, rawY: y, mag } : { x: 0, y: 0, rawX: 0, rawY: 0, mag: 0 };
+        },
+        setKey(code, isDown) { setKeyState(code, Boolean(isDown)); }
+    };
+    manager._internal = { actions, listeners, pointer, triggerFirst, isBlocked, setKeyState, listen, prevent, opts };
+
+    manager.attachWindowListeners = function attachWindowListeners(win = (typeof window !== 'undefined' ? window : null), doc = (typeof document !== 'undefined' ? document : null)) {
+        if (!win) return manager;
+        listen(win, 'keydown', (e) => {
+            if (prevent.has(e.code)) e.preventDefault();
+            const wasDown = Boolean(keys[e.code]);
+            setKeyState(e.code, true);
+            if (!wasDown) {
+                const act = actions.get(e.code);
+                if (act && (act.allowWhenBlocked || !isBlocked())) act.handler(e);
+            }
+        });
+        listen(win, 'keyup', (e) => setKeyState(e.code, false));
+        listen(win, 'blur', () => {
+            for (const k of Object.keys(keys)) keys[k] = false;
+            manager.clearPressed();
+            pointer.dragging = false;
+        });
+        if (doc && typeof doc.querySelectorAll === 'function') {
+            doc.querySelectorAll('[data-key]').forEach((btn) => {
+                const code = btn.getAttribute('data-key');
+                if (!code) return;
+                listen(btn, 'touchstart', (e) => { e.preventDefault(); setKeyState(code, true); }, { passive: false });
+                listen(btn, 'touchend', (e) => { e.preventDefault(); setKeyState(code, false); }, { passive: false });
+                listen(btn, 'mousedown', () => setKeyState(code, true));
+                listen(btn, 'mouseup', () => setKeyState(code, false));
+            });
+            doc.querySelectorAll('[data-hold]').forEach((btn) => {
+                const code = btn.getAttribute('data-hold');
+                if (!code) return;
+                listen(btn, 'touchstart', (e) => { e.preventDefault(); setKeyState(code, true); }, { passive: false });
+                listen(btn, 'touchend', () => setKeyState(code, false));
+            });
+            doc.querySelectorAll('[data-tap]').forEach((btn) => {
+                const code = btn.getAttribute('data-tap');
+                if (!code) return;
+                listen(btn, 'touchstart', (e) => {
+                    e.preventDefault();
+                    triggerFirst();
+                    const mapped = typeof opts.mapTapCode === 'function' ? opts.mapTapCode(code) : code;
+                    pressed[mapped] = true;
+                    const act = actions.get(mapped);
+                    if (act && (act.allowWhenBlocked || !isBlocked())) act.handler(e);
+                }, { passive: false });
+            });
+        }
+        if (opts.pointerTarget) {
+            listen(opts.pointerTarget, 'mousedown', (e) => {
+                if (isBlocked()) return;
+                triggerFirst();
+                if (typeof opts.onPointerDown === 'function') opts.onPointerDown(e, pointer);
+            });
+            listen(win, 'mouseup', (e) => { pointer.dragging = false; opts.onPointerUp?.(e, pointer); });
+            listen(win, 'mousemove', (e) => { opts.onPointerMove?.(e, pointer); });
+            listen(win, 'wheel', (e) => { opts.onWheel?.(e); }, { passive: true });
+        }
+        return manager;
+    };
+
+    manager.dispose = function dispose() {
+        while (listeners.length) {
+            const l = listeners.pop();
+            l.target.removeEventListener(l.type, l.fn, l.options);
+        }
+    };
+
+    return manager;
+}
+
+const InputManager = { create: createInputManager };
+// -- runtime_loop.js --
+// ============================================================================
+// Dark Forest Engine - Unified Game Loop & Throttled HUD Diff Cache
+// File: src/render_core/runtime_loop.js
+// ============================================================================
+
+function createHudDiffCache() {
+    const cache = new Map();
+
+    return {
+        setText(elOrId, text) {
+            const str = String(text ?? '');
+            const key = typeof elOrId === 'string' ? `txt:${elOrId}` : elOrId;
+            if (!key) return false;
+            if (cache.get(key) === str) return false;
+            const el = typeof elOrId === 'string'
+                ? (typeof document !== 'undefined' ? document.getElementById(elOrId) : null)
+                : elOrId;
+            if (!el) return false;
+            el.textContent = str;
+            cache.set(key, str);
+            return true;
+        },
+
+        setStyle(elOrId, prop, value) {
+            const valStr = String(value ?? '');
+            const key = typeof elOrId === 'string' ? `sty:${elOrId}:${prop}` : `${prop}`;
+            if (typeof elOrId !== 'string') {
+                if (!elOrId?.style) return false;
+                if (elOrId.style[prop] === valStr) return false;
+                elOrId.style[prop] = valStr;
+                return true;
+            }
+            if (cache.get(key) === valStr) return false;
+            const el = typeof document !== 'undefined' ? document.getElementById(elOrId) : null;
+            if (!el) return false;
+            el.style[prop] = valStr;
+            cache.set(key, valStr);
+            return true;
+        },
+
+        setHtml(elOrId, html) {
+            const str = String(html ?? '');
+            const key = typeof elOrId === 'string' ? `html:${elOrId}` : elOrId;
+            if (!key) return false;
+            if (cache.get(key) === str) return false;
+            const el = typeof elOrId === 'string'
+                ? (typeof document !== 'undefined' ? document.getElementById(elOrId) : null)
+                : elOrId;
+            if (!el) return false;
+            el.innerHTML = str;
+            cache.set(key, str);
+            return true;
+        },
+
+        setClassToggle(elOrId, cls, force) {
+            const flag = Boolean(force);
+            const key = typeof elOrId === 'string' ? `cls:${elOrId}:${cls}` : null;
+            if (key && cache.get(key) === flag) return false;
+            const el = typeof elOrId === 'string'
+                ? (typeof document !== 'undefined' ? document.getElementById(elOrId) : null)
+                : elOrId;
+            if (!el) return false;
+            el.classList.toggle(cls, flag);
+            if (key) cache.set(key, flag);
+            return true;
+        },
+
+        clear() {
+            cache.clear();
+        }
+    };
+}
+
+function createGameLoop({
+    onUpdate = null,
+    onRender = null,
+    onHudSync = null,
+    hudHz = 12,
+    maxDt = 0.05,
+    minDt = 0.0005
+} = {}) {
+    let running = false;
+    let paused = false;
+    let rafId = null;
+    let prevTime = 0;
+    let hudAccum = 0;
+    const hudInterval = hudHz > 0 ? (1 / hudHz) : 0;
+
+    const raf = (cb) => {
+        if (typeof requestAnimationFrame === 'function') return requestAnimationFrame(cb);
+        return setTimeout(() => cb(Date.now()), 16);
+    };
+    const cancelRaf = (id) => {
+        if (id == null) return;
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id);
+        else clearTimeout(id);
+    };
+
+    const stepFrame = (now) => {
+        const rawDt = prevTime > 0 ? (now - prevTime) / 1000 : 0.016;
+        prevTime = now;
+        const dt = Math.min(maxDt, Math.max(minDt, rawDt));
+
+        if (!paused && typeof onUpdate === 'function') {
+            onUpdate(dt, now * 0.001);
+        }
+        if (typeof onRender === 'function') {
+            onRender(now * 0.001, dt);
+        }
+        if (typeof onHudSync === 'function') {
+            hudAccum += Math.min(0.25, Math.max(minDt, rawDt));
+            if (hudInterval === 0 || hudAccum >= hudInterval) {
+                hudAccum = hudInterval > 0 ? (hudAccum % hudInterval) : 0;
+                onHudSync(dt, now * 0.001);
+            }
+        }
+    };
+
+    const tick = (now) => {
+        if (!running) return;
+        stepFrame(now);
+        if (running) rafId = raf(tick);
+    };
+
+    return {
+        start(nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now())) {
+            if (running) return this;
+            running = true;
+            prevTime = nowMs;
+            hudAccum = hudInterval; // Force immediate first HUD sync
+            rafId = raf(tick);
+            return this;
+        },
+        stop() {
+            running = false;
+            cancelRaf(rafId);
+            rafId = null;
+            return this;
+        },
+        setPaused(flag) {
+            paused = Boolean(flag);
+            return this;
+        },
+        isRunning() { return running; },
+        isPaused() { return paused; },
+        stepOnce: stepFrame,
+        forceHudSync() {
+            if (typeof onHudSync === 'function') onHudSync(0, prevTime * 0.001);
+        }
+    };
+}
+
+const RuntimeLoop = { createGameLoop, createHudDiffCache };
+// -- viewport_3d.js --
+// ============================================================================
+// Dark Forest Engine - Shared 3D Viewport, Camera Rigs & Contact Shadows
+// File: src/render_core/viewport_3d.js
+// ============================================================================
+
+function createContactShadowFactory(THREE) {
+    if (!THREE) return null;
+    const discGeo = new THREE.PlaneGeometry(1.35, 1.35);
+    discGeo.rotateX(-Math.PI * 0.5);
+    let shadowTex = null;
+    if (typeof document !== 'undefined') {
+        const sc = document.createElement('canvas');
+        sc.width = 64; sc.height = 64;
+        const sctx = sc.getContext('2d');
+        if (sctx) {
+            const grad = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+            grad.addColorStop(0, 'rgba(4, 6, 12, 0.72)');
+            grad.addColorStop(0.55, 'rgba(4, 6, 12, 0.38)');
+            grad.addColorStop(1, 'rgba(4, 6, 12, 0.0)');
+            sctx.fillStyle = grad;
+            sctx.fillRect(0, 0, 64, 64);
+            shadowTex = new THREE.CanvasTexture(sc);
+        }
+    }
+    const shadowMat = new THREE.MeshBasicMaterial({
+        map: shadowTex, color: shadowTex ? 0xffffff : 0x05070c,
+        transparent: true, opacity: shadowTex ? 0.92 : 0.48,
+        depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
+    });
+    const rimCache = new Map();
+
+    return {
+        discGeo,
+        shadowMat,
+        attach(parent, scale = 1.0, roleRimColor = null) {
+            const sh = new THREE.Mesh(discGeo, shadowMat);
+            sh.position.y = 0.03;
+            sh.scale.setScalar(scale);
+            sh.renderOrder = 1;
+            parent.add(sh);
+            if (roleRimColor) {
+                const key = `${scale}_${roleRimColor}`;
+                if (!rimCache.has(key)) {
+                    rimCache.set(key, {
+                        geo: new THREE.RingGeometry(0.46 * scale, 0.58 * scale, 20),
+                        mat: new THREE.MeshBasicMaterial({ color: roleRimColor, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false })
+                    });
+                }
+                const c = rimCache.get(key);
+                const rim = new THREE.Mesh(c.geo, c.mat);
+                rim.rotation.x = -Math.PI * 0.5;
+                rim.position.y = 0.035;
+                rim.renderOrder = 2;
+                parent.add(rim);
+            }
+            return sh;
+        }
+    };
+}
+
+const CameraRig3D = {
+    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, dt = 0.016, lerpRate = 0, minY = 0 } = {}) {
+        if (!camera) return;
+        let desiredFov = 25, px = targetX + 22, py = 24, pz = targetZ + 22, lx = targetX, ly = targetY + 0.7, lz = targetZ;
+        if (mode === 'ISO') {
+            desiredFov = 25;
+            px = targetX + 22 * zoom; py = targetY + 24 * zoom; pz = targetZ + 22 * zoom;
+        } else if (mode === 'OTS') {
+            desiredFov = 60;
+            px = targetX - Math.sin(heading) * 4.2 * zoom; py = targetY + 2.1; pz = targetZ - Math.cos(heading) * 4.2 * zoom;
+            lx = targetX + Math.sin(heading) * 3.5; ly = targetY + 1.0; lz = targetZ + Math.cos(heading) * 3.5;
+        } else if (mode === 'CHASE') {
+            desiredFov = 52;
+            const yaw = heading + yawOffset;
+            px = targetX - Math.sin(yaw) * 14 * zoom; py = Math.max(minY, targetY + 7.2 * zoom); pz = targetZ - Math.cos(yaw) * 14 * zoom;
+            lx = targetX + Math.sin(heading) * 6; ly = targetY + 2.1; lz = targetZ + Math.cos(heading) * 6;
+        }
+        if (camera.fov !== desiredFov) { camera.fov = desiredFov; camera.updateProjectionMatrix(); }
+        if (lerpRate > 0 && camera.position) {
+            const a = Math.min(1, dt * lerpRate);
+            camera.position.x += (px - camera.position.x) * a;
+            camera.position.y += (py - camera.position.y) * a;
+            camera.position.z += (pz - camera.position.z) * a;
+        } else {
+            camera.position.set(px, py, pz);
+        }
+        camera.lookAt(lx, ly, lz);
+    }
+};
+
+const Viewport3DCore = {
+    create(THREE, containerEl, opts = {}) {
+        if (!THREE || !containerEl) return null;
+        const winW = typeof window !== 'undefined' ? window.innerWidth : (opts.width || 1280);
+        const winH = typeof window !== 'undefined' ? Math.max(1, window.innerHeight) : (opts.height || 720);
+        const scene = new THREE.Scene();
+        if (opts.bgColor !== undefined) scene.background = new THREE.Color(opts.bgColor);
+        if (opts.fogDensity) scene.fog = new THREE.FogExp2(opts.bgColor ?? 0x090b12, opts.fogDensity);
+        const camera = new THREE.PerspectiveCamera(opts.fov || 25, winW / winH, opts.near || 0.5, opts.far || 2600);
+        const renderer = new THREE.WebGLRenderer({ antialias: opts.antialias !== false, powerPreference: 'high-performance' });
+        renderer.setSize(winW, winH);
+        renderer.setPixelRatio(opts.pixelRatio ?? Math.min(2, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1));
+        if (opts.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+        containerEl.innerHTML = '';
+        containerEl.appendChild(renderer.domElement);
+        const onResize = () => {
+            if (typeof window === 'undefined') return;
+            const w = window.innerWidth, h = Math.max(1, window.innerHeight);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            opts.onResize?.(w, h);
+        };
+        if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
+        return {
+            scene, camera, renderer, shadows: createContactShadowFactory(THREE),
+            dispose() {
+                if (typeof window !== 'undefined') window.removeEventListener('resize', onResize);
+                renderer.dispose?.();
+            }
+        };
+    }
+};
 // -- asset_registry.js --
 // ============================================================================
 // Dark Forest Engine - Meshy .GLB Asset Manifest, Bloodlines & IndexedDB Registry
@@ -95346,19 +95891,26 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
 const RigController = DarkForestRenderCore.RigController;
-const { BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } = RigController;
+const { BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } = RigController;
+const InputManager = DarkForestRenderCore.InputManager;
+const { create: createInputManager } = InputManager;
+const RuntimeLoop = DarkForestRenderCore.RuntimeLoop;
+const { createGameLoop, createHudDiffCache } = RuntimeLoop;
+const Viewport3DCore = DarkForestRenderCore.Viewport3DCore;
+const CameraRig3D = DarkForestRenderCore.CameraRig3D;
+const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 01_audio_and_textures.js] — 64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures ===
 /**
@@ -95642,20 +96194,13 @@ const state = {
 // 5. THREE.JS SCENE, DUAL 64-BIT & 4K ULTRA-HD PIPELINE + BARRIER DOMES
 // ============================================================================
 const container = document.getElementById('renderContainer');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(1);
-container.appendChild(renderer.domElement);
-
-// Dual Framebuffers: 480x270 N64 Target vs. 4K Ultra-HD Target (via src/render_core/renderer_4k.js!)
+const uhdDims = UltraHD4KRenderer.compute4KTargetDimensions(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, 1.5);
 const rt64 = new THREE.WebGLRenderTarget(INTERNAL_W, INTERNAL_H, {
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
     format: THREE.RGBAFormat,
     depthBuffer: true
 });
-
-const uhdDims = UltraHD4KRenderer.compute4KTargetDimensions(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, 1.5);
 const rt4K = new THREE.WebGLRenderTarget(uhdDims.width, uhdDims.height, {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
@@ -95664,27 +96209,31 @@ const rt4K = new THREE.WebGLRenderTarget(uhdDims.width, uhdDims.height, {
     depthBuffer: true
 });
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x16192b);
-scene.fog = new THREE.FogExp2(0x16192b, 0.0085);
-
-const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.4, 340);
-
 const postScene = new THREE.Scene();
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const postMat = UltraHD4KRenderer.createPostMaterial(rt64.texture, INTERNAL_W, INTERNAL_H);
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
-window.addEventListener('resize', () => {
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    if (state.ultraHD) {
-        const dims = UltraHD4KRenderer.compute4KTargetDimensions(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, 1.5);
-        rt4K.setSize(dims.width, dims.height);
-        postMat.uniforms.uResolution.value.set(dims.width, dims.height);
-    }
-});
+const viewport3d = (typeof Viewport3DCore !== 'undefined')
+    ? Viewport3DCore.create(THREE, container, {
+        bgColor: 0x16192b,
+        fogDensity: 0.0085,
+        fov: 52,
+        near: 0.4,
+        far: 340,
+        pixelRatio: 1,
+        onResize: () => {
+            if (state.ultraHD) {
+                const dims = UltraHD4KRenderer.compute4KTargetDimensions(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, 1.5);
+                rt4K.setSize(dims.width, dims.height);
+                postMat.uniforms.uResolution.value.set(dims.width, dims.height);
+            }
+        }
+    })
+    : null;
+const scene = viewport3d.scene;
+const camera = viewport3d.camera;
+const renderer = viewport3d.renderer;
 
 const overworldGroup = new THREE.Group();
 const quarryGroup = new THREE.Group();
@@ -95932,48 +96481,30 @@ function initPlayerMeshes() {
 }
 
 const keys = {}, tapped = {};
-let pointerDragging = false, lastMouseX = 0;
-
-window.addEventListener('keydown', (e) => {
-    if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-    if (!keys[e.code]) tapped[e.code] = true;
-    keys[e.code] = true;
-    if (state.started) sfx.init();
-});
-window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-
-renderer.domElement.addEventListener('mousedown', (e) => {
-    if (!state.started || isOverlayBlocking()) return;
-    sfx.init();
-    if (e.button === 0) tapped['AttackPrimary'] = true;
-    else if (e.button === 2) tapped['AttackRanged'] = true;
-    else if (e.button === 1) { pointerDragging = true; lastMouseX = e.clientX; }
-});
-window.addEventListener('mouseup', () => { pointerDragging = false; });
-window.addEventListener('mousemove', (e) => {
-    if (pointerDragging || (state.camMode === 1 && keys['ShiftLeft'] === false && e.buttons === 4)) {
-        state.camYawOffset -= (e.clientX - lastMouseX) * 0.006;
-        lastMouseX = e.clientX;
-    }
-});
-window.addEventListener('wheel', (e) => {
-    state.camZoom = Math.max(0.65, Math.min(1.45, state.camZoom + e.deltaY * 0.0006));
-}, { passive: true });
-
-document.querySelectorAll('[data-hold]').forEach(btn => {
-    const code = btn.getAttribute('data-hold');
-    btn.addEventListener('touchstart', (e) => { e.preventDefault(); sfx.init(); keys[code] = true; }, { passive: false });
-    btn.addEventListener('touchend', () => { keys[code] = false; });
-});
-document.querySelectorAll('[data-tap]').forEach(btn => {
-    const code = btn.getAttribute('data-tap');
-    btn.addEventListener('touchstart', (e) => {
-        e.preventDefault(); sfx.init();
-        if (code === 'KeyJ') tapped['AttackPrimary'] = true;
-        else if (code === 'KeyK') tapped['AttackRanged'] = true;
-        else tapped[code] = true;
-    }, { passive: false });
-});
+const df64Input = (typeof createInputManager === 'function')
+    ? createInputManager({
+        keysTarget: keys,
+        pressedTarget: tapped,
+        pointerTarget: renderer.domElement,
+        isBlocked: () => !state.started || isOverlayBlocking(),
+        onFirstInput: () => { if (state.started) sfx.init(); },
+        mapTapCode: (code) => (code === 'KeyJ' ? 'AttackPrimary' : (code === 'KeyK' ? 'AttackRanged' : code)),
+        onPointerDown: (e, ptr) => {
+            if (e.button === 0) tapped['AttackPrimary'] = true;
+            else if (e.button === 2) tapped['AttackRanged'] = true;
+            else if (e.button === 1) { ptr.dragging = true; ptr.lastX = e.clientX; }
+        },
+        onPointerMove: (e, ptr) => {
+            if (ptr.dragging || (state.camMode === 1 && keys['ShiftLeft'] === false && e.buttons === 4)) {
+                state.camYawOffset -= (e.clientX - ptr.lastX) * 0.006;
+                ptr.lastX = e.clientX;
+            }
+        },
+        onWheel: (e) => {
+            state.camZoom = Math.max(0.65, Math.min(1.45, state.camZoom + e.deltaY * 0.0006));
+        }
+    }).attachWindowListeners()
+    : null;
 
 document.getElementById('btnStartGame').addEventListener('click', () => {
     sfx.init(); state.started = true;
@@ -96750,7 +97281,7 @@ function updatePlayerAndVehicles(dt) {
         if (activeRig.userData.customBound) {
             const cb = activeRig.userData.customBound;
             const mode = player.swingTimer > 0 ? 'SLASH' : (player.dodgeTimer > 0 ? 'DODGE_HOP' : (player.speed > 11.5 ? 'SPRINT' : (player.speed > 0.5 ? 'WALK' : 'IDLE')));
-            animateChassis(cb.nodeRefs, cb.restTransforms, mode, state.time, cb.chassis, { wingsAsArms: cb.wingsAsArms });
+            (typeof animateWithClipOrChassis === 'function' ? animateWithClipOrChassis : animateChassis)(cb.nodeRefs, cb.restTransforms, mode, state.time, cb.chassis, { wingsAsArms: cb.wingsAsArms });
         } else {
             animateRig(activeRig, dt, player.speed, player.swingTimer, state.time);
         }
@@ -96971,6 +97502,12 @@ function updateCamera(dt) {
     camera.lookAt(lookTarget);
 }
 
+const df64HudCache = (typeof createHudDiffCache === 'function') ? createHudDiffCache() : null;
+const setDf64Txt = (id, v) => { if (df64HudCache) df64HudCache.setText(id, v); else { const e = document.getElementById(id); if (e) e.textContent = v; } };
+const setDf64W = (id, v) => { if (df64HudCache) df64HudCache.setStyle(id, 'width', v); else { const e = document.getElementById(id); if (e) e.style.width = v; } };
+const setDf64Html = (id, h) => { if (df64HudCache) df64HudCache.setHtml(id, h); else { const e = document.getElementById(id); if (e) e.innerHTML = h; } };
+const setDf64Cls = (id, cls, f) => { if (df64HudCache) df64HudCache.setClassToggle(id, cls, f); else document.getElementById(id)?.classList.toggle(cls, f); };
+
 function updateHUDAndPrompts() {
     if (!state.started) return;
     let nearestS = SETTLEMENTS[0], bestD = 9999;
@@ -96988,52 +97525,56 @@ function updateHUDAndPrompts() {
                     ? `OUTER PEAKS ${state.mountainDepthMiles}/100 MI`
                     : (state.mountainDepthMiles >= 75 ? `MOUNTAIN HAZE ${state.mountainDepthMiles} MI` : `MOUNTAIN RING ${state.mountainDepthMiles}/100 MI`))
                 : (bestD < 52 ? nearestS.name : 'THE CHURN // DARK FOREST')));
-    document.getElementById('hudRegionName').textContent = regionLabel;
-    document.getElementById('hudIdentity').textContent = state.wendigoForm ? `FERAL WENDIGO (${state.wendigoKillsNeeded} PREY)` : (player.inVehicle ? player.inVehicle.spec.name.toUpperCase().slice(0, 20) : 'UNBOUND SEEKER');
+    setDf64Txt('hudRegionName', regionLabel);
+    setDf64Txt('hudIdentity', state.wendigoForm ? `FERAL WENDIGO (${state.wendigoKillsNeeded} PREY)` : (player.inVehicle ? player.inVehicle.spec.name.toUpperCase().slice(0, 20) : 'UNBOUND SEEKER'));
     const phaseStr = state.day === 14 ? 'WHITE VOID' : (state.dayClock < 0.22 ? 'DAWN' : (state.dayClock < 0.62 ? 'DAY' : (state.dayClock < 0.75 ? 'SUNSET' : 'NIGHT')));
-    document.getElementById('hudDayClock').textContent = `DAY ${state.day}/14 • ${phaseStr}`;
-    document.getElementById('hudHpText').textContent = `${Math.max(0, Math.round(state.hp))} / ${state.maxHp}`;
-    document.getElementById('hudHpBar').style.width = `${Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100))}%`;
+    setDf64Txt('hudDayClock', `DAY ${state.day}/14 • ${phaseStr}`);
+    setDf64Txt('hudHpText', `${Math.max(0, Math.round(state.hp))} / ${state.maxHp}`);
+    setDf64W('hudHpBar', `${Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100))}%`);
 
     if (player.inVehicle) {
         const v = player.inVehicle, pct = Math.max(0, Math.round((v.hp / v.maxHp) * 100));
-        document.getElementById('hudStamLabel').textContent = 'CONVOY HULL';
-        document.getElementById('hudStamText').textContent = `${pct}%`;
-        document.getElementById('hudStamBar').style.width = `${pct}%`;
+        setDf64Txt('hudStamLabel', 'CONVOY HULL');
+        setDf64Txt('hudStamText', `${pct}%`);
+        setDf64W('hudStamBar', `${pct}%`);
     } else {
-        document.getElementById('hudStamLabel').textContent = state.storyDensity >= 25 ? 'STAMINA (CROW 1.5x)' : 'STAMINA';
-        document.getElementById('hudStamText').textContent = `${Math.round(state.stamina)}%`;
-        document.getElementById('hudStamBar').style.width = `${state.stamina}%`;
+        setDf64Txt('hudStamLabel', state.storyDensity >= 25 ? 'STAMINA (CROW 1.5x)' : 'STAMINA');
+        setDf64Txt('hudStamText', `${Math.round(state.stamina)}%`);
+        setDf64W('hudStamBar', `${state.stamina}%`);
     }
-    document.getElementById('hudTallies').textContent = state.tallies;
-    document.getElementById('hudFuel').textContent = state.fuelCrates;
-    document.getElementById('hudDossiers').textContent = state.dossiers;
-    document.getElementById('hudStory').textContent = state.storyDensity;
+    setDf64Txt('hudTallies', state.tallies);
+    setDf64Txt('hudFuel', state.fuelCrates);
+    setDf64Txt('hudDossiers', state.dossiers);
+    setDf64Txt('hudStory', state.storyDensity);
 
-    const buffRow = document.getElementById('hudBuffRow'); let pills = '';
+    let pills = '';
     if (state.foundationFireTimer > 0) pills += `<span class="pixel-font text-[6px] bg-amber-500 text-black px-1.5 py-0.5 rounded">🔥 SURGE ${Math.ceil(state.foundationFireTimer)}s</span>`;
     if (state.scornTimer > 0) pills += `<span class="pixel-font text-[6px] bg-zinc-700 text-amber-200 px-1.5 py-0.5 rounded">👁 SCORN ${Math.ceil(state.scornTimer)}s</span>`;
     if (state.storyDensity >= 25) pills += `<span class="pixel-font text-[6px] bg-indigo-950 text-cyan-300 border border-cyan-500/40 px-1.5 py-0.5 rounded">🐦 CROW WATCH</span>`;
     if (state.orbActive) pills += `<span class="pixel-font text-[6px] bg-amber-950 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded">◉ THE ORB</span>`;
-    buffRow.innerHTML = pills;
+    setDf64Html('hudBuffRow', pills);
 
     const h = state.heat;
     const tierName = h <= 0 ? 'CLEAR' : (h < 100 ? 'T1 SHADOW' : (h < 250 ? 'T2 CORDON' : (h < 400 ? 'T3 ENFORCERS' : (h < 550 ? 'T4 INFAMY' : 'T5 BOUNTY'))));
-    document.getElementById('hudHeatTier').textContent = tierName;
-    document.getElementById('hudHeatVal').textContent = h;
-    document.getElementById('hudPosterCount').textContent = Math.ceil(h / 10);
-    document.getElementById('hudHeatChk').textContent = state.heatCheckpoint;
-    document.getElementById('hudBailiffTag').classList.toggle('hidden', h < 400);
-    if (state.mode === 'QUARRY') document.getElementById('quarryHoursText').textContent = `SENTENCE: ${state.quarryHours.toFixed(1)} HRS`;
+    setDf64Txt('hudHeatTier', tierName);
+    setDf64Txt('hudHeatVal', h);
+    setDf64Txt('hudPosterCount', Math.ceil(h / 10));
+    setDf64Txt('hudHeatChk', state.heatCheckpoint);
+    setDf64Cls('hudBailiffTag', 'hidden', h < 400);
+    if (state.mode === 'QUARRY') setDf64Txt('quarryHoursText', `SENTENCE: ${state.quarryHours.toFixed(1)} HRS`);
     const qEl = document.getElementById('hudQuestText');
-    if (state.mode === 'QUARRY') qEl.textContent = 'Quarry: Swing Pickaxe [Click/J] on rocks, sleep on Cot [E], or sneak past Red Cones to Gate [E].';
-    else if (!state.visitedWeave) qEl.textContent = 'Day 1: Enter The Weave purple portal [19,15] in Obsidian Citadel or hijack a Convoy [E]!';
-    else if (state.activeContract) {
-        qEl.textContent = state.activeContract.collected
-            ? 'Contract item in hand! Defeat any ambushing Hunter & redeem at a Careers Board [E]!'
-            : `${state.activeContract.title} at [${Math.round(state.activeContract.x)}, ${Math.round(state.activeContract.z)}].`;
-    } else if (!state.epitaphRevealed) qEl.textContent = "Hijack Fuel Convoys, fence crates at The Rookery [135,95], & pulse Focus [F] in NE Mountains [152,-152]!";
-    else qEl.textContent = "Primal Mystery Uncovered! Forge Ash-Tongue Flesh-Runes [TAB] & rule the King's Chain!";
+    if (qEl) {
+        let qTxt;
+        if (state.mode === 'QUARRY') qTxt = 'Quarry: Swing Pickaxe [Click/J] on rocks, sleep on Cot [E], or sneak past Red Cones to Gate [E].';
+        else if (!state.visitedWeave) qTxt = 'Day 1: Enter The Weave purple portal [19,15] in Obsidian Citadel or hijack a Convoy [E]!';
+        else if (state.activeContract) {
+            qTxt = state.activeContract.collected
+                ? 'Contract item in hand! Defeat any ambushing Hunter & redeem at a Careers Board [E]!'
+                : `${state.activeContract.title} at [${Math.round(state.activeContract.x)}, ${Math.round(state.activeContract.z)}].`;
+        } else if (!state.epitaphRevealed) qTxt = "Hijack Fuel Convoys, fence crates at The Rookery [135,95], & pulse Focus [F] in NE Mountains [152,-152]!";
+        else qTxt = "Primal Mystery Uncovered! Forge Ash-Tongue Flesh-Runes [TAB] & rule the King's Chain!";
+        setDf64Txt('hudQuestText', qTxt);
+    }
 
     let promptMsg = '';
     if (state.mode === 'QUARRY') {
@@ -97136,40 +97677,40 @@ if (btnLoadGlbEl && inpGlbEl) {
     });
 }
 
-let prevTime = performance.now();
-function animate(now) {
-    requestAnimationFrame(animate);
-    const dt = Math.min(0.05, (now - prevTime) / 1000);
-    prevTime = now;
-    processHotkeys();
-    // Apply Camera-Relative Floating Origin for GPU stability at provincial scale
-    const camOffset = new THREE.Vector3(camera.position.x, 0, camera.position.z);
-    
-    // Decouple camera-relative rendering by offsetting scene objects in the update loop
-    world.enemies.forEach(e => {
-        e.mesh.position.set(e.x - camOffset.x, e.y, e.z - camOffset.z);
-    });
-
-    if (state.started) {
-        updatePlayerAndVehicles(dt);
-        updateEnemiesAndQuarry(dt);
-        updateWorldSystems(dt);
-        updateHUDAndPrompts();
-        renderRadarMinimap();
-        sfx.updateBGM(dt, state.mode === 'QUARRY', state.dayClock >= 0.72);
-    } else {
-        state.time += dt;
-    }
-    updateCamera(dt);
-
-    const activeRT = state.ultraHD ? rt4K : rt64;
-    renderer.setRenderTarget(activeRT);
-    renderer.render(scene, camera);
-
-    renderer.setRenderTarget(null);
-    renderer.render(postScene, postCam);
-}
-requestAnimationFrame(animate);
+const df64Loop = (typeof createGameLoop === 'function')
+    ? createGameLoop({
+        onUpdate: (dt) => {
+            processHotkeys();
+            if (state.started) {
+                updatePlayerAndVehicles(dt);
+                updateEnemiesAndQuarry(dt);
+                updateWorldSystems(dt);
+                sfx.updateBGM(dt, state.mode === 'QUARRY', state.dayClock >= 0.72);
+            } else {
+                state.time += dt;
+            }
+            updateCamera(dt);
+        },
+        onRender: () => {
+            // Apply Camera-Relative Floating Origin for GPU stability at provincial scale
+            const camOffset = new THREE.Vector3(camera.position.x, 0, camera.position.z);
+            world.enemies.forEach(e => {
+                e.mesh.position.set(e.x - camOffset.x, e.y, e.z - camOffset.z);
+            });
+            const activeRT = state.ultraHD ? rt4K : rt64;
+            renderer.setRenderTarget(activeRT);
+            renderer.render(scene, camera);
+            renderer.setRenderTarget(null);
+            renderer.render(postScene, postCam);
+        },
+        onHudSync: () => {
+            if (!state.started) return;
+            updateHUDAndPrompts();
+            renderRadarMinimap();
+        },
+        hudHz: 15
+    }).start()
+    : null;
 
 </script>
 </body>

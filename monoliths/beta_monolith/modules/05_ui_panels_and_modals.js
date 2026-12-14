@@ -26,28 +26,34 @@ const BetaUI = {
 
     syncHud() {
         if (typeof document === 'undefined' || !document.getElementById('hud-clock')) return;
+        const hc = this._hudCache || (this._hudCache = (typeof createHudDiffCache === 'function' ? createHudDiffCache() : null));
+        const setTxt = (id, v) => { if (hc) hc.setText(id, v); else { const e = document.getElementById(id); if (e) e.textContent = v; } };
+        const setW = (id, v) => { if (hc) hc.setStyle(id, 'width', v); else { const e = document.getElementById(id); if (e) e.style.width = v; } };
+        const setCls = (id, cls, f) => { if (hc) hc.setClassToggle(id, cls, f); else document.getElementById(id)?.classList.toggle(cls, f); };
+        const setHtml = (id, h) => { if (hc) hc.setHtml(id, h); else { const e = document.getElementById(id); if (e) e.innerHTML = h; } };
+
         const hh = String(Math.floor(GameState.clock)).padStart(2, '0');
         const mm = String(Math.floor((GameState.clock % 1) * 60)).padStart(2, '0');
-        document.getElementById('hud-clock').textContent = `DAY ${GameState.day}/14 • ${hh}:${mm}`;
-        document.getElementById('hud-hp-txt').textContent = `${Math.round(GameState.hp)} / ${GameState.maxHp}`;
-        document.getElementById('hud-hp-bar').style.width = `${Math.max(0, Math.min(100, (GameState.hp / GameState.maxHp) * 100))}%`;
-        document.getElementById('hud-ward-txt').textContent = `${Math.round(GameState.ward)}%`;
-        document.getElementById('hud-ward-bar').style.width = `${Math.max(0, Math.min(100, GameState.ward))}%`;
-        document.getElementById('hud-hunger').textContent = `${Math.round(GameState.hunger)}%`;
-        document.getElementById('hud-warmth').textContent = `${Math.round(GameState.warmth)}%`;
-        document.getElementById('hud-tallies').textContent = GameState.tallies;
-        document.getElementById('hud-fuel').textContent = GameState.fuel;
-        document.getElementById('hud-density').textContent = GameState.sensoryVoid ? '0 (VOID)' : GameState.storyDensity;
-        document.getElementById('hud-heat').textContent = `${GameState.heat}/600`;
-        document.getElementById('hud-identity').textContent = GameState.wendigoForm ? `FERAL WENDIGO (${GameState.wendigoKillsNeeded})` : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : 'SEEKER // PHASE 2.3R');
+        setTxt('hud-clock', `DAY ${GameState.day}/14 • ${hh}:${mm}`);
+        setTxt('hud-hp-txt', `${Math.round(GameState.hp)} / ${GameState.maxHp}`);
+        setW('hud-hp-bar', `${Math.max(0, Math.min(100, (GameState.hp / GameState.maxHp) * 100))}%`);
+        setTxt('hud-ward-txt', `${Math.round(GameState.ward)}%`);
+        setW('hud-ward-bar', `${Math.max(0, Math.min(100, GameState.ward))}%`);
+        setTxt('hud-hunger', `${Math.round(GameState.hunger)}%`);
+        setTxt('hud-warmth', `${Math.round(GameState.warmth)}%`);
+        setTxt('hud-tallies', GameState.tallies);
+        setTxt('hud-fuel', GameState.fuel);
+        setTxt('hud-density', GameState.sensoryVoid ? '0 (VOID)' : GameState.storyDensity);
+        setTxt('hud-heat', `${GameState.heat}/600`);
+        setTxt('hud-identity', GameState.wendigoForm ? `FERAL WENDIGO (${GameState.wendigoKillsNeeded})` : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : 'SEEKER // PHASE 2.3R'));
 
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
         const biome = RelativityTimeSystem.getBiome(GameState.x, GameState.z);
         const distMiRaw = Math.hypot(GameState.x, GameState.z) / WORLD_SCALE.UNITS_PER_MILE;
         const distMi = distMiRaw < 10 ? distMiRaw.toFixed(2) : Math.round(distMiRaw);
-        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`);
-        document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
+        setTxt('hud-site-name', MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`));
+        setTxt('hud-coords', `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`);
         const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
         const carried = WorldNodesSystem.carriedActorId ? WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId) : null;
         let promptTxt = 'Move [WASD] • Strike/KO [J] • +1 Day [K] • Inspect Seat [SITE]';
@@ -58,11 +64,10 @@ const BetaUI = {
         else if (nearNode?.kind === 'CAGE') promptTxt = `[E] INSPECT ${nearNode.data.name.toUpperCase()} (${nearNode.data.prisoners.length} Caged)`;
         else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
         else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
-        const promptEl = document.getElementById('hud-prompt');
-        if (promptEl) promptEl.textContent = promptTxt;
-        document.getElementById('btn-cam').textContent = GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°';
-        document.getElementById('btn-focus').classList.toggle('active', GameState.focusActive);
-        document.getElementById('btn-void').classList.toggle('active', GameState.sensoryVoid);
+        setTxt('hud-prompt', promptTxt);
+        setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°');
+        setCls('btn-focus', 'active', GameState.focusActive);
+        setCls('btn-void', 'active', GameState.sensoryVoid);
 
         const pills = [];
         if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
@@ -87,7 +92,7 @@ const BetaUI = {
         if (typeof TomographicPipeline !== 'undefined' && TomographicPipeline.enabled) {
             pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">MRI SLICE ${Math.round(TomographicPipeline.clipMax * 48)}/48</span>`);
         }
-        document.getElementById('hud-status-pills').innerHTML = pills.join('');
+        setHtml('hud-status-pills', pills.join(''));
     },
 
     openModal(kind, tab) {
