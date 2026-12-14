@@ -144,6 +144,15 @@ function stampHollowStructure(instance, x0, y0, w, h, opts = {}) {
     }
 
     if (opts.propTile !== null && opts.propTile !== undefined) {
+        chainIndex: instance.chainIndex || 0,
+        integrityScore: 100.0,
+        structuralState: 'INTACT',
+        masterActorId: null,
+        apprenticeActorIds: [],
+        prestigeTier: 1,
+        exposureRating: 0.0,
+        watchtowerCoverage: 0.0,
+
         const px = Math.min(x1 - wallThick, sx0 + wallThick + 1);
         const py = Math.min(y1 - wallThick, sy0 + wallThick + 1);
         const pIdx = py * size + px;
@@ -265,6 +274,125 @@ function verifyBlueprintIntegrity(instance, pop) {
 }
 
             zoneId: ZONE_CODE.NOBLE_QUARTER,
+/**
+ * Precompute static exposure ratings for buildings during the post-stamp pass.
+ */
+function computeStaticExposure(instance) {
+    const { buildingCatalog, size } = instance;
+    
+    // Find all watchtowers
+    const watchtowers = [];
+    instance.buildingCatalog.forEach(b => {
+        if (b.archetype === 'garrison_watchtower') watchtowers.push(b);
+    });
+
+    instance.buildingCatalog.forEach(b => {
+        // 1. Exposure Rating: Proximity to Outer Wall Gates or Slip-Alleys
+        // Dist to center is proxy for shell; proximity to perimeter is vulnerability
+        const distToPerim = instance.outerWallRadius - Math.sqrt(Math.pow(b.x0 - instance.cx, 2) + Math.pow(b.y0 - instance.cy, 2));
+        b.exposureRating = Math.max(0.0, Math.min(1.0, distToPerim / instance.outerWallRadius));
+
+/**
+ * Layer 1: Logistical & Chain Logistics
+ * Computes structure budgets based on chain distance and population.
+ */
+function computeStructureBudget(targetPop, settlementConfig) {
+    const dChain = settlementConfig.chainIndex || 0;
+    const rules = {
+        granary: { minPop: 500, ratio: 1200 },
+        fuelSilo: { minPop: 500, ratio: 2500 },
+        fungalConservatory: { minPop: 0, ratio: 800 },
+        rootCellar: { minPop: 0, ratio: 600 }
+    };
+
+    const budget = {};
+    for (const [type, rule] of Object.entries(rules)) {
+        if (targetPop < rule.minPop) {
+            budget[type] = 0;
+            continue;
+        }
+        
+        let count = Math.floor(targetPop / rule.ratio);
+        
+        // Subsistence Swap/Boost for high chain index (dChain >= 10)
+        if (dChain >= 10 && (type === 'granary' || type === 'fuelSilo')) {
+            count = Math.floor(count * 1.75); // 75% boost to stockpiles
+        }
+        
+        budget[type] = Math.max(1, count);
+    }
+    return budget;
+}
+
+/**
+ * Logistical Pricing Formula: Scarcity Premium
+ * Price = BasePrice * (1 + 0.12 * chainIndex) * (1 + 0.75 * (1 - Stock/MaxStock))
+ */
+function getLocalImportCost(basePrice, chainIndex, stock, maxStock) {
+    const chainMultiplier = 1.0 + (0.12 * chainIndex);
+    const scarcityMultiplier = 1.0 + (0.75 * (1.0 - (stock / Math.max(1, maxStock))));
+    return basePrice * chainMultiplier * scarcityMultiplier;
+/**
+ * Layer 2: Barrier Contraction & Integrity Decay
+ */
+function updateBarrierIntegrity(instance, fuelRatio, isShiftActive) {
+    const rLimit = (instance.outerWallRadius + 18) * Math.sqrt(Math.max(0, fuelRatio));
+    
+    instance.buildingCatalog.forEach(b => {
+        const distFromCenter = Math.sqrt(Math.pow((b.x0 + b.x1)/2 - instance.cx, 2) + 
+                                         Math.pow((b.y0 + b.y1)/2 - instance.cy, 2));
+        
+        if (distFromCenter > rLimit && isShiftActive) {
+            // Apply void-shear damage
+            b.integrityScore = Math.max(0, b.integrityScore - 25);
+            
+            // State Transition
+            if (b.integrityScore < 20) b.structuralState = 'RUIN';
+            else if (b.integrityScore < 60) b.structuralState = 'DAMAGED';
+            else b.structuralState = 'INTACT';
+        }
+    });
+/**
+ * Layer 3 & 4: Master-Apprentice Rosters & Sabotage AI
+ */
+function bindMasterApprentice(bId, masterActorId, apprenticeIds) {
+    const b = buildingCatalog.get(bId);
+    if (b) {
+        b.masterActorId = masterActorId;
+        b.apprenticeActorIds = apprenticeIds;
+    }
+}
+
+function getSabotageTarget(instance) {
+    // Queries buildingCatalog for high-value targets sorted by exposure * (1 - watchtowerCoverage)
+    const targets = Array.from(instance.buildingCatalog.values())
+        .filter(b => b.zoneId === ZONE_CODE.GRAND_MARKET_WEAVE || b.zoneId === ZONE_CODE.CANAL_FOUNDRY_7CHAIN)
+        .sort((a, b) => {
+            const scoreA = a.exposureRating * (1.0 - a.watchtowerCoverage);
+            const scoreB = b.exposureRating * (1.0 - b.watchtowerCoverage);
+            return scoreB - scoreA; // Descending order
+        });
+    return targets[0] || null;
+}
+
+}
+
+}
+
+        // 2. Watchtower Coverage: Default to 0.0 (Unprotected)
+        let maxCoverage = 0.0;
+        watchtowers.forEach(wt => {
+            const dx = b.x0 - wt.x0;
+            const dy = b.y0 - wt.y0;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 40) { // 80m sightline
+                maxCoverage = Math.max(maxCoverage, 1.0 - (dist / 40));
+            }
+        });
+        b.watchtowerCoverage = maxCoverage;
+    });
+}
+
             doorSide: 'NORTH',
             doubleWall: true
         });
