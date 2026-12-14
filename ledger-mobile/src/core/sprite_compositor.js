@@ -43,12 +43,18 @@ export class CompositeSpriteCache {
         }
         return this.symbols.get(key);
     }
+
     buildDefsHtml() {
         if (this.symbols.size === 0) return '';
         let defs = '<defs>';
         for (const sym of this.symbols.values()) defs += `<g id="${sym.id}">${sym.inner}</g>`;
         return `${defs}</defs>`;
     }
+}
+
+export function getCompositeArmor(equipment) {
+    if (!equipment.armor) return [];
+    return Object.keys(equipment.armor).map(slot => equipment.armor[slot]);
 }
 
 export function renderPaperDollActorSvg({

@@ -372,6 +372,64 @@ function getSabotageTarget(instance) {
             const scoreB = b.exposureRating * (1.0 - b.watchtowerCoverage);
             return scoreB - scoreA; // Descending order
         });
+/**
+ * Ground Terrain Generator
+ * Generates base tiles for village interiors and forest expanses.
+ */
+function applyGroundTerrain(instance, biome) {
+    const { size, tileIds } = instance;
+    
+    for (let i = 0; i < tileIds.length; i++) {
+        // Only apply if the cell hasn't been built on yet (i.e., OPEN_GROUND)
+        if (tileIds[i] === 0 || tileIds[i] === TILE_CODE.FOREST_PINE) {
+            // Apply biome-specific noise-based ground
+            const x = i % size;
+            const y = Math.floor(i / size);
+            
+            // Forest floor vs Village interior logic
+            if (instance.isVillageInterior) {
+                tileIds[i] = TILE_CODE.TURF_DARK;
+            } else {
+                // Stochastic forest floor
+                tileIds[i] = (hashSlot(instance.seed, 0, 0, x, y) % 100 > 95) 
+                    ? TILE_CODE.FARMLAND_FURROW 
+                    : TILE_CODE.FOREST_PINE;
+            }
+        }
+    }
+/**
+ * Path Generator: Connects Gatehouses to Plaza Waypoint.
+ */
+function stampPrimaryAvenues(instance) {
+    const { size, cx, cy, tileIds, gateAnglesDeg } = instance;
+    
+    gateAnglesDeg.forEach(angle => {
+        const rad = angle * (Math.PI / 180);
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        
+        // Raycast from center to perimeter
+        const maxDist = instance.outerWallRadius;
+        for (let d = 0; d < maxDist; d++) {
+            const tx = Math.floor(cx + cos * d);
+            const ty = Math.floor(cy + sin * d);
+            
+            if (tx >= 0 && tx < size && ty >= 0 && ty < size) {
+                // Carve 8-tile wide avenue
+                for(let w = -4; w < 4; w++) {
+                    const wx = Math.floor(tx - sin * w);
+                    const wy = Math.floor(ty + cos * w);
+                    if (wx >= 0 && wx < size && wy >= 0 && wy < size) {
+                        tileIds[wy * size + wx] = TILE_CODE.COBBLE_AVENUE;
+                    }
+                }
+            }
+        }
+    });
+}
+
+}
+
     return targets[0] || null;
 }
 
