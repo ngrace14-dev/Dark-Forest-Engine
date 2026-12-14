@@ -47,43 +47,60 @@
     .btn.active { background: rgba(14, 165, 233, 0.24); border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
     .btn.cyan { background: rgba(6, 182, 212, 0.2); border-color: rgba(34, 211, 238, 0.5); color: #a5f3fc; }
     .btn.amber { background: rgba(245, 158, 11, 0.22); border-color: rgba(251, 191, 36, 0.6); color: #fde68a; }
+    .btn.rose { background: rgba(244, 63, 94, 0.22); border-color: rgba(251, 113, 133, 0.55); color: #fecdd3; }
+    .btn.violet { background: rgba(139, 92, 246, 0.22); border-color: rgba(167, 139, 250, 0.55); color: #ddd6fe; }
     .btn.emerald { background: rgba(16, 185, 129, 0.22); border-color: rgba(52, 211, 153, 0.6); color: #a7f3d0; }
     .lbl { display: block; font-size: 11px; color: #94a3b8; margin: 10px 0 5px; font-weight: 500; }
     .slider { width: 100%; accent-color: #38bdf8; cursor: pointer; }
-    .pad-left { position: fixed; bottom: 14px; left: 14px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .pad-right { position: fixed; bottom: 14px; right: 14px; z-index: 20; display: flex; flex-direction: column; gap: 8px; }
-    .pad-btn { width: 44px; height: 44px; border-radius: 14px; font-weight: 700; font-size: 14px; }
-    @media (min-width: 640px) { .pad-left, .pad-right { display: none; } }
+    .pad-left { position: fixed; bottom: 14px; left: 12px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .pad-right { position: fixed; bottom: 14px; right: 12px; z-index: 20; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .pad-btn { width: 50px; height: 50px; border-radius: 14px; font-weight: 700; font-size: 15px; }
+    @media (min-width: 640px) { .pad-left, .pad-right, .sm-hide { display: none !important; } }
+    @media (max-width: 639px) { .xs-hide { display: none !important; } }
   </style>
 </head>
 <body>
   <div id="canvas-container"></div>
-  <div class="hud-wrap">
+  <div id="hud-left-panel" class="hud-wrap">
     <div class="panel" style="padding:12px;">
       <div class="row" style="margin-bottom:8px;">
         <div class="row" style="gap:6px;">
           <span style="width:9px;height:9px;border-radius:99px;background:#34d399;display:inline-block;"></span>
-          <strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;">Procedural Kinematics Lab</strong>
+          <strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;">Kinematics Lab</strong>
         </div>
-        <button id="btn-toggle-panel" class="btn" style="padding:4px 9px;">Controls</button>
+        <div class="row" style="gap:5px;">
+          <button id="btn-toggle-panel" class="btn" style="padding:4px 9px;">Settings</button>
+          <button id="btn-hide-all-ui" title="Hide Menus (H)" class="btn" style="padding:4px 9px;">Hide</button>
+        </div>
       </div>
       <div class="grid2">
         <div class="stat-card"><div class="stat-lbl">Gait / Action</div><div id="hud-gait" style="font-weight:600;color:#6ee7b7;">Idle Stance</div></div>
         <div class="stat-card"><div class="stat-lbl">Speed / Pelvis</div><div id="hud-speed" style="font-weight:600;color:#7dd3fc;">0.00 m/s · 100%</div></div>
-        <div class="stat-card"><div class="stat-lbl">Torso Lean / Lead</div><div id="hud-lean" style="font-weight:600;color:#fcd34d;">4.0° · +0.02m</div></div>
-        <div class="stat-card"><div class="stat-lbl">Foot Contact</div><div id="hud-contact" style="font-weight:600;color:#c4b5fd;">L: Plant · R: Plant</div></div>
+        <div class="stat-card xs-hide"><div class="stat-lbl">Torso Lean / Lead</div><div id="hud-lean" style="font-weight:600;color:#fcd34d;">4.0° · +0.02m</div></div>
+        <div class="stat-card xs-hide"><div class="stat-lbl">Foot Contact</div><div id="hud-contact" style="font-weight:600;color:#c4b5fd;">L: Plant · R: Plant</div></div>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">
-        <button id="btn-combo" class="btn cyan" style="flex:1;min-width:120px;">3-Swing Combo (Space)</button>
+      <div class="xs-hide" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">
+        <button id="btn-combo" class="btn cyan" style="flex:1;min-width:115px;">3-Swing Combo (Space)</button>
+        <button id="btn-dodge" class="btn amber">Dodge (E)</button>
+        <button id="btn-backstep" class="btn rose">Backstep (R)</button>
+        <button id="btn-parkour" class="btn violet">Wall Run (F)</button>
         <button id="btn-crouch" class="btn">Crouch (C)</button>
         <button id="btn-run" class="btn">Run (Shift)</button>
       </div>
     </div>
   </div>
+  <div id="hud-hidden-bar" class="hidden" style="position:fixed;top:12px;left:12px;z-index:30;display:flex;gap:6px;">
+    <button id="btn-show-all-ui" class="btn" style="padding:8px 13px;">Show UI</button>
+    <button id="btn-toggle-touch-pads" class="btn sm-hide" style="padding:8px 12px;">Pads: ON</button>
+  </div>
+  <button id="btn-expand-drawer" class="btn hidden" style="position:fixed;top:12px;right:12px;z-index:20;padding:8px 12px;">Rig &amp; Gait ▾</button>
   <div id="control-drawer" class="panel drawer">
     <div class="row" style="margin-bottom:8px;">
       <span style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#cbd5e1;">Rig &amp; Gait Parameters</span>
-      <button id="btn-vectors" class="btn emerald">Vectors: ON</button>
+      <div class="row" style="gap:5px;">
+        <button id="btn-vectors" class="btn emerald">Vectors: ON</button>
+        <button id="btn-close-drawer" title="Collapse" class="btn" style="padding:4px 9px;">▴</button>
+      </div>
     </div>
     <span class="lbl">Terrain Surface</span>
     <div class="grid3">
@@ -133,11 +150,11 @@
       <div><div class="row"><span>Quaternion Slerp Stiffness</span><span id="val-slerp" style="color:#6ee7b7;">16.0</span></div><input id="slider-slerp" type="range" min="5" max="32" step="1" value="16" class="slider" /></div>
     </div>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e293b;font-size:10px;color:#94a3b8;line-height:1.45;">
-      <strong style="color:#cbd5e1;">Controls:</strong> WASD / Arrows to walk &amp; pivot · Shift to run · C to crouch · Space for weapon action · Drag viewport to orbit camera.
+      <strong style="color:#cbd5e1;">Controls:</strong> WASD / Arrows to walk &amp; pivot · Shift to run · C to crouch · E / Q for Side Dodge · R (or S+E) for Backward Dodge · F (or sprint into wall) for Wall Run &amp; Climb · Space for weapon action · H to hide/show menus · Drag viewport to orbit camera.
     </div>
   </div>
 
-  <div class="pad-left">
+  <div id="mobile-dpad" class="pad-left">
     <button id="pad-up" class="btn pad-btn" data-key="KeyW">▲</button>
     <div style="display:flex;gap:6px;">
       <button id="pad-left" class="btn pad-btn" data-key="KeyA">◀</button>
@@ -145,9 +162,13 @@
       <button id="pad-right" class="btn pad-btn" data-key="KeyD">▶</button>
     </div>
   </div>
-  <div class="pad-right">
-    <button id="pad-combo" class="btn cyan" style="padding:10px 14px;">Combo</button>
-    <button id="pad-crouch" class="btn" style="padding:10px 14px;">Crouch</button>
+  <div id="mobile-actions" class="pad-right">
+    <button id="pad-combo" class="btn cyan" style="grid-column:span 2;padding:11px 14px;">Combo</button>
+    <button id="pad-dodge" class="btn amber" style="padding:10px 12px;">Dodge</button>
+    <button id="pad-backstep" class="btn rose" style="padding:10px 12px;">Backstep</button>
+    <button id="pad-parkour" class="btn violet" style="padding:10px 12px;">Wall Run</button>
+    <button id="pad-crouch" class="btn" style="padding:10px 12px;">Crouch</button>
+    <button id="pad-run" class="btn" style="grid-column:span 2;padding:9px 12px;">Run: OFF</button>
   </div>
   <!-- {{MONOLITH_MODULES_SCRIPT}} -->
 </body>

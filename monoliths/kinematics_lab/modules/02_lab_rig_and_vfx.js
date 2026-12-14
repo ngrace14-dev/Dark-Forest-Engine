@@ -10,6 +10,8 @@ const LabRig = {
     maxSegments: 14,
     sparkMeshes: [],
     sparkVels: [],
+    dodgeSwirlMesh: null,
+    dodgeSwirlMat: null,
 
     init() {
         if (typeof THREE === 'undefined' || !LabScene.scene) return;
@@ -19,7 +21,8 @@ const LabRig = {
             sampleHeight: LabScene.sampleTerrainHeight,
             sampleNormal: LabScene.sampleTerrainNormal,
             weaponType: 'sword_2h',
-            stance: 'athletic'
+            stance: 'athletic',
+            enableAutoParkour: true
         });
 
         const mats = this.ctrl.rig.materials;
@@ -60,6 +63,13 @@ const LabRig = {
             this.sparkMeshes.push(m);
             this.sparkVels.push(new THREE.Vector3());
         }
+
+        const swirlGeo = new THREE.RingGeometry(0.32, 0.44, 32, 1, 0, Math.PI * 1.45);
+        swirlGeo.rotateX(-Math.PI / 2);
+        this.dodgeSwirlMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.0, depthWrite: false });
+        this.dodgeSwirlMesh = new THREE.Mesh(swirlGeo, this.dodgeSwirlMat);
+        this.dodgeSwirlMesh.visible = false;
+        scene.add(this.dodgeSwirlMesh);
     },
 
     updateVfxAndDebug(dt) {
@@ -149,6 +159,17 @@ const LabRig = {
             }
             dbg.lNormArrow.position.copy(lf.pos); dbg.lNormArrow.setDirection(LabScene.sampleTerrainNormal(lf.pos.x, lf.pos.z));
             dbg.rNormArrow.position.copy(rf.pos); dbg.rNormArrow.setDirection(LabScene.sampleTerrainNormal(rf.pos.x, rf.pos.z));
+        }
+
+        if (this.dodgeSwirlMesh && this.dodgeSwirlMat) {
+            const dg = this.ctrl.state.dodge;
+            this.dodgeSwirlMesh.visible = dg.active && dg.swirlAlpha > 0.02;
+            if (this.dodgeSwirlMesh.visible) {
+                const pPos = this.ctrl.state.pelvisWorldPos;
+                this.dodgeSwirlMesh.position.set(pPos.x, pPos.y + 0.08, pPos.z);
+                this.dodgeSwirlMesh.rotation.y = dg.kind === 'back' ? this.ctrl.state.yaw + Math.PI * 0.28 : this.ctrl.state.yaw;
+                this.dodgeSwirlMat.opacity = dg.swirlAlpha;
+            }
         }
 
         const orb = LabScene.camOrbit, pPos = this.ctrl.state.pelvisWorldPos;

@@ -638,9 +638,19 @@ const telExt = kCtrl.stepFromExternal(0.016, { x: 0.4, z: 14.2, yaw: 0.5, isRunn
 assert.ok(telExt.pelvisPct > 0 && kCtrl.rig.pelvis.position.y > 0.4, 'stepFromExternal must drive pelvis and 2-bone IK limbs');
 kCtrl.triggerAction();
 assert.equal(kCtrl.state.combo.active, true, 'triggerAction must initiate weapon combo');
+kCtrl.state.combo.active = false;
+assert.equal(kCtrl.triggerDodge(-1, 'auto', false), 'side', 'triggerDodge must enter side slip-spin');
+const dgTel = kCtrl.stepFromInput(0.20, {});
+assert.ok(dgTel.gaitLabel.includes('Dodge:'), 'Dodge telemetry must report active phase');
+kCtrl.state.dodge.active = false;
+assert.equal(kCtrl.triggerDodge(0, 'back', true), 'back', 'triggerDodge with back flag must enter backstep');
+kCtrl.state.dodge.active = false;
+assert.equal(kCtrl.triggerParkour(false), true, 'triggerParkour must initiate 5-phase wall run & ledge climb');
+const pkTel = kCtrl.stepFromInput(0.05, {});
+assert.ok(pkTel.gaitLabel.includes('Parkour:'), 'Parkour telemetry must report active phase');
 
 // 6b. Verify Desktop <-> Mobile kinematics/ byte-for-byte parity & kinematics_lab.html VM execution
-for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'bridge.js', 'index.js']) {
+for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'maneuvers.js', 'bridge.js', 'index.js']) {
     const a = fs.readFileSync(path.join('src/render_core/kinematics', kf), 'utf8');
     const b = fs.readFileSync(path.join('ledger-mobile/src/render_core/kinematics', kf), 'utf8');
     assert.equal(a, b, `Desktop/Mobile parity mismatch in kinematics/${kf}`);

@@ -31,6 +31,35 @@ const LabUI = {
         this.hudCache.setText('hud-contact', `L: ${tel.lFootLabel} · R: ${tel.rFootLabel}`);
     },
 
+    syncCrouchRunButtons() {
+        const st = LabRig.ctrl?.state;
+        if (!st || !this.hudCache) return;
+        this.hudCache.setClassToggle('btn-crouch', 'amber', st.crouchEnabled);
+        this.hudCache.setClassToggle('pad-crouch', 'amber', st.crouchEnabled);
+        this.hudCache.setClassToggle('btn-run', 'emerald', st.forceRun);
+        this.hudCache.setClassToggle('pad-run', 'emerald', st.forceRun);
+        this.hudCache.setText('pad-run', st.forceRun ? 'Run: ON' : 'Run: OFF');
+    },
+
+    syncDrawerVisibility() {
+        const drawer = document.getElementById('control-drawer');
+        const chip = document.getElementById('btn-expand-drawer');
+        const btn = document.getElementById('btn-toggle-panel');
+        if (!drawer || !chip || !btn) return;
+        if (this.uiHidden) { drawer.classList.add('hidden'); chip.classList.add('hidden'); return; }
+        const wide = (typeof window !== 'undefined' ? window.innerWidth : 1280) >= 640;
+        drawer.classList.toggle('hidden', !this.drawerExpanded);
+        chip.classList.toggle('hidden', this.drawerExpanded || !wide);
+        btn.textContent = this.drawerExpanded ? 'Settings ▴' : 'Settings ▾';
+    },
+
+    setAllMenusHidden(hidden) {
+        this.uiHidden = Boolean(hidden);
+        document.getElementById('hud-left-panel')?.classList.toggle('hidden', this.uiHidden);
+        document.getElementById('hud-hidden-bar')?.classList.toggle('hidden', !this.uiHidden);
+        this.syncDrawerVisibility();
+    },
+
     init() {
         if (typeof document === 'undefined') return;
         const ctrl = LabRig.ctrl, orb = LabScene.camOrbit, canvasEl = LabScene.renderer?.domElement;
@@ -47,13 +76,20 @@ const LabUI = {
             },
             onWheel: (e) => { orb.distance = kClamp(orb.distance + e.deltaY * 0.002, 1.7, 7.5); }
         })
-            .bindAction('Space', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.hudCache?.setClassToggle('btn-crouch', 'amber', false); })
-            .bindAction('KeyC', () => {
-                if (!ctrl) return;
-                ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled;
-                this.hudCache?.setClassToggle('btn-crouch', 'amber', ctrl.state.crouchEnabled);
-            })
+            .bindAction('Space', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.syncCrouchRunButtons(); })
+            .bindAction('KeyE', () => { ctrl?.triggerDodge(-1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
+            .bindAction('KeyQ', () => { ctrl?.triggerDodge(1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
+            .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
+            .bindAction('KeyF', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); })
+            .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
+            .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
+
+        this.uiHidden = false;
+        this.drawerExpanded = (typeof window !== 'undefined' ? window.innerWidth : 1280) >= 640;
+        this.mobilePadsVisible = true;
+        this.syncDrawerVisibility();
+        if (typeof window !== 'undefined') window.addEventListener('resize', () => this.syncDrawerVisibility());
 
         if (canvasEl) {
             canvasEl.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { orb.dragging = true; orb.lastX = e.touches[0].clientX; orb.lastY = e.touches[0].clientY; } }, { passive: true });
@@ -66,12 +102,30 @@ const LabUI = {
             canvasEl.addEventListener('touchend', () => { orb.dragging = false; });
         }
 
-        document.getElementById('btn-toggle-panel')?.addEventListener('click', () => document.getElementById('control-drawer')?.classList.toggle('hidden'));
-        document.getElementById('btn-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); });
-        document.getElementById('pad-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); });
-        document.getElementById('btn-crouch')?.addEventListener('click', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.hudCache?.setClassToggle('btn-crouch', 'amber', ctrl.state.crouchEnabled); } });
-        document.getElementById('pad-crouch')?.addEventListener('click', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.hudCache?.setClassToggle('btn-crouch', 'amber', ctrl.state.crouchEnabled); } });
-        document.getElementById('btn-run')?.addEventListener('click', () => { if (ctrl) { ctrl.state.forceRun = !ctrl.state.forceRun; this.hudCache?.setClassToggle('btn-run', 'emerald', ctrl.state.forceRun); } });
+        document.getElementById('btn-toggle-panel')?.addEventListener('click', () => { this.drawerExpanded = !this.drawerExpanded; this.syncDrawerVisibility(); });
+        document.getElementById('btn-close-drawer')?.addEventListener('click', () => { this.drawerExpanded = false; this.syncDrawerVisibility(); });
+        document.getElementById('btn-expand-drawer')?.addEventListener('click', () => { this.drawerExpanded = true; this.syncDrawerVisibility(); });
+        document.getElementById('btn-hide-all-ui')?.addEventListener('click', () => this.setAllMenusHidden(true));
+        document.getElementById('btn-show-all-ui')?.addEventListener('click', () => this.setAllMenusHidden(false));
+        document.getElementById('btn-toggle-touch-pads')?.addEventListener('click', (e) => {
+            this.mobilePadsVisible = !this.mobilePadsVisible;
+            document.getElementById('mobile-dpad')?.classList.toggle('hidden', !this.mobilePadsVisible);
+            document.getElementById('mobile-actions')?.classList.toggle('hidden', !this.mobilePadsVisible);
+            e.currentTarget.textContent = this.mobilePadsVisible ? 'Pads: ON' : 'Pads: OFF';
+        });
+
+        document.getElementById('btn-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.syncCrouchRunButtons(); });
+        document.getElementById('pad-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });
+        document.getElementById('pad-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
+        document.getElementById('pad-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-parkour')?.addEventListener('click', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); });
+        document.getElementById('pad-parkour')?.addEventListener('click', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-crouch')?.addEventListener('click', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } });
+        document.getElementById('pad-crouch')?.addEventListener('click', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } });
+        document.getElementById('btn-run')?.addEventListener('click', () => { if (ctrl) { ctrl.state.forceRun = !ctrl.state.forceRun; this.syncCrouchRunButtons(); } });
+        document.getElementById('pad-run')?.addEventListener('click', () => { if (ctrl) { ctrl.state.forceRun = !ctrl.state.forceRun; this.syncCrouchRunButtons(); } });
         document.getElementById('btn-vectors')?.addEventListener('click', (e) => {
             LabScene.showVectors = !LabScene.showVectors;
             e.currentTarget.textContent = LabScene.showVectors ? 'Vectors: ON' : 'Vectors: OFF';

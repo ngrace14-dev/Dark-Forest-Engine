@@ -6,4 +6,5 @@
 export * from './solver.js';
 export * from './presets.js';
 export * from './studio_rig_builder.js';
+export * from './maneuvers.js';
 export * from './bridge.js';

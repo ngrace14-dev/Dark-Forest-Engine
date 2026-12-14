@@ -19,6 +19,7 @@ import {
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
     STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry,
     buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility,
+    stepDodgeManeuver, stepParkourManeuver,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
@@ -86,6 +87,8 @@ export {
     enableStudioShadows,
     buildStudioArsenal,
     updateStudioEquipmentVisibility,
+    stepDodgeManeuver,
+    stepParkourManeuver,
     createKinematicsController,
     KinematicsBridge,
     AssetRegistry,

@@ -9,6 +9,7 @@ import {
 } from './solver.js';
 import { STANCE_CONFIGS, WEAPON_CONFIGS, MotionRegistry } from './presets.js';
 import { buildStudioCharacterRig, updateStudioEquipmentVisibility } from './studio_rig_builder.js';
+import { stepDodgeManeuver, stepParkourManeuver } from './maneuvers.js';
 
 export function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
@@ -52,6 +53,17 @@ export function createKinematicsController(THREE, opts = {}) {
         effectiveHipRest: KINEMATICS_CONSTANTS.REST_HIP_HEIGHT,
         runBlend: 0,
         bothAirborne: false,
+        enableAutoParkour: Boolean(opts.enableAutoParkour),
+        dodge: {
+            active: false, kind: 'side', phase: 'drop', time: 0, duration: 1.15, dir: 1, baseYaw: 0,
+            startPos: new THREE.Vector3(), anchorFootStart: new THREE.Vector3(), leadFootStart: new THREE.Vector3(),
+            counterTimer: 0, counterBlend: 0, swirlAlpha: 0
+        },
+        parkour: {
+            active: false, phase: 'approach', time: 0, startPos: new THREE.Vector3(), startYaw: 0,
+            targetX: 0, wallZ: opts.parkourWallZ ?? 4.2, ledgeY: opts.parkourLedgeY ?? 2.65, approachDur: 0.55,
+            takeoffPos: new THREE.Vector3(), contactPos: new THREE.Vector3(), ledgePos: new THREE.Vector3()
+        },
         combo: {
             active: false, kind: 'sword', time: 0, duration: 1.88, phase: 'init',
             stanceBlend: 0, stanceTimer: 0, lungeVel: 0,
@@ -106,6 +118,41 @@ export function createKinematicsController(THREE, opts = {}) {
             c.stanceBlend = 1.0; c.stanceTimer = isXbow ? 3.2 : 2.6;
             c.lungeVel = 0; c.impactTriggered = false; c.impactTimer = 0;
             return c.kind;
+        },
+        triggerDodge(preferredDir = 0, forceKind = 'auto', holdingBack = false) {
+            const dg = state.dodge;
+            if (dg.active || state.parkour.active) return false;
+            state.crouchEnabled = false;
+            state.combo.active = false;
+            const isBack = forceKind === 'back' || (forceKind === 'auto' && holdingBack);
+            const dir = preferredDir !== 0 ? preferredDir : (dg.dir === 1 ? -1 : 1);
+            dg.kind = isBack ? 'back' : 'side';
+            dg.dir = dir; dg.active = true; dg.phase = isBack ? 'coil' : 'drop';
+            dg.time = 0; dg.duration = isBack ? 1.12 : 1.15;
+            dg.baseYaw = state.yaw; dg.swirlAlpha = 0;
+            dg.startPos.set(state.pos.x, 0, state.pos.z);
+            dg.anchorFootStart.copy(lFoot.pos); dg.leadFootStart.copy(rFoot.pos);
+            return dg.kind;
+        },
+        triggerParkour(fromSprintAuto = false) {
+            const pk = state.parkour;
+            if (pk.active) return false;
+            state.crouchEnabled = false; state.combo.active = false; state.dodge.active = false;
+            pk.active = true; pk.phase = 'approach'; pk.time = 0;
+            const nearRunway = Math.abs(state.pos.x) <= 2.35 && state.pos.z >= 0.4 && state.pos.z <= 3.9;
+            if (!nearRunway && !fromSprintAuto) {
+                state.pos.set(0, sampleHeight(0, 1.2), 1.2); state.yaw = 0;
+                lFoot.plantedPos.set(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, state.pos.y, 1.2);
+                rFoot.plantedPos.set(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, state.pos.y, 1.2);
+            }
+            pk.startPos.copy(state.pos); pk.startYaw = state.yaw;
+            pk.targetX = kClamp(state.pos.x, -1.9, 1.9);
+            const takeoffZ = 3.15, tGY = sampleHeight(pk.targetX, takeoffZ);
+            pk.takeoffPos.set(pk.targetX, tGY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - 0.08, takeoffZ);
+            pk.contactPos.set(pk.targetX, tGY + 1.38, pk.wallZ - 0.52);
+            pk.ledgePos.set(pk.targetX, pk.ledgeY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, pk.wallZ + 0.52);
+            pk.approachDur = kClamp((takeoffZ - pk.startPos.z) / 3.4, 0.24, 0.75);
+            return true;
         }
     };
     ctrl._internals = { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD };
@@ -217,19 +264,21 @@ export function createKinematicsController(THREE, opts = {}) {
         const stanceCfg = STANCE_CONFIGS[state.stance] || STANCE_CONFIGS.athletic;
         const weaponCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
         const feetMidX = (lFoot.pos.x + rFoot.pos.x) * 0.5, feetMidZ = (lFoot.pos.z + rFoot.pos.z) * 0.5;
-        const targetHipLead = kClamp(state.vel.dot(charFwd) * 0.032, -0.03, 0.075) - crouchCurve * 0.055;
+        const lGroundY = lFoot.isStepping ? sampleHeight(lFoot.pos.x, lFoot.pos.z) : lFoot.plantedPos.y;
+        const rGroundY = rFoot.isStepping ? sampleHeight(rFoot.pos.x, rFoot.pos.z) : rFoot.plantedPos.y;
+        const lowestFootY = Math.min(lGroundY, rGroundY);
+        const targetHipLead = kClamp(state.vel.dot(charFwd) * 0.012, -0.02, 0.03) - crouchCurve * 0.045;
         state.currentHipLead += (targetHipLead - state.currentHipLead) * (1 - Math.exp(-10.0 * clampedDt));
-        const alignedX = THREE.MathUtils.lerp(state.pos.x, feetMidX, 0.35) + charFwd.x * state.currentHipLead;
-        const alignedZ = THREE.MathUtils.lerp(state.pos.z, feetMidZ, 0.35) + charFwd.z * state.currentHipLead;
-
-        const lowestFootY = Math.min(lFoot.pos.y, rFoot.pos.y);
+        const feetAlignWeight = THREE.MathUtils.lerp(0.45, 0.18, runBlend);
+        const alignedX = THREE.MathUtils.lerp(state.pos.x, feetMidX, feetAlignWeight) + charFwd.x * state.currentHipLead;
+        const alignedZ = THREE.MathUtils.lerp(state.pos.z, feetMidZ, feetAlignWeight) + charFwd.z * state.currentHipLead;
         const bothAirborne = lFoot.isStepping && rFoot.isStepping;
         state.bothAirborne = bothAirborne;
         const walkBob = -0.028 * Math.pow(Math.sin(state.stridePhase), 2) * kClamp(speed / 1.8, 0, 1);
         const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(state.stridePhase))) * runBlend;
         const latShift = Math.sin(state.stridePhase) * 0.024 * kClamp(speed / 1.6, 0, 1) + (state.pivotFootSide === 'left' ? 0.035 : state.pivotFootSide === 'right' ? -0.035 : 0);
-        const crouchHF = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(0.54, 0.96, state.crouchSprintBlend) : THREE.MathUtils.lerp(0.54, 0.62, state.crouchSprintBlend);
-        const effHipRest = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop;
+        const crouchHF = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(0.50, 0.96, state.crouchSprintBlend) : THREE.MathUtils.lerp(0.50, 0.56, state.crouchSprintBlend);
+        const effHipRest = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop - state.dodge.counterBlend * 0.08;
         state.effectiveHipRest = effHipRest;
 
         const maxSafeY = lowestFootY + (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * 0.94;
@@ -242,8 +291,8 @@ export function createKinematicsController(THREE, opts = {}) {
         rig.pelvis.position.copy(pelvisWorldPos);
         rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
 
-        updateFootStep(THREE, lFoot, rFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, state.strideScale, sampleHeight);
-        updateFootStep(THREE, rFoot, lFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, state.strideScale, sampleHeight);
+        updateFootStep(THREE, lFoot, rFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, state.strideScale, sampleHeight, charFwd);
+        updateFootStep(THREE, rFoot, lFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, state.strideScale, sampleHeight, charFwd);
         const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
         const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
         solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, charFwd, charRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
@@ -277,9 +326,12 @@ export function createKinematicsController(THREE, opts = {}) {
         let lHandTarget = new THREE.Vector3(), rHandTarget = new THREE.Vector3();
 
         if (weaponCfg.isTwoHand) {
-            const isLow = state.twoHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : combo.stanceBlend;
-            const readyOff = new THREE.Vector3(-0.06, 0.08, 0.30), lowOff = new THREE.Vector3(-0.15, -0.10, 0.16);
+            const isLow = state.twoHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
+            const isMelee2H = state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h';
+            const readyOff = isMelee2H ? new THREE.Vector3(-0.08, 0.06, 0.34) : new THREE.Vector3(-0.06, 0.08, 0.30);
+            const lowOff = isMelee2H ? new THREE.Vector3(-0.17, -0.14, 0.25) : new THREE.Vector3(-0.15, -0.10, 0.18);
             const mOff = isLow ? lowOff.clone().lerp(readyOff, stA) : readyOff;
+            lPole.copy(charFwd).multiplyScalar(0.55).addScaledVector(charRight, 0.45).add(new THREE.Vector3(0, -0.70, 0)).normalize();
             mOff.x += Math.sin(state.stridePhase) * 0.016 * moveAmp;
             mOff.y += Math.sin(state.stridePhase * 2) * 0.012 * moveAmp;
             const wPos = mOff.applyQuaternion(chestWorldQuat).add(chestWorldPos);
@@ -338,7 +390,7 @@ export function createKinematicsController(THREE, opts = {}) {
             rHandTarget.set(...weaponCfg.rGrip).applyQuaternion(wQ).add(wPos);
             lHandTarget.set(...weaponCfg.lGrip).applyQuaternion(wQ).add(wPos);
         } else {
-            const isLow = state.oneHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : combo.stanceBlend;
+            const isLow = state.oneHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
             const lowH = new THREE.Vector3(-0.23, -0.24, 0.04 + Math.sin(state.stridePhase) * 0.035 * moveAmp);
             const readyH = new THREE.Vector3(-0.18, -0.02, 0.30);
             rHandTarget = (isLow ? lowH.clone().lerp(readyH, stA) : readyH).applyQuaternion(chestWorldQuat).add(chestWorldPos);
@@ -347,6 +399,7 @@ export function createKinematicsController(THREE, opts = {}) {
 
             if (state.offHandType === 'shield') lHandTarget = new THREE.Vector3(0.22, -0.04, 0.28).applyQuaternion(chestWorldQuat).add(chestWorldPos);
             else if (state.offHandType === 'torch') lHandTarget = new THREE.Vector3(0.24, 0.12 + Math.sin(state.stridePhase) * 0.03 * moveAmp, 0.30).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            else if (state.dodge.counterBlend > 0.15 && !combo.active) lHandTarget = new THREE.Vector3(0.18, 0.12, 0.28).applyQuaternion(chestWorldQuat).add(chestWorldPos);
             else {
                 const cAmp = state.offHandType === 'none' ? 0.18 : 0.14;
                 const swZ = Math.sin(state.stridePhase) * cAmp * moveAmp + crouchCurve * 0.14;
@@ -394,18 +447,48 @@ export function createKinematicsController(THREE, opts = {}) {
         solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
     }
     ctrl.stepFromInput = function stepFromInput(dt, { fwdInput = 0, turnInput = 0, isRunning = false } = {}) {
-        const clampedDt = Math.min(Math.max(dt, 0.0005), 0.05);
+        const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
-        const moveAlpha = 1 - Math.exp(-9.5 * clampedDt);
-        const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput, turnInput, isRunning: Boolean(isRunning || state.forceRun) });
+        const moveAlpha = 1 - Math.exp(-10.0 * clampedDt);
+        const runActive = Boolean(isRunning || state.forceRun);
+
+        if (state.dodge.active) {
+            stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+            return ctrl.getTelemetry();
+        }
+        if (state.dodge.counterTimer > 0) {
+            state.dodge.counterTimer = Math.max(0, state.dodge.counterTimer - clampedDt * ((Math.abs(fwdInput) > 0.1 || Math.abs(turnInput) > 0.1) ? 3.5 : 1.0));
+            state.dodge.counterBlend = kClamp(state.dodge.counterTimer / 0.65, 0, 1);
+        } else { state.dodge.counterBlend = 0; }
+
+        if (state.enableAutoParkour && !state.parkour.active && !state.combo.active && fwdInput > 0.5 && runActive) {
+            const pFwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+            if (Math.abs(state.pos.x) < 2.35 && state.pos.z > 2.3 && state.pos.z < 3.85 && pFwd.z > 0.55) {
+                ctrl.triggerParkour(true);
+            }
+        }
+        if (state.parkour.active) {
+            stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+            return ctrl.getTelemetry();
+        }
+
+        const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput, turnInput, isRunning: runActive });
         solveArmsAndWeapons(slerpAlpha, res);
         return ctrl.getTelemetry();
     };
 
     ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false } = {}) {
-        const clampedDt = Math.min(Math.max(dt, 0.0005), 0.05);
+        const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-14.0 * clampedDt);
+        if (state.dodge.active) {
+            stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+            return ctrl.getTelemetry();
+        }
+        if (state.parkour.active) {
+            stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+            return ctrl.getTelemetry();
+        }
         state.crouchEnabled = Boolean(isCrouched);
         const externalPos = (x !== undefined && z !== undefined) ? { x, z } : null;
         const fwdMag = externalPos ? Math.hypot(externalPos.x - state.pos.x, externalPos.z - state.pos.z) / clampedDt : 0;
@@ -423,15 +506,21 @@ export function createKinematicsController(THREE, opts = {}) {
         const speed = state.vel.length();
         const crouchCurve = kSmoothstep(0, 1, state.crouchBlend);
         let gaitLabel = 'Idle Stance';
-        if (state.combo.active) gaitLabel = `Action: ${state.combo.phase.toUpperCase()}`;
-        else if (state.combo.stanceBlend > 0.2) gaitLabel = 'Combat Guard Stance';
+        if (state.parkour.active) {
+            const pkMap = { approach: 'Parkour: Approach', takeoff: 'Parkour: Launch Jump', wall_contact: 'Parkour: Wall Plant', wall_run: 'Parkour: Wall Run', ledge_climb: 'Parkour: Ledge Climb' };
+            gaitLabel = pkMap[state.parkour.phase] || 'Parkour';
+        } else if (state.dodge.active) {
+            const dgMap = state.dodge.kind === 'back'
+                ? { coil: 'Backstep: Rear Coil', launch: 'Backstep: Launch', airborne: 'Backstep: Airborne', brake: 'Backstep: Landing Brake', counter: 'Backstep: Counter-Ready' }
+                : { drop: 'Dodge: CoM Drop', slip: 'Dodge: Evasive Slip', spin: 'Dodge: Pivot & Spin', brake: 'Dodge: Recovery Brake', counter: 'Dodge: Counter-Ready' };
+            gaitLabel = dgMap[state.dodge.phase] || 'Evasive Dodge';
+        } else if (state.dodge.counterBlend > 0.2) gaitLabel = 'Counter-Ready Stance';
+        else if (state.combo.active) gaitLabel = `Action: ${state.combo.phase.toUpperCase()}`;
+        else if (state.combo.stanceBlend > 0.2) gaitLabel = 'Active Combat Guard';
         else if (state.pivotFootSide !== 'none') gaitLabel = state.pivotFootSide === 'left' ? 'Pivot (L Plant)' : 'Pivot (R Plant)';
-        else if (speed > 0.12) {
-            if (crouchCurve > 0.5 && state.crouchSprintMode === 'stay') gaitLabel = state.bothAirborne ? 'Crouch Run: Flight' : (state.runBlend > 0.35 ? 'Crouch Run' : 'Low Crouch Walk');
-            else if (crouchCurve > 0.5 && state.crouchSprintBlend > 0.25) gaitLabel = 'Crouch -> Run Rise';
-            else if (state.runBlend > 0.35) gaitLabel = state.bothAirborne ? 'Run: Flight' : (Math.cos(state.stridePhase) > 0 ? 'Run: Braking' : 'Run: Propulsion');
-            else gaitLabel = crouchCurve > 0.5 ? 'Low Crouch Walk' : 'Walk Gait';
-        } else if (crouchCurve > 0.5) gaitLabel = 'Deep Crouch (49%)';
+        else if (crouchCurve > 0.4) gaitLabel = speed > 2.2 ? 'Crouch Sprint' : (speed > 0.15 ? 'Low Crouch Walk' : 'Deep Crouch');
+        else if (state.runBlend > 0.35) gaitLabel = state.bothAirborne ? 'Run: Flight Phase' : 'Run: Stance / Drive';
+        else if (speed > 0.15) gaitLabel = state.bothAirborne ? 'Stride Flight' : 'Walk Gait';
 
         return {
             speed,

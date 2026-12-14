@@ -14,15 +14,19 @@ const LabScene = {
     debug: {},
 
     sampleTerrainHeight(x, z) {
-        if (LabScene.terrainType === 'flat') return 0;
+        let baseH = 0;
         if (LabScene.terrainType === 'ramp') {
             const rampZ = kClamp((z - 1.5) * 0.22, -1.2, 2.6);
-            return Math.max(0, rampZ) + Math.sin(x * 0.25) * 0.14;
+            baseH = Math.max(0, rampZ) + Math.sin(x * 0.25) * 0.14;
+        } else if (LabScene.terrainType === 'hills') {
+            baseH = Math.sin(x * 0.42) * Math.cos(z * 0.38) * 0.48 + Math.sin((x + z) * 0.75) * 0.16;
         }
-        return Math.sin(x * 0.42) * Math.cos(z * 0.38) * 0.48 + Math.sin((x + z) * 0.75) * 0.16;
+        if (Math.abs(x) <= 2.6 && z >= 4.2 && z <= 6.8) return Math.max(baseH, 2.65);
+        return baseH;
     },
 
     sampleTerrainNormal(x, z) {
+        if (Math.abs(x) <= 2.55 && z >= 4.25 && z <= 6.75) return new THREE.Vector3(0, 1, 0);
         const eps = 0.08;
         const hL = LabScene.sampleTerrainHeight(x - eps, z);
         const hR = LabScene.sampleTerrainHeight(x + eps, z);
@@ -35,7 +39,11 @@ const LabScene = {
         if (!this.terrainGeo) return;
         const posAttr = this.terrainGeo.attributes.position;
         for (let i = 0; i < posAttr.count; i++) {
-            posAttr.setY(i, this.sampleTerrainHeight(posAttr.getX(i), posAttr.getZ(i)));
+            const x = posAttr.getX(i), z = posAttr.getZ(i);
+            let h = 0;
+            if (this.terrainType === 'ramp') h = Math.max(0, kClamp((z - 1.5) * 0.22, -1.2, 2.6)) + Math.sin(x * 0.25) * 0.14;
+            else if (this.terrainType === 'hills') h = Math.sin(x * 0.42) * Math.cos(z * 0.38) * 0.48 + Math.sin((x + z) * 0.75) * 0.16;
+            posAttr.setY(i, h);
         }
         posAttr.needsUpdate = true;
         this.terrainGeo.computeVertexNormals();
@@ -82,6 +90,16 @@ const LabScene = {
         this.gridHelper.position.y = 0.005;
         this.scene.add(this.gridHelper);
         this.rebuildTerrainGeometry();
+
+        const wallGroup = new THREE.Group();
+        const wallBlock = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.65, 2.6), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.12 }));
+        wallBlock.position.set(0, 1.325, 5.5); wallBlock.castShadow = true; wallBlock.receiveShadow = true;
+        const ledgeTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.09, 2.66), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.25 }));
+        ledgeTrim.position.set(0, 2.62, 5.5); ledgeTrim.castShadow = true; ledgeTrim.receiveShadow = true;
+        const ledgeMarker = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.14), new THREE.MeshBasicMaterial({ color: 0xa78bfa }));
+        ledgeMarker.position.set(0, 2.67, 4.22);
+        wallGroup.add(wallBlock, ledgeTrim, ledgeMarker);
+        this.scene.add(wallGroup);
 
         const dbg = new THREE.Group();
         this.scene.add(dbg);

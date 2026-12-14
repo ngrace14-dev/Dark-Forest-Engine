@@ -8,15 +8,15 @@ import { WEAPON_CONFIGS } from './presets.js';
 
 export function buildStudioMaterials(THREE, palette = {}) {
     return {
-        tunic: new THREE.MeshStandardMaterial({ color: palette.tunic ?? 0x3b5249, roughness: 0.72 }),
-        trim:  new THREE.MeshStandardMaterial({ color: palette.trim  ?? 0x78716c, roughness: 0.65 }),
-        pants: new THREE.MeshStandardMaterial({ color: palette.pants ?? 0x1e293b, roughness: 0.78 }),
-        boot:  new THREE.MeshStandardMaterial({ color: palette.boot  ?? 0x0f172a, roughness: 0.55 }),
-        skin:  new THREE.MeshStandardMaterial({ color: palette.skin  ?? 0xd6a584, roughness: 0.62 }),
-        helm:  new THREE.MeshStandardMaterial({ color: palette.helm  ?? 0x334155, roughness: 0.42, metalness: 0.35 }),
-        steel: new THREE.MeshStandardMaterial({ color: palette.steel ?? 0xcbd5e1, roughness: 0.25, metalness: 0.85 }),
-        wood:  new THREE.MeshStandardMaterial({ color: palette.wood  ?? 0x78350f, roughness: 0.72 }),
-        gold:  new THREE.MeshStandardMaterial({ color: palette.gold  ?? 0xd97706, roughness: 0.35, metalness: 0.75 })
+        tunic: new THREE.MeshStandardMaterial({ color: palette.tunic ?? 0x3b5949, roughness: 0.78 }),
+        trim:  new THREE.MeshStandardMaterial({ color: palette.trim  ?? 0x94a3b8, roughness: 0.45, metalness: 0.5 }),
+        pants: new THREE.MeshStandardMaterial({ color: palette.pants ?? 0x1e293b, roughness: 0.82 }),
+        boot:  new THREE.MeshStandardMaterial({ color: palette.boot  ?? 0x0f172a, roughness: 0.65 }),
+        skin:  new THREE.MeshStandardMaterial({ color: palette.skin  ?? 0xd6b49c, roughness: 0.65 }),
+        helm:  new THREE.MeshStandardMaterial({ color: palette.helm  ?? 0x334155, roughness: 0.42, metalness: 0.45 }),
+        steel: new THREE.MeshStandardMaterial({ color: palette.steel ?? 0xe2e8f0, roughness: 0.28, metalness: 0.78 }),
+        wood:  new THREE.MeshStandardMaterial({ color: palette.wood  ?? 0x78350f, roughness: 0.82 }),
+        gold:  new THREE.MeshStandardMaterial({ color: palette.gold  ?? 0xd97706, roughness: 0.35, metalness: 0.65 })
     };
 }
 
@@ -60,11 +60,17 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
 
     rig.head.position.set(0, 0.26, 0);
     rig.chest.add(rig.head);
-    const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.17), mats.skin);
-    headMesh.position.y = 0.10;
-    const helmMesh = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), mats.helm);
-    helmMesh.position.set(0, 0.13, 0);
-    rig.head.add(headMesh, helmMesh);
+    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.052, 0.06, 12), mats.skin);
+    neckMesh.position.y = 0.025;
+    const headGeo = new THREE.SphereGeometry(0.098, 20, 16);
+    headGeo.scale(0.88, 1.04, 0.94);
+    const headMesh = new THREE.Mesh(headGeo, mats.skin);
+    headMesh.position.y = 0.105;
+    const helmGeo = new THREE.SphereGeometry(0.104, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    helmGeo.scale(0.90, 1.02, 0.96);
+    const helmMesh = new THREE.Mesh(helmGeo, mats.helm);
+    helmMesh.position.set(0, 0.115, 0);
+    rig.head.add(neckMesh, headMesh, helmMesh);
 
     const buildLeg = (isLeft) => {
         const sign = isLeft ? 1 : -1;

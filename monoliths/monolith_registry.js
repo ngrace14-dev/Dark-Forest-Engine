@@ -6,7 +6,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "BETA MONOLITH (PHASE 2.6)",
     "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
     "version": "2.6.0-beta",
-    "stateSignature": "a618bc89cae95051",
+    "stateSignature": "24713cc73ef6b53d",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "DARK FOREST 64 (3D + 4K)",
     "genre": "64-Bit N64 / 4K UHD 3D Crime & Lore Action",
     "version": "0.1.0",
-    "stateSignature": "8f70ae71e5bb98f0",
+    "stateSignature": "740b6a6ac0cdb06a",
     "exportFile": "dark_forest_64.html"
   },
   {
@@ -25,7 +25,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "VOXEL WORLD",
     "genre": "3D Voxel Sandbox",
     "version": "0.1.0",
-    "stateSignature": "85b2612d0ab9470b",
+    "stateSignature": "7a20ce1d195507f7",
     "exportFile": "doom_voxel_world.html"
   },
   {
@@ -34,7 +34,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "FUEL CRISIS: SURVIVORS",
     "genre": "8-Bit Bullet-Hell Horde & Fuel Convoy",
     "version": "0.1.0",
-    "stateSignature": "b09d86a3203c9c03",
+    "stateSignature": "63586b32b5852ee8",
     "exportFile": "fuel_crisis.html"
   },
   {
@@ -43,7 +43,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "GRAND THEFT BARRIER FUEL",
     "genre": "8-Bit Zelda Grid & Fuel-Convoy Heist RPG",
     "version": "0.1.0",
-    "stateSignature": "213e05e0d67fb25e",
+    "stateSignature": "7c09ed2c3d860446",
     "exportFile": "grand_theft_barrier_fuel.html"
   },
   {
@@ -52,7 +52,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "IRON & AETHER",
     "genre": "Three.js 3D Sandbox Squad Manager",
     "version": "0.1.0",
-    "stateSignature": "37f29a4b413963a7",
+    "stateSignature": "c4461e42be26b97b",
     "exportFile": "iron_and_aether.html"
   },
   {
@@ -61,7 +61,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "KINEMATICS STUDIO (IK LAB)",
     "genre": "3D Procedural IK & Combat Movement Sandbox",
     "version": "1.0.0",
-    "stateSignature": "0d6aeb0070b6b803",
+    "stateSignature": "c72a3475c36a3e56",
     "exportFile": "kinematics_lab.html"
   },
   {
@@ -70,7 +70,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "RIG FORGE (.GLB PIPELINE)",
     "genre": "Internal 64-Bit Rigging, Image-to-3D & .GLB Asset Forge",
     "version": "0.2.0",
-    "stateSignature": "e86ca099e54b372a",
+    "stateSignature": "1b73614974c27708",
     "exportFile": "rig_forge.html"
   },
   {
@@ -88,7 +88,7 @@ export const MONOLITH_CATALOG = [
     "shortTitle": "TERRAIN FORGE (.GLB MAP)",
     "genre": "Internal 64-Bit Terrain Sculptor, Ramp Carve & .GLB Map Forge",
     "version": "0.1.0",
-    "stateSignature": "14422a90f562fef4",
+    "stateSignature": "f35e92a830af1f9a",
     "exportFile": "terrain_forge.html"
   }
 ];

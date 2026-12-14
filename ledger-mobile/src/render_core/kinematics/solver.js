@@ -4,13 +4,13 @@
 // ============================================================================
 
 export const KINEMATICS_CONSTANTS = Object.freeze({
-    LEG_L1: 0.43,
+    LEG_L1: 0.42,
     LEG_L2: 0.42,
-    ARM_L1: 0.28,
+    ARM_L1: 0.27,
     ARM_L2: 0.27,
     HIP_HALF_WIDTH: 0.105,
-    SHOULDER_HALF_WIDTH: 0.185,
-    REST_HIP_HEIGHT: 0.88
+    SHOULDER_HALF_WIDTH: 0.19,
+    REST_HIP_HEIGHT: 0.85
 });
 
 export function kClamp(val, min, max) {
@@ -102,11 +102,14 @@ export function snapFootState(foot, x, y, z, yaw = 0) {
     foot.stepProgress = 0;
 }
 
-export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn) {
+export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null) {
     const speed = velXZ.length();
+    const fwdDir = charFwd || new THREE.Vector3(Math.sin(bodyYaw), 0, Math.cos(bodyYaw));
     const homeOffset = charRight.clone().multiplyScalar(foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH);
-    const leadTime = (0.19 - 0.04 * crouchCurve) * strideScale;
-    const idealXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z).add(homeOffset).addScaledVector(velXZ, leadTime);
+    const maxLegReach = (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * (0.42 + 0.12 * runBlend - 0.10 * crouchCurve) * kClamp(strideScale, 0.75, 1.2);
+    const clampedLead = kClamp(speed * (0.20 - 0.04 * crouchCurve) * strideScale, 0, maxLegReach);
+    const velDir = speed > 1e-4 ? velXZ.clone().divideScalar(speed) : fwdDir;
+    const idealXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z).add(homeOffset).addScaledVector(velDir, clampedLead);
 
     if (!foot.isStepping) {
         foot.pos.copy(foot.plantedPos);
@@ -121,10 +124,10 @@ export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charR
         const yawError = Math.abs(kNormalizeAngle(bodyYaw - foot.plantedYaw));
         const relFromHip = new THREE.Vector3().subVectors(flatFoot, new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z));
         const crossedCenter = (relFromHip.dot(charRight) * foot.sign) < 0.035;
-        const baseThreshold = (0.23 + 0.14 * runBlend - 0.06 * crouchCurve) * strideScale;
+        const baseThreshold = kClamp((0.18 + 0.08 * runBlend - 0.04 * crouchCurve) * strideScale, 0.12, 0.30);
         const yawThreshold = foot.isPivotLeg ? 0.85 : 0.44;
         const wantsStep = distError > baseThreshold || yawError > yawThreshold || crossedCenter;
-        const canLaunch = !otherFoot.isStepping || (runBlend > 0.35 && otherFoot.stepProgress > 0.58);
+        const canLaunch = !otherFoot.isStepping || otherFoot.stepProgress > (runBlend > 0.35 ? 0.36 : 0.54);
 
         if (wantsStep && canLaunch) {
             foot.isStepping = true;
@@ -132,24 +135,39 @@ export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charR
             foot.startPos.copy(foot.plantedPos);
             foot.startYaw = foot.plantedYaw;
             const dur = (speed < 0.35 && Math.abs(yawVel) > 0.1)
-                ? 0.26
-                : kClamp((0.36 - 0.11 * runBlend) / Math.max(strideScale, 0.75), 0.19, 0.42);
+                ? 0.25
+                : kClamp((0.30 - 0.11 * runBlend) / Math.max(strideScale, 0.75), 0.14, 0.34);
             foot.stepDuration = dur;
             const predictedYaw = kNormalizeAngle(bodyYaw + yawVel * dur * 0.65);
             const predRight = new THREE.Vector3(Math.cos(predictedYaw), 0, -Math.sin(predictedYaw));
+            const speedBoostEst = speed > 0.1 ? kClamp(speed / 1.55, 0.95, 2.65) : 1.0;
+            const effectiveDur = dur / speedBoostEst;
+            const landingLead = kClamp(speed * (effectiveDur * 0.62 + 0.11 * strideScale), 0, maxLegReach);
             const landingXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
                 .addScaledVector(predRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
-                .addScaledVector(velXZ, dur * 0.54);
+                .addScaledVector(velDir, landingLead);
             const latCheck = new THREE.Vector3().subVectors(landingXZ, new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)).dot(predRight) * foot.sign;
             if (latCheck < 0.065) landingXZ.addScaledVector(predRight, foot.sign * (0.065 - latCheck));
             const groundY = sampleHeightFn(landingXZ.x, landingXZ.z);
             foot.targetPos.set(landingXZ.x, groundY, landingXZ.z);
             foot.targetYaw = predictedYaw;
             const dy = Math.max(0, groundY - foot.startPos.y);
-            foot.arcHeight = (0.085 + 0.095 * runBlend - 0.025 * crouchCurve) + dy * 0.65;
+            foot.arcHeight = (0.09 + 0.11 * runBlend - 0.025 * crouchCurve) + dy * 0.65;
         }
     } else {
-        const speedBoost = speed > 0.1 ? kClamp(speed / 1.9, 0.85, 1.55) : 1.0;
+        if (speed > 0.2) {
+            const speedBoostLive = kClamp(speed / 1.55, 0.95, 2.65);
+            const remTime = ((1 - kClamp(foot.stepProgress, 0, 1)) * foot.stepDuration) / speedBoostLive;
+            const liveLead = kClamp(speed * (remTime * 0.62 + 0.11 * strideScale), 0, maxLegReach);
+            const liveIdeal = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
+                .addScaledVector(charRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
+                .addScaledVector(velDir, liveLead);
+            const follow = 1 - Math.exp(-15.0 * dt);
+            foot.targetPos.x = foot.targetPos.x + (liveIdeal.x - foot.targetPos.x) * follow;
+            foot.targetPos.z = foot.targetPos.z + (liveIdeal.z - foot.targetPos.z) * follow;
+            foot.targetPos.y = sampleHeightFn(foot.targetPos.x, foot.targetPos.z);
+        }
+        const speedBoost = speed > 0.1 ? kClamp(speed / 1.55, 0.95, 2.65) : 1.0;
         foot.stepProgress += (dt * speedBoost) / foot.stepDuration;
         const t = kClamp(foot.stepProgress, 0, 1);
         const u = kSmoothstep(0, 1, t);
@@ -178,67 +196,66 @@ export function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footStat
 
     const footFwd = new THREE.Vector3(Math.sin(footState.yaw), 0, Math.cos(footState.yaw));
     const footRight = new THREE.Vector3(Math.cos(footState.yaw), 0, -Math.sin(footState.yaw));
-    const kneePole = charFwd.clone().lerp(footFwd, 0.55).normalize()
-        .addScaledVector(charRight, isLeft ? 0.08 : -0.08)
-        .add(new THREE.Vector3(0, 0.14, 0))
-        .normalize();
+    const kneeFwd = charFwd.clone().lerp(footFwd, 0.55).normalize();
+    const poleDir = kneeFwd.clone().multiplyScalar(0.88).addScaledVector(charRight, (isLeft ? 1 : -1) * 0.22).normalize();
 
-    const ik = solveTwoBoneIKWorld(THREE, hipWorldPos, footState.pos, KINEMATICS_CONSTANTS.LEG_L1, KINEMATICS_CONSTANTS.LEG_L2, kneePole);
-    const thighDir = new THREE.Vector3().subVectors(ik.midPos, hipWorldPos).normalize();
+    const ik = solveTwoBoneIKWorld(THREE, hipWorldPos, footState.pos, KINEMATICS_CONSTANTS.LEG_L1, KINEMATICS_CONSTANTS.LEG_L2, poleDir);
+    const thighDir = new THREE.Vector3().subVectors(ik.midPos, ik.rootPos).normalize();
     const shinDir = new THREE.Vector3().subVectors(ik.endPos, ik.midPos).normalize();
     const downAxis = new THREE.Vector3(0, -1, 0);
 
     const targetThighQuat = aimBoneInParentSpace(THREE, pelvisQuat, downAxis, thighDir);
-    const hipWorldQuat = pelvisQuat.clone().multiply(targetThighQuat);
-    const targetShinQuat = aimBoneInParentSpace(THREE, hipWorldQuat, downAxis, shinDir);
-    const shinWorldQuat = hipWorldQuat.clone().multiply(targetShinQuat);
+    safeSmoothed.thigh.slerp(targetThighQuat, slerpAlpha);
+    hipGroup.quaternion.copy(safeSmoothed.thigh);
 
-    const normal = sampleNormalFn(footState.pos.x, footState.pos.z);
-    const landBlend = footState.isStepping ? kSmoothstep(0.65, 1.0, footState.stepProgress) : 1.0;
-    const slopePitch = kClamp(Math.asin(kClamp(normal.dot(footFwd), -1, 1)) * 0.85 * landBlend, -0.45, 0.45);
-    const slopeRoll = kClamp(-Math.asin(kClamp(normal.dot(footRight), -1, 1)) * 0.5 * landBlend, -0.35, 0.35);
+    const thighWorldQuat = pelvisQuat.clone().multiply(safeSmoothed.thigh);
+    const targetShinQuat = aimBoneInParentSpace(THREE, thighWorldQuat, downAxis, shinDir);
+    safeSmoothed.shin.slerp(targetShinQuat, slerpAlpha);
+    shinGroup.quaternion.copy(safeSmoothed.shin);
 
-    let gaitPitch = 0;
+    const shinWorldQuat = thighWorldQuat.clone().multiply(safeSmoothed.shin);
+    const terrainNorm = sampleNormalFn(footState.pos.x, footState.pos.z);
+    const slopePitch = -Math.asin(kClamp(terrainNorm.dot(footFwd), -0.65, 0.65));
+    const slopeRoll = Math.asin(kClamp(terrainNorm.dot(footRight), -0.65, 0.65));
+
+    let gaitFootPitch = 0;
     if (footState.isStepping) {
-        const p = footState.stepProgress;
-        gaitPitch = p < 0.42 ? -0.24 * (1 - p / 0.42) : 0.25 * ((p - 0.42) / 0.58);
-    } else if (footState.isPivotLeg) {
-        gaitPitch = -0.06;
+        const t = kClamp(footState.stepProgress, 0, 1);
+        if (t < 0.38) gaitFootPitch = Math.sin((t / 0.38) * Math.PI) * 0.36;
+        else if (t > 0.65) gaitFootPitch = -kSmoothstep(0.65, 1.0, t) * 0.22;
     }
 
     const WORLD_UP = new THREE.Vector3(0, 1, 0);
-    const footYawQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, footState.yaw);
-    const footPitchQuat = new THREE.Quaternion().setFromAxisAngle(footRight, slopePitch + gaitPitch);
-    const footRollQuat = new THREE.Quaternion().setFromAxisAngle(footFwd, slopeRoll);
-    const footWorldQuat = new THREE.Quaternion().multiplyQuaternions(
-        footRollQuat,
-        new THREE.Quaternion().multiplyQuaternions(footPitchQuat, footYawQuat)
-    );
-    const targetFootQuat = shinWorldQuat.clone().invert().multiply(footWorldQuat);
+    const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
+    const LOCAL_FWD = new THREE.Vector3(0, 0, 1);
+    const worldFootQuat = new THREE.Quaternion()
+        .setFromAxisAngle(WORLD_UP, footState.yaw)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, slopePitch + gaitFootPitch))
+        .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, slopeRoll));
 
-    safeSmoothed.thigh.slerp(targetThighQuat, slerpAlpha);
-    safeSmoothed.shin.slerp(targetShinQuat, slerpAlpha);
+    const targetFootQuat = shinWorldQuat.clone().invert().multiply(worldFootQuat);
     safeSmoothed.foot.slerp(targetFootQuat, slerpAlpha);
-
-    hipGroup.quaternion.copy(safeSmoothed.thigh);
-    shinGroup.quaternion.copy(safeSmoothed.shin);
     footGroup.quaternion.copy(safeSmoothed.foot);
     return ik;
 }
 
 export function solveAndApplyArm(THREE, armGroup, shoulderWorldPos, handTargetWorld, poleDir, shoulderParentQuat, smoothedSet, slerpAlpha) {
+    const safeSmoothed = smoothedSet || {};
+    if (!safeSmoothed.upperArm) safeSmoothed.upperArm = new THREE.Quaternion();
+    if (!safeSmoothed.foreArm) safeSmoothed.foreArm = new THREE.Quaternion();
+
     const ik = solveTwoBoneIKWorld(THREE, shoulderWorldPos, handTargetWorld, KINEMATICS_CONSTANTS.ARM_L1, KINEMATICS_CONSTANTS.ARM_L2, poleDir);
-    const upperDir = new THREE.Vector3().subVectors(ik.midPos, shoulderWorldPos).normalize();
+    const upperDir = new THREE.Vector3().subVectors(ik.midPos, ik.rootPos).normalize();
     const foreDir = new THREE.Vector3().subVectors(ik.endPos, ik.midPos).normalize();
     const downAxis = new THREE.Vector3(0, -1, 0);
 
     const targetUpperQuat = aimBoneInParentSpace(THREE, shoulderParentQuat, downAxis, upperDir);
-    const upperWorldQuat = shoulderParentQuat.clone().multiply(targetUpperQuat);
-    const targetForeQuat = aimBoneInParentSpace(THREE, upperWorldQuat, downAxis, foreDir);
+    safeSmoothed.upperArm.slerp(targetUpperQuat, slerpAlpha);
+    armGroup.shoulder.quaternion.copy(safeSmoothed.upperArm);
 
-    smoothedSet.upperArm.slerp(targetUpperQuat, slerpAlpha);
-    smoothedSet.foreArm.slerp(targetForeQuat, slerpAlpha);
-    armGroup.shoulder.quaternion.copy(smoothedSet.upperArm);
-    armGroup.elbow.quaternion.copy(smoothedSet.foreArm);
+    const upperWorldQuat = shoulderParentQuat.clone().multiply(safeSmoothed.upperArm);
+    const targetForeQuat = aimBoneInParentSpace(THREE, upperWorldQuat, downAxis, foreDir);
+    safeSmoothed.foreArm.slerp(targetForeQuat, slerpAlpha);
+    armGroup.elbow.quaternion.copy(safeSmoothed.foreArm);
     return ik;
 }
