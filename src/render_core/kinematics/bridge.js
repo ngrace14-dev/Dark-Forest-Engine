@@ -10,6 +10,10 @@ import {
 import { STANCE_CONFIGS, WEAPON_CONFIGS, MotionRegistry } from './presets.js';
 import { buildStudioCharacterRig, updateStudioEquipmentVisibility } from './studio_rig_builder.js';
 import { stepDodgeManeuver, stepParkourManeuver } from './maneuvers.js';
+import {
+    createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage,
+    attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood
+} from './damage.js';
 
 export function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
@@ -54,6 +58,7 @@ export function createKinematicsController(THREE, opts = {}) {
         runBlend: 0,
         bothAirborne: false,
         enableAutoParkour: Boolean(opts.enableAutoParkour),
+        damage: createDamageState({ severThreshold: opts.severThreshold ?? -100 }),
         dodge: {
             active: false, kind: 'side', phase: 'drop', time: 0, duration: 1.15, dir: 1, baseYaw: 0,
             startPos: new THREE.Vector3(), anchorFootStart: new THREE.Vector3(), leadFootStart: new THREE.Vector3(),
@@ -153,6 +158,49 @@ export function createKinematicsController(THREE, opts = {}) {
             pk.ledgePos.set(pk.targetX, pk.ledgeY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, pk.wallZ + 0.52);
             pk.approachDur = kClamp((takeoffZ - pk.startPos.z) / 3.4, 0.24, 0.75);
             return true;
+        },
+        syncEquipmentFromLimbs() {
+            updateStudioEquipmentVisibility(rig, state);
+            const mob = computeMobilityModifiers(state.damage);
+            const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
+            if (!mob.canUseMainHand && !mob.canUseOffHand) {
+                rig.twoHandWeaponRoot.visible = false;
+                rig.oneHandWeaponRoot.visible = false;
+                rig.offHandRoot.visible = false;
+            } else if (wCfg.isTwoHand && !mob.canUseTwoHand) {
+                rig.twoHandWeaponRoot.visible = false;
+                if (mob.canUseMainHand && rig.oneHandMeshes.sword_1h) {
+                    rig.oneHandWeaponRoot.visible = true;
+                    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = (k === 'sword_1h'); });
+                }
+            } else if (!wCfg.isTwoHand && !mob.canUseMainHand) {
+                rig.oneHandWeaponRoot.visible = false;
+            }
+            if (!mob.canUseOffHand) rig.offHandRoot.visible = false;
+            return mob;
+        },
+        damageLimb(limbId, amount, dmgOpts = {}) {
+            const res = applyLimbDamage(THREE, rig, state.damage, limbId, amount, { scene: opts.scene, ...dmgOpts });
+            ctrl.syncEquipmentFromLimbs();
+            return res;
+        },
+        severLimb(limbId, severOpts = {}) {
+            const res = severLimb(THREE, rig, state.damage, limbId, { scene: opts.scene, ...severOpts });
+            ctrl.syncEquipmentFromLimbs();
+            return res;
+        },
+        attachProsthetic(limbId, tier = 'IRON_RUNIC') {
+            const res = attachProsthetic(THREE, rig, state.damage, limbId, tier);
+            ctrl.syncEquipmentFromLimbs();
+            return res;
+        },
+        cauterizeLimbs() {
+            const fixed = cauterizeAndBandageAll(state.damage);
+            ctrl.syncEquipmentFromLimbs();
+            return fixed;
+        },
+        getMobility() {
+            return computeMobilityModifiers(state.damage);
         }
     };
     ctrl._internals = { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD };
@@ -216,6 +264,8 @@ export function createKinematicsController(THREE, opts = {}) {
         state.crouchBlend += ((state.crouchEnabled ? 1 : 0) - state.crouchBlend) * (1 - Math.exp(-8.5 * clampedDt));
         const crouchCurve = kSmoothstep(0, 1, state.crouchBlend);
         state.crouchSprintBlend += (((state.crouchEnabled && isRunning && Math.abs(fwdInput) > 0.1) ? 1 : 0) - state.crouchSprintBlend) * (1 - Math.exp(-6.0 * clampedDt));
+        const mob = computeMobilityModifiers(state.damage);
+        const dmgL = state.damage.limbs;
         if (externalPos) {
             const dx = externalPos.x - state.pos.x, dz = externalPos.z - state.pos.z;
             if (Math.hypot(dx, dz) > 4.0) ctrl.snapTo(externalPos.x, externalPos.z, externalYaw ?? state.yaw);
@@ -237,10 +287,10 @@ export function createKinematicsController(THREE, opts = {}) {
             const cFwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
             const baseSpd = isRunning ? Math.max(state.targetSpeed, 3.5) : state.targetSpeed;
             const cCap = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(1.45, baseSpd, state.crouchSprintBlend) : THREE.MathUtils.lerp(1.45, 2.95, state.crouchSprintBlend);
-            const maxSpd = crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd;
-            state.vel.lerp(cFwd.clone().multiplyScalar(fwdInput * maxSpd + combo.lungeVel), moveAlpha);
+            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult;
+            state.vel.lerp(cFwd.clone().multiplyScalar(fwdInput * maxSpd + combo.lungeVel * mob.speedMult), moveAlpha);
             state.pos.addScaledVector(state.vel, clampedDt);
-            if (isTurn) {
+            if (isTurn && !mob.crawling) {
                 const pf = state.pivotFootSide === 'left' ? lFoot : rFoot;
                 const toC = new THREE.Vector3().subVectors(state.pos, pf.plantedPos); toC.y = 0;
                 if (toC.length() > 0.04) {
@@ -252,7 +302,7 @@ export function createKinematicsController(THREE, opts = {}) {
         const charFwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
         const charRight = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
         const speed = state.vel.length();
-        const runBlend = kSmoothstep(2.1, 3.6, speed) * (1.0 - crouchCurve * (state.crouchSprintMode === 'stay' ? 0.35 : (1.0 - state.crouchSprintBlend)));
+        const runBlend = (mob.crawling || mob.limpSide !== 0) ? 0 : kSmoothstep(2.1, 3.6, speed) * (1.0 - crouchCurve * (state.crouchSprintMode === 'stay' ? 0.35 : (1.0 - state.crouchSprintBlend)));
         state.runBlend = runBlend;
         if (speed > 0.12) {
             const strideLen = (1.15 + 0.55 * runBlend - 0.25 * crouchCurve) * state.strideScale;
@@ -266,27 +316,31 @@ export function createKinematicsController(THREE, opts = {}) {
         const feetMidX = (lFoot.pos.x + rFoot.pos.x) * 0.5, feetMidZ = (lFoot.pos.z + rFoot.pos.z) * 0.5;
         const lGroundY = lFoot.isStepping ? sampleHeight(lFoot.pos.x, lFoot.pos.z) : lFoot.plantedPos.y;
         const rGroundY = rFoot.isStepping ? sampleHeight(rFoot.pos.x, rFoot.pos.z) : rFoot.plantedPos.y;
-        const lowestFootY = Math.min(lGroundY, rGroundY);
+        const lowestFootY = mob.crawling ? sampleHeight(state.pos.x, state.pos.z) : Math.min(lGroundY, rGroundY);
         const targetHipLead = kClamp(state.vel.dot(charFwd) * 0.012, -0.02, 0.03) - crouchCurve * 0.045;
         state.currentHipLead += (targetHipLead - state.currentHipLead) * (1 - Math.exp(-10.0 * clampedDt));
-        const feetAlignWeight = THREE.MathUtils.lerp(0.45, 0.18, runBlend);
+        const feetAlignWeight = mob.crawling ? 0.0 : THREE.MathUtils.lerp(0.45, 0.18, runBlend);
         const alignedX = THREE.MathUtils.lerp(state.pos.x, feetMidX, feetAlignWeight) + charFwd.x * state.currentHipLead;
         const alignedZ = THREE.MathUtils.lerp(state.pos.z, feetMidZ, feetAlignWeight) + charFwd.z * state.currentHipLead;
-        const bothAirborne = lFoot.isStepping && rFoot.isStepping;
+        const bothAirborne = !mob.crawling && lFoot.isStepping && rFoot.isStepping;
         state.bothAirborne = bothAirborne;
         const walkBob = -0.028 * Math.pow(Math.sin(state.stridePhase), 2) * kClamp(speed / 1.8, 0, 1);
         const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(state.stridePhase))) * runBlend;
+        const limpDrop = mob.limpSide !== 0 ? -0.095 * Math.max(0, mob.limpSide * Math.sin(state.stridePhase)) * kClamp(speed / 0.8, 0.2, 1) : 0;
         const latShift = Math.sin(state.stridePhase) * 0.024 * kClamp(speed / 1.6, 0, 1) + (state.pivotFootSide === 'left' ? 0.035 : state.pivotFootSide === 'right' ? -0.035 : 0);
         const crouchHF = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(0.50, 0.96, state.crouchSprintBlend) : THREE.MathUtils.lerp(0.50, 0.56, state.crouchSprintBlend);
-        const effHipRest = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop - state.dodge.counterBlend * 0.08;
+        const effHipRest = mob.crawling
+            ? 0.25 + Math.sin(state.stridePhase) * 0.025
+            : (KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop - state.dodge.counterBlend * 0.08 + limpDrop);
         state.effectiveHipRest = effHipRest;
 
         const maxSafeY = lowestFootY + (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * 0.94;
-        const desiredPelvisY = Math.min(lowestFootY + effHipRest + walkBob + runSpring + comboHipDrop, maxSafeY);
+        const desiredPelvisY = mob.crawling ? (lowestFootY + effHipRest) : Math.min(lowestFootY + effHipRest + walkBob + runSpring + comboHipDrop, maxSafeY);
         const pelvisWorldPos = new THREE.Vector3(alignedX + charRight.x * latShift, desiredPelvisY, alignedZ + charRight.z * latShift);
         state.pelvisWorldPos.copy(pelvisWorldPos);
+        const crawlPitch = mob.crawling ? 0.62 : 0;
         const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, state.yaw + comboYawTorque * 0.45)
-            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, crouchCurve * 0.16 * (1 - 0.5 * state.crouchSprintBlend) + comboHipDrop * 0.35));
+            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, crawlPitch + crouchCurve * 0.16 * (1 - 0.5 * state.crouchSprintBlend) + comboHipDrop * 0.35));
         state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
         rig.pelvis.position.copy(pelvisWorldPos);
         rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
@@ -295,8 +349,8 @@ export function createKinematicsController(THREE, opts = {}) {
         updateFootStep(THREE, rFoot, lFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, state.strideScale, sampleHeight, charFwd);
         const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
         const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
-        solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, charFwd, charRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
-        solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, charFwd, charRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
+        if (!dmgL.L_LEG.severed) solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, charFwd, charRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
+        if (!dmgL.R_LEG.severed) solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, charFwd, charRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
 
         const fwdSpd = state.vel.dot(charFwd), latSpd = state.vel.dot(charRight);
         const tgtPitch = (stanceCfg.baseLean + kClamp(fwdSpd / 4.2, -0.06, 1.0) * stanceCfg.speedLean + weaponCfg.leanBias + crouchCurve * 0.24) * state.leanScale + comboTorsoPitch;
@@ -314,6 +368,8 @@ export function createKinematicsController(THREE, opts = {}) {
         return { crouchCurve, charFwd, charRight, speed, weaponCfg };
     }
     function solveArmsAndWeapons(slerpAlpha, { crouchCurve, charFwd, charRight, speed, weaponCfg }) {
+        const mob = computeMobilityModifiers(state.damage);
+        const dmgL = state.damage.limbs;
         const chestWorldPos = new THREE.Vector3(), chestWorldQuat = new THREE.Quaternion();
         rig.chest.getWorldPosition(chestWorldPos);
         rig.chest.getWorldQuaternion(chestWorldQuat);
@@ -325,7 +381,15 @@ export function createKinematicsController(THREE, opts = {}) {
         const combo = state.combo;
         let lHandTarget = new THREE.Vector3(), rHandTarget = new THREE.Vector3();
 
-        if (weaponCfg.isTwoHand) {
+        if (mob.crawling) {
+            const reachL = 0.34 + Math.sin(state.stridePhase) * 0.16 * moveAmp;
+            const reachR = 0.34 - Math.sin(state.stridePhase) * 0.16 * moveAmp;
+            const lCrawl = state.pos.clone().addScaledVector(charRight, 0.22).addScaledVector(charFwd, reachL);
+            const rCrawl = state.pos.clone().addScaledVector(charRight, -0.22).addScaledVector(charFwd, reachR);
+            lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
+            rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
+            lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
+        } else if (weaponCfg.isTwoHand && mob.canUseTwoHand) {
             const isLow = state.twoHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
             const isMelee2H = state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h';
             const readyOff = isMelee2H ? new THREE.Vector3(-0.08, 0.06, 0.34) : new THREE.Vector3(-0.06, 0.08, 0.30);
@@ -443,14 +507,15 @@ export function createKinematicsController(THREE, opts = {}) {
                 rig.offHandRoot.quaternion.copy(oQ);
             }
         }
-        solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
-        solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+        if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
+        if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
     }
     ctrl.stepFromInput = function stepFromInput(dt, { fwdInput = 0, turnInput = 0, isRunning = false } = {}) {
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-10.0 * clampedDt);
         const runActive = Boolean(isRunning || state.forceRun);
+        stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
 
         if (state.dodge.active) {
             stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
@@ -481,6 +546,7 @@ export function createKinematicsController(THREE, opts = {}) {
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-14.0 * clampedDt);
+        stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
         if (state.dodge.active) {
             stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
             return ctrl.getTelemetry();
@@ -505,8 +571,11 @@ export function createKinematicsController(THREE, opts = {}) {
     ctrl.getTelemetry = function getTelemetry() {
         const speed = state.vel.length();
         const crouchCurve = kSmoothstep(0, 1, state.crouchBlend);
+        const mob = computeMobilityModifiers(state.damage);
+        const dmgL = state.damage.limbs;
         let gaitLabel = 'Idle Stance';
-        if (state.parkour.active) {
+        if (mob.crawling) gaitLabel = speed > 0.1 ? 'Crawling (Limbs Lost)' : 'Downed Crawl';
+        else if (state.parkour.active) {
             const pkMap = { approach: 'Parkour: Approach', takeoff: 'Parkour: Launch Jump', wall_contact: 'Parkour: Wall Plant', wall_run: 'Parkour: Wall Run', ledge_climb: 'Parkour: Ledge Climb' };
             gaitLabel = pkMap[state.parkour.phase] || 'Parkour';
         } else if (state.dodge.active) {
@@ -514,7 +583,8 @@ export function createKinematicsController(THREE, opts = {}) {
                 ? { coil: 'Backstep: Rear Coil', launch: 'Backstep: Launch', airborne: 'Backstep: Airborne', brake: 'Backstep: Landing Brake', counter: 'Backstep: Counter-Ready' }
                 : { drop: 'Dodge: CoM Drop', slip: 'Dodge: Evasive Slip', spin: 'Dodge: Pivot & Spin', brake: 'Dodge: Recovery Brake', counter: 'Dodge: Counter-Ready' };
             gaitLabel = dgMap[state.dodge.phase] || 'Evasive Dodge';
-        } else if (state.dodge.counterBlend > 0.2) gaitLabel = 'Counter-Ready Stance';
+        } else if (mob.limpSide !== 0 && speed > 0.15) gaitLabel = mob.limpSide > 0 ? 'Limping (L Leg)' : 'Limping (R Leg)';
+        else if (state.dodge.counterBlend > 0.2) gaitLabel = 'Counter-Ready Stance';
         else if (state.combo.active) gaitLabel = `Action: ${state.combo.phase.toUpperCase()}`;
         else if (state.combo.stanceBlend > 0.2) gaitLabel = 'Active Combat Guard';
         else if (state.pivotFootSide !== 'none') gaitLabel = state.pivotFootSide === 'left' ? 'Pivot (L Plant)' : 'Pivot (R Plant)';
@@ -528,10 +598,11 @@ export function createKinematicsController(THREE, opts = {}) {
             pelvisPct: Math.round((state.effectiveHipRest / KINEMATICS_CONSTANTS.REST_HIP_HEIGHT) * 100),
             leanDeg: (state.currentTorsoPitch * (180 / Math.PI)).toFixed(1),
             hipLead: state.currentHipLead,
-            lFootLabel: lFoot.isStepping ? 'Swing' : (lFoot.isPivotLeg ? 'Pivot' : 'Plant'),
-            rFootLabel: rFoot.isStepping ? 'Swing' : (rFoot.isPivotLeg ? 'Pivot' : 'Plant'),
+            lFootLabel: dmgL.L_LEG.severed ? 'SEVERED' : (lFoot.isStepping ? 'Swing' : (lFoot.isPivotLeg ? 'Pivot' : 'Plant')),
+            rFootLabel: dmgL.R_LEG.severed ? 'SEVERED' : (rFoot.isStepping ? 'Swing' : (rFoot.isPivotLeg ? 'Pivot' : 'Plant')),
             crouchCurve,
-            runBlend: state.runBlend
+            runBlend: state.runBlend,
+            mobility: mob
         };
     };
 

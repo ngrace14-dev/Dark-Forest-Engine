@@ -218,7 +218,44 @@ const BetaUI = {
         subEl.textContent = `Carved: ${Object.values(GameState.bodyRunes).reduce((a, b) => a + b, 0)}/48 • Merkstave Inversions: ${GameState.merkstaveCount}`;
         const limbRow = document.createElement('div');
         limbRow.className = 'sub-card';
-        limbRow.innerHTML = `<div style="font-size:11px; color:#fca5a5; font-weight:700; margin-bottom:4px;">7-PART KENSHI LIMB STATUS</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${LIMB_KEYS.map(k => `<span class="badge">${k}: ${Math.round(GameState.limbs[k])}%</span>`).join('')}</div>`;
+        const kLimbs = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state?.damage?.limbs : null;
+        const badges = LIMB_KEYS.map(k => {
+            const ks = kLimbs?.[k];
+            const st = ks?.severed ? 'SEVERED [STUMP]' : (ks?.prosthetic ? `${ks.prosthetic}` : `${Math.round(GameState.limbs[k])}%`);
+            const col = ks?.severed ? '#f87171' : (ks?.prosthetic ? '#22d3ee' : '#e2e8f0');
+            return `<span class="badge" style="color:${col};">${k}: ${st}</span>`;
+        }).join('');
+        limbRow.innerHTML = `<div style="font-size:11px; color:#fca5a5; font-weight:700; margin-bottom:4px;">7-PART KENSHI LIMB STATUS (SEVER AT -100%)</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${badges}</div>`;
+        const limbActions = document.createElement('div');
+        limbActions.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
+        const cautBtn = document.createElement('button');
+        cautBtn.className = 'btn-ui';
+        cautBtn.textContent = 'CAUTERIZE & BANDAGE (5T)';
+        cautBtn.onclick = () => {
+            if (GameState.tallies < 5) { this.toast('Need 5 Tallies.'); return; }
+            GameState.tallies -= 5;
+            if (typeof World3D !== 'undefined' && World3D.playerKinematics) World3D.playerKinematics.cauterizeLimbs();
+            GameState.bleedingLimbs = 0;
+            BetaSFX.coin(); this.toast('Wounds cauterized & bandaged.'); this.renderModal();
+        };
+        limbActions.appendChild(cautBtn);
+        ['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG'].forEach(lk => {
+            const ks = kLimbs?.[lk];
+            if (ks?.severed || GameState.limbs[lk] <= -100) {
+                const pBtn = document.createElement('button');
+                pBtn.className = 'btn-ui cyan';
+                pBtn.textContent = `ATTACH IRON ${lk} (12T)`;
+                pBtn.onclick = () => {
+                    if (GameState.tallies < 12) { this.toast('Need 12 Tallies for Runic Iron Prosthetic.'); return; }
+                    GameState.tallies -= 12;
+                    GameState.limbs[lk] = 115;
+                    if (typeof World3D !== 'undefined' && World3D.playerKinematics) World3D.playerKinematics.attachProsthetic(lk, 'IRON_RUNIC');
+                    BetaSFX.carve(); this.toast(`Runic Iron Prosthetic fitted to ${lk}!`); this.renderModal();
+                };
+                limbActions.appendChild(pBtn);
+            }
+        });
+        limbRow.appendChild(limbActions);
         bodyEl.appendChild(limbRow);
 
         const grid = document.createElement('div');

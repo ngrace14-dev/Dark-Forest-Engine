@@ -443,6 +443,22 @@ const World3D = {
         if (this.playerKinematics) this.playerKinematics.triggerAction();
     },
 
+    applyPlayerLimbDamage(limbId, dmgAmount) {
+        if (!limbId || !GameState.limbs) return { severed: false };
+        const prev = GameState.limbs[limbId] ?? 100;
+        const next = Math.max(-100, prev - Math.abs(dmgAmount));
+        GameState.limbs[limbId] = next;
+        let res = { severed: false, limbId };
+        if (this.playerKinematics && typeof this.playerKinematics.damageLimb === 'function') {
+            res = this.playerKinematics.damageLimb(limbId, Math.abs(dmgAmount));
+            const mob = this.playerKinematics.getMobility();
+            GameState.bleedingLimbs = Math.round(mob.bleedingTotal);
+        } else if (prev > -100 && next <= -100) {
+            res.severed = true;
+        }
+        return res;
+    },
+
     updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
         this.playerMesh.position.set(GameState.x, 0, GameState.z);

@@ -88,6 +88,10 @@ try {
         if (!World3D.playerKinematics || World3D.playerRig?.name !== 'studio_seeker_rig') {
             throw new Error('Expected beta_monolith default player model to use studio_seeker_rig + KinematicsBridge');
         }
+        const limbRes = World3D.applyPlayerLimbDamage('L_LEG', 220);
+        if (!limbRes.severed || GameState.limbs.L_LEG > -100) {
+            throw new Error('Expected beta_monolith applyPlayerLimbDamage to sever L_LEG at <= -100');
+        }
     `, vmCtx);
 } catch (err) {
     console.error('WORLD3D VM ERROR:', err?.stack || err);

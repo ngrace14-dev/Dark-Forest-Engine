@@ -224,8 +224,9 @@ function stepSimulation(dt) {
         GameState._sprinting = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
+            const mobMult = (typeof World3D !== 'undefined' && World3D.playerKinematics?.getMobility) ? World3D.playerKinematics.getMobility().speedMult : 1.0;
             const sprint = GameState._sprinting ? 1.75 : 1.0;
-            const spd = 9.5 * sprint; // Proportionally scaled to doorway-height actors (0.42x scale -> ~6 body-lengths/sec)
+            const spd = 9.5 * sprint * mobMult; // Proportionally scaled to doorway-height actors + Kenshi limb mobility
             GameState.heading = Math.atan2(ix, iz);
             GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
             GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
@@ -263,7 +264,12 @@ function stepSimulation(dt) {
         const agEvts = NavigationAgendaSystem.stepAgendas(dt, GameState.x, GameState.z);
         for (const ev of agEvts) {
             if (ev.kind === 'SNITCHED') BetaUI.toast(`SNITCHED! ${ev.actor.name} reported you to ${ev.guard.name} (+35 Heat)`);
-            else if (ev.kind === 'GUARD_STRIKE') { BetaSFX.carve(); BetaUI.toast(`GUARD ${ev.guard.name} STRUCK YOU (-12 Vitae)!`); }
+            else if (ev.kind === 'GUARD_STRIKE') {
+                BetaSFX.carve();
+                const hitL = LIMB_KEYS[Math.floor(Math.random() * LIMB_KEYS.length)];
+                const lRes = (typeof World3D !== 'undefined' && World3D.applyPlayerLimbDamage) ? World3D.applyPlayerLimbDamage(hitL, 28) : { severed: false };
+                BetaUI.toast(lRes.severed ? `GUARD ${ev.guard.name} SEVERED YOUR ${hitL}!` : `GUARD ${ev.guard.name} STRUCK ${hitL} (-12 Vitae)!`);
+            }
         }
         WorldCollisionSystem.evaluateCollisions();
         const waveRes = ShiftWaveSystem.step(dt, GameState.x, GameState.z);
@@ -274,7 +280,12 @@ function stepSimulation(dt) {
         for (const te of thEvts) {
             if (te.kind === 'HUNTSMAN_SCORN') { BetaSFX.carve(); BetaUI.toast('THE HUNTSMAN & ORB STRUCK YOU TO 5% HP! 24h SCORN ACTIVE!'); }
             else if (te.kind === 'HUNTER_STOLE_CONTRACT') { BetaSFX.carve(); BetaUI.toast(`${te.threat.name} DROPPED YOU & STOLE YOUR CONTRACT!`); }
-            else if (te.kind === 'THREAT_STRIKE') { BetaSFX.carve(); BetaUI.toast(`${te.threat.name} hit you (-${te.dmg} Vitae)!`); }
+            else if (te.kind === 'THREAT_STRIKE') {
+                BetaSFX.carve();
+                const hitL = LIMB_KEYS[Math.floor(Math.random() * LIMB_KEYS.length)];
+                const lRes = (typeof World3D !== 'undefined' && World3D.applyPlayerLimbDamage) ? World3D.applyPlayerLimbDamage(hitL, (te.dmg || 14) * 2.2) : { severed: false };
+                BetaUI.toast(lRes.severed ? `${te.threat.name} SEVERED YOUR ${hitL}!` : `${te.threat.name} struck ${hitL} (-${te.dmg} Vitae)!`);
+            }
         }
     }
     MicroPhysicsAndVoid.rollPhaseShiftBreach();

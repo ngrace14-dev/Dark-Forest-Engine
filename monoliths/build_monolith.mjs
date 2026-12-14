@@ -240,7 +240,7 @@ function buildSharedRenderCoreChunk() {
         'palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js',
         'renderer_4k.js', 'rig_controller.js', 'structural_projection.js', 'tomographic_pipeline.js',
         'input_manager.js', 'runtime_loop.js', 'viewport_3d.js',
-        'kinematics/solver.js', 'kinematics/presets.js', 'kinematics/studio_rig_builder.js', 'kinematics/maneuvers.js', 'kinematics/bridge.js'
+        'kinematics/solver.js', 'kinematics/presets.js', 'kinematics/studio_rig_builder.js', 'kinematics/maneuvers.js', 'kinematics/damage.js', 'kinematics/bridge.js'
     ];
     const stripEsm = (src) => src
         .replace(/\r\n/g, '\n')
@@ -259,7 +259,7 @@ function buildSharedRenderCoreChunk() {
         'const PAL = NES_CRIMSON_PALETTE;',
         ...parts.slice(1),
         assetRegSrc,
-        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
+        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
         '})();',
         'const RendererCore = DarkForestRenderCore.RendererCore;',
         'const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;',
@@ -272,7 +272,7 @@ function buildSharedRenderCoreChunk() {
         'const Viewport3DCore = DarkForestRenderCore.Viewport3DCore;',
         'const CameraRig3D = DarkForestRenderCore.CameraRig3D;',
         'const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;',
-        'const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;',
+        'const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;',
         'const AssetRegistry = DarkForestRenderCore.AssetRegistry;',
         'const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;',
         'const StructuralProjection = DarkForestRenderCore.StructuralProjection;',

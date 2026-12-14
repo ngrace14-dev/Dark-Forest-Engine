@@ -5,18 +5,18 @@ TITLE: DARK FOREST 64 // .GLB CHARACTER, BEAST & RIG FORGE
 VERSION: 0.2.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: asset_pipeline (exports .GLB + manifest for dark_forest_64 & render_core)
-STATE_SIGNATURE: 1b73614974c27708
+STATE_SIGNATURE: 11eea0b1e2df7f95
 MODULES:
   - 00_three_offline_bundle.js   | L0476..L81185 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81187..L93928 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93930..L97454 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_palette_and_presets.js    | L97456..L97525 | PaletteManager, 18 Aethelgard presets (Humanoids, Quadrupeds, Arachnids, Dragons, Props) & forgeState
-  - 02_viewport_and_atlas.js     | L97527..L97646 | Three.js viewport, dual 480x270 Bayer Dither & 4K UHD pipeline, studio guides & 64x64 NearestFilter UV painter
-  - 03_multi_chassis_builder.js  | L97648..L97996 | Non-indexed flat-shaded mesh merger & procedural Humanoid, Quadruped, Arachnid, Dragon & Prop builders
-  - 04_image_to_3d_reconstructor.js | L97998..L98130 | Local 2D-to-3D Silhouette Distance-Field Inflation + Auto-Slice & Palette/Proportion Transfer engine
-  - 05_weapons_telemetry_and_export.js | L98132..L98267 | blade_anchor weapons, animateChassis test bench, .GLB binary exporter, Manifest JSON & Blender 4.x Python generator
-  - 06_external_validator_and_ui.js | L98269..L98626 | External .GLB validator/auto-fixer, nodeMap inspector, UI event bindings & 60fps render loop
-  - 07_capital_upres.js          | L98628..L98664 | 64-Bit Capital Blueprint Structural Projection (Stage 1-3, Ruin Pass & .GLB Sector Export)
+  - 00_shared_render_core.js     | L93930..L97817 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 01_palette_and_presets.js    | L97819..L97888 | PaletteManager, 18 Aethelgard presets (Humanoids, Quadrupeds, Arachnids, Dragons, Props) & forgeState
+  - 02_viewport_and_atlas.js     | L97890..L98009 | Three.js viewport, dual 480x270 Bayer Dither & 4K UHD pipeline, studio guides & 64x64 NearestFilter UV painter
+  - 03_multi_chassis_builder.js  | L98011..L98359 | Non-indexed flat-shaded mesh merger & procedural Humanoid, Quadruped, Arachnid, Dragon & Prop builders
+  - 04_image_to_3d_reconstructor.js | L98361..L98493 | Local 2D-to-3D Silhouette Distance-Field Inflation + Auto-Slice & Palette/Proportion Transfer engine
+  - 05_weapons_telemetry_and_export.js | L98495..L98630 | blade_anchor weapons, animateChassis test bench, .GLB binary exporter, Manifest JSON & Blender 4.x Python generator
+  - 06_external_validator_and_ui.js | L98632..L98989 | External .GLB validator/auto-fixer, nodeMap inspector, UI event bindings & 60fps render loop
+  - 07_capital_upres.js          | L98991..L99027 | 64-Bit Capital Blueprint Structural Projection (Stage 1-3, Ruin Pass & .GLB Sector Export)
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -96722,11 +96722,307 @@ function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     }
     return true;
 }
+// -- kinematics/damage.js --
+// ============================================================================
+// Dark Forest Engine - Modular Kinematics: Kenshi-Style Limb Loss & Prosthetics
+// File: src/render_core/kinematics/damage.js
+// ============================================================================
+
+
+const SEVERABLE_LIMBS = Object.freeze(['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
+const ALL_LIMB_ZONES = Object.freeze(['HEAD', 'CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
+
+function createDamageState(opts = {}) {
+    const severThreshold = opts.severThreshold ?? -100;
+    const limbs = {};
+    for (const k of ALL_LIMB_ZONES) {
+        limbs[k] = {
+            hp: 100,
+            maxHp: 100,
+            bleeding: 0,
+            severed: false,
+            prosthetic: null, // null | 'IRON_RUNIC' | 'SHADOW_CARBON'
+            cauterized: false
+        };
+    }
+    return {
+        severThreshold,
+        limbs,
+        droppedLimbs: [],
+        bloodParticles: [],
+        stumpMeshes: {},
+        prostheticMeshes: {}
+    };
+}
+
+function computeMobilityModifiers(dmgState) {
+    if (!dmgState || !dmgState.limbs) {
+        return { speedMult: 1.0, limpSide: 0, crawling: false, canUseTwoHand: true, canUseMainHand: true, canUseOffHand: true, bleedingTotal: 0 };
+    }
+    const L = dmgState.limbs;
+    const lLegOk = !L.L_LEG.severed && (L.L_LEG.hp > 0 || Boolean(L.L_LEG.prosthetic));
+    const rLegOk = !L.R_LEG.severed && (L.R_LEG.hp > 0 || Boolean(L.R_LEG.prosthetic));
+    const lArmOk = !L.L_ARM.severed && (L.L_ARM.hp > 0 || Boolean(L.L_ARM.prosthetic));
+    const rArmOk = !L.R_ARM.severed && (L.R_ARM.hp > 0 || Boolean(L.R_ARM.prosthetic));
+
+    let speedMult = 1.0;
+    let limpSide = 0;
+    let crawling = false;
+
+    if (!lLegOk && !rLegOk) {
+        crawling = true;
+        speedMult = (lArmOk || rArmOk) ? 0.32 : 0.14;
+    } else if (!lLegOk || !rLegOk) {
+        limpSide = !lLegOk ? 1 : -1;
+        const worstHp = !lLegOk ? L.L_LEG.hp : L.R_LEG.hp;
+        speedMult = L[!lLegOk ? 'L_LEG' : 'R_LEG'].severed ? 0.48 : kClamp(0.55 + (worstHp / 200) * 0.15, 0.45, 0.72);
+    }
+
+    const lProstMult = L.L_LEG.prosthetic === 'SHADOW_CARBON' ? 1.12 : 1.0;
+    const rProstMult = L.R_LEG.prosthetic === 'SHADOW_CARBON' ? 1.12 : 1.0;
+    speedMult *= Math.max(lProstMult, rProstMult);
+
+    let bleedingTotal = 0;
+    for (const k of ALL_LIMB_ZONES) bleedingTotal += L[k].bleeding || 0;
+
+    return {
+        speedMult,
+        limpSide,
+        crawling,
+        canUseTwoHand: lArmOk && rArmOk,
+        canUseMainHand: rArmOk,
+        canUseOffHand: lArmOk,
+        bleedingTotal
+    };
+}
+
+function buildStumpMesh(THREE, limbId) {
+    if (!THREE) return null;
+    const grp = new THREE.Group();
+    grp.name = `stump_${limbId}`;
+    const isLeg = limbId === 'L_LEG' || limbId === 'R_LEG';
+    const r = isLeg ? 0.056 : 0.044;
+    const len = isLeg ? 0.14 : 0.11;
+    const bandage = new THREE.Mesh(
+        new THREE.CylinderGeometry(r, r * 0.86, len, 10),
+        new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.9 })
+    );
+    bandage.position.y = -len * 0.5;
+    const wound = new THREE.Mesh(
+        new THREE.SphereGeometry(r * 0.85, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45 })
+    );
+    wound.position.y = -len;
+    grp.add(bandage, wound);
+    return grp;
+}
+
+function buildSeveredLimbDropMesh(THREE, limbId, mats = {}) {
+    if (!THREE) return null;
+    const grp = new THREE.Group();
+    grp.name = `dropped_${limbId}`;
+    const isLeg = limbId === 'L_LEG' || limbId === 'R_LEG';
+    const L1 = isLeg ? KINEMATICS_CONSTANTS.LEG_L1 : KINEMATICS_CONSTANTS.ARM_L1;
+    const L2 = isLeg ? KINEMATICS_CONSTANTS.LEG_L2 : KINEMATICS_CONSTANTS.ARM_L2;
+    const matMain = isLeg ? (mats.pants || new THREE.MeshStandardMaterial({ color: 0x1e293b })) : (mats.tunic || new THREE.MeshStandardMaterial({ color: 0x3b5949 }));
+    const matTip = isLeg ? (mats.boot || new THREE.MeshStandardMaterial({ color: 0x0f172a })) : (mats.skin || new THREE.MeshStandardMaterial({ color: 0xd6b49c }));
+    const matBlood = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.4 });
+
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(isLeg ? 0.052 : 0.04, 8, 6), matBlood);
+    const seg1 = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.10 : 0.08, L1, isLeg ? 0.10 : 0.08), matMain);
+    seg1.position.y = -L1 * 0.5;
+    const seg2 = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.088 : 0.072, L2, isLeg ? 0.09 : 0.072), matMain);
+    seg2.position.set(0, -L1 - L2 * 0.45, 0.05);
+    seg2.rotation.x = 0.25;
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.095 : 0.068, 0.065, isLeg ? 0.20 : 0.07), matTip);
+    tip.position.set(0, -L1 - L2, isLeg ? 0.09 : 0.08);
+
+    grp.add(cap, seg1, seg2, tip);
+    grp.traverse((ch) => { if (ch.isMesh) { ch.castShadow = true; ch.receiveShadow = true; } });
+    return grp;
+}
+
+function resolveLimbSocket(rig, limbId) {
+    if (!rig) return null;
+    if (limbId === 'L_ARM') return { group: rig.leftArm?.shoulder, parent: rig.chest, offset: [KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.22, 0] };
+    if (limbId === 'R_ARM') return { group: rig.rightArm?.shoulder, parent: rig.chest, offset: [-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.22, 0] };
+    if (limbId === 'L_LEG') return { group: rig.lHip, parent: rig.pelvis, offset: [KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0] };
+    if (limbId === 'R_LEG') return { group: rig.rHip, parent: rig.pelvis, offset: [-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0] };
+    return null;
+}
+
+function severLimb(THREE, rig, dmgState, limbId, opts = {}) {
+    if (!dmgState || !SEVERABLE_LIMBS.includes(limbId)) return { severed: false, reason: 'NON_SEVERABLE' };
+    const slot = dmgState.limbs[limbId];
+    if (!slot || slot.severed) return { severed: false, reason: 'ALREADY_SEVERED' };
+
+    slot.severed = true;
+    slot.hp = Math.min(slot.hp, dmgState.severThreshold);
+    slot.bleeding = opts.cauterized ? 0 : (slot.bleeding + 3.5);
+    slot.cauterized = Boolean(opts.cauterized);
+
+    if (slot.prosthetic && dmgState.prostheticMeshes[limbId]) {
+        dmgState.prostheticMeshes[limbId].visible = false;
+        slot.prosthetic = null;
+    }
+
+    const socket = resolveLimbSocket(rig, limbId);
+    const dropWorldPos = THREE ? new THREE.Vector3() : { x: 0, y: 0.8, z: 0 };
+    if (socket?.group) {
+        if (typeof socket.group.getWorldPosition === 'function' && THREE) {
+            socket.group.getWorldPosition(dropWorldPos);
+        }
+        socket.group.visible = false;
+    }
+
+    if (THREE && socket?.parent && !dmgState.stumpMeshes[limbId]) {
+        const stump = buildStumpMesh(THREE, limbId);
+        stump.position.set(...socket.offset);
+        socket.parent.add(stump);
+        dmgState.stumpMeshes[limbId] = stump;
+    } else if (dmgState.stumpMeshes[limbId]) {
+        dmgState.stumpMeshes[limbId].visible = true;
+    }
+
+    let droppedEntry = null;
+    if (THREE && opts.scene) {
+        const dropMesh = buildSeveredLimbDropMesh(THREE, limbId, rig?.materials);
+        dropMesh.position.copy(dropWorldPos);
+        opts.scene.add(dropMesh);
+        const sideSign = (limbId === 'L_ARM' || limbId === 'L_LEG') ? 1 : -1;
+        droppedEntry = {
+            limbId,
+            mesh: dropMesh,
+            vel: new THREE.Vector3(sideSign * (1.2 + Math.random() * 0.8), 2.4 + Math.random() * 0.9, (Math.random() - 0.5) * 1.4),
+            rotVel: new THREE.Vector3(4.5, 3.0 * sideSign, 5.2),
+            settled: false
+        };
+        dmgState.droppedLimbs.push(droppedEntry);
+
+        const bGeo = new THREE.BoxGeometry(0.032, 0.032, 0.032);
+        const bMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c });
+        for (let i = 0; i < 12; i++) {
+            const bm = new THREE.Mesh(bGeo, bMat);
+            bm.position.copy(dropWorldPos);
+            opts.scene.add(bm);
+            dmgState.bloodParticles.push({
+                mesh: bm,
+                vel: new THREE.Vector3(sideSign * (0.8 + Math.random() * 1.8), 1.6 + Math.random() * 2.2, (Math.random() - 0.5) * 2.0),
+                life: 0.65 + Math.random() * 0.35
+            });
+        }
+    }
+
+    return { severed: true, limbId, slot, droppedEntry, mobility: computeMobilityModifiers(dmgState) };
+}
+function applyLimbDamage(THREE, rig, dmgState, limbId, amount, opts = {}) {
+    const slot = dmgState?.limbs?.[limbId];
+    if (!slot) return { hit: false };
+    slot.hp = kClamp(slot.hp - Math.abs(amount), -125, slot.maxHp);
+    if (amount >= 14 && !slot.cauterized) slot.bleeding = Math.min(10, slot.bleeding + amount * 0.08);
+    if (!slot.severed && SEVERABLE_LIMBS.includes(limbId) && slot.hp <= dmgState.severThreshold) {
+        const res = severLimb(THREE, rig, dmgState, limbId, opts);
+        return { hit: true, severed: res.severed, limbId, slot, mobility: res.mobility };
+    }
+    return { hit: true, severed: false, limbId, slot, mobility: computeMobilityModifiers(dmgState) };
+}
+
+function attachProsthetic(THREE, rig, dmgState, limbId, tier = 'IRON_RUNIC') {
+    const slot = dmgState?.limbs?.[limbId];
+    if (!slot || !SEVERABLE_LIMBS.includes(limbId)) return { ok: false, reason: 'INVALID_LIMB' };
+    slot.severed = false;
+    slot.prosthetic = tier === 'RESTORE_FLESH' ? null : tier;
+    slot.hp = tier === 'SHADOW_CARBON' ? 140 : (tier === 'IRON_RUNIC' ? 115 : 100);
+    slot.maxHp = slot.hp;
+    slot.bleeding = 0;
+    slot.cauterized = true;
+
+    if (dmgState.stumpMeshes[limbId]) dmgState.stumpMeshes[limbId].visible = false;
+    const socket = resolveLimbSocket(rig, limbId);
+    if (socket?.group) {
+        socket.group.visible = true;
+        if (THREE) {
+            socket.group.traverse((ch) => {
+                if (!ch.isMesh) return;
+                if (!ch.userData._origMat) ch.userData._origMat = ch.material;
+                if (tier === 'RESTORE_FLESH') {
+                    ch.material = ch.userData._origMat;
+                } else {
+                    if (!dmgState.prostheticMeshes[tier]) {
+                        dmgState.prostheticMeshes[tier] = new THREE.MeshStandardMaterial({
+                            color: tier === 'SHADOW_CARBON' ? 0x1e293b : 0x94a3b8,
+                            emissive: tier === 'SHADOW_CARBON' ? 0x0e7490 : 0x0284c7,
+                            emissiveIntensity: 0.25,
+                            roughness: 0.28,
+                            metalness: 0.88
+                        });
+                    }
+                    ch.material = dmgState.prostheticMeshes[tier];
+                }
+            });
+        }
+    }
+    return { ok: true, limbId, tier, mobility: computeMobilityModifiers(dmgState) };
+}
+
+function cauterizeAndBandageAll(dmgState) {
+    if (!dmgState?.limbs) return 0;
+    let fixed = 0;
+    for (const k of ALL_LIMB_ZONES) {
+        const s = dmgState.limbs[k];
+        if (s.bleeding > 0) { s.bleeding = 0; s.cauterized = true; fixed++; }
+        if (!s.severed && s.hp < s.maxHp) s.hp = Math.min(s.maxHp, s.hp + 35);
+    }
+    return fixed;
+}
+
+function stepDroppedLimbsAndBlood(dt, dmgState, sampleHeightFn = () => 0, scene = null) {
+    if (!dmgState) return;
+    for (let i = 0; i < dmgState.droppedLimbs.length; i++) {
+        const d = dmgState.droppedLimbs[i];
+        if (d.settled || !d.mesh) continue;
+        d.vel.y -= 9.8 * dt;
+        d.mesh.position.addScaledVector(d.vel, dt);
+        d.mesh.rotation.x += d.rotVel.x * dt;
+        d.mesh.rotation.y += d.rotVel.y * dt;
+        d.mesh.rotation.z += d.rotVel.z * dt;
+        const gy = sampleHeightFn(d.mesh.position.x, d.mesh.position.z) + 0.06;
+        if (d.mesh.position.y <= gy) {
+            d.mesh.position.y = gy;
+            if (Math.abs(d.vel.y) > 0.7) {
+                d.vel.y = -d.vel.y * 0.32;
+                d.vel.x *= 0.55; d.vel.z *= 0.55;
+                d.rotVel.multiplyScalar(0.5);
+            } else {
+                d.vel.set(0, 0, 0); d.rotVel.set(0, 0, 0);
+                d.mesh.rotation.x = Math.PI * 0.5;
+                d.settled = true;
+            }
+        }
+    }
+    for (let i = dmgState.bloodParticles.length - 1; i >= 0; i--) {
+        const p = dmgState.bloodParticles[i];
+        p.life -= dt;
+        p.vel.y -= 9.8 * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        if (p.life <= 0) {
+            if (scene && p.mesh?.parent) scene.remove(p.mesh);
+            else if (p.mesh) p.mesh.visible = false;
+            dmgState.bloodParticles.splice(i, 1);
+        }
+    }
+}
+
+const DamageRegistry = {
+    SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers,
+    severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood
+};
 // -- kinematics/bridge.js --
 // ============================================================================
 // Dark Forest Engine - Modular Kinematics Bridge & MotionRegistry Binding
 // File: src/render_core/kinematics/bridge.js
 // ============================================================================
+
 
 
 
@@ -96775,6 +97071,7 @@ function createKinematicsController(THREE, opts = {}) {
         runBlend: 0,
         bothAirborne: false,
         enableAutoParkour: Boolean(opts.enableAutoParkour),
+        damage: createDamageState({ severThreshold: opts.severThreshold ?? -100 }),
         dodge: {
             active: false, kind: 'side', phase: 'drop', time: 0, duration: 1.15, dir: 1, baseYaw: 0,
             startPos: new THREE.Vector3(), anchorFootStart: new THREE.Vector3(), leadFootStart: new THREE.Vector3(),
@@ -96874,6 +97171,49 @@ function createKinematicsController(THREE, opts = {}) {
             pk.ledgePos.set(pk.targetX, pk.ledgeY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, pk.wallZ + 0.52);
             pk.approachDur = kClamp((takeoffZ - pk.startPos.z) / 3.4, 0.24, 0.75);
             return true;
+        },
+        syncEquipmentFromLimbs() {
+            updateStudioEquipmentVisibility(rig, state);
+            const mob = computeMobilityModifiers(state.damage);
+            const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
+            if (!mob.canUseMainHand && !mob.canUseOffHand) {
+                rig.twoHandWeaponRoot.visible = false;
+                rig.oneHandWeaponRoot.visible = false;
+                rig.offHandRoot.visible = false;
+            } else if (wCfg.isTwoHand && !mob.canUseTwoHand) {
+                rig.twoHandWeaponRoot.visible = false;
+                if (mob.canUseMainHand && rig.oneHandMeshes.sword_1h) {
+                    rig.oneHandWeaponRoot.visible = true;
+                    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = (k === 'sword_1h'); });
+                }
+            } else if (!wCfg.isTwoHand && !mob.canUseMainHand) {
+                rig.oneHandWeaponRoot.visible = false;
+            }
+            if (!mob.canUseOffHand) rig.offHandRoot.visible = false;
+            return mob;
+        },
+        damageLimb(limbId, amount, dmgOpts = {}) {
+            const res = applyLimbDamage(THREE, rig, state.damage, limbId, amount, { scene: opts.scene, ...dmgOpts });
+            ctrl.syncEquipmentFromLimbs();
+            return res;
+        },
+        severLimb(limbId, severOpts = {}) {
+            const res = severLimb(THREE, rig, state.damage, limbId, { scene: opts.scene, ...severOpts });
+            ctrl.syncEquipmentFromLimbs();
+            return res;
+        },
+        attachProsthetic(limbId, tier = 'IRON_RUNIC') {
+            const res = attachProsthetic(THREE, rig, state.damage, limbId, tier);
+            ctrl.syncEquipmentFromLimbs();
+            return res;
+        },
+        cauterizeLimbs() {
+            const fixed = cauterizeAndBandageAll(state.damage);
+            ctrl.syncEquipmentFromLimbs();
+            return fixed;
+        },
+        getMobility() {
+            return computeMobilityModifiers(state.damage);
         }
     };
     ctrl._internals = { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD };
@@ -96937,6 +97277,8 @@ function createKinematicsController(THREE, opts = {}) {
         state.crouchBlend += ((state.crouchEnabled ? 1 : 0) - state.crouchBlend) * (1 - Math.exp(-8.5 * clampedDt));
         const crouchCurve = kSmoothstep(0, 1, state.crouchBlend);
         state.crouchSprintBlend += (((state.crouchEnabled && isRunning && Math.abs(fwdInput) > 0.1) ? 1 : 0) - state.crouchSprintBlend) * (1 - Math.exp(-6.0 * clampedDt));
+        const mob = computeMobilityModifiers(state.damage);
+        const dmgL = state.damage.limbs;
         if (externalPos) {
             const dx = externalPos.x - state.pos.x, dz = externalPos.z - state.pos.z;
             if (Math.hypot(dx, dz) > 4.0) ctrl.snapTo(externalPos.x, externalPos.z, externalYaw ?? state.yaw);
@@ -96958,10 +97300,10 @@ function createKinematicsController(THREE, opts = {}) {
             const cFwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
             const baseSpd = isRunning ? Math.max(state.targetSpeed, 3.5) : state.targetSpeed;
             const cCap = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(1.45, baseSpd, state.crouchSprintBlend) : THREE.MathUtils.lerp(1.45, 2.95, state.crouchSprintBlend);
-            const maxSpd = crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd;
-            state.vel.lerp(cFwd.clone().multiplyScalar(fwdInput * maxSpd + combo.lungeVel), moveAlpha);
+            const maxSpd = (crouchCurve > 0.05 ? THREE.MathUtils.lerp(baseSpd, cCap, crouchCurve) : baseSpd) * mob.speedMult;
+            state.vel.lerp(cFwd.clone().multiplyScalar(fwdInput * maxSpd + combo.lungeVel * mob.speedMult), moveAlpha);
             state.pos.addScaledVector(state.vel, clampedDt);
-            if (isTurn) {
+            if (isTurn && !mob.crawling) {
                 const pf = state.pivotFootSide === 'left' ? lFoot : rFoot;
                 const toC = new THREE.Vector3().subVectors(state.pos, pf.plantedPos); toC.y = 0;
                 if (toC.length() > 0.04) {
@@ -96973,7 +97315,7 @@ function createKinematicsController(THREE, opts = {}) {
         const charFwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
         const charRight = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
         const speed = state.vel.length();
-        const runBlend = kSmoothstep(2.1, 3.6, speed) * (1.0 - crouchCurve * (state.crouchSprintMode === 'stay' ? 0.35 : (1.0 - state.crouchSprintBlend)));
+        const runBlend = (mob.crawling || mob.limpSide !== 0) ? 0 : kSmoothstep(2.1, 3.6, speed) * (1.0 - crouchCurve * (state.crouchSprintMode === 'stay' ? 0.35 : (1.0 - state.crouchSprintBlend)));
         state.runBlend = runBlend;
         if (speed > 0.12) {
             const strideLen = (1.15 + 0.55 * runBlend - 0.25 * crouchCurve) * state.strideScale;
@@ -96987,27 +97329,31 @@ function createKinematicsController(THREE, opts = {}) {
         const feetMidX = (lFoot.pos.x + rFoot.pos.x) * 0.5, feetMidZ = (lFoot.pos.z + rFoot.pos.z) * 0.5;
         const lGroundY = lFoot.isStepping ? sampleHeight(lFoot.pos.x, lFoot.pos.z) : lFoot.plantedPos.y;
         const rGroundY = rFoot.isStepping ? sampleHeight(rFoot.pos.x, rFoot.pos.z) : rFoot.plantedPos.y;
-        const lowestFootY = Math.min(lGroundY, rGroundY);
+        const lowestFootY = mob.crawling ? sampleHeight(state.pos.x, state.pos.z) : Math.min(lGroundY, rGroundY);
         const targetHipLead = kClamp(state.vel.dot(charFwd) * 0.012, -0.02, 0.03) - crouchCurve * 0.045;
         state.currentHipLead += (targetHipLead - state.currentHipLead) * (1 - Math.exp(-10.0 * clampedDt));
-        const feetAlignWeight = THREE.MathUtils.lerp(0.45, 0.18, runBlend);
+        const feetAlignWeight = mob.crawling ? 0.0 : THREE.MathUtils.lerp(0.45, 0.18, runBlend);
         const alignedX = THREE.MathUtils.lerp(state.pos.x, feetMidX, feetAlignWeight) + charFwd.x * state.currentHipLead;
         const alignedZ = THREE.MathUtils.lerp(state.pos.z, feetMidZ, feetAlignWeight) + charFwd.z * state.currentHipLead;
-        const bothAirborne = lFoot.isStepping && rFoot.isStepping;
+        const bothAirborne = !mob.crawling && lFoot.isStepping && rFoot.isStepping;
         state.bothAirborne = bothAirborne;
         const walkBob = -0.028 * Math.pow(Math.sin(state.stridePhase), 2) * kClamp(speed / 1.8, 0, 1);
         const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(state.stridePhase))) * runBlend;
+        const limpDrop = mob.limpSide !== 0 ? -0.095 * Math.max(0, mob.limpSide * Math.sin(state.stridePhase)) * kClamp(speed / 0.8, 0.2, 1) : 0;
         const latShift = Math.sin(state.stridePhase) * 0.024 * kClamp(speed / 1.6, 0, 1) + (state.pivotFootSide === 'left' ? 0.035 : state.pivotFootSide === 'right' ? -0.035 : 0);
         const crouchHF = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(0.50, 0.96, state.crouchSprintBlend) : THREE.MathUtils.lerp(0.50, 0.56, state.crouchSprintBlend);
-        const effHipRest = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop - state.dodge.counterBlend * 0.08;
+        const effHipRest = mob.crawling
+            ? 0.25 + Math.sin(state.stridePhase) * 0.025
+            : (KINEMATICS_CONSTANTS.REST_HIP_HEIGHT * THREE.MathUtils.lerp(1.0, crouchHF, crouchCurve) - stanceCfg.hipDrop - state.dodge.counterBlend * 0.08 + limpDrop);
         state.effectiveHipRest = effHipRest;
 
         const maxSafeY = lowestFootY + (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * 0.94;
-        const desiredPelvisY = Math.min(lowestFootY + effHipRest + walkBob + runSpring + comboHipDrop, maxSafeY);
+        const desiredPelvisY = mob.crawling ? (lowestFootY + effHipRest) : Math.min(lowestFootY + effHipRest + walkBob + runSpring + comboHipDrop, maxSafeY);
         const pelvisWorldPos = new THREE.Vector3(alignedX + charRight.x * latShift, desiredPelvisY, alignedZ + charRight.z * latShift);
         state.pelvisWorldPos.copy(pelvisWorldPos);
+        const crawlPitch = mob.crawling ? 0.62 : 0;
         const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, state.yaw + comboYawTorque * 0.45)
-            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, crouchCurve * 0.16 * (1 - 0.5 * state.crouchSprintBlend) + comboHipDrop * 0.35));
+            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, crawlPitch + crouchCurve * 0.16 * (1 - 0.5 * state.crouchSprintBlend) + comboHipDrop * 0.35));
         state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
         rig.pelvis.position.copy(pelvisWorldPos);
         rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
@@ -97016,8 +97362,8 @@ function createKinematicsController(THREE, opts = {}) {
         updateFootStep(THREE, rFoot, lFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, state.strideScale, sampleHeight, charFwd);
         const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
         const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
-        solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, charFwd, charRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
-        solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, charFwd, charRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
+        if (!dmgL.L_LEG.severed) solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, charFwd, charRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
+        if (!dmgL.R_LEG.severed) solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, charFwd, charRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
 
         const fwdSpd = state.vel.dot(charFwd), latSpd = state.vel.dot(charRight);
         const tgtPitch = (stanceCfg.baseLean + kClamp(fwdSpd / 4.2, -0.06, 1.0) * stanceCfg.speedLean + weaponCfg.leanBias + crouchCurve * 0.24) * state.leanScale + comboTorsoPitch;
@@ -97035,6 +97381,8 @@ function createKinematicsController(THREE, opts = {}) {
         return { crouchCurve, charFwd, charRight, speed, weaponCfg };
     }
     function solveArmsAndWeapons(slerpAlpha, { crouchCurve, charFwd, charRight, speed, weaponCfg }) {
+        const mob = computeMobilityModifiers(state.damage);
+        const dmgL = state.damage.limbs;
         const chestWorldPos = new THREE.Vector3(), chestWorldQuat = new THREE.Quaternion();
         rig.chest.getWorldPosition(chestWorldPos);
         rig.chest.getWorldQuaternion(chestWorldQuat);
@@ -97046,7 +97394,15 @@ function createKinematicsController(THREE, opts = {}) {
         const combo = state.combo;
         let lHandTarget = new THREE.Vector3(), rHandTarget = new THREE.Vector3();
 
-        if (weaponCfg.isTwoHand) {
+        if (mob.crawling) {
+            const reachL = 0.34 + Math.sin(state.stridePhase) * 0.16 * moveAmp;
+            const reachR = 0.34 - Math.sin(state.stridePhase) * 0.16 * moveAmp;
+            const lCrawl = state.pos.clone().addScaledVector(charRight, 0.22).addScaledVector(charFwd, reachL);
+            const rCrawl = state.pos.clone().addScaledVector(charRight, -0.22).addScaledVector(charFwd, reachR);
+            lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
+            rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
+            lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
+        } else if (weaponCfg.isTwoHand && mob.canUseTwoHand) {
             const isLow = state.twoHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
             const isMelee2H = state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h';
             const readyOff = isMelee2H ? new THREE.Vector3(-0.08, 0.06, 0.34) : new THREE.Vector3(-0.06, 0.08, 0.30);
@@ -97164,14 +97520,15 @@ function createKinematicsController(THREE, opts = {}) {
                 rig.offHandRoot.quaternion.copy(oQ);
             }
         }
-        solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
-        solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+        if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
+        if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
     }
     ctrl.stepFromInput = function stepFromInput(dt, { fwdInput = 0, turnInput = 0, isRunning = false } = {}) {
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-10.0 * clampedDt);
         const runActive = Boolean(isRunning || state.forceRun);
+        stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
 
         if (state.dodge.active) {
             stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
@@ -97202,6 +97559,7 @@ function createKinematicsController(THREE, opts = {}) {
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-14.0 * clampedDt);
+        stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
         if (state.dodge.active) {
             stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
             return ctrl.getTelemetry();
@@ -97226,8 +97584,11 @@ function createKinematicsController(THREE, opts = {}) {
     ctrl.getTelemetry = function getTelemetry() {
         const speed = state.vel.length();
         const crouchCurve = kSmoothstep(0, 1, state.crouchBlend);
+        const mob = computeMobilityModifiers(state.damage);
+        const dmgL = state.damage.limbs;
         let gaitLabel = 'Idle Stance';
-        if (state.parkour.active) {
+        if (mob.crawling) gaitLabel = speed > 0.1 ? 'Crawling (Limbs Lost)' : 'Downed Crawl';
+        else if (state.parkour.active) {
             const pkMap = { approach: 'Parkour: Approach', takeoff: 'Parkour: Launch Jump', wall_contact: 'Parkour: Wall Plant', wall_run: 'Parkour: Wall Run', ledge_climb: 'Parkour: Ledge Climb' };
             gaitLabel = pkMap[state.parkour.phase] || 'Parkour';
         } else if (state.dodge.active) {
@@ -97235,7 +97596,8 @@ function createKinematicsController(THREE, opts = {}) {
                 ? { coil: 'Backstep: Rear Coil', launch: 'Backstep: Launch', airborne: 'Backstep: Airborne', brake: 'Backstep: Landing Brake', counter: 'Backstep: Counter-Ready' }
                 : { drop: 'Dodge: CoM Drop', slip: 'Dodge: Evasive Slip', spin: 'Dodge: Pivot & Spin', brake: 'Dodge: Recovery Brake', counter: 'Dodge: Counter-Ready' };
             gaitLabel = dgMap[state.dodge.phase] || 'Evasive Dodge';
-        } else if (state.dodge.counterBlend > 0.2) gaitLabel = 'Counter-Ready Stance';
+        } else if (mob.limpSide !== 0 && speed > 0.15) gaitLabel = mob.limpSide > 0 ? 'Limping (L Leg)' : 'Limping (R Leg)';
+        else if (state.dodge.counterBlend > 0.2) gaitLabel = 'Counter-Ready Stance';
         else if (state.combo.active) gaitLabel = `Action: ${state.combo.phase.toUpperCase()}`;
         else if (state.combo.stanceBlend > 0.2) gaitLabel = 'Active Combat Guard';
         else if (state.pivotFootSide !== 'none') gaitLabel = state.pivotFootSide === 'left' ? 'Pivot (L Plant)' : 'Pivot (R Plant)';
@@ -97249,10 +97611,11 @@ function createKinematicsController(THREE, opts = {}) {
             pelvisPct: Math.round((state.effectiveHipRest / KINEMATICS_CONSTANTS.REST_HIP_HEIGHT) * 100),
             leanDeg: (state.currentTorsoPitch * (180 / Math.PI)).toFixed(1),
             hipLead: state.currentHipLead,
-            lFootLabel: lFoot.isStepping ? 'Swing' : (lFoot.isPivotLeg ? 'Pivot' : 'Plant'),
-            rFootLabel: rFoot.isStepping ? 'Swing' : (rFoot.isPivotLeg ? 'Pivot' : 'Plant'),
+            lFootLabel: dmgL.L_LEG.severed ? 'SEVERED' : (lFoot.isStepping ? 'Swing' : (lFoot.isPivotLeg ? 'Pivot' : 'Plant')),
+            rFootLabel: dmgL.R_LEG.severed ? 'SEVERED' : (rFoot.isStepping ? 'Swing' : (rFoot.isPivotLeg ? 'Pivot' : 'Plant')),
             crouchCurve,
-            runBlend: state.runBlend
+            runBlend: state.runBlend,
+            mobility: mob
         };
     };
 
@@ -97430,7 +97793,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -97443,7 +97806,7 @@ const { createGameLoop, createHudDiffCache } = RuntimeLoop;
 const Viewport3DCore = DarkForestRenderCore.Viewport3DCore;
 const CameraRig3D = DarkForestRenderCore.CameraRig3D;
 const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;
-const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const StructuralProjection = DarkForestRenderCore.StructuralProjection;

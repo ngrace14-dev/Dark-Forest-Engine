@@ -4,17 +4,17 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js Volatility bridge)",
-  "stateSignature": "63586b32b5852ee8",
+  "stateSignature": "8174a07435db0046",
   "exportPath": "monoliths/exports/fuel_crisis.html",
-  "totalExportLines": 5566,
+  "totalExportLines": 5929,
   "modules": [
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 3525,
+      "sourceLines": 3888,
       "exportLineRange": [
         271,
-        3795
+        4158
       ]
     },
     {
@@ -22,8 +22,8 @@
       "summary": "Arena geometry, NES palette, Body Sites, and WebAudio 8-bit chiptune synth",
       "sourceLines": 139,
       "exportLineRange": [
-        3797,
-        3936
+        4160,
+        4299
       ]
     },
     {
@@ -31,8 +31,8 @@
       "summary": "Procedural 8-bit sprites (3 Seekers, Crow pet, 8 horde foes/bosses, 4 highway vehicles, Shackle)",
       "sourceLines": 185,
       "exportLineRange": [
-        3938,
-        4123
+        4301,
+        4486
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "3 playable Seekers, 6 weapons with Bindrune evolutions, and 6 canonical House passives",
       "sourceLines": 95,
       "exportLineRange": [
-        4125,
-        4220
+        4488,
+        4583
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Game state, keyboard/touch/canvas inputs, stage & highway initialization, and stat multipliers",
       "sourceLines": 226,
       "exportLineRange": [
-        4222,
-        4448
+        4585,
+        4811
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Main update loop, horde spawner, 6 auto-weapons + Bindrune evolutions, enemies, bosses & Overshield",
       "sourceLines": 486,
       "exportLineRange": [
-        4450,
-        4936
+        4813,
+        5299
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Alternating Even/Odd level-up drafts, evolution chests, and 45s 4-lane King's Chain Highway Fuel Run",
       "sourceLines": 213,
       "exportLineRange": [
-        4938,
-        5151
+        5301,
+        5514
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "Horde arena, hex Aegis shield, HUD, Highway renderer, Title/Draft/Ending screens & 60fps loop",
       "sourceLines": 409,
       "exportLineRange": [
-        5153,
-        5562
+        5516,
+        5925
       ]
     }
   ]

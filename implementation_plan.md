@@ -264,11 +264,11 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   - Keep all monolith exports 100% offline-first (zero external CDNs).
 
 
-### Phase 19: Modular Procedural Kinematics Lab & Default Beta Player Model (`studio_seeker_rig`)
+### Phase 19: Modular Procedural Kinematics Lab, Kenshi Limb Loss & Default Beta Player Model (`studio_seeker_rig`)
 - **Files Affected:**
-  - `src/render_core/kinematics/` (`solver.js`, `presets.js`, `studio_rig_builder.js`, `bridge.js`, `index.js`) & `ledger-mobile/src/render_core/kinematics/` (Pluggable `MotionRegistry`, 2-bone analytical IK solver, foot-stepping & pivot logic, Movement Studio character rig & 7-weapon/offhand arsenal builder, `KinematicsBridge.createController`)
-  - `src/render_core/index.js`, `ledger-mobile/src/render_core/index.js`, `monoliths/build_monolith.mjs` (Exported & auto-bundled into `00_shared_render_core.js`)
-  - `monoliths/kinematics_lab/` (`monolith.config.json`, `template.html`, `modules/01_lab_scene_and_terrain.js`, `02_lab_rig_and_vfx.js`, `03_lab_ui_and_loop.js`) -> `monoliths/exports/kinematics_lab.html` (Zero-CDN offline sandbox)
-  - `monoliths/beta_monolith/modules/04_three_world_viewport.js` & `06_gameplay_loop_and_boot.js` (Swapped default player model to `studio_seeker_rig` + `KinematicsBridge.stepFromExternal`, wired `[J]` attack combo & custom `.GLB` override fallback)
+  - `src/render_core/kinematics/` (`solver.js`, `presets.js`, `studio_rig_builder.js`, `maneuvers.js`, `damage.js`, `bridge.js`, `index.js`) & `ledger-mobile/src/render_core/kinematics/`
+  - `src/render_core/index.js`, `ledger-mobile/src/render_core/index.js`, `monoliths/build_monolith.mjs`
+  - `monoliths/kinematics_lab/` (`monolith.config.json`, `template.html`, `modules/01_lab_scene_and_terrain.js`, `02_lab_rig_and_vfx.js`, `03_lab_ui_and_loop.js`) -> `monoliths/exports/kinematics_lab.html`
+  - `monoliths/beta_monolith/modules/04_three_world_viewport.js`, `05_ui_panels_and_modals.js`, & `06_gameplay_loop_and_boot.js`
   - `tools/audit/verify_monoliths_render_core.mjs` & `tools/audit/verify_beta_monolith_bundle.mjs`
 

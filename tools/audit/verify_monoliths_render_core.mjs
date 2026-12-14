@@ -648,9 +648,36 @@ kCtrl.state.dodge.active = false;
 assert.equal(kCtrl.triggerParkour(false), true, 'triggerParkour must initiate 5-phase wall run & ledge climb');
 const pkTel = kCtrl.stepFromInput(0.05, {});
 assert.ok(pkTel.gaitLabel.includes('Parkour:'), 'Parkour telemetry must report active phase');
+kCtrl.state.parkour.active = false;
+
+// 6c. Verify Kenshi-Style Limb Loss, Physical Drop, Weapon Downgrade, Limp/Crawl & Prosthetics
+const sevArm = kCtrl.damageLimb('L_ARM', 210);
+assert.equal(sevArm.severed, true, 'Overkill limb damage past -100 must sever L_ARM');
+assert.equal(kCtrl.rig.leftArm.shoulder.visible, false, 'Severed L_ARM bone hierarchy must hide');
+assert.ok(kCtrl.state.damage.stumpMeshes.L_ARM, 'Severed L_ARM must spawn stump cap mesh');
+assert.equal(kCtrl.state.damage.droppedLimbs.length, 1, 'Severed L_ARM must spawn physical dropped limb');
+assert.equal(kCtrl.rig.twoHandWeaponRoot.visible, false, 'Severing L_ARM must drop 2H weapon');
+assert.equal(kCtrl.rig.oneHandWeaponRoot.visible, true, 'Severing L_ARM with intact R_ARM must fall back to 1H weapon');
+
+kCtrl.severLimb('L_LEG');
+const limpTel = kCtrl.stepFromInput(0.05, { fwdInput: 1 });
+assert.ok(limpTel.gaitLabel.includes('Limping'), 'Losing 1 leg must switch gait to Limping');
+assert.ok(limpTel.mobility.speedMult < 0.6, 'Losing 1 leg must halve movement speed');
+
+kCtrl.severLimb('R_LEG');
+const crawlTel = kCtrl.stepFromInput(0.05, { fwdInput: 1 });
+assert.ok(crawlTel.gaitLabel.includes('Crawl'), 'Losing both legs must drop rig into ground Crawl');
+assert.ok(kCtrl.rig.pelvis.position.y < 0.45, 'Crawling pelvis must drop near ground');
+
+const prosRes = kCtrl.attachProsthetic('L_ARM', 'IRON_RUNIC');
+assert.equal(prosRes.ok, true, 'attachProsthetic must re-enable severed limb');
+assert.equal(kCtrl.rig.leftArm.shoulder.visible, true, 'Prosthetic must restore arm visibility');
+assert.equal(kCtrl.rig.twoHandWeaponRoot.visible, true, 'Prosthetic L_ARM must restore 2H weapon usage');
+kCtrl.attachProsthetic('L_LEG', 'RESTORE_FLESH');
+kCtrl.attachProsthetic('R_LEG', 'RESTORE_FLESH');
 
 // 6b. Verify Desktop <-> Mobile kinematics/ byte-for-byte parity & kinematics_lab.html VM execution
-for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'maneuvers.js', 'bridge.js', 'index.js']) {
+for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'maneuvers.js', 'damage.js', 'bridge.js', 'index.js']) {
     const a = fs.readFileSync(path.join('src/render_core/kinematics', kf), 'utf8');
     const b = fs.readFileSync(path.join('ledger-mobile/src/render_core/kinematics', kf), 'utf8');
     assert.equal(a, b, `Desktop/Mobile parity mismatch in kinematics/${kf}`);

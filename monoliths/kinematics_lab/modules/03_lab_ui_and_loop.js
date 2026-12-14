@@ -150,6 +150,41 @@ const LabUI = {
         document.getElementById('slider-stride')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.strideScale = parseFloat(e.target.value); this.hudCache?.setText('val-stride', `${ctrl.state.strideScale.toFixed(2)}x`); } });
         document.getElementById('slider-lean')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.leanScale = parseFloat(e.target.value); this.hudCache?.setText('val-lean', `${ctrl.state.leanScale.toFixed(2)}x`); } });
         document.getElementById('slider-slerp')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.slerpRate = parseFloat(e.target.value); this.hudCache?.setText('val-slerp', ctrl.state.slerpRate.toFixed(1)); } });
+        document.querySelectorAll('.limb-btn').forEach((b) => b.addEventListener('click', () => {
+            if (!ctrl) return;
+            const id = b.getAttribute('data-limb');
+            const slot = ctrl.state.damage?.limbs?.[id];
+            if (!slot) return;
+            if (!slot.severed) {
+                ctrl.severLimb(id);
+                b.textContent = `Prosthetic ${id.replace('_', '-')}`;
+                b.classList.remove('rose'); b.classList.add('cyan');
+            } else {
+                ctrl.attachProsthetic(id, 'IRON_RUNIC');
+                b.textContent = `Sever ${id.replace('_', '-')}`;
+                b.classList.remove('cyan'); b.classList.add('rose');
+            }
+        }));
+        document.getElementById('btn-prosthetic-all')?.addEventListener('click', () => {
+            if (!ctrl) return;
+            ['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG'].forEach((id) => {
+                if (ctrl.state.damage.limbs[id].severed) ctrl.attachProsthetic(id, 'IRON_RUNIC');
+            });
+            document.querySelectorAll('.limb-btn').forEach((b) => {
+                const id = b.getAttribute('data-limb');
+                b.textContent = `Sever ${id.replace('_', '-')}`;
+                b.classList.remove('cyan'); b.classList.add('rose');
+            });
+        });
+        document.getElementById('btn-restore-limbs')?.addEventListener('click', () => {
+            if (!ctrl) return;
+            ['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG'].forEach((id) => ctrl.attachProsthetic(id, 'RESTORE_FLESH'));
+            document.querySelectorAll('.limb-btn').forEach((b) => {
+                const id = b.getAttribute('data-limb');
+                b.textContent = `Sever ${id.replace('_', '-')}`;
+                b.classList.remove('cyan'); b.classList.add('rose');
+            });
+        });
         this.syncActionLabels();
     },
 
