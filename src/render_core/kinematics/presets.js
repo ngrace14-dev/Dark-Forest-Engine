@@ -18,6 +18,7 @@ export const WEAPON_CONFIGS = Object.freeze({
     spear:        { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, -0.18],    lGrip: [0, 0, 0.34],     bladeLen: 1.25 },
     rifle:        { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.03, 0.04], lGrip: [0, -0.01, 0.34], bladeLen: 0.72 },
     sword_1h:     { isTwoHand: false, leanBias: 0.03, bladeLen: 0.76 },
+    dagger_1h:    { isTwoHand: false, leanBias: 0.03, bladeLen: 0.38 },
     axe_1h:       { isTwoHand: false, leanBias: 0.05, bladeLen: 0.52 },
     mace_1h:      { isTwoHand: false, leanBias: 0.04, bladeLen: 0.56 }
 });

@@ -17,7 +17,7 @@ const LabUI = {
         const isBatto = st.weaponType === 'sword_1h' && st.offHandType === 'scabbard';
         const isSpear = st.weaponType === 'spear';
         const isRanged = st.weaponType === 'crossbow' || st.weaponType === 'rifle';
-        const isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h' || st.weaponType === 'warhammer_2h' || st.weaponType === 'mace_1h';
+        const isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h' || st.weaponType === 'warhammer_2h' || st.weaponType === 'mace_1h' || st.weaponType === 'dagger_1h';
         const label = isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire / Reload' : (isA ? 'Heavy Cleave' : '3-Swing Combo'))));
         this.hudCache?.setText('btn-combo', `${label} (Space)`);
         this.hudCache?.setText('pad-combo', isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire/Load' : 'Combo'))));

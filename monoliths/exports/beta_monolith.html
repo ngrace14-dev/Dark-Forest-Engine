@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: cf42c1ae6e41b7c1
+STATE_SIGNATURE: cc19fbfc14aff718
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93662..L98123 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L98125..L108858 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L108860..L110380 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L110382..L110607 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L110609..L110823 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L110825..L110885 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L110887..L111270 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L111272..L111519 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L111521..L111774 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L111776..L112183 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L112185..L112460 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L112462..L112619 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L112621..L113514 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L113516..L114555 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L114557..L114961 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93662..L98151 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L98153..L108886 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L108888..L110408 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L110410..L110635 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L110637..L110851 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L110853..L110913 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L110915..L111298 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L111300..L111547 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L111549..L111802 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L111804..L112211 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L112213..L112488 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L112490..L112647 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L112649..L113542 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L113544..L114583 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L114585..L114989 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95859,6 +95859,7 @@ const WEAPON_CONFIGS = Object.freeze({
     spear:        { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, -0.18],    lGrip: [0, 0, 0.34],     bladeLen: 1.25 },
     rifle:        { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.03, 0.04], lGrip: [0, -0.01, 0.34], bladeLen: 0.72 },
     sword_1h:     { isTwoHand: false, leanBias: 0.03, bladeLen: 0.76 },
+    dagger_1h:    { isTwoHand: false, leanBias: 0.03, bladeLen: 0.38 },
     axe_1h:       { isTwoHand: false, leanBias: 0.05, bladeLen: 0.52 },
     mace_1h:      { isTwoHand: false, leanBias: 0.04, bladeLen: 0.56 }
 });
@@ -96261,6 +96262,17 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     sword1h.add(s1Hilt, s1Guard, s1Blade);
     rig.oneHandWeaponRoot.add(sword1h);
     rig.oneHandMeshes.sword_1h = sword1h;
+
+    const dagger1h = new THREE.Group();
+    const dg1Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.14, 8), mats.leather);
+    dg1Hilt.rotation.x = Math.PI / 2; dg1Hilt.position.z = 0.02;
+    const dg1Guard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.016), mats.trim);
+    dg1Guard.position.z = 0.07;
+    const dg1Blade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.032, 0.36), mats.steel);
+    dg1Blade.position.z = 0.26;
+    dagger1h.add(dg1Hilt, dg1Guard, dg1Blade);
+    rig.oneHandWeaponRoot.add(dagger1h);
+    rig.oneHandMeshes.dagger_1h = dagger1h;
 
     const axe1h = new THREE.Group();
     const a1Haft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.62, 8), mats.wood);
@@ -97166,7 +97178,7 @@ function createKinematicsController(THREE, opts = {}) {
             const isXbow = state.weaponType === 'crossbow';
             const isRifle = state.weaponType === 'rifle';
             const isAxe = state.weaponType === 'axe_2h' || state.weaponType === 'axe_1h' || state.weaponType === 'warhammer_2h' || state.weaponType === 'mace_1h';
-            const isSword = state.weaponType === 'sword_2h' || state.weaponType === 'sword_1h';
+            const isSword = state.weaponType === 'sword_2h' || state.weaponType === 'sword_1h' || state.weaponType === 'dagger_1h';
             if (!isUnarmed && !isXbow && !isRifle && !isAxe && !isSword && !isSpear) {
                 state.weaponType = 'sword_2h'; state.twoHandCarryStyle = 'low_carry';
                 updateStudioEquipmentVisibility(rig, state);
@@ -97386,7 +97398,17 @@ function createKinematicsController(THREE, opts = {}) {
                     }
                 } else { combo.phase = 'stance'; comboHipDrop = -0.09; comboTorsoPitch = 0.12; combo.lungeVel = 0; }
             }
-            if (combo.time >= combo.duration) { combo.active = false; combo.phase = 'stance'; state.boltLoaded = true; if (rig.boltMesh) rig.boltMesh.visible = true; }
+            if (combo.time >= combo.duration) {
+                const wasBatto = combo.kind === 'batto';
+                combo.active = false;
+                combo.phase = 'stance';
+                state.boltLoaded = true;
+                if (rig.boltMesh) rig.boltMesh.visible = true;
+                if (wasBatto) {
+                    state.oneHandCarryStyle = 'ready';
+                    combo.stanceTimer = 0; combo.stanceBlend = 0;
+                }
+            }
         } else if (combo.stanceTimer > 0) {
             combo.stanceTimer = Math.max(0, combo.stanceTimer - clampedDt * ((Math.abs(fwdInput) > 0.1 || Math.abs(rightInput) > 0.1 || Math.abs(turnInput) > 0.1) ? 3.5 : 1.0));
             combo.stanceBlend = kClamp(combo.stanceTimer / 0.65, 0, 1);
@@ -97464,9 +97486,12 @@ function createKinematicsController(THREE, opts = {}) {
         const charRight = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
         const speed = state.vel.length();
         const runBlend = (mob.crawling || mob.limpSide !== 0 || inj > 0.35) ? 0 : kSmoothstep(2.1, 3.6, speed) * (1.0 - crouchCurve * (state.crouchSprintMode === 'stay' ? 0.35 : (1.0 - state.crouchSprintBlend)));
+        const isMenacingWalk = speed > 0.15 && !combo.active && !mob.crawling && inj < 0.25 && crouchCurve < 0.25 && runBlend < 0.25
+            && state.oneHandCarryStyle === 'ready' && (state.weaponType === 'sword_1h' || state.weaponType === 'mace_1h');
+        state.isMenacingWalk = isMenacingWalk;
         state.runBlend = runBlend;
         if (speed > 0.12) {
-            const strideLen = (1.15 + 0.55 * runBlend - 0.25 * crouchCurve - 0.22 * inj) * state.strideScale;
+            const strideLen = (1.15 + 0.55 * runBlend - 0.25 * crouchCurve - 0.22 * inj + (isMenacingWalk ? 0.35 : 0)) * state.strideScale;
             state.stridePhase = (state.stridePhase + ((2 * Math.PI * speed) / Math.max(strideLen, 0.35)) * clampedDt) % (Math.PI * 2);
         } else {
             state.stridePhase *= Math.exp(-8.0 * clampedDt);
@@ -97485,9 +97510,9 @@ function createKinematicsController(THREE, opts = {}) {
         const alignedZ = THREE.MathUtils.lerp(state.pos.z, feetMidZ, feetAlignWeight) + charFwd.z * state.currentHipLead;
         const bothAirborne = !mob.crawling && lFoot.isStepping && rFoot.isStepping;
         state.bothAirborne = bothAirborne;
-        const scabbardAlertDrop = (state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && state.oneHandCarryStyle !== 'low_carry' && !combo.active) ? -0.05 : 0;
+        const scabbardAlertDrop = 0;
         const spearAlertDrop = (state.weaponType === 'spear' && state.twoHandCarryStyle !== 'low_carry' && !combo.active) ? -0.04 : 0;
-        const walkBob = -0.028 * Math.pow(Math.sin(state.stridePhase), 2) * kClamp(speed / 1.8, 0, 1);
+        const walkBob = -0.028 * Math.pow(Math.sin(state.stridePhase), 2) * kClamp(speed / 1.8, 0, 1) * (isMenacingWalk ? 0.45 : 1.0);
         const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(state.stridePhase))) * runBlend;
         const limpSideDir = mob.limpSide !== 0 ? mob.limpSide : (inj > 0.01 ? -1 : 0);
         const limpDrop = limpSideDir !== 0 ? -0.075 * Math.max(0, limpSideDir * Math.sin(state.stridePhase)) * Math.max(inj, mob.limpSide !== 0 ? 1 : 0) * kClamp(speed / 0.8, 0.2, 1) : 0;
@@ -97520,14 +97545,14 @@ function createKinematicsController(THREE, opts = {}) {
         const fwdSpd = state.vel.dot(charFwd), latSpd = state.vel.dot(charRight);
         const injuredHunchPitch = inj * (0.14 + 0.05 * Math.max(0, -Math.sin(state.stridePhase)));
         const injuredLimpRoll = inj * (-0.09 - 0.06 * Math.max(0, -Math.sin(state.stridePhase)));
-        const tgtPitch = (stanceCfg.baseLean + kClamp(fwdSpd / 4.2, -0.06, 1.0) * stanceCfg.speedLean + weaponCfg.leanBias + crouchCurve * 0.24) * state.leanScale + injuredHunchPitch + comboTorsoPitch;
+        const tgtPitch = (stanceCfg.baseLean + kClamp(fwdSpd / 4.2, -0.06, 1.0) * stanceCfg.speedLean + weaponCfg.leanBias + crouchCurve * 0.24) * state.leanScale + injuredHunchPitch + (isMenacingWalk ? 0.06 : 0) + comboTorsoPitch;
         const tgtRoll = kClamp(-latSpd / 4.0, -0.18, 0.18) * state.leanScale + injuredLimpRoll + comboTorsoRoll;
         state.currentTorsoPitch += (tgtPitch - state.currentTorsoPitch) * (1 - Math.exp(-12 * clampedDt));
         state.currentTorsoRoll += (tgtRoll - state.currentTorsoRoll) * (1 - Math.exp(-12 * clampedDt));
         const twist = (speed > 0.15 ? -Math.sin(state.stridePhase) * 0.08 * (1 - 0.3 * runBlend) : 0) + comboYawTorque * 0.75;
         state.smoothedQuats.spine.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, state.currentTorsoPitch * 0.42)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, state.currentTorsoRoll * 0.45)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, twist * 0.5)), slerpAlpha);
         state.smoothedQuats.chest.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, state.currentTorsoPitch * 0.58)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, state.currentTorsoRoll * 0.55)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, twist * 0.5)), slerpAlpha);
-        state.smoothedQuats.head.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -state.currentTorsoPitch * 0.65)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, -state.currentTorsoRoll * 0.65)), slerpAlpha);
+        state.smoothedQuats.head.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -state.currentTorsoPitch * 0.65 + (isMenacingWalk ? 0.12 : 0))).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, -state.currentTorsoRoll * 0.65)), slerpAlpha);
         rig.spine.quaternion.copy(state.smoothedQuats.spine);
         rig.chest.quaternion.copy(state.smoothedQuats.chest);
         rig.head.quaternion.copy(state.smoothedQuats.head);
@@ -97694,12 +97719,14 @@ function createKinematicsController(THREE, opts = {}) {
         } else {
             const isStowed1H = !combo.active && state.oneHandCarryStyle === 'back_stowed';
             const isLow = state.oneHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
+            const isRelaxedKatana = (state.weaponType === 'sword_1h' || state.weaponType === 'mace_1h') && !isLow && !isStowed1H;
             const hasScabbard = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && mob.canUseOffHand;
             const lowH = new THREE.Vector3(-0.23, -0.24, 0.04 + Math.sin(state.stridePhase) * 0.035 * moveAmp);
-            const readyH = hasScabbard ? new THREE.Vector3(-0.18, -0.04, 0.34) : new THREE.Vector3(-0.18, -0.02, 0.30);
+            const readyH = isRelaxedKatana ? new THREE.Vector3(-0.37, -0.34, -0.02) : (hasScabbard ? new THREE.Vector3(-0.18, -0.04, 0.34) : new THREE.Vector3(-0.18, -0.02, 0.30));
             rHandTarget = (isLow ? lowH.clone().lerp(readyH, stA) : readyH).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            let rPitch = isLow ? THREE.MathUtils.lerp(0.86, -0.45, stA) : -0.45;
-            let rYaw = isLow ? THREE.MathUtils.lerp(-0.22, 0.18, stA) : 0.18, rRoll = 0.06;
+            let rPitch = isLow ? THREE.MathUtils.lerp(0.86, -0.45, stA) : (isRelaxedKatana ? 1.92 : -0.45);
+            let rYaw = isLow ? THREE.MathUtils.lerp(-0.22, 0.18, stA) : (isRelaxedKatana ? -0.22 : 0.18);
+            let rRoll = isRelaxedKatana && !isLow ? 0.36 : 0.06;
 
             if (state.offHandType === 'shield') lHandTarget = new THREE.Vector3(0.22, -0.04, 0.28).applyQuaternion(chestWorldQuat).add(chestWorldPos);
             else if (state.offHandType === 'torch') lHandTarget = new THREE.Vector3(0.24, 0.12 + Math.sin(state.stridePhase) * 0.03 * moveAmp, 0.30).applyQuaternion(chestWorldQuat).add(chestWorldPos);
@@ -97898,11 +97925,12 @@ function createKinematicsController(THREE, opts = {}) {
         else if (state.pivotFootSide !== 'none') gaitLabel = state.pivotFootSide === 'left' ? 'Pivot (L Plant)' : 'Pivot (R Plant)';
         else if (crouchCurve > 0.4) gaitLabel = speed > 2.2 ? 'Crouch Sprint' : (speed > 0.15 ? 'Low Crouch Walk' : 'Deep Crouch');
         else if (state.runBlend > 0.35) gaitLabel = state.bothAirborne ? 'Run: Flight Phase' : 'Run: Stance / Drive';
+        else if (state.isMenacingWalk) gaitLabel = 'Menacing Drawn Walk';
         else if (speed > 0.15) gaitLabel = state.bothAirborne ? 'Stride Flight' : 'Phased Walking Gait';
 
         const phaseLabel = state.combo.active
             ? state.combo.phase.toUpperCase()
-            : (state.dodge.active ? state.dodge.phase.toUpperCase() : (state.parkour.active ? state.parkour.phase.toUpperCase() : (state.injuredGait && speed > 0.15 ? 'Limp' : (state.runBlend > 0.35 ? 'Sprint' : (speed > 0.15 ? 'Walk' : 'Stance')))));
+            : (state.dodge.active ? state.dodge.phase.toUpperCase() : (state.parkour.active ? state.parkour.phase.toUpperCase() : (state.injuredGait && speed > 0.15 ? 'Limp' : (state.runBlend > 0.35 ? 'Sprint' : (state.isMenacingWalk ? 'Menace' : (speed > 0.15 ? 'Walk' : 'Stance'))))));
         const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
         const actionLabel = state.combo.active ? state.combo.kind : ((wCfg.isUnarmed || state.weaponType === 'unarmed') ? 'unarmed' : (wCfg.isTwoHand ? state.twoHandCarryStyle : state.oneHandCarryStyle));
 

@@ -347,6 +347,17 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.oneHandWeaponRoot.add(sword1h);
     rig.oneHandMeshes.sword_1h = sword1h;
 
+    const dagger1h = new THREE.Group();
+    const dg1Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.14, 8), mats.leather);
+    dg1Hilt.rotation.x = Math.PI / 2; dg1Hilt.position.z = 0.02;
+    const dg1Guard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.016), mats.trim);
+    dg1Guard.position.z = 0.07;
+    const dg1Blade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.032, 0.36), mats.steel);
+    dg1Blade.position.z = 0.26;
+    dagger1h.add(dg1Hilt, dg1Guard, dg1Blade);
+    rig.oneHandWeaponRoot.add(dagger1h);
+    rig.oneHandMeshes.dagger_1h = dagger1h;
+
     const axe1h = new THREE.Group();
     const a1Haft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.62, 8), mats.wood);
     a1Haft.rotation.x = Math.PI / 2; a1Haft.position.z = 0.18;
