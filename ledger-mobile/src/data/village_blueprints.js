@@ -10,6 +10,19 @@
  * - Zero OCP Invariant: Strictly ZERO `ocp_containment_post` inside Thornvale
  * - Viewport Slicing Only: Only the active 20x20 camera window (`camX..camX+19`, `camY..camY+19`) is sliced for DOM/SVG rendering
  */
+const POMERIUM_WIDTH = 3;
+
+function hashSlot(worldSeed, settlementId, shellId, blockOrArcId, parcelIdx) {
+    let h = (Math.imul(worldSeed | 0, 73856093) ^ 
+             Math.imul(settlementId | 0, 19349663) ^ 
+             Math.imul(shellId | 0, 83492791) ^ 
+             Math.imul(blockOrArcId | 0, 48293719) ^ 
+             Math.imul(parcelIdx | 0, 92837461)) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+    return (h ^ (h >>> 16)) >>> 0;
+}
+
 
 import {
     TILE_CODE,

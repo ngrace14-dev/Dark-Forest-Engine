@@ -1,6 +1,6 @@
 {
   "$schema": "dark-forest-settlement-layouts-v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "settlements": {
     "capital_aethelgard": {
       "id": "capital_aethelgard",
