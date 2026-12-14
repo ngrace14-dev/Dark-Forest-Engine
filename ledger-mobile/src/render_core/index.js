@@ -8,6 +8,7 @@ import { RenderHooks, createRenderHooks } from './render_hooks.js';
 import { SpriteCache, createSpriteCache } from './sprite_cache.js';
 import { RendererCore } from './canvas_renderer.js';
 import { UltraHD4KRenderer, ProceduralSurfaceManager } from './renderer_4k.js';
+import { ProceduralForestSystem, makeForestSeededRandom } from './procedural_forest.js';
 import { RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } from './rig_controller.js';
 import { StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } from './structural_projection.js';
 import { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } from './tomographic_pipeline.js';
@@ -30,6 +31,7 @@ rootScope.DarkForestRenderer = RendererCore;
 rootScope.RenderHooks = RenderHooks;
 rootScope.UltraHD4KRenderer = UltraHD4KRenderer;
 rootScope.ProceduralSurfaceManager = ProceduralSurfaceManager;
+rootScope.ProceduralForestSystem = ProceduralForestSystem;
 rootScope.RigController = RigController;
 rootScope.StructuralProjection = StructuralProjection;
 rootScope.TomographicLayer1Atlas = TomographicLayer1Atlas;
@@ -48,6 +50,8 @@ export {
     RendererCore,
     UltraHD4KRenderer,
     ProceduralSurfaceManager,
+    ProceduralForestSystem,
+    makeForestSeededRandom,
     RigController,
     BODY_PLANS,
     BONE_ALIASES,

@@ -172,13 +172,108 @@ const World3D = {
         this.scene.add(dunesPlane);
         this.dunesPlane = dunesPlane;
 
+        const forestMatFar = (typeof ProceduralForestSystem !== 'undefined')
+            ? ProceduralForestSystem.createForestFloorMaterial(THREE, { repeat: 300, cacheKey: 'forest_floor_far_300' })
+            : new THREE.MeshLambertMaterial({ color: 0x111720 });
         const ground = new THREE.Mesh(
             new THREE.PlaneGeometry(6000, 6000, 12, 12),
-            new THREE.MeshLambertMaterial({ color: 0x111720 })
+            forestMatFar
         );
         ground.rotation.x = -Math.PI * 0.5;
+        ground.position.y = -0.02;
+        ground.receiveShadow = true;
         this.scene.add(ground);
         this.groundPlane = ground;
+
+        this.isPointInSettlementPlaza = (wx, wz) => {
+            if (typeof CHAINED_SETTLEMENTS_20 === 'undefined') return false;
+            for (let i = 0; i < CHAINED_SETTLEMENTS_20.length; i++) {
+                const s = CHAINED_SETTLEMENTS_20[i];
+                const rad = s.id === 'aethel' ? 28.5 : 19.5;
+                if (Math.hypot(wx - s.x, wz - s.z) < rad) return true;
+            }
+            return false;
+        };
+
+        this.sampleGroundHeight = (wx, wz) => {
+            if (typeof ProceduralForestSystem === 'undefined') return 0;
+            if (this.isPointInSettlementPlaza(wx, wz)) return 0;
+            if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) return 0;
+            const biome = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(wx, wz) : 'DARK_FOREST';
+            const fRad = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.FOREST_RADIUS : 7200000;
+            const mWid = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.MOUNTAIN_WIDTH : 1800000;
+            return ProceduralForestSystem.getZoneTerrainHeight(wx, wz, biome, {
+                seed: 1042 + (typeof GameState !== 'undefined' ? (GameState.shiftCount || 0) * 17 : 0),
+                clearings: typeof CHAINED_SETTLEMENTS_20 !== 'undefined' ? CHAINED_SETTLEMENTS_20 : null,
+                forestRadius: fRad,
+                mountainWidth: mWid
+            });
+        };
+
+        if (typeof ProceduralForestSystem !== 'undefined') {
+            this._biomeTerrainMats = ProceduralForestSystem.createBiomeTerrainMaterials(THREE, { repeat: 9 });
+            const detailGeo = new THREE.PlaneGeometry(180, 180, 96, 96);
+            detailGeo.rotateX(-Math.PI * 0.5);
+            const detailCount = detailGeo.getAttribute('position').count;
+            detailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(detailCount * 3), 3));
+            const detailFloor = new THREE.Mesh(detailGeo, this._biomeTerrainMats.forestMat);
+            detailFloor.receiveShadow = true;
+            detailFloor.position.y = 0.002;
+            this.scene.add(detailFloor);
+            this.forestDetailFloor = detailFloor;
+            this._lastDetailSnap = null;
+            this._tmpTerrainCol = new THREE.Color();
+            this.updateForestDetailFloor = (sx, sz, biomeNow = 'DARK_FOREST') => {
+                if (!this.forestDetailFloor) return;
+                if (this._biomeTerrainMats) {
+                    this.forestDetailFloor.material = biomeNow === 'ENDLESS_DUNES'
+                        ? this._biomeTerrainMats.desertMat
+                        : (biomeNow === 'MOUNTAIN_RING' ? this._biomeTerrainMats.mountainMat : this._biomeTerrainMats.forestMat);
+                }
+                this.forestDetailFloor.position.set(sx, 0.002, sz);
+                const pos = this.forestDetailFloor.geometry.getAttribute('position');
+                for (let i = 0; i < pos.count; i++) {
+                    const lx = pos.getX(i), lz = pos.getZ(i);
+                    const wx = sx + lx, wz = sz + lz;
+                    const edgeDist = Math.max(Math.abs(lx), Math.abs(lz));
+                    const edgeFade = Math.max(0, Math.min(1, (88 - edgeDist) / 14));
+                    pos.setY(i, this.sampleGroundHeight(wx, wz) * edgeFade);
+                }
+                pos.needsUpdate = true;
+                this.forestDetailFloor.geometry.computeVertexNormals();
+                const norm = this.forestDetailFloor.geometry.getAttribute('normal');
+                const col = this.forestDetailFloor.geometry.getAttribute('color');
+                if (norm && col) {
+                    for (let i = 0; i < pos.count; i++) {
+                        ProceduralForestSystem.computeTerrainVertexColor(THREE, biomeNow, pos.getY(i), norm.getY(i), this._tmpTerrainCol);
+                        col.setXYZ(i, this._tmpTerrainCol.r, this._tmpTerrainCol.g, this._tmpTerrainCol.b);
+                    }
+                    col.needsUpdate = true;
+                }
+            };
+            this.updateForestDetailFloor(0, 0, 'DARK_FOREST');
+
+            const isBlockedGrass = (wx, wz) => {
+                if (this.isPointInSettlementPlaza(wx, wz)) return true;
+                if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) return true;
+                return false;
+            };
+            this.grassField = ProceduralForestSystem.createWindGrassField(THREE, {
+                count: 2800,
+                radius: 68,
+                windStrength: 0.45,
+                cx: 0,
+                cz: 0,
+                sampleHeightFn: (wx, wz) => this.sampleGroundHeight(wx, wz),
+                isBlockedFn: isBlockedGrass
+            });
+            if (this.grassField?.mesh) {
+                this.scene.add(this.grassField.mesh);
+                this._grassOrigin = { x: 0, z: 0 };
+                this._lastGrassBiome = 'DARK_FOREST';
+                this._isBlockedGrass = isBlockedGrass;
+            }
+        }
 
         const grid = new THREE.GridHelper(1600, 80, 0x22d3ee, 0x1a2232);
         grid.position.y = 0.012;
@@ -339,7 +434,8 @@ const World3D = {
                 z: GameState.z,
                 yaw: GameState.heading,
                 weaponType: 'sword_2h',
-                stance: 'athletic'
+                stance: 'athletic',
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
             });
             this.playerRig = this.playerKinematics.rig.root;
         } else if (this.procLoader) {
@@ -571,46 +667,136 @@ const World3D = {
         if (!this.shiftGroup || typeof THREE === 'undefined') return;
         while (this.shiftGroup.children.length) this.shiftGroup.remove(this.shiftGroup.children[0]);
         const seed = GameState.shiftCount * 97 + 13;
-        let treeGeom = null;
-        let treeMat = null;
-        if (this.procLoader) {
+        const maxTrees = 900;
+        const cx = Math.round(GameState.x / 400) * 400;
+        const cz = Math.round(GameState.z / 400) * 400;
+        const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
+        this._lastFloraBiome = biomeNow;
+        const dummy = new THREE.Object3D();
+
+        if (biomeNow === 'ENDLESS_DUNES' && typeof ProceduralForestSystem !== 'undefined') {
+            const pMats = ProceduralForestSystem.createBiomePropMaterials(THREE);
+            const rockGeo = new THREE.DodecahedronGeometry(1.1, 0);
+            rockGeo.scale(1.45, 0.65, 1.15);
+            const rockInst = new THREE.InstancedMesh(rockGeo, pMats.desertRockMat, 180);
+            const humpGeo = new THREE.SphereGeometry(0.85, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.5);
+            humpGeo.scale(1.4, 0.45, 1.1);
+            const humpInst = new THREE.InstancedMesh(humpGeo, pMats.desertSandMat, 260);
+            let rPlaced = 0, hPlaced = 0;
+            for (let i = 0; i < 440; i++) {
+                const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
+                const r = 18 + Math.sqrt((i + 1) / 440) * 800;
+                const tx = cx + Math.cos(a) * r, tz = cz + Math.sin(a) * r;
+                if (this.isPointInSettlementPlaza && this.isPointInSettlementPlaza(tx, tz)) continue;
+                const ty = this.sampleGroundHeight ? this.sampleGroundHeight(tx, tz) : 0;
+                const s = 0.7 + ((i * 23) % 10) * 0.14;
+                dummy.position.set(tx - cx, ty - 0.04, tz - cz);
+                dummy.scale.set(s, s * 0.85, s);
+                dummy.rotation.set(((i % 5) - 2) * 0.08, i * 0.9, ((i % 3) - 1) * 0.08);
+                dummy.updateMatrix();
+                if (i % 5 < 2 && rPlaced < 180) rockInst.setMatrixAt(rPlaced++, dummy.matrix);
+                else if (hPlaced < 260) humpInst.setMatrixAt(hPlaced++, dummy.matrix);
+            }
+            rockInst.count = rPlaced; rockInst.position.set(cx, 0, cz); rockInst.instanceMatrix.needsUpdate = true; rockInst.computeBoundingSphere();
+            humpInst.count = hPlaced; humpInst.position.set(cx, 0, cz); humpInst.instanceMatrix.needsUpdate = true; humpInst.computeBoundingSphere();
+            this.shiftGroup.add(rockInst, humpInst);
+            this._floraChunkOrigin = { x: cx, z: cz };
+            return;
+        }
+
+        if (biomeNow === 'MOUNTAIN_RING' && typeof ProceduralForestSystem !== 'undefined') {
+            const pMats = ProceduralForestSystem.createBiomePropMaterials(THREE);
+            const cragGeo = new THREE.ConeGeometry(2.6, 5.4, 7, 2);
+            cragGeo.translate(0, 1.8, 0);
+            const cragInst = new THREE.InstancedMesh(cragGeo, pMats.alpineCragMat, 220);
+            const bldGeo = new THREE.DodecahedronGeometry(0.45, 0);
+            bldGeo.scale(1.35, 0.6, 1.15);
+            const bldInst = new THREE.InstancedMesh(bldGeo, pMats.alpineCragMat, 340);
+            let cPlaced = 0, bPlaced = 0;
+            for (let i = 0; i < 600; i++) {
+                const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
+                const r = 24 + Math.sqrt((i + 1) / 600) * 950;
+                const tx = cx + Math.cos(a) * r, tz = cz + Math.sin(a) * r;
+                if (this.isPointInSettlementPlaza && this.isPointInSettlementPlaza(tx, tz)) continue;
+                if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
+                const ty = this.sampleGroundHeight ? this.sampleGroundHeight(tx, tz) : 0;
+                const s = 0.75 + ((i * 17) % 10) * 0.14;
+                dummy.position.set(tx - cx, ty - 0.1, tz - cz);
+                dummy.scale.set(s, s * (0.8 + (i % 4) * 0.18), s);
+                dummy.rotation.set(((i % 5) - 2) * 0.06, i * 0.85, ((i % 3) - 1) * 0.06);
+                dummy.updateMatrix();
+                if (i % 3 === 0 && cPlaced < 220) cragInst.setMatrixAt(cPlaced++, dummy.matrix);
+                else if (bPlaced < 340) bldInst.setMatrixAt(bPlaced++, dummy.matrix);
+            }
+            cragInst.count = cPlaced; cragInst.position.set(cx, 0, cz); cragInst.instanceMatrix.needsUpdate = true; cragInst.computeBoundingSphere();
+            bldInst.count = bPlaced; bldInst.position.set(cx, 0, cz); bldInst.instanceMatrix.needsUpdate = true; bldInst.computeBoundingSphere();
+            this.shiftGroup.add(cragInst, bldInst);
+            this._floraChunkOrigin = { x: cx, z: cz };
+            return;
+        }
+
+        let trunkGeo = null, trunkMat = null, canopyGeo = null, canopyMat = null;
+        if (typeof ProceduralForestSystem !== 'undefined') {
+            const mats = ProceduralForestSystem.createRedwoodMaterials(THREE);
+            trunkGeo = ProceduralForestSystem.createFlutedTrunkGeometry(THREE, 0.72, 0.34, 16, 7, seed);
+            canopyGeo = ProceduralForestSystem.createRedwoodCanopyGeometry(THREE, 16);
+            trunkMat = mats?.barkMat || null;
+            canopyMat = mats?.needleMat || null;
+        }
+        if (!trunkGeo && this.procLoader) {
             const oak = this.procLoader.instantiate('gnarled_dead_oak', { lod: 'LOW' });
             const oakMesh = oak.children.find(ch => ch.isMesh);
             if (oakMesh) {
-                treeGeom = oakMesh.geometry;
-                treeMat = oakMesh.material;
+                trunkGeo = oakMesh.geometry;
+                trunkMat = oakMesh.material;
             }
         }
-        if (!treeGeom) {
-            treeGeom = new THREE.ConeGeometry(2.6, 10.5, 5);
-            treeGeom.translate(0, 5.25, 0);
-            treeMat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
+        if (!trunkGeo) {
+            trunkGeo = new THREE.ConeGeometry(2.6, 10.5, 5);
+            trunkGeo.translate(0, 5.25, 0);
+            trunkMat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
         }
-        const maxTrees = 900;
-        const inst = new THREE.InstancedMesh(treeGeom, treeMat, maxTrees);
-        const dummy = new THREE.Object3D();
-        const cx = Math.round(GameState.x / 400) * 400;
-        const cz = Math.round(GameState.z / 400) * 400;
+
+        const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, maxTrees);
+        trunkInst.castShadow = true;
+        trunkInst.receiveShadow = true;
+        const canopyInst = (canopyGeo && canopyMat) ? new THREE.InstancedMesh(canopyGeo, canopyMat, maxTrees) : null;
+        if (canopyInst) {
+            canopyInst.castShadow = true;
+            canopyInst.receiveShadow = true;
+        }
+
         let placed = 0;
-        for (let i = 0; i < 1600 && placed < maxTrees; i++) {
+        for (let i = 0; i < 1800 && placed < maxTrees; i++) {
             const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
-            const r = 45 + Math.sqrt((i + 1) / 1600) * 1400;
+            const r = 34 + Math.sqrt((i + 1) / 1800) * 1400;
             const tx = cx + Math.cos(a) * r;
             const tz = cz + Math.sin(a) * r;
             if (Math.hypot(tx, tz) > WORLD_SCALE.FOREST_RADIUS) continue;
+            if (this.isPointInSettlementPlaza && this.isPointInSettlementPlaza(tx, tz)) continue;
             if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
-            const s = 0.75 + ((i * 19) % 10) * 0.08;
-            dummy.position.set(tx - cx, 0, tz - cz);
+            const ty = this.sampleGroundHeight ? this.sampleGroundHeight(tx, tz) - 0.12 : 0;
+            const s = 0.72 + ((i * 19) % 10) * 0.08;
+            dummy.position.set(tx - cx, ty, tz - cz);
             dummy.scale.set(s, s, s);
             dummy.rotation.y = i * 0.7;
             dummy.updateMatrix();
-            inst.setMatrixAt(placed++, dummy.matrix);
+            trunkInst.setMatrixAt(placed, dummy.matrix);
+            if (canopyInst) canopyInst.setMatrixAt(placed, dummy.matrix);
+            placed++;
         }
-        inst.count = placed;
-        inst.position.set(cx, 0, cz);
-        inst.instanceMatrix.needsUpdate = true;
-        inst.computeBoundingSphere();
-        this.shiftGroup.add(inst);
+        trunkInst.count = placed;
+        trunkInst.position.set(cx, 0, cz);
+        trunkInst.instanceMatrix.needsUpdate = true;
+        trunkInst.computeBoundingSphere();
+        this.shiftGroup.add(trunkInst);
+        if (canopyInst) {
+            canopyInst.count = placed;
+            canopyInst.position.set(cx, 0, cz);
+            canopyInst.instanceMatrix.needsUpdate = true;
+            canopyInst.computeBoundingSphere();
+            this.shiftGroup.add(canopyInst);
+        }
         this._floraChunkOrigin = { x: cx, z: cz };
     },
 
@@ -636,7 +822,8 @@ const World3D = {
 
     updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
-        this.playerMesh.position.set(GameState.x, 0, GameState.z);
+        const groundY = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        this.playerMesh.position.set(GameState.x, groundY, GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.seekerRing.visible = GameState.camMode === 'ISO';
         if (this.playerKinematics && !this.customBindings?.seeker_player) {
@@ -670,14 +857,32 @@ const World3D = {
 
         const snapX = Math.round(GameState.x / 20) * 20;
         const snapZ = Math.round(GameState.z / 20) * 20;
-        if (this.dunesPlane) this.dunesPlane.position.set(snapX, -0.15, snapZ);
+        const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
+        if (this.dunesPlane) this.dunesPlane.position.set(snapX, biomeNow === 'ENDLESS_DUNES' ? -3.4 : -0.15, snapZ);
         if (this.groundPlane) {
-            this.groundPlane.position.set(snapX, 0, snapZ);
-            const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
-            this.groundPlane.material.color.setHex(biomeNow === 'ENDLESS_DUNES' ? 0x5c4d32 : (biomeNow === 'MOUNTAIN_RING' ? 0x292d38 : 0x111720));
+            this.groundPlane.position.set(snapX, biomeNow === 'DARK_FOREST' ? -0.02 : -2.6, snapZ);
+            this.groundPlane.material.color.setHex(biomeNow === 'ENDLESS_DUNES' ? 0xd4b57b : (biomeNow === 'MOUNTAIN_RING' ? 0x8c97ab : 0xffffff));
+        }
+        if (this.forestDetailFloor && this.updateForestDetailFloor) {
+            this.forestDetailFloor.visible = true;
+            if (!this._lastDetailSnap || this._lastDetailSnap.x !== snapX || this._lastDetailSnap.z !== snapZ || this._lastDetailSnap.biome !== biomeNow) {
+                this.updateForestDetailFloor(snapX, snapZ, biomeNow);
+                this._lastDetailSnap = { x: snapX, z: snapZ, biome: biomeNow };
+            }
+        }
+        if (this.grassField?.uniforms) {
+            this.grassField.uniforms.uTime.value = t;
+            this.grassField.mesh.visible = true;
+            if (this._grassOrigin && (this._lastGrassBiome !== biomeNow || Math.hypot(GameState.x - this._grassOrigin.x, GameState.z - this._grassOrigin.z) > 28)) {
+                const gx = Math.round(GameState.x / 20) * 20;
+                const gz = Math.round(GameState.z / 20) * 20;
+                this.grassField.populateChunk(gx, gz, (wx, wz) => this.sampleGroundHeight(wx, wz), this._isBlockedGrass, biomeNow);
+                this._grassOrigin = { x: gx, z: gz };
+                this._lastGrassBiome = biomeNow;
+            }
         }
         if (this.gridHelper) this.gridHelper.position.set(snapX, 0.012, snapZ);
-        if (this._floraChunkOrigin && Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650) {
+        if (this._floraChunkOrigin && (this._lastFloraBiome !== biomeNow || Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650)) {
             this.rebuildShiftFlora();
         }
 

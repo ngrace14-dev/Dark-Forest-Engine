@@ -95,6 +95,19 @@ try {
         if (boardPois.length !== 20 || !World3D.poiMarkers.some(m => m.kind === 'FLORA') || !World3D.poiMarkers.some(m => m.kind === 'CAGE') || !World3D.poiMarkers.some(m => m.kind === 'SEED')) {
             throw new Error('Expected floating ! POI markers above all 20 Job Boards, Cages, Seed, and Flora');
         }
+        if (!World3D.forestDetailFloor || !World3D.grassField?.mesh || (World3D.shiftGroup?.children?.length || 0) < 2) {
+            throw new Error('Expected procedural undulating forest floor, wind-swayed instanced grass, and fluted redwood trunk+canopy layers');
+        }
+        GameState.x = 0; GameState.z = -(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.5);
+        World3D.updateCameraAndScene(3.0);
+        if (World3D._lastFloraBiome !== 'MOUNTAIN_RING' || !World3D.shiftGroup?.children?.length) {
+            throw new Error('Expected MOUNTAIN_RING terrain & alpine crag/boulder instancing');
+        }
+        GameState.x = 0; GameState.z = -(WORLD_SCALE.MOUNTAIN_OUTER_RADIUS + 400);
+        World3D.updateCameraAndScene(4.0);
+        if (World3D._lastFloraBiome !== 'ENDLESS_DUNES' || !World3D.shiftGroup?.children?.length) {
+            throw new Error('Expected ENDLESS_DUNES rippled sand terrain & sandstone/sand-hump instancing');
+        }
         const limbRes = World3D.applyPlayerLimbDamage('L_LEG', 220);
         if (!limbRes.severed || GameState.limbs.L_LEG > -100) {
             throw new Error('Expected beta_monolith applyPlayerLimbDamage to sever L_LEG at <= -100');
