@@ -412,6 +412,51 @@ function stampPrimaryAvenues(instance) {
         const maxDist = instance.outerWallRadius;
         for (let d = 0; d < maxDist; d++) {
             const tx = Math.floor(cx + cos * d);
+/**
+ * Guard & Commoner Patrol Logic
+ * Defines routes, schedules, and roaming behaviors for simulated actors.
+ */
+function applyPatrolAndRoamRoutes(instance) {
+    const { buildingCatalog, outerWallRadius } = instance;
+    
+    // 1. Identify key nodes: Plaza, Gates, Markets
+    const nodes = [];
+    instance.buildingCatalog.forEach(b => {
+        if (b.zoneId === ZONE_CODE.GRAND_MARKET_WEAVE || b.zoneId === ZONE_CODE.INNER_CITADEL) {
+            nodes.push({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 });
+        }
+    });
+
+    // 2. Assign deterministic patrol routes
+    // Assign to guards/commoners based on buildingId hash
+    instance.patrolRoutes = new Map();
+    instance.buildingCatalog.forEach(b => {
+        const seed = hashSlot(instance.seed, 0, b.buildingId, 0, 0);
+        const route = [];
+        // Connect to 3 random nodes
+        for (let i = 0; i < 3; i++) {
+            const node = nodes[(seed + i) % Math.max(1, nodes.length)];
+            route.push(node);
+        }
+        instance.patrolRoutes.set(b.buildingId, route);
+    });
+}
+
+/**
+ * Economy-Live Hook: Populates initial actor jobs and rosters.
+ */
+function populateEconomySimulation(instance) {
+    instance.buildingCatalog.forEach(b => {
+        // Master/Apprentice Binding logic
+        const masterSeed = hashSlot(instance.seed, 1, b.buildingId, 0, 0);
+        b.masterActorId = `NPC_${b.buildingId}_MASTER`;
+        b.apprenticeActorIds = [1, 2, 3].map(i => `NPC_${b.buildingId}_APP_${i}`);
+        
+        // Log economic load
+        // console.log(`[Economy] Building ${b.buildingId} (${b.title}) bound to Master ${b.masterActorId}`);
+    });
+}
+
             const ty = Math.floor(cy + sin * d);
             
             if (tx >= 0 && tx < size && ty >= 0 && ty < size) {
