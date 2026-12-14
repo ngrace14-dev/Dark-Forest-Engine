@@ -1,6 +1,7 @@
 # Dark Forest Engine — Progress Tracker
 
 ## 1. Completed Milestones
+- [x] **Phase 18–20 Render Core Unification, Modular 2-Bone IK Kinematics (`kinematics_lab`), Kenshi Limb Loss (`beta_monolith`) & Safe Relic Pruning:** Unified `src/render_core/` (`input_manager.js`, `runtime_loop.js`, `viewport_3d.js`, `kinematics/`), added `monoliths/exports/kinematics_lab.html` (10th monolith), switched `beta_monolith` default player rig to `studio_seeker_rig` + `KinematicsBridge` with limb loss/prosthetics, pruned confirmed zero-reference relic files & dead `index.html` `#btn-start` bindings, and preserved `.clinerules`-guarded files (`archive/`, `src_systems_editor_backup.js`, `PlayerController.js`, active `src_consequence_types/`, `exportLegacySave`).
 - [x] **Headless Commander Simulation Core (`src/core/commander_engine.js`):** Zero-DOM / Zero-Three.js dual-runtime architecture.
 - [x] **20 vs. 21 Bedrock Settlement Telemetry & Epitaph Masking:** Settlement #7 (*Epitaph*) masked below 85% Blind-Spot Entropy; 19 Noble Houses on the Feudal War Board.
 - [x] **Temporal Relativity & 25-Mile Border Mirage:** 12,000 perceived vs. 18,000 objective years (6,000-year White Void gap) and relative rotation laws verified.

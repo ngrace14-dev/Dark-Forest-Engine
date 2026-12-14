@@ -244,9 +244,6 @@
         const softLaunchBtn = document.getElementById('btn-soft-launch');
         const recalibrateBtn = document.getElementById('btn-recalibrate-machine');
         const closeViewportBtn = document.getElementById('btn-close-viewport');
-        const start3DBtn = document.getElementById('btn-start');
-        const startScreen = document.getElementById('start-screen');
-        const hud = document.getElementById('hud');
         const loadingBar = document.getElementById('loading-bar');
         const loadingText = document.getElementById('loading-text');
 
@@ -284,15 +281,6 @@
             MnemonicCalibration.close();
         });
 
-        // 2. Legacy 3D Sandbox Launch (Preserved)
-        start3DBtn?.addEventListener('click', () => {
-            if (startScreen) startScreen.classList.add('hidden');
-            if (hud) hud.classList.remove('hidden');
-            if (window.GameCore) window.GameCore.engineState = 'running';
-            window.EventBus?.emit('UI_UPDATE_HUD');
-            window.EventBus?.emit('GAME_STARTED');
-        });
-
         function onEngineReady() {
             if (loadingBar) loadingBar.style.width = '100%';
             if (loadingText) loadingText.innerText = 'Early Access Flagship // Mnemonic Signal Standby';
@@ -301,9 +289,6 @@
         window.EventBus?.on('ENGINE_READY', onEngineReady);
         onEngineReady();
     </script>
-
-    <!-- 2. LEGACY 3D ENGINE RELIC VIEWPORT DISABLED (Pure Royal Archive & General Ledger Standalone) -->
-
 </body>
 </html>
 

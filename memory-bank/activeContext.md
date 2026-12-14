@@ -1,6 +1,11 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **Phase 20 Relic File & Dead DOM Cleanup (Complete & Verified):**
+  - Audited legacy files against `.clinerules` guardrails (`archive/`, `src_systems_editor_backup.js`, and frozen `src/character/PlayerController.js` left untouched; `src_consequence_types/{contract,enums,events,fact,packet}.js` and `CommanderEngine.CampaignManager.exportLegacySave` verified actively used).
+  - Removed confirmed zero-reference relic files: `debug_test.mjs`, `src/systems/animation_v2.js`, `src/animation_tools/MixamoRetargeting.js`, `src/render_core/rig_controller_sway.js`, `src/render_core/world_atlas.js`, `ledger-mobile/src/render_core/world_atlas.js`, and 3 untracked duplicate worker files in `src_consequence_types/src_workers_*`.
+  - Removed dead `#btn-start` / `#start-screen` / `#hud` DOM bindings from `index.html`.
+  - Rebuilt all 10 offline monoliths (`node monoliths/build_monolith.mjs`) and re-verified `verify_monoliths_render_core.mjs`, `verify_proc_gen.mjs`, and `test_commander_logic.mjs`.
 - **Modular Procedural Kinematics Engine, Movement Studio Monolith & Default Beta Player Rig (Complete & Verified):**
   - Extracted the Procedural Locomotion & Combat Kinematics Lab into a modular, upgrade-ready package (`src/render_core/kinematics/` mirrored 100% to `ledger-mobile/src/render_core/kinematics/` and auto-bundled via `monoliths/build_monolith.mjs`):
     - **`solver.js` (`KINEMATICS_CONSTANTS`, `solveTwoBoneIKWorld`, `updateFootStep`, `solveAndApplyLeg`, `solveAndApplyArm`):** Updated `0.42/0.27/0.85` proportions, `maxLegReach` lead clamping, live stride-target tracking, toe-off/heel-strike foot pitch, and slope alignment.
