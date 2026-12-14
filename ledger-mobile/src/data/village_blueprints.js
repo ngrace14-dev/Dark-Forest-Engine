@@ -443,6 +443,27 @@ function applyPatrolAndRoamRoutes(instance) {
 }
 
 /**
+ * Market Stall Generator: Places deterministic trade stalls in front of guild/merchant buildings.
+ */
+function stampMarketStalls(instance) {
+    const { buildingCatalog, tileIds, size } = instance;
+    
+    buildingCatalog.forEach(b => {
+        // Only shops/guilds/merchant buildings (tagged by Zone or Title)
+        const isMerchant = b.zoneId === ZONE_CODE.GRAND_MARKET_WEAVE;
+        if (!isMerchant) return;
+        
+        // Place stall at the building's apron
+        const stallX = b.door.x;
+        const stallY = b.doorY + (b.doorSide === 'SOUTH' ? -1 : 1);
+        
+        if (stallX >= 0 && stallX < size && stallY >= 0 && stallY < size) {
+            tileIds[stallY * size + stallX] = TILE_CODE.MARKET_STALL;
+        }
+    });
+}
+
+/**
  * Economy-Live Hook: Populates initial actor jobs and rosters.
  */
 function populateEconomySimulation(instance) {
