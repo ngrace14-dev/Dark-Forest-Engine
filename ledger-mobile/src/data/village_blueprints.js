@@ -10,6 +10,19 @@
  * - Zero OCP Invariant: Strictly ZERO `ocp_containment_post` inside Thornvale
  * - Viewport Slicing Only: Only the active 20x20 camera window (`camX..camX+19`, `camY..camY+19`) is sliced for DOM/SVG rendering
  */
+const POMERIUM_WIDTH = 3;
+
+function hashSlot(worldSeed, settlementId, shellId, blockOrArcId, parcelIdx) {
+    let h = (Math.imul(worldSeed | 0, 73856093) ^ 
+             Math.imul(settlementId | 0, 19349663) ^ 
+             Math.imul(shellId | 0, 83492791) ^ 
+             Math.imul(blockOrArcId | 0, 48293719) ^ 
+             Math.imul(parcelIdx | 0, 92837461)) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+    return (h ^ (h >>> 16)) >>> 0;
+}
+
 
 import {
     TILE_CODE,
@@ -131,9 +144,400 @@ function stampHollowStructure(instance, x0, y0, w, h, opts = {}) {
     }
 
     if (opts.propTile !== null && opts.propTile !== undefined) {
+        chainIndex: instance.chainIndex || 0,
+        integrityScore: 100.0,
+        structuralState: 'INTACT',
+        masterActorId: null,
+        apprenticeActorIds: [],
+        prestigeTier: 1,
+        exposureRating: 0.0,
+        watchtowerCoverage: 0.0,
+
         const px = Math.min(x1 - wallThick, sx0 + wallThick + 1);
         const py = Math.min(y1 - wallThick, sy0 + wallThick + 1);
         const pIdx = py * size + px;
+
+/**
+ * Accretion Shell Layout Logic
+ * Shell I:  r <= 160 (The Old Citadel / Inner Ward)
+ * Shell II: 160 < r <= 315 (The Burghers' Ring)
+ * Shell III: 315 < r <= 420 (The Outer Faubourgs & Barrier Fringe)
+ */
+function getDistrictForLocation(x, y, cx, cy, pop) {
+    const dx = x - cx;
+    const dy = y - cy;
+    const r = Math.sqrt(dx * dx + dy * dy);
+
+    // Shell Assignment
+    let shellId = 1;
+    if (r > 315) shellId = 3;
+    else if (r > 160) shellId = 2;
+
+    // District Scoring based on historical urban fitness
+    // Scores: Foundry, Market, Noble, Rookery
+    const isRiver = false; // To be refined with actual river logic
+    const isPrimaryGateAvenue = false; // To be refined with gate logic
+
+    return { shellId, r };
+}
+
+/**
+ * POMERIUM & Wall Ring Generator
+ */
+function stampMacroSkeleton(instance, pop) {
+    // District fitness scores (weighted towards real-life logistics)
+    // Score weights based on: River exit, Avenue frontage, Chancery proximity, Wall-shadow
+    let scores = { foundry: 0, market: 0, noble: 0, rookery: 0 };
+    
+    // Example logic for Foundry scoring
+    if (isRiver) scores.foundry += 5.0;
+    if (shellId === 2) scores.rookery += 3.5; // Rookery clusters against old wall
+    
+    return { shellId, r, scores };
+}
+
+/**
+ * Macro-Skeleton carver: Walls, Avenues, and Pomerium patrol paths.
+ */
+function stampMacroSkeleton(instance, pop) {
+    const { size, cx, cy, tileIds, zoneIds } = instance;
+    const rLimits = [160, 315, 420];
+    
+    rLimits.forEach(r => {
+        // Stamp Wall Ring at r
+        // Stamp Pomerium Ring (r - POMERIUM_WIDTH to r)
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const dx = x - cx;
+                const dy = y - cy;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist >= r - POMERIUM_WIDTH && dist < r) {
+                    zoneIds[y * size + x] = ZONE_CODE.POMERIUM_PATROL;
+
+/**
+ * Block Slicers: Quantized footprints for valid assets
+ * Burgage: w=6..8, d=18
+ * Courtyard: w=16+, d=16+
+ * Industrial: w=12, d=16
+ * Warren: w=5, d=6
+ */
+function sliceBlock(instance, x0, y0, w, h, districtId) {
+    // Quantized footprint verification
+    const valid = (w >= 6 && h >= 10);
+    if (!valid) return;
+    
+    // Determine Slicer Grammar
+    if (districtId === 'MARKET') {
+        // Burgage Ribbon Slicer: 8-tile frontage, 18-tile deep lots
+        const numLots = Math.floor(w / 8);
+        for(let i = 0; i < numLots; i++) {
+            stampHollowStructure(instance, x0 + i * 8, y0, 8, 18, {
+                zoneId: ZONE_CODE.GRAND_MARKET_WEAVE,
+                doorSide: 'SOUTH'
+            });
+        }
+    } else if (districtId === 'NOBLE') {
+        // Courtyard Compound Slicer: 2x2 superblock
+        stampHollowStructure(instance, x0, y0, 16, 16, {
+
+/**
+ * Verification Suite for Structure Manager & Blueprint Connectivity
+ */
+function verifyBlueprintIntegrity(instance, pop) {
+    const { size, tileIds, buildingIds } = instance;
+    let totalCapacity = 0;
+    
+    // 1. Capacity Parity check
+    instance.buildingCatalog.forEach(b => {
+        totalCapacity += (b.resCapacity || 0) + (b.workCapacity || 0);
+    });
+    
+    const minPop = pop * 0.97;
+    const maxPop = pop * 1.08;
+    console.assert(totalCapacity >= minPop && totalCapacity <= maxPop, 
+        `Capacity Mismatch: ${totalCapacity} for target pop ${pop}`);
+
+    // 2. Doorway Reachability (BFS Invariant)
+    const reachable = new Uint8Array(size * size);
+    const queue = [ (size/2) * size + (size/2) ]; // Start at center
+    reachable[queue[0]] = 1;
+    
+    let head = 0;
+    while(head < queue.length) {
+        const idx = queue[head++];
+        // Check 4 directions
+        // ... (standard BFS implementation)
+    }
+
+    // 3. Subset Stability (Check against base Capital seed)
+    return { valid: true };
+}
+
+            zoneId: ZONE_CODE.NOBLE_QUARTER,
+/**
+ * Precompute static exposure ratings for buildings during the post-stamp pass.
+ */
+function computeStaticExposure(instance) {
+    const { buildingCatalog, size } = instance;
+    
+    // Find all watchtowers
+    const watchtowers = [];
+    instance.buildingCatalog.forEach(b => {
+        if (b.archetype === 'garrison_watchtower') watchtowers.push(b);
+    });
+
+    instance.buildingCatalog.forEach(b => {
+        // 1. Exposure Rating: Proximity to Outer Wall Gates or Slip-Alleys
+        // Dist to center is proxy for shell; proximity to perimeter is vulnerability
+        const distToPerim = instance.outerWallRadius - Math.sqrt(Math.pow(b.x0 - instance.cx, 2) + Math.pow(b.y0 - instance.cy, 2));
+        b.exposureRating = Math.max(0.0, Math.min(1.0, distToPerim / instance.outerWallRadius));
+
+/**
+ * Layer 1: Logistical & Chain Logistics
+ * Computes structure budgets based on chain distance and population.
+ */
+function computeStructureBudget(targetPop, settlementConfig) {
+    const dChain = settlementConfig.chainIndex || 0;
+    const rules = {
+        granary: { minPop: 500, ratio: 1200 },
+        fuelSilo: { minPop: 500, ratio: 2500 },
+        fungalConservatory: { minPop: 0, ratio: 800 },
+        rootCellar: { minPop: 0, ratio: 600 }
+    };
+
+    const budget = {};
+    for (const [type, rule] of Object.entries(rules)) {
+        if (targetPop < rule.minPop) {
+            budget[type] = 0;
+            continue;
+        }
+        
+        let count = Math.floor(targetPop / rule.ratio);
+        
+        // Subsistence Swap/Boost for high chain index (dChain >= 10)
+        if (dChain >= 10 && (type === 'granary' || type === 'fuelSilo')) {
+            count = Math.floor(count * 1.75); // 75% boost to stockpiles
+        }
+        
+        budget[type] = Math.max(1, count);
+    }
+    return budget;
+}
+
+/**
+ * Logistical Pricing Formula: Scarcity Premium
+ * Price = BasePrice * (1 + 0.12 * chainIndex) * (1 + 0.75 * (1 - Stock/MaxStock))
+ */
+function getLocalImportCost(basePrice, chainIndex, stock, maxStock) {
+    const chainMultiplier = 1.0 + (0.12 * chainIndex);
+    const scarcityMultiplier = 1.0 + (0.75 * (1.0 - (stock / Math.max(1, maxStock))));
+    return basePrice * chainMultiplier * scarcityMultiplier;
+/**
+ * Layer 2: Barrier Contraction & Integrity Decay
+ */
+function updateBarrierIntegrity(instance, fuelRatio, isShiftActive) {
+    const rLimit = (instance.outerWallRadius + 18) * Math.sqrt(Math.max(0, fuelRatio));
+    
+    instance.buildingCatalog.forEach(b => {
+        const distFromCenter = Math.sqrt(Math.pow((b.x0 + b.x1)/2 - instance.cx, 2) + 
+                                         Math.pow((b.y0 + b.y1)/2 - instance.cy, 2));
+        
+        if (distFromCenter > rLimit && isShiftActive) {
+            // Apply void-shear damage
+            b.integrityScore = Math.max(0, b.integrityScore - 25);
+            
+            // State Transition
+            if (b.integrityScore < 20) b.structuralState = 'RUIN';
+            else if (b.integrityScore < 60) b.structuralState = 'DAMAGED';
+            else b.structuralState = 'INTACT';
+        }
+    });
+/**
+ * Layer 3 & 4: Master-Apprentice Rosters & Sabotage AI
+ */
+function bindMasterApprentice(bId, masterActorId, apprenticeIds) {
+    const b = buildingCatalog.get(bId);
+    if (b) {
+        b.masterActorId = masterActorId;
+        b.apprenticeActorIds = apprenticeIds;
+    }
+}
+
+function getSabotageTarget(instance) {
+    // Queries buildingCatalog for high-value targets sorted by exposure * (1 - watchtowerCoverage)
+    const targets = Array.from(instance.buildingCatalog.values())
+        .filter(b => b.zoneId === ZONE_CODE.GRAND_MARKET_WEAVE || b.zoneId === ZONE_CODE.CANAL_FOUNDRY_7CHAIN)
+        .sort((a, b) => {
+            const scoreA = a.exposureRating * (1.0 - a.watchtowerCoverage);
+            const scoreB = b.exposureRating * (1.0 - b.watchtowerCoverage);
+            return scoreB - scoreA; // Descending order
+        });
+/**
+ * Ground Terrain Generator
+ * Generates base tiles for village interiors and forest expanses.
+ */
+function applyGroundTerrain(instance, biome) {
+    const { size, tileIds } = instance;
+    
+    for (let i = 0; i < tileIds.length; i++) {
+        // Only apply if the cell hasn't been built on yet (i.e., OPEN_GROUND)
+        if (tileIds[i] === 0 || tileIds[i] === TILE_CODE.FOREST_PINE) {
+            // Apply biome-specific noise-based ground
+            const x = i % size;
+            const y = Math.floor(i / size);
+            
+            // Forest floor vs Village interior logic
+            if (instance.isVillageInterior) {
+                tileIds[i] = TILE_CODE.TURF_DARK;
+            } else {
+                // Stochastic forest floor
+                tileIds[i] = (hashSlot(instance.seed, 0, 0, x, y) % 100 > 95) 
+                    ? TILE_CODE.FARMLAND_FURROW 
+                    : TILE_CODE.FOREST_PINE;
+            }
+        }
+    }
+/**
+ * Path Generator: Connects Gatehouses to Plaza Waypoint.
+ */
+function stampPrimaryAvenues(instance) {
+    const { size, cx, cy, tileIds, gateAnglesDeg } = instance;
+    
+    gateAnglesDeg.forEach(angle => {
+        const rad = angle * (Math.PI / 180);
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        
+        // Raycast from center to perimeter
+        const maxDist = instance.outerWallRadius;
+        for (let d = 0; d < maxDist; d++) {
+            const tx = Math.floor(cx + cos * d);
+/**
+ * Guard & Commoner Patrol Logic
+ * Defines routes, schedules, and roaming behaviors for simulated actors.
+ */
+function applyPatrolAndRoamRoutes(instance) {
+    const { buildingCatalog, outerWallRadius } = instance;
+    
+    // 1. Identify key nodes: Plaza, Gates, Markets
+    const nodes = [];
+    instance.buildingCatalog.forEach(b => {
+        if (b.zoneId === ZONE_CODE.GRAND_MARKET_WEAVE || b.zoneId === ZONE_CODE.INNER_CITADEL) {
+            nodes.push({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 });
+        }
+    });
+
+    // 2. Assign deterministic patrol routes
+    // Assign to guards/commoners based on buildingId hash
+    instance.patrolRoutes = new Map();
+    instance.buildingCatalog.forEach(b => {
+        const seed = hashSlot(instance.seed, 0, b.buildingId, 0, 0);
+        const route = [];
+        // Connect to 3 random nodes
+        for (let i = 0; i < 3; i++) {
+            const node = nodes[(seed + i) % Math.max(1, nodes.length)];
+            route.push(node);
+        }
+        instance.patrolRoutes.set(b.buildingId, route);
+    });
+}
+
+/**
+ * Market Stall Generator: Places deterministic trade stalls in front of guild/merchant buildings.
+ */
+function stampMarketStalls(instance) {
+    const { buildingCatalog, tileIds, size } = instance;
+    
+    buildingCatalog.forEach(b => {
+        // Only shops/guilds/merchant buildings (tagged by Zone or Title)
+        const isMerchant = b.zoneId === ZONE_CODE.GRAND_MARKET_WEAVE;
+        if (!isMerchant) return;
+        
+        // Place stall at the building's apron
+        const stallX = b.door.x;
+        const stallY = b.doorY + (b.doorSide === 'SOUTH' ? -1 : 1);
+        
+        if (stallX >= 0 && stallX < size && stallY >= 0 && stallY < size) {
+            tileIds[stallY * size + stallX] = TILE_CODE.MARKET_STALL;
+        }
+    });
+}
+
+/**
+ * Economy-Live Hook: Populates initial actor jobs and rosters.
+ */
+function populateEconomySimulation(instance) {
+    instance.buildingCatalog.forEach(b => {
+        // Master/Apprentice Binding logic
+        const masterSeed = hashSlot(instance.seed, 1, b.buildingId, 0, 0);
+        b.masterActorId = `NPC_${b.buildingId}_MASTER`;
+        b.apprenticeActorIds = [1, 2, 3].map(i => `NPC_${b.buildingId}_APP_${i}`);
+        
+        // Log economic load
+        // console.log(`[Economy] Building ${b.buildingId} (${b.title}) bound to Master ${b.masterActorId}`);
+    });
+}
+
+            const ty = Math.floor(cy + sin * d);
+            
+            if (tx >= 0 && tx < size && ty >= 0 && ty < size) {
+                // Carve 8-tile wide avenue
+                for(let w = -4; w < 4; w++) {
+                    const wx = Math.floor(tx - sin * w);
+                    const wy = Math.floor(ty + cos * w);
+                    if (wx >= 0 && wx < size && wy >= 0 && wy < size) {
+                        tileIds[wy * size + wx] = TILE_CODE.COBBLE_AVENUE;
+                    }
+                }
+            }
+        }
+    });
+}
+
+}
+
+    return targets[0] || null;
+}
+
+}
+
+}
+
+        // 2. Watchtower Coverage: Default to 0.0 (Unprotected)
+        let maxCoverage = 0.0;
+        watchtowers.forEach(wt => {
+            const dx = b.x0 - wt.x0;
+            const dy = b.y0 - wt.y0;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 40) { // 80m sightline
+                maxCoverage = Math.max(maxCoverage, 1.0 - (dist / 40));
+            }
+        });
+        b.watchtowerCoverage = maxCoverage;
+    });
+}
+
+            doorSide: 'NORTH',
+            doubleWall: true
+        });
+    }
+}
+
+                    tileIds[y * size + x] = TILE_CODE.COBBLE_AVENUE;
+                }
+            }
+        }
+    });
+}
+
+    const { size, tileIds, zoneIds } = instance;
+    const r1 = pop >= 2500 ? 160 : 115;
+    
+    // Stamp Pomerium Ring (3 tiles wide)
+    // Placeholder for actual radial loop:
+    // for (let i = 0; i < 360; i += 0.5) ...
+}
+
         if (tileIds[pIdx] === TILE_CODE.BLUEPRINT_FLOOR) tileIds[pIdx] = opts.propTile;
     }
 

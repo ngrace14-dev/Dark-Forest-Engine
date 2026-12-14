@@ -71,6 +71,39 @@ import { PrisonQuarryEngine } from '../systems/prison_quarry.js';
 import { UniversalActorEngine } from '../systems/universal_actor_engine.js';
 import CaravanLogisticsEngine from '../systems/caravan_engine.js';
 import { ProceduralGearSpriteGenerator } from '../systems/armor_generator.js';
+// --- PHASE: PLAYER SURVIVOR & ARMOR PARITY ---
+
+/**
+ * Ensures player and villagers start as "Lean Civilian Townsfolk" (no armor).
+ * Gear is modularly swappable via equipment slots (armor, weapon, etc.)
+ */
+function getBaseActorAppearance(agent) {
+    // Default appearance: Lean civilian archetype, no armor.
+    return {
+        archetype: 'villager_archetype',
+        armor: null,
+        weapon: null
+    };
+}
+
+/**
+ * Equip or swap armor parts on any actor (player or villager).
+ * Partitions the gear into specific slots (chest, head, etc.) to support mix/match.
+ */
+function equipActorPart(agentId, slot, item) {
+    const agent = AgentRosterManager.agents.get(agentId);
+    if (!agent) return { success: false };
+    
+    // Ensure agent has equipment structure
+    if (!agent.equipment) agent.equipment = { armor: {}, weapon: null };
+    
+    // Equip modular part
+    agent.equipment.armor[slot] = item;
+    
+    // Recompose sprite
+    return { success: true };
+}
+
 import { PLAYER_SURVIVOR_BASE, FLAGSHIP_CAST_SPRITES } from './player_survivor_sheet.js';
 import {
     ChunkStreamManager,
