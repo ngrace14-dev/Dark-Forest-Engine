@@ -13,12 +13,22 @@ const LabUI = {
     syncActionLabels() {
         const st = LabRig.ctrl?.state;
         if (!st) return;
-        const isX = st.weaponType === 'crossbow', isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h';
-        this.hudCache?.setText('btn-combo', isX ? 'Fire & Reload (Space)' : (isA ? '3-Axe Cleave (Space)' : '3-Swing Combo (Space)'));
-        this.hudCache?.setText('pad-combo', isX ? 'Fire/Load' : (isA ? 'Axe Combo' : 'Combo'));
+        const isBatto = st.weaponType === 'sword_1h' && st.offHandType === 'scabbard';
+        const isRanged = st.weaponType === 'crossbow' || st.weaponType === 'rifle';
+        const isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h';
+        const label = isBatto ? 'Battō Draw' : (isRanged ? 'Fire / Reload' : (isA ? '3-Axe Cleave' : '3-Swing Combo'));
+        this.hudCache?.setText('btn-combo', `${label} (Space)`);
+        this.hudCache?.setText('pad-combo', isBatto ? 'Battō Draw' : (isRanged ? 'Fire/Load' : 'Combo'));
         const wCfg = WEAPON_CONFIGS[st.weaponType] || WEAPON_CONFIGS.sword_2h;
         const off = document.getElementById('offhand-section');
         if (off) { off.style.opacity = wCfg.isTwoHand ? '0.5' : '1'; off.style.pointerEvents = wCfg.isTwoHand ? 'none' : 'auto'; }
+        const scabBtn = document.querySelector?.('.offhand-btn[data-offhand="scabbard"]');
+        if (scabBtn) {
+            const allowScab = st.weaponType === 'sword_1h';
+            scabBtn.style.opacity = allowScab ? '1' : '0.4';
+            scabBtn.style.pointerEvents = allowScab ? 'auto' : 'none';
+        }
+        this.setActiveGroup('.offhand-btn', 'data-offhand', st.offHandType);
         this.setActiveGroup('.carry-btn', 'data-carry', wCfg.isTwoHand ? st.twoHandCarryStyle : st.oneHandCarryStyle);
     },
 
@@ -27,6 +37,8 @@ const LabUI = {
         if (!tel || !this.hudCache) return;
         this.hudCache.setText('hud-gait', tel.gaitLabel);
         this.hudCache.setText('hud-speed', `${tel.speed.toFixed(2)} m/s · ${tel.pelvisPct}%`);
+        this.hudCache.setText('hud-phase', tel.phaseLabel || 'Stance');
+        this.hudCache.setText('hud-action', tel.actionLabel || 'low_carry');
         this.hudCache.setText('hud-lean', `${tel.leanDeg}° · ${tel.hipLead >= 0 ? '+' : ''}${tel.hipLead.toFixed(2)}m`);
         this.hudCache.setText('hud-contact', `L: ${tel.lFootLabel} · R: ${tel.rFootLabel}`);
     },
@@ -39,6 +51,11 @@ const LabUI = {
         this.hudCache.setClassToggle('btn-run', 'emerald', st.forceRun);
         this.hudCache.setClassToggle('pad-run', 'emerald', st.forceRun);
         this.hudCache.setText('pad-run', st.forceRun ? 'Run: ON' : 'Run: OFF');
+        this.hudCache.setClassToggle('btn-injured', 'amber', st.injuredGait);
+        this.hudCache.setClassToggle('pad-injured', 'amber', st.injuredGait);
+        this.hudCache.setText('btn-injured', st.injuredGait ? 'Injured: ON (I)' : 'Injured: OFF (I)');
+        this.hudCache.setText('pad-injured', st.injuredGait ? 'Injured: ON' : 'Injured: OFF');
+        this.setActiveGroup('.gait-btn', 'data-gait', st.injuredGait ? 'injured' : 'healthy');
     },
 
     syncDrawerVisibility() {
@@ -82,6 +99,7 @@ const LabUI = {
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
             .bindAction('KeyF', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); })
             .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
+            .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
 
@@ -126,6 +144,14 @@ const LabUI = {
         document.getElementById('pad-crouch')?.addEventListener('click', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } });
         document.getElementById('btn-run')?.addEventListener('click', () => { if (ctrl) { ctrl.state.forceRun = !ctrl.state.forceRun; this.syncCrouchRunButtons(); } });
         document.getElementById('pad-run')?.addEventListener('click', () => { if (ctrl) { ctrl.state.forceRun = !ctrl.state.forceRun; this.syncCrouchRunButtons(); } });
+        document.getElementById('btn-injured')?.addEventListener('click', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } });
+        document.getElementById('pad-injured')?.addEventListener('click', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } });
+        document.querySelectorAll('.gait-btn').forEach((b) => b.addEventListener('click', () => {
+            if (ctrl) { ctrl.setInjuredGait(b.getAttribute('data-gait') === 'injured'); this.syncCrouchRunButtons(); }
+        }));
+        document.getElementById('btn-reset-cam')?.addEventListener('click', () => {
+            orb.yaw = 0.65; orb.pitch = 0.28; orb.distance = 3.4;
+        });
         document.getElementById('btn-vectors')?.addEventListener('click', (e) => {
             LabScene.showVectors = !LabScene.showVectors;
             e.currentTarget.textContent = LabScene.showVectors ? 'Vectors: ON' : 'Vectors: OFF';
@@ -196,9 +222,9 @@ const LabUI = {
             onUpdate: (dt) => {
                 if (!LabRig.ctrl) return;
                 const fwd = (this.input.anyDown(['KeyW', 'ArrowUp']) ? 1 : 0) - (this.input.anyDown(['KeyS', 'ArrowDown']) ? 1 : 0);
-                const turn = (this.input.anyDown(['KeyA', 'ArrowLeft']) ? 1 : 0) - (this.input.anyDown(['KeyD', 'ArrowRight']) ? 1 : 0);
+                const right = (this.input.anyDown(['KeyD', 'ArrowRight']) ? 1 : 0) - (this.input.anyDown(['KeyA', 'ArrowLeft']) ? 1 : 0);
                 const run = this.input.anyDown(['ShiftLeft', 'ShiftRight']);
-                LabRig.ctrl.stepFromInput(dt, { fwdInput: fwd, turnInput: turn, isRunning: run });
+                LabRig.ctrl.stepFromInput(dt, { fwdInput: fwd, rightInput: right, cameraYaw: LabScene.camOrbit.yaw, isRunning: run });
                 LabRig.updateVfxAndDebug(dt);
             },
             onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },

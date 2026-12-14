@@ -14,7 +14,7 @@ const HostileThreatsSystem = {
             homeX: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
             hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 2.5, active: false
         },
-        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 6, homeZ: -10, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 3.1, active: false },
+        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 3.2, homeZ: 3.2, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 3.1, active: false },
         { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 3.3, active: false }
     ],
 

@@ -20,7 +20,8 @@ const LabRig = {
             scene,
             sampleHeight: LabScene.sampleTerrainHeight,
             sampleNormal: LabScene.sampleTerrainNormal,
-            weaponType: 'sword_2h',
+            weaponType: 'sword_1h',
+            offHandType: 'scabbard',
             stance: 'athletic',
             enableAutoParkour: true
         });

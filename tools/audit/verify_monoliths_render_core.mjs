@@ -116,8 +116,11 @@ assert.equal(betaOut.TileGrid5x5.roadLinks.length, 19, 'King\'s Chain must have 
 for (const s of betaOut.CHAINED_SETTLEMENTS_20) {
     assert.ok(betaOut.WorldNodesSystem.actors.some(a => a.houseId === s.id && a.role === 'MERCHANT'), `${s.seat} must have a populated Merchant`);
     assert.ok(betaOut.WorldNodesSystem.actors.some(a => a.houseId === s.id && a.role === 'GUARD'), `${s.seat} must have a populated Guard`);
-    assert.ok(betaOut.WorldNodesSystem.questBoards.some(b => b.houseId === s.id), `${s.seat} must have a populated Careers Board`);
+    const board = betaOut.WorldNodesSystem.questBoards.find(b => b.houseId === s.id);
+    assert.ok(board, `${s.seat} must have a populated Job & Careers Board`);
+    assert.ok(Math.hypot(board.x - s.x, board.z - s.z) <= 6.0, `${s.seat} Job Board must be placed in the village center`);
 }
+assert.equal(betaOut.WorldNodesSystem.findNearestNode(3.2, 3.2, 7.5)?.kind, 'BOARD', 'Standing at Citadel center Job Board must prioritize BOARD interaction');
 assert.equal(betaOut.WORLD_SCALE.UNITS_PER_MILE, 18000, '1 mile at 30 u/s must take 10 minutes (18,000 units)');
 assert.equal(betaOut.WORLD_SCALE.UNITS_PER_MILE / 30, 600, 'Travel time per mile at normal walk speed must be 600s (10 min)');
 assert.equal(betaOut.WORLD_SCALE.FOREST_RADIUS, 7200000);
@@ -650,6 +653,33 @@ const pkTel = kCtrl.stepFromInput(0.05, {});
 assert.ok(pkTel.gaitLabel.includes('Parkour:'), 'Parkour telemetry must report active phase');
 kCtrl.state.parkour.active = false;
 
+// 6a. Verify Biomechanical Upgrades: Scabbard + Batto Draw, Injured Gait, Camera-Relative Input & Crossbow Bolt Cycle
+kCtrl.setWeapon('sword_1h');
+kCtrl.setOffHand('scabbard');
+kCtrl.setCarryStyle('low_carry');
+const telSheathed = kCtrl.stepFromInput(0.016, { fwdInput: 0, cameraYaw: 0.6 });
+assert.equal(telSheathed.swordIsSheathed, true, '1H sword with scabbard in low_carry must sheathe cleanly');
+assert.equal(kCtrl.triggerAction(), 'batto', '1H sword + scabbard triggerAction must launch Batto Draw');
+kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'unlatch');
+for (let i = 0; i < 8; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'batto_draw', 'Batto Draw must advance into saya-biki draw slash');
+kCtrl.state.combo.active = false;
+
+kCtrl.setInjuredGait(true);
+const injTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, rightInput: 0.5, cameraYaw: 0.65 });
+assert.equal(injTel.injuredGait, true);
+assert.ok(injTel.gaitLabel.includes('Injured') && injTel.phaseLabel === 'Limp', 'Injured gait must report Injured Hurried Pace & Limp phase');
+kCtrl.setInjuredGait(false);
+
+kCtrl.setWeapon('crossbow');
+assert.equal(kCtrl.triggerAction(), 'crossbow');
+for (let i = 0; i < 12; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.boltLoaded, false, 'Crossbow fire phase must unload bolt');
+for (let i = 0; i < 45; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.boltLoaded, true, 'Crossbow reload phase must restore boltLoaded');
+kCtrl.setWeapon('sword_2h');
+
 // 6c. Verify Kenshi-Style Limb Loss, Physical Drop, Weapon Downgrade, Limp/Crawl & Prosthetics
 const sevArm = kCtrl.damageLimb('L_ARM', 210);
 assert.equal(sevArm.severed, true, 'Overkill limb damage past -100 must sever L_ARM');
@@ -730,6 +760,6 @@ const klOut = vm.runInContext(`
     ({ t1, t2, rigName: LabRig.ctrl.rig.root.name });
 `, klVm);
 assert.equal(klOut.rigName, 'studio_seeker_rig', 'kinematics_lab.html must instantiate studio_seeker_rig');
-assert.ok(klOut.t1.speed > 0 && klOut.t2.gaitLabel.includes('Action:'), 'kinematics_lab.html VM loop must step gait & combo cleanly');
+assert.ok(klOut.t1.speed > 0 && klOut.t2.gaitLabel.includes('Sequence:') && klOut.t2.actionLabel === 'batto', 'kinematics_lab.html VM loop must step gait & Batto Draw combo cleanly');
 
 console.log('✅ ALL RENDER CORE, 4K UHD PIPELINE & 3 OFFLINE MONOLITH CHECKS PASSED!');

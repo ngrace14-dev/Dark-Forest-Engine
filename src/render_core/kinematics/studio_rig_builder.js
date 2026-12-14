@@ -29,6 +29,7 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         pelvis: new THREE.Group(),
         spine: new THREE.Group(),
         chest: new THREE.Group(),
+        neck: new THREE.Group(),
         head: new THREE.Group(),
         twoHandWeaponRoot: new THREE.Group(),
         oneHandWeaponRoot: new THREE.Group(),
@@ -36,6 +37,8 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         twoHandMeshes: {},
         oneHandMeshes: {},
         offHandMeshes: {},
+        boltMesh: null,
+        scabbardMesh: null,
         materials: mats
     };
     rig.root.name = opts.name || 'studio_seeker_rig';
@@ -58,19 +61,28 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     chestMesh.position.y = 0.125;
     rig.chest.add(chestMesh);
 
-    rig.head.position.set(0, 0.26, 0);
-    rig.chest.add(rig.head);
+    rig.neck.position.set(0, 0.26, 0);
+    rig.chest.add(rig.neck);
     const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.052, 0.06, 12), mats.skin);
     neckMesh.position.y = 0.025;
+    rig.neck.add(neckMesh);
+
+    rig.head.position.set(0, 0.055, 0);
+    rig.neck.add(rig.head);
     const headGeo = new THREE.SphereGeometry(0.098, 20, 16);
     headGeo.scale(0.88, 1.04, 0.94);
     const headMesh = new THREE.Mesh(headGeo, mats.skin);
-    headMesh.position.y = 0.105;
+    headMesh.position.y = 0.075;
     const helmGeo = new THREE.SphereGeometry(0.104, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56);
     helmGeo.scale(0.90, 1.02, 0.96);
     const helmMesh = new THREE.Mesh(helmGeo, mats.helm);
-    helmMesh.position.set(0, 0.115, 0);
-    rig.head.add(neckMesh, headMesh, helmMesh);
+    helmMesh.position.set(0, 0.082, 0);
+    const eyeGeo = new THREE.SphereGeometry(0.012, 8, 8);
+    const eyeL = new THREE.Mesh(eyeGeo, mats.helm);
+    eyeL.position.set(0.036, 0.072, 0.088);
+    const eyeR = new THREE.Mesh(eyeGeo, mats.helm);
+    eyeR.position.set(-0.036, 0.072, 0.088);
+    rig.head.add(headMesh, helmMesh, eyeL, eyeR);
 
     const buildLeg = (isLeft) => {
         const sign = isLeft ? 1 : -1;
@@ -167,7 +179,11 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     xbProd.position.set(0, 0.025, 0.46);
     const xbStir = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.015, 0.09), mats.trim);
     xbStir.position.set(0, 0.01, 0.53);
-    xbow.add(xbStock, xbProd, xbStir);
+    const xbBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.42, 8), mats.gold);
+    xbBolt.rotation.x = Math.PI / 2;
+    xbBolt.position.set(0, 0.042, 0.28);
+    rig.boltMesh = xbBolt;
+    xbow.add(xbStock, xbProd, xbStir, xbBolt);
     rig.twoHandWeaponRoot.add(xbow);
     rig.twoHandMeshes.crossbow = xbow;
 
@@ -239,6 +255,16 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.offHandRoot.add(dagger);
     rig.offHandMeshes.dagger = dagger;
 
+    const scabbard = new THREE.Group();
+    const scCollar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.048, 0.04), mats.gold);
+    scCollar.position.z = 0.02;
+    const scBody = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.042, 0.78), mats.boot);
+    scBody.position.z = 0.43;
+    scabbard.add(scCollar, scBody);
+    rig.offHandRoot.add(scabbard);
+    rig.offHandMeshes.scabbard = scabbard;
+    rig.scabbardMesh = scabbard;
+
     enableStudioShadows(rig.root);
     enableStudioShadows(rig.twoHandWeaponRoot);
     enableStudioShadows(rig.oneHandWeaponRoot);
@@ -253,7 +279,9 @@ export function updateStudioEquipmentVisibility(rig, state) {
     rig.oneHandWeaponRoot.visible = !wCfg.isTwoHand;
     Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = k === state.weaponType; });
     Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = k === state.weaponType; });
-    const showOffHand = !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none';
+    const showOffHand = !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
+        && (state.offHandType !== 'scabbard' || state.weaponType === 'sword_1h');
     rig.offHandRoot.visible = showOffHand;
     Object.keys(rig.offHandMeshes).forEach((k) => { rig.offHandMeshes[k].visible = k === state.offHandType; });
+    if (rig.boltMesh) rig.boltMesh.visible = state.boltLoaded !== false;
 }

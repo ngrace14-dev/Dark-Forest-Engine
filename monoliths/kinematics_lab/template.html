@@ -74,17 +74,20 @@
         </div>
       </div>
       <div class="grid2">
-        <div class="stat-card"><div class="stat-lbl">Gait / Action</div><div id="hud-gait" style="font-weight:600;color:#6ee7b7;">Idle Stance</div></div>
+        <div class="stat-card"><div class="stat-lbl">Gait / Stance</div><div id="hud-gait" style="font-weight:600;color:#6ee7b7;">Balanced Stance</div></div>
         <div class="stat-card"><div class="stat-lbl">Speed / Pelvis</div><div id="hud-speed" style="font-weight:600;color:#7dd3fc;">0.00 m/s · 100%</div></div>
+        <div class="stat-card"><div class="stat-lbl">Phase</div><div id="hud-phase" style="font-weight:600;color:#34d399;">Stance</div></div>
+        <div class="stat-card"><div class="stat-lbl">Action</div><div id="hud-action" style="font-weight:600;color:#fcd34d;">low_carry</div></div>
         <div class="stat-card xs-hide"><div class="stat-lbl">Torso Lean / Lead</div><div id="hud-lean" style="font-weight:600;color:#fcd34d;">4.0° · +0.02m</div></div>
         <div class="stat-card xs-hide"><div class="stat-lbl">Foot Contact</div><div id="hud-contact" style="font-weight:600;color:#c4b5fd;">L: Plant · R: Plant</div></div>
       </div>
       <div class="xs-hide" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">
-        <button id="btn-combo" class="btn cyan" style="flex:1;min-width:115px;">3-Swing Combo (Space)</button>
-        <button id="btn-dodge" class="btn amber">Dodge (E)</button>
+        <button id="btn-combo" class="btn cyan" style="flex:1;min-width:125px;">Battō Draw (Space)</button>
+        <button id="btn-crouch" class="btn">Crouch (C)</button>
+        <button id="btn-injured" class="btn">Injured: OFF (I)</button>
+        <button id="btn-dodge" class="btn amber">Dodge (E/Q)</button>
         <button id="btn-backstep" class="btn rose">Backstep (R)</button>
         <button id="btn-parkour" class="btn violet">Wall Run (F)</button>
-        <button id="btn-crouch" class="btn">Crouch (C)</button>
         <button id="btn-run" class="btn">Run (Shift)</button>
       </div>
     </div>
@@ -121,27 +124,33 @@
     </div>
     <span class="lbl">Primary Weapon</span>
     <div class="grid2">
-      <button class="btn active weapon-btn" data-weapon="sword_2h">Greatsword (2H)</button>
+      <button class="btn active weapon-btn" data-weapon="sword_1h">Sword (1H)</button>
+      <button class="btn weapon-btn" data-weapon="axe_1h">Battle Axe (1H)</button>
+      <button class="btn weapon-btn" data-weapon="sword_2h">Greatsword (2H)</button>
       <button class="btn weapon-btn" data-weapon="axe_2h">Battle Axe (2H)</button>
       <button class="btn weapon-btn" data-weapon="crossbow">Crossbow (2H)</button>
       <button class="btn weapon-btn" data-weapon="spear">Spear (2H)</button>
-      <button class="btn weapon-btn" data-weapon="rifle">Carbine Rifle</button>
-      <button class="btn weapon-btn" data-weapon="sword_1h">Sword (1H)</button>
-      <button class="btn weapon-btn" style="grid-column:span 2;" data-weapon="axe_1h">Battle Axe (1H)</button>
+      <button class="btn weapon-btn" style="grid-column:span 2;" data-weapon="rifle">Carbine Rifle</button>
     </div>
     <span class="lbl">Weapon Carry Style</span>
     <div class="grid2">
       <button class="btn active carry-btn" data-carry="low_carry">Low-Carry (Tip Down)</button>
       <button class="btn carry-btn" data-carry="ready">Ready Guard</button>
     </div>
-    <div id="offhand-section" style="opacity:0.5;pointer-events:none;">
+    <div id="offhand-section">
       <span class="lbl">Off-Hand Equip (1H Weapons)</span>
-      <div class="grid4">
-        <button class="btn active offhand-btn" data-offhand="none">None</button>
+      <div class="grid3">
+        <button class="btn offhand-btn" data-offhand="none">None</button>
+        <button class="btn active offhand-btn" data-offhand="scabbard">Scabbard</button>
         <button class="btn offhand-btn" data-offhand="shield">Shield</button>
         <button class="btn offhand-btn" data-offhand="torch">Torch</button>
-        <button class="btn offhand-btn" data-offhand="dagger">Dagger</button>
+        <button class="btn offhand-btn" style="grid-column:span 2;" data-offhand="dagger">Parrying Dagger</button>
       </div>
+    </div>
+    <span class="lbl">Locomotion Gait State</span>
+    <div class="grid2">
+      <button class="btn active gait-btn" data-gait="healthy">Healthy Stride</button>
+      <button class="btn gait-btn" data-gait="injured">Injured Hurried</button>
     </div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:11px;">
       <div><div class="row"><span>Move Speed</span><span id="val-speed" style="color:#7dd3fc;">1.95 m/s</span></div><input id="slider-speed" type="range" min="0.8" max="5.4" step="0.05" value="1.95" class="slider" /></div>
@@ -158,8 +167,9 @@
       <button id="btn-prosthetic-all" class="btn cyan">Iron Prosthetics</button>
       <button id="btn-restore-limbs" class="btn emerald">Restore Flesh</button>
     </div>
+    <button id="btn-reset-cam" class="btn" style="width:100%;margin-top:10px;">Reset Orbit Camera</button>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e293b;font-size:10px;color:#94a3b8;line-height:1.45;">
-      <strong style="color:#cbd5e1;">Controls:</strong> WASD / Arrows to walk &amp; pivot · Shift to run · C to crouch · E / Q for Side Dodge · R (or S+E) for Backward Dodge · F (or sprint into wall) for Wall Run &amp; Climb · Space for weapon action · H to hide/show menus · Drag viewport to orbit camera.
+      <strong style="color:#cbd5e1;">Controls:</strong> WASD / Arrows (camera-relative) · Shift to run · C to crouch · I for Injured Gait · E / Q for Side Dodge · R (or S+E) for Backstep · F (or sprint into wall) for Wall Run &amp; Climb · Space for Battō Draw / Combo · H to hide/show menus · Drag viewport to orbit.
     </div>
   </div>
 
@@ -172,12 +182,13 @@
     </div>
   </div>
   <div id="mobile-actions" class="pad-right">
-    <button id="pad-combo" class="btn cyan" style="grid-column:span 2;padding:11px 14px;">Combo</button>
+    <button id="pad-combo" class="btn cyan" style="grid-column:span 2;padding:11px 14px;">Battō Draw</button>
     <button id="pad-dodge" class="btn amber" style="padding:10px 12px;">Dodge</button>
     <button id="pad-backstep" class="btn rose" style="padding:10px 12px;">Backstep</button>
     <button id="pad-parkour" class="btn violet" style="padding:10px 12px;">Wall Run</button>
     <button id="pad-crouch" class="btn" style="padding:10px 12px;">Crouch</button>
-    <button id="pad-run" class="btn" style="grid-column:span 2;padding:9px 12px;">Run: OFF</button>
+    <button id="pad-injured" class="btn" style="padding:9px 12px;">Injured: OFF</button>
+    <button id="pad-run" class="btn" style="padding:9px 12px;">Run: OFF</button>
   </div>
   <!-- {{MONOLITH_MODULES_SCRIPT}} -->
 </body>

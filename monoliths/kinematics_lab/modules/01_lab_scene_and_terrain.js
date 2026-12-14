@@ -20,6 +20,8 @@ const LabScene = {
             baseH = Math.max(0, rampZ) + Math.sin(x * 0.25) * 0.14;
         } else if (LabScene.terrainType === 'hills') {
             baseH = Math.sin(x * 0.42) * Math.cos(z * 0.38) * 0.48 + Math.sin((x + z) * 0.75) * 0.16;
+        } else if (x >= -7.5 && x <= -3.8 && z >= -2.0 && z <= 4.0) {
+            baseH = kClamp((z + 2.0) / 6.0, 0, 1) * 0.75;
         }
         if (Math.abs(x) <= 2.6 && z >= 4.2 && z <= 6.8) return Math.max(baseH, 2.65);
         return baseH;
@@ -48,6 +50,7 @@ const LabScene = {
         posAttr.needsUpdate = true;
         this.terrainGeo.computeVertexNormals();
         if (this.gridHelper) this.gridHelper.visible = this.terrainType === 'flat';
+        if (this.flankRamp) this.flankRamp.visible = this.terrainType === 'flat';
     },
 
     init() {
@@ -96,10 +99,17 @@ const LabScene = {
         wallBlock.position.set(0, 1.325, 5.5); wallBlock.castShadow = true; wallBlock.receiveShadow = true;
         const ledgeTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.09, 2.66), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.25 }));
         ledgeTrim.position.set(0, 2.62, 5.5); ledgeTrim.castShadow = true; ledgeTrim.receiveShadow = true;
-        const ledgeMarker = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.14), new THREE.MeshBasicMaterial({ color: 0xa78bfa }));
+        const ledgeMarker = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.14), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
         ledgeMarker.position.set(0, 2.67, 4.22);
         wallGroup.add(wallBlock, ledgeTrim, ledgeMarker);
         this.scene.add(wallGroup);
+
+        const flankRamp = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.12, 6.08), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }));
+        flankRamp.position.set(-5.65, 0.315, 1.0);
+        flankRamp.rotation.x = -Math.atan2(0.75, 6.0);
+        flankRamp.receiveShadow = true; flankRamp.castShadow = true;
+        this.flankRamp = flankRamp;
+        this.scene.add(flankRamp);
 
         const dbg = new THREE.Group();
         this.scene.add(dbg);

@@ -88,6 +88,13 @@ try {
         if (!World3D.playerKinematics || World3D.playerRig?.name !== 'studio_seeker_rig') {
             throw new Error('Expected beta_monolith default player model to use studio_seeker_rig + KinematicsBridge');
         }
+        if ((World3D.jobBoardMeshes || []).length !== 20) {
+            throw new Error('Expected 20 village-center 3D Job Boards in beta_monolith');
+        }
+        const boardPois = (World3D.poiMarkers || []).filter(m => m.kind === 'BOARD');
+        if (boardPois.length !== 20 || !World3D.poiMarkers.some(m => m.kind === 'FLORA') || !World3D.poiMarkers.some(m => m.kind === 'CAGE') || !World3D.poiMarkers.some(m => m.kind === 'SEED')) {
+            throw new Error('Expected floating ! POI markers above all 20 Job Boards, Cages, Seed, and Flora');
+        }
         const limbRes = World3D.applyPlayerLimbDamage('L_LEG', 220);
         if (!limbRes.severed || GameState.limbs.L_LEG > -100) {
             throw new Error('Expected beta_monolith applyPlayerLimbDamage to sever L_LEG at <= -100');

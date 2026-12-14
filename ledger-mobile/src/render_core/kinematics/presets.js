@@ -19,7 +19,7 @@ export const WEAPON_CONFIGS = Object.freeze({
     axe_1h:   { isTwoHand: false, leanBias: 0.05, bladeLen: 0.52 }
 });
 
-export const OFFHAND_OPTIONS = Object.freeze(['none', 'shield', 'torch', 'dagger']);
+export const OFFHAND_OPTIONS = Object.freeze(['none', 'scabbard', 'shield', 'torch', 'dagger']);
 
 export const MotionRegistry = {
     modules: new Map(),

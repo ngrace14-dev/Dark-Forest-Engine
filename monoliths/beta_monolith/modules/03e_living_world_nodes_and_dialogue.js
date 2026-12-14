@@ -33,8 +33,8 @@ const WorldNodesSystem = {
         }
     ],
     questBoards: [
-        { id: 'board_citadel', name: 'Obsidian Citadel Careers Board', houseId: 'aethel', x: 6, z: -10 },
-        { id: 'board_terminus', name: "World's End Gate Board", houseId: 'terminus', x: _termPos.x + 6, z: _termPos.z + 8 }
+        { id: 'board_citadel', name: 'Obsidian Citadel Job & Careers Board', houseId: 'aethel', x: 3.2, z: 3.2 },
+        { id: 'board_terminus', name: "World's End Gate Job & Careers Board", houseId: 'terminus', x: _termPos.x + 3.2, z: _termPos.z + 3.2 }
     ],
     cages: [
         { id: 'cage_citadel_inquest', name: 'Basalt Inquest Cage', x: -22, z: -14, prisoners: [] },
@@ -71,9 +71,9 @@ const WorldNodesSystem = {
             if (!this.questBoards.some(b => b.houseId === s.id)) {
                 this.questBoards.push({
                     id: `board_${s.id}`,
-                    name: `${s.seat} Careers Board`,
+                    name: `${s.seat} Job & Careers Board`,
                     houseId: s.id,
-                    x: s.x + 6, z: s.z - 9
+                    x: s.x + 3.2, z: s.z + 3.2
                 });
             }
         }
@@ -111,15 +111,22 @@ const WorldNodesSystem = {
                 if (Math.hypot(c.x - x, c.z - z) < maxDist) return { kind: 'CAGE', data: c };
             }
         }
-        const actor = this.findNearestActor(x, z, maxDist);
-        if (actor) return { kind: 'ACTOR', data: actor };
+        let best = null;
+        let bestDist = maxDist;
+        for (const a of this.actors) {
+            if (a.containedIn || a.carriedBy === 'player') continue;
+            const d = Math.hypot(a.x - x, a.z - z);
+            if (d < bestDist) { bestDist = d; best = { kind: 'ACTOR', data: a }; }
+        }
         for (const b of this.questBoards) {
-            if (Math.hypot(b.x - x, b.z - z) < maxDist) return { kind: 'BOARD', data: b };
+            const d = Math.hypot(b.x - x, b.z - z);
+            if (d < bestDist) { bestDist = d; best = { kind: 'BOARD', data: b }; }
         }
         for (const c of this.cages) {
-            if (Math.hypot(c.x - x, c.z - z) < maxDist) return { kind: 'CAGE', data: c };
+            const d = Math.hypot(c.x - x, c.z - z);
+            if (d < bestDist) { bestDist = d; best = { kind: 'CAGE', data: c }; }
         }
-        return null;
+        return best;
     },
 
     strikeNearestActor(x, z, dmg = 34) {

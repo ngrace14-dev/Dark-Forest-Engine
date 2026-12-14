@@ -3,8 +3,120 @@
 const World3D = {
     scene: null, camera: null, renderer: null,
     playerMesh: null, seekerRing: null, crowMesh: null, orbMesh: null, shackleMesh: null,
-    houseNodes: [], worldTreeMesh: null, epitaphMesh: null, aegisMesh: null, beaconMesh: null,
+    houseNodes: [], jobBoardMeshes: [], poiMarkers: [],
+    worldTreeMesh: null, epitaphMesh: null, aegisMesh: null, beaconMesh: null,
     sunLight: null, shiftGroup: null,
+
+    buildJobBoardMesh(board) {
+        const grp = new THREE.Group();
+        grp.name = `job_board_${board?.id || 'village'}`;
+
+        const timberMat = new THREE.MeshLambertMaterial({ color: 0x3f2a1d });
+        const slateMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const backingMat = new THREE.MeshLambertMaterial({ color: 0x5c3d28 });
+        const paperMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+        const sealMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+        const lanternMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.14, 0.42), slateMat);
+        sill.position.y = 0.07;
+        grp.add(sill);
+
+        [-0.72, 0.72].forEach(px => {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.25, 0.16), timberMat);
+            post.position.set(px, 1.15, 0);
+            grp.add(post);
+        });
+
+        const backing = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.08, 0.12), backingMat);
+        backing.position.set(0, 1.42, 0);
+        grp.add(backing);
+
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.20, 0.62), slateMat);
+        roof.position.set(0, 2.30, 0);
+        grp.add(roof);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.12, 0.40), timberMat);
+        cap.position.set(0, 2.43, 0);
+        grp.add(cap);
+
+        const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.18), lanternMat);
+        lantern.position.set(0, 2.08, 0.24);
+        grp.add(lantern);
+
+        const notes = [
+            [-0.38, 1.60, 0.08], [0.05, 1.56, -0.06], [0.40, 1.58, 0.05], [-0.12, 1.18, -0.05]
+        ];
+        notes.forEach(([nx, ny, rot]) => {
+            [0.075, -0.075].forEach(fz => {
+                const page = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.36, 0.02), paperMat);
+                page.position.set(nx, ny, fz);
+                page.rotation.z = rot;
+                grp.add(page);
+                const seal = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.03), sealMat);
+                seal.position.set(nx, ny + 0.11, fz + (fz > 0 ? 0.01 : -0.01));
+                grp.add(seal);
+            });
+        });
+
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(1.12, 1.30, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.48 })
+        );
+        ring.rotation.x = -Math.PI * 0.5;
+        ring.position.y = 0.04;
+        grp.add(ring);
+        return grp;
+    },
+
+    createFloatingExclamationMarker(opts = {}) {
+        const color = opts.color ?? 0xfbbf24;
+        const scale = opts.scale ?? 1.0;
+        const grp = new THREE.Group();
+        grp.name = opts.name || 'poi_exclamation';
+
+        const coreMat = new THREE.MeshBasicMaterial({ color });
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.07, 0.68, 6), coreMat);
+        stem.position.y = 0.46;
+        const dot = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), coreMat);
+        dot.position.y = -0.06;
+
+        const haloMat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.32 });
+        const halo = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 16), haloMat);
+        halo.rotation.x = Math.PI * 0.5;
+        halo.position.y = -0.22;
+
+        const beamMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.14 });
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 1.6, 6), beamMat);
+        beam.position.y = -0.75;
+
+        grp.add(stem, dot, halo, beam);
+        grp.scale.setScalar(scale);
+        grp.userData = {
+            coreMat, haloMat, beamMat,
+            baseScale: scale,
+            baseColor: color
+        };
+        return grp;
+    },
+
+    registerPoiMarker(opts) {
+        const marker = this.createFloatingExclamationMarker(opts);
+        marker.position.set(opts.x || 0, opts.baseY ?? 3.2, opts.z || 0);
+        this.scene.add(marker);
+        const entry = {
+            mesh: marker,
+            kind: opts.kind || 'GENERIC',
+            ref: opts.ref || null,
+            x: opts.x || 0,
+            z: opts.z || 0,
+            baseY: opts.baseY ?? 3.2,
+            maxDist: opts.maxDist ?? 135,
+            phase: opts.phase ?? (this.poiMarkers.length * 0.7)
+        };
+        this.poiMarkers.push(entry);
+        return entry;
+    },
 
     init() {
         if (typeof THREE === 'undefined' || typeof document === 'undefined') return;
@@ -284,6 +396,8 @@ const World3D = {
                 grp.userData.bones = bones;
                 return grp;
             };
+            this.poiMarkers = [];
+            this.jobBoardMeshes = [];
             WorldNodesSystem.actors.forEach(a => {
                 let m = null;
                 if (this.procLoader) {
@@ -303,15 +417,29 @@ const World3D = {
                 }
                 this.scene.add(m);
                 this.actorMeshes[a.id] = m;
+                if (a.role === 'TAVERN' || a.role === 'SPECIALIST') {
+                    this.registerPoiMarker({
+                        name: `poi_actor_${a.id}`,
+                        kind: 'ACTOR_KEY',
+                        ref: a,
+                        x: a.x, z: a.z, baseY: 2.75,
+                        color: 0x38bdf8, scale: 0.78, maxDist: 95
+                    });
+                }
             });
-            const boardProto = this.procLoader ? this.procLoader.instantiate('weathered_street_lamp_post', { lod: 'TACTICAL' }) : null;
             WorldNodesSystem.questBoards.forEach(b => {
-                const bm = boardProto
-                    ? boardProto.clone(true)
-                    : new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.4), new THREE.MeshPhongMaterial({ color: 0xb45309, flatShading: true }));
-                bm.position.set(b.x, boardProto ? 0 : 1.4, b.z);
-                if (boardProto) this._attachContactShadow(bm, 1.15, null);
+                const bm = this.buildJobBoardMesh(b);
+                bm.position.set(b.x, 0, b.z);
+                this._attachContactShadow(bm, 1.45, 0xfbbf24);
                 this.scene.add(bm);
+                this.jobBoardMeshes.push(bm);
+                this.registerPoiMarker({
+                    name: `poi_board_${b.id}`,
+                    kind: 'BOARD',
+                    ref: b,
+                    x: b.x, z: b.z, baseY: 3.35,
+                    color: 0xfbbf24, scale: 1.05, maxDist: 160
+                });
             });
             const cageProto = this.procLoader ? this.procLoader.instantiate('iron_cell_door_frame', { lod: 'TACTICAL' }) : null;
             WorldNodesSystem.cages.forEach(c => {
@@ -321,10 +449,26 @@ const World3D = {
                 cm.position.set(c.x, cageProto ? 0 : 1.5, c.z);
                 if (cageProto) this._attachContactShadow(cm, 1.8, null);
                 this.scene.add(cm);
+                this.registerPoiMarker({
+                    name: `poi_cage_${c.id}`,
+                    kind: 'CAGE',
+                    ref: c,
+                    x: c.x, z: c.z, baseY: 3.55,
+                    color: 0xf97316, scale: 0.88, maxDist: 110
+                });
             });
         }
         this.seedMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
-        if (typeof HeraldSeedLifecycle !== 'undefined') this.seedMesh.position.set(HeraldSeedLifecycle.seedNode.x, 1.2, HeraldSeedLifecycle.seedNode.z);
+        if (typeof HeraldSeedLifecycle !== 'undefined') {
+            this.seedMesh.position.set(HeraldSeedLifecycle.seedNode.x, 1.2, HeraldSeedLifecycle.seedNode.z);
+            this.registerPoiMarker({
+                name: 'poi_luminous_seed',
+                kind: 'SEED',
+                ref: HeraldSeedLifecycle.seedNode,
+                x: HeraldSeedLifecycle.seedNode.x, z: HeraldSeedLifecycle.seedNode.z, baseY: 2.55,
+                color: 0x4ade80, scale: 1.0, maxDist: 140
+            });
+        }
         if (this.procLoader) {
             this.entropyShadeMesh = this.procLoader.instantiate('entropy_shade_unit', { lod: 'HERO' });
             this.entropyShadeMesh.scale.setScalar(0.56);
@@ -378,8 +522,25 @@ const World3D = {
                 fm.position.set(fn.x, 0.9, fn.z);
                 this.scene.add(fm);
                 this.floraMeshes[fn.id] = fm;
+                this.registerPoiMarker({
+                    name: `poi_flora_${fn.id}`,
+                    kind: 'FLORA',
+                    ref: fn,
+                    x: fn.x, z: fn.z, baseY: 2.25,
+                    color: fn.color || 0x34d399, scale: 0.68, maxDist: 70
+                });
             });
         }
+        [SANCTUARIES.epitaph, SANCTUARIES.aegis_rest, SANCTUARIES.beacon_city].forEach(sanc => {
+            if (!sanc) return;
+            this.registerPoiMarker({
+                name: `poi_sanctuary_${sanc.id}`,
+                kind: 'SANCTUARY',
+                ref: sanc,
+                x: sanc.x, z: sanc.z, baseY: 12.2,
+                color: 0xfde68a, scale: 1.35, maxDist: 160
+            });
+        });
 
         // Resize listener handled cleanly by Viewport3DCore
     },
@@ -610,6 +771,45 @@ const World3D = {
                     fm.rotation.y = t * 1.1;
                 }
             });
+        }
+        if (this.poiMarkers && this.poiMarkers.length) {
+            const focusBoost = GameState.focusActive ? 1.32 : 1.0;
+            const rangeMult = GameState.focusActive ? 1.65 : 1.0;
+            for (let i = 0; i < this.poiMarkers.length; i++) {
+                const pm = this.poiMarkers[i];
+                let wx = pm.x, wz = pm.z, wy = pm.baseY, vis = true;
+                if (pm.kind === 'FLORA' && pm.ref) {
+                    vis = !pm.ref.harvested;
+                } else if (pm.kind === 'SEED' && typeof HeraldSeedLifecycle !== 'undefined') {
+                    if (HeraldSeedLifecycle.carryingSeed) {
+                        wx = SANCTUARIES.world_tree.x;
+                        wz = SANCTUARIES.world_tree.z;
+                        wy = 16.5;
+                    } else if (HeraldSeedLifecycle.seedNode.pickedUp || HeraldSeedLifecycle.seedNode.planted) {
+                        vis = false;
+                    }
+                } else if (pm.kind === 'CAGE' && pm.ref) {
+                    const hasPrisoner = pm.ref.prisoners && pm.ref.prisoners.length > 0;
+                    pm.mesh.userData?.coreMat?.color?.setHex?.(hasPrisoner ? 0xf97316 : 0x94a3b8);
+                } else if (pm.kind === 'ACTOR_KEY' && pm.ref) {
+                    wx = pm.ref.x; wz = pm.ref.z;
+                    vis = !pm.ref.containedIn && pm.ref.carriedBy !== 'player';
+                }
+                const maxD = pm.maxDist * rangeMult;
+                if (vis && (Math.abs(wx - GameState.x) > maxD || Math.abs(wz - GameState.z) > maxD)) {
+                    vis = false;
+                }
+                pm.mesh.visible = vis;
+                if (!vis) continue;
+                const bob = Math.sin(t * 3.4 + pm.phase) * 0.18;
+                pm.mesh.position.set(wx, wy + bob, wz);
+                pm.mesh.rotation.y = t * 1.8 + pm.phase;
+                const sc = (pm.mesh.userData?.baseScale || 1.0) * focusBoost;
+                pm.mesh.scale.setScalar(sc);
+                if (pm.mesh.userData?.haloMat) {
+                    pm.mesh.userData.haloMat.opacity = GameState.focusActive ? 0.62 : (0.24 + 0.12 * Math.sin(t * 4 + pm.phase));
+                }
+            }
         }
 
         if (typeof CameraRig3D !== 'undefined') {
