@@ -14,6 +14,13 @@ import { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Sh
 import { InputManager, createInputManager } from './input_manager.js';
 import { RuntimeLoop, createGameLoop, createHudDiffCache } from './runtime_loop.js';
 import { Viewport3DCore, CameraRig3D, createContactShadowFactory } from './viewport_3d.js';
+import {
+    KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
+    aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
+    STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry,
+    buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility,
+    createKinematicsController, KinematicsBridge
+} from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
@@ -30,6 +37,8 @@ rootScope.InputManager = InputManager;
 rootScope.RuntimeLoop = RuntimeLoop;
 rootScope.Viewport3DCore = Viewport3DCore;
 rootScope.CameraRig3D = CameraRig3D;
+rootScope.KinematicsBridge = KinematicsBridge;
+rootScope.MotionRegistry = MotionRegistry;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
@@ -56,6 +65,29 @@ export {
     Viewport3DCore,
     CameraRig3D,
     createContactShadowFactory,
+    KINEMATICS_CONSTANTS,
+    kClamp,
+    kSmoothstep,
+    kNormalizeAngle,
+    kLerpAngle,
+    aimBoneInParentSpace,
+    solveTwoBoneIKWorld,
+    createFootState,
+    snapFootState,
+    updateFootStep,
+    solveAndApplyLeg,
+    solveAndApplyArm,
+    STANCE_CONFIGS,
+    WEAPON_CONFIGS,
+    OFFHAND_OPTIONS,
+    MotionRegistry,
+    buildStudioMaterials,
+    buildStudioCharacterRig,
+    enableStudioShadows,
+    buildStudioArsenal,
+    updateStudioEquipmentVisibility,
+    createKinematicsController,
+    KinematicsBridge,
     AssetRegistry,
     ASSET_MANIFEST,
     BLOODLINE_TINTS,

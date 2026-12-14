@@ -85,6 +85,9 @@ try {
         World3D.init();
         World3D.updateCameraAndScene(1.0);
         World3D.updateCameraAndScene(2.0);
+        if (!World3D.playerKinematics || World3D.playerRig?.name !== 'studio_seeker_rig') {
+            throw new Error('Expected beta_monolith default player model to use studio_seeker_rig + KinematicsBridge');
+        }
     `, vmCtx);
 } catch (err) {
     console.error('WORLD3D VM ERROR:', err?.stack || err);

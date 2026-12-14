@@ -1,0 +1,9 @@
+// ============================================================================
+// Dark Forest Engine - Modular Kinematics Package Barrel
+// File: src/render_core/kinematics/index.js
+// ============================================================================
+
+export * from './solver.js';
+export * from './presets.js';
+export * from './studio_rig_builder.js';
+export * from './bridge.js';

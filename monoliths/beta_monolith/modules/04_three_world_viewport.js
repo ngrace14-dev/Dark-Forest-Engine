@@ -206,7 +206,17 @@ const World3D = {
         this.rebuildShiftFlora();
 
         const pGroup = new THREE.Group();
-        if (this.procLoader) {
+        if (typeof KinematicsBridge !== 'undefined') {
+            this.playerKinematics = KinematicsBridge.createController(THREE, {
+                scene: this.scene,
+                x: GameState.x,
+                z: GameState.z,
+                yaw: GameState.heading,
+                weaponType: 'sword_2h',
+                stance: 'athletic'
+            });
+            this.playerRig = this.playerKinematics.rig.root;
+        } else if (this.procLoader) {
             const knight = this.procLoader.instantiate('paladin_knight', { lod: 'HERO' });
             knight.scale.setScalar(0.42);
             pGroup.add(knight);
@@ -429,12 +439,24 @@ const World3D = {
         this._floraChunkOrigin = { x: cx, z: cz };
     },
 
-    updateCameraAndScene(t) {
+    triggerPlayerAttack() {
+        if (this.playerKinematics) this.playerKinematics.triggerAction();
+    },
+
+    updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
         this.playerMesh.position.set(GameState.x, 0, GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.seekerRing.visible = GameState.camMode === 'ISO';
-        if (this.playerRig?.userData?.bones) {
+        if (this.playerKinematics && !this.customBindings?.seeker_player) {
+            this.playerKinematics.stepFromExternal(dt, {
+                x: GameState.x,
+                z: GameState.z,
+                yaw: GameState.heading,
+                isRunning: Boolean(GameState._sprinting),
+                isCrouched: Boolean(GameState._crouched)
+            });
+        } else if (this.playerRig?.userData?.bones) {
             if (typeof animateWithClipOrChassis === 'function') {
                 animateWithClipOrChassis(this.playerRig.userData.bones, null, GameState._moving ? 'WALK' : 'IDLE', t, 'HUMANOID');
             } else {
@@ -621,7 +643,14 @@ const World3D = {
                 this.customBindings[slotId].tomoSlices = TomographicLayer2GpuSlicer.captureDynamicSlices(bound.root, this.renderer, 16, 64);
             }
             if (slotId === 'seeker_player' && this.playerMesh) {
-                while (this.playerMesh.children.length > 1) this.playerMesh.remove(this.playerMesh.children[0]);
+                if (this.playerKinematics?.rig) {
+                    const kr = this.playerKinematics.rig;
+                    kr.root.visible = false;
+                    kr.twoHandWeaponRoot.visible = false;
+                    kr.oneHandWeaponRoot.visible = false;
+                    kr.offHandRoot.visible = false;
+                }
+                while (this.playerMesh.children.length > 2) this.playerMesh.remove(this.playerMesh.children[0]);
                 this.playerMesh.add(bound.root);
             } else {
                 bound.root.position.set(GameState.x + 8, 0, GameState.z - 8);

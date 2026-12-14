@@ -1,0 +1,100 @@
+// === [MODULE: 01_lab_scene_and_terrain.js] — Three.js Viewport, Terrain & Debug Vectors ===
+
+const LabScene = {
+    viewport: null,
+    scene: null,
+    camera: null,
+    renderer: null,
+    dirLight: null,
+    terrainType: 'flat',
+    terrainGeo: null,
+    gridHelper: null,
+    showVectors: true,
+    camOrbit: { yaw: 0.65, pitch: 0.28, distance: 3.4, dragging: false, lastX: 0, lastY: 0, target: null },
+    debug: {},
+
+    sampleTerrainHeight(x, z) {
+        if (LabScene.terrainType === 'flat') return 0;
+        if (LabScene.terrainType === 'ramp') {
+            const rampZ = kClamp((z - 1.5) * 0.22, -1.2, 2.6);
+            return Math.max(0, rampZ) + Math.sin(x * 0.25) * 0.14;
+        }
+        return Math.sin(x * 0.42) * Math.cos(z * 0.38) * 0.48 + Math.sin((x + z) * 0.75) * 0.16;
+    },
+
+    sampleTerrainNormal(x, z) {
+        const eps = 0.08;
+        const hL = LabScene.sampleTerrainHeight(x - eps, z);
+        const hR = LabScene.sampleTerrainHeight(x + eps, z);
+        const hD = LabScene.sampleTerrainHeight(x, z - eps);
+        const hU = LabScene.sampleTerrainHeight(x, z + eps);
+        return new THREE.Vector3(hL - hR, 2 * eps, hD - hU).normalize();
+    },
+
+    rebuildTerrainGeometry() {
+        if (!this.terrainGeo) return;
+        const posAttr = this.terrainGeo.attributes.position;
+        for (let i = 0; i < posAttr.count; i++) {
+            posAttr.setY(i, this.sampleTerrainHeight(posAttr.getX(i), posAttr.getZ(i)));
+        }
+        posAttr.needsUpdate = true;
+        this.terrainGeo.computeVertexNormals();
+        if (this.gridHelper) this.gridHelper.visible = this.terrainType === 'flat';
+    },
+
+    init() {
+        if (typeof THREE === 'undefined' || typeof document === 'undefined') return;
+        const container = document.getElementById('canvas-container');
+        if (!container) return;
+
+        this.viewport = Viewport3DCore.create(THREE, container, {
+            bgColor: 0x0f172a, fogDensity: 0.022, fov: 46, near: 0.1, far: 120, shadows: true
+        });
+        this.scene = this.viewport.scene;
+        this.camera = this.viewport.camera;
+        this.renderer = this.viewport.renderer;
+        this.camOrbit.target = new THREE.Vector3(0, 0.95, 0);
+
+        this.scene.add(new THREE.HemisphereLight(0xcbd5e1, 0x1e293b, 0.85));
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+        dirLight.position.set(8, 14, 9);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.set(2048, 2048);
+        dirLight.shadow.camera.near = 1; dirLight.shadow.camera.far = 45;
+        const dCam = 14;
+        dirLight.shadow.camera.left = -dCam; dirLight.shadow.camera.right = dCam;
+        dirLight.shadow.camera.top = dCam; dirLight.shadow.camera.bottom = -dCam;
+        dirLight.shadow.bias = -0.0005;
+        this.scene.add(dirLight, dirLight.target);
+        this.dirLight = dirLight;
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+        rimLight.position.set(-7, 6, -8);
+        this.scene.add(rimLight);
+
+        this.terrainGeo = new THREE.PlaneGeometry(56, 56, 120, 120);
+        this.terrainGeo.rotateX(-Math.PI / 2);
+        const terrainMesh = new THREE.Mesh(this.terrainGeo, new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.86, metalness: 0.08 }));
+        terrainMesh.receiveShadow = true;
+        this.scene.add(terrainMesh);
+
+        this.gridHelper = new THREE.GridHelper(56, 56, 0x334155, 0x1e293b);
+        this.gridHelper.position.y = 0.005;
+        this.scene.add(this.gridHelper);
+        this.rebuildTerrainGeometry();
+
+        const dbg = new THREE.Group();
+        this.scene.add(dbg);
+        const ringGeo = new THREE.RingGeometry(0.085, 0.115, 24);
+        ringGeo.rotateX(-Math.PI / 2);
+        const lRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+        const rRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+        const plumbGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, -1, 0)]);
+        const plumbLine = new THREE.Line(plumbGeo, new THREE.LineBasicMaterial({ color: 0x34d399 }));
+        const velArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.05, 0), 0.6, 0x38bdf8, 0.14, 0.09);
+        const lNormArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 0.35, 0x4ade80, 0.09, 0.06);
+        const rNormArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 0.35, 0x4ade80, 0.09, 0.06);
+        dbg.add(lRing, rRing, plumbLine, velArrow, lNormArrow, rNormArrow);
+        this.debug = { group: dbg, lRing, rRing, plumbGeo, velArrow, lNormArrow, rNormArrow };
+    }
+};

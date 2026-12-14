@@ -236,7 +236,12 @@ function buildProceduralAssetsChunk() {
 function buildSharedRenderCoreChunk() {
     const coreDir = path.resolve(ROOT, '..', 'src', 'render_core');
     const assetRegPath = path.resolve(ROOT, '..', 'src', 'core', 'asset_registry.js');
-    const files = ['palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js', 'renderer_4k.js', 'rig_controller.js', 'structural_projection.js', 'tomographic_pipeline.js', 'input_manager.js', 'runtime_loop.js', 'viewport_3d.js'];
+    const files = [
+        'palette_manager.js', 'render_hooks.js', 'sprite_cache.js', 'canvas_renderer.js',
+        'renderer_4k.js', 'rig_controller.js', 'structural_projection.js', 'tomographic_pipeline.js',
+        'input_manager.js', 'runtime_loop.js', 'viewport_3d.js',
+        'kinematics/solver.js', 'kinematics/presets.js', 'kinematics/studio_rig_builder.js', 'kinematics/bridge.js'
+    ];
     const stripEsm = (src) => src
         .replace(/\r\n/g, '\n')
         .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];\s*$/gm, '')
@@ -252,18 +257,9 @@ function buildSharedRenderCoreChunk() {
         'const DarkForestRenderCore = (() => {',
         parts[0],
         'const PAL = NES_CRIMSON_PALETTE;',
-        parts[1],
-        parts[2],
-        parts[3],
-        parts[4],
-        parts[5],
-        parts[6],
-        parts[7],
-        parts[8],
-        parts[9],
-        parts[10],
+        ...parts.slice(1),
         assetRegSrc,
-        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
+        'return { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };',
         '})();',
         'const RendererCore = DarkForestRenderCore.RendererCore;',
         'const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;',
@@ -276,13 +272,14 @@ function buildSharedRenderCoreChunk() {
         'const Viewport3DCore = DarkForestRenderCore.Viewport3DCore;',
         'const CameraRig3D = DarkForestRenderCore.CameraRig3D;',
         'const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;',
+        'const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;',
         'const AssetRegistry = DarkForestRenderCore.AssetRegistry;',
         'const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;',
         'const StructuralProjection = DarkForestRenderCore.StructuralProjection;',
         'const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;',
         'const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;',
         'const RenderHooks = DarkForestRenderCore.RenderHooks;',
-        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }',
+        'if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.KinematicsBridge = KinematicsBridge; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }',
         ''
     ].join('\n');
 }

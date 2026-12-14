@@ -100,6 +100,7 @@ function triggerDawnShift0600() {
 let betaInput = null;
 
 function handleBetaStrike() {
+    if (typeof World3D !== 'undefined' && World3D.triggerPlayerAttack) World3D.triggerPlayerAttack();
     const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
     if (thHit) {
         BetaSFX.carve();
@@ -220,9 +221,10 @@ function stepSimulation(dt) {
         if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
         const mag = Math.hypot(ix, iz);
         GameState._moving = mag > 0;
+        GameState._sprinting = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
-            const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.75 : 1.0;
+            const sprint = GameState._sprinting ? 1.75 : 1.0;
             const spd = 9.5 * sprint; // Proportionally scaled to doorway-height actors (0.42x scale -> ~6 body-lengths/sec)
             GameState.heading = Math.atan2(ix, iz);
             GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
@@ -363,7 +365,7 @@ const BetaMonolith = {
         if (typeof createGameLoop === 'function') {
             this._loop = createGameLoop({
                 onUpdate: (dt) => stepSimulation(dt),
-                onRender: (tSec) => World3D.updateCameraAndScene(tSec),
+                onRender: (tSec, dt) => World3D.updateCameraAndScene(tSec, dt),
                 onHudSync: () => BetaUI.syncHud(),
                 hudHz: 12
             }).start();
@@ -373,7 +375,7 @@ const BetaMonolith = {
                 const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
                 prev = now;
                 stepSimulation(dt);
-                World3D.updateCameraAndScene(now * 0.001);
+                World3D.updateCameraAndScene(now * 0.001, dt);
                 BetaUI.syncHud();
                 requestAnimationFrame(loop);
             };

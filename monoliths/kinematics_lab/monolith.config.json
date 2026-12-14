@@ -1,0 +1,24 @@
+{
+  "id": "kinematics_lab",
+  "title": "DARK FOREST // Procedural Locomotion & Combat Kinematics Lab",
+  "shortTitle": "KINEMATICS STUDIO (IK LAB)",
+  "genre": "3D Procedural IK & Combat Movement Sandbox",
+  "version": "1.0.0",
+  "bundleThree": true,
+  "sharedRenderCore": true,
+  "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
+  "modules": [
+    {
+      "file": "01_lab_scene_and_terrain.js",
+      "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays"
+    },
+    {
+      "file": "02_lab_rig_and_vfx.js",
+      "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks"
+    },
+    {
+      "file": "03_lab_ui_and_loop.js",
+      "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop"
+    }
+  ]
+}

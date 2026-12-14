@@ -1,0 +1,154 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Procedural Locomotion &amp; Combat Kinematics Lab</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: #0b1120; color: #f1f5f9;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hidden { display: none !important; }
+    .panel {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(51, 65, 85, 0.75);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    .hud-wrap { position: fixed; top: 12px; left: 12px; z-index: 20; max-width: min(92vw, 330px); }
+    .drawer {
+      position: fixed; top: 12px; right: 12px; z-index: 20;
+      width: min(88vw, 320px); max-height: 84vh; overflow-y: auto; padding: 14px;
+    }
+    .drawer::-webkit-scrollbar { width: 5px; }
+    .drawer::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .stat-card {
+      background: rgba(2, 6, 23, 0.65); border: 1px solid #1e293b;
+      border-radius: 10px; padding: 6px 9px; font-size: 11px;
+    }
+    .stat-lbl { color: #94a3b8; font-size: 10px; margin-bottom: 2px; }
+    .btn {
+      font-size: 11px; font-weight: 600; padding: 6px 10px; border-radius: 10px;
+      border: 1px solid rgba(71, 85, 105, 0.8); background: rgba(30, 41, 59, 0.85);
+      color: #cbd5e1; cursor: pointer; transition: 0.12s ease;
+    }
+    .btn:hover { background: #334155; }
+    .btn.active { background: rgba(14, 165, 233, 0.24); border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
+    .btn.cyan { background: rgba(6, 182, 212, 0.2); border-color: rgba(34, 211, 238, 0.5); color: #a5f3fc; }
+    .btn.amber { background: rgba(245, 158, 11, 0.22); border-color: rgba(251, 191, 36, 0.6); color: #fde68a; }
+    .btn.emerald { background: rgba(16, 185, 129, 0.22); border-color: rgba(52, 211, 153, 0.6); color: #a7f3d0; }
+    .lbl { display: block; font-size: 11px; color: #94a3b8; margin: 10px 0 5px; font-weight: 500; }
+    .slider { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    .pad-left { position: fixed; bottom: 14px; left: 14px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .pad-right { position: fixed; bottom: 14px; right: 14px; z-index: 20; display: flex; flex-direction: column; gap: 8px; }
+    .pad-btn { width: 44px; height: 44px; border-radius: 14px; font-weight: 700; font-size: 14px; }
+    @media (min-width: 640px) { .pad-left, .pad-right { display: none; } }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="hud-wrap">
+    <div class="panel" style="padding:12px;">
+      <div class="row" style="margin-bottom:8px;">
+        <div class="row" style="gap:6px;">
+          <span style="width:9px;height:9px;border-radius:99px;background:#34d399;display:inline-block;"></span>
+          <strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;">Procedural Kinematics Lab</strong>
+        </div>
+        <button id="btn-toggle-panel" class="btn" style="padding:4px 9px;">Controls</button>
+      </div>
+      <div class="grid2">
+        <div class="stat-card"><div class="stat-lbl">Gait / Action</div><div id="hud-gait" style="font-weight:600;color:#6ee7b7;">Idle Stance</div></div>
+        <div class="stat-card"><div class="stat-lbl">Speed / Pelvis</div><div id="hud-speed" style="font-weight:600;color:#7dd3fc;">0.00 m/s · 100%</div></div>
+        <div class="stat-card"><div class="stat-lbl">Torso Lean / Lead</div><div id="hud-lean" style="font-weight:600;color:#fcd34d;">4.0° · +0.02m</div></div>
+        <div class="stat-card"><div class="stat-lbl">Foot Contact</div><div id="hud-contact" style="font-weight:600;color:#c4b5fd;">L: Plant · R: Plant</div></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">
+        <button id="btn-combo" class="btn cyan" style="flex:1;min-width:120px;">3-Swing Combo (Space)</button>
+        <button id="btn-crouch" class="btn">Crouch (C)</button>
+        <button id="btn-run" class="btn">Run (Shift)</button>
+      </div>
+    </div>
+  </div>
+  <div id="control-drawer" class="panel drawer">
+    <div class="row" style="margin-bottom:8px;">
+      <span style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#cbd5e1;">Rig &amp; Gait Parameters</span>
+      <button id="btn-vectors" class="btn emerald">Vectors: ON</button>
+    </div>
+    <span class="lbl">Terrain Surface</span>
+    <div class="grid3">
+      <button class="btn active terrain-btn" data-terrain="flat">Flat</button>
+      <button class="btn terrain-btn" data-terrain="ramp">Ramp</button>
+      <button class="btn terrain-btn" data-terrain="hills">Hills</button>
+    </div>
+    <span class="lbl">Posture &amp; Stance</span>
+    <div class="grid3">
+      <button class="btn stance-btn" data-stance="upright">Upright</button>
+      <button class="btn active stance-btn" data-stance="athletic">Athletic</button>
+      <button class="btn stance-btn" data-stance="tactical">Tactical</button>
+    </div>
+    <span class="lbl">Crouch Acceleration Mode</span>
+    <div class="grid2">
+      <button class="btn active crouch-mode-btn" data-cmode="stay">Stay Crouched</button>
+      <button class="btn crouch-mode-btn" data-cmode="rise">Rise into Run</button>
+    </div>
+    <span class="lbl">Primary Weapon</span>
+    <div class="grid2">
+      <button class="btn active weapon-btn" data-weapon="sword_2h">Greatsword (2H)</button>
+      <button class="btn weapon-btn" data-weapon="axe_2h">Battle Axe (2H)</button>
+      <button class="btn weapon-btn" data-weapon="crossbow">Crossbow (2H)</button>
+      <button class="btn weapon-btn" data-weapon="spear">Spear (2H)</button>
+      <button class="btn weapon-btn" data-weapon="rifle">Carbine Rifle</button>
+      <button class="btn weapon-btn" data-weapon="sword_1h">Sword (1H)</button>
+      <button class="btn weapon-btn" style="grid-column:span 2;" data-weapon="axe_1h">Battle Axe (1H)</button>
+    </div>
+    <span class="lbl">Weapon Carry Style</span>
+    <div class="grid2">
+      <button class="btn active carry-btn" data-carry="low_carry">Low-Carry (Tip Down)</button>
+      <button class="btn carry-btn" data-carry="ready">Ready Guard</button>
+    </div>
+    <div id="offhand-section" style="opacity:0.5;pointer-events:none;">
+      <span class="lbl">Off-Hand Equip (1H Weapons)</span>
+      <div class="grid4">
+        <button class="btn active offhand-btn" data-offhand="none">None</button>
+        <button class="btn offhand-btn" data-offhand="shield">Shield</button>
+        <button class="btn offhand-btn" data-offhand="torch">Torch</button>
+        <button class="btn offhand-btn" data-offhand="dagger">Dagger</button>
+      </div>
+    </div>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:11px;">
+      <div><div class="row"><span>Move Speed</span><span id="val-speed" style="color:#7dd3fc;">1.95 m/s</span></div><input id="slider-speed" type="range" min="0.8" max="5.4" step="0.05" value="1.95" class="slider" /></div>
+      <div><div class="row"><span>Stride Reach &amp; Cadence</span><span id="val-stride" style="color:#7dd3fc;">1.00x</span></div><input id="slider-stride" type="range" min="0.7" max="1.45" step="0.05" value="1.00" class="slider" /></div>
+      <div><div class="row"><span>Torso Lean Multiplier</span><span id="val-lean" style="color:#fcd34d;">1.00x</span></div><input id="slider-lean" type="range" min="0.0" max="1.8" step="0.05" value="1.00" class="slider" /></div>
+      <div><div class="row"><span>Quaternion Slerp Stiffness</span><span id="val-slerp" style="color:#6ee7b7;">16.0</span></div><input id="slider-slerp" type="range" min="5" max="32" step="1" value="16" class="slider" /></div>
+    </div>
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e293b;font-size:10px;color:#94a3b8;line-height:1.45;">
+      <strong style="color:#cbd5e1;">Controls:</strong> WASD / Arrows to walk &amp; pivot · Shift to run · C to crouch · Space for weapon action · Drag viewport to orbit camera.
+    </div>
+  </div>
+
+  <div class="pad-left">
+    <button id="pad-up" class="btn pad-btn" data-key="KeyW">▲</button>
+    <div style="display:flex;gap:6px;">
+      <button id="pad-left" class="btn pad-btn" data-key="KeyA">◀</button>
+      <button id="pad-down" class="btn pad-btn" data-key="KeyS">▼</button>
+      <button id="pad-right" class="btn pad-btn" data-key="KeyD">▶</button>
+    </div>
+  </div>
+  <div class="pad-right">
+    <button id="pad-combo" class="btn cyan" style="padding:10px 14px;">Combo</button>
+    <button id="pad-crouch" class="btn" style="padding:10px 14px;">Crouch</button>
+  </div>
+  <!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>

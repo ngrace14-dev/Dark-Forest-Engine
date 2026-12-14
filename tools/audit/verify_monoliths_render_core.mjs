@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, MotionRegistry, KinematicsBridge, buildStudioCharacterRig, WEAPON_CONFIGS, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
 import { AssetRegistry as MobileAssetRegistry } from '../../ledger-mobile/src/core/asset_registry.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
@@ -66,7 +66,7 @@ RenderHooks.removeHook('post-render', 'audit_test_hook');
 
 // 2. Verify all offline-first monolith exports exist & contain zero external http(s) script/link CDNs
 const exportsDir = path.resolve('monoliths/exports');
-for (const file of ['beta_monolith.html', 'doom_voxel_world.html', 'grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html', 'terrain_forge.html']) {
+for (const file of ['beta_monolith.html', 'doom_voxel_world.html', 'grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html', 'terrain_forge.html', 'kinematics_lab.html']) {
     const html = fs.readFileSync(path.join(exportsDir, file), 'utf8');
     assert.ok(html.includes('[INDEXED_KEY]'), `${file} must have [INDEXED_KEY] header`);
     assert.equal(/<(script|link)[^>]+(src|href)=["']https?:\/\//i.test(html), false, `${file} must be 100% offline-first (zero CDNs)`);
@@ -625,5 +625,74 @@ const mockCam = { fov: 60, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x =
 CameraRig3D.applyFollowCamera(mockCam, { mode: 'ISO', targetX: 10, targetZ: 20 });
 assert.equal(mockCam.fov, 25, 'CameraRig3D ISO mode must enforce 25deg FOV');
 assert.equal(mockCam.position.x, 32, 'CameraRig3D ISO mode must offset camera symmetrically');
+
+// 6. Verify Modular KinematicsBridge, MotionRegistry & Studio Character Rig in Headless Three.js
+assert.ok(MotionRegistry.list().includes('studio_ik_v1'), 'MotionRegistry must register studio_ik_v1 default');
+const kScene = new ctxObj.THREE.Scene();
+const kCtrl = KinematicsBridge.createController(ctxObj.THREE, { scene: kScene, weaponType: 'sword_2h', stance: 'athletic' });
+assert.equal(kCtrl.rig.root.name, 'studio_seeker_rig', 'Studio character rig must instantiate cleanly');
+assert.equal(Object.keys(WEAPON_CONFIGS).length, 7, 'All 7 Studio weapon presets must be available');
+const telWalk = kCtrl.stepFromInput(0.016, { fwdInput: 1, turnInput: 0, isRunning: false });
+assert.ok(telWalk.speed > 0, 'stepFromInput must accelerate forward velocity');
+const telExt = kCtrl.stepFromExternal(0.016, { x: 0.4, z: 14.2, yaw: 0.5, isRunning: true });
+assert.ok(telExt.pelvisPct > 0 && kCtrl.rig.pelvis.position.y > 0.4, 'stepFromExternal must drive pelvis and 2-bone IK limbs');
+kCtrl.triggerAction();
+assert.equal(kCtrl.state.combo.active, true, 'triggerAction must initiate weapon combo');
+
+// 6b. Verify Desktop <-> Mobile kinematics/ byte-for-byte parity & kinematics_lab.html VM execution
+for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'bridge.js', 'index.js']) {
+    const a = fs.readFileSync(path.join('src/render_core/kinematics', kf), 'utf8');
+    const b = fs.readFileSync(path.join('ledger-mobile/src/render_core/kinematics', kf), 'utf8');
+    assert.equal(a, b, `Desktop/Mobile parity mismatch in kinematics/${kf}`);
+}
+
+const klHtml = fs.readFileSync(path.join(exportsDir, 'kinematics_lab.html'), 'utf8');
+const klMatch = klHtml.match(/<script>([\s\S]*)<\/script>/);
+assert.ok(klMatch, 'kinematics_lab.html missing <script> payload');
+const klMockEl = () => ({
+    innerHTML: '', textContent: '', style: {}, value: '1.95',
+    classList: { add() {}, remove() {}, toggle() {} },
+    appendChild() {}, addEventListener() {}, removeEventListener() {},
+    getAttribute() { return null; }
+});
+const klCtx = {
+    console, Math, Date, Set, Map, Float32Array, Uint32Array, Uint8Array, Uint16Array, Int32Array,
+    ArrayBuffer, DataView, JSON, Object, Array, String, Number, Boolean, Error, RangeError, RegExp, URL,
+    performance: { now: () => 0 },
+    requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+    setTimeout, clearTimeout,
+    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
+    addEventListener() {}, removeEventListener() {},
+    document: {
+        readyState: 'loading',
+        getElementById: () => klMockEl(),
+        createElement: () => ({ width: 64, height: 64, getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillStyle: '', fillRect() {} }) }),
+        querySelectorAll: () => [],
+        addEventListener() {}
+    }
+};
+klCtx.globalThis = klCtx; klCtx.window = klCtx; klCtx.self = klCtx;
+const klVm = vm.createContext(klCtx);
+vm.runInContext(klMatch[1], klVm);
+const klOut = vm.runInContext(`
+    Object.defineProperty(THREE, 'WebGLRenderer', {
+        configurable: true,
+        value: class {
+            constructor() { this.domElement = { style: {}, addEventListener() {}, removeEventListener() {} }; this.shadowMap = {}; }
+            setSize() {} setPixelRatio() {} render() {} dispose() {}
+        }
+    });
+    LabScene.init();
+    LabRig.init();
+    LabUI.init();
+    const t1 = LabRig.ctrl.stepFromInput(0.016, { fwdInput: 1, turnInput: 0.5, isRunning: true });
+    LabRig.ctrl.triggerAction();
+    const t2 = LabRig.ctrl.stepFromInput(0.016, { fwdInput: 0, turnInput: 0, isRunning: false });
+    LabRig.updateVfxAndDebug(0.016);
+    LabUI.syncHud();
+    ({ t1, t2, rigName: LabRig.ctrl.rig.root.name });
+`, klVm);
+assert.equal(klOut.rigName, 'studio_seeker_rig', 'kinematics_lab.html must instantiate studio_seeker_rig');
+assert.ok(klOut.t1.speed > 0 && klOut.t2.gaitLabel.includes('Action:'), 'kinematics_lab.html VM loop must step gait & combo cleanly');
 
 console.log('✅ ALL RENDER CORE, 4K UHD PIPELINE & 3 OFFLINE MONOLITH CHECKS PASSED!');
