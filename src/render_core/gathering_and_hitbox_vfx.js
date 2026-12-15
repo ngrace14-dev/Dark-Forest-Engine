@@ -247,9 +247,53 @@ export function createTransientFxManager(THREE, scene) {
     const lightRings = [];
     const arcingLoots = [];
     const chunks = [];
+    const telegraphs = [];
+    const levelUpRings = [];
+    let levelUpPillar = null;
 
     return {
-        decals, lightRings, arcingLoots, chunks,
+        decals, lightRings, arcingLoots, chunks, telegraphs, levelUpRings,
+        spawnTelegraphRing(x, z, radius = 2.4, duration = 1.0, colorHex = 0xef4444) {
+            const grp = new THREE.Group();
+            grp.position.set(x || 0, 0.05, z || 0);
+            const outer = new THREE.Mesh(
+                new THREE.RingGeometry(Math.max(0.1, radius - 0.12), radius, 32),
+                new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+            );
+            outer.rotation.x = -Math.PI / 2;
+            const inner = new THREE.Mesh(
+                new THREE.CircleGeometry(radius, 32),
+                new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.25 })
+            );
+            inner.rotation.x = -Math.PI / 2;
+            inner.scale.setScalar(0.05);
+            grp.add(outer, inner);
+            scene.add(grp);
+            const t = { group: grp, inner, life: duration, maxLife: duration };
+            telegraphs.push(t);
+            return t;
+        },
+        triggerLevelUpPillarAndRings(pos) {
+            if (levelUpPillar) scene.remove(levelUpPillar.mesh);
+            const px = pos?.x || 0, pz = pos?.z || 0;
+            const pillar = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.95, 1.35, 16, 20, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            pillar.position.set(px, 8, pz);
+            scene.add(pillar);
+            levelUpPillar = { mesh: pillar, life: 1.05, maxLife: 1.05 };
+            for (let i = 0; i < 3; i++) {
+                const rm = new THREE.Mesh(
+                    new THREE.RingGeometry(0.65, 1.05, 36),
+                    new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+                );
+                rm.rotation.x = -Math.PI / 2;
+                rm.position.set(px, 0.08, pz);
+                scene.add(rm);
+                levelUpRings.push({ mesh: rm, delay: i * 0.14, scale: 0.6, life: 0.95, maxLife: 0.95 });
+            }
+        },
         spawnDecal(x, y, z, colorHex = 0xdc2626) {
             const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85, depthWrite: false });
             const mesh = new THREE.Mesh(new THREE.CircleGeometry(0.18 + Math.random() * 0.16, 10), mat);
@@ -305,7 +349,31 @@ export function createTransientFxManager(THREE, scene) {
                 getTargetPos, onCollect
             });
         },
-        step(dt, camera) {
+        step(dt, camera, followPos = null) {
+            if (levelUpPillar) {
+                levelUpPillar.life -= dt;
+                const ratio = Math.max(0, levelUpPillar.life / levelUpPillar.maxLife);
+                if (followPos) { levelUpPillar.mesh.position.x = followPos.x || 0; levelUpPillar.mesh.position.z = followPos.z || 0; }
+                levelUpPillar.mesh.scale.set(0.35 + ratio * 0.9, 1, 0.35 + ratio * 0.9);
+                levelUpPillar.mesh.material.opacity = ratio * 0.78;
+                if (levelUpPillar.life <= 0) { scene.remove(levelUpPillar.mesh); levelUpPillar = null; }
+            }
+            for (let i = levelUpRings.length - 1; i >= 0; i--) {
+                const rg = levelUpRings[i];
+                if (rg.delay > 0) { rg.delay -= dt; continue; }
+                rg.life -= dt;
+                rg.scale += dt * 10.5;
+                rg.mesh.scale.setScalar(rg.scale);
+                rg.mesh.material.opacity = Math.max(0, (rg.life / rg.maxLife) * 0.9);
+                if (rg.life <= 0) { scene.remove(rg.mesh); levelUpRings.splice(i, 1); }
+            }
+            for (let i = telegraphs.length - 1; i >= 0; i--) {
+                const tg = telegraphs[i];
+                tg.life -= dt;
+                const fill = 1 - Math.max(0, tg.life / Math.max(0.01, tg.maxLife));
+                tg.inner.scale.setScalar(Math.max(0.05, fill));
+                if (tg.life <= 0) { scene.remove(tg.group); telegraphs.splice(i, 1); }
+            }
             for (let i = decals.length - 1; i >= 0; i--) {
                 const dc = decals[i];
                 dc.life -= dt;
@@ -362,12 +430,38 @@ export function createTransientFxManager(THREE, scene) {
     };
 }
 
+export function createBossCoverRocks(THREE, scene, origin = { x: 0, z: 0 }) {
+    if (!THREE || !scene) return [];
+    const offsets = [
+        { x: -3.2, z: 1.8 },
+        { x: 3.4, z: 1.4 },
+        { x: 0.1, z: 3.6 }
+    ];
+    const rocks = [];
+    for (const off of offsets) {
+        const px = (origin.x || 0) + off.x;
+        const pz = (origin.z || 0) + off.z;
+        const rock = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.95, 0),
+            new THREE.MeshStandardMaterial({ color: 0x4b423d, roughness: 0.9, flatShading: true })
+        );
+        rock.scale.set(1.05, 1.3, 1.0);
+        rock.position.set(px, -1.6, pz);
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        scene.add(rock);
+        rocks.push({ mesh: rock, pos: new THREE.Vector3(px, 0, pz), targetY: 0.85, radius: 1.1 });
+    }
+    return rocks;
+}
+
 export const GatheringAndHitboxVfx = {
     createGatherableNodeMesh,
     syncGatherableNodeVisuals,
     stepGatherableNodeJuice,
     createHitboxDebugPair,
     createLavaCoreGolemRig,
+    createBossCoverRocks,
     createTransientFxManager
 };
 

@@ -1181,6 +1181,38 @@ const World3D = {
         this.spawnDamagePopup(clashPos, isPerfect ? 100 : 50, isPerfect);
     },
 
+    triggerLevelUpJuice() {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+        if (fx.levelUpJuiceEnabled === false) return;
+        if (typeof BetaSFX !== 'undefined' && BetaSFX.playLevelUpChime) BetaSFX.playLevelUpChime();
+        const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        this._transientFx?.triggerLevelUpPillarAndRings?.({ x: GameState.x, y: gy, z: GameState.z });
+        if (typeof document !== 'undefined') {
+            const burst = document.getElementById('levelup-burst');
+            if (burst) { burst.classList.add('burst-active'); setTimeout(() => burst.classList.remove('burst-active'), 850); }
+        }
+        this._shakeIntensity = Math.max(this._shakeIntensity || 0, 0.22);
+    },
+
+    grantPlayerXp(amount = 0) {
+        if (typeof GatheringAndHitboxEngine === 'undefined' || !GameState || amount <= 0) return null;
+        if (!this._luState) {
+            this._luState = GatheringAndHitboxEngine.createLevelUpState({
+                level: GameState.level || 1, xp: GameState.xp || 0, xpToNext: GameState.xpToNext || 100,
+                str: GameState.str || 12, spd: GameState.spdStat || 6, maxHp: GameState.maxHp || 100, hp: GameState.hp || 100
+            });
+        }
+        const res = GatheringAndHitboxEngine.grantXp(this._luState, amount, GameState.fxSettings?.levelUpJuiceEnabled !== false);
+        GameState.xp = this._luState.xp;
+        if (res.leveledNow) {
+            GameState.level = this._luState.level; GameState.xpToNext = this._luState.xpToNext;
+            GameState.str = this._luState.str; GameState.spdStat = this._luState.spd;
+            GameState.maxHp = this._luState.maxHp; GameState.hp = Math.min(GameState.maxHp, GameState.hp + 30);
+            BetaUI?.toast?.(`LEVEL ${GameState.level}! (+3 STR, +1 SPD, +15 Max Vitae)`);
+        }
+        return res;
+    },
+
     triggerImpactVfx(impactPos, dmg = 45) {
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
         if (!fx || !fx.enabled) return;
@@ -1303,7 +1335,17 @@ const World3D = {
             }
         }
         this._animeOverlay?.step?.(dt);
-        this._transientFx?.step?.(dt, this.camera);
+        this._transientFx?.step?.(dt, this.camera, typeof GameState !== 'undefined' ? { x: GameState.x, z: GameState.z } : null);
+        if (this._luState?.active && typeof GatheringAndHitboxEngine !== 'undefined') {
+            const lStep = GatheringAndHitboxEngine.stepLevelUpState(this._luState, dt);
+            if (lStep.climaxTriggered) {
+                GameState.level = this._luState.level; GameState.xp = this._luState.xp; GameState.xpToNext = this._luState.xpToNext;
+                GameState.str = this._luState.str; GameState.spdStat = this._luState.spd;
+                GameState.maxHp = this._luState.maxHp; GameState.hp = Math.min(GameState.maxHp, GameState.hp + 30);
+                this.triggerLevelUpJuice();
+                BetaUI?.toast?.(`⭐ LEVEL UP! LV ${GameState.level} (+3 STR, +1 SPD, +15 Max Vitae)`);
+            }
+        }
         if (typeof document !== 'undefined') {
             const wrap = document.getElementById('viewport-wrap');
             if (wrap) {

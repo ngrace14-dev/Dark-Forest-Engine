@@ -121,7 +121,8 @@ function handleBetaStrike() {
             else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, 38);
         }
         BetaSFX.carve();
-        BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
+        if (thHit.slain) World3D?.grantPlayerXp?.(45);
+        BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density, +45 XP)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
         return;
     }
     const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
@@ -139,6 +140,7 @@ function handleBetaStrike() {
         if (fHit.immune) { BetaUI.toast('Node Mercy i-Frame active!'); return; }
         World3D?.triggerResourceHitJuice?.(fHit.node, fHit);
         if (fHit.broken) {
+            World3D?.grantPlayerXp?.(25);
             if (ContractHunterSystem.activeContract && !ContractHunterSystem.activeContract.itemCollected) {
                 ContractHunterSystem.collectObjective();
                 BetaUI.toast(`Shattered ${fHit.node.name} -> +${fHit.node.yieldItem} & CONTRACT SECURED!`);

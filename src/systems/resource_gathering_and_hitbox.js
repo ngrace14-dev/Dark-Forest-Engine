@@ -285,6 +285,14 @@ export function computeParryOutcome(grade = 'normal', layers = UPDATE5_DEFAULT_L
     };
 }
 
+export const BOSS_FAIRNESS_PRESETS = Object.freeze({
+    fair:  { id: 'fair',  label: 'Fair',  windupTime: 1.0,  punishTime: 1.4, hitboxScale: 0.75, showTelegraphs: true },
+    rude:  { id: 'rude',  label: 'Rude',  windupTime: 0.15, punishTime: 0.4, hitboxScale: 1.10, showTelegraphs: false },
+    chaos: { id: 'chaos', label: 'Chaos', windupTime: 0.55, punishTime: 0.9, hitboxScale: 0.90, showTelegraphs: true }
+});
+
+export const BOSS_MOVE_TYPES = Object.freeze(['SLAM', 'THROW', 'SWEEP', 'METEOR', 'BEAM', 'MINIONS']);
+
 export function createBossEncounterState(opts = {}) {
     const maxHp = opts.maxHp ?? 400;
     return {
@@ -293,14 +301,80 @@ export function createBossEncounterState(opts = {}) {
         maxHp,
         hp: opts.hp ?? maxHp,
         phase: 1,
+        stagger: 0,
+        staggerThreshold: opts.staggerThreshold ?? 120,
+        aiState: 'IDLE',
+        stateTimer: 1.2,
+        currentMove: null,
+        pattern: Array.isArray(opts.pattern) ? [...opts.pattern] : ['SLAM', 'THROW', 'SWEEP', 'METEOR'],
+        patternIndex: 0,
+        facing: opts.facing ?? 0,
+        pos: { x: opts.x ?? 0, z: opts.z ?? -3.6 },
+        slamFeintDone: false,
         checkpointHp: Math.round(maxHp * 0.5),
         checkpointReached: false,
         immune: false,
         immuneTimer: 0,
         desperationActive: false,
         desperationCharge: 0,
+        desperationUsed: false,
         dead: false
     };
+}
+
+export function evaluateBossStrike(bossState, attackerPos, opts = {}, layers = UPDATE5_DEFAULT_LAYERS) {
+    if (!bossState || bossState.dead) return { hit: false, dead: true };
+    const bx = bossState.pos?.x ?? 0;
+    const bz = bossState.pos?.z ?? -3.6;
+    const dx = (attackerPos?.x || 0) - bx;
+    const dz = (attackerPos?.z || 0) - bz;
+    const dist = Math.hypot(dx, dz) || 1e-4;
+    const bossFwdX = Math.sin(bossState.facing || 0);
+    const bossFwdZ = Math.cos(bossState.facing || 0);
+    const dot = (dx / dist) * bossFwdX + (dz / dist) * bossFwdZ;
+    const isFront = dot > 0.15;
+    const isCoreHit = isFront || bossState.aiState === 'STAGGERED' || bossState.aiState === 'PUNISH';
+    const rawDmg = isCoreHit ? (opts.coreCritDmg ?? 52) : (opts.armorDmg ?? 6);
+    if (bossState.aiState === 'DESPERATION' && isCoreHit) {
+        bossState.hp = Math.max(1, bossState.hp - Math.round(rawDmg * 1.2));
+        bossState.aiState = 'STAGGERED';
+        bossState.stateTimer = 3.2;
+        bossState.stagger = 0;
+        bossState.desperationActive = false;
+        return { hit: true, isCoreHit: true, interrupted: true, staggered: true, damage: Math.round(rawDmg * 1.2), hp: bossState.hp, maxHp: bossState.maxHp };
+    }
+    const res = applyBossDamage(bossState, rawDmg, layers);
+    let staggered = false;
+    if (res.hit && isCoreHit && !res.dead && !res.phaseTransition && bossState.aiState !== 'STAGGERED') {
+        bossState.stagger = Math.min(bossState.staggerThreshold || 120, (bossState.stagger || 0) + (opts.staggerGain ?? 42));
+        if (bossState.stagger >= (bossState.staggerThreshold || 120)) {
+            bossState.stagger = 0;
+            bossState.aiState = 'STAGGERED';
+            bossState.stateTimer = 3.2;
+            staggered = true;
+        }
+    }
+    return { ...res, isCoreHit, staggered };
+}
+
+export function evaluateCoreBeamLine(origin, angle, coverRocks = [], maxLen = 15.0) {
+    const dx = Math.sin(angle), dz = Math.cos(angle);
+    let beamLen = maxLen;
+    let blockedByRock = null;
+    for (const r of coverRocks) {
+        const rx = (r.pos?.x ?? r.x ?? 0) - origin.x;
+        const rz = (r.pos?.z ?? r.z ?? 0) - origin.z;
+        const rad = r.radius ?? 1.25;
+        const proj = rx * dx + rz * dz;
+        if (proj > 0 && proj < beamLen) {
+            const perp = Math.hypot(rx - dx * proj, rz - dz * proj);
+            if (perp < rad + 0.2) {
+                const candidate = Math.max(1.2, proj - rad * 0.5);
+                if (candidate < beamLen) { beamLen = candidate; blockedByRock = r; }
+            }
+        }
+    }
+    return { beamLen, blockedByRock, dirX: dx, dirZ: dz };
 }
 
 export function applyBossDamage(bossState, rawDmg = 34, layers = UPDATE5_DEFAULT_LAYERS) {
@@ -384,9 +458,107 @@ export function evaluatePlayerMercyDamage(playerHp, maxHp = 100, rawDmg = 20, me
     return { finalDmg: rawDmg, nextHp, mercyTriggered: false, fell: nextHp <= 0 };
 }
 
+export function createLevelUpState(opts = {}) {
+    return {
+        level: opts.level ?? 1,
+        xp: opts.xp ?? 0,
+        xpToNext: opts.xpToNext ?? 100,
+        str: opts.str ?? 12,
+        spd: opts.spd ?? 6,
+        maxHp: opts.maxHp ?? 100,
+        hp: opts.hp ?? (opts.maxHp ?? 100),
+        active: false,
+        stage: 'IDLE',
+        displayedXp: opts.xp ?? 0,
+        startXp: 0,
+        targetXp: opts.xpToNext ?? 100,
+        fillElapsed: 0,
+        fillDuration: 0.95,
+        statTimer: 0,
+        statTickAcc: 0,
+        strStart: opts.str ?? 12, strCur: opts.str ?? 12, strTarget: opts.str ?? 12,
+        spdStart: opts.spd ?? 6,  spdCur: opts.spd ?? 6,  spdTarget: opts.spd ?? 6,
+        hpStart: opts.maxHp ?? 100, hpCur: opts.maxHp ?? 100, hpTarget: opts.maxHp ?? 100
+    };
+}
+
+export function grantXp(luState, amount = 0, juiceEnabled = true) {
+    if (!luState || amount <= 0) return { queued: false, leveledNow: false };
+    const prev = luState.displayedXp ?? luState.xp;
+    luState.xp += amount;
+    if (!juiceEnabled) {
+        let leveled = false;
+        while (luState.xp >= luState.xpToNext) {
+            luState.xp -= luState.xpToNext;
+            luState.xpToNext = Math.round(luState.xpToNext * 1.25);
+            luState.level += 1; luState.str += 3; luState.spd += 1;
+            luState.maxHp += 15; luState.hp = Math.min(luState.maxHp, luState.hp + 30);
+            leveled = true;
+        }
+        luState.displayedXp = luState.xp;
+        return { queued: false, leveledNow: leveled };
+    }
+    if (luState.xp >= luState.xpToNext && !luState.active) {
+        luState.active = true;
+        luState.stage = 'FILLING';
+        luState.startXp = prev;
+        luState.targetXp = luState.xpToNext;
+        luState.fillElapsed = 0;
+        return { queued: true, leveledNow: false, whoosh: true };
+    }
+    if (!luState.active) luState.displayedXp = luState.xp;
+    return { queued: false, leveledNow: false };
+}
+
+export function stepLevelUpState(luState, dt = 0.016) {
+    if (!luState || !luState.active) return { climaxTriggered: false, statTicked: false, finished: false };
+    if (luState.stage === 'FILLING') {
+        luState.fillElapsed += dt;
+        const rawT = Math.min(1, luState.fillElapsed / Math.max(0.05, luState.fillDuration));
+        const easedT = 1 - Math.pow(1 - rawT, 4);
+        luState.displayedXp = luState.startXp + (luState.targetXp - luState.startXp) * easedT;
+        if (rawT >= 1) {
+            luState.xp = Math.max(0, luState.xp - luState.xpToNext);
+            luState.xpToNext = Math.round(luState.xpToNext * 1.25);
+            luState.strStart = luState.str; luState.spdStart = luState.spd; luState.hpStart = luState.maxHp;
+            luState.level += 1; luState.str += 3; luState.spd += 1; luState.maxHp += 15;
+            luState.hp = Math.min(luState.maxHp, luState.hp + 30);
+            luState.strCur = luState.strStart; luState.strTarget = luState.str;
+            luState.spdCur = luState.spdStart; luState.spdTarget = luState.spd;
+            luState.hpCur = luState.hpStart;   luState.hpTarget = luState.maxHp;
+            luState.stage = 'CELEBRATING';
+            luState.statTimer = 2.4;
+            luState.statTickAcc = 0;
+            luState.displayedXp = luState.xp;
+            return { climaxTriggered: true, statTicked: false, finished: false };
+        }
+        return { climaxTriggered: false, statTicked: false, finished: false };
+    }
+    if (luState.stage === 'CELEBRATING') {
+        luState.statTimer -= dt;
+        luState.statTickAcc += dt;
+        let ticked = false;
+        if (luState.statTickAcc >= 0.075) {
+            luState.statTickAcc = 0;
+            if (luState.strCur < luState.strTarget) { luState.strCur++; ticked = true; }
+            if (luState.spdCur < luState.spdTarget) { luState.spdCur++; ticked = true; }
+            if (luState.hpCur < luState.hpTarget) { luState.hpCur = Math.min(luState.hpTarget, luState.hpCur + 3); ticked = true; }
+        }
+        if (luState.statTimer <= 0) {
+            luState.active = false;
+            luState.stage = 'IDLE';
+            return { climaxTriggered: false, statTicked: ticked, finished: true };
+        }
+        return { climaxTriggered: false, statTicked: ticked, finished: false };
+    }
+    return { climaxTriggered: false, statTicked: false, finished: false };
+}
+
 export const GatheringAndHitboxEngine = {
     NODE_TYPES: GATHERING_NODE_TYPES,
     DEFAULT_LAYERS: UPDATE5_DEFAULT_LAYERS,
+    BOSS_FAIRNESS_PRESETS,
+    BOSS_MOVE_TYPES,
     computeCrackStage,
     computeWeaponHitboxAabb,
     computeEntityHurtboxAabb,
@@ -398,9 +570,14 @@ export const GatheringAndHitboxEngine = {
     evaluateParryWindow,
     computeParryOutcome,
     createBossEncounterState,
+    evaluateBossStrike,
+    evaluateCoreBeamLine,
     applyBossDamage,
     stepBossDesperation,
-    evaluatePlayerMercyDamage
+    evaluatePlayerMercyDamage,
+    createLevelUpState,
+    grantXp,
+    stepLevelUpState
 };
 
 export default GatheringAndHitboxEngine;

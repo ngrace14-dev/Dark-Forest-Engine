@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 6fb1c8b78e741756
+STATE_SIGNATURE: e5ea8478fbcce020
 MODULES:
-  - 00_three_offline_bundle.js   | L0456..L81165 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81167..L90742 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L90744..L93083 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L93085..L93474 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L93476..L94245 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L94247..L95049 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0514..L81223 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81225..L90894 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L90896..L93412 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L93414..L93808 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L93810..L94853 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L94855..L95737 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -33,6 +33,10 @@ MODULES:
     #canvas-container.impact-frame-invert { filter: grayscale(100%) invert(100%) contrast(390%) !important; }
     #screen-flash { position: fixed; inset: 0; pointer-events: none; z-index: 28; background: radial-gradient(circle, #ffffff 0%, #fef08a 65%, rgba(251,146,60,0.8) 100%); opacity: 0; transition: opacity 0.14s ease-out; }
     #low-health-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 8; opacity: 0; box-shadow: inset 0 0 110px 36px rgba(220,38,38,0.85), inset 0 0 36px 10px rgba(239,68,68,0.65); transition: opacity 0.18s ease; }
+    #levelup-burst { position: fixed; inset: -25%; pointer-events: none; z-index: 27; opacity: 0; background: repeating-conic-gradient(from 0deg, rgba(254,240,138,0.36) 0deg 8deg, transparent 8deg 20deg); mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 62%); -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 62%); transition: opacity 0.25s ease-out, transform 0.6s cubic-bezier(0.16,1,0.3,1); transform: scale(0.5) rotate(0deg); }
+    #levelup-burst.burst-active { opacity: 1; transform: scale(1.15) rotate(18deg); }
+    @keyframes slamIn { 0% { opacity: 0; transform: scale(2.1) translateY(-18px); } 55% { opacity: 1; transform: scale(0.92) translateY(3px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+    .levelup-slam { animation: slamIn 0.32s cubic-bezier(0.22,1,0.36,1) forwards; }
     #canvas-container.classic-cinema { filter: grayscale(1.0) contrast(var(--cinema-contrast, 1.58)) brightness(var(--cinema-brightness, 0.94)) sepia(var(--cinema-sepia, 0.14)); }
     #lightning-flash { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: #e0f2fe; opacity: 0; transition: opacity 0.06s ease; }
     #heat-shimmer { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: repeating-linear-gradient(0deg, rgba(255,196,80,0.08) 0px, rgba(255,255,255,0.02) 4px, rgba(255,140,40,0.07) 8px); opacity: 0.28; }
@@ -94,13 +98,22 @@ MODULES:
   <div id="canvas-container"></div>
   <div id="screen-flash"></div>
   <div id="low-health-vignette"></div>
+  <div id="levelup-burst"></div>
+  <div id="levelup-overlay" class="hidden" style="position:fixed;inset:96px 16px auto;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;">
+    <div id="levelup-title" style="font-size:38px;font-weight:900;letter-spacing:0.06em;color:#fde047;text-shadow:0 4px 18px rgba(234,179,8,0.7);-webkit-text-stroke:1.5px #422006;">LEVEL UP!</div>
+    <div class="panel" style="margin-top:8px;padding:10px 18px;border:2px solid rgba(250,204,21,0.75);display:flex;gap:18px;align-items:center;">
+      <div style="text-align:center;"><div style="font-size:9px;color:#94a3b8;font-weight:800;">STR</div><div><b id="lu-str-val" style="font-size:16px;color:#fff;">12</b> <span id="lu-str-add" style="font-size:10px;color:#fde047;font-weight:800;">+3</span></div></div>
+      <div style="text-align:center;"><div style="font-size:9px;color:#94a3b8;font-weight:800;">SPD</div><div><b id="lu-spd-val" style="font-size:16px;color:#fff;">6</b> <span id="lu-spd-add" style="font-size:10px;color:#6ee7b7;font-weight:800;">+1</span></div></div>
+      <div style="text-align:center;"><div style="font-size:9px;color:#94a3b8;font-weight:800;">HP</div><div><b id="lu-hp-val" style="font-size:16px;color:#fff;">100</b> <span id="lu-hp-add" style="font-size:10px;color:#fda4af;font-weight:800;">+15</span></div></div>
+    </div>
+  </div>
   <div id="lightning-flash"></div>
   <div id="heat-shimmer" class="hidden"></div>
   <div id="cinema-overlay" class="hidden"></div>
   <canvas id="anime-overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;"></canvas>
-  <div id="u5-boss-hud" class="panel hidden" style="position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 14px;width:min(90vw,380px);pointer-events:none;">
+  <div id="u5-boss-hud" class="panel hidden" style="position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 14px;width:min(90vw,410px);pointer-events:none;">
     <div class="row" style="margin-bottom:4px;">
-      <span style="font-size:10px;font-weight:800;color:#fb923c;letter-spacing:0.06em;">🔥 LAVA CORE GOLEM <span id="u5-boss-immune" class="hidden" style="color:#cbd5e1;">🛡️ IMMUNE</span></span>
+      <span style="font-size:10px;font-weight:800;color:#fb923c;letter-spacing:0.06em;">🔥 LAVA CORE GOLEM <span id="u5-boss-ai-pill" style="color:#7dd3fc;margin-left:4px;">IDLE</span> <span id="u5-boss-immune" class="hidden" style="color:#cbd5e1;">🛡️ IMMUNE</span></span>
       <span id="u5-boss-hp-num" style="font-size:10px;font-weight:700;color:#fde68a;font-family:monospace;">400 / 400</span>
     </div>
     <div style="position:relative;height:10px;border-radius:99px;background:#020617;border:1px solid #64748b;overflow:hidden;">
@@ -108,13 +121,20 @@ MODULES:
       <div style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fcd34d;"></div>
     </div>
     <div class="row" style="margin-top:4px;font-size:9px;color:#cbd5e1;">
+      <span style="color:#fcd34d;font-weight:700;">STAGGER</span>
+      <div style="flex:1;height:5px;border-radius:99px;background:#020617;border:1px solid #334155;overflow:hidden;margin:0 6px;"><div id="u5-boss-stagger-fill" style="height:100%;width:0%;background:#facc15;"></div></div>
       <span id="u5-boss-cp">🚩 Checkpoint (50%)</span>
       <span id="u5-mercy-badge" class="hidden" style="color:#facc15;font-weight:800;">🛡️ MERCY x2!</span>
     </div>
+    <div id="u5-pattern-strip" style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:5px;"></div>
     <div id="u5-desp-wrap" class="hidden" style="margin-top:4px;">
       <div class="row" style="font-size:9px;color:#fca5a5;"><span>⚠️ OVERCHARGING CORE</span><span id="u5-desp-pct">0%</span></div>
       <div style="height:5px;border-radius:99px;background:#020617;overflow:hidden;"><div id="u5-desp-fill" style="height:100%;width:0%;background:#ef4444;"></div></div>
     </div>
+  </div>
+  <div id="u5-iframe-bar" class="panel hidden" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:24;padding:6px 12px;width:min(88vw,320px);pointer-events:none;">
+    <div class="row" style="font-size:9px;margin-bottom:4px;"><span style="color:#6ee7b7;font-weight:800;">DODGE SAFE I-FRAMES</span><span id="u5-iframe-status" style="color:#94a3b8;font-weight:700;">VULNERABLE</span></div>
+    <div id="u5-iframe-cells" style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px;"></div>
   </div>
   <div id="u5-callout" class="panel hidden" style="position:fixed;top:148px;left:50%;transform:translateX(-50%);z-index:26;padding:6px 16px;border-color:#34d399;background:rgba(6,78,59,0.92);pointer-events:none;">
     <strong id="u5-callout-text" style="font-size:13px;letter-spacing:0.06em;color:#ecfdf5;">PARRY!</strong>
@@ -401,6 +421,44 @@ MODULES:
       <button id="u5-boss-desp" class="btn rose">💥 Desperation</button>
       <button id="u5-boss-mercy" class="btn emerald">🛡️ Mercy x2</button>
       <button id="u5-boss-kill" class="btn rose">🏆 Boss Kill</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <span class="lbl" style="margin:0;color:#fde047;">Boss Studio AI &amp; 5-Step Level-Up</span>
+      <span id="u5-xp-badge" style="font-size:10px;color:#fde047;font-family:monospace;">LV 1 · 0/100 XP</span>
+    </div>
+    <div style="height:5px;border-radius:99px;background:#020617;border:1px solid #334155;overflow:hidden;margin-top:4px;"><div id="u5-xp-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#f59e0b,#fde047);"></div></div>
+    <div class="grid3" style="margin-top:6px;">
+      <button id="u5-preset-fair" class="btn emerald">✨ Fair</button>
+      <button id="u5-preset-rude" class="btn rose">💢 Rude</button>
+      <button id="u5-preset-chaos" class="btn amber">🔥 Chaos</button>
+    </div>
+    <div class="grid3" style="margin-top:6px;">
+      <button class="btn u5-add-move" data-move="SLAM">+ SLAM</button>
+      <button class="btn u5-add-move" data-move="THROW">+ THROW</button>
+      <button class="btn u5-add-move" data-move="SWEEP">+ SWEEP</button>
+      <button class="btn u5-add-move" data-move="METEOR">+ METEOR</button>
+      <button class="btn u5-add-move" data-move="BEAM">+ BEAM</button>
+      <button class="btn u5-add-move" data-move="MINIONS">+ MINIONS</button>
+    </div>
+    <div class="grid3" style="margin-top:5px;">
+      <button class="btn amber u5-trig-move" data-tmove="SLAM">▶ SLAM</button>
+      <button class="btn amber u5-trig-move" data-tmove="THROW">▶ THROW</button>
+      <button class="btn amber u5-trig-move" data-tmove="SWEEP">▶ SWEEP</button>
+      <button class="btn amber u5-trig-move" data-tmove="METEOR">▶ METEOR</button>
+      <button class="btn amber u5-trig-move" data-tmove="BEAM">▶ BEAM</button>
+      <button id="u5-clear-pattern" class="btn rose">Clear Seq</button>
+    </div>
+    <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;font-size:10px;">
+      <div><div class="row"><span>Wind-Up Tell</span><span id="u5-val-windup" style="color:#fb923c;">1.00s</span></div><input id="u5-sl-windup" type="range" min="0.15" max="1.6" step="0.05" value="1.0" class="slider" /></div>
+      <div><div class="row"><span>Punish Window</span><span id="u5-val-punish" style="color:#fb923c;">1.40s</span></div><input id="u5-sl-punish" type="range" min="0.3" max="2.5" step="0.1" value="1.4" class="slider" /></div>
+      <div><div class="row"><span>Hitbox Forgiveness</span><span id="u5-val-hitbox" style="color:#6ee7b7;">75%</span></div><input id="u5-sl-hitbox" type="range" min="0.55" max="1.15" step="0.05" value="0.75" class="slider" /></div>
+      <div><div class="row"><span>Lava Core Crit DMG</span><span id="u5-val-crit" style="color:#fde047;">52</span></div><input id="u5-sl-crit" type="range" min="20" max="100" step="2" value="52" class="slider" /></div>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="u5-toggle-telegraphs" class="btn active">Telegraphs: ON</button>
+      <button id="u5-toggle-bossai" class="btn active">Boss AI: ON</button>
+      <button id="u5-toggle-lujuice" class="btn active">Level-Up Juice: ON</button>
+      <button id="u5-btn-test-levelup" class="btn amber">⭐ Test Level Up</button>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
@@ -86466,9 +86524,53 @@ function createTransientFxManager(THREE, scene) {
     const lightRings = [];
     const arcingLoots = [];
     const chunks = [];
+    const telegraphs = [];
+    const levelUpRings = [];
+    let levelUpPillar = null;
 
     return {
-        decals, lightRings, arcingLoots, chunks,
+        decals, lightRings, arcingLoots, chunks, telegraphs, levelUpRings,
+        spawnTelegraphRing(x, z, radius = 2.4, duration = 1.0, colorHex = 0xef4444) {
+            const grp = new THREE.Group();
+            grp.position.set(x || 0, 0.05, z || 0);
+            const outer = new THREE.Mesh(
+                new THREE.RingGeometry(Math.max(0.1, radius - 0.12), radius, 32),
+                new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+            );
+            outer.rotation.x = -Math.PI / 2;
+            const inner = new THREE.Mesh(
+                new THREE.CircleGeometry(radius, 32),
+                new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.25 })
+            );
+            inner.rotation.x = -Math.PI / 2;
+            inner.scale.setScalar(0.05);
+            grp.add(outer, inner);
+            scene.add(grp);
+            const t = { group: grp, inner, life: duration, maxLife: duration };
+            telegraphs.push(t);
+            return t;
+        },
+        triggerLevelUpPillarAndRings(pos) {
+            if (levelUpPillar) scene.remove(levelUpPillar.mesh);
+            const px = pos?.x || 0, pz = pos?.z || 0;
+            const pillar = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.95, 1.35, 16, 20, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            pillar.position.set(px, 8, pz);
+            scene.add(pillar);
+            levelUpPillar = { mesh: pillar, life: 1.05, maxLife: 1.05 };
+            for (let i = 0; i < 3; i++) {
+                const rm = new THREE.Mesh(
+                    new THREE.RingGeometry(0.65, 1.05, 36),
+                    new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+                );
+                rm.rotation.x = -Math.PI / 2;
+                rm.position.set(px, 0.08, pz);
+                scene.add(rm);
+                levelUpRings.push({ mesh: rm, delay: i * 0.14, scale: 0.6, life: 0.95, maxLife: 0.95 });
+            }
+        },
         spawnDecal(x, y, z, colorHex = 0xdc2626) {
             const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85, depthWrite: false });
             const mesh = new THREE.Mesh(new THREE.CircleGeometry(0.18 + Math.random() * 0.16, 10), mat);
@@ -86524,7 +86626,31 @@ function createTransientFxManager(THREE, scene) {
                 getTargetPos, onCollect
             });
         },
-        step(dt, camera) {
+        step(dt, camera, followPos = null) {
+            if (levelUpPillar) {
+                levelUpPillar.life -= dt;
+                const ratio = Math.max(0, levelUpPillar.life / levelUpPillar.maxLife);
+                if (followPos) { levelUpPillar.mesh.position.x = followPos.x || 0; levelUpPillar.mesh.position.z = followPos.z || 0; }
+                levelUpPillar.mesh.scale.set(0.35 + ratio * 0.9, 1, 0.35 + ratio * 0.9);
+                levelUpPillar.mesh.material.opacity = ratio * 0.78;
+                if (levelUpPillar.life <= 0) { scene.remove(levelUpPillar.mesh); levelUpPillar = null; }
+            }
+            for (let i = levelUpRings.length - 1; i >= 0; i--) {
+                const rg = levelUpRings[i];
+                if (rg.delay > 0) { rg.delay -= dt; continue; }
+                rg.life -= dt;
+                rg.scale += dt * 10.5;
+                rg.mesh.scale.setScalar(rg.scale);
+                rg.mesh.material.opacity = Math.max(0, (rg.life / rg.maxLife) * 0.9);
+                if (rg.life <= 0) { scene.remove(rg.mesh); levelUpRings.splice(i, 1); }
+            }
+            for (let i = telegraphs.length - 1; i >= 0; i--) {
+                const tg = telegraphs[i];
+                tg.life -= dt;
+                const fill = 1 - Math.max(0, tg.life / Math.max(0.01, tg.maxLife));
+                tg.inner.scale.setScalar(Math.max(0.05, fill));
+                if (tg.life <= 0) { scene.remove(tg.group); telegraphs.splice(i, 1); }
+            }
             for (let i = decals.length - 1; i >= 0; i--) {
                 const dc = decals[i];
                 dc.life -= dt;
@@ -86581,12 +86707,38 @@ function createTransientFxManager(THREE, scene) {
     };
 }
 
+function createBossCoverRocks(THREE, scene, origin = { x: 0, z: 0 }) {
+    if (!THREE || !scene) return [];
+    const offsets = [
+        { x: -3.2, z: 1.8 },
+        { x: 3.4, z: 1.4 },
+        { x: 0.1, z: 3.6 }
+    ];
+    const rocks = [];
+    for (const off of offsets) {
+        const px = (origin.x || 0) + off.x;
+        const pz = (origin.z || 0) + off.z;
+        const rock = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.95, 0),
+            new THREE.MeshStandardMaterial({ color: 0x4b423d, roughness: 0.9, flatShading: true })
+        );
+        rock.scale.set(1.05, 1.3, 1.0);
+        rock.position.set(px, -1.6, pz);
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        scene.add(rock);
+        rocks.push({ mesh: rock, pos: new THREE.Vector3(px, 0, pz), targetY: 0.85, radius: 1.1 });
+    }
+    return rocks;
+}
+
 const GatheringAndHitboxVfx = {
     createGatherableNodeMesh,
     syncGatherableNodeVisuals,
     stepGatherableNodeJuice,
     createHitboxDebugPair,
     createLavaCoreGolemRig,
+    createBossCoverRocks,
     createTransientFxManager
 };
 // -- kinematics/solver.js --
@@ -92953,6 +93105,14 @@ function computeParryOutcome(grade = 'normal', layers = UPDATE5_DEFAULT_LAYERS) 
     };
 }
 
+const BOSS_FAIRNESS_PRESETS = Object.freeze({
+    fair:  { id: 'fair',  label: 'Fair',  windupTime: 1.0,  punishTime: 1.4, hitboxScale: 0.75, showTelegraphs: true },
+    rude:  { id: 'rude',  label: 'Rude',  windupTime: 0.15, punishTime: 0.4, hitboxScale: 1.10, showTelegraphs: false },
+    chaos: { id: 'chaos', label: 'Chaos', windupTime: 0.55, punishTime: 0.9, hitboxScale: 0.90, showTelegraphs: true }
+});
+
+const BOSS_MOVE_TYPES = Object.freeze(['SLAM', 'THROW', 'SWEEP', 'METEOR', 'BEAM', 'MINIONS']);
+
 function createBossEncounterState(opts = {}) {
     const maxHp = opts.maxHp ?? 400;
     return {
@@ -92961,14 +93121,80 @@ function createBossEncounterState(opts = {}) {
         maxHp,
         hp: opts.hp ?? maxHp,
         phase: 1,
+        stagger: 0,
+        staggerThreshold: opts.staggerThreshold ?? 120,
+        aiState: 'IDLE',
+        stateTimer: 1.2,
+        currentMove: null,
+        pattern: Array.isArray(opts.pattern) ? [...opts.pattern] : ['SLAM', 'THROW', 'SWEEP', 'METEOR'],
+        patternIndex: 0,
+        facing: opts.facing ?? 0,
+        pos: { x: opts.x ?? 0, z: opts.z ?? -3.6 },
+        slamFeintDone: false,
         checkpointHp: Math.round(maxHp * 0.5),
         checkpointReached: false,
         immune: false,
         immuneTimer: 0,
         desperationActive: false,
         desperationCharge: 0,
+        desperationUsed: false,
         dead: false
     };
+}
+
+function evaluateBossStrike(bossState, attackerPos, opts = {}, layers = UPDATE5_DEFAULT_LAYERS) {
+    if (!bossState || bossState.dead) return { hit: false, dead: true };
+    const bx = bossState.pos?.x ?? 0;
+    const bz = bossState.pos?.z ?? -3.6;
+    const dx = (attackerPos?.x || 0) - bx;
+    const dz = (attackerPos?.z || 0) - bz;
+    const dist = Math.hypot(dx, dz) || 1e-4;
+    const bossFwdX = Math.sin(bossState.facing || 0);
+    const bossFwdZ = Math.cos(bossState.facing || 0);
+    const dot = (dx / dist) * bossFwdX + (dz / dist) * bossFwdZ;
+    const isFront = dot > 0.15;
+    const isCoreHit = isFront || bossState.aiState === 'STAGGERED' || bossState.aiState === 'PUNISH';
+    const rawDmg = isCoreHit ? (opts.coreCritDmg ?? 52) : (opts.armorDmg ?? 6);
+    if (bossState.aiState === 'DESPERATION' && isCoreHit) {
+        bossState.hp = Math.max(1, bossState.hp - Math.round(rawDmg * 1.2));
+        bossState.aiState = 'STAGGERED';
+        bossState.stateTimer = 3.2;
+        bossState.stagger = 0;
+        bossState.desperationActive = false;
+        return { hit: true, isCoreHit: true, interrupted: true, staggered: true, damage: Math.round(rawDmg * 1.2), hp: bossState.hp, maxHp: bossState.maxHp };
+    }
+    const res = applyBossDamage(bossState, rawDmg, layers);
+    let staggered = false;
+    if (res.hit && isCoreHit && !res.dead && !res.phaseTransition && bossState.aiState !== 'STAGGERED') {
+        bossState.stagger = Math.min(bossState.staggerThreshold || 120, (bossState.stagger || 0) + (opts.staggerGain ?? 42));
+        if (bossState.stagger >= (bossState.staggerThreshold || 120)) {
+            bossState.stagger = 0;
+            bossState.aiState = 'STAGGERED';
+            bossState.stateTimer = 3.2;
+            staggered = true;
+        }
+    }
+    return { ...res, isCoreHit, staggered };
+}
+
+function evaluateCoreBeamLine(origin, angle, coverRocks = [], maxLen = 15.0) {
+    const dx = Math.sin(angle), dz = Math.cos(angle);
+    let beamLen = maxLen;
+    let blockedByRock = null;
+    for (const r of coverRocks) {
+        const rx = (r.pos?.x ?? r.x ?? 0) - origin.x;
+        const rz = (r.pos?.z ?? r.z ?? 0) - origin.z;
+        const rad = r.radius ?? 1.25;
+        const proj = rx * dx + rz * dz;
+        if (proj > 0 && proj < beamLen) {
+            const perp = Math.hypot(rx - dx * proj, rz - dz * proj);
+            if (perp < rad + 0.2) {
+                const candidate = Math.max(1.2, proj - rad * 0.5);
+                if (candidate < beamLen) { beamLen = candidate; blockedByRock = r; }
+            }
+        }
+    }
+    return { beamLen, blockedByRock, dirX: dx, dirZ: dz };
 }
 
 function applyBossDamage(bossState, rawDmg = 34, layers = UPDATE5_DEFAULT_LAYERS) {
@@ -93052,9 +93278,107 @@ function evaluatePlayerMercyDamage(playerHp, maxHp = 100, rawDmg = 20, mercyEnab
     return { finalDmg: rawDmg, nextHp, mercyTriggered: false, fell: nextHp <= 0 };
 }
 
+function createLevelUpState(opts = {}) {
+    return {
+        level: opts.level ?? 1,
+        xp: opts.xp ?? 0,
+        xpToNext: opts.xpToNext ?? 100,
+        str: opts.str ?? 12,
+        spd: opts.spd ?? 6,
+        maxHp: opts.maxHp ?? 100,
+        hp: opts.hp ?? (opts.maxHp ?? 100),
+        active: false,
+        stage: 'IDLE',
+        displayedXp: opts.xp ?? 0,
+        startXp: 0,
+        targetXp: opts.xpToNext ?? 100,
+        fillElapsed: 0,
+        fillDuration: 0.95,
+        statTimer: 0,
+        statTickAcc: 0,
+        strStart: opts.str ?? 12, strCur: opts.str ?? 12, strTarget: opts.str ?? 12,
+        spdStart: opts.spd ?? 6,  spdCur: opts.spd ?? 6,  spdTarget: opts.spd ?? 6,
+        hpStart: opts.maxHp ?? 100, hpCur: opts.maxHp ?? 100, hpTarget: opts.maxHp ?? 100
+    };
+}
+
+function grantXp(luState, amount = 0, juiceEnabled = true) {
+    if (!luState || amount <= 0) return { queued: false, leveledNow: false };
+    const prev = luState.displayedXp ?? luState.xp;
+    luState.xp += amount;
+    if (!juiceEnabled) {
+        let leveled = false;
+        while (luState.xp >= luState.xpToNext) {
+            luState.xp -= luState.xpToNext;
+            luState.xpToNext = Math.round(luState.xpToNext * 1.25);
+            luState.level += 1; luState.str += 3; luState.spd += 1;
+            luState.maxHp += 15; luState.hp = Math.min(luState.maxHp, luState.hp + 30);
+            leveled = true;
+        }
+        luState.displayedXp = luState.xp;
+        return { queued: false, leveledNow: leveled };
+    }
+    if (luState.xp >= luState.xpToNext && !luState.active) {
+        luState.active = true;
+        luState.stage = 'FILLING';
+        luState.startXp = prev;
+        luState.targetXp = luState.xpToNext;
+        luState.fillElapsed = 0;
+        return { queued: true, leveledNow: false, whoosh: true };
+    }
+    if (!luState.active) luState.displayedXp = luState.xp;
+    return { queued: false, leveledNow: false };
+}
+
+function stepLevelUpState(luState, dt = 0.016) {
+    if (!luState || !luState.active) return { climaxTriggered: false, statTicked: false, finished: false };
+    if (luState.stage === 'FILLING') {
+        luState.fillElapsed += dt;
+        const rawT = Math.min(1, luState.fillElapsed / Math.max(0.05, luState.fillDuration));
+        const easedT = 1 - Math.pow(1 - rawT, 4);
+        luState.displayedXp = luState.startXp + (luState.targetXp - luState.startXp) * easedT;
+        if (rawT >= 1) {
+            luState.xp = Math.max(0, luState.xp - luState.xpToNext);
+            luState.xpToNext = Math.round(luState.xpToNext * 1.25);
+            luState.strStart = luState.str; luState.spdStart = luState.spd; luState.hpStart = luState.maxHp;
+            luState.level += 1; luState.str += 3; luState.spd += 1; luState.maxHp += 15;
+            luState.hp = Math.min(luState.maxHp, luState.hp + 30);
+            luState.strCur = luState.strStart; luState.strTarget = luState.str;
+            luState.spdCur = luState.spdStart; luState.spdTarget = luState.spd;
+            luState.hpCur = luState.hpStart;   luState.hpTarget = luState.maxHp;
+            luState.stage = 'CELEBRATING';
+            luState.statTimer = 2.4;
+            luState.statTickAcc = 0;
+            luState.displayedXp = luState.xp;
+            return { climaxTriggered: true, statTicked: false, finished: false };
+        }
+        return { climaxTriggered: false, statTicked: false, finished: false };
+    }
+    if (luState.stage === 'CELEBRATING') {
+        luState.statTimer -= dt;
+        luState.statTickAcc += dt;
+        let ticked = false;
+        if (luState.statTickAcc >= 0.075) {
+            luState.statTickAcc = 0;
+            if (luState.strCur < luState.strTarget) { luState.strCur++; ticked = true; }
+            if (luState.spdCur < luState.spdTarget) { luState.spdCur++; ticked = true; }
+            if (luState.hpCur < luState.hpTarget) { luState.hpCur = Math.min(luState.hpTarget, luState.hpCur + 3); ticked = true; }
+        }
+        if (luState.statTimer <= 0) {
+            luState.active = false;
+            luState.stage = 'IDLE';
+            return { climaxTriggered: false, statTicked: ticked, finished: true };
+        }
+        return { climaxTriggered: false, statTicked: ticked, finished: false };
+    }
+    return { climaxTriggered: false, statTicked: false, finished: false };
+}
+
 const GatheringAndHitboxEngine = {
     NODE_TYPES: GATHERING_NODE_TYPES,
     DEFAULT_LAYERS: UPDATE5_DEFAULT_LAYERS,
+    BOSS_FAIRNESS_PRESETS,
+    BOSS_MOVE_TYPES,
     computeCrackStage,
     computeWeaponHitboxAabb,
     computeEntityHurtboxAabb,
@@ -93066,13 +93390,18 @@ const GatheringAndHitboxEngine = {
     evaluateParryWindow,
     computeParryOutcome,
     createBossEncounterState,
+    evaluateBossStrike,
+    evaluateCoreBeamLine,
     applyBossDamage,
     stepBossDesperation,
-    evaluatePlayerMercyDamage
+    evaluatePlayerMercyDamage,
+    createLevelUpState,
+    grantXp,
+    stepLevelUpState
 };
 
 
-return { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, computeCrackStage, computeWeaponHitboxAabb, computeEntityHurtboxAabb, aabbOverlap3D, evaluateMeleeHitbox, createResourceNodeState, applyGatheringStrike, evaluateHitReaction, evaluateParryWindow, computeParryOutcome, createBossEncounterState, applyBossDamage, stepBossDesperation, evaluatePlayerMercyDamage, GatheringAndHitboxEngine, default: GatheringAndHitboxEngine };
+return { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, computeCrackStage, computeWeaponHitboxAabb, computeEntityHurtboxAabb, aabbOverlap3D, evaluateMeleeHitbox, createResourceNodeState, applyGatheringStrike, evaluateHitReaction, evaluateParryWindow, computeParryOutcome, BOSS_FAIRNESS_PRESETS, BOSS_MOVE_TYPES, createBossEncounterState, evaluateBossStrike, evaluateCoreBeamLine, applyBossDamage, stepBossDesperation, evaluatePlayerMercyDamage, createLevelUpState, grantXp, stepLevelUpState, GatheringAndHitboxEngine, default: GatheringAndHitboxEngine };
 })();
 const { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS } = _ghMod;
 const GatheringAndHitboxEngine = _ghMod.default;
@@ -93380,7 +93709,15 @@ const LabScene = {
             cracks: true,
             oreGlints: true,
             parryMode: 'off',
-            bossMercy: true
+            bossMercy: true,
+            windupTime: 1.0,
+            punishTime: 1.4,
+            hitboxScale: 0.75,
+            coreCritDmg: 52,
+            showTelegraphs: true,
+            aiActive: true,
+            levelUpJuice: true,
+            pattern: ['SLAM', 'THROW', 'SWEEP', 'METEOR']
         };
         if (typeof GatheringAndHitboxVfx !== 'undefined') {
             this.u5Fx = GatheringAndHitboxVfx.createTransientFxManager(THREE, this.scene);
@@ -93388,15 +93725,12 @@ const LabScene = {
             this.u5GolemRig = GatheringAndHitboxVfx.createLavaCoreGolemRig(THREE, this.scene);
             if (this.u5GolemRig?.root) {
                 this.u5GolemRig.root.position.set(0, 0, -3.6);
-                this.u5GolemRig.root.rotation.y = Math.PI * 0.5;
+                this.u5GolemRig.root.rotation.y = 0;
                 this.u5GolemRig.root.visible = false;
             }
-            this.u5CoverRock = new THREE.Mesh(
-                new THREE.DodecahedronGeometry(0.62, 0),
-                new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9, flatShading: true })
-            );
-            this.u5CoverRock.position.set(-1.35, 0.55, -2.15);
-            this.u5CoverRock.visible = false;
+            this.u5CoverRocks = GatheringAndHitboxVfx.createBossCoverRocks(THREE, this.scene, { x: 0, z: -3.6 });
+            this.u5CoverRocks.forEach(r => { r.mesh.visible = false; });
+            this.u5CoverRock = this.u5CoverRocks[0]?.mesh || null;
             const beamGeo = new THREE.CylinderGeometry(0.18, 0.28, 3.2, 14, 1, true);
             beamGeo.rotateZ(Math.PI / 2);
             this.u5CoreBeam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
@@ -93413,7 +93747,7 @@ const LabScene = {
                 this.scene.add(st);
                 this.u5ExitStones.push({ mesh: st, startY: -3.2, targetY: 0.1 + i * 0.18, delay: i * 0.18 });
             }
-            this.scene.add(this.u5CoverRock, this.u5CoreBeam);
+            this.scene.add(this.u5CoreBeam);
         }
     },
 
@@ -93468,7 +93802,7 @@ const LabScene = {
                 if (wrap) wrap.classList.toggle('impact-frame', Boolean(bOut.impactFrame));
             }
         }
-        if (this.u5Fx) this.u5Fx.step(dt, this.camera);
+        if (this.u5Fx) this.u5Fx.step(dt, this.camera, typeof LabRig !== 'undefined' ? LabRig.ctrl?.state?.pos : null);
     }
 };
 
@@ -93889,10 +94223,12 @@ const LabRig = {
     u5State: {
         heroHp: 100, heroMaxHp: 100, lootCount: 0,
         nodeState: null, nodeMesh: null, nodeRespawn: 0,
-        bossState: null, bossBeamTimer: 0, bossMinions: [],
+        bossState: null, bossBeamTimer: 0, bossBeamAngle: 0, bossMinions: [],
+        bossProjectiles: [], bossFirePatches: [],
         exitRising: false, exitTime: 0,
         impactFrames: 0, heartbeatTimer: 0, slowMoTimer: 0,
-        deathCoreOrb: null, deathCoreTimer: 0, rewardOrb: null
+        deathCoreOrb: null, deathCoreTimer: 0, rewardOrb: null,
+        levelUp: null
     },
 
     u5ShowCallout(text, bg = 'rgba(6,78,59,0.92)') {
@@ -93927,6 +94263,22 @@ const LabRig = {
                 o.type = 'sine'; o.frequency.setValueAtTime(68, now); o.frequency.exponentialRampToValueAtTime(32, now + 0.14);
                 g.gain.setValueAtTime(0.26, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
                 o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.18);
+            } else if (kind === 'xpWhoosh') {
+                o.type = 'sine'; o.frequency.setValueAtTime(220, now); o.frequency.exponentialRampToValueAtTime(520, now + 0.55);
+                g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.62);
+            } else if (kind === 'levelUpChime') {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+                    const osc = ctx.createOscillator(), gn = ctx.createGain();
+                    const t = now + idx * 0.05;
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(f, t);
+                    gn.gain.setValueAtTime(0.15, t); gn.gain.exponentialRampToValueAtTime(0.001, t + 0.75);
+                    osc.connect(gn).connect(ctx.destination); osc.start(t); osc.stop(t + 0.78);
+                });
+            } else if (kind === 'statTick') {
+                o.type = 'sine'; o.frequency.setValueAtTime(880, now);
+                g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+                o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.05);
             } else {
                 o.type = 'sawtooth'; o.frequency.setValueAtTime(84, now); o.frequency.exponentialRampToValueAtTime(32, now + 0.45);
                 g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
@@ -93943,6 +94295,10 @@ const LabRig = {
         st.nodeState = null; st.nodeRespawn = 0;
         st.bossMinions.forEach(m => LabScene.scene?.remove(m.mesh));
         st.bossMinions = [];
+        st.bossProjectiles.forEach(p => LabScene.scene?.remove(p.mesh));
+        st.bossProjectiles = [];
+        st.bossFirePatches.forEach(f => LabScene.scene?.remove(f.mesh));
+        st.bossFirePatches = [];
         if (st.deathCoreOrb) { LabScene.scene?.remove(st.deathCoreOrb); st.deathCoreOrb = null; }
         if (st.rewardOrb) { LabScene.scene?.remove(st.rewardOrb); st.rewardOrb = null; }
         st.exitRising = false; st.exitTime = 0;
@@ -93955,7 +94311,7 @@ const LabRig = {
         }
         if (LabScene.u5GolemRig?.root) {
             LabScene.u5GolemRig.root.visible = (kind === 'boss');
-            if (LabScene.u5CoverRock) LabScene.u5CoverRock.visible = (kind === 'boss');
+            LabScene.u5CoverRocks?.forEach(r => { r.mesh.visible = (kind === 'boss'); if (kind === 'boss') r.mesh.position.y = -1.2; });
         }
         if ((kind === 'ironwood' || kind === 'ruby') && typeof GatheringAndHitboxEngine !== 'undefined' && typeof GatheringAndHitboxVfx !== 'undefined') {
             const cfg = GatheringAndHitboxEngine.NODE_TYPES[kind] || GatheringAndHitboxEngine.NODE_TYPES.ironwood;
@@ -93984,12 +94340,24 @@ const LabRig = {
             const pct = Math.max(0, (bs.hp / bs.maxHp) * 100);
             const fill = document.getElementById('u5-boss-hp-fill');
             if (fill) fill.style.width = `${pct}%`;
+            const stag = document.getElementById('u5-boss-stagger-fill');
+            if (stag) stag.style.width = `${Math.min(100, ((bs.stagger || 0) / Math.max(1, bs.staggerThreshold || 120)) * 100)}%`;
+            const aiPill = document.getElementById('u5-boss-ai-pill');
+            if (aiPill) aiPill.textContent = bs.currentMove ? `${bs.aiState} · ${bs.currentMove}` : (bs.aiState || 'IDLE');
             const num = document.getElementById('u5-boss-hp-num');
             if (num) num.textContent = `${Math.ceil(bs.hp)} / ${bs.maxHp}`;
             document.getElementById('u5-boss-immune')?.classList.toggle('hidden', !bs.immune);
             const cp = document.getElementById('u5-boss-cp');
             if (cp) cp.textContent = bs.checkpointReached ? '🚩 Checkpoint Saved (Phase 2)' : '🚩 Checkpoint (50%)';
             document.getElementById('u5-desp-wrap')?.classList.toggle('hidden', !bs.desperationActive);
+            this.u5RenderPatternStrip?.();
+        }
+        const lu = this.u5State.levelUp;
+        if (lu) {
+            const xb = document.getElementById('u5-xp-badge');
+            if (xb) xb.textContent = `LV ${lu.level} · ${Math.floor(lu.displayedXp)}/${lu.xpToNext} XP`;
+            const xf = document.getElementById('u5-xp-fill');
+            if (xf) xf.style.width = `${Math.min(100, (lu.displayedXp / Math.max(1, lu.xpToNext)) * 100)}%`;
         }
         const lc = document.getElementById('u5-loot-count');
         if (lc) lc.textContent = `Loot: ${this.u5State.lootCount}`;
@@ -94042,13 +94410,26 @@ const LabRig = {
                 LabScene.u5Fx?.spawnShatterChunks(mn.mesh.position, 0xf97316, 6, 0xff4500, 1.5);
                 LabScene.scene?.remove(mn.mesh);
                 this.u5PlayTone('clink', 1.25);
+                this.u5GrantXP?.(30);
                 return;
             }
-            const res = GatheringAndHitboxEngine.applyBossDamage(st.bossState, dmg, {
-                ...GatheringAndHitboxEngine.DEFAULT_LAYERS, impactFrame: cfg.impactFrame
-            });
+            const res = GatheringAndHitboxEngine.evaluateBossStrike(
+                st.bossState,
+                this.ctrl?.state?.pos || { x: 0, z: 0 },
+                { coreCritDmg: cfg.coreCritDmg ?? 52, armorDmg: 6, staggerGain: 42 },
+                { ...GatheringAndHitboxEngine.DEFAULT_LAYERS, impactFrame: cfg.impactFrame }
+            );
             if (res.immune) { this.u5ShowCallout('BOSS IMMUNE!', 'rgba(51,65,85,0.92)'); return; }
-            if (res.phaseTransition) {
+            if (res.isCoreHit) this.u5GrantXP?.(20);
+            if (res.interrupted) {
+                this.u5PlayTone('parry', 1.2);
+                this.u5ShowCallout(`INTERRUPTED! ${res.damage} DMG!`, 'rgba(180,83,9,0.95)');
+            } else if (res.staggered) {
+                this.u5PlayTone('parry', 1.2);
+                this.u5GrantXP?.(35);
+                this.u5ShowCallout('STAGGERED! FREE DAMAGE!', 'rgba(180,83,9,0.95)');
+                LabScene.u5Fx?.spawnLightRing(LabScene.u5GolemRig.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xfde047, 4.5, 0.55);
+            } else if (res.phaseTransition) {
                 this.u5PlayTone('rumble');
                 this.u5ShowCallout('PHASE 2 — CHECKPOINT SAVED!', 'rgba(154,52,18,0.94)');
                 LabScene.u5Fx?.spawnLightRing(LabScene.u5GolemRig.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xff6b00, 4.8, 0.65);
@@ -94057,10 +94438,85 @@ const LabRig = {
                 this.u5ShowCallout('DESPERATION — HIT CORE!', 'rgba(153,27,27,0.94)');
                 if (LabScene.u5GolemRig?.desperationRing) LabScene.u5GolemRig.desperationRing.visible = true;
             } else if (res.dead) {
+                this.u5GrantXP?.(110);
                 this.u5TriggerBossAction('kill');
+            } else if (!res.isCoreHit) {
+                this.u5ShowCallout(`ARMOR (${res.damage})`, 'rgba(51,65,85,0.88)');
             }
             this.u5SyncHud();
         }
+    },
+
+    u5GrantXP(amount = 0) {
+        if (typeof GatheringAndHitboxEngine === 'undefined') return;
+        const st = this.u5State;
+        if (!st.levelUp) st.levelUp = GatheringAndHitboxEngine.createLevelUpState();
+        const res = GatheringAndHitboxEngine.grantXp(st.levelUp, amount, LabScene.u5Config?.levelUpJuice !== false);
+        if (res.whoosh) this.u5PlayTone('xpWhoosh');
+        if (res.leveledNow) {
+            LabScene.u5Config.coreCritDmg = Math.min(100, (LabScene.u5Config.coreCritDmg || 52) + 3);
+            this.u5ShowCallout(`LEVEL ${st.levelUp.level}!`, 'rgba(161,98,7,0.95)');
+        }
+        this.u5SyncHud();
+    },
+
+    u5DamageHero(rawDmg = 18) {
+        if (this.ctrl?.state?.dodge?.active) {
+            this.u5ShowCallout('I-FRAME DODGE!', 'rgba(6,95,70,0.92)');
+            return;
+        }
+        const st = this.u5State;
+        const res = (typeof GatheringAndHitboxEngine !== 'undefined')
+            ? GatheringAndHitboxEngine.evaluatePlayerMercyDamage(st.heroHp, st.heroMaxHp, rawDmg, LabScene.u5Config?.bossMercy !== false)
+            : { finalDmg: rawDmg, nextHp: Math.max(0, st.heroHp - rawDmg), mercyTriggered: false };
+        st.heroHp = res.nextHp;
+        this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.28);
+        if (res.mercyTriggered) {
+            document.getElementById('u5-mercy-badge')?.classList.remove('hidden');
+            setTimeout(() => document.getElementById('u5-mercy-badge')?.classList.add('hidden'), 2400);
+            this.u5ShowCallout(`MERCY x2! (${st.heroHp} HP)`, 'rgba(146,64,14,0.94)');
+        } else {
+            this.u5ShowCallout(`-${res.finalDmg} HP (${st.heroHp})`, 'rgba(153,27,27,0.92)');
+        }
+        if (st.heroHp <= 0) st.heroHp = st.heroMaxHp;
+    },
+
+    u5StartBossMove(moveName) {
+        if (!moveName) return;
+        const st = this.u5State;
+        if (LabScene.u5Config?.target !== 'boss') this.u5SetTarget('boss');
+        const bs = st.bossState;
+        if (!bs || bs.dead) return;
+        const cfg = LabScene.u5Config;
+        bs.currentMove = moveName;
+        bs.aiState = 'WINDUP';
+        bs.stateTimer = cfg.windupTime ?? 1.0;
+        bs.slamFeintDone = false;
+        const pPos = this.ctrl?.state?.pos || { x: 0, z: 0 };
+        const bx = bs.pos?.x ?? 0, bz = bs.pos?.z ?? -3.6;
+        bs.targetPos = { x: pPos.x, z: pPos.z };
+        if (cfg.showTelegraphs && LabScene.u5Fx) {
+            const sc = cfg.hitboxScale ?? 0.75;
+            if (moveName === 'SLAM') LabScene.u5Fx.spawnTelegraphRing(pPos.x, pPos.z, 2.9 * sc, bs.stateTimer + (bs.phase === 2 ? 0.35 : 0), 0xef4444);
+            else if (moveName === 'SWEEP') LabScene.u5Fx.spawnTelegraphRing(bx, bz, 5.2 * sc, bs.stateTimer, 0xf97316);
+            else if (moveName === 'THROW') LabScene.u5Fx.spawnTelegraphRing(pPos.x, pPos.z, 1.9 * sc, bs.stateTimer + 0.55, 0xef4444);
+            else if (moveName === 'METEOR') {
+                for (let i = 0; i < 4; i++) {
+                    const mx = (Math.random() - 0.5) * 8, mz = (Math.random() - 0.5) * 7 - 1;
+                    LabScene.u5Fx.spawnTelegraphRing(mx, mz, 1.85 * sc, bs.stateTimer + 0.65, 0xf59e0b);
+                    const mm = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: 0x3f3733, emissive: 0xff5500, emissiveIntensity: 0.8 }));
+                    mm.position.set(mx, 12, mz); LabScene.scene?.add(mm);
+                    st.bossProjectiles.push({ mesh: mm, start: new THREE.Vector3(mx, 12, mz), target: new THREE.Vector3(mx, 0.3, mz), t: 0, dur: bs.stateTimer + 0.65, rad: 1.85 * sc, dmg: 20, type: 'METEOR' });
+                }
+            } else if (moveName === 'BEAM') {
+                st.bossBeamAngle = Math.atan2(pPos.x - bx, pPos.z - bz) - 0.65;
+                this.u5ShowCallout('CORE BEAM — USE COVER ROCKS!', 'rgba(180,83,9,0.94)');
+            } else if (moveName === 'MINIONS') {
+                LabScene.u5Fx.spawnTelegraphRing(bx - 2.0, bz + 1.8, 1.1, bs.stateTimer, 0xfacc15);
+                LabScene.u5Fx.spawnTelegraphRing(bx + 2.0, bz + 1.8, 1.1, bs.stateTimer, 0xfacc15);
+            }
+        }
+        this.u5SyncHud();
     },
 
     u5TriggerParry(mode = 'auto-perfect') {
@@ -94171,43 +94627,53 @@ const LabRig = {
         }
 
         if (cfg.target === 'boss' && st.bossState && LabScene.u5GolemRig?.root?.visible) {
-            const gr = LabScene.u5GolemRig;
-            gr.torso.position.y = 1.45 + Math.sin(nowSec * 2.4) * 0.1;
-            gr.head.position.y = 2.38 + Math.sin(nowSec * 2.4) * 0.12;
-            gr.coreOrb.rotation.y += dt * 2.2;
-            if (typeof GatheringAndHitboxEngine !== 'undefined') {
-                const dRes = GatheringAndHitboxEngine.stepBossDesperation(st.bossState, dt);
-                if (st.bossState.desperationActive) {
-                    const pf = document.getElementById('u5-desp-fill');
-                    const pp = document.getElementById('u5-desp-pct');
-                    if (pf) pf.style.width = `${dRes.charge}%`;
-                    if (pp) pp.textContent = `${Math.round(dRes.charge)}%`;
-                    if (gr.desperationRing) gr.desperationRing.scale.setScalar(1 + Math.sin(nowSec * 12) * 0.12);
-                } else if (dRes.explosionTriggered) {
-                    if (gr.desperationRing) gr.desperationRing.visible = false;
-                    const mRes = GatheringAndHitboxEngine.evaluatePlayerMercyDamage(st.heroHp, st.heroMaxHp, dRes.rawDamage, cfg.bossMercy);
-                    st.heroHp = mRes.nextHp;
-                    this.u5ShowCallout(mRes.mercyTriggered ? 'MERCY x2 SURVIVED!' : 'CORE BLAST!', 'rgba(153,27,27,0.94)');
-                }
-                this.u5SyncHud();
-            }
+            this.u5StepBossAI(dt, nowSec);
         }
 
-        if (st.bossBeamTimer > 0 && LabScene.u5CoreBeam && LabScene.u5GolemRig && LabScene.u5CoverRock) {
+        if (st.bossBeamTimer > 0 && LabScene.u5CoreBeam && LabScene.u5GolemRig) {
             st.bossBeamTimer -= dt;
-            LabScene.u5CoreBeam.visible = true;
+            st.bossBeamAngle = (st.bossBeamAngle || 0) + dt * 0.72;
             const bOrig = LabScene.u5GolemRig.root.position.clone().add(new THREE.Vector3(0, 1.4, 0));
-            const rPos = LabScene.u5CoverRock.position.clone();
-            LabScene.u5CoreBeam.position.copy(bOrig.clone().lerp(rPos, 0.5));
-            LabScene.u5CoreBeam.lookAt(rPos);
-            LabScene.u5CoreBeam.rotateY(Math.PI / 2);
+            const beamRes = (typeof GatheringAndHitboxEngine !== 'undefined' && LabScene.u5CoverRocks)
+                ? GatheringAndHitboxEngine.evaluateCoreBeamLine(bOrig, st.bossBeamAngle, LabScene.u5CoverRocks, 15.0)
+                : { beamLen: 15.0, dirX: Math.sin(st.bossBeamAngle), dirZ: Math.cos(st.bossBeamAngle) };
+            LabScene.u5CoreBeam.visible = true;
+            LabScene.u5CoreBeam.scale.set(beamRes.beamLen / 3.2, 1, 1);
+            LabScene.u5CoreBeam.position.set(bOrig.x + beamRes.dirX * (beamRes.beamLen * 0.5), bOrig.y, bOrig.z + beamRes.dirZ * (beamRes.beamLen * 0.5));
+            LabScene.u5CoreBeam.rotation.set(0, -st.bossBeamAngle + Math.PI * 0.5, 0);
             if (st.bossBeamTimer <= 0) LabScene.u5CoreBeam.visible = false;
         }
 
+        for (let i = st.bossProjectiles.length - 1; i >= 0; i--) {
+            const p = st.bossProjectiles[i];
+            p.t += dt / Math.max(0.05, p.dur);
+            if (p.t >= 1) {
+                const pp = this.ctrl?.state?.pos || { x: 0, z: 0 };
+                if (Math.hypot(pp.x - p.target.x, pp.z - p.target.z) <= p.rad) this.u5DamageHero(p.dmg);
+                LabScene.u5Fx?.spawnShatterChunks(p.target, 0x3f3733, 5, 0xff5500, 1.2);
+                LabScene.scene?.remove(p.mesh);
+                st.bossProjectiles.splice(i, 1);
+            } else {
+                p.mesh.position.lerpVectors(p.start, p.target, p.t);
+                if (p.type === 'ROCK') p.mesh.position.y += Math.sin(p.t * Math.PI) * 3.2;
+                p.mesh.rotation.x += dt * 5;
+            }
+        }
+        for (let i = st.bossFirePatches.length - 1; i >= 0; i--) {
+            const f = st.bossFirePatches[i];
+            f.life -= dt;
+            f.mesh.material.opacity = Math.min(0.55, f.life * 0.3);
+            if (f.life <= 0) { LabScene.scene?.remove(f.mesh); st.bossFirePatches.splice(i, 1); }
+        }
         for (const mn of st.bossMinions) {
             mn.hopT += dt * 5;
             mn.mesh.position.y = 0.22 + Math.abs(Math.sin(mn.hopT)) * 0.38;
         }
+        LabScene.u5CoverRocks?.forEach(r => {
+            if (r.mesh.visible && r.mesh.position.y < r.targetY) r.mesh.position.y = Math.min(r.targetY, r.mesh.position.y + dt * 5.5);
+        });
+        this.u5StepLevelUp(dt);
+        this.u5SyncIFrames();
 
         if (st.deathCoreOrb) {
             st.deathCoreTimer -= dt;
@@ -94239,6 +94705,148 @@ const LabRig = {
             } else {
                 lowVig.style.opacity = '0';
             }
+        }
+    },
+
+    u5StepBossAI(dt, nowSec) {
+        const cfg = LabScene.u5Config, st = this.u5State, bs = st.bossState, gr = LabScene.u5GolemRig;
+        if (!bs || !gr || bs.dead) return;
+        gr.torso.position.y = 1.45 + Math.sin(nowSec * 2.4) * 0.1;
+        gr.head.position.y = 2.38 + Math.sin(nowSec * 2.4) * 0.12;
+        gr.coreOrb.rotation.y += dt * 2.2;
+        const pPos = this.ctrl?.state?.pos || { x: 0, z: 0 };
+        const bx = gr.root.position.x, bz = gr.root.position.z;
+        if (bs.aiState === 'IDLE' || bs.aiState === 'WINDUP') {
+            const targ = Math.atan2(pPos.x - bx, pPos.z - bz);
+            let diff = targ - bs.facing;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            bs.facing += diff * Math.min(1, dt * 4.5);
+            gr.root.rotation.y = bs.facing;
+        }
+        if (typeof GatheringAndHitboxEngine !== 'undefined') {
+            const dRes = GatheringAndHitboxEngine.stepBossDesperation(bs, dt);
+            if (bs.desperationActive) {
+                const pf = document.getElementById('u5-desp-fill'), pp = document.getElementById('u5-desp-pct');
+                if (pf) pf.style.width = `${dRes.charge}%`;
+                if (pp) pp.textContent = `${Math.round(dRes.charge)}%`;
+                if (gr.desperationRing) gr.desperationRing.scale.setScalar(1 + Math.sin(nowSec * 12) * 0.12);
+            } else if (dRes.explosionTriggered) {
+                if (gr.desperationRing) gr.desperationRing.visible = false;
+                this.u5DamageHero(dRes.rawDamage);
+            }
+        }
+        if (bs.aiState === 'STAGGERED') {
+            bs.stateTimer -= dt;
+            gr.root.rotation.x = 0.25;
+            if (bs.stateTimer <= 0) { gr.root.rotation.x = 0; bs.aiState = 'IDLE'; bs.stateTimer = 0.8; }
+        } else if (bs.aiState === 'IDLE') {
+            gr.leftArm.rotation.x *= 0.85; gr.rightArm.rotation.x *= 0.85;
+            if (cfg.aiActive && cfg.pattern?.length) {
+                bs.stateTimer -= dt;
+                if (bs.stateTimer <= 0) {
+                    const mv = cfg.pattern[bs.patternIndex % cfg.pattern.length];
+                    bs.patternIndex = (bs.patternIndex + 1) % cfg.pattern.length;
+                    this.u5StartBossMove(mv);
+                }
+            }
+        } else if (bs.aiState === 'WINDUP') {
+            bs.stateTimer -= dt;
+            if (bs.currentMove === 'SLAM') { gr.leftArm.rotation.x = -2.2; gr.rightArm.rotation.x = -2.2; }
+            else if (bs.currentMove === 'SWEEP') { gr.rightArm.rotation.z = -1.5; }
+            if (bs.stateTimer <= 0) {
+                if (bs.currentMove === 'SLAM' && bs.phase === 2 && !bs.slamFeintDone) {
+                    bs.slamFeintDone = true; bs.stateTimer = 0.35;
+                } else {
+                    bs.aiState = 'ACTIVE'; bs.stateTimer = 0.3;
+                    const sc = cfg.hitboxScale ?? 0.75, tp = bs.targetPos || { x: bx, z: bz + 2 };
+                    if (bs.currentMove === 'SLAM') {
+                        this.u5PlayTone('rumble'); this.shakeIntensity = 0.32;
+                        if (Math.hypot(pPos.x - tp.x, pPos.z - tp.z) <= 2.9 * sc) this.u5DamageHero(22);
+                        if (bs.phase === 2) {
+                            const fm = new THREE.Mesh(new THREE.CircleGeometry(1.5, 18), new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+                            fm.rotation.x = -Math.PI / 2; fm.position.set(tp.x, 0.05, tp.z); LabScene.scene?.add(fm);
+                            st.bossFirePatches.push({ mesh: fm, life: 4.5 });
+                        }
+                    } else if (bs.currentMove === 'SWEEP') {
+                        this.u5PlayTone('rumble');
+                        if (Math.hypot(pPos.x - bx, pPos.z - bz) <= 5.2 * sc && (pPos.y || 0) < 0.85) this.u5DamageHero(18);
+                    } else if (bs.currentMove === 'THROW') {
+                        const cnt = bs.phase === 2 ? 3 : 1;
+                        for (let i = 0; i < cnt; i++) {
+                            const rm = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: 0x3f3733, emissive: 0xff4500, emissiveIntensity: 0.8 }));
+                            rm.position.set(bx, 2.8, bz); LabScene.scene?.add(rm);
+                            st.bossProjectiles.push({ mesh: rm, start: new THREE.Vector3(bx, 2.8, bz), target: new THREE.Vector3(tp.x + (i - (cnt - 1) / 2) * 1.6, 0.3, tp.z), t: 0, dur: 0.55, rad: 1.9 * sc, dmg: 18, type: 'ROCK' });
+                        }
+                    } else if (bs.currentMove === 'BEAM') {
+                        st.bossBeamTimer = 1.65;
+                    } else if (bs.currentMove === 'MINIONS') {
+                        this.u5TriggerBossAction('minions');
+                    }
+                }
+            }
+        } else if (bs.aiState === 'ACTIVE') {
+            bs.stateTimer -= dt;
+            if (bs.stateTimer <= 0) { gr.rightArm.rotation.z = 0; bs.aiState = 'PUNISH'; bs.stateTimer = cfg.punishTime ?? 1.4; }
+        } else if (bs.aiState === 'PUNISH') {
+            bs.stateTimer -= dt;
+            gr.root.rotation.x = 0.16;
+            if (bs.stateTimer <= 0) { gr.root.rotation.x = 0; bs.aiState = 'IDLE'; bs.stateTimer = 0.85; }
+        }
+        this.u5SyncHud();
+    },
+
+    u5StepLevelUp(dt) {
+        const lu = this.u5State.levelUp;
+        if (!lu || !lu.active || typeof GatheringAndHitboxEngine === 'undefined') return;
+        const step = GatheringAndHitboxEngine.stepLevelUpState(lu, dt);
+        this.u5SyncHud();
+        if (step.climaxTriggered) {
+            LabScene.u5Config.coreCritDmg = Math.min(100, (LabScene.u5Config.coreCritDmg || 52) + 3);
+            const sf = typeof document !== 'undefined' ? document.getElementById('screen-flash') : null;
+            if (sf) { sf.style.opacity = '0.78'; setTimeout(() => { sf.style.opacity = '0'; }, 120); }
+            const burst = typeof document !== 'undefined' ? document.getElementById('levelup-burst') : null;
+            if (burst) { burst.classList.add('burst-active'); setTimeout(() => burst.classList.remove('burst-active'), 850); }
+            LabScene.u5Fx?.triggerLevelUpPillarAndRings(this.ctrl?.state?.pos || { x: 0, z: 0 });
+            this.u5PlayTone('levelUpChime');
+            if (typeof document !== 'undefined') {
+                const ov = document.getElementById('levelup-overlay'), tt = document.getElementById('levelup-title');
+                if (ov) ov.classList.remove('hidden');
+                if (tt) { tt.classList.remove('levelup-slam'); void tt.offsetWidth; tt.classList.add('levelup-slam'); }
+                const sa = document.getElementById('lu-str-add'); if (sa) sa.textContent = `+${lu.strTarget - lu.strStart}`;
+                const da = document.getElementById('lu-spd-add'); if (da) da.textContent = `+${lu.spdTarget - lu.spdStart}`;
+                const ha = document.getElementById('lu-hp-add'); if (ha) ha.textContent = `+${lu.hpTarget - lu.hpStart}`;
+            }
+        }
+        if (step.statTicked && typeof document !== 'undefined') {
+            this.u5PlayTone('statTick');
+            const sv = document.getElementById('lu-str-val'); if (sv) sv.textContent = String(lu.strCur);
+            const dv = document.getElementById('lu-spd-val'); if (dv) dv.textContent = String(lu.spdCur);
+            const hv = document.getElementById('lu-hp-val'); if (hv) hv.textContent = String(lu.hpCur);
+        }
+        if (step.finished && typeof document !== 'undefined') {
+            document.getElementById('levelup-overlay')?.classList.add('hidden');
+        }
+    },
+
+    u5SyncIFrames() {
+        if (typeof document === 'undefined') return;
+        const bar = document.getElementById('u5-iframe-bar');
+        const cells = document.getElementById('u5-iframe-cells');
+        const stTxt = document.getElementById('u5-iframe-status');
+        if (!bar || !cells || !cells.children) return;
+        const show = Boolean(LabScene.u5Config?.hitboxes);
+        bar.classList.toggle('hidden', !show);
+        if (!show) return;
+        const dg = this.ctrl?.state?.dodge;
+        const safe = Boolean(dg?.active);
+        const lit = safe ? Math.max(1, Math.round((1 - (dg.progress || 0)) * 12)) : 0;
+        for (let i = 0; i < cells.children.length; i++) {
+            cells.children[i].style.background = i < lit ? '#34d399' : '#1e293b';
+        }
+        if (stTxt) {
+            stTxt.textContent = safe ? 'SAFE (INVINCIBLE)' : 'VULNERABLE';
+            stTxt.style.color = safe ? '#6ee7b7' : '#94a3b8';
         }
     }
 };
@@ -95014,7 +95622,87 @@ const LabUI = {
                 syncU5();
             });
         });
+        this._initBossStudioControls(syncU5);
         syncU5();
+    },
+
+    _initBossStudioControls(syncU5) {
+        const cfg = LabScene.u5Config;
+        if (!cfg) return;
+        const cellsEl = document.getElementById('u5-iframe-cells');
+        if (cellsEl && cellsEl.children && !cellsEl.children.length) {
+            for (let i = 0; i < 12; i++) {
+                const c = document.createElement('div');
+                if (c.style) c.style.cssText = 'height:6px;border-radius:3px;background:#1e293b;';
+                cellsEl.appendChild?.(c);
+            }
+        }
+        const renderStrip = () => {
+            const strip = document.getElementById('u5-pattern-strip');
+            if (!strip) return;
+            strip.innerHTML = '';
+            const bs = LabRig.u5State?.bossState;
+            const activeIdx = bs ? ((bs.patternIndex - 1 + cfg.pattern.length) % Math.max(1, cfg.pattern.length)) : -1;
+            cfg.pattern.forEach((m, idx) => {
+                const sp = document.createElement('span');
+                const isCur = bs && bs.aiState !== 'IDLE' && idx === activeIdx;
+                if (sp.style) {
+                    sp.style.cssText = isCur
+                        ? 'padding:1px 6px;border-radius:4px;background:#f97316;color:#020617;font-size:9px;font-weight:800;'
+                        : 'padding:1px 6px;border-radius:4px;background:#1e293b;color:#cbd5e1;font-size:9px;font-weight:700;border:1px solid #334155;';
+                }
+                sp.textContent = m;
+                strip.appendChild?.(sp);
+            });
+        };
+        LabRig.u5RenderPatternStrip = renderStrip;
+        const syncBossUI = () => {
+            const setB = (id, txt, on) => {
+                const e = document.getElementById(id);
+                if (e) { e.textContent = txt; e.classList?.toggle?.('active', Boolean(on)); }
+            };
+            setB('u5-toggle-telegraphs', `Telegraphs: ${cfg.showTelegraphs ? 'ON' : 'OFF'}`, cfg.showTelegraphs);
+            setB('u5-toggle-bossai', `Boss AI: ${cfg.aiActive ? 'ON' : 'OFF'}`, cfg.aiActive);
+            setB('u5-toggle-lujuice', `Level-Up Juice: ${cfg.levelUpJuice ? 'ON' : 'OFF'}`, cfg.levelUpJuice);
+            renderStrip();
+        };
+        const applyPreset = (key) => {
+            const p = typeof GatheringAndHitboxEngine !== 'undefined' ? GatheringAndHitboxEngine.BOSS_FAIRNESS_PRESETS[key] : null;
+            if (!p) return;
+            cfg.windupTime = p.windupTime; cfg.punishTime = p.punishTime; cfg.hitboxScale = p.hitboxScale; cfg.showTelegraphs = p.showTelegraphs;
+            const sw = document.getElementById('u5-sl-windup'); if (sw) sw.value = String(p.windupTime);
+            const sp = document.getElementById('u5-sl-punish'); if (sp) sp.value = String(p.punishTime);
+            const sh = document.getElementById('u5-sl-hitbox'); if (sh) sh.value = String(p.hitboxScale);
+            this.hudCache?.setText('u5-val-windup', `${p.windupTime.toFixed(2)}s`);
+            this.hudCache?.setText('u5-val-punish', `${p.punishTime.toFixed(2)}s`);
+            this.hudCache?.setText('u5-val-hitbox', `${Math.round(p.hitboxScale * 100)}%`);
+            LabRig.u5ShowCallout?.(`PRESET: ${p.label.toUpperCase()}`, 'rgba(154,52,18,0.92)');
+            syncBossUI();
+        };
+        document.getElementById('u5-preset-fair')?.addEventListener('click', () => applyPreset('fair'));
+        document.getElementById('u5-preset-rude')?.addEventListener('click', () => applyPreset('rude'));
+        document.getElementById('u5-preset-chaos')?.addEventListener('click', () => applyPreset('chaos'));
+        document.querySelectorAll('.u5-add-move').forEach(b => b.addEventListener('click', () => {
+            if (cfg.pattern.length < 8) { cfg.pattern.push(b.getAttribute('data-move')); syncBossUI(); }
+        }));
+        document.getElementById('u5-clear-pattern')?.addEventListener('click', () => { cfg.pattern = []; syncBossUI(); });
+        document.querySelectorAll('.u5-trig-move').forEach(b => b.addEventListener('click', () => {
+            LabRig.u5StartBossMove?.(b.getAttribute('data-tmove'));
+            syncU5(); syncBossUI();
+        }));
+        document.getElementById('u5-sl-windup')?.addEventListener('input', (e) => { cfg.windupTime = parseFloat(e.target.value); this.hudCache?.setText('u5-val-windup', `${cfg.windupTime.toFixed(2)}s`); });
+        document.getElementById('u5-sl-punish')?.addEventListener('input', (e) => { cfg.punishTime = parseFloat(e.target.value); this.hudCache?.setText('u5-val-punish', `${cfg.punishTime.toFixed(2)}s`); });
+        document.getElementById('u5-sl-hitbox')?.addEventListener('input', (e) => { cfg.hitboxScale = parseFloat(e.target.value); this.hudCache?.setText('u5-val-hitbox', `${Math.round(cfg.hitboxScale * 100)}%`); });
+        document.getElementById('u5-sl-crit')?.addEventListener('input', (e) => { cfg.coreCritDmg = parseInt(e.target.value, 10); this.hudCache?.setText('u5-val-crit', String(cfg.coreCritDmg)); });
+        document.getElementById('u5-toggle-telegraphs')?.addEventListener('click', () => { cfg.showTelegraphs = !cfg.showTelegraphs; syncBossUI(); });
+        document.getElementById('u5-toggle-bossai')?.addEventListener('click', () => { cfg.aiActive = !cfg.aiActive; syncBossUI(); });
+        document.getElementById('u5-toggle-lujuice')?.addEventListener('click', () => { cfg.levelUpJuice = !cfg.levelUpJuice; syncBossUI(); });
+        document.getElementById('u5-btn-test-levelup')?.addEventListener('click', () => {
+            const lu = LabRig.u5State?.levelUp;
+            const need = lu ? Math.max(25, lu.xpToNext - lu.xp + 10) : 110;
+            LabRig.u5GrantXP?.(need);
+        });
+        syncBossUI();
     },
 
     boot() {

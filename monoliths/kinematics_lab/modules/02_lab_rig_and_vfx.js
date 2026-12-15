@@ -414,10 +414,12 @@ const LabRig = {
     u5State: {
         heroHp: 100, heroMaxHp: 100, lootCount: 0,
         nodeState: null, nodeMesh: null, nodeRespawn: 0,
-        bossState: null, bossBeamTimer: 0, bossMinions: [],
+        bossState: null, bossBeamTimer: 0, bossBeamAngle: 0, bossMinions: [],
+        bossProjectiles: [], bossFirePatches: [],
         exitRising: false, exitTime: 0,
         impactFrames: 0, heartbeatTimer: 0, slowMoTimer: 0,
-        deathCoreOrb: null, deathCoreTimer: 0, rewardOrb: null
+        deathCoreOrb: null, deathCoreTimer: 0, rewardOrb: null,
+        levelUp: null
     },
 
     u5ShowCallout(text, bg = 'rgba(6,78,59,0.92)') {
@@ -452,6 +454,22 @@ const LabRig = {
                 o.type = 'sine'; o.frequency.setValueAtTime(68, now); o.frequency.exponentialRampToValueAtTime(32, now + 0.14);
                 g.gain.setValueAtTime(0.26, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
                 o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.18);
+            } else if (kind === 'xpWhoosh') {
+                o.type = 'sine'; o.frequency.setValueAtTime(220, now); o.frequency.exponentialRampToValueAtTime(520, now + 0.55);
+                g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.62);
+            } else if (kind === 'levelUpChime') {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+                    const osc = ctx.createOscillator(), gn = ctx.createGain();
+                    const t = now + idx * 0.05;
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(f, t);
+                    gn.gain.setValueAtTime(0.15, t); gn.gain.exponentialRampToValueAtTime(0.001, t + 0.75);
+                    osc.connect(gn).connect(ctx.destination); osc.start(t); osc.stop(t + 0.78);
+                });
+            } else if (kind === 'statTick') {
+                o.type = 'sine'; o.frequency.setValueAtTime(880, now);
+                g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+                o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.05);
             } else {
                 o.type = 'sawtooth'; o.frequency.setValueAtTime(84, now); o.frequency.exponentialRampToValueAtTime(32, now + 0.45);
                 g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
@@ -468,6 +486,10 @@ const LabRig = {
         st.nodeState = null; st.nodeRespawn = 0;
         st.bossMinions.forEach(m => LabScene.scene?.remove(m.mesh));
         st.bossMinions = [];
+        st.bossProjectiles.forEach(p => LabScene.scene?.remove(p.mesh));
+        st.bossProjectiles = [];
+        st.bossFirePatches.forEach(f => LabScene.scene?.remove(f.mesh));
+        st.bossFirePatches = [];
         if (st.deathCoreOrb) { LabScene.scene?.remove(st.deathCoreOrb); st.deathCoreOrb = null; }
         if (st.rewardOrb) { LabScene.scene?.remove(st.rewardOrb); st.rewardOrb = null; }
         st.exitRising = false; st.exitTime = 0;
@@ -480,7 +502,7 @@ const LabRig = {
         }
         if (LabScene.u5GolemRig?.root) {
             LabScene.u5GolemRig.root.visible = (kind === 'boss');
-            if (LabScene.u5CoverRock) LabScene.u5CoverRock.visible = (kind === 'boss');
+            LabScene.u5CoverRocks?.forEach(r => { r.mesh.visible = (kind === 'boss'); if (kind === 'boss') r.mesh.position.y = -1.2; });
         }
         if ((kind === 'ironwood' || kind === 'ruby') && typeof GatheringAndHitboxEngine !== 'undefined' && typeof GatheringAndHitboxVfx !== 'undefined') {
             const cfg = GatheringAndHitboxEngine.NODE_TYPES[kind] || GatheringAndHitboxEngine.NODE_TYPES.ironwood;
@@ -509,12 +531,24 @@ const LabRig = {
             const pct = Math.max(0, (bs.hp / bs.maxHp) * 100);
             const fill = document.getElementById('u5-boss-hp-fill');
             if (fill) fill.style.width = `${pct}%`;
+            const stag = document.getElementById('u5-boss-stagger-fill');
+            if (stag) stag.style.width = `${Math.min(100, ((bs.stagger || 0) / Math.max(1, bs.staggerThreshold || 120)) * 100)}%`;
+            const aiPill = document.getElementById('u5-boss-ai-pill');
+            if (aiPill) aiPill.textContent = bs.currentMove ? `${bs.aiState} · ${bs.currentMove}` : (bs.aiState || 'IDLE');
             const num = document.getElementById('u5-boss-hp-num');
             if (num) num.textContent = `${Math.ceil(bs.hp)} / ${bs.maxHp}`;
             document.getElementById('u5-boss-immune')?.classList.toggle('hidden', !bs.immune);
             const cp = document.getElementById('u5-boss-cp');
             if (cp) cp.textContent = bs.checkpointReached ? '🚩 Checkpoint Saved (Phase 2)' : '🚩 Checkpoint (50%)';
             document.getElementById('u5-desp-wrap')?.classList.toggle('hidden', !bs.desperationActive);
+            this.u5RenderPatternStrip?.();
+        }
+        const lu = this.u5State.levelUp;
+        if (lu) {
+            const xb = document.getElementById('u5-xp-badge');
+            if (xb) xb.textContent = `LV ${lu.level} · ${Math.floor(lu.displayedXp)}/${lu.xpToNext} XP`;
+            const xf = document.getElementById('u5-xp-fill');
+            if (xf) xf.style.width = `${Math.min(100, (lu.displayedXp / Math.max(1, lu.xpToNext)) * 100)}%`;
         }
         const lc = document.getElementById('u5-loot-count');
         if (lc) lc.textContent = `Loot: ${this.u5State.lootCount}`;
@@ -567,13 +601,26 @@ const LabRig = {
                 LabScene.u5Fx?.spawnShatterChunks(mn.mesh.position, 0xf97316, 6, 0xff4500, 1.5);
                 LabScene.scene?.remove(mn.mesh);
                 this.u5PlayTone('clink', 1.25);
+                this.u5GrantXP?.(30);
                 return;
             }
-            const res = GatheringAndHitboxEngine.applyBossDamage(st.bossState, dmg, {
-                ...GatheringAndHitboxEngine.DEFAULT_LAYERS, impactFrame: cfg.impactFrame
-            });
+            const res = GatheringAndHitboxEngine.evaluateBossStrike(
+                st.bossState,
+                this.ctrl?.state?.pos || { x: 0, z: 0 },
+                { coreCritDmg: cfg.coreCritDmg ?? 52, armorDmg: 6, staggerGain: 42 },
+                { ...GatheringAndHitboxEngine.DEFAULT_LAYERS, impactFrame: cfg.impactFrame }
+            );
             if (res.immune) { this.u5ShowCallout('BOSS IMMUNE!', 'rgba(51,65,85,0.92)'); return; }
-            if (res.phaseTransition) {
+            if (res.isCoreHit) this.u5GrantXP?.(20);
+            if (res.interrupted) {
+                this.u5PlayTone('parry', 1.2);
+                this.u5ShowCallout(`INTERRUPTED! ${res.damage} DMG!`, 'rgba(180,83,9,0.95)');
+            } else if (res.staggered) {
+                this.u5PlayTone('parry', 1.2);
+                this.u5GrantXP?.(35);
+                this.u5ShowCallout('STAGGERED! FREE DAMAGE!', 'rgba(180,83,9,0.95)');
+                LabScene.u5Fx?.spawnLightRing(LabScene.u5GolemRig.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xfde047, 4.5, 0.55);
+            } else if (res.phaseTransition) {
                 this.u5PlayTone('rumble');
                 this.u5ShowCallout('PHASE 2 — CHECKPOINT SAVED!', 'rgba(154,52,18,0.94)');
                 LabScene.u5Fx?.spawnLightRing(LabScene.u5GolemRig.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xff6b00, 4.8, 0.65);
@@ -582,10 +629,85 @@ const LabRig = {
                 this.u5ShowCallout('DESPERATION — HIT CORE!', 'rgba(153,27,27,0.94)');
                 if (LabScene.u5GolemRig?.desperationRing) LabScene.u5GolemRig.desperationRing.visible = true;
             } else if (res.dead) {
+                this.u5GrantXP?.(110);
                 this.u5TriggerBossAction('kill');
+            } else if (!res.isCoreHit) {
+                this.u5ShowCallout(`ARMOR (${res.damage})`, 'rgba(51,65,85,0.88)');
             }
             this.u5SyncHud();
         }
+    },
+
+    u5GrantXP(amount = 0) {
+        if (typeof GatheringAndHitboxEngine === 'undefined') return;
+        const st = this.u5State;
+        if (!st.levelUp) st.levelUp = GatheringAndHitboxEngine.createLevelUpState();
+        const res = GatheringAndHitboxEngine.grantXp(st.levelUp, amount, LabScene.u5Config?.levelUpJuice !== false);
+        if (res.whoosh) this.u5PlayTone('xpWhoosh');
+        if (res.leveledNow) {
+            LabScene.u5Config.coreCritDmg = Math.min(100, (LabScene.u5Config.coreCritDmg || 52) + 3);
+            this.u5ShowCallout(`LEVEL ${st.levelUp.level}!`, 'rgba(161,98,7,0.95)');
+        }
+        this.u5SyncHud();
+    },
+
+    u5DamageHero(rawDmg = 18) {
+        if (this.ctrl?.state?.dodge?.active) {
+            this.u5ShowCallout('I-FRAME DODGE!', 'rgba(6,95,70,0.92)');
+            return;
+        }
+        const st = this.u5State;
+        const res = (typeof GatheringAndHitboxEngine !== 'undefined')
+            ? GatheringAndHitboxEngine.evaluatePlayerMercyDamage(st.heroHp, st.heroMaxHp, rawDmg, LabScene.u5Config?.bossMercy !== false)
+            : { finalDmg: rawDmg, nextHp: Math.max(0, st.heroHp - rawDmg), mercyTriggered: false };
+        st.heroHp = res.nextHp;
+        this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.28);
+        if (res.mercyTriggered) {
+            document.getElementById('u5-mercy-badge')?.classList.remove('hidden');
+            setTimeout(() => document.getElementById('u5-mercy-badge')?.classList.add('hidden'), 2400);
+            this.u5ShowCallout(`MERCY x2! (${st.heroHp} HP)`, 'rgba(146,64,14,0.94)');
+        } else {
+            this.u5ShowCallout(`-${res.finalDmg} HP (${st.heroHp})`, 'rgba(153,27,27,0.92)');
+        }
+        if (st.heroHp <= 0) st.heroHp = st.heroMaxHp;
+    },
+
+    u5StartBossMove(moveName) {
+        if (!moveName) return;
+        const st = this.u5State;
+        if (LabScene.u5Config?.target !== 'boss') this.u5SetTarget('boss');
+        const bs = st.bossState;
+        if (!bs || bs.dead) return;
+        const cfg = LabScene.u5Config;
+        bs.currentMove = moveName;
+        bs.aiState = 'WINDUP';
+        bs.stateTimer = cfg.windupTime ?? 1.0;
+        bs.slamFeintDone = false;
+        const pPos = this.ctrl?.state?.pos || { x: 0, z: 0 };
+        const bx = bs.pos?.x ?? 0, bz = bs.pos?.z ?? -3.6;
+        bs.targetPos = { x: pPos.x, z: pPos.z };
+        if (cfg.showTelegraphs && LabScene.u5Fx) {
+            const sc = cfg.hitboxScale ?? 0.75;
+            if (moveName === 'SLAM') LabScene.u5Fx.spawnTelegraphRing(pPos.x, pPos.z, 2.9 * sc, bs.stateTimer + (bs.phase === 2 ? 0.35 : 0), 0xef4444);
+            else if (moveName === 'SWEEP') LabScene.u5Fx.spawnTelegraphRing(bx, bz, 5.2 * sc, bs.stateTimer, 0xf97316);
+            else if (moveName === 'THROW') LabScene.u5Fx.spawnTelegraphRing(pPos.x, pPos.z, 1.9 * sc, bs.stateTimer + 0.55, 0xef4444);
+            else if (moveName === 'METEOR') {
+                for (let i = 0; i < 4; i++) {
+                    const mx = (Math.random() - 0.5) * 8, mz = (Math.random() - 0.5) * 7 - 1;
+                    LabScene.u5Fx.spawnTelegraphRing(mx, mz, 1.85 * sc, bs.stateTimer + 0.65, 0xf59e0b);
+                    const mm = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: 0x3f3733, emissive: 0xff5500, emissiveIntensity: 0.8 }));
+                    mm.position.set(mx, 12, mz); LabScene.scene?.add(mm);
+                    st.bossProjectiles.push({ mesh: mm, start: new THREE.Vector3(mx, 12, mz), target: new THREE.Vector3(mx, 0.3, mz), t: 0, dur: bs.stateTimer + 0.65, rad: 1.85 * sc, dmg: 20, type: 'METEOR' });
+                }
+            } else if (moveName === 'BEAM') {
+                st.bossBeamAngle = Math.atan2(pPos.x - bx, pPos.z - bz) - 0.65;
+                this.u5ShowCallout('CORE BEAM — USE COVER ROCKS!', 'rgba(180,83,9,0.94)');
+            } else if (moveName === 'MINIONS') {
+                LabScene.u5Fx.spawnTelegraphRing(bx - 2.0, bz + 1.8, 1.1, bs.stateTimer, 0xfacc15);
+                LabScene.u5Fx.spawnTelegraphRing(bx + 2.0, bz + 1.8, 1.1, bs.stateTimer, 0xfacc15);
+            }
+        }
+        this.u5SyncHud();
     },
 
     u5TriggerParry(mode = 'auto-perfect') {
@@ -696,43 +818,53 @@ const LabRig = {
         }
 
         if (cfg.target === 'boss' && st.bossState && LabScene.u5GolemRig?.root?.visible) {
-            const gr = LabScene.u5GolemRig;
-            gr.torso.position.y = 1.45 + Math.sin(nowSec * 2.4) * 0.1;
-            gr.head.position.y = 2.38 + Math.sin(nowSec * 2.4) * 0.12;
-            gr.coreOrb.rotation.y += dt * 2.2;
-            if (typeof GatheringAndHitboxEngine !== 'undefined') {
-                const dRes = GatheringAndHitboxEngine.stepBossDesperation(st.bossState, dt);
-                if (st.bossState.desperationActive) {
-                    const pf = document.getElementById('u5-desp-fill');
-                    const pp = document.getElementById('u5-desp-pct');
-                    if (pf) pf.style.width = `${dRes.charge}%`;
-                    if (pp) pp.textContent = `${Math.round(dRes.charge)}%`;
-                    if (gr.desperationRing) gr.desperationRing.scale.setScalar(1 + Math.sin(nowSec * 12) * 0.12);
-                } else if (dRes.explosionTriggered) {
-                    if (gr.desperationRing) gr.desperationRing.visible = false;
-                    const mRes = GatheringAndHitboxEngine.evaluatePlayerMercyDamage(st.heroHp, st.heroMaxHp, dRes.rawDamage, cfg.bossMercy);
-                    st.heroHp = mRes.nextHp;
-                    this.u5ShowCallout(mRes.mercyTriggered ? 'MERCY x2 SURVIVED!' : 'CORE BLAST!', 'rgba(153,27,27,0.94)');
-                }
-                this.u5SyncHud();
-            }
+            this.u5StepBossAI(dt, nowSec);
         }
 
-        if (st.bossBeamTimer > 0 && LabScene.u5CoreBeam && LabScene.u5GolemRig && LabScene.u5CoverRock) {
+        if (st.bossBeamTimer > 0 && LabScene.u5CoreBeam && LabScene.u5GolemRig) {
             st.bossBeamTimer -= dt;
-            LabScene.u5CoreBeam.visible = true;
+            st.bossBeamAngle = (st.bossBeamAngle || 0) + dt * 0.72;
             const bOrig = LabScene.u5GolemRig.root.position.clone().add(new THREE.Vector3(0, 1.4, 0));
-            const rPos = LabScene.u5CoverRock.position.clone();
-            LabScene.u5CoreBeam.position.copy(bOrig.clone().lerp(rPos, 0.5));
-            LabScene.u5CoreBeam.lookAt(rPos);
-            LabScene.u5CoreBeam.rotateY(Math.PI / 2);
+            const beamRes = (typeof GatheringAndHitboxEngine !== 'undefined' && LabScene.u5CoverRocks)
+                ? GatheringAndHitboxEngine.evaluateCoreBeamLine(bOrig, st.bossBeamAngle, LabScene.u5CoverRocks, 15.0)
+                : { beamLen: 15.0, dirX: Math.sin(st.bossBeamAngle), dirZ: Math.cos(st.bossBeamAngle) };
+            LabScene.u5CoreBeam.visible = true;
+            LabScene.u5CoreBeam.scale.set(beamRes.beamLen / 3.2, 1, 1);
+            LabScene.u5CoreBeam.position.set(bOrig.x + beamRes.dirX * (beamRes.beamLen * 0.5), bOrig.y, bOrig.z + beamRes.dirZ * (beamRes.beamLen * 0.5));
+            LabScene.u5CoreBeam.rotation.set(0, -st.bossBeamAngle + Math.PI * 0.5, 0);
             if (st.bossBeamTimer <= 0) LabScene.u5CoreBeam.visible = false;
         }
 
+        for (let i = st.bossProjectiles.length - 1; i >= 0; i--) {
+            const p = st.bossProjectiles[i];
+            p.t += dt / Math.max(0.05, p.dur);
+            if (p.t >= 1) {
+                const pp = this.ctrl?.state?.pos || { x: 0, z: 0 };
+                if (Math.hypot(pp.x - p.target.x, pp.z - p.target.z) <= p.rad) this.u5DamageHero(p.dmg);
+                LabScene.u5Fx?.spawnShatterChunks(p.target, 0x3f3733, 5, 0xff5500, 1.2);
+                LabScene.scene?.remove(p.mesh);
+                st.bossProjectiles.splice(i, 1);
+            } else {
+                p.mesh.position.lerpVectors(p.start, p.target, p.t);
+                if (p.type === 'ROCK') p.mesh.position.y += Math.sin(p.t * Math.PI) * 3.2;
+                p.mesh.rotation.x += dt * 5;
+            }
+        }
+        for (let i = st.bossFirePatches.length - 1; i >= 0; i--) {
+            const f = st.bossFirePatches[i];
+            f.life -= dt;
+            f.mesh.material.opacity = Math.min(0.55, f.life * 0.3);
+            if (f.life <= 0) { LabScene.scene?.remove(f.mesh); st.bossFirePatches.splice(i, 1); }
+        }
         for (const mn of st.bossMinions) {
             mn.hopT += dt * 5;
             mn.mesh.position.y = 0.22 + Math.abs(Math.sin(mn.hopT)) * 0.38;
         }
+        LabScene.u5CoverRocks?.forEach(r => {
+            if (r.mesh.visible && r.mesh.position.y < r.targetY) r.mesh.position.y = Math.min(r.targetY, r.mesh.position.y + dt * 5.5);
+        });
+        this.u5StepLevelUp(dt);
+        this.u5SyncIFrames();
 
         if (st.deathCoreOrb) {
             st.deathCoreTimer -= dt;
@@ -764,6 +896,148 @@ const LabRig = {
             } else {
                 lowVig.style.opacity = '0';
             }
+        }
+    },
+
+    u5StepBossAI(dt, nowSec) {
+        const cfg = LabScene.u5Config, st = this.u5State, bs = st.bossState, gr = LabScene.u5GolemRig;
+        if (!bs || !gr || bs.dead) return;
+        gr.torso.position.y = 1.45 + Math.sin(nowSec * 2.4) * 0.1;
+        gr.head.position.y = 2.38 + Math.sin(nowSec * 2.4) * 0.12;
+        gr.coreOrb.rotation.y += dt * 2.2;
+        const pPos = this.ctrl?.state?.pos || { x: 0, z: 0 };
+        const bx = gr.root.position.x, bz = gr.root.position.z;
+        if (bs.aiState === 'IDLE' || bs.aiState === 'WINDUP') {
+            const targ = Math.atan2(pPos.x - bx, pPos.z - bz);
+            let diff = targ - bs.facing;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            bs.facing += diff * Math.min(1, dt * 4.5);
+            gr.root.rotation.y = bs.facing;
+        }
+        if (typeof GatheringAndHitboxEngine !== 'undefined') {
+            const dRes = GatheringAndHitboxEngine.stepBossDesperation(bs, dt);
+            if (bs.desperationActive) {
+                const pf = document.getElementById('u5-desp-fill'), pp = document.getElementById('u5-desp-pct');
+                if (pf) pf.style.width = `${dRes.charge}%`;
+                if (pp) pp.textContent = `${Math.round(dRes.charge)}%`;
+                if (gr.desperationRing) gr.desperationRing.scale.setScalar(1 + Math.sin(nowSec * 12) * 0.12);
+            } else if (dRes.explosionTriggered) {
+                if (gr.desperationRing) gr.desperationRing.visible = false;
+                this.u5DamageHero(dRes.rawDamage);
+            }
+        }
+        if (bs.aiState === 'STAGGERED') {
+            bs.stateTimer -= dt;
+            gr.root.rotation.x = 0.25;
+            if (bs.stateTimer <= 0) { gr.root.rotation.x = 0; bs.aiState = 'IDLE'; bs.stateTimer = 0.8; }
+        } else if (bs.aiState === 'IDLE') {
+            gr.leftArm.rotation.x *= 0.85; gr.rightArm.rotation.x *= 0.85;
+            if (cfg.aiActive && cfg.pattern?.length) {
+                bs.stateTimer -= dt;
+                if (bs.stateTimer <= 0) {
+                    const mv = cfg.pattern[bs.patternIndex % cfg.pattern.length];
+                    bs.patternIndex = (bs.patternIndex + 1) % cfg.pattern.length;
+                    this.u5StartBossMove(mv);
+                }
+            }
+        } else if (bs.aiState === 'WINDUP') {
+            bs.stateTimer -= dt;
+            if (bs.currentMove === 'SLAM') { gr.leftArm.rotation.x = -2.2; gr.rightArm.rotation.x = -2.2; }
+            else if (bs.currentMove === 'SWEEP') { gr.rightArm.rotation.z = -1.5; }
+            if (bs.stateTimer <= 0) {
+                if (bs.currentMove === 'SLAM' && bs.phase === 2 && !bs.slamFeintDone) {
+                    bs.slamFeintDone = true; bs.stateTimer = 0.35;
+                } else {
+                    bs.aiState = 'ACTIVE'; bs.stateTimer = 0.3;
+                    const sc = cfg.hitboxScale ?? 0.75, tp = bs.targetPos || { x: bx, z: bz + 2 };
+                    if (bs.currentMove === 'SLAM') {
+                        this.u5PlayTone('rumble'); this.shakeIntensity = 0.32;
+                        if (Math.hypot(pPos.x - tp.x, pPos.z - tp.z) <= 2.9 * sc) this.u5DamageHero(22);
+                        if (bs.phase === 2) {
+                            const fm = new THREE.Mesh(new THREE.CircleGeometry(1.5, 18), new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+                            fm.rotation.x = -Math.PI / 2; fm.position.set(tp.x, 0.05, tp.z); LabScene.scene?.add(fm);
+                            st.bossFirePatches.push({ mesh: fm, life: 4.5 });
+                        }
+                    } else if (bs.currentMove === 'SWEEP') {
+                        this.u5PlayTone('rumble');
+                        if (Math.hypot(pPos.x - bx, pPos.z - bz) <= 5.2 * sc && (pPos.y || 0) < 0.85) this.u5DamageHero(18);
+                    } else if (bs.currentMove === 'THROW') {
+                        const cnt = bs.phase === 2 ? 3 : 1;
+                        for (let i = 0; i < cnt; i++) {
+                            const rm = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: 0x3f3733, emissive: 0xff4500, emissiveIntensity: 0.8 }));
+                            rm.position.set(bx, 2.8, bz); LabScene.scene?.add(rm);
+                            st.bossProjectiles.push({ mesh: rm, start: new THREE.Vector3(bx, 2.8, bz), target: new THREE.Vector3(tp.x + (i - (cnt - 1) / 2) * 1.6, 0.3, tp.z), t: 0, dur: 0.55, rad: 1.9 * sc, dmg: 18, type: 'ROCK' });
+                        }
+                    } else if (bs.currentMove === 'BEAM') {
+                        st.bossBeamTimer = 1.65;
+                    } else if (bs.currentMove === 'MINIONS') {
+                        this.u5TriggerBossAction('minions');
+                    }
+                }
+            }
+        } else if (bs.aiState === 'ACTIVE') {
+            bs.stateTimer -= dt;
+            if (bs.stateTimer <= 0) { gr.rightArm.rotation.z = 0; bs.aiState = 'PUNISH'; bs.stateTimer = cfg.punishTime ?? 1.4; }
+        } else if (bs.aiState === 'PUNISH') {
+            bs.stateTimer -= dt;
+            gr.root.rotation.x = 0.16;
+            if (bs.stateTimer <= 0) { gr.root.rotation.x = 0; bs.aiState = 'IDLE'; bs.stateTimer = 0.85; }
+        }
+        this.u5SyncHud();
+    },
+
+    u5StepLevelUp(dt) {
+        const lu = this.u5State.levelUp;
+        if (!lu || !lu.active || typeof GatheringAndHitboxEngine === 'undefined') return;
+        const step = GatheringAndHitboxEngine.stepLevelUpState(lu, dt);
+        this.u5SyncHud();
+        if (step.climaxTriggered) {
+            LabScene.u5Config.coreCritDmg = Math.min(100, (LabScene.u5Config.coreCritDmg || 52) + 3);
+            const sf = typeof document !== 'undefined' ? document.getElementById('screen-flash') : null;
+            if (sf) { sf.style.opacity = '0.78'; setTimeout(() => { sf.style.opacity = '0'; }, 120); }
+            const burst = typeof document !== 'undefined' ? document.getElementById('levelup-burst') : null;
+            if (burst) { burst.classList.add('burst-active'); setTimeout(() => burst.classList.remove('burst-active'), 850); }
+            LabScene.u5Fx?.triggerLevelUpPillarAndRings(this.ctrl?.state?.pos || { x: 0, z: 0 });
+            this.u5PlayTone('levelUpChime');
+            if (typeof document !== 'undefined') {
+                const ov = document.getElementById('levelup-overlay'), tt = document.getElementById('levelup-title');
+                if (ov) ov.classList.remove('hidden');
+                if (tt) { tt.classList.remove('levelup-slam'); void tt.offsetWidth; tt.classList.add('levelup-slam'); }
+                const sa = document.getElementById('lu-str-add'); if (sa) sa.textContent = `+${lu.strTarget - lu.strStart}`;
+                const da = document.getElementById('lu-spd-add'); if (da) da.textContent = `+${lu.spdTarget - lu.spdStart}`;
+                const ha = document.getElementById('lu-hp-add'); if (ha) ha.textContent = `+${lu.hpTarget - lu.hpStart}`;
+            }
+        }
+        if (step.statTicked && typeof document !== 'undefined') {
+            this.u5PlayTone('statTick');
+            const sv = document.getElementById('lu-str-val'); if (sv) sv.textContent = String(lu.strCur);
+            const dv = document.getElementById('lu-spd-val'); if (dv) dv.textContent = String(lu.spdCur);
+            const hv = document.getElementById('lu-hp-val'); if (hv) hv.textContent = String(lu.hpCur);
+        }
+        if (step.finished && typeof document !== 'undefined') {
+            document.getElementById('levelup-overlay')?.classList.add('hidden');
+        }
+    },
+
+    u5SyncIFrames() {
+        if (typeof document === 'undefined') return;
+        const bar = document.getElementById('u5-iframe-bar');
+        const cells = document.getElementById('u5-iframe-cells');
+        const stTxt = document.getElementById('u5-iframe-status');
+        if (!bar || !cells || !cells.children) return;
+        const show = Boolean(LabScene.u5Config?.hitboxes);
+        bar.classList.toggle('hidden', !show);
+        if (!show) return;
+        const dg = this.ctrl?.state?.dodge;
+        const safe = Boolean(dg?.active);
+        const lit = safe ? Math.max(1, Math.round((1 - (dg.progress || 0)) * 12)) : 0;
+        for (let i = 0; i < cells.children.length; i++) {
+            cells.children[i].style.background = i < lit ? '#34d399' : '#1e293b';
+        }
+        if (stTxt) {
+            stTxt.textContent = safe ? 'SAFE (INVINCIBLE)' : 'VULNERABLE';
+            stTxt.style.color = safe ? '#6ee7b7' : '#94a3b8';
         }
     }
 };

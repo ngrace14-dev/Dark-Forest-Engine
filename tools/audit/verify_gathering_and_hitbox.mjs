@@ -97,9 +97,34 @@ assert.ok(golem.coreOrb && hbPair.hitboxWire && hbPair.hurtboxWire);
 const fxMgr = createTransientFxManager(THREE, scene);
 fxMgr.spawnDecal(1, 0, 1, 0xdc2626);
 fxMgr.spawnLightRing({ x: 0, y: 1, z: 0 }, 0x6ee7b7);
+fxMgr.spawnTelegraphRing(0, 0, 2.4, 1.0, 0xef4444);
+fxMgr.triggerLevelUpPillarAndRings({ x: 0, z: 0 });
+const cRocks = GatheringAndHitboxVfx.createBossCoverRocks(THREE, scene, { x: 0, z: -3.6 });
+assert.equal(cRocks.length, 3);
+const beamCheck = GatheringAndHitboxEngine.evaluateCoreBeamLine({ x: 0, z: -3.6 }, Math.atan2(cRocks[0].pos.x, cRocks[0].pos.z + 3.6), cRocks, 15);
+assert.ok(beamCheck.blockedByRock && beamCheck.beamLen < 6.0, 'Cover rock must block Core Beam');
+
+const boss2 = createBossEncounterState({ maxHp: 400, facing: 0, x: 0, z: -3.6 });
+const rearHit = GatheringAndHitboxEngine.evaluateBossStrike(boss2, { x: 0, z: -8.0 }, { coreCritDmg: 52, armorDmg: 6 });
+assert.equal(rearHit.isCoreHit, false);
+assert.equal(rearHit.damage, 6, 'Rear strike during IDLE must hit armor');
+for (let s = 0; s < 3; s++) GatheringAndHitboxEngine.evaluateBossStrike(boss2, { x: 0, z: 0 }, { coreCritDmg: 52, staggerGain: 45 });
+assert.equal(boss2.aiState, 'STAGGERED', 'Front Core hits must build Stagger to STAGGERED');
+
+const lu = GatheringAndHitboxEngine.createLevelUpState();
+const gRes = GatheringAndHitboxEngine.grantXp(lu, 120, true);
+assert.equal(gRes.queued, true);
+let climaxSeen = false, tickSeen = false;
+for (let i = 0; i < 65; i++) {
+    const ls = GatheringAndHitboxEngine.stepLevelUpState(lu, 0.06);
+    if (ls.climaxTriggered) climaxSeen = true;
+    if (ls.statTicked) tickSeen = true;
+}
+assert.ok(climaxSeen && tickSeen && lu.level === 2 && lu.str === 15, '5-step Level-Up must fill -> climax -> roll stats');
+
 let collected = false;
 fxMgr.spawnArcingLoot({ x: 0, y: 0, z: 0 }, () => ({ x: 1, y: 0, z: 1 }), 0x22d3ee, () => { collected = true; });
-for (let i = 0; i < 60; i++) fxMgr.step(0.02, null);
+for (let i = 0; i < 60; i++) fxMgr.step(0.02, null, { x: 0, z: 0 });
 assert.equal(collected, true, 'Arcing loot must reach player target and invoke onCollect');
 
 for (const [label, relPath] of [
@@ -123,13 +148,18 @@ for (const [label, relPath] of [
         const out = vm.runInContext('({ gs: GameState, fs: FloraSystem, w3: World3D })', vmCtx);
         assert.equal(out.gs.fxSettings.oreCracksEnabled, true);
         assert.equal(out.gs.fxSettings.bossMercyEnabled, true);
+        assert.equal(out.gs.fxSettings.levelUpJuiceEnabled, true);
         assert.equal(typeof out.fs.strikeNearest, 'function');
         assert.equal(typeof out.w3.triggerResourceHitJuice, 'function');
         assert.equal(typeof out.w3.triggerParryFeedback, 'function');
+        assert.equal(typeof out.w3.grantPlayerXp, 'function');
     } else {
         const out = vm.runInContext('({ lr: LabRig, ls: LabScene })', vmCtx);
         assert.equal(typeof out.lr.u5SetTarget, 'function');
         assert.equal(typeof out.lr.u5TriggerBossAction, 'function');
+        assert.equal(typeof out.lr.u5GrantXP, 'function');
+        assert.equal(typeof out.lr.u5StartBossMove, 'function');
+        assert.equal(typeof out.lr.u5StepBossAI, 'function');
     }
 }
 

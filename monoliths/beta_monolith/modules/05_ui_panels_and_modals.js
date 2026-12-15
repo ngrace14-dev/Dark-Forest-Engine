@@ -909,7 +909,8 @@ const BetaUI = {
             ['Low-HP Vignette', 'lowHealthVignetteEnabled'],
             ['Ore Cracks', 'oreCracksEnabled'],
             ['Ore Glints', 'oreGlintsEnabled'],
-            ['Boss Mercy x2', 'bossMercyEnabled']
+            ['Boss Mercy x2', 'bossMercyEnabled'],
+            ['Level-Up Juice', 'levelUpJuiceEnabled']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
@@ -1015,6 +1016,16 @@ const BetaUI = {
                 } else this.toast('No resource nodes left nearby.');
             }
         };
+        const luBtn = document.createElement('button');
+        luBtn.className = 'btn-ui amber';
+        luBtn.textContent = '⭐ TEST LEVEL UP';
+        luBtn.onclick = () => {
+            if (typeof World3D !== 'undefined' && World3D.grantPlayerXp) {
+                const need = Math.max(25, (GameState.xpToNext || 100) - (GameState.xp || 0) + 10);
+                World3D.grantPlayerXp(need);
+                this.toast('Triggered 5-Step Level-Up Celebration!');
+            }
+        };
         const wallBtn = document.createElement('button');
         wallBtn.className = 'btn-ui';
         wallBtn.textContent = '🧗 WALL-RUN STUDIO';
@@ -1028,7 +1039,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 

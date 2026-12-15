@@ -768,7 +768,87 @@ const LabUI = {
                 syncU5();
             });
         });
+        this._initBossStudioControls(syncU5);
         syncU5();
+    },
+
+    _initBossStudioControls(syncU5) {
+        const cfg = LabScene.u5Config;
+        if (!cfg) return;
+        const cellsEl = document.getElementById('u5-iframe-cells');
+        if (cellsEl && cellsEl.children && !cellsEl.children.length) {
+            for (let i = 0; i < 12; i++) {
+                const c = document.createElement('div');
+                if (c.style) c.style.cssText = 'height:6px;border-radius:3px;background:#1e293b;';
+                cellsEl.appendChild?.(c);
+            }
+        }
+        const renderStrip = () => {
+            const strip = document.getElementById('u5-pattern-strip');
+            if (!strip) return;
+            strip.innerHTML = '';
+            const bs = LabRig.u5State?.bossState;
+            const activeIdx = bs ? ((bs.patternIndex - 1 + cfg.pattern.length) % Math.max(1, cfg.pattern.length)) : -1;
+            cfg.pattern.forEach((m, idx) => {
+                const sp = document.createElement('span');
+                const isCur = bs && bs.aiState !== 'IDLE' && idx === activeIdx;
+                if (sp.style) {
+                    sp.style.cssText = isCur
+                        ? 'padding:1px 6px;border-radius:4px;background:#f97316;color:#020617;font-size:9px;font-weight:800;'
+                        : 'padding:1px 6px;border-radius:4px;background:#1e293b;color:#cbd5e1;font-size:9px;font-weight:700;border:1px solid #334155;';
+                }
+                sp.textContent = m;
+                strip.appendChild?.(sp);
+            });
+        };
+        LabRig.u5RenderPatternStrip = renderStrip;
+        const syncBossUI = () => {
+            const setB = (id, txt, on) => {
+                const e = document.getElementById(id);
+                if (e) { e.textContent = txt; e.classList?.toggle?.('active', Boolean(on)); }
+            };
+            setB('u5-toggle-telegraphs', `Telegraphs: ${cfg.showTelegraphs ? 'ON' : 'OFF'}`, cfg.showTelegraphs);
+            setB('u5-toggle-bossai', `Boss AI: ${cfg.aiActive ? 'ON' : 'OFF'}`, cfg.aiActive);
+            setB('u5-toggle-lujuice', `Level-Up Juice: ${cfg.levelUpJuice ? 'ON' : 'OFF'}`, cfg.levelUpJuice);
+            renderStrip();
+        };
+        const applyPreset = (key) => {
+            const p = typeof GatheringAndHitboxEngine !== 'undefined' ? GatheringAndHitboxEngine.BOSS_FAIRNESS_PRESETS[key] : null;
+            if (!p) return;
+            cfg.windupTime = p.windupTime; cfg.punishTime = p.punishTime; cfg.hitboxScale = p.hitboxScale; cfg.showTelegraphs = p.showTelegraphs;
+            const sw = document.getElementById('u5-sl-windup'); if (sw) sw.value = String(p.windupTime);
+            const sp = document.getElementById('u5-sl-punish'); if (sp) sp.value = String(p.punishTime);
+            const sh = document.getElementById('u5-sl-hitbox'); if (sh) sh.value = String(p.hitboxScale);
+            this.hudCache?.setText('u5-val-windup', `${p.windupTime.toFixed(2)}s`);
+            this.hudCache?.setText('u5-val-punish', `${p.punishTime.toFixed(2)}s`);
+            this.hudCache?.setText('u5-val-hitbox', `${Math.round(p.hitboxScale * 100)}%`);
+            LabRig.u5ShowCallout?.(`PRESET: ${p.label.toUpperCase()}`, 'rgba(154,52,18,0.92)');
+            syncBossUI();
+        };
+        document.getElementById('u5-preset-fair')?.addEventListener('click', () => applyPreset('fair'));
+        document.getElementById('u5-preset-rude')?.addEventListener('click', () => applyPreset('rude'));
+        document.getElementById('u5-preset-chaos')?.addEventListener('click', () => applyPreset('chaos'));
+        document.querySelectorAll('.u5-add-move').forEach(b => b.addEventListener('click', () => {
+            if (cfg.pattern.length < 8) { cfg.pattern.push(b.getAttribute('data-move')); syncBossUI(); }
+        }));
+        document.getElementById('u5-clear-pattern')?.addEventListener('click', () => { cfg.pattern = []; syncBossUI(); });
+        document.querySelectorAll('.u5-trig-move').forEach(b => b.addEventListener('click', () => {
+            LabRig.u5StartBossMove?.(b.getAttribute('data-tmove'));
+            syncU5(); syncBossUI();
+        }));
+        document.getElementById('u5-sl-windup')?.addEventListener('input', (e) => { cfg.windupTime = parseFloat(e.target.value); this.hudCache?.setText('u5-val-windup', `${cfg.windupTime.toFixed(2)}s`); });
+        document.getElementById('u5-sl-punish')?.addEventListener('input', (e) => { cfg.punishTime = parseFloat(e.target.value); this.hudCache?.setText('u5-val-punish', `${cfg.punishTime.toFixed(2)}s`); });
+        document.getElementById('u5-sl-hitbox')?.addEventListener('input', (e) => { cfg.hitboxScale = parseFloat(e.target.value); this.hudCache?.setText('u5-val-hitbox', `${Math.round(cfg.hitboxScale * 100)}%`); });
+        document.getElementById('u5-sl-crit')?.addEventListener('input', (e) => { cfg.coreCritDmg = parseInt(e.target.value, 10); this.hudCache?.setText('u5-val-crit', String(cfg.coreCritDmg)); });
+        document.getElementById('u5-toggle-telegraphs')?.addEventListener('click', () => { cfg.showTelegraphs = !cfg.showTelegraphs; syncBossUI(); });
+        document.getElementById('u5-toggle-bossai')?.addEventListener('click', () => { cfg.aiActive = !cfg.aiActive; syncBossUI(); });
+        document.getElementById('u5-toggle-lujuice')?.addEventListener('click', () => { cfg.levelUpJuice = !cfg.levelUpJuice; syncBossUI(); });
+        document.getElementById('u5-btn-test-levelup')?.addEventListener('click', () => {
+            const lu = LabRig.u5State?.levelUp;
+            const need = lu ? Math.max(25, lu.xpToNext - lu.xp + 10) : 110;
+            LabRig.u5GrantXP?.(need);
+        });
+        syncBossUI();
     },
 
     boot() {

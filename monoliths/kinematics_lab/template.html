@@ -17,6 +17,10 @@
     #canvas-container.impact-frame-invert { filter: grayscale(100%) invert(100%) contrast(390%) !important; }
     #screen-flash { position: fixed; inset: 0; pointer-events: none; z-index: 28; background: radial-gradient(circle, #ffffff 0%, #fef08a 65%, rgba(251,146,60,0.8) 100%); opacity: 0; transition: opacity 0.14s ease-out; }
     #low-health-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 8; opacity: 0; box-shadow: inset 0 0 110px 36px rgba(220,38,38,0.85), inset 0 0 36px 10px rgba(239,68,68,0.65); transition: opacity 0.18s ease; }
+    #levelup-burst { position: fixed; inset: -25%; pointer-events: none; z-index: 27; opacity: 0; background: repeating-conic-gradient(from 0deg, rgba(254,240,138,0.36) 0deg 8deg, transparent 8deg 20deg); mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 62%); -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 62%); transition: opacity 0.25s ease-out, transform 0.6s cubic-bezier(0.16,1,0.3,1); transform: scale(0.5) rotate(0deg); }
+    #levelup-burst.burst-active { opacity: 1; transform: scale(1.15) rotate(18deg); }
+    @keyframes slamIn { 0% { opacity: 0; transform: scale(2.1) translateY(-18px); } 55% { opacity: 1; transform: scale(0.92) translateY(3px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+    .levelup-slam { animation: slamIn 0.32s cubic-bezier(0.22,1,0.36,1) forwards; }
     #canvas-container.classic-cinema { filter: grayscale(1.0) contrast(var(--cinema-contrast, 1.58)) brightness(var(--cinema-brightness, 0.94)) sepia(var(--cinema-sepia, 0.14)); }
     #lightning-flash { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: #e0f2fe; opacity: 0; transition: opacity 0.06s ease; }
     #heat-shimmer { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: repeating-linear-gradient(0deg, rgba(255,196,80,0.08) 0px, rgba(255,255,255,0.02) 4px, rgba(255,140,40,0.07) 8px); opacity: 0.28; }
@@ -78,13 +82,22 @@
   <div id="canvas-container"></div>
   <div id="screen-flash"></div>
   <div id="low-health-vignette"></div>
+  <div id="levelup-burst"></div>
+  <div id="levelup-overlay" class="hidden" style="position:fixed;inset:96px 16px auto;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;">
+    <div id="levelup-title" style="font-size:38px;font-weight:900;letter-spacing:0.06em;color:#fde047;text-shadow:0 4px 18px rgba(234,179,8,0.7);-webkit-text-stroke:1.5px #422006;">LEVEL UP!</div>
+    <div class="panel" style="margin-top:8px;padding:10px 18px;border:2px solid rgba(250,204,21,0.75);display:flex;gap:18px;align-items:center;">
+      <div style="text-align:center;"><div style="font-size:9px;color:#94a3b8;font-weight:800;">STR</div><div><b id="lu-str-val" style="font-size:16px;color:#fff;">12</b> <span id="lu-str-add" style="font-size:10px;color:#fde047;font-weight:800;">+3</span></div></div>
+      <div style="text-align:center;"><div style="font-size:9px;color:#94a3b8;font-weight:800;">SPD</div><div><b id="lu-spd-val" style="font-size:16px;color:#fff;">6</b> <span id="lu-spd-add" style="font-size:10px;color:#6ee7b7;font-weight:800;">+1</span></div></div>
+      <div style="text-align:center;"><div style="font-size:9px;color:#94a3b8;font-weight:800;">HP</div><div><b id="lu-hp-val" style="font-size:16px;color:#fff;">100</b> <span id="lu-hp-add" style="font-size:10px;color:#fda4af;font-weight:800;">+15</span></div></div>
+    </div>
+  </div>
   <div id="lightning-flash"></div>
   <div id="heat-shimmer" class="hidden"></div>
   <div id="cinema-overlay" class="hidden"></div>
   <canvas id="anime-overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;"></canvas>
-  <div id="u5-boss-hud" class="panel hidden" style="position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 14px;width:min(90vw,380px);pointer-events:none;">
+  <div id="u5-boss-hud" class="panel hidden" style="position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 14px;width:min(90vw,410px);pointer-events:none;">
     <div class="row" style="margin-bottom:4px;">
-      <span style="font-size:10px;font-weight:800;color:#fb923c;letter-spacing:0.06em;">🔥 LAVA CORE GOLEM <span id="u5-boss-immune" class="hidden" style="color:#cbd5e1;">🛡️ IMMUNE</span></span>
+      <span style="font-size:10px;font-weight:800;color:#fb923c;letter-spacing:0.06em;">🔥 LAVA CORE GOLEM <span id="u5-boss-ai-pill" style="color:#7dd3fc;margin-left:4px;">IDLE</span> <span id="u5-boss-immune" class="hidden" style="color:#cbd5e1;">🛡️ IMMUNE</span></span>
       <span id="u5-boss-hp-num" style="font-size:10px;font-weight:700;color:#fde68a;font-family:monospace;">400 / 400</span>
     </div>
     <div style="position:relative;height:10px;border-radius:99px;background:#020617;border:1px solid #64748b;overflow:hidden;">
@@ -92,13 +105,20 @@
       <div style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fcd34d;"></div>
     </div>
     <div class="row" style="margin-top:4px;font-size:9px;color:#cbd5e1;">
+      <span style="color:#fcd34d;font-weight:700;">STAGGER</span>
+      <div style="flex:1;height:5px;border-radius:99px;background:#020617;border:1px solid #334155;overflow:hidden;margin:0 6px;"><div id="u5-boss-stagger-fill" style="height:100%;width:0%;background:#facc15;"></div></div>
       <span id="u5-boss-cp">🚩 Checkpoint (50%)</span>
       <span id="u5-mercy-badge" class="hidden" style="color:#facc15;font-weight:800;">🛡️ MERCY x2!</span>
     </div>
+    <div id="u5-pattern-strip" style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:5px;"></div>
     <div id="u5-desp-wrap" class="hidden" style="margin-top:4px;">
       <div class="row" style="font-size:9px;color:#fca5a5;"><span>⚠️ OVERCHARGING CORE</span><span id="u5-desp-pct">0%</span></div>
       <div style="height:5px;border-radius:99px;background:#020617;overflow:hidden;"><div id="u5-desp-fill" style="height:100%;width:0%;background:#ef4444;"></div></div>
     </div>
+  </div>
+  <div id="u5-iframe-bar" class="panel hidden" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:24;padding:6px 12px;width:min(88vw,320px);pointer-events:none;">
+    <div class="row" style="font-size:9px;margin-bottom:4px;"><span style="color:#6ee7b7;font-weight:800;">DODGE SAFE I-FRAMES</span><span id="u5-iframe-status" style="color:#94a3b8;font-weight:700;">VULNERABLE</span></div>
+    <div id="u5-iframe-cells" style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px;"></div>
   </div>
   <div id="u5-callout" class="panel hidden" style="position:fixed;top:148px;left:50%;transform:translateX(-50%);z-index:26;padding:6px 16px;border-color:#34d399;background:rgba(6,78,59,0.92);pointer-events:none;">
     <strong id="u5-callout-text" style="font-size:13px;letter-spacing:0.06em;color:#ecfdf5;">PARRY!</strong>
@@ -385,6 +405,44 @@
       <button id="u5-boss-desp" class="btn rose">💥 Desperation</button>
       <button id="u5-boss-mercy" class="btn emerald">🛡️ Mercy x2</button>
       <button id="u5-boss-kill" class="btn rose">🏆 Boss Kill</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <span class="lbl" style="margin:0;color:#fde047;">Boss Studio AI &amp; 5-Step Level-Up</span>
+      <span id="u5-xp-badge" style="font-size:10px;color:#fde047;font-family:monospace;">LV 1 · 0/100 XP</span>
+    </div>
+    <div style="height:5px;border-radius:99px;background:#020617;border:1px solid #334155;overflow:hidden;margin-top:4px;"><div id="u5-xp-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#f59e0b,#fde047);"></div></div>
+    <div class="grid3" style="margin-top:6px;">
+      <button id="u5-preset-fair" class="btn emerald">✨ Fair</button>
+      <button id="u5-preset-rude" class="btn rose">💢 Rude</button>
+      <button id="u5-preset-chaos" class="btn amber">🔥 Chaos</button>
+    </div>
+    <div class="grid3" style="margin-top:6px;">
+      <button class="btn u5-add-move" data-move="SLAM">+ SLAM</button>
+      <button class="btn u5-add-move" data-move="THROW">+ THROW</button>
+      <button class="btn u5-add-move" data-move="SWEEP">+ SWEEP</button>
+      <button class="btn u5-add-move" data-move="METEOR">+ METEOR</button>
+      <button class="btn u5-add-move" data-move="BEAM">+ BEAM</button>
+      <button class="btn u5-add-move" data-move="MINIONS">+ MINIONS</button>
+    </div>
+    <div class="grid3" style="margin-top:5px;">
+      <button class="btn amber u5-trig-move" data-tmove="SLAM">▶ SLAM</button>
+      <button class="btn amber u5-trig-move" data-tmove="THROW">▶ THROW</button>
+      <button class="btn amber u5-trig-move" data-tmove="SWEEP">▶ SWEEP</button>
+      <button class="btn amber u5-trig-move" data-tmove="METEOR">▶ METEOR</button>
+      <button class="btn amber u5-trig-move" data-tmove="BEAM">▶ BEAM</button>
+      <button id="u5-clear-pattern" class="btn rose">Clear Seq</button>
+    </div>
+    <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;font-size:10px;">
+      <div><div class="row"><span>Wind-Up Tell</span><span id="u5-val-windup" style="color:#fb923c;">1.00s</span></div><input id="u5-sl-windup" type="range" min="0.15" max="1.6" step="0.05" value="1.0" class="slider" /></div>
+      <div><div class="row"><span>Punish Window</span><span id="u5-val-punish" style="color:#fb923c;">1.40s</span></div><input id="u5-sl-punish" type="range" min="0.3" max="2.5" step="0.1" value="1.4" class="slider" /></div>
+      <div><div class="row"><span>Hitbox Forgiveness</span><span id="u5-val-hitbox" style="color:#6ee7b7;">75%</span></div><input id="u5-sl-hitbox" type="range" min="0.55" max="1.15" step="0.05" value="0.75" class="slider" /></div>
+      <div><div class="row"><span>Lava Core Crit DMG</span><span id="u5-val-crit" style="color:#fde047;">52</span></div><input id="u5-sl-crit" type="range" min="20" max="100" step="2" value="52" class="slider" /></div>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="u5-toggle-telegraphs" class="btn active">Telegraphs: ON</button>
+      <button id="u5-toggle-bossai" class="btn active">Boss AI: ON</button>
+      <button id="u5-toggle-lujuice" class="btn active">Level-Up Juice: ON</button>
+      <button id="u5-btn-test-levelup" class="btn amber">⭐ Test Level Up</button>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">

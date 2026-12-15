@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: c90ae47238d6de93
+STATE_SIGNATURE: d1ff72f2cff04843
 MODULES:
-  - 00_three_offline_bundle.js   | L0242..L80951 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L80953..L93694 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93696..L103271 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L103273..L114217 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L114219..L116558 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L116560..L116785 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L116787..L117001 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L117003..L117238 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L117240..L117668 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L117670..L117917 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L117919..L118172 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L118174..L118652 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L118654..L119029 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L119031..L119188 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L119190..L120975 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L120977..L122252 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L122254..L122795 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_three_offline_bundle.js   | L0245..L80954 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L80956..L93697 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L93699..L103368 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L103370..L114314 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L114316..L116832 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L116834..L117059 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L117061..L117275 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L117277..L117527 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L117529..L117957 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L117959..L118206 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L118208..L118461 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L118463..L118941 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L118943..L119318 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L119320..L119477 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L119479..L121306 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L121308..L122594 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L122596..L123139 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -64,6 +64,8 @@ MODULES:
         #viewport-wrap.impact-frame { filter: grayscale(100%) contrast(440%) brightness(1.22) !important; }
         #viewport-wrap.impact-frame-invert { filter: grayscale(100%) invert(100%) contrast(390%) !important; }
         #low-health-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 8; opacity: 0; box-shadow: inset 0 0 110px 36px rgba(220,38,38,0.85), inset 0 0 36px 10px rgba(239,68,68,0.65); transition: opacity 0.18s ease; }
+        #levelup-burst { position: fixed; inset: -25%; pointer-events: none; z-index: 27; opacity: 0; background: repeating-conic-gradient(from 0deg, rgba(254,240,138,0.34) 0deg 8deg, transparent 8deg 20deg); mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 62%); -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 62%); transition: opacity 0.25s ease-out, transform 0.6s cubic-bezier(0.16,1,0.3,1); transform: scale(0.5) rotate(0deg); }
+        #levelup-burst.burst-active { opacity: 1; transform: scale(1.15) rotate(18deg); }
         #cinema-overlay {
             position: fixed; inset: 0; z-index: 4; pointer-events: none;
             background:
@@ -130,6 +132,7 @@ MODULES:
 <body>
     <div id="viewport-wrap"></div>
     <div id="low-health-vignette"></div>
+    <div id="levelup-burst"></div>
     <div id="cinema-overlay" class="hidden"></div>
     <canvas id="anime-overlay"></canvas>
     <div id="hud-combat-popups"></div>
@@ -98995,9 +98998,53 @@ function createTransientFxManager(THREE, scene) {
     const lightRings = [];
     const arcingLoots = [];
     const chunks = [];
+    const telegraphs = [];
+    const levelUpRings = [];
+    let levelUpPillar = null;
 
     return {
-        decals, lightRings, arcingLoots, chunks,
+        decals, lightRings, arcingLoots, chunks, telegraphs, levelUpRings,
+        spawnTelegraphRing(x, z, radius = 2.4, duration = 1.0, colorHex = 0xef4444) {
+            const grp = new THREE.Group();
+            grp.position.set(x || 0, 0.05, z || 0);
+            const outer = new THREE.Mesh(
+                new THREE.RingGeometry(Math.max(0.1, radius - 0.12), radius, 32),
+                new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+            );
+            outer.rotation.x = -Math.PI / 2;
+            const inner = new THREE.Mesh(
+                new THREE.CircleGeometry(radius, 32),
+                new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.25 })
+            );
+            inner.rotation.x = -Math.PI / 2;
+            inner.scale.setScalar(0.05);
+            grp.add(outer, inner);
+            scene.add(grp);
+            const t = { group: grp, inner, life: duration, maxLife: duration };
+            telegraphs.push(t);
+            return t;
+        },
+        triggerLevelUpPillarAndRings(pos) {
+            if (levelUpPillar) scene.remove(levelUpPillar.mesh);
+            const px = pos?.x || 0, pz = pos?.z || 0;
+            const pillar = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.95, 1.35, 16, 20, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            pillar.position.set(px, 8, pz);
+            scene.add(pillar);
+            levelUpPillar = { mesh: pillar, life: 1.05, maxLife: 1.05 };
+            for (let i = 0; i < 3; i++) {
+                const rm = new THREE.Mesh(
+                    new THREE.RingGeometry(0.65, 1.05, 36),
+                    new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+                );
+                rm.rotation.x = -Math.PI / 2;
+                rm.position.set(px, 0.08, pz);
+                scene.add(rm);
+                levelUpRings.push({ mesh: rm, delay: i * 0.14, scale: 0.6, life: 0.95, maxLife: 0.95 });
+            }
+        },
         spawnDecal(x, y, z, colorHex = 0xdc2626) {
             const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85, depthWrite: false });
             const mesh = new THREE.Mesh(new THREE.CircleGeometry(0.18 + Math.random() * 0.16, 10), mat);
@@ -99053,7 +99100,31 @@ function createTransientFxManager(THREE, scene) {
                 getTargetPos, onCollect
             });
         },
-        step(dt, camera) {
+        step(dt, camera, followPos = null) {
+            if (levelUpPillar) {
+                levelUpPillar.life -= dt;
+                const ratio = Math.max(0, levelUpPillar.life / levelUpPillar.maxLife);
+                if (followPos) { levelUpPillar.mesh.position.x = followPos.x || 0; levelUpPillar.mesh.position.z = followPos.z || 0; }
+                levelUpPillar.mesh.scale.set(0.35 + ratio * 0.9, 1, 0.35 + ratio * 0.9);
+                levelUpPillar.mesh.material.opacity = ratio * 0.78;
+                if (levelUpPillar.life <= 0) { scene.remove(levelUpPillar.mesh); levelUpPillar = null; }
+            }
+            for (let i = levelUpRings.length - 1; i >= 0; i--) {
+                const rg = levelUpRings[i];
+                if (rg.delay > 0) { rg.delay -= dt; continue; }
+                rg.life -= dt;
+                rg.scale += dt * 10.5;
+                rg.mesh.scale.setScalar(rg.scale);
+                rg.mesh.material.opacity = Math.max(0, (rg.life / rg.maxLife) * 0.9);
+                if (rg.life <= 0) { scene.remove(rg.mesh); levelUpRings.splice(i, 1); }
+            }
+            for (let i = telegraphs.length - 1; i >= 0; i--) {
+                const tg = telegraphs[i];
+                tg.life -= dt;
+                const fill = 1 - Math.max(0, tg.life / Math.max(0.01, tg.maxLife));
+                tg.inner.scale.setScalar(Math.max(0.05, fill));
+                if (tg.life <= 0) { scene.remove(tg.group); telegraphs.splice(i, 1); }
+            }
             for (let i = decals.length - 1; i >= 0; i--) {
                 const dc = decals[i];
                 dc.life -= dt;
@@ -99110,12 +99181,38 @@ function createTransientFxManager(THREE, scene) {
     };
 }
 
+function createBossCoverRocks(THREE, scene, origin = { x: 0, z: 0 }) {
+    if (!THREE || !scene) return [];
+    const offsets = [
+        { x: -3.2, z: 1.8 },
+        { x: 3.4, z: 1.4 },
+        { x: 0.1, z: 3.6 }
+    ];
+    const rocks = [];
+    for (const off of offsets) {
+        const px = (origin.x || 0) + off.x;
+        const pz = (origin.z || 0) + off.z;
+        const rock = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.95, 0),
+            new THREE.MeshStandardMaterial({ color: 0x4b423d, roughness: 0.9, flatShading: true })
+        );
+        rock.scale.set(1.05, 1.3, 1.0);
+        rock.position.set(px, -1.6, pz);
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        scene.add(rock);
+        rocks.push({ mesh: rock, pos: new THREE.Vector3(px, 0, pz), targetY: 0.85, radius: 1.1 });
+    }
+    return rocks;
+}
+
 const GatheringAndHitboxVfx = {
     createGatherableNodeMesh,
     syncGatherableNodeVisuals,
     stepGatherableNodeJuice,
     createHitboxDebugPair,
     createLavaCoreGolemRig,
+    createBossCoverRocks,
     createTransientFxManager
 };
 // -- kinematics/solver.js --
@@ -116428,6 +116525,14 @@ function computeParryOutcome(grade = 'normal', layers = UPDATE5_DEFAULT_LAYERS) 
     };
 }
 
+const BOSS_FAIRNESS_PRESETS = Object.freeze({
+    fair:  { id: 'fair',  label: 'Fair',  windupTime: 1.0,  punishTime: 1.4, hitboxScale: 0.75, showTelegraphs: true },
+    rude:  { id: 'rude',  label: 'Rude',  windupTime: 0.15, punishTime: 0.4, hitboxScale: 1.10, showTelegraphs: false },
+    chaos: { id: 'chaos', label: 'Chaos', windupTime: 0.55, punishTime: 0.9, hitboxScale: 0.90, showTelegraphs: true }
+});
+
+const BOSS_MOVE_TYPES = Object.freeze(['SLAM', 'THROW', 'SWEEP', 'METEOR', 'BEAM', 'MINIONS']);
+
 function createBossEncounterState(opts = {}) {
     const maxHp = opts.maxHp ?? 400;
     return {
@@ -116436,14 +116541,80 @@ function createBossEncounterState(opts = {}) {
         maxHp,
         hp: opts.hp ?? maxHp,
         phase: 1,
+        stagger: 0,
+        staggerThreshold: opts.staggerThreshold ?? 120,
+        aiState: 'IDLE',
+        stateTimer: 1.2,
+        currentMove: null,
+        pattern: Array.isArray(opts.pattern) ? [...opts.pattern] : ['SLAM', 'THROW', 'SWEEP', 'METEOR'],
+        patternIndex: 0,
+        facing: opts.facing ?? 0,
+        pos: { x: opts.x ?? 0, z: opts.z ?? -3.6 },
+        slamFeintDone: false,
         checkpointHp: Math.round(maxHp * 0.5),
         checkpointReached: false,
         immune: false,
         immuneTimer: 0,
         desperationActive: false,
         desperationCharge: 0,
+        desperationUsed: false,
         dead: false
     };
+}
+
+function evaluateBossStrike(bossState, attackerPos, opts = {}, layers = UPDATE5_DEFAULT_LAYERS) {
+    if (!bossState || bossState.dead) return { hit: false, dead: true };
+    const bx = bossState.pos?.x ?? 0;
+    const bz = bossState.pos?.z ?? -3.6;
+    const dx = (attackerPos?.x || 0) - bx;
+    const dz = (attackerPos?.z || 0) - bz;
+    const dist = Math.hypot(dx, dz) || 1e-4;
+    const bossFwdX = Math.sin(bossState.facing || 0);
+    const bossFwdZ = Math.cos(bossState.facing || 0);
+    const dot = (dx / dist) * bossFwdX + (dz / dist) * bossFwdZ;
+    const isFront = dot > 0.15;
+    const isCoreHit = isFront || bossState.aiState === 'STAGGERED' || bossState.aiState === 'PUNISH';
+    const rawDmg = isCoreHit ? (opts.coreCritDmg ?? 52) : (opts.armorDmg ?? 6);
+    if (bossState.aiState === 'DESPERATION' && isCoreHit) {
+        bossState.hp = Math.max(1, bossState.hp - Math.round(rawDmg * 1.2));
+        bossState.aiState = 'STAGGERED';
+        bossState.stateTimer = 3.2;
+        bossState.stagger = 0;
+        bossState.desperationActive = false;
+        return { hit: true, isCoreHit: true, interrupted: true, staggered: true, damage: Math.round(rawDmg * 1.2), hp: bossState.hp, maxHp: bossState.maxHp };
+    }
+    const res = applyBossDamage(bossState, rawDmg, layers);
+    let staggered = false;
+    if (res.hit && isCoreHit && !res.dead && !res.phaseTransition && bossState.aiState !== 'STAGGERED') {
+        bossState.stagger = Math.min(bossState.staggerThreshold || 120, (bossState.stagger || 0) + (opts.staggerGain ?? 42));
+        if (bossState.stagger >= (bossState.staggerThreshold || 120)) {
+            bossState.stagger = 0;
+            bossState.aiState = 'STAGGERED';
+            bossState.stateTimer = 3.2;
+            staggered = true;
+        }
+    }
+    return { ...res, isCoreHit, staggered };
+}
+
+function evaluateCoreBeamLine(origin, angle, coverRocks = [], maxLen = 15.0) {
+    const dx = Math.sin(angle), dz = Math.cos(angle);
+    let beamLen = maxLen;
+    let blockedByRock = null;
+    for (const r of coverRocks) {
+        const rx = (r.pos?.x ?? r.x ?? 0) - origin.x;
+        const rz = (r.pos?.z ?? r.z ?? 0) - origin.z;
+        const rad = r.radius ?? 1.25;
+        const proj = rx * dx + rz * dz;
+        if (proj > 0 && proj < beamLen) {
+            const perp = Math.hypot(rx - dx * proj, rz - dz * proj);
+            if (perp < rad + 0.2) {
+                const candidate = Math.max(1.2, proj - rad * 0.5);
+                if (candidate < beamLen) { beamLen = candidate; blockedByRock = r; }
+            }
+        }
+    }
+    return { beamLen, blockedByRock, dirX: dx, dirZ: dz };
 }
 
 function applyBossDamage(bossState, rawDmg = 34, layers = UPDATE5_DEFAULT_LAYERS) {
@@ -116527,9 +116698,107 @@ function evaluatePlayerMercyDamage(playerHp, maxHp = 100, rawDmg = 20, mercyEnab
     return { finalDmg: rawDmg, nextHp, mercyTriggered: false, fell: nextHp <= 0 };
 }
 
+function createLevelUpState(opts = {}) {
+    return {
+        level: opts.level ?? 1,
+        xp: opts.xp ?? 0,
+        xpToNext: opts.xpToNext ?? 100,
+        str: opts.str ?? 12,
+        spd: opts.spd ?? 6,
+        maxHp: opts.maxHp ?? 100,
+        hp: opts.hp ?? (opts.maxHp ?? 100),
+        active: false,
+        stage: 'IDLE',
+        displayedXp: opts.xp ?? 0,
+        startXp: 0,
+        targetXp: opts.xpToNext ?? 100,
+        fillElapsed: 0,
+        fillDuration: 0.95,
+        statTimer: 0,
+        statTickAcc: 0,
+        strStart: opts.str ?? 12, strCur: opts.str ?? 12, strTarget: opts.str ?? 12,
+        spdStart: opts.spd ?? 6,  spdCur: opts.spd ?? 6,  spdTarget: opts.spd ?? 6,
+        hpStart: opts.maxHp ?? 100, hpCur: opts.maxHp ?? 100, hpTarget: opts.maxHp ?? 100
+    };
+}
+
+function grantXp(luState, amount = 0, juiceEnabled = true) {
+    if (!luState || amount <= 0) return { queued: false, leveledNow: false };
+    const prev = luState.displayedXp ?? luState.xp;
+    luState.xp += amount;
+    if (!juiceEnabled) {
+        let leveled = false;
+        while (luState.xp >= luState.xpToNext) {
+            luState.xp -= luState.xpToNext;
+            luState.xpToNext = Math.round(luState.xpToNext * 1.25);
+            luState.level += 1; luState.str += 3; luState.spd += 1;
+            luState.maxHp += 15; luState.hp = Math.min(luState.maxHp, luState.hp + 30);
+            leveled = true;
+        }
+        luState.displayedXp = luState.xp;
+        return { queued: false, leveledNow: leveled };
+    }
+    if (luState.xp >= luState.xpToNext && !luState.active) {
+        luState.active = true;
+        luState.stage = 'FILLING';
+        luState.startXp = prev;
+        luState.targetXp = luState.xpToNext;
+        luState.fillElapsed = 0;
+        return { queued: true, leveledNow: false, whoosh: true };
+    }
+    if (!luState.active) luState.displayedXp = luState.xp;
+    return { queued: false, leveledNow: false };
+}
+
+function stepLevelUpState(luState, dt = 0.016) {
+    if (!luState || !luState.active) return { climaxTriggered: false, statTicked: false, finished: false };
+    if (luState.stage === 'FILLING') {
+        luState.fillElapsed += dt;
+        const rawT = Math.min(1, luState.fillElapsed / Math.max(0.05, luState.fillDuration));
+        const easedT = 1 - Math.pow(1 - rawT, 4);
+        luState.displayedXp = luState.startXp + (luState.targetXp - luState.startXp) * easedT;
+        if (rawT >= 1) {
+            luState.xp = Math.max(0, luState.xp - luState.xpToNext);
+            luState.xpToNext = Math.round(luState.xpToNext * 1.25);
+            luState.strStart = luState.str; luState.spdStart = luState.spd; luState.hpStart = luState.maxHp;
+            luState.level += 1; luState.str += 3; luState.spd += 1; luState.maxHp += 15;
+            luState.hp = Math.min(luState.maxHp, luState.hp + 30);
+            luState.strCur = luState.strStart; luState.strTarget = luState.str;
+            luState.spdCur = luState.spdStart; luState.spdTarget = luState.spd;
+            luState.hpCur = luState.hpStart;   luState.hpTarget = luState.maxHp;
+            luState.stage = 'CELEBRATING';
+            luState.statTimer = 2.4;
+            luState.statTickAcc = 0;
+            luState.displayedXp = luState.xp;
+            return { climaxTriggered: true, statTicked: false, finished: false };
+        }
+        return { climaxTriggered: false, statTicked: false, finished: false };
+    }
+    if (luState.stage === 'CELEBRATING') {
+        luState.statTimer -= dt;
+        luState.statTickAcc += dt;
+        let ticked = false;
+        if (luState.statTickAcc >= 0.075) {
+            luState.statTickAcc = 0;
+            if (luState.strCur < luState.strTarget) { luState.strCur++; ticked = true; }
+            if (luState.spdCur < luState.spdTarget) { luState.spdCur++; ticked = true; }
+            if (luState.hpCur < luState.hpTarget) { luState.hpCur = Math.min(luState.hpTarget, luState.hpCur + 3); ticked = true; }
+        }
+        if (luState.statTimer <= 0) {
+            luState.active = false;
+            luState.stage = 'IDLE';
+            return { climaxTriggered: false, statTicked: ticked, finished: true };
+        }
+        return { climaxTriggered: false, statTicked: ticked, finished: false };
+    }
+    return { climaxTriggered: false, statTicked: false, finished: false };
+}
+
 const GatheringAndHitboxEngine = {
     NODE_TYPES: GATHERING_NODE_TYPES,
     DEFAULT_LAYERS: UPDATE5_DEFAULT_LAYERS,
+    BOSS_FAIRNESS_PRESETS,
+    BOSS_MOVE_TYPES,
     computeCrackStage,
     computeWeaponHitboxAabb,
     computeEntityHurtboxAabb,
@@ -116541,13 +116810,18 @@ const GatheringAndHitboxEngine = {
     evaluateParryWindow,
     computeParryOutcome,
     createBossEncounterState,
+    evaluateBossStrike,
+    evaluateCoreBeamLine,
     applyBossDamage,
     stepBossDesperation,
-    evaluatePlayerMercyDamage
+    evaluatePlayerMercyDamage,
+    createLevelUpState,
+    grantXp,
+    stepLevelUpState
 };
 
 
-return { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, computeCrackStage, computeWeaponHitboxAabb, computeEntityHurtboxAabb, aabbOverlap3D, evaluateMeleeHitbox, createResourceNodeState, applyGatheringStrike, evaluateHitReaction, evaluateParryWindow, computeParryOutcome, createBossEncounterState, applyBossDamage, stepBossDesperation, evaluatePlayerMercyDamage, GatheringAndHitboxEngine, default: GatheringAndHitboxEngine };
+return { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, computeCrackStage, computeWeaponHitboxAabb, computeEntityHurtboxAabb, aabbOverlap3D, evaluateMeleeHitbox, createResourceNodeState, applyGatheringStrike, evaluateHitReaction, evaluateParryWindow, computeParryOutcome, BOSS_FAIRNESS_PRESETS, BOSS_MOVE_TYPES, createBossEncounterState, evaluateBossStrike, evaluateCoreBeamLine, applyBossDamage, stepBossDesperation, evaluatePlayerMercyDamage, createLevelUpState, grantXp, stepLevelUpState, GatheringAndHitboxEngine, default: GatheringAndHitboxEngine };
 })();
 const { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS } = _ghMod;
 const GatheringAndHitboxEngine = _ghMod.default;
@@ -117059,11 +117333,13 @@ const GameState = {
         lowHealthVignetteEnabled: true,
         oreCracksEnabled: true,
         oreGlintsEnabled: true,
-        bossMercyEnabled: true
+        bossMercyEnabled: true,
+        levelUpJuiceEnabled: true
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
     hp: 100, maxHp: 100, ward: 100, hunger: 100, warmth: 100,
+    level: 1, xp: 0, xpToNext: 100, str: 12, spdStat: 6,
     koTimer: 0, wendigoForm: false, wendigoKillsNeeded: 3,
     limbs: { HEAD: 100, CHEST: 100, STOMACH: 100, L_ARM: 100, R_ARM: 100, L_LEG: 100, R_LEG: 100 },
     bleedingLimbs: 0,
@@ -117179,6 +117455,19 @@ const BetaSFX = {
             osc.frequency.setValueAtTime(idx === 0 ? 72 : 58, t); osc.frequency.exponentialRampToValueAtTime(34, t + 0.14);
             g.gain.setValueAtTime(idx === 0 ? 0.28 : 0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
             osc.connect(g).connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.18);
+        });
+    },
+    playLevelUpChime() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+            const t = now + idx * 0.055;
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
+            osc.connect(g).connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.8);
         });
     }
 };
@@ -120370,6 +120659,38 @@ const World3D = {
         this.spawnDamagePopup(clashPos, isPerfect ? 100 : 50, isPerfect);
     },
 
+    triggerLevelUpJuice() {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+        if (fx.levelUpJuiceEnabled === false) return;
+        if (typeof BetaSFX !== 'undefined' && BetaSFX.playLevelUpChime) BetaSFX.playLevelUpChime();
+        const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        this._transientFx?.triggerLevelUpPillarAndRings?.({ x: GameState.x, y: gy, z: GameState.z });
+        if (typeof document !== 'undefined') {
+            const burst = document.getElementById('levelup-burst');
+            if (burst) { burst.classList.add('burst-active'); setTimeout(() => burst.classList.remove('burst-active'), 850); }
+        }
+        this._shakeIntensity = Math.max(this._shakeIntensity || 0, 0.22);
+    },
+
+    grantPlayerXp(amount = 0) {
+        if (typeof GatheringAndHitboxEngine === 'undefined' || !GameState || amount <= 0) return null;
+        if (!this._luState) {
+            this._luState = GatheringAndHitboxEngine.createLevelUpState({
+                level: GameState.level || 1, xp: GameState.xp || 0, xpToNext: GameState.xpToNext || 100,
+                str: GameState.str || 12, spd: GameState.spdStat || 6, maxHp: GameState.maxHp || 100, hp: GameState.hp || 100
+            });
+        }
+        const res = GatheringAndHitboxEngine.grantXp(this._luState, amount, GameState.fxSettings?.levelUpJuiceEnabled !== false);
+        GameState.xp = this._luState.xp;
+        if (res.leveledNow) {
+            GameState.level = this._luState.level; GameState.xpToNext = this._luState.xpToNext;
+            GameState.str = this._luState.str; GameState.spdStat = this._luState.spd;
+            GameState.maxHp = this._luState.maxHp; GameState.hp = Math.min(GameState.maxHp, GameState.hp + 30);
+            BetaUI?.toast?.(`LEVEL ${GameState.level}! (+3 STR, +1 SPD, +15 Max Vitae)`);
+        }
+        return res;
+    },
+
     triggerImpactVfx(impactPos, dmg = 45) {
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
         if (!fx || !fx.enabled) return;
@@ -120492,7 +120813,17 @@ const World3D = {
             }
         }
         this._animeOverlay?.step?.(dt);
-        this._transientFx?.step?.(dt, this.camera);
+        this._transientFx?.step?.(dt, this.camera, typeof GameState !== 'undefined' ? { x: GameState.x, z: GameState.z } : null);
+        if (this._luState?.active && typeof GatheringAndHitboxEngine !== 'undefined') {
+            const lStep = GatheringAndHitboxEngine.stepLevelUpState(this._luState, dt);
+            if (lStep.climaxTriggered) {
+                GameState.level = this._luState.level; GameState.xp = this._luState.xp; GameState.xpToNext = this._luState.xpToNext;
+                GameState.str = this._luState.str; GameState.spdStat = this._luState.spd;
+                GameState.maxHp = this._luState.maxHp; GameState.hp = Math.min(GameState.maxHp, GameState.hp + 30);
+                this.triggerLevelUpJuice();
+                BetaUI?.toast?.(`⭐ LEVEL UP! LV ${GameState.level} (+3 STR, +1 SPD, +15 Max Vitae)`);
+            }
+        }
         if (typeof document !== 'undefined') {
             const wrap = document.getElementById('viewport-wrap');
             if (wrap) {
@@ -121885,7 +122216,8 @@ const BetaUI = {
             ['Low-HP Vignette', 'lowHealthVignetteEnabled'],
             ['Ore Cracks', 'oreCracksEnabled'],
             ['Ore Glints', 'oreGlintsEnabled'],
-            ['Boss Mercy x2', 'bossMercyEnabled']
+            ['Boss Mercy x2', 'bossMercyEnabled'],
+            ['Level-Up Juice', 'levelUpJuiceEnabled']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
@@ -121991,6 +122323,16 @@ const BetaUI = {
                 } else this.toast('No resource nodes left nearby.');
             }
         };
+        const luBtn = document.createElement('button');
+        luBtn.className = 'btn-ui amber';
+        luBtn.textContent = '⭐ TEST LEVEL UP';
+        luBtn.onclick = () => {
+            if (typeof World3D !== 'undefined' && World3D.grantPlayerXp) {
+                const need = Math.max(25, (GameState.xpToNext || 100) - (GameState.xp || 0) + 10);
+                World3D.grantPlayerXp(need);
+                this.toast('Triggered 5-Step Level-Up Celebration!');
+            }
+        };
         const wallBtn = document.createElement('button');
         wallBtn.className = 'btn-ui';
         wallBtn.textContent = '🧗 WALL-RUN STUDIO';
@@ -122004,7 +122346,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 
@@ -122374,7 +122716,8 @@ function handleBetaStrike() {
             else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, 38);
         }
         BetaSFX.carve();
-        BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
+        if (thHit.slain) World3D?.grantPlayerXp?.(45);
+        BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density, +45 XP)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
         return;
     }
     const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
@@ -122392,6 +122735,7 @@ function handleBetaStrike() {
         if (fHit.immune) { BetaUI.toast('Node Mercy i-Frame active!'); return; }
         World3D?.triggerResourceHitJuice?.(fHit.node, fHit);
         if (fHit.broken) {
+            World3D?.grantPlayerXp?.(25);
             if (ContractHunterSystem.activeContract && !ContractHunterSystem.activeContract.itemCollected) {
                 ContractHunterSystem.collectObjective();
                 BetaUI.toast(`Shattered ${fHit.node.name} -> +${fHit.node.yieldItem} & CONTRACT SECURED!`);

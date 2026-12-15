@@ -296,7 +296,15 @@ const LabScene = {
             cracks: true,
             oreGlints: true,
             parryMode: 'off',
-            bossMercy: true
+            bossMercy: true,
+            windupTime: 1.0,
+            punishTime: 1.4,
+            hitboxScale: 0.75,
+            coreCritDmg: 52,
+            showTelegraphs: true,
+            aiActive: true,
+            levelUpJuice: true,
+            pattern: ['SLAM', 'THROW', 'SWEEP', 'METEOR']
         };
         if (typeof GatheringAndHitboxVfx !== 'undefined') {
             this.u5Fx = GatheringAndHitboxVfx.createTransientFxManager(THREE, this.scene);
@@ -304,15 +312,12 @@ const LabScene = {
             this.u5GolemRig = GatheringAndHitboxVfx.createLavaCoreGolemRig(THREE, this.scene);
             if (this.u5GolemRig?.root) {
                 this.u5GolemRig.root.position.set(0, 0, -3.6);
-                this.u5GolemRig.root.rotation.y = Math.PI * 0.5;
+                this.u5GolemRig.root.rotation.y = 0;
                 this.u5GolemRig.root.visible = false;
             }
-            this.u5CoverRock = new THREE.Mesh(
-                new THREE.DodecahedronGeometry(0.62, 0),
-                new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9, flatShading: true })
-            );
-            this.u5CoverRock.position.set(-1.35, 0.55, -2.15);
-            this.u5CoverRock.visible = false;
+            this.u5CoverRocks = GatheringAndHitboxVfx.createBossCoverRocks(THREE, this.scene, { x: 0, z: -3.6 });
+            this.u5CoverRocks.forEach(r => { r.mesh.visible = false; });
+            this.u5CoverRock = this.u5CoverRocks[0]?.mesh || null;
             const beamGeo = new THREE.CylinderGeometry(0.18, 0.28, 3.2, 14, 1, true);
             beamGeo.rotateZ(Math.PI / 2);
             this.u5CoreBeam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
@@ -329,7 +334,7 @@ const LabScene = {
                 this.scene.add(st);
                 this.u5ExitStones.push({ mesh: st, startY: -3.2, targetY: 0.1 + i * 0.18, delay: i * 0.18 });
             }
-            this.scene.add(this.u5CoverRock, this.u5CoreBeam);
+            this.scene.add(this.u5CoreBeam);
         }
     },
 
@@ -384,6 +389,6 @@ const LabScene = {
                 if (wrap) wrap.classList.toggle('impact-frame', Boolean(bOut.impactFrame));
             }
         }
-        if (this.u5Fx) this.u5Fx.step(dt, this.camera);
+        if (this.u5Fx) this.u5Fx.step(dt, this.camera, typeof LabRig !== 'undefined' ? LabRig.ctrl?.state?.pos : null);
     }
 };

@@ -57,11 +57,13 @@ const GameState = {
         lowHealthVignetteEnabled: true,
         oreCracksEnabled: true,
         oreGlintsEnabled: true,
-        bossMercyEnabled: true
+        bossMercyEnabled: true,
+        levelUpJuiceEnabled: true
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
     hp: 100, maxHp: 100, ward: 100, hunger: 100, warmth: 100,
+    level: 1, xp: 0, xpToNext: 100, str: 12, spdStat: 6,
     koTimer: 0, wendigoForm: false, wendigoKillsNeeded: 3,
     limbs: { HEAD: 100, CHEST: 100, STOMACH: 100, L_ARM: 100, R_ARM: 100, L_LEG: 100, R_LEG: 100 },
     bleedingLimbs: 0,
@@ -177,6 +179,19 @@ const BetaSFX = {
             osc.frequency.setValueAtTime(idx === 0 ? 72 : 58, t); osc.frequency.exponentialRampToValueAtTime(34, t + 0.14);
             g.gain.setValueAtTime(idx === 0 ? 0.28 : 0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
             osc.connect(g).connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.18);
+        });
+    },
+    playLevelUpChime() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+            const t = now + idx * 0.055;
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
+            osc.connect(g).connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.8);
         });
     }
 };
