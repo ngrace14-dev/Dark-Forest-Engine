@@ -55,6 +55,8 @@ export const OFFHAND_OPTIONS = Object.freeze(['none', 'scabbard', 'shield', 'tor
 export const MotionRegistry = {
     modules: new Map(),
     defaultId: 'studio_ik_v1',
+    weaponSource: 'combat_juice_studio',
+    weaponAnimVersion: '2.0.0',
 
     register(id, moduleDef) {
         if (!id || !moduleDef) return null;
@@ -62,6 +64,7 @@ export const MotionRegistry = {
             id,
             label: moduleDef.label || id,
             version: moduleDef.version || '1.0.0',
+            source: moduleDef.source || 'render_core',
             step: moduleDef.step,
             buildRig: moduleDef.buildRig || null
         };

@@ -647,6 +647,8 @@ assert.equal(mockCam.position.x, 32, 'CameraRig3D ISO mode must offset camera sy
 
 // 6. Verify Modular KinematicsBridge, MotionRegistry & Studio Character Rig in Headless Three.js
 assert.ok(MotionRegistry.list().includes('studio_ik_v1'), 'MotionRegistry must register studio_ik_v1 default');
+assert.ok(MotionRegistry.list().includes('combat_juice_v2'), 'MotionRegistry must register combat_juice_v2 weapon animation source');
+assert.equal(MotionRegistry.weaponSource, 'combat_juice_studio', 'combat_juice_studio must be the single source of weapon animations');
 const kScene = new ctxObj.THREE.Scene();
 const kCtrl = KinematicsBridge.createController(ctxObj.THREE, { scene: kScene, weaponType: 'sword_2h', stance: 'athletic' });
 assert.equal(kCtrl.rig.root.name, 'studio_seeker_rig', 'Studio character rig must instantiate cleanly');
@@ -655,8 +657,12 @@ const telWalk = kCtrl.stepFromInput(0.016, { fwdInput: 1, turnInput: 0, isRunnin
 assert.ok(telWalk.speed > 0, 'stepFromInput must accelerate forward velocity');
 const telExt = kCtrl.stepFromExternal(0.016, { x: 0.4, z: 14.2, yaw: 0.5, isRunning: true });
 assert.ok(telExt.pelvisPct > 0 && kCtrl.rig.pelvis.position.y > 0.4, 'stepFromExternal must drive pelvis and 2-bone IK limbs');
-kCtrl.triggerAction();
+assert.equal(kCtrl.triggerAction(), 'juicy_sword', '2H sword triggerAction must use combat_juice_studio juicy_sword');
 assert.equal(kCtrl.state.combo.active, true, 'triggerAction must initiate weapon combo');
+const dir1 = kCtrl.state.combo.swingDir;
+kCtrl.state.combo.active = false;
+kCtrl.triggerAction();
+assert.equal(kCtrl.state.combo.swingDir, -dir1, 'Subsequent juicy_sword swings must alternate swingDir');
 kCtrl.state.combo.active = false;
 assert.equal(kCtrl.triggerDodge(-1, 'auto', false), 'side', 'triggerDodge must enter side slip-spin');
 const dgTel = kCtrl.stepFromInput(0.20, {});
@@ -669,17 +675,17 @@ const pkTel = kCtrl.stepFromInput(0.05, {});
 assert.ok(pkTel.gaitLabel.includes('Parkour:'), 'Parkour telemetry must report active phase');
 kCtrl.state.parkour.active = false;
 
-// 6a. Verify Biomechanical Upgrades: Scabbard + Batto Draw, Injured Gait, Camera-Relative Input & Crossbow Bolt Cycle
+// 6a. Verify Single-Source Juicy Combat Weapon Animations & Biomechanical Locomotion Upgrades
 kCtrl.setWeapon('sword_1h');
 kCtrl.setOffHand('scabbard');
 kCtrl.setCarryStyle('low_carry');
 const telSheathed = kCtrl.stepFromInput(0.016, { fwdInput: 0, cameraYaw: 0.6 });
 assert.equal(telSheathed.swordIsSheathed, true, '1H sword with scabbard in low_carry must sheathe cleanly');
-assert.equal(kCtrl.triggerAction(), 'batto', '1H sword + scabbard triggerAction must launch Batto Draw');
-kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.triggerAction(), 'juicy_batto', '1H sword + scabbard triggerAction must launch Juicy Batto Draw');
+kCtrl.stepFromInput(0.03, {});
 assert.equal(kCtrl.state.combo.phase, 'unlatch');
-for (let i = 0; i < 8; i++) kCtrl.stepFromInput(0.05, {});
-assert.equal(kCtrl.state.combo.phase, 'batto_draw', 'Batto Draw must advance into saya-biki draw slash');
+for (let i = 0; i < 4; i++) kCtrl.stepFromInput(0.03, {});
+assert.equal(kCtrl.state.combo.phase, 'batto_draw', 'Juicy Batto Draw must snap into saya-biki draw slash');
 kCtrl.state.combo.active = false;
 
 kCtrl.setInjuredGait(true);
@@ -689,29 +695,32 @@ assert.ok(injTel.gaitLabel.includes('Injured') && injTel.phaseLabel === 'Limp', 
 kCtrl.setInjuredGait(false);
 
 kCtrl.setWeapon('crossbow');
-assert.equal(kCtrl.triggerAction(), 'crossbow');
-for (let i = 0; i < 12; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.triggerAction(), 'juicy_firearm');
+for (let i = 0; i < 4; i++) kCtrl.stepFromInput(0.04, {});
 assert.equal(kCtrl.state.boltLoaded, false, 'Crossbow fire phase must unload bolt');
-for (let i = 0; i < 45; i++) kCtrl.stepFromInput(0.05, {});
+for (let i = 0; i < 16; i++) kCtrl.stepFromInput(0.04, {});
 assert.equal(kCtrl.state.boltLoaded, true, 'Crossbow reload phase must restore boltLoaded');
+kCtrl.setWeapon('warhammer_2h');
+assert.equal(kCtrl.triggerAction(), 'juicy_hammer', 'Warhammer must use combat_juice_studio juicy_hammer slam');
+kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'windup');
+for (let i = 0; i < 6; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'slam', 'Juicy hammer must transition into explosive slam');
+kCtrl.state.combo.active = false;
 kCtrl.setWeapon('sword_2h');
 
 kCtrl.setWeapon('unarmed');
 assert.equal(kCtrl.rig.twoHandWeaponRoot.visible, false);
 assert.equal(kCtrl.rig.oneHandWeaponRoot.visible, false);
-assert.equal(kCtrl.triggerAction(), 'unarmed_3hit', 'Unarmed triggerAction must launch Martial 3-Hit');
-kCtrl.stepFromInput(0.05, {});
-assert.equal(kCtrl.state.combo.phase, 'jab1');
-for (let i = 0; i < 10; i++) kCtrl.stepFromInput(0.05, {});
-assert.equal(kCtrl.state.combo.phase, 'cross2');
+assert.equal(kCtrl.triggerAction(), 'juicy_unarmed', 'Unarmed triggerAction must launch juicy_unarmed');
+kCtrl.stepFromInput(0.04, {});
+assert.ok(kCtrl.state.combo.phase === 'jab' || kCtrl.state.combo.phase === 'cross', 'Juicy unarmed must snap into alternating jab/cross');
 kCtrl.state.combo.active = false;
 
 kCtrl.setWeapon('spear');
-assert.equal(kCtrl.triggerAction(), 'spear_3hit', 'Spear triggerAction must launch Spear 3-Hit');
-kCtrl.stepFromInput(0.05, {});
-assert.equal(kCtrl.state.combo.phase, 'thrust1');
-for (let i = 0; i < 11; i++) kCtrl.stepFromInput(0.05, {});
-assert.equal(kCtrl.state.combo.phase, 'sweep2');
+assert.equal(kCtrl.triggerAction(), 'juicy_spear', 'Spear triggerAction must launch juicy_spear lunge');
+kCtrl.stepFromInput(0.04, {});
+assert.equal(kCtrl.state.combo.phase, 'thrust');
 kCtrl.state.combo.active = false;
 kCtrl.setWeapon('dagger_1h');
 assert.equal(kCtrl.rig.oneHandMeshes.dagger_1h.visible, true, 'dagger_1h mesh must display when equipped');
@@ -806,17 +815,17 @@ assert.equal(kCtrl.triggerVault({ x: 0, z: 3.4, halfW: 1.35, halfD: 0.22, h: 0.5
 assert.equal(kCtrl.stepFromInput(0.05, {}).gaitLabel, 'Parkour: Hurdle Vault');
 kCtrl.state.vault.active = false;
 
-// 6f. Verify 3-Hit Chained Sword Combo (Input Buffering -> 2/3 Rising Cut -> 3/3 Whirlwind Finisher)
+// 6f. Verify 3-Hit Chained Juicy Sword Combo (Input Buffering -> 2/3 Rising Cut -> 3/3 Whirlwind Finisher)
 kCtrl.setWeapon('sword_1h'); kCtrl.setOffHand('scabbard'); kCtrl.setCarryStyle('low_carry');
 kCtrl.triggerAction();
-for (let i = 0; i < 6; i++) kCtrl.stepFromInput(0.05, {});
+for (let i = 0; i < 3; i++) kCtrl.stepFromInput(0.05, {});
 kCtrl.triggerAction(); // Buffer step 2
 assert.equal(kCtrl.state.combo.queuedNext, true);
-for (let i = 0; i < 14; i++) kCtrl.stepFromInput(0.05, {});
+for (let i = 0; i < 5; i++) kCtrl.stepFromInput(0.05, {});
 assert.equal(kCtrl.state.combo.step, 2);
 assert.equal(kCtrl.state.combo.phase, '2/3_rising_crosscut');
 kCtrl.triggerAction(); // Buffer step 3
-for (let i = 0; i < 10; i++) kCtrl.stepFromInput(0.05, {});
+for (let i = 0; i < 5; i++) kCtrl.stepFromInput(0.05, {});
 assert.equal(kCtrl.state.combo.step, 3);
 assert.equal(kCtrl.state.combo.phase, '3/3_whirlwind_cleave');
 kCtrl.state.combo.active = false; kCtrl.setWeapon('sword_2h');
@@ -868,7 +877,9 @@ const klOut = vm.runInContext(`
     ({ t1, t2, rigName: LabRig.ctrl.rig.root.name });
 `, klVm);
 assert.equal(klOut.rigName, 'studio_seeker_rig', 'kinematics_lab.html must instantiate studio_seeker_rig');
-assert.ok(klOut.t1.speed > 0 && klOut.t2.gaitLabel.includes('Sequence:') && klOut.t2.actionLabel === 'batto', 'kinematics_lab.html VM loop must step gait & Batto Draw combo cleanly');
+assert.ok(klOut.t1.speed > 0 && klOut.t2.gaitLabel.includes('Sequence:') && klOut.t2.actionLabel === 'juicy_batto', 'kinematics_lab.html VM loop must step gait & Juicy Batto Draw combo cleanly');
+const cjsHtml = fs.readFileSync(path.join(exportsDir, 'combat_juice_studio.html'), 'utf8');
+assert.ok(cjsHtml.includes('evaluateJuicyWeaponSwing') && cjsHtml.includes('JUICY_WEAPON_ANIMS'), 'combat_juice_studio.html must use shared JUICY_WEAPON_ANIMS single source of truth');
 
 assert.equal(ctxObj.THREE.GLSL3 !== undefined && ProceduralSurfaceManager.version === '1.0.0', true, 'ProceduralSurfaceManager must be exported');
 const cobbleMat1 = ProceduralSurfaceManager.createWetCobbleMaterial(ctxObj.THREE, { tileScale: 9.5 });

@@ -16,7 +16,7 @@ import { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Sh
 import { InputManager, createInputManager } from './input_manager.js';
 import { RuntimeLoop, createGameLoop, createHudDiffCache } from './runtime_loop.js';
 import { Viewport3DCore, CameraRig3D, createContactShadowFactory } from './viewport_3d.js';
-import { CombatVfxEngine, SWIPE_PALETTE_DEFS } from './combat_vfx.js';
+import { CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing } from './combat_vfx.js';
 import { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } from './motion_blocks.js';
 import { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } from './weather_and_grass_vfx.js';
 import { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } from './gathering_and_hitbox_vfx.js';
@@ -100,6 +100,8 @@ export {
     createContactShadowFactory,
     CombatVfxEngine,
     SWIPE_PALETTE_DEFS,
+    JUICY_WEAPON_ANIMS,
+    evaluateJuicyWeaponSwing,
     MotionBlocksEngine,
     MOTION_BLOCK_LIBRARY,
     ROLE_MOTION_PRESETS,

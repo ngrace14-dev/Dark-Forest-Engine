@@ -19,7 +19,7 @@ const LabUI = {
             const archMap = { wolf: 'Wolf Lunge Bite', horse: 'Rear & Hoof Stomp', winged_griffin: 'Griffin Dive Gust', winged_valkyrie: 'Valkyrie Wing Gust' };
             this.hudCache?.setText('btn-combo', `${archMap[arch]} (Space)`);
             this.hudCache?.setText('pad-combo', archMap[arch]);
-        } else if (st.combo?.active && (st.combo.kind === 'batto' || st.combo.kind === 'sword' || st.combo.kind === 'sword_chain')) {
+        } else if (st.combo?.active && (st.combo.kind === 'juicy_batto' || st.combo.kind === 'juicy_sword' || st.combo.kind === 'juicy_unarmed')) {
             const cb = st.combo;
             const cLbl = cb.step === 1
                 ? (cb.queuedNext ? 'Queued: 2/3 Rising Cut!' : 'Chain 2/3 Cross-Cut (Space)')
@@ -27,16 +27,13 @@ const LabUI = {
             this.hudCache?.setText('btn-combo', cLbl);
             this.hudCache?.setText('pad-combo', cLbl);
         } else {
-            const is1HBlade = st.weaponType === 'sword_1h' || st.weaponType === 'mace_1h' || st.weaponType === 'dagger_1h';
             const isBatto = st.weaponType === 'sword_1h' && st.offHandType === 'scabbard' && st.oneHandCarryStyle === 'low_carry';
-            const isTipdown = is1HBlade && st.oneHandCarryStyle === 'ready';
-            const isStone = is1HBlade && st.oneHandCarryStyle === 'stone_stance';
             const isSpear = st.weaponType === 'spear';
             const isRanged = st.weaponType === 'crossbow' || st.weaponType === 'rifle';
-            const isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h' || st.weaponType === 'warhammer_2h' || st.weaponType === 'mace_1h' || st.weaponType === 'dagger_1h';
-            const label = isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isTipdown ? 'Reverse-Grip 3-Hit' : (isStone ? 'Stone Stance Combo' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire / Reload' : (isA ? 'Heavy Cleave' : '3-Swing Combo'))))));
+            const isHammer = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h' || st.weaponType === 'warhammer_2h' || st.weaponType === 'mace_1h';
+            const label = isUnarmed ? 'Juicy Strike' : (isBatto ? 'Juicy Battō Draw' : (isSpear ? 'Juicy Spear Lunge' : (isRanged ? 'Juicy Fire / Load' : (isHammer ? 'Juicy Heavy Slam' : 'Juicy Sword Slash'))));
             this.hudCache?.setText('btn-combo', `${label} (Space)`);
-            this.hudCache?.setText('pad-combo', isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isTipdown ? 'Reverse-Grip' : (isStone ? 'Stone Stance' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire/Load' : 'Combo'))))));
+            this.hudCache?.setText('pad-combo', label);
         }
         const wCfg = WEAPON_CONFIGS[st.weaponType] || WEAPON_CONFIGS.sword_2h;
         const off = document.getElementById('offhand-section');

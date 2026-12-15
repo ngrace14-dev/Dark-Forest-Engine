@@ -11,6 +11,117 @@ export const SWIPE_PALETTE_DEFS = Object.freeze({
     white:   { core: 0xffffff, mid: 0xe2e8f0, edge: 0x64748b }
 });
 
+export const JUICY_WEAPON_ANIMS = Object.freeze({
+    version: '2.0.0',
+    source: 'combat_juice_studio',
+    easing: 'cubicOut_3_2',
+    profiles: Object.freeze({
+        juicy_sword:   { duration: 0.27, settleDur: 0.14, hitTime: 0.36, arcStart: 1.62, arcEnd: -1.62, tilt: 0.14, damage: 48, chain2Duration: 0.27, chain2Damage: 68, chain3Duration: 0.44, chain3Damage: 96 },
+        juicy_batto:   { duration: 0.34, unlatchFrac: 0.24, hitTime: 0.56, arcStart: 1.45, arcEnd: -1.55, tilt: 0.16, damage: 56 },
+        juicy_hammer:  { duration: 0.52, windupFrac: 0.45, hitTime: 0.64, windupLift: 1.35, slamDelta: 1.85, damage: 74 },
+        juicy_spear:   { duration: 0.30, hitTime: 0.40, reachExt: 0.95, lungeBoost: 5.2, damage: 62 },
+        juicy_firearm: { duration: 0.22, reloadDuration: 0.62, hitTime: 0.16, kickPow: 9.0, damage: 58 },
+        juicy_unarmed: { duration: 0.25, hitTime: 0.38, reachExt: 0.46, damage: 38 }
+    })
+});
+
+export function evaluateJuicyWeaponSwing(kind, tNorm = 0, swingDir = 1, step = 1) {
+    const t = Math.max(0, Math.min(1, Number(tNorm) || 0));
+    const dir = swingDir >= 0 ? 1 : -1;
+    const ease = 1 - Math.pow(1 - t, 3.2);
+    if (kind === 'juicy_hammer' || kind === 'hammer' || kind === 'axe') {
+        if (t < 0.45) {
+            const u = t / 0.45;
+            return {
+                phase: 'windup', ease: u, rotZ: u * 1.35, rotY: -0.22 * u, rotX: -0.15 * u,
+                handX: -0.06, handY: 0.12 + u * 0.38, handZ: 0.24 - u * 0.10,
+                yawTorque: -0.32 * u, torsoPitch: -0.18 * u, torsoRoll: -0.10 * u, hipDrop: -0.06 * u,
+                lungeVel: 0, trailActive: false, isImpact: false
+            };
+        }
+        const slamT = (t - 0.45) / 0.55;
+        const slamEase = Math.min(1, slamT * 2.2);
+        return {
+            phase: 'slam', ease: slamEase, rotZ: 1.35 - slamEase * 1.85, rotY: -0.22 + slamEase * 0.34, rotX: -0.15 + slamEase * 1.35,
+            handX: -0.04, handY: 0.50 - slamEase * 0.66, handZ: 0.14 + slamEase * 0.36,
+            yawTorque: -0.32 + slamEase * 0.48, torsoPitch: -0.18 + slamEase * 0.44, torsoRoll: -0.10 + slamEase * 0.14, hipDrop: -0.06 - slamEase * 0.12,
+            lungeVel: Math.sin(slamEase * Math.PI) * 2.4, trailActive: slamEase < 0.85, isImpact: slamT >= 0.35
+        };
+    }
+    if (kind === 'juicy_spear' || kind === 'spear') {
+        const ext = Math.sin(t * Math.PI);
+        return {
+            phase: 'thrust', ease, spearOffsetX: ext * 0.95,
+            handX: -0.12 + ext * 0.04, handY: -0.04 + ext * 0.06, handZ: 0.18 + ext * 0.46,
+            rotY: 0.16 * (1 - ext), rotX: -0.04 * ext, rotZ: 0.04,
+            yawTorque: 0.22 * (1 - ext) - 0.24 * ext, torsoPitch: 0.18 * ext, torsoRoll: 0.06 * ext, hipDrop: -0.09 * ext,
+            lungeVel: 5.2 * ext, trailActive: ext > 0.22, isImpact: t >= 0.40
+        };
+    }
+    if (kind === 'juicy_firearm' || kind === 'crossbow' || kind === 'rifle') {
+        const kick = Math.exp(-t * 9.0);
+        return {
+            phase: t < 0.22 ? 'fire' : (t < 0.72 ? 'cock' : 'reload'), ease, gunKick: kick,
+            handX: -0.08, handY: 0.19, handZ: 0.32 - 0.08 * kick,
+            rotY: 0.04, rotX: -0.16 * kick, rotZ: 0,
+            yawTorque: 0, torsoPitch: -0.12 * kick, torsoRoll: -0.07 * kick, hipDrop: -0.03 * kick,
+            lungeVel: -0.45 * kick, trailActive: false, isImpact: t >= 0.16
+        };
+    }
+    if (kind === 'juicy_unarmed' || kind === 'unarmed') {
+        const pulse = Math.sin(ease * Math.PI);
+        const phase = step === 3 ? 'uppercut' : (dir > 0 ? 'jab' : 'cross');
+        return {
+            phase, ease, swingDir: dir, pulse,
+            yawTorque: dir * (0.28 * pulse), torsoPitch: (step === 3 ? 0.16 : 0.10) * pulse, torsoRoll: -dir * 0.10 * pulse, hipDrop: -0.08 * pulse,
+            lungeVel: 1.8 * pulse, trailActive: pulse > 0.25, isImpact: t >= 0.38
+        };
+    }
+    if (kind === 'juicy_batto') {
+        if (t < 0.24) {
+            const u = t / 0.24;
+            return {
+                phase: 'unlatch', ease: u, swingDir: 1, rotY: 0.16 * u, rotX: 0.34 * u, rotZ: 0,
+                yawTorque: 0.16 * u, torsoPitch: 0.04 * u, torsoRoll: 0, hipDrop: -0.06 * u,
+                lungeVel: 0, trailActive: false, isImpact: false
+            };
+        }
+        const dtNorm = (t - 0.24) / 0.76;
+        const dEase = 1 - Math.pow(1 - dtNorm, 3.2);
+        const ang = 1.45 + (-1.55 - 1.45) * dEase;
+        return {
+            phase: 'batto_draw', ease: dEase, swingDir: 1, drawFrac: Math.min(1, dtNorm * 2.2), slashFrac: dEase,
+            pivotRotY: ang, pivotRotX: 0.16,
+            handX: -0.32 * Math.sin(ang) + 0.04, handY: 0.06 + dEase * 0.12, handZ: 0.34 + 0.14 * Math.cos(ang),
+            rotY: ang * 0.55, rotX: 0.25 - dEase * 0.45, rotZ: -0.45 * dEase,
+            yawTorque: -0.42 * Math.sin(dEase * Math.PI), torsoPitch: 0.12 * Math.sin(dEase * Math.PI), torsoRoll: -0.14 * Math.sin(dEase * Math.PI), hipDrop: -0.08 * Math.sin(dEase * Math.PI),
+            lungeVel: 2.6 * Math.sin(dEase * Math.PI), trailActive: dEase > 0.12 && dEase < 0.92, isImpact: dtNorm >= 0.42
+        };
+    }
+    if (step === 3) {
+        return {
+            phase: '3/3_whirlwind_cleave', ease, swingDir: dir, spinYaw: ease * Math.PI * 2,
+            pivotRotY: (1.62 - 3.24 * ease) * dir, pivotRotX: 0.16,
+            handX: -0.14, handY: 0.18 - 0.28 * ease, handZ: 0.46,
+            rotY: -0.35, rotX: 1.25 + 0.53 * ease, rotZ: -1.25,
+            yawTorque: Math.sin(ease * Math.PI) * 0.35, torsoPitch: Math.sin(ease * Math.PI) * 0.22, torsoRoll: -Math.sin(ease * Math.PI) * 0.16, hipDrop: -0.08 * Math.sin(ease * Math.PI),
+            lungeVel: 2.8 * Math.sin(ease * Math.PI), trailActive: ease > 0.08 && ease < 0.94, isImpact: t >= 0.42
+        };
+    }
+    const startAng = (step === 2 ? -1.62 : 1.62) * dir;
+    const endAng = -startAng;
+    const pivotRotY = startAng + (endAng - startAng) * ease;
+    const arcProg = pivotRotY / 1.62;
+    return {
+        phase: step === 2 ? '2/3_rising_crosscut' : '1/3_juicy_slash',
+        ease, swingDir: dir, pivotRotY, pivotRotX: 0.14 * dir,
+        handX: -0.34 * arcProg, handY: step === 2 ? (-0.16 + 0.48 * ease) : (0.12 - 0.10 * ease), handZ: 0.24 + 0.24 * Math.cos(pivotRotY * 0.5),
+        rotY: -0.78 * arcProg, rotX: step === 2 ? (1.9 - 1.05 * ease) : (0.18 + 0.25 * ease), rotZ: dir * (step === 2 ? -0.95 : 0.85),
+        yawTorque: (endAng - startAng) * 0.18 * Math.sin(ease * Math.PI), torsoPitch: (step === 2 ? -0.12 : 0.12) * Math.sin(ease * Math.PI), torsoRoll: 0.14 * dir * Math.sin(ease * Math.PI), hipDrop: -0.07 * Math.sin(ease * Math.PI),
+        lungeVel: 2.2 * Math.sin(ease * Math.PI), trailActive: ease > 0.06 && ease < 0.92, isImpact: t >= 0.36
+    };
+}
+
 function safeCanvas2D(w, h) {
     if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
     const c = document.createElement('canvas');
@@ -80,6 +191,8 @@ export function createSeamlessSlashTexture(THREE) {
 }
 
 export const CombatVfxEngine = {
+    JUICY_WEAPON_ANIMS,
+    evaluateJuicyWeaponSwing,
     createSwipeRig(THREE, parentGroup, opts = {}) {
         if (!THREE || !parentGroup) return null;
         const arcSegs = opts.arcSegs || 32, radSegs = opts.radSegs || 5;

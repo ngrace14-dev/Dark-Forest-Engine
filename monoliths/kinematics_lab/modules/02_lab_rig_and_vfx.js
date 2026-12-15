@@ -140,11 +140,18 @@ const LabRig = {
     triggerSwipeEffect() {
         const fx = this.fxSettings;
         if (!this.ctrl || !this.swipeRig || typeof CombatVfxEngine === 'undefined' || !fx.enabled || !fx.swipeEnabled) return;
-        const p = this.ctrl.state.pos;
+        const st = this.ctrl.state;
+        const p = st.pos;
+        const cb = st.combo || {};
+        if (cb.kind === 'juicy_firearm' || cb.kind === 'juicy_unarmed') return;
         CombatVfxEngine.triggerSwipe(this.swipeRig, {
             worldPos: { x: p.x, y: LabScene.sampleTerrainHeight(p.x, p.z), z: p.z },
-            yaw: this.ctrl.state.yaw,
-            reach: 1.05
+            yaw: st.yaw,
+            swingDir: cb.swingDir ?? 1,
+            swingDur: cb.step === 3 ? 0.36 : 0.27,
+            lingerDur: 0.14,
+            arcRad: cb.step === 3 ? 2.5 : 1.62,
+            reach: cb.step === 3 ? 1.32 : 1.05
         });
     },
 

@@ -1030,13 +1030,15 @@ const World3D = {
         }
         if (this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+            const sDir = this.playerKinematics?.state?.combo?.swingDir ?? 1;
             CombatVfxEngine.triggerSwipe(this._swipeRig, {
                 worldPos: { x: GameState.x, y: gy, z: GameState.z },
                 yaw: GameState.heading,
+                swingDir: sDir,
                 reach: (comboStep === 3 ? 1.45 : 1.15) * (fx?.effectScale ?? 1.0),
-                arcRad: comboStep === 3 ? 2.6 : 1.55,
-                swingDur: comboStep === 3 ? 0.36 : 0.24,
-                lingerDur: 0.18
+                arcRad: comboStep === 3 ? 2.6 : 1.62,
+                swingDur: comboStep === 3 ? 0.36 : 0.27,
+                lingerDur: 0.14
             });
         }
     },

@@ -196,25 +196,24 @@ function animate(now) {
     if (player.attacking) {
         player.attackTimer += dt; const t = Math.min(player.attackTimer / player.attackDuration, 1), ab = state.ability, reach = state.params.reach;
         weaponPivot.scale.setScalar(reach);
-        if (ab === 'sword') {
-            const ease = 1 - Math.pow(1 - t, 3.2); weaponPivot.rotation.y = swipeAnim.startAng + (swipeAnim.endAng - swipeAnim.startAng) * ease; weaponPivot.rotation.x = 0.14 * swipeAnim.swingDir;
-            if (!player.hitRegistered && t >= 0.36) {
+        const jKind = ab === 'sword' ? 'juicy_sword' : (ab === 'hammer' ? 'juicy_hammer' : (ab === 'spear' ? 'juicy_spear' : null));
+        const jPose = jKind ? CombatVfxEngine.evaluateJuicyWeaponSwing(jKind, t, swipeAnim.swingDir, 1) : null;
+        if (ab === 'sword' && jPose) {
+            weaponPivot.rotation.y = jPose.pivotRotY; weaponPivot.rotation.x = jPose.pivotRotX;
+            if (!player.hitRegistered && jPose.isImpact) {
                 player.hitRegistered = true; const fwd = new THREE.Vector3(Math.cos(player.facing), 0, -Math.sin(player.facing));
                 for (const d of dummies) if (!d.dead && d.group.position.distanceTo(player.group.position) <= 2.65 * reach) applyHitToDummy(d, state.params.damage, fwd, 'melee');
             }
-        } else if (ab === 'hammer') {
-            if (t < 0.45) weaponPivot.rotation.z = (t / 0.45) * 1.35;
-            else {
-                const slamT = (t - 0.45) / 0.55; weaponPivot.rotation.z = 1.35 - Math.min(1, slamT * 2.2) * 1.85;
-                if (!player.hitRegistered && slamT >= 0.35) {
-                    player.hitRegistered = true; const ic = player.group.position.clone().add(new THREE.Vector3(Math.cos(player.facing) * 1.7 * reach, 0, -Math.sin(player.facing) * 1.7 * reach));
-                    spawnShockwave(ic, 2.7 * reach, 0xf59e0b);
-                    for (const d of dummies) if (!d.dead && d.group.position.distanceTo(ic) <= 2.4 * reach) applyHitToDummy(d, state.params.damage * 1.35, d.group.position.clone().sub(player.group.position).normalize(), 'melee');
-                }
+        } else if (ab === 'hammer' && jPose) {
+            weaponPivot.rotation.z = jPose.rotZ;
+            if (!player.hitRegistered && jPose.isImpact) {
+                player.hitRegistered = true; const ic = player.group.position.clone().add(new THREE.Vector3(Math.cos(player.facing) * 1.7 * reach, 0, -Math.sin(player.facing) * 1.7 * reach));
+                spawnShockwave(ic, 2.7 * reach, 0xf59e0b);
+                for (const d of dummies) if (!d.dead && d.group.position.distanceTo(ic) <= 2.4 * reach) applyHitToDummy(d, state.params.damage * 1.35, d.group.position.clone().sub(player.group.position).normalize(), 'melee');
             }
-        } else if (ab === 'spear') {
-            spearGroup.position.x = Math.sin(t * Math.PI) * 0.95;
-            if (!player.hitRegistered && t >= 0.4) {
+        } else if (ab === 'spear' && jPose) {
+            spearGroup.position.x = jPose.spearOffsetX;
+            if (!player.hitRegistered && jPose.isImpact) {
                 player.hitRegistered = true; const fwd = new THREE.Vector3(Math.cos(player.facing), 0, -Math.sin(player.facing));
                 for (const d of dummies) if (!d.dead && d.group.position.distanceTo(player.group.position) <= 3.1 * reach) applyHitToDummy(d, state.params.damage * 1.1, fwd, 'melee');
             }

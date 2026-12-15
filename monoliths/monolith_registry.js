@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "46dce80dc973076e",
+    "stateSignature": "76d98e6dd31a2ce1",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -29,7 +29,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone Combat & Juice Studio (launched from Asset & Rig Editor / Beta FX Settings).",
-    "stateSignature": "5bbdd9dfa8463220",
+    "stateSignature": "10f325d00e84786a",
     "exportFile": "combat_juice_studio.html",
     "rosterHidden": true
   },
@@ -42,7 +42,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "82f834e5a40cbbfb",
+    "stateSignature": "7c485f4306bcf6f7",
     "exportFile": "dark_forest_64.html"
   },
   {
@@ -54,7 +54,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "ff5ac0b1d5064a7d",
+    "stateSignature": "7d311324fa90a5a1",
     "exportFile": "doom_voxel_world.html"
   },
   {
@@ -66,7 +66,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "b299b380cd79c6d6",
+    "stateSignature": "1b7e060136092c2a",
     "exportFile": "fuel_crisis.html"
   },
   {
@@ -78,7 +78,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "41f51d1e1efd10c1",
+    "stateSignature": "9425e11263103966",
     "exportFile": "grand_theft_barrier_fuel.html"
   },
   {
@@ -90,7 +90,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "6ecc6c9f6ffb4a48",
+    "stateSignature": "e2409a7521b69628",
     "exportFile": "iron_and_aether.html"
   },
   {
@@ -102,7 +102,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "95a1e4e4a415a13a",
+    "stateSignature": "e597b656cbe83197",
     "exportFile": "kinematics_lab.html"
   },
   {
@@ -151,7 +151,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "2ca0bf2198d9947f",
+    "stateSignature": "f7fab6094b559b37",
     "exportFile": "terrain_forge.html"
   },
   {
@@ -163,7 +163,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone TRAFFIC.STUDIO pathing lab (integrated into Beta Monolith NavigationAgendaSystem & launched from Beta Settings).",
-    "stateSignature": "ce46fdf125be372c",
+    "stateSignature": "1a995f10a0462d66",
     "exportFile": "traffic_studio.html",
     "rosterHidden": true
   },
@@ -176,7 +176,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone Wall-Run Mechanics Studio (integrated into Beta Monolith WallRunEngine & launched from Beta Settings).",
-    "stateSignature": "86fe6bf2c2c36a1c",
+    "stateSignature": "aae819aad0677ec7",
     "exportFile": "wall_run_studio.html",
     "rosterHidden": true
   }
