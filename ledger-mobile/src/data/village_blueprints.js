@@ -144,6 +144,12 @@ function stampHollowStructure(instance, x0, y0, w, h, opts = {}) {
     }
 
     if (opts.propTile !== null && opts.propTile !== undefined) {
+    instance.buildingCatalog.set(bId, {
+        buildingId: bId,
+        title: opts.title || `Thornvale Structure #${bId}`,
+        zoneId,
+        x0: sx0, y0: sy0, x1, y1,
+        doorX, doorY,
         chainIndex: instance.chainIndex || 0,
         integrityScore: 100.0,
         structuralState: 'INTACT',
@@ -152,8 +158,7 @@ function stampHollowStructure(instance, x0, y0, w, h, opts = {}) {
         prestigeTier: 1,
         exposureRating: 0.0,
         watchtowerCoverage: 0.0,
-
-        const px = Math.min(x1 - wallThick, sx0 + wallThick + 1);
+    });
         const py = Math.min(y1 - wallThick, sy0 + wallThick + 1);
         const pIdx = py * size + px;
 

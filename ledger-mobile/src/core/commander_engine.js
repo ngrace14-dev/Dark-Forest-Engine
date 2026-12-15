@@ -5197,6 +5197,50 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             stageIdLocked: preInst.stageId,
             sizeLocked: preInst.size,
             initialStageActors: baselinePop,
+/**
+ * Companion Management System
+ */
+const CompanionManager = {
+    activeCompanions: new Map(),
+
+    hireCompanion(actor) {
+        if (this.activeCompanions.size >= 3) return { success: false, message: 'Max companions reached.' };
+        this.activeCompanions.set(actor.id, actor);
+        return { success: true };
+    },
+
+    updateFollowing(playerX, playerY) {
+        this.activeCompanions.forEach(comp => {
+            // Simple tethered follow
+            const dx = playerX - comp.gx;
+            const dy = playerY - comp.gy;
+            if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+                comp.gx += Math.sign(dx);
+                comp.gy += Math.sign(dy);
+
+/**
+ * Humanoid Companion Template Factory
+ */
+function createHumanoidCompanion(id, name, archetypeName) {
+    return {
+        id: id || `comp_${Math.random().toString(36).substr(2, 5)}`,
+        name: name,
+        archetype: archetypeName || 'villager_archetype',
+        equipment: { armor: {}, weapon: null },
+        gx: 0, gy: 0,
+        alive: true,
+        // Sync protocol fields
+        lastSync: Date.now()
+    };
+}
+
+            }
+        });
+    }
+};
+
+rootScope.CompanionManager = CompanionManager;
+
             casualtyCount: casualties,
             casualtyRatio: Number((casualties / baselinePop).toFixed(4)),
             survivingActors: survivors,
