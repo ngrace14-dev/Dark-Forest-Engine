@@ -711,8 +711,8 @@ function buildCyrodiilWheelAndParcels(config, index, perimeterInfo, river, build
     const spokeW = R >= 140 ? 7.5 : 5.2;
     for (let s = 0; s < spokeCount; s++) {
         const ang = (s / spokeCount) * Math.PI * 2;
-        const rStart = plazaR * 0.75;
-        const rEnd = R - 8;
+        const rStart = plazaR * 0.65;
+        const rEnd = R - 4;
         const pts = [
             { x: Math.cos(ang) * rStart, z: Math.sin(ang) * rStart },
             { x: Math.cos(ang) * rEnd, z: Math.sin(ang) * rEnd }
@@ -1122,6 +1122,77 @@ export const VillageLayoutEngine = {
             shadowInst.computeBoundingSphere();
             group.add(shadowInst);
             instancedPoolCount++;
+            drawCallCount++;
+        }
+
+        // Single-draw-call Flagstone Sidewalks (flanking all paths to/from Plaza) + Under-Building Foundations
+        const swQuads = [];
+        const addQuad = (cx, cz, ux, uz, fx, fz, halfW, halfD, y) => {
+            swQuads.push({ cx, cz, ux, uz, fx, fz, halfW, halfD, y });
+        };
+        for (const road of layout.roads) {
+            const pts = road.points || [];
+            const swW = (road.type === 'AVENUE' || road.type === 'ARTERY') ? 1.8 : 1.35;
+            const halfSw = swW * 0.5;
+            const roadHalf = (road.width || 4.0) * 0.5;
+            for (let s = 0; s < pts.length - 1; s++) {
+                const a = pts[s], b = pts[s + 1];
+                const dx = b.x - a.x, dz = b.z - a.z;
+                const len = Math.hypot(dx, dz);
+                if (len < 0.5) continue;
+                const fx = dx / len, fz = dz / len;
+                const ux = fz, uz = -fx;
+                const mx = (a.x + b.x) * 0.5, mz = (a.z + b.z) * 0.5;
+                const off = roadHalf + halfSw;
+                addQuad(mx + ux * off, mz + uz * off, ux, uz, fx, fz, halfSw, len * 0.5 + 0.15, 0.044);
+                addQuad(mx - ux * off, mz - uz * off, ux, uz, fx, fz, halfSw, len * 0.5 + 0.15, 0.044);
+            }
+        }
+        for (const b of layout.buildings) {
+            if (b.zoneType === 'PERIMETER_WALL' || b.zoneType === 'PERIMETER_BASTION' || b.zoneType === 'PERIMETER_GATE') continue;
+            const fx = b.forwardNormal?.x ?? 0, fz = b.forwardNormal?.z ?? 1;
+            const fLen = Math.hypot(fx, fz) || 1;
+            const nfx = fx / fLen, nfz = fz / fLen;
+            const ux = nfz, uz = -nfx;
+            addQuad(b.x, b.z, ux, uz, nfx, nfz, (b.width || 5.0) * 0.5 + 0.85, (b.depth || 4.8) * 0.5 + 0.85, 0.036);
+        }
+        if (swQuads.length > 0 && THREE.BufferGeometry) {
+            const qCount = swQuads.length;
+            const posArr = new Float32Array(qCount * 4 * 3);
+            const normArr = new Float32Array(qCount * 4 * 3);
+            const uvArr = new Float32Array(qCount * 4 * 2);
+            const idxArr = new Uint32Array(qCount * 6);
+            for (let i = 0; i < qCount; i++) {
+                const q = swQuads[i];
+                const vBase = i * 4, iBase = i * 6;
+                const c0x = q.cx - q.ux * q.halfW - q.fx * q.halfD, c0z = q.cz - q.uz * q.halfW - q.fz * q.halfD;
+                const c1x = q.cx + q.ux * q.halfW - q.fx * q.halfD, c1z = q.cz + q.uz * q.halfW - q.fz * q.halfD;
+                const c2x = q.cx + q.ux * q.halfW + q.fx * q.halfD, c2z = q.cz + q.uz * q.halfW + q.fz * q.halfD;
+                const c3x = q.cx - q.ux * q.halfW + q.fx * q.halfD, c3z = q.cz - q.uz * q.halfW + q.fz * q.halfD;
+                const coords = [[c0x, c0z, 0, 0], [c1x, c1z, q.halfW * 0.5, 0], [c2x, c2z, q.halfW * 0.5, q.halfD * 0.5], [c3x, c3z, 0, q.halfD * 0.5]];
+                for (let k = 0; k < 4; k++) {
+                    const vi = vBase + k;
+                    posArr[vi * 3] = coords[k][0]; posArr[vi * 3 + 1] = q.y; posArr[vi * 3 + 2] = coords[k][1];
+                    normArr[vi * 3] = 0; normArr[vi * 3 + 1] = 1; normArr[vi * 3 + 2] = 0;
+                    uvArr[vi * 2] = coords[k][2]; uvArr[vi * 2 + 1] = coords[k][3];
+                }
+                idxArr[iBase] = vBase; idxArr[iBase + 1] = vBase + 2; idxArr[iBase + 2] = vBase + 1;
+                idxArr[iBase + 3] = vBase; idxArr[iBase + 4] = vBase + 3; idxArr[iBase + 5] = vBase + 2;
+            }
+            const swGeo = new THREE.BufferGeometry();
+            swGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+            swGeo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+            swGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+            swGeo.setIndex(new THREE.BufferAttribute(idxArr, 1));
+            swGeo.computeBoundingBox();
+            swGeo.computeBoundingSphere();
+            const swMesh = new THREE.Mesh(
+                swGeo,
+                options.sidewalkMaterial || new THREE.MeshLambertMaterial({ color: 0x5c6472 })
+            );
+            swMesh.name = 'Settlement_Sidewalks_And_Foundations';
+            swMesh.receiveShadow = true;
+            group.add(swMesh);
             drawCallCount++;
         }
 

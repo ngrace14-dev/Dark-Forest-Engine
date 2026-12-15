@@ -108,6 +108,13 @@ try {
         if (World3D._lastFloraBiome !== 'ENDLESS_DUNES' || !World3D.shiftGroup?.children?.length) {
             throw new Error('Expected ENDLESS_DUNES rippled sand terrain & sandstone/sand-hump instancing');
         }
+        GameState.x = 0; GameState.z = 0;
+        const agEvts = NavigationAgendaSystem.stepAgendas(0.5, 0, 0);
+        const capActors = WorldNodesSystem.actors.filter(a => a.houseId === 'aethel');
+        const movingCap = capActors.filter(a => a.isMoving);
+        if (capActors.length < 12 || movingCap.length < 4 || !Array.isArray(agEvts)) {
+            throw new Error(`Expected >=12 living Capital actors with >=4 moving in daily life, got ${capActors.length} / ${movingCap.length}`);
+        }
         const limbRes = World3D.applyPlayerLimbDamage('L_LEG', 220);
         if (!limbRes.severed || GameState.limbs.L_LEG > -100) {
             throw new Error('Expected beta_monolith applyPlayerLimbDamage to sever L_LEG at <= -100');

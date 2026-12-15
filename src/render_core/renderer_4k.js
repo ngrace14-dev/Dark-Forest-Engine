@@ -291,11 +291,99 @@ export const ProceduralSurfaceManager = {
         return bundle;
     },
 
+    createSidewalkTextures(THREE, opts = {}) {
+        const size = opts.size || 512;
+        const cacheKey = opts.cacheKey || `sidewalk_ashlar_${size}`;
+        if (this._textureCache.has(cacheKey)) return this._textureCache.get(cacheKey);
+        if (typeof document === 'undefined' || !THREE) return null;
+
+        const mkCanvas = () => {
+            const c = document.createElement('canvas');
+            c.width = size; c.height = size;
+            return c;
+        };
+        const albedoCanvas = mkCanvas(), heightCanvas = mkCanvas(), roughCanvas = mkCanvas();
+        const aCtx = albedoCanvas.getContext?.('2d');
+        const hCtx = heightCanvas.getContext?.('2d');
+        const rCtx = roughCanvas.getContext?.('2d');
+
+        if (aCtx?.fillRect && hCtx?.fillRect && rCtx?.fillRect) {
+            aCtx.fillStyle = '#242933'; aCtx.fillRect(0, 0, size, size);
+            hCtx.fillStyle = 'rgb(28,28,28)'; hCtx.fillRect(0, 0, size, size);
+            rCtx.fillStyle = 'rgb(115,115,115)'; rCtx.fillRect(0, 0, size, size);
+
+            let seed = 884121;
+            const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+            const rows = 4;
+            const rowH = size / rows;
+            const gap = 5;
+            for (let r = 0; r < rows; r++) {
+                const y = r * rowH;
+                let x = (r % 2 === 0) ? 0 : -size * 0.25;
+                while (x < size + 4) {
+                    const slabW = 128;
+                    const sx = x + gap * 0.5, sy = y + gap * 0.5;
+                    const sw = slabW - gap, sh = rowH - gap;
+
+                    const base = 78 + Math.floor(rand() * 20);
+                    const warm = Math.floor((rand() - 0.4) * 10);
+                    aCtx.fillStyle = `rgb(${base + warm + 6}, ${base + warm + 4}, ${base})`;
+                    aCtx.fillRect(sx, sy, sw, sh);
+
+                    // Crisp cut-stone border bevel
+                    if (typeof aCtx.strokeRect === 'function') {
+                        aCtx.strokeStyle = 'rgba(205,212,224,0.16)';
+                        aCtx.lineWidth = 2;
+                        aCtx.strokeRect(sx + 2, sy + 2, sw - 4, sh - 4);
+                    }
+
+                    hCtx.fillStyle = 'rgb(212,212,212)';
+                    hCtx.fillRect(sx, sy, sw, sh);
+                    if (typeof hCtx.strokeRect === 'function') {
+                        hCtx.strokeStyle = 'rgb(145,145,145)';
+                        hCtx.lineWidth = 3;
+                        hCtx.strokeRect(sx + 1.5, sy + 1.5, sw - 3, sh - 3);
+                    }
+
+                    const dry = 165 + Math.floor(rand() * 55);
+                    rCtx.fillStyle = `rgb(${dry},${dry},${dry})`;
+                    rCtx.fillRect(sx, sy, sw, sh);
+
+                    for (let i = 0; i < 40; i++) {
+                        const px = sx + rand() * sw, py = sy + rand() * sh;
+                        aCtx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
+                        aCtx.fillRect(px, py, 2, 2);
+                    }
+                    x += slabW;
+                }
+            }
+        }
+
+        const wrapTex = (canvas, srgb = false) => {
+            if (!THREE.CanvasTexture) return null;
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+            tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+            if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+            tex.needsUpdate = true;
+            return tex;
+        };
+
+        const bundle = {
+            albedo: wrapTex(albedoCanvas, true),
+            height: wrapTex(heightCanvas, false),
+            roughness: wrapTex(roughCanvas, false)
+        };
+        this._textureCache.set(cacheKey, bundle);
+        return bundle;
+    },
+
     createWetCobbleMaterial(THREE, opts = {}) {
         if (!THREE || !THREE.ShaderMaterial) return null;
         const cacheKey = opts.cacheKey || 'wet_cobble_village';
         if (!opts.noCache && this._materialCache.has(cacheKey)) return this._materialCache.get(cacheKey);
-        const maps = this.createCobblestoneTextures(THREE, opts);
+        const maps = opts.maps || this.createCobblestoneTextures(THREE, opts);
         const mat = new THREE.ShaderMaterial({
             glslVersion: THREE.GLSL3,
             uniforms: {
@@ -427,6 +515,19 @@ export const ProceduralSurfaceManager = {
         });
         if (!opts.noCache) this._materialCache.set(cacheKey, mat);
         return mat;
+    },
+
+    createSidewalkMaterial(THREE, opts = {}) {
+        if (!THREE || !THREE.ShaderMaterial) return null;
+        const cacheKey = opts.cacheKey || 'ashlar_sidewalk_mat';
+        if (!opts.noCache && this._materialCache.has(cacheKey)) return this._materialCache.get(cacheKey);
+        const maps = this.createSidewalkTextures(THREE, opts);
+        return this.createWetCobbleMaterial(THREE, {
+            ...opts,
+            maps,
+            bumpStrength: opts.bumpStrength ?? 1.05,
+            cacheKey
+        });
     },
 
     syncVillageGroundUniforms(mat, { camera, sunLight, lanternPos, fogColor, fogDensity } = {}) {

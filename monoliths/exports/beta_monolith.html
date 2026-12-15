@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 3aa3a1e4f9f1a494
+STATE_SIGNATURE: 33d7dd598704eee2
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93662..L99773 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L99775..L110648 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L110650..L112170 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L112172..L112397 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L112399..L112613 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L112615..L112675 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L112677..L113060 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L113062..L113309 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L113311..L113564 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L113566..L113973 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L113975..L114250 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L114252..L114409 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L114411..L115575 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L115577..L116616 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L116618..L117022 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93662..L99874 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L99876..L110820 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L110822..L112342 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L112344..L112569 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L112571..L112785 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L112787..L112847 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L112849..L113232 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L113234..L113481 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L113483..L113736 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L113738..L114216 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L114218..L114565 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L114567..L114724 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L114726..L115951 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L115953..L116992 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L116994..L117398 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -94380,11 +94380,99 @@ const ProceduralSurfaceManager = {
         return bundle;
     },
 
+    createSidewalkTextures(THREE, opts = {}) {
+        const size = opts.size || 512;
+        const cacheKey = opts.cacheKey || `sidewalk_ashlar_${size}`;
+        if (this._textureCache.has(cacheKey)) return this._textureCache.get(cacheKey);
+        if (typeof document === 'undefined' || !THREE) return null;
+
+        const mkCanvas = () => {
+            const c = document.createElement('canvas');
+            c.width = size; c.height = size;
+            return c;
+        };
+        const albedoCanvas = mkCanvas(), heightCanvas = mkCanvas(), roughCanvas = mkCanvas();
+        const aCtx = albedoCanvas.getContext?.('2d');
+        const hCtx = heightCanvas.getContext?.('2d');
+        const rCtx = roughCanvas.getContext?.('2d');
+
+        if (aCtx?.fillRect && hCtx?.fillRect && rCtx?.fillRect) {
+            aCtx.fillStyle = '#242933'; aCtx.fillRect(0, 0, size, size);
+            hCtx.fillStyle = 'rgb(28,28,28)'; hCtx.fillRect(0, 0, size, size);
+            rCtx.fillStyle = 'rgb(115,115,115)'; rCtx.fillRect(0, 0, size, size);
+
+            let seed = 884121;
+            const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+            const rows = 4;
+            const rowH = size / rows;
+            const gap = 5;
+            for (let r = 0; r < rows; r++) {
+                const y = r * rowH;
+                let x = (r % 2 === 0) ? 0 : -size * 0.25;
+                while (x < size + 4) {
+                    const slabW = 128;
+                    const sx = x + gap * 0.5, sy = y + gap * 0.5;
+                    const sw = slabW - gap, sh = rowH - gap;
+
+                    const base = 78 + Math.floor(rand() * 20);
+                    const warm = Math.floor((rand() - 0.4) * 10);
+                    aCtx.fillStyle = `rgb(${base + warm + 6}, ${base + warm + 4}, ${base})`;
+                    aCtx.fillRect(sx, sy, sw, sh);
+
+                    // Crisp cut-stone border bevel
+                    if (typeof aCtx.strokeRect === 'function') {
+                        aCtx.strokeStyle = 'rgba(205,212,224,0.16)';
+                        aCtx.lineWidth = 2;
+                        aCtx.strokeRect(sx + 2, sy + 2, sw - 4, sh - 4);
+                    }
+
+                    hCtx.fillStyle = 'rgb(212,212,212)';
+                    hCtx.fillRect(sx, sy, sw, sh);
+                    if (typeof hCtx.strokeRect === 'function') {
+                        hCtx.strokeStyle = 'rgb(145,145,145)';
+                        hCtx.lineWidth = 3;
+                        hCtx.strokeRect(sx + 1.5, sy + 1.5, sw - 3, sh - 3);
+                    }
+
+                    const dry = 165 + Math.floor(rand() * 55);
+                    rCtx.fillStyle = `rgb(${dry},${dry},${dry})`;
+                    rCtx.fillRect(sx, sy, sw, sh);
+
+                    for (let i = 0; i < 40; i++) {
+                        const px = sx + rand() * sw, py = sy + rand() * sh;
+                        aCtx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
+                        aCtx.fillRect(px, py, 2, 2);
+                    }
+                    x += slabW;
+                }
+            }
+        }
+
+        const wrapTex = (canvas, srgb = false) => {
+            if (!THREE.CanvasTexture) return null;
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+            tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+            if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+            tex.needsUpdate = true;
+            return tex;
+        };
+
+        const bundle = {
+            albedo: wrapTex(albedoCanvas, true),
+            height: wrapTex(heightCanvas, false),
+            roughness: wrapTex(roughCanvas, false)
+        };
+        this._textureCache.set(cacheKey, bundle);
+        return bundle;
+    },
+
     createWetCobbleMaterial(THREE, opts = {}) {
         if (!THREE || !THREE.ShaderMaterial) return null;
         const cacheKey = opts.cacheKey || 'wet_cobble_village';
         if (!opts.noCache && this._materialCache.has(cacheKey)) return this._materialCache.get(cacheKey);
-        const maps = this.createCobblestoneTextures(THREE, opts);
+        const maps = opts.maps || this.createCobblestoneTextures(THREE, opts);
         const mat = new THREE.ShaderMaterial({
             glslVersion: THREE.GLSL3,
             uniforms: {
@@ -94516,6 +94604,19 @@ const ProceduralSurfaceManager = {
         });
         if (!opts.noCache) this._materialCache.set(cacheKey, mat);
         return mat;
+    },
+
+    createSidewalkMaterial(THREE, opts = {}) {
+        if (!THREE || !THREE.ShaderMaterial) return null;
+        const cacheKey = opts.cacheKey || 'ashlar_sidewalk_mat';
+        if (!opts.noCache && this._materialCache.has(cacheKey)) return this._materialCache.get(cacheKey);
+        const maps = this.createSidewalkTextures(THREE, opts);
+        return this.createWetCobbleMaterial(THREE, {
+            ...opts,
+            maps,
+            bumpStrength: opts.bumpStrength ?? 1.05,
+            cacheKey
+        });
     },
 
     syncVillageGroundUniforms(mat, { camera, sunLight, lanternPos, fogColor, fogDensity } = {}) {
@@ -110211,8 +110312,8 @@ function buildCyrodiilWheelAndParcels(config, index, perimeterInfo, river, build
     const spokeW = R >= 140 ? 7.5 : 5.2;
     for (let s = 0; s < spokeCount; s++) {
         const ang = (s / spokeCount) * Math.PI * 2;
-        const rStart = plazaR * 0.75;
-        const rEnd = R - 8;
+        const rStart = plazaR * 0.65;
+        const rEnd = R - 4;
         const pts = [
             { x: Math.cos(ang) * rStart, z: Math.sin(ang) * rStart },
             { x: Math.cos(ang) * rEnd, z: Math.sin(ang) * rEnd }
@@ -110622,6 +110723,77 @@ const VillageLayoutEngine = {
             shadowInst.computeBoundingSphere();
             group.add(shadowInst);
             instancedPoolCount++;
+            drawCallCount++;
+        }
+
+        // Single-draw-call Flagstone Sidewalks (flanking all paths to/from Plaza) + Under-Building Foundations
+        const swQuads = [];
+        const addQuad = (cx, cz, ux, uz, fx, fz, halfW, halfD, y) => {
+            swQuads.push({ cx, cz, ux, uz, fx, fz, halfW, halfD, y });
+        };
+        for (const road of layout.roads) {
+            const pts = road.points || [];
+            const swW = (road.type === 'AVENUE' || road.type === 'ARTERY') ? 1.8 : 1.35;
+            const halfSw = swW * 0.5;
+            const roadHalf = (road.width || 4.0) * 0.5;
+            for (let s = 0; s < pts.length - 1; s++) {
+                const a = pts[s], b = pts[s + 1];
+                const dx = b.x - a.x, dz = b.z - a.z;
+                const len = Math.hypot(dx, dz);
+                if (len < 0.5) continue;
+                const fx = dx / len, fz = dz / len;
+                const ux = fz, uz = -fx;
+                const mx = (a.x + b.x) * 0.5, mz = (a.z + b.z) * 0.5;
+                const off = roadHalf + halfSw;
+                addQuad(mx + ux * off, mz + uz * off, ux, uz, fx, fz, halfSw, len * 0.5 + 0.15, 0.044);
+                addQuad(mx - ux * off, mz - uz * off, ux, uz, fx, fz, halfSw, len * 0.5 + 0.15, 0.044);
+            }
+        }
+        for (const b of layout.buildings) {
+            if (b.zoneType === 'PERIMETER_WALL' || b.zoneType === 'PERIMETER_BASTION' || b.zoneType === 'PERIMETER_GATE') continue;
+            const fx = b.forwardNormal?.x ?? 0, fz = b.forwardNormal?.z ?? 1;
+            const fLen = Math.hypot(fx, fz) || 1;
+            const nfx = fx / fLen, nfz = fz / fLen;
+            const ux = nfz, uz = -nfx;
+            addQuad(b.x, b.z, ux, uz, nfx, nfz, (b.width || 5.0) * 0.5 + 0.85, (b.depth || 4.8) * 0.5 + 0.85, 0.036);
+        }
+        if (swQuads.length > 0 && THREE.BufferGeometry) {
+            const qCount = swQuads.length;
+            const posArr = new Float32Array(qCount * 4 * 3);
+            const normArr = new Float32Array(qCount * 4 * 3);
+            const uvArr = new Float32Array(qCount * 4 * 2);
+            const idxArr = new Uint32Array(qCount * 6);
+            for (let i = 0; i < qCount; i++) {
+                const q = swQuads[i];
+                const vBase = i * 4, iBase = i * 6;
+                const c0x = q.cx - q.ux * q.halfW - q.fx * q.halfD, c0z = q.cz - q.uz * q.halfW - q.fz * q.halfD;
+                const c1x = q.cx + q.ux * q.halfW - q.fx * q.halfD, c1z = q.cz + q.uz * q.halfW - q.fz * q.halfD;
+                const c2x = q.cx + q.ux * q.halfW + q.fx * q.halfD, c2z = q.cz + q.uz * q.halfW + q.fz * q.halfD;
+                const c3x = q.cx - q.ux * q.halfW + q.fx * q.halfD, c3z = q.cz - q.uz * q.halfW + q.fz * q.halfD;
+                const coords = [[c0x, c0z, 0, 0], [c1x, c1z, q.halfW * 0.5, 0], [c2x, c2z, q.halfW * 0.5, q.halfD * 0.5], [c3x, c3z, 0, q.halfD * 0.5]];
+                for (let k = 0; k < 4; k++) {
+                    const vi = vBase + k;
+                    posArr[vi * 3] = coords[k][0]; posArr[vi * 3 + 1] = q.y; posArr[vi * 3 + 2] = coords[k][1];
+                    normArr[vi * 3] = 0; normArr[vi * 3 + 1] = 1; normArr[vi * 3 + 2] = 0;
+                    uvArr[vi * 2] = coords[k][2]; uvArr[vi * 2 + 1] = coords[k][3];
+                }
+                idxArr[iBase] = vBase; idxArr[iBase + 1] = vBase + 2; idxArr[iBase + 2] = vBase + 1;
+                idxArr[iBase + 3] = vBase; idxArr[iBase + 4] = vBase + 3; idxArr[iBase + 5] = vBase + 2;
+            }
+            const swGeo = new THREE.BufferGeometry();
+            swGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+            swGeo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+            swGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+            swGeo.setIndex(new THREE.BufferAttribute(idxArr, 1));
+            swGeo.computeBoundingBox();
+            swGeo.computeBoundingSphere();
+            const swMesh = new THREE.Mesh(
+                swGeo,
+                options.sidewalkMaterial || new THREE.MeshLambertMaterial({ color: 0x5c6472 })
+            );
+            swMesh.name = 'Settlement_Sidewalks_And_Foundations';
+            swMesh.receiveShadow = true;
+            group.add(swMesh);
             drawCallCount++;
         }
 
@@ -113608,13 +113780,31 @@ const WorldNodesSystem = {
     carriedActorId: null,
 
     initAllSettlementPopulations() {
-        for (const s of CHAINED_SETTLEMENTS_20) {
+        const radiusMap = { aethel: 195, terminus: 150, thorn: 115, shadowfen: 120, mire: 125 };
+        const citizenTitles = [
+            ['Market Hawker', 'CITIZEN', 1.75],
+            ['Chancery Acolyte', 'CITIZEN', 1.85],
+            ['Guild Courier', 'CITIZEN', 2.05],
+            ['Supply Porter', 'PORTER', 1.65],
+            ['Lantern Keeper', 'CITIZEN', 1.80],
+            ['Hearth Artisan', 'PORTER', 1.70],
+            ['Ration Baker', 'CITIZEN', 1.75],
+            ['Wayfarer Scribe', 'CITIZEN', 1.95],
+            ['Tannery Apprentice', 'PORTER', 1.70],
+            ['Plaza Chronicler', 'CITIZEN', 1.80]
+        ];
+        const guardTitles = ['Gate Sentinel', 'Ring Watchman', 'Plaza Warden', 'Bastion Guard'];
+
+        for (let sIdx = 0; sIdx < CHAINED_SETTLEMENTS_20.length; sIdx++) {
+            const s = CHAINED_SETTLEMENTS_20[sIdx];
+            const R = radiusMap[s.id] || 52;
             if (!this.actors.some(a => a.houseId === s.id && a.role === 'MERCHANT')) {
                 this.actors.push({
                     id: `npc_merchant_${s.id}`,
                     name: `${s.seat} Quartermaster`,
                     role: 'MERCHANT',
                     houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
                     x: s.x + 9, z: s.z + 7,
                     hp: 90, maxHp: 90, isKO: false, bound: false, carriedBy: null, containedIn: null,
                     inventory: { fuelCrates: 2, rations: 5, ironCages: 1, coldResin: 3 },
@@ -113627,10 +113817,52 @@ const WorldNodesSystem = {
                     name: `${s.seat} Chain-Warden`,
                     role: 'GUARD',
                     houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
                     x: s.x - 9, z: s.z + 8,
                     hp: 115, maxHp: 115, isKO: false, bound: false, carriedBy: null, containedIn: null,
                     inventory: { rations: 2 },
                     baseTallyReserve: 45
+                });
+            }
+            const extraCitizens = R >= 140 ? 10 : (R >= 100 ? 7 : 4);
+            for (let c = 0; c < extraCitizens; c++) {
+                const cid = `npc_citizen_${s.id}_${c + 1}`;
+                if (this.actors.some(a => a.id === cid)) continue;
+                const [title, role, spd] = citizenTitles[(sIdx * 3 + c) % citizenTitles.length];
+                const ang = ((c / extraCitizens) * Math.PI * 2) + sIdx * 0.4;
+                const dist = Math.min(R * 0.65, 10 + (c % 4) * (R * 0.14));
+                this.actors.push({
+                    id: cid,
+                    name: `${s.seat} ${title}`,
+                    role,
+                    houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
+                    x: s.x + Math.cos(ang) * dist,
+                    z: s.z + Math.sin(ang) * dist,
+                    speed: spd,
+                    hp: 75, maxHp: 75, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 1 },
+                    baseTallyReserve: 25
+                });
+            }
+            const extraGuards = R >= 140 ? 4 : (R >= 100 ? 2 : 1);
+            for (let g = 0; g < extraGuards; g++) {
+                const gid = `npc_watch_${s.id}_${g + 1}`;
+                if (this.actors.some(a => a.id === gid)) continue;
+                const ang = ((g / extraGuards) * Math.PI * 2) + 0.35;
+                const dist = Math.min(R * 0.72, 14 + g * (R * 0.12));
+                this.actors.push({
+                    id: gid,
+                    name: `${s.seat} ${guardTitles[g % guardTitles.length]}`,
+                    role: 'GUARD',
+                    houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
+                    x: s.x + Math.cos(ang) * dist,
+                    z: s.z + Math.sin(ang) * dist,
+                    speed: 2.5 + (g % 2) * 0.3,
+                    hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 2 },
+                    baseTallyReserve: 40
                 });
             }
             if (!this.questBoards.some(b => b.houseId === s.id)) {
@@ -113642,6 +113874,16 @@ const WorldNodesSystem = {
                 });
             }
         }
+        this.actors.forEach(a => {
+            if (a.settlementX === undefined) {
+                const seat = CHAINED_SETTLEMENTS_20.find(s => s.id === a.houseId);
+                if (seat) {
+                    a.settlementX = seat.x;
+                    a.settlementZ = seat.z;
+                    a.settlementRadius = radiusMap[seat.id] || 52;
+                }
+            }
+        });
         if (!this.actors.some(a => a.id === 'npc_epitaph_archivist')) {
             this.actors.push({
                 id: 'npc_epitaph_archivist',
@@ -113953,9 +114195,10 @@ const DialogueRegistry = {
             opts.push({ label: 'BUY RATION & WARMTH REST (10T)', fn: () => { if (GameState.tallies >= 10) { GameState.tallies -= 10; GameState.hunger = 100; GameState.warmth = 100; GameState.hp = GameState.maxHp; BetaUI.toast('Rested & Fed (+100% Vitae/Hunger/Warmth).'); } else BetaUI.toast('Need 10 Tallies.'); this.close(); } });
             opts.push({ label: 'OPEN KNOWN CHARACTERS DOSSIER', fn: () => { this.close(); BetaUI.openModal('CODEX', 'KORVAN'); } });
         } else {
+            const taskDesc = actor.currentTask ? ` Currently: ${actor.currentTask}.` : '';
             this.currentLine = GameState.heraldOfSeed
-                ? `"The World-Tree's roots hum around you, Herald. House ${actor.houseId.toUpperCase()} awaits your counsel."`
-                : `"Watch the Churn outside the domes—the Entropy Shade passes every 14 days."`;
+                ? `"The World-Tree's roots hum around you, Herald. House ${actor.houseId.toUpperCase()} awaits your counsel."${taskDesc}`
+                : `"Watch the Churn outside the walls—every ring road keeps us tethered to the Anchor Stone."${taskDesc}`;
             opts.push({ label: 'ASK ABOUT LOCAL HOUSE SEAT', fn: () => { this.close(); BetaUI.openModal('SITE', 'OVERVIEW'); } });
         }
 
@@ -114020,13 +114263,46 @@ const NavigationAgendaSystem = {
         extraAgents.forEach(a => {
             if (!WorldNodesSystem.getActor(a.id)) WorldNodesSystem.actors.push(a);
         });
-        WorldNodesSystem.actors.forEach(a => {
+        WorldNodesSystem.actors.forEach((a, idx) => {
             if (a.homeX === undefined) { a.homeX = a.x; a.homeZ = a.z; }
-            if (!a.agenda) a.agenda = a.role === 'GUARD' ? 'PATROL' : (a.role === 'CARAVAN' || a.role === 'EMISSARY' ? 'CARAVAN_TRADE' : 'HOME_POST');
-            if (!a.speed) a.speed = a.role === 'GUARD' ? 2.6 : 1.8;
+            if (!a.agenda) a.agenda = a.role === 'GUARD' ? 'PATROL' : (a.role === 'CARAVAN' || a.role === 'EMISSARY' ? 'CARAVAN_TRADE' : 'DAILY_LIFE');
+            if (a.agenda === 'HOME_POST') a.agenda = 'DAILY_LIFE';
+            if (!a.speed) a.speed = a.role === 'GUARD' ? 2.5 : (a.role === 'MERCHANT' ? 1.65 : 1.85);
             if (a.koTimer === undefined) a.koTimer = 0;
             if (a.shadeCooldown === undefined) a.shadeCooldown = 0;
             if (a.tradeCooldown === undefined) a.tradeCooldown = 0;
+            if (a.pauseTimer === undefined) a.pauseTimer = (idx % 5) * 0.45;
+            if (a.wpIdx === undefined) a.wpIdx = idx % 4;
+            if (a.heading === undefined) a.heading = (idx * 1.1) % (Math.PI * 2);
+            if (!a.waypoints && a.settlementX !== undefined && !a.route) {
+                const sx = a.settlementX, sz = a.settlementZ;
+                const R = a.settlementRadius || 52;
+                const baseAng = ((idx * 137.5) % 360) * Math.PI / 180;
+                if (a.role === 'GUARD') {
+                    const ringR = Math.min(R * 0.65, Math.max(12, R * (0.28 + (idx % 3) * 0.18)));
+                    a.waypoints = [
+                        { x: sx + Math.cos(baseAng) * ringR, z: sz + Math.sin(baseAng) * ringR, task: 'Ring Watch Patrol' },
+                        { x: sx + Math.cos(baseAng + 1.55) * ringR, z: sz + Math.sin(baseAng + 1.55) * ringR, task: 'Gatehouse Sweep' },
+                        { x: sx + Math.cos(baseAng + 3.1) * (ringR * 0.55), z: sz + Math.sin(baseAng + 3.1) * (ringR * 0.55), task: 'Plaza Check' },
+                        { x: sx + Math.cos(baseAng + 4.7) * ringR, z: sz + Math.sin(baseAng + 4.7) * ringR, task: 'Curtain Wall Rounds' }
+                    ];
+                } else {
+                    const plazaR = Math.min(18, R * 0.25);
+                    const midR = Math.min(R * 0.52, Math.max(14, R * 0.38));
+                    const outerR = Math.min(R * 0.74, Math.max(20, R * 0.62));
+                    a.waypoints = {
+                        dawn: { x: sx + Math.cos(baseAng) * plazaR, z: sz + Math.sin(baseAng) * plazaR, task: 'Morning Plaza Errand' },
+                        day: [
+                            { x: sx + 7.5 + Math.cos(baseAng) * 5, z: sz + 5.5 + Math.sin(baseAng) * 5, task: 'Checking Market Stalls' },
+                            { x: sx + Math.cos(baseAng + 1.2) * midR, z: sz + Math.sin(baseAng + 1.2) * midR, task: 'Walking the Ring Boulevard' },
+                            { x: sx + 3.2 + Math.cos(baseAng + 2.2) * 5.2, z: sz + 3.2 + Math.sin(baseAng + 2.2) * 5.2, task: 'Reading the Job Board' },
+                            { x: sx + Math.cos(baseAng + 3.6) * midR, z: sz + Math.sin(baseAng + 3.6) * midR, task: 'Visiting Artisan Ward' }
+                        ],
+                        dusk: { x: sx + Math.cos(baseAng + 0.6) * (plazaR * 0.85), z: sz + Math.sin(baseAng + 0.6) * (plazaR * 0.85), task: 'Evening Plaza Braziers' },
+                        night: { x: sx + Math.cos(baseAng) * outerR, z: sz + Math.sin(baseAng) * outerR, task: 'Returning Home for Night' }
+                    };
+                }
+            }
         });
     },
 
@@ -114085,12 +114361,14 @@ const NavigationAgendaSystem = {
 
     stepAgendas(dt, playerX, playerZ) {
         const events = [];
+        const hr = GameState.clock % 24;
         for (const a of WorldNodesSystem.actors) {
             if (a.shadeCooldown > 0) a.shadeCooldown = Math.max(0, a.shadeCooldown - dt);
             if (a.tradeCooldown > 0) a.tradeCooldown = Math.max(0, a.tradeCooldown - dt);
-            if (a.containedIn || a.carriedBy === 'player') continue;
+            if (a.containedIn || a.carriedBy === 'player') { a.isMoving = false; continue; }
 
             if (a.isKO) {
+                a.isMoving = false;
                 if (!a.bound) {
                     a.koTimer = (a.koTimer || 0) + dt;
                     if (a.koTimer >= 18) {
@@ -114102,13 +114380,18 @@ const NavigationAgendaSystem = {
                 continue;
             }
 
+            if (a.agenda !== 'CARAVAN_TRADE' && Math.hypot(a.x - playerX, a.z - playerZ) > 420) {
+                a.isMoving = false;
+                continue;
+            }
+
             let tx = a.homeX, tz = a.homeZ, spd = a.speed || 1.8;
             if (ShiftWaveSystem.active && !this.isAnchoredSafe(a.x, a.z)) {
                 a.agenda = 'EVACUATE_SHIFT';
                 const nearest = CHAINED_SETTLEMENTS_20.reduce((best, s) => Math.hypot(s.x - a.x, s.z - a.z) < Math.hypot(best.x - a.x, best.z - a.z) ? s : best, CHAINED_SETTLEMENTS_20[0]);
                 tx = nearest.x; tz = nearest.z; spd = 5.8;
             } else if (a.agenda === 'EVACUATE_SHIFT' && !ShiftWaveSystem.active) {
-                a.agenda = a.route ? 'CARAVAN_TRADE' : (a.role === 'GUARD' ? 'PATROL' : 'HOME_POST');
+                a.agenda = a.route ? 'CARAVAN_TRADE' : (a.role === 'GUARD' ? 'PATROL' : 'DAILY_LIFE');
             }
 
             if (a.agenda === 'CARAVAN_TRADE' && a.route && a.route.length) {
@@ -114141,20 +114424,52 @@ const NavigationAgendaSystem = {
                 const hostile = (!GameState.sensoryVoid && GameState.heat >= 100) || a.agenda === 'PURSUE_CRIMINAL';
                 if (hostile && dPlayer < 30) {
                     tx = playerX; tz = playerZ; spd = 2.8;
+                    a.currentTask = 'Pursuing Criminal';
                     if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5; GameState.hp = Math.max(0, GameState.hp - 12);
                         events.push({ kind: 'GUARD_STRIKE', guard: a });
+                    }
+                } else if (Array.isArray(a.waypoints) && a.waypoints.length) {
+                    const wp = a.waypoints[a.wpIdx % a.waypoints.length];
+                    tx = wp.x; tz = wp.z;
+                    a.currentTask = wp.task;
+                    if (Math.hypot(tx - a.x, tz - a.z) < 0.85) {
+                        a.pauseTimer = (a.pauseTimer || 0) + dt;
+                        if (a.pauseTimer >= 2.2) {
+                            a.pauseTimer = 0;
+                            a.wpIdx = (a.wpIdx + 1) % a.waypoints.length;
+                        }
                     }
                 } else {
                     const patrolAng = (GameState.clock * 0.6) % (Math.PI * 2);
                     tx = a.homeX + Math.cos(patrolAng) * 8; tz = a.homeZ + Math.sin(patrolAng) * 8;
                 }
+            } else if (a.waypoints && a.waypoints.day) {
+                let targetWp = null;
+                if (hr >= 5 && hr < 9) targetWp = a.waypoints.dawn;
+                else if (hr >= 9 && hr < 17) targetWp = a.waypoints.day[a.wpIdx % a.waypoints.day.length];
+                else if (hr >= 17 && hr < 21) targetWp = a.waypoints.dusk;
+                else targetWp = a.waypoints.night;
+                tx = targetWp.x; tz = targetWp.z;
+                a.currentTask = targetWp.task;
+                if (hr >= 9 && hr < 17 && Math.hypot(tx - a.x, tz - a.z) < 0.9) {
+                    a.pauseTimer = (a.pauseTimer || 0) + dt;
+                    if (a.pauseTimer >= 3.2) {
+                        a.pauseTimer = 0;
+                        a.wpIdx = (a.wpIdx + 1) % a.waypoints.day.length;
+                    }
+                }
             }
 
             const dx = tx - a.x, dz = tz - a.z, dist = Math.hypot(dx, dz);
-            if (dist > 0.6) {
-                a.x += (dx / dist) * Math.min(dist, spd * dt);
-                a.z += (dz / dist) * Math.min(dist, spd * dt);
+            if (dist > 0.75) {
+                const step = Math.min(dist, spd * dt);
+                a.x += (dx / dist) * step;
+                a.z += (dz / dist) * step;
+                a.heading = Math.atan2(dx, dz);
+                a.isMoving = true;
+            } else {
+                a.isMoving = false;
             }
         }
         return events;
@@ -114737,19 +115052,60 @@ const World3D = {
         mtnInst.instanceMatrix.needsUpdate = true;
         this.scene.add(mtnInst);
 
-        // Single Non-Branching King's Chain Road & 50-Ton Anchor Chain (Link 0 -> Link 19, ZERO branches)
+        // Single Non-Branching King's Chain Road (Tiled Wet Cobblestone Carriageway + Flanking Flagstone Sidewalks)
+        this.highwayCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
+                useLocalXZ: false, tileScale: 1.0, bumpStrength: 1.35, cacheKey: 'highway_cobble_v1'
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x3b352d });
+        this.sidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
+                useLocalXZ: true, localTileScale: 0.25, bumpStrength: 1.05, cacheKey: 'ashlar_sidewalk_wall_world_v1'
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x5c6472 });
+        this.highwaySidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
+                useLocalXZ: false, tileScale: 1.0, bumpStrength: 1.05, cacheKey: 'highway_sidewalk_v1'
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x5c6472 });
+
+        const scalePlaneUvs = (geo, uMul, vMul) => {
+            const uv = geo.getAttribute('uv');
+            if (!uv) return geo;
+            for (let k = 0; k < uv.count; k++) {
+                uv.setXY(k, uv.getX(k) * uMul, uv.getY(k) * vMul);
+            }
+            uv.needsUpdate = true;
+            return geo;
+        };
+
         const chainPoints = CHAINED_SETTLEMENTS_20.map(s => new THREE.Vector3(s.x, 0.14, s.z));
         for (let i = 0; i < chainPoints.length - 1; i++) {
             const a = chainPoints[i], b = chainPoints[i + 1];
             const dist = a.distanceTo(b);
-            const roadSeg = new THREE.Mesh(
-                new THREE.PlaneGeometry(14, dist),
-                new THREE.MeshLambertMaterial({ color: 0x3b352d })
-            );
-            roadSeg.rotation.x = -Math.PI * 0.5;
-            roadSeg.rotation.z = -Math.atan2(b.x - a.x, b.z - a.z);
-            roadSeg.position.set((a.x + b.x) * 0.5, 0.01, (a.z + b.z) * 0.5);
-            this.scene.add(roadSeg);
+            const roadGrp = new THREE.Group();
+            roadGrp.position.set((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5);
+            roadGrp.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+
+            const mainGeo = scalePlaneUvs(new THREE.PlaneGeometry(12, dist), 3.0, Math.max(1, dist * 0.25));
+            mainGeo.rotateX(-Math.PI * 0.5);
+            const roadSeg = new THREE.Mesh(mainGeo, this.highwayCobbleMat);
+            roadSeg.position.y = 0.012;
+            roadSeg.receiveShadow = true;
+
+            const swGeoL = scalePlaneUvs(new THREE.PlaneGeometry(2.6, dist), 0.65, Math.max(1, dist * 0.25));
+            swGeoL.rotateX(-Math.PI * 0.5);
+            const swGeoR = scalePlaneUvs(new THREE.PlaneGeometry(2.6, dist), 0.65, Math.max(1, dist * 0.25));
+            swGeoR.rotateX(-Math.PI * 0.5);
+            const swL = new THREE.Mesh(swGeoL, this.highwaySidewalkMat);
+            swL.position.set(-7.3, 0.032, 0);
+            swL.receiveShadow = true;
+            const swR = new THREE.Mesh(swGeoR, this.highwaySidewalkMat);
+            swR.position.set(7.3, 0.032, 0);
+            swR.receiveShadow = true;
+
+            roadGrp.add(roadSeg, swL, swR);
+            this.scene.add(roadGrp);
         }
         const chainLineGeom = new THREE.BufferGeometry().setFromPoints(chainPoints.map(p => new THREE.Vector3(p.x, 0.35, p.z)));
         this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
@@ -114815,7 +115171,10 @@ const World3D = {
 
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
                 const layout = VillageLayoutEngine.generate(cfg);
-                const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, { lod: isCap ? 'TACTICAL' : 'LOW' });
+                const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
+                    lod: isCap ? 'TACTICAL' : 'LOW',
+                    sidewalkMaterial: this.sidewalkMat
+                });
                 g.add(instCity);
                 mono = getProto('runic_waypoint_obelisk', 'HERO');
                 if (mono) {
@@ -114948,7 +115307,10 @@ const World3D = {
                 GUARD: 'npc_caravan_guard',
                 CARAVAN: 'npc_traveler_porter',
                 EMISSARY: 'npc_courier_scribe',
-                TAVERN: 'npc_villager_merchant'
+                TAVERN: 'npc_villager_merchant',
+                SPECIALIST: 'npc_courier_scribe',
+                CITIZEN: 'npc_courier_scribe',
+                PORTER: 'npc_traveler_porter'
             };
             const npcProtoCache = {};
             const rebindClonedBones = (grp) => {
@@ -115359,20 +115721,30 @@ const World3D = {
             WorldNodesSystem.actors.forEach((a, idx) => {
                 const m = this.actorMeshes[a.id];
                 if (!m) return;
+                const dP = Math.hypot(a.x - GameState.x, a.z - GameState.z);
                 if (a.carriedBy === 'player') {
+                    m.visible = true;
                     m.position.set(GameState.x + 0.35, 1.05, GameState.z);
                     m.rotation.z = Math.PI * 0.5;
+                } else if (a.containedIn || dP > 260) {
+                    m.visible = false;
                 } else if (a.isKO || a.bound) {
+                    m.visible = true;
                     m.position.set(a.x, 0.25, a.z);
                     m.rotation.z = Math.PI * 0.5;
                 } else {
-                    m.position.set(a.x, m.userData?.baseY ?? 0.68, a.z);
+                    m.visible = true;
+                    const gy = this.sampleGroundHeight ? this.sampleGroundHeight(a.x, a.z) : 0;
+                    m.position.set(a.x, gy + (m.userData?.baseY ?? 0), a.z);
                     m.rotation.z = 0;
+                    if (typeof a.heading === 'number') m.rotation.y = a.heading;
                     const nb = m.userData?.bones;
-                    if (nb && Math.abs(a.x - GameState.x) < 70 && Math.abs(a.z - GameState.z) < 70) {
-                        const sw = Math.sin(t * 4.5 + idx) * 0.18;
+                    if (nb && dP < 85) {
+                        const sw = a.isMoving ? Math.sin(t * 7.5 + idx) * 0.34 : 0;
                         if (nb.thigh_L?.rotation) nb.thigh_L.rotation.x = sw;
                         if (nb.thigh_R?.rotation) nb.thigh_R.rotation.x = -sw;
+                        if (nb.upperArm_L?.rotation) nb.upperArm_L.rotation.x = -sw * 0.7;
+                        if (nb.upperArm_R?.rotation) nb.upperArm_R.rotation.x = sw * 0.7;
                     }
                 }
             });
@@ -115397,14 +115769,18 @@ const World3D = {
             this.scene.background.setHex(bgHex);
             this.scene.fog.color.setHex(bgHex);
         }
-        if (this.villageCobbleMat && typeof ProceduralSurfaceManager !== 'undefined') {
-            ProceduralSurfaceManager.syncVillageGroundUniforms(this.villageCobbleMat, {
+        if (typeof ProceduralSurfaceManager !== 'undefined') {
+            const uSyncOpts = {
                 camera: this.camera,
                 sunLight: this.sunLight,
                 lanternPos: { x: GameState.x, y: 2.2, z: GameState.z },
                 fogColor: this.scene?.fog?.color,
                 fogDensity: this.scene?.fog?.density
-            });
+            };
+            if (this.villageCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.villageCobbleMat, uSyncOpts);
+            if (this.sidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.sidewalkMat, uSyncOpts);
+            if (this.highwayCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwayCobbleMat, uSyncOpts);
+            if (this.highwaySidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwaySidewalkMat, uSyncOpts);
         }
         if (this.shiftWaveRing && typeof ShiftWaveSystem !== 'undefined') {
             this.shiftWaveRing.visible = ShiftWaveSystem.active;

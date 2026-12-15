@@ -327,19 +327,60 @@ const World3D = {
         mtnInst.instanceMatrix.needsUpdate = true;
         this.scene.add(mtnInst);
 
-        // Single Non-Branching King's Chain Road & 50-Ton Anchor Chain (Link 0 -> Link 19, ZERO branches)
+        // Single Non-Branching King's Chain Road (Tiled Wet Cobblestone Carriageway + Flanking Flagstone Sidewalks)
+        this.highwayCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
+                useLocalXZ: false, tileScale: 1.0, bumpStrength: 1.35, cacheKey: 'highway_cobble_v1'
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x3b352d });
+        this.sidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
+                useLocalXZ: true, localTileScale: 0.25, bumpStrength: 1.05, cacheKey: 'ashlar_sidewalk_wall_world_v1'
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x5c6472 });
+        this.highwaySidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
+                useLocalXZ: false, tileScale: 1.0, bumpStrength: 1.05, cacheKey: 'highway_sidewalk_v1'
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x5c6472 });
+
+        const scalePlaneUvs = (geo, uMul, vMul) => {
+            const uv = geo.getAttribute('uv');
+            if (!uv) return geo;
+            for (let k = 0; k < uv.count; k++) {
+                uv.setXY(k, uv.getX(k) * uMul, uv.getY(k) * vMul);
+            }
+            uv.needsUpdate = true;
+            return geo;
+        };
+
         const chainPoints = CHAINED_SETTLEMENTS_20.map(s => new THREE.Vector3(s.x, 0.14, s.z));
         for (let i = 0; i < chainPoints.length - 1; i++) {
             const a = chainPoints[i], b = chainPoints[i + 1];
             const dist = a.distanceTo(b);
-            const roadSeg = new THREE.Mesh(
-                new THREE.PlaneGeometry(14, dist),
-                new THREE.MeshLambertMaterial({ color: 0x3b352d })
-            );
-            roadSeg.rotation.x = -Math.PI * 0.5;
-            roadSeg.rotation.z = -Math.atan2(b.x - a.x, b.z - a.z);
-            roadSeg.position.set((a.x + b.x) * 0.5, 0.01, (a.z + b.z) * 0.5);
-            this.scene.add(roadSeg);
+            const roadGrp = new THREE.Group();
+            roadGrp.position.set((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5);
+            roadGrp.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+
+            const mainGeo = scalePlaneUvs(new THREE.PlaneGeometry(12, dist), 3.0, Math.max(1, dist * 0.25));
+            mainGeo.rotateX(-Math.PI * 0.5);
+            const roadSeg = new THREE.Mesh(mainGeo, this.highwayCobbleMat);
+            roadSeg.position.y = 0.012;
+            roadSeg.receiveShadow = true;
+
+            const swGeoL = scalePlaneUvs(new THREE.PlaneGeometry(2.6, dist), 0.65, Math.max(1, dist * 0.25));
+            swGeoL.rotateX(-Math.PI * 0.5);
+            const swGeoR = scalePlaneUvs(new THREE.PlaneGeometry(2.6, dist), 0.65, Math.max(1, dist * 0.25));
+            swGeoR.rotateX(-Math.PI * 0.5);
+            const swL = new THREE.Mesh(swGeoL, this.highwaySidewalkMat);
+            swL.position.set(-7.3, 0.032, 0);
+            swL.receiveShadow = true;
+            const swR = new THREE.Mesh(swGeoR, this.highwaySidewalkMat);
+            swR.position.set(7.3, 0.032, 0);
+            swR.receiveShadow = true;
+
+            roadGrp.add(roadSeg, swL, swR);
+            this.scene.add(roadGrp);
         }
         const chainLineGeom = new THREE.BufferGeometry().setFromPoints(chainPoints.map(p => new THREE.Vector3(p.x, 0.35, p.z)));
         this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
@@ -405,7 +446,10 @@ const World3D = {
 
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
                 const layout = VillageLayoutEngine.generate(cfg);
-                const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, { lod: isCap ? 'TACTICAL' : 'LOW' });
+                const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
+                    lod: isCap ? 'TACTICAL' : 'LOW',
+                    sidewalkMaterial: this.sidewalkMat
+                });
                 g.add(instCity);
                 mono = getProto('runic_waypoint_obelisk', 'HERO');
                 if (mono) {
@@ -538,7 +582,10 @@ const World3D = {
                 GUARD: 'npc_caravan_guard',
                 CARAVAN: 'npc_traveler_porter',
                 EMISSARY: 'npc_courier_scribe',
-                TAVERN: 'npc_villager_merchant'
+                TAVERN: 'npc_villager_merchant',
+                SPECIALIST: 'npc_courier_scribe',
+                CITIZEN: 'npc_courier_scribe',
+                PORTER: 'npc_traveler_porter'
             };
             const npcProtoCache = {};
             const rebindClonedBones = (grp) => {
@@ -949,20 +996,30 @@ const World3D = {
             WorldNodesSystem.actors.forEach((a, idx) => {
                 const m = this.actorMeshes[a.id];
                 if (!m) return;
+                const dP = Math.hypot(a.x - GameState.x, a.z - GameState.z);
                 if (a.carriedBy === 'player') {
+                    m.visible = true;
                     m.position.set(GameState.x + 0.35, 1.05, GameState.z);
                     m.rotation.z = Math.PI * 0.5;
+                } else if (a.containedIn || dP > 260) {
+                    m.visible = false;
                 } else if (a.isKO || a.bound) {
+                    m.visible = true;
                     m.position.set(a.x, 0.25, a.z);
                     m.rotation.z = Math.PI * 0.5;
                 } else {
-                    m.position.set(a.x, m.userData?.baseY ?? 0.68, a.z);
+                    m.visible = true;
+                    const gy = this.sampleGroundHeight ? this.sampleGroundHeight(a.x, a.z) : 0;
+                    m.position.set(a.x, gy + (m.userData?.baseY ?? 0), a.z);
                     m.rotation.z = 0;
+                    if (typeof a.heading === 'number') m.rotation.y = a.heading;
                     const nb = m.userData?.bones;
-                    if (nb && Math.abs(a.x - GameState.x) < 70 && Math.abs(a.z - GameState.z) < 70) {
-                        const sw = Math.sin(t * 4.5 + idx) * 0.18;
+                    if (nb && dP < 85) {
+                        const sw = a.isMoving ? Math.sin(t * 7.5 + idx) * 0.34 : 0;
                         if (nb.thigh_L?.rotation) nb.thigh_L.rotation.x = sw;
                         if (nb.thigh_R?.rotation) nb.thigh_R.rotation.x = -sw;
+                        if (nb.upperArm_L?.rotation) nb.upperArm_L.rotation.x = -sw * 0.7;
+                        if (nb.upperArm_R?.rotation) nb.upperArm_R.rotation.x = sw * 0.7;
                     }
                 }
             });
@@ -987,14 +1044,18 @@ const World3D = {
             this.scene.background.setHex(bgHex);
             this.scene.fog.color.setHex(bgHex);
         }
-        if (this.villageCobbleMat && typeof ProceduralSurfaceManager !== 'undefined') {
-            ProceduralSurfaceManager.syncVillageGroundUniforms(this.villageCobbleMat, {
+        if (typeof ProceduralSurfaceManager !== 'undefined') {
+            const uSyncOpts = {
                 camera: this.camera,
                 sunLight: this.sunLight,
                 lanternPos: { x: GameState.x, y: 2.2, z: GameState.z },
                 fogColor: this.scene?.fog?.color,
                 fogDensity: this.scene?.fog?.density
-            });
+            };
+            if (this.villageCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.villageCobbleMat, uSyncOpts);
+            if (this.sidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.sidewalkMat, uSyncOpts);
+            if (this.highwayCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwayCobbleMat, uSyncOpts);
+            if (this.highwaySidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwaySidewalkMat, uSyncOpts);
         }
         if (this.shiftWaveRing && typeof ShiftWaveSystem !== 'undefined') {
             this.shiftWaveRing.visible = ShiftWaveSystem.active;

@@ -46,13 +46,46 @@ const NavigationAgendaSystem = {
         extraAgents.forEach(a => {
             if (!WorldNodesSystem.getActor(a.id)) WorldNodesSystem.actors.push(a);
         });
-        WorldNodesSystem.actors.forEach(a => {
+        WorldNodesSystem.actors.forEach((a, idx) => {
             if (a.homeX === undefined) { a.homeX = a.x; a.homeZ = a.z; }
-            if (!a.agenda) a.agenda = a.role === 'GUARD' ? 'PATROL' : (a.role === 'CARAVAN' || a.role === 'EMISSARY' ? 'CARAVAN_TRADE' : 'HOME_POST');
-            if (!a.speed) a.speed = a.role === 'GUARD' ? 2.6 : 1.8;
+            if (!a.agenda) a.agenda = a.role === 'GUARD' ? 'PATROL' : (a.role === 'CARAVAN' || a.role === 'EMISSARY' ? 'CARAVAN_TRADE' : 'DAILY_LIFE');
+            if (a.agenda === 'HOME_POST') a.agenda = 'DAILY_LIFE';
+            if (!a.speed) a.speed = a.role === 'GUARD' ? 2.5 : (a.role === 'MERCHANT' ? 1.65 : 1.85);
             if (a.koTimer === undefined) a.koTimer = 0;
             if (a.shadeCooldown === undefined) a.shadeCooldown = 0;
             if (a.tradeCooldown === undefined) a.tradeCooldown = 0;
+            if (a.pauseTimer === undefined) a.pauseTimer = (idx % 5) * 0.45;
+            if (a.wpIdx === undefined) a.wpIdx = idx % 4;
+            if (a.heading === undefined) a.heading = (idx * 1.1) % (Math.PI * 2);
+            if (!a.waypoints && a.settlementX !== undefined && !a.route) {
+                const sx = a.settlementX, sz = a.settlementZ;
+                const R = a.settlementRadius || 52;
+                const baseAng = ((idx * 137.5) % 360) * Math.PI / 180;
+                if (a.role === 'GUARD') {
+                    const ringR = Math.min(R * 0.65, Math.max(12, R * (0.28 + (idx % 3) * 0.18)));
+                    a.waypoints = [
+                        { x: sx + Math.cos(baseAng) * ringR, z: sz + Math.sin(baseAng) * ringR, task: 'Ring Watch Patrol' },
+                        { x: sx + Math.cos(baseAng + 1.55) * ringR, z: sz + Math.sin(baseAng + 1.55) * ringR, task: 'Gatehouse Sweep' },
+                        { x: sx + Math.cos(baseAng + 3.1) * (ringR * 0.55), z: sz + Math.sin(baseAng + 3.1) * (ringR * 0.55), task: 'Plaza Check' },
+                        { x: sx + Math.cos(baseAng + 4.7) * ringR, z: sz + Math.sin(baseAng + 4.7) * ringR, task: 'Curtain Wall Rounds' }
+                    ];
+                } else {
+                    const plazaR = Math.min(18, R * 0.25);
+                    const midR = Math.min(R * 0.52, Math.max(14, R * 0.38));
+                    const outerR = Math.min(R * 0.74, Math.max(20, R * 0.62));
+                    a.waypoints = {
+                        dawn: { x: sx + Math.cos(baseAng) * plazaR, z: sz + Math.sin(baseAng) * plazaR, task: 'Morning Plaza Errand' },
+                        day: [
+                            { x: sx + 7.5 + Math.cos(baseAng) * 5, z: sz + 5.5 + Math.sin(baseAng) * 5, task: 'Checking Market Stalls' },
+                            { x: sx + Math.cos(baseAng + 1.2) * midR, z: sz + Math.sin(baseAng + 1.2) * midR, task: 'Walking the Ring Boulevard' },
+                            { x: sx + 3.2 + Math.cos(baseAng + 2.2) * 5.2, z: sz + 3.2 + Math.sin(baseAng + 2.2) * 5.2, task: 'Reading the Job Board' },
+                            { x: sx + Math.cos(baseAng + 3.6) * midR, z: sz + Math.sin(baseAng + 3.6) * midR, task: 'Visiting Artisan Ward' }
+                        ],
+                        dusk: { x: sx + Math.cos(baseAng + 0.6) * (plazaR * 0.85), z: sz + Math.sin(baseAng + 0.6) * (plazaR * 0.85), task: 'Evening Plaza Braziers' },
+                        night: { x: sx + Math.cos(baseAng) * outerR, z: sz + Math.sin(baseAng) * outerR, task: 'Returning Home for Night' }
+                    };
+                }
+            }
         });
     },
 
@@ -111,12 +144,14 @@ const NavigationAgendaSystem = {
 
     stepAgendas(dt, playerX, playerZ) {
         const events = [];
+        const hr = GameState.clock % 24;
         for (const a of WorldNodesSystem.actors) {
             if (a.shadeCooldown > 0) a.shadeCooldown = Math.max(0, a.shadeCooldown - dt);
             if (a.tradeCooldown > 0) a.tradeCooldown = Math.max(0, a.tradeCooldown - dt);
-            if (a.containedIn || a.carriedBy === 'player') continue;
+            if (a.containedIn || a.carriedBy === 'player') { a.isMoving = false; continue; }
 
             if (a.isKO) {
+                a.isMoving = false;
                 if (!a.bound) {
                     a.koTimer = (a.koTimer || 0) + dt;
                     if (a.koTimer >= 18) {
@@ -128,13 +163,18 @@ const NavigationAgendaSystem = {
                 continue;
             }
 
+            if (a.agenda !== 'CARAVAN_TRADE' && Math.hypot(a.x - playerX, a.z - playerZ) > 420) {
+                a.isMoving = false;
+                continue;
+            }
+
             let tx = a.homeX, tz = a.homeZ, spd = a.speed || 1.8;
             if (ShiftWaveSystem.active && !this.isAnchoredSafe(a.x, a.z)) {
                 a.agenda = 'EVACUATE_SHIFT';
                 const nearest = CHAINED_SETTLEMENTS_20.reduce((best, s) => Math.hypot(s.x - a.x, s.z - a.z) < Math.hypot(best.x - a.x, best.z - a.z) ? s : best, CHAINED_SETTLEMENTS_20[0]);
                 tx = nearest.x; tz = nearest.z; spd = 5.8;
             } else if (a.agenda === 'EVACUATE_SHIFT' && !ShiftWaveSystem.active) {
-                a.agenda = a.route ? 'CARAVAN_TRADE' : (a.role === 'GUARD' ? 'PATROL' : 'HOME_POST');
+                a.agenda = a.route ? 'CARAVAN_TRADE' : (a.role === 'GUARD' ? 'PATROL' : 'DAILY_LIFE');
             }
 
             if (a.agenda === 'CARAVAN_TRADE' && a.route && a.route.length) {
@@ -167,20 +207,52 @@ const NavigationAgendaSystem = {
                 const hostile = (!GameState.sensoryVoid && GameState.heat >= 100) || a.agenda === 'PURSUE_CRIMINAL';
                 if (hostile && dPlayer < 30) {
                     tx = playerX; tz = playerZ; spd = 2.8;
+                    a.currentTask = 'Pursuing Criminal';
                     if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5; GameState.hp = Math.max(0, GameState.hp - 12);
                         events.push({ kind: 'GUARD_STRIKE', guard: a });
+                    }
+                } else if (Array.isArray(a.waypoints) && a.waypoints.length) {
+                    const wp = a.waypoints[a.wpIdx % a.waypoints.length];
+                    tx = wp.x; tz = wp.z;
+                    a.currentTask = wp.task;
+                    if (Math.hypot(tx - a.x, tz - a.z) < 0.85) {
+                        a.pauseTimer = (a.pauseTimer || 0) + dt;
+                        if (a.pauseTimer >= 2.2) {
+                            a.pauseTimer = 0;
+                            a.wpIdx = (a.wpIdx + 1) % a.waypoints.length;
+                        }
                     }
                 } else {
                     const patrolAng = (GameState.clock * 0.6) % (Math.PI * 2);
                     tx = a.homeX + Math.cos(patrolAng) * 8; tz = a.homeZ + Math.sin(patrolAng) * 8;
                 }
+            } else if (a.waypoints && a.waypoints.day) {
+                let targetWp = null;
+                if (hr >= 5 && hr < 9) targetWp = a.waypoints.dawn;
+                else if (hr >= 9 && hr < 17) targetWp = a.waypoints.day[a.wpIdx % a.waypoints.day.length];
+                else if (hr >= 17 && hr < 21) targetWp = a.waypoints.dusk;
+                else targetWp = a.waypoints.night;
+                tx = targetWp.x; tz = targetWp.z;
+                a.currentTask = targetWp.task;
+                if (hr >= 9 && hr < 17 && Math.hypot(tx - a.x, tz - a.z) < 0.9) {
+                    a.pauseTimer = (a.pauseTimer || 0) + dt;
+                    if (a.pauseTimer >= 3.2) {
+                        a.pauseTimer = 0;
+                        a.wpIdx = (a.wpIdx + 1) % a.waypoints.day.length;
+                    }
+                }
             }
 
             const dx = tx - a.x, dz = tz - a.z, dist = Math.hypot(dx, dz);
-            if (dist > 0.6) {
-                a.x += (dx / dist) * Math.min(dist, spd * dt);
-                a.z += (dz / dist) * Math.min(dist, spd * dt);
+            if (dist > 0.75) {
+                const step = Math.min(dist, spd * dt);
+                a.x += (dx / dist) * step;
+                a.z += (dz / dist) * step;
+                a.heading = Math.atan2(dx, dz);
+                a.isMoving = true;
+            } else {
+                a.isMoving = false;
             }
         }
         return events;
