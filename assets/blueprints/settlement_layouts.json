@@ -5,7 +5,7 @@
     "capital_aethelgard": {
       "id": "capital_aethelgard",
       "name": "The Capital (House Aethel / Obsidian Citadel)",
-      "mode": "GRID",
+      "mode": "CYRODIIL",
       "seed": 6001,
       "perimeterRadius": 195,
       "plazaRadius": 28,
@@ -28,7 +28,7 @@
     "terminus_gate": {
       "id": "terminus_gate",
       "name": "World's End Gate (House Terminus)",
-      "mode": "GRID",
+      "mode": "CYRODIIL",
       "seed": 6002,
       "perimeterRadius": 150,
       "plazaRadius": 24,
@@ -51,7 +51,7 @@
     "thornvale": {
       "id": "thornvale",
       "name": "Thornvale (House Thorn — Link 1)",
-      "mode": "ORGANIC",
+      "mode": "CYRODIIL",
       "seed": 6003,
       "perimeterRadius": 115,
       "plazaRadius": 20,
@@ -69,7 +69,7 @@
     "iron_retort": {
       "id": "iron_retort",
       "name": "The Iron Retort (House Shadowfen — Link 2)",
-      "mode": "ORGANIC",
+      "mode": "CYRODIIL",
       "seed": 6004,
       "perimeterRadius": 120,
       "plazaRadius": 20,
@@ -87,7 +87,7 @@
     "mires_edge": {
       "id": "mires_edge",
       "name": "Mire's Edge (House Mire — Link 3)",
-      "mode": "ORGANIC",
+      "mode": "CYRODIIL",
       "seed": 6005,
       "perimeterRadius": 125,
       "plazaRadius": 22,

@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 39881be883673c49
+STATE_SIGNATURE: 3aa3a1e4f9f1a494
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
   - 00_shared_render_core.js     | L93662..L99773 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L99775..L110508 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L110510..L112030 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L112032..L112257 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L112259..L112473 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L112475..L112535 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L112537..L112920 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L112922..L113169 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L113171..L113424 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L113426..L113833 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L113835..L114110 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L114112..L114269 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L114271..L115427 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L115429..L116468 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L116470..L116874 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_procedural_assets_bundle.js | L99775..L110648 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L110650..L112170 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L112172..L112397 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L112399..L112613 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L112615..L112675 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L112677..L113060 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L113062..L113309 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L113311..L113564 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L113566..L113973 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L113975..L114250 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L114252..L114409 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L114411..L115575 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L115577..L116616 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L116618..L117022 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -100919,7 +100919,7 @@ globalThis.__EMBEDDED_SETTLEMENT_LAYOUTS = {
     "capital_aethelgard": {
       "id": "capital_aethelgard",
       "name": "The Capital (House Aethel / Obsidian Citadel)",
-      "mode": "GRID",
+      "mode": "CYRODIIL",
       "seed": 6001,
       "perimeterRadius": 195,
       "plazaRadius": 28,
@@ -100942,7 +100942,7 @@ globalThis.__EMBEDDED_SETTLEMENT_LAYOUTS = {
     "terminus_gate": {
       "id": "terminus_gate",
       "name": "World's End Gate (House Terminus)",
-      "mode": "GRID",
+      "mode": "CYRODIIL",
       "seed": 6002,
       "perimeterRadius": 150,
       "plazaRadius": 24,
@@ -100965,7 +100965,7 @@ globalThis.__EMBEDDED_SETTLEMENT_LAYOUTS = {
     "thornvale": {
       "id": "thornvale",
       "name": "Thornvale (House Thorn — Link 1)",
-      "mode": "ORGANIC",
+      "mode": "CYRODIIL",
       "seed": 6003,
       "perimeterRadius": 115,
       "plazaRadius": 20,
@@ -100983,7 +100983,7 @@ globalThis.__EMBEDDED_SETTLEMENT_LAYOUTS = {
     "iron_retort": {
       "id": "iron_retort",
       "name": "The Iron Retort (House Shadowfen — Link 2)",
-      "mode": "ORGANIC",
+      "mode": "CYRODIIL",
       "seed": 6004,
       "perimeterRadius": 120,
       "plazaRadius": 20,
@@ -101001,7 +101001,7 @@ globalThis.__EMBEDDED_SETTLEMENT_LAYOUTS = {
     "mires_edge": {
       "id": "mires_edge",
       "name": "Mire's Edge (House Mire — Link 3)",
-      "mode": "ORGANIC",
+      "mode": "CYRODIIL",
       "seed": 6005,
       "perimeterRadius": 125,
       "plazaRadius": 22,
@@ -109503,7 +109503,8 @@ const { LayoutMode, OBB2D, VillageLayoutEngine } = (() => {
 
 const LayoutMode = Object.freeze({
     GRID: 'GRID',
-    ORGANIC: 'ORGANIC'
+    ORGANIC: 'ORGANIC',
+    CYRODIIL: 'CYRODIIL'
 });
 
 /**
@@ -109735,16 +109736,13 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
     });
     index.insert(new OBB2D(0, 0, 0, 1, plazaR * 0.45, plazaR * 0.45, 'plaza_anchor'));
 
-    // Perimeter Wall Polygon (Octagonal / Rectilinear-Cardinals)
-    const sides = config.mode === LayoutMode.GRID ? 4 : 8;
-    const gateAngles = config.mode === LayoutMode.GRID
-        ? [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5]
-        : [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
+    // Perimeter Wall Polygon (Cyrodiil Circular 12/8-gon, Octagonal, or Rectilinear)
+    const sides = config.mode === LayoutMode.CYRODIIL ? (R >= 140 ? 12 : 8) : (config.mode === LayoutMode.GRID ? 4 : 8);
     const gatePositions = [];
 
     const verts = [];
     for (let i = 0; i < sides; i++) {
-        const ang = (i / sides) * Math.PI * 2 + (sides === 4 ? Math.PI * 0.25 : Math.PI / 8);
+        const ang = (i / sides) * Math.PI * 2 + (sides === 4 ? Math.PI * 0.25 : Math.PI / sides);
         const rad = sides === 4 ? R * 1.32 : R;
         verts.push({ x: Math.cos(ang) * rad, z: Math.sin(ang) * rad });
     }
@@ -109782,7 +109780,7 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
             const t = s / count;
             const wx = a.x + dx * t;
             const wz = a.z + dz * t;
-            const isGate = (s === midIdx) && (sides === 4 || i % 2 === 0);
+            const isGate = (s === midIdx) && (sides === 4 || (sides === 12 ? (i % 3 === 0) : (i % 2 === 0)));
             if (isGate) {
                 buildings.push({
                     assetId: 'barbican_gatehouse',
@@ -110162,6 +110160,143 @@ function buildOrganicRibbonParcels(config, index, roads, perimeterInfo) {
 }
 
 
+/**
+ * LayoutMode.CYRODIIL (Oblivion Imperial City & County Towns):
+ * Builds a concentric radial-wheel road layout radiating from the Central Great Plaza
+ * (Obelisk / Chapel / Market Ring) out through Wedge Districts to circular/polygonal stone walls.
+ */
+function buildCyrodiilWheelAndParcels(config, index, perimeterInfo, river, buildings, rng) {
+    const R = perimeterInfo.perimeterRadius;
+    const plazaR = perimeterInfo.plazaRadius;
+    const roads = [];
+    const industryAnchors = [];
+
+    // 1. Optional River/Industry Anchors near Waterfront or Outer Ring
+    if (Array.isArray(config.industryAnchors) && config.industryAnchors.length > 0) {
+        const orgOut = buildOrganicGravityWellsAndRoads(config, index, perimeterInfo, river, buildings, rng);
+        industryAnchors.push(...orgOut.industryAnchors);
+        roads.push(...orgOut.roads);
+    }
+
+    // 2. Central Plaza Monument Ring & Braziers facing (0, 0)
+    const plazaCount = R >= 140 ? 6 : 4;
+    const plazaPool = config.plazaAssets || ['ruined_basilica_spire', 'defiled_stained_glass_archway', 'timber_apothecary', 'plague_infirmary'];
+    for (let i = 0; i < plazaCount; i++) {
+        const ang = (i / plazaCount) * Math.PI * 2 + Math.PI / plazaCount;
+        const dist = plazaR * 0.72;
+        const ax = Math.cos(ang) * dist;
+        const az = Math.sin(ang) * dist;
+        const fx = -Math.cos(ang);
+        const fz = -Math.sin(ang);
+        const assetId = plazaPool[i % plazaPool.length];
+        const fp = ASSET_FOOTPRINTS[assetId] || [5.4, 4.8];
+        const cand = new OBB2D(ax, az, fx, fz, fp[0] * 0.5 + 0.6, fp[1] * 0.5 + 0.6, 'industry_anchor');
+        if (!index.overlapsAny(cand, 0.04)) {
+            index.insert(cand);
+            buildings.push({
+                assetId,
+                zoneType: 'PLAZA',
+                x: ax,
+                z: az,
+                forwardNormal: { x: fx, z: fz },
+                width: fp[0],
+                depth: fp[1],
+                corruptionScalar: 0.0
+            });
+        }
+    }
+
+    // 3. Radial Cardinal / Imperial Wheel Spokes (Plaza -> Barbican Gates & Wall Sectors)
+    const spokeCount = R >= 140 ? 6 : 4;
+    const spokeW = R >= 140 ? 7.5 : 5.2;
+    for (let s = 0; s < spokeCount; s++) {
+        const ang = (s / spokeCount) * Math.PI * 2;
+        const rStart = plazaR * 0.75;
+        const rEnd = R - 8;
+        const pts = [
+            { x: Math.cos(ang) * rStart, z: Math.sin(ang) * rStart },
+            { x: Math.cos(ang) * rEnd, z: Math.sin(ang) * rEnd }
+        ];
+        roads.push({ type: 'AVENUE', width: spokeW, points: pts });
+        index.insertPolyline(pts, spokeW, 0.45, 'road');
+    }
+
+    // 4. Concentric Ring Boulevards dividing Wedge Districts
+    const ringStep = R >= 140 ? 20.5 : (R >= 95 ? 21 : 13.5);
+    const ringStart = plazaR + (R >= 95 ? 11 : 9);
+    const ringW = R >= 140 ? 5.2 : 4.2;
+    for (let rad = ringStart; rad <= R - 13; rad += ringStep) {
+        const segs = R >= 140 ? 30 : (R >= 95 ? 20 : 12);
+        const pts = [];
+        for (let k = 0; k <= segs; k++) {
+            const ang = (k / segs) * Math.PI * 2;
+            pts.push({ x: Math.cos(ang) * rad, z: Math.sin(ang) * rad });
+        }
+        roads.push({ type: 'RING_BOULEVARD', width: ringW, points: pts, ringRadius: rad });
+        index.insertPolyline(pts, ringW, 0.4, 'road');
+    }
+
+    // 5. March Street-Facing Wedge Parcels along every Concentric Ring & Spoke
+    const parcels = [];
+    const lotW = R >= 140 ? 5.1 : 5.4;
+    const lotD = R >= 140 ? 5.8 : 5.6;
+
+    for (const road of roads) {
+        const pts = road.points;
+        const roadHalf = road.width * 0.5;
+        for (const side of [-1, 1]) {
+            for (let seg = 0; seg < pts.length - 1; seg++) {
+                const a = pts[seg], b = pts[seg + 1];
+                const dx = b.x - a.x, dz = b.z - a.z;
+                const segLen = Math.hypot(dx, dz);
+                if (segLen < lotW * 0.65) continue;
+                const tx = dx / segLen, tz = dz / segLen;
+                const outX = -tz * side, outZ = tx * side;
+                const fx = -outX, fz = -outZ;
+
+                let dist = lotW * 0.5;
+                while (dist <= segLen - lotW * 0.35) {
+                    const rx = a.x + tx * dist;
+                    const rz = a.z + tz * dist;
+                    const cx = rx + outX * (roadHalf + lotD * 0.5 + 0.65);
+                    const cz = rz + outZ * (roadHalf + lotD * 0.5 + 0.65);
+
+                    const rCenter = Math.hypot(cx, cz);
+                    if (rCenter < plazaR * 0.85 || rCenter > R - 9.0) {
+                        dist += 1.4;
+                        continue;
+                    }
+
+                    const candOBB = new OBB2D(cx, cz, fx, fz, lotW * 0.48, lotD * 0.48, 'parcel');
+                    const hit = index.overlapsAny(candOBB, 0.04);
+                    if (hit) {
+                        dist += hit.tag === 'parcel' ? 1.2 : 1.8;
+                        continue;
+                    }
+
+                    index.insert(candOBB);
+                    const corruptionScalar = getCorruptionScalar(cx, cz, 0, 0, plazaR, R);
+                    const zoneType = rCenter < plazaR + 24
+                        ? 'CIVIC_CHANCERY'
+                        : (rCenter < R * 0.68 ? 'CIVIC_TOWN' : 'ROWHOUSE_RESIDENTIAL');
+
+                    parcels.push({
+                        center: { x: cx, z: cz },
+                        forwardNormal: { x: fx, z: fz },
+                        width: lotW,
+                        depth: lotD,
+                        zoneType,
+                        corruptionScalar
+                    });
+                    dist += lotW + 0.12;
+                }
+            }
+        }
+    }
+
+    return { industryAnchors, roads, parcels };
+}
+
 function pickBuildingForParcel(parcel, config, rng) {
     const z = parcel.zoneType;
     if (z === 'PLAZA') {
@@ -110290,6 +110425,11 @@ const VillageLayoutEngine = {
             const gridOut = buildGridRoadsAndParcels(config, index, perimeterInfo);
             roads = gridOut.roads;
             parcels = gridOut.parcels;
+        } else if (mode === LayoutMode.CYRODIIL) {
+            const cyroOut = buildCyrodiilWheelAndParcels(config, index, perimeterInfo, river, buildings, rng);
+            industryAnchors = cyroOut.industryAnchors;
+            roads = cyroOut.roads;
+            parcels = cyroOut.parcels;
         } else {
             const orgOut = buildOrganicGravityWellsAndRoads(config, index, perimeterInfo, river, buildings, rng);
             industryAnchors = orgOut.industryAnchors;
@@ -114479,7 +114619,7 @@ const World3D = {
                     } else if (Math.hypot(dx, dz) < R + 2.0) {
                         return true;
                     }
-                } else if (Math.hypot(dx, dz) < 24.5) {
+                } else if (Math.hypot(dx, dz) < 54.0) {
                     return true;
                 }
             }
@@ -114637,24 +114777,32 @@ const World3D = {
             const g = new THREE.Group();
             const isCap = h.id === 'aethel';
             const slug = layoutSlugMap[h.id];
-            const cfg = slug ? layoutCfgs[slug] : null;
+            const cfg = (slug && layoutCfgs[slug]) ? layoutCfgs[slug] : {
+                id: h.id,
+                name: h.name,
+                mode: 'CYRODIIL',
+                seed: 6100 + sIdx * 17,
+                perimeterRadius: 52,
+                plazaRadius: 15,
+                river: { enabled: false },
+                plazaAssets: ['ruined_basilica_spire', 'timber_apothecary', 'plague_infirmary'],
+                civicAssets: ['timber_apothecary', 'bakery', 'weaver', 'alchemist', 'blacksmith_forge_smelter'],
+                rowhouseAssets: ['sunken_townhouse_facade', 'timber_apothecary', 'plague_infirmary']
+            };
             let mono = null;
 
+            const R = cfg.perimeterRadius || 52;
+            const modeUpper = (cfg.mode || 'CYRODIIL').toUpperCase();
             let cobbleGeo = null;
-            if (cfg) {
-                const R = cfg.perimeterRadius || 120;
-                if (cfg.mode === 'GRID') {
-                    const sideLen = R * 1.32 * Math.SQRT2;
-                    cobbleGeo = new THREE.PlaneGeometry(sideLen, sideLen, 1, 1);
-                    cobbleGeo.rotateX(-Math.PI * 0.5);
-                } else {
-                    cobbleGeo = new THREE.CircleGeometry(R, 8);
-                    cobbleGeo.rotateX(-Math.PI * 0.5);
-                    cobbleGeo.rotateY(Math.PI / 8);
-                }
-            } else {
-                cobbleGeo = new THREE.CircleGeometry(24, 32);
+            if (modeUpper === 'GRID') {
+                const sideLen = R * 1.32 * Math.SQRT2;
+                cobbleGeo = new THREE.PlaneGeometry(sideLen, sideLen, 1, 1);
                 cobbleGeo.rotateX(-Math.PI * 0.5);
+            } else {
+                const sides = (modeUpper === 'CYRODIIL' && R >= 140) ? 12 : 8;
+                cobbleGeo = new THREE.CircleGeometry(R, sides);
+                cobbleGeo.rotateX(-Math.PI * 0.5);
+                cobbleGeo.rotateY(Math.PI / sides);
             }
             const cobbleDisc = new THREE.Mesh(
                 cobbleGeo,
@@ -114665,8 +114813,8 @@ const World3D = {
             g.add(cobbleDisc);
             this.villageGroundMeshes.push(cobbleDisc);
 
-            if (slug && layoutCfgs[slug] && this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
-                const layout = VillageLayoutEngine.generate(layoutCfgs[slug]);
+            if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
+                const layout = VillageLayoutEngine.generate(cfg);
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, { lod: isCap ? 'TACTICAL' : 'LOW' });
                 g.add(instCity);
                 mono = getProto('runic_waypoint_obelisk', 'HERO');

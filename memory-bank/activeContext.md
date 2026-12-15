@@ -1,6 +1,13 @@
 # Dark Forest Engine — Active Context
 
 ## 1. Current Focus
+- **Cyrodiil (*Oblivion*) Radial-Wheel Settlements Across All 20 Towns (`src/procedural_assets/VillageLayoutEngine.js`, `assets/blueprints/settlement_layouts.json`, `monoliths/beta_monolith/modules/04_three_world_viewport.js` — Complete & Verified):**
+  - Added `LayoutMode.CYRODIIL` to `VillageLayoutEngine`:
+    - **12-Sided / 8-Sided Circular Curtain Walls (`buildAnchorAndPerimeter`):** Replaced 4-sided square walls with circular/12-gon (Imperial Cities `r >= 140m`) and 8-gon (County Towns & Villages) fortified stone walls, corner garrison watchtowers, and 4 cardinal barbican gatehouses.
+    - **Imperial Wheel Spokes & Concentric Ring Boulevards (`buildCyrodiilWheelAndParcels`):** Builds a Central Great Plaza ringed by monuments/chapels facing the Obelisk `(0,0)`, 6 or 4 radial spoke avenues leading to the gates, and concentric ring boulevards (`7` rings in Capital `195m` → `1,491` buildings / `28` draw calls; `5` in Terminus `150m` → `869` buildings; `4` in County Towns `115–125m` → `454–482` buildings; `2` in the 15 Cyrodiil County Villages `52m`), all passing `verifyLayoutOBBs` with zero 2D OBB overlaps.
+    - **District Zoning:** Inner Plaza/Temple District → Market & Guild Ring → Outer Residential & Watch Ward.
+  - Upgraded `assets/blueprints/settlement_layouts.json` (`capital_aethelgard`, `terminus_gate`, `thornvale`, `iron_retort`, `mires_edge`) and all 15 remaining chained settlements in `04_three_world_viewport.js` to `mode: 'CYRODIIL'` with matching `CircleGeometry(R, 12|8)` wall-to-wall wet cobblestone floors and exclusion perimeters (`isPointInSettlementPlaza`).
+  - Rebuilt `monoliths/exports/beta_monolith.html` (`116,892` lines, `17` modules) and verified via `verify_proc_gen.mjs`, `verify_monoliths_render_core.mjs`, and `test_commander_logic.mjs`.
 - **Domain-Warped FBM & Ridged-Noise 3D Heightfield + Great Lake Basin (`src/render_core/procedural_forest.js v1.2.0`, `monoliths/beta_monolith/modules/04_three_world_viewport.js` — Complete & Verified):**
   - Translated the 2D Terrain & Map Explorer's deterministic noise pipeline directly into 3D space inside `src/render_core/procedural_forest.js` (exported via `src/render_core/index.js`, mirrored byte-for-byte to `ledger-mobile/src/render_core/`, and auto-bundled into `00_shared_render_core.js`):
     - **Pure-JS Noise Primitives (`hash2`, `valueNoise2D`, `fbm2D`, `ridgedNoise2D`):** Zero-DOM, zero-Three.js 32-bit `Math.imul` deterministic hashing with Hermite interpolation, 4-octave FBM, and weighted multifractal ridged noise.

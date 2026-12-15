@@ -209,7 +209,7 @@ const World3D = {
                     } else if (Math.hypot(dx, dz) < R + 2.0) {
                         return true;
                     }
-                } else if (Math.hypot(dx, dz) < 24.5) {
+                } else if (Math.hypot(dx, dz) < 54.0) {
                     return true;
                 }
             }
@@ -367,24 +367,32 @@ const World3D = {
             const g = new THREE.Group();
             const isCap = h.id === 'aethel';
             const slug = layoutSlugMap[h.id];
-            const cfg = slug ? layoutCfgs[slug] : null;
+            const cfg = (slug && layoutCfgs[slug]) ? layoutCfgs[slug] : {
+                id: h.id,
+                name: h.name,
+                mode: 'CYRODIIL',
+                seed: 6100 + sIdx * 17,
+                perimeterRadius: 52,
+                plazaRadius: 15,
+                river: { enabled: false },
+                plazaAssets: ['ruined_basilica_spire', 'timber_apothecary', 'plague_infirmary'],
+                civicAssets: ['timber_apothecary', 'bakery', 'weaver', 'alchemist', 'blacksmith_forge_smelter'],
+                rowhouseAssets: ['sunken_townhouse_facade', 'timber_apothecary', 'plague_infirmary']
+            };
             let mono = null;
 
+            const R = cfg.perimeterRadius || 52;
+            const modeUpper = (cfg.mode || 'CYRODIIL').toUpperCase();
             let cobbleGeo = null;
-            if (cfg) {
-                const R = cfg.perimeterRadius || 120;
-                if (cfg.mode === 'GRID') {
-                    const sideLen = R * 1.32 * Math.SQRT2;
-                    cobbleGeo = new THREE.PlaneGeometry(sideLen, sideLen, 1, 1);
-                    cobbleGeo.rotateX(-Math.PI * 0.5);
-                } else {
-                    cobbleGeo = new THREE.CircleGeometry(R, 8);
-                    cobbleGeo.rotateX(-Math.PI * 0.5);
-                    cobbleGeo.rotateY(Math.PI / 8);
-                }
-            } else {
-                cobbleGeo = new THREE.CircleGeometry(24, 32);
+            if (modeUpper === 'GRID') {
+                const sideLen = R * 1.32 * Math.SQRT2;
+                cobbleGeo = new THREE.PlaneGeometry(sideLen, sideLen, 1, 1);
                 cobbleGeo.rotateX(-Math.PI * 0.5);
+            } else {
+                const sides = (modeUpper === 'CYRODIIL' && R >= 140) ? 12 : 8;
+                cobbleGeo = new THREE.CircleGeometry(R, sides);
+                cobbleGeo.rotateX(-Math.PI * 0.5);
+                cobbleGeo.rotateY(Math.PI / sides);
             }
             const cobbleDisc = new THREE.Mesh(
                 cobbleGeo,
@@ -395,8 +403,8 @@ const World3D = {
             g.add(cobbleDisc);
             this.villageGroundMeshes.push(cobbleDisc);
 
-            if (slug && layoutCfgs[slug] && this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
-                const layout = VillageLayoutEngine.generate(layoutCfgs[slug]);
+            if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
+                const layout = VillageLayoutEngine.generate(cfg);
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, { lod: isCap ? 'TACTICAL' : 'LOW' });
                 g.add(instCity);
                 mono = getProto('runic_waypoint_obelisk', 'HERO');
