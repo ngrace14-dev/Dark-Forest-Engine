@@ -4,7 +4,7 @@ export const PRODUCTION_STATUS = {
   "betaLocked": true,
   "activeTarget": "beta_monolith",
   "activeCount": 1,
-  "sunsetCount": 11,
+  "sunsetCount": 12,
   "note": "Official July Beta Push lockdown — all production focus invested in Beta Monolith; all other standalone games sunset."
 };
 export const MONOLITH_CATALOG = [
@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "6ebb1dea438a245a",
+    "stateSignature": "35e8e09227c96119",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -102,7 +102,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "845366d5717acc0e",
+    "stateSignature": "e839521582af52b1",
     "exportFile": "kinematics_lab.html"
   },
   {
@@ -153,6 +153,19 @@ export const MONOLITH_CATALOG = [
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
     "stateSignature": "2ca0bf2198d9947f",
     "exportFile": "terrain_forge.html"
+  },
+  {
+    "id": "traffic_studio",
+    "title": "TRAFFIC.STUDIO — Autonomous Spline & On-Foot AI Engine",
+    "shortTitle": "TRAFFIC.STUDIO",
+    "genre": "Autonomous Vehicle Spline & On-Foot Pedestrian AI Laboratory",
+    "version": "1.0.0",
+    "status": "SUNSET",
+    "sunset": true,
+    "sunsetReason": "Standalone TRAFFIC.STUDIO pathing lab (integrated into Beta Monolith NavigationAgendaSystem & launched from Beta Settings).",
+    "stateSignature": "ce46fdf125be372c",
+    "exportFile": "traffic_studio.html",
+    "rosterHidden": true
   }
 ];
 if (typeof window !== "undefined") { window.PRODUCTION_STATUS = PRODUCTION_STATUS; window.MONOLITH_CATALOG = MONOLITH_CATALOG; }

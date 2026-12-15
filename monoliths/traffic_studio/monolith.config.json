@@ -1,0 +1,20 @@
+{
+  "id": "traffic_studio",
+  "title": "TRAFFIC.STUDIO — Autonomous Spline & On-Foot AI Engine",
+  "shortTitle": "TRAFFIC.STUDIO",
+  "genre": "Autonomous Vehicle Spline & On-Foot Pedestrian AI Laboratory",
+  "version": "1.0.0",
+  "status": "SUNSET",
+  "sunset": true,
+  "sunsetReason": "Standalone TRAFFIC.STUDIO pathing lab (integrated into Beta Monolith NavigationAgendaSystem & launched from Beta Settings).",
+  "rosterHidden": true,
+  "bundleThree": true,
+  "sharedRenderCore": true,
+  "bundleInfoEconomy": true,
+  "engineBridge": "SplinePathingEngine (src/systems/spline_pathing_engine.js)",
+  "modules": [
+    { "file": "01_state_and_builders.js", "summary": "Studio state, X-Ray vehicle builder, On-Foot pedestrian rig, radar cones & spline ribbons" },
+    { "file": "02_modes_and_onfoot.js", "summary": "Modes 01-05 (Spline/Junction/Temper/Ring LOD/Rush Hour) + Mode 06 (On-Foot Crosswalk & Scurry AI)" },
+    { "file": "03_ui_and_loop.js", "summary": "HUD leader lines, 3D telemetry labels, inspector controls, orbit camera & 60fps loop" }
+  ]
+}

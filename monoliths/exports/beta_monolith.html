@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 6ebb1dea438a245a
+STATE_SIGNATURE: 35e8e09227c96119
 MODULES:
   - 00_three_offline_bundle.js   | L0238..L80947 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80949..L93690 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
   - 00_shared_render_core.js     | L93692..L101583 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
   - 00_procedural_assets_bundle.js | L101585..L112529 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L112531..L114051 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L114053..L114278 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L114280..L114494 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L114496..L114638 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L114640..L115023 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L115025..L115272 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L115274..L115527 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L115529..L116007 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L116009..L116356 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L116358..L116515 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L116517..L118040 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L118042..L119252 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L119254..L119698 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_info_economy_bundle.js    | L112531..L114458 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L114460..L114685 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L114687..L114901 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L114903..L115080 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L115082..L115465 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L115467..L115714 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L115716..L115969 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L115971..L116449 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L116451..L116826 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L116828..L116985 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L116987..L118535 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L118537..L119754 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L119756..L120211 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -100481,7 +100481,7 @@ function createKinematicsController(THREE, opts = {}) {
             if (Math.hypot(dx, dz) > 4.0) ctrl.snapTo(externalPos.x, externalPos.z, externalYaw ?? state.yaw);
             state.vel.lerp(new THREE.Vector3((externalPos.x - state.pos.x) / clampedDt, 0, (externalPos.z - state.pos.z) / clampedDt), moveAlpha);
             state.pos.set(externalPos.x, 0, externalPos.z);
-            if (externalYaw !== null && externalYaw !== undefined) {
+            if (externalYaw !== null && externalYaw !== undefined && !state.dodge.active && !(combo.active && combo.kind === 'sword_chain' && combo.step === 3)) {
                 state.yawVel = kNormalizeAngle(externalYaw - state.yaw) / clampedDt;
                 state.yaw = externalYaw;
             }
@@ -114044,10 +114044,417 @@ return { CANONICAL_TRADE_CORRIDORS, ADVENTURER_ROAM_PARTIES, CaravanLogisticsEng
 })();
 const { CANONICAL_TRADE_CORRIDORS, ADVENTURER_ROAM_PARTIES } = _cMod;
 const CaravanLogisticsEngine = _cMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+const _pMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - Autonomous Spline Pathing, Speed-Scan Radar & On-Foot AI
+// File: src/systems/spline_pathing_engine.js
+// Headless-capable (Zero DOM / Zero Three.js dependencies)
+// ============================================================================
+
+const TEMPER_PROFILES = Object.freeze({
+    IMPATIENT_COURIER: {
+        id: 'IMPATIENT_COURIER',
+        label: 'Impatient Courier',
+        locomotionMode: 'VEHICLE_CART',
+        gapThresholdM: 12,
+        brakeDistanceM: 14,
+        scanRange: 13.5,
+        scanHalfFov: 0.62,
+        passAggression: 1.30,
+        scurryMult: 1.35,
+        sidewalkBias: 0.0
+    },
+    CAUTIOUS_HAULER: {
+        id: 'CAUTIOUS_HAULER',
+        label: 'Cautious Hauler',
+        locomotionMode: 'VEHICLE_CART',
+        gapThresholdM: 28,
+        brakeDistanceM: 38,
+        scanRange: 22.0,
+        scanHalfFov: 0.56,
+        passAggression: 0.72,
+        scurryMult: 0.90,
+        sidewalkBias: 0.0
+    },
+    DISCIPLINED_WATCH: {
+        id: 'DISCIPLINED_WATCH',
+        label: 'Disciplined Watch',
+        locomotionMode: 'ON_FOOT',
+        gapThresholdM: 9,
+        brakeDistanceM: 7,
+        scanRange: 8.5,
+        scanHalfFov: 0.78,
+        passAggression: 1.10,
+        scurryMult: 1.18,
+        sidewalkBias: 0.35
+    },
+    CAUTIOUS_PEDESTRIAN: {
+        id: 'CAUTIOUS_PEDESTRIAN',
+        label: 'Cautious Pedestrian',
+        locomotionMode: 'ON_FOOT',
+        gapThresholdM: 14,
+        brakeDistanceM: 10,
+        scanRange: 9.5,
+        scanHalfFov: 0.88,
+        passAggression: 0.85,
+        scurryMult: 1.45,
+        sidewalkBias: 0.85
+    }
+});
+
+function normalizeAngleRad(a) {
+    let x = a;
+    while (x > Math.PI) x -= Math.PI * 2;
+    while (x < -Math.PI) x += Math.PI * 2;
+    return x;
+}
+
+function catmullRomScalar(p0, p1, p2, p3, t) {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return 0.5 * (
+        (2 * p1) +
+        (-p0 + p2) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+    );
+}
+
+function createCatmullRomSampler(points = []) {
+    const pts = points.map(p => ({ x: Number(p.x || 0), z: Number(p.z || 0) }));
+    if (pts.length === 0) return { getPoint: () => ({ x: 0, z: 0 }), getTangent: () => ({ x: 0, z: 1 }), length: 0 };
+    if (pts.length === 1) return { getPoint: () => ({ ...pts[0] }), getTangent: () => ({ x: 0, z: 1 }), length: 0 };
+
+    const segCount = pts.length - 1;
+    let approxLen = 0;
+    for (let i = 0; i < segCount; i++) {
+        approxLen += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z);
+    }
+
+    const getPoint = (uRaw) => {
+        const u = Math.max(0, Math.min(1, uRaw));
+        if (u === 1) return { ...pts[pts.length - 1] };
+        const scaled = u * segCount;
+        const seg = Math.min(segCount - 1, Math.floor(scaled));
+        const localT = scaled - seg;
+        const p0 = pts[Math.max(0, seg - 1)];
+        const p1 = pts[seg];
+        const p2 = pts[Math.min(pts.length - 1, seg + 1)];
+        const p3 = pts[Math.min(pts.length - 1, seg + 2)];
+        return {
+            x: catmullRomScalar(p0.x, p1.x, p2.x, p3.x, localT),
+            z: catmullRomScalar(p0.z, p1.z, p2.z, p3.z, localT)
+        };
+    };
+
+    const getTangent = (uRaw) => {
+        const eps = 0.005;
+        const a = getPoint(Math.max(0, Math.min(1, uRaw - eps)));
+        const b = getPoint(Math.max(0, Math.min(1, uRaw + eps)));
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const len = Math.hypot(dx, dz) || 1;
+        return { x: dx / len, z: dz / len };
+    };
+
+    return { points: pts, length: approxLen, getPoint, getTangent };
+}
+
+function buildBypassSpline(startPos, heading, obstaclePos, lateralShift = 2.6, passSpan = 6.5) {
+    const fwdX = Math.sin(heading), fwdZ = Math.cos(heading);
+    const rightX = Math.cos(heading), rightZ = -Math.sin(heading);
+    const relObsX = obstaclePos.x - startPos.x, relObsZ = obstaclePos.z - startPos.z;
+    const along = Math.max(2.0, relObsX * fwdX + relObsZ * fwdZ);
+    const sideDot = relObsX * rightX + relObsZ * rightZ;
+    const dirSign = sideDot >= 0 ? -1 : 1;
+    const shift = Math.abs(lateralShift) * dirSign;
+
+    const pt = (fDist, sDist) => ({
+        x: startPos.x + fwdX * fDist + rightX * sDist,
+        z: startPos.z + fwdZ * fDist + rightZ * sDist
+    });
+
+    const curve = createCatmullRomSampler([
+        pt(0, 0),
+        pt(along * 0.45, shift * 0.55),
+        pt(along, shift),
+        pt(along + passSpan * 0.55, shift * 0.55),
+        pt(along + passSpan, 0),
+        pt(along + passSpan + 2.5, 0)
+    ]);
+
+    return { curve, dirSign, lateralShift: shift, duration: Math.max(0.8, curve.length / 4.2) };
+}
+
+function scanRadarCone(scanner, candidates = [], opts = {}) {
+    const heading = Number(scanner.heading || 0) + Number(opts.headingOffset || 0);
+    const range = Number(opts.range ?? 12.0);
+    const halfFov = Number(opts.halfFov ?? (Math.PI * 0.25));
+    const minClosingSpeed = Number(opts.minClosingSpeed ?? -999);
+    const fwdX = Math.sin(heading);
+    const fwdZ = Math.cos(heading);
+
+    let blocked = false, threat = null, minDistance = Infinity, minTTC = Infinity;
+
+    for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i];
+        if (!c || c.id === scanner.id || c.isKO || c.containedIn) continue;
+        const dx = c.x - scanner.x, dz = c.z - scanner.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.001 || dist > range) continue;
+
+        const dirX = dx / dist, dirZ = dz / dist;
+        const dot = Math.max(-1, Math.min(1, dirX * fwdX + dirZ * fwdZ));
+        if (Math.acos(dot) > halfFov) continue;
+
+        const cSpd = c.isMoving ? Number(c.speed || 0) : 0;
+        const cHead = Number(c.heading || 0);
+        const cvx = Math.sin(cHead) * cSpd, cvz = Math.cos(cHead) * cSpd;
+        const svx = Math.sin(scanner.heading || 0) * Number(scanner.speed || 0);
+        const svz = Math.cos(scanner.heading || 0) * Number(scanner.speed || 0);
+        const closing = ((svx - cvx) * dirX + (svz - cvz) * dirZ);
+        if (closing < minClosingSpeed) continue;
+
+        const ttc = closing > 0.1 ? dist / closing : Infinity;
+        blocked = true;
+        if (dist < minDistance) { minDistance = dist; threat = c; }
+        if (ttc < minTTC) minTTC = ttc;
+    }
+
+    return { blocked, status: blocked ? 'RED' : 'GREEN', threat, minDistance, minTTC };
+}
+
+function resolveTemperProfile(actor) {
+    if (!actor) return TEMPER_PROFILES.CAUTIOUS_PEDESTRIAN;
+    if (actor.temperProfile && TEMPER_PROFILES[actor.temperProfile]) return TEMPER_PROFILES[actor.temperProfile];
+    const role = String(actor.role || '').toUpperCase();
+    if (role === 'CARAVAN') return TEMPER_PROFILES.CAUTIOUS_HAULER;
+    if (role === 'EMISSARY') return TEMPER_PROFILES.IMPATIENT_COURIER;
+    if (role === 'GUARD') return TEMPER_PROFILES.DISCIPLINED_WATCH;
+    return TEMPER_PROFILES.CAUTIOUS_PEDESTRIAN;
+}
+
+function evaluateJunctionGap(agent, oncomingTraffic = [], opts = {}) {
+    const profile = opts.profile || resolveTemperProfile(agent);
+    const requiredGap = Number(opts.gapThresholdM ?? profile.gapThresholdM ?? 14);
+    const scan = scanRadarCone(agent, oncomingTraffic, {
+        headingOffset: opts.headingOffset ?? 0,
+        range: Math.max(requiredGap, opts.range ?? 20),
+        halfFov: opts.halfFov ?? 0.58
+    });
+    const safeToTurn = !scan.blocked || scan.minDistance >= requiredGap;
+    return { safeToTurn, status: safeToTurn ? 'GREEN' : 'RED', nearestConflictDist: scan.minDistance, requiredGap, threat: scan.threat };
+}
+
+
+function evaluateOnFootNavigation(actor, nearbyActors = [], player = null, desiredHeading = 0, baseSpeed = 1.85, opts = {}) {
+    const profile = resolveTemperProfile(actor);
+    const checkList = player
+        ? [...nearbyActors, { id: '__player__', x: player.x, z: player.z, heading: player.heading || 0, speed: player.speed || 0, isMoving: Boolean(player.isMoving), locomotionMode: 'ON_FOOT' }]
+        : nearbyActors;
+
+    const fastThreats = checkList.filter(o => o && o.id !== actor.id && !o.isKO && !o.containedIn && ((o.role === 'CARAVAN' || o.locomotionMode === 'VEHICLE_CART') || (o.speed || 0) >= 6.0));
+    const fwdX = Math.sin(desiredHeading), fwdZ = Math.cos(desiredHeading);
+    const rightX = Math.cos(desiredHeading), rightZ = -Math.sin(desiredHeading);
+
+    let crosswalkHold = false, scurryDir = 0, scurryUrgency = 0;
+
+    for (let i = 0; i < fastThreats.length; i++) {
+        const v = fastThreats[i];
+        const dx = v.x - actor.x, dz = v.z - actor.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > profile.scanRange) continue;
+
+        const aheadDot = (dx * fwdX + dz * fwdZ) / Math.max(0.001, dist);
+        const vFwdX = Math.sin(v.heading || 0), vFwdZ = Math.cos(v.heading || 0);
+        const toActorX = actor.x - v.x, toActorZ = actor.z - v.z;
+        const vApproach = (toActorX * vFwdX + toActorZ * vFwdZ) / Math.max(0.001, dist);
+
+        if (vApproach > 0.35 && dist < Math.max(6.5, profile.gapThresholdM * 0.65)) {
+            const sideProj = toActorX * (-vFwdZ) + toActorZ * vFwdX;
+            if (Math.abs(sideProj) >= 2.2 && Math.abs(sideProj) <= 4.5 && aheadDot > 0.2) {
+                crosswalkHold = true;
+            } else if (Math.abs(sideProj) < 2.2) {
+                scurryDir = sideProj >= 0 ? 1 : -1;
+                scurryUrgency = Math.max(scurryUrgency, 1.0 - dist / profile.scanRange);
+            }
+        }
+    }
+
+    let sepX = 0, sepZ = 0;
+    const personalSpace = Number(opts.personalSpace ?? 1.65);
+    for (let i = 0; i < nearbyActors.length; i++) {
+        const other = nearbyActors[i];
+        if (!other || other.id === actor.id || other.isKO || other.containedIn) continue;
+        const dx = actor.x - other.x, dz = actor.z - other.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.001 && dist < personalSpace) {
+            const push = (personalSpace - dist) / personalSpace;
+            sepX += (dx / dist) * push;
+            sepZ += (dz / dist) * push;
+        }
+    }
+
+    if (crosswalkHold) {
+        return { pathState: 'CROSSWALK_WAIT', shouldPause: true, speed: 0, heading: desiredHeading, steerAngle: 0, scurryActive: false };
+    }
+
+    let vx = fwdX * baseSpeed + sepX * 1.45, vz = fwdZ * baseSpeed + sepZ * 1.45;
+    let pathState = (Math.hypot(sepX, sepZ) > 0.15) ? 'SOCIAL_SEPARATE' : 'ON_FOOT_CRUISE';
+    let scurryActive = false;
+
+    if (scurryDir !== 0) {
+        scurryActive = true;
+        pathState = 'SCURRY_EVADE';
+        const evadePush = baseSpeed * profile.scurryMult * (0.75 + scurryUrgency);
+        vx += rightX * scurryDir * evadePush;
+        vz += rightZ * scurryDir * evadePush;
+    }
+
+    const finalHeading = Math.atan2(vx, vz);
+    const steerAngle = Math.max(-0.65, Math.min(0.65, normalizeAngleRad(finalHeading - desiredHeading)));
+    const finalSpeed = Math.min(baseSpeed * profile.scurryMult, Math.hypot(vx, vz));
+    return { pathState, shouldPause: false, speed: finalSpeed, heading: finalHeading, steerAngle, scurryActive };
+}
+
+const SplinePathingEngine = {
+    TEMPER_PROFILES,
+    DEFAULT_LOCAL_RING_RADIUS: 115,
+
+    resolveTemperProfile,
+    createCatmullRomSampler,
+    buildBypassSpline,
+    scanRadarCone,
+    evaluateJunctionGap,
+    evaluateOnFootNavigation,
+
+    partitionLocalRingLOD(actors = [], playerX = 0, playerZ = 0, ringRadius = 115) {
+        let fullPhys = 0, macroRail = 0;
+        const r2 = ringRadius * ringRadius;
+        for (let i = 0; i < actors.length; i++) {
+            const a = actors[i];
+            if (!a || a.isKO || a.containedIn) continue;
+            const dx = a.x - playerX, dz = a.z - playerZ;
+            if (dx * dx + dz * dz <= r2) fullPhys++;
+            else macroRail++;
+        }
+        const total = Math.max(1, fullPhys + macroRail);
+        return { fullPhys, macroRail, cpuSavedPct: Math.round((macroRail / total) * 82) };
+    },
+
+    stepAgent(actor, tx, tz, baseSpeed, dt, context = {}) {
+        const dx = tx - actor.x, dz = tz - actor.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= 0.75) {
+            actor.isMoving = false; actor.steerAngle = 0; actor.pathState = 'AT_TARGET';
+            return { moved: false, lodMode: actor.lodMode || 'MACRO_RAIL', pathState: 'AT_TARGET' };
+        }
+
+        const profile = resolveTemperProfile(actor);
+        actor.temperProfile = profile.id;
+        actor.locomotionMode = actor.locomotionMode || profile.locomotionMode;
+
+        const playerX = Number(context.playerX ?? 0);
+        const playerZ = Number(context.playerZ ?? 0);
+        const ringRadius = Number(context.localRingRadius ?? this.DEFAULT_LOCAL_RING_RADIUS);
+        const distToPlayer = Math.hypot(actor.x - playerX, actor.z - playerZ);
+        const inLocalRing = context.forceFullPhysics ? true : (distToPlayer <= ringRadius);
+        const desiredHeading = Math.atan2(dx, dz);
+
+        if (!inLocalRing) {
+            const step = Math.min(dist, baseSpeed * dt);
+            actor.x += (dx / dist) * step; actor.z += (dz / dist) * step;
+            actor.heading = desiredHeading; actor.steerAngle = 0; actor.isMoving = true;
+            actor.lodMode = 'MACRO_RAIL'; actor.pathState = 'MACRO_RAIL';
+            return { moved: true, lodMode: 'MACRO_RAIL', pathState: 'MACRO_RAIL' };
+        }
+
+        actor.lodMode = 'FULL_PHYS';
+        const neighbors = context.neighbors || [];
+
+        if (actor._bypassSpline && actor._bypassSpline.progress < 1) {
+            actor._bypassSpline.progress = Math.min(1, actor._bypassSpline.progress + dt / Math.max(0.25, actor._bypassSpline.duration));
+            const u = actor._bypassSpline.progress;
+            const pt = actor._bypassSpline.curve.getPoint(u);
+            const tan = actor._bypassSpline.curve.getTangent(u);
+            const nextTan = actor._bypassSpline.curve.getTangent(Math.min(1, u + 0.05));
+            const h0 = Math.atan2(tan.x, tan.z), h1 = Math.atan2(nextTan.x, nextTan.z);
+            actor.x = pt.x; actor.z = pt.z; actor.heading = h0;
+            actor.steerAngle = Math.max(-0.55, Math.min(0.55, normalizeAngleRad(h1 - h0) * 4.2));
+            actor.isMoving = true; actor.pathState = 'BYPASS_SPLINE';
+            if (u >= 1) actor._bypassSpline = null;
+            return { moved: true, lodMode: 'FULL_PHYS', pathState: 'BYPASS_SPLINE', steerAngle: actor.steerAngle };
+        }
+
+        if (actor.locomotionMode === 'VEHICLE_CART') {
+            const fwdScan = scanRadarCone(
+                { id: actor.id, x: actor.x, z: actor.z, heading: desiredHeading, speed: baseSpeed },
+                neighbors,
+                { range: Math.min(profile.brakeDistanceM, 14), halfFov: 0.36 }
+            );
+
+            if (fwdScan.blocked && fwdScan.threat) {
+                const rightX = Math.cos(desiredHeading), rightZ = -Math.sin(desiredHeading);
+                const sideDot = (fwdScan.threat.x - actor.x) * rightX + (fwdScan.threat.z - actor.z) * rightZ;
+                const passSideSign = sideDot >= 0 ? -1 : 1;
+                const passScan = scanRadarCone(
+                    { id: actor.id, x: actor.x, z: actor.z, heading: desiredHeading, speed: baseSpeed },
+                    neighbors,
+                    { headingOffset: passSideSign * Math.PI * 0.76, range: profile.scanRange, halfFov: Math.max(0.68, profile.scanHalfFov) }
+                );
+                if (passScan.blocked && passScan.minDistance < profile.gapThresholdM) {
+                    actor.isMoving = false; actor.steerAngle = 0; actor.heading = desiredHeading;
+                    actor.pathState = 'SCAN_HOLD';
+                    return { moved: false, lodMode: 'FULL_PHYS', pathState: 'SCAN_HOLD', scan: passScan };
+                }
+
+                actor._bypassSpline = buildBypassSpline({ x: actor.x, z: actor.z }, desiredHeading, fwdScan.threat, 2.6 * profile.passAggression, 6.8);
+                actor._bypassSpline.progress = Math.min(1, dt / Math.max(0.25, actor._bypassSpline.duration));
+                const pt = actor._bypassSpline.curve.getPoint(actor._bypassSpline.progress);
+                const tan = actor._bypassSpline.curve.getTangent(actor._bypassSpline.progress);
+                actor.x = pt.x; actor.z = pt.z; actor.heading = Math.atan2(tan.x, tan.z);
+                actor.isMoving = true; actor.pathState = 'BYPASS_SPLINE';
+                return { moved: true, lodMode: 'FULL_PHYS', pathState: 'BYPASS_SPLINE' };
+            }
+
+            const step = Math.min(dist, baseSpeed * dt);
+            const hDiff = normalizeAngleRad(desiredHeading - (actor.heading ?? desiredHeading));
+            actor.steerAngle = Math.max(-0.52, Math.min(0.52, hDiff));
+            actor.heading = normalizeAngleRad((actor.heading ?? desiredHeading) + hDiff * Math.min(1, dt * 8));
+            actor.x += (dx / dist) * step; actor.z += (dz / dist) * step;
+            actor.isMoving = true; actor.pathState = 'SPLINE_CRUISE';
+            return { moved: true, lodMode: 'FULL_PHYS', pathState: 'SPLINE_CRUISE' };
+        }
+
+        const foot = evaluateOnFootNavigation(actor, neighbors, context.playerState || null, desiredHeading, baseSpeed, context);
+        if (foot.shouldPause) {
+            actor.isMoving = false; actor.steerAngle = 0; actor.heading = desiredHeading;
+            actor.pathState = foot.pathState;
+            return { moved: false, lodMode: 'FULL_PHYS', pathState: foot.pathState };
+        }
+
+        const step = Math.min(dist, foot.speed * dt);
+        actor.x += Math.sin(foot.heading) * step;
+        actor.z += Math.cos(foot.heading) * step;
+        actor.heading = foot.heading; actor.steerAngle = foot.steerAngle;
+        actor.isMoving = true; actor.pathState = foot.pathState;
+        return { moved: true, lodMode: 'FULL_PHYS', pathState: foot.pathState, steerAngle: foot.steerAngle };
+    }
+};
+
+const rootScope = typeof window !== 'undefined' ? window : globalThis;
+rootScope.SplinePathingEngine = SplinePathingEngine;
+
+
+return { TEMPER_PROFILES, normalizeAngleRad, createCatmullRomSampler, buildBypassSpline, scanRadarCone, resolveTemperProfile, evaluateJunctionGap, evaluateOnFootNavigation, SplinePathingEngine, default: SplinePathingEngine };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { TEMPER_PROFILES } = _pMod;
+const SplinePathingEngine = _pMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_codex_registries.js] — Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix ===
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
@@ -114580,7 +114987,42 @@ const BetaSFX = {
     blink() { this.tone(520, 0.07, 'sine', 0.09); this.later(() => this.tone(780, 0.09, 'sine', 0.06), 45); },
     carve() { this.tone(240, 0.12, 'sawtooth', 0.09); this.later(() => this.tone(480, 0.14, 'triangle', 0.08), 60); },
     shift() { this.tone(110, 0.35, 'sawtooth', 0.11); this.later(() => this.tone(82, 0.45, 'sine', 0.1), 120); },
-    coin() { this.tone(660, 0.06, 'square', 0.06); this.later(() => this.tone(880, 0.08, 'square', 0.06), 55); }
+    coin() { this.tone(660, 0.06, 'square', 0.06); this.later(() => this.tone(880, 0.08, 'square', 0.06), 55); },
+    playSwing(pitch = 1.0, juicySwipe = true) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(240 * pitch, now); osc.frequency.exponentialRampToValueAtTime(75 * pitch, now + 0.15);
+        gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.16);
+        if (juicySwipe) {
+            const dur = 0.16, len = Math.floor(this.ctx.sampleRate * dur), buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin((i / len) * Math.PI), 1.4);
+            const src = this.ctx.createBufferSource(); src.buffer = buf;
+            const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(650 * pitch, now); bp.frequency.exponentialRampToValueAtTime(2500 * pitch, now + dur * 0.65);
+            const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.20, now); ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            src.connect(bp).connect(ng).connect(this.ctx.destination); src.start(now);
+        }
+    },
+    playWhack(weight = 1.05) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(190 / Math.sqrt(weight), now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.13);
+        gain.gain.setValueAtTime(0.36, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.15);
+        const len = Math.floor(this.ctx.sampleRate * 0.06), buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+        const noise = this.ctx.createBufferSource(); noise.buffer = buf;
+        const filter = this.ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1400;
+        const nGain = this.ctx.createGain(); nGain.gain.value = 0.28;
+        noise.connect(filter).connect(nGain).connect(this.ctx.destination); noise.start(now);
+    }
 };
 
 const FX_SETTINGS_DEFAULT = Object.freeze({ ...GameState.fxSettings });
@@ -116013,6 +116455,7 @@ const NavigationAgendaSystem = {
     deliveriesCount: 0,
     npcTradesCount: 0,
     snitchCount: 0,
+    lodStats: { fullPhys: 0, macroRail: 0, cpuSavedPct: 0 },
 
     logFeed(msg) {
         this.worldFeed.unshift(`[D${GameState.day} ${Math.floor(GameState.clock)}:00] ${msg}`);
@@ -116065,6 +116508,12 @@ const NavigationAgendaSystem = {
             if (a.pauseTimer === undefined) a.pauseTimer = (idx % 5) * 0.45;
             if (a.wpIdx === undefined) a.wpIdx = idx % 4;
             if (a.heading === undefined) a.heading = (idx * 1.1) % (Math.PI * 2);
+            if (!a.locomotionMode) a.locomotionMode = a.role === 'CARAVAN' ? 'VEHICLE_CART' : 'ON_FOOT';
+            if (!a.temperProfile) {
+                a.temperProfile = a.role === 'CARAVAN' ? 'CAUTIOUS_HAULER'
+                    : (a.role === 'EMISSARY' ? 'IMPATIENT_COURIER'
+                        : (a.role === 'GUARD' ? 'DISCIPLINED_WATCH' : 'CAUTIOUS_PEDESTRIAN'));
+            }
             if (!a.waypoints && a.settlementX !== undefined && !a.route) {
                 const sx = a.settlementX, sz = a.settlementZ;
                 const R = a.settlementRadius || 52;
@@ -116153,7 +116602,18 @@ const NavigationAgendaSystem = {
     stepAgendas(dt, playerX, playerZ) {
         const events = [];
         const hr = GameState.clock % 24;
-        for (const a of WorldNodesSystem.actors) {
+        const activeActors = WorldNodesSystem.actors;
+        const playerState = {
+            x: playerX,
+            z: playerZ,
+            heading: GameState.heading || 0,
+            speed: GameState._moving ? (GameState._sprinting ? 16.6 : 9.5) : 0,
+            isMoving: Boolean(GameState._moving)
+        };
+        if (typeof SplinePathingEngine !== 'undefined') {
+            this.lodStats = SplinePathingEngine.partitionLocalRingLOD(activeActors, playerX, playerZ, 115);
+        }
+        for (const a of activeActors) {
             if (a.shadeCooldown > 0) a.shadeCooldown = Math.max(0, a.shadeCooldown - dt);
             if (a.tradeCooldown > 0) a.tradeCooldown = Math.max(0, a.tradeCooldown - dt);
             if (a.containedIn || a.carriedBy === 'player') { a.isMoving = false; continue; }
@@ -116252,15 +116712,25 @@ const NavigationAgendaSystem = {
                 }
             }
 
-            const dx = tx - a.x, dz = tz - a.z, dist = Math.hypot(dx, dz);
-            if (dist > 0.75) {
-                const step = Math.min(dist, spd * dt);
-                a.x += (dx / dist) * step;
-                a.z += (dz / dist) * step;
-                a.heading = Math.atan2(dx, dz);
-                a.isMoving = true;
+            if (typeof SplinePathingEngine !== 'undefined') {
+                SplinePathingEngine.stepAgent(a, tx, tz, spd, dt, {
+                    playerX,
+                    playerZ,
+                    playerState,
+                    neighbors: activeActors,
+                    localRingRadius: 115
+                });
             } else {
-                a.isMoving = false;
+                const dx = tx - a.x, dz = tz - a.z, dist = Math.hypot(dx, dz);
+                if (dist > 0.75) {
+                    const step = Math.min(dist, spd * dt);
+                    a.x += (dx / dist) * step;
+                    a.z += (dz / dist) * step;
+                    a.heading = Math.atan2(dx, dz);
+                    a.isMoving = true;
+                } else {
+                    a.isMoving = false;
+                }
             }
         }
         return events;
@@ -117437,15 +117907,23 @@ const World3D = {
     },
 
     triggerPlayerAttack() {
-        if (this.playerKinematics) this.playerKinematics.triggerAction();
+        let comboStep = 1;
+        if (this.playerKinematics) {
+            this.playerKinematics.triggerAction();
+            comboStep = this.playerKinematics.state?.combo?.step || 1;
+        }
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        if (typeof BetaSFX !== 'undefined' && BetaSFX.playSwing) {
+            BetaSFX.playSwing(comboStep === 3 ? 0.88 : (comboStep === 2 ? 1.18 : 1.05), !fx || (fx.enabled && fx.swipeEnabled));
+        }
         if (this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
             CombatVfxEngine.triggerSwipe(this._swipeRig, {
                 worldPos: { x: GameState.x, y: gy, z: GameState.z },
                 yaw: GameState.heading,
-                reach: 1.15 * (fx?.effectScale ?? 1.0),
-                swingDur: 0.24,
+                reach: (comboStep === 3 ? 1.45 : 1.15) * (fx?.effectScale ?? 1.0),
+                arcRad: comboStep === 3 ? 2.6 : 1.55,
+                swingDur: comboStep === 3 ? 0.36 : 0.24,
                 lingerDur: 0.18
             });
         }
@@ -117490,6 +117968,12 @@ const World3D = {
 
         this._shockwaves = [];
         this._lightningBolts = [];
+        const swirlGeo = new THREE.RingGeometry(0.38, 0.56, 32, 1, 0, Math.PI * 1.45);
+        swirlGeo.rotateX(-Math.PI / 2);
+        this._dodgeSwirlMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+        this._dodgeSwirlMesh = new THREE.Mesh(swirlGeo, this._dodgeSwirlMat);
+        this._dodgeSwirlMesh.visible = false;
+        this.scene.add(this._dodgeSwirlMesh);
         if (typeof CombatVfxEngine !== 'undefined') {
             this._swipeRig = CombatVfxEngine.createSwipeRig(THREE, this.scene, {
                 palette: GameState?.fxSettings?.swipePalette || 'gold',
@@ -117529,6 +118013,7 @@ const World3D = {
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
         const hitPos = { x: entity.x, y: 1.15, z: entity.z };
         this.triggerImpactVfx(hitPos, dmg);
+        if (typeof BetaSFX !== 'undefined' && BetaSFX.playWhack) BetaSFX.playWhack(dmg >= 50 ? 1.25 : 1.0);
         if (!fx || !fx.enabled) return;
         const mesh = isThreat ? this.threatMeshes?.[entity.id] : this.actorMeshes?.[entity.id];
         if (mesh && typeof CombatVfxEngine !== 'undefined') {
@@ -117640,6 +118125,16 @@ const World3D = {
 
         if (this._shakeIntensity > 0) {
             this._shakeIntensity = Math.max(0, this._shakeIntensity - dt * 0.95);
+        }
+        if (this._dodgeSwirlMesh && this._dodgeSwirlMat && this.playerKinematics?.state?.dodge) {
+            const dg = this.playerKinematics.state.dodge;
+            this._dodgeSwirlMesh.visible = active && fx.swirlEnabled !== false && dg.active && dg.swirlAlpha > 0.02;
+            if (this._dodgeSwirlMesh.visible) {
+                const pPos = this.playerKinematics.state.pelvisWorldPos || { x: GameState.x, y: 0.85, z: GameState.z };
+                this._dodgeSwirlMesh.position.set(pPos.x, pPos.y + 0.08, pPos.z);
+                this._dodgeSwirlMesh.rotation.y = dg.kind === 'back' ? this.playerKinematics.state.yaw + Math.PI * 0.28 : this.playerKinematics.state.yaw;
+                this._dodgeSwirlMat.opacity = dg.swirlAlpha;
+            }
         }
         if (typeof CombatVfxEngine !== 'undefined') {
             if (this._swipeRig) {
@@ -118225,7 +118720,10 @@ const BetaUI = {
             const feedCard = document.createElement('div');
             feedCard.className = 'sub-card';
             feedCard.style.marginTop = '8px';
-            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount})</div>` +
+            const lodTxt = NavigationAgendaSystem.lodStats
+                ? ` • Ring LOD: ${NavigationAgendaSystem.lodStats.fullPhys} Full / ${NavigationAgendaSystem.lodStats.macroRail} Macro (${NavigationAgendaSystem.lodStats.cpuSavedPct}% CPU Saved)`
+                : '';
+            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount}${lodTxt})</div>` +
                 (NavigationAgendaSystem.worldFeed.slice(0, 6).map(l => `<div style="font-size:11px; color:#cbd5e1;">${l}</div>`).join('') || '<div style="font-size:11px; color:#64748b;">Caravans patrolling roads...</div>');
             bodyEl.appendChild(feedCard);
         }
@@ -118995,6 +119493,10 @@ const BetaUI = {
         motionBtn.className = 'btn-ui';
         motionBtn.textContent = '🏃 MOTION.STUDIO';
         motionBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./motion_studio.html', '_blank'); };
+        const trafficBtn = document.createElement('button');
+        trafficBtn.className = 'btn-ui';
+        trafficBtn.textContent = '🚦 TRAFFIC.STUDIO';
+        trafficBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./traffic_studio.html', '_blank'); };
         const resetBtn = document.createElement('button');
         resetBtn.className = 'btn-ui crimson';
         resetBtn.textContent = 'RESET ALL DEFAULTS';
@@ -119004,7 +119506,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, studioBtn, motionBtn, resetBtn);
+        footRow.append(testBtn, studioBtn, motionBtn, trafficBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 
@@ -119441,6 +119943,17 @@ function bindBetaInputs() {
             .bindAction('KeyN', toggleSettingsModal)
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('KeyJ', handleBetaStrike)
+            .bindAction('KeyQ', () => {
+                const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+                if (pk?.triggerDodge) {
+                    const kind = pk.triggerDodge(0, 'auto', Boolean(keys['KeyS'] || keys['ArrowDown']));
+                    if (kind) BetaSFX.playSwing?.(1.35, true);
+                }
+            })
+            .bindAction('KeyH', () => {
+                const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+                if (pk?.triggerParry && pk.triggerParry()) BetaSFX.coin?.();
+            })
             .bindAction('KeyR', () => {
                 const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);

@@ -184,7 +184,10 @@ const BetaUI = {
             const feedCard = document.createElement('div');
             feedCard.className = 'sub-card';
             feedCard.style.marginTop = '8px';
-            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount})</div>` +
+            const lodTxt = NavigationAgendaSystem.lodStats
+                ? ` • Ring LOD: ${NavigationAgendaSystem.lodStats.fullPhys} Full / ${NavigationAgendaSystem.lodStats.macroRail} Macro (${NavigationAgendaSystem.lodStats.cpuSavedPct}% CPU Saved)`
+                : '';
+            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount}${lodTxt})</div>` +
                 (NavigationAgendaSystem.worldFeed.slice(0, 6).map(l => `<div style="font-size:11px; color:#cbd5e1;">${l}</div>`).join('') || '<div style="font-size:11px; color:#64748b;">Caravans patrolling roads...</div>');
             bodyEl.appendChild(feedCard);
         }
@@ -954,6 +957,10 @@ const BetaUI = {
         motionBtn.className = 'btn-ui';
         motionBtn.textContent = '🏃 MOTION.STUDIO';
         motionBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./motion_studio.html', '_blank'); };
+        const trafficBtn = document.createElement('button');
+        trafficBtn.className = 'btn-ui';
+        trafficBtn.textContent = '🚦 TRAFFIC.STUDIO';
+        trafficBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./traffic_studio.html', '_blank'); };
         const resetBtn = document.createElement('button');
         resetBtn.className = 'btn-ui crimson';
         resetBtn.textContent = 'RESET ALL DEFAULTS';
@@ -963,7 +970,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, studioBtn, motionBtn, resetBtn);
+        footRow.append(testBtn, studioBtn, motionBtn, trafficBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 

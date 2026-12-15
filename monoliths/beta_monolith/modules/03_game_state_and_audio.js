@@ -85,7 +85,42 @@ const BetaSFX = {
     blink() { this.tone(520, 0.07, 'sine', 0.09); this.later(() => this.tone(780, 0.09, 'sine', 0.06), 45); },
     carve() { this.tone(240, 0.12, 'sawtooth', 0.09); this.later(() => this.tone(480, 0.14, 'triangle', 0.08), 60); },
     shift() { this.tone(110, 0.35, 'sawtooth', 0.11); this.later(() => this.tone(82, 0.45, 'sine', 0.1), 120); },
-    coin() { this.tone(660, 0.06, 'square', 0.06); this.later(() => this.tone(880, 0.08, 'square', 0.06), 55); }
+    coin() { this.tone(660, 0.06, 'square', 0.06); this.later(() => this.tone(880, 0.08, 'square', 0.06), 55); },
+    playSwing(pitch = 1.0, juicySwipe = true) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(240 * pitch, now); osc.frequency.exponentialRampToValueAtTime(75 * pitch, now + 0.15);
+        gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.16);
+        if (juicySwipe) {
+            const dur = 0.16, len = Math.floor(this.ctx.sampleRate * dur), buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin((i / len) * Math.PI), 1.4);
+            const src = this.ctx.createBufferSource(); src.buffer = buf;
+            const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(650 * pitch, now); bp.frequency.exponentialRampToValueAtTime(2500 * pitch, now + dur * 0.65);
+            const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.20, now); ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            src.connect(bp).connect(ng).connect(this.ctx.destination); src.start(now);
+        }
+    },
+    playWhack(weight = 1.05) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(190 / Math.sqrt(weight), now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.13);
+        gain.gain.setValueAtTime(0.36, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.15);
+        const len = Math.floor(this.ctx.sampleRate * 0.06), buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+        const noise = this.ctx.createBufferSource(); noise.buffer = buf;
+        const filter = this.ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1400;
+        const nGain = this.ctx.createGain(); nGain.gain.value = 0.28;
+        noise.connect(filter).connect(nGain).connect(this.ctx.destination); noise.start(now);
+    }
 };
 
 const FX_SETTINGS_DEFAULT = Object.freeze({ ...GameState.fxSettings });

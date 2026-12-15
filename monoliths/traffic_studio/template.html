@@ -1,0 +1,83 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TRAFFIC.STUDIO — Autonomous Spline &amp; On-Foot AI Engine (Offline)</title>
+    <style>
+        :root { --bg-dark: #05090e; --panel-bg: rgba(9, 14, 21, 0.88); --border-subtle: rgba(255, 255, 255, 0.11); --cyan: #00f0b5; --lime: #d4ff00; --danger: #ff2e4c; --sky: #38bdf8; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg-dark); color: #e2e8f0; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; font-size: 12px; }
+        .font-mono-tech { font-family: 'JetBrains Mono', Consolas, monospace; }
+        #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; cursor: grab; }
+        #canvas-container:active { cursor: grabbing; }
+        .vignette-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(circle at 50% 48%, transparent 45%, rgba(3, 6, 10, 0.78) 100%); }
+        #hud-svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+        #hud-labels { position: fixed; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+        .glass-panel { background: var(--panel-bg); backdrop-filter: blur(16px); border: 1px solid var(--border-subtle); box-shadow: 0 12px 42px rgba(0, 0, 0, 0.65); border-radius: 14px; }
+        .btn { cursor: pointer; font-weight: 600; font-size: 11px; padding: 6px 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #cbd5e1; transition: 0.14s ease; white-space: nowrap; }
+        .btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+        .mode-btn.active { background: rgba(0, 240, 181, 0.16); color: var(--cyan); border-color: rgba(0, 240, 181, 0.55); box-shadow: 0 0 18px rgba(0, 240, 181, 0.15); }
+        .speed-btn.active { background: rgba(0, 240, 181, 0.2); color: var(--cyan); border-color: rgba(0, 240, 181, 0.45); font-weight: 700; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: rgba(255,255,255,0.14); border-radius: 999px; outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--cyan); border: 2px solid #05090e; cursor: pointer; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 99px; }
+        .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        @media (max-width: 768px) { #inspector-panel.collapsed { transform: translateY(calc(100% - 42px)); } }
+    </style>
+<body>
+    <div id="canvas-container"></div>
+    <div class="vignette-overlay"></div>
+    <svg id="hud-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="hud-labels"></div>
+    <header style="position:fixed;top:0;left:0;right:0;z-index:20;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;">
+        <div class="glass-panel" style="padding:7px 12px;display:flex;align-items:center;gap:10px;pointer-events:auto;">
+            <div style="width:9px;height:9px;border-radius:99px;background:#00f0b5;box-shadow:0 0 10px #00f0b5;"></div>
+            <div>
+                <div style="font-size:13px;font-weight:800;letter-spacing:0.06em;color:#fff;line-height:1;">TRAFFIC<span style="color:#00f0b5;">.STUDIO</span></div>
+                <div class="font-mono-tech" style="font-size:9px;color:#94a3b8;letter-spacing:0.12em;text-transform:uppercase;margin-top:2px;">Spline + On-Foot AI</div>
+            </div>
+            <div style="display:flex;gap:5px;margin-left:6px;">
+                <a href="./beta_monolith.html" class="btn" style="text-decoration:none;color:#6ee7b7;border-color:rgba(52,211,153,0.4);">⚔️ Engine</a>
+                <a href="./motion_studio.html" class="btn" style="text-decoration:none;color:#d4ff00;border-color:rgba(212,255,0,0.4);">🏃 Motion</a>
+            </div>
+        </div>
+        <nav class="glass-panel custom-scroll" style="padding:4px;display:flex;align-items:center;gap:4px;overflow-x:auto;max-width:100%;pointer-events:auto;">
+            <button data-mode="spline" class="btn mode-btn active"><span class="font-mono-tech" style="opacity:0.6;">01</span> Speed Scan &amp; Spline</button>
+            <button data-mode="junction" class="btn mode-btn"><span class="font-mono-tech" style="opacity:0.6;">02</span> Unprotected Left</button>
+            <button data-mode="temper" class="btn mode-btn"><span class="font-mono-tech" style="opacity:0.6;">03</span> Driver Temper</button>
+            <button data-mode="ring" class="btn mode-btn"><span class="font-mono-tech" style="opacity:0.6;">04</span> Local Ring LOD</button>
+            <button data-mode="rushhour" class="btn mode-btn"><span class="font-mono-tech" style="opacity:0.6;">05</span> Living Rush Hour</button>
+            <button data-mode="onfoot" class="btn mode-btn"><span class="font-mono-tech" style="opacity:0.6;">06</span> On-Foot AI</button>
+        </nav>
+    </header>
+    <div id="hero-banner" style="position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:20;pointer-events:none;">
+        <div id="hero-banner-box" class="glass-panel" style="padding:6px 14px;border-left:4px solid #00f0b5;display:flex;align-items:center;gap:8px;box-shadow:0 0 24px rgba(0,240,181,0.18);">
+            <span id="hero-banner-left" class="font-mono-tech" style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#00f0b5;">SPEED SCAN</span>
+            <span style="color:#64748b;">•</span>
+            <span id="hero-banner-right" class="font-mono-tech" style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#fff;">RED TO CLEAR</span>
+        </div>
+    </div>
+    <aside id="inspector-panel" class="glass-panel" style="position:fixed;top:82px;left:16px;width:min(calc(100vw - 32px),305px);max-height:calc(100vh - 150px);z-index:20;display:flex;flex-direction:column;overflow:hidden;transition:transform 0.25s ease;">
+        <button id="drawer-toggle" class="font-mono-tech" style="width:100%;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.04);border:0;border-bottom:1px solid rgba(255,255,255,0.1);color:#00f0b5;font-size:11px;font-weight:700;cursor:pointer;">
+            <span id="drawer-title">Simulation Controls</span>
+            <span id="drawer-chevron" style="color:#94a3b8;">▼</span>
+        </button>
+        <div id="inspector-content" class="custom-scroll" style="padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;"></div>
+    </aside>
+    <footer class="glass-panel custom-scroll" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:20;padding:6px 10px;display:flex;align-items:center;gap:6px;max-width:96vw;overflow-x:auto;">
+        <button id="btn-play-pause" class="btn"><span id="play-icon">❚❚</span> Live</button>
+        <button data-speed="0.25" class="btn speed-btn font-mono-tech">0.25x</button>
+        <button data-speed="0.5" class="btn speed-btn font-mono-tech">0.5x</button>
+        <button data-speed="1" class="btn speed-btn active font-mono-tech">1.0x</button>
+        <button id="btn-xray-toggle" class="btn font-mono-tech" style="color:#00f0b5;border-color:rgba(0,240,181,0.35);">X-Ray: ON</button>
+        <button id="btn-reset-cam" class="btn font-mono-tech">Reset Cam</button>
+    </footer>
+<!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>
+
+</head>

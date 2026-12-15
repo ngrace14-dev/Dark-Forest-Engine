@@ -217,10 +217,13 @@ function buildInfoEconomyChunk() {
         `const _cMod = ${wrapEsmToScopedExpr(path.join(sysDir, 'caravan_engine.js'))};`,
         'const { CANONICAL_TRADE_CORRIDORS, ADVENTURER_ROAM_PARTIES } = _cMod;',
         'const CaravanLogisticsEngine = _cMod.default;',
-        'return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };',
+        `const _pMod = ${wrapEsmToScopedExpr(path.join(sysDir, 'spline_pathing_engine.js'))};`,
+        'const { TEMPER_PROFILES } = _pMod;',
+        'const SplinePathingEngine = _pMod.default;',
+        'return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };',
         '})();',
-        'const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;',
-        'if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }',
+        'const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;',
+        'if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }',
         ''
     ];
     return lines.join('\n');

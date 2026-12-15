@@ -188,6 +188,17 @@ function bindBetaInputs() {
             .bindAction('KeyN', toggleSettingsModal)
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('KeyJ', handleBetaStrike)
+            .bindAction('KeyQ', () => {
+                const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+                if (pk?.triggerDodge) {
+                    const kind = pk.triggerDodge(0, 'auto', Boolean(keys['KeyS'] || keys['ArrowDown']));
+                    if (kind) BetaSFX.playSwing?.(1.35, true);
+                }
+            })
+            .bindAction('KeyH', () => {
+                const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+                if (pk?.triggerParry && pk.triggerParry()) BetaSFX.coin?.();
+            })
             .bindAction('KeyR', () => {
                 const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);

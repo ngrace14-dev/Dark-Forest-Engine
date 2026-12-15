@@ -5,6 +5,7 @@ const NavigationAgendaSystem = {
     deliveriesCount: 0,
     npcTradesCount: 0,
     snitchCount: 0,
+    lodStats: { fullPhys: 0, macroRail: 0, cpuSavedPct: 0 },
 
     logFeed(msg) {
         this.worldFeed.unshift(`[D${GameState.day} ${Math.floor(GameState.clock)}:00] ${msg}`);
@@ -57,6 +58,12 @@ const NavigationAgendaSystem = {
             if (a.pauseTimer === undefined) a.pauseTimer = (idx % 5) * 0.45;
             if (a.wpIdx === undefined) a.wpIdx = idx % 4;
             if (a.heading === undefined) a.heading = (idx * 1.1) % (Math.PI * 2);
+            if (!a.locomotionMode) a.locomotionMode = a.role === 'CARAVAN' ? 'VEHICLE_CART' : 'ON_FOOT';
+            if (!a.temperProfile) {
+                a.temperProfile = a.role === 'CARAVAN' ? 'CAUTIOUS_HAULER'
+                    : (a.role === 'EMISSARY' ? 'IMPATIENT_COURIER'
+                        : (a.role === 'GUARD' ? 'DISCIPLINED_WATCH' : 'CAUTIOUS_PEDESTRIAN'));
+            }
             if (!a.waypoints && a.settlementX !== undefined && !a.route) {
                 const sx = a.settlementX, sz = a.settlementZ;
                 const R = a.settlementRadius || 52;
@@ -145,7 +152,18 @@ const NavigationAgendaSystem = {
     stepAgendas(dt, playerX, playerZ) {
         const events = [];
         const hr = GameState.clock % 24;
-        for (const a of WorldNodesSystem.actors) {
+        const activeActors = WorldNodesSystem.actors;
+        const playerState = {
+            x: playerX,
+            z: playerZ,
+            heading: GameState.heading || 0,
+            speed: GameState._moving ? (GameState._sprinting ? 16.6 : 9.5) : 0,
+            isMoving: Boolean(GameState._moving)
+        };
+        if (typeof SplinePathingEngine !== 'undefined') {
+            this.lodStats = SplinePathingEngine.partitionLocalRingLOD(activeActors, playerX, playerZ, 115);
+        }
+        for (const a of activeActors) {
             if (a.shadeCooldown > 0) a.shadeCooldown = Math.max(0, a.shadeCooldown - dt);
             if (a.tradeCooldown > 0) a.tradeCooldown = Math.max(0, a.tradeCooldown - dt);
             if (a.containedIn || a.carriedBy === 'player') { a.isMoving = false; continue; }
@@ -244,15 +262,25 @@ const NavigationAgendaSystem = {
                 }
             }
 
-            const dx = tx - a.x, dz = tz - a.z, dist = Math.hypot(dx, dz);
-            if (dist > 0.75) {
-                const step = Math.min(dist, spd * dt);
-                a.x += (dx / dist) * step;
-                a.z += (dz / dist) * step;
-                a.heading = Math.atan2(dx, dz);
-                a.isMoving = true;
+            if (typeof SplinePathingEngine !== 'undefined') {
+                SplinePathingEngine.stepAgent(a, tx, tz, spd, dt, {
+                    playerX,
+                    playerZ,
+                    playerState,
+                    neighbors: activeActors,
+                    localRingRadius: 115
+                });
             } else {
-                a.isMoving = false;
+                const dx = tx - a.x, dz = tz - a.z, dist = Math.hypot(dx, dz);
+                if (dist > 0.75) {
+                    const step = Math.min(dist, spd * dt);
+                    a.x += (dx / dist) * step;
+                    a.z += (dz / dist) * step;
+                    a.heading = Math.atan2(dx, dz);
+                    a.isMoving = true;
+                } else {
+                    a.isMoving = false;
+                }
             }
         }
         return events;

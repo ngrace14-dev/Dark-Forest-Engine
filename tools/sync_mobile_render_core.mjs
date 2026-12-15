@@ -4,6 +4,8 @@ import path from 'node:path';
 const files = [
     'core/asset_registry.js',
     'render_core/index.js',
+    'render_core/combat_vfx.js',
+    'render_core/motion_blocks.js',
     'render_core/env_master_shaders.js',
     'render_core/kinematics/presets.js',
     'render_core/kinematics/glb_retargeter.js',
@@ -12,7 +14,8 @@ const files = [
     'render_core/kinematics/index.js',
     'render_core/kinematics/solver.js',
     'render_core/kinematics/maneuvers.js',
-    'render_core/kinematics/damage.js'
+    'render_core/kinematics/damage.js',
+    'systems/spline_pathing_engine.js'
 ];
 
 for (const rel of files) {

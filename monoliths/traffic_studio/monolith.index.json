@@ -1,0 +1,66 @@
+{
+  "monolithId": "traffic_studio",
+  "title": "TRAFFIC.STUDIO — Autonomous Spline & On-Foot AI Engine",
+  "version": "1.0.0",
+  "offlineFirst": true,
+  "engineBridge": "SplinePathingEngine (src/systems/spline_pathing_engine.js)",
+  "stateSignature": "ce46fdf125be372c",
+  "exportPath": "monoliths/exports/traffic_studio.html",
+  "totalExportLines": 91369,
+  "modules": [
+    {
+      "file": "node_modules/three/",
+      "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
+      "sourceLines": 80710,
+      "exportLineRange": [
+        97,
+        80806
+      ]
+    },
+    {
+      "file": "src/render_core/",
+      "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
+      "sourceLines": 7892,
+      "exportLineRange": [
+        80808,
+        88699
+      ]
+    },
+    {
+      "file": "src/systems/",
+      "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
+      "sourceLines": 1928,
+      "exportLineRange": [
+        88701,
+        90628
+      ]
+    },
+    {
+      "file": "modules/01_state_and_builders.js",
+      "summary": "Studio state, X-Ray vehicle builder, On-Foot pedestrian rig, radar cones & spline ribbons",
+      "sourceLines": 150,
+      "exportLineRange": [
+        90630,
+        90780
+      ]
+    },
+    {
+      "file": "modules/02_modes_and_onfoot.js",
+      "summary": "Modes 01-05 (Spline/Junction/Temper/Ring LOD/Rush Hour) + Mode 06 (On-Foot Crosswalk & Scurry AI)",
+      "sourceLines": 377,
+      "exportLineRange": [
+        90782,
+        91159
+      ]
+    },
+    {
+      "file": "modules/03_ui_and_loop.js",
+      "summary": "HUD leader lines, 3D telemetry labels, inspector controls, orbit camera & 60fps loop",
+      "sourceLines": 202,
+      "exportLineRange": [
+        91161,
+        91363
+      ]
+    }
+  ]
+}

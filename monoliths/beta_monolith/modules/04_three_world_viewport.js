@@ -921,15 +921,23 @@ const World3D = {
     },
 
     triggerPlayerAttack() {
-        if (this.playerKinematics) this.playerKinematics.triggerAction();
+        let comboStep = 1;
+        if (this.playerKinematics) {
+            this.playerKinematics.triggerAction();
+            comboStep = this.playerKinematics.state?.combo?.step || 1;
+        }
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        if (typeof BetaSFX !== 'undefined' && BetaSFX.playSwing) {
+            BetaSFX.playSwing(comboStep === 3 ? 0.88 : (comboStep === 2 ? 1.18 : 1.05), !fx || (fx.enabled && fx.swipeEnabled));
+        }
         if (this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
             CombatVfxEngine.triggerSwipe(this._swipeRig, {
                 worldPos: { x: GameState.x, y: gy, z: GameState.z },
                 yaw: GameState.heading,
-                reach: 1.15 * (fx?.effectScale ?? 1.0),
-                swingDur: 0.24,
+                reach: (comboStep === 3 ? 1.45 : 1.15) * (fx?.effectScale ?? 1.0),
+                arcRad: comboStep === 3 ? 2.6 : 1.55,
+                swingDur: comboStep === 3 ? 0.36 : 0.24,
                 lingerDur: 0.18
             });
         }
@@ -974,6 +982,12 @@ const World3D = {
 
         this._shockwaves = [];
         this._lightningBolts = [];
+        const swirlGeo = new THREE.RingGeometry(0.38, 0.56, 32, 1, 0, Math.PI * 1.45);
+        swirlGeo.rotateX(-Math.PI / 2);
+        this._dodgeSwirlMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+        this._dodgeSwirlMesh = new THREE.Mesh(swirlGeo, this._dodgeSwirlMat);
+        this._dodgeSwirlMesh.visible = false;
+        this.scene.add(this._dodgeSwirlMesh);
         if (typeof CombatVfxEngine !== 'undefined') {
             this._swipeRig = CombatVfxEngine.createSwipeRig(THREE, this.scene, {
                 palette: GameState?.fxSettings?.swipePalette || 'gold',
@@ -1013,6 +1027,7 @@ const World3D = {
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
         const hitPos = { x: entity.x, y: 1.15, z: entity.z };
         this.triggerImpactVfx(hitPos, dmg);
+        if (typeof BetaSFX !== 'undefined' && BetaSFX.playWhack) BetaSFX.playWhack(dmg >= 50 ? 1.25 : 1.0);
         if (!fx || !fx.enabled) return;
         const mesh = isThreat ? this.threatMeshes?.[entity.id] : this.actorMeshes?.[entity.id];
         if (mesh && typeof CombatVfxEngine !== 'undefined') {
@@ -1124,6 +1139,16 @@ const World3D = {
 
         if (this._shakeIntensity > 0) {
             this._shakeIntensity = Math.max(0, this._shakeIntensity - dt * 0.95);
+        }
+        if (this._dodgeSwirlMesh && this._dodgeSwirlMat && this.playerKinematics?.state?.dodge) {
+            const dg = this.playerKinematics.state.dodge;
+            this._dodgeSwirlMesh.visible = active && fx.swirlEnabled !== false && dg.active && dg.swirlAlpha > 0.02;
+            if (this._dodgeSwirlMesh.visible) {
+                const pPos = this.playerKinematics.state.pelvisWorldPos || { x: GameState.x, y: 0.85, z: GameState.z };
+                this._dodgeSwirlMesh.position.set(pPos.x, pPos.y + 0.08, pPos.z);
+                this._dodgeSwirlMesh.rotation.y = dg.kind === 'back' ? this.playerKinematics.state.yaw + Math.PI * 0.28 : this.playerKinematics.state.yaw;
+                this._dodgeSwirlMat.opacity = dg.swirlAlpha;
+            }
         }
         if (typeof CombatVfxEngine !== 'undefined') {
             if (this._swipeRig) {

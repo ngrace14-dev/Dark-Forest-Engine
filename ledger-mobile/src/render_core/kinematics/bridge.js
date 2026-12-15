@@ -695,7 +695,7 @@ export function createKinematicsController(THREE, opts = {}) {
             if (Math.hypot(dx, dz) > 4.0) ctrl.snapTo(externalPos.x, externalPos.z, externalYaw ?? state.yaw);
             state.vel.lerp(new THREE.Vector3((externalPos.x - state.pos.x) / clampedDt, 0, (externalPos.z - state.pos.z) / clampedDt), moveAlpha);
             state.pos.set(externalPos.x, 0, externalPos.z);
-            if (externalYaw !== null && externalYaw !== undefined) {
+            if (externalYaw !== null && externalYaw !== undefined && !state.dodge.active && !(combo.active && combo.kind === 'sword_chain' && combo.step === 3)) {
                 state.yawVel = kNormalizeAngle(externalYaw - state.yaw) / clampedDt;
                 state.yaw = externalYaw;
             }
