@@ -1,8 +1,5 @@
 {
-<<<<<<< HEAD
-  "generatedAt": "2026-12-15T04:33:45.643Z",
-=======
-  "generatedAt": "2026-12-15T02:34:12.953Z",
+  "generatedAt": "2026-12-15T04:52:10.278Z",
   "productionStatus": {
     "phase": "JULY_BETA_PUSH",
     "betaLocked": true,
@@ -11,7 +8,6 @@
     "sunsetCount": 9,
     "note": "Official July Beta Push lockdown — all production focus invested in Beta Monolith; all other standalone games sunset."
   },
->>>>>>> e5ac60c4dd4c1d3c9b98d039319df7f8f054b029
   "monoliths": [
     {
       "id": "beta_monolith",
