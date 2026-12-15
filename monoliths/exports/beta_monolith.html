@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 119e9065a491bdce
+STATE_SIGNATURE: 9acfb10042faba46
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93662..L100309 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L100311..L111255 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L111257..L112777 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L112779..L113004 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L113006..L113220 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L113222..L113282 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L113284..L113667 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L113669..L113916 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L113918..L114171 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L114173..L114651 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L114653..L115000 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L115002..L115159 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L115161..L116398 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L116400..L117460 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L117462..L117866 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93662..L100659 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L100661..L111605 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L111607..L113127 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L113129..L113354 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L113356..L113570 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L113572..L113632 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L113634..L114017 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L114019..L114266 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L114268..L114521 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L114523..L115001 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L115003..L115350 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L115352..L115509 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L115511..L116769 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L116771..L117831 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L117833..L118237 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95416,6 +95416,273 @@ const ProceduralForestSystem = {
         return outColor;
     }
 };
+// -- env_master_shaders.js --
+// ============================================================================
+// Dark Forest Engine - AAA Environment Master Shaders & Landscape Layer System
+// File: src/render_core/env_master_shaders.js
+// ============================================================================
+
+const ENV_TECH_STANDARDS = Object.freeze({
+    spec: 'AAA_60FPS_4TIER_LOD',
+    texelDensityPxPerCm: Object.freeze({ heroReach: 10.24, midground: 5.12, vista: 2.56 }),
+    albedoCalibrationSRGB: Object.freeze({ minFloor: 35, maxCeiling: 220 }),
+    materialPacking: 'ORM (R=AO, G=Roughness, B=Metallic, A=Height)',
+    vertexPaintChannels: Object.freeze({
+        R: 'Damp Crevice Moss / Lichen Crawl',
+        G: 'Wet Mud / Bog Filth Splash & Waterline Darkening',
+        B: 'Ash / Char / Frost Accumulation (World-Space Up-Vector)',
+        A: 'Structural Damage / Plaster Peel / Exposed Mortar'
+    })
+});
+
+const LANDSCAPE_LAYER_DEFS = Object.freeze([
+    { id: 'TRN_MAT_01', name: 'Blighted Forest Loam', priority: 'P0', resolution: 4096, hex: 0x2f2a24, accentHex: 0x24291e, roughness: 0.90, metallic: 0.02, puddleSupport: false },
+    { id: 'TRN_MAT_02', name: 'Saturated Peat & Bog Mud', priority: 'P0', resolution: 4096, hex: 0x24221b, accentHex: 0x1a1e16, roughness: 0.24, metallic: 0.06, puddleSupport: true },
+    { id: 'TRN_MAT_03', name: 'Sunken Root & Mulch Mat', priority: 'P0', resolution: 4096, hex: 0x3b2d22, accentHex: 0x2b2017, roughness: 0.86, metallic: 0.02, puddleSupport: false },
+    { id: 'TRN_MAT_04', name: 'Rotted Leaf Litter & Pine Duff', priority: 'P1', resolution: 2048, hex: 0x3d2f23, accentHex: 0x4f3825, roughness: 0.82, metallic: 0.01, puddleSupport: false },
+    { id: 'TRN_MAT_05', name: 'Crushed Slate & Scree Gravel', priority: 'P0', resolution: 4096, hex: 0x3f4348, accentHex: 0x525860, roughness: 0.85, metallic: 0.08, puddleSupport: false },
+    { id: 'TRN_MAT_06', name: 'Exposed Wet Basalt Bedrock', priority: 'P1', resolution: 4096, hex: 0x272b30, accentHex: 0x1c2026, roughness: 0.34, metallic: 0.14, puddleSupport: true },
+    { id: 'TRN_MAT_07', name: 'Scorched Ash & Cinder Crust', priority: 'P1', resolution: 2048, hex: 0x4b4d50, accentHex: 0x73767a, roughness: 0.92, metallic: 0.04, puddleSupport: false },
+    { id: 'TRN_MAT_08', name: 'Clotted Clay & Cart-Rut Slurry', priority: 'P1', resolution: 2048, hex: 0x362f26, accentHex: 0x27211a, roughness: 0.38, metallic: 0.05, puddleSupport: true }
+]);
+
+function _clampSRGBByte(v) {
+    return Math.max(ENV_TECH_STANDARDS.albedoCalibrationSRGB.minFloor, Math.min(ENV_TECH_STANDARDS.albedoCalibrationSRGB.maxCeiling, Math.round(v)));
+}
+
+function _hash2D(x, y, seed = 17) {
+    let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, 1442695041);
+    h = (h ^ (h >>> 13)) >>> 0;
+    h = Math.imul(h, 1274126177) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+const EnvMasterShaders = {
+    version: '1.0.0',
+    standards: ENV_TECH_STANDARDS,
+    landscapeLayers: LANDSCAPE_LAYER_DEFS,
+    _textureCache: new Map(),
+    _materialCache: new Map(),
+    _sharedUniforms: {
+        uTime: { value: 0 },
+        uPlayerPos: { value: { x: 0, y: 0, z: 0 } },
+        uWindStrength: { value: 1.0 },
+        uBendRadius: { value: 1.35 },
+        uShiftFactor: { value: 0.0 }
+    },
+
+    clearCache() {
+        this._textureCache.clear();
+        this._materialCache.clear();
+    },
+
+    updateFrameUniforms(THREE, { time = 0, playerPos = null, windStrength = 1.0, shiftFactor = 0.0 } = {}) {
+        this._sharedUniforms.uTime.value = time;
+        this._sharedUniforms.uWindStrength.value = windStrength;
+        this._sharedUniforms.uShiftFactor.value = shiftFactor;
+        if (playerPos) {
+            if (typeof this._sharedUniforms.uPlayerPos.value.set === 'function') {
+                this._sharedUniforms.uPlayerPos.value.set(playerPos.x || 0, playerPos.y || 0, playerPos.z || 0);
+            } else if (THREE?.Vector3) {
+                this._sharedUniforms.uPlayerPos.value = new THREE.Vector3(playerPos.x || 0, playerPos.y || 0, playerPos.z || 0);
+            } else {
+                this._sharedUniforms.uPlayerPos.value = { x: playerPos.x || 0, y: playerPos.y || 0, z: playerPos.z || 0 };
+            }
+        }
+    },
+
+    getLayerDef(layerId) {
+        return LANDSCAPE_LAYER_DEFS.find((l) => l.id === layerId) || LANDSCAPE_LAYER_DEFS[0];
+    },
+
+    createPackedOrmTextures(THREE, layerId = 'TRN_MAT_01', size = 256) {
+        if (!THREE || typeof document === 'undefined') return null;
+        const key = `orm_${layerId}_${size}`;
+        if (this._textureCache.has(key)) return this._textureCache.get(key);
+        const def = this.getLayerDef(layerId);
+        const seed = layerId.split('').reduce((acc, c) => acc + c.charCodeAt(0) * 31, 0);
+
+        const bcCanvas = document.createElement('canvas');
+        const ormCanvas = document.createElement('canvas');
+        bcCanvas.width = bcCanvas.height = size;
+        ormCanvas.width = ormCanvas.height = size;
+        const bCtx = bcCanvas.getContext('2d');
+        const oCtx = ormCanvas.getContext('2d');
+        const bImg = bCtx.createImageData(size, size);
+        const oImg = oCtx.createImageData(size, size);
+
+        const r0 = (def.hex >> 16) & 255, g0 = (def.hex >> 8) & 255, b0 = def.hex & 255;
+        const r1 = (def.accentHex >> 16) & 255, g1 = (def.accentHex >> 8) & 255, b1 = def.accentHex & 255;
+
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const i = (y * size + x) * 4;
+                const n1 = _hash2D(x >> 2, y >> 2, seed);
+                const n2 = _hash2D(x, y, seed + 97);
+                const hVal = Math.max(0, Math.min(1, n1 * 0.68 + n2 * 0.32));
+                bImg.data[i]     = _clampSRGBByte(r0 + (r1 - r0) * n1 + (n2 - 0.5) * 18);
+                bImg.data[i + 1] = _clampSRGBByte(g0 + (g1 - g0) * n1 + (n2 - 0.5) * 18);
+                bImg.data[i + 2] = _clampSRGBByte(b0 + (b1 - b0) * n1 + (n2 - 0.5) * 18);
+                bImg.data[i + 3] = 255;
+
+                const ao = Math.round(165 + hVal * 90);
+                const puddle = def.puddleSupport && hVal < 0.32 ? 0.14 : def.roughness;
+                const rough = Math.round(Math.max(0.08, Math.min(0.98, puddle + (n2 - 0.5) * 0.14)) * 255);
+                oImg.data[i] = ao;
+                oImg.data[i + 1] = rough;
+                oImg.data[i + 2] = Math.round(def.metallic * 255);
+                oImg.data[i + 3] = Math.round(hVal * 255);
+            }
+        }
+        bCtx.putImageData(bImg, 0, 0);
+        oCtx.putImageData(oImg, 0, 0);
+
+        const map = new THREE.CanvasTexture(bcCanvas);
+        map.wrapS = map.wrapT = THREE.RepeatWrapping;
+        if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+        const ormMap = new THREE.CanvasTexture(ormCanvas);
+        ormMap.wrapS = ormMap.wrapT = THREE.RepeatWrapping;
+        const bundle = { layerId, map, ormMap, roughness: def.roughness, metallic: def.metallic };
+        this._textureCache.set(key, bundle);
+        return bundle;
+    },
+    createBlackwaterBogMaterial(THREE, opts = {}) {
+        if (!THREE) return null;
+        const cacheKey = opts.cacheKey || 'TRN_WAT_01_blackwater';
+        if (this._materialCache.has(cacheKey)) return this._materialCache.get(cacheKey);
+        const mat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            uniforms: {
+                uTime: this._sharedUniforms.uTime,
+                uPlayerPos: this._sharedUniforms.uPlayerPos,
+                uShoreRadius: { value: opts.shoreRadius ?? 120.0 },
+                uFogColor: { value: new THREE.Color(opts.fogHex ?? 0x0f141a) },
+                uFogDensity: { value: opts.fogDensity ?? 0.0045 },
+                uDeepColor: { value: new THREE.Color(0x0c0e0b) },
+                uScumColor: { value: new THREE.Color(0x28321c) }
+            },
+            vertexShader: `
+                uniform float uTime;
+                varying vec3 vWorldPos;
+                varying vec2 vLocalXZ;
+                void main() {
+                    vLocalXZ = position.xz;
+                    vec4 wp = modelMatrix * vec4(position, 1.0);
+                    wp.y += sin(wp.x * 0.45 + uTime * 1.1) * cos(wp.z * 0.40 + uTime * 0.85) * 0.035;
+                    vWorldPos = wp.xyz;
+                    gl_Position = projectionMatrix * viewMatrix * wp;
+                }
+            `,
+            fragmentShader: `
+                uniform float uTime;
+                uniform vec3 uPlayerPos;
+                uniform float uShoreRadius;
+                uniform vec3 uFogColor;
+                uniform float uFogDensity;
+                uniform vec3 uDeepColor;
+                uniform vec3 uScumColor;
+                varying vec3 vWorldPos;
+                varying vec2 vLocalXZ;
+                void main() {
+                    float r = length(vLocalXZ);
+                    float shoreFade = smoothstep(uShoreRadius, uShoreRadius * 0.72, r);
+                    float ripple = sin(vLocalXZ.x * 1.6 + uTime * 0.9) * cos(vLocalXZ.y * 1.4 - uTime * 0.7) * 0.5 + 0.5;
+                    float oilBand = sin(vLocalXZ.x * 0.38 - vLocalXZ.y * 0.44 + uTime * 0.28 + ripple * 2.2);
+                    vec3 iridescence = vec3(
+                        0.5 + 0.5 * sin(oilBand * 3.1),
+                        0.5 + 0.5 * sin(oilBand * 3.1 + 2.1),
+                        0.5 + 0.5 * sin(oilBand * 3.1 + 4.2)
+                    ) * 0.14;
+                    float wake = smoothstep(5.5, 0.4, distance(vWorldPos.xz, uPlayerPos.xz)) * 0.16;
+                    vec3 col = mix(uScumColor, uDeepColor, clamp(shoreFade * 0.85 + 0.15, 0.0, 1.0));
+                    col += iridescence * (0.45 + 0.55 * ripple) + vec3(0.08, 0.11, 0.12) * wake;
+                    float d = length(cameraPosition - vWorldPos);
+                    float fogF = 1.0 - exp(-uFogDensity * uFogDensity * d * d);
+                    col = mix(col, uFogColor, clamp(fogF, 0.0, 1.0));
+                    gl_FragColor = vec4(col, clamp(0.82 * shoreFade + 0.12, 0.18, 0.94));
+                }
+            `
+        });
+        this._materialCache.set(cacheKey, mat);
+        return mat;
+    },
+    createGrimdarkVertexPaintMaterial(THREE, opts = {}) {
+        if (!THREE) return null;
+        const layerId = opts.layerId || 'TRN_MAT_06';
+        const cacheKey = opts.cacheKey || `vp_${layerId}_${opts.baseHex ?? 0x3b4046}`;
+        if (this._materialCache.has(cacheKey)) return this._materialCache.get(cacheKey);
+        const tex = this.createPackedOrmTextures(THREE, layerId, 256);
+        const mat = new THREE.MeshStandardMaterial({
+            color: opts.baseHex ?? 0xffffff,
+            map: tex?.map || null,
+            aoMap: tex?.ormMap || null,
+            roughnessMap: tex?.ormMap || null,
+            metalnessMap: tex?.ormMap || null,
+            roughness: opts.roughness ?? (tex?.roughness ?? 0.82),
+            metalness: opts.metalness ?? (tex?.metallic ?? 0.08),
+            vertexColors: opts.vertexColors !== false
+        });
+        mat.userData.vertexPaintSpec = ENV_TECH_STANDARDS.vertexPaintChannels;
+        const sharedU = this._sharedUniforms;
+        mat.onBeforeCompile = (shader) => {
+            shader.uniforms.uShiftFactor = sharedU.uShiftFactor;
+            shader.vertexShader = shader.vertexShader
+                .replace('#include <common>', '#include <common>\nvarying vec3 vEnvWorldPos;\nvarying vec3 vEnvWorldNormal;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEnvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvEnvWorldNormal = normalize(mat3(modelMatrix) * objectNormal);');
+            shader.fragmentShader = shader.fragmentShader
+                .replace('#include <common>', '#include <common>\nuniform float uShiftFactor;\nvarying vec3 vEnvWorldPos;\nvarying vec3 vEnvWorldNormal;')
+                .replace('#include <color_fragment>', `#include <color_fragment>
+                    float vpMoss = clamp(diffuseColor.r * 0.85, 0.0, 1.0) * smoothstep(0.0, 0.7, vEnvWorldNormal.y + 0.25);
+                    float vpMud = clamp(diffuseColor.g * 0.90, 0.0, 1.0) * smoothstep(1.8, -0.2, vEnvWorldPos.y);
+                    float vpAsh = clamp(diffuseColor.b + uShiftFactor * 0.45, 0.0, 1.0) * smoothstep(0.35, 0.9, vEnvWorldNormal.y);
+                    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.14, 0.22, 0.12), vpMoss * 0.65);
+                    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08, 0.07, 0.05), vpMud * 0.72);
+                    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.58, 0.60, 0.63), vpAsh * 0.55);
+                `)
+                .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+                    float wetMask = smoothstep(1.5, -0.2, vEnvWorldPos.y);
+                    roughnessFactor = mix(roughnessFactor, 0.18, wetMask * 0.65);
+                `);
+        };
+        this._materialCache.set(cacheKey, mat);
+        return mat;
+    },
+
+    injectHierarchicalWindAndBend(material, opts = {}) {
+        if (!material) return null;
+        const sharedU = this._sharedUniforms;
+        const swayAmp = opts.swayAmp ?? 0.16;
+        const branchAmp = opts.branchAmp ?? 0.06;
+        const bendStr = opts.bendStrength ?? 0.75;
+        material.userData.hierarchicalWind = true;
+        const prevCompile = material.onBeforeCompile;
+        material.onBeforeCompile = (shader, renderer) => {
+            if (prevCompile) prevCompile(shader, renderer);
+            shader.uniforms.uEnvTime = sharedU.uTime;
+            shader.uniforms.uEnvWind = sharedU.uWindStrength;
+            shader.uniforms.uEnvPlayerPos = sharedU.uPlayerPos;
+            shader.uniforms.uEnvBendRadius = sharedU.uBendRadius;
+            shader.vertexShader = shader.vertexShader
+                .replace('#include <common>', `#include <common>\nuniform float uEnvTime;\nuniform float uEnvWind;\nuniform vec3 uEnvPlayerPos;\nuniform float uEnvBendRadius;`)
+                .replace('#include <begin_vertex>', `#include <begin_vertex>
+                    float hNorm = clamp(position.y / ${Number(opts.maxHeight ?? 8.0).toFixed(2)}, 0.0, 1.0);
+                    float trunkSway = sin(uEnvTime * 1.15 + position.x * 0.35) * (${Number(swayAmp).toFixed(3)} * uEnvWind) * hNorm * hNorm;
+                    float twigFlutter = sin(uEnvTime * 5.2 + position.x * 3.1 + position.z * 2.7) * (${Number(branchAmp).toFixed(3)} * uEnvWind) * hNorm;
+                    transformed.x += trunkSway + twigFlutter;
+                    transformed.z += cos(uEnvTime * 0.95 + position.z * 0.35) * (${Number(swayAmp * 0.6).toFixed(3)} * uEnvWind) * hNorm * hNorm;
+                    vec4 wpBend = modelMatrix * vec4(transformed, 1.0);
+                    vec2 toP = wpBend.xz - uEnvPlayerPos.xz;
+                    float distP = length(toP);
+                    float push = smoothstep(uEnvBendRadius, 0.15, distP) * ${Number(bendStr).toFixed(2)} * hNorm;
+                    vec2 pushDir = distP > 0.01 ? (toP / distP) : vec2(1.0, 0.0);
+                    transformed.xz += pushDir * push;
+                    transformed.y -= push * 0.22;
+                `);
+        };
+        return material;
+    }
+};
 // -- rig_controller.js --
 // ============================================================================
 // Dark Forest Engine - Isolated Living Renderer: Multi-Chassis Rig Controller
@@ -100161,6 +100428,87 @@ const ASSET_MANIFEST = Object.freeze({
     bound_huntsman:        { id: 'bound_huntsman',        label: 'The Bound Huntsman',      chassis: 'HUMANOID',  defaultScale: 1.15, path: './assets/bound_huntsman.glb' }
 });
 
+const AAA_ENV_MANIFEST = Object.freeze({
+    TRN_WAT_01: { id: 'TRN_WAT_01', label: 'Stagnant Blackwater Bog Shader', category: 'HYDROLOGY', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/TRN_WAT_01.glb' },
+    TRN_WAT_02: { id: 'TRN_WAT_02', label: 'Spline Forest Brook & Ravine Trickle', category: 'HYDROLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/TRN_WAT_02.glb' },
+    TRN_SPL_01: { id: 'TRN_SPL_01', label: 'Deep Wagon-Rut Mud Road', category: 'HYDROLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/TRN_SPL_01.glb' },
+    TRN_SPL_02: { id: 'TRN_SPL_02', label: 'Sunken Flagstone Pilgrim Path', category: 'HYDROLOGY', chassis: 'PROP', priority: 'P1', phase: 3, variants: 1, defaultScale: 1.0, path: './assets/env/TRN_SPL_02.glb' },
+    TRN_DCL_01: { id: 'TRN_DCL_01', label: 'Bog Scum, Algae & Duckweed Decals', category: 'DECAL', chassis: 'PROP', priority: 'P1', phase: 4, variants: 6, defaultScale: 1.0, path: './assets/env/TRN_DCL_01.glb' },
+    TRN_DCL_02: { id: 'TRN_DCL_02', label: 'Erosion Gullies, Blood/Tar & Ash Decals', category: 'DECAL', chassis: 'PROP', priority: 'P2', phase: 4, variants: 10, defaultScale: 1.0, path: './assets/env/TRN_DCL_02.glb' },
+    GEO_CLF_01: { id: 'GEO_CLF_01', label: 'Stratified Basalt Cliff Wall (30m x 20m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 3, defaultScale: 1.0, path: './assets/env/GEO_CLF_01.glb' },
+    GEO_CLF_02: { id: 'GEO_CLF_02', label: 'Overhanging Crag & Cave Brow (18m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 3, defaultScale: 1.0, path: './assets/env/GEO_CLF_02.glb' },
+    GEO_CLF_03: { id: 'GEO_CLF_03', label: 'Vertical Ravine Buttress / Spire (25m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/GEO_CLF_03.glb' },
+    GEO_CLF_04: { id: 'GEO_CLF_04', label: 'Natural Stone Arch / Hollow Ledge (16m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 2, defaultScale: 1.0, path: './assets/env/GEO_CLF_04.glb' },
+    GEO_CLF_05: { id: 'GEO_CLF_05', label: 'Sunken Quarry / Fault Step Ledge (12m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/GEO_CLF_05.glb' },
+    GEO_BLD_01: { id: 'GEO_BLD_01', label: 'Moss-Shrouded Hero Boulders (4m-7m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 5, defaultScale: 1.0, path: './assets/env/GEO_BLD_01.glb' },
+    GEO_BLD_02: { id: 'GEO_BLD_02', label: 'Mid-Scale Fractured Rocks (1.5m-3m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/GEO_BLD_02.glb' },
+    GEO_BLD_03: { id: 'GEO_BLD_03', label: 'Talus & Scree Apron Skirt (8m x 6m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/GEO_BLD_03.glb' },
+    GEO_BNK_01: { id: 'GEO_BNK_01', label: 'Undercut Mud & Root Riverbank (8m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 5, defaultScale: 1.0, path: './assets/env/GEO_BNK_01.glb' },
+    GEO_SCT_01: { id: 'GEO_SCT_01', label: 'Instanced Cobble & Shale Scatter Pack', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 12, defaultScale: 1.0, path: './assets/env/GEO_SCT_01.glb' },
+    FLR_TRE_01: { id: 'FLR_TRE_01', label: 'Ancient Gnarled Blackwood (Hero 28m-35m)', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/FLR_TRE_01.glb' },
+    FLR_TRE_02: { id: 'FLR_TRE_02', label: 'Tall Stricken Conifer / Dark Spruce (24m-32m)', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_TRE_02.glb' },
+    FLR_TRE_03: { id: 'FLR_TRE_03', label: 'Weeping Gallows Willow (16m-22m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 3, defaultScale: 1.0, path: './assets/env/FLR_TRE_03.glb' },
+    FLR_TRE_04: { id: 'FLR_TRE_04', label: 'Lightning-Split / Ash-Charred Snag (18m-26m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 5, defaultScale: 1.0, path: './assets/env/FLR_TRE_04.glb' },
+    FLR_TRE_05: { id: 'FLR_TRE_05', label: 'Fused Twin-Husk Ritual Tree (Hero)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 2, defaultScale: 1.0, path: './assets/env/FLR_TRE_05.glb' },
+    FLR_SUB_01: { id: 'FLR_SUB_01', label: 'Twisted Hornbeam / Witch-Hazel (7m-11m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 5, defaultScale: 1.0, path: './assets/env/FLR_SUB_01.glb' },
+    FLR_SUB_02: { id: 'FLR_SUB_02', label: 'Spindly Dead Sapling Cluster (3m-6m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_SUB_02.glb' },
+    FLR_SUB_03: { id: 'FLR_SUB_03', label: 'Bog Alder & Bent Birch Clump (6m-9m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/FLR_SUB_03.glb' },
+    FLR_UND_01: { id: 'FLR_UND_01', label: 'Razor-Briar & Blackthorn Thicket', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_UND_01.glb' },
+    FLR_UND_02: { id: 'FLR_UND_02', label: 'Frost-Bitten Bracken & Coffin Ferns', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 8, defaultScale: 1.0, path: './assets/env/FLR_UND_02.glb' },
+    FLR_UND_03: { id: 'FLR_UND_03', label: 'Bog Reeds, Cattails & Sedge Tussocks', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 7, defaultScale: 1.0, path: './assets/env/FLR_UND_03.glb' },
+    FLR_UND_04: { id: 'FLR_UND_04', label: 'Blighted Nettles, Hemlock & Nightshade', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/FLR_UND_04.glb' },
+    FLR_UND_05: { id: 'FLR_UND_05', label: 'Patchy Forest Grass & Dead Clovers', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 8, defaultScale: 1.0, path: './assets/env/FLR_UND_05.glb' },
+    FLR_PAR_01: { id: 'FLR_PAR_01', label: 'Strangler Ivy & Dead Creeper Vines', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 8, defaultScale: 1.0, path: './assets/env/FLR_PAR_01.glb' },
+    FLR_PAR_02: { id: 'FLR_PAR_02', label: 'Shelf Fungi & Hoof Polypore Clusters', category: 'FLORA', chassis: 'PROP', priority: 'P2', phase: 4, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_PAR_02.glb' },
+    FLR_PAR_03: { id: 'FLR_PAR_03', label: 'Corpse-Candle / Pale Ghost Fungi', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/FLR_PAR_03.glb' },
+    FLR_PAR_04: { id: 'FLR_PAR_04', label: 'Hanging Beard Lichen / Old Man Moss', category: 'FLORA', chassis: 'PROP', priority: 'P2', phase: 4, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_PAR_04.glb' },
+    FLR_PAR_05: { id: 'FLR_PAR_05', label: 'Slime Mold & Mycelium Web Decals', category: 'DECAL', chassis: 'PROP', priority: 'P2', phase: 4, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_PAR_05.glb' },
+    FLR_DED_01: { id: 'FLR_DED_01', label: 'Hollow Fallen Giant Trunk (10m-16m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 3, defaultScale: 1.0, path: './assets/env/FLR_DED_01.glb' },
+    FLR_DED_02: { id: 'FLR_DED_02', label: 'Uprooted Windfall Root-Plate (5m Tall)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 3, defaultScale: 1.0, path: './assets/env/FLR_DED_02.glb' },
+    FLR_DED_03: { id: 'FLR_DED_03', label: 'Rotting Logs & Splintered Stumps', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 8, defaultScale: 1.0, path: './assets/env/FLR_DED_03.glb' },
+    FLR_DED_04: { id: 'FLR_DED_04', label: 'Arching Surface Root Kit', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_DED_04.glb' },
+    FLR_DED_05: { id: 'FLR_DED_05', label: 'Stick Litter, Bark Slabs & Pinecones', category: 'FLORA', chassis: 'PROP', priority: 'P2', phase: 4, variants: 10, defaultScale: 1.0, path: './assets/env/FLR_DED_05.glb' },
+    STR_STN_01: { id: 'STR_STN_01', label: 'Ashlar Curtain Wall (4m Straight / Broken)', category: 'STRUCTURE', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/STR_STN_01.glb' },
+    STR_STN_02: { id: 'STR_STN_02', label: 'Gothic Lancet Archway & Gatehouse Frame', category: 'STRUCTURE', chassis: 'PROP', priority: 'P0', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/STR_STN_02.glb' },
+    STR_STN_03: { id: 'STR_STN_03', label: 'Corner Pillars, Buttresses & Spire Caps', category: 'STRUCTURE', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/STR_STN_03.glb' },
+    STR_STN_04: { id: 'STR_STN_04', label: 'Ruined Watchtower / Bastion Shell (Curved)', category: 'STRUCTURE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_STN_04.glb' },
+    STR_STN_05: { id: 'STR_STN_05', label: 'Cracked Vaulted Ceiling & Rib Arches', category: 'STRUCTURE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_STN_05.glb' },
+    STR_STN_06: { id: 'STR_STN_06', label: 'Worn Stone Stairways & Landings (2m/4m)', category: 'STRUCTURE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/STR_STN_06.glb' },
+    STR_STN_07: { id: 'STR_STN_07', label: 'Masonry Rubble Piles & Fallen Voussoirs', category: 'STRUCTURE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 8, defaultScale: 1.0, path: './assets/env/STR_STN_07.glb' },
+    STR_CRP_01: { id: 'STR_CRP_01', label: 'Sunken Crypt Threshold & Descent Stairs', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 2, defaultScale: 1.0, path: './assets/env/STR_CRP_01.glb' },
+    STR_CRP_02: { id: 'STR_CRP_02', label: 'Decrepit Family Mausoleum (6m x 8m)', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 3, defaultScale: 1.0, path: './assets/env/STR_CRP_02.glb' },
+    STR_CRP_03: { id: 'STR_CRP_03', label: 'Weathered Gravestones, Crosses & Stele', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 12, defaultScale: 1.0, path: './assets/env/STR_CRP_03.glb' },
+    STR_CRP_04: { id: 'STR_CRP_04', label: 'Cracked Stone Sarcophagus & Tomb Slabs', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_CRP_04.glb' },
+    STR_CRP_05: { id: 'STR_CRP_05', label: 'Ossuary Niche Wall & Bone Alcoves', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 3, defaultScale: 1.0, path: './assets/env/STR_CRP_05.glb' },
+    STR_TMB_01: { id: 'STR_TMB_01', label: 'Log & Daub Cabin Wall Kit (4m Grid)', category: 'TIMBER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 8, defaultScale: 1.0, path: './assets/env/STR_TMB_01.glb' },
+    STR_TMB_02: { id: 'STR_TMB_02', label: 'Sagging Shingle & Moss-Thatch Roof Kit', category: 'TIMBER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_TMB_02.glb' },
+    STR_TMB_03: { id: 'STR_TMB_03', label: 'Sharpened Stake Palisade & Gate', category: 'TIMBER', chassis: 'PROP', priority: 'P0', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/STR_TMB_03.glb' },
+    STR_TMB_04: { id: 'STR_TMB_04', label: 'Skeletal Wood Watch-Post / Hunter Blind', category: 'TIMBER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 2, defaultScale: 1.0, path: './assets/env/STR_TMB_04.glb' },
+    STR_TRV_01: { id: 'STR_TRV_01', label: 'Sunken Bog Plank Boardwalk Kit', category: 'TRAVERSAL', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_TRV_01.glb' },
+    STR_TRV_02: { id: 'STR_TRV_02', label: 'Ruined Stone Viaduct / Ravine Bridge', category: 'TRAVERSAL', chassis: 'PROP', priority: 'P1', phase: 3, variants: 3, defaultScale: 1.0, path: './assets/env/STR_TRV_02.glb' },
+    STR_TRV_03: { id: 'STR_TRV_03', label: 'Rotted Rope & Plank Suspension Bridge', category: 'TRAVERSAL', chassis: 'PROP', priority: 'P1', phase: 3, variants: 2, defaultScale: 1.0, path: './assets/env/STR_TRV_03.glb' },
+    STR_TRV_04: { id: 'STR_TRV_04', label: 'Crude Timber Ladders & Scaffolds', category: 'TRAVERSAL', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/STR_TRV_04.glb' },
+    STR_FLK_01: { id: 'STR_FLK_01', label: 'Roadside Wayshrine & Weeping Idol', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_FLK_01.glb' },
+    STR_FLK_02: { id: 'STR_FLK_02', label: 'Oak Gallows, Gibbet Posts & Hanging Cages', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_FLK_02.glb' },
+    STR_FLK_03: { id: 'STR_FLK_03', label: 'Runic Boundary Monoliths & Ward Stones', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/STR_FLK_03.glb' },
+    STR_FLK_04: { id: 'STR_FLK_04', label: 'Wrought-Iron Fence, Spikes & Cemetery Gate', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_FLK_04.glb' },
+    STR_FLK_05: { id: 'STR_FLK_05', label: 'Iron Braziers, Cressets & Lantern Posts', category: 'FOLKLORE', chassis: 'PROP', priority: 'P0', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_FLK_05.glb' },
+    STR_FLK_06: { id: 'STR_FLK_06', label: 'Wicker Effigies, Bone Chimes & Ward Totems', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_FLK_06.glb' },
+    PRP_CMP_01: { id: 'PRP_CMP_01', label: 'Abandoned Woodland Camp Kit (10 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 10, defaultScale: 1.0, path: './assets/env/PRP_CMP_01.glb' },
+    PRP_WGN_01: { id: 'PRP_WGN_01', label: 'Wrecked Pilgrim Cart & Wagon Kit (6 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/PRP_WGN_01.glb' },
+    PRP_REM_01: { id: 'PRP_REM_01', label: 'Skeletal Remains & Carrion Kit (12 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 12, defaultScale: 1.0, path: './assets/env/PRP_REM_01.glb' },
+    PRP_SIG_01: { id: 'PRP_SIG_01', label: 'Crooked Trail Signposts & Warning Boards (5 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/PRP_SIG_01.glb' },
+    PRP_CON_01: { id: 'PRP_CON_01', label: 'Rotted Barrels, Crates & Burlap Sacks (8 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P2', phase: 4, variants: 8, defaultScale: 1.0, path: './assets/env/PRP_CON_01.glb' },
+    def_stake_barricade: { id: 'def_stake_barricade', label: 'Tactical Barricade Stake', category: 'TACTICAL', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/def_stake_barricade.glb' },
+    def_punji_trap: { id: 'def_punji_trap', label: 'Camouflaged Punji Trap', category: 'TACTICAL', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/def_punji_trap.glb' },
+    prop_evidence_cache: { id: 'prop_evidence_cache', label: 'Sealed Evidence Cache', category: 'TACTICAL', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/prop_evidence_cache.glb' },
+    prop_shackles: { id: 'prop_shackles', label: 'Inquest Floor Shackles', category: 'TACTICAL', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/prop_shackles.glb' },
+    flora_void_spore_tree: { id: 'flora_void_spore_tree', label: 'Void-Touched Spore Tree', category: 'VOID_FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.5, path: './assets/env/flora_void_spore_tree.glb' },
+    flora_void_dune_cactus: { id: 'flora_void_dune_cactus', label: 'Void-Touched Dune Cactus', category: 'VOID_FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/flora_void_dune_cactus.glb' },
+    vfx_rift_portal: { id: 'vfx_rift_portal', label: 'Phase-Shift Rift Portal', category: 'VFX', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 2.0, path: './assets/env/vfx_rift_portal.glb' },
+    vfx_impact_debris: { id: 'vfx_impact_debris', label: 'Geometer Shatter Debris', category: 'VFX', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/vfx_impact_debris.glb' }
+});
+
 const _memoryOverrides = new Map();
 
 function _openAssetDb() {
@@ -100183,10 +100531,11 @@ function _openAssetDb() {
 
 const AssetRegistry = {
     ASSET_MANIFEST,
+    AAA_ENV_MANIFEST,
     BLOODLINE_TINTS,
 
     async saveGlbOverride(slotId, buffer, meta = {}) {
-        const slot = ASSET_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
         const record = {
             slotId,
             buffer,
@@ -100267,7 +100616,7 @@ const AssetRegistry = {
     },
 
     async resolveAssetSource(slotId, customUrl = '') {
-        const slot = ASSET_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
         const override = await this.loadGlbOverride(slotId);
         if (override && override.buffer) {
             return { sourceType: 'INDEXED_DB', slot, override, url: null };
@@ -100282,7 +100631,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -100300,7 +100649,8 @@ const CameraRig3D = DarkForestRenderCore.CameraRig3D;
 const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;
 const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
-const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
+const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
+const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
 const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
@@ -115876,6 +116226,17 @@ const World3D = {
             });
         }
         this.floraMeshes = {};
+        if (typeof OrphicHydrology !== 'undefined' && OrphicHydrology.greatLakeSink && typeof EnvMasterShaders !== 'undefined') {
+            const sink = OrphicHydrology.greatLakeSink;
+            const bogMat = EnvMasterShaders.createBlackwaterBogMaterial(THREE, { shoreRadius: sink.radius || 120 });
+            if (bogMat) {
+                const lakeMesh = new THREE.Mesh(new THREE.CircleGeometry(sink.radius || 120, 48), bogMat);
+                lakeMesh.rotation.x = -Math.PI * 0.5;
+                lakeMesh.position.set(sink.x || 0, -0.35, sink.z || 0);
+                this.scene.add(lakeMesh);
+                this.blackwaterLakeMesh = lakeMesh;
+            }
+        }
         if (typeof FloraSystem !== 'undefined') {
             FloraSystem.nodes.forEach(fn => {
                 const fm = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshPhongMaterial({ color: fn.color || 0x4ade80, emissive: fn.color || 0x4ade80, emissiveIntensity: 0.25 }));
@@ -115995,6 +116356,9 @@ const World3D = {
             canopyGeo = ProceduralForestSystem.createRedwoodCanopyGeometry(THREE, 16);
             trunkMat = mats?.barkMat || null;
             canopyMat = mats?.needleMat || null;
+            if (canopyMat && typeof EnvMasterShaders !== 'undefined' && !canopyMat.userData?.hierarchicalWind) {
+                EnvMasterShaders.injectHierarchicalWindAndBend(canopyMat, { maxHeight: 16.0, swayAmp: 0.14, branchAmp: 0.05, bendStrength: 0.45 });
+            }
         }
         if (!trunkGeo && this.procLoader) {
             const oak = this.procLoader.instantiate('gnarled_dead_oak', { lod: 'LOW' });
@@ -116206,6 +116570,13 @@ const World3D = {
             const bgHex = flash ? 0xe2e8f0 : (RelativityTimeSystem.inTimeDilation ? 0x1e293b : 0x090b12);
             this.scene.background.setHex(bgHex);
             this.scene.fog.color.setHex(bgHex);
+        }
+        if (typeof EnvMasterShaders !== 'undefined') {
+            EnvMasterShaders.updateFrameUniforms(THREE, {
+                time: t,
+                playerPos: { x: GameState.x, y: 0, z: GameState.z },
+                shiftFactor: (typeof RelativityTimeSystem !== 'undefined' && RelativityTimeSystem.visualShiftFlashTimer > 0) ? 1.0 : 0.0
+            });
         }
         if (typeof ProceduralSurfaceManager !== 'undefined') {
             const uSyncOpts = {
@@ -117147,7 +117518,7 @@ const BetaUI = {
                 <input id="betaGlbFile" type="file" accept=".glb,.gltf" class="hidden">
             </div>
             <div class="grid-3" style="margin-top:10px;">
-                <div><div style="font-size:10px; color:#94a3b8;">Target Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</select></div>
+                <div><div style="font-size:10px; color:#94a3b8;">Target Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;"><optgroup label="Characters &amp; Dragons">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
             </div>

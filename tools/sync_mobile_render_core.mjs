@@ -4,6 +4,7 @@ import path from 'node:path';
 const files = [
     'core/asset_registry.js',
     'render_core/index.js',
+    'render_core/env_master_shaders.js',
     'render_core/kinematics/presets.js',
     'render_core/kinematics/glb_retargeter.js',
     'render_core/kinematics/studio_rig_builder.js',

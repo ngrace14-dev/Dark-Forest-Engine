@@ -9,6 +9,7 @@ import { SpriteCache, createSpriteCache } from './sprite_cache.js';
 import { RendererCore } from './canvas_renderer.js';
 import { UltraHD4KRenderer, ProceduralSurfaceManager } from './renderer_4k.js';
 import { ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D } from './procedural_forest.js';
+import { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } from './env_master_shaders.js';
 import { RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } from './rig_controller.js';
 import { StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } from './structural_projection.js';
 import { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } from './tomographic_pipeline.js';
@@ -25,7 +26,7 @@ import {
     createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
-import { AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
+import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 rootScope.DarkForestRenderer = RendererCore;
@@ -57,6 +58,9 @@ export {
     valueNoise2D,
     fbm2D,
     ridgedNoise2D,
+    EnvMasterShaders,
+    ENV_TECH_STANDARDS,
+    LANDSCAPE_LAYER_DEFS,
     RigController,
     BODY_PLANS,
     BONE_ALIASES,
@@ -129,6 +133,7 @@ export {
     KinematicsBridge,
     AssetRegistry,
     ASSET_MANIFEST,
+    AAA_ENV_MANIFEST,
     BLOODLINE_TINTS,
     StructuralProjection,
     STRUCTURAL_SCALE,

@@ -298,14 +298,27 @@ const LabUI = {
         const slotSel = document.getElementById('push-slot-select');
         const tintSel = document.getElementById('push-bloodline-select');
         const manifest = DarkForestRenderCore?.ASSET_MANIFEST || {};
+        const envManifest = DarkForestRenderCore?.AAA_ENV_MANIFEST || {};
         const bloodlines = DarkForestRenderCore?.BLOODLINE_TINTS || {};
         if (slotSel && slotSel.options && !slotSel.options.length) {
             const ordered = ['seeker_player', ...Object.keys(manifest).filter((k) => k !== 'seeker_player')];
+            const ogChar = document.createElement('optgroup'); ogChar.label = 'Characters, Dragons & Siege';
             ordered.forEach((k) => {
                 const s = manifest[k]; if (!s) return;
                 const o = document.createElement('option'); o.value = s.id; o.textContent = `${s.label} (${s.chassis})`;
-                slotSel.appendChild(o);
+                ogChar.appendChild(o);
             });
+            slotSel.appendChild(ogChar);
+            const envKeys = Object.keys(envManifest);
+            if (envKeys.length) {
+                const ogEnv = document.createElement('optgroup'); ogEnv.label = 'AAA Environment & V1 Props';
+                envKeys.forEach((k) => {
+                    const s = envManifest[k];
+                    const o = document.createElement('option'); o.value = s.id; o.textContent = `[${s.id}] ${s.label}`;
+                    ogEnv.appendChild(o);
+                });
+                slotSel.appendChild(ogEnv);
+            }
         }
         if (tintSel && tintSel.options && !tintSel.options.length) {
             Object.values(bloodlines).forEach((b) => {

@@ -716,6 +716,17 @@ const World3D = {
             });
         }
         this.floraMeshes = {};
+        if (typeof OrphicHydrology !== 'undefined' && OrphicHydrology.greatLakeSink && typeof EnvMasterShaders !== 'undefined') {
+            const sink = OrphicHydrology.greatLakeSink;
+            const bogMat = EnvMasterShaders.createBlackwaterBogMaterial(THREE, { shoreRadius: sink.radius || 120 });
+            if (bogMat) {
+                const lakeMesh = new THREE.Mesh(new THREE.CircleGeometry(sink.radius || 120, 48), bogMat);
+                lakeMesh.rotation.x = -Math.PI * 0.5;
+                lakeMesh.position.set(sink.x || 0, -0.35, sink.z || 0);
+                this.scene.add(lakeMesh);
+                this.blackwaterLakeMesh = lakeMesh;
+            }
+        }
         if (typeof FloraSystem !== 'undefined') {
             FloraSystem.nodes.forEach(fn => {
                 const fm = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshPhongMaterial({ color: fn.color || 0x4ade80, emissive: fn.color || 0x4ade80, emissiveIntensity: 0.25 }));
@@ -835,6 +846,9 @@ const World3D = {
             canopyGeo = ProceduralForestSystem.createRedwoodCanopyGeometry(THREE, 16);
             trunkMat = mats?.barkMat || null;
             canopyMat = mats?.needleMat || null;
+            if (canopyMat && typeof EnvMasterShaders !== 'undefined' && !canopyMat.userData?.hierarchicalWind) {
+                EnvMasterShaders.injectHierarchicalWindAndBend(canopyMat, { maxHeight: 16.0, swayAmp: 0.14, branchAmp: 0.05, bendStrength: 0.45 });
+            }
         }
         if (!trunkGeo && this.procLoader) {
             const oak = this.procLoader.instantiate('gnarled_dead_oak', { lod: 'LOW' });
@@ -1046,6 +1060,13 @@ const World3D = {
             const bgHex = flash ? 0xe2e8f0 : (RelativityTimeSystem.inTimeDilation ? 0x1e293b : 0x090b12);
             this.scene.background.setHex(bgHex);
             this.scene.fog.color.setHex(bgHex);
+        }
+        if (typeof EnvMasterShaders !== 'undefined') {
+            EnvMasterShaders.updateFrameUniforms(THREE, {
+                time: t,
+                playerPos: { x: GameState.x, y: 0, z: GameState.z },
+                shiftFactor: (typeof RelativityTimeSystem !== 'undefined' && RelativityTimeSystem.visualShiftFlashTimer > 0) ? 1.0 : 0.0
+            });
         }
         if (typeof ProceduralSurfaceManager !== 'undefined') {
             const uSyncOpts = {

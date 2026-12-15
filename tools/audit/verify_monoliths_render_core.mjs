@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, RigController, BODY_PLANS, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, MotionRegistry, KinematicsBridge, buildStudioCharacterRig, WEAPON_CONFIGS, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, MotionRegistry, KinematicsBridge, buildStudioCharacterRig, WEAPON_CONFIGS, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
 import { AssetRegistry as MobileAssetRegistry } from '../../ledger-mobile/src/core/asset_registry.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
@@ -840,5 +840,26 @@ assert.equal(cobbleMat1, cobbleMat2, 'ProceduralSurfaceManager must cache wet co
 assert.ok(cobbleMat1.fragmentShader.includes('perturbNormalFromHeight') && cobbleMat1.uniforms.uLanternPos, 'Wet cobblestone shader must include height-derivative normal perturbation & lantern uniforms');
 ProceduralSurfaceManager.syncVillageGroundUniforms(cobbleMat1, { lanternPos: { x: 12, y: 2.2, z: -8 } });
 assert.equal(cobbleMat1.uniforms.uLanternPos.value.x, 12, 'syncVillageGroundUniforms must track player/lantern coordinates');
+
+// 7. Verify AAA Environment Manifest, 8 Landscape Layers & EnvMasterShaders
+const aaaJson = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'assets', 'blueprints', 'aaa_environment_manifest.json'), 'utf8'));
+assert.equal(aaaJson.landscapeLayers.length, 8, 'AAA manifest must define all 8 TRN_MAT_01..08 layers');
+assert.ok(Object.keys(aaaJson.assets).length >= 70, 'AAA manifest must register all environment, structure, folklore & V1 tactical slots');
+assert.equal(Object.keys(AAA_ENV_MANIFEST).length, Object.keys(aaaJson.assets).length, 'AssetRegistry.AAA_ENV_MANIFEST must stay 1:1 with aaa_environment_manifest.json');
+assert.equal(Object.keys(MobileAssetRegistry.AAA_ENV_MANIFEST).length, Object.keys(AAA_ENV_MANIFEST).length);
+assert.equal(LANDSCAPE_LAYER_DEFS.length, 8);
+assert.equal(ENV_TECH_STANDARDS.albedoCalibrationSRGB.minFloor, 35);
+const bogMat = EnvMasterShaders.createBlackwaterBogMaterial(ctxObj.THREE, { shoreRadius: 120 });
+assert.ok(bogMat.fragmentShader.includes('iridescence') && bogMat.uniforms.uPlayerPos, 'TRN_WAT_01 Blackwater Bog shader must include iridescence & player wake');
+const vpStoneMat = EnvMasterShaders.createGrimdarkVertexPaintMaterial(ctxObj.THREE, { layerId: 'TRN_MAT_06' });
+assert.ok(vpStoneMat.userData.vertexPaintSpec.R.includes('Moss') && vpStoneMat.userData.vertexPaintSpec.B.includes('Ash'));
+EnvMasterShaders.injectHierarchicalWindAndBend(vpStoneMat, { maxHeight: 14 });
+assert.equal(vpStoneMat.userData.hierarchicalWind, true);
+EnvMasterShaders.updateFrameUniforms(ctxObj.THREE, { time: 2.5, playerPos: { x: 18, y: 0, z: -9 }, shiftFactor: 0.5 });
+assert.equal(EnvMasterShaders._sharedUniforms.uPlayerPos.value.x, 18);
+await AssetRegistry.saveGlbOverride('STR_STN_01', new Uint8Array([7, 8, 9]).buffer, { scale: 1.25 });
+const stnSrc = await AssetRegistry.resolveAssetSource('STR_STN_01');
+assert.equal(stnSrc.sourceType, 'INDEXED_DB');
+await AssetRegistry.deleteGlbOverride('STR_STN_01');
 
 console.log('✅ ALL RENDER CORE, 4K UHD PIPELINE & 3 OFFLINE MONOLITH CHECKS PASSED!');
