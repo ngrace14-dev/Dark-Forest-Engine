@@ -775,6 +775,287 @@ export const ProceduralForestSystem = {
             outColor.lerp(pal.shoreSilt, Math.min(1, (-py - 0.35) * 0.85));
         }
         return outColor;
+    },
+
+    createButtressTrunkGeometry(THREE, opts = {}) {
+        if (!THREE?.BufferGeometry) return null;
+        const radialSegments = opts.radialSegments ?? 9;
+        const lobes = opts.lobes ?? 7;
+        const flare = opts.flare ?? 1.35;
+        const curveAmt = opts.curveAmt ?? 0.75;
+        const height = opts.height ?? 18.0;
+        const baseEmbed = 0.65;
+        const heightSegs = 14;
+        const radSegs = Math.max(12, radialSegments * 3);
+        const positions = [], uvs = [], indices = [];
+
+        for (let iy = 0; iy <= heightSegs; iy++) {
+            const v = iy / heightSegs;
+            const y = -baseEmbed + v * (height + baseEmbed);
+            const normH = Math.max(0, y) / height;
+            const baseRadius = 0.78 * (1 - Math.pow(normH, 0.72)) + 0.14 * Math.pow(normH, 0.72);
+            const flareZone = Math.exp(-Math.max(0, y + 0.75) / ((1.35 + curveAmt * 1.45) * 0.35));
+            const collarBoost = flareZone * 0.38 * flare;
+            for (let ix = 0; ix <= radSegs; ix++) {
+                const u = ix / radSegs, theta = u * Math.PI * 2;
+                const lobeWave = Math.cos(theta * lobes + normH * 0.8 * curveAmt);
+                const secondary = Math.cos(theta * (lobes * 2) - 0.5);
+                const r = Math.max(0.08, baseRadius + collarBoost + Math.max(-0.25, lobeWave) * 0.32 * flare * flareZone + secondary * 0.05 * flareZone);
+                positions.push(Math.cos(theta) * r, y, Math.sin(theta) * r);
+                uvs.push(u * 2, v * 5);
+            }
+        }
+        const stride = radSegs + 1;
+        for (let iy = 0; iy < heightSegs; iy++) {
+            for (let ix = 0; ix < radSegs; ix++) {
+                const a = iy * stride + ix, b = a + 1, c = (iy + 1) * stride + ix, d = c + 1;
+                indices.push(a, d, b, a, c, d);
+            }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+    },
+
+    createFlaredRootsGeometry(THREE, opts = {}) {
+        if (!THREE?.BufferGeometry || !THREE?.Vector3) return null;
+        const lobes = opts.lobes ?? 7;
+        const flare = opts.flare ?? 1.35;
+        const curveAmt = opts.curveAmt ?? 0.75;
+        const detailScale = opts.detailScale ?? 1.0;
+        const positions = [], uvs = [], indices = [];
+        let vertexOffset = 0;
+        const lengthSegs = Math.max(5, Math.round(9 * detailScale));
+        const profileSegs = Math.max(5, Math.round(7 * detailScale));
+        const maxReach = 2.25 * flare;
+        const startClimbY = (1.65 + curveAmt * 1.95) * 0.22 - 0.45;
+        const buriedTipY = -0.95;
+
+        for (let l = 0; l < lobes; l++) {
+            const baseAng = (l / lobes) * Math.PI * 2 + (l % 2 === 0 ? 0.08 : -0.07);
+            const reach = maxReach * (0.82 + ((l * 37) % 10) * 0.036);
+            const spine = [], widths = [], heights = [];
+            for (let s = 0; s <= lengthSegs; s++) {
+                const t = s / lengthSegs;
+                const rad = 0.45 + (reach - 0.45) * Math.pow(t, 0.88);
+                const sinu = Math.sin(t * Math.PI * 1.65 + l * 1.3) * 0.24 * curveAmt * Math.sin(t * Math.PI);
+                const ang = baseAng + sinu;
+                const archY = (startClimbY * (1 - t * 0.45)) * (1 - Math.pow(t, 1.25)) + buriedTipY * Math.pow(t, 1.25) + Math.sin(t * Math.PI) * 0.14 * curveAmt;
+                spine.push(new THREE.Vector3(Math.cos(ang) * rad, archY, Math.sin(ang) * rad));
+                const taper = Math.pow(1 - t, 1.18);
+                widths.push(Math.max(0.05, 0.36 * flare * taper + 0.03));
+                heights.push(Math.max(0.06, 0.52 * flare * Math.pow(1 - t, 1.35) + 0.05));
+            }
+            for (let s = 0; s <= lengthSegs; s++) {
+                const p = spine[s], prev = spine[Math.max(0, s - 1)], next = spine[Math.min(lengthSegs, s + 1)];
+                const tan = new THREE.Vector3().subVectors(next, prev).normalize();
+                const side = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0));
+                if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
+                side.normalize();
+                const norm = new THREE.Vector3().crossVectors(side, tan).normalize();
+                const rw = widths[s], rh = heights[s], vCoord = s / lengthSegs;
+                for (let pi = 0; pi <= profileSegs; pi++) {
+                    const uCoord = pi / profileSegs, phi = uCoord * Math.PI * 2, cP = Math.cos(phi), sP = Math.sin(phi);
+                    const crest = sP > 0 ? 1.0 + 0.25 * sP : 0.85;
+                    positions.push(p.x + side.x * cP * rw + norm.x * sP * rh * crest, p.y + side.y * cP * rw + norm.y * sP * rh * crest, p.z + side.z * cP * rw + norm.z * sP * rh * crest);
+                    uvs.push(uCoord, vCoord * 2.2);
+                }
+            }
+            const ringStride = profileSegs + 1;
+            for (let s = 0; s < lengthSegs; s++) {
+                for (let pi = 0; pi < profileSegs; pi++) {
+                    const a = vertexOffset + s * ringStride + pi, b = a + 1, c = a + ringStride, d = c + 1;
+                    indices.push(a, d, b, a, c, d);
+                }
+            }
+            vertexOffset += (lengthSegs + 1) * ringStride;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+    },
+
+    createFoliageStripGeometry(THREE, opts = {}) {
+        if (!THREE?.BufferGeometry) return null;
+        const mode = opts.mode || 'sliced';
+        const stripCount = opts.stripCount ?? 6;
+        const segsPerStrip = opts.segsPerStrip ?? 3;
+        const crownBaseY = opts.crownBaseY ?? 5.6;
+        const crownTopY = opts.crownTopY ?? 19.2;
+        const totalCrownH = crownTopY - crownBaseY;
+        const positions = [], normals = [], uvs = [], indices = [];
+        let vertexOffset = 0;
+
+        const pushQuadPlane = (cx, cy, cz, width, height, rotY, tiltX, u0, u1, v0, v1, segX) => {
+            const cols = Math.max(1, segX), rows = 2;
+            const cosY = Math.cos(rotY), sinY = Math.sin(rotY), cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
+            for (let iy = 0; iy <= rows; iy++) {
+                const ty = iy / rows, py = (ty - 0.5) * height, droop = -Math.abs(ty - 0.5) * 0.25;
+                for (let ix = 0; ix <= cols; ix++) {
+                    const tx = ix / cols, px = (tx - 0.5) * width;
+                    const y1 = py * cosX - droop * sinX, z1 = py * sinX + droop * cosX;
+                    positions.push(cx + px * cosY + z1 * sinY, cy + y1, cz - px * sinY + z1 * cosY);
+                    normals.push(0, 0.35, 0.94);
+                    uvs.push(u0 + tx * (u1 - u0), v0 + ty * (v1 - v0));
+                }
+            }
+            const stride = cols + 1;
+            for (let iy = 0; iy < rows; iy++) {
+                for (let ix = 0; ix < cols; ix++) {
+                    const a = vertexOffset + iy * stride + ix, b = a + 1, c = a + stride, d = c + 1;
+                    indices.push(a, b, d, a, d, c);
+                }
+            }
+            vertexOffset += (rows + 1) * stride;
+        };
+
+        if (mode === 'fullcard') {
+            pushQuadPlane(0, 11.2, 0, 8.8, 18.8, 0, 0, 0, 1, 0, 1, segsPerStrip);
+            pushQuadPlane(0, 11.2, 0, 8.8, 18.8, Math.PI * 0.5, 0, 0, 1, 0, 1, segsPerStrip);
+        } else {
+            const stripH = totalCrownH / stripCount;
+            for (let s = 0; s < stripCount; s++) {
+                const t = s / Math.max(1, stripCount - 1);
+                const width = 8.4 * Math.sin((1 - t * 0.78) * Math.PI * 0.72) + 1.9;
+                const yPos = crownBaseY + (s + 0.5) * stripH;
+                const vMin = 0.08 + t * 0.12, vMax = 0.92 - (1 - t) * 0.08;
+                pushQuadPlane(0, yPos, 0, width, stripH * 1.18, s * 0.45, 0.08, 0.05, 0.95, vMin, vMax, segsPerStrip);
+                pushQuadPlane(0, yPos, 0, width * 0.92, stripH * 1.18, s * 0.45 + Math.PI * 0.5, -0.06, 0.05, 0.95, vMin, vMax, segsPerStrip);
+            }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+    },
+
+    createRedwoodGroveSystem(THREE, scene, opts = {}) {
+        if (!THREE || !scene || !THREE.InstancedMesh) return null;
+        const gridDim = opts.gridDim ?? 4;
+        const tileSize = opts.tileSize ?? 32.0;
+        const worldSize = gridDim * tileSize;
+        const half = worldSize * 0.5;
+        const treeList = opts.trees || [];
+        const lobes = opts.buttressLobes ?? 7;
+        const flare = opts.rootFlare ?? 1.35;
+        const curveAmt = opts.rootCurve ?? 0.75;
+        const stripCount = opts.stripCount ?? 6;
+        const cardMode = opts.cardMode || 'sliced';
+        const lodDist = opts.lodDist ?? 68;
+        const cullDist = opts.cullDist ?? 280;
+
+        const rMats = this.createRedwoodMaterials(THREE);
+        const barkMat = rMats?.barkMat || new THREE.MeshStandardMaterial({ color: 0x5c2415, roughness: 0.9 });
+        const needleMat = rMats?.needleMat || new THREE.MeshStandardMaterial({ color: 0x2f5a2c, side: THREE.DoubleSide, roughness: 0.75 });
+        const trunkGeoHigh = this.createButtressTrunkGeometry(THREE, { radialSegments: 9, lobes, flare, curveAmt, height: opts.height ?? 18 });
+        const trunkGeoLow = this.createButtressTrunkGeometry(THREE, { radialSegments: 5, lobes: Math.max(4, Math.floor(lobes * 0.7)), flare, curveAmt, height: opts.height ?? 18 });
+        const rootsGeoHigh = this.createFlaredRootsGeometry(THREE, { lobes, flare, curveAmt, detailScale: 1.0 });
+        const rootsGeoLow = this.createFlaredRootsGeometry(THREE, { lobes: Math.max(4, Math.floor(lobes * 0.75)), flare, curveAmt, detailScale: 0.55 });
+        const foliageGeoHigh = this.createFoliageStripGeometry(THREE, { mode: cardMode, stripCount, segsPerStrip: 3, crownBaseY: 5.6, crownTopY: 19.2 });
+        const foliageGeoLow = this.createFoliageStripGeometry(THREE, { mode: cardMode, stripCount: Math.max(2, Math.floor(stripCount * 0.5)), segsPerStrip: 1, crownBaseY: 5.6, crownTopY: 19.2 });
+
+        const group = new THREE.Group();
+        group.name = 'redwood_grove_tiled_system';
+        scene.add(group);
+
+        const tiles = [];
+        const offsetX = opts.originX ?? 0, offsetZ = opts.originZ ?? 0;
+        for (let tz = 0; tz < gridDim; tz++) {
+            for (let tx = 0; tx < gridDim; tx++) {
+                const cx = offsetX - half + (tx + 0.5) * tileSize, cz = offsetZ - half + (tz + 0.5) * tileSize;
+                tiles.push({ cx, cz, center: new THREE.Vector3(cx, 9, cz), radius: Math.hypot(tileSize * 0.5, tileSize * 0.5) + 18, trees: [], trunkHigh: null, rootsHigh: null, foliageHigh: null, trunkLow: null, rootsLow: null, foliageLow: null });
+            }
+        }
+        for (let i = 0; i < treeList.length; i++) {
+            const tr = treeList[i];
+            const tx = Math.min(gridDim - 1, Math.max(0, Math.floor((tr.x - offsetX + half) / tileSize)));
+            const tz = Math.min(gridDim - 1, Math.max(0, Math.floor((tr.z - offsetZ + half) / tileSize)));
+            tiles[tz * gridDim + tx].trees.push(tr);
+        }
+
+        const cTemp = new THREE.Color();
+        for (const tile of tiles) {
+            const cnt = tile.trees.length;
+            if (!cnt) continue;
+            tile.trunkHigh = new THREE.InstancedMesh(trunkGeoHigh, barkMat, cnt);
+            tile.rootsHigh = new THREE.InstancedMesh(rootsGeoHigh, barkMat, cnt);
+            tile.foliageHigh = new THREE.InstancedMesh(foliageGeoHigh, needleMat, cnt);
+            tile.trunkLow = new THREE.InstancedMesh(trunkGeoLow, barkMat, cnt);
+            tile.rootsLow = new THREE.InstancedMesh(rootsGeoLow, barkMat, cnt);
+            tile.foliageLow = new THREE.InstancedMesh(foliageGeoLow, needleMat, cnt);
+            [tile.trunkHigh, tile.rootsHigh, tile.foliageHigh].forEach(m => { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; });
+            [tile.trunkLow, tile.rootsLow, tile.foliageLow].forEach(m => { m.frustumCulled = false; });
+            for (let i = 0; i < cnt; i++) {
+                const tint = tile.trees[i].tint ?? 1.0;
+                cTemp.setRGB(tint, tint * 1.02, tint * 0.96);
+                tile.foliageHigh.setColorAt(i, cTemp); tile.foliageLow.setColorAt(i, cTemp);
+            }
+            if (tile.foliageHigh.instanceColor) tile.foliageHigh.instanceColor.needsUpdate = true;
+            if (tile.foliageLow.instanceColor) tile.foliageLow.instanceColor.needsUpdate = true;
+            group.add(tile.trunkHigh, tile.rootsHigh, tile.foliageHigh, tile.trunkLow, tile.rootsLow, tile.foliageLow);
+        }
+        const dummyM = new THREE.Matrix4(), dPos = new THREE.Vector3(), dQuat = new THREE.Quaternion(), dScale = new THREE.Vector3(), dEuler = new THREE.Euler();
+        const frustum = THREE.Frustum ? new THREE.Frustum() : null, projM = new THREE.Matrix4(), sph = new THREE.Sphere();
+
+        return {
+            group, tiles,
+            dispose() {
+                scene.remove(group);
+                [trunkGeoHigh, trunkGeoLow, rootsGeoHigh, rootsGeoLow, foliageGeoHigh, foliageGeoLow].forEach(g => g?.dispose?.());
+                tiles.forEach(t => [t.trunkHigh, t.rootsHigh, t.foliageHigh, t.trunkLow, t.rootsLow, t.foliageLow].forEach(m => m?.dispose?.()));
+            },
+            update(elapsedTime, camera, cfg = {}) {
+                const windSpd = cfg.windSpeed ?? 1.2, gustStr = cfg.gustStrength ?? 0.65, useCull = cfg.frustumAndLod !== false;
+                const waveSpd = elapsedTime * (1.8 + windSpd * 2.2);
+                if (frustum && camera?.projectionMatrix && camera?.matrixWorldInverse) {
+                    camera.updateMatrixWorld?.(); projM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projM);
+                }
+                const camX = camera?.position?.x ?? 0, camZ = camera?.position?.z ?? 0;
+                let active = 0, culled = 0, hiCount = 0, loCount = 0;
+                for (const tile of tiles) {
+                    const cnt = tile.trees.length;
+                    if (!cnt) continue;
+                    sph.center.copy(tile.center); sph.radius = tile.radius;
+                    if (useCull && frustum && !frustum.intersectsSphere(sph)) {
+                        culled += cnt;
+                        tile.trunkHigh.count = tile.rootsHigh.count = tile.foliageHigh.count = 0;
+                        tile.trunkLow.count = tile.rootsLow.count = tile.foliageLow.count = 0;
+                        continue;
+                    }
+                    let iH = 0, iL = 0;
+                    for (let i = 0; i < cnt; i++) {
+                        const tr = tile.trees[i], d2 = (tr.x - camX) ** 2 + (tr.z - camZ) ** 2;
+                        if (useCull && d2 > cullDist * cullDist) { culled++; continue; }
+                        const isLow = useCull && d2 > lodDist * lodDist;
+                        const gust = Math.sin(tr.x * 0.045 + tr.z * 0.065 - waveSpd) * 0.65 + Math.cos(tr.z * 0.11 - waveSpd * 0.7 + (tr.phase || 0)) * 0.35;
+                        const bob = Math.sin(elapsedTime * 2.4 * Math.max(0.2, windSpd) + (tr.phase || 0)) * 0.14;
+                        const bend = (gust * gustStr * 0.055 + bob * gustStr * 0.035) * Math.min(2.2, 0.35 + windSpd * 0.75);
+                        dPos.set(tr.x, tr.y, tr.z); dScale.set(tr.scaleXZ ?? tr.s ?? 1, tr.scaleY ?? tr.s ?? 1, tr.scaleXZ ?? tr.s ?? 1);
+                        dEuler.set(bend * 0.18, tr.rotY ?? 0, bend * 0.22); dQuat.setFromEuler(dEuler); dummyM.compose(dPos, dQuat, dScale);
+                        if (isLow) { tile.trunkLow.setMatrixAt(iL, dummyM); tile.rootsLow.setMatrixAt(iL, dummyM); iL++; }
+                        else { tile.trunkHigh.setMatrixAt(iH, dummyM); tile.rootsHigh.setMatrixAt(iH, dummyM); iH++; }
+                        dEuler.set(bend * 0.72, tr.rotY ?? 0, bend * 0.85); dQuat.setFromEuler(dEuler); dummyM.compose(dPos, dQuat, dScale);
+                        if (isLow) { tile.foliageLow.setMatrixAt(iL - 1, dummyM); loCount++; }
+                        else { tile.foliageHigh.setMatrixAt(iH - 1, dummyM); hiCount++; }
+                        active++;
+                    }
+                    tile.trunkHigh.count = tile.rootsHigh.count = tile.foliageHigh.count = iH;
+                    tile.trunkLow.count = tile.rootsLow.count = tile.foliageLow.count = iL;
+                    if (iH > 0) { tile.trunkHigh.instanceMatrix.needsUpdate = true; tile.rootsHigh.instanceMatrix.needsUpdate = true; tile.foliageHigh.instanceMatrix.needsUpdate = true; }
+                    if (iL > 0) { tile.trunkLow.instanceMatrix.needsUpdate = true; tile.rootsLow.instanceMatrix.needsUpdate = true; tile.foliageLow.instanceMatrix.needsUpdate = true; }
+                }
+                return { active, culled, hiCount, loCount };
+            }
+        };
     }
 };
 

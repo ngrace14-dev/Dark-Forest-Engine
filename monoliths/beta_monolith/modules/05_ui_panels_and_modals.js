@@ -922,6 +922,7 @@ const BetaUI = {
         mkSlider(fxCard, 'Hit-Stop Freeze Duration', 'hitStopMs', 0, 140, 5, v => `${Math.round(v)} ms`);
         mkSlider(fxCard, 'Camera Shake Scale', 'shakeScale', 0.0, 2.5, 0.05, v => `${v.toFixed(2)}x`);
         mkSlider(fxCard, 'Global Combat FX Scale', 'effectScale', 0.4, 2.0, 0.05, v => `${v.toFixed(2)}x`);
+        mkSlider(fxCard, 'Redwood Gust Sway', 'gustStrength', 0.0, 1.5, 0.05, v => v.toFixed(2));
 
         const palRow = document.createElement('div');
         palRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:11px; color:#cbd5e1;';

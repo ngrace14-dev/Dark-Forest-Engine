@@ -271,6 +271,22 @@ const LabScene = {
                 sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z)
             });
         }
+        if (typeof ProceduralForestSystem !== 'undefined' && typeof ProceduralForestSystem.createRedwoodGroveSystem === 'function') {
+            const studioTrees = [];
+            for (let i = 0; i < 24; i++) {
+                const ang = (i / 24) * Math.PI * 2 + 0.14;
+                const rad = 16.5 + (i % 3) * 3.8;
+                const tx = Math.cos(ang) * rad, tz = Math.sin(ang) * rad;
+                studioTrees.push({
+                    x: tx, y: LabScene.sampleTerrainHeight(tx, tz) - 0.1, z: tz,
+                    scaleXZ: 0.58 + (i % 3) * 0.12, scaleY: 0.62 + (i % 4) * 0.10,
+                    rotY: i * 1.1, phase: i * 0.6, tint: 0.90 + (i % 4) * 0.05
+                });
+            }
+            this.redwoodGrove = ProceduralForestSystem.createRedwoodGroveSystem(THREE, this.scene, {
+                gridDim: 2, tileSize: 28, trees: studioTrees, lodDist: 28, cullDist: 95
+            });
+        }
     },
 
     stepAtmosphere(dt) {
@@ -301,6 +317,13 @@ const LabScene = {
                     ...cfg, grassUniforms: this.gpuGrass?.uniforms,
                     centerX: this.camOrbit.target?.x || 0, centerZ: this.camOrbit.target?.z || 0
                 });
+                if (this.redwoodGrove) {
+                    this.redwoodGrove.update(nowSec, this.camera, {
+                        windSpeed: cfg.windSpeed ?? 1.15,
+                        gustStrength: 0.65 * (wOut?.windBoost ?? 1.0) * (cfg.windStrength ?? 1.05),
+                        frustumAndLod: true
+                    });
+                }
                 const fl = typeof document !== 'undefined' ? document.getElementById('lightning-flash') : null;
                 if (fl && wOut) fl.style.opacity = (wOut.lightningFlash * 0.45).toFixed(3);
                 const hs = typeof document !== 'undefined' ? document.getElementById('heat-shimmer') : null;

@@ -796,6 +796,8 @@ const World3D = {
 
     rebuildShiftFlora() {
         if (!this.shiftGroup || typeof THREE === 'undefined') return;
+        this._redwoodGrove?.dispose?.();
+        this._redwoodGrove = null;
         while (this.shiftGroup.children.length) this.shiftGroup.remove(this.shiftGroup.children[0]);
         const seed = GameState.shiftCount * 97 + 13;
         const maxTrees = 900;
@@ -866,6 +868,38 @@ const World3D = {
             return;
         }
 
+        if (typeof ProceduralForestSystem !== 'undefined' && typeof ProceduralForestSystem.createRedwoodGroveSystem === 'function') {
+            const trees = [];
+            for (let i = 0; i < 1800 && trees.length < maxTrees; i++) {
+                const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
+                const r = 34 + Math.sqrt((i + 1) / 1800) * 1400;
+                const tx = cx + Math.cos(a) * r;
+                const tz = cz + Math.sin(a) * r;
+                if (Math.hypot(tx, tz) > WORLD_SCALE.FOREST_RADIUS) continue;
+                if (this.isPointInSettlementPlaza && this.isPointInSettlementPlaza(tx, tz)) continue;
+                if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
+                const ty = this.sampleGroundHeight ? this.sampleGroundHeight(tx, tz) - 0.12 : 0;
+                const s = 0.72 + ((i * 19) % 10) * 0.08;
+                trees.push({
+                    x: tx, y: ty, z: tz,
+                    scaleXZ: s, scaleY: s * (0.9 + (i % 5) * 0.08),
+                    rotY: i * 0.7, phase: (i * 0.37) % (Math.PI * 2),
+                    tint: 0.86 + ((i * 13) % 10) * 0.028
+                });
+            }
+            const fx = GameState.fxSettings || {};
+            this._redwoodGrove = ProceduralForestSystem.createRedwoodGroveSystem(THREE, this.shiftGroup, {
+                originX: cx, originZ: cz, gridDim: 6, tileSize: 520, trees,
+                buttressLobes: fx.buttressLobes ?? 7,
+                rootFlare: fx.rootFlare ?? 1.35,
+                stripCount: fx.stripCount ?? 6,
+                cardMode: 'sliced',
+                lodDist: 95,
+                cullDist: 980
+            });
+            this._floraChunkOrigin = { x: cx, z: cz };
+            return;
+        }
         let trunkGeo = null, trunkMat = null, canopyGeo = null, canopyMat = null;
         if (typeof ProceduralForestSystem !== 'undefined') {
             const mats = ProceduralForestSystem.createRedwoodMaterials(THREE);
@@ -1496,6 +1530,13 @@ const World3D = {
                 : null;
             if (wOut && this.grassField?.uniforms?.uWindStrength) {
                 this.grassField.uniforms.uWindStrength.value = 0.45 * wOut.windBoost;
+            }
+            if (this._redwoodGrove) {
+                this._redwoodGrove.update(t, this.camera, {
+                    windSpeed: 1.2,
+                    gustStrength: (fx.gustStrength ?? 0.65) * (wOut?.windBoost ?? 1.0),
+                    frustumAndLod: true
+                });
             }
             if (this._tacticalBarrel) {
                 const bOut = WeatherAndGrassVfx.stepExplodingBarrel(THREE, this._tacticalBarrel, dt, {

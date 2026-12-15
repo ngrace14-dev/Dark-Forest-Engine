@@ -10,6 +10,7 @@ import WeatherAndGrassVfx, {
     createExplodingBarrel,
     stepExplodingBarrel
 } from '../../src/render_core/weather_and_grass_vfx.js';
+import ProceduralForestSystem from '../../src/render_core/procedural_forest.js';
 
 console.log('================================================================================');
 console.log('🌾💥⛈️ VERIFYING GPU GRASS, 5-STEP BARREL EXPLOSION & 7-MODE WEATHER IN STUDIO + BETA');
@@ -56,7 +57,20 @@ bRes = stepExplodingBarrel(THREE, barrel, 0.15, { grassUniforms: grass.uniforms 
 assert.ok(grass.uniforms.uShockwaveStrength.value > 0.1, 'Shockwave must bend surrounding GPU grass blades');
 assert.ok(grass.uniforms.uExplosionLight.value > 0.1, 'Fireball must illuminate surrounding GPU grass');
 
-// 4. Verify Main Studio (kinematics_lab.html) & Beta (beta_monolith.html) both bundle WeatherAndGrassVfx
+// 3b. Redwood Buttress Trunk, Flared Roots, Sliced Strips & Tiled LOD Grove
+const bTrunk = ProceduralForestSystem.createButtressTrunkGeometry(THREE, { lobes: 7, flare: 1.35 });
+const bRoots = ProceduralForestSystem.createFlaredRootsGeometry(THREE, { lobes: 7, flare: 1.35 });
+const fStrips = ProceduralForestSystem.createFoliageStripGeometry(THREE, { mode: 'sliced', stripCount: 6 });
+assert.ok(bTrunk.attributes.position.count > 100 && bRoots.attributes.position.count > 100 && fStrips.attributes.position.count > 40);
+const grove = ProceduralForestSystem.createRedwoodGroveSystem(THREE, scene, {
+    gridDim: 2, tileSize: 40, lodDist: 32, cullDist: 100,
+    trees: [{ x: 0, y: 0, z: -10, scaleXZ: 1, scaleY: 1, rotY: 0, phase: 0 }, { x: 0, y: 0, z: -38, scaleXZ: 1, scaleY: 1, rotY: 1, phase: 1 }]
+});
+const groveOut = grove.update(1.2, cam, { windSpeed: 1.4, gustStrength: 0.8, frustumAndLod: true });
+assert.equal(groveOut.hiCount, 1, 'Tree within 32m must render High-LOD buttress & strips');
+assert.equal(groveOut.loCount, 1, 'Tree beyond 32m must decimate to Low-LOD');
+
+// 4. Verify Main Studio (kinematics_lab.html) & Beta (beta_monolith.html) both bundle WeatherAndGrassVfx & Redwood Grove
 for (const [label, relPath, expr] of [
     ['kinematics_lab.html', '../../monoliths/exports/kinematics_lab.html', '({ LabScene })'],
     ['beta_monolith.html', '../../monoliths/exports/beta_monolith.html', '({ GameState, World3D })']
@@ -73,9 +87,13 @@ for (const [label, relPath, expr] of [
     const vmCtx = vm.createContext(ctx);
     vm.runInContext(match[1], vmCtx);
     assert.ok(ctx.WeatherAndGrassVfx, `Expected WeatherAndGrassVfx bundled inside ${label}`);
+    assert.equal(typeof ctx.ProceduralForestSystem?.createRedwoodGroveSystem, 'function', `Expected Redwood Grove system inside ${label}`);
     const out = vm.runInContext(expr, vmCtx);
-    if (out.GameState) assert.equal(out.GameState.fxSettings.weatherMode, 'clear');
+    if (out.GameState) {
+        assert.equal(out.GameState.fxSettings.weatherMode, 'clear');
+        assert.equal(out.GameState.fxSettings.rootFlare, 1.35);
+    }
     if (out.World3D) assert.equal(typeof out.World3D.detonateBarrel, 'function');
 }
 
-console.log('✅ All GPU Grass, 7-Mode Weather & 5-Step Barrel Explosion checks passed in Studio + Beta!');
+console.log('✅ All GPU Grass, 7-Mode Weather, 5-Step Barrel & Redwood Buttress/Strip Grove checks passed in Studio + Beta!');

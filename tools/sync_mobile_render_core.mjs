@@ -7,6 +7,7 @@ const files = [
     'render_core/combat_vfx.js',
     'render_core/motion_blocks.js',
     'render_core/weather_and_grass_vfx.js',
+    'render_core/procedural_forest.js',
     'render_core/env_master_shaders.js',
     'render_core/kinematics/presets.js',
     'render_core/kinematics/glb_retargeter.js',

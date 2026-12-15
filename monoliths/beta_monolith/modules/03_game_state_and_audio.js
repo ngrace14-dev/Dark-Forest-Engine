@@ -45,7 +45,11 @@ const GameState = {
         explosionSize: 1.2,
         explosionBrightness: 1.5,
         explosionColor: '#ff7a1a',
-        windStrength: 1.05
+        windStrength: 1.05,
+        gustStrength: 0.65,
+        rootFlare: 1.35,
+        buttressLobes: 7,
+        stripCount: 6
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
