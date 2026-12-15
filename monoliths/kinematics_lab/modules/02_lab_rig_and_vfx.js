@@ -134,6 +134,7 @@ const LabRig = {
                 this.animeOverlay = CombatVfxEngine.createAnimeImpactOverlay(THREE, animeEl);
             }
         }
+        this._initTraversalOverlays(scene);
     },
 
     triggerSwipeEffect() {
@@ -167,6 +168,7 @@ const LabRig = {
     updateVfxAndDebug(dt) {
         if (!this.ctrl) return;
         LabScene.stepAtmosphere?.(dt);
+        this.stepTraversalOverlays?.(dt);
         const c = this.ctrl.state.combo;
         const wCfg = WEAPON_CONFIGS[this.ctrl.state.weaponType] || WEAPON_CONFIGS.sword_2h;
 
@@ -435,13 +437,26 @@ const LabRig = {
         this._u5CalloutT = setTimeout(() => el.classList.add('hidden'), 1200);
     },
 
+    _getSharedAudioCtx() {
+        if (typeof window === 'undefined' || window.__dfAudioError) return null;
+        try {
+            if (!window.__dfSharedAudioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                window.__dfSharedAudioCtx = new AC();
+            }
+            if (window.__dfSharedAudioCtx.state === 'suspended') window.__dfSharedAudioCtx.resume().catch(() => {});
+            return window.__dfSharedAudioCtx;
+        } catch (_) {
+            window.__dfAudioError = true;
+            return null;
+        }
+    },
+
     u5PlayTone(kind, param = 1.0) {
         try {
-            const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-            if (!AC) return;
-            if (!this._u5Actx) this._u5Actx = new AC();
-            const ctx = this._u5Actx;
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const ctx = this._getSharedAudioCtx();
+            if (!ctx) return;
             const now = ctx.currentTime;
             const o = ctx.createOscillator(), g = ctx.createGain();
             if (kind === 'clink') {
@@ -1196,11 +1211,8 @@ const LabRig = {
 
     playPlacementThunk(weight = 1.0) {
         try {
-            const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-            if (!AC) return;
-            if (!this._u5Actx) this._u5Actx = new AC();
-            const ctx = this._u5Actx;
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const ctx = this._getSharedAudioCtx();
+            if (!ctx) return;
             const now = ctx.currentTime;
             const osc = ctx.createOscillator(), g = ctx.createGain();
             osc.type = 'triangle';
@@ -1315,5 +1327,96 @@ const LabRig = {
         this.ctrl.state.yaw = Math.PI * 0.5;
         LabScene.waterSys.triggerEntry(tip.x + 1.8, tip.z, 8.2);
         this.u5ShowCallout?.('💧 SPLASH! Dock Dive', 'rgba(14,116,144,0.94)');
+    },
+
+    _initTraversalOverlays(scene) {
+        const mkTrail = (hex, max = 72) => {
+            const geo = new THREE.BufferGeometry();
+            const pos = new Float32Array(max * 3);
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setDrawRange(0, 0);
+            const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.9 }));
+            line.frustumCulled = false; line.visible = false; scene.add(line);
+            return { line, geo, pos, pts: [], max };
+        };
+        const smMat1 = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.45, depthWrite: false });
+        const smMat2 = new THREE.MeshBasicMaterial({ color: 0xf87171, transparent: true, opacity: 0.22, depthWrite: false });
+        const mkSmear = (r, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), m); s.visible = false; scene.add(s); return s; };
+        const hipBar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0x22d3ee, depthTest: false }));
+        hipBar.rotation.z = Math.PI / 2; hipBar.visible = false; this.ctrl.rig.pelvis.add(hipBar);
+        const shldrBar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.68, 8), new THREE.MeshBasicMaterial({ color: 0xfb7185, depthTest: false }));
+        shldrBar.rotation.z = Math.PI / 2; shldrBar.position.set(0, 0.22, 0); shldrBar.visible = false; this.ctrl.rig.chest.add(shldrBar);
+        const onionGeo = new THREE.BufferGeometry();
+        const onionPos = new Float32Array(12 * 6);
+        onionGeo.setAttribute('position', new THREE.BufferAttribute(onionPos, 3));
+        const onionLines = new THREE.LineSegments(onionGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, depthTest: false }));
+        onionLines.visible = false; onionLines.frustumCulled = false; scene.add(onionLines);
+        this.traversalFx = {
+            pelvisTrail: false, footTrails: false, handTrails: false, counterBars: false, onionSkin: false,
+            trails: { pelvis: mkTrail(0x22d3ee), footL: mkTrail(0xf59e0b), handL: mkTrail(0xd946ef) },
+            hipBar, shldrBar,
+            smearGhosts: { lHand: [mkSmear(0.055, smMat1), mkSmear(0.048, smMat2)], rHand: [mkSmear(0.055, smMat1), mkSmear(0.048, smMat2)], lFoot: [mkSmear(0.068, smMat1), mkSmear(0.058, smMat2)], rFoot: [mkSmear(0.068, smMat1), mkSmear(0.058, smMat2)] },
+            smearHist: { lHand: [], rHand: [], lFoot: [], rFoot: [] },
+            onionLines, onionGeo, onionPos, onionHist: []
+        };
+    },
+
+    clearTraversalOverlays() {
+        const tf = this.traversalFx; if (!tf) return;
+        Object.values(tf.trails).forEach(t => { t.pts.length = 0; t.geo.setDrawRange(0, 0); });
+        Object.values(tf.smearHist).forEach(h => { h.length = 0; });
+        tf.onionHist.length = 0;
+    },
+
+    stepTraversalOverlays() {
+        const tf = this.traversalFx, st = this.ctrl?.state, r = this.ctrl?.rig;
+        if (!tf || !st || !r) return;
+        const v0 = new THREE.Vector3();
+        const pushT = (t, node) => {
+            node.getWorldPosition(v0);
+            t.pts.push(v0.clone());
+            if (t.pts.length > t.max) t.pts.shift();
+            for (let i = 0; i < t.pts.length; i++) { t.pos[i * 3] = t.pts[i].x; t.pos[i * 3 + 1] = t.pts[i].y; t.pos[i * 3 + 2] = t.pts[i].z; }
+            t.geo.attributes.position.needsUpdate = true; t.geo.setDrawRange(0, t.pts.length);
+        };
+        tf.trails.pelvis.line.visible = tf.pelvisTrail;
+        tf.trails.footL.line.visible = tf.footTrails;
+        tf.trails.handL.line.visible = tf.handTrails;
+        if (tf.pelvisTrail) pushT(tf.trails.pelvis, r.pelvis);
+        if (tf.footTrails) pushT(tf.trails.footL, r.lFoot);
+        if (tf.handTrails && r.lArm?.hand) pushT(tf.trails.handL, r.lArm.hand);
+        tf.hipBar.visible = tf.counterBars;
+        tf.shldrBar.visible = tf.counterBars;
+
+        const showSmears = Boolean(st.smearsEnabled && (st.smearIntensity ?? 1) > 0.05 && st.vel.length() > 0.35);
+        [
+            [r.lArm?.hand, 'lHand', tf.smearGhosts.lHand],
+            [r.rArm?.hand, 'rHand', tf.smearGhosts.rHand],
+            [r.lFoot, 'lFoot', tf.smearGhosts.lFoot],
+            [r.rFoot, 'rFoot', tf.smearGhosts.rFoot]
+        ].forEach(([node, key, ghosts]) => {
+            if (!showSmears || !node) { ghosts.forEach(g => { g.visible = false; }); return; }
+            node.getWorldPosition(v0);
+            const h = tf.smearHist[key];
+            if (!h.length || h[h.length - 1].distanceToSquared(v0) > 0.0006) { h.push(v0.clone()); if (h.length > 6) h.shift(); }
+            ghosts.forEach((g, idx) => {
+                const snap = h[Math.max(0, h.length - 2 - idx * 2)];
+                if (snap && snap.distanceTo(v0) > 0.04) { g.visible = true; g.position.copy(snap); g.scale.setScalar(0.9 + 0.2 * (st.smearIntensity || 1)); }
+                else g.visible = false;
+            });
+        });
+
+        tf.onionLines.visible = tf.onionSkin;
+        if (tf.onionSkin && st.vel.length() > 0.15) {
+            const pairs = [[r.pelvis, r.chest], [r.chest, r.head], [r.pelvis, r.lHip], [r.lHip, r.lShin], [r.lShin, r.lFoot], [r.pelvis, r.rHip], [r.rHip, r.rShin], [r.rShin, r.rFoot], [r.chest, r.lArm.shoulder], [r.lArm.shoulder, r.lArm.hand], [r.chest, r.rArm.shoulder], [r.rArm.shoulder, r.rArm.hand]];
+            const snap = new Float32Array(pairs.length * 6), pA = new THREE.Vector3(), pB = new THREE.Vector3();
+            pairs.forEach(([a, b], i) => {
+                a?.getWorldPosition(pA); b?.getWorldPosition(pB);
+                snap[i * 6] = pA.x; snap[i * 6 + 1] = pA.y; snap[i * 6 + 2] = pA.z;
+                snap[i * 6 + 3] = pB.x; snap[i * 6 + 4] = pB.y; snap[i * 6 + 5] = pB.z;
+            });
+            tf.onionHist.push(snap); if (tf.onionHist.length > 8) tf.onionHist.shift();
+            tf.onionPos.set(tf.onionHist[0]); tf.onionGeo.attributes.position.needsUpdate = true;
+        }
     }
 };

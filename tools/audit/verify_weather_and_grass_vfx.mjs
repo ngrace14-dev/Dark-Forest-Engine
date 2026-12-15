@@ -69,6 +69,7 @@ const grove = ProceduralForestSystem.createRedwoodGroveSystem(THREE, scene, {
 const groveOut = grove.update(1.2, cam, { windSpeed: 1.4, gustStrength: 0.8, frustumAndLod: true });
 assert.equal(groveOut.hiCount, 1, 'Tree within 32m must render High-LOD buttress & strips');
 assert.equal(groveOut.loCount, 1, 'Tree beyond 32m must decimate to Low-LOD');
+assert.ok(grass.mainMat.fragmentShader.includes('dirShadow.shadowIntensity'), 'GPU Grass fragment shader must pass dirShadow.shadowIntensity to getShadow for Three.js r187');
 
 // 4. Verify Main Studio (kinematics_lab.html) & Beta (beta_monolith.html) both bundle WeatherAndGrassVfx & Redwood Grove
 for (const [label, relPath, expr] of [

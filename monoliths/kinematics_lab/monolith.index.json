@@ -4,26 +4,26 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "c7d696eab67aa8c0",
+  "stateSignature": "a05c05847d893897",
   "exportPath": "monoliths/exports/kinematics_lab.html",
-  "totalExportLines": 98355,
+  "totalExportLines": 98592,
   "modules": [
     {
       "file": "node_modules/three/",
       "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
       "sourceLines": 80710,
       "exportLineRange": [
-        635,
-        81344
+        664,
+        81373
       ]
     },
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 10953,
+      "sourceLines": 11024,
       "exportLineRange": [
-        81346,
-        92298
+        81375,
+        92398
       ]
     },
     {
@@ -31,8 +31,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 3049,
       "exportLineRange": [
-        92300,
-        95348
+        92400,
+        95448
       ]
     },
     {
@@ -40,26 +40,26 @@
       "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays",
       "sourceLines": 506,
       "exportLineRange": [
-        95350,
-        95856
+        95450,
+        95956
       ]
     },
     {
       "file": "modules/02_lab_rig_and_vfx.js",
       "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks",
-      "sourceLines": 1319,
+      "sourceLines": 1422,
       "exportLineRange": [
-        95858,
-        97177
+        95958,
+        97380
       ]
     },
     {
       "file": "modules/03_lab_ui_and_loop.js",
       "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop",
-      "sourceLines": 1172,
+      "sourceLines": 1206,
       "exportLineRange": [
-        97179,
-        98351
+        97382,
+        98588
       ]
     }
   ]

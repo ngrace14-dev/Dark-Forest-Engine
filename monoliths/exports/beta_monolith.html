@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 2fd61361023f900c
+STATE_SIGNATURE: 7fd97b77d422c487
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L104690 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L104692..L115636 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L115638..L118686 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L118688..L118913 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L118915..L119140 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L119142..L119473 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L119475..L119903 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L119905..L120152 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L120154..L120407 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L120409..L120894 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L120896..L121271 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L121273..L121430 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L121432..L123432 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L123434..L124951 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L124953..L125562 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L104761 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L104763..L115707 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L115709..L118757 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L118759..L118984 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L118986..L119211 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L119213..L119544 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L119546..L119974 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L119976..L120223 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L120225..L120478 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L120480..L120965 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L120967..L121342 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L121344..L121501 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L121503..L123503 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L123505..L125034 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L125036..L125645 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -97997,14 +97997,33 @@ const WEATHER_AND_GRASS_DEFAULTS = Object.freeze({
     showTileGrid: false
 });
 
+function getSharedStudioAudioCtx() {
+    if (typeof window === 'undefined') return null;
+    if (window.__dfAudioError) return null;
+    try {
+        if (!window.__dfSharedAudioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            window.__dfSharedAudioCtx = new AC();
+        }
+        if (window.__dfSharedAudioCtx.state === 'suspended') {
+            window.__dfSharedAudioCtx.resume().catch(() => {});
+        }
+        return window.__dfSharedAudioCtx;
+    } catch (_) {
+        window.__dfAudioError = true;
+        return null;
+    }
+}
+
 function createWeatherAudioEngine() {
     return {
         ctx: null, masterGain: null, noiseGain: null, noiseFilter: null, cicadaGain: null,
         init() {
             if (this.ctx || typeof window === 'undefined') return;
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            this.ctx = new AudioCtx();
+            const shared = getSharedStudioAudioCtx();
+            if (!shared) return;
+            this.ctx = shared;
             this.masterGain = this.ctx.createGain();
             this.masterGain.gain.value = 0.0;
             this.masterGain.connect(this.ctx.destination);
@@ -98275,7 +98294,7 @@ function createGpuGrassMaterials(THREE, opts = {}) {
             #if NUM_DIR_LIGHT_SHADOWS > 0
               if (uShadowsEnabled > 0.5) {
                   DirectionalLightShadow dirShadow = directionalLightShadows[0];
-                  realShadow = getShadow(directionalShadowMap[0], dirShadow.shadowMapSize, dirShadow.shadowBias, dirShadow.shadowRadius, vDirectionalShadowCoord[0]);
+                  realShadow = getShadow(directionalShadowMap[0], dirShadow.shadowMapSize, dirShadow.shadowIntensity, dirShadow.shadowBias, dirShadow.shadowRadius, vDirectionalShadowCoord[0]);
               }
             #endif
             vec2 cloudDir = vec2(cos(uWindDir), sin(uWindDir));
@@ -99694,6 +99713,22 @@ function createCampgroundNoiseBuffer(ctx) {
     return buf;
 }
 
+function getSharedCampgroundAudioCtx() {
+    if (typeof window === 'undefined' || window.__dfAudioError) return null;
+    try {
+        if (!window.__dfSharedAudioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            window.__dfSharedAudioCtx = new AC();
+        }
+        if (window.__dfSharedAudioCtx.state === 'suspended') window.__dfSharedAudioCtx.resume().catch(() => {});
+        return window.__dfSharedAudioCtx;
+    } catch (_) {
+        window.__dfAudioError = true;
+        return null;
+    }
+}
+
 function createEarthMagicSystem(THREE, opts = {}) {
     if (!THREE || !opts.scene) return null;
     const scene = opts.scene;
@@ -99707,8 +99742,8 @@ function createEarthMagicSystem(THREE, opts = {}) {
     const ensureAudio = () => {
         if (typeof window === 'undefined') return null;
         if (!actx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) { actx = new AC(); noiseBuf = createCampgroundNoiseBuffer(actx); }
+            actx = getSharedCampgroundAudioCtx();
+            if (actx) noiseBuf = createCampgroundNoiseBuffer(actx);
         }
         if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
         return actx;
@@ -100015,9 +100050,8 @@ function createCampfireSystem(THREE, opts = {}) {
     const ensureFireAudio = () => {
         if (typeof window === 'undefined') return null;
         if (!actx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return null;
-            actx = new AC();
+            actx = getSharedCampgroundAudioCtx();
+            if (!actx) return null;
             noiseBuf = createCampgroundNoiseBuffer(actx);
             const rSrc = actx.createBufferSource(); rSrc.buffer = noiseBuf; rSrc.loop = true;
             const rLP = actx.createBiquadFilter(); rLP.type = 'lowpass'; rLP.frequency.value = 165;
@@ -100215,9 +100249,9 @@ function createWaterJumpSystem(THREE, opts = {}) {
     const ensureWaterAudio = () => {
         if (typeof window === 'undefined') return null;
         if (!actx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return null;
-            actx = new AC(); noiseBuf = createCampgroundNoiseBuffer(actx);
+            actx = getSharedCampgroundAudioCtx();
+            if (!actx) return null;
+            noiseBuf = createCampgroundNoiseBuffer(actx);
             muffleFilter = actx.createBiquadFilter(); muffleFilter.type = 'lowpass'; muffleFilter.frequency.value = 20000;
             muffleFilter.connect(actx.destination);
         }
@@ -100456,7 +100490,7 @@ function snapFootState(foot, x, y, z, yaw = 0) {
     foot.stepProgress = 0;
 }
 
-function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null) {
+function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null, curveMode = 'spline') {
     const speed = velXZ.length();
     const fwdDir = charFwd || new THREE.Vector3(Math.sin(bodyYaw), 0, Math.cos(bodyYaw));
     const homeOffset = charRight.clone().multiplyScalar(foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH);
@@ -100523,8 +100557,9 @@ function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, b
         }
         const speedBoost = speed > 0.1 ? kClamp(speed / 1.55, 0.95, 2.65) : 1.0;
         foot.stepProgress += (dt * speedBoost) / foot.stepDuration;
-        const t = kClamp(foot.stepProgress, 0, 1);
-        const u = kSmoothstep(0, 1, t);
+        const rawT = kClamp(foot.stepProgress, 0, 1);
+        const t = curveMode === 'stepped' ? Math.floor(rawT * 8) / 8 : rawT;
+        const u = curveMode === 'linear' ? t : kSmoothstep(0, 1, t);
         const horiz = new THREE.Vector3().lerpVectors(foot.startPos, foot.targetPos, u);
         horiz.addScaledVector(charRight, Math.sin(Math.PI * t) * foot.sign * (speed < 0.35 ? 0.055 : 0.015));
         const baseY = foot.startPos.y + (foot.targetPos.y - foot.startPos.y) * u;
@@ -100575,8 +100610,8 @@ function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footState, hipW
     let gaitFootPitch = 0;
     if (footState.isStepping) {
         const t = kClamp(footState.stepProgress, 0, 1);
-        if (t < 0.38) gaitFootPitch = Math.sin((t / 0.38) * Math.PI) * 0.36;
-        else if (t > 0.65) gaitFootPitch = -kSmoothstep(0.65, 1.0, t) * 0.22;
+        if (t < 0.34) gaitFootPitch = Math.sin((t / 0.34) * Math.PI) * 0.42;
+        else if (t > 0.62) gaitFootPitch = -kSmoothstep(0.62, 1.0, t) * 0.28;
     }
 
     const WORLD_UP = new THREE.Vector3(0, 1, 0);
@@ -102940,6 +102975,12 @@ function createKinematicsController(THREE, opts = {}) {
         targetSpeed: opts.targetSpeed ?? 1.95,
         strideScale: opts.strideScale ?? 1.0,
         leanScale: opts.leanScale ?? 1.0,
+        bounceScale: opts.bounceScale ?? 1.0,
+        swingScale: opts.swingScale ?? 1.0,
+        curveMode: opts.curveMode || 'spline',
+        smearsEnabled: Boolean(opts.smearsEnabled),
+        smearIntensity: opts.smearIntensity ?? 1.0,
+        traversalPreset: opts.traversalPreset || 'heroSprint',
         slerpRate: opts.slerpRate ?? 16.0,
         forceRun: false,
         stance: opts.stance || 'athletic',
@@ -103130,6 +103171,28 @@ function createKinematicsController(THREE, opts = {}) {
         setInjuredGait(enabled) {
             state.injuredGait = Boolean(enabled);
             return state.injuredGait;
+        },
+        setTraversalConfig(cfg = {}) {
+            if (cfg.strideScale !== undefined) state.strideScale = cfg.strideScale;
+            if (cfg.bounceScale !== undefined) state.bounceScale = cfg.bounceScale;
+            if (cfg.leanScale !== undefined) state.leanScale = cfg.leanScale;
+            if (cfg.swingScale !== undefined) state.swingScale = cfg.swingScale;
+            if (cfg.curveMode !== undefined) state.curveMode = cfg.curveMode;
+            if (cfg.smearsEnabled !== undefined) state.smearsEnabled = Boolean(cfg.smearsEnabled);
+            if (cfg.smearIntensity !== undefined) state.smearIntensity = cfg.smearIntensity;
+            return state;
+        },
+        setTraversalPreset(id = 'heroSprint') {
+            const presets = {
+                spiderverse: { strideScale: 1.05, bounceScale: 1.15, leanScale: 1.10, swingScale: 1.15, curveMode: 'stepped', smearsEnabled: true, smearIntensity: 1.15 },
+                heroSprint:  { strideScale: 1.18, bounceScale: 1.10, leanScale: 1.25, swingScale: 1.20, curveMode: 'spline',  smearsEnabled: false, smearIntensity: 0.90 },
+                casualJog:   { strideScale: 0.78, bounceScale: 0.80, leanScale: 0.55, swingScale: 0.75, curveMode: 'spline',  smearsEnabled: false, smearIntensity: 0.60 },
+                heavyPower:  { strideScale: 0.92, bounceScale: 1.35, leanScale: 1.35, swingScale: 1.30, curveMode: 'spline',  smearsEnabled: false, smearIntensity: 1.25 },
+                cartoonDash: { strideScale: 1.35, bounceScale: 1.45, leanScale: 1.50, swingScale: 1.45, curveMode: 'stepped', smearsEnabled: true, smearIntensity: 1.55 }
+            };
+            const p = presets[id] || presets.heroSprint;
+            state.traversalPreset = id;
+            return ctrl.setTraversalConfig(p);
         },
         setPalette(paletteId) {
             state.paletteId = paletteId;
@@ -103674,11 +103737,16 @@ function createKinematicsController(THREE, opts = {}) {
         state.bothAirborne = bothAirborne;
         const scabbardAlertDrop = 0;
         const spearAlertDrop = (state.weaponType === 'spear' && state.twoHandCarryStyle !== 'low_carry' && !combo.active) ? -0.04 : 0;
-        const walkBob = -0.028 * Math.pow(Math.sin(state.stridePhase), 2) * kClamp(speed / 1.8, 0, 1) * (isMenacingWalk ? 0.45 : 1.0);
-        const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(state.stridePhase))) * runBlend;
+        const animPhase = state.curveMode === 'stepped'
+            ? (Math.floor((state.stridePhase / (Math.PI * 2)) * 8) / 8) * Math.PI * 2
+            : state.stridePhase;
+        const bScale = state.bounceScale ?? 1.0;
+        const sScale = state.swingScale ?? 1.0;
+        const walkBob = -0.028 * Math.pow(Math.sin(animPhase), 2) * kClamp(speed / 1.8, 0, 1) * (isMenacingWalk ? 0.45 : 1.0) * bScale;
+        const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(animPhase))) * runBlend * bScale;
         const limpSideDir = mob.limpSide !== 0 ? mob.limpSide : (inj > 0.01 ? -1 : 0);
-        const limpDrop = limpSideDir !== 0 ? -0.075 * Math.max(0, limpSideDir * Math.sin(state.stridePhase)) * Math.max(inj, mob.limpSide !== 0 ? 1 : 0) * kClamp(speed / 0.8, 0.2, 1) : 0;
-        const latShift = Math.sin(state.stridePhase) * 0.024 * kClamp(speed / 1.6, 0, 1) + inj * 0.025 + (state.pivotFootSide === 'left' ? 0.035 : state.pivotFootSide === 'right' ? -0.035 : 0);
+        const limpDrop = limpSideDir !== 0 ? -0.075 * Math.max(0, limpSideDir * Math.sin(animPhase)) * Math.max(inj, mob.limpSide !== 0 ? 1 : 0) * kClamp(speed / 0.8, 0.2, 1) : 0;
+        const latShift = (Math.sin(animPhase) * 0.028 * sScale * kClamp(speed / 1.6, 0, 1)) + inj * 0.025 + (state.pivotFootSide === 'left' ? 0.035 : state.pivotFootSide === 'right' ? -0.035 : 0);
         const crouchHF = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(0.50, 0.96, state.crouchSprintBlend) : THREE.MathUtils.lerp(0.50, 0.56, state.crouchSprintBlend);
         const effHipRest = mob.crawling
             ? 0.25 + Math.sin(state.stridePhase) * 0.025
@@ -103705,6 +103773,8 @@ function createKinematicsController(THREE, opts = {}) {
         state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
         rig.pelvis.position.copy(pelvisWorldPos);
         rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
+        const sqAmt = speed > 0.15 ? (1.0 + (walkBob + runSpring) * 0.55) : 1.0;
+        rig.pelvis.scale.set(1 / Math.sqrt(Math.max(0.75, sqAmt)), kClamp(sqAmt, 0.88, 1.14), 1 / Math.sqrt(Math.max(0.75, sqAmt)));
 
         const effStrideScale = state.strideScale * (1.0 - 0.26 * inj);
         if (state.isMounted) {
@@ -103717,8 +103787,8 @@ function createKinematicsController(THREE, opts = {}) {
             lFoot.pos.copy(pelvisWorldPos).addScaledVector(charRight, 0.10 + sweep).addScaledVector(charFwd, 0.18 * vaultBell).add(new THREE.Vector3(0, -0.88 + tuck, 0));
             rFoot.pos.copy(pelvisWorldPos).addScaledVector(charRight, -0.10 + sweep).addScaledVector(charFwd, 0.18 * vaultBell).add(new THREE.Vector3(0, -0.88 + tuck, 0));
         } else {
-            updateFootStep(THREE, lFoot, rFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, effStrideScale, sampleHeight, charFwd);
-            updateFootStep(THREE, rFoot, lFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, effStrideScale, sampleHeight, charFwd);
+            updateFootStep(THREE, lFoot, rFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, effStrideScale, sampleHeight, charFwd, state.curveMode);
+            updateFootStep(THREE, rFoot, lFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, effStrideScale, sampleHeight, charFwd, state.curveMode);
         }
         const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
         const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
@@ -103732,7 +103802,7 @@ function createKinematicsController(THREE, opts = {}) {
         const tgtRoll = kClamp(-latSpd / 4.0, -0.18, 0.18) * state.leanScale + injuredLimpRoll + comboTorsoRoll;
         state.currentTorsoPitch += (tgtPitch - state.currentTorsoPitch) * (1 - Math.exp(-12 * clampedDt));
         state.currentTorsoRoll += (tgtRoll - state.currentTorsoRoll) * (1 - Math.exp(-12 * clampedDt));
-        const twist = (speed > 0.15 ? -Math.sin(state.stridePhase) * 0.08 * (1 - 0.3 * runBlend) : 0) + comboYawTorque * 0.75;
+        const twist = (speed > 0.15 ? -Math.sin(animPhase) * 0.08 * sScale * (1 - 0.3 * runBlend) : 0) + comboYawTorque * 0.75;
         state.smoothedQuats.spine.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, state.currentTorsoPitch * 0.42)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, state.currentTorsoRoll * 0.45)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, twist * 0.5)), slerpAlpha);
         state.smoothedQuats.chest.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, state.currentTorsoPitch * 0.58)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, state.currentTorsoRoll * 0.55)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, twist * 0.5)), slerpAlpha);
         state.smoothedQuats.head.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -state.currentTorsoPitch * 0.65 + (isMenacingWalk ? 0.12 : 0))).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, -state.currentTorsoRoll * 0.65)), slerpAlpha);
@@ -103782,7 +103852,8 @@ function createKinematicsController(THREE, opts = {}) {
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
         } else if (state.weaponType === 'unarmed' || weaponCfg.isUnarmed) {
-            const armSwing = speed > 0.12 && !combo.active ? Math.sin(state.stridePhase) * (0.14 + 0.16 * state.runBlend) * (1 - 0.45 * inj) : 0;
+            const swMult = state.swingScale ?? 1.0;
+            const armSwing = speed > 0.12 && !combo.active ? Math.sin(state.stridePhase) * (0.14 + 0.16 * state.runBlend) * swMult * (1 - 0.45 * inj) : 0;
             let rLoc = new THREE.Vector3(-0.24, -0.20 + Math.max(0, -armSwing) * 0.34, 0.08 - armSwing);
             let lLoc = new THREE.Vector3(0.24, -0.20 + Math.max(0, armSwing) * 0.34, 0.08 + armSwing);
             if (inj > 0.05 && !combo.active) {
@@ -124399,10 +124470,22 @@ const BetaUI = {
         }
         const jRow = document.createElement('div');
         jRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:11px; color:#cbd5e1;';
-        jRow.innerHTML = `<span>Jump Feel Preset</span><select id="set-jump-preset" style="background:#0a0f18; color:#6ee7b7; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+        jRow.innerHTML = `<span>Jump Feel &amp; Walk Gait</span><div style="display:flex;gap:4px;"><select id="set-jump-preset" style="background:#0a0f18; color:#6ee7b7; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
             <option value="balloon">Balloon (Before)</option><option value="juicy">Juicy Pro (After)</option><option value="mario">Snappy Classic</option><option value="celeste">Precision Air</option>
-        </select>`;
+        </select><select id="set-walk-preset" style="background:#0a0f18; color:#7dd3fc; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+            <option value="heroSprint">Hero Sprint</option><option value="spiderverse">Spider-Verse 2s</option><option value="casualJog">Casual Jog</option><option value="heavyPower">Heavy Power</option><option value="cartoonDash">Cartoon Dash</option>
+        </select></div>`;
         fxCard.appendChild(jRow);
+        const wSel = jRow.querySelector('#set-walk-preset');
+        if (wSel) {
+            wSel.value = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.traversalPreset) || 'heroSprint';
+            wSel.addEventListener('change', (e) => {
+                if (typeof World3D !== 'undefined' && World3D.playerKinematics?.setTraversalPreset) {
+                    World3D.playerKinematics.setTraversalPreset(e.target.value);
+                    this.toast(`Walk/Run Gait -> ${e.target.value}`);
+                }
+            });
+        }
         const jSel = jRow.querySelector('#set-jump-preset');
         if (jSel) {
             jSel.value = fx.jumpPreset || 'juicy';

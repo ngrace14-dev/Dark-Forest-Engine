@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { KinematicsBridge } from '../../src/render_core/kinematics/bridge.js';
 import JumpPhysicsEngine, {
     JUMP_PRESETS,
     createJumpState,
@@ -79,9 +81,16 @@ for (const [label, relPath] of [
         assert.equal(out.gs.fxSettings.jumpPreset, 'juicy');
         assert.equal(typeof out.w3.spawnJumpPuffRing, 'function');
     } else {
-        const out = vm.runInContext('({ lr: LabRig })', vmCtx);
+        const out = vm.runInContext('({ lr: LabRig, kb: KinematicsBridge })', vmCtx);
         assert.equal(typeof out.lr.triggerMovementJump, 'function');
         assert.equal(typeof out.lr.stepMovementUpdate, 'function');
+        assert.equal(typeof out.lr.stepTraversalOverlays, 'function');
+        const ctrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene() });
+        ctrl.setTraversalPreset('spiderverse');
+        assert.equal(ctrl.state.curveMode, 'stepped');
+        assert.equal(ctrl.state.smearsEnabled, true);
+        ctrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
+        assert.ok(ctrl.rig.pelvis.scale.y !== 0);
     }
 }
 

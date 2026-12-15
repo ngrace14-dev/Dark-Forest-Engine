@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: c7d696eab67aa8c0
+STATE_SIGNATURE: a05c05847d893897
 MODULES:
-  - 00_three_offline_bundle.js   | L0635..L81344 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81346..L92298 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L92300..L95348 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L95350..L95856 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L95858..L97177 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L97179..L98351 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0664..L81373 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81375..L92398 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L92400..L95448 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L95450..L95956 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L95958..L97380 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L97382..L98588 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -265,6 +265,35 @@ MODULES:
     <div class="grid2">
       <button class="btn active gait-btn" data-gait="healthy">Healthy Stride</button>
       <button class="btn gait-btn" data-gait="injured">Injured Hurried</button>
+    </div>
+    <span class="lbl" style="color:#22d3ee;">Walk &amp; Traversal Upgrade (Curve · Presets · Overlays)</span>
+    <div class="grid3">
+      <button class="btn active trav-curve-btn" data-curve="spline">Smooth Arcs</button>
+      <button class="btn trav-curve-btn" data-curve="linear">Linear</button>
+      <button class="btn trav-curve-btn" data-curve="stepped">Stepped On-2s</button>
+    </div>
+    <div class="grid2" style="margin-top:5px;">
+      <button class="btn trav-preset-btn" data-tpreset="spiderverse">Spider-Verse 2s</button>
+      <button class="btn active trav-preset-btn" data-tpreset="heroSprint">Hero Sprint</button>
+      <button class="btn trav-preset-btn" data-tpreset="casualJog">Casual Jog</button>
+      <button class="btn trav-preset-btn" data-tpreset="heavyPower">Heavy Power</button>
+      <button class="btn trav-preset-btn" data-tpreset="cartoonDash" style="grid-column:span 2;">Cartoon Dash (On-2s + Smears)</button>
+    </div>
+    <div style="margin-top:6px;font-size:10px;">
+      <div class="row"><span>Vertical Bounce</span><span id="trav-val-bounce" style="color:#22d3ee;">1.00</span></div>
+      <input id="trav-sl-bounce" type="range" min="0.0" max="1.8" step="0.05" value="1.0" class="slider" />
+      <div class="row"><span>Arm Swing</span><span id="trav-val-swing" style="color:#22d3ee;">1.00</span></div>
+      <input id="trav-sl-swing" type="range" min="0.0" max="1.8" step="0.05" value="1.0" class="slider" />
+      <div class="row"><span>Smear Intensity</span><span id="trav-val-smear" style="color:#f87171;">1.00</span></div>
+      <input id="trav-sl-smear" type="range" min="0.0" max="1.8" step="0.05" value="1.0" class="slider" />
+    </div>
+    <div class="grid2" style="margin-top:5px;font-size:10px;">
+      <button id="trav-ov-smears" class="btn">Smears: OFF</button>
+      <button id="trav-ov-pelvis" class="btn">Pelvis ∞: OFF</button>
+      <button id="trav-ov-foot" class="btn">Foot Arcs: OFF</button>
+      <button id="trav-ov-hand" class="btn">Hand Arcs: OFF</button>
+      <button id="trav-ov-bars" class="btn">Counter Bars: OFF</button>
+      <button id="trav-ov-onion" class="btn">3D Onion: OFF</button>
     </div>
     <div class="row" style="margin-top:10px;">
       <span class="lbl" style="margin:0;color:#fbbf24;">Kenshi Gear Slots</span>
@@ -85605,14 +85634,33 @@ const WEATHER_AND_GRASS_DEFAULTS = Object.freeze({
     showTileGrid: false
 });
 
+function getSharedStudioAudioCtx() {
+    if (typeof window === 'undefined') return null;
+    if (window.__dfAudioError) return null;
+    try {
+        if (!window.__dfSharedAudioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            window.__dfSharedAudioCtx = new AC();
+        }
+        if (window.__dfSharedAudioCtx.state === 'suspended') {
+            window.__dfSharedAudioCtx.resume().catch(() => {});
+        }
+        return window.__dfSharedAudioCtx;
+    } catch (_) {
+        window.__dfAudioError = true;
+        return null;
+    }
+}
+
 function createWeatherAudioEngine() {
     return {
         ctx: null, masterGain: null, noiseGain: null, noiseFilter: null, cicadaGain: null,
         init() {
             if (this.ctx || typeof window === 'undefined') return;
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            this.ctx = new AudioCtx();
+            const shared = getSharedStudioAudioCtx();
+            if (!shared) return;
+            this.ctx = shared;
             this.masterGain = this.ctx.createGain();
             this.masterGain.gain.value = 0.0;
             this.masterGain.connect(this.ctx.destination);
@@ -85883,7 +85931,7 @@ function createGpuGrassMaterials(THREE, opts = {}) {
             #if NUM_DIR_LIGHT_SHADOWS > 0
               if (uShadowsEnabled > 0.5) {
                   DirectionalLightShadow dirShadow = directionalLightShadows[0];
-                  realShadow = getShadow(directionalShadowMap[0], dirShadow.shadowMapSize, dirShadow.shadowBias, dirShadow.shadowRadius, vDirectionalShadowCoord[0]);
+                  realShadow = getShadow(directionalShadowMap[0], dirShadow.shadowMapSize, dirShadow.shadowIntensity, dirShadow.shadowBias, dirShadow.shadowRadius, vDirectionalShadowCoord[0]);
               }
             #endif
             vec2 cloudDir = vec2(cos(uWindDir), sin(uWindDir));
@@ -87302,6 +87350,22 @@ function createCampgroundNoiseBuffer(ctx) {
     return buf;
 }
 
+function getSharedCampgroundAudioCtx() {
+    if (typeof window === 'undefined' || window.__dfAudioError) return null;
+    try {
+        if (!window.__dfSharedAudioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            window.__dfSharedAudioCtx = new AC();
+        }
+        if (window.__dfSharedAudioCtx.state === 'suspended') window.__dfSharedAudioCtx.resume().catch(() => {});
+        return window.__dfSharedAudioCtx;
+    } catch (_) {
+        window.__dfAudioError = true;
+        return null;
+    }
+}
+
 function createEarthMagicSystem(THREE, opts = {}) {
     if (!THREE || !opts.scene) return null;
     const scene = opts.scene;
@@ -87315,8 +87379,8 @@ function createEarthMagicSystem(THREE, opts = {}) {
     const ensureAudio = () => {
         if (typeof window === 'undefined') return null;
         if (!actx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) { actx = new AC(); noiseBuf = createCampgroundNoiseBuffer(actx); }
+            actx = getSharedCampgroundAudioCtx();
+            if (actx) noiseBuf = createCampgroundNoiseBuffer(actx);
         }
         if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
         return actx;
@@ -87623,9 +87687,8 @@ function createCampfireSystem(THREE, opts = {}) {
     const ensureFireAudio = () => {
         if (typeof window === 'undefined') return null;
         if (!actx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return null;
-            actx = new AC();
+            actx = getSharedCampgroundAudioCtx();
+            if (!actx) return null;
             noiseBuf = createCampgroundNoiseBuffer(actx);
             const rSrc = actx.createBufferSource(); rSrc.buffer = noiseBuf; rSrc.loop = true;
             const rLP = actx.createBiquadFilter(); rLP.type = 'lowpass'; rLP.frequency.value = 165;
@@ -87823,9 +87886,9 @@ function createWaterJumpSystem(THREE, opts = {}) {
     const ensureWaterAudio = () => {
         if (typeof window === 'undefined') return null;
         if (!actx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return null;
-            actx = new AC(); noiseBuf = createCampgroundNoiseBuffer(actx);
+            actx = getSharedCampgroundAudioCtx();
+            if (!actx) return null;
+            noiseBuf = createCampgroundNoiseBuffer(actx);
             muffleFilter = actx.createBiquadFilter(); muffleFilter.type = 'lowpass'; muffleFilter.frequency.value = 20000;
             muffleFilter.connect(actx.destination);
         }
@@ -88064,7 +88127,7 @@ function snapFootState(foot, x, y, z, yaw = 0) {
     foot.stepProgress = 0;
 }
 
-function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null) {
+function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null, curveMode = 'spline') {
     const speed = velXZ.length();
     const fwdDir = charFwd || new THREE.Vector3(Math.sin(bodyYaw), 0, Math.cos(bodyYaw));
     const homeOffset = charRight.clone().multiplyScalar(foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH);
@@ -88131,8 +88194,9 @@ function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, b
         }
         const speedBoost = speed > 0.1 ? kClamp(speed / 1.55, 0.95, 2.65) : 1.0;
         foot.stepProgress += (dt * speedBoost) / foot.stepDuration;
-        const t = kClamp(foot.stepProgress, 0, 1);
-        const u = kSmoothstep(0, 1, t);
+        const rawT = kClamp(foot.stepProgress, 0, 1);
+        const t = curveMode === 'stepped' ? Math.floor(rawT * 8) / 8 : rawT;
+        const u = curveMode === 'linear' ? t : kSmoothstep(0, 1, t);
         const horiz = new THREE.Vector3().lerpVectors(foot.startPos, foot.targetPos, u);
         horiz.addScaledVector(charRight, Math.sin(Math.PI * t) * foot.sign * (speed < 0.35 ? 0.055 : 0.015));
         const baseY = foot.startPos.y + (foot.targetPos.y - foot.startPos.y) * u;
@@ -88183,8 +88247,8 @@ function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footState, hipW
     let gaitFootPitch = 0;
     if (footState.isStepping) {
         const t = kClamp(footState.stepProgress, 0, 1);
-        if (t < 0.38) gaitFootPitch = Math.sin((t / 0.38) * Math.PI) * 0.36;
-        else if (t > 0.65) gaitFootPitch = -kSmoothstep(0.65, 1.0, t) * 0.22;
+        if (t < 0.34) gaitFootPitch = Math.sin((t / 0.34) * Math.PI) * 0.42;
+        else if (t > 0.62) gaitFootPitch = -kSmoothstep(0.62, 1.0, t) * 0.28;
     }
 
     const WORLD_UP = new THREE.Vector3(0, 1, 0);
@@ -90548,6 +90612,12 @@ function createKinematicsController(THREE, opts = {}) {
         targetSpeed: opts.targetSpeed ?? 1.95,
         strideScale: opts.strideScale ?? 1.0,
         leanScale: opts.leanScale ?? 1.0,
+        bounceScale: opts.bounceScale ?? 1.0,
+        swingScale: opts.swingScale ?? 1.0,
+        curveMode: opts.curveMode || 'spline',
+        smearsEnabled: Boolean(opts.smearsEnabled),
+        smearIntensity: opts.smearIntensity ?? 1.0,
+        traversalPreset: opts.traversalPreset || 'heroSprint',
         slerpRate: opts.slerpRate ?? 16.0,
         forceRun: false,
         stance: opts.stance || 'athletic',
@@ -90738,6 +90808,28 @@ function createKinematicsController(THREE, opts = {}) {
         setInjuredGait(enabled) {
             state.injuredGait = Boolean(enabled);
             return state.injuredGait;
+        },
+        setTraversalConfig(cfg = {}) {
+            if (cfg.strideScale !== undefined) state.strideScale = cfg.strideScale;
+            if (cfg.bounceScale !== undefined) state.bounceScale = cfg.bounceScale;
+            if (cfg.leanScale !== undefined) state.leanScale = cfg.leanScale;
+            if (cfg.swingScale !== undefined) state.swingScale = cfg.swingScale;
+            if (cfg.curveMode !== undefined) state.curveMode = cfg.curveMode;
+            if (cfg.smearsEnabled !== undefined) state.smearsEnabled = Boolean(cfg.smearsEnabled);
+            if (cfg.smearIntensity !== undefined) state.smearIntensity = cfg.smearIntensity;
+            return state;
+        },
+        setTraversalPreset(id = 'heroSprint') {
+            const presets = {
+                spiderverse: { strideScale: 1.05, bounceScale: 1.15, leanScale: 1.10, swingScale: 1.15, curveMode: 'stepped', smearsEnabled: true, smearIntensity: 1.15 },
+                heroSprint:  { strideScale: 1.18, bounceScale: 1.10, leanScale: 1.25, swingScale: 1.20, curveMode: 'spline',  smearsEnabled: false, smearIntensity: 0.90 },
+                casualJog:   { strideScale: 0.78, bounceScale: 0.80, leanScale: 0.55, swingScale: 0.75, curveMode: 'spline',  smearsEnabled: false, smearIntensity: 0.60 },
+                heavyPower:  { strideScale: 0.92, bounceScale: 1.35, leanScale: 1.35, swingScale: 1.30, curveMode: 'spline',  smearsEnabled: false, smearIntensity: 1.25 },
+                cartoonDash: { strideScale: 1.35, bounceScale: 1.45, leanScale: 1.50, swingScale: 1.45, curveMode: 'stepped', smearsEnabled: true, smearIntensity: 1.55 }
+            };
+            const p = presets[id] || presets.heroSprint;
+            state.traversalPreset = id;
+            return ctrl.setTraversalConfig(p);
         },
         setPalette(paletteId) {
             state.paletteId = paletteId;
@@ -91282,11 +91374,16 @@ function createKinematicsController(THREE, opts = {}) {
         state.bothAirborne = bothAirborne;
         const scabbardAlertDrop = 0;
         const spearAlertDrop = (state.weaponType === 'spear' && state.twoHandCarryStyle !== 'low_carry' && !combo.active) ? -0.04 : 0;
-        const walkBob = -0.028 * Math.pow(Math.sin(state.stridePhase), 2) * kClamp(speed / 1.8, 0, 1) * (isMenacingWalk ? 0.45 : 1.0);
-        const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(state.stridePhase))) * runBlend;
+        const animPhase = state.curveMode === 'stepped'
+            ? (Math.floor((state.stridePhase / (Math.PI * 2)) * 8) / 8) * Math.PI * 2
+            : state.stridePhase;
+        const bScale = state.bounceScale ?? 1.0;
+        const sScale = state.swingScale ?? 1.0;
+        const walkBob = -0.028 * Math.pow(Math.sin(animPhase), 2) * kClamp(speed / 1.8, 0, 1) * (isMenacingWalk ? 0.45 : 1.0) * bScale;
+        const runSpring = (bothAirborne ? 0.055 : -0.045 * Math.abs(Math.cos(animPhase))) * runBlend * bScale;
         const limpSideDir = mob.limpSide !== 0 ? mob.limpSide : (inj > 0.01 ? -1 : 0);
-        const limpDrop = limpSideDir !== 0 ? -0.075 * Math.max(0, limpSideDir * Math.sin(state.stridePhase)) * Math.max(inj, mob.limpSide !== 0 ? 1 : 0) * kClamp(speed / 0.8, 0.2, 1) : 0;
-        const latShift = Math.sin(state.stridePhase) * 0.024 * kClamp(speed / 1.6, 0, 1) + inj * 0.025 + (state.pivotFootSide === 'left' ? 0.035 : state.pivotFootSide === 'right' ? -0.035 : 0);
+        const limpDrop = limpSideDir !== 0 ? -0.075 * Math.max(0, limpSideDir * Math.sin(animPhase)) * Math.max(inj, mob.limpSide !== 0 ? 1 : 0) * kClamp(speed / 0.8, 0.2, 1) : 0;
+        const latShift = (Math.sin(animPhase) * 0.028 * sScale * kClamp(speed / 1.6, 0, 1)) + inj * 0.025 + (state.pivotFootSide === 'left' ? 0.035 : state.pivotFootSide === 'right' ? -0.035 : 0);
         const crouchHF = state.crouchSprintMode === 'rise' ? THREE.MathUtils.lerp(0.50, 0.96, state.crouchSprintBlend) : THREE.MathUtils.lerp(0.50, 0.56, state.crouchSprintBlend);
         const effHipRest = mob.crawling
             ? 0.25 + Math.sin(state.stridePhase) * 0.025
@@ -91313,6 +91410,8 @@ function createKinematicsController(THREE, opts = {}) {
         state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
         rig.pelvis.position.copy(pelvisWorldPos);
         rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
+        const sqAmt = speed > 0.15 ? (1.0 + (walkBob + runSpring) * 0.55) : 1.0;
+        rig.pelvis.scale.set(1 / Math.sqrt(Math.max(0.75, sqAmt)), kClamp(sqAmt, 0.88, 1.14), 1 / Math.sqrt(Math.max(0.75, sqAmt)));
 
         const effStrideScale = state.strideScale * (1.0 - 0.26 * inj);
         if (state.isMounted) {
@@ -91325,8 +91424,8 @@ function createKinematicsController(THREE, opts = {}) {
             lFoot.pos.copy(pelvisWorldPos).addScaledVector(charRight, 0.10 + sweep).addScaledVector(charFwd, 0.18 * vaultBell).add(new THREE.Vector3(0, -0.88 + tuck, 0));
             rFoot.pos.copy(pelvisWorldPos).addScaledVector(charRight, -0.10 + sweep).addScaledVector(charFwd, 0.18 * vaultBell).add(new THREE.Vector3(0, -0.88 + tuck, 0));
         } else {
-            updateFootStep(THREE, lFoot, rFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, effStrideScale, sampleHeight, charFwd);
-            updateFootStep(THREE, rFoot, lFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, effStrideScale, sampleHeight, charFwd);
+            updateFootStep(THREE, lFoot, rFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, effStrideScale, sampleHeight, charFwd, state.curveMode);
+            updateFootStep(THREE, rFoot, lFoot, pelvisWorldPos, state.vel, charRight, state.yaw, state.yawVel, clampedDt, runBlend, crouchCurve, effStrideScale, sampleHeight, charFwd, state.curveMode);
         }
         const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
         const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
@@ -91340,7 +91439,7 @@ function createKinematicsController(THREE, opts = {}) {
         const tgtRoll = kClamp(-latSpd / 4.0, -0.18, 0.18) * state.leanScale + injuredLimpRoll + comboTorsoRoll;
         state.currentTorsoPitch += (tgtPitch - state.currentTorsoPitch) * (1 - Math.exp(-12 * clampedDt));
         state.currentTorsoRoll += (tgtRoll - state.currentTorsoRoll) * (1 - Math.exp(-12 * clampedDt));
-        const twist = (speed > 0.15 ? -Math.sin(state.stridePhase) * 0.08 * (1 - 0.3 * runBlend) : 0) + comboYawTorque * 0.75;
+        const twist = (speed > 0.15 ? -Math.sin(animPhase) * 0.08 * sScale * (1 - 0.3 * runBlend) : 0) + comboYawTorque * 0.75;
         state.smoothedQuats.spine.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, state.currentTorsoPitch * 0.42)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, state.currentTorsoRoll * 0.45)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, twist * 0.5)), slerpAlpha);
         state.smoothedQuats.chest.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, state.currentTorsoPitch * 0.58)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, state.currentTorsoRoll * 0.55)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, twist * 0.5)), slerpAlpha);
         state.smoothedQuats.head.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -state.currentTorsoPitch * 0.65 + (isMenacingWalk ? 0.12 : 0))).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, -state.currentTorsoRoll * 0.65)), slerpAlpha);
@@ -91390,7 +91489,8 @@ function createKinematicsController(THREE, opts = {}) {
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
         } else if (state.weaponType === 'unarmed' || weaponCfg.isUnarmed) {
-            const armSwing = speed > 0.12 && !combo.active ? Math.sin(state.stridePhase) * (0.14 + 0.16 * state.runBlend) * (1 - 0.45 * inj) : 0;
+            const swMult = state.swingScale ?? 1.0;
+            const armSwing = speed > 0.12 && !combo.active ? Math.sin(state.stridePhase) * (0.14 + 0.16 * state.runBlend) * swMult * (1 - 0.45 * inj) : 0;
             let rLoc = new THREE.Vector3(-0.24, -0.20 + Math.max(0, -armSwing) * 0.34, 0.08 - armSwing);
             let lLoc = new THREE.Vector3(0.24, -0.20 + Math.max(0, armSwing) * 0.34, 0.08 + armSwing);
             if (inj > 0.05 && !combo.active) {
@@ -95991,6 +96091,7 @@ const LabRig = {
                 this.animeOverlay = CombatVfxEngine.createAnimeImpactOverlay(THREE, animeEl);
             }
         }
+        this._initTraversalOverlays(scene);
     },
 
     triggerSwipeEffect() {
@@ -96024,6 +96125,7 @@ const LabRig = {
     updateVfxAndDebug(dt) {
         if (!this.ctrl) return;
         LabScene.stepAtmosphere?.(dt);
+        this.stepTraversalOverlays?.(dt);
         const c = this.ctrl.state.combo;
         const wCfg = WEAPON_CONFIGS[this.ctrl.state.weaponType] || WEAPON_CONFIGS.sword_2h;
 
@@ -96292,13 +96394,26 @@ const LabRig = {
         this._u5CalloutT = setTimeout(() => el.classList.add('hidden'), 1200);
     },
 
+    _getSharedAudioCtx() {
+        if (typeof window === 'undefined' || window.__dfAudioError) return null;
+        try {
+            if (!window.__dfSharedAudioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                window.__dfSharedAudioCtx = new AC();
+            }
+            if (window.__dfSharedAudioCtx.state === 'suspended') window.__dfSharedAudioCtx.resume().catch(() => {});
+            return window.__dfSharedAudioCtx;
+        } catch (_) {
+            window.__dfAudioError = true;
+            return null;
+        }
+    },
+
     u5PlayTone(kind, param = 1.0) {
         try {
-            const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-            if (!AC) return;
-            if (!this._u5Actx) this._u5Actx = new AC();
-            const ctx = this._u5Actx;
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const ctx = this._getSharedAudioCtx();
+            if (!ctx) return;
             const now = ctx.currentTime;
             const o = ctx.createOscillator(), g = ctx.createGain();
             if (kind === 'clink') {
@@ -97053,11 +97168,8 @@ const LabRig = {
 
     playPlacementThunk(weight = 1.0) {
         try {
-            const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-            if (!AC) return;
-            if (!this._u5Actx) this._u5Actx = new AC();
-            const ctx = this._u5Actx;
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const ctx = this._getSharedAudioCtx();
+            if (!ctx) return;
             const now = ctx.currentTime;
             const osc = ctx.createOscillator(), g = ctx.createGain();
             osc.type = 'triangle';
@@ -97172,6 +97284,97 @@ const LabRig = {
         this.ctrl.state.yaw = Math.PI * 0.5;
         LabScene.waterSys.triggerEntry(tip.x + 1.8, tip.z, 8.2);
         this.u5ShowCallout?.('💧 SPLASH! Dock Dive', 'rgba(14,116,144,0.94)');
+    },
+
+    _initTraversalOverlays(scene) {
+        const mkTrail = (hex, max = 72) => {
+            const geo = new THREE.BufferGeometry();
+            const pos = new Float32Array(max * 3);
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setDrawRange(0, 0);
+            const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.9 }));
+            line.frustumCulled = false; line.visible = false; scene.add(line);
+            return { line, geo, pos, pts: [], max };
+        };
+        const smMat1 = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.45, depthWrite: false });
+        const smMat2 = new THREE.MeshBasicMaterial({ color: 0xf87171, transparent: true, opacity: 0.22, depthWrite: false });
+        const mkSmear = (r, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), m); s.visible = false; scene.add(s); return s; };
+        const hipBar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0x22d3ee, depthTest: false }));
+        hipBar.rotation.z = Math.PI / 2; hipBar.visible = false; this.ctrl.rig.pelvis.add(hipBar);
+        const shldrBar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.68, 8), new THREE.MeshBasicMaterial({ color: 0xfb7185, depthTest: false }));
+        shldrBar.rotation.z = Math.PI / 2; shldrBar.position.set(0, 0.22, 0); shldrBar.visible = false; this.ctrl.rig.chest.add(shldrBar);
+        const onionGeo = new THREE.BufferGeometry();
+        const onionPos = new Float32Array(12 * 6);
+        onionGeo.setAttribute('position', new THREE.BufferAttribute(onionPos, 3));
+        const onionLines = new THREE.LineSegments(onionGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, depthTest: false }));
+        onionLines.visible = false; onionLines.frustumCulled = false; scene.add(onionLines);
+        this.traversalFx = {
+            pelvisTrail: false, footTrails: false, handTrails: false, counterBars: false, onionSkin: false,
+            trails: { pelvis: mkTrail(0x22d3ee), footL: mkTrail(0xf59e0b), handL: mkTrail(0xd946ef) },
+            hipBar, shldrBar,
+            smearGhosts: { lHand: [mkSmear(0.055, smMat1), mkSmear(0.048, smMat2)], rHand: [mkSmear(0.055, smMat1), mkSmear(0.048, smMat2)], lFoot: [mkSmear(0.068, smMat1), mkSmear(0.058, smMat2)], rFoot: [mkSmear(0.068, smMat1), mkSmear(0.058, smMat2)] },
+            smearHist: { lHand: [], rHand: [], lFoot: [], rFoot: [] },
+            onionLines, onionGeo, onionPos, onionHist: []
+        };
+    },
+
+    clearTraversalOverlays() {
+        const tf = this.traversalFx; if (!tf) return;
+        Object.values(tf.trails).forEach(t => { t.pts.length = 0; t.geo.setDrawRange(0, 0); });
+        Object.values(tf.smearHist).forEach(h => { h.length = 0; });
+        tf.onionHist.length = 0;
+    },
+
+    stepTraversalOverlays() {
+        const tf = this.traversalFx, st = this.ctrl?.state, r = this.ctrl?.rig;
+        if (!tf || !st || !r) return;
+        const v0 = new THREE.Vector3();
+        const pushT = (t, node) => {
+            node.getWorldPosition(v0);
+            t.pts.push(v0.clone());
+            if (t.pts.length > t.max) t.pts.shift();
+            for (let i = 0; i < t.pts.length; i++) { t.pos[i * 3] = t.pts[i].x; t.pos[i * 3 + 1] = t.pts[i].y; t.pos[i * 3 + 2] = t.pts[i].z; }
+            t.geo.attributes.position.needsUpdate = true; t.geo.setDrawRange(0, t.pts.length);
+        };
+        tf.trails.pelvis.line.visible = tf.pelvisTrail;
+        tf.trails.footL.line.visible = tf.footTrails;
+        tf.trails.handL.line.visible = tf.handTrails;
+        if (tf.pelvisTrail) pushT(tf.trails.pelvis, r.pelvis);
+        if (tf.footTrails) pushT(tf.trails.footL, r.lFoot);
+        if (tf.handTrails && r.lArm?.hand) pushT(tf.trails.handL, r.lArm.hand);
+        tf.hipBar.visible = tf.counterBars;
+        tf.shldrBar.visible = tf.counterBars;
+
+        const showSmears = Boolean(st.smearsEnabled && (st.smearIntensity ?? 1) > 0.05 && st.vel.length() > 0.35);
+        [
+            [r.lArm?.hand, 'lHand', tf.smearGhosts.lHand],
+            [r.rArm?.hand, 'rHand', tf.smearGhosts.rHand],
+            [r.lFoot, 'lFoot', tf.smearGhosts.lFoot],
+            [r.rFoot, 'rFoot', tf.smearGhosts.rFoot]
+        ].forEach(([node, key, ghosts]) => {
+            if (!showSmears || !node) { ghosts.forEach(g => { g.visible = false; }); return; }
+            node.getWorldPosition(v0);
+            const h = tf.smearHist[key];
+            if (!h.length || h[h.length - 1].distanceToSquared(v0) > 0.0006) { h.push(v0.clone()); if (h.length > 6) h.shift(); }
+            ghosts.forEach((g, idx) => {
+                const snap = h[Math.max(0, h.length - 2 - idx * 2)];
+                if (snap && snap.distanceTo(v0) > 0.04) { g.visible = true; g.position.copy(snap); g.scale.setScalar(0.9 + 0.2 * (st.smearIntensity || 1)); }
+                else g.visible = false;
+            });
+        });
+
+        tf.onionLines.visible = tf.onionSkin;
+        if (tf.onionSkin && st.vel.length() > 0.15) {
+            const pairs = [[r.pelvis, r.chest], [r.chest, r.head], [r.pelvis, r.lHip], [r.lHip, r.lShin], [r.lShin, r.lFoot], [r.pelvis, r.rHip], [r.rHip, r.rShin], [r.rShin, r.rFoot], [r.chest, r.lArm.shoulder], [r.lArm.shoulder, r.lArm.hand], [r.chest, r.rArm.shoulder], [r.rArm.shoulder, r.rArm.hand]];
+            const snap = new Float32Array(pairs.length * 6), pA = new THREE.Vector3(), pB = new THREE.Vector3();
+            pairs.forEach(([a, b], i) => {
+                a?.getWorldPosition(pA); b?.getWorldPosition(pB);
+                snap[i * 6] = pA.x; snap[i * 6 + 1] = pA.y; snap[i * 6 + 2] = pA.z;
+                snap[i * 6 + 3] = pB.x; snap[i * 6 + 4] = pB.y; snap[i * 6 + 5] = pB.z;
+            });
+            tf.onionHist.push(snap); if (tf.onionHist.length > 8) tf.onionHist.shift();
+            tf.onionPos.set(tf.onionHist[0]); tf.onionGeo.attributes.position.needsUpdate = true;
+        }
     }
 };
 
@@ -97959,6 +98162,7 @@ const LabUI = {
         this._initPlacementStudioControls();
         this._initDialogueStudioControls();
         this._initCampgroundControls();
+        this._initTraversalUpgradeControls();
         syncU5();
     },
 
@@ -98317,6 +98521,39 @@ const LabUI = {
         document.querySelectorAll('.cg-fstep').forEach(b => b.addEventListener('click', () => { const k = b.getAttribute('data-fs'); if (fs && k) { fs.steps[k] = !fs.steps[k]; syncCg(); } }));
         document.querySelectorAll('.cg-wstep').forEach(b => b.addEventListener('click', () => { const k = b.getAttribute('data-ws'); if (ws && k) { ws.steps[k] = !ws.steps[k]; syncCg(); } }));
         syncCg();
+    },
+
+    _initTraversalUpgradeControls() {
+        const ctrl = LabRig.ctrl, tf = LabRig.traversalFx;
+        if (!ctrl) return;
+        const syncTrav = () => {
+            const st = ctrl.state;
+            this.setActiveGroup('.trav-curve-btn', 'data-curve', st.curveMode || 'spline');
+            this.setActiveGroup('.trav-preset-btn', 'data-tpreset', st.traversalPreset || 'heroSprint');
+            const setS = (id, vId, val) => { const s = document.getElementById(id), v = document.getElementById(vId); if (s) s.value = val; if (v) v.textContent = Number(val).toFixed(2); };
+            setS('trav-sl-bounce', 'trav-val-bounce', st.bounceScale ?? 1.0);
+            setS('trav-sl-swing', 'trav-val-swing', st.swingScale ?? 1.0);
+            setS('trav-sl-smear', 'trav-val-smear', st.smearIntensity ?? 1.0);
+            const setB = (id, lbl, on) => { const e = document.getElementById(id); if (e) { e.textContent = `${lbl}: ${on ? 'ON' : 'OFF'}`; e.classList?.toggle?.('active', Boolean(on)); } };
+            setB('trav-ov-smears', 'Smears', st.smearsEnabled);
+            if (tf) {
+                setB('trav-ov-pelvis', 'Pelvis ∞', tf.pelvisTrail);
+                setB('trav-ov-foot', 'Foot Arcs', tf.footTrails);
+                setB('trav-ov-hand', 'Hand Arcs', tf.handTrails);
+                setB('trav-ov-bars', 'Counter Bars', tf.counterBars);
+                setB('trav-ov-onion', '3D Onion', tf.onionSkin);
+            }
+        };
+        document.querySelectorAll('.trav-curve-btn').forEach(b => b.addEventListener('click', () => { ctrl.setTraversalConfig({ curveMode: b.getAttribute('data-curve') }); syncTrav(); }));
+        document.querySelectorAll('.trav-preset-btn').forEach(b => b.addEventListener('click', () => { ctrl.setTraversalPreset(b.getAttribute('data-tpreset')); LabRig.clearTraversalOverlays?.(); syncTrav(); }));
+        document.getElementById('trav-sl-bounce')?.addEventListener('input', e => { ctrl.setTraversalConfig({ bounceScale: parseFloat(e.target.value) }); syncTrav(); });
+        document.getElementById('trav-sl-swing')?.addEventListener('input', e => { ctrl.setTraversalConfig({ swingScale: parseFloat(e.target.value) }); syncTrav(); });
+        document.getElementById('trav-sl-smear')?.addEventListener('input', e => { ctrl.setTraversalConfig({ smearIntensity: parseFloat(e.target.value) }); syncTrav(); });
+        document.getElementById('trav-ov-smears')?.addEventListener('click', () => { ctrl.setTraversalConfig({ smearsEnabled: !ctrl.state.smearsEnabled }); syncTrav(); });
+        [['trav-ov-pelvis', 'pelvisTrail'], ['trav-ov-foot', 'footTrails'], ['trav-ov-hand', 'handTrails'], ['trav-ov-bars', 'counterBars'], ['trav-ov-onion', 'onionSkin']].forEach(([id, k]) => {
+            document.getElementById(id)?.addEventListener('click', () => { if (tf) { tf[k] = !tf[k]; LabRig.clearTraversalOverlays?.(); syncTrav(); } });
+        });
+        syncTrav();
     },
 
     boot() {

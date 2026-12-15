@@ -23,14 +23,33 @@ export const WEATHER_AND_GRASS_DEFAULTS = Object.freeze({
     showTileGrid: false
 });
 
+export function getSharedStudioAudioCtx() {
+    if (typeof window === 'undefined') return null;
+    if (window.__dfAudioError) return null;
+    try {
+        if (!window.__dfSharedAudioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            window.__dfSharedAudioCtx = new AC();
+        }
+        if (window.__dfSharedAudioCtx.state === 'suspended') {
+            window.__dfSharedAudioCtx.resume().catch(() => {});
+        }
+        return window.__dfSharedAudioCtx;
+    } catch (_) {
+        window.__dfAudioError = true;
+        return null;
+    }
+}
+
 export function createWeatherAudioEngine() {
     return {
         ctx: null, masterGain: null, noiseGain: null, noiseFilter: null, cicadaGain: null,
         init() {
             if (this.ctx || typeof window === 'undefined') return;
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            this.ctx = new AudioCtx();
+            const shared = getSharedStudioAudioCtx();
+            if (!shared) return;
+            this.ctx = shared;
             this.masterGain = this.ctx.createGain();
             this.masterGain.gain.value = 0.0;
             this.masterGain.connect(this.ctx.destination);
@@ -301,7 +320,7 @@ export function createGpuGrassMaterials(THREE, opts = {}) {
             #if NUM_DIR_LIGHT_SHADOWS > 0
               if (uShadowsEnabled > 0.5) {
                   DirectionalLightShadow dirShadow = directionalLightShadows[0];
-                  realShadow = getShadow(directionalShadowMap[0], dirShadow.shadowMapSize, dirShadow.shadowBias, dirShadow.shadowRadius, vDirectionalShadowCoord[0]);
+                  realShadow = getShadow(directionalShadowMap[0], dirShadow.shadowMapSize, dirShadow.shadowIntensity, dirShadow.shadowBias, dirShadow.shadowRadius, vDirectionalShadowCoord[0]);
               }
             #endif
             vec2 cloudDir = vec2(cos(uWindDir), sin(uWindDir));

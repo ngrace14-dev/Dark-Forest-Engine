@@ -102,7 +102,7 @@ export function snapFootState(foot, x, y, z, yaw = 0) {
     foot.stepProgress = 0;
 }
 
-export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null) {
+export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null, curveMode = 'spline') {
     const speed = velXZ.length();
     const fwdDir = charFwd || new THREE.Vector3(Math.sin(bodyYaw), 0, Math.cos(bodyYaw));
     const homeOffset = charRight.clone().multiplyScalar(foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH);
@@ -169,8 +169,9 @@ export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charR
         }
         const speedBoost = speed > 0.1 ? kClamp(speed / 1.55, 0.95, 2.65) : 1.0;
         foot.stepProgress += (dt * speedBoost) / foot.stepDuration;
-        const t = kClamp(foot.stepProgress, 0, 1);
-        const u = kSmoothstep(0, 1, t);
+        const rawT = kClamp(foot.stepProgress, 0, 1);
+        const t = curveMode === 'stepped' ? Math.floor(rawT * 8) / 8 : rawT;
+        const u = curveMode === 'linear' ? t : kSmoothstep(0, 1, t);
         const horiz = new THREE.Vector3().lerpVectors(foot.startPos, foot.targetPos, u);
         horiz.addScaledVector(charRight, Math.sin(Math.PI * t) * foot.sign * (speed < 0.35 ? 0.055 : 0.015));
         const baseY = foot.startPos.y + (foot.targetPos.y - foot.startPos.y) * u;
@@ -221,8 +222,8 @@ export function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footStat
     let gaitFootPitch = 0;
     if (footState.isStepping) {
         const t = kClamp(footState.stepProgress, 0, 1);
-        if (t < 0.38) gaitFootPitch = Math.sin((t / 0.38) * Math.PI) * 0.36;
-        else if (t > 0.65) gaitFootPitch = -kSmoothstep(0.65, 1.0, t) * 0.22;
+        if (t < 0.34) gaitFootPitch = Math.sin((t / 0.34) * Math.PI) * 0.42;
+        else if (t > 0.62) gaitFootPitch = -kSmoothstep(0.62, 1.0, t) * 0.28;
     }
 
     const WORLD_UP = new THREE.Vector3(0, 1, 0);

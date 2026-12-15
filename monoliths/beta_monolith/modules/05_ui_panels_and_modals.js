@@ -966,10 +966,22 @@ const BetaUI = {
         }
         const jRow = document.createElement('div');
         jRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:11px; color:#cbd5e1;';
-        jRow.innerHTML = `<span>Jump Feel Preset</span><select id="set-jump-preset" style="background:#0a0f18; color:#6ee7b7; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+        jRow.innerHTML = `<span>Jump Feel &amp; Walk Gait</span><div style="display:flex;gap:4px;"><select id="set-jump-preset" style="background:#0a0f18; color:#6ee7b7; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
             <option value="balloon">Balloon (Before)</option><option value="juicy">Juicy Pro (After)</option><option value="mario">Snappy Classic</option><option value="celeste">Precision Air</option>
-        </select>`;
+        </select><select id="set-walk-preset" style="background:#0a0f18; color:#7dd3fc; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+            <option value="heroSprint">Hero Sprint</option><option value="spiderverse">Spider-Verse 2s</option><option value="casualJog">Casual Jog</option><option value="heavyPower">Heavy Power</option><option value="cartoonDash">Cartoon Dash</option>
+        </select></div>`;
         fxCard.appendChild(jRow);
+        const wSel = jRow.querySelector('#set-walk-preset');
+        if (wSel) {
+            wSel.value = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.traversalPreset) || 'heroSprint';
+            wSel.addEventListener('change', (e) => {
+                if (typeof World3D !== 'undefined' && World3D.playerKinematics?.setTraversalPreset) {
+                    World3D.playerKinematics.setTraversalPreset(e.target.value);
+                    this.toast(`Walk/Run Gait -> ${e.target.value}`);
+                }
+            });
+        }
         const jSel = jRow.querySelector('#set-jump-preset');
         if (jSel) {
             jSel.value = fx.jumpPreset || 'juicy';

@@ -26,6 +26,22 @@ export function createCampgroundNoiseBuffer(ctx) {
     return buf;
 }
 
+function getSharedCampgroundAudioCtx() {
+    if (typeof window === 'undefined' || window.__dfAudioError) return null;
+    try {
+        if (!window.__dfSharedAudioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            window.__dfSharedAudioCtx = new AC();
+        }
+        if (window.__dfSharedAudioCtx.state === 'suspended') window.__dfSharedAudioCtx.resume().catch(() => {});
+        return window.__dfSharedAudioCtx;
+    } catch (_) {
+        window.__dfAudioError = true;
+        return null;
+    }
+}
+
 export function createEarthMagicSystem(THREE, opts = {}) {
     if (!THREE || !opts.scene) return null;
     const scene = opts.scene;
@@ -39,8 +55,8 @@ export function createEarthMagicSystem(THREE, opts = {}) {
     const ensureAudio = () => {
         if (typeof window === 'undefined') return null;
         if (!actx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) { actx = new AC(); noiseBuf = createCampgroundNoiseBuffer(actx); }
+            actx = getSharedCampgroundAudioCtx();
+            if (actx) noiseBuf = createCampgroundNoiseBuffer(actx);
         }
         if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
         return actx;
@@ -347,9 +363,8 @@ export function createCampfireSystem(THREE, opts = {}) {
     const ensureFireAudio = () => {
         if (typeof window === 'undefined') return null;
         if (!actx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return null;
-            actx = new AC();
+            actx = getSharedCampgroundAudioCtx();
+            if (!actx) return null;
             noiseBuf = createCampgroundNoiseBuffer(actx);
             const rSrc = actx.createBufferSource(); rSrc.buffer = noiseBuf; rSrc.loop = true;
             const rLP = actx.createBiquadFilter(); rLP.type = 'lowpass'; rLP.frequency.value = 165;
@@ -547,9 +562,9 @@ export function createWaterJumpSystem(THREE, opts = {}) {
     const ensureWaterAudio = () => {
         if (typeof window === 'undefined') return null;
         if (!actx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return null;
-            actx = new AC(); noiseBuf = createCampgroundNoiseBuffer(actx);
+            actx = getSharedCampgroundAudioCtx();
+            if (!actx) return null;
+            noiseBuf = createCampgroundNoiseBuffer(actx);
             muffleFilter = actx.createBiquadFilter(); muffleFilter.type = 'lowpass'; muffleFilter.frequency.value = 20000;
             muffleFilter.connect(actx.destination);
         }

@@ -781,6 +781,7 @@ const LabUI = {
         this._initPlacementStudioControls();
         this._initDialogueStudioControls();
         this._initCampgroundControls();
+        this._initTraversalUpgradeControls();
         syncU5();
     },
 
@@ -1139,6 +1140,39 @@ const LabUI = {
         document.querySelectorAll('.cg-fstep').forEach(b => b.addEventListener('click', () => { const k = b.getAttribute('data-fs'); if (fs && k) { fs.steps[k] = !fs.steps[k]; syncCg(); } }));
         document.querySelectorAll('.cg-wstep').forEach(b => b.addEventListener('click', () => { const k = b.getAttribute('data-ws'); if (ws && k) { ws.steps[k] = !ws.steps[k]; syncCg(); } }));
         syncCg();
+    },
+
+    _initTraversalUpgradeControls() {
+        const ctrl = LabRig.ctrl, tf = LabRig.traversalFx;
+        if (!ctrl) return;
+        const syncTrav = () => {
+            const st = ctrl.state;
+            this.setActiveGroup('.trav-curve-btn', 'data-curve', st.curveMode || 'spline');
+            this.setActiveGroup('.trav-preset-btn', 'data-tpreset', st.traversalPreset || 'heroSprint');
+            const setS = (id, vId, val) => { const s = document.getElementById(id), v = document.getElementById(vId); if (s) s.value = val; if (v) v.textContent = Number(val).toFixed(2); };
+            setS('trav-sl-bounce', 'trav-val-bounce', st.bounceScale ?? 1.0);
+            setS('trav-sl-swing', 'trav-val-swing', st.swingScale ?? 1.0);
+            setS('trav-sl-smear', 'trav-val-smear', st.smearIntensity ?? 1.0);
+            const setB = (id, lbl, on) => { const e = document.getElementById(id); if (e) { e.textContent = `${lbl}: ${on ? 'ON' : 'OFF'}`; e.classList?.toggle?.('active', Boolean(on)); } };
+            setB('trav-ov-smears', 'Smears', st.smearsEnabled);
+            if (tf) {
+                setB('trav-ov-pelvis', 'Pelvis ∞', tf.pelvisTrail);
+                setB('trav-ov-foot', 'Foot Arcs', tf.footTrails);
+                setB('trav-ov-hand', 'Hand Arcs', tf.handTrails);
+                setB('trav-ov-bars', 'Counter Bars', tf.counterBars);
+                setB('trav-ov-onion', '3D Onion', tf.onionSkin);
+            }
+        };
+        document.querySelectorAll('.trav-curve-btn').forEach(b => b.addEventListener('click', () => { ctrl.setTraversalConfig({ curveMode: b.getAttribute('data-curve') }); syncTrav(); }));
+        document.querySelectorAll('.trav-preset-btn').forEach(b => b.addEventListener('click', () => { ctrl.setTraversalPreset(b.getAttribute('data-tpreset')); LabRig.clearTraversalOverlays?.(); syncTrav(); }));
+        document.getElementById('trav-sl-bounce')?.addEventListener('input', e => { ctrl.setTraversalConfig({ bounceScale: parseFloat(e.target.value) }); syncTrav(); });
+        document.getElementById('trav-sl-swing')?.addEventListener('input', e => { ctrl.setTraversalConfig({ swingScale: parseFloat(e.target.value) }); syncTrav(); });
+        document.getElementById('trav-sl-smear')?.addEventListener('input', e => { ctrl.setTraversalConfig({ smearIntensity: parseFloat(e.target.value) }); syncTrav(); });
+        document.getElementById('trav-ov-smears')?.addEventListener('click', () => { ctrl.setTraversalConfig({ smearsEnabled: !ctrl.state.smearsEnabled }); syncTrav(); });
+        [['trav-ov-pelvis', 'pelvisTrail'], ['trav-ov-foot', 'footTrails'], ['trav-ov-hand', 'handTrails'], ['trav-ov-bars', 'counterBars'], ['trav-ov-onion', 'onionSkin']].forEach(([id, k]) => {
+            document.getElementById(id)?.addEventListener('click', () => { if (tf) { tf[k] = !tf[k]; LabRig.clearTraversalOverlays?.(); syncTrav(); } });
+        });
+        syncTrav();
     },
 
     boot() {

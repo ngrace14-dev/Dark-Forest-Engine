@@ -250,6 +250,35 @@
       <button class="btn active gait-btn" data-gait="healthy">Healthy Stride</button>
       <button class="btn gait-btn" data-gait="injured">Injured Hurried</button>
     </div>
+    <span class="lbl" style="color:#22d3ee;">Walk &amp; Traversal Upgrade (Curve · Presets · Overlays)</span>
+    <div class="grid3">
+      <button class="btn active trav-curve-btn" data-curve="spline">Smooth Arcs</button>
+      <button class="btn trav-curve-btn" data-curve="linear">Linear</button>
+      <button class="btn trav-curve-btn" data-curve="stepped">Stepped On-2s</button>
+    </div>
+    <div class="grid2" style="margin-top:5px;">
+      <button class="btn trav-preset-btn" data-tpreset="spiderverse">Spider-Verse 2s</button>
+      <button class="btn active trav-preset-btn" data-tpreset="heroSprint">Hero Sprint</button>
+      <button class="btn trav-preset-btn" data-tpreset="casualJog">Casual Jog</button>
+      <button class="btn trav-preset-btn" data-tpreset="heavyPower">Heavy Power</button>
+      <button class="btn trav-preset-btn" data-tpreset="cartoonDash" style="grid-column:span 2;">Cartoon Dash (On-2s + Smears)</button>
+    </div>
+    <div style="margin-top:6px;font-size:10px;">
+      <div class="row"><span>Vertical Bounce</span><span id="trav-val-bounce" style="color:#22d3ee;">1.00</span></div>
+      <input id="trav-sl-bounce" type="range" min="0.0" max="1.8" step="0.05" value="1.0" class="slider" />
+      <div class="row"><span>Arm Swing</span><span id="trav-val-swing" style="color:#22d3ee;">1.00</span></div>
+      <input id="trav-sl-swing" type="range" min="0.0" max="1.8" step="0.05" value="1.0" class="slider" />
+      <div class="row"><span>Smear Intensity</span><span id="trav-val-smear" style="color:#f87171;">1.00</span></div>
+      <input id="trav-sl-smear" type="range" min="0.0" max="1.8" step="0.05" value="1.0" class="slider" />
+    </div>
+    <div class="grid2" style="margin-top:5px;font-size:10px;">
+      <button id="trav-ov-smears" class="btn">Smears: OFF</button>
+      <button id="trav-ov-pelvis" class="btn">Pelvis ∞: OFF</button>
+      <button id="trav-ov-foot" class="btn">Foot Arcs: OFF</button>
+      <button id="trav-ov-hand" class="btn">Hand Arcs: OFF</button>
+      <button id="trav-ov-bars" class="btn">Counter Bars: OFF</button>
+      <button id="trav-ov-onion" class="btn">3D Onion: OFF</button>
+    </div>
     <div class="row" style="margin-top:10px;">
       <span class="lbl" style="margin:0;color:#fbbf24;">Kenshi Gear Slots</span>
       <span id="encumbrance-val" style="font-size:10px;color:#cbd5e1;font-family:monospace;">Load: 14.5 kg (100%)</span>
