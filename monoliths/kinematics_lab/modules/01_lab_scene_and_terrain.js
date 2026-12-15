@@ -348,6 +348,24 @@ const LabScene = {
         this.mvrArcLine = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }));
         this.mvrArcLine.frustumCulled = false;
         this.scene.add(this.mvrArcLine);
+        this.speedConfig = { fov: true, lines: true, lag: true, props: true, sound: true, buffMult: 1.0, baseFov: 46, maxBoostFov: 20 };
+        if (typeof SpeedSenseEngine !== 'undefined') {
+            const slCanvas = typeof document !== 'undefined' ? document.getElementById('speedlines-canvas') : null;
+            if (slCanvas && typeof window !== 'undefined') { slCanvas.width = window.innerWidth || 1280; slCanvas.height = window.innerHeight || 720; }
+            this.speedLinesRenderer = slCanvas ? SpeedSenseEngine.createSpeedLinesRenderer(slCanvas) : null;
+        }
+        if (typeof GatheringAndHitboxVfx !== 'undefined' && GatheringAndHitboxVfx.createRuneCargoWagonMesh) {
+            this.runeWagonMesh = GatheringAndHitboxVfx.createRuneCargoWagonMesh(THREE, { theme: 'siphon_cyan', scale: 0.65 });
+            if (this.runeWagonMesh) {
+                this.runeWagonMesh.position.set(-14, 0, -2.5);
+                this.runeWagonMesh.rotation.y = Math.PI * 0.5;
+                this.runeWagonMesh.visible = false;
+                this.scene.add(this.runeWagonMesh);
+            }
+            this.runeWagonState = typeof SpeedSenseEngine !== 'undefined'
+                ? SpeedSenseEngine.createRuneWagonState('lab_wagon_1', { name: 'Siphon-Resin Barge', x: -14, z: -2.5, speed: 3.2 })
+                : null;
+        }
     },
 
     stepAtmosphere(dt) {

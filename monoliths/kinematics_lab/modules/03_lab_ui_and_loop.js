@@ -776,6 +776,7 @@ const LabUI = {
         });
         this._initBossStudioControls(syncU5);
         this._initMovementStudioControls();
+        this._initSpeedSenseControls();
         syncU5();
     },
 
@@ -927,6 +928,53 @@ const LabUI = {
             LabRig.u5ShowCallout?.('📋 MOVEMENT JSON EXPORTED!', 'rgba(13,148,136,0.94)');
         });
         syncMvr();
+    },
+
+    _initSpeedSenseControls() {
+        const scfg = LabScene.speedConfig;
+        if (!scfg) return;
+        const syncSpd = () => {
+            const setB = (id, txt, on) => {
+                const e = document.getElementById(id);
+                if (e) { e.textContent = txt; e.classList?.toggle?.('active', Boolean(on)); }
+            };
+            setB('spd-toggle-fov', `1. Widen FOV: ${scfg.fov ? 'ON' : 'OFF'}`, scfg.fov);
+            setB('spd-toggle-lines', `2. Speed Lines: ${scfg.lines ? 'ON' : 'OFF'}`, scfg.lines);
+            setB('spd-toggle-lag', `3. Cam Lag: ${scfg.lag ? 'ON' : 'OFF'}`, scfg.lag);
+            setB('spd-toggle-props', `4. Wagon Pass: ${scfg.props ? 'ON' : 'OFF'}`, scfg.props);
+            setB('spd-toggle-sound', `5. Wind Audio: ${scfg.sound ? 'ON' : 'OFF'}`, scfg.sound);
+            this.hudCache?.setText('spd-val-buff', `${Number(scfg.buffMult || 1).toFixed(2)}x`);
+        };
+        document.getElementById('spd-before')?.addEventListener('click', () => {
+            scfg.fov = scfg.lines = scfg.lag = scfg.props = scfg.sound = false;
+            syncSpd();
+        });
+        document.getElementById('spd-after')?.addEventListener('click', () => {
+            scfg.fov = scfg.lines = scfg.lag = scfg.props = scfg.sound = true;
+            syncSpd();
+        });
+        [
+            ['spd-toggle-fov', 'fov'],
+            ['spd-toggle-lines', 'lines'],
+            ['spd-toggle-lag', 'lag'],
+            ['spd-toggle-props', 'props'],
+            ['spd-toggle-sound', 'sound']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => { scfg[key] = !scfg[key]; syncSpd(); });
+        });
+        document.getElementById('spd-sl-buff')?.addEventListener('input', (e) => {
+            scfg.buffMult = parseFloat(e.target.value);
+            if (LabRig.ctrl?.state) LabRig.ctrl.state.targetSpeed = 1.95 * scfg.buffMult;
+            syncSpd();
+        });
+        document.getElementById('spd-spawn-wagon')?.addEventListener('click', () => {
+            if (LabScene.runeWagonMesh) {
+                LabScene.runeWagonMesh.visible = !LabScene.runeWagonMesh.visible;
+                if (LabScene.runeWagonState) LabScene.runeWagonState.x = -12;
+                LabRig.u5ShowCallout?.(LabScene.runeWagonMesh.visible ? '🚚 RUNE WAGON ACTIVE!' : 'RUNE WAGON HIDDEN', 'rgba(14,116,144,0.92)');
+            }
+        });
+        syncSpd();
     },
 
     boot() {

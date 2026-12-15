@@ -615,7 +615,16 @@ const World3D = {
             this.jobBoardMeshes = [];
             WorldNodesSystem.actors.forEach((a, aIdx) => {
                 let m = null;
-                if (this.procLoader) {
+                if (a.role === 'CARAVAN' && typeof GatheringAndHitboxVfx !== 'undefined' && GatheringAndHitboxVfx.createRuneCargoWagonMesh) {
+                    m = GatheringAndHitboxVfx.createRuneCargoWagonMesh(THREE, {
+                        theme: a.houseId === 'terminus' ? 'ironbark_amber' : 'siphon_cyan',
+                        scale: 0.78
+                    });
+                    m.userData.baseY = 0;
+                    m.userData.archetype = 'VEHICLE';
+                    m.position.set(a.x, 0, a.z);
+                    this._attachContactShadow(m, 2.8, 0x38bdf8);
+                } else if (this.procLoader) {
                     const vId = npcVariants[a.role] || 'npc_courier_scribe';
                     if (!npcProtoCache[vId]) npcProtoCache[vId] = this.procLoader.instantiate(vId, { lod: 'TACTICAL' });
                     m = rebindClonedBones(npcProtoCache[vId].clone(true));
@@ -1072,6 +1081,11 @@ const World3D = {
         if (typeof GatheringAndHitboxVfx !== 'undefined') {
             this._transientFx = GatheringAndHitboxVfx.createTransientFxManager(THREE, this.scene);
             this._hitboxPair = GatheringAndHitboxVfx.createHitboxDebugPair(THREE, this.scene);
+        }
+        if (typeof SpeedSenseEngine !== 'undefined' && typeof document !== 'undefined') {
+            const slCanvas = document.getElementById('speedlines-canvas');
+            if (slCanvas && typeof window !== 'undefined') { slCanvas.width = window.innerWidth || 1280; slCanvas.height = window.innerHeight || 720; }
+            this._speedLinesRenderer = slCanvas ? SpeedSenseEngine.createSpeedLinesRenderer(slCanvas) : null;
         }
         this._impactFrames = 0;
         this._heartbeatTimer = 0;
@@ -1535,6 +1549,11 @@ const World3D = {
                     m.position.set(a.x, gy + (m.userData?.baseY ?? 0), a.z);
                     m.rotation.z = 0;
                     if (typeof a.heading === 'number') m.rotation.y = a.heading;
+                    const rw = m.userData?.runeWagon;
+                    if (rw) {
+                        if (rw.crystal) { rw.crystal.rotation.y += dt * 1.8; rw.crystal.position.y = 3.45 + Math.sin(t * 3 + idx) * 0.14; }
+                        if (a.isMoving && rw.wheels) rw.wheels.forEach(w => { w.rotation.x += dt * 2.2; });
+                    }
                     const nb = m.userData?.bones;
                     if (nb && dP < 85) {
                         if (typeof MotionBlocksEngine !== 'undefined' && m.userData?.motionBlocks) {
@@ -1728,6 +1747,26 @@ const World3D = {
             }
         }
 
+        if (typeof SpeedSenseEngine !== 'undefined' && typeof GameState !== 'undefined') {
+            const fx = GameState.fxSettings || {};
+            const spdNow = Math.hypot(GameState.vx || 0, GameState.vz || 0);
+            const prof = SpeedSenseEngine.computeActorSpeedProfile({
+                baseSpeed: 9.5, maxSpeed: 28.0, actualSpeed: spdNow, isMoving: Boolean(GameState._moving)
+            });
+            const ill = SpeedSenseEngine.computeSpeedIllusions(prof.speedNorm, 0, {
+                fov: fx.speedFovEnabled !== false,
+                lines: fx.speedLinesEnabled !== false,
+                lag: fx.speedCamLagEnabled !== false,
+                props: fx.speedWagonWhooshEnabled !== false,
+                sound: fx.speedWindAudioEnabled !== false,
+                fovMaxBoost: 24
+            });
+            this._speedLinesRenderer?.step?.(dt, ill.lineIntensity, Boolean(fx.enabled && fx.speedLinesEnabled !== false));
+            if (ill.microShake > 0 && fx.shakeEnabled) this._shakeIntensity = Math.max(this._shakeIntensity || 0, ill.microShake);
+            if (GameState.camMode === 'OTS' && fx.speedFovEnabled !== false) {
+                GameState.speedFov = Math.max(GameState.speedFov || 60, 60 + ill.fovBoost);
+            }
+        }
         if (typeof CameraRig3D !== 'undefined') {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',

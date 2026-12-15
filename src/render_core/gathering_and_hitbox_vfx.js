@@ -455,6 +455,59 @@ export function createBossCoverRocks(THREE, scene, origin = { x: 0, z: 0 }) {
     return rocks;
 }
 
+export function createRuneCargoWagonMesh(THREE, opts = {}) {
+    if (!THREE) return null;
+    const themeHex = opts.color ?? (opts.theme === 'ironbark_amber' ? 0xfbbf24 : (opts.theme === 'pale_cap_violet' ? 0xc084fc : 0x38bdf8));
+    const wagon = new THREE.Group();
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x332c3d, roughness: 0.45, metalness: 0.65 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.85 });
+    const runeMat = new THREE.MeshStandardMaterial({ color: 0x241a2b, emissive: themeHex, emissiveIntensity: 0.6, roughness: 0.4 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: themeHex });
+
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 5.2), ironMat);
+    bed.position.y = 0.88;
+    bed.castShadow = true;
+    wagon.add(bed);
+
+    for (const sx of [-1.22, 1.22]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.6, 4.9), woodMat);
+        rail.position.set(sx, 1.35, 0);
+        wagon.add(rail);
+    }
+
+    const rearCrate = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.8, 2.4), runeMat);
+    rearCrate.position.set(0, 1.95, 0.9);
+    rearCrate.castShadow = true;
+    const frontCrate = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.35, 1.65), runeMat);
+    frontCrate.position.set(0, 1.72, -1.35);
+    frontCrate.castShadow = true;
+    wagon.add(rearCrate, frontCrate);
+
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), glowMat);
+    crystal.position.set(0, 3.45, 0.7);
+    wagon.add(crystal);
+
+    const ringGeo = new THREE.TorusGeometry(0.46, 0.09, 8, 18);
+    ringGeo.rotateY(Math.PI / 2);
+    const wheels = [];
+    for (const [wx, wy, wz] of [[-1.36, 0.52, 1.55], [1.36, 0.52, 1.55], [-1.36, 0.52, -1.55], [1.36, 0.52, -1.55]]) {
+        const wg = new THREE.Group();
+        wg.add(new THREE.Mesh(ringGeo, ironMat), new THREE.Mesh(ringGeo, glowMat));
+        wg.children[1].scale.setScalar(0.65);
+        wg.position.set(wx, wy, wz);
+        wagon.add(wg);
+        wheels.push(wg);
+    }
+    const engineBar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.2, 0.14), glowMat);
+    engineBar.position.set(0, 0.88, 2.62);
+    wagon.add(engineBar);
+
+    const scale = opts.scale ?? 0.72;
+    wagon.scale.setScalar(scale);
+    wagon.userData.runeWagon = { crystal, wheels, themeHex };
+    return wagon;
+}
+
 export const GatheringAndHitboxVfx = {
     createGatherableNodeMesh,
     syncGatherableNodeVisuals,
@@ -462,6 +515,7 @@ export const GatheringAndHitboxVfx = {
     createHitboxDebugPair,
     createLavaCoreGolemRig,
     createBossCoverRocks,
+    createRuneCargoWagonMesh,
     createTransientFxManager
 };
 

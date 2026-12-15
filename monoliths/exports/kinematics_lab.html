@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 4a76547646eac405
+STATE_SIGNATURE: 323782b5d7f93caa
 MODULES:
-  - 00_three_offline_bundle.js   | L0546..L81255 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81257..L91110 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L91112..L93628 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L93630..L94036 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L94038..L95185 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L95187..L96147 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0565..L81274 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81276..L91183 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L91185..L93856 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L93858..L94282 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L94284..L95480 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L95482..L96490 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -111,6 +111,7 @@ MODULES:
   <div id="heat-shimmer" class="hidden"></div>
   <div id="cinema-overlay" class="hidden"></div>
   <canvas id="anime-overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;"></canvas>
+  <canvas id="speedlines-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;"></canvas>
   <div id="u5-boss-hud" class="panel hidden" style="position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 14px;width:min(90vw,410px);pointer-events:none;">
     <div class="row" style="margin-bottom:4px;">
       <span style="font-size:10px;font-weight:800;color:#fb923c;letter-spacing:0.06em;">🔥 LAVA CORE GOLEM <span id="u5-boss-ai-pill" style="color:#7dd3fc;margin-left:4px;">IDLE</span> <span id="u5-boss-immune" class="hidden" style="color:#cbd5e1;">🛡️ IMMUNE</span></span>
@@ -492,6 +493,24 @@ MODULES:
       <button id="mvr-btn-export" class="btn cyan">📋 Export Mvr JSON</button>
     </div>
     <div id="mvr-ik-readout" style="margin-top:4px;font-size:10px;color:#94a3b8;font-family:monospace;">IK: L 0° · R 0° · Hip Drop 0.00m</div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#38bdf8;">Sense of Speed &amp; Rune Wagons</span>
+      <span id="spd-fov-badge" style="font-size:10px;color:#facc15;font-family:monospace;">FOV 46°</span>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="spd-before" class="btn">Before (0/5)</button>
+      <button id="spd-after" class="btn amber">After (5/5)</button>
+      <button id="spd-toggle-fov" class="btn active">1. Widen FOV: ON</button>
+      <button id="spd-toggle-lines" class="btn active">2. Speed Lines: ON</button>
+      <button id="spd-toggle-lag" class="btn active">3. Cam Lag: ON</button>
+      <button id="spd-toggle-props" class="btn active">4. Wagon Pass: ON</button>
+      <button id="spd-toggle-sound" class="btn active">5. Wind Audio: ON</button>
+      <button id="spd-spawn-wagon" class="btn cyan">🚚 Rune Wagon</button>
+    </div>
+    <div style="margin-top:6px;font-size:10px;">
+      <div class="row"><span>Cultivation / Buff Speed</span><span id="spd-val-buff" style="color:#38bdf8;">1.00x</span></div>
+      <input id="spd-sl-buff" type="range" min="1.0" max="3.0" step="0.05" value="1.0" class="slider" />
+    </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
       <button class="btn rose limb-btn" data-limb="L_ARM">Sever L-Arm</button>
@@ -86764,6 +86783,59 @@ function createBossCoverRocks(THREE, scene, origin = { x: 0, z: 0 }) {
     return rocks;
 }
 
+function createRuneCargoWagonMesh(THREE, opts = {}) {
+    if (!THREE) return null;
+    const themeHex = opts.color ?? (opts.theme === 'ironbark_amber' ? 0xfbbf24 : (opts.theme === 'pale_cap_violet' ? 0xc084fc : 0x38bdf8));
+    const wagon = new THREE.Group();
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x332c3d, roughness: 0.45, metalness: 0.65 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.85 });
+    const runeMat = new THREE.MeshStandardMaterial({ color: 0x241a2b, emissive: themeHex, emissiveIntensity: 0.6, roughness: 0.4 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: themeHex });
+
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 5.2), ironMat);
+    bed.position.y = 0.88;
+    bed.castShadow = true;
+    wagon.add(bed);
+
+    for (const sx of [-1.22, 1.22]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.6, 4.9), woodMat);
+        rail.position.set(sx, 1.35, 0);
+        wagon.add(rail);
+    }
+
+    const rearCrate = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.8, 2.4), runeMat);
+    rearCrate.position.set(0, 1.95, 0.9);
+    rearCrate.castShadow = true;
+    const frontCrate = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.35, 1.65), runeMat);
+    frontCrate.position.set(0, 1.72, -1.35);
+    frontCrate.castShadow = true;
+    wagon.add(rearCrate, frontCrate);
+
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), glowMat);
+    crystal.position.set(0, 3.45, 0.7);
+    wagon.add(crystal);
+
+    const ringGeo = new THREE.TorusGeometry(0.46, 0.09, 8, 18);
+    ringGeo.rotateY(Math.PI / 2);
+    const wheels = [];
+    for (const [wx, wy, wz] of [[-1.36, 0.52, 1.55], [1.36, 0.52, 1.55], [-1.36, 0.52, -1.55], [1.36, 0.52, -1.55]]) {
+        const wg = new THREE.Group();
+        wg.add(new THREE.Mesh(ringGeo, ironMat), new THREE.Mesh(ringGeo, glowMat));
+        wg.children[1].scale.setScalar(0.65);
+        wg.position.set(wx, wy, wz);
+        wagon.add(wg);
+        wheels.push(wg);
+    }
+    const engineBar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.2, 0.14), glowMat);
+    engineBar.position.set(0, 0.88, 2.62);
+    wagon.add(engineBar);
+
+    const scale = opts.scale ?? 0.72;
+    wagon.scale.setScalar(scale);
+    wagon.userData.runeWagon = { crystal, wheels, themeHex };
+    return wagon;
+}
+
 const GatheringAndHitboxVfx = {
     createGatherableNodeMesh,
     syncGatherableNodeVisuals,
@@ -86771,6 +86843,7 @@ const GatheringAndHitboxVfx = {
     createHitboxDebugPair,
     createLavaCoreGolemRig,
     createBossCoverRocks,
+    createRuneCargoWagonMesh,
     createTransientFxManager
 };
 // -- kinematics/solver.js --
@@ -93621,10 +93694,165 @@ return { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, computeCrackStage, comput
 })();
 const { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS } = _ghMod;
 const GatheringAndHitboxEngine = _ghMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+const _spMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - Sense of Speed & Rune-Powered Cargo Wagon Kernel
+// Pure-JS Headless Module (Canvas2D speed lines optional in browser)
+// File: src/systems/speed_sense.js
+// ============================================================================
+
+const SPEED_ILLUSION_DEFAULTS = Object.freeze({
+    baseSpeed: 9.5,
+    maxCultivatedSpeed: 30.0,
+    fovBase: 60,
+    fovMaxBoost: 24,
+    camLagMax: 1.45,
+    microShakeBase: 0.01,
+    microShakeMax: 0.042,
+    lineMinThreshold: 0.12,
+    overtakeRange: 8.5,
+    fov: true,
+    lines: true,
+    lag: true,
+    props: true,
+    sound: true
+});
+
+function computeActorSpeedProfile(opts = {}) {
+    const baseSpeed = opts.baseSpeed ?? SPEED_ILLUSION_DEFAULTS.baseSpeed;
+    const sprintMult = opts.isSprinting ? 1.75 : 1.0;
+    const cultivationMult = opts.cultivationMult ?? 1.0;
+    const buffMult = opts.buffMult ?? 1.0;
+    const mobilityMult = opts.mobilityMult ?? 1.0;
+    const rawSpeed = opts.actualSpeed ?? (baseSpeed * sprintMult * cultivationMult * buffMult * mobilityMult);
+    const speed = opts.isMoving === false ? 0 : Math.max(0, rawSpeed);
+    const excessRatio = Math.max(0, (speed - baseSpeed) / Math.max(1, baseSpeed));
+    const maxSpan = (opts.maxSpeed ?? SPEED_ILLUSION_DEFAULTS.maxCultivatedSpeed) - baseSpeed;
+    const speedNorm = speed <= baseSpeed * 1.04 ? 0 : Math.max(0, Math.min(1, (speed - baseSpeed) / Math.max(1, maxSpan)));
+    return {
+        speed,
+        baseSpeed,
+        excessRatio: Number(excessRatio.toFixed(3)),
+        speedNorm: Number(speedNorm.toFixed(3)),
+        overBase: speed > baseSpeed * 1.08
+    };
+}
+
+function computeSpeedIllusions(speedNorm = 0, accelDelta = 0, settings = SPEED_ILLUSION_DEFAULTS) {
+    const sn = Math.max(0, Math.min(1, speedNorm));
+    const fovBoost = settings.fov !== false ? sn * (settings.fovMaxBoost ?? SPEED_ILLUSION_DEFAULTS.fovMaxBoost) : 0;
+    const camLagPull = settings.lag !== false ? (Math.max(0, accelDelta * 0.032) + sn * (settings.camLagMax ?? SPEED_ILLUSION_DEFAULTS.camLagMax)) : 0;
+    const microShake = settings.lag !== false && sn > 0.08
+        ? (SPEED_ILLUSION_DEFAULTS.microShakeBase + sn * SPEED_ILLUSION_DEFAULTS.microShakeMax)
+        : 0;
+    const lineIntensity = (settings.lines !== false && sn >= (settings.lineMinThreshold ?? 0.12)) ? sn : 0;
+    const windGain = (settings.sound !== false && sn > 0.08) ? (0.02 + sn * 0.085) : 0;
+    const windFreq = 260 + sn * 680;
+    return {
+        speedNorm: sn,
+        fovBoost: Number(fovBoost.toFixed(2)),
+        camLagPull: Number(camLagPull.toFixed(3)),
+        microShake: Number(microShake.toFixed(4)),
+        lineIntensity: Number(lineIntensity.toFixed(3)),
+        windGain: Number(windGain.toFixed(4)),
+        windFreq: Math.round(windFreq)
+    };
+}
+
+function createRuneWagonState(id, opts = {}) {
+    return {
+        id: id || `rune_wagon_${Math.round(opts.x || 0)}_${Math.round(opts.z || 0)}`,
+        name: opts.name || 'Rune-Powered Cargo Wagon',
+        x: opts.x ?? 0,
+        z: opts.z ?? 0,
+        speed: opts.speed ?? 6.5,
+        heading: opts.heading ?? 0,
+        theme: opts.theme || 'siphon_cyan',
+        passedCooldown: 0
+    };
+}
+
+function stepRuneWagonPassDetector(playerPos, playerSpeed, wagons = [], dt = 0.016, opts = {}) {
+    const events = [];
+    const range = opts.overtakeRange ?? SPEED_ILLUSION_DEFAULTS.overtakeRange;
+    const px = playerPos?.x || 0;
+    const pz = playerPos?.z || 0;
+    for (const w of wagons) {
+        if (!w) continue;
+        if ((w.passedCooldown || 0) > 0) w.passedCooldown = Math.max(0, w.passedCooldown - dt);
+        const dist = Math.hypot((w.x || 0) - px, (w.z || 0) - pz);
+        const wSpd = w.speed || 6.5;
+        if (dist <= range && playerSpeed > wSpd * 1.35 && (w.passedCooldown || 0) <= 0) {
+            w.passedCooldown = opts.cooldownSec ?? 3.5;
+            const relSpeed = Number((playerSpeed - wSpd).toFixed(2));
+            events.push({
+                kind: 'RUNE_WAGON_PASSED',
+                wagon: w,
+                relSpeed,
+                whooshIntensity: Math.min(1.6, 0.8 + relSpeed * 0.04),
+                callout: `WHOOSH! PASSED ${String(w.name || 'RUNE WAGON').toUpperCase()}`
+            });
+        }
+    }
+    return events;
+}
+
+function createSpeedLinesRenderer(canvasEl) {
+    const lines = Array.from({ length: 42 }, (_, i) => ({
+        angle: ((i * 137.5) % 360) * Math.PI / 180,
+        radius: 0.42 + ((i * 19) % 100) * 0.006,
+        speed: 1.2 + ((i * 13) % 10) * 0.16,
+        length: 55 + ((i * 29) % 90),
+        alpha: 0.16 + ((i * 7) % 10) * 0.035
+    }));
+    return {
+        lines,
+        step(dt, intensity = 0, enabled = true) {
+            const ctx = canvasEl?.getContext?.('2d');
+            if (!ctx || typeof ctx.clearRect !== 'function') return;
+            const w = canvasEl.width || 1280;
+            const h = canvasEl.height || 720;
+            ctx.clearRect(0, 0, w, h);
+            if (!enabled || intensity <= 0.02) return;
+            const cx = w * 0.5, cy = h * 0.48;
+            const maxDim = Math.max(w, h);
+            ctx.lineCap = 'round';
+            for (const line of lines) {
+                line.radius += dt * line.speed * (0.8 + intensity * 1.6);
+                if (line.radius > 1.15) line.radius = 0.36 + (line.radius % 0.22);
+                const r1 = line.radius * maxDim * 0.55;
+                const r2 = r1 + line.length * (0.65 + intensity * 0.9);
+                const edgeFade = Math.min(1, Math.max(0, (line.radius - 0.38) * 3.0));
+                ctx.strokeStyle = `rgba(255, 255, 255, ${(line.alpha * edgeFade * intensity).toFixed(3)})`;
+                ctx.lineWidth = 1.4 + intensity * 1.3;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(line.angle) * r1, cy + Math.sin(line.angle) * r1);
+                ctx.lineTo(cx + Math.cos(line.angle) * r2, cy + Math.sin(line.angle) * r2);
+                ctx.stroke();
+            }
+        }
+    };
+}
+
+const SpeedSenseEngine = {
+    DEFAULTS: SPEED_ILLUSION_DEFAULTS,
+    computeActorSpeedProfile,
+    computeSpeedIllusions,
+    createRuneWagonState,
+    stepRuneWagonPassDetector,
+    createSpeedLinesRenderer
+};
+
+
+return { SPEED_ILLUSION_DEFAULTS, computeActorSpeedProfile, computeSpeedIllusions, createRuneWagonState, stepRuneWagonPassDetector, createSpeedLinesRenderer, SpeedSenseEngine, default: SpeedSenseEngine };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { SPEED_ILLUSION_DEFAULTS } = _spMod;
+const SpeedSenseEngine = _spMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays ===
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js Viewport, Terrain & Debug Vectors ===
@@ -93977,6 +94205,24 @@ const LabScene = {
         this.mvrArcLine = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }));
         this.mvrArcLine.frustumCulled = false;
         this.scene.add(this.mvrArcLine);
+        this.speedConfig = { fov: true, lines: true, lag: true, props: true, sound: true, buffMult: 1.0, baseFov: 46, maxBoostFov: 20 };
+        if (typeof SpeedSenseEngine !== 'undefined') {
+            const slCanvas = typeof document !== 'undefined' ? document.getElementById('speedlines-canvas') : null;
+            if (slCanvas && typeof window !== 'undefined') { slCanvas.width = window.innerWidth || 1280; slCanvas.height = window.innerHeight || 720; }
+            this.speedLinesRenderer = slCanvas ? SpeedSenseEngine.createSpeedLinesRenderer(slCanvas) : null;
+        }
+        if (typeof GatheringAndHitboxVfx !== 'undefined' && GatheringAndHitboxVfx.createRuneCargoWagonMesh) {
+            this.runeWagonMesh = GatheringAndHitboxVfx.createRuneCargoWagonMesh(THREE, { theme: 'siphon_cyan', scale: 0.65 });
+            if (this.runeWagonMesh) {
+                this.runeWagonMesh.position.set(-14, 0, -2.5);
+                this.runeWagonMesh.rotation.y = Math.PI * 0.5;
+                this.runeWagonMesh.visible = false;
+                this.scene.add(this.runeWagonMesh);
+            }
+            this.runeWagonState = typeof SpeedSenseEngine !== 'undefined'
+                ? SpeedSenseEngine.createRuneWagonState('lab_wagon_1', { name: 'Siphon-Resin Barge', x: -14, z: -2.5, speed: 3.2 })
+                : null;
+        }
     },
 
     stepAtmosphere(dt) {
@@ -94446,6 +94692,7 @@ const LabRig = {
         }
         this.stepUpdate5?.(dt);
         this.stepMovementUpdate?.(dt);
+        this.stepSpeedSenseUpdate?.(dt);
         this.animeOverlay?.step?.(dt);
     },
 
@@ -95178,6 +95425,54 @@ const LabRig = {
                 if (phEl) phEl.textContent = out.phase.replace('_', ' ');
                 const ikEl = document.getElementById('mvr-ik-readout');
                 if (ikEl) ikEl.textContent = `IK (${ikOut.enabled ? 'ON' : 'OFF'}): L ${ikOut.leftSlopeDeg}° · R ${ikOut.rightSlopeDeg}° · Hip Drop ${ikOut.hipDrop.toFixed(2)}m`;
+            }
+        }
+    },
+
+    stepSpeedSenseUpdate(dt) {
+        const scfg = LabScene.speedConfig;
+        if (!scfg || typeof SpeedSenseEngine === 'undefined' || !this.ctrl?.state) return;
+        const st = this.ctrl.state;
+        const rawSpd = st.vel ? st.vel.length() : 0;
+        const prof = SpeedSenseEngine.computeActorSpeedProfile({
+            baseSpeed: 3.4,
+            maxSpeed: 10.5,
+            actualSpeed: rawSpd * (scfg.buffMult || 1.0),
+            isMoving: rawSpd > 0.15
+        });
+        const ill = SpeedSenseEngine.computeSpeedIllusions(prof.speedNorm, 0, {
+            ...scfg,
+            fovMaxBoost: scfg.maxBoostFov || 20
+        });
+        if (LabScene.speedLinesRenderer) {
+            LabScene.speedLinesRenderer.step(dt, ill.lineIntensity, Boolean(scfg.lines));
+        }
+        if (LabScene.camera) {
+            const targetFov = (scfg.baseFov || 46) + ill.fovBoost;
+            if (Math.abs(LabScene.camera.fov - targetFov) > 0.08) {
+                LabScene.camera.fov += (targetFov - LabScene.camera.fov) * Math.min(1, 6 * dt);
+                LabScene.camera.updateProjectionMatrix?.();
+            }
+            if (ill.microShake > 0) this.shakeIntensity = Math.max(this.shakeIntensity || 0, ill.microShake * 0.55);
+            if (typeof document !== 'undefined') {
+                const fb = document.getElementById('spd-fov-badge');
+                if (fb) fb.textContent = `FOV ${Math.round(LabScene.camera.fov)}°`;
+            }
+        }
+        if (LabScene.runeWagonMesh?.visible && LabScene.runeWagonState) {
+            const rw = LabScene.runeWagonState;
+            rw.x += (rw.speed || 3.2) * dt;
+            if (rw.x > 16) rw.x = -16;
+            LabScene.runeWagonMesh.position.set(rw.x, LabScene.sampleTerrainHeight(rw.x, rw.z), rw.z);
+            const rwd = LabScene.runeWagonMesh.userData?.runeWagon;
+            if (rwd?.crystal) rwd.crystal.rotation.y += dt * 1.8;
+            rwd?.wheels?.forEach(w => { w.rotation.x += dt * 1.4; });
+            if (scfg.props) {
+                const evts = SpeedSenseEngine.stepRuneWagonPassDetector(st.pos, prof.speed, [rw], dt, { overtakeRange: 3.4 });
+                for (const ev of evts) {
+                    this.u5PlayTone?.('xpWhoosh');
+                    this.u5ShowCallout?.(ev.callout, 'rgba(14,116,144,0.94)');
+                }
             }
         }
     }
@@ -95962,6 +96257,7 @@ const LabUI = {
         });
         this._initBossStudioControls(syncU5);
         this._initMovementStudioControls();
+        this._initSpeedSenseControls();
         syncU5();
     },
 
@@ -96113,6 +96409,53 @@ const LabUI = {
             LabRig.u5ShowCallout?.('📋 MOVEMENT JSON EXPORTED!', 'rgba(13,148,136,0.94)');
         });
         syncMvr();
+    },
+
+    _initSpeedSenseControls() {
+        const scfg = LabScene.speedConfig;
+        if (!scfg) return;
+        const syncSpd = () => {
+            const setB = (id, txt, on) => {
+                const e = document.getElementById(id);
+                if (e) { e.textContent = txt; e.classList?.toggle?.('active', Boolean(on)); }
+            };
+            setB('spd-toggle-fov', `1. Widen FOV: ${scfg.fov ? 'ON' : 'OFF'}`, scfg.fov);
+            setB('spd-toggle-lines', `2. Speed Lines: ${scfg.lines ? 'ON' : 'OFF'}`, scfg.lines);
+            setB('spd-toggle-lag', `3. Cam Lag: ${scfg.lag ? 'ON' : 'OFF'}`, scfg.lag);
+            setB('spd-toggle-props', `4. Wagon Pass: ${scfg.props ? 'ON' : 'OFF'}`, scfg.props);
+            setB('spd-toggle-sound', `5. Wind Audio: ${scfg.sound ? 'ON' : 'OFF'}`, scfg.sound);
+            this.hudCache?.setText('spd-val-buff', `${Number(scfg.buffMult || 1).toFixed(2)}x`);
+        };
+        document.getElementById('spd-before')?.addEventListener('click', () => {
+            scfg.fov = scfg.lines = scfg.lag = scfg.props = scfg.sound = false;
+            syncSpd();
+        });
+        document.getElementById('spd-after')?.addEventListener('click', () => {
+            scfg.fov = scfg.lines = scfg.lag = scfg.props = scfg.sound = true;
+            syncSpd();
+        });
+        [
+            ['spd-toggle-fov', 'fov'],
+            ['spd-toggle-lines', 'lines'],
+            ['spd-toggle-lag', 'lag'],
+            ['spd-toggle-props', 'props'],
+            ['spd-toggle-sound', 'sound']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => { scfg[key] = !scfg[key]; syncSpd(); });
+        });
+        document.getElementById('spd-sl-buff')?.addEventListener('input', (e) => {
+            scfg.buffMult = parseFloat(e.target.value);
+            if (LabRig.ctrl?.state) LabRig.ctrl.state.targetSpeed = 1.95 * scfg.buffMult;
+            syncSpd();
+        });
+        document.getElementById('spd-spawn-wagon')?.addEventListener('click', () => {
+            if (LabScene.runeWagonMesh) {
+                LabScene.runeWagonMesh.visible = !LabScene.runeWagonMesh.visible;
+                if (LabScene.runeWagonState) LabScene.runeWagonState.x = -12;
+                LabRig.u5ShowCallout?.(LabScene.runeWagonMesh.visible ? '🚚 RUNE WAGON ACTIVE!' : 'RUNE WAGON HIDDEN', 'rgba(14,116,144,0.92)');
+            }
+        });
+        syncSpd();
     },
 
     boot() {

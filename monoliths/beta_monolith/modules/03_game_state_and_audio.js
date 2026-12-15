@@ -9,6 +9,7 @@ const GameState = {
     wallNormal: { x: 0, z: 0 }, lastWallNormal: { x: 1, z: 0 },
     coyoteTimer: 0, wallTilt: 0, speedFov: 60, jumpQueued: false,
     jumpHeld: false, jumpReleased: false, jumpScaleX: 1, jumpScaleY: 1,
+    speedBuffMult: 1.0, speedBuffTimer: 0, wagonsPassed: 0,
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     focusActive: false,
     sensoryVoid: false,
@@ -63,7 +64,12 @@ const GameState = {
         jumpPreset: 'juicy',
         jumpSquashEnabled: true,
         jumpDoubleEnabled: true,
-        jumpHangEnabled: true
+        jumpHangEnabled: true,
+        speedFovEnabled: true,
+        speedLinesEnabled: true,
+        speedCamLagEnabled: true,
+        speedWagonWhooshEnabled: true,
+        speedWindAudioEnabled: true
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -205,6 +211,22 @@ const BetaSFX = {
     },
     playLandImpact(impact = 0.6) {
         this.tone(120, 0.08, 'sine', Math.min(0.16, 0.05 + impact * 0.09));
+    },
+    playRuneWhoosh(intensity = 1.0, isRuneWagon = false) {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime, dur = isRuneWagon ? 0.36 : 0.22;
+        const len = Math.floor(this.ctx.sampleRate * dur), buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(isRuneWagon ? 680 : 880, now); f.frequency.exponentialRampToValueAtTime(140, now + dur);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(Math.min(0.2, 0.1 * intensity), now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(f).connect(g).connect(this.ctx.destination); src.start(now);
+        if (isRuneWagon) {
+            this.tone(220, 0.32, 'triangle', 0.08);
+            this.later(() => this.tone(110, 0.28, 'triangle', 0.05), 80);
+        }
     }
 };
 

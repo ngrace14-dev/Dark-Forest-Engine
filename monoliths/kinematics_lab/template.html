@@ -95,6 +95,7 @@
   <div id="heat-shimmer" class="hidden"></div>
   <div id="cinema-overlay" class="hidden"></div>
   <canvas id="anime-overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;"></canvas>
+  <canvas id="speedlines-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;"></canvas>
   <div id="u5-boss-hud" class="panel hidden" style="position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 14px;width:min(90vw,410px);pointer-events:none;">
     <div class="row" style="margin-bottom:4px;">
       <span style="font-size:10px;font-weight:800;color:#fb923c;letter-spacing:0.06em;">🔥 LAVA CORE GOLEM <span id="u5-boss-ai-pill" style="color:#7dd3fc;margin-left:4px;">IDLE</span> <span id="u5-boss-immune" class="hidden" style="color:#cbd5e1;">🛡️ IMMUNE</span></span>
@@ -476,6 +477,24 @@
       <button id="mvr-btn-export" class="btn cyan">📋 Export Mvr JSON</button>
     </div>
     <div id="mvr-ik-readout" style="margin-top:4px;font-size:10px;color:#94a3b8;font-family:monospace;">IK: L 0° · R 0° · Hip Drop 0.00m</div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#38bdf8;">Sense of Speed &amp; Rune Wagons</span>
+      <span id="spd-fov-badge" style="font-size:10px;color:#facc15;font-family:monospace;">FOV 46°</span>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="spd-before" class="btn">Before (0/5)</button>
+      <button id="spd-after" class="btn amber">After (5/5)</button>
+      <button id="spd-toggle-fov" class="btn active">1. Widen FOV: ON</button>
+      <button id="spd-toggle-lines" class="btn active">2. Speed Lines: ON</button>
+      <button id="spd-toggle-lag" class="btn active">3. Cam Lag: ON</button>
+      <button id="spd-toggle-props" class="btn active">4. Wagon Pass: ON</button>
+      <button id="spd-toggle-sound" class="btn active">5. Wind Audio: ON</button>
+      <button id="spd-spawn-wagon" class="btn cyan">🚚 Rune Wagon</button>
+    </div>
+    <div style="margin-top:6px;font-size:10px;">
+      <div class="row"><span>Cultivation / Buff Speed</span><span id="spd-val-buff" style="color:#38bdf8;">1.00x</span></div>
+      <input id="spd-sl-buff" type="range" min="1.0" max="3.0" step="0.05" value="1.0" class="slider" />
+    </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
       <button class="btn rose limb-btn" data-limb="L_ARM">Sever L-Arm</button>

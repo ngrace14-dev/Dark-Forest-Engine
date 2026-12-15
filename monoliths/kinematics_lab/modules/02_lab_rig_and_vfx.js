@@ -409,6 +409,7 @@ const LabRig = {
         }
         this.stepUpdate5?.(dt);
         this.stepMovementUpdate?.(dt);
+        this.stepSpeedSenseUpdate?.(dt);
         this.animeOverlay?.step?.(dt);
     },
 
@@ -1141,6 +1142,54 @@ const LabRig = {
                 if (phEl) phEl.textContent = out.phase.replace('_', ' ');
                 const ikEl = document.getElementById('mvr-ik-readout');
                 if (ikEl) ikEl.textContent = `IK (${ikOut.enabled ? 'ON' : 'OFF'}): L ${ikOut.leftSlopeDeg}° · R ${ikOut.rightSlopeDeg}° · Hip Drop ${ikOut.hipDrop.toFixed(2)}m`;
+            }
+        }
+    },
+
+    stepSpeedSenseUpdate(dt) {
+        const scfg = LabScene.speedConfig;
+        if (!scfg || typeof SpeedSenseEngine === 'undefined' || !this.ctrl?.state) return;
+        const st = this.ctrl.state;
+        const rawSpd = st.vel ? st.vel.length() : 0;
+        const prof = SpeedSenseEngine.computeActorSpeedProfile({
+            baseSpeed: 3.4,
+            maxSpeed: 10.5,
+            actualSpeed: rawSpd * (scfg.buffMult || 1.0),
+            isMoving: rawSpd > 0.15
+        });
+        const ill = SpeedSenseEngine.computeSpeedIllusions(prof.speedNorm, 0, {
+            ...scfg,
+            fovMaxBoost: scfg.maxBoostFov || 20
+        });
+        if (LabScene.speedLinesRenderer) {
+            LabScene.speedLinesRenderer.step(dt, ill.lineIntensity, Boolean(scfg.lines));
+        }
+        if (LabScene.camera) {
+            const targetFov = (scfg.baseFov || 46) + ill.fovBoost;
+            if (Math.abs(LabScene.camera.fov - targetFov) > 0.08) {
+                LabScene.camera.fov += (targetFov - LabScene.camera.fov) * Math.min(1, 6 * dt);
+                LabScene.camera.updateProjectionMatrix?.();
+            }
+            if (ill.microShake > 0) this.shakeIntensity = Math.max(this.shakeIntensity || 0, ill.microShake * 0.55);
+            if (typeof document !== 'undefined') {
+                const fb = document.getElementById('spd-fov-badge');
+                if (fb) fb.textContent = `FOV ${Math.round(LabScene.camera.fov)}°`;
+            }
+        }
+        if (LabScene.runeWagonMesh?.visible && LabScene.runeWagonState) {
+            const rw = LabScene.runeWagonState;
+            rw.x += (rw.speed || 3.2) * dt;
+            if (rw.x > 16) rw.x = -16;
+            LabScene.runeWagonMesh.position.set(rw.x, LabScene.sampleTerrainHeight(rw.x, rw.z), rw.z);
+            const rwd = LabScene.runeWagonMesh.userData?.runeWagon;
+            if (rwd?.crystal) rwd.crystal.rotation.y += dt * 1.8;
+            rwd?.wheels?.forEach(w => { w.rotation.x += dt * 1.4; });
+            if (scfg.props) {
+                const evts = SpeedSenseEngine.stepRuneWagonPassDetector(st.pos, prof.speed, [rw], dt, { overtakeRange: 3.4 });
+                for (const ev of evts) {
+                    this.u5PlayTone?.('xpWhoosh');
+                    this.u5ShowCallout?.(ev.callout, 'rgba(14,116,144,0.94)');
+                }
             }
         }
     }

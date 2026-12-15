@@ -913,7 +913,11 @@ const BetaUI = {
             ['Level-Up Juice', 'levelUpJuiceEnabled'],
             ['Jump Squash', 'jumpSquashEnabled'],
             ['Double Jump', 'jumpDoubleEnabled'],
-            ['Hang-Time', 'jumpHangEnabled']
+            ['Hang-Time', 'jumpHangEnabled'],
+            ['Speed FOV', 'speedFovEnabled'],
+            ['Speed Lines', 'speedLinesEnabled'],
+            ['Speed Lag', 'speedCamLagEnabled'],
+            ['Wagon Whoosh', 'speedWagonWhooshEnabled']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
@@ -1043,6 +1047,14 @@ const BetaUI = {
                 this.toast('Triggered 5-Step Level-Up Celebration!');
             }
         };
+        const spdBuffBtn = document.createElement('button');
+        spdBuffBtn.className = 'btn-ui';
+        spdBuffBtn.textContent = '⚡ SPEED BUFF (10s)';
+        spdBuffBtn.onclick = () => {
+            GameState.speedBuffTimer = 10.0;
+            BetaSFX?.playRuneWhoosh?.(1.1, false);
+            this.toast('1.6x Cultivation Speed Rush active for 10s! Hold Shift / Sprint in OTS!');
+        };
         const wallBtn = document.createElement('button');
         wallBtn.className = 'btn-ui';
         wallBtn.textContent = '🧗 WALL-RUN STUDIO';
@@ -1056,7 +1068,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 

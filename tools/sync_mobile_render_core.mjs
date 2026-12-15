@@ -21,7 +21,8 @@ const files = [
     'render_core/kinematics/wall_run.js',
     'render_core/kinematics/jump_physics.js',
     'systems/spline_pathing_engine.js',
-    'systems/resource_gathering_and_hitbox.js'
+    'systems/resource_gathering_and_hitbox.js',
+    'systems/speed_sense.js'
 ];
 
 for (const rel of files) {

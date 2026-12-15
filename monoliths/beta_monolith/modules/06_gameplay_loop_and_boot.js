@@ -293,7 +293,10 @@ function stepSimulation(dt) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
             const mobMult = (typeof World3D !== 'undefined' && World3D.playerKinematics?.getMobility) ? World3D.playerKinematics.getMobility().speedMult : 1.0;
             const sprint = GameState._sprinting ? 1.75 : 1.0;
-            const spd = 9.5 * sprint * mobMult; // Proportionally scaled to doorway-height actors + Kenshi limb mobility
+            const athPts = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('ATHLETICS')?.points : 0) || 0;
+            const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
+            const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
+            const spd = 9.5 * sprint * cultMult * buffMult * mobMult; // Scaled by cultivation, buffs, sprint & Kenshi limb mobility
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;
@@ -465,6 +468,19 @@ function stepSimulation(dt) {
     }
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);
+    if (GameState.speedBuffTimer > 0) GameState.speedBuffTimer = Math.max(0, GameState.speedBuffTimer - dt);
+    if (typeof SpeedSenseEngine !== 'undefined' && GameState.fxSettings?.speedWagonWhooshEnabled !== false && typeof WorldNodesSystem !== 'undefined') {
+        const curSpd = Math.hypot(GameState.vx || 0, GameState.vz || 0);
+        if (curSpd > 10.5) {
+            const wagons = WorldNodesSystem.actors.filter(a => a.role === 'CARAVAN' && !a.isKO && !a.containedIn);
+            const wEvts = SpeedSenseEngine.stepRuneWagonPassDetector({ x: GameState.x, z: GameState.z }, curSpd, wagons, dt);
+            for (const we of wEvts) {
+                GameState.wagonsPassed = (GameState.wagonsPassed || 0) + 1;
+                BetaSFX.playRuneWhoosh?.(we.whooshIntensity, true);
+                BetaUI.toast(`${we.callout} (+${we.relSpeed} u/s)`);
+            }
+        }
+    }
     const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 8 * dt;
     GameState.ward = Math.min(100, GameState.ward + wardRegen);
     GameState.hunger = Math.max(0, GameState.hunger - 0.12 * dt);
