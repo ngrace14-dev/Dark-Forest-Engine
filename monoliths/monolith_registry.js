@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "7fd97b77d422c487",
+    "stateSignature": "46dce80dc973076e",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -29,7 +29,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone Combat & Juice Studio (launched from Asset & Rig Editor / Beta FX Settings).",
-    "stateSignature": "8f71f8e714a57378",
+    "stateSignature": "5bbdd9dfa8463220",
     "exportFile": "combat_juice_studio.html",
     "rosterHidden": true
   },
@@ -102,7 +102,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "a05c05847d893897",
+    "stateSignature": "95a1e4e4a415a13a",
     "exportFile": "kinematics_lab.html"
   },
   {
@@ -176,7 +176,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone Wall-Run Mechanics Studio (integrated into Beta Monolith WallRunEngine & launched from Beta Settings).",
-    "stateSignature": "c75f85a50c6ca0a3",
+    "stateSignature": "86fe6bf2c2c36a1c",
     "exportFile": "wall_run_studio.html",
     "rosterHidden": true
   }

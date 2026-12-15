@@ -974,8 +974,10 @@ const BetaUI = {
         fxCard.appendChild(jRow);
         const wSel = jRow.querySelector('#set-walk-preset');
         if (wSel) {
-            wSel.value = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.traversalPreset) || 'heroSprint';
+            wSel.value = fx.traversalPreset || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.traversalPreset) || 'heroSprint';
             wSel.addEventListener('change', (e) => {
+                fx.traversalPreset = e.target.value;
+                if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save();
                 if (typeof World3D !== 'undefined' && World3D.playerKinematics?.setTraversalPreset) {
                     World3D.playerKinematics.setTraversalPreset(e.target.value);
                     this.toast(`Walk/Run Gait -> ${e.target.value}`);

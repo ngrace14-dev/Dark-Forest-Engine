@@ -91,6 +91,32 @@ for (const [label, relPath] of [
         assert.equal(ctrl.state.smearsEnabled, true);
         ctrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
         assert.ok(ctrl.rig.pelvis.scale.y !== 0);
+        assert.ok(ctrl.rig.leftArm?.hand && ctrl.rig.rightArm?.hand, 'Rig must expose leftArm.hand and rightArm.hand');
+        // Verify external walking preserves non-sprint runBlend vs sprint runBlend
+        const extWalkCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene() });
+        const extSprintCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene() });
+        for (let i = 1; i <= 5; i++) {
+            extWalkCtrl.stepFromExternal(0.016, { x: 0, z: 0.15 * i, yaw: 0, isRunning: false });
+            extSprintCtrl.stepFromExternal(0.016, { x: 0, z: 0.22 * i, yaw: 0, isRunning: true });
+        }
+        assert.ok(extWalkCtrl.state.runBlend < 0.3, `External walk must not lock into full sprint lean (got ${extWalkCtrl.state.runBlend})`);
+        assert.ok(extSprintCtrl.state.runBlend > 0.5, `External sprint must engage sprint runBlend (got ${extSprintCtrl.state.runBlend})`);
+        // Verify all Traversal Overlays (including Hand Arcs, Smears & 3D Onion Skin) run without throwing
+        out.lr.ctrl = ctrl;
+        out.lr.traversalFx = null;
+        out.lr._initTraversalOverlays(new THREE.Scene());
+        out.lr.traversalFx.pelvisTrail = true;
+        out.lr.traversalFx.footTrails = true;
+        out.lr.traversalFx.handTrails = true;
+        out.lr.traversalFx.counterBars = true;
+        out.lr.traversalFx.onionSkin = true;
+        ctrl.setTraversalConfig({ smearsEnabled: true });
+        for (let i = 0; i < 4; i++) {
+            ctrl.stepFromInput(0.016, { fwdInput: 1, isRunning: true });
+            out.lr.stepTraversalOverlays();
+        }
+        assert.ok(out.lr.traversalFx.trails.handL.pts.length > 0 && out.lr.traversalFx.trails.handR.pts.length > 0, 'Hand Arcs must trace both left & right hands');
+        assert.ok(out.lr.traversalFx.onionHist.length > 0, '3D Onion Skin must record bone snapshots cleanly');
     }
 }
 

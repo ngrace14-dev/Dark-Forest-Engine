@@ -554,6 +554,9 @@ const World3D = {
                 stance: 'athletic',
                 sampleHeight: (wx, wz) => ((this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0) + (typeof GameState !== 'undefined' ? (GameState.y || 0) : 0))
             });
+            if (typeof GameState !== 'undefined' && GameState.fxSettings?.traversalPreset && this.playerKinematics?.setTraversalPreset) {
+                this.playerKinematics.setTraversalPreset(GameState.fxSettings.traversalPreset);
+            }
             this.playerRig = this.playerKinematics.rig.root;
             this.initCombatFxHooks();
         } else if (this.procLoader) {
@@ -1478,7 +1481,8 @@ const World3D = {
             }
         } else if (this.playerRig?.userData?.bones) {
             if (typeof animateWithClipOrChassis === 'function') {
-                animateWithClipOrChassis(this.playerRig.userData.bones, null, GameState._moving ? 'WALK' : 'IDLE', t, 'HUMANOID');
+                const pMode = GameState._moving ? (GameState._sprinting ? 'SPRINT' : 'WALK') : 'IDLE';
+                animateWithClipOrChassis(this.playerRig.userData.bones, null, pMode, t, 'HUMANOID');
             } else {
                 const b = this.playerRig.userData.bones;
                 const swing = GameState._moving ? Math.sin(t * 10) * 0.55 : Math.sin(t * 1.5) * 0.04;

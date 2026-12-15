@@ -1353,7 +1353,7 @@ const LabRig = {
         onionLines.visible = false; onionLines.frustumCulled = false; scene.add(onionLines);
         this.traversalFx = {
             pelvisTrail: false, footTrails: false, handTrails: false, counterBars: false, onionSkin: false,
-            trails: { pelvis: mkTrail(0x22d3ee), footL: mkTrail(0xf59e0b), handL: mkTrail(0xd946ef) },
+            trails: { pelvis: mkTrail(0x22d3ee), footL: mkTrail(0xf59e0b), footR: mkTrail(0xfbbf24), handL: mkTrail(0xd946ef), handR: mkTrail(0xf472b6) },
             hipBar, shldrBar,
             smearGhosts: { lHand: [mkSmear(0.055, smMat1), mkSmear(0.048, smMat2)], rHand: [mkSmear(0.055, smMat1), mkSmear(0.048, smMat2)], lFoot: [mkSmear(0.068, smMat1), mkSmear(0.058, smMat2)], rFoot: [mkSmear(0.068, smMat1), mkSmear(0.058, smMat2)] },
             smearHist: { lHand: [], rHand: [], lFoot: [], rFoot: [] },
@@ -1381,17 +1381,22 @@ const LabRig = {
         };
         tf.trails.pelvis.line.visible = tf.pelvisTrail;
         tf.trails.footL.line.visible = tf.footTrails;
+        tf.trails.footR.line.visible = tf.footTrails;
         tf.trails.handL.line.visible = tf.handTrails;
+        tf.trails.handR.line.visible = tf.handTrails;
         if (tf.pelvisTrail) pushT(tf.trails.pelvis, r.pelvis);
-        if (tf.footTrails) pushT(tf.trails.footL, r.lFoot);
-        if (tf.handTrails && r.lArm?.hand) pushT(tf.trails.handL, r.lArm.hand);
+        if (tf.footTrails) { pushT(tf.trails.footL, r.lFoot); pushT(tf.trails.footR, r.rFoot); }
+        if (tf.handTrails) {
+            if (r.leftArm?.hand) pushT(tf.trails.handL, r.leftArm.hand);
+            if (r.rightArm?.hand) pushT(tf.trails.handR, r.rightArm.hand);
+        }
         tf.hipBar.visible = tf.counterBars;
         tf.shldrBar.visible = tf.counterBars;
 
         const showSmears = Boolean(st.smearsEnabled && (st.smearIntensity ?? 1) > 0.05 && st.vel.length() > 0.35);
         [
-            [r.lArm?.hand, 'lHand', tf.smearGhosts.lHand],
-            [r.rArm?.hand, 'rHand', tf.smearGhosts.rHand],
+            [r.leftArm?.hand, 'lHand', tf.smearGhosts.lHand],
+            [r.rightArm?.hand, 'rHand', tf.smearGhosts.rHand],
             [r.lFoot, 'lFoot', tf.smearGhosts.lFoot],
             [r.rFoot, 'rFoot', tf.smearGhosts.rFoot]
         ].forEach(([node, key, ghosts]) => {
@@ -1408,12 +1413,14 @@ const LabRig = {
 
         tf.onionLines.visible = tf.onionSkin;
         if (tf.onionSkin && st.vel.length() > 0.15) {
-            const pairs = [[r.pelvis, r.chest], [r.chest, r.head], [r.pelvis, r.lHip], [r.lHip, r.lShin], [r.lShin, r.lFoot], [r.pelvis, r.rHip], [r.rHip, r.rShin], [r.rShin, r.rFoot], [r.chest, r.lArm.shoulder], [r.lArm.shoulder, r.lArm.hand], [r.chest, r.rArm.shoulder], [r.rArm.shoulder, r.rArm.hand]];
+            const pairs = [[r.pelvis, r.chest], [r.chest, r.head], [r.pelvis, r.lHip], [r.lHip, r.lShin], [r.lShin, r.lFoot], [r.pelvis, r.rHip], [r.rHip, r.rShin], [r.rShin, r.rFoot], [r.chest, r.leftArm?.shoulder], [r.leftArm?.shoulder, r.leftArm?.hand], [r.chest, r.rightArm?.shoulder], [r.rightArm?.shoulder, r.rightArm?.hand]];
             const snap = new Float32Array(pairs.length * 6), pA = new THREE.Vector3(), pB = new THREE.Vector3();
             pairs.forEach(([a, b], i) => {
-                a?.getWorldPosition(pA); b?.getWorldPosition(pB);
-                snap[i * 6] = pA.x; snap[i * 6 + 1] = pA.y; snap[i * 6 + 2] = pA.z;
-                snap[i * 6 + 3] = pB.x; snap[i * 6 + 4] = pB.y; snap[i * 6 + 5] = pB.z;
+                if (a && b) {
+                    a.getWorldPosition(pA); b.getWorldPosition(pB);
+                    snap[i * 6] = pA.x; snap[i * 6 + 1] = pA.y; snap[i * 6 + 2] = pA.z;
+                    snap[i * 6 + 3] = pB.x; snap[i * 6 + 4] = pB.y; snap[i * 6 + 5] = pB.z;
+                }
             });
             tf.onionHist.push(snap); if (tf.onionHist.length > 8) tf.onionHist.shift();
             tf.onionPos.set(tf.onionHist[0]); tf.onionGeo.attributes.position.needsUpdate = true;

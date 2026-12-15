@@ -84,23 +84,26 @@ export const MotionBlocksEngine = {
         const torso = opts.torso || 'neutral', lArm = opts.lArm || 'swing', rArm = opts.rArm || 'swing';
         const t = (time * this.computeCadenceFactor(hScale, mScale)) + (opts.phaseOffset || 0);
         const strideAmp = 1.0 / Math.pow(Math.max(0.65, mScale), 0.12);
-        let cycleFreq = 4.6, lHipX = 0, rHipX = 0, lKneeX = 0, rKneeX = 0, pelvisBob = 0, pelvisYaw = 0, pelvisRoll = 0, pelvisPitch = 0;
+        let cycleFreq = 4.6, lHipX = 0, rHipX = 0, lKneeX = 0, rKneeX = 0, lAnkleX = 0, rAnkleX = 0, pelvisBob = 0, pelvisYaw = 0, pelvisRoll = 0, pelvisPitch = 0, pelvisLat = 0;
 
         if (legs === 'walk') {
             const s = Math.sin(t * cycleFreq), c = Math.cos(t * cycleFreq);
             lHipX = s * 0.44 * strideAmp; rHipX = -s * 0.44 * strideAmp;
             lKneeX = Math.max(0, -c) * 0.62 + 0.06; rKneeX = Math.max(0, c) * 0.62 + 0.06;
-            pelvisBob = Math.abs(c) * 0.036; pelvisYaw = -s * 0.09; pelvisRoll = s * 0.04;
+            lAnkleX = c * 0.28; rAnkleX = -c * 0.28;
+            pelvisBob = -Math.pow(s, 2) * 0.032 + 0.018; pelvisYaw = -s * 0.09; pelvisRoll = s * 0.045; pelvisLat = s * 0.022;
         } else if (legs === 'strut') {
             cycleFreq = 4.2; const s = Math.sin(t * cycleFreq), c = Math.cos(t * cycleFreq);
             lHipX = s * 0.52 * strideAmp; rHipX = -s * 0.52 * strideAmp;
             lKneeX = Math.max(0, -c) * 0.72 + 0.04; rKneeX = Math.max(0, c) * 0.72 + 0.04;
-            pelvisBob = Math.abs(c) * 0.046; pelvisYaw = -s * 0.18; pelvisRoll = s * 0.10;
+            lAnkleX = c * 0.34; rAnkleX = -c * 0.34;
+            pelvisBob = -Math.pow(s, 2) * 0.042 + 0.024; pelvisYaw = -s * 0.18; pelvisRoll = s * 0.10; pelvisLat = s * 0.032;
         } else if (legs === 'sprint') {
             cycleFreq = 7.2; const s = Math.sin(t * cycleFreq), c = Math.cos(t * cycleFreq);
             lHipX = s * 0.74 * strideAmp - 0.10; rHipX = -s * 0.74 * strideAmp - 0.10;
             lKneeX = Math.max(0, -c) * 1.15 + 0.15; rKneeX = Math.max(0, c) * 1.15 + 0.15;
-            pelvisBob = Math.abs(c) * 0.07 - 0.04; pelvisPitch = 0.12; pelvisYaw = -s * 0.15;
+            lAnkleX = c * 0.42; rAnkleX = -c * 0.42;
+            pelvisBob = Math.abs(c) * 0.07 - 0.04; pelvisPitch = 0.12; pelvisYaw = -s * 0.15; pelvisRoll = s * 0.05; pelvisLat = s * 0.018;
         } else if (legs === 'sneak') {
             cycleFreq = 3.2; const s = Math.sin(t * cycleFreq), c = Math.cos(t * cycleFreq);
             lHipX = -0.35 + s * 0.30; rHipX = -0.35 - s * 0.30;
@@ -110,7 +113,7 @@ export const MotionBlocksEngine = {
             cycleFreq = 3.5; const s = Math.sin(t * cycleFreq), w = Math.sin(t * 1.9);
             lHipX = s * 0.46 + w * 0.14; rHipX = -s * 0.34 - w * 0.10;
             lKneeX = Math.max(0, -Math.cos(t * cycleFreq)) * 0.78 + 0.12; rKneeX = Math.max(0, Math.cos(t * cycleFreq)) * 0.52 + 0.10;
-            pelvisBob = Math.sin(t * cycleFreq * 2) * 0.035 - 0.04; pelvisRoll = w * 0.15;
+            pelvisBob = Math.sin(t * cycleFreq * 2) * 0.035 - 0.04; pelvisRoll = w * 0.15; pelvisLat = w * 0.03;
         } else {
             const b = Math.sin(t * 1.6);
             lHipX = -0.04; rHipX = 0.05; lKneeX = 0.06; rKneeX = 0.05; pelvisBob = b * 0.012; pelvisRoll = b * 0.04;
@@ -118,9 +121,9 @@ export const MotionBlocksEngine = {
 
         const s = Math.sin(t * cycleFreq);
         let spineX = 0, spineY = 0, spineZ = 0, headX = 0, headY = 0, headZ = 0;
-        if (torso === 'neutral') { spineY = s * 0.08; spineX = 0.04; headY = -s * 0.06; }
+        if (torso === 'neutral') { spineY = s * 0.08; spineX = 0.04; spineZ = -pelvisRoll * 0.55; headY = -s * 0.06; headZ = -pelvisRoll * 0.25; }
         else if (torso === 'look') { spineY = Math.sin(t * 1.1) * 0.16; headY = Math.sin(t * 1.1) * 0.42; headX = Math.sin(t * 2.2) * 0.08; }
-        else if (torso === 'lean') { spineX = 0.22; headX = -0.16; spineY = s * 0.12; }
+        else if (torso === 'lean') { spineX = 0.22; headX = -0.16; spineY = s * 0.12; spineZ = -pelvisRoll * 0.45; }
         else if (torso === 'swagger') { spineZ = s * 0.09; spineY = s * 0.16; headZ = s * 0.08; }
         else if (torso === 'alert') { const snap = Math.tanh(Math.sin(t * 1.8) * 3.0); spineY = snap * 0.20; headY = snap * 0.48; spineX = -0.05; }
 
@@ -136,7 +139,7 @@ export const MotionBlocksEngine = {
         else if (rArm === 'wave') { rShX = -2.45; rShZ = 0.45 + Math.sin(t * 8.5) * 0.24; rElX = -0.32; }
         else if (rArm === 'watch') { rShX = -0.80; rShZ = 0.16; rElX = -1.30; }
         else if (rArm === 'coffee') { rShX = -0.52 + s * 0.05; rShZ = armClear + 0.06; rElX = -1.05 - s * 0.05; }
-        return { lHipX, rHipX, lKneeX, rKneeX, pelvisBob, pelvisPitch, pelvisYaw, pelvisRoll, spineX, spineY, spineZ, headX, headY, headZ, lShX, lShZ, lElX, rShX, rShZ, rElX };
+        return { lHipX, rHipX, lKneeX, rKneeX, lAnkleX, rAnkleX, pelvisBob, pelvisPitch, pelvisYaw, pelvisRoll, pelvisLat, spineX, spineY, spineZ, headX, headY, headZ, lShX, lShZ, lElX, rShX, rShZ, rElX };
     },
     applyToBones(bones, time, opts = {}, dt = 0.016) {
         if (!bones) return null;
@@ -152,6 +155,8 @@ export const MotionBlocksEngine = {
         setR(bones.thigh_R || bones.upperLeg_R || bones.right_leg, p.rHipX, 0, -0.03);
         setR(bones.shin_L || bones.lowerLeg_L, p.lKneeX, 0, 0);
         setR(bones.shin_R || bones.lowerLeg_R, p.rKneeX, 0, 0);
+        setR(bones.foot_L || bones.ankle_L, p.lAnkleX, 0, 0);
+        setR(bones.foot_R || bones.ankle_R, p.rAnkleX, 0, 0);
         setR(bones.torso || bones.spine || bones.chest, p.spineX + p.pelvisPitch * 0.5, p.spineY + p.pelvisYaw * 0.5, p.spineZ + p.pelvisRoll * 0.5);
         setR(bones.head, p.headX, p.headY, p.headZ);
         setR(bones.upperArm_L || bones.left_arm, p.lShX, 0, p.lShZ);

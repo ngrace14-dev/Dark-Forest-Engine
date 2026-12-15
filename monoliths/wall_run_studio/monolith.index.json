@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "WallRunEngine (src/render_core/kinematics/wall_run.js)",
-  "stateSignature": "c75f85a50c6ca0a3",
+  "stateSignature": "86fe6bf2c2c36a1c",
   "exportPath": "monoliths/exports/wall_run_studio.html",
-  "totalExportLines": 92450,
+  "totalExportLines": 92459,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -20,10 +20,10 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 11024,
+      "sourceLines": 11033,
       "exportLineRange": [
         80863,
-        91886
+        91895
       ]
     },
     {
@@ -31,8 +31,8 @@
       "summary": "Studio state, WebAudio synth, corridor geometry, capsule mesh, trail & 3D vector overlay pool",
       "sourceLines": 164,
       "exportLineRange": [
-        91888,
-        92052
+        91897,
+        92061
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Steps 1-5 interactive demonstrations + Playable Wall-Run Sandbox via WallRunEngine",
       "sourceLines": 256,
       "exportLineRange": [
-        92054,
-        92310
+        92063,
+        92319
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Step tabs, Physics Lab sliders, GDScript code card, orbit/touch/keyboard controls & 60fps loop",
       "sourceLines": 133,
       "exportLineRange": [
-        92312,
-        92445
+        92321,
+        92454
       ]
     }
   ]

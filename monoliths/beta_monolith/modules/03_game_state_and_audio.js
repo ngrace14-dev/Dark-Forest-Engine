@@ -63,6 +63,7 @@ const GameState = {
         bossMercyEnabled: true,
         levelUpJuiceEnabled: true,
         jumpPreset: 'juicy',
+        traversalPreset: 'heroSprint',
         jumpSquashEnabled: true,
         jumpDoubleEnabled: true,
         jumpHangEnabled: true,
