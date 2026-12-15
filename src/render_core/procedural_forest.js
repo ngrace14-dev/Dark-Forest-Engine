@@ -12,8 +12,44 @@ export function makeForestSeededRandom(seedInit) {
     };
 }
 
+export function hash2(ix, iz, seed) {
+    let h = Math.imul(ix | 0, 374761393) + Math.imul(iz | 0, 668265263) + Math.imul(seed | 0, 1442695041);
+    h = (h ^ (h >>> 13)) >>> 0;
+    h = Math.imul(h, 1274126177) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+export function valueNoise2D(x, z, seed) {
+    const ix = Math.floor(x), iz = Math.floor(z);
+    const fx = x - ix, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed);
+    const c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
+    return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+
+export function fbm2D(x, z, seed, octaves = 4) {
+    let sum = 0, amp = 0.5, freq = 1, norm = 0;
+    for (let i = 0; i < octaves; i++) {
+        sum += valueNoise2D(x * freq, z * freq, seed + i * 101) * amp;
+        norm += amp; amp *= 0.5; freq *= 2.02;
+    }
+    return norm > 0 ? sum / norm : 0.5;
+}
+
+export function ridgedNoise2D(x, z, seed, octaves = 4) {
+    let sum = 0, amp = 0.5, freq = 1, weight = 1;
+    for (let i = 0; i < octaves; i++) {
+        let n = 1.0 - Math.abs(valueNoise2D(x * freq, z * freq, seed + i * 211) * 2.0 - 1.0);
+        n = n * n * weight;
+        weight = Math.max(0, Math.min(1, n * 1.8));
+        sum += n * amp; freq *= 2.1; amp *= 0.5;
+    }
+    return Math.max(0, Math.min(1, sum));
+}
+
 export const ProceduralForestSystem = {
-    version: '1.1.0',
+    version: '1.2.0',
     _textureCache: new Map(),
     _materialCache: new Map(),
     _geometryCache: new Map(),
@@ -40,8 +76,64 @@ export const ProceduralForestSystem = {
         return gentleRoll * clearingBlend;
     },
 
-    getZoneTerrainHeight(x, z, biome = 'DARK_FOREST', opts = {}) {
+    getMountainRingFactor(x, z, forestRadius = 7200000, mountainWidth = 1800000) {
+        const r = Math.hypot(x, z);
+        if (r <= forestRadius) return 0;
+        const t = Math.max(0, Math.min(1, (r - forestRadius) / Math.max(1, mountainWidth)));
+        return Math.sin(t * Math.PI);
+    },
+
+    getLakeDepthFactor(wx, wz, greatLakeSink = null) {
+        if (!greatLakeSink || !greatLakeSink.radius) return 0;
+        const dist = Math.hypot(wx - greatLakeSink.x, wz - greatLakeSink.z);
+        if (dist >= greatLakeSink.radius) return 0;
+        const norm = 1.0 - dist / greatLakeSink.radius;
+        return Math.pow(norm, 0.72);
+    },
+
+    sampleElevation(wx, wz, biome = 'DARK_FOREST', opts = {}) {
         const seed = opts.seed ?? 1042;
+        const forestRadius = opts.forestRadius ?? 7200000;
+        const mountainWidth = opts.mountainWidth ?? 1800000;
+        const freq = opts.noiseFreq ?? 0.014;
+        const sx = wx * freq, sz = wz * freq;
+
+        const warpX = (fbm2D(sx + 11.3, sz - 7.1, seed + 19, 3) - 0.5) * 1.35;
+        const warpZ = (fbm2D(sx - 5.4, sz + 13.8, seed + 47, 3) - 0.5) * 1.35;
+
+        let elev = 0.5;
+        if (biome === 'ENDLESS_DUNES') {
+            const angle = 0.42;
+            const rotX = wx * 0.018, rotZ = wz * 0.018;
+            const u = rotX * Math.cos(angle) - rotZ * Math.sin(angle);
+            const v = rotX * Math.sin(angle) + rotZ * Math.cos(angle);
+            const duneWave = 0.5 + 0.5 * Math.sin(u * 2.4 + fbm2D(u * 0.7, v * 0.7, seed + 7, 3) * 4.2);
+            const crossDune = fbm2D(u * 1.3 + warpX, v * 0.65 + warpZ, seed + 31, 4);
+            const microRipple = 0.5 + 0.5 * Math.sin((u * 19 + v * 11) + crossDune * 3.0);
+            elev = duneWave * 0.52 + crossDune * 0.40 + microRipple * 0.08;
+        } else if (biome === 'MOUNTAIN_RING') {
+            const ridges = ridgedNoise2D(sx * 1.25 + warpX * 0.6, sz * 1.25 + warpZ * 0.6, seed + 83, 4);
+            const baseFbm = fbm2D(sx * 0.90, sz * 0.90, seed + 131, 4);
+            const ringArch = this.getMountainRingFactor(wx, wz, forestRadius, mountainWidth);
+            elev = ridges * 0.68 + baseFbm * 0.32;
+            if (ringArch > 0) {
+                const ringRidge = ridgedNoise2D(wx * 0.024 + 4.1, wz * 0.024 - 2.7, seed + 307, 4);
+                elev = Math.min(1.0, elev * (1.0 - ringArch * 0.45) + ringArch * (0.48 + ringRidge * 0.52));
+            }
+        } else {
+            const gentle = fbm2D(sx + warpX * 0.45, sz + warpZ * 0.45, seed + 53, 4);
+            const subtleRidge = ridgedNoise2D(sx * 0.9, sz * 0.9, seed + 97, 3) * 0.24;
+            elev = gentle * 0.78 + subtleRidge;
+        }
+
+        if (biome !== 'ENDLESS_DUNES' && opts.greatLakeSink) {
+            const lakeDepth = this.getLakeDepthFactor(wx, wz, opts.greatLakeSink);
+            if (lakeDepth > 0) elev = Math.max(0.02, elev * (1.0 - lakeDepth * 0.82) - lakeDepth * 0.14);
+        }
+        return Math.max(0, Math.min(1, elev));
+    },
+
+    getZoneTerrainHeight(x, z, biome = 'DARK_FOREST', opts = {}) {
         const clearings = opts.clearings || null;
         const forestRadius = opts.forestRadius ?? 7200000;
         const mountainWidth = opts.mountainWidth ?? 1800000;
@@ -58,41 +150,26 @@ export const ProceduralForestSystem = {
         const clearingBlend = Math.min(1, Math.max(0, (minClearingDist - 1.6) / 6.0));
         if (clearingBlend <= 0.001) return 0;
 
+        const elev = this.sampleElevation(x, z, biome, opts);
+
         if (biome === 'ENDLESS_DUNES') {
-            const d1 = (seed % 83) * 0.19;
-            const d2 = ((seed * 17) % 79) * 0.14;
-            const windCoord = x * 0.042 + z * 0.024 + d1;
-            const crossCoord = z * 0.021 - x * 0.015 + d2;
-            const primaryPhase = windCoord + Math.sin(crossCoord) * 1.45;
-            const sharpCrest = Math.pow(0.5 + 0.5 * Math.sin(primaryPhase), 1.65) * 7.4;
-            const secondaryDune = Math.pow(0.5 + 0.5 * Math.sin(primaryPhase * 1.9 + crossCoord * 0.7), 1.5) * 2.8;
-            const broadSwell = Math.sin(x * 0.014 - z * 0.012 + d2) * 3.1;
             const radial = Math.hypot(x, z);
-            const edgeBlend = Math.min(1, Math.max(0.15, (radial - mountainOuter) / 80));
-            return (sharpCrest + secondaryDune + broadSwell - 2.4) * edgeBlend * clearingBlend;
+            const edgeBlend = Math.min(1, Math.max(0.18, (radial - mountainOuter) / 80));
+            return (elev - 0.44) * 14.5 * edgeBlend * clearingBlend;
         }
 
         if (biome === 'MOUNTAIN_RING') {
-            const m1 = (seed % 97) * 0.17;
-            const m2 = ((seed * 13) % 89) * 0.13;
-            const radial = Math.hypot(x, z);
-            const ringFrac = Math.max(0, Math.min(1, (radial - forestRadius) / Math.max(1, mountainWidth)));
-            const ringEnvelope = 0.28 + 0.72 * Math.sin(ringFrac * Math.PI);
+            const ringArch = this.getMountainRingFactor(x, z, forestRadius, mountainWidth);
+            const ringEnvelope = 0.35 + 0.65 * ringArch;
             const inTerminusPass = (z < -(forestRadius - 120) && Math.abs(x) < 150);
-            const passAtten = inTerminusPass ? 0.12 : 1.0;
-
-            const ridgeWaveA = Math.abs(Math.sin(x * 0.032 + z * 0.021 + m1)) * 6.8;
-            const ridgeWaveB = Math.abs(Math.cos(x * 0.024 - z * 0.036 + m2)) * 5.2;
-            const detailNoise = Math.sin(x * 0.085 + m1 * 1.7) * Math.cos(z * 0.078 - m2) * 0.85;
-            const rawHeight = ((ridgeWaveA + ridgeWaveB) * 0.68 + detailNoise - 1.4) * ringEnvelope * passAtten;
-            return rawHeight * clearingBlend;
+            const passAtten = inTerminusPass ? 0.10 : 1.0;
+            return (elev - 0.38) * 20.0 * ringEnvelope * passAtten * clearingBlend;
         }
 
-        const r1 = (seed % 71) * 0.21;
-        const gentleRoll =
-            Math.sin(x * 0.18 + r1) * Math.cos(z * 0.16 - r1 * 0.5) * 0.22 +
-            Math.sin((x + z) * 0.09 + r1) * 0.16;
-        return gentleRoll * clearingBlend;
+        const microRoll = Math.sin(x * 0.18) * Math.cos(z * 0.16) * 0.16;
+        const lakeDepth = opts.greatLakeSink ? this.getLakeDepthFactor(x, z, opts.greatLakeSink) : 0;
+        const lakeBasin = lakeDepth > 0 ? -lakeDepth * 1.9 : 0;
+        return ((elev - 0.46) * 3.2 + microRoll + lakeBasin) * clearingBlend;
     },
 
     createForestFloorTextures(THREE, opts = {}) {
@@ -656,33 +733,47 @@ export const ProceduralForestSystem = {
         return bundle;
     },
 
-    computeTerrainVertexColor(THREE, biome, py, ny, outColor) {
+    computeTerrainVertexColor(THREE, biome, py, ny, outColor, opts = {}) {
         if (!this._vColPalette) {
             this._vColPalette = {
                 forestFloor: new THREE.Color(0xb6cbb0),
                 meadow: new THREE.Color(0x6f8d65),
+                shoreSilt: new THREE.Color(0x4a5e5a),
                 alpineMeadow: new THREE.Color(0x3b5438),
                 scree: new THREE.Color(0x666d78),
                 granite: new THREE.Color(0x8894a6),
-                snow: new THREE.Color(0xdce6f2)
+                snow: new THREE.Color(0xe2ebf5)
             };
         }
         const pal = this._vColPalette;
         const slope = 1.0 - Math.max(0, Math.min(1, ny));
+        const snowlineFactor = opts.snowlineFactor ?? 0.55;
         if (biome === 'ENDLESS_DUNES') {
-            outColor.setRGB(1.0, 0.96, 0.90);
+            const crest = Math.max(0, Math.min(1, (py + 2.8) / 10.5));
+            outColor.setRGB(0.82 + crest * 0.18, 0.76 + crest * 0.20, 0.68 + crest * 0.22);
             return outColor;
         }
         if (biome === 'MOUNTAIN_RING') {
-            const hNorm = Math.max(0, Math.min(1, (py + 2.0) / 10.5));
-            outColor.copy(pal.alpineMeadow).lerp(pal.scree, Math.min(1, slope * 2.4 + hNorm * 0.35));
-            outColor.lerp(pal.granite, Math.max(0, (hNorm - 0.35) * 1.4));
-            if (hNorm > 0.72 && slope < 0.32) {
-                outColor.lerp(pal.snow, Math.min(1, (hNorm - 0.72) * 3.2));
+            const snowLine = 0.86 - snowlineFactor * 0.34;
+            const e = Math.max(0, Math.min(1, py / 13.5 + 0.38));
+            if (e >= snowLine && slope < 0.42) {
+                const t = Math.min(1, (e - snowLine) / Math.max(0.06, 1 - snowLine));
+                outColor.copy(pal.granite).lerp(pal.snow, t);
+                return outColor;
             }
+            if (e >= 0.44) {
+                const t = (e - 0.44) / Math.max(0.05, snowLine - 0.44);
+                outColor.copy(pal.alpineMeadow).lerp(pal.scree, Math.min(1, slope * 2.2 + t * 0.45));
+                outColor.lerp(pal.granite, Math.max(0, t * 0.85));
+                return outColor;
+            }
+            outColor.copy(pal.alpineMeadow).lerp(pal.scree, Math.min(1, slope * 2.0));
             return outColor;
         }
         outColor.copy(pal.forestFloor).lerp(pal.meadow, Math.min(1, slope * 1.6));
+        if (py < -0.35) {
+            outColor.lerp(pal.shoreSilt, Math.min(1, (-py - 0.35) * 0.85));
+        }
         return outColor;
     }
 };

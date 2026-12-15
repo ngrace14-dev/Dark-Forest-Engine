@@ -313,6 +313,8 @@ export const ProceduralSurfaceManager = {
                 uLanternColor:     { value: new THREE.Color(0xfbbf24) },
                 uLanternIntensity: { value: opts.lanternIntensity ?? 2.4 },
                 uTileScale:        { value: opts.tileScale ?? 9.5 },
+                uUseLocalXZ:       { value: opts.useLocalXZ ? 1.0 : 0.0 },
+                uLocalTileScale:   { value: opts.localTileScale ?? 0.25 },
                 uBumpStrength:     { value: opts.bumpStrength ?? 1.35 },
                 uFogColor:         { value: new THREE.Color(0x090b12) },
                 uFogDensity:       { value: opts.fogDensity ?? 0.0014 }
@@ -320,12 +322,14 @@ export const ProceduralSurfaceManager = {
             vertexShader: `
                 uniform mat4 uLightSpaceMatrix;
                 out vec3 vWorldPos;
+                out vec2 vLocalXZ;
                 out vec3 vNormal;
                 out vec2 vUv;
                 out vec4 vShadowCoord;
                 void main() {
                     vec4 worldPos = modelMatrix * vec4(position, 1.0);
                     vWorldPos = worldPos.xyz;
+                    vLocalXZ = position.xz;
                     vNormal = normalize(mat3(modelMatrix) * normal);
                     vUv = uv;
                     vShadowCoord = uLightSpaceMatrix * worldPos;
@@ -334,6 +338,7 @@ export const ProceduralSurfaceManager = {
             `,
             fragmentShader: `                precision highp float;
                 in vec3 vWorldPos;
+                in vec2 vLocalXZ;
                 in vec3 vNormal;
                 in vec2 vUv;
                 in vec4 vShadowCoord;
@@ -351,6 +356,8 @@ export const ProceduralSurfaceManager = {
                 uniform vec3 uLanternColor;
                 uniform float uLanternIntensity;
                 uniform float uTileScale;
+                uniform float uUseLocalXZ;
+                uniform float uLocalTileScale;
                 uniform float uBumpStrength;
                 uniform vec3 uFogColor;
                 uniform float uFogDensity;
@@ -387,7 +394,7 @@ export const ProceduralSurfaceManager = {
                 }
 
                 void main() {
-                    vec2 tiledUv = vUv * uTileScale;
+                    vec2 tiledUv = (uUseLocalXZ > 0.5) ? (vLocalXZ * uLocalTileScale) : (vUv * uTileScale);
                     vec3 albedo = texture(uAlbedoMap, tiledUv).rgb;
                     float rough = clamp(texture(uRoughnessMap, tiledUv).r, 0.06, 1.0);
                     vec3 N = perturbNormalFromHeight(normalize(vNormal), vWorldPos, tiledUv, uBumpStrength);

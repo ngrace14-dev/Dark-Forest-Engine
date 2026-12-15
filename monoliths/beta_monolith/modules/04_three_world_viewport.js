@@ -185,12 +185,33 @@ const World3D = {
         this.scene.add(ground);
         this.groundPlane = ground;
 
+        const layoutSlugMap = {
+            aethel: 'capital_aethelgard',
+            terminus: 'terminus_gate',
+            thorn: 'thornvale',
+            shadowfen: 'iron_retort',
+            mire: 'mires_edge'
+        };
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : {};
+
         this.isPointInSettlementPlaza = (wx, wz) => {
             if (typeof CHAINED_SETTLEMENTS_20 === 'undefined') return false;
             for (let i = 0; i < CHAINED_SETTLEMENTS_20.length; i++) {
                 const s = CHAINED_SETTLEMENTS_20[i];
-                const rad = s.id === 'aethel' ? 28.5 : 19.5;
-                if (Math.hypot(wx - s.x, wz - s.z) < rad) return true;
+                const cfg = layoutCfgs[layoutSlugMap[s.id]];
+                const dx = Math.abs(wx - s.x);
+                const dz = Math.abs(wz - s.z);
+                if (cfg) {
+                    const R = cfg.perimeterRadius || 120;
+                    if (cfg.mode === 'GRID') {
+                        const halfSide = R * 1.32 * Math.SQRT1_2 + 2.0;
+                        if (dx < halfSide && dz < halfSide) return true;
+                    } else if (Math.hypot(dx, dz) < R + 2.0) {
+                        return true;
+                    }
+                } else if (Math.hypot(dx, dz) < 24.5) {
+                    return true;
+                }
             }
             return false;
         };
@@ -206,7 +227,8 @@ const World3D = {
                 seed: 1042 + (typeof GameState !== 'undefined' ? (GameState.shiftCount || 0) * 17 : 0),
                 clearings: typeof CHAINED_SETTLEMENTS_20 !== 'undefined' ? CHAINED_SETTLEMENTS_20 : null,
                 forestRadius: fRad,
-                mountainWidth: mWid
+                mountainWidth: mWid,
+                greatLakeSink: typeof OrphicHydrology !== 'undefined' ? OrphicHydrology.greatLakeSink : null
             });
         };
 
@@ -323,14 +345,6 @@ const World3D = {
         this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
 
         // Populate all 20 Public Surface Settlements with 50-100x InstancedMesh Layouts & ARCH_PALETTE Blueprints
-        const layoutSlugMap = {
-            aethel: 'capital_aethelgard',
-            terminus: 'terminus_gate',
-            thorn: 'thornvale',
-            shadowfen: 'iron_retort',
-            mire: 'mires_edge'
-        };
-        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : {};
         const protoClusterIds = ['timber_apothecary', 'sunken_townhouse_facade', 'blacksmith_forge_smelter', 'plague_infirmary'];
         const protoCache = {};
         const getProto = (id, lod = 'TACTICAL') => {
@@ -342,20 +356,41 @@ const World3D = {
 
         this.villageGroundMeshes = [];
         this.villageCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
-            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, { tileScale: 9.5, bumpStrength: 1.35 })
+            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
+                useLocalXZ: true,
+                localTileScale: 0.24,
+                bumpStrength: 1.35,
+                cacheKey: 'wet_cobble_wall_world_v1'
+            })
             : null;
         CHAINED_SETTLEMENTS_20.forEach((h, sIdx) => {
             const g = new THREE.Group();
             const isCap = h.id === 'aethel';
             const slug = layoutSlugMap[h.id];
+            const cfg = slug ? layoutCfgs[slug] : null;
             let mono = null;
 
+            let cobbleGeo = null;
+            if (cfg) {
+                const R = cfg.perimeterRadius || 120;
+                if (cfg.mode === 'GRID') {
+                    const sideLen = R * 1.32 * Math.SQRT2;
+                    cobbleGeo = new THREE.PlaneGeometry(sideLen, sideLen, 1, 1);
+                    cobbleGeo.rotateX(-Math.PI * 0.5);
+                } else {
+                    cobbleGeo = new THREE.CircleGeometry(R, 8);
+                    cobbleGeo.rotateX(-Math.PI * 0.5);
+                    cobbleGeo.rotateY(Math.PI / 8);
+                }
+            } else {
+                cobbleGeo = new THREE.CircleGeometry(24, 32);
+                cobbleGeo.rotateX(-Math.PI * 0.5);
+            }
             const cobbleDisc = new THREE.Mesh(
-                new THREE.CircleGeometry(isCap ? 28 : 19, 36),
+                cobbleGeo,
                 this.villageCobbleMat || new THREE.MeshLambertMaterial({ color: 0x1e2530 })
             );
-            cobbleDisc.rotation.x = -Math.PI * 0.5;
-            cobbleDisc.position.y = 0.025;
+            cobbleDisc.position.y = 0.018;
             cobbleDisc.receiveShadow = true;
             g.add(cobbleDisc);
             this.villageGroundMeshes.push(cobbleDisc);

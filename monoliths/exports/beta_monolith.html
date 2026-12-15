@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 48c32c2f5d7994ff
+STATE_SIGNATURE: 39881be883673c49
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93662..L99675 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L99677..L110410 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L110412..L111932 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L111934..L112159 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L112161..L112375 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L112377..L112437 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L112439..L112822 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L112824..L113071 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L113073..L113326 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L113328..L113735 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L113737..L114012 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L114014..L114171 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L114173..L115294 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L115296..L116335 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L116337..L116741 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93662..L99773 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L99775..L110508 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L110510..L112030 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L112032..L112257 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L112259..L112473 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L112475..L112535 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L112537..L112920 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L112922..L113169 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L113171..L113424 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L113426..L113833 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L113835..L114110 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L114112..L114269 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L114271..L115427 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L115429..L116468 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L116470..L116874 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -94402,6 +94402,8 @@ const ProceduralSurfaceManager = {
                 uLanternColor:     { value: new THREE.Color(0xfbbf24) },
                 uLanternIntensity: { value: opts.lanternIntensity ?? 2.4 },
                 uTileScale:        { value: opts.tileScale ?? 9.5 },
+                uUseLocalXZ:       { value: opts.useLocalXZ ? 1.0 : 0.0 },
+                uLocalTileScale:   { value: opts.localTileScale ?? 0.25 },
                 uBumpStrength:     { value: opts.bumpStrength ?? 1.35 },
                 uFogColor:         { value: new THREE.Color(0x090b12) },
                 uFogDensity:       { value: opts.fogDensity ?? 0.0014 }
@@ -94409,12 +94411,14 @@ const ProceduralSurfaceManager = {
             vertexShader: `
                 uniform mat4 uLightSpaceMatrix;
                 out vec3 vWorldPos;
+                out vec2 vLocalXZ;
                 out vec3 vNormal;
                 out vec2 vUv;
                 out vec4 vShadowCoord;
                 void main() {
                     vec4 worldPos = modelMatrix * vec4(position, 1.0);
                     vWorldPos = worldPos.xyz;
+                    vLocalXZ = position.xz;
                     vNormal = normalize(mat3(modelMatrix) * normal);
                     vUv = uv;
                     vShadowCoord = uLightSpaceMatrix * worldPos;
@@ -94423,6 +94427,7 @@ const ProceduralSurfaceManager = {
             `,
             fragmentShader: `                precision highp float;
                 in vec3 vWorldPos;
+                in vec2 vLocalXZ;
                 in vec3 vNormal;
                 in vec2 vUv;
                 in vec4 vShadowCoord;
@@ -94440,6 +94445,8 @@ const ProceduralSurfaceManager = {
                 uniform vec3 uLanternColor;
                 uniform float uLanternIntensity;
                 uniform float uTileScale;
+                uniform float uUseLocalXZ;
+                uniform float uLocalTileScale;
                 uniform float uBumpStrength;
                 uniform vec3 uFogColor;
                 uniform float uFogDensity;
@@ -94476,7 +94483,7 @@ const ProceduralSurfaceManager = {
                 }
 
                 void main() {
-                    vec2 tiledUv = vUv * uTileScale;
+                    vec2 tiledUv = (uUseLocalXZ > 0.5) ? (vLocalXZ * uLocalTileScale) : (vUv * uTileScale);
                     vec3 albedo = texture(uAlbedoMap, tiledUv).rgb;
                     float rough = clamp(texture(uRoughnessMap, tiledUv).r, 0.06, 1.0);
                     vec3 N = perturbNormalFromHeight(normalize(vNormal), vWorldPos, tiledUv, uBumpStrength);
@@ -94543,8 +94550,44 @@ function makeForestSeededRandom(seedInit) {
     };
 }
 
+function hash2(ix, iz, seed) {
+    let h = Math.imul(ix | 0, 374761393) + Math.imul(iz | 0, 668265263) + Math.imul(seed | 0, 1442695041);
+    h = (h ^ (h >>> 13)) >>> 0;
+    h = Math.imul(h, 1274126177) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function valueNoise2D(x, z, seed) {
+    const ix = Math.floor(x), iz = Math.floor(z);
+    const fx = x - ix, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed);
+    const c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
+    return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+
+function fbm2D(x, z, seed, octaves = 4) {
+    let sum = 0, amp = 0.5, freq = 1, norm = 0;
+    for (let i = 0; i < octaves; i++) {
+        sum += valueNoise2D(x * freq, z * freq, seed + i * 101) * amp;
+        norm += amp; amp *= 0.5; freq *= 2.02;
+    }
+    return norm > 0 ? sum / norm : 0.5;
+}
+
+function ridgedNoise2D(x, z, seed, octaves = 4) {
+    let sum = 0, amp = 0.5, freq = 1, weight = 1;
+    for (let i = 0; i < octaves; i++) {
+        let n = 1.0 - Math.abs(valueNoise2D(x * freq, z * freq, seed + i * 211) * 2.0 - 1.0);
+        n = n * n * weight;
+        weight = Math.max(0, Math.min(1, n * 1.8));
+        sum += n * amp; freq *= 2.1; amp *= 0.5;
+    }
+    return Math.max(0, Math.min(1, sum));
+}
+
 const ProceduralForestSystem = {
-    version: '1.1.0',
+    version: '1.2.0',
     _textureCache: new Map(),
     _materialCache: new Map(),
     _geometryCache: new Map(),
@@ -94571,8 +94614,64 @@ const ProceduralForestSystem = {
         return gentleRoll * clearingBlend;
     },
 
-    getZoneTerrainHeight(x, z, biome = 'DARK_FOREST', opts = {}) {
+    getMountainRingFactor(x, z, forestRadius = 7200000, mountainWidth = 1800000) {
+        const r = Math.hypot(x, z);
+        if (r <= forestRadius) return 0;
+        const t = Math.max(0, Math.min(1, (r - forestRadius) / Math.max(1, mountainWidth)));
+        return Math.sin(t * Math.PI);
+    },
+
+    getLakeDepthFactor(wx, wz, greatLakeSink = null) {
+        if (!greatLakeSink || !greatLakeSink.radius) return 0;
+        const dist = Math.hypot(wx - greatLakeSink.x, wz - greatLakeSink.z);
+        if (dist >= greatLakeSink.radius) return 0;
+        const norm = 1.0 - dist / greatLakeSink.radius;
+        return Math.pow(norm, 0.72);
+    },
+
+    sampleElevation(wx, wz, biome = 'DARK_FOREST', opts = {}) {
         const seed = opts.seed ?? 1042;
+        const forestRadius = opts.forestRadius ?? 7200000;
+        const mountainWidth = opts.mountainWidth ?? 1800000;
+        const freq = opts.noiseFreq ?? 0.014;
+        const sx = wx * freq, sz = wz * freq;
+
+        const warpX = (fbm2D(sx + 11.3, sz - 7.1, seed + 19, 3) - 0.5) * 1.35;
+        const warpZ = (fbm2D(sx - 5.4, sz + 13.8, seed + 47, 3) - 0.5) * 1.35;
+
+        let elev = 0.5;
+        if (biome === 'ENDLESS_DUNES') {
+            const angle = 0.42;
+            const rotX = wx * 0.018, rotZ = wz * 0.018;
+            const u = rotX * Math.cos(angle) - rotZ * Math.sin(angle);
+            const v = rotX * Math.sin(angle) + rotZ * Math.cos(angle);
+            const duneWave = 0.5 + 0.5 * Math.sin(u * 2.4 + fbm2D(u * 0.7, v * 0.7, seed + 7, 3) * 4.2);
+            const crossDune = fbm2D(u * 1.3 + warpX, v * 0.65 + warpZ, seed + 31, 4);
+            const microRipple = 0.5 + 0.5 * Math.sin((u * 19 + v * 11) + crossDune * 3.0);
+            elev = duneWave * 0.52 + crossDune * 0.40 + microRipple * 0.08;
+        } else if (biome === 'MOUNTAIN_RING') {
+            const ridges = ridgedNoise2D(sx * 1.25 + warpX * 0.6, sz * 1.25 + warpZ * 0.6, seed + 83, 4);
+            const baseFbm = fbm2D(sx * 0.90, sz * 0.90, seed + 131, 4);
+            const ringArch = this.getMountainRingFactor(wx, wz, forestRadius, mountainWidth);
+            elev = ridges * 0.68 + baseFbm * 0.32;
+            if (ringArch > 0) {
+                const ringRidge = ridgedNoise2D(wx * 0.024 + 4.1, wz * 0.024 - 2.7, seed + 307, 4);
+                elev = Math.min(1.0, elev * (1.0 - ringArch * 0.45) + ringArch * (0.48 + ringRidge * 0.52));
+            }
+        } else {
+            const gentle = fbm2D(sx + warpX * 0.45, sz + warpZ * 0.45, seed + 53, 4);
+            const subtleRidge = ridgedNoise2D(sx * 0.9, sz * 0.9, seed + 97, 3) * 0.24;
+            elev = gentle * 0.78 + subtleRidge;
+        }
+
+        if (biome !== 'ENDLESS_DUNES' && opts.greatLakeSink) {
+            const lakeDepth = this.getLakeDepthFactor(wx, wz, opts.greatLakeSink);
+            if (lakeDepth > 0) elev = Math.max(0.02, elev * (1.0 - lakeDepth * 0.82) - lakeDepth * 0.14);
+        }
+        return Math.max(0, Math.min(1, elev));
+    },
+
+    getZoneTerrainHeight(x, z, biome = 'DARK_FOREST', opts = {}) {
         const clearings = opts.clearings || null;
         const forestRadius = opts.forestRadius ?? 7200000;
         const mountainWidth = opts.mountainWidth ?? 1800000;
@@ -94589,41 +94688,26 @@ const ProceduralForestSystem = {
         const clearingBlend = Math.min(1, Math.max(0, (minClearingDist - 1.6) / 6.0));
         if (clearingBlend <= 0.001) return 0;
 
+        const elev = this.sampleElevation(x, z, biome, opts);
+
         if (biome === 'ENDLESS_DUNES') {
-            const d1 = (seed % 83) * 0.19;
-            const d2 = ((seed * 17) % 79) * 0.14;
-            const windCoord = x * 0.042 + z * 0.024 + d1;
-            const crossCoord = z * 0.021 - x * 0.015 + d2;
-            const primaryPhase = windCoord + Math.sin(crossCoord) * 1.45;
-            const sharpCrest = Math.pow(0.5 + 0.5 * Math.sin(primaryPhase), 1.65) * 7.4;
-            const secondaryDune = Math.pow(0.5 + 0.5 * Math.sin(primaryPhase * 1.9 + crossCoord * 0.7), 1.5) * 2.8;
-            const broadSwell = Math.sin(x * 0.014 - z * 0.012 + d2) * 3.1;
             const radial = Math.hypot(x, z);
-            const edgeBlend = Math.min(1, Math.max(0.15, (radial - mountainOuter) / 80));
-            return (sharpCrest + secondaryDune + broadSwell - 2.4) * edgeBlend * clearingBlend;
+            const edgeBlend = Math.min(1, Math.max(0.18, (radial - mountainOuter) / 80));
+            return (elev - 0.44) * 14.5 * edgeBlend * clearingBlend;
         }
 
         if (biome === 'MOUNTAIN_RING') {
-            const m1 = (seed % 97) * 0.17;
-            const m2 = ((seed * 13) % 89) * 0.13;
-            const radial = Math.hypot(x, z);
-            const ringFrac = Math.max(0, Math.min(1, (radial - forestRadius) / Math.max(1, mountainWidth)));
-            const ringEnvelope = 0.28 + 0.72 * Math.sin(ringFrac * Math.PI);
+            const ringArch = this.getMountainRingFactor(x, z, forestRadius, mountainWidth);
+            const ringEnvelope = 0.35 + 0.65 * ringArch;
             const inTerminusPass = (z < -(forestRadius - 120) && Math.abs(x) < 150);
-            const passAtten = inTerminusPass ? 0.12 : 1.0;
-
-            const ridgeWaveA = Math.abs(Math.sin(x * 0.032 + z * 0.021 + m1)) * 6.8;
-            const ridgeWaveB = Math.abs(Math.cos(x * 0.024 - z * 0.036 + m2)) * 5.2;
-            const detailNoise = Math.sin(x * 0.085 + m1 * 1.7) * Math.cos(z * 0.078 - m2) * 0.85;
-            const rawHeight = ((ridgeWaveA + ridgeWaveB) * 0.68 + detailNoise - 1.4) * ringEnvelope * passAtten;
-            return rawHeight * clearingBlend;
+            const passAtten = inTerminusPass ? 0.10 : 1.0;
+            return (elev - 0.38) * 20.0 * ringEnvelope * passAtten * clearingBlend;
         }
 
-        const r1 = (seed % 71) * 0.21;
-        const gentleRoll =
-            Math.sin(x * 0.18 + r1) * Math.cos(z * 0.16 - r1 * 0.5) * 0.22 +
-            Math.sin((x + z) * 0.09 + r1) * 0.16;
-        return gentleRoll * clearingBlend;
+        const microRoll = Math.sin(x * 0.18) * Math.cos(z * 0.16) * 0.16;
+        const lakeDepth = opts.greatLakeSink ? this.getLakeDepthFactor(x, z, opts.greatLakeSink) : 0;
+        const lakeBasin = lakeDepth > 0 ? -lakeDepth * 1.9 : 0;
+        return ((elev - 0.46) * 3.2 + microRoll + lakeBasin) * clearingBlend;
     },
 
     createForestFloorTextures(THREE, opts = {}) {
@@ -95187,33 +95271,47 @@ const ProceduralForestSystem = {
         return bundle;
     },
 
-    computeTerrainVertexColor(THREE, biome, py, ny, outColor) {
+    computeTerrainVertexColor(THREE, biome, py, ny, outColor, opts = {}) {
         if (!this._vColPalette) {
             this._vColPalette = {
                 forestFloor: new THREE.Color(0xb6cbb0),
                 meadow: new THREE.Color(0x6f8d65),
+                shoreSilt: new THREE.Color(0x4a5e5a),
                 alpineMeadow: new THREE.Color(0x3b5438),
                 scree: new THREE.Color(0x666d78),
                 granite: new THREE.Color(0x8894a6),
-                snow: new THREE.Color(0xdce6f2)
+                snow: new THREE.Color(0xe2ebf5)
             };
         }
         const pal = this._vColPalette;
         const slope = 1.0 - Math.max(0, Math.min(1, ny));
+        const snowlineFactor = opts.snowlineFactor ?? 0.55;
         if (biome === 'ENDLESS_DUNES') {
-            outColor.setRGB(1.0, 0.96, 0.90);
+            const crest = Math.max(0, Math.min(1, (py + 2.8) / 10.5));
+            outColor.setRGB(0.82 + crest * 0.18, 0.76 + crest * 0.20, 0.68 + crest * 0.22);
             return outColor;
         }
         if (biome === 'MOUNTAIN_RING') {
-            const hNorm = Math.max(0, Math.min(1, (py + 2.0) / 10.5));
-            outColor.copy(pal.alpineMeadow).lerp(pal.scree, Math.min(1, slope * 2.4 + hNorm * 0.35));
-            outColor.lerp(pal.granite, Math.max(0, (hNorm - 0.35) * 1.4));
-            if (hNorm > 0.72 && slope < 0.32) {
-                outColor.lerp(pal.snow, Math.min(1, (hNorm - 0.72) * 3.2));
+            const snowLine = 0.86 - snowlineFactor * 0.34;
+            const e = Math.max(0, Math.min(1, py / 13.5 + 0.38));
+            if (e >= snowLine && slope < 0.42) {
+                const t = Math.min(1, (e - snowLine) / Math.max(0.06, 1 - snowLine));
+                outColor.copy(pal.granite).lerp(pal.snow, t);
+                return outColor;
             }
+            if (e >= 0.44) {
+                const t = (e - 0.44) / Math.max(0.05, snowLine - 0.44);
+                outColor.copy(pal.alpineMeadow).lerp(pal.scree, Math.min(1, slope * 2.2 + t * 0.45));
+                outColor.lerp(pal.granite, Math.max(0, t * 0.85));
+                return outColor;
+            }
+            outColor.copy(pal.alpineMeadow).lerp(pal.scree, Math.min(1, slope * 2.0));
             return outColor;
         }
         outColor.copy(pal.forestFloor).lerp(pal.meadow, Math.min(1, slope * 1.6));
+        if (py < -0.35) {
+            outColor.lerp(pal.shoreSilt, Math.min(1, (-py - 0.35) * 0.85));
+        }
         return outColor;
     }
 };
@@ -99648,7 +99746,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -114357,12 +114455,33 @@ const World3D = {
         this.scene.add(ground);
         this.groundPlane = ground;
 
+        const layoutSlugMap = {
+            aethel: 'capital_aethelgard',
+            terminus: 'terminus_gate',
+            thorn: 'thornvale',
+            shadowfen: 'iron_retort',
+            mire: 'mires_edge'
+        };
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : {};
+
         this.isPointInSettlementPlaza = (wx, wz) => {
             if (typeof CHAINED_SETTLEMENTS_20 === 'undefined') return false;
             for (let i = 0; i < CHAINED_SETTLEMENTS_20.length; i++) {
                 const s = CHAINED_SETTLEMENTS_20[i];
-                const rad = s.id === 'aethel' ? 28.5 : 19.5;
-                if (Math.hypot(wx - s.x, wz - s.z) < rad) return true;
+                const cfg = layoutCfgs[layoutSlugMap[s.id]];
+                const dx = Math.abs(wx - s.x);
+                const dz = Math.abs(wz - s.z);
+                if (cfg) {
+                    const R = cfg.perimeterRadius || 120;
+                    if (cfg.mode === 'GRID') {
+                        const halfSide = R * 1.32 * Math.SQRT1_2 + 2.0;
+                        if (dx < halfSide && dz < halfSide) return true;
+                    } else if (Math.hypot(dx, dz) < R + 2.0) {
+                        return true;
+                    }
+                } else if (Math.hypot(dx, dz) < 24.5) {
+                    return true;
+                }
             }
             return false;
         };
@@ -114378,7 +114497,8 @@ const World3D = {
                 seed: 1042 + (typeof GameState !== 'undefined' ? (GameState.shiftCount || 0) * 17 : 0),
                 clearings: typeof CHAINED_SETTLEMENTS_20 !== 'undefined' ? CHAINED_SETTLEMENTS_20 : null,
                 forestRadius: fRad,
-                mountainWidth: mWid
+                mountainWidth: mWid,
+                greatLakeSink: typeof OrphicHydrology !== 'undefined' ? OrphicHydrology.greatLakeSink : null
             });
         };
 
@@ -114495,14 +114615,6 @@ const World3D = {
         this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
 
         // Populate all 20 Public Surface Settlements with 50-100x InstancedMesh Layouts & ARCH_PALETTE Blueprints
-        const layoutSlugMap = {
-            aethel: 'capital_aethelgard',
-            terminus: 'terminus_gate',
-            thorn: 'thornvale',
-            shadowfen: 'iron_retort',
-            mire: 'mires_edge'
-        };
-        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : {};
         const protoClusterIds = ['timber_apothecary', 'sunken_townhouse_facade', 'blacksmith_forge_smelter', 'plague_infirmary'];
         const protoCache = {};
         const getProto = (id, lod = 'TACTICAL') => {
@@ -114514,20 +114626,41 @@ const World3D = {
 
         this.villageGroundMeshes = [];
         this.villageCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
-            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, { tileScale: 9.5, bumpStrength: 1.35 })
+            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
+                useLocalXZ: true,
+                localTileScale: 0.24,
+                bumpStrength: 1.35,
+                cacheKey: 'wet_cobble_wall_world_v1'
+            })
             : null;
         CHAINED_SETTLEMENTS_20.forEach((h, sIdx) => {
             const g = new THREE.Group();
             const isCap = h.id === 'aethel';
             const slug = layoutSlugMap[h.id];
+            const cfg = slug ? layoutCfgs[slug] : null;
             let mono = null;
 
+            let cobbleGeo = null;
+            if (cfg) {
+                const R = cfg.perimeterRadius || 120;
+                if (cfg.mode === 'GRID') {
+                    const sideLen = R * 1.32 * Math.SQRT2;
+                    cobbleGeo = new THREE.PlaneGeometry(sideLen, sideLen, 1, 1);
+                    cobbleGeo.rotateX(-Math.PI * 0.5);
+                } else {
+                    cobbleGeo = new THREE.CircleGeometry(R, 8);
+                    cobbleGeo.rotateX(-Math.PI * 0.5);
+                    cobbleGeo.rotateY(Math.PI / 8);
+                }
+            } else {
+                cobbleGeo = new THREE.CircleGeometry(24, 32);
+                cobbleGeo.rotateX(-Math.PI * 0.5);
+            }
             const cobbleDisc = new THREE.Mesh(
-                new THREE.CircleGeometry(isCap ? 28 : 19, 36),
+                cobbleGeo,
                 this.villageCobbleMat || new THREE.MeshLambertMaterial({ color: 0x1e2530 })
             );
-            cobbleDisc.rotation.x = -Math.PI * 0.5;
-            cobbleDisc.position.y = 0.025;
+            cobbleDisc.position.y = 0.018;
             cobbleDisc.receiveShadow = true;
             g.add(cobbleDisc);
             this.villageGroundMeshes.push(cobbleDisc);
