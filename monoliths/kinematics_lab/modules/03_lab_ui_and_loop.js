@@ -190,6 +190,7 @@ const LabUI = {
         });
         document.getElementById('btn-fly')?.addEventListener('click', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } });
         this._initFxControls();
+        this._initEnvAndWeatherControls();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
             const arch = e.target.value;
@@ -654,6 +655,50 @@ const LabUI = {
             applyAndSave();
         });
         applyAndSave();
+    },
+
+    _initEnvAndWeatherControls() {
+        const cfg = LabScene.envConfig;
+        if (!cfg) return;
+        const syncEnv = () => {
+            this.setActiveGroup('.env-weather-btn', 'data-wmode', cfg.weatherMode);
+            const gBtn = document.getElementById('env-toggle-grass');
+            if (gBtn) { gBtn.textContent = `Grass: ${cfg.grassEnabled ? 'ON' : 'OFF'}`; gBtn.classList.toggle('active', cfg.grassEnabled); }
+            const wvBtn = document.getElementById('env-toggle-windviz');
+            if (wvBtn) wvBtn.classList.toggle('active', Boolean(cfg.windViz));
+            const aBtn = document.getElementById('env-toggle-audio');
+            if (aBtn) aBtn.classList.toggle('active', Boolean(cfg.audioEnabled));
+        };
+        document.querySelectorAll('.env-weather-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                cfg.weatherMode = btn.getAttribute('data-wmode') || 'clear';
+                if (cfg.audioEnabled) LabScene.weatherAudio?.init?.();
+                syncEnv();
+            });
+        });
+        document.getElementById('env-toggle-grass')?.addEventListener('click', () => { cfg.grassEnabled = !cfg.grassEnabled; syncEnv(); });
+        document.getElementById('env-toggle-windviz')?.addEventListener('click', () => { cfg.windViz = !cfg.windViz; syncEnv(); });
+        document.getElementById('env-toggle-audio')?.addEventListener('click', () => {
+            cfg.audioEnabled = !cfg.audioEnabled;
+            if (cfg.audioEnabled) LabScene.weatherAudio?.init?.();
+            syncEnv();
+        });
+        const det = () => LabScene.barrel?.trigger?.();
+        document.getElementById('btn-detonate-barrel')?.addEventListener('click', det);
+        document.getElementById('env-btn-blowup')?.addEventListener('click', det);
+        document.getElementById('env-col-flame')?.addEventListener('input', (e) => { cfg.explosionColor = e.target.value; });
+        [
+            ['sl-env-wint', 'val-env-wint', 'weatherIntensity', v => v.toFixed(2)],
+            ['sl-env-glen', 'val-env-glen', 'grassLength', v => `${v.toFixed(2)} m`],
+            ['sl-env-wstr', 'val-env-wstr', 'windStrength', v => v.toFixed(2)],
+            ['sl-env-esize', 'val-env-esize', 'explosionSize', v => `${v.toFixed(2)}x`]
+        ].forEach(([sid, vid, key, fmt]) => {
+            document.getElementById(sid)?.addEventListener('input', (e) => {
+                cfg[key] = parseFloat(e.target.value);
+                this.hudCache?.setText(vid, fmt(cfg[key]));
+            });
+        });
+        syncEnv();
     },
 
     boot() {

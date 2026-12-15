@@ -250,6 +250,27 @@ const LabScene = {
         const rNormArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 0.35, 0x4ade80, 0.09, 0.06);
         dbg.add(lRing, rRing, plumbLine, velArrow, lNormArrow, rNormArrow);
         this.debug = { group: dbg, lRing, rRing, plumbGeo, velArrow, lNormArrow, rNormArrow };
+
+        this.envConfig = typeof WeatherAndGrassVfx !== 'undefined'
+            ? { ...WeatherAndGrassVfx.DEFAULTS, grassEnabled: true }
+            : { weatherMode: 'clear', weatherIntensity: 1.0, audioEnabled: false, explosionSize: 1.2, explosionBrightness: 1.5, explosionColor: '#ff7a1a', windStrength: 1.05, windSpeed: 1.15, windDirection: 45, windTurbulence: 1.0, windViz: false, grassLength: 1.05, grassWidth: 0.085, grassBend: 0.45, showTileGrid: false, grassEnabled: true };
+        if (typeof WeatherAndGrassVfx !== 'undefined') {
+            this.weatherAudio = WeatherAndGrassVfx.createWeatherAudioEngine();
+            this.gpuGrass = WeatherAndGrassVfx.createGpuGrassField(THREE, this.scene, {
+                gridDim: 5, tileSize: 9.0, bladesHighLOD: 1200, bladesLowLOD: 350, lodDistance: 28,
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z),
+                isBlockedTile: (cx, cz) => (Math.abs(cx) < 10 && Math.abs(cz) < 10)
+            });
+            this.weatherSystem = WeatherAndGrassVfx.createWeatherSystem(THREE, this.scene, {
+                audio: this.weatherAudio,
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z)
+            });
+            this.barrel = WeatherAndGrassVfx.createExplodingBarrel(THREE, this.scene, {
+                x: -2.8, z: -3.2,
+                audio: this.weatherAudio,
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z)
+            });
+        }
     },
 
     stepAtmosphere(dt) {
@@ -265,6 +286,36 @@ const LabScene = {
                 if (arr[i * 3 + 1] > 4.8) arr[i * 3 + 1] = 0.15;
             }
             this.emberGeo.attributes.position.needsUpdate = true;
+        }
+        const cfg = this.envConfig;
+        if (typeof WeatherAndGrassVfx !== 'undefined' && cfg) {
+            if (this.gpuGrass) {
+                const gStats = this.gpuGrass.update(nowSec, this.camera, {
+                    ...cfg, enabled: cfg.grassEnabled !== false,
+                    fogColor: this.scene?.fog?.color, fogDensity: this.scene?.fog?.density
+                });
+                this._lastGrassStats = gStats;
+            }
+            if (this.weatherSystem) {
+                const wOut = WeatherAndGrassVfx.stepWeatherSystem(THREE, this.weatherSystem, dt, nowSec, {
+                    ...cfg, grassUniforms: this.gpuGrass?.uniforms,
+                    centerX: this.camOrbit.target?.x || 0, centerZ: this.camOrbit.target?.z || 0
+                });
+                const fl = typeof document !== 'undefined' ? document.getElementById('lightning-flash') : null;
+                if (fl && wOut) fl.style.opacity = (wOut.lightningFlash * 0.45).toFixed(3);
+                const hs = typeof document !== 'undefined' ? document.getElementById('heat-shimmer') : null;
+                if (hs) hs.classList.toggle('hidden', !wOut?.heatActive);
+            }
+            if (this.barrel) {
+                const bOut = WeatherAndGrassVfx.stepExplodingBarrel(THREE, this.barrel, dt, {
+                    ...cfg, grassUniforms: this.gpuGrass?.uniforms
+                });
+                if (bOut.shakeKick > 0 && typeof LabRig !== 'undefined') {
+                    LabRig.shakeIntensity = Math.max(LabRig.shakeIntensity || 0, bOut.shakeKick * 0.45);
+                }
+                const wrap = typeof document !== 'undefined' ? document.getElementById('canvas-container') : null;
+                if (wrap) wrap.classList.toggle('impact-frame', Boolean(bOut.impactFrame));
+            }
         }
     }
 };

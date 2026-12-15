@@ -250,6 +250,9 @@ const LabRig = {
                     if (hbs) hbs.textContent = `Strike: ${dmg} DMG | Total: ${this.dummy.totalDamage}`;
                 }
             }
+            if (LabScene.barrel && LabScene.barrel.phase === 'idle' && c.lastImpactPos.distanceTo(LabScene.barrel.pos) < 3.4) {
+                LabScene.barrel.trigger();
+            }
             if (fx.enabled && fx.sparksEnabled) {
                 const sMult = Math.max(0.2, fx.sparkIntensity ?? 1.0);
                 for (let i = 0; i < this.sparkMeshes.length; i++) {

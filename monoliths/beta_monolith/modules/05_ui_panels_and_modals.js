@@ -951,6 +951,27 @@ const BetaUI = {
             BetaSFX.carve();
             this.toast('Triggered Combat FX Impact Burst!');
         };
+        const barrelBtn = document.createElement('button');
+        barrelBtn.className = 'btn-ui crimson';
+        barrelBtn.textContent = '💥 DETONATE BARREL';
+        barrelBtn.onclick = () => {
+            if (typeof World3D !== 'undefined' && World3D.detonateBarrel?.()) {
+                this.toast('Detonated Tactical Barrel!');
+            }
+        };
+        const weatherSel = document.createElement('select');
+        weatherSel.style.cssText = 'background:#0a0f18; color:#c4b5fd; border:1px solid #334155; border-radius:4px; padding:4px 6px; font-size:11px;';
+        ['clear', 'rain', 'storm', 'hail', 'snow', 'fog', 'wind', 'heat'].forEach(wm => {
+            const o = document.createElement('option');
+            o.value = wm; o.textContent = `Weather: ${wm.toUpperCase()}`;
+            weatherSel.appendChild(o);
+        });
+        weatherSel.value = fx.weatherMode || 'clear';
+        weatherSel.addEventListener('change', (e) => {
+            fx.weatherMode = e.target.value;
+            if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save();
+            this.toast(`Weather Mode -> ${fx.weatherMode.toUpperCase()}`);
+        });
         const studioBtn = document.createElement('button');
         studioBtn.className = 'btn-ui';
         studioBtn.textContent = '✨ COMBAT & JUICE STUDIO';
@@ -976,7 +997,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        footRow.append(testBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 

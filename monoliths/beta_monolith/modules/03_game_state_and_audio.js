@@ -38,7 +38,14 @@ const GameState = {
         cinemaBrightness: 0.94,
         cinemaSepia: 0.14,
         cinemaGrain: 0.35,
-        cinemaVignette: 0.72
+        cinemaVignette: 0.72,
+        weatherMode: 'clear',
+        weatherIntensity: 1.0,
+        weatherAudio: false,
+        explosionSize: 1.2,
+        explosionBrightness: 1.5,
+        explosionColor: '#ff7a1a',
+        windStrength: 1.05
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,

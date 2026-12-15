@@ -296,6 +296,18 @@ const World3D = {
                 this._isBlockedGrass = isBlockedGrass;
             }
         }
+        if (typeof WeatherAndGrassVfx !== 'undefined') {
+            this._weatherAudio = WeatherAndGrassVfx.createWeatherAudioEngine();
+            this._weatherSystem = WeatherAndGrassVfx.createWeatherSystem(THREE, this.scene, {
+                audio: this._weatherAudio,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+            });
+            this._tacticalBarrel = WeatherAndGrassVfx.createExplodingBarrel(THREE, this.scene, {
+                x: 3.5, z: 36,
+                audio: this._weatherAudio,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+            });
+        }
 
         const grid = new THREE.GridHelper(1600, 80, 0x22d3ee, 0x1a2232);
         grid.position.y = 0.012;
@@ -922,11 +934,24 @@ const World3D = {
         this._floraChunkOrigin = { x: cx, z: cz };
     },
 
+    detonateBarrel() {
+        if (this._tacticalBarrel) {
+            this._tacticalBarrel.trigger();
+            return true;
+        }
+        return false;
+    },
+
     triggerPlayerAttack() {
         let comboStep = 1;
         if (this.playerKinematics) {
             this.playerKinematics.triggerAction();
             comboStep = this.playerKinematics.state?.combo?.step || 1;
+        }
+        if (this._tacticalBarrel && this._tacticalBarrel.phase === 'idle') {
+            if (Math.hypot(GameState.x - this._tacticalBarrel.pos.x, GameState.z - this._tacticalBarrel.pos.z) < 3.6) {
+                this._tacticalBarrel.trigger();
+            }
         }
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
         if (typeof BetaSFX !== 'undefined' && BetaSFX.playSwing) {
@@ -1457,6 +1482,31 @@ const World3D = {
         }
 
         this.stepCombatFx?.(dt);
+        if (typeof WeatherAndGrassVfx !== 'undefined') {
+            const fx = GameState.fxSettings || {};
+            const wOut = this._weatherSystem
+                ? WeatherAndGrassVfx.stepWeatherSystem(THREE, this._weatherSystem, dt, t, {
+                    weatherMode: fx.weatherMode || 'clear',
+                    weatherIntensity: fx.weatherIntensity ?? 1.0,
+                    audioEnabled: Boolean(fx.weatherAudio),
+                    windStrength: fx.windStrength ?? 1.05,
+                    centerX: GameState.x,
+                    centerZ: GameState.z
+                })
+                : null;
+            if (wOut && this.grassField?.uniforms?.uWindStrength) {
+                this.grassField.uniforms.uWindStrength.value = 0.45 * wOut.windBoost;
+            }
+            if (this._tacticalBarrel) {
+                const bOut = WeatherAndGrassVfx.stepExplodingBarrel(THREE, this._tacticalBarrel, dt, {
+                    explosionSize: fx.explosionSize ?? 1.2,
+                    explosionBrightness: fx.explosionBrightness ?? 1.5,
+                    explosionColor: fx.explosionColor || '#ff7a1a',
+                    windStrength: fx.windStrength ?? 1.05
+                });
+                if (bOut.shakeKick > 0) this._shakeIntensity = Math.max(this._shakeIntensity || 0, bOut.shakeKick * 0.45);
+            }
+        }
 
         if (typeof CameraRig3D !== 'undefined') {
             CameraRig3D.applyFollowCamera(this.camera, {

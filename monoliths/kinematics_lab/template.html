@@ -13,7 +13,10 @@
       background: #0b1120; color: #f1f5f9;
     }
     #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; transition: filter 0.22s ease; }
+    #canvas-container.impact-frame { filter: grayscale(100%) contrast(900%) brightness(1.35) !important; }
     #canvas-container.classic-cinema { filter: grayscale(1.0) contrast(var(--cinema-contrast, 1.58)) brightness(var(--cinema-brightness, 0.94)) sepia(var(--cinema-sepia, 0.14)); }
+    #lightning-flash { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: #e0f2fe; opacity: 0; transition: opacity 0.06s ease; }
+    #heat-shimmer { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: repeating-linear-gradient(0deg, rgba(255,196,80,0.08) 0px, rgba(255,255,255,0.02) 4px, rgba(255,140,40,0.07) 8px); opacity: 0.28; }
     #cinema-overlay {
       position: fixed; inset: 0; z-index: 4; pointer-events: none;
       background:
@@ -70,6 +73,8 @@
 </head>
 <body>
   <div id="canvas-container"></div>
+  <div id="lightning-flash"></div>
+  <div id="heat-shimmer" class="hidden"></div>
   <div id="cinema-overlay" class="hidden"></div>
   <canvas id="anime-overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;"></canvas>
   <div id="hud-left-panel" class="hud-wrap">
@@ -108,6 +113,7 @@
         <button id="btn-dummy" class="btn amber">Dummy: ON</button>
         <button id="btn-companion" class="btn">Companion: OFF</button>
         <button id="btn-mount" class="btn">Mount Steed: OFF</button>
+        <button id="btn-detonate-barrel" class="btn rose">💥 Detonate Barrel</button>
         <button id="btn-cinema" class="btn">1931 B&amp;W (B)</button>
       </div>
     </div>
@@ -297,6 +303,35 @@
         <div><div class="row"><span>Hit-Stop Duration</span><span id="val-fx-hitstop" style="color:#7dd3fc;">55 ms</span></div><input id="sl-fx-hitstop" type="range" min="0" max="140" step="5" value="55" class="slider" /></div>
         <div><div class="row"><span>Camera Shake Scale</span><span id="val-fx-shake" style="color:#fda4af;">1.00x</span></div><input id="sl-fx-shake" type="range" min="0.0" max="2.5" step="0.05" value="1.0" class="slider" /></div>
       </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#c4b5fd;">Weather, GPU Grass &amp; Barrel</span>
+      <span id="val-env-blades" style="font-size:10px;color:#6ee7b7;font-family:monospace;">Grass: ON</span>
+    </div>
+    <div class="grid4" style="margin-top:6px;">
+      <button class="btn active env-weather-btn" data-wmode="clear">Clear</button>
+      <button class="btn env-weather-btn" data-wmode="rain">Rain</button>
+      <button class="btn env-weather-btn" data-wmode="storm">Storm</button>
+      <button class="btn env-weather-btn" data-wmode="hail">Hail</button>
+      <button class="btn env-weather-btn" data-wmode="snow">Snow</button>
+      <button class="btn env-weather-btn" data-wmode="fog">Fog</button>
+      <button class="btn env-weather-btn" data-wmode="wind">Wind</button>
+      <button class="btn env-weather-btn" data-wmode="heat">Heat</button>
+    </div>
+    <div class="grid3" style="margin-top:6px;">
+      <button id="env-toggle-grass" class="btn active">Grass: ON</button>
+      <button id="env-toggle-windviz" class="btn">Wind Viz</button>
+      <button id="env-toggle-audio" class="btn">Env SFX</button>
+    </div>
+    <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;font-size:10px;">
+      <div><div class="row"><span>Weather Intensity</span><span id="val-env-wint" style="color:#c4b5fd;">1.00</span></div><input id="sl-env-wint" type="range" min="0.2" max="1.8" step="0.05" value="1.0" class="slider" /></div>
+      <div><div class="row"><span>Grass Length</span><span id="val-env-glen" style="color:#6ee7b7;">1.05 m</span></div><input id="sl-env-glen" type="range" min="0.25" max="2.40" step="0.05" value="1.05" class="slider" /></div>
+      <div><div class="row"><span>Wind Strength</span><span id="val-env-wstr" style="color:#7dd3fc;">1.05</span></div><input id="sl-env-wstr" type="range" min="0.0" max="2.5" step="0.05" value="1.05" class="slider" /></div>
+      <div class="row" style="gap:6px;">
+        <button id="env-btn-blowup" class="btn rose" style="flex:1;">💥 Blow Up Barrel</button>
+        <input id="env-col-flame" type="color" value="#ff7a1a" title="Flame Color" style="width:32px;height:26px;border:1px solid #334155;border-radius:6px;background:transparent;padding:0;cursor:pointer;" />
+      </div>
+      <div><div class="row"><span>Explosion Size</span><span id="val-env-esize" style="color:#fb923c;">1.20x</span></div><input id="sl-env-esize" type="range" min="0.4" max="2.5" step="0.05" value="1.20" class="slider" /></div>
+    </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
       <button class="btn rose limb-btn" data-limb="L_ARM">Sever L-Arm</button>

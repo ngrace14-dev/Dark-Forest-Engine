@@ -497,3 +497,322 @@ export function createWeatherSystem(THREE, scene, opts = {}) {
 }
 
 
+export function stepWeatherSystem(THREE, sys, dt, elapsedTime, cfg = {}) {
+    if (!sys || !THREE) return null;
+    const mode = cfg.weatherMode || 'clear';
+    const inten = cfg.weatherIntensity ?? 1.0;
+    const windRad = ((cfg.windDirection ?? 45) * Math.PI) / 180;
+    const wx = Math.cos(windRad), wz = Math.sin(windRad);
+    const cx = cfg.centerX ?? 0, cz = cfg.centerZ ?? 0;
+    const windBoost = mode === 'wind' ? 1.85 * inten : (mode === 'storm' ? 1.35 * inten : 1.0);
+    const effWind = Math.max(0.2, (cfg.windStrength ?? 1.05) * windBoost);
+    const { state, audio, rainMesh, splashMesh, lightningBolt, hailMesh, snowMesh, fogLayers, leafMesh, _internals } = sys;
+    const { rainData, rainGeo, splashData, splashGeo, hailData, snowData, snowGeo, leafData, dummyObj, sampleHeight } = _internals;
+
+    for (let i = 0; i < state.swayingTrees.length; i++) {
+        const tr = state.swayingTrees[i];
+        const gust = Math.sin(elapsedTime * (1.8 + (cfg.windSpeed ?? 1.15)) + tr.phase) * 0.5 + 0.5;
+        const bendAngle = Math.min(0.42, effWind * (0.06 + gust * 0.08));
+        if (tr.pivot?.rotation) { tr.pivot.rotation.z = -wx * bendAngle; tr.pivot.rotation.x = wz * bendAngle; }
+    }
+
+    const isRain = mode === 'rain' || mode === 'storm';
+    rainMesh.visible = isRain; splashMesh.visible = isRain;
+    const targetWet = isRain ? Math.min(1.0, inten) : 0.0;
+    state.wetness += (targetWet - state.wetness) * Math.min(1.0, dt * 1.4);
+
+    if (isRain) {
+        const heavy = mode === 'storm' ? 1.35 : 1.0;
+        const rPos = rainGeo.attributes.position.array, streakLen = (mode === 'storm' ? 1.45 : 0.95) * inten;
+        const tiltX = wx * effWind * 0.45, tiltZ = wz * effWind * 0.45;
+        for (let i = 0; i < rainData.length; i++) {
+            const d = rainData[i];
+            d.y -= d.speed * heavy * dt; d.x += wx * effWind * 5.5 * dt; d.z += wz * effWind * 5.5 * dt;
+            if (d.y < 0) {
+                const sp = splashData[i % splashData.length];
+                if (sp.life <= 0) {
+                    sp.x = cx + d.x; sp.z = cz + d.z; sp.y = sampleHeight(sp.x, sp.z) + 0.1;
+                    sp.vx = (Math.random() - 0.5) * 2.2; sp.vy = 1.8 + Math.random() * 1.8; sp.vz = (Math.random() - 0.5) * 2.2;
+                    sp.life = 0.28 + Math.random() * 0.16;
+                }
+                d.y = 22 + Math.random() * 8; d.x = (Math.random() - 0.5) * 60; d.z = (Math.random() - 0.5) * 60;
+            }
+            const px = cx + d.x, pz = cz + d.z, py = d.y + sampleHeight(px, pz), idx = i * 6;
+            rPos[idx] = px; rPos[idx + 1] = py; rPos[idx + 2] = pz;
+            rPos[idx + 3] = px - tiltX * streakLen; rPos[idx + 4] = py + streakLen; rPos[idx + 5] = pz - tiltZ * streakLen;
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+
+        const sPos = splashGeo.attributes.position.array;
+        for (let i = 0; i < splashData.length; i++) {
+            const sp = splashData[i];
+            if (sp.life > 0) { sp.life -= dt; sp.vy -= 12 * dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.z += sp.vz * dt; sPos[i * 3] = sp.x; sPos[i * 3 + 1] = sp.y; sPos[i * 3 + 2] = sp.z; }
+            else sPos[i * 3 + 1] = -999;
+        }
+        splashGeo.attributes.position.needsUpdate = true;
+    }
+
+    if (mode === 'storm') {
+        state.lightningTimer -= dt * inten;
+        if (state.lightningTimer <= 0) {
+            state.lightningTimer = 2.6 + Math.random() * 4.2; state.lightningFlash = 1.0; state.thunderDelay = 0.55 + Math.random() * 0.65;
+            const bx = cx + (Math.random() - 0.5) * 50, bz = cz - 20 - Math.random() * 24, bArr = lightningBolt.geometry.attributes.position.array;
+            let curX = bx, curZ = bz;
+            for (let s = 0; s < 12; s++) { bArr[s * 3] = curX; bArr[s * 3 + 1] = 36 * (1 - s / 11); bArr[s * 3 + 2] = curZ; curX += (Math.random() - 0.5) * 3.2; curZ += (Math.random() - 0.5) * 3.2; }
+            lightningBolt.geometry.attributes.position.needsUpdate = true; lightningBolt.visible = true; state.lightningBoltLife = 0.22;
+        }
+    }
+    if (state.lightningBoltLife > 0) { state.lightningBoltLife -= dt; if (state.lightningBoltLife <= 0) lightningBolt.visible = false; }
+    if (state.thunderDelay > 0) { state.thunderDelay -= dt; if (state.thunderDelay <= 0) audio.playThunder(cfg.audioEnabled); }
+    state.lightningFlash = Math.max(0, state.lightningFlash - dt * 3.8);
+
+
+    const isHail = mode === 'hail'; hailMesh.visible = isHail;
+    if (isHail) {
+        for (let i = 0; i < hailData.length; i++) {
+            const h = hailData[i]; h.vy -= 26 * dt; h.x += (h.vx + wx * effWind * 2.2) * dt; h.y += h.vy * dt; h.z += (h.vz + wz * effWind * 2.2) * dt;
+            const gy = sampleHeight(cx + h.x, cz + h.z) + 0.08;
+            if (h.y <= gy) {
+                h.y = gy;
+                if (h.bounces < 2) { h.vy = Math.abs(h.vy) * 0.44 + 1.4; h.vx = (Math.random() - 0.5) * 4.5; h.vz = (Math.random() - 0.5) * 4.5; h.bounces++; if (i < 16) audio.playHailClack(cfg.audioEnabled); }
+                else { h.x = (Math.random() - 0.5) * 44; h.y = 18 + Math.random() * 14; h.z = (Math.random() - 0.5) * 44; h.vx = 0; h.vy = -12 - Math.random() * 6; h.vz = 0; h.bounces = 0; }
+            }
+            dummyObj.position.set(cx + h.x, h.y, cz + h.z); dummyObj.scale.setScalar(0.8 + inten * 0.35); dummyObj.updateMatrix(); hailMesh.setMatrixAt(i, dummyObj.matrix);
+        }
+        hailMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    const isSnow = mode === 'snow'; snowMesh.visible = isSnow;
+    const targetSnow = isSnow ? Math.min(1.0, inten) : 0.0;
+    state.snowAccum += (targetSnow - state.snowAccum) * Math.min(1.0, dt * (isSnow ? 0.16 * inten : 0.55));
+    if (isSnow) {
+        const sPos = snowGeo.attributes.position.array;
+        for (let i = 0; i < snowData.length; i++) {
+            const s = snowData[i]; s.y -= s.speed * inten * dt; s.x += (wx * effWind * 1.4 + Math.sin(elapsedTime * 1.5 + s.phase) * 0.65) * dt; s.z += (wz * effWind * 1.4 + Math.cos(elapsedTime * 1.3 + s.phase) * 0.65) * dt;
+            if (s.y < 0) { s.y = 22 + Math.random() * 6; s.x = (Math.random() - 0.5) * 60; s.z = (Math.random() - 0.5) * 60; }
+            sPos[i * 3] = cx + s.x; sPos[i * 3 + 1] = s.y + sampleHeight(cx + s.x, cz + s.z); sPos[i * 3 + 2] = cz + s.z;
+        }
+        snowGeo.attributes.position.needsUpdate = true;
+    }
+
+    const isFog = mode === 'fog';
+    fogLayers.forEach((layer, idx) => {
+        layer.visible = isFog;
+        if (isFog) { layer.position.x = cx + Math.sin(elapsedTime * 0.15 + idx) * 6; layer.position.z = cz + Math.cos(elapsedTime * 0.12 + idx) * 6; layer.material.uniforms.uTime.value = elapsedTime; layer.material.uniforms.uOpacity.value = Math.min(0.45, 0.24 * inten); }
+    });
+
+    const isWind = mode === 'wind'; leafMesh.visible = isWind;
+    if (isWind) {
+        for (let i = 0; i < leafData.length; i++) {
+            const lf = leafData[i]; lf.x += wx * (9.5 * inten * lf.speed) * dt; lf.z += wz * (9.5 * inten * lf.speed) * dt; lf.y += Math.sin(elapsedTime * 3.5 + i) * 1.4 * dt; lf.rx += dt * 4.5 * lf.speed; lf.ry += dt * 3.2 * lf.speed;
+            if (Math.abs(lf.x) > 30 || Math.abs(lf.z) > 30) { lf.x = -wx * 26 + (Math.random() - 0.5) * 32; lf.z = -wz * 26 + (Math.random() - 0.5) * 32; lf.y = 0.8 + Math.random() * 10; }
+            const gx = cx + lf.x, gz = cz + lf.z;
+            dummyObj.position.set(gx, Math.max(sampleHeight(gx, gz) + 0.35, lf.y), gz); dummyObj.rotation.set(lf.rx, lf.ry, lf.rz); dummyObj.scale.setScalar(1.0); dummyObj.updateMatrix(); leafMesh.setMatrixAt(i, dummyObj.matrix);
+        }
+        leafMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    if (cfg.grassUniforms) {
+        cfg.grassUniforms.uWindStrength.value = (cfg.windStrength ?? 1.05) * windBoost;
+        cfg.grassUniforms.uWetness.value = state.wetness;
+        cfg.grassUniforms.uSnowAmount.value = state.snowAccum;
+        cfg.grassUniforms.uLightningFlash.value = state.lightningFlash;
+        const targetHeat = mode === 'heat' ? Math.min(1.5, inten) : 0.0;
+        cfg.grassUniforms.uHeatShimmer.value += (targetHeat - cfg.grassUniforms.uHeatShimmer.value) * Math.min(1.0, dt * 2.5);
+    }
+    audio.updateAmbient(mode, inten, Boolean(cfg.audioEnabled));
+    return { snowAccum: state.snowAccum, wetness: state.wetness, lightningFlash: state.lightningFlash, heatActive: mode === 'heat', windBoost };
+}
+
+
+export function createExplodingBarrel(THREE, scene, opts = {}) {
+    if (!THREE || !scene) return null;
+    const sampleHeight = opts.sampleHeight || (() => 0);
+    const bx = opts.x ?? 1.8, bz = opts.z ?? 1.4, by = sampleHeight(bx, bz);
+    const audio = opts.audio || createWeatherAudioEngine();
+    const dummyObj = new THREE.Object3D();
+
+    const explosionLight = THREE.PointLight ? new THREE.PointLight(0xff7a1a, 0, 55, 1.4) : null;
+    if (explosionLight) { explosionLight.position.set(bx, by + 1.8, bz); scene.add(explosionLight); }
+
+    const group = new THREE.Group();
+    group.position.set(bx, by, bz);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd92626, emissive: 0xff2200, emissiveIntensity: 0.0, roughness: 0.42, metalness: 0.35 });
+    const darkRimMat = new THREE.MeshStandardMaterial({ color: 0x991818, roughness: 0.5, metalness: 0.45 });
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 1.45, 22), bodyMat);
+    cyl.position.y = 0.74; cyl.castShadow = true; cyl.receiveShadow = true; group.add(cyl);
+    [0.08, 0.52, 0.96, 1.42].forEach(ry => {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.036, 10, 24), darkRimMat);
+        rib.rotation.x = Math.PI / 2; rib.position.y = ry; rib.castShadow = true; group.add(rib);
+    });
+    const dOutMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
+    const dInMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
+    [0.545, -0.545].forEach(dz => {
+        const dg = new THREE.Group(); dg.position.set(0, 0.74, dz); if (dz < 0) dg.rotation.y = Math.PI;
+        const o = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.02), dOutMat); o.rotation.z = Math.PI / 4;
+        const i = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.03), dInMat); i.rotation.z = Math.PI / 4;
+        dg.add(o, i); group.add(dg);
+    });
+    scene.add(group);
+
+    const fbGroup = new THREE.Group(); fbGroup.position.set(bx, by + 1.0, bz); fbGroup.visible = false;
+    const lobeGeo = new THREE.IcosahedronGeometry(1.0, 2), fireballLobes = [];
+    [[0, 0.2, 0, 1.05, true], [0.65, 0.45, 0.35, 0.78, false], [-0.68, 0.38, 0.42, 0.74, false], [0.25, 0.85, -0.55, 0.82, false], [-0.42, 0.78, -0.45, 0.72, false], [0.1, 1.15, 0.15, 0.88, true], [0.55, -0.1, -0.48, 0.65, false], [-0.52, 0, 0.52, 0.68, false]].forEach(([x, y, z, r, core]) => {
+        const mesh = new THREE.Mesh(lobeGeo, new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 1.0, depthWrite: false }));
+        mesh.position.set(x, y, z); mesh.scale.setScalar(r); fbGroup.add(mesh);
+        fireballLobes.push({ mesh, basePos: new THREE.Vector3(x, y, z), baseR: r, isCore: core });
+    });
+    scene.add(fbGroup);
+
+    const ringGeo = new THREE.RingGeometry(0.75, 1.0, 48); ringGeo.rotateX(-Math.PI / 2);
+    const shockwaveMesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false }));
+    shockwaveMesh.position.set(bx, by + 0.14, bz); shockwaveMesh.visible = false; scene.add(shockwaveMesh);
+
+    const scGeo = new THREE.CircleGeometry(2.1, 24); scGeo.rotateX(-Math.PI / 2);
+    const scorchMesh = new THREE.Mesh(scGeo, new THREE.MeshBasicMaterial({ color: 0x160c08, transparent: true, opacity: 0.0, depthWrite: false }));
+    scorchMesh.position.set(bx, by + 0.07, bz); scorchMesh.visible = false; scene.add(scorchMesh);
+
+    const debrisCount = 24, debrisData = Array.from({ length: debrisCount }, () => ({ x: bx, y: by, z: bz, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, vrx: 0, vry: 0, vrz: 0, scale: 1 }));
+    const debrisMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.24, 0.06), new THREE.MeshStandardMaterial({ color: 0xd92626, roughness: 0.5, metalness: 0.35 }), debrisCount);
+    debrisMesh.visible = false; debrisMesh.castShadow = true; debrisMesh.frustumCulled = false; scene.add(debrisMesh);
+
+    const smokeCount = 28, smokeData = Array.from({ length: smokeCount }, () => ({ x: bx, y: by, z: bz, vx: 0, vy: 0, vz: 0, scale: 0.1, maxScale: 1, age: 0, life: 3, rot: 0 }));
+    const smokeMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.75, 1), new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 1.0, transparent: true, opacity: 0.78 }), smokeCount);
+    smokeMesh.visible = false; smokeMesh.frustumCulled = false; scene.add(smokeMesh);
+
+    return {
+        pos: new THREE.Vector3(bx, by, bz), phase: 'idle', timer: 0, impactActive: false,
+        group, bodyMat, fireballGroup: fbGroup, fireballLobes, shockwaveMesh, scorchMesh, debrisMesh, debrisData, smokeMesh, smokeData, explosionLight,
+        _internals: { audio, dummyObj, sampleHeight },
+        trigger() {
+            this.phase = 'anticipation'; this.timer = 0; this.group.visible = true; this.group.scale.set(1, 1, 1);
+            this.fireballGroup.visible = false; this.shockwaveMesh.visible = false; this.debrisMesh.visible = false; this.smokeMesh.visible = false; this.scorchMesh.visible = false;
+            audio.playAnticipation();
+        }
+    };
+}
+
+
+export function stepExplodingBarrel(THREE, br, dt, cfg = {}) {
+    if (!br || !THREE) return { shakeKick: 0, impactFrame: false };
+    const size = cfg.explosionSize ?? 1.2, bright = cfg.explosionBrightness ?? 1.5;
+    const flameCol = new THREE.Color(cfg.explosionColor || '#ff7a1a');
+    const hotCoreCol = flameCol.clone().lerp(new THREE.Color(0xffffff), Math.min(0.88, 0.45 + bright * 0.18));
+    const u = cfg.grassUniforms || null;
+    const { audio, dummyObj, sampleHeight } = br._internals;
+    let shakeKick = 0, impactFrame = br.impactActive;
+
+    if (br.phase === 'idle') {
+        if (br.explosionLight) br.explosionLight.intensity = 0;
+        if (u) { u.uExplosionLight.value = 0; u.uShockwaveStrength.value = 0; }
+        return { shakeKick: 0, impactFrame: false };
+    }
+    br.timer += dt;
+
+    if (br.phase === 'anticipation') {
+        const t = Math.min(1.0, br.timer / 0.35), swell = 1.0 + Math.pow(t, 1.8) * 0.34, jitter = Math.sin(br.timer * 75) * 0.045 * t;
+        br.group.scale.set(swell + jitter, 1.0 + t * 0.16 - jitter * 0.5, swell - jitter);
+        br.bodyMat.emissive.copy(flameCol).lerp(new THREE.Color(0xff1100), 0.5);
+        br.bodyMat.emissiveIntensity = (Math.sin(br.timer * 48) * 0.5 + 0.5) * (1.2 + t * 2.4 * bright);
+        if (br.timer >= 0.35) {
+            br.phase = 'exploded'; br.timer = 0; br.group.visible = false; br.bodyMat.emissiveIntensity = 0;
+            br.impactActive = true; impactFrame = true;
+            audio.playExplosion(size);
+            shakeKick = Math.min(1.8, 0.72 * size);
+            cfg.onDetonate?.(br.pos, size);
+            br.fireballGroup.visible = true; br.shockwaveMesh.visible = true; br.scorchMesh.visible = true;
+            br.scorchMesh.scale.setScalar(size); br.scorchMesh.material.opacity = 0.72;
+            br.debrisMesh.visible = true; br.smokeMesh.visible = true;
+            br.debrisData.forEach(d => {
+                const ang = Math.random() * Math.PI * 2, spd = (5.5 + Math.random() * 8.5) * Math.sqrt(size);
+                d.x = br.pos.x + (Math.random() - 0.5) * 0.5; d.y = br.pos.y + 0.7 + Math.random() * 0.6; d.z = br.pos.z + (Math.random() - 0.5) * 0.5;
+                d.vx = Math.cos(ang) * spd; d.vy = (6.5 + Math.random() * 7.5) * Math.sqrt(size); d.vz = Math.sin(ang) * spd;
+                d.rx = Math.random() * 6; d.ry = Math.random() * 6; d.rz = Math.random() * 6;
+                d.vrx = (Math.random() - 0.5) * 18; d.vry = (Math.random() - 0.5) * 18; d.vrz = (Math.random() - 0.5) * 18;
+                d.scale = (0.7 + Math.random() * 0.7) * Math.min(1.6, 0.6 + size * 0.45);
+            });
+            br.smokeData.forEach(s => {
+                const ang = Math.random() * Math.PI * 2, rad = Math.random() * 1.4 * size;
+                s.x = br.pos.x + Math.cos(ang) * rad; s.y = br.pos.y + 0.6 + Math.random() * 1.2 * size; s.z = br.pos.z + Math.sin(ang) * rad;
+                s.vx = Math.cos(ang) * (1.2 + Math.random() * 1.8) * size; s.vy = (2.2 + Math.random() * 3.4) * size; s.vz = Math.sin(ang) * (1.2 + Math.random() * 1.8) * size;
+                s.scale = 0.25 * size; s.maxScale = (1.1 + Math.random() * 1.35) * size; s.age = 0; s.life = 2.4 + Math.random() * 1.2; s.rot = Math.random() * 6;
+            });
+        }
+        return { shakeKick, impactFrame };
+    }
+
+
+    if (br.phase === 'exploded') {
+        const t = br.timer;
+        if (br.impactActive && t >= 0.06) { br.impactActive = false; impactFrame = false; }
+        const fbDur = 1.15;
+        if (t < fbDur) {
+            const ft = t / fbDur, grow = Math.pow(Math.min(1, ft * 4.5), 0.35), fade = 1 - Math.pow(ft, 1.35);
+            br.fireballGroup.visible = true; br.fireballGroup.position.set(br.pos.x, br.pos.y + 0.9 + ft * 1.6 * size, br.pos.z);
+            br.fireballLobes.forEach(l => {
+                l.mesh.scale.setScalar(Math.max(0.01, l.baseR * (0.35 + grow * 1.65) * size * (0.75 + 0.25 * fade)));
+                l.mesh.position.copy(l.basePos).multiplyScalar((0.6 + ft * 0.85) * size);
+                l.mesh.material.color.copy(l.isCore ? hotCoreCol : flameCol).multiplyScalar(0.65 + bright * 0.75);
+                l.mesh.material.opacity = fade;
+            });
+            if (br.explosionLight) {
+                br.explosionLight.color.copy(flameCol); br.explosionLight.intensity = fade * bright * 6.5 * Math.sqrt(size);
+                br.explosionLight.distance = 32 * size + 16; br.explosionLight.position.set(br.pos.x, br.pos.y + 2.2 * size, br.pos.z);
+            }
+            if (u) { u.uExplosionPos.value.copy(br.pos); u.uExplosionColor.value.copy(flameCol); u.uExplosionLight.value = fade * bright * 2.2; }
+        } else {
+            br.fireballGroup.visible = false;
+            if (br.explosionLight) br.explosionLight.intensity = 0;
+            if (u) u.uExplosionLight.value = 0;
+        }
+        const swDur = 0.85;
+        if (t < swDur) {
+            const st = t / swDur, rad = 0.6 + Math.pow(st, 0.65) * 16 * size, swA = (1 - st) * (1 - st);
+            br.shockwaveMesh.visible = true; br.shockwaveMesh.scale.setScalar(rad);
+            br.shockwaveMesh.material.color.copy(hotCoreCol); br.shockwaveMesh.material.opacity = swA * Math.min(1, 0.55 + bright * 0.25);
+            if (u) { u.uExplosionPos.value.copy(br.pos); u.uShockwaveRadius.value = rad; u.uShockwaveStrength.value = swA * 1.4 * size; }
+        } else { br.shockwaveMesh.visible = false; if (u) u.uShockwaveStrength.value = 0; }
+
+        for (let i = 0; i < br.debrisData.length; i++) {
+            const d = br.debrisData[i]; d.vy -= 22 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+            const gy = sampleHeight(d.x, d.z) + 0.12;
+            if (d.y < gy) { d.y = gy; d.vy = Math.abs(d.vy) * 0.35; d.vx *= 0.65; d.vz *= 0.65; d.vrx *= 0.5; d.vry *= 0.5; d.vrz *= 0.5; }
+            d.rx += d.vrx * dt; d.ry += d.vry * dt; d.rz += d.vrz * dt;
+            const sc = t > 2.4 ? Math.max(0.001, 1 - (t - 2.4) / 0.8) : 1;
+            dummyObj.position.set(d.x, d.y, d.z); dummyObj.rotation.set(d.rx, d.ry, d.rz); dummyObj.scale.setScalar(d.scale * sc); dummyObj.updateMatrix(); br.debrisMesh.setMatrixAt(i, dummyObj.matrix);
+        }
+        br.debrisMesh.instanceMatrix.needsUpdate = true;
+
+        const wRad = ((cfg.windDirection ?? 45) * Math.PI) / 180, wx = Math.cos(wRad) * (cfg.windStrength ?? 1.05) * 1.6, wz = Math.sin(wRad) * (cfg.windStrength ?? 1.05) * 1.6;
+        for (let i = 0; i < br.smokeData.length; i++) {
+            const s = br.smokeData[i]; s.age += dt; const fr = Math.min(1, s.age / s.life);
+            s.vx *= Math.pow(0.25, dt); s.vz *= Math.pow(0.25, dt); s.vy *= Math.pow(0.45, dt);
+            s.x += (s.vx + wx) * dt; s.y += (s.vy + 0.65) * dt; s.z += (s.vz + wz) * dt; s.rot += dt * 0.6;
+            const cs = fr < 0.25 ? (0.2 * size + (s.maxScale - 0.2 * size) * (fr / 0.25)) : s.maxScale * Math.max(0.001, 1 - (fr - 0.25) / 0.75);
+            dummyObj.position.set(s.x, s.y, s.z); dummyObj.rotation.set(s.rot, s.rot * 0.7, 0); dummyObj.scale.setScalar(cs); dummyObj.updateMatrix(); br.smokeMesh.setMatrixAt(i, dummyObj.matrix);
+        }
+        br.smokeMesh.instanceMatrix.needsUpdate = true; br.smokeMesh.material.opacity = Math.max(0, 0.78 * (1 - t / 3.4));
+        if (t > 2.4) br.scorchMesh.material.opacity = Math.max(0, 0.72 * (1 - (t - 2.4) / 0.9));
+        if (t >= 3.3) {
+            br.phase = 'respawn'; br.timer = 0; br.debrisMesh.visible = false; br.smokeMesh.visible = false; br.scorchMesh.visible = false;
+            br.group.visible = true; br.group.scale.setScalar(0.01);
+        }
+        return { shakeKick, impactFrame };
+    }
+    if (br.phase === 'respawn') {
+        const t = Math.min(1, br.timer / 0.35), s = 1 + Math.sin(t * Math.PI) * 0.18 * (1 - t * 0.5);
+        br.group.scale.setScalar(t < 1 ? t * s : 1);
+        if (t >= 1) { br.group.scale.set(1, 1, 1); br.phase = 'idle'; }
+    }
+    return { shakeKick, impactFrame };
+}
+
+export const WeatherAndGrassVfx = {
+    WEATHER_MODES, DEFAULTS: WEATHER_AND_GRASS_DEFAULTS,
+    createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials,
+    createGpuGrassField, createWeatherSystem, stepWeatherSystem,
+    createExplodingBarrel, stepExplodingBarrel
+};
+export default WeatherAndGrassVfx;
+
+
