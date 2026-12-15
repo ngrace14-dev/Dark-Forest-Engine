@@ -6,18 +6,60 @@
 import { KINEMATICS_CONSTANTS } from './solver.js';
 import { WEAPON_CONFIGS, ARMOR_PALETTES, GEAR_SLOT_WEIGHTS } from './presets.js';
 
+const _studioBumpCache = new Map();
+
+export function createStudioBumpTexture(THREE, type = 'cloth') {
+    if (!THREE || typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+    if (_studioBumpCache.has(type)) return _studioBumpCache.get(type);
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext?.('2d');
+    if (ctx?.fillRect) {
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, 256, 256);
+        if (type === 'cloth') {
+            for (let y = 0; y < 256; y += 3) {
+                ctx.fillStyle = y % 6 === 0 ? '#969696' : '#6c6c6c';
+                ctx.fillRect(0, y, 256, 1.5);
+            }
+            for (let x = 0; x < 256; x += 4) {
+                ctx.fillStyle = 'rgba(255,255,255,0.08)';
+                ctx.fillRect(x, 0, 1, 256);
+            }
+        } else if (type === 'armor') {
+            for (let y = 0; y < 256; y += 32) {
+                ctx.fillStyle = '#505050'; ctx.fillRect(0, y, 256, 3);
+                ctx.fillStyle = '#a8a8a8'; ctx.fillRect(0, y + 3, 256, 2);
+            }
+        } else if (type === 'floor' && typeof ctx.strokeRect === 'function') {
+            ctx.strokeStyle = '#383838'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 252, 252);
+            ctx.strokeStyle = '#9a9a9a'; ctx.lineWidth = 2; ctx.strokeRect(6, 6, 244, 244);
+        }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+    if (type === 'cloth') tex.repeat.set(3, 3);
+    else if (type === 'floor') tex.repeat.set(24, 24);
+    tex.needsUpdate = true;
+    _studioBumpCache.set(type, tex);
+    return tex;
+}
+
 export function buildStudioMaterials(THREE, palette = {}) {
-    const primary = new THREE.MeshStandardMaterial({ color: palette.primary ?? palette.tunic ?? 0x33656c, roughness: 0.45, metalness: 0.22 });
-    const dark = new THREE.MeshStandardMaterial({ color: palette.dark ?? palette.pants ?? 0x1e293b, roughness: 0.42, metalness: 0.38 });
-    const trim = new THREE.MeshStandardMaterial({ color: palette.trim ?? palette.gold ?? 0xd97706, roughness: 0.32, metalness: 0.72 });
+    const clothBump = createStudioBumpTexture(THREE, 'cloth');
+    const armorBump = createStudioBumpTexture(THREE, 'armor');
+    const primary = new THREE.MeshStandardMaterial({ color: palette.primary ?? palette.tunic ?? 0x33656c, roughness: 0.42, metalness: 0.28, bumpMap: armorBump || null, bumpScale: 0.015 });
+    const dark = new THREE.MeshStandardMaterial({ color: palette.dark ?? palette.pants ?? 0x1e293b, roughness: 0.36, metalness: 0.46 });
+    const trim = new THREE.MeshStandardMaterial({ color: palette.trim ?? palette.gold ?? 0xd97706, roughness: 0.28, metalness: 0.78 });
     const skin = new THREE.MeshStandardMaterial({ color: palette.skin ?? 0xd6b49c, roughness: 0.58, metalness: 0.04 });
     const leather = new THREE.MeshStandardMaterial({ color: palette.leather ?? palette.wood ?? 0x78350f, roughness: 0.65, metalness: 0.1 });
-    const steel = new THREE.MeshStandardMaterial({ color: palette.steel ?? 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+    const steel = new THREE.MeshStandardMaterial({ color: palette.steel ?? 0xe2e8f0, roughness: 0.18, metalness: 0.92 });
+    const hamon = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.10, metalness: 0.98, emissive: 0x38bdf8, emissiveIntensity: 0.16 });
     const scabbard = new THREE.MeshStandardMaterial({ color: palette.scabbard ?? 0x0f172a, roughness: 0.35, metalness: 0.45 });
-    const eyeGlow = new THREE.MeshStandardMaterial({ color: palette.eyeGlow ?? 0x38bdf8, emissive: palette.eyeGlow ?? 0x38bdf8, emissiveIntensity: 1.4, roughness: 0.2 });
-    const cloth = new THREE.MeshStandardMaterial({ color: palette.cloth ?? 0x0f172a, roughness: 0.72, metalness: 0.08 });
+    const eyeGlow = new THREE.MeshBasicMaterial({ color: palette.eyeGlow ?? 0x38bdf8 });
+    const cloth = new THREE.MeshStandardMaterial({ color: palette.cloth ?? 0x0f172a, roughness: 0.74, metalness: 0.06, bumpMap: clothBump || null, bumpScale: 0.02 });
     return {
-        primary, dark, trim, skin, leather, steel, scabbard, eyeGlow, cloth,
+        primary, dark, trim, skin, leather, steel, hamon, scabbard, eyeGlow, cloth,
         tunic: primary, pants: dark, boot: leather, helm: dark, wood: leather, gold: trim
     };
 }
@@ -66,12 +108,20 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         seg.add(ribbon); sashParent.add(seg); rig.sashSegs.push(seg); sashParent = seg;
     }
 
+    const tassetGroups = [];
     [-1, 1].forEach((side) => {
-        const tasset = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.148, 0.155), mats.primary);
-        tasset.position.set(side * 0.176, -0.025, 0); tasset.rotation.z = side * -0.16;
-        const tassetTrim = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.022, 0.16), mats.trim);
-        tassetTrim.position.set(side * 0.184, -0.092, 0); tassetTrim.rotation.z = side * -0.16;
-        rig.pelvis.add(tasset, tassetTrim);
+        const tg = new THREE.Group();
+        tg.position.set(side * 0.165, 0.01, 0);
+        tg.rotation.z = side * -0.14;
+        for (let tier = 0; tier < 3; tier++) {
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.056, 0.195 - tier * 0.01), tier % 2 === 0 ? mats.primary : mats.dark);
+            plate.position.set(side * tier * 0.008, -0.036 - tier * 0.058, 0);
+            const lace = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.012, 0.198 - tier * 0.01), mats.trim);
+            lace.position.set(side * tier * 0.008, -0.064 - tier * 0.058, 0);
+            tg.add(plate, lace);
+        }
+        rig.pelvis.add(tg);
+        tassetGroups.push(tg);
     });
 
     rig.spine.position.set(0, 0.07, 0);
@@ -136,7 +186,9 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     });
     const noseBridge = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.032, 0.022), mats.skin);
     noseBridge.position.set(0, 0.082, 0.110);
-    rig.head.add(noseBridge);
+    const menpoMask = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.082, 0.072, 14, 1, false, -Math.PI * 0.45, Math.PI * 0.9), mats.dark);
+    menpoMask.position.set(0, 0.052, 0.012);
+    rig.head.add(noseBridge, menpoMask);
 
     const strawHatGroup = new THREE.Group();
     const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.125, 20), mats.leather);
@@ -182,6 +234,7 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     rig.gearMeshes = {
         helmCap, neckGuard, headband, browPlate, strawHatGroup, ashHoodGroup,
         chestPlate, chestCrest, dustcoatTails, thiefPackGroup, traderPackGroup,
+        tassets: tassetGroups,
         legPlates: []
     };
 
@@ -232,9 +285,19 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         rig.chest.add(shoulder);
         const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.070, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65), mats.dark);
         pauldron.rotation.z = sign * -0.35;
+        const sodeGroup = new THREE.Group();
+        sodeGroup.position.set(sign * 0.052, -0.008, 0);
+        sodeGroup.rotation.z = sign * -0.22;
+        for (let t = 0; t < 3; t++) {
+            const sPlate = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.044, 0.135), t === 1 ? mats.primary : mats.dark);
+            sPlate.position.set(sign * t * 0.006, -t * 0.042, 0);
+            const sTrim = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.010, 0.138), mats.trim);
+            sTrim.position.set(sign * t * 0.006, -0.020 - t * 0.042, 0);
+            sodeGroup.add(sPlate, sTrim);
+        }
         const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.042, ARM_L1, 10), mats.primary);
         upper.position.y = -ARM_L1 * 0.5;
-        shoulder.add(pauldron, upper);
+        shoulder.add(pauldron, sodeGroup, upper);
         const elbow = new THREE.Group();
         elbow.position.set(0, -ARM_L1, 0);
         shoulder.add(elbow);
@@ -337,13 +400,21 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.twoHandWeaponRoot.add(rifle);
     rig.twoHandMeshes.rifle = rifle;
     const sword1h = new THREE.Group();
-    const s1Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.18, 8), mats.wood);
-    s1Hilt.rotation.x = Math.PI / 2;
-    const s1Guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.024), mats.gold);
-    s1Guard.position.z = 0.08;
-    const s1Blade = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.01, 0.72), mats.steel);
-    s1Blade.position.z = 0.45;
-    sword1h.add(s1Hilt, s1Guard, s1Blade);
+    const s1Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.24, 10), mats.leather);
+    s1Hilt.rotation.x = Math.PI / 2; s1Hilt.position.z = -0.02;
+    const s1Pommel = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.022, 10), mats.trim);
+    s1Pommel.rotation.x = Math.PI / 2; s1Pommel.position.z = -0.145;
+    const s1Guard = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.014, 16), mats.trim);
+    s1Guard.rotation.x = Math.PI / 2; s1Guard.position.z = 0.102;
+    const s1Habaki = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.028, 0.030), mats.trim);
+    s1Habaki.position.z = 0.122;
+    const s1Back = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.024, 0.78), mats.steel);
+    s1Back.position.set(0, 0.004, 0.52);
+    const s1Edge = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.012, 0.78), mats.hamon || mats.steel);
+    s1Edge.position.set(0, -0.011, 0.52);
+    const s1Kissaki = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.072, 4), mats.hamon || mats.steel);
+    s1Kissaki.rotation.x = Math.PI / 2; s1Kissaki.position.set(0, -0.002, 0.94);
+    sword1h.add(s1Hilt, s1Pommel, s1Guard, s1Habaki, s1Back, s1Edge, s1Kissaki);
     rig.oneHandWeaponRoot.add(sword1h);
     rig.oneHandMeshes.sword_1h = sword1h;
 
@@ -465,6 +536,7 @@ export function applyKenshiGearSlots(rig, state) {
         if (gm.dustcoatTails) gm.dustcoatTails.visible = chest === 'dustcoat';
         if (gm.thiefPackGroup) gm.thiefPackGroup.visible = pack === 'thief';
         if (gm.traderPackGroup) gm.traderPackGroup.visible = pack === 'trader';
+        if (Array.isArray(gm.tassets)) gm.tassets.forEach((t) => { t.visible = chest === 'plate'; });
         if (Array.isArray(gm.legPlates)) gm.legPlates.forEach((p) => { p.visible = legs === 'plated'; });
     }
     const wCfg = WEAPON_CONFIGS[state?.weaponType] || WEAPON_CONFIGS.sword_2h;

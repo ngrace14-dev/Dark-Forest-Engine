@@ -14,13 +14,16 @@ const LabUI = {
         const st = LabRig.ctrl?.state;
         if (!st) return;
         const isUnarmed = st.weaponType === 'unarmed';
-        const isBatto = st.weaponType === 'sword_1h' && st.offHandType === 'scabbard';
+        const is1HBlade = st.weaponType === 'sword_1h' || st.weaponType === 'mace_1h' || st.weaponType === 'dagger_1h';
+        const isBatto = st.weaponType === 'sword_1h' && st.offHandType === 'scabbard' && st.oneHandCarryStyle === 'low_carry';
+        const isTipdown = is1HBlade && st.oneHandCarryStyle === 'ready';
+        const isStone = is1HBlade && st.oneHandCarryStyle === 'stone_stance';
         const isSpear = st.weaponType === 'spear';
         const isRanged = st.weaponType === 'crossbow' || st.weaponType === 'rifle';
         const isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h' || st.weaponType === 'warhammer_2h' || st.weaponType === 'mace_1h' || st.weaponType === 'dagger_1h';
-        const label = isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire / Reload' : (isA ? 'Heavy Cleave' : '3-Swing Combo'))));
+        const label = isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isTipdown ? 'Reverse-Grip 3-Hit' : (isStone ? 'Stone Stance Combo' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire / Reload' : (isA ? 'Heavy Cleave' : '3-Swing Combo'))))));
         this.hudCache?.setText('btn-combo', `${label} (Space)`);
-        this.hudCache?.setText('pad-combo', isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire/Load' : 'Combo'))));
+        this.hudCache?.setText('pad-combo', isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isTipdown ? 'Reverse-Grip' : (isStone ? 'Stone Stance' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire/Load' : 'Combo'))))));
         const wCfg = WEAPON_CONFIGS[st.weaponType] || WEAPON_CONFIGS.sword_2h;
         const off = document.getElementById('offhand-section');
         if (off) { off.style.opacity = (wCfg.isTwoHand || isUnarmed) ? '0.5' : '1'; off.style.pointerEvents = (wCfg.isTwoHand || isUnarmed) ? 'none' : 'auto'; }
@@ -181,6 +184,121 @@ const LabUI = {
         document.getElementById('slider-lean')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.leanScale = parseFloat(e.target.value); this.hudCache?.setText('val-lean', `${ctrl.state.leanScale.toFixed(2)}x`); } });
         document.getElementById('slider-slerp')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.slerpRate = parseFloat(e.target.value); this.hudCache?.setText('val-slerp', ctrl.state.slerpRate.toFixed(1)); } });
         document.getElementById('slider-timescale')?.addEventListener('input', (e) => { if (ctrl) { ctrl.state.timeScale = parseFloat(e.target.value); this.hudCache?.setText('val-timescale', `${ctrl.state.timeScale.toFixed(2)}x`); } });
+
+        const bindWeapSl = (id, valId, target, key, suffix = '') => {
+            document.getElementById(id)?.addEventListener('input', (e) => {
+                if (!ctrl) return;
+                const v = parseFloat(e.target.value);
+                if (target === 'w') ctrl.setWeaponOffsets({ [key]: v });
+                else ctrl.setOffhandOffsets({ [key]: v });
+                this.hudCache?.setText(valId, `${v.toFixed(2)}${suffix}`);
+            });
+        };
+        bindWeapSl('slider-wx', 'val-wx', 'w', 'x', 'm');
+        bindWeapSl('slider-wy', 'val-wy', 'w', 'y', 'm');
+        bindWeapSl('slider-wz', 'val-wz', 'w', 'z', 'm');
+        bindWeapSl('slider-wp', 'val-wp', 'w', 'pitch', '');
+        bindWeapSl('slider-wyaw', 'val-wyaw', 'w', 'yaw', '');
+        bindWeapSl('slider-wr', 'val-wr', 'w', 'roll', '');
+        bindWeapSl('slider-ox', 'val-ox', 'o', 'x', 'm');
+        bindWeapSl('slider-oy', 'val-oy', 'o', 'y', 'm');
+        bindWeapSl('slider-oz', 'val-oz', 'o', 'z', 'm');
+        bindWeapSl('slider-op', 'val-op', 'o', 'pitch', '');
+        document.getElementById('btn-reset-weap-off')?.addEventListener('click', () => {
+            if (!ctrl) return;
+            ctrl.setWeaponOffsets({ x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 });
+            ctrl.setOffhandOffsets({ x: 0, y: 0, z: 0, pitch: 0 });
+            [['slider-wx', 'val-wx', '0.00m'], ['slider-wy', 'val-wy', '0.00m'], ['slider-wz', 'val-wz', '0.00m'],
+             ['slider-wp', 'val-wp', '0.00'], ['slider-wyaw', 'val-wyaw', '0.00'], ['slider-wr', 'val-wr', '0.00'],
+             ['slider-ox', 'val-ox', '0.00m'], ['slider-oy', 'val-oy', '0.00m'], ['slider-oz', 'val-oz', '0.00m'], ['slider-op', 'val-op', '0.00']
+            ].forEach(([sid, vid, txt]) => {
+                const el = document.getElementById(sid); if (el) el.value = 0;
+                this.hudCache?.setText(vid, txt);
+            });
+        });
+
+        const bindGlbSl = (id, valId, key) => {
+            document.getElementById(id)?.addEventListener('input', (e) => {
+                if (!ctrl) return;
+                const v = parseFloat(e.target.value);
+                ctrl.setGlbOffsets({ [key]: v });
+                this.hudCache?.setText(valId, v.toFixed(2));
+            });
+        };
+        bindGlbSl('sl-gr-drop', 'val-gr-drop', 'rArmDrop'); bindGlbSl('sl-gr-pitch', 'val-gr-pitch', 'rArmPitch');
+        bindGlbSl('sl-gr-yaw', 'val-gr-yaw', 'rArmYaw'); bindGlbSl('sl-gr-elb', 'val-gr-elb', 'rElbow');
+        bindGlbSl('sl-gl-drop', 'val-gl-drop', 'lArmDrop'); bindGlbSl('sl-gl-pitch', 'val-gl-pitch', 'lArmPitch');
+        bindGlbSl('sl-gl-yaw', 'val-gl-yaw', 'lArmYaw'); bindGlbSl('sl-gl-elb', 'val-gl-elb', 'lElbow');
+        bindGlbSl('sl-gleg-p', 'val-gleg-p', 'legPitch'); bindGlbSl('sl-gleg-r', 'val-gleg-r', 'legRoll');
+        bindGlbSl('sl-gknee', 'val-gknee', 'knee');
+        document.getElementById('glb-invert')?.addEventListener('change', (e) => ctrl?.setGlbOffsets({ invertPitch: e.target.checked }));
+        document.getElementById('glb-reset-off')?.addEventListener('click', () => {
+            ctrl?.setGlbOffsets({ rArmDrop: 0, rArmPitch: 0, rArmYaw: 0, rElbow: 0, lArmDrop: 0, lArmPitch: 0, lArmYaw: 0, lElbow: 0, legPitch: 0, legRoll: 0, knee: 0, invertPitch: false });
+            ['sl-gr-drop', 'sl-gr-pitch', 'sl-gr-yaw', 'sl-gr-elb', 'sl-gl-drop', 'sl-gl-pitch', 'sl-gl-yaw', 'sl-gl-elb', 'sl-gleg-p', 'sl-gleg-r', 'sl-gknee'].forEach((sid) => {
+                const el = document.getElementById(sid); if (el) el.value = 0;
+            });
+            ['val-gr-drop', 'val-gr-pitch', 'val-gr-yaw', 'val-gr-elb', 'val-gl-drop', 'val-gl-pitch', 'val-gl-yaw', 'val-gl-elb', 'val-gleg-p', 'val-gleg-r', 'val-gknee'].forEach((vid) => this.hudCache?.setText(vid, '0.00'));
+            const inv = document.getElementById('glb-invert'); if (inv) inv.checked = false;
+        });
+        document.getElementById('glb-map-toggle')?.addEventListener('click', (e) => {
+            const hidden = document.getElementById('glb-bone-mapper')?.classList.toggle('hidden');
+            e.currentTarget.textContent = hidden ? 'Edit Bone Nodes ▾' : 'Edit Bone Nodes ▴';
+        });
+        const rebuildBoneMapper = () => {
+            const box = document.getElementById('glb-bone-mapper');
+            const gs = ctrl?.state?.glbTarget;
+            if (!box || !gs?.allBoneList?.length) return;
+            box.innerHTML = '';
+            const slots = [['hips', 'Hips'], ['spine', 'Spine'], ['chest', 'Chest'], ['head', 'Head'], ['rUpperArm', 'R UpperArm'], ['rForeArm', 'R Forearm'], ['rHand', 'R Hand'], ['lUpperArm', 'L UpperArm'], ['lForeArm', 'L Forearm'], ['lHand', 'L Hand'], ['rUpLeg', 'R Thigh'], ['rLeg', 'R Calf'], ['rFoot', 'R Foot'], ['lUpLeg', 'L Thigh'], ['lLeg', 'L Calf'], ['lFoot', 'L Foot']];
+            slots.forEach(([sk, lbl]) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex;justify-content:space-between;gap:4px;margin-bottom:3px;';
+                const s1 = document.createElement('span'); s1.textContent = lbl; s1.style.cssText = 'color:#cbd5e1;width:72px;';
+                const sel = document.createElement('select'); sel.style.cssText = 'flex:1;background:#0f172a;color:#7dd3fc;border:1px solid #334155;border-radius:4px;font-size:10px;';
+                const optNone = document.createElement('option'); optNone.value = '-1'; optNone.textContent = '-- None --'; sel.appendChild(optNone);
+                gs.allBoneList.forEach((b, idx) => {
+                    const o = document.createElement('option'); o.value = String(idx); o.textContent = b.name || `Bone_${idx}`;
+                    if (gs.bones?.[sk] === b) o.selected = true;
+                    sel.appendChild(o);
+                });
+                sel.addEventListener('change', () => {
+                    if (gs.bones?.[sk] && gs.bindPose?.[sk]) gs.bones[sk].quaternion.copy(gs.bindPose[sk].quat);
+                    const idx = parseInt(sel.value, 10);
+                    if (!gs.bones) gs.bones = {};
+                    gs.bones[sk] = idx >= 0 ? gs.allBoneList[idx] : null;
+                    if (gs.bindPose) Object.entries(gs.bindPose).forEach(([k, bp]) => { if (gs.bones[k]) gs.bones[k].quaternion.copy(bp.quat); });
+                    const fn = DarkForestRenderCore?.buildBindDataFromMapped;
+                    const rebuilt = fn ? fn(THREE, gs.model, gs.bones, gs.allBoneList.length) : null;
+                    if (rebuilt) { gs.bindPose = rebuilt.bindPose; gs.bindAxes = rebuilt.bindAxes; }
+                });
+                row.append(s1, sel); box.appendChild(row);
+            });
+        };
+        document.getElementById('glb-file-input')?.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file || !ctrl || typeof GLTFLoader === 'undefined') return;
+            const url = URL.createObjectURL(file);
+            this.hudCache?.setText('glb-status', 'Loading...');
+            new GLTFLoader().load(url, (gltf) => {
+                URL.revokeObjectURL(url);
+                const map = ctrl.attachGlbModel(gltf);
+                const gs = ctrl.state.glbTarget;
+                const tag = map ? `IK (${Object.keys(map.bindPose).length}/${map.totalBones})` : (gs.hasEmbeddedAnim ? 'Clip' : 'Static');
+                this.hudCache?.setText('glb-status', `${file.name} (${tag})`);
+                document.getElementById('glb-clear-btn')?.classList.remove('hidden');
+                if (gs.allBoneList.length) {
+                    document.getElementById('glb-cal-panel')?.classList.remove('hidden');
+                    rebuildBoneMapper();
+                }
+            }, undefined, () => { URL.revokeObjectURL(url); this.hudCache?.setText('glb-status', 'Load failed'); });
+            e.target.value = '';
+        });
+        document.getElementById('glb-clear-btn')?.addEventListener('click', () => {
+            ctrl?.clearGlbModel();
+            this.hudCache?.setText('glb-status', 'Procedural Rig');
+            document.getElementById('glb-clear-btn')?.classList.add('hidden');
+            document.getElementById('glb-cal-panel')?.classList.add('hidden');
+        });
         const syncGear = () => {
             if (!ctrl) return;
             const enc = ctrl.setGearSlots({

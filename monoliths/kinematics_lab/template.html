@@ -137,10 +137,11 @@
       <button class="btn weapon-btn" data-weapon="rifle">Carbine Rifle</button>
     </div>
     <span class="lbl">Weapon Carry Style</span>
-    <div class="grid3">
+    <div class="grid2">
       <button class="btn active carry-btn" data-carry="low_carry">Low-Carry</button>
+      <button class="btn carry-btn" data-carry="ready">Tip-Down Guard</button>
+      <button class="btn carry-btn" data-carry="stone_stance">Stone Stance</button>
       <button class="btn carry-btn" data-carry="back_stowed">Back Stowed</button>
-      <button class="btn carry-btn" data-carry="ready">Ready Guard</button>
     </div>
     <div id="offhand-section">
       <span class="lbl">Off-Hand Equip (1H Weapons)</span>
@@ -175,6 +176,50 @@
       <div><div class="row"><span>Torso Lean Multiplier</span><span id="val-lean" style="color:#fcd34d;">1.00x</span></div><input id="slider-lean" type="range" min="0.0" max="1.8" step="0.05" value="1.00" class="slider" /></div>
       <div><div class="row"><span>Quaternion Slerp Stiffness</span><span id="val-slerp" style="color:#6ee7b7;">16.0</span></div><input id="slider-slerp" type="range" min="5" max="32" step="1" value="16" class="slider" /></div>
       <div><div class="row"><span>Simulation Time Scale</span><span id="val-timescale" style="color:#7dd3fc;">1.00x</span></div><input id="slider-timescale" type="range" min="0.20" max="1.50" step="0.05" value="1.00" class="slider" /></div>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#fbbf24;">Weapon &amp; Scabbard Offsets</span>
+      <button id="btn-reset-weap-off" class="btn" style="padding:2px 7px;font-size:10px;">Reset Grip</button>
+    </div>
+    <div class="grid2" style="margin-top:6px;font-size:10px;">
+      <div><div class="row"><span>Weap X</span><span id="val-wx">0.00m</span></div><input id="slider-wx" type="range" min="-0.35" max="0.35" step="0.01" value="0" class="slider" /></div>
+      <div><div class="row"><span>Weap Y</span><span id="val-wy">0.00m</span></div><input id="slider-wy" type="range" min="-0.35" max="0.35" step="0.01" value="0" class="slider" /></div>
+      <div><div class="row"><span>Weap Z</span><span id="val-wz">0.00m</span></div><input id="slider-wz" type="range" min="-0.35" max="0.35" step="0.01" value="0" class="slider" /></div>
+      <div><div class="row"><span>Weap Pitch</span><span id="val-wp">0.00</span></div><input id="slider-wp" type="range" min="-3.14" max="3.14" step="0.04" value="0" class="slider" /></div>
+      <div><div class="row"><span>Weap Yaw</span><span id="val-wyaw">0.00</span></div><input id="slider-wyaw" type="range" min="-3.14" max="3.14" step="0.04" value="0" class="slider" /></div>
+      <div><div class="row"><span>Weap Roll</span><span id="val-wr">0.00</span></div><input id="slider-wr" type="range" min="-3.14" max="3.14" step="0.04" value="0" class="slider" /></div>
+      <div><div class="row"><span>Off X</span><span id="val-ox">0.00m</span></div><input id="slider-ox" type="range" min="-0.35" max="0.35" step="0.01" value="0" class="slider" /></div>
+      <div><div class="row"><span>Off Y</span><span id="val-oy">0.00m</span></div><input id="slider-oy" type="range" min="-0.35" max="0.35" step="0.01" value="0" class="slider" /></div>
+      <div><div class="row"><span>Off Z</span><span id="val-oz">0.00m</span></div><input id="slider-oz" type="range" min="-0.35" max="0.35" step="0.01" value="0" class="slider" /></div>
+      <div><div class="row"><span>Off Pitch</span><span id="val-op">0.00</span></div><input id="slider-op" type="range" min="-3.14" max="3.14" step="0.04" value="0" class="slider" /></div>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#7dd3fc;">Custom .GLB / .GLTF Rig</span>
+      <span id="glb-status" style="font-size:10px;color:#94a3b8;">Procedural Rig</span>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <label for="glb-file-input" class="btn cyan" style="text-align:center;cursor:pointer;">Upload .GLB</label>
+      <input id="glb-file-input" type="file" accept=".glb,.gltf" class="hidden" />
+      <button id="glb-clear-btn" class="btn rose hidden">Reset Rig</button>
+    </div>
+    <div id="glb-cal-panel" class="hidden" style="margin-top:8px;padding:8px;border:1px solid #1e293b;border-radius:10px;font-size:10px;">
+      <div class="row" style="margin-bottom:6px;"><strong style="color:#fbbf24;">GLB Limb Offsets</strong><button id="glb-reset-off" class="btn" style="padding:2px 6px;font-size:9px;">Zero</button></div>
+      <div class="grid2">
+        <div><div class="row"><span>R-Drop</span><span id="val-gr-drop">0.00</span></div><input id="sl-gr-drop" type="range" min="-2.2" max="2.2" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>R-Pitch</span><span id="val-gr-pitch">0.00</span></div><input id="sl-gr-pitch" type="range" min="-2.2" max="2.2" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>R-Yaw</span><span id="val-gr-yaw">0.00</span></div><input id="sl-gr-yaw" type="range" min="-2.2" max="2.2" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>R-Elbow</span><span id="val-gr-elb">0.00</span></div><input id="sl-gr-elb" type="range" min="-2.0" max="2.0" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>L-Drop</span><span id="val-gl-drop">0.00</span></div><input id="sl-gl-drop" type="range" min="-2.2" max="2.2" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>L-Pitch</span><span id="val-gl-pitch">0.00</span></div><input id="sl-gl-pitch" type="range" min="-2.2" max="2.2" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>L-Yaw</span><span id="val-gl-yaw">0.00</span></div><input id="sl-gl-yaw" type="range" min="-2.2" max="2.2" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>L-Elbow</span><span id="val-gl-elb">0.00</span></div><input id="sl-gl-elb" type="range" min="-2.0" max="2.0" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>Leg Pitch</span><span id="val-gleg-p">0.00</span></div><input id="sl-gleg-p" type="range" min="-1.5" max="1.5" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>Leg Roll</span><span id="val-gleg-r">0.00</span></div><input id="sl-gleg-r" type="range" min="-0.8" max="0.8" step="0.02" value="0" class="slider" /></div>
+        <div><div class="row"><span>Knee</span><span id="val-gknee">0.00</span></div><input id="sl-gknee" type="range" min="-1.5" max="1.5" step="0.02" value="0" class="slider" /></div>
+        <label style="display:flex;align-items:center;gap:5px;"><input id="glb-invert" type="checkbox" /><span>Flip Pitch</span></label>
+      </div>
+      <button id="glb-map-toggle" class="btn" style="width:100%;margin-top:6px;">Edit Bone Nodes ▾</button>
+      <div id="glb-bone-mapper" class="hidden" style="margin-top:6px;max-height:140px;overflow-y:auto;"></div>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">

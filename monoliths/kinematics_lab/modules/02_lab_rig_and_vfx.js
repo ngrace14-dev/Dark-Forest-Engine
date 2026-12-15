@@ -77,6 +77,7 @@ const LabRig = {
 
     updateVfxAndDebug(dt) {
         if (!this.ctrl) return;
+        LabScene.stepAtmosphere?.(dt);
         const c = this.ctrl.state.combo;
         const wCfg = WEAPON_CONFIGS[this.ctrl.state.weaponType] || WEAPON_CONFIGS.sword_2h;
 

@@ -14,6 +14,10 @@ import {
     createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage,
     attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood
 } from './damage.js';
+import {
+    createGlbRetargetState, attachGltfToRetargetState, clearGlbRetargetState,
+    retargetProceduralPoseToGlb, keepHandOutsideTorso
+} from './glb_retargeter.js';
 
 export function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
@@ -66,6 +70,9 @@ export function createKinematicsController(THREE, opts = {}) {
         encumbranceKg: 14.5,
         encumbrancePct: 100,
         timeScale: opts.timeScale ?? 1.0,
+        weaponOffset: { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 },
+        offhandOffset: { x: 0, y: 0, z: 0, pitch: 0 },
+        glbTarget: opts.glbTarget || createGlbRetargetState(THREE),
         pivotFootSide: 'none',
         pelvisWorldPos: new THREE.Vector3(initX, KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, initZ),
         effectiveHipRest: KINEMATICS_CONSTANTS.REST_HIP_HEIGHT,
@@ -158,6 +165,29 @@ export function createKinematicsController(THREE, opts = {}) {
         getEncumbrance() {
             return { totalKg: state.encumbranceKg, speedPct: state.encumbrancePct, encumbranceMult: state.encumbranceMult };
         },
+        setWeaponOffsets(off = {}) {
+            Object.assign(state.weaponOffset, off);
+            return state.weaponOffset;
+        },
+        setOffhandOffsets(off = {}) {
+            Object.assign(state.offhandOffset, off);
+            return state.offhandOffset;
+        },
+        attachGlbModel(gltf) {
+            if (!state.glbTarget) state.glbTarget = createGlbRetargetState(THREE);
+            if (state.glbTarget.root && opts.scene && state.glbTarget.root.parent !== opts.scene) opts.scene.add(state.glbTarget.root);
+            const map = attachGltfToRetargetState(THREE, state.glbTarget, gltf);
+            rig.pelvis.visible = false;
+            return map;
+        },
+        clearGlbModel() {
+            if (state.glbTarget) clearGlbRetargetState(state.glbTarget);
+            rig.pelvis.visible = true;
+        },
+        setGlbOffsets(off = {}) {
+            if (state.glbTarget?.offsets) Object.assign(state.glbTarget.offsets, off);
+            return state.glbTarget?.offsets;
+        },
         snapTo(x, z, yaw = state.yaw) {
             const y = sampleHeight(x, z);
             const r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -169,7 +199,10 @@ export function createKinematicsController(THREE, opts = {}) {
         },
         triggerAction() {
             const isUnarmed = state.weaponType === 'unarmed';
-            const isBatto = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard';
+            const is1HBlade = state.weaponType === 'sword_1h' || state.weaponType === 'mace_1h' || state.weaponType === 'dagger_1h';
+            const isBatto = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && state.oneHandCarryStyle === 'low_carry';
+            const isTipdown = is1HBlade && state.oneHandCarryStyle === 'ready';
+            const isStone = is1HBlade && state.oneHandCarryStyle === 'stone_stance';
             const isSpear = state.weaponType === 'spear';
             const isXbow = state.weaponType === 'crossbow';
             const isRifle = state.weaponType === 'rifle';
@@ -182,9 +215,9 @@ export function createKinematicsController(THREE, opts = {}) {
             state.crouchEnabled = false;
             const c = state.combo;
             c.active = true; c.time = 0;
-            c.kind = isUnarmed ? 'unarmed_3hit' : (isBatto ? 'batto' : (isSpear ? 'spear_3hit' : (isXbow ? 'crossbow' : (isRifle ? 'rifle' : (isAxe ? 'axe' : 'sword')))));
-            c.duration = isUnarmed ? 1.45 : (isBatto ? 2.05 : (isSpear ? 1.95 : (isXbow ? 2.45 : (isRifle ? 0.72 : 1.88))));
-            c.phase = isUnarmed ? 'jab1' : (isBatto ? 'unlatch' : (isSpear ? 'thrust1' : ((isXbow || isRifle) ? 'raise' : 'init')));
+            c.kind = isUnarmed ? 'unarmed_3hit' : (isBatto ? 'batto' : (isTipdown ? 'tipdown_followup' : (isStone ? 'stone_stance_5phase' : (isSpear ? 'spear_3hit' : (isXbow ? 'crossbow' : (isRifle ? 'rifle' : (isAxe ? 'axe' : 'sword')))))));
+            c.duration = isUnarmed ? 1.45 : (isBatto ? 2.24 : (isTipdown ? 2.48 : (isStone ? 2.42 : (isSpear ? 1.95 : (isXbow ? 2.45 : (isRifle ? 0.72 : 1.88))))));
+            c.phase = isUnarmed ? 'jab1' : (isBatto ? 'unlatch' : (isTipdown ? 'tipdown_coil' : (isStone ? '1_low_coil' : (isSpear ? 'thrust1' : ((isXbow || isRifle) ? 'raise' : 'init')))));
             c.stanceBlend = 1.0; c.stanceTimer = isXbow ? 3.2 : 2.6;
             c.lungeVel = 0; c.impactTriggered = false; c.impactTimer = 0;
             return c.kind;
@@ -345,6 +378,51 @@ export function createKinematicsController(THREE, opts = {}) {
                     const u = kSmoothstep(1.68, combo.duration, t);
                     combo.phase = 'stance'; comboHipDrop = THREE.MathUtils.lerp(-0.12, -0.04, u);
                     comboTorsoPitch = THREE.MathUtils.lerp(0.24, 0.06, u); combo.lungeVel = 0;
+                }
+            } else if (combo.kind === 'tipdown_followup') {
+                const t = combo.time;
+                if (t < 0.36) {
+                    const u = kSmoothstep(0, 0.36, t);
+                    combo.phase = 'tipdown_coil'; comboHipDrop = -0.14 * u; comboYawTorque = -0.34 * u; comboTorsoPitch = 0.14 * u;
+                } else if (t < 0.88) {
+                    const u = kSmoothstep(0.36, 0.88, t);
+                    combo.phase = 'tipdown_launch'; comboHipDrop = THREE.MathUtils.lerp(-0.14, -0.08, u);
+                    comboYawTorque = THREE.MathUtils.lerp(-0.34, 0.36, u); combo.lungeVel = 2.4 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 1.44) {
+                    const u = kSmoothstep(0.88, 1.44, t);
+                    combo.phase = 'tipdown_sweep'; comboHipDrop = -0.12; comboYawTorque = THREE.MathUtils.lerp(0.36, -0.52, u);
+                    comboTorsoPitch = 0.12; combo.lungeVel = 1.15 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 2.04) {
+                    const u = kSmoothstep(1.44, 2.04, t);
+                    combo.phase = 'tipdown_cleave'; comboHipDrop = THREE.MathUtils.lerp(-0.08, -0.20, u);
+                    comboYawTorque = THREE.MathUtils.lerp(-0.52, 0.16, u); comboTorsoPitch = THREE.MathUtils.lerp(-0.14, 0.24, u);
+                    combo.lungeVel = 1.55 * Math.sin(u * Math.PI); combo.trailActive = u > 0.2;
+                } else {
+                    const u = kSmoothstep(2.04, combo.duration, t);
+                    combo.phase = 'tipdown_reset'; comboHipDrop = THREE.MathUtils.lerp(-0.20, 0, u);
+                    comboYawTorque = THREE.MathUtils.lerp(0.16, 0, u); comboTorsoPitch = THREE.MathUtils.lerp(0.24, 0, u); combo.lungeVel = 0;
+                }
+            } else if (combo.kind === 'stone_stance_5phase') {
+                const t = combo.time;
+                if (t < 0.38) {
+                    const u = kSmoothstep(0, 0.38, t);
+                    combo.phase = '1_low_coil'; comboHipDrop = -0.16 * u; comboYawTorque = -0.32 * u; comboTorsoPitch = 0.16 * u;
+                } else if (t < 0.88) {
+                    const u = kSmoothstep(0.38, 0.88, t);
+                    combo.phase = '2_puncture'; comboHipDrop = -0.18; comboYawTorque = 0.28; comboTorsoPitch = 0.20;
+                    combo.lungeVel = 2.4 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 1.42) {
+                    const u = kSmoothstep(0.88, 1.42, t);
+                    combo.phase = '3_stone_breaker'; comboHipDrop = -0.15; comboYawTorque = THREE.MathUtils.lerp(0.36, -0.50, u);
+                    combo.lungeVel = 1.2 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 2.02) {
+                    const u = kSmoothstep(1.42, 2.02, t);
+                    combo.phase = '4_overhead_chop'; comboHipDrop = THREE.MathUtils.lerp(-0.08, -0.22, u);
+                    comboTorsoPitch = THREE.MathUtils.lerp(-0.16, 0.26, u); combo.lungeVel = 1.6 * Math.sin(u * Math.PI); combo.trailActive = u > 0.2;
+                } else {
+                    const u = kSmoothstep(2.02, combo.duration, t);
+                    combo.phase = '5_low_reset'; comboHipDrop = THREE.MathUtils.lerp(-0.22, 0, u);
+                    comboTorsoPitch = THREE.MathUtils.lerp(0.26, 0, u); combo.lungeVel = 0;
                 }
             } else if (combo.kind === 'rifle') {
                 const u = kSmoothstep(0, combo.duration, combo.time), kick = Math.exp(-u * 7.0);
@@ -571,7 +649,7 @@ export function createKinematicsController(THREE, opts = {}) {
         rig.root.updateMatrixWorld(true);
         return { crouchCurve, charFwd, charRight, speed, weaponCfg, inj };
     }
-    function solveArmsAndWeapons(slerpAlpha, { crouchCurve, charFwd, charRight, speed, weaponCfg, inj = 0 }) {
+    function solveArmsAndWeapons(slerpAlpha, { crouchCurve, charFwd, charRight, speed, weaponCfg, inj = 0 }, dtStep = 0.016) {
         const mob = computeMobilityModifiers(state.damage);
         const dmgL = state.damage.limbs;
         const chestWorldPos = new THREE.Vector3(), chestWorldQuat = new THREE.Quaternion();
@@ -714,14 +792,17 @@ export function createKinematicsController(THREE, opts = {}) {
             }
         } else {
             const isStowed1H = !combo.active && state.oneHandCarryStyle === 'back_stowed';
+            const isStoneStance = !combo.active && state.oneHandCarryStyle === 'stone_stance';
             const isLow = state.oneHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
-            const isRelaxedKatana = (state.weaponType === 'sword_1h' || state.weaponType === 'mace_1h') && !isLow && !isStowed1H;
+            const isRelaxedKatana = (state.weaponType === 'sword_1h' || state.weaponType === 'mace_1h' || state.weaponType === 'dagger_1h') && !isLow && !isStowed1H && !isStoneStance;
             const hasScabbard = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && mob.canUseOffHand;
             const lowH = new THREE.Vector3(-0.23, -0.24, 0.04 + Math.sin(state.stridePhase) * 0.035 * moveAmp);
-            const readyH = isRelaxedKatana ? new THREE.Vector3(-0.37, -0.34, -0.02) : (hasScabbard ? new THREE.Vector3(-0.18, -0.04, 0.34) : new THREE.Vector3(-0.18, -0.02, 0.30));
+            const readyH = isStoneStance
+                ? new THREE.Vector3(-0.28, -0.18, 0.24)
+                : (isRelaxedKatana ? new THREE.Vector3(-0.37, -0.34, -0.02) : (hasScabbard ? new THREE.Vector3(-0.18, -0.04, 0.34) : new THREE.Vector3(-0.18, -0.02, 0.30)));
             rHandTarget = (isLow ? lowH.clone().lerp(readyH, stA) : readyH).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            let rPitch = isLow ? THREE.MathUtils.lerp(0.86, -0.45, stA) : (isRelaxedKatana ? 1.92 : -0.45);
-            let rYaw = isLow ? THREE.MathUtils.lerp(-0.22, 0.18, stA) : (isRelaxedKatana ? -0.22 : 0.18);
+            let rPitch = isStoneStance ? 0.55 : (isLow ? THREE.MathUtils.lerp(0.86, -0.45, stA) : (isRelaxedKatana ? 1.92 : -0.45));
+            let rYaw = isStoneStance ? -0.32 : (isLow ? THREE.MathUtils.lerp(-0.22, 0.18, stA) : (isRelaxedKatana ? -0.22 : 0.18));
             let rRoll = isRelaxedKatana && !isLow ? 0.36 : 0.06;
 
             if (state.offHandType === 'shield') lHandTarget = new THREE.Vector3(0.22, -0.04, 0.28).applyQuaternion(chestWorldQuat).add(chestWorldPos);
@@ -782,7 +863,29 @@ export function createKinematicsController(THREE, opts = {}) {
                 }
             }
 
-            if (combo.active && combo.kind !== 'batto') {
+            if (combo.active && (combo.kind === 'tipdown_followup' || combo.kind === 'stone_stance_5phase')) {
+                if (combo.phase === 'tipdown_coil' || combo.phase === '1_low_coil') {
+                    const u = kSmoothstep(0, 0.38, combo.time);
+                    rHandTarget = new THREE.Vector3(THREE.MathUtils.lerp(-0.35, -0.24, u), THREE.MathUtils.lerp(-0.32, -0.20, u), THREE.MathUtils.lerp(-0.02, 0.28, u)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rYaw = THREE.MathUtils.lerp(0.22, -0.36, u); rPitch = THREE.MathUtils.lerp(1.92, 2.25, u); rRoll = THREE.MathUtils.lerp(0.28, -0.22, u);
+                } else if (combo.phase === 'tipdown_launch' || combo.phase === '2_puncture') {
+                    const u = kSmoothstep(0.36, 0.88, combo.time);
+                    rHandTarget = new THREE.Vector3(THREE.MathUtils.lerp(-0.24, 0.28, u), THREE.MathUtils.lerp(-0.20, 0.24, u), THREE.MathUtils.lerp(0.28, 0.48, u)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rYaw = THREE.MathUtils.lerp(-0.36, 0.85, u); rPitch = THREE.MathUtils.lerp(1.78, 0.35, u); rRoll = THREE.MathUtils.lerp(-0.22, 1.15, u);
+                } else if (combo.phase === 'tipdown_sweep' || combo.phase === '3_stone_breaker') {
+                    const u = kSmoothstep(0.88, 1.44, combo.time);
+                    rHandTarget = new THREE.Vector3(THREE.MathUtils.lerp(0.28, -0.42, u), THREE.MathUtils.lerp(0.24, 0.04, u), THREE.MathUtils.lerp(0.48, 0.44, u)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rYaw = THREE.MathUtils.lerp(0.85, -1.15, u); rPitch = 0.12; rRoll = THREE.MathUtils.lerp(1.15, -1.25, u);
+                } else if (combo.phase === 'tipdown_cleave' || combo.phase === '4_overhead_chop') {
+                    const u = kSmoothstep(1.42, 2.04, combo.time), lift = kSmoothstep(0, 0.35, u), slam = kSmoothstep(0.35, 1, u);
+                    rHandTarget = new THREE.Vector3(THREE.MathUtils.lerp(-0.42, -0.10, u), THREE.MathUtils.lerp(0.04, 0.42, lift) - 0.56 * slam, THREE.MathUtils.lerp(0.44, 0.52, slam)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rPitch = THREE.MathUtils.lerp(-0.85, 1.32, slam); rYaw = 0.08; rRoll = 0;
+                } else {
+                    const u = kSmoothstep(2.02, combo.duration, combo.time);
+                    rHandTarget = new THREE.Vector3(-0.10, -0.22, 0.52).lerp(readyH, u).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rYaw = THREE.MathUtils.lerp(0.16, rYaw, u); rPitch = THREE.MathUtils.lerp(1.32, rPitch, u); rRoll = THREE.MathUtils.lerp(0, rRoll, u);
+                }
+            } else if (combo.active && combo.kind !== 'batto') {
                 if (combo.phase === 'init') {
                     rHandTarget = new THREE.Vector3(-0.26, -0.22, -0.06).applyQuaternion(chestWorldQuat).add(chestWorldPos);
                     rPitch = 0.92; rYaw = -0.35 * kSmoothstep(0, 0.28, combo.time);
@@ -837,8 +940,47 @@ export function createKinematicsController(THREE, opts = {}) {
                 rig.oneHandWeaponRoot.position.copy(rHandTarget); rig.oneHandWeaponRoot.quaternion.copy(rQ);
             }
         }
+        keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.26);
+        keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.26);
         if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
         if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+
+        const wOff = state.weaponOffset;
+        const oOff = state.offhandOffset;
+        const wOffWorld = new THREE.Vector3(wOff.x, wOff.y, wOff.z).applyQuaternion(chestWorldQuat);
+        const oOffWorld = new THREE.Vector3(oOff.x, oOff.y, oOff.z).applyQuaternion(chestWorldQuat);
+        const wOffQ = new THREE.Quaternion()
+            .multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, wOff.yaw))
+            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, wOff.pitch))
+            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, wOff.roll));
+        const oOffQ = new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, oOff.pitch);
+
+        if (state.glbTarget?.active) {
+            const retRes = retargetProceduralPoseToGlb(THREE, state.glbTarget, rig, state, {
+                dt: dtStep,
+                isMoving: speed > 0.12,
+                isRunning: state.runBlend > 0.5
+            });
+            if (retRes?.activeRHandWorld && !weaponCfg.isTwoHand && state.oneHandCarryStyle !== 'back_stowed') {
+                rig.oneHandWeaponRoot.position.copy(retRes.activeRHandWorld);
+            }
+            if (retRes?.activeLHandWorld && rig.offHandRoot.visible && state.oneHandCarryStyle !== 'back_stowed') {
+                rig.offHandRoot.position.copy(retRes.activeLHandWorld);
+            }
+        }
+
+        if (rig.twoHandWeaponRoot.visible) {
+            rig.twoHandWeaponRoot.position.add(wOffWorld);
+            rig.twoHandWeaponRoot.quaternion.multiply(wOffQ);
+        }
+        if (rig.oneHandWeaponRoot.visible) {
+            rig.oneHandWeaponRoot.position.add(wOffWorld);
+            rig.oneHandWeaponRoot.quaternion.multiply(wOffQ);
+        }
+        if (rig.offHandRoot.visible) {
+            rig.offHandRoot.position.add(oOffWorld);
+            rig.offHandRoot.quaternion.multiply(oOffQ);
+        }
     }
     ctrl.stepFromInput = function stepFromInput(dt, { fwdInput = 0, rightInput = 0, turnInput = 0, cameraYaw = null, isRunning = false } = {}) {
         const clampedDt = kClamp(dt * (state.timeScale || 1.0), 0.0005, 0.075);
@@ -868,7 +1010,7 @@ export function createKinematicsController(THREE, opts = {}) {
         }
 
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput, rightInput, turnInput, cameraYaw, isRunning: runActive });
-        solveArmsAndWeapons(slerpAlpha, res);
+        solveArmsAndWeapons(slerpAlpha, res, clampedDt);
         return ctrl.getTelemetry();
     };
 
@@ -894,7 +1036,7 @@ export function createKinematicsController(THREE, opts = {}) {
             externalPos,
             externalYaw: yaw
         });
-        solveArmsAndWeapons(slerpAlpha, res);
+        solveArmsAndWeapons(slerpAlpha, res, clampedDt);
         return ctrl.getTelemetry();
     };
 

@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: d10898963fbff016
+STATE_SIGNATURE: 48c32c2f5d7994ff
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93662..L99091 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L99093..L109826 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L109828..L111348 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L111350..L111575 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L111577..L111791 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L111793..L111853 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L111855..L112238 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L112240..L112487 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L112489..L112742 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L112744..L113151 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L113153..L113428 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L113430..L113587 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L113589..L114710 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L114712..L115751 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L115753..L116157 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93662..L99675 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L99677..L110410 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L110412..L111932 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L111934..L112159 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L112161..L112375 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L112377..L112437 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L112439..L112822 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L112824..L113071 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L113073..L113326 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L113328..L113735 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L113737..L114012 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L114014..L114171 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L114173..L115294 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L115296..L116335 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L116337..L116741 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -96859,18 +96859,60 @@ const MotionRegistry = {
 
 
 
+const _studioBumpCache = new Map();
+
+function createStudioBumpTexture(THREE, type = 'cloth') {
+    if (!THREE || typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+    if (_studioBumpCache.has(type)) return _studioBumpCache.get(type);
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext?.('2d');
+    if (ctx?.fillRect) {
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, 256, 256);
+        if (type === 'cloth') {
+            for (let y = 0; y < 256; y += 3) {
+                ctx.fillStyle = y % 6 === 0 ? '#969696' : '#6c6c6c';
+                ctx.fillRect(0, y, 256, 1.5);
+            }
+            for (let x = 0; x < 256; x += 4) {
+                ctx.fillStyle = 'rgba(255,255,255,0.08)';
+                ctx.fillRect(x, 0, 1, 256);
+            }
+        } else if (type === 'armor') {
+            for (let y = 0; y < 256; y += 32) {
+                ctx.fillStyle = '#505050'; ctx.fillRect(0, y, 256, 3);
+                ctx.fillStyle = '#a8a8a8'; ctx.fillRect(0, y + 3, 256, 2);
+            }
+        } else if (type === 'floor' && typeof ctx.strokeRect === 'function') {
+            ctx.strokeStyle = '#383838'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 252, 252);
+            ctx.strokeStyle = '#9a9a9a'; ctx.lineWidth = 2; ctx.strokeRect(6, 6, 244, 244);
+        }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+    if (type === 'cloth') tex.repeat.set(3, 3);
+    else if (type === 'floor') tex.repeat.set(24, 24);
+    tex.needsUpdate = true;
+    _studioBumpCache.set(type, tex);
+    return tex;
+}
+
 function buildStudioMaterials(THREE, palette = {}) {
-    const primary = new THREE.MeshStandardMaterial({ color: palette.primary ?? palette.tunic ?? 0x33656c, roughness: 0.45, metalness: 0.22 });
-    const dark = new THREE.MeshStandardMaterial({ color: palette.dark ?? palette.pants ?? 0x1e293b, roughness: 0.42, metalness: 0.38 });
-    const trim = new THREE.MeshStandardMaterial({ color: palette.trim ?? palette.gold ?? 0xd97706, roughness: 0.32, metalness: 0.72 });
+    const clothBump = createStudioBumpTexture(THREE, 'cloth');
+    const armorBump = createStudioBumpTexture(THREE, 'armor');
+    const primary = new THREE.MeshStandardMaterial({ color: palette.primary ?? palette.tunic ?? 0x33656c, roughness: 0.42, metalness: 0.28, bumpMap: armorBump || null, bumpScale: 0.015 });
+    const dark = new THREE.MeshStandardMaterial({ color: palette.dark ?? palette.pants ?? 0x1e293b, roughness: 0.36, metalness: 0.46 });
+    const trim = new THREE.MeshStandardMaterial({ color: palette.trim ?? palette.gold ?? 0xd97706, roughness: 0.28, metalness: 0.78 });
     const skin = new THREE.MeshStandardMaterial({ color: palette.skin ?? 0xd6b49c, roughness: 0.58, metalness: 0.04 });
     const leather = new THREE.MeshStandardMaterial({ color: palette.leather ?? palette.wood ?? 0x78350f, roughness: 0.65, metalness: 0.1 });
-    const steel = new THREE.MeshStandardMaterial({ color: palette.steel ?? 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+    const steel = new THREE.MeshStandardMaterial({ color: palette.steel ?? 0xe2e8f0, roughness: 0.18, metalness: 0.92 });
+    const hamon = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.10, metalness: 0.98, emissive: 0x38bdf8, emissiveIntensity: 0.16 });
     const scabbard = new THREE.MeshStandardMaterial({ color: palette.scabbard ?? 0x0f172a, roughness: 0.35, metalness: 0.45 });
-    const eyeGlow = new THREE.MeshStandardMaterial({ color: palette.eyeGlow ?? 0x38bdf8, emissive: palette.eyeGlow ?? 0x38bdf8, emissiveIntensity: 1.4, roughness: 0.2 });
-    const cloth = new THREE.MeshStandardMaterial({ color: palette.cloth ?? 0x0f172a, roughness: 0.72, metalness: 0.08 });
+    const eyeGlow = new THREE.MeshBasicMaterial({ color: palette.eyeGlow ?? 0x38bdf8 });
+    const cloth = new THREE.MeshStandardMaterial({ color: palette.cloth ?? 0x0f172a, roughness: 0.74, metalness: 0.06, bumpMap: clothBump || null, bumpScale: 0.02 });
     return {
-        primary, dark, trim, skin, leather, steel, scabbard, eyeGlow, cloth,
+        primary, dark, trim, skin, leather, steel, hamon, scabbard, eyeGlow, cloth,
         tunic: primary, pants: dark, boot: leather, helm: dark, wood: leather, gold: trim
     };
 }
@@ -96919,12 +96961,20 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         seg.add(ribbon); sashParent.add(seg); rig.sashSegs.push(seg); sashParent = seg;
     }
 
+    const tassetGroups = [];
     [-1, 1].forEach((side) => {
-        const tasset = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.148, 0.155), mats.primary);
-        tasset.position.set(side * 0.176, -0.025, 0); tasset.rotation.z = side * -0.16;
-        const tassetTrim = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.022, 0.16), mats.trim);
-        tassetTrim.position.set(side * 0.184, -0.092, 0); tassetTrim.rotation.z = side * -0.16;
-        rig.pelvis.add(tasset, tassetTrim);
+        const tg = new THREE.Group();
+        tg.position.set(side * 0.165, 0.01, 0);
+        tg.rotation.z = side * -0.14;
+        for (let tier = 0; tier < 3; tier++) {
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.056, 0.195 - tier * 0.01), tier % 2 === 0 ? mats.primary : mats.dark);
+            plate.position.set(side * tier * 0.008, -0.036 - tier * 0.058, 0);
+            const lace = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.012, 0.198 - tier * 0.01), mats.trim);
+            lace.position.set(side * tier * 0.008, -0.064 - tier * 0.058, 0);
+            tg.add(plate, lace);
+        }
+        rig.pelvis.add(tg);
+        tassetGroups.push(tg);
     });
 
     rig.spine.position.set(0, 0.07, 0);
@@ -96989,7 +97039,9 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     });
     const noseBridge = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.032, 0.022), mats.skin);
     noseBridge.position.set(0, 0.082, 0.110);
-    rig.head.add(noseBridge);
+    const menpoMask = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.082, 0.072, 14, 1, false, -Math.PI * 0.45, Math.PI * 0.9), mats.dark);
+    menpoMask.position.set(0, 0.052, 0.012);
+    rig.head.add(noseBridge, menpoMask);
 
     const strawHatGroup = new THREE.Group();
     const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.125, 20), mats.leather);
@@ -97035,6 +97087,7 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     rig.gearMeshes = {
         helmCap, neckGuard, headband, browPlate, strawHatGroup, ashHoodGroup,
         chestPlate, chestCrest, dustcoatTails, thiefPackGroup, traderPackGroup,
+        tassets: tassetGroups,
         legPlates: []
     };
 
@@ -97085,9 +97138,19 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         rig.chest.add(shoulder);
         const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.070, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65), mats.dark);
         pauldron.rotation.z = sign * -0.35;
+        const sodeGroup = new THREE.Group();
+        sodeGroup.position.set(sign * 0.052, -0.008, 0);
+        sodeGroup.rotation.z = sign * -0.22;
+        for (let t = 0; t < 3; t++) {
+            const sPlate = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.044, 0.135), t === 1 ? mats.primary : mats.dark);
+            sPlate.position.set(sign * t * 0.006, -t * 0.042, 0);
+            const sTrim = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.010, 0.138), mats.trim);
+            sTrim.position.set(sign * t * 0.006, -0.020 - t * 0.042, 0);
+            sodeGroup.add(sPlate, sTrim);
+        }
         const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.042, ARM_L1, 10), mats.primary);
         upper.position.y = -ARM_L1 * 0.5;
-        shoulder.add(pauldron, upper);
+        shoulder.add(pauldron, sodeGroup, upper);
         const elbow = new THREE.Group();
         elbow.position.set(0, -ARM_L1, 0);
         shoulder.add(elbow);
@@ -97190,13 +97253,21 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.twoHandWeaponRoot.add(rifle);
     rig.twoHandMeshes.rifle = rifle;
     const sword1h = new THREE.Group();
-    const s1Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.18, 8), mats.wood);
-    s1Hilt.rotation.x = Math.PI / 2;
-    const s1Guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.024), mats.gold);
-    s1Guard.position.z = 0.08;
-    const s1Blade = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.01, 0.72), mats.steel);
-    s1Blade.position.z = 0.45;
-    sword1h.add(s1Hilt, s1Guard, s1Blade);
+    const s1Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.24, 10), mats.leather);
+    s1Hilt.rotation.x = Math.PI / 2; s1Hilt.position.z = -0.02;
+    const s1Pommel = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.022, 10), mats.trim);
+    s1Pommel.rotation.x = Math.PI / 2; s1Pommel.position.z = -0.145;
+    const s1Guard = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.014, 16), mats.trim);
+    s1Guard.rotation.x = Math.PI / 2; s1Guard.position.z = 0.102;
+    const s1Habaki = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.028, 0.030), mats.trim);
+    s1Habaki.position.z = 0.122;
+    const s1Back = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.024, 0.78), mats.steel);
+    s1Back.position.set(0, 0.004, 0.52);
+    const s1Edge = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.012, 0.78), mats.hamon || mats.steel);
+    s1Edge.position.set(0, -0.011, 0.52);
+    const s1Kissaki = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.072, 4), mats.hamon || mats.steel);
+    s1Kissaki.rotation.x = Math.PI / 2; s1Kissaki.position.set(0, -0.002, 0.94);
+    sword1h.add(s1Hilt, s1Pommel, s1Guard, s1Habaki, s1Back, s1Edge, s1Kissaki);
     rig.oneHandWeaponRoot.add(sword1h);
     rig.oneHandMeshes.sword_1h = sword1h;
 
@@ -97318,6 +97389,7 @@ function applyKenshiGearSlots(rig, state) {
         if (gm.dustcoatTails) gm.dustcoatTails.visible = chest === 'dustcoat';
         if (gm.thiefPackGroup) gm.thiefPackGroup.visible = pack === 'thief';
         if (gm.traderPackGroup) gm.traderPackGroup.visible = pack === 'trader';
+        if (Array.isArray(gm.tassets)) gm.tassets.forEach((t) => { t.visible = chest === 'plate'; });
         if (Array.isArray(gm.legPlates)) gm.legPlates.forEach((p) => { p.visible = legs === 'plated'; });
     }
     const wCfg = WEAPON_CONFIGS[state?.weaponType] || WEAPON_CONFIGS.sword_2h;
@@ -97945,11 +98017,385 @@ const DamageRegistry = {
     SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers,
     severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood
 };
+// -- kinematics/glb_retargeter.js --
+// ============================================================================
+// Dark Forest Engine - Custom .GLB / .GLTF Humanoid Bone Retargeter & IK Sync
+// File: src/render_core/kinematics/glb_retargeter.js
+// ============================================================================
+
+function keepHandOutsideTorso(handWorld, hipCenterWorld, minRadius = 0.26) {
+    if (!handWorld || !hipCenterWorld) return handWorld;
+    const dx = handWorld.x - hipCenterWorld.x;
+    const dz = handWorld.z - hipCenterWorld.z;
+    const radialSq = dx * dx + dz * dz;
+    if (radialSq < minRadius * minRadius && handWorld.y < hipCenterWorld.y + 0.35 && handWorld.y > hipCenterWorld.y - 0.38) {
+        const r = Math.sqrt(Math.max(1e-6, radialSq));
+        const scale = minRadius / r;
+        handWorld.x = hipCenterWorld.x + dx * scale;
+        handWorld.z = hipCenterWorld.z + dz * scale;
+    }
+    return handWorld;
+}
+
+function createGlbRetargetState(THREE) {
+    return {
+        root: THREE ? new THREE.Group() : null,
+        model: null,
+        mixer: null,
+        actions: [],
+        bones: null,
+        bindPose: null,
+        bindAxes: null,
+        allBoneList: [],
+        hasEmbeddedAnim: false,
+        active: false,
+        offsets: {
+            rArmDrop: 0, rArmPitch: 0, rArmYaw: 0, rElbow: 0,
+            lArmDrop: 0, lArmPitch: 0, lArmYaw: 0, lElbow: 0,
+            legPitch: 0, legRoll: 0, knee: 0, invertPitch: false
+        }
+    };
+}
+
+function applyAdditiveBoneEuler(THREE, bone, bindQuat, rx, ry, rz) {
+    if (!THREE || !bone || !bindQuat) return;
+    const addQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'));
+    bone.quaternion.copy(bindQuat).multiply(addQ).normalize();
+}
+
+function applyLimbAngles(THREE, bone, bindQuat, axes, pitchAngle, rollAngle = 0, yawAngle = 0) {
+    if (!THREE || !bone || !bindQuat) return;
+    const pitchAxis = axes?.pitch || new THREE.Vector3(1, 0, 0);
+    const rollAxis = axes?.roll || new THREE.Vector3(0, 0, 1);
+    const yawAxis = axes?.yaw || new THREE.Vector3(0, 1, 0);
+    const qPitch = new THREE.Quaternion().setFromAxisAngle(pitchAxis, pitchAngle);
+    const qRoll = new THREE.Quaternion().setFromAxisAngle(rollAxis, rollAngle);
+    const qYaw = new THREE.Quaternion().setFromAxisAngle(yawAxis, yawAngle);
+    bone.quaternion.copy(qPitch).multiply(qRoll).multiply(qYaw).multiply(bindQuat).normalize();
+}
+
+function buildBindDataFromMapped(THREE, model, mapped, totalBones) {
+    if (!THREE || !model || !mapped) return null;
+    model.updateMatrixWorld(true);
+    const bindPose = {};
+    Object.entries(mapped).forEach(([slot, bone]) => {
+        if (bone) {
+            bindPose[slot] = { quat: bone.quaternion.clone(), pos: bone.position.clone() };
+        }
+    });
+
+    const bindAxes = {};
+    const _pA = new THREE.Vector3(), _pB = new THREE.Vector3(), _invParentQ = new THREE.Quaternion();
+    const rightWorld = new THREE.Vector3(1, 0, 0);
+    const fwdWorld = new THREE.Vector3(0, 0, 1);
+
+    const computeLimbLocalAxes = (slot, bone, childBone) => {
+        if (!bone || !bone.parent) return;
+        bone.getWorldPosition(_pA);
+        const downWorld = new THREE.Vector3(0, -1, 0);
+        if (childBone) {
+            childBone.getWorldPosition(_pB);
+            if (_pB.distanceToSquared(_pA) > 1e-6) downWorld.subVectors(_pB, _pA).normalize();
+        }
+        const restAbductAngle = Math.acos(THREE.MathUtils.clamp(-downWorld.y, -1, 1));
+        const pitchAxisWorld = new THREE.Vector3().crossVectors(downWorld, fwdWorld);
+        if (pitchAxisWorld.lengthSq() < 1e-5) pitchAxisWorld.copy(rightWorld);
+        pitchAxisWorld.normalize();
+
+        const rollAxisWorld = new THREE.Vector3().crossVectors(rightWorld, downWorld);
+        if (rollAxisWorld.lengthSq() < 1e-5) rollAxisWorld.copy(fwdWorld);
+        rollAxisWorld.normalize();
+
+        bone.parent.getWorldQuaternion(_invParentQ).invert();
+        bindAxes[slot] = {
+            pitch: pitchAxisWorld.clone().applyQuaternion(_invParentQ).normalize(),
+            roll: rollAxisWorld.clone().applyQuaternion(_invParentQ).normalize(),
+            yaw: downWorld.clone().applyQuaternion(_invParentQ).normalize(),
+            restAbductAngle
+        };
+    };
+
+    computeLimbLocalAxes('lUpLeg', mapped.lUpLeg, mapped.lLeg);
+    computeLimbLocalAxes('lLeg', mapped.lLeg, mapped.lFoot);
+    computeLimbLocalAxes('rUpLeg', mapped.rUpLeg, mapped.rLeg);
+    computeLimbLocalAxes('rLeg', mapped.rLeg, mapped.rFoot);
+    computeLimbLocalAxes('lUpperArm', mapped.lUpperArm, mapped.lForeArm);
+    computeLimbLocalAxes('lForeArm', mapped.lForeArm, mapped.lHand);
+    computeLimbLocalAxes('rUpperArm', mapped.rUpperArm, mapped.rForeArm);
+    computeLimbLocalAxes('rForeArm', mapped.rForeArm, mapped.rHand);
+
+    return Object.keys(bindPose).length >= 2 ? { mapped, bindPose, bindAxes, totalBones } : null;
+}
+
+function mapHumanoidBones(THREE, model, glbState = null) {
+    if (!THREE || !model) return null;
+    const boneList = [];
+    model.traverse((node) => { if (node.isBone) boneList.push(node); });
+    if (boneList.length === 0) {
+        model.traverse((node) => {
+            if (node.isSkinnedMesh && node.skeleton && Array.isArray(node.skeleton.bones)) {
+                node.skeleton.bones.forEach((b) => { if (!boneList.includes(b)) boneList.push(b); });
+            }
+        });
+    }
+    if (glbState) glbState.allBoneList = boneList;
+    if (boneList.length === 0) return null;
+
+    model.updateMatrixWorld(true);
+    const findBone = (patterns) => {
+        for (const pat of patterns) {
+            const hit = boneList.find((b) => pat.test(b.name));
+            if (hit) return hit;
+        }
+        return null;
+    };
+
+    const mapped = {
+        hips: findBone([/hip/i, /pelvis/i, /root.*hip/i]),
+        spine: findBone([/spine0?1$/i, /waist/i, /abdomen/i, /spine$/i]),
+        chest: findBone([/spine0?2$/i, /spine0?3$/i, /chest/i, /thorax/i]),
+        neck: findBone([/neck/i]),
+        head: findBone([/head$/i, /head_/i, /head/i]),
+        lShoulder: findBone([/(^|[_.\s-])l[_.\s-]*(clavicle|shoulder)/i, /left.*(clavicle|shoulder)/i, /(clavicle|shoulder)[_.\s-]*l$/i]),
+        lUpperArm: findBone([/(^|[_.\s-])l[_.\s-]*(upperarm|arm|humerus)/i, /left.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*l$/i]),
+        lForeArm: findBone([/(^|[_.\s-])l[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /left.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*l$/i]),
+        lHand: findBone([/(^|[_.\s-])l[_.\s-]*hand$/i, /left.*hand$/i, /hand[_.\s-]*l$/i]),
+        rShoulder: findBone([/(^|[_.\s-])r[_.\s-]*(clavicle|shoulder)/i, /right.*(clavicle|shoulder)/i, /(clavicle|shoulder)[_.\s-]*r$/i]),
+        rUpperArm: findBone([/(^|[_.\s-])r[_.\s-]*(upperarm|arm|humerus)/i, /right.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*r$/i]),
+        rForeArm: findBone([/(^|[_.\s-])r[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /right.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*r$/i]),
+        rHand: findBone([/(^|[_.\s-])r[_.\s-]*hand$/i, /right.*hand$/i, /hand[_.\s-]*r$/i]),
+        lUpLeg: findBone([/left.*(thigh|upleg|femur)/i, /(^|[_.\s-])l[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*l$/i]),
+        lLeg: findBone([/left.*(calf|shin|tibia)/i, /left(?<!up)leg$/i, /mixamorig.*leftleg$/i, /(^|[_.\s-])l[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])l[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*l$/i]),
+        lFoot: findBone([/left.*foot$/i, /(^|[_.\s-])l[_.\s-]*foot$/i, /foot[_.\s-]*l$/i]),
+        rUpLeg: findBone([/right.*(thigh|upleg|femur)/i, /(^|[_.\s-])r[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*r$/i]),
+        rLeg: findBone([/right.*(calf|shin|tibia)/i, /right(?<!up)leg$/i, /mixamorig.*rightleg$/i, /(^|[_.\s-])r[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])r[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*r$/i]),
+        rFoot: findBone([/right.*foot$/i, /(^|[_.\s-])r[_.\s-]*foot$/i, /foot[_.\s-]*r$/i])
+    };
+
+    if (mapped.lLeg && (mapped.lLeg === mapped.lUpLeg || mapped.lLeg === mapped.hips || /upleg|thigh|hip/i.test(mapped.lLeg.name))) mapped.lLeg = null;
+    if (mapped.rLeg && (mapped.rLeg === mapped.rUpLeg || mapped.rLeg === mapped.hips || /upleg|thigh|hip/i.test(mapped.rLeg.name))) mapped.rLeg = null;
+    if (mapped.spine && mapped.chest && mapped.spine === mapped.chest) mapped.chest = null;
+
+    const getWorldX = (bone) => { const v = new THREE.Vector3(); bone.getWorldPosition(v); return v.x; };
+    const firstBoneChild = (bone) => bone && bone.children.find((c) => boneList.includes(c));
+
+    if (!mapped.hips) mapped.hips = boneList.find((b) => b.children.filter((c) => boneList.includes(c)).length >= 3) || null;
+    if (mapped.hips) {
+        const hipChildren = mapped.hips.children.filter((c) => boneList.includes(c));
+        if (hipChildren.length >= 3) {
+            const sorted = [...hipChildren].sort((a, b) => getWorldX(a) - getWorldX(b));
+            if (!mapped.rUpLeg) mapped.rUpLeg = sorted[0];
+            if (!mapped.spine) mapped.spine = sorted[1];
+            if (!mapped.lUpLeg) mapped.lUpLeg = sorted[sorted.length - 1];
+        }
+        if (mapped.rUpLeg && !mapped.rLeg) mapped.rLeg = firstBoneChild(mapped.rUpLeg);
+        if (mapped.rLeg && !mapped.rFoot) mapped.rFoot = firstBoneChild(mapped.rLeg);
+        if (mapped.lUpLeg && !mapped.lLeg) mapped.lLeg = firstBoneChild(mapped.lUpLeg);
+        if (mapped.lLeg && !mapped.lFoot) mapped.lFoot = firstBoneChild(mapped.lLeg);
+
+        let curSpine = mapped.spine;
+        for (let i = 0; i < 5 && curSpine; i++) {
+            const spChildren = curSpine.children.filter((c) => boneList.includes(c));
+            if (spChildren.length >= 3) {
+                if (!mapped.chest) mapped.chest = curSpine;
+                const sArms = [...spChildren].sort((a, b) => getWorldX(a) - getWorldX(b));
+                const rBranch = sArms[0], neckBranch = sArms[Math.floor(sArms.length / 2)], lBranch = sArms[sArms.length - 1];
+                if (!mapped.neck) mapped.neck = neckBranch;
+                if (!mapped.head) mapped.head = firstBoneChild(mapped.neck) || mapped.neck;
+                const rSub = firstBoneChild(rBranch), rSub2 = firstBoneChild(rSub);
+                if (!mapped.rUpperArm) mapped.rUpperArm = rSub2 ? rSub : rBranch;
+                if (!mapped.rForeArm) mapped.rForeArm = firstBoneChild(mapped.rUpperArm);
+                if (!mapped.rHand) mapped.rHand = firstBoneChild(mapped.rForeArm);
+                const lSub = firstBoneChild(lBranch), lSub2 = firstBoneChild(lSub);
+                if (!mapped.lUpperArm) mapped.lUpperArm = lSub2 ? lSub : lBranch;
+                if (!mapped.lForeArm) mapped.lForeArm = firstBoneChild(mapped.lUpperArm);
+                if (!mapped.lHand) mapped.lHand = firstBoneChild(mapped.lForeArm);
+                break;
+            }
+            curSpine = spChildren[0];
+        }
+    }
+    return buildBindDataFromMapped(THREE, model, mapped, boneList.length);
+}
+
+function clearGlbRetargetState(glbState) {
+    if (!glbState) return;
+    while (glbState.root && glbState.root.children.length > 0) {
+        glbState.root.remove(glbState.root.children[0]);
+    }
+    if (glbState.mixer) {
+        glbState.mixer.stopAllAction();
+        glbState.mixer = null;
+    }
+    glbState.model = null;
+    glbState.bones = null;
+    glbState.bindPose = null;
+    glbState.bindAxes = null;
+    glbState.allBoneList = [];
+    glbState.hasEmbeddedAnim = false;
+    glbState.active = false;
+}
+
+function attachGltfToRetargetState(THREE, glbState, gltf) {
+    if (!THREE || !glbState || !gltf?.scene) return null;
+    clearGlbRetargetState(glbState);
+    const model = gltf.scene;
+    model.traverse((node) => {
+        if (node.isMesh) {
+            node.castShadow = true;
+            node.receiveShadow = true;
+            node.frustumCulled = false;
+        }
+    });
+    if (glbState.root) glbState.root.add(model);
+    glbState.model = model;
+    glbState.active = true;
+
+    const rigMap = mapHumanoidBones(THREE, model, glbState);
+    glbState.bones = rigMap ? rigMap.mapped : null;
+    glbState.bindPose = rigMap ? rigMap.bindPose : null;
+    glbState.bindAxes = rigMap ? rigMap.bindAxes : null;
+
+    model.scale.setScalar(1.0);
+    model.position.set(0, 0, 0);
+    model.updateMatrixWorld(true);
+
+    let rawHeight = 0;
+    if (glbState.bones?.head && (glbState.bones.lFoot || glbState.bones.rFoot)) {
+        const headPos = new THREE.Vector3(), footPos = new THREE.Vector3();
+        glbState.bones.head.getWorldPosition(headPos);
+        (glbState.bones.lFoot || glbState.bones.rFoot).getWorldPosition(footPos);
+        const span = Math.abs(headPos.y - footPos.y);
+        if (span > 0.001) rawHeight = span / 0.88;
+    }
+    if (rawHeight <= 0.001) {
+        const box = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        rawHeight = size.y > 0.001 ? size.y : Math.max(size.x, size.y, size.z);
+    }
+    const scaleFactor = rawHeight > 0.0001 ? THREE.MathUtils.clamp(1.72 / rawHeight, 0.001, 50.0) : 1.0;
+    model.scale.setScalar(scaleFactor);
+    model.updateMatrixWorld(true);
+
+    if (glbState.bones && (glbState.bones.lFoot || glbState.bones.rFoot)) {
+        const lF = new THREE.Vector3(), rF = new THREE.Vector3(), hipP = new THREE.Vector3();
+        if (glbState.bones.lFoot) glbState.bones.lFoot.getWorldPosition(lF);
+        if (glbState.bones.rFoot) glbState.bones.rFoot.getWorldPosition(rF);
+        if (glbState.bones.hips) glbState.bones.hips.getWorldPosition(hipP);
+        const minFootY = (glbState.bones.lFoot && glbState.bones.rFoot) ? Math.min(lF.y, rF.y) : (glbState.bones.lFoot ? lF.y : rF.y);
+        model.position.set(-hipP.x, -minFootY + 0.055, -hipP.z);
+    } else {
+        const scaledBox = new THREE.Box3().setFromObject(model);
+        const scaledCenter = new THREE.Vector3();
+        scaledBox.getCenter(scaledCenter);
+        model.position.set(-scaledCenter.x, -scaledBox.min.y, -scaledCenter.z);
+    }
+
+    if (glbState.bones?.lUpperArm && glbState.bones?.rUpperArm) {
+        model.updateMatrixWorld(true);
+        const lPos = new THREE.Vector3(), rPos = new THREE.Vector3();
+        glbState.bones.lUpperArm.getWorldPosition(lPos);
+        glbState.bones.rUpperArm.getWorldPosition(rPos);
+        if (lPos.x < rPos.x) {
+            model.rotation.y += Math.PI;
+            model.position.x = -model.position.x;
+            model.position.z = -model.position.z;
+        }
+    }
+
+    const validClip = gltf.animations && gltf.animations.find((c) => c.duration > 0.15 && c.tracks.length > 0);
+    if (!glbState.bones && validClip && THREE.AnimationMixer) {
+        glbState.hasEmbeddedAnim = true;
+        glbState.mixer = new THREE.AnimationMixer(model);
+        glbState.actions = [glbState.mixer.clipAction(validClip)];
+        glbState.actions[0].play();
+    } else {
+        glbState.hasEmbeddedAnim = false;
+    }
+    return rigMap;
+}
+
+function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = {}) {
+    if (!THREE || !glbState?.active || !glbState.model) return null;
+    if (glbState.root) {
+        glbState.root.position.set(rig.pelvis.position.x, rig.pelvis.position.y - 0.84, rig.pelvis.position.z);
+        glbState.root.rotation.set(rig.pelvis.rotation.x, rig.pelvis.rotation.y, rig.pelvis.rotation.z * 1.35);
+    }
+    if (glbState.mixer && opts.dt) glbState.mixer.update(opts.dt);
+    if (glbState.hasEmbeddedAnim || !glbState.bones || !glbState.bindPose) return null;
+
+    const b = glbState.bones, bp = glbState.bindPose, ax = glbState.bindAxes, off = glbState.offsets;
+    const pSign = off.invertPitch ? -1 : 1;
+    const isMoving = Boolean(opts.isMoving);
+    const isRunning = Boolean(opts.isRunning);
+    const phase = state.stridePhase || 0;
+
+    const hasBothSpineChest = Boolean(b.spine && b.chest);
+    const spineShare = hasBothSpineChest ? 0.52 : 0.95;
+    const chestShare = hasBothSpineChest ? 0.62 : 0.0;
+    const breathPitch = Math.sin(phase * 1.1) * 0.035;
+    const hipCounterRoll = isMoving ? -Math.cos(phase) * 0.065 : 0;
+
+    applyAdditiveBoneEuler(THREE, b.spine, bp.spine?.quat, (rig.spine.rotation.x + breathPitch) * spineShare / 0.45, rig.spine.rotation.y * spineShare / 0.45, hipCounterRoll * 0.6);
+    if (hasBothSpineChest) applyAdditiveBoneEuler(THREE, b.chest, bp.chest?.quat, (rig.chest.rotation.x + breathPitch) * chestShare / 0.55, rig.chest.rotation.y * chestShare / 0.55, hipCounterRoll * 0.4);
+    if (b.neck) applyAdditiveBoneEuler(THREE, b.neck, bp.neck?.quat, rig.head.rotation.x * 0.42, rig.head.rotation.y * 0.42, -hipCounterRoll * 0.4);
+    applyAdditiveBoneEuler(THREE, b.head, bp.head?.quat, rig.head.rotation.x * 0.68, rig.head.rotation.y * 0.68, -hipCounterRoll * 0.5);
+
+    const rClavYaw = isMoving ? -Math.sin(phase) * 0.08 : 0;
+    const lClavYaw = isMoving ? Math.sin(phase) * 0.08 : 0;
+    if (b.rShoulder) applyAdditiveBoneEuler(THREE, b.rShoulder, bp.rShoulder?.quat, 0, rClavYaw, -0.04);
+    if (b.lShoulder) applyAdditiveBoneEuler(THREE, b.lShoulder, bp.lShoulder?.quat, 0, lClavYaw, 0.04);
+
+    const lHipPitch = THREE.MathUtils.clamp(pSign * (rig.lHip?.rotation.x || 0) + off.legPitch, -1.65, 1.65);
+    const lKneePitch = THREE.MathUtils.clamp((rig.lShin?.rotation.x || 0) + off.knee, -1.2, 2.0);
+    const rHipPitch = THREE.MathUtils.clamp(pSign * (rig.rHip?.rotation.x || 0) + off.legPitch, -1.65, 1.65);
+    const rKneePitch = THREE.MathUtils.clamp((rig.rShin?.rotation.x || 0) + off.knee, -1.2, 2.0);
+
+    applyLimbAngles(THREE, b.lUpLeg, bp.lUpLeg?.quat, ax?.lUpLeg, lHipPitch, 0.03 + off.legRoll, 0);
+    applyLimbAngles(THREE, b.lLeg, bp.lLeg?.quat, ax?.lLeg, lKneePitch, 0, 0);
+    applyLimbAngles(THREE, b.rUpLeg, bp.rUpLeg?.quat, ax?.rUpLeg, rHipPitch, -0.03 - off.legRoll, 0);
+    applyLimbAngles(THREE, b.rLeg, bp.rLeg?.quat, ax?.rLeg, rKneePitch, 0, 0);
+
+    const lFootPitch = isMoving ? THREE.MathUtils.clamp(-Math.sin(phase) * 0.34 - Math.max(0, Math.cos(phase)) * 0.18, -0.45, 0.45) : 0;
+    const rFootPitch = isMoving ? THREE.MathUtils.clamp(-Math.sin(phase + Math.PI) * 0.34 - Math.max(0, Math.cos(phase + Math.PI)) * 0.18, -0.45, 0.45) : 0;
+    if (b.lFoot) applyAdditiveBoneEuler(THREE, b.lFoot, bp.lFoot?.quat, lFootPitch, 0, 0);
+    if (b.rFoot) applyAdditiveBoneEuler(THREE, b.rFoot, bp.rFoot?.quat, rFootPitch, 0, 0);
+
+    const rRestDrop = Math.max(0, (ax?.rUpperArm?.restAbductAngle || 0) - 0.18) + off.rArmDrop;
+    const lRestDrop = Math.max(0, (ax?.lUpperArm?.restAbductAngle || 0) - 0.18) + off.lArmDrop;
+    const dynSwing = isMoving ? Math.sin(phase) * (isRunning ? 0.58 : 0.28) : 0;
+    const baseElb = isMoving ? (isRunning ? 0.65 : 0.32) : 0.22;
+
+    const rShP = THREE.MathUtils.clamp(pSign * (rig.rightArm?.shoulder?.rotation.x || 0) - dynSwing * 0.65 + off.rArmPitch, -2.2, 2.2);
+    const rShA = THREE.MathUtils.clamp((rig.rightArm?.shoulder?.rotation.z || 0) - 0.16, -0.85, 1.55);
+    const rElb = THREE.MathUtils.clamp(Math.max(baseElb, -(rig.rightArm?.elbow?.rotation.x || 0)) + Math.max(0, dynSwing * 0.45) + off.rElbow, -1.2, 2.2);
+
+    const lShP = THREE.MathUtils.clamp(pSign * (rig.leftArm?.shoulder?.rotation.x || 0) + dynSwing * 0.65 + off.lArmPitch, -2.2, 2.2);
+    const lShA = THREE.MathUtils.clamp(-(rig.leftArm?.shoulder?.rotation.z || 0) - 0.16, -0.85, 1.55);
+    const lElb = THREE.MathUtils.clamp(Math.max(baseElb, -(rig.leftArm?.elbow?.rotation.x || 0)) + Math.max(0, -dynSwing * 0.45) + off.lElbow, -1.2, 2.2);
+
+    applyLimbAngles(THREE, b.rUpperArm, bp.rUpperArm?.quat, ax?.rUpperArm, rShP, -(rRestDrop - rShA), off.rArmYaw);
+    applyLimbAngles(THREE, b.rForeArm, bp.rForeArm?.quat, ax?.rForeArm, rElb, 0, 0);
+    applyLimbAngles(THREE, b.lUpperArm, bp.lUpperArm?.quat, ax?.lUpperArm, lShP, +(lRestDrop - lShA), off.lArmYaw);
+    applyLimbAngles(THREE, b.lForeArm, bp.lForeArm?.quat, ax?.lForeArm, lElb, 0, 0);
+
+    if (b.rHand) applyAdditiveBoneEuler(THREE, b.rHand, bp.rHand?.quat, 0.08, 0, -0.06);
+    if (b.lHand) applyAdditiveBoneEuler(THREE, b.lHand, bp.lHand?.quat, 0.08, 0, 0.06);
+
+    if (glbState.root) glbState.root.updateMatrixWorld(true);
+    let activeRHandWorld = null, activeLHandWorld = null;
+    if (b.rHand) { activeRHandWorld = new THREE.Vector3(); b.rHand.getWorldPosition(activeRHandWorld); }
+    if (b.lHand) { activeLHandWorld = new THREE.Vector3(); b.lHand.getWorldPosition(activeLHandWorld); }
+    glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
+    return { activeRHandWorld, activeLHandWorld };
+}
 // -- kinematics/bridge.js --
 // ============================================================================
 // Dark Forest Engine - Modular Kinematics Bridge & MotionRegistry Binding
 // File: src/render_core/kinematics/bridge.js
 // ============================================================================
+
 
 
 
@@ -98007,6 +98453,9 @@ function createKinematicsController(THREE, opts = {}) {
         encumbranceKg: 14.5,
         encumbrancePct: 100,
         timeScale: opts.timeScale ?? 1.0,
+        weaponOffset: { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 },
+        offhandOffset: { x: 0, y: 0, z: 0, pitch: 0 },
+        glbTarget: opts.glbTarget || createGlbRetargetState(THREE),
         pivotFootSide: 'none',
         pelvisWorldPos: new THREE.Vector3(initX, KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, initZ),
         effectiveHipRest: KINEMATICS_CONSTANTS.REST_HIP_HEIGHT,
@@ -98099,6 +98548,29 @@ function createKinematicsController(THREE, opts = {}) {
         getEncumbrance() {
             return { totalKg: state.encumbranceKg, speedPct: state.encumbrancePct, encumbranceMult: state.encumbranceMult };
         },
+        setWeaponOffsets(off = {}) {
+            Object.assign(state.weaponOffset, off);
+            return state.weaponOffset;
+        },
+        setOffhandOffsets(off = {}) {
+            Object.assign(state.offhandOffset, off);
+            return state.offhandOffset;
+        },
+        attachGlbModel(gltf) {
+            if (!state.glbTarget) state.glbTarget = createGlbRetargetState(THREE);
+            if (state.glbTarget.root && opts.scene && state.glbTarget.root.parent !== opts.scene) opts.scene.add(state.glbTarget.root);
+            const map = attachGltfToRetargetState(THREE, state.glbTarget, gltf);
+            rig.pelvis.visible = false;
+            return map;
+        },
+        clearGlbModel() {
+            if (state.glbTarget) clearGlbRetargetState(state.glbTarget);
+            rig.pelvis.visible = true;
+        },
+        setGlbOffsets(off = {}) {
+            if (state.glbTarget?.offsets) Object.assign(state.glbTarget.offsets, off);
+            return state.glbTarget?.offsets;
+        },
         snapTo(x, z, yaw = state.yaw) {
             const y = sampleHeight(x, z);
             const r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -98110,7 +98582,10 @@ function createKinematicsController(THREE, opts = {}) {
         },
         triggerAction() {
             const isUnarmed = state.weaponType === 'unarmed';
-            const isBatto = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard';
+            const is1HBlade = state.weaponType === 'sword_1h' || state.weaponType === 'mace_1h' || state.weaponType === 'dagger_1h';
+            const isBatto = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && state.oneHandCarryStyle === 'low_carry';
+            const isTipdown = is1HBlade && state.oneHandCarryStyle === 'ready';
+            const isStone = is1HBlade && state.oneHandCarryStyle === 'stone_stance';
             const isSpear = state.weaponType === 'spear';
             const isXbow = state.weaponType === 'crossbow';
             const isRifle = state.weaponType === 'rifle';
@@ -98123,9 +98598,9 @@ function createKinematicsController(THREE, opts = {}) {
             state.crouchEnabled = false;
             const c = state.combo;
             c.active = true; c.time = 0;
-            c.kind = isUnarmed ? 'unarmed_3hit' : (isBatto ? 'batto' : (isSpear ? 'spear_3hit' : (isXbow ? 'crossbow' : (isRifle ? 'rifle' : (isAxe ? 'axe' : 'sword')))));
-            c.duration = isUnarmed ? 1.45 : (isBatto ? 2.05 : (isSpear ? 1.95 : (isXbow ? 2.45 : (isRifle ? 0.72 : 1.88))));
-            c.phase = isUnarmed ? 'jab1' : (isBatto ? 'unlatch' : (isSpear ? 'thrust1' : ((isXbow || isRifle) ? 'raise' : 'init')));
+            c.kind = isUnarmed ? 'unarmed_3hit' : (isBatto ? 'batto' : (isTipdown ? 'tipdown_followup' : (isStone ? 'stone_stance_5phase' : (isSpear ? 'spear_3hit' : (isXbow ? 'crossbow' : (isRifle ? 'rifle' : (isAxe ? 'axe' : 'sword')))))));
+            c.duration = isUnarmed ? 1.45 : (isBatto ? 2.24 : (isTipdown ? 2.48 : (isStone ? 2.42 : (isSpear ? 1.95 : (isXbow ? 2.45 : (isRifle ? 0.72 : 1.88))))));
+            c.phase = isUnarmed ? 'jab1' : (isBatto ? 'unlatch' : (isTipdown ? 'tipdown_coil' : (isStone ? '1_low_coil' : (isSpear ? 'thrust1' : ((isXbow || isRifle) ? 'raise' : 'init')))));
             c.stanceBlend = 1.0; c.stanceTimer = isXbow ? 3.2 : 2.6;
             c.lungeVel = 0; c.impactTriggered = false; c.impactTimer = 0;
             return c.kind;
@@ -98286,6 +98761,51 @@ function createKinematicsController(THREE, opts = {}) {
                     const u = kSmoothstep(1.68, combo.duration, t);
                     combo.phase = 'stance'; comboHipDrop = THREE.MathUtils.lerp(-0.12, -0.04, u);
                     comboTorsoPitch = THREE.MathUtils.lerp(0.24, 0.06, u); combo.lungeVel = 0;
+                }
+            } else if (combo.kind === 'tipdown_followup') {
+                const t = combo.time;
+                if (t < 0.36) {
+                    const u = kSmoothstep(0, 0.36, t);
+                    combo.phase = 'tipdown_coil'; comboHipDrop = -0.14 * u; comboYawTorque = -0.34 * u; comboTorsoPitch = 0.14 * u;
+                } else if (t < 0.88) {
+                    const u = kSmoothstep(0.36, 0.88, t);
+                    combo.phase = 'tipdown_launch'; comboHipDrop = THREE.MathUtils.lerp(-0.14, -0.08, u);
+                    comboYawTorque = THREE.MathUtils.lerp(-0.34, 0.36, u); combo.lungeVel = 2.4 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 1.44) {
+                    const u = kSmoothstep(0.88, 1.44, t);
+                    combo.phase = 'tipdown_sweep'; comboHipDrop = -0.12; comboYawTorque = THREE.MathUtils.lerp(0.36, -0.52, u);
+                    comboTorsoPitch = 0.12; combo.lungeVel = 1.15 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 2.04) {
+                    const u = kSmoothstep(1.44, 2.04, t);
+                    combo.phase = 'tipdown_cleave'; comboHipDrop = THREE.MathUtils.lerp(-0.08, -0.20, u);
+                    comboYawTorque = THREE.MathUtils.lerp(-0.52, 0.16, u); comboTorsoPitch = THREE.MathUtils.lerp(-0.14, 0.24, u);
+                    combo.lungeVel = 1.55 * Math.sin(u * Math.PI); combo.trailActive = u > 0.2;
+                } else {
+                    const u = kSmoothstep(2.04, combo.duration, t);
+                    combo.phase = 'tipdown_reset'; comboHipDrop = THREE.MathUtils.lerp(-0.20, 0, u);
+                    comboYawTorque = THREE.MathUtils.lerp(0.16, 0, u); comboTorsoPitch = THREE.MathUtils.lerp(0.24, 0, u); combo.lungeVel = 0;
+                }
+            } else if (combo.kind === 'stone_stance_5phase') {
+                const t = combo.time;
+                if (t < 0.38) {
+                    const u = kSmoothstep(0, 0.38, t);
+                    combo.phase = '1_low_coil'; comboHipDrop = -0.16 * u; comboYawTorque = -0.32 * u; comboTorsoPitch = 0.16 * u;
+                } else if (t < 0.88) {
+                    const u = kSmoothstep(0.38, 0.88, t);
+                    combo.phase = '2_puncture'; comboHipDrop = -0.18; comboYawTorque = 0.28; comboTorsoPitch = 0.20;
+                    combo.lungeVel = 2.4 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 1.42) {
+                    const u = kSmoothstep(0.88, 1.42, t);
+                    combo.phase = '3_stone_breaker'; comboHipDrop = -0.15; comboYawTorque = THREE.MathUtils.lerp(0.36, -0.50, u);
+                    combo.lungeVel = 1.2 * Math.sin(u * Math.PI); combo.trailActive = true;
+                } else if (t < 2.02) {
+                    const u = kSmoothstep(1.42, 2.02, t);
+                    combo.phase = '4_overhead_chop'; comboHipDrop = THREE.MathUtils.lerp(-0.08, -0.22, u);
+                    comboTorsoPitch = THREE.MathUtils.lerp(-0.16, 0.26, u); combo.lungeVel = 1.6 * Math.sin(u * Math.PI); combo.trailActive = u > 0.2;
+                } else {
+                    const u = kSmoothstep(2.02, combo.duration, t);
+                    combo.phase = '5_low_reset'; comboHipDrop = THREE.MathUtils.lerp(-0.22, 0, u);
+                    comboTorsoPitch = THREE.MathUtils.lerp(0.26, 0, u); combo.lungeVel = 0;
                 }
             } else if (combo.kind === 'rifle') {
                 const u = kSmoothstep(0, combo.duration, combo.time), kick = Math.exp(-u * 7.0);
@@ -98512,7 +99032,7 @@ function createKinematicsController(THREE, opts = {}) {
         rig.root.updateMatrixWorld(true);
         return { crouchCurve, charFwd, charRight, speed, weaponCfg, inj };
     }
-    function solveArmsAndWeapons(slerpAlpha, { crouchCurve, charFwd, charRight, speed, weaponCfg, inj = 0 }) {
+    function solveArmsAndWeapons(slerpAlpha, { crouchCurve, charFwd, charRight, speed, weaponCfg, inj = 0 }, dtStep = 0.016) {
         const mob = computeMobilityModifiers(state.damage);
         const dmgL = state.damage.limbs;
         const chestWorldPos = new THREE.Vector3(), chestWorldQuat = new THREE.Quaternion();
@@ -98655,14 +99175,17 @@ function createKinematicsController(THREE, opts = {}) {
             }
         } else {
             const isStowed1H = !combo.active && state.oneHandCarryStyle === 'back_stowed';
+            const isStoneStance = !combo.active && state.oneHandCarryStyle === 'stone_stance';
             const isLow = state.oneHandCarryStyle === 'low_carry', stA = combo.active ? 1.0 : Math.max(combo.stanceBlend, state.dodge.counterBlend);
-            const isRelaxedKatana = (state.weaponType === 'sword_1h' || state.weaponType === 'mace_1h') && !isLow && !isStowed1H;
+            const isRelaxedKatana = (state.weaponType === 'sword_1h' || state.weaponType === 'mace_1h' || state.weaponType === 'dagger_1h') && !isLow && !isStowed1H && !isStoneStance;
             const hasScabbard = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && mob.canUseOffHand;
             const lowH = new THREE.Vector3(-0.23, -0.24, 0.04 + Math.sin(state.stridePhase) * 0.035 * moveAmp);
-            const readyH = isRelaxedKatana ? new THREE.Vector3(-0.37, -0.34, -0.02) : (hasScabbard ? new THREE.Vector3(-0.18, -0.04, 0.34) : new THREE.Vector3(-0.18, -0.02, 0.30));
+            const readyH = isStoneStance
+                ? new THREE.Vector3(-0.28, -0.18, 0.24)
+                : (isRelaxedKatana ? new THREE.Vector3(-0.37, -0.34, -0.02) : (hasScabbard ? new THREE.Vector3(-0.18, -0.04, 0.34) : new THREE.Vector3(-0.18, -0.02, 0.30)));
             rHandTarget = (isLow ? lowH.clone().lerp(readyH, stA) : readyH).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            let rPitch = isLow ? THREE.MathUtils.lerp(0.86, -0.45, stA) : (isRelaxedKatana ? 1.92 : -0.45);
-            let rYaw = isLow ? THREE.MathUtils.lerp(-0.22, 0.18, stA) : (isRelaxedKatana ? -0.22 : 0.18);
+            let rPitch = isStoneStance ? 0.55 : (isLow ? THREE.MathUtils.lerp(0.86, -0.45, stA) : (isRelaxedKatana ? 1.92 : -0.45));
+            let rYaw = isStoneStance ? -0.32 : (isLow ? THREE.MathUtils.lerp(-0.22, 0.18, stA) : (isRelaxedKatana ? -0.22 : 0.18));
             let rRoll = isRelaxedKatana && !isLow ? 0.36 : 0.06;
 
             if (state.offHandType === 'shield') lHandTarget = new THREE.Vector3(0.22, -0.04, 0.28).applyQuaternion(chestWorldQuat).add(chestWorldPos);
@@ -98723,7 +99246,29 @@ function createKinematicsController(THREE, opts = {}) {
                 }
             }
 
-            if (combo.active && combo.kind !== 'batto') {
+            if (combo.active && (combo.kind === 'tipdown_followup' || combo.kind === 'stone_stance_5phase')) {
+                if (combo.phase === 'tipdown_coil' || combo.phase === '1_low_coil') {
+                    const u = kSmoothstep(0, 0.38, combo.time);
+                    rHandTarget = new THREE.Vector3(THREE.MathUtils.lerp(-0.35, -0.24, u), THREE.MathUtils.lerp(-0.32, -0.20, u), THREE.MathUtils.lerp(-0.02, 0.28, u)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rYaw = THREE.MathUtils.lerp(0.22, -0.36, u); rPitch = THREE.MathUtils.lerp(1.92, 2.25, u); rRoll = THREE.MathUtils.lerp(0.28, -0.22, u);
+                } else if (combo.phase === 'tipdown_launch' || combo.phase === '2_puncture') {
+                    const u = kSmoothstep(0.36, 0.88, combo.time);
+                    rHandTarget = new THREE.Vector3(THREE.MathUtils.lerp(-0.24, 0.28, u), THREE.MathUtils.lerp(-0.20, 0.24, u), THREE.MathUtils.lerp(0.28, 0.48, u)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rYaw = THREE.MathUtils.lerp(-0.36, 0.85, u); rPitch = THREE.MathUtils.lerp(1.78, 0.35, u); rRoll = THREE.MathUtils.lerp(-0.22, 1.15, u);
+                } else if (combo.phase === 'tipdown_sweep' || combo.phase === '3_stone_breaker') {
+                    const u = kSmoothstep(0.88, 1.44, combo.time);
+                    rHandTarget = new THREE.Vector3(THREE.MathUtils.lerp(0.28, -0.42, u), THREE.MathUtils.lerp(0.24, 0.04, u), THREE.MathUtils.lerp(0.48, 0.44, u)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rYaw = THREE.MathUtils.lerp(0.85, -1.15, u); rPitch = 0.12; rRoll = THREE.MathUtils.lerp(1.15, -1.25, u);
+                } else if (combo.phase === 'tipdown_cleave' || combo.phase === '4_overhead_chop') {
+                    const u = kSmoothstep(1.42, 2.04, combo.time), lift = kSmoothstep(0, 0.35, u), slam = kSmoothstep(0.35, 1, u);
+                    rHandTarget = new THREE.Vector3(THREE.MathUtils.lerp(-0.42, -0.10, u), THREE.MathUtils.lerp(0.04, 0.42, lift) - 0.56 * slam, THREE.MathUtils.lerp(0.44, 0.52, slam)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rPitch = THREE.MathUtils.lerp(-0.85, 1.32, slam); rYaw = 0.08; rRoll = 0;
+                } else {
+                    const u = kSmoothstep(2.02, combo.duration, combo.time);
+                    rHandTarget = new THREE.Vector3(-0.10, -0.22, 0.52).lerp(readyH, u).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                    rYaw = THREE.MathUtils.lerp(0.16, rYaw, u); rPitch = THREE.MathUtils.lerp(1.32, rPitch, u); rRoll = THREE.MathUtils.lerp(0, rRoll, u);
+                }
+            } else if (combo.active && combo.kind !== 'batto') {
                 if (combo.phase === 'init') {
                     rHandTarget = new THREE.Vector3(-0.26, -0.22, -0.06).applyQuaternion(chestWorldQuat).add(chestWorldPos);
                     rPitch = 0.92; rYaw = -0.35 * kSmoothstep(0, 0.28, combo.time);
@@ -98778,8 +99323,47 @@ function createKinematicsController(THREE, opts = {}) {
                 rig.oneHandWeaponRoot.position.copy(rHandTarget); rig.oneHandWeaponRoot.quaternion.copy(rQ);
             }
         }
+        keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.26);
+        keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.26);
         if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
         if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+
+        const wOff = state.weaponOffset;
+        const oOff = state.offhandOffset;
+        const wOffWorld = new THREE.Vector3(wOff.x, wOff.y, wOff.z).applyQuaternion(chestWorldQuat);
+        const oOffWorld = new THREE.Vector3(oOff.x, oOff.y, oOff.z).applyQuaternion(chestWorldQuat);
+        const wOffQ = new THREE.Quaternion()
+            .multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, wOff.yaw))
+            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, wOff.pitch))
+            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, wOff.roll));
+        const oOffQ = new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, oOff.pitch);
+
+        if (state.glbTarget?.active) {
+            const retRes = retargetProceduralPoseToGlb(THREE, state.glbTarget, rig, state, {
+                dt: dtStep,
+                isMoving: speed > 0.12,
+                isRunning: state.runBlend > 0.5
+            });
+            if (retRes?.activeRHandWorld && !weaponCfg.isTwoHand && state.oneHandCarryStyle !== 'back_stowed') {
+                rig.oneHandWeaponRoot.position.copy(retRes.activeRHandWorld);
+            }
+            if (retRes?.activeLHandWorld && rig.offHandRoot.visible && state.oneHandCarryStyle !== 'back_stowed') {
+                rig.offHandRoot.position.copy(retRes.activeLHandWorld);
+            }
+        }
+
+        if (rig.twoHandWeaponRoot.visible) {
+            rig.twoHandWeaponRoot.position.add(wOffWorld);
+            rig.twoHandWeaponRoot.quaternion.multiply(wOffQ);
+        }
+        if (rig.oneHandWeaponRoot.visible) {
+            rig.oneHandWeaponRoot.position.add(wOffWorld);
+            rig.oneHandWeaponRoot.quaternion.multiply(wOffQ);
+        }
+        if (rig.offHandRoot.visible) {
+            rig.offHandRoot.position.add(oOffWorld);
+            rig.offHandRoot.quaternion.multiply(oOffQ);
+        }
     }
     ctrl.stepFromInput = function stepFromInput(dt, { fwdInput = 0, rightInput = 0, turnInput = 0, cameraYaw = null, isRunning = false } = {}) {
         const clampedDt = kClamp(dt * (state.timeScale || 1.0), 0.0005, 0.075);
@@ -98809,7 +99393,7 @@ function createKinematicsController(THREE, opts = {}) {
         }
 
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput, rightInput, turnInput, cameraYaw, isRunning: runActive });
-        solveArmsAndWeapons(slerpAlpha, res);
+        solveArmsAndWeapons(slerpAlpha, res, clampedDt);
         return ctrl.getTelemetry();
     };
 
@@ -98835,7 +99419,7 @@ function createKinematicsController(THREE, opts = {}) {
             externalPos,
             externalYaw: yaw
         });
-        solveArmsAndWeapons(slerpAlpha, res);
+        solveArmsAndWeapons(slerpAlpha, res, clampedDt);
         return ctrl.getTelemetry();
     };
 
@@ -99064,7 +99648,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -99080,7 +99664,7 @@ const { createGameLoop, createHudDiffCache } = RuntimeLoop;
 const Viewport3DCore = DarkForestRenderCore.Viewport3DCore;
 const CameraRig3D = DarkForestRenderCore.CameraRig3D;
 const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;
-const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const StructuralProjection = DarkForestRenderCore.StructuralProjection;

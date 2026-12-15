@@ -143,6 +143,59 @@ const LabScene = {
         wallGroup.add(wallBlock, ledgeTrim, ledgeMarker);
         this.scene.add(wallGroup);
 
+        const toriiGroup = new THREE.Group();
+        toriiGroup.position.set(0, 0, -9.5);
+        const toriiRed = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45, metalness: 0.12 });
+        const toriiDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+        [-2.4, 2.4].forEach((px) => {
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 4.6, 16), toriiRed);
+            pillar.position.set(px, 2.3, 0); pillar.castShadow = true;
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.45, 16), toriiDark);
+            base.position.set(px, 0.225, 0);
+            toriiGroup.add(pillar, base);
+        });
+        const kasagi = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.28, 0.48), toriiRed);
+        kasagi.position.set(0, 4.55, 0); kasagi.castShadow = true;
+        const kasagiCap = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.14, 0.56), toriiDark);
+        kasagiCap.position.set(0, 4.74, 0);
+        const nuki = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 0.26), toriiRed);
+        nuki.position.set(0, 3.7, 0);
+        toriiGroup.add(kasagi, kasagiCap, nuki);
+        this.scene.add(toriiGroup);
+
+        this.lanternLights = [];
+        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
+        const flameMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+        [[-4.2, -6.5], [4.2, -6.5], [-4.2, 6.5], [4.2, 6.5]].forEach(([lx, lz]) => {
+            const lg = new THREE.Group();
+            lg.position.set(lx, 0, lz);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.2, 8), stoneMat); post.position.y = 0.6;
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), stoneMat); box.position.y = 1.38;
+            const core = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), flameMat); core.position.y = 1.38;
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.34, 4), stoneMat); roof.position.y = 1.74; roof.rotation.y = Math.PI / 4;
+            lg.add(post, box, core, roof);
+            const pt = new THREE.PointLight(0xf59e0b, 0.85, 9);
+            pt.position.set(lx, 1.55, lz);
+            this.scene.add(lg, pt);
+            this.lanternLights.push(pt);
+        });
+
+        const emberCount = 55;
+        const emberGeo = new THREE.BufferGeometry();
+        const emberPos = new Float32Array(emberCount * 3);
+        this.emberSpeeds = new Float32Array(emberCount);
+        for (let i = 0; i < emberCount; i++) {
+            emberPos[i * 3] = ((i * 37) % 18) - 9;
+            emberPos[i * 3 + 1] = ((i * 19) % 42) * 0.1 + 0.2;
+            emberPos[i * 3 + 2] = ((i * 53) % 18) - 9;
+            this.emberSpeeds[i] = 0.25 + ((i * 13) % 10) * 0.045;
+        }
+        emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+        this.emberGeo = emberGeo;
+        this.scene.add(new THREE.Points(emberGeo, new THREE.PointsMaterial({
+            color: 0xfbbf24, size: 0.06, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending
+        })));
+
         const flankRamp = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.12, 6.08), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }));
         flankRamp.position.set(-5.65, 0.315, 1.0);
         flankRamp.rotation.x = -Math.atan2(0.75, 6.0);
@@ -163,5 +216,21 @@ const LabScene = {
         const rNormArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 0.35, 0x4ade80, 0.09, 0.06);
         dbg.add(lRing, rRing, plumbLine, velArrow, lNormArrow, rNormArrow);
         this.debug = { group: dbg, lRing, rRing, plumbGeo, velArrow, lNormArrow, rNormArrow };
+    },
+
+    stepAtmosphere(dt) {
+        const nowSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+        if (this.lanternLights) {
+            this.lanternLights.forEach((pt, idx) => { pt.intensity = 0.8 + Math.sin(nowSec * 6.5 + idx * 1.7) * 0.14; });
+        }
+        if (this.emberGeo && this.emberSpeeds) {
+            const arr = this.emberGeo.attributes.position.array;
+            for (let i = 0; i < this.emberSpeeds.length; i++) {
+                arr[i * 3 + 1] += this.emberSpeeds[i] * dt;
+                arr[i * 3] += Math.sin(nowSec + i) * 0.12 * dt;
+                if (arr[i * 3 + 1] > 4.8) arr[i * 3 + 1] = 0.15;
+            }
+            this.emberGeo.attributes.position.needsUpdate = true;
+        }
     }
 };

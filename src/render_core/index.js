@@ -22,6 +22,7 @@ import {
     buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility,
     stepDodgeManeuver, stepParkourManeuver,
     SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry,
+    createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
@@ -106,6 +107,13 @@ export {
     cauterizeAndBandageAll,
     stepDroppedLimbsAndBlood,
     DamageRegistry,
+    createGlbRetargetState,
+    mapHumanoidBones,
+    buildBindDataFromMapped,
+    attachGltfToRetargetState,
+    clearGlbRetargetState,
+    retargetProceduralPoseToGlb,
+    keepHandOutsideTorso,
     createKinematicsController,
     KinematicsBridge,
     AssetRegistry,
