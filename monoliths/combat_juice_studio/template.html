@@ -106,6 +106,7 @@
                     <button data-ability="lightning" class="ability-btn"><span>⚡</span><div><div style="font-weight:700;">Chain Zap</div><div style="font-size:9px;color:#94a3b8;">Arc Bolt</div></div></button>
                     <button data-ability="smite" class="ability-btn"><span>🌩️</span><div><div style="font-weight:700;">Sky Smite</div><div style="font-size:9px;color:#94a3b8;">7-Step Bolt</div></div></button>
                     <button data-ability="nova" class="ability-btn"><span>🌌</span><div><div style="font-weight:700;">Grav Nova</div><div style="font-size:9px;color:#94a3b8;">Pull + Blast</div></div></button>
+                    <button data-ability="earth" class="ability-btn" style="grid-column:span 2;border-color:rgba(217,119,6,0.5);"><span>🪨</span><div><div style="font-weight:700;color:#fcd34d;">Earth Spell</div><div style="font-size:9px;color:#94a3b8;">10-Level Quake &amp; Pillars</div></div></button>
                 </div>
             </div>
             <div>
@@ -140,6 +141,7 @@
                 <button data-tab="gun" class="tab-btn">🔫 Gun</button>
                 <button data-tab="magic" class="tab-btn">🔥 Magic</button>
                 <button data-tab="bolt" class="tab-btn">⚡ Bolt</button>
+                <button data-tab="earth" class="tab-btn" style="grid-column:span 3;color:#fcd34d;">🪨 Earth Magic (10-Level)</button>
             </div>
         </div>
         <div class="custom-scroll" style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
@@ -228,6 +230,23 @@
                 <label class="chk-row"><span><b>6. Accents</b> (Tapered Arcs)</span><input id="chk-bolt-6" type="checkbox" checked /></label>
                 <label class="chk-row"><span><b>7. Add Dat Zap!</b> (White Core)</span><input id="chk-bolt-7" type="checkbox" checked /></label>
                 <label class="chk-row" style="border-color:rgba(6,182,212,0.4);"><span><b>⚔️ Proc Bolt On Melee Hit</b></span><input id="chk-bolt-onhit" type="checkbox" /></label>
+            </div>
+            <div id="tab-earth" class="hidden" style="display:flex;flex-direction:column;gap:7px;">
+                <div class="flex items-center justify-between"><span style="font-size:11px;font-weight:700;color:#fcd34d;">Earth Spell (10 Levels)</span><div class="flex gap-1"><button id="earth-lv1" class="btn">Lv 1</button><button id="earth-lv9" class="btn">Lv 9</button><button id="earth-lv10" class="btn" style="background:rgba(249,115,22,0.25);color:#fed7aa;">Lv 10 CRIT!</button></div></div>
+                <label class="chk-row"><span><b>1. Basic Cast</b> (HP Drop)</span><input id="chk-earth-1" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>2. Stone Pillar</b> (Slam Up)</span><input id="chk-earth-2" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>3. Ground Crack</b> (Glowing Fissure)</span><input id="chk-earth-3" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>4. Sound + Shake</b> (Trauma)</span><input id="chk-earth-4" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>5. Damage + Hit-Stop</b> (Freeze)</span><input id="chk-earth-5" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>6. Knock-Up + Stun</b> (Launch)</span><input id="chk-earth-6" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>7. Impact Burst</b> (Dust/Chunks)</span><input id="chk-earth-7" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>8. Aftermath</b> (Crumble/Rubble)</span><input id="chk-earth-8" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>9. Pillar Trail</b> (5x Cascade)</span><input id="chk-earth-9" type="checkbox" checked /></label>
+                <label class="chk-row" style="border-color:rgba(249,115,22,0.45);"><span><b>10. Critical Hit!</b> (85 CRIT! Burst)</span><input id="chk-earth-10" type="checkbox" checked /></label>
+                <div class="flex items-center justify-between gap-2">
+                    <button id="btn-earth-clear" class="btn">🪨 Clear Rubble</button>
+                    <button id="btn-earth-cast" class="btn" style="background:rgba(245,158,11,0.25);color:#fde68a;">🪨 Cast Earth</button>
+                </div>
             </div>
         </div>
     </aside>

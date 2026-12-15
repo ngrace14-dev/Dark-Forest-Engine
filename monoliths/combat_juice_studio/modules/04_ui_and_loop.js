@@ -44,7 +44,7 @@ document.getElementById('btn-restore-ui')?.addEventListener('click', () => setAl
 
 function switchInspectorTab(tabId) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
-    ['swipe', 'hit', 'anime', 'gun', 'magic', 'bolt'].forEach(id => document.getElementById(`tab-${id}`)?.classList.toggle('hidden', id !== tabId));
+    ['swipe', 'hit', 'anime', 'gun', 'magic', 'bolt', 'earth'].forEach(id => document.getElementById(`tab-${id}`)?.classList.toggle('hidden', id !== tabId));
 }
 document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchInspectorTab(btn.dataset.tab)));
 document.querySelectorAll('.ability-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -53,6 +53,7 @@ document.querySelectorAll('.ability-btn').forEach(btn => btn.addEventListener('c
     else if (ab === 'fireball') switchInspectorTab('magic');
     else if (ab === 'lightning' || ab === 'smite') switchInspectorTab('bolt');
     else if (ab === 'rifle' || ab === 'shotgun') switchInspectorTab('gun');
+    else if (ab === 'earth') switchInspectorTab('earth');
 }));
 function syncSwipeUI() { for (let i = 1; i <= 5; i++) document.getElementById(`chk-swipe-${i}`).checked = state.swipe[`s${i}`]; }
 for (let i = 1; i <= 5; i++) document.getElementById(`chk-swipe-${i}`)?.addEventListener('change', e => { state.swipe[`s${i}`] = e.target.checked; if (state.ability !== 'sword') selectAbility('sword'); });
@@ -108,6 +109,15 @@ for (let i = 1; i <= 7; i++) document.getElementById(`chk-bolt-${i}`)?.addEventL
 document.getElementById('chk-bolt-onhit')?.addEventListener('change', e => { state.bolt.onHit = e.target.checked; });
 document.getElementById('bolt-one')?.addEventListener('click', () => { for (let i = 1; i <= 7; i++) { state.bolt[`s${i}`] = (i === 1); document.getElementById(`chk-bolt-${i}`).checked = (i === 1); } });
 document.getElementById('bolt-all')?.addEventListener('click', () => { for (let i = 1; i <= 7; i++) { state.bolt[`s${i}`] = true; document.getElementById(`chk-bolt-${i}`).checked = true; } });
+const earthKeys = ['basic', 'pillar', 'crack', 'soundShake', 'dmgHitstop', 'knockup', 'impact', 'aftermath', 'trail', 'crit'];
+const syncEarthUI = () => { earthKeys.forEach((k, i) => { const el = document.getElementById(`chk-earth-${i + 1}`); if (el) el.checked = Boolean(earthMagicSys ? earthMagicSys.steps[k] : state.earth[k]); }); };
+earthKeys.forEach((k, i) => document.getElementById(`chk-earth-${i + 1}`)?.addEventListener('change', e => { state.earth[k] = e.target.checked; if (earthMagicSys) earthMagicSys.steps[k] = e.target.checked; }));
+const setEarthLv = (lv) => { earthKeys.forEach((k, i) => { state.earth[k] = i < lv; }); earthMagicSys?.setLevel(lv); syncEarthUI(); selectAbility('earth'); switchInspectorTab('earth'); };
+document.getElementById('earth-lv1')?.addEventListener('click', () => setEarthLv(1));
+document.getElementById('earth-lv9')?.addEventListener('click', () => setEarthLv(9));
+document.getElementById('earth-lv10')?.addEventListener('click', () => setEarthLv(10));
+document.getElementById('btn-earth-clear')?.addEventListener('click', () => earthMagicSys?.clearRubble());
+document.getElementById('btn-earth-cast')?.addEventListener('click', () => { audio.init(); selectAbility('earth'); triggerAttack(); });
 document.getElementById('btn-auto-demo')?.addEventListener('click', () => {
     audio.init(); state.autoDemo = !state.autoDemo;
     document.getElementById('auto-label').textContent = state.autoDemo ? 'Auto: ON' : 'Auto: OFF';
@@ -243,6 +253,13 @@ function animate(now) {
                 player.hitRegistered = true; spawnShockwave(player.group.position, 3.8 * reach, 0xa855f7); audio.playMagicBoom();
                 for (const d of dummies) if (!d.dead && d.group.position.distanceTo(player.group.position) <= 3.8 * reach) applyHitToDummy(d, state.params.damage * 1.2, d.group.position.clone().sub(player.group.position).setY(0).normalize(), 'magic');
             }
+        } else if (ab === 'earth') {
+            if (!player.hitRegistered && t >= 0.15) {
+                player.hitRegistered = true;
+                const tg = getNearestAliveDummy();
+                const ep = tg ? tg.group.position.clone() : player.group.position.clone().add(new THREE.Vector3(Math.cos(player.facing) * 4.2, 0, -Math.sin(player.facing) * 4.2));
+                earthMagicSys?.cast(player.group.position, ep);
+            }
         }
         if (t >= 1) {
             player.attacking = false; spearGroup.position.x = 0;
@@ -251,6 +268,7 @@ function animate(now) {
         }
     }
     updateSwordSwipeVFX(dt);
+    earthMagicSys?.step(dt);
     for (let i = projectiles.length - 1; i >= 0; i--) {
         const pr = projectiles[i]; pr.group.position.addScaledVector(pr.vel, dt); pr.life -= dt;
         if (state.magic.trail && Math.random() < 0.75) spawnParticles(pr.group.position, new THREE.Vector3(0, 0.3, 0), 1, 0xf97316, 0.35, -3);
@@ -284,7 +302,9 @@ function animate(now) {
             }
         } else {
             d.group.position.addScaledVector(d.vel, dt); d.vel.multiplyScalar(Math.exp(-9 * dt));
-            d.group.position.addScaledVector(d.home.clone().sub(d.group.position), 2.2 * dt); d.group.position.x = Math.min(WALL_X - 0.55, d.group.position.x);
+            if (d.group.position.y > 0 || d.vel.y > 0) { d.vel.y -= 21 * dt; if (d.group.position.y <= 0) { d.group.position.y = 0; d.vel.y = 0; } }
+            d.group.position.x += (d.home.x - d.group.position.x) * Math.min(1, 2.2 * dt); d.group.position.z += (d.home.z - d.group.position.z) * Math.min(1, 2.2 * dt); d.group.position.x = Math.min(WALL_X - 0.55, d.group.position.x);
+            if (d.stunTimer > 0) { d.stunTimer -= dt; d.stunStars.visible = true; d.stunStars.rotation.y += dt * 5; } else if (d.stunStars) d.stunStars.visible = false;
             if (d.flashTimer > 0) { d.flashTimer -= dt; if (d.flashTimer <= 0 && !animeImpact.active) d.group.userData.mat.emissive.setHex(0x000000); }
             d.flinchTilt = THREE.MathUtils.lerp(d.flinchTilt, 0, 12 * dt); d.group.rotation.z = -d.flinchTilt;
             if (d.squashTimer > 0) { d.squashTimer -= dt; d.group.scale.set(1.22, 0.78, 1.22); } else d.group.scale.lerp(new THREE.Vector3(1, 1, 1), 14 * dt);

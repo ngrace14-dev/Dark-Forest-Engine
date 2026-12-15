@@ -807,11 +807,22 @@ export function stepExplodingBarrel(THREE, br, dt, cfg = {}) {
     return { shakeKick, impactFrame };
 }
 
+export function applyCampfireLightToGrass(THREE, gpuGrass, firePos, lightPower = 1.0, elapsed = 0) {
+    const u = gpuGrass?.uniforms || gpuGrass?.sharedUniforms || gpuGrass?.material?.uniforms;
+    if (!u || !u.uExplosionLight || !u.uExplosionPos || !u.uExplosionColor || !firePos) return;
+    if ((u.uShockwaveStrength?.value || 0) > 0.01) return;
+    const flick = Math.sin(elapsed * 13.0) * 0.18 + Math.sin(elapsed * 23.5) * 0.1;
+    u._fromCampfire = true;
+    u.uExplosionPos.value.set(firePos.x || 0, firePos.y || 0, firePos.z || 0);
+    if (THREE?.Color) u.uExplosionColor.value.setHex(0xff8c2b);
+    u.uExplosionLight.value = Math.max(0, 0.75 * lightPower + flick);
+}
+
 export const WeatherAndGrassVfx = {
     WEATHER_MODES, DEFAULTS: WEATHER_AND_GRASS_DEFAULTS,
     createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials,
     createGpuGrassField, createWeatherSystem, stepWeatherSystem,
-    createExplodingBarrel, stepExplodingBarrel
+    createExplodingBarrel, stepExplodingBarrel, applyCampfireLightToGrass
 };
 export default WeatherAndGrassVfx;
 

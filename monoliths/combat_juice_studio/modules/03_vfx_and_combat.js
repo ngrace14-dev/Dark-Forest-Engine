@@ -10,10 +10,31 @@ function createHealthBarDOM() {
 function spawnDummy(x = 1.9, z = 0, maxHp = 100) {
     const group = buildPrimitiveCapsule(0x8b5cf6, 0.44, 0.78); group.position.set(x, 0, z);
     const burnShell = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.48, 1.35, 16), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, wireframe: true }));
-    burnShell.position.y = 0.85; group.add(burnShell); scene.add(group);
-    const d = { group, burnShell, hp: maxHp, maxHp, home: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), flashTimer: 0, flinchTilt: 0, squashTimer: 0, burnTimer: 0, burnTick: 0, ragdollTimer: 0, respawnTimer: 0, dead: false, bar: createHealthBarDOM() };
+    burnShell.position.y = 0.85; group.add(burnShell);
+    const stunStars = new THREE.Group(); stunStars.position.y = 1.9; stunStars.visible = false;
+    const sMat = new THREE.MeshBasicMaterial({ color: 0xfef08a }), sGeo = new THREE.OctahedronGeometry(0.08, 0);
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2, m = new THREE.Mesh(sGeo, sMat); m.position.set(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42); stunStars.add(m); }
+    group.add(stunStars); scene.add(group);
+    const d = { group, burnShell, stunStars, hp: maxHp, maxHp, home: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), flashTimer: 0, flinchTilt: 0, squashTimer: 0, burnTimer: 0, burnTick: 0, stunTimer: 0, ragdollTimer: 0, respawnTimer: 0, dead: false, bar: createHealthBarDOM() };
     dummies.push(d); return d;
 }
+const earthMagicSys = (typeof CampgroundVfx !== 'undefined') ? CampgroundVfx.createEarthMagicSystem(THREE, {
+    scene, camera, screenFxLayer: hudOverlay,
+    onShake: (tr) => { screenShake = Math.max(screenShake, tr * 0.45); },
+    onHitStop: (sec) => { hitstopTimer = Math.max(hitstopTimer, sec); },
+    onHit: ({ dmg, isCrit, hitPos, dir, knockup }) => {
+        for (const d of dummies) {
+            if (!d.dead && Math.hypot(d.group.position.x - hitPos.x, d.group.position.z - hitPos.z) < 2.2 * state.params.reach) {
+                d.hp = Math.max(0, d.hp - dmg);
+                const pct = (d.hp / d.maxHp) * 100;
+                d.bar.fill.style.width = `${pct}%`; setTimeout(() => { d.bar.drain.style.width = `calc(${pct}% - 4px)`; }, 130);
+                d.flashTimer = 0.1; d.group.userData.mat.emissive.setHex(0xffffff);
+                if (knockup) { d.vel.set(dir.x * (isCrit ? 5.8 : 1.8), isCrit ? 10.2 : 6.6, dir.z * (isCrit ? 5.8 : 1.8)); d.stunTimer = isCrit ? 3.0 : 2.2; }
+                if (d.hp <= 0) { d.dead = true; d.group.visible = false; d.respawnTimer = 1.4; d.bar.wrap.style.opacity = '0'; }
+            }
+        }
+    }
+}) : null;
 function spawnDamagePopup(worldPos, amount, isCrit = false, colorHex = '#fbbf24') {
     const p = worldPos.clone().project(camera); if (p.z > 1) return;
     const el = document.createElement('div'); el.className = 'dmg-popup mono';

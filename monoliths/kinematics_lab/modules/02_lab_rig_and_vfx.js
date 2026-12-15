@@ -1297,5 +1297,23 @@ const LabRig = {
         const tel = ProceduralPlacementEngine.getOutpostTelemetry(LabScene.outpostState);
         const el = document.getElementById('plc-stats');
         if (el) el.textContent = `Structs: ${tel.count} · ${tel.netPower >= 0 ? '+' : ''}${tel.netPower}W`;
+    },
+
+    castEarthSpell() {
+        if (!LabScene.earthSys || !this.ctrl?.state) return;
+        const p = this.ctrl.state.pos, yaw = this.ctrl.state.yaw;
+        const tgt = (this.u5TargetMode === 'dummy' && this.u5Dummy)
+            ? { x: this.u5Dummy.position.x, z: this.u5Dummy.position.z }
+            : { x: p.x + Math.sin(yaw) * 4.8, z: p.z + Math.cos(yaw) * 4.8 };
+        LabScene.earthSys.cast(p, tgt);
+    },
+
+    triggerWaterDockDemo() {
+        if (!LabScene.waterSys || !this.ctrl?.state) return;
+        const tip = LabScene.waterSys.dockTip;
+        this.ctrl.state.pos.set(tip.x, tip.y + 0.6, tip.z);
+        this.ctrl.state.yaw = Math.PI * 0.5;
+        LabScene.waterSys.triggerEntry(tip.x + 1.8, tip.z, 8.2);
+        this.u5ShowCallout?.('💧 SPLASH! Dock Dive', 'rgba(14,116,144,0.94)');
     }
 };

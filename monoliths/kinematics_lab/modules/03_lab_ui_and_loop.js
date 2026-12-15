@@ -127,6 +127,7 @@ const LabUI = {
             .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
             .bindAction('KeyB', () => this.toggleClassicCinema?.())
             .bindAction('KeyV', () => { LabRig.triggerMovementJump?.(true); })
+            .bindAction('KeyT', () => { LabRig.castEarthSpell?.(); })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
         if (typeof window !== 'undefined') {
@@ -779,6 +780,7 @@ const LabUI = {
         this._initSpeedSenseControls();
         this._initPlacementStudioControls();
         this._initDialogueStudioControls();
+        this._initCampgroundControls();
         syncU5();
     },
 
@@ -1099,6 +1101,44 @@ const LabUI = {
         });
         syncDlg();
         if (typeof document.getElementById('dlg-preview-box')?.getBoundingClientRect === 'function') playLabLine();
+    },
+
+    _initCampgroundControls() {
+        const es = LabScene.earthSys, fs = LabScene.campfireSys, ws = LabScene.waterSys;
+        const syncCg = () => {
+            const setB = (sel, attr, map) => {
+                document.querySelectorAll(sel).forEach(b => {
+                    const k = b.getAttribute(attr);
+                    const on = Boolean(map?.[k]);
+                    b.classList?.toggle?.('active', on);
+                    const base = b.textContent.split(':')[0];
+                    b.textContent = `${base}: ${on ? 'ON' : 'OFF'}`;
+                });
+            };
+            if (es) setB('.cg-estep', 'data-es', es.steps);
+            if (fs) {
+                setB('.cg-fstep', 'data-fs', fs.steps);
+                const ft = document.getElementById('cg-fire-toggle');
+                if (ft) { ft.textContent = fs.fireState.lit ? 'Fire: LIT' : 'Fire: OUT'; ft.classList?.toggle?.('active', fs.fireState.lit); }
+            }
+            if (ws) setB('.cg-wstep', 'data-ws', ws.steps);
+        };
+        document.getElementById('cg-cast-earth')?.addEventListener('click', () => LabRig.castEarthSpell?.());
+        document.getElementById('cg-earth-lv1')?.addEventListener('click', () => { es?.setLevel(1); syncCg(); LabRig.castEarthSpell?.(); });
+        document.getElementById('cg-earth-lv9')?.addEventListener('click', () => { es?.setLevel(9); syncCg(); LabRig.castEarthSpell?.(); });
+        document.getElementById('cg-earth-lv10')?.addEventListener('click', () => { es?.setLevel(10); syncCg(); LabRig.castEarthSpell?.(); });
+        document.getElementById('cg-earth-clear')?.addEventListener('click', () => es?.clearRubble());
+        document.getElementById('cg-toss-log')?.addEventListener('click', () => fs?.tossLog(LabRig.ctrl?.state?.pos));
+        document.getElementById('cg-fire-toggle')?.addEventListener('click', () => { fs?.toggleLit(); syncCg(); });
+        document.getElementById('cg-fire-cone')?.addEventListener('click', () => { fs?.setLevel(0); syncCg(); });
+        document.getElementById('cg-fire-all')?.addEventListener('click', () => { fs?.setLevel(5); syncCg(); });
+        document.getElementById('cg-water-jump')?.addEventListener('click', () => LabRig.triggerWaterDockDemo?.());
+        document.getElementById('cg-water-raw')?.addEventListener('click', () => { ws?.setLevel(0); syncCg(); });
+        document.getElementById('cg-water-all')?.addEventListener('click', () => { ws?.setLevel(5); syncCg(); });
+        document.querySelectorAll('.cg-estep').forEach(b => b.addEventListener('click', () => { const k = b.getAttribute('data-es'); if (es && k) { es.steps[k] = !es.steps[k]; syncCg(); } }));
+        document.querySelectorAll('.cg-fstep').forEach(b => b.addEventListener('click', () => { const k = b.getAttribute('data-fs'); if (fs && k) { fs.steps[k] = !fs.steps[k]; syncCg(); } }));
+        document.querySelectorAll('.cg-wstep').forEach(b => b.addEventListener('click', () => { const k = b.getAttribute('data-ws'); if (ws && k) { ws.steps[k] = !ws.steps[k]; syncCg(); } }));
+        syncCg();
     },
 
     boot() {

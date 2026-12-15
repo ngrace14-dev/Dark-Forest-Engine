@@ -80,6 +80,8 @@
 </head>
 <body>
   <div id="canvas-container"></div>
+  <div id="underwater-overlay" style="position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity 0.25s ease;background:radial-gradient(circle at 50% 45%, rgba(16,155,148,0.16) 0%, rgba(5,52,66,0.62) 100%);"></div>
+  <div id="earth-screen-fx" style="position:fixed;inset:0;pointer-events:none;z-index:26;overflow:hidden;"></div>
   <div id="screen-flash"></div>
   <div id="low-health-vignette"></div>
   <div id="levelup-burst"></div>
@@ -535,6 +537,33 @@
       <button id="dlg-step-sn" class="btn active">3. Sound: ON</button>
       <button id="dlg-step-fx" class="btn active">4. FX: ON</button>
       <button id="dlg-step-sp" class="btn active" style="grid-column:span 2;">5. Speaker Mood: ON</button>
+    </div>
+    <span class="lbl" style="color:#f59e0b;">Campground Studio (Earth · Campfire · Water)</span>
+    <div class="grid3" style="margin-top:4px;">
+      <button id="cg-cast-earth" class="btn amber">🪨 Earth [T]</button>
+      <button id="cg-toss-log" class="btn emerald">🪵 Toss Log</button>
+      <button id="cg-water-jump" class="btn cyan">💧 Dock Jump</button>
+    </div>
+    <div class="grid3" style="margin-top:5px;">
+      <button id="cg-earth-lv1" class="btn">Earth Lv1</button>
+      <button id="cg-earth-lv9" class="btn">Earth Lv9</button>
+      <button id="cg-earth-lv10" class="btn amber">Lv10 CRIT!</button>
+      <button id="cg-earth-clear" class="btn">Clear Rubble</button>
+      <button id="cg-fire-toggle" class="btn active">Fire: LIT</button>
+      <button id="cg-fire-all" class="btn">Fire: 5/5</button>
+      <button id="cg-water-raw" class="btn">Water: 0/5</button>
+      <button id="cg-water-all" class="btn active">Water: 5/5</button>
+      <button id="cg-fire-cone" class="btn">Fire: Cone</button>
+    </div>
+    <div class="grid2" style="margin-top:5px;font-size:10px;">
+      <button class="btn active cg-estep" data-es="pillar">Pillar: ON</button>
+      <button class="btn active cg-estep" data-es="crack">Crack: ON</button>
+      <button class="btn active cg-estep" data-es="knockup">Knock-Up: ON</button>
+      <button class="btn active cg-estep" data-es="trail">Trail: ON</button>
+      <button class="btn active cg-fstep" data-fs="shape">Flame Shader: ON</button>
+      <button class="btn active cg-fstep" data-fs="embers">Embers: ON</button>
+      <button class="btn active cg-wstep" data-ws="splash">Splash: ON</button>
+      <button class="btn active cg-wstep" data-ws="goUnder">Underwater: ON</button>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">

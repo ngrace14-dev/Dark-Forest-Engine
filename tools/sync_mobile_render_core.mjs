@@ -9,6 +9,7 @@ const files = [
     'render_core/weather_and_grass_vfx.js',
     'render_core/gathering_and_hitbox_vfx.js',
     'render_core/placement_vfx.js',
+    'render_core/campground_vfx.js',
     'render_core/procedural_forest.js',
     'render_core/env_master_shaders.js',
     'render_core/kinematics/presets.js',

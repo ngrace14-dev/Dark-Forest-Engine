@@ -1156,7 +1156,16 @@ const BetaUI = {
                 this.renderKenshiDialogue();
             }
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        const logBtn = document.createElement('button');
+        logBtn.className = 'btn-ui amber';
+        logBtn.textContent = '🪵 TOSS LOG IN FIRE';
+        logBtn.onclick = () => {
+            if (typeof World3D !== 'undefined' && World3D._campfireSys) {
+                World3D._campfireSys.tossLog({ x: GameState.x, y: World3D.sampleGroundHeight?.(GameState.x, GameState.z) || 0, z: GameState.z });
+                this.toast('Tossed firewood into the Sanctuary Campfire!');
+            }
+        };
+        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
         fxCard.appendChild(buildCard);
     },

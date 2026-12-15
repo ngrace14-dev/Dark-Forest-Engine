@@ -311,6 +311,13 @@ const World3D = {
         if (typeof ProceduralPlacementEngine !== 'undefined') {
             this._outpostState = ProceduralPlacementEngine.createOutpostState();
         }
+        if (typeof CampgroundVfx !== 'undefined') {
+            const cfx = -6.5, cfz = 22.0;
+            this._campfireSys = CampgroundVfx.createCampfireSystem(THREE, {
+                scene: this.scene,
+                position: { x: cfx, y: this.sampleGroundHeight ? this.sampleGroundHeight(cfx, cfz) : 0, z: cfz }
+            });
+        }
         if (typeof PlacementVfx !== 'undefined') {
             this._placementMgr = PlacementVfx.createPlacementEffectsManager(THREE, this.scene, {
                 sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
@@ -1774,6 +1781,12 @@ const World3D = {
             if (ill.microShake > 0 && fx.shakeEnabled) this._shakeIntensity = Math.max(this._shakeIntensity || 0, ill.microShake);
             if (GameState.camMode === 'OTS' && fx.speedFovEnabled !== false) {
                 GameState.speedFov = Math.max(GameState.speedFov || 60, 60 + ill.fovBoost);
+            }
+        }
+        if (this._campfireSys) {
+            this._campfireSys.step(dt, this._animTime || 0, { x: GameState.x, z: GameState.z }, this.grassField);
+            if (typeof WeatherAndGrassVfx !== 'undefined' && this.grassField && this._campfireSys.fireState.lit && this._campfireSys.steps.light) {
+                WeatherAndGrassVfx.applyCampfireLightToGrass(THREE, this.grassField, this._campfireSys.pos, this._campfireSys.fireState.fuel + this._campfireSys.fireState.surge, this._animTime || 0);
             }
         }
         if (this._placementMgr && this._outpostState && typeof ProceduralPlacementEngine !== 'undefined') {

@@ -21,6 +21,7 @@ import { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } from '.
 import { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } from './weather_and_grass_vfx.js';
 import { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } from './gathering_and_hitbox_vfx.js';
 import { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager } from './placement_vfx.js';
+import { CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem } from './campground_vfx.js';
 import {
     KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
@@ -60,6 +61,7 @@ rootScope.MotionBlocksEngine = MotionBlocksEngine;
 rootScope.WeatherAndGrassVfx = WeatherAndGrassVfx;
 rootScope.GatheringAndHitboxVfx = GatheringAndHitboxVfx;
 rootScope.PlacementVfx = PlacementVfx;
+rootScope.CampgroundVfx = CampgroundVfx;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
@@ -125,6 +127,13 @@ export {
     createGhostPreview,
     updateGhostPreview,
     createPlacementEffectsManager,
+    CampgroundVfx,
+    EARTH_STEPS_DEFAULT,
+    FIRE_STEPS_DEFAULT,
+    WATER_STEPS_DEFAULT,
+    createEarthMagicSystem,
+    createCampfireSystem,
+    createWaterJumpSystem,
     KINEMATICS_CONSTANTS,
     kClamp,
     kSmoothstep,

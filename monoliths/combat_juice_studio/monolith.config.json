@@ -9,7 +9,7 @@
   "sunsetReason": "Standalone Combat & Juice Studio (launched from Asset & Rig Editor / Beta FX Settings).",
   "rosterHidden": true,
   "bundleThree": true,
-  "sharedRenderCore": false,
+  "sharedRenderCore": true,
   "engineBridge": "standalone",
   "modules": [
     { "file": "01_audio_and_state.js", "summary": "Procedural WebAudio synth & Combat Studio state" },

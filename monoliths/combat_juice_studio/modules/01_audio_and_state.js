@@ -109,5 +109,6 @@ const state = {
     anime: { freeze: false, silhouette: false, invert: false, burstLines: false, punchIn: false, secret: true, motif: 'crest' },
     gun: { shot: true, bullets: true, hit: true, recoil: true, bloodShells: true, sound: true, kill: true },
     magic: { charge: true, core: true, trail: true, burst: true, reaction: true, sound: true, aftermath: true, numbers: true },
-    bolt: { s1: true, s2: true, s3: true, s4: true, s5: true, s6: true, s7: true, onHit: false }
+    bolt: { s1: true, s2: true, s3: true, s4: true, s5: true, s6: true, s7: true, onHit: false },
+    earth: { basic: true, pillar: true, crack: true, soundShake: true, dmgHitstop: true, knockup: true, impact: true, aftermath: true, trail: true, crit: true, shakeIntensity: 1.0, hitStopScale: 1.0 }
 };

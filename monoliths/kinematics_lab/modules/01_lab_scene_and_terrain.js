@@ -379,6 +379,32 @@ const LabScene = {
             });
             this.placementGhost = PlacementVfx.createGhostPreview(THREE, this.scene, 'shack', 2.35);
         }
+        if (typeof CampgroundVfx !== 'undefined') {
+            this.earthSys = CampgroundVfx.createEarthMagicSystem(THREE, {
+                scene: this.scene,
+                camera: this.camera,
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z),
+                screenFxLayer: typeof document !== 'undefined' ? document.getElementById('earth-screen-fx') : null,
+                onShake: (tr) => { if (typeof LabRig !== 'undefined') LabRig.shakeIntensity = Math.max(LabRig.shakeIntensity || 0, tr * 0.4); },
+                onHitStop: (sec) => { if (typeof LabRig !== 'undefined') LabRig.hitStopTimer = Math.max(LabRig.hitStopTimer || 0, sec); },
+                onHit: ({ dmg, isCrit, knockup }) => {
+                    if (typeof LabRig !== 'undefined' && LabRig.u5DummyHitFlash !== undefined) {
+                        LabRig.u5DummyHitFlash = 0.16;
+                        if (knockup && LabRig.u5DummyVel) LabRig.u5DummyVel.y = isCrit ? 8.5 : 5.5;
+                        LabRig.u5ShowCallout?.(isCrit ? `🪨 ${dmg} CRIT!` : `🪨 ${dmg}`, 'rgba(180,83,9,0.94)');
+                    }
+                }
+            });
+            this.campfireSys = CampgroundVfx.createCampfireSystem(THREE, {
+                scene: this.scene,
+                position: { x: -11.5, y: this.sampleTerrainHeight(-11.5, -6.5), z: -6.5 }
+            });
+            this.waterSys = CampgroundVfx.createWaterJumpSystem(THREE, {
+                scene: this.scene,
+                center: { x: 12.5, y: 0.04, z: 7.5 },
+                radius: 5.8
+            });
+        }
     },
 
     stepAtmosphere(dt) {
@@ -433,6 +459,23 @@ const LabScene = {
             }
         }
         if (this.u5Fx) this.u5Fx.step(dt, this.camera, typeof LabRig !== 'undefined' ? LabRig.ctrl?.state?.pos : null);
+        if (this.earthSys) this.earthSys.step(dt);
+        if (this.campfireSys) {
+            const pPos = typeof LabRig !== 'undefined' ? LabRig.ctrl?.state?.pos : null;
+            this.campfireSys.step(dt, nowSec, pPos, this.gpuGrass);
+        }
+        if (this.waterSys) {
+            this.waterSys.step(dt, nowSec);
+            const pPos = typeof LabRig !== 'undefined' ? LabRig.ctrl?.state?.pos : null;
+            if (pPos) {
+                const inW = this.waterSys.isInWater(pPos.x, pPos.z) && pPos.y < 0.35;
+                if (inW && !this._wasInPool) this.waterSys.triggerEntry(pPos.x, pPos.z, 7.5);
+                if (!inW && this._wasInPool) this.waterSys.triggerBurstOut(pPos.x, pPos.z);
+                this._wasInPool = inW;
+                const uwEl = typeof document !== 'undefined' ? document.getElementById('underwater-overlay') : null;
+                this.waterSys.setUnderwater(inW && pPos.y < -0.1, uwEl);
+            }
+        }
         if (this.placementMgr && this.outpostState) {
             for (const st of this.outpostState.structures) {
                 if (st.dropAnim && typeof ProceduralPlacementEngine !== 'undefined') {
