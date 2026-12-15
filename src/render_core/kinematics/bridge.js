@@ -475,6 +475,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 }
             } else if (combo.kind === 'sword_chain') {
                 if (combo.step === 2) {
+                const t = combo.time;
                     if (combo.time < 0.46) {
                         const u = kSmoothstep(0, 0.46, combo.time), s = Math.sin(u * Math.PI * 0.5);
                         combo.phase = '2/3_rising_crosscut';
