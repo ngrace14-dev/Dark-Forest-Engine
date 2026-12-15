@@ -12,7 +12,16 @@
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       background: #0b1120; color: #f1f5f9;
     }
-    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; transition: filter 0.22s ease; }
+    #canvas-container.classic-cinema { filter: grayscale(1.0) contrast(var(--cinema-contrast, 1.58)) brightness(var(--cinema-brightness, 0.94)) sepia(var(--cinema-sepia, 0.14)); }
+    #cinema-overlay {
+      position: fixed; inset: 0; z-index: 4; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 48%, transparent 46%, rgba(0, 0, 0, calc(var(--cinema-vignette, 0.72) * 0.92)) 100%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,calc(var(--cinema-grain, 0.35) * 0.04)) 0px, rgba(0,0,0,calc(var(--cinema-grain, 0.35) * 0.08)) 2px, transparent 4px);
+      animation: cinemaFlicker 0.16s steps(2, end) infinite;
+    }
+    @keyframes cinemaFlicker { 0% { opacity: 0.96; } 50% { opacity: 1.0; } 100% { opacity: 0.93; } }
     canvas { display: block; width: 100%; height: 100%; }
     .hidden { display: none !important; }
     .panel {
@@ -61,6 +70,7 @@
 </head>
 <body>
   <div id="canvas-container"></div>
+  <div id="cinema-overlay" class="hidden"></div>
   <div id="hud-left-panel" class="hud-wrap">
     <div class="panel" style="padding:12px;">
       <div class="row" style="margin-bottom:8px;">
@@ -95,6 +105,7 @@
         <button id="btn-dummy" class="btn amber">Dummy: ON</button>
         <button id="btn-companion" class="btn">Companion: OFF</button>
         <button id="btn-mount" class="btn">Mount Steed: OFF</button>
+        <button id="btn-cinema" class="btn">1931 B&amp;W (B)</button>
       </div>
     </div>
   </div>
@@ -256,6 +267,28 @@
         </div>
       </div>
     </div>
+      <div class="row" style="margin-top:10px;">
+        <span class="lbl" style="margin:0;color:#fca5a5;">Visuals &amp; Combat FX Settings</span>
+        <button id="btn-reset-fx" class="btn" style="padding:2px 7px;font-size:10px;">Reset FX</button>
+      </div>
+      <div class="grid2" style="margin-top:6px;">
+        <button id="fx-toggle-cinema" class="btn">1931 B&amp;W: OFF (B)</button>
+        <button id="fx-toggle-master" class="btn active">Master FX: ON</button>
+        <button id="fx-toggle-trails" class="btn active">Trails: ON</button>
+        <button id="fx-toggle-sparks" class="btn active">Sparks: ON</button>
+        <button id="fx-toggle-hitstop" class="btn active">Hit-Stop: ON</button>
+        <button id="fx-toggle-shake" class="btn active">Cam Shake: ON</button>
+        <button id="fx-toggle-swirl" class="btn active">Dodge Swirl: ON</button>
+        <button id="fx-toggle-flash" class="btn active">Hit Flash: ON</button>
+      </div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:10px;">
+        <div><div class="row"><span>1931 Contrast</span><span id="val-fx-contrast" style="color:#e2e8f0;">1.58x</span></div><input id="sl-fx-contrast" type="range" min="1.0" max="2.3" step="0.02" value="1.58" class="slider" /></div>
+        <div><div class="row"><span>Film Grain &amp; Vignette</span><span id="val-fx-grain" style="color:#e2e8f0;">35%</span></div><input id="sl-fx-grain" type="range" min="0.0" max="1.0" step="0.05" value="0.35" class="slider" /></div>
+        <div><div class="row"><span>Trail Intensity</span><span id="val-fx-trail" style="color:#fcd34d;">100%</span></div><input id="sl-fx-trail" type="range" min="0.0" max="2.0" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>Spark Intensity</span><span id="val-fx-spark" style="color:#fcd34d;">100%</span></div><input id="sl-fx-spark" type="range" min="0.0" max="2.0" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>Hit-Stop Duration</span><span id="val-fx-hitstop" style="color:#7dd3fc;">55 ms</span></div><input id="sl-fx-hitstop" type="range" min="0" max="140" step="5" value="55" class="slider" /></div>
+        <div><div class="row"><span>Camera Shake Scale</span><span id="val-fx-shake" style="color:#fda4af;">1.00x</span></div><input id="sl-fx-shake" type="range" min="0.0" max="2.5" step="0.05" value="1.0" class="slider" /></div>
+      </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
       <button class="btn rose limb-btn" data-limb="L_ARM">Sever L-Arm</button>

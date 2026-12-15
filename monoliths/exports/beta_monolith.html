@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: a463fef85c683014
+STATE_SIGNATURE: 1fa3877f2eac0445
 MODULES:
-  - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93662..L100950 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L100952..L111896 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L111898..L113418 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L113420..L113645 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L113647..L113861 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L113863..L113923 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L113925..L114308 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L114310..L114557 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L114559..L114812 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L114814..L115292 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L115294..L115641 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L115643..L115800 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L115802..L117069 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L117071..L118131 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L118133..L118543 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_three_offline_bundle.js   | L0228..L80937 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L80939..L93680 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L93682..L100970 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L100972..L111916 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L111918..L113438 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L113440..L113665 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L113667..L113881 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L113883..L114017 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L114019..L114402 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L114404..L114651 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L114653..L114906 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L114908..L115386 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L115388..L115735 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L115737..L115894 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L115896..L117297 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L117299..L118479 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L118481..L118923 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -58,6 +58,21 @@ MODULES:
         #viewport-wrap { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; transition: filter 0.22s ease; }
         #viewport-wrap.focus-eagle-eye { filter: saturate(0.28) contrast(1.2) brightness(0.95); }
         #viewport-wrap.sensory-void { filter: brightness(0.76) contrast(1.12) hue-rotate(-14deg); }
+        #viewport-wrap.classic-cinema { filter: grayscale(1.0) contrast(var(--cinema-contrast, 1.58)) brightness(var(--cinema-brightness, 0.94)) sepia(var(--cinema-sepia, 0.14)); }
+        #viewport-wrap.classic-cinema.focus-eagle-eye { filter: grayscale(1.0) contrast(calc(var(--cinema-contrast, 1.58) * 1.12)) brightness(calc(var(--cinema-brightness, 0.94) * 0.96)) sepia(var(--cinema-sepia, 0.14)); }
+        #viewport-wrap.classic-cinema.sensory-void { filter: grayscale(1.0) contrast(calc(var(--cinema-contrast, 1.58) * 1.15)) brightness(calc(var(--cinema-brightness, 0.94) * 0.80)) sepia(var(--cinema-sepia, 0.14)); }
+        #cinema-overlay {
+            position: fixed; inset: 0; z-index: 4; pointer-events: none;
+            background:
+                radial-gradient(circle at 50% 48%, transparent 46%, rgba(0, 0, 0, calc(var(--cinema-vignette, 0.72) * 0.92)) 100%),
+                repeating-linear-gradient(0deg, rgba(255,255,255,calc(var(--cinema-grain, 0.35) * 0.04)) 0px, rgba(0,0,0,calc(var(--cinema-grain, 0.35) * 0.08)) 2px, transparent 4px);
+            animation: cinemaFlicker 0.16s steps(2, end) infinite;
+        }
+        @keyframes cinemaFlicker {
+            0% { opacity: 0.96; }
+            50% { opacity: 1.0; }
+            100% { opacity: 0.93; }
+        }
         #viewport-wrap canvas { display: block; width: 100%; height: 100%; }
         .hud-layer { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
         .hud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
@@ -103,6 +118,7 @@ MODULES:
 </head>
 <body>
     <div id="viewport-wrap"></div>
+    <div id="cinema-overlay" class="hidden"></div>
 
     <!-- MAIN HUD -->
     <div id="hud-root" class="hud-layer">
@@ -141,6 +157,8 @@ MODULES:
                     <button id="btn-focus" class="btn-ui">[F] FOCUS</button>
                     <button id="btn-blink" class="btn-ui">[X] BLINK</button>
                     <button id="btn-void" class="btn-ui">[Z] VOID</button>
+                    <button id="btn-cinema" class="btn-ui">[P] 1931 B&amp;W</button>
+                    <button id="btn-settings" class="btn-ui">[N] FX/SET</button>
                     <button id="btn-flesh" class="btn-ui amber">[C] FLESH</button>
                     <button id="btn-atlas" class="btn-ui">[M] ATLAS</button>
                     <button id="btn-obs" class="btn-ui">[B] OBS</button>
@@ -178,6 +196,8 @@ MODULES:
                 <span class="pill-kv"><b>[T]</b> Poster</span>
                 <span class="pill-kv"><b>[X]</b> Blink</span>
                 <span class="pill-kv"><b>[Z]</b> Void</span>
+                <span class="pill-kv"><b>[P]</b> 1931 B&amp;W</span>
+                <span class="pill-kv"><b>[N]</b> FX Settings</span>
                 <span class="pill-kv"><b>[C]</b> Flesh</span>
                 <span class="pill-kv"><b>[M]</b> Atlas</span>
                 <span class="pill-kv"><b>[B]</b> Obs</span>
@@ -113869,6 +113889,27 @@ const GameState = {
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     focusActive: false,
     sensoryVoid: false,
+    classicCinema: false,
+    fxSettings: {
+        enabled: true,
+        trailsEnabled: true,
+        trailIntensity: 1.0,
+        sparksEnabled: true,
+        sparkIntensity: 1.0,
+        hitStopEnabled: true,
+        hitStopMs: 55,
+        shakeEnabled: true,
+        shakeScale: 1.0,
+        swirlEnabled: true,
+        hitFlashEnabled: true,
+        bloodFxEnabled: true,
+        effectScale: 1.0,
+        cinemaContrast: 1.58,
+        cinemaBrightness: 0.94,
+        cinemaSepia: 0.14,
+        cinemaGrain: 0.35,
+        cinemaVignette: 0.72
+    },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
     hp: 100, maxHp: 100, ward: 100, hunger: 100, warmth: 100,
@@ -113919,6 +113960,59 @@ const BetaSFX = {
     carve() { this.tone(240, 0.12, 'sawtooth', 0.09); this.later(() => this.tone(480, 0.14, 'triangle', 0.08), 60); },
     shift() { this.tone(110, 0.35, 'sawtooth', 0.11); this.later(() => this.tone(82, 0.45, 'sine', 0.1), 120); },
     coin() { this.tone(660, 0.06, 'square', 0.06); this.later(() => this.tone(880, 0.08, 'square', 0.06), 55); }
+};
+
+const FX_SETTINGS_DEFAULT = Object.freeze({ ...GameState.fxSettings });
+const FxSettingsStore = {
+    storageKey: 'dark_forest_beta_fx_v1',
+    load() {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const raw = localStorage.getItem(this.storageKey);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (typeof parsed.classicCinema === 'boolean') GameState.classicCinema = parsed.classicCinema;
+                    if (parsed.fxSettings && typeof parsed.fxSettings === 'object') {
+                        Object.assign(GameState.fxSettings, FX_SETTINGS_DEFAULT, parsed.fxSettings);
+                    }
+                }
+            }
+        } catch (_) {}
+        this.applyVisuals();
+    },
+    save() {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem(this.storageKey, JSON.stringify({
+                    classicCinema: Boolean(GameState.classicCinema),
+                    fxSettings: GameState.fxSettings
+                }));
+            }
+        } catch (_) {}
+        this.applyVisuals();
+    },
+    reset() {
+        GameState.classicCinema = false;
+        Object.assign(GameState.fxSettings, FX_SETTINGS_DEFAULT);
+        this.save();
+    },
+    applyVisuals() {
+        if (typeof document === 'undefined') return;
+        const wrap = document.getElementById('viewport-wrap');
+        const overlay = document.getElementById('cinema-overlay');
+        const fx = GameState.fxSettings;
+        if (wrap) {
+            wrap.classList?.toggle?.('classic-cinema', Boolean(GameState.classicCinema));
+            wrap.style?.setProperty?.('--cinema-contrast', String(fx.cinemaContrast ?? 1.58));
+            wrap.style?.setProperty?.('--cinema-brightness', String(fx.cinemaBrightness ?? 0.94));
+            wrap.style?.setProperty?.('--cinema-sepia', String(fx.cinemaSepia ?? 0.14));
+        }
+        if (overlay) {
+            overlay.classList?.toggle?.('hidden', !GameState.classicCinema);
+            overlay.style?.setProperty?.('--cinema-grain', String(fx.cinemaGrain ?? 0.35));
+            overlay.style?.setProperty?.('--cinema-vignette', String(fx.cinemaVignette ?? 0.72));
+        }
+    }
 };
 
 // === [MODULE: 03b_broken_reality_physics.js] — Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void ===
@@ -116326,6 +116420,7 @@ const World3D = {
                 sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
             });
             this.playerRig = this.playerKinematics.rig.root;
+            this.initCombatFxHooks();
         } else if (this.procLoader) {
             const knight = this.procLoader.instantiate('paladin_knight', { lod: 'HERO' });
             knight.scale.setScalar(0.42);
@@ -116712,6 +116807,133 @@ const World3D = {
         if (this.playerKinematics) this.playerKinematics.triggerAction();
     },
 
+    initCombatFxHooks() {
+        if (!this.scene || typeof THREE === 'undefined' || this._combatFxReady) return;
+        this._combatFxReady = true;
+        this._fxTrailHistory = [];
+        this._fxMaxSegs = 12;
+        const posArr = new Float32Array((this._fxMaxSegs + 1) * 2 * 3);
+        const colArr = new Float32Array((this._fxMaxSegs + 1) * 2 * 3);
+        const idxArr = [];
+        for (let i = 0; i < this._fxMaxSegs; i++) {
+            const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+            idxArr.push(a, b, c, b, d, c);
+        }
+        this._fxTrailGeo = new THREE.BufferGeometry();
+        this._fxTrailGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+        this._fxTrailGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+        this._fxTrailGeo.setIndex(idxArr);
+        this._fxTrailGeo.setDrawRange(0, 0);
+        this._fxTrailMat = new THREE.MeshBasicMaterial({
+            vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        this._fxTrailMesh = new THREE.Mesh(this._fxTrailGeo, this._fxTrailMat);
+        this._fxTrailMesh.frustumCulled = false;
+        this.scene.add(this._fxTrailMesh);
+
+        this._fxSparks = [];
+        this._fxSparkTimer = 0;
+        this._hitStopTimer = 0;
+        this._shakeIntensity = 0;
+        const sGeo = new THREE.BoxGeometry(0.055, 0.055, 0.055);
+        this._fxSparkMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+        for (let i = 0; i < 14; i++) {
+            const m = new THREE.Mesh(sGeo, this._fxSparkMat);
+            m.visible = false;
+            this.scene.add(m);
+            this._fxSparks.push({ mesh: m, vel: new THREE.Vector3() });
+        }
+    },
+
+    triggerImpactVfx(impactPos, dmg = 45) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        if (!fx || !fx.enabled) return;
+        const gScale = Math.max(0.2, fx.effectScale ?? 1.0);
+        if (fx.hitStopEnabled && (fx.hitStopMs ?? 55) > 0) {
+            this._hitStopTimer = Math.max(this._hitStopTimer || 0, (fx.hitStopMs || 55) / 1000);
+        }
+        if (fx.shakeEnabled && (fx.shakeScale ?? 1.0) > 0) {
+            this._shakeIntensity = Math.min(0.45, (0.11 + Math.min(0.14, dmg * 0.0012)) * (fx.shakeScale ?? 1.0) * gScale);
+        }
+        if (fx.sparksEnabled && this._fxSparks?.length && impactPos) {
+            const spdScale = Math.max(0.25, (fx.sparkIntensity ?? 1.0) * gScale);
+            this._fxSparkTimer = 0.42;
+            for (let i = 0; i < this._fxSparks.length; i++) {
+                const sp = this._fxSparks[i];
+                const ang = (i / this._fxSparks.length) * Math.PI * 2 + Math.random() * 0.45;
+                const spd = (1.8 + Math.random() * 2.8) * spdScale;
+                sp.mesh.position.set(impactPos.x || 0, impactPos.y ?? 1.0, impactPos.z || 0);
+                sp.mesh.scale.setScalar(gScale);
+                sp.mesh.visible = true;
+                sp.vel.set(Math.cos(ang) * spd, (2.2 + Math.random() * 2.4) * spdScale, Math.sin(ang) * spd);
+            }
+        }
+    },
+
+    stepCombatFx(dt) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        const active = Boolean(fx && fx.enabled);
+        const c = this.playerKinematics?.state?.combo;
+
+        if (c?.lastImpactPos) {
+            this.triggerImpactVfx(c.lastImpactPos, c.hitDamage || 48);
+            c.lastImpactPos = null;
+        }
+
+        if (this._fxTrailMesh && this._fxTrailGeo) {
+            if (active && fx.trailsEnabled && c?.trailActive && this.playerKinematics?.rig) {
+                const wCfg = (typeof WEAPON_CONFIGS !== 'undefined' ? WEAPON_CONFIGS[this.playerKinematics.state.weaponType] : null) || { isTwoHand: true, bladeLen: 1.15 };
+                const activeRoot = wCfg.isTwoHand ? this.playerKinematics.rig.twoHandWeaponRoot : this.playerKinematics.rig.oneHandWeaponRoot;
+                if (activeRoot) {
+                    const basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+                    const tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen || 1.15).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+                    this._fxTrailHistory.unshift({ base: basePt, tip: tipPt });
+                    if (this._fxTrailHistory.length > this._fxMaxSegs + 1) this._fxTrailHistory.pop();
+                }
+            } else if (this._fxTrailHistory?.length > 0) {
+                this._fxTrailHistory.pop();
+            }
+            const segs = Math.max(0, (this._fxTrailHistory?.length || 0) - 1);
+            this._fxTrailMesh.visible = active && fx.trailsEnabled && segs > 0;
+            if (this._fxTrailMesh.visible) {
+                const tInt = Math.min(2.0, (fx.trailIntensity ?? 1.0) * (fx.effectScale ?? 1.0));
+                this._fxTrailMat.opacity = Math.min(1.0, 0.72 * tInt);
+                const attr = this._fxTrailGeo.attributes.position;
+                const colAttr = this._fxTrailGeo.attributes.color;
+                const len = Math.max(1, this._fxTrailHistory.length - 1);
+                for (let i = 0; i < this._fxTrailHistory.length; i++) {
+                    const fade = Math.max(0, 1 - i / len);
+                    attr.setXYZ(i * 2, this._fxTrailHistory[i].base.x, this._fxTrailHistory[i].base.y, this._fxTrailHistory[i].base.z);
+                    attr.setXYZ(i * 2 + 1, this._fxTrailHistory[i].tip.x, this._fxTrailHistory[i].tip.y, this._fxTrailHistory[i].tip.z);
+                    colAttr.setXYZ(i * 2, 0.95 * fade, 0.52 * fade, 0.14 * fade);
+                    colAttr.setXYZ(i * 2 + 1, 1.0 * fade, 0.92 * fade, 0.65 * fade);
+                }
+                this._fxTrailGeo.setDrawRange(0, segs * 6);
+                attr.needsUpdate = true;
+                colAttr.needsUpdate = true;
+            } else {
+                this._fxTrailGeo.setDrawRange(0, 0);
+            }
+        }
+
+        if (this._fxSparkTimer > 0 && this._fxSparks) {
+            this._fxSparkTimer = Math.max(0, this._fxSparkTimer - dt);
+            const showSparks = active && fx.sparksEnabled && this._fxSparkTimer > 0;
+            for (let i = 0; i < this._fxSparks.length; i++) {
+                const sp = this._fxSparks[i];
+                sp.vel.y -= 9.8 * dt;
+                sp.mesh.position.addScaledVector(sp.vel, dt);
+                sp.mesh.visible = showSparks;
+            }
+        } else if (this._fxSparks && !active) {
+            for (const sp of this._fxSparks) sp.mesh.visible = false;
+        }
+
+        if (this._shakeIntensity > 0) {
+            this._shakeIntensity = Math.max(0, this._shakeIntensity - dt * 0.95);
+        }
+    },
+
     applyPlayerLimbDamage(limbId, dmgAmount) {
         if (!limbId || !GameState.limbs) return { severed: false };
         const prev = GameState.limbs[limbId] ?? 100;
@@ -116969,6 +117191,8 @@ const World3D = {
             }
         }
 
+        this.stepCombatFx?.(dt);
+
         if (typeof CameraRig3D !== 'undefined') {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
@@ -116996,6 +117220,10 @@ const World3D = {
             const bz = GameState.z - Math.cos(this._otsYaw) * 4.2;
             this.camera.position.lerp(new THREE.Vector3(bx, groundY + 2.1, bz), 1 - Math.exp(-8.5 * Math.max(0.001, dt)));
             this.camera.lookAt(GameState.x + Math.sin(this._otsYaw) * 3.5, groundY + 1.0, GameState.z + Math.cos(this._otsYaw) * 3.5);
+        }
+        if (this._shakeIntensity > 0.002 && GameState.fxSettings?.enabled && GameState.fxSettings?.shakeEnabled) {
+            this.camera.position.x += (Math.random() - 0.5) * this._shakeIntensity;
+            this.camera.position.y += (Math.random() - 0.5) * this._shakeIntensity;
         }
         this.renderer.render(this.scene, this.camera);
     },
@@ -117138,8 +117366,12 @@ const BetaUI = {
         setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°');
         setCls('btn-focus', 'active', GameState.focusActive);
         setCls('btn-void', 'active', GameState.sensoryVoid);
+        setCls('btn-cinema', 'active', Boolean(GameState.classicCinema));
+        setCls('btn-settings', 'active', GameState.activeModal === 'SETTINGS');
 
         const pills = [];
+        if (GameState.classicCinema) pills.push(`<span class="badge" style="color:#f8fafc; border-color:#cbd5e1;">1931 CINEMA B&amp;W</span>`);
+        if (GameState.fxSettings && !GameState.fxSettings.enabled) pills.push(`<span class="badge" style="color:#94a3b8; border-color:#475569;">COMBAT FX: OFF</span>`);
         if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
         if (carried) pills.push(`<span class="badge" style="color:#fbbf24;">CARRYING: ${carried.name}</span>`);
         if (HeraldSeedLifecycle.carryingSeed) pills.push(`<span class="badge" style="color:#4ade80;">CARRYING SEED (-WARMTH)</span>`);
@@ -117227,6 +117459,8 @@ const BetaUI = {
             this.renderTacticalModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'ASSET_FORGE') {
             this.renderAssetForgeModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'SETTINGS') {
+            this.renderSettingsModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'TRADE') {
             this.renderTradeModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'QUEST_BOARD') {
@@ -117887,6 +118121,120 @@ const BetaUI = {
         });
     },
 
+    renderSettingsModal(titleEl, subEl, bodyEl) {
+        titleEl.textContent = 'VISUALS & COMBAT EFFECTS SETTINGS [N]';
+        subEl.textContent = 'Adjustable & Toggleable Combat FX + 1931 Classic Horror Cinema Filter (Auto-Saved)';
+        const fx = GameState.fxSettings;
+        const grid = document.createElement('div');
+        grid.className = 'grid-2';
+
+        const cinemaCard = document.createElement('div');
+        cinemaCard.className = 'sub-card';
+        cinemaCard.innerHTML = `<div style="color:#f8fafc; font-weight:700; margin-bottom:6px;">🎬 CLASSIC 1931 HORROR CINEMA ("DR. FRANKENSTEIN")</div>
+            <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">High-contrast silver-gelatin monochrome, nitrate warmth, vignette &amp; projector flicker. Hotkey: <b>[P]</b></div>`;
+
+        const cinBtn = document.createElement('button');
+        cinBtn.className = `btn-ui ${GameState.classicCinema ? 'active' : ''}`;
+        cinBtn.style.marginBottom = '8px';
+        cinBtn.textContent = GameState.classicCinema ? '1931 MONOCHROME: ON [P]' : '1931 MONOCHROME: OFF [P]';
+        cinBtn.onclick = () => {
+            if (typeof toggleClassicCinema === 'function') toggleClassicCinema();
+            else { GameState.classicCinema = !GameState.classicCinema; FxSettingsStore?.save(); }
+            this.renderModal();
+        };
+        cinemaCard.appendChild(cinBtn);
+
+        const mkSlider = (parent, label, key, min, max, step, fmt = (v) => v.toFixed(2)) => {
+            const row = document.createElement('div');
+            row.style.marginBottom = '7px';
+            const valSpanId = `set-val-${key}`;
+            row.innerHTML = `<div style="display:flex; justify-content:space-between; font-size:11px; color:#cbd5e1;"><span>${label}</span><b id="${valSpanId}" style="color:#67e8f9;">${fmt(fx[key])}</b></div>`;
+            const inp = document.createElement('input');
+            inp.type = 'range'; inp.min = String(min); inp.max = String(max); inp.step = String(step); inp.value = String(fx[key]);
+            inp.style.cssText = 'width:100%; accent-color:#22d3ee; cursor:pointer;';
+            inp.addEventListener('input', (e) => {
+                fx[key] = parseFloat(e.target.value);
+                const vs = document.getElementById(valSpanId);
+                if (vs) vs.textContent = fmt(fx[key]);
+                if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save();
+            });
+            row.appendChild(inp);
+            parent.appendChild(row);
+        };
+
+        mkSlider(cinemaCard, 'Silver-Gelatin Contrast', 'cinemaContrast', 1.0, 2.3, 0.02, v => `${v.toFixed(2)}x`);
+        mkSlider(cinemaCard, 'Projector Brightness', 'cinemaBrightness', 0.65, 1.3, 0.02, v => `${v.toFixed(2)}x`);
+        mkSlider(cinemaCard, 'Nitrate Sepia Warmth', 'cinemaSepia', 0.0, 0.45, 0.01, v => `${Math.round(v * 100)}%`);
+        mkSlider(cinemaCard, 'Film Grain & Flicker', 'cinemaGrain', 0.0, 1.0, 0.05, v => `${Math.round(v * 100)}%`);
+        mkSlider(cinemaCard, 'Lens Vignette Depth', 'cinemaVignette', 0.0, 1.0, 0.05, v => `${Math.round(v * 100)}%`);
+
+        const fxCard = document.createElement('div');
+        fxCard.className = 'sub-card';
+        fxCard.id = 'fx-settings-card';
+        grid.append(cinemaCard, fxCard);
+        bodyEl.appendChild(grid);
+        this._populateCombatFxCard(fxCard, fx, mkSlider);
+    },
+
+    _populateCombatFxCard(fxCard, fx, mkSlider) {
+        fxCard.innerHTML = `<div style="color:#fbbf24; font-weight:700; margin-bottom:6px;">⚔️ COMBAT EFFECTS CONTROLS (ADJUSTABLE &amp; TOGGLEABLE)</div>
+            <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">Applies live to blade trails, impact sparks, hit-stop, camera shake &amp; trauma FX.</div>`;
+        const toggleWrap = document.createElement('div');
+        toggleWrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:5px; margin-bottom:9px;';
+        [
+            ['Master FX', 'enabled'],
+            ['Slash Trails', 'trailsEnabled'],
+            ['Impact Sparks', 'sparksEnabled'],
+            ['Hit-Stop', 'hitStopEnabled'],
+            ['Cam Shake', 'shakeEnabled'],
+            ['Dodge Swirl', 'swirlEnabled'],
+            ['Hit Flash', 'hitFlashEnabled'],
+            ['Blood/Trauma', 'bloodFxEnabled']
+        ].forEach(([lbl, key]) => {
+            const b = document.createElement('button');
+            b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
+            b.textContent = `${lbl}: ${fx[key] ? 'ON' : 'OFF'}`;
+            b.onclick = () => {
+                fx[key] = !fx[key];
+                if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save();
+                this.renderModal();
+                this.syncHud();
+            };
+            toggleWrap.appendChild(b);
+        });
+        fxCard.appendChild(toggleWrap);
+
+        mkSlider(fxCard, 'Slash Trail Intensity', 'trailIntensity', 0.0, 2.0, 0.05, v => `${Math.round(v * 100)}%`);
+        mkSlider(fxCard, 'Impact Spark Intensity', 'sparkIntensity', 0.0, 2.0, 0.05, v => `${Math.round(v * 100)}%`);
+        mkSlider(fxCard, 'Hit-Stop Freeze Duration', 'hitStopMs', 0, 140, 5, v => `${Math.round(v)} ms`);
+        mkSlider(fxCard, 'Camera Shake Scale', 'shakeScale', 0.0, 2.5, 0.05, v => `${v.toFixed(2)}x`);
+        mkSlider(fxCard, 'Global Combat FX Scale', 'effectScale', 0.4, 2.0, 0.05, v => `${v.toFixed(2)}x`);
+
+        const footRow = document.createElement('div');
+        footRow.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;';
+        const testBtn = document.createElement('button');
+        testBtn.className = 'btn-ui amber';
+        testBtn.textContent = '⚡ TEST IMPACT BURST';
+        testBtn.onclick = () => {
+            if (typeof World3D !== 'undefined' && World3D.triggerImpactVfx) {
+                World3D.triggerImpactVfx({ x: GameState.x + Math.sin(GameState.heading) * 1.4, y: 1.1, z: GameState.z + Math.cos(GameState.heading) * 1.4 }, 65);
+            }
+            BetaSFX.carve();
+            this.toast('Triggered Combat FX Impact Burst!');
+        };
+        const resetBtn = document.createElement('button');
+        resetBtn.className = 'btn-ui crimson';
+        resetBtn.textContent = 'RESET ALL DEFAULTS';
+        resetBtn.onclick = () => {
+            if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.reset();
+            this.toast('Reset Visual & Combat FX Settings to defaults.');
+            this.renderModal();
+            this.syncHud();
+        };
+        footRow.append(testBtn, resetBtn);
+        fxCard.appendChild(footRow);
+    },
+
     renderKenshiDialogue() {
         const box = typeof document !== 'undefined' ? document.getElementById('kenshi-dialogue-box') : null;
         if (!box) return;
@@ -118163,6 +118511,19 @@ function toggleSensoryVoid() {
     BetaUI.syncHud();
 }
 
+function toggleClassicCinema() {
+    GameState.classicCinema = !GameState.classicCinema;
+    if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save();
+    BetaUI.toast(GameState.classicCinema ? '1931 Classic Cinema [P]: Dr. Frankenstein Monochrome Active!' : '1931 Classic Cinema disengaged.');
+    BetaUI.syncHud();
+}
+
+function toggleSettingsModal() {
+    if (GameState.activeModal === 'SETTINGS') BetaUI.closeModal();
+    else BetaUI.openModal('SETTINGS');
+    BetaUI.syncHud();
+}
+
 function tearWantedPoster() {
     if (GameState.heat <= 0) { BetaUI.toast('No Chancery Wanted Posters bear your name.'); return; }
     if (GameState.heat >= 400) { BetaUI.toast('400+ Infamy: Watchmen know your face — tearing posters no longer lowers Heat!'); return; }
@@ -118235,14 +118596,22 @@ function handleBetaStrike() {
     if (typeof World3D !== 'undefined' && World3D.triggerPlayerAttack) World3D.triggerPlayerAttack();
     const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
     if (thHit) {
+        if (typeof World3D !== 'undefined' && World3D.triggerImpactVfx) {
+            World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, 38);
+        }
         BetaSFX.carve();
         BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
         return;
     }
     const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
     if (!hit.hit) BetaUI.toast(hit.reason);
-    else if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
-    else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
+    else {
+        if (typeof World3D !== 'undefined' && World3D.triggerImpactVfx) {
+            World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, 34);
+        }
+        if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
+        else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
+    }
 }
 
 function handleBetaInteract() {
@@ -118293,6 +118662,8 @@ function bindBetaInputs() {
             .bindAction('KeyF', toggleFocusMode)
             .bindAction('KeyX', triggerCrowShadowBlink)
             .bindAction('KeyZ', toggleSensoryVoid)
+            .bindAction('KeyP', toggleClassicCinema)
+            .bindAction('KeyN', toggleSettingsModal)
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('KeyJ', handleBetaStrike)
             .bindAction('KeyR', () => {
@@ -118329,6 +118700,8 @@ function bindBetaInputs() {
     document.getElementById('btn-focus')?.addEventListener('click', toggleFocusMode);
     document.getElementById('btn-blink')?.addEventListener('click', triggerCrowShadowBlink);
     document.getElementById('btn-void')?.addEventListener('click', toggleSensoryVoid);
+    document.getElementById('btn-cinema')?.addEventListener('click', toggleClassicCinema);
+    document.getElementById('btn-settings')?.addEventListener('click', toggleSettingsModal);
     document.getElementById('btn-flesh')?.addEventListener('click', () => BetaUI.openModal('FLESH'));
     document.getElementById('btn-atlas')?.addEventListener('click', () => BetaUI.openModal('ATLAS'));
     document.getElementById('btn-obs')?.addEventListener('click', () => BetaUI.openModal('OBSERVATORY'));
@@ -118345,6 +118718,10 @@ function bindBetaInputs() {
 }
 
 function stepSimulation(dt) {
+    if (typeof World3D !== 'undefined' && World3D._hitStopTimer > 0) {
+        World3D._hitStopTimer = Math.max(0, World3D._hitStopTimer - dt);
+        return;
+    }
     if (!GameState.activeModal) {
         let ix = 0, iz = 0;
         if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
@@ -118478,7 +118855,10 @@ const BetaMonolith = {
     toggleFocusMode,
     triggerCrowShadowBlink,
     toggleSensoryVoid,
+    toggleClassicCinema,
+    toggleSettingsModal,
     init() {
+        if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.load();
         if (typeof CaravanLogisticsEngine !== 'undefined') {
             CaravanLogisticsEngine.ensureInitialized();
             const oakCar = CaravanLogisticsEngine.caravans.find(c => c.originId === 1 && c.destId === 0);

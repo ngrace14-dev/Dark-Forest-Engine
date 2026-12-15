@@ -125,6 +125,7 @@ const LabUI = {
             .bindAction('KeyP', () => { ctrl?.triggerParry(); this.syncCrouchRunButtons(); })
             .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
             .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
+            .bindAction('KeyB', () => this.toggleClassicCinema?.())
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
 
@@ -188,6 +189,7 @@ const LabUI = {
             this.syncActionLabels();
         });
         document.getElementById('btn-fly')?.addEventListener('click', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } });
+        this._initFxControls();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
             const arch = e.target.value;
@@ -551,6 +553,96 @@ const LabUI = {
             if (pStat) { pStat.textContent = 'Recording 3.0s clip...'; pStat.classList.remove('hidden'); }
         });
         this.syncActionLabels();
+    },
+
+    _initFxControls() {
+        const fx = LabRig.fxSettings;
+        if (!fx) return;
+        const FX_KEY = 'kinematics_studio_fx_v1';
+        const defaults = { ...fx };
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const raw = localStorage.getItem(FX_KEY);
+                if (raw) Object.assign(fx, defaults, JSON.parse(raw));
+            }
+        } catch (_) {}
+
+        const applyAndSave = () => {
+            try { if (typeof localStorage !== 'undefined') localStorage.setItem(FX_KEY, JSON.stringify(fx)); } catch (_) {}
+            const wrap = document.getElementById('canvas-container');
+            const ov = document.getElementById('cinema-overlay');
+            if (wrap) {
+                wrap.classList?.toggle?.('classic-cinema', Boolean(fx.classicCinema));
+                wrap.style?.setProperty?.('--cinema-contrast', String(fx.cinemaContrast ?? 1.58));
+            }
+            if (ov) {
+                ov.classList?.toggle?.('hidden', !fx.classicCinema);
+                ov.style?.setProperty?.('--cinema-grain', String(fx.cinemaGrain ?? 0.35));
+                ov.style?.setProperty?.('--cinema-vignette', String(0.55 + (fx.cinemaGrain ?? 0.35) * 0.45));
+            }
+            const syncBtn = (id, label, on) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = label;
+                el.classList.toggle('active', Boolean(on));
+            };
+            syncBtn('btn-cinema', fx.classicCinema ? '1931 B&W: ON (B)' : '1931 B&W (B)', fx.classicCinema);
+            syncBtn('fx-toggle-cinema', `1931 B&W: ${fx.classicCinema ? 'ON' : 'OFF'} (B)`, fx.classicCinema);
+            syncBtn('fx-toggle-master', `Master FX: ${fx.enabled ? 'ON' : 'OFF'}`, fx.enabled);
+            syncBtn('fx-toggle-trails', `Trails: ${fx.trailsEnabled ? 'ON' : 'OFF'}`, fx.trailsEnabled);
+            syncBtn('fx-toggle-sparks', `Sparks: ${fx.sparksEnabled ? 'ON' : 'OFF'}`, fx.sparksEnabled);
+            syncBtn('fx-toggle-hitstop', `Hit-Stop: ${fx.hitStopEnabled ? 'ON' : 'OFF'}`, fx.hitStopEnabled);
+            syncBtn('fx-toggle-shake', `Cam Shake: ${fx.shakeEnabled ? 'ON' : 'OFF'}`, fx.shakeEnabled);
+            syncBtn('fx-toggle-swirl', `Dodge Swirl: ${fx.swirlEnabled ? 'ON' : 'OFF'}`, fx.swirlEnabled);
+            syncBtn('fx-toggle-flash', `Hit Flash: ${fx.hitFlashEnabled ? 'ON' : 'OFF'}`, fx.hitFlashEnabled);
+        };
+
+        this.toggleClassicCinema = () => { fx.classicCinema = !fx.classicCinema; applyAndSave(); };
+        document.getElementById('btn-cinema')?.addEventListener('click', () => this.toggleClassicCinema());
+        document.getElementById('fx-toggle-cinema')?.addEventListener('click', () => this.toggleClassicCinema());
+
+        [
+            ['fx-toggle-master', 'enabled'],
+            ['fx-toggle-trails', 'trailsEnabled'],
+            ['fx-toggle-sparks', 'sparksEnabled'],
+            ['fx-toggle-hitstop', 'hitStopEnabled'],
+            ['fx-toggle-shake', 'shakeEnabled'],
+            ['fx-toggle-swirl', 'swirlEnabled'],
+            ['fx-toggle-flash', 'hitFlashEnabled']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => { fx[key] = !fx[key]; applyAndSave(); });
+        });
+
+        const sliderDefs = [
+            ['sl-fx-contrast', 'val-fx-contrast', 'cinemaContrast', v => `${v.toFixed(2)}x`],
+            ['sl-fx-grain', 'val-fx-grain', 'cinemaGrain', v => `${Math.round(v * 100)}%`],
+            ['sl-fx-trail', 'val-fx-trail', 'trailIntensity', v => `${Math.round(v * 100)}%`],
+            ['sl-fx-spark', 'val-fx-spark', 'sparkIntensity', v => `${Math.round(v * 100)}%`],
+            ['sl-fx-hitstop', 'val-fx-hitstop', 'hitStopMs', v => `${Math.round(v)} ms`],
+            ['sl-fx-shake', 'val-fx-shake', 'shakeScale', v => `${v.toFixed(2)}x`]
+        ];
+        const syncSliders = () => {
+            sliderDefs.forEach(([sid, vid, key, fmt]) => {
+                const sl = document.getElementById(sid);
+                if (sl) sl.value = String(fx[key]);
+                this.hudCache?.setText(vid, fmt(fx[key]));
+            });
+        };
+        sliderDefs.forEach(([sid, vid, key, fmt]) => {
+            document.getElementById(sid)?.addEventListener('input', (e) => {
+                fx[key] = parseFloat(e.target.value);
+                this.hudCache?.setText(vid, fmt(fx[key]));
+                applyAndSave();
+            });
+        });
+        syncSliders();
+
+        document.getElementById('btn-reset-fx')?.addEventListener('click', () => {
+            Object.assign(fx, defaults);
+            syncSliders();
+            applyAndSave();
+        });
+        applyAndSave();
     },
 
     boot() {

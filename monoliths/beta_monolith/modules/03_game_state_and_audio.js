@@ -7,6 +7,27 @@ const GameState = {
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     focusActive: false,
     sensoryVoid: false,
+    classicCinema: false,
+    fxSettings: {
+        enabled: true,
+        trailsEnabled: true,
+        trailIntensity: 1.0,
+        sparksEnabled: true,
+        sparkIntensity: 1.0,
+        hitStopEnabled: true,
+        hitStopMs: 55,
+        shakeEnabled: true,
+        shakeScale: 1.0,
+        swirlEnabled: true,
+        hitFlashEnabled: true,
+        bloodFxEnabled: true,
+        effectScale: 1.0,
+        cinemaContrast: 1.58,
+        cinemaBrightness: 0.94,
+        cinemaSepia: 0.14,
+        cinemaGrain: 0.35,
+        cinemaVignette: 0.72
+    },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
     hp: 100, maxHp: 100, ward: 100, hunger: 100, warmth: 100,
@@ -57,4 +78,57 @@ const BetaSFX = {
     carve() { this.tone(240, 0.12, 'sawtooth', 0.09); this.later(() => this.tone(480, 0.14, 'triangle', 0.08), 60); },
     shift() { this.tone(110, 0.35, 'sawtooth', 0.11); this.later(() => this.tone(82, 0.45, 'sine', 0.1), 120); },
     coin() { this.tone(660, 0.06, 'square', 0.06); this.later(() => this.tone(880, 0.08, 'square', 0.06), 55); }
+};
+
+const FX_SETTINGS_DEFAULT = Object.freeze({ ...GameState.fxSettings });
+const FxSettingsStore = {
+    storageKey: 'dark_forest_beta_fx_v1',
+    load() {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const raw = localStorage.getItem(this.storageKey);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (typeof parsed.classicCinema === 'boolean') GameState.classicCinema = parsed.classicCinema;
+                    if (parsed.fxSettings && typeof parsed.fxSettings === 'object') {
+                        Object.assign(GameState.fxSettings, FX_SETTINGS_DEFAULT, parsed.fxSettings);
+                    }
+                }
+            }
+        } catch (_) {}
+        this.applyVisuals();
+    },
+    save() {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem(this.storageKey, JSON.stringify({
+                    classicCinema: Boolean(GameState.classicCinema),
+                    fxSettings: GameState.fxSettings
+                }));
+            }
+        } catch (_) {}
+        this.applyVisuals();
+    },
+    reset() {
+        GameState.classicCinema = false;
+        Object.assign(GameState.fxSettings, FX_SETTINGS_DEFAULT);
+        this.save();
+    },
+    applyVisuals() {
+        if (typeof document === 'undefined') return;
+        const wrap = document.getElementById('viewport-wrap');
+        const overlay = document.getElementById('cinema-overlay');
+        const fx = GameState.fxSettings;
+        if (wrap) {
+            wrap.classList?.toggle?.('classic-cinema', Boolean(GameState.classicCinema));
+            wrap.style?.setProperty?.('--cinema-contrast', String(fx.cinemaContrast ?? 1.58));
+            wrap.style?.setProperty?.('--cinema-brightness', String(fx.cinemaBrightness ?? 0.94));
+            wrap.style?.setProperty?.('--cinema-sepia', String(fx.cinemaSepia ?? 0.14));
+        }
+        if (overlay) {
+            overlay.classList?.toggle?.('hidden', !GameState.classicCinema);
+            overlay.style?.setProperty?.('--cinema-grain', String(fx.cinemaGrain ?? 0.35));
+            overlay.style?.setProperty?.('--cinema-vignette', String(fx.cinemaVignette ?? 0.72));
+        }
+    }
 };

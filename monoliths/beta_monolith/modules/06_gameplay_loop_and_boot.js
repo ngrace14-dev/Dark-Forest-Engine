@@ -31,6 +31,19 @@ function toggleSensoryVoid() {
     BetaUI.syncHud();
 }
 
+function toggleClassicCinema() {
+    GameState.classicCinema = !GameState.classicCinema;
+    if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save();
+    BetaUI.toast(GameState.classicCinema ? '1931 Classic Cinema [P]: Dr. Frankenstein Monochrome Active!' : '1931 Classic Cinema disengaged.');
+    BetaUI.syncHud();
+}
+
+function toggleSettingsModal() {
+    if (GameState.activeModal === 'SETTINGS') BetaUI.closeModal();
+    else BetaUI.openModal('SETTINGS');
+    BetaUI.syncHud();
+}
+
 function tearWantedPoster() {
     if (GameState.heat <= 0) { BetaUI.toast('No Chancery Wanted Posters bear your name.'); return; }
     if (GameState.heat >= 400) { BetaUI.toast('400+ Infamy: Watchmen know your face — tearing posters no longer lowers Heat!'); return; }
@@ -103,14 +116,22 @@ function handleBetaStrike() {
     if (typeof World3D !== 'undefined' && World3D.triggerPlayerAttack) World3D.triggerPlayerAttack();
     const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
     if (thHit) {
+        if (typeof World3D !== 'undefined' && World3D.triggerImpactVfx) {
+            World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, 38);
+        }
         BetaSFX.carve();
         BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
         return;
     }
     const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
     if (!hit.hit) BetaUI.toast(hit.reason);
-    else if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
-    else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
+    else {
+        if (typeof World3D !== 'undefined' && World3D.triggerImpactVfx) {
+            World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, 34);
+        }
+        if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
+        else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
+    }
 }
 
 function handleBetaInteract() {
@@ -161,6 +182,8 @@ function bindBetaInputs() {
             .bindAction('KeyF', toggleFocusMode)
             .bindAction('KeyX', triggerCrowShadowBlink)
             .bindAction('KeyZ', toggleSensoryVoid)
+            .bindAction('KeyP', toggleClassicCinema)
+            .bindAction('KeyN', toggleSettingsModal)
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('KeyJ', handleBetaStrike)
             .bindAction('KeyR', () => {
@@ -197,6 +220,8 @@ function bindBetaInputs() {
     document.getElementById('btn-focus')?.addEventListener('click', toggleFocusMode);
     document.getElementById('btn-blink')?.addEventListener('click', triggerCrowShadowBlink);
     document.getElementById('btn-void')?.addEventListener('click', toggleSensoryVoid);
+    document.getElementById('btn-cinema')?.addEventListener('click', toggleClassicCinema);
+    document.getElementById('btn-settings')?.addEventListener('click', toggleSettingsModal);
     document.getElementById('btn-flesh')?.addEventListener('click', () => BetaUI.openModal('FLESH'));
     document.getElementById('btn-atlas')?.addEventListener('click', () => BetaUI.openModal('ATLAS'));
     document.getElementById('btn-obs')?.addEventListener('click', () => BetaUI.openModal('OBSERVATORY'));
@@ -213,6 +238,10 @@ function bindBetaInputs() {
 }
 
 function stepSimulation(dt) {
+    if (typeof World3D !== 'undefined' && World3D._hitStopTimer > 0) {
+        World3D._hitStopTimer = Math.max(0, World3D._hitStopTimer - dt);
+        return;
+    }
     if (!GameState.activeModal) {
         let ix = 0, iz = 0;
         if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
@@ -346,7 +375,10 @@ const BetaMonolith = {
     toggleFocusMode,
     triggerCrowShadowBlink,
     toggleSensoryVoid,
+    toggleClassicCinema,
+    toggleSettingsModal,
     init() {
+        if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.load();
         if (typeof CaravanLogisticsEngine !== 'undefined') {
             CaravanLogisticsEngine.ensureInitialized();
             const oakCar = CaravanLogisticsEngine.caravans.find(c => c.originId === 1 && c.destId === 0);

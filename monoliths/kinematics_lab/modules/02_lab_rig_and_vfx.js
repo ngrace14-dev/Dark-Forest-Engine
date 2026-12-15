@@ -12,6 +12,22 @@ const LabRig = {
     sparkVels: [],
     dodgeSwirlMesh: null,
     dodgeSwirlMat: null,
+    fxSettings: {
+        enabled: true,
+        trailsEnabled: true,
+        trailIntensity: 1.0,
+        sparksEnabled: true,
+        sparkIntensity: 1.0,
+        hitStopEnabled: true,
+        hitStopMs: 55,
+        shakeEnabled: true,
+        shakeScale: 1.0,
+        swirlEnabled: true,
+        hitFlashEnabled: true,
+        classicCinema: false,
+        cinemaContrast: 1.58,
+        cinemaGrain: 0.35
+    },
 
     init() {
         if (typeof THREE === 'undefined' || !LabScene.scene) return;
@@ -146,7 +162,7 @@ const LabRig = {
             }
         }
 
-        if (c.trailActive) {
+        if (c.trailActive && this.fxSettings.enabled && this.fxSettings.trailsEnabled) {
             const activeRoot = wCfg.isTwoHand ? this.ctrl.rig.twoHandWeaponRoot : this.ctrl.rig.oneHandWeaponRoot;
             const basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
             const tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
@@ -157,7 +173,10 @@ const LabRig = {
         }
 
         const segs = Math.max(0, this.trailHistory.length - 1);
-        this.trailMesh.visible = segs > 0;
+        this.trailMesh.visible = this.fxSettings.enabled && this.fxSettings.trailsEnabled && segs > 0;
+        if (this.trailMesh.material) {
+            this.trailMesh.material.opacity = Math.min(1.0, 0.72 * (this.fxSettings.trailIntensity ?? 1.0));
+        }
         if (segs > 0) {
             const attr = this.trailGeo.attributes.position;
             const colAttr = this.trailGeo.attributes.color;
@@ -180,14 +199,19 @@ const LabRig = {
         }
 
         if (c.lastImpactPos) {
-            this.hitStopTimer = 0.055;
-            this.shakeIntensity = 0.14;
+            const fx = this.fxSettings;
+            if (fx.enabled && fx.hitStopEnabled && (fx.hitStopMs ?? 55) > 0) {
+                this.hitStopTimer = (fx.hitStopMs ?? 55) / 1000;
+            }
+            if (fx.enabled && fx.shakeEnabled && (fx.shakeScale ?? 1.0) > 0) {
+                this.shakeIntensity = 0.14 * (fx.shakeScale ?? 1.0);
+            }
             const fwd = new THREE.Vector3(Math.sin(this.ctrl.state.yaw), 0, Math.cos(this.ctrl.state.yaw));
             if (this.dummy?.enabled) {
                 const dmg = c.hitDamage || 48;
                 this.dummy.velX += fwd.z * 7.5;
                 this.dummy.velZ -= fwd.x * 7.5;
-                this.dummy.flashTimer = 0.16;
+                this.dummy.flashTimer = (fx.enabled && fx.hitFlashEnabled) ? 0.16 : 0;
                 this.dummy.hitCount += 1;
                 this.dummy.totalDamage += dmg;
                 this.dummy.bannerTimer = 2.2;
@@ -200,12 +224,15 @@ const LabRig = {
                     if (hbs) hbs.textContent = `Strike: ${dmg} DMG | Total: ${this.dummy.totalDamage}`;
                 }
             }
-            for (let i = 0; i < this.sparkMeshes.length; i++) {
-                const ang = (i / this.sparkMeshes.length) * Math.PI * 2 + Math.random() * 0.4;
-                const spd = 1.6 + Math.random() * 2.4;
-                this.sparkMeshes[i].position.copy(c.lastImpactPos);
-                this.sparkMeshes[i].visible = true;
-                this.sparkVels[i].set(Math.cos(ang) * spd, 1.8 + Math.random() * 2.2, Math.sin(ang) * spd);
+            if (fx.enabled && fx.sparksEnabled) {
+                const sMult = Math.max(0.2, fx.sparkIntensity ?? 1.0);
+                for (let i = 0; i < this.sparkMeshes.length; i++) {
+                    const ang = (i / this.sparkMeshes.length) * Math.PI * 2 + Math.random() * 0.4;
+                    const spd = (1.6 + Math.random() * 2.4) * sMult;
+                    this.sparkMeshes[i].position.copy(c.lastImpactPos);
+                    this.sparkMeshes[i].visible = true;
+                    this.sparkVels[i].set(Math.cos(ang) * spd, (1.8 + Math.random() * 2.2) * sMult, Math.sin(ang) * spd);
+                }
             }
             c.lastImpactPos = null;
         }
@@ -298,7 +325,7 @@ const LabRig = {
 
         if (this.dodgeSwirlMesh && this.dodgeSwirlMat) {
             const dg = this.ctrl.state.dodge;
-            this.dodgeSwirlMesh.visible = dg.active && dg.swirlAlpha > 0.02;
+            this.dodgeSwirlMesh.visible = this.fxSettings.enabled && this.fxSettings.swirlEnabled && dg.active && dg.swirlAlpha > 0.02;
             if (this.dodgeSwirlMesh.visible) {
                 const pPos = this.ctrl.state.pelvisWorldPos;
                 this.dodgeSwirlMesh.position.set(pPos.x, pPos.y + 0.08, pPos.z);

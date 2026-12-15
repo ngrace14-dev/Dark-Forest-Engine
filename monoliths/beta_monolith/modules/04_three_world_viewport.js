@@ -525,6 +525,7 @@ const World3D = {
                 sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
             });
             this.playerRig = this.playerKinematics.rig.root;
+            this.initCombatFxHooks();
         } else if (this.procLoader) {
             const knight = this.procLoader.instantiate('paladin_knight', { lod: 'HERO' });
             knight.scale.setScalar(0.42);
@@ -911,6 +912,133 @@ const World3D = {
         if (this.playerKinematics) this.playerKinematics.triggerAction();
     },
 
+    initCombatFxHooks() {
+        if (!this.scene || typeof THREE === 'undefined' || this._combatFxReady) return;
+        this._combatFxReady = true;
+        this._fxTrailHistory = [];
+        this._fxMaxSegs = 12;
+        const posArr = new Float32Array((this._fxMaxSegs + 1) * 2 * 3);
+        const colArr = new Float32Array((this._fxMaxSegs + 1) * 2 * 3);
+        const idxArr = [];
+        for (let i = 0; i < this._fxMaxSegs; i++) {
+            const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+            idxArr.push(a, b, c, b, d, c);
+        }
+        this._fxTrailGeo = new THREE.BufferGeometry();
+        this._fxTrailGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+        this._fxTrailGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+        this._fxTrailGeo.setIndex(idxArr);
+        this._fxTrailGeo.setDrawRange(0, 0);
+        this._fxTrailMat = new THREE.MeshBasicMaterial({
+            vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        this._fxTrailMesh = new THREE.Mesh(this._fxTrailGeo, this._fxTrailMat);
+        this._fxTrailMesh.frustumCulled = false;
+        this.scene.add(this._fxTrailMesh);
+
+        this._fxSparks = [];
+        this._fxSparkTimer = 0;
+        this._hitStopTimer = 0;
+        this._shakeIntensity = 0;
+        const sGeo = new THREE.BoxGeometry(0.055, 0.055, 0.055);
+        this._fxSparkMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+        for (let i = 0; i < 14; i++) {
+            const m = new THREE.Mesh(sGeo, this._fxSparkMat);
+            m.visible = false;
+            this.scene.add(m);
+            this._fxSparks.push({ mesh: m, vel: new THREE.Vector3() });
+        }
+    },
+
+    triggerImpactVfx(impactPos, dmg = 45) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        if (!fx || !fx.enabled) return;
+        const gScale = Math.max(0.2, fx.effectScale ?? 1.0);
+        if (fx.hitStopEnabled && (fx.hitStopMs ?? 55) > 0) {
+            this._hitStopTimer = Math.max(this._hitStopTimer || 0, (fx.hitStopMs || 55) / 1000);
+        }
+        if (fx.shakeEnabled && (fx.shakeScale ?? 1.0) > 0) {
+            this._shakeIntensity = Math.min(0.45, (0.11 + Math.min(0.14, dmg * 0.0012)) * (fx.shakeScale ?? 1.0) * gScale);
+        }
+        if (fx.sparksEnabled && this._fxSparks?.length && impactPos) {
+            const spdScale = Math.max(0.25, (fx.sparkIntensity ?? 1.0) * gScale);
+            this._fxSparkTimer = 0.42;
+            for (let i = 0; i < this._fxSparks.length; i++) {
+                const sp = this._fxSparks[i];
+                const ang = (i / this._fxSparks.length) * Math.PI * 2 + Math.random() * 0.45;
+                const spd = (1.8 + Math.random() * 2.8) * spdScale;
+                sp.mesh.position.set(impactPos.x || 0, impactPos.y ?? 1.0, impactPos.z || 0);
+                sp.mesh.scale.setScalar(gScale);
+                sp.mesh.visible = true;
+                sp.vel.set(Math.cos(ang) * spd, (2.2 + Math.random() * 2.4) * spdScale, Math.sin(ang) * spd);
+            }
+        }
+    },
+
+    stepCombatFx(dt) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        const active = Boolean(fx && fx.enabled);
+        const c = this.playerKinematics?.state?.combo;
+
+        if (c?.lastImpactPos) {
+            this.triggerImpactVfx(c.lastImpactPos, c.hitDamage || 48);
+            c.lastImpactPos = null;
+        }
+
+        if (this._fxTrailMesh && this._fxTrailGeo) {
+            if (active && fx.trailsEnabled && c?.trailActive && this.playerKinematics?.rig) {
+                const wCfg = (typeof WEAPON_CONFIGS !== 'undefined' ? WEAPON_CONFIGS[this.playerKinematics.state.weaponType] : null) || { isTwoHand: true, bladeLen: 1.15 };
+                const activeRoot = wCfg.isTwoHand ? this.playerKinematics.rig.twoHandWeaponRoot : this.playerKinematics.rig.oneHandWeaponRoot;
+                if (activeRoot) {
+                    const basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+                    const tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen || 1.15).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+                    this._fxTrailHistory.unshift({ base: basePt, tip: tipPt });
+                    if (this._fxTrailHistory.length > this._fxMaxSegs + 1) this._fxTrailHistory.pop();
+                }
+            } else if (this._fxTrailHistory?.length > 0) {
+                this._fxTrailHistory.pop();
+            }
+            const segs = Math.max(0, (this._fxTrailHistory?.length || 0) - 1);
+            this._fxTrailMesh.visible = active && fx.trailsEnabled && segs > 0;
+            if (this._fxTrailMesh.visible) {
+                const tInt = Math.min(2.0, (fx.trailIntensity ?? 1.0) * (fx.effectScale ?? 1.0));
+                this._fxTrailMat.opacity = Math.min(1.0, 0.72 * tInt);
+                const attr = this._fxTrailGeo.attributes.position;
+                const colAttr = this._fxTrailGeo.attributes.color;
+                const len = Math.max(1, this._fxTrailHistory.length - 1);
+                for (let i = 0; i < this._fxTrailHistory.length; i++) {
+                    const fade = Math.max(0, 1 - i / len);
+                    attr.setXYZ(i * 2, this._fxTrailHistory[i].base.x, this._fxTrailHistory[i].base.y, this._fxTrailHistory[i].base.z);
+                    attr.setXYZ(i * 2 + 1, this._fxTrailHistory[i].tip.x, this._fxTrailHistory[i].tip.y, this._fxTrailHistory[i].tip.z);
+                    colAttr.setXYZ(i * 2, 0.95 * fade, 0.52 * fade, 0.14 * fade);
+                    colAttr.setXYZ(i * 2 + 1, 1.0 * fade, 0.92 * fade, 0.65 * fade);
+                }
+                this._fxTrailGeo.setDrawRange(0, segs * 6);
+                attr.needsUpdate = true;
+                colAttr.needsUpdate = true;
+            } else {
+                this._fxTrailGeo.setDrawRange(0, 0);
+            }
+        }
+
+        if (this._fxSparkTimer > 0 && this._fxSparks) {
+            this._fxSparkTimer = Math.max(0, this._fxSparkTimer - dt);
+            const showSparks = active && fx.sparksEnabled && this._fxSparkTimer > 0;
+            for (let i = 0; i < this._fxSparks.length; i++) {
+                const sp = this._fxSparks[i];
+                sp.vel.y -= 9.8 * dt;
+                sp.mesh.position.addScaledVector(sp.vel, dt);
+                sp.mesh.visible = showSparks;
+            }
+        } else if (this._fxSparks && !active) {
+            for (const sp of this._fxSparks) sp.mesh.visible = false;
+        }
+
+        if (this._shakeIntensity > 0) {
+            this._shakeIntensity = Math.max(0, this._shakeIntensity - dt * 0.95);
+        }
+    },
+
     applyPlayerLimbDamage(limbId, dmgAmount) {
         if (!limbId || !GameState.limbs) return { severed: false };
         const prev = GameState.limbs[limbId] ?? 100;
@@ -1168,6 +1296,8 @@ const World3D = {
             }
         }
 
+        this.stepCombatFx?.(dt);
+
         if (typeof CameraRig3D !== 'undefined') {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
@@ -1195,6 +1325,10 @@ const World3D = {
             const bz = GameState.z - Math.cos(this._otsYaw) * 4.2;
             this.camera.position.lerp(new THREE.Vector3(bx, groundY + 2.1, bz), 1 - Math.exp(-8.5 * Math.max(0.001, dt)));
             this.camera.lookAt(GameState.x + Math.sin(this._otsYaw) * 3.5, groundY + 1.0, GameState.z + Math.cos(this._otsYaw) * 3.5);
+        }
+        if (this._shakeIntensity > 0.002 && GameState.fxSettings?.enabled && GameState.fxSettings?.shakeEnabled) {
+            this.camera.position.x += (Math.random() - 0.5) * this._shakeIntensity;
+            this.camera.position.y += (Math.random() - 0.5) * this._shakeIntensity;
         }
         this.renderer.render(this.scene, this.camera);
     },

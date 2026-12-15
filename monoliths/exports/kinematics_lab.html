@@ -5,13 +5,13 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: dfff6f5a9dcaa227
+STATE_SIGNATURE: e7020ce2fb1a3ced
 MODULES:
-  - 00_three_offline_bundle.js   | L0325..L81034 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81036..L88287 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_lab_scene_and_terrain.js  | L88289..L88559 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L88561..L88885 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L88887..L89471 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0358..L81067 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81069..L88357 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 01_lab_scene_and_terrain.js  | L88359..L88629 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L88631..L88982 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L88984..L89660 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -27,7 +27,16 @@ MODULES:
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       background: #0b1120; color: #f1f5f9;
     }
-    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; transition: filter 0.22s ease; }
+    #canvas-container.classic-cinema { filter: grayscale(1.0) contrast(var(--cinema-contrast, 1.58)) brightness(var(--cinema-brightness, 0.94)) sepia(var(--cinema-sepia, 0.14)); }
+    #cinema-overlay {
+      position: fixed; inset: 0; z-index: 4; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 48%, transparent 46%, rgba(0, 0, 0, calc(var(--cinema-vignette, 0.72) * 0.92)) 100%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,calc(var(--cinema-grain, 0.35) * 0.04)) 0px, rgba(0,0,0,calc(var(--cinema-grain, 0.35) * 0.08)) 2px, transparent 4px);
+      animation: cinemaFlicker 0.16s steps(2, end) infinite;
+    }
+    @keyframes cinemaFlicker { 0% { opacity: 0.96; } 50% { opacity: 1.0; } 100% { opacity: 0.93; } }
     canvas { display: block; width: 100%; height: 100%; }
     .hidden { display: none !important; }
     .panel {
@@ -76,6 +85,7 @@ MODULES:
 </head>
 <body>
   <div id="canvas-container"></div>
+  <div id="cinema-overlay" class="hidden"></div>
   <div id="hud-left-panel" class="hud-wrap">
     <div class="panel" style="padding:12px;">
       <div class="row" style="margin-bottom:8px;">
@@ -110,6 +120,7 @@ MODULES:
         <button id="btn-dummy" class="btn amber">Dummy: ON</button>
         <button id="btn-companion" class="btn">Companion: OFF</button>
         <button id="btn-mount" class="btn">Mount Steed: OFF</button>
+        <button id="btn-cinema" class="btn">1931 B&amp;W (B)</button>
       </div>
     </div>
   </div>
@@ -271,6 +282,28 @@ MODULES:
         </div>
       </div>
     </div>
+      <div class="row" style="margin-top:10px;">
+        <span class="lbl" style="margin:0;color:#fca5a5;">Visuals &amp; Combat FX Settings</span>
+        <button id="btn-reset-fx" class="btn" style="padding:2px 7px;font-size:10px;">Reset FX</button>
+      </div>
+      <div class="grid2" style="margin-top:6px;">
+        <button id="fx-toggle-cinema" class="btn">1931 B&amp;W: OFF (B)</button>
+        <button id="fx-toggle-master" class="btn active">Master FX: ON</button>
+        <button id="fx-toggle-trails" class="btn active">Trails: ON</button>
+        <button id="fx-toggle-sparks" class="btn active">Sparks: ON</button>
+        <button id="fx-toggle-hitstop" class="btn active">Hit-Stop: ON</button>
+        <button id="fx-toggle-shake" class="btn active">Cam Shake: ON</button>
+        <button id="fx-toggle-swirl" class="btn active">Dodge Swirl: ON</button>
+        <button id="fx-toggle-flash" class="btn active">Hit Flash: ON</button>
+      </div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:10px;">
+        <div><div class="row"><span>1931 Contrast</span><span id="val-fx-contrast" style="color:#e2e8f0;">1.58x</span></div><input id="sl-fx-contrast" type="range" min="1.0" max="2.3" step="0.02" value="1.58" class="slider" /></div>
+        <div><div class="row"><span>Film Grain &amp; Vignette</span><span id="val-fx-grain" style="color:#e2e8f0;">35%</span></div><input id="sl-fx-grain" type="range" min="0.0" max="1.0" step="0.05" value="0.35" class="slider" /></div>
+        <div><div class="row"><span>Trail Intensity</span><span id="val-fx-trail" style="color:#fcd34d;">100%</span></div><input id="sl-fx-trail" type="range" min="0.0" max="2.0" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>Spark Intensity</span><span id="val-fx-spark" style="color:#fcd34d;">100%</span></div><input id="sl-fx-spark" type="range" min="0.0" max="2.0" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>Hit-Stop Duration</span><span id="val-fx-hitstop" style="color:#7dd3fc;">55 ms</span></div><input id="sl-fx-hitstop" type="range" min="0" max="140" step="5" value="55" class="slider" /></div>
+        <div><div class="row"><span>Camera Shake Scale</span><span id="val-fx-shake" style="color:#fda4af;">1.00x</span></div><input id="sl-fx-shake" type="range" min="0.0" max="2.5" step="0.05" value="1.0" class="slider" /></div>
+      </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
       <button class="btn rose limb-btn" data-limb="L_ARM">Sever L-Arm</button>
@@ -84291,32 +84324,66 @@ function createContactShadowFactory(THREE) {
 }
 
 const CameraRig3D = {
-    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, dt = 0.016, lerpRate = 0, minY = 0 } = {}) {
+    _normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+    },
+    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, dt = 0.016, lerpRate = 0, yawLerpRate = 0, lookLerpRate = 0, minY = 0 } = {}) {
         if (!camera) return;
+        let effHeading = heading;
+        const st = camera.userData || (camera.userData = {});
+        if (yawLerpRate > 0 && mode !== 'ISO') {
+            if (typeof st._rigYaw !== 'number' || st._rigMode !== mode) {
+                st._rigYaw = heading;
+            } else {
+                const diff = this._normalizeAngle(heading - st._rigYaw);
+                const ya = 1 - Math.exp(-yawLerpRate * Math.max(0.001, dt));
+                st._rigYaw = this._normalizeAngle(st._rigYaw + diff * ya);
+            }
+            effHeading = st._rigYaw;
+        } else {
+            st._rigYaw = heading;
+        }
+
         let desiredFov = 25, px = targetX + 22, py = 24, pz = targetZ + 22, lx = targetX, ly = targetY + 0.7, lz = targetZ;
         if (mode === 'ISO') {
             desiredFov = 25;
             px = targetX + 22 * zoom; py = targetY + 24 * zoom; pz = targetZ + 22 * zoom;
         } else if (mode === 'OTS') {
             desiredFov = 60;
-            px = targetX - Math.sin(heading) * 4.2 * zoom; py = targetY + 2.1; pz = targetZ - Math.cos(heading) * 4.2 * zoom;
-            lx = targetX + Math.sin(heading) * 3.5; ly = targetY + 1.0; lz = targetZ + Math.cos(heading) * 3.5;
+            px = targetX - Math.sin(effHeading) * 4.2 * zoom; py = targetY + 2.1; pz = targetZ - Math.cos(effHeading) * 4.2 * zoom;
+            lx = targetX + Math.sin(effHeading) * 3.5; ly = targetY + 1.0; lz = targetZ + Math.cos(effHeading) * 3.5;
         } else if (mode === 'CHASE') {
             desiredFov = 52;
-            const yaw = heading + yawOffset;
+            const yaw = effHeading + yawOffset;
             px = targetX - Math.sin(yaw) * 14 * zoom; py = Math.max(minY, targetY + 7.2 * zoom); pz = targetZ - Math.cos(yaw) * 14 * zoom;
-            lx = targetX + Math.sin(heading) * 6; ly = targetY + 2.1; lz = targetZ + Math.cos(heading) * 6;
+            lx = targetX + Math.sin(effHeading) * 6; ly = targetY + 2.1; lz = targetZ + Math.cos(effHeading) * 6;
         }
         if (camera.fov !== desiredFov) { camera.fov = desiredFov; camera.updateProjectionMatrix(); }
-        if (lerpRate > 0 && camera.position) {
-            const a = Math.min(1, dt * lerpRate);
+
+        const modeChanged = st._rigMode !== undefined && st._rigMode !== mode;
+        const jumpDist = camera.position ? Math.hypot(px - camera.position.x, pz - camera.position.z) : 0;
+        if (lerpRate > 0 && camera.position && !modeChanged && jumpDist < 45) {
+            const a = 1 - Math.exp(-lerpRate * Math.max(0.001, dt));
             camera.position.x += (px - camera.position.x) * a;
             camera.position.y += (py - camera.position.y) * a;
             camera.position.z += (pz - camera.position.z) * a;
         } else {
             camera.position.set(px, py, pz);
         }
-        camera.lookAt(lx, ly, lz);
+
+        const effLookRate = lookLerpRate > 0 ? lookLerpRate : (lerpRate > 0 ? lerpRate * 1.35 : 0);
+        if (effLookRate > 0 && !modeChanged && jumpDist < 45 && typeof st._lookX === 'number') {
+            const la = 1 - Math.exp(-effLookRate * Math.max(0.001, dt));
+            st._lookX += (lx - st._lookX) * la;
+            st._lookY += (ly - st._lookY) * la;
+            st._lookZ += (lz - st._lookZ) * la;
+        } else {
+            st._lookX = lx; st._lookY = ly; st._lookZ = lz;
+        }
+        st._rigMode = mode;
+        camera.lookAt(st._lookX, st._lookY, st._lookZ);
     }
 };
 
@@ -86970,6 +87037,7 @@ function createKinematicsController(THREE, opts = {}) {
                 }
             } else if (combo.kind === 'sword_chain') {
                 if (combo.step === 2) {
+                const t = combo.time;
                     if (combo.time < 0.46) {
                         const u = kSmoothstep(0, 0.46, combo.time), s = Math.sin(u * Math.PI * 0.5);
                         combo.phase = '2/3_rising_crosscut';
@@ -86993,6 +87061,7 @@ function createKinematicsController(THREE, opts = {}) {
                         combo.phase = 'zanshin_settle'; comboYawTorque = THREE.MathUtils.lerp(0.54, 0, u); combo.lungeVel = 0;
                     }
                 } else {
+                    const t = combo.time;
                     if (combo.time < 0.62) {
                         const u = kSmoothstep(0, 0.62, combo.time);
                         combo.phase = '3/3_whirlwind_cleave';
@@ -87117,8 +87186,9 @@ function createKinematicsController(THREE, opts = {}) {
                     if (combo.time > 1.85) { state.boltLoaded = true; if (rig.boltMesh) rig.boltMesh.visible = true; }
                 } else { combo.phase = 'stance'; state.boltLoaded = true; if (rig.boltMesh) rig.boltMesh.visible = true; }
             } else {
-                if (combo.time < 0.28) {
-                    const u = kSmoothstep(0, 0.28, combo.time);
+                const t = combo.time;
+                if (t < 0.28) {
+                    const u = kSmoothstep(0, 0.28, t);
                     combo.phase = 'init'; comboHipDrop = -0.11 * u; comboYawTorque = -0.35 * u; comboTorsoPitch = 0.10 * u; combo.lungeVel = 1.6 * u;
                 } else if (t < 0.72) {
                     const u = kSmoothstep(0.28, 0.72, t);
@@ -87128,7 +87198,7 @@ function createKinematicsController(THREE, opts = {}) {
                     combo.step = 2; combo.kind = 'sword_chain'; combo.time = 0; combo.duration = 0.76;
                     combo.queuedNext = false; combo.impactTriggered = false; combo.baseYaw = state.yaw; combo.hitDamage = 68;
                 } else if (t < 1.22) {
-                    const u = kSmoothstep(0.72, 1.22, combo.time);
+                    const u = kSmoothstep(0.72, 1.22, t);
                     combo.phase = 'swing2'; comboHipDrop = -0.08; comboYawTorque = 0.50 - 1.05 * u;
                     comboTorsoPitch = 0.06; comboTorsoRoll = 0.16 * Math.sin(Math.PI * u); combo.lungeVel = 1.9 * Math.sin(Math.PI * u); combo.trailActive = true;
                 } else if (combo.time < 1.72) {
@@ -88572,6 +88642,22 @@ const LabRig = {
     sparkVels: [],
     dodgeSwirlMesh: null,
     dodgeSwirlMat: null,
+    fxSettings: {
+        enabled: true,
+        trailsEnabled: true,
+        trailIntensity: 1.0,
+        sparksEnabled: true,
+        sparkIntensity: 1.0,
+        hitStopEnabled: true,
+        hitStopMs: 55,
+        shakeEnabled: true,
+        shakeScale: 1.0,
+        swirlEnabled: true,
+        hitFlashEnabled: true,
+        classicCinema: false,
+        cinemaContrast: 1.58,
+        cinemaGrain: 0.35
+    },
 
     init() {
         if (typeof THREE === 'undefined' || !LabScene.scene) return;
@@ -88706,7 +88792,7 @@ const LabRig = {
             }
         }
 
-        if (c.trailActive) {
+        if (c.trailActive && this.fxSettings.enabled && this.fxSettings.trailsEnabled) {
             const activeRoot = wCfg.isTwoHand ? this.ctrl.rig.twoHandWeaponRoot : this.ctrl.rig.oneHandWeaponRoot;
             const basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
             const tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
@@ -88717,7 +88803,10 @@ const LabRig = {
         }
 
         const segs = Math.max(0, this.trailHistory.length - 1);
-        this.trailMesh.visible = segs > 0;
+        this.trailMesh.visible = this.fxSettings.enabled && this.fxSettings.trailsEnabled && segs > 0;
+        if (this.trailMesh.material) {
+            this.trailMesh.material.opacity = Math.min(1.0, 0.72 * (this.fxSettings.trailIntensity ?? 1.0));
+        }
         if (segs > 0) {
             const attr = this.trailGeo.attributes.position;
             const colAttr = this.trailGeo.attributes.color;
@@ -88740,14 +88829,19 @@ const LabRig = {
         }
 
         if (c.lastImpactPos) {
-            this.hitStopTimer = 0.055;
-            this.shakeIntensity = 0.14;
+            const fx = this.fxSettings;
+            if (fx.enabled && fx.hitStopEnabled && (fx.hitStopMs ?? 55) > 0) {
+                this.hitStopTimer = (fx.hitStopMs ?? 55) / 1000;
+            }
+            if (fx.enabled && fx.shakeEnabled && (fx.shakeScale ?? 1.0) > 0) {
+                this.shakeIntensity = 0.14 * (fx.shakeScale ?? 1.0);
+            }
             const fwd = new THREE.Vector3(Math.sin(this.ctrl.state.yaw), 0, Math.cos(this.ctrl.state.yaw));
             if (this.dummy?.enabled) {
                 const dmg = c.hitDamage || 48;
                 this.dummy.velX += fwd.z * 7.5;
                 this.dummy.velZ -= fwd.x * 7.5;
-                this.dummy.flashTimer = 0.16;
+                this.dummy.flashTimer = (fx.enabled && fx.hitFlashEnabled) ? 0.16 : 0;
                 this.dummy.hitCount += 1;
                 this.dummy.totalDamage += dmg;
                 this.dummy.bannerTimer = 2.2;
@@ -88760,12 +88854,15 @@ const LabRig = {
                     if (hbs) hbs.textContent = `Strike: ${dmg} DMG | Total: ${this.dummy.totalDamage}`;
                 }
             }
-            for (let i = 0; i < this.sparkMeshes.length; i++) {
-                const ang = (i / this.sparkMeshes.length) * Math.PI * 2 + Math.random() * 0.4;
-                const spd = 1.6 + Math.random() * 2.4;
-                this.sparkMeshes[i].position.copy(c.lastImpactPos);
-                this.sparkMeshes[i].visible = true;
-                this.sparkVels[i].set(Math.cos(ang) * spd, 1.8 + Math.random() * 2.2, Math.sin(ang) * spd);
+            if (fx.enabled && fx.sparksEnabled) {
+                const sMult = Math.max(0.2, fx.sparkIntensity ?? 1.0);
+                for (let i = 0; i < this.sparkMeshes.length; i++) {
+                    const ang = (i / this.sparkMeshes.length) * Math.PI * 2 + Math.random() * 0.4;
+                    const spd = (1.6 + Math.random() * 2.4) * sMult;
+                    this.sparkMeshes[i].position.copy(c.lastImpactPos);
+                    this.sparkMeshes[i].visible = true;
+                    this.sparkVels[i].set(Math.cos(ang) * spd, (1.8 + Math.random() * 2.2) * sMult, Math.sin(ang) * spd);
+                }
             }
             c.lastImpactPos = null;
         }
@@ -88858,7 +88955,7 @@ const LabRig = {
 
         if (this.dodgeSwirlMesh && this.dodgeSwirlMat) {
             const dg = this.ctrl.state.dodge;
-            this.dodgeSwirlMesh.visible = dg.active && dg.swirlAlpha > 0.02;
+            this.dodgeSwirlMesh.visible = this.fxSettings.enabled && this.fxSettings.swirlEnabled && dg.active && dg.swirlAlpha > 0.02;
             if (this.dodgeSwirlMesh.visible) {
                 const pPos = this.ctrl.state.pelvisWorldPos;
                 this.dodgeSwirlMesh.position.set(pPos.x, pPos.y + 0.08, pPos.z);
@@ -89011,6 +89108,7 @@ const LabUI = {
             .bindAction('KeyP', () => { ctrl?.triggerParry(); this.syncCrouchRunButtons(); })
             .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
             .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
+            .bindAction('KeyB', () => this.toggleClassicCinema?.())
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
 
@@ -89074,6 +89172,7 @@ const LabUI = {
             this.syncActionLabels();
         });
         document.getElementById('btn-fly')?.addEventListener('click', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } });
+        this._initFxControls();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
             const arch = e.target.value;
@@ -89437,6 +89536,96 @@ const LabUI = {
             if (pStat) { pStat.textContent = 'Recording 3.0s clip...'; pStat.classList.remove('hidden'); }
         });
         this.syncActionLabels();
+    },
+
+    _initFxControls() {
+        const fx = LabRig.fxSettings;
+        if (!fx) return;
+        const FX_KEY = 'kinematics_studio_fx_v1';
+        const defaults = { ...fx };
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const raw = localStorage.getItem(FX_KEY);
+                if (raw) Object.assign(fx, defaults, JSON.parse(raw));
+            }
+        } catch (_) {}
+
+        const applyAndSave = () => {
+            try { if (typeof localStorage !== 'undefined') localStorage.setItem(FX_KEY, JSON.stringify(fx)); } catch (_) {}
+            const wrap = document.getElementById('canvas-container');
+            const ov = document.getElementById('cinema-overlay');
+            if (wrap) {
+                wrap.classList?.toggle?.('classic-cinema', Boolean(fx.classicCinema));
+                wrap.style?.setProperty?.('--cinema-contrast', String(fx.cinemaContrast ?? 1.58));
+            }
+            if (ov) {
+                ov.classList?.toggle?.('hidden', !fx.classicCinema);
+                ov.style?.setProperty?.('--cinema-grain', String(fx.cinemaGrain ?? 0.35));
+                ov.style?.setProperty?.('--cinema-vignette', String(0.55 + (fx.cinemaGrain ?? 0.35) * 0.45));
+            }
+            const syncBtn = (id, label, on) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = label;
+                el.classList.toggle('active', Boolean(on));
+            };
+            syncBtn('btn-cinema', fx.classicCinema ? '1931 B&W: ON (B)' : '1931 B&W (B)', fx.classicCinema);
+            syncBtn('fx-toggle-cinema', `1931 B&W: ${fx.classicCinema ? 'ON' : 'OFF'} (B)`, fx.classicCinema);
+            syncBtn('fx-toggle-master', `Master FX: ${fx.enabled ? 'ON' : 'OFF'}`, fx.enabled);
+            syncBtn('fx-toggle-trails', `Trails: ${fx.trailsEnabled ? 'ON' : 'OFF'}`, fx.trailsEnabled);
+            syncBtn('fx-toggle-sparks', `Sparks: ${fx.sparksEnabled ? 'ON' : 'OFF'}`, fx.sparksEnabled);
+            syncBtn('fx-toggle-hitstop', `Hit-Stop: ${fx.hitStopEnabled ? 'ON' : 'OFF'}`, fx.hitStopEnabled);
+            syncBtn('fx-toggle-shake', `Cam Shake: ${fx.shakeEnabled ? 'ON' : 'OFF'}`, fx.shakeEnabled);
+            syncBtn('fx-toggle-swirl', `Dodge Swirl: ${fx.swirlEnabled ? 'ON' : 'OFF'}`, fx.swirlEnabled);
+            syncBtn('fx-toggle-flash', `Hit Flash: ${fx.hitFlashEnabled ? 'ON' : 'OFF'}`, fx.hitFlashEnabled);
+        };
+
+        this.toggleClassicCinema = () => { fx.classicCinema = !fx.classicCinema; applyAndSave(); };
+        document.getElementById('btn-cinema')?.addEventListener('click', () => this.toggleClassicCinema());
+        document.getElementById('fx-toggle-cinema')?.addEventListener('click', () => this.toggleClassicCinema());
+
+        [
+            ['fx-toggle-master', 'enabled'],
+            ['fx-toggle-trails', 'trailsEnabled'],
+            ['fx-toggle-sparks', 'sparksEnabled'],
+            ['fx-toggle-hitstop', 'hitStopEnabled'],
+            ['fx-toggle-shake', 'shakeEnabled'],
+            ['fx-toggle-swirl', 'swirlEnabled'],
+            ['fx-toggle-flash', 'hitFlashEnabled']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => { fx[key] = !fx[key]; applyAndSave(); });
+        });
+
+        const sliderDefs = [
+            ['sl-fx-contrast', 'val-fx-contrast', 'cinemaContrast', v => `${v.toFixed(2)}x`],
+            ['sl-fx-grain', 'val-fx-grain', 'cinemaGrain', v => `${Math.round(v * 100)}%`],
+            ['sl-fx-trail', 'val-fx-trail', 'trailIntensity', v => `${Math.round(v * 100)}%`],
+            ['sl-fx-spark', 'val-fx-spark', 'sparkIntensity', v => `${Math.round(v * 100)}%`],
+            ['sl-fx-hitstop', 'val-fx-hitstop', 'hitStopMs', v => `${Math.round(v)} ms`],
+            ['sl-fx-shake', 'val-fx-shake', 'shakeScale', v => `${v.toFixed(2)}x`]
+        ];
+        const syncSliders = () => {
+            sliderDefs.forEach(([sid, vid, key, fmt]) => {
+                const sl = document.getElementById(sid);
+                if (sl) sl.value = String(fx[key]);
+                this.hudCache?.setText(vid, fmt(fx[key]));
+            });
+        };
+        sliderDefs.forEach(([sid, vid, key, fmt]) => {
+            document.getElementById(sid)?.addEventListener('input', (e) => {
+                fx[key] = parseFloat(e.target.value);
+                this.hudCache?.setText(vid, fmt(fx[key]));
+                applyAndSave();
+            });
+        });
+        syncSliders();
+
+        document.getElementById('btn-reset-fx')?.addEventListener('click', () => {
+            Object.assign(fx, defaults);
+            syncSliders();
+            applyAndSave();
+        });
+        applyAndSave();
     },
 
     boot() {

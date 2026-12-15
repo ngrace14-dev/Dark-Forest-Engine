@@ -31,6 +31,21 @@
         #viewport-wrap { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; transition: filter 0.22s ease; }
         #viewport-wrap.focus-eagle-eye { filter: saturate(0.28) contrast(1.2) brightness(0.95); }
         #viewport-wrap.sensory-void { filter: brightness(0.76) contrast(1.12) hue-rotate(-14deg); }
+        #viewport-wrap.classic-cinema { filter: grayscale(1.0) contrast(var(--cinema-contrast, 1.58)) brightness(var(--cinema-brightness, 0.94)) sepia(var(--cinema-sepia, 0.14)); }
+        #viewport-wrap.classic-cinema.focus-eagle-eye { filter: grayscale(1.0) contrast(calc(var(--cinema-contrast, 1.58) * 1.12)) brightness(calc(var(--cinema-brightness, 0.94) * 0.96)) sepia(var(--cinema-sepia, 0.14)); }
+        #viewport-wrap.classic-cinema.sensory-void { filter: grayscale(1.0) contrast(calc(var(--cinema-contrast, 1.58) * 1.15)) brightness(calc(var(--cinema-brightness, 0.94) * 0.80)) sepia(var(--cinema-sepia, 0.14)); }
+        #cinema-overlay {
+            position: fixed; inset: 0; z-index: 4; pointer-events: none;
+            background:
+                radial-gradient(circle at 50% 48%, transparent 46%, rgba(0, 0, 0, calc(var(--cinema-vignette, 0.72) * 0.92)) 100%),
+                repeating-linear-gradient(0deg, rgba(255,255,255,calc(var(--cinema-grain, 0.35) * 0.04)) 0px, rgba(0,0,0,calc(var(--cinema-grain, 0.35) * 0.08)) 2px, transparent 4px);
+            animation: cinemaFlicker 0.16s steps(2, end) infinite;
+        }
+        @keyframes cinemaFlicker {
+            0% { opacity: 0.96; }
+            50% { opacity: 1.0; }
+            100% { opacity: 0.93; }
+        }
         #viewport-wrap canvas { display: block; width: 100%; height: 100%; }
         .hud-layer { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
         .hud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
@@ -76,6 +91,7 @@
 </head>
 <body>
     <div id="viewport-wrap"></div>
+    <div id="cinema-overlay" class="hidden"></div>
 
     <!-- MAIN HUD -->
     <div id="hud-root" class="hud-layer">
@@ -114,6 +130,8 @@
                     <button id="btn-focus" class="btn-ui">[F] FOCUS</button>
                     <button id="btn-blink" class="btn-ui">[X] BLINK</button>
                     <button id="btn-void" class="btn-ui">[Z] VOID</button>
+                    <button id="btn-cinema" class="btn-ui">[P] 1931 B&amp;W</button>
+                    <button id="btn-settings" class="btn-ui">[N] FX/SET</button>
                     <button id="btn-flesh" class="btn-ui amber">[C] FLESH</button>
                     <button id="btn-atlas" class="btn-ui">[M] ATLAS</button>
                     <button id="btn-obs" class="btn-ui">[B] OBS</button>
@@ -151,6 +169,8 @@
                 <span class="pill-kv"><b>[T]</b> Poster</span>
                 <span class="pill-kv"><b>[X]</b> Blink</span>
                 <span class="pill-kv"><b>[Z]</b> Void</span>
+                <span class="pill-kv"><b>[P]</b> 1931 B&amp;W</span>
+                <span class="pill-kv"><b>[N]</b> FX Settings</span>
                 <span class="pill-kv"><b>[C]</b> Flesh</span>
                 <span class="pill-kv"><b>[M]</b> Atlas</span>
                 <span class="pill-kv"><b>[B]</b> Obs</span>

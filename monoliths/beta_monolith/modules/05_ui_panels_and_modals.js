@@ -68,8 +68,12 @@ const BetaUI = {
         setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°');
         setCls('btn-focus', 'active', GameState.focusActive);
         setCls('btn-void', 'active', GameState.sensoryVoid);
+        setCls('btn-cinema', 'active', Boolean(GameState.classicCinema));
+        setCls('btn-settings', 'active', GameState.activeModal === 'SETTINGS');
 
         const pills = [];
+        if (GameState.classicCinema) pills.push(`<span class="badge" style="color:#f8fafc; border-color:#cbd5e1;">1931 CINEMA B&amp;W</span>`);
+        if (GameState.fxSettings && !GameState.fxSettings.enabled) pills.push(`<span class="badge" style="color:#94a3b8; border-color:#475569;">COMBAT FX: OFF</span>`);
         if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
         if (carried) pills.push(`<span class="badge" style="color:#fbbf24;">CARRYING: ${carried.name}</span>`);
         if (HeraldSeedLifecycle.carryingSeed) pills.push(`<span class="badge" style="color:#4ade80;">CARRYING SEED (-WARMTH)</span>`);
@@ -157,6 +161,8 @@ const BetaUI = {
             this.renderTacticalModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'ASSET_FORGE') {
             this.renderAssetForgeModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'SETTINGS') {
+            this.renderSettingsModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'TRADE') {
             this.renderTradeModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'QUEST_BOARD') {
@@ -815,6 +821,120 @@ const BetaUI = {
             this.toast(`Cleared ${slotEl.value} -> Procedural Fallback active.`);
             this.renderModal();
         });
+    },
+
+    renderSettingsModal(titleEl, subEl, bodyEl) {
+        titleEl.textContent = 'VISUALS & COMBAT EFFECTS SETTINGS [N]';
+        subEl.textContent = 'Adjustable & Toggleable Combat FX + 1931 Classic Horror Cinema Filter (Auto-Saved)';
+        const fx = GameState.fxSettings;
+        const grid = document.createElement('div');
+        grid.className = 'grid-2';
+
+        const cinemaCard = document.createElement('div');
+        cinemaCard.className = 'sub-card';
+        cinemaCard.innerHTML = `<div style="color:#f8fafc; font-weight:700; margin-bottom:6px;">🎬 CLASSIC 1931 HORROR CINEMA ("DR. FRANKENSTEIN")</div>
+            <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">High-contrast silver-gelatin monochrome, nitrate warmth, vignette &amp; projector flicker. Hotkey: <b>[P]</b></div>`;
+
+        const cinBtn = document.createElement('button');
+        cinBtn.className = `btn-ui ${GameState.classicCinema ? 'active' : ''}`;
+        cinBtn.style.marginBottom = '8px';
+        cinBtn.textContent = GameState.classicCinema ? '1931 MONOCHROME: ON [P]' : '1931 MONOCHROME: OFF [P]';
+        cinBtn.onclick = () => {
+            if (typeof toggleClassicCinema === 'function') toggleClassicCinema();
+            else { GameState.classicCinema = !GameState.classicCinema; FxSettingsStore?.save(); }
+            this.renderModal();
+        };
+        cinemaCard.appendChild(cinBtn);
+
+        const mkSlider = (parent, label, key, min, max, step, fmt = (v) => v.toFixed(2)) => {
+            const row = document.createElement('div');
+            row.style.marginBottom = '7px';
+            const valSpanId = `set-val-${key}`;
+            row.innerHTML = `<div style="display:flex; justify-content:space-between; font-size:11px; color:#cbd5e1;"><span>${label}</span><b id="${valSpanId}" style="color:#67e8f9;">${fmt(fx[key])}</b></div>`;
+            const inp = document.createElement('input');
+            inp.type = 'range'; inp.min = String(min); inp.max = String(max); inp.step = String(step); inp.value = String(fx[key]);
+            inp.style.cssText = 'width:100%; accent-color:#22d3ee; cursor:pointer;';
+            inp.addEventListener('input', (e) => {
+                fx[key] = parseFloat(e.target.value);
+                const vs = document.getElementById(valSpanId);
+                if (vs) vs.textContent = fmt(fx[key]);
+                if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save();
+            });
+            row.appendChild(inp);
+            parent.appendChild(row);
+        };
+
+        mkSlider(cinemaCard, 'Silver-Gelatin Contrast', 'cinemaContrast', 1.0, 2.3, 0.02, v => `${v.toFixed(2)}x`);
+        mkSlider(cinemaCard, 'Projector Brightness', 'cinemaBrightness', 0.65, 1.3, 0.02, v => `${v.toFixed(2)}x`);
+        mkSlider(cinemaCard, 'Nitrate Sepia Warmth', 'cinemaSepia', 0.0, 0.45, 0.01, v => `${Math.round(v * 100)}%`);
+        mkSlider(cinemaCard, 'Film Grain & Flicker', 'cinemaGrain', 0.0, 1.0, 0.05, v => `${Math.round(v * 100)}%`);
+        mkSlider(cinemaCard, 'Lens Vignette Depth', 'cinemaVignette', 0.0, 1.0, 0.05, v => `${Math.round(v * 100)}%`);
+
+        const fxCard = document.createElement('div');
+        fxCard.className = 'sub-card';
+        fxCard.id = 'fx-settings-card';
+        grid.append(cinemaCard, fxCard);
+        bodyEl.appendChild(grid);
+        this._populateCombatFxCard(fxCard, fx, mkSlider);
+    },
+
+    _populateCombatFxCard(fxCard, fx, mkSlider) {
+        fxCard.innerHTML = `<div style="color:#fbbf24; font-weight:700; margin-bottom:6px;">⚔️ COMBAT EFFECTS CONTROLS (ADJUSTABLE &amp; TOGGLEABLE)</div>
+            <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">Applies live to blade trails, impact sparks, hit-stop, camera shake &amp; trauma FX.</div>`;
+        const toggleWrap = document.createElement('div');
+        toggleWrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:5px; margin-bottom:9px;';
+        [
+            ['Master FX', 'enabled'],
+            ['Slash Trails', 'trailsEnabled'],
+            ['Impact Sparks', 'sparksEnabled'],
+            ['Hit-Stop', 'hitStopEnabled'],
+            ['Cam Shake', 'shakeEnabled'],
+            ['Dodge Swirl', 'swirlEnabled'],
+            ['Hit Flash', 'hitFlashEnabled'],
+            ['Blood/Trauma', 'bloodFxEnabled']
+        ].forEach(([lbl, key]) => {
+            const b = document.createElement('button');
+            b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
+            b.textContent = `${lbl}: ${fx[key] ? 'ON' : 'OFF'}`;
+            b.onclick = () => {
+                fx[key] = !fx[key];
+                if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save();
+                this.renderModal();
+                this.syncHud();
+            };
+            toggleWrap.appendChild(b);
+        });
+        fxCard.appendChild(toggleWrap);
+
+        mkSlider(fxCard, 'Slash Trail Intensity', 'trailIntensity', 0.0, 2.0, 0.05, v => `${Math.round(v * 100)}%`);
+        mkSlider(fxCard, 'Impact Spark Intensity', 'sparkIntensity', 0.0, 2.0, 0.05, v => `${Math.round(v * 100)}%`);
+        mkSlider(fxCard, 'Hit-Stop Freeze Duration', 'hitStopMs', 0, 140, 5, v => `${Math.round(v)} ms`);
+        mkSlider(fxCard, 'Camera Shake Scale', 'shakeScale', 0.0, 2.5, 0.05, v => `${v.toFixed(2)}x`);
+        mkSlider(fxCard, 'Global Combat FX Scale', 'effectScale', 0.4, 2.0, 0.05, v => `${v.toFixed(2)}x`);
+
+        const footRow = document.createElement('div');
+        footRow.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;';
+        const testBtn = document.createElement('button');
+        testBtn.className = 'btn-ui amber';
+        testBtn.textContent = '⚡ TEST IMPACT BURST';
+        testBtn.onclick = () => {
+            if (typeof World3D !== 'undefined' && World3D.triggerImpactVfx) {
+                World3D.triggerImpactVfx({ x: GameState.x + Math.sin(GameState.heading) * 1.4, y: 1.1, z: GameState.z + Math.cos(GameState.heading) * 1.4 }, 65);
+            }
+            BetaSFX.carve();
+            this.toast('Triggered Combat FX Impact Burst!');
+        };
+        const resetBtn = document.createElement('button');
+        resetBtn.className = 'btn-ui crimson';
+        resetBtn.textContent = 'RESET ALL DEFAULTS';
+        resetBtn.onclick = () => {
+            if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.reset();
+            this.toast('Reset Visual & Combat FX Settings to defaults.');
+            this.renderModal();
+            this.syncHud();
+        };
+        footRow.append(testBtn, resetBtn);
+        fxCard.appendChild(footRow);
     },
 
     renderKenshiDialogue() {
