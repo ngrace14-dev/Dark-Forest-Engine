@@ -116,7 +116,7 @@ const LabUI = {
             },
             onWheel: (e) => { orb.distance = kClamp(orb.distance + e.deltaY * 0.002, 1.7, 7.5); }
         })
-            .bindAction('Space', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.syncCrouchRunButtons(); })
+            .bindAction('Space', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); })
             .bindAction('KeyE', () => { ctrl?.triggerDodge(-1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyQ', () => { ctrl?.triggerDodge(1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
@@ -158,8 +158,8 @@ const LabUI = {
             e.currentTarget.textContent = this.mobilePadsVisible ? 'Pads: ON' : 'Pads: OFF';
         });
 
-        document.getElementById('btn-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.syncCrouchRunButtons(); });
-        document.getElementById('pad-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
+        document.getElementById('pad-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
         document.getElementById('btn-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });
         document.getElementById('pad-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });
         document.getElementById('btn-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
@@ -595,6 +595,12 @@ const LabUI = {
             syncBtn('fx-toggle-shake', `Cam Shake: ${fx.shakeEnabled ? 'ON' : 'OFF'}`, fx.shakeEnabled);
             syncBtn('fx-toggle-swirl', `Dodge Swirl: ${fx.swirlEnabled ? 'ON' : 'OFF'}`, fx.swirlEnabled);
             syncBtn('fx-toggle-flash', `Hit Flash: ${fx.hitFlashEnabled ? 'ON' : 'OFF'}`, fx.hitFlashEnabled);
+            syncBtn('fx-toggle-swipe', `Slash×Mask: ${fx.swipeEnabled ? 'ON' : 'OFF'}`, fx.swipeEnabled);
+            syncBtn('fx-toggle-shock', `Shockwave: ${fx.shockwavesEnabled ? 'ON' : 'OFF'}`, fx.shockwavesEnabled);
+            syncBtn('fx-toggle-anime', `Anime Hit: ${fx.animeImpactEnabled ? 'ON' : 'OFF'}`, fx.animeImpactEnabled);
+            syncBtn('fx-toggle-bolt', `7-Step Bolt: ${fx.lightningOnHit ? 'ON' : 'OFF'}`, fx.lightningOnHit);
+            const palEl = document.getElementById('fx-swipe-pal');
+            if (palEl) palEl.value = fx.swipePalette || 'gold';
         };
 
         this.toggleClassicCinema = () => { fx.classicCinema = !fx.classicCinema; applyAndSave(); };
@@ -608,10 +614,15 @@ const LabUI = {
             ['fx-toggle-hitstop', 'hitStopEnabled'],
             ['fx-toggle-shake', 'shakeEnabled'],
             ['fx-toggle-swirl', 'swirlEnabled'],
-            ['fx-toggle-flash', 'hitFlashEnabled']
+            ['fx-toggle-flash', 'hitFlashEnabled'],
+            ['fx-toggle-swipe', 'swipeEnabled'],
+            ['fx-toggle-shock', 'shockwavesEnabled'],
+            ['fx-toggle-anime', 'animeImpactEnabled'],
+            ['fx-toggle-bolt', 'lightningOnHit']
         ].forEach(([id, key]) => {
             document.getElementById(id)?.addEventListener('click', () => { fx[key] = !fx[key]; applyAndSave(); });
         });
+        document.getElementById('fx-swipe-pal')?.addEventListener('change', (e) => { fx.swipePalette = e.target.value; applyAndSave(); });
 
         const sliderDefs = [
             ['sl-fx-contrast', 'val-fx-contrast', 'cinemaContrast', v => `${v.toFixed(2)}x`],

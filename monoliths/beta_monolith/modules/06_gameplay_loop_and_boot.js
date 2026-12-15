@@ -116,8 +116,9 @@ function handleBetaStrike() {
     if (typeof World3D !== 'undefined' && World3D.triggerPlayerAttack) World3D.triggerPlayerAttack();
     const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
     if (thHit) {
-        if (typeof World3D !== 'undefined' && World3D.triggerImpactVfx) {
-            World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, 38);
+        if (typeof World3D !== 'undefined') {
+            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(thHit.threat, 38, true);
+            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, 38);
         }
         BetaSFX.carve();
         BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
@@ -126,8 +127,9 @@ function handleBetaStrike() {
     const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
     if (!hit.hit) BetaUI.toast(hit.reason);
     else {
-        if (typeof World3D !== 'undefined' && World3D.triggerImpactVfx) {
-            World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, 34);
+        if (typeof World3D !== 'undefined') {
+            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(hit.actor, 34, false);
+            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, 34);
         }
         if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
         else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }

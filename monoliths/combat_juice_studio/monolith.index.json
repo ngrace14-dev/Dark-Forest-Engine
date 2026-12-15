@@ -1,0 +1,57 @@
+{
+  "monolithId": "combat_juice_studio",
+  "title": "Combat & Juice Mechanics Studio",
+  "version": "1.0.0",
+  "offlineFirst": true,
+  "engineBridge": "standalone",
+  "stateSignature": "88bfa1b6df718d55",
+  "exportPath": "monoliths/exports/combat_juice_studio.html",
+  "totalExportLines": 81915,
+  "modules": [
+    {
+      "file": "node_modules/three/",
+      "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
+      "sourceLines": 80710,
+      "exportLineRange": [
+        253,
+        80962
+      ]
+    },
+    {
+      "file": "modules/01_audio_and_state.js",
+      "summary": "Procedural WebAudio synth & Combat Studio state",
+      "sourceLines": 113,
+      "exportLineRange": [
+        80964,
+        81077
+      ]
+    },
+    {
+      "file": "modules/02_scene_and_swipe.js",
+      "summary": "Three.js arena, primitive capsules & 5-step Slash x Mask swipe",
+      "sourceLines": 230,
+      "exportLineRange": [
+        81079,
+        81309
+      ]
+    },
+    {
+      "file": "modules/03_vfx_and_combat.js",
+      "summary": "7-step Lightning, 5-step Anime Impact, Gunfire & Magic hit pipeline",
+      "sourceLines": 277,
+      "exportLineRange": [
+        81311,
+        81588
+      ]
+    },
+    {
+      "file": "modules/04_ui_and_loop.js",
+      "summary": "Responsive drawer UI, Classic 1931 B&W toggle & 60fps simulation loop",
+      "sourceLines": 321,
+      "exportLineRange": [
+        81590,
+        81911
+      ]
+    }
+  ]
+}

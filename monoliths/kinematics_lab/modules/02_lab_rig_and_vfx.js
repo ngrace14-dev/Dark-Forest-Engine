@@ -24,6 +24,11 @@ const LabRig = {
         shakeScale: 1.0,
         swirlEnabled: true,
         hitFlashEnabled: true,
+        swipeEnabled: true,
+        swipePalette: 'gold',
+        shockwavesEnabled: true,
+        animeImpactEnabled: false,
+        lightningOnHit: false,
         classicCinema: false,
         cinemaContrast: 1.58,
         cinemaGrain: 0.35
@@ -119,6 +124,27 @@ const LabRig = {
             scene.add(this.companion.root);
         }
         this.recorder = { active: false, elapsed: 0, frames: [] };
+        this.shockwaves = [];
+        this.lightningBolts = [];
+        if (typeof CombatVfxEngine !== 'undefined') {
+            this.swipeRig = CombatVfxEngine.createSwipeRig(THREE, scene, { palette: this.fxSettings.swipePalette || 'gold', heightOffset: 1.05 });
+            const animeEl = typeof document !== 'undefined' ? document.getElementById('anime-overlay') : null;
+            if (animeEl) {
+                if (typeof window !== 'undefined') { animeEl.width = window.innerWidth || 1280; animeEl.height = window.innerHeight || 720; }
+                this.animeOverlay = CombatVfxEngine.createAnimeImpactOverlay(THREE, animeEl);
+            }
+        }
+    },
+
+    triggerSwipeEffect() {
+        const fx = this.fxSettings;
+        if (!this.ctrl || !this.swipeRig || typeof CombatVfxEngine === 'undefined' || !fx.enabled || !fx.swipeEnabled) return;
+        const p = this.ctrl.state.pos;
+        CombatVfxEngine.triggerSwipe(this.swipeRig, {
+            worldPos: { x: p.x, y: LabScene.sampleTerrainHeight(p.x, p.z), z: p.z },
+            yaw: this.ctrl.state.yaw,
+            reach: 1.05
+        });
     },
 
     captureSkeletonFrame(t = 0) {
@@ -234,6 +260,23 @@ const LabRig = {
                     this.sparkVels[i].set(Math.cos(ang) * spd, (1.8 + Math.random() * 2.2) * sMult, Math.sin(ang) * spd);
                 }
             }
+            if (fx.enabled && typeof CombatVfxEngine !== 'undefined') {
+                if (fx.shockwavesEnabled) {
+                    const sw = CombatVfxEngine.spawnShockwave(THREE, LabScene.scene, c.lastImpactPos, 1.85, 0xfbbf24);
+                    if (sw) this.shockwaves.push(sw);
+                }
+                if (fx.lightningOnHit) {
+                    const sky = new THREE.Vector3(c.lastImpactPos.x + (Math.random() - 0.5) * 0.6, c.lastImpactPos.y + 5.2, c.lastImpactPos.z + (Math.random() - 0.5) * 0.6);
+                    const lb = CombatVfxEngine.spawnLightningBolt(THREE, LabScene.scene, LabScene.camera, sky, c.lastImpactPos);
+                    if (lb) this.lightningBolts.push(lb);
+                }
+                if (fx.animeImpactEnabled && this.animeOverlay) {
+                    this.animeOverlay.trigger(LabScene.camera, c.lastImpactPos);
+                }
+                if (this.dummy?.enabled && this.dummy.pivot) {
+                    CombatVfxEngine.applyActorHitJuice(this.dummy.pivot, { flash: false, squash: true, flinch: 0.25 });
+                }
+            }
             c.lastImpactPos = null;
         }
         if (this.dummy?.enabled) {
@@ -347,5 +390,19 @@ const LabRig = {
         LabScene.camera.lookAt(orb.target);
         LabScene.dirLight.position.set(pPos.x + 8, pPos.y + 14, pPos.z + 9);
         LabScene.dirLight.target.position.copy(pPos);
+        if (typeof CombatVfxEngine !== 'undefined') {
+            if (this.swipeRig) {
+                CombatVfxEngine.updateSwipe(THREE, this.swipeRig, dt, {
+                    enabled: this.fxSettings.enabled && this.fxSettings.swipeEnabled,
+                    palette: this.fxSettings.swipePalette || 'gold',
+                    opacityScale: this.fxSettings.trailIntensity ?? 1.0,
+                    reach: 1.05
+                });
+            }
+            if (this.shockwaves?.length) CombatVfxEngine.stepShockwaves(LabScene.scene, this.shockwaves, dt);
+            if (this.lightningBolts?.length) CombatVfxEngine.stepLightningBolts(LabScene.scene, this.lightningBolts, dt);
+            if (this.dummy?.pivot?.userData?._hitJuice) CombatVfxEngine.stepActorHitJuice(this.dummy.pivot, dt);
+        }
+        this.animeOverlay?.step?.(dt);
     }
 };

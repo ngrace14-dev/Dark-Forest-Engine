@@ -4,7 +4,7 @@ export const PRODUCTION_STATUS = {
   "betaLocked": true,
   "activeTarget": "beta_monolith",
   "activeCount": 1,
-  "sunsetCount": 9,
+  "sunsetCount": 10,
   "note": "Official July Beta Push lockdown — all production focus invested in Beta Monolith; all other standalone games sunset."
 };
 export const MONOLITH_CATALOG = [
@@ -16,8 +16,21 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "1fa3877f2eac0445",
+    "stateSignature": "50e43bbf701dc369",
     "exportFile": "beta_monolith.html",
+    "rosterHidden": true
+  },
+  {
+    "id": "combat_juice_studio",
+    "title": "Combat & Juice Mechanics Studio",
+    "shortTitle": "COMBAT & JUICE STUDIO",
+    "genre": "3D Combat VFX & Game Feel Laboratory",
+    "version": "1.0.0",
+    "status": "SUNSET",
+    "sunset": true,
+    "sunsetReason": "Standalone Combat & Juice Studio (launched from Asset & Rig Editor / Beta FX Settings).",
+    "stateSignature": "88bfa1b6df718d55",
+    "exportFile": "combat_juice_studio.html",
     "rosterHidden": true
   },
   {
@@ -89,7 +102,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "e7020ce2fb1a3ced",
+    "stateSignature": "e421277ce3f3e83b",
     "exportFile": "kinematics_lab.html"
   },
   {

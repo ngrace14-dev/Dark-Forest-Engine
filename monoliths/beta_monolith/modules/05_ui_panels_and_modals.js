@@ -886,11 +886,16 @@ const BetaUI = {
         [
             ['Master FX', 'enabled'],
             ['Slash Trails', 'trailsEnabled'],
+            ['Slash×Mask', 'swipeEnabled'],
             ['Impact Sparks', 'sparksEnabled'],
+            ['Shockwaves', 'shockwavesEnabled'],
             ['Hit-Stop', 'hitStopEnabled'],
             ['Cam Shake', 'shakeEnabled'],
             ['Dodge Swirl', 'swirlEnabled'],
             ['Hit Flash', 'hitFlashEnabled'],
+            ['Anime Impact', 'animeImpactEnabled'],
+            ['7-Step Bolt', 'lightningOnHit'],
+            ['Dmg Popups', 'damagePopupsEnabled'],
             ['Blood/Trauma', 'bloodFxEnabled']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
@@ -907,10 +912,26 @@ const BetaUI = {
         fxCard.appendChild(toggleWrap);
 
         mkSlider(fxCard, 'Slash Trail Intensity', 'trailIntensity', 0.0, 2.0, 0.05, v => `${Math.round(v * 100)}%`);
+        mkSlider(fxCard, 'Slash×Mask Arc Depth', 'swipeArcWidth', 0.25, 0.92, 0.01, v => `${Math.round(v * 100)}%`);
         mkSlider(fxCard, 'Impact Spark Intensity', 'sparkIntensity', 0.0, 2.0, 0.05, v => `${Math.round(v * 100)}%`);
         mkSlider(fxCard, 'Hit-Stop Freeze Duration', 'hitStopMs', 0, 140, 5, v => `${Math.round(v)} ms`);
         mkSlider(fxCard, 'Camera Shake Scale', 'shakeScale', 0.0, 2.5, 0.05, v => `${v.toFixed(2)}x`);
         mkSlider(fxCard, 'Global Combat FX Scale', 'effectScale', 0.4, 2.0, 0.05, v => `${v.toFixed(2)}x`);
+
+        const palRow = document.createElement('div');
+        palRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:11px; color:#cbd5e1;';
+        palRow.innerHTML = `<span>Slash×Mask Palette</span><select id="set-swipe-pal" style="background:#0a0f18; color:#fde68a; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+            <option value="gold">Fiery Gold</option><option value="cyan">Cyber Cyan</option><option value="crimson">Blood Crimson</option><option value="violet">Void Violet</option><option value="white">Pure Wind White</option>
+        </select>`;
+        fxCard.appendChild(palRow);
+        const palSel = palRow.querySelector('#set-swipe-pal');
+        if (palSel) {
+            palSel.value = fx.swipePalette || 'gold';
+            palSel.addEventListener('change', (e) => {
+                fx.swipePalette = e.target.value;
+                if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save();
+            });
+        }
 
         const footRow = document.createElement('div');
         footRow.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;';
@@ -918,12 +939,17 @@ const BetaUI = {
         testBtn.className = 'btn-ui amber';
         testBtn.textContent = '⚡ TEST IMPACT BURST';
         testBtn.onclick = () => {
-            if (typeof World3D !== 'undefined' && World3D.triggerImpactVfx) {
-                World3D.triggerImpactVfx({ x: GameState.x + Math.sin(GameState.heading) * 1.4, y: 1.1, z: GameState.z + Math.cos(GameState.heading) * 1.4 }, 65);
+            if (typeof World3D !== 'undefined') {
+                World3D.triggerPlayerAttack?.();
+                World3D.triggerActorHitJuice?.({ id: '_preview', x: GameState.x + Math.sin(GameState.heading) * 1.6, z: GameState.z + Math.cos(GameState.heading) * 1.6 }, 65, false);
             }
             BetaSFX.carve();
             this.toast('Triggered Combat FX Impact Burst!');
         };
+        const studioBtn = document.createElement('button');
+        studioBtn.className = 'btn-ui';
+        studioBtn.textContent = '✨ COMBAT & JUICE STUDIO';
+        studioBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./combat_juice_studio.html', '_blank'); };
         const resetBtn = document.createElement('button');
         resetBtn.className = 'btn-ui crimson';
         resetBtn.textContent = 'RESET ALL DEFAULTS';
@@ -933,7 +959,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, resetBtn);
+        footRow.append(testBtn, studioBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 

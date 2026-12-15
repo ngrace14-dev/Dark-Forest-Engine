@@ -1,0 +1,20 @@
+{
+  "id": "combat_juice_studio",
+  "title": "Combat & Juice Mechanics Studio",
+  "shortTitle": "COMBAT & JUICE STUDIO",
+  "genre": "3D Combat VFX & Game Feel Laboratory",
+  "version": "1.0.0",
+  "status": "SUNSET",
+  "sunset": true,
+  "sunsetReason": "Standalone Combat & Juice Studio (launched from Asset & Rig Editor / Beta FX Settings).",
+  "rosterHidden": true,
+  "bundleThree": true,
+  "sharedRenderCore": false,
+  "engineBridge": "standalone",
+  "modules": [
+    { "file": "01_audio_and_state.js", "summary": "Procedural WebAudio synth & Combat Studio state" },
+    { "file": "02_scene_and_swipe.js", "summary": "Three.js arena, primitive capsules & 5-step Slash x Mask swipe" },
+    { "file": "03_vfx_and_combat.js", "summary": "7-step Lightning, 5-step Anime Impact, Gunfire & Magic hit pipeline" },
+    { "file": "04_ui_and_loop.js", "summary": "Responsive drawer UI, Classic 1931 B&W toggle & 60fps simulation loop" }
+  ]
+}

@@ -1,0 +1,238 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Combat &amp; Juice Mechanics Studio (Offline)</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0f19; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #f8fafc; touch-action: none; font-size: 12px; }
+        .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
+        .hidden { display: none !important; }
+        .flex { display: flex; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; } .items-center { align-items: center; } .justify-between { justify-content: space-between; }
+        .gap-1 { gap: 4px; } .gap-15 { gap: 6px; } .gap-2 { gap: 8px; } .gap-25 { gap: 10px; }
+        .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; transition: filter 0.22s ease; }
+        #canvas-container.classic-cinema { filter: grayscale(1.0) contrast(1.58) brightness(0.94) sepia(0.14); }
+        #cinema-overlay { position: fixed; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 48%, transparent 46%, rgba(0,0,0,0.68) 100%), repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(0,0,0,0.03) 2px, transparent 4px); }
+        #anime-overlay { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
+        #hud-overlay { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+        .glass-panel { background: rgba(15, 23, 42, 0.90); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.22); box-shadow: 0 14px 36px rgba(2, 6, 23, 0.65); border-radius: 14px; }
+        .btn { cursor: pointer; font-weight: 700; font-size: 11px; padding: 5px 9px; border-radius: 9px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; transition: 0.12s ease; }
+        .btn:hover { background: #334155; color: #fff; }
+        .btn.active, .step-badge.active { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #082f49; border-color: #7dd3fc; }
+        .ability-btn { cursor: pointer; padding: 7px; border-radius: 10px; border: 1px solid rgba(51,65,85,0.85); background: rgba(15,23,42,0.8); color: #e2e8f0; display: flex; align-items: center; gap: 6px; transition: 0.12s ease; }
+        .ability-btn.col { flex-direction: column; gap: 3px; }
+        .ability-btn.active { background: rgba(249,115,22,0.24); border-color: #fb923c; color: #fff7ed; }
+        .tab-btn { cursor: pointer; padding: 5px 4px; border-radius: 8px; font-size: 10px; font-weight: 700; border: 1px solid transparent; background: transparent; color: #94a3b8; }
+        .tab-btn.active { background: rgba(56,189,248,0.22); color: #e0f2fe; border-color: rgba(56,189,248,0.55); }
+        .chk-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 9px; border-radius: 10px; background: rgba(15,23,42,0.75); border: 1px solid #1e293b; cursor: pointer; font-size: 11px; }
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 99px; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; background: #1e293b; border-radius: 999px; outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #38bdf8; cursor: pointer; border: 2px solid #0f172a; }
+        @keyframes floatDamage { 0% { opacity: 1; transform: translate(-50%, 0) scale(0.7); } 18% { opacity: 1; transform: translate(-50%, -14px) scale(1.18); } 100% { opacity: 0; transform: translate(-50%, -48px) scale(0.92); } }
+        .dmg-popup { position: absolute; pointer-events: none; font-weight: 900; text-shadow: 0 2px 10px rgba(0,0,0,0.85); animation: floatDamage 0.72s cubic-bezier(0.16,1,0.3,1) forwards; white-space: nowrap; z-index: 15; }
+        .hp-bar-wrap { position: absolute; transform: translate(-50%, -50%); width: 64px; height: 10px; border-radius: 99px; background: rgba(15,23,42,0.92); border: 1px solid rgba(100,116,139,0.8); padding: 2px; }
+        .hp-bar-drain { position: absolute; top: 2px; left: 2px; bottom: 2px; border-radius: 99px; background: #f43f5e; transition: width 0.3s; }
+        .hp-bar-fill { position: relative; height: 100%; border-radius: 99px; background: #34d399; }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="cinema-overlay" class="hidden"></div>
+    <canvas id="anime-overlay"></canvas>
+    <div id="hud-overlay"></div>
+    <button id="btn-restore-ui" class="hidden glass-panel btn" style="position:fixed;top:12px;right:12px;z-index:40;padding:8px 12px;color:#7dd3fc;border-color:rgba(56,189,248,0.5);">👁️ Show UI</button>
+    <header id="main-header" style="position:fixed;top:10px;left:10px;right:10px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;">
+        <div class="glass-panel flex items-center gap-25" style="padding:7px 12px;pointer-events:auto;">
+            <div style="width:9px;height:9px;border-radius:99px;background:#f97316;box-shadow:0 0 10px #f97316;"></div>
+            <div>
+                <div style="font-weight:800;font-size:12px;letter-spacing:0.03em;">COMBAT &amp; JUICE STUDIO</div>
+                <div style="font-size:10px;color:#94a3b8;">Capsule Lab • Drag Orbit • WASD Move • Space Strike • B: 1931 B&amp;W</div>
+            </div>
+        </div>
+        <div class="glass-panel flex items-center gap-15" style="padding:5px 9px;pointer-events:auto;">
+            <button id="btn-raw" class="btn">Raw (0)</button>
+            <button data-step="flash" class="step-pill step-badge active btn" style="width:24px;height:24px;padding:0;">1</button>
+            <button data-step="sound" class="step-pill step-badge active btn" style="width:24px;height:24px;padding:0;">2</button>
+            <button data-step="particles" class="step-pill step-badge active btn" style="width:24px;height:24px;padding:0;">3</button>
+            <button data-step="knockback" class="step-pill step-badge active btn" style="width:24px;height:24px;padding:0;">4</button>
+            <button data-step="shakeFreeze" class="step-pill step-badge active btn" style="width:24px;height:24px;padding:0;">5</button>
+            <button id="btn-max-juice" class="btn" style="background:rgba(56,189,248,0.2);color:#7dd3fc;border-color:rgba(56,189,248,0.5);">All 5!</button>
+        </div>
+        <div class="glass-panel flex items-center gap-15" style="padding:5px 9px;pointer-events:auto;">
+            <a href="./beta_monolith.html" class="btn" style="text-decoration:none;background:rgba(16,185,129,0.2);color:#6ee7b7;border-color:rgba(52,211,153,0.5);">⚔️ Main Engine</a>
+            <a href="./kinematics_lab.html" class="btn" style="text-decoration:none;background:rgba(56,189,248,0.18);color:#7dd3fc;border-color:rgba(56,189,248,0.45);">🦴 Rig Studio</a>
+            <button id="btn-cinema-mode" class="btn">🎬 1931 B&amp;W</button>
+            <button id="btn-auto-demo" class="btn flex items-center gap-15" style="background:rgba(245,158,11,0.2);color:#fcd34d;border-color:rgba(251,191,36,0.5);">
+                <span id="auto-dot" style="width:7px;height:7px;border-radius:99px;background:#fbbf24;display:inline-block;"></span>
+                <span id="auto-label">Auto: ON</span>
+            </button>
+            <button id="btn-spawn-pack" class="btn" style="background:rgba(168,85,247,0.2);color:#d8b4fe;border-color:rgba(192,132,252,0.45);">+ Dummy</button>
+            <button id="btn-reset" class="btn">Reset</button>
+            <button id="btn-hide-ui" class="btn">Hide UI</button>
+        </div>
+    </header>
+    <button id="reopen-left-panel" class="hidden glass-panel btn" style="position:fixed;left:10px;top:64px;z-index:20;padding:7px 11px;color:#fdba74;border-color:rgba(251,146,60,0.45);">⚔️ Arsenal</button>
+    <button id="reopen-right-panel" class="hidden glass-panel btn" style="position:fixed;right:10px;top:64px;z-index:20;padding:7px 11px;color:#7dd3fc;border-color:rgba(56,189,248,0.45);">✨ VFX Lab</button>
+    <aside id="panel-left" class="hidden flex-col glass-panel" style="width:min(calc(100vw - 20px),310px);max-height:calc(100vh - 145px);position:fixed;left:10px;top:64px;z-index:30;overflow:hidden;pointer-events:auto;">
+        <div style="padding:10px 14px;border-bottom:1px solid rgba(30,41,59,0.9);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#fb923c;">Arsenal &amp; Magic Lab</div>
+                <div style="font-size:10px;color:#94a3b8;">Weapons, Spells &amp; Firearms</div>
+            </div>
+            <div class="flex items-center gap-15">
+                <span id="active-type-tag" class="mono" style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(249,115,22,0.2);color:#fdba74;border:1px solid rgba(249,115,22,0.3);">MELEE</span>
+                <button id="close-left-panel" class="btn">✕ Close</button>
+            </div>
+        </div>
+        <div class="custom-scroll" style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
+            <div>
+                <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">Melee Weapons (1–3)</div>
+                <div class="grid3">
+                    <button data-ability="sword" class="ability-btn col active"><span>🗡️</span><span style="font-size:11px;font-weight:700;">Blade</span></button>
+                    <button data-ability="hammer" class="ability-btn col"><span>🔨</span><span style="font-size:11px;font-weight:700;">Hammer</span></button>
+                    <button data-ability="spear" class="ability-btn col"><span>🔱</span><span style="font-size:11px;font-weight:700;">Spear</span></button>
+                </div>
+            </div>
+            <div>
+                <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">Magic Spells (4–7)</div>
+                <div class="grid2">
+                    <button data-ability="fireball" class="ability-btn"><span>🔥</span><div><div style="font-weight:700;">Fireball</div><div style="font-size:9px;color:#94a3b8;">8-Step Spell</div></div></button>
+                    <button data-ability="lightning" class="ability-btn"><span>⚡</span><div><div style="font-weight:700;">Chain Zap</div><div style="font-size:9px;color:#94a3b8;">Arc Bolt</div></div></button>
+                    <button data-ability="smite" class="ability-btn"><span>🌩️</span><div><div style="font-weight:700;">Sky Smite</div><div style="font-size:9px;color:#94a3b8;">7-Step Bolt</div></div></button>
+                    <button data-ability="nova" class="ability-btn"><span>🌌</span><div><div style="font-weight:700;">Grav Nova</div><div style="font-size:9px;color:#94a3b8;">Pull + Blast</div></div></button>
+                </div>
+            </div>
+            <div>
+                <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">Firearms Lab (8–9)</div>
+                <div class="grid2">
+                    <button data-ability="rifle" class="ability-btn"><span>🔫</span><div><div style="font-weight:700;">Auto SMG</div><div style="font-size:9px;color:#94a3b8;">7-Step Gunfire</div></div></button>
+                    <button data-ability="shotgun" class="ability-btn"><span>💥</span><div><div style="font-weight:700;">Shotgun</div><div style="font-size:9px;color:#94a3b8;">Pellet Blast</div></div></button>
+                </div>
+            </div>
+            <div style="padding-top:8px;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:8px;">
+                <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#38bdf8;">Ability Parameters</div>
+                <div><div class="flex justify-between" style="font-size:11px;margin-bottom:3px;"><span>Base Damage</span><span id="val-damage" class="mono" style="color:#7dd3fc;">26</span></div><input id="slider-damage" type="range" min="5" max="120" value="26" /></div>
+                <div><div class="flex justify-between" style="font-size:11px;margin-bottom:3px;"><span>Attack Speed / Rate</span><span id="val-speed" class="mono" style="color:#7dd3fc;">1.1x</span></div><input id="slider-speed" type="range" min="0.4" max="2.5" step="0.1" value="1.1" /></div>
+                <div><div class="flex justify-between" style="font-size:11px;margin-bottom:3px;"><span>Reach / AoE Scale</span><span id="val-reach" class="mono" style="color:#7dd3fc;">1.0x</span></div><input id="slider-reach" type="range" min="0.6" max="2.2" step="0.1" value="1.0" /></div>
+                <div><div class="flex justify-between" style="font-size:11px;margin-bottom:3px;"><span>Impact Weight</span><span id="val-weight" class="mono" style="color:#7dd3fc;">1.1x</span></div><input id="slider-weight" type="range" min="0.3" max="2.5" step="0.1" value="1.1" /></div>
+            </div>
+        </div>
+    </aside>
+    <aside id="panel-right" class="hidden flex-col glass-panel" style="width:min(calc(100vw - 20px),330px);max-height:calc(100vh - 145px);position:fixed;right:10px;top:64px;z-index:30;overflow:hidden;pointer-events:auto;">
+        <div style="padding:10px 14px 8px;border-bottom:1px solid rgba(30,41,59,0.9);display:flex;flex-direction:column;gap:8px;">
+            <div class="flex items-center justify-between gap-2">
+                <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#38bdf8;">VFX &amp; Game Feel Lab</span>
+                <div class="flex items-center gap-15">
+                    <span id="fps-counter" class="mono" style="font-size:10px;color:#34d399;background:rgba(16,185,129,0.1);padding:2px 6px;border-radius:4px;border:1px solid rgba(16,185,129,0.25);">60 FPS</span>
+                    <button id="close-right-panel" class="btn">✕ Close</button>
+                </div>
+            </div>
+            <div class="grid3" style="padding:4px;border-radius:10px;background:rgba(2,6,23,0.85);border:1px solid #1e293b;">
+                <button data-tab="swipe" class="tab-btn active">🗡️ Swipe</button>
+                <button data-tab="hit" class="tab-btn">💥 Hit</button>
+                <button data-tab="anime" class="tab-btn">💢 Anime</button>
+                <button data-tab="gun" class="tab-btn">🔫 Gun</button>
+                <button data-tab="magic" class="tab-btn">🔥 Magic</button>
+                <button data-tab="bolt" class="tab-btn">⚡ Bolt</button>
+            </div>
+        </div>
+        <div class="custom-scroll" style="padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+            <div id="tab-swipe" style="display:flex;flex-direction:column;gap:7px;">
+                <div class="flex items-center justify-between gap-1">
+                    <span style="font-size:11px;font-weight:700;color:#fcd34d;">Sword Swipes (5 Steps)</span>
+                    <div class="flex items-center gap-1">
+                        <button data-swipe-stage="0" class="swipe-stage-btn btn" style="padding:2px 6px;">0</button>
+                        <button data-swipe-stage="1" class="swipe-stage-btn btn" style="padding:2px 6px;">1</button>
+                        <button data-swipe-stage="2" class="swipe-stage-btn btn" style="padding:2px 6px;">2</button>
+                        <button data-swipe-stage="3" class="swipe-stage-btn btn" style="padding:2px 6px;">3</button>
+                        <button data-swipe-stage="4" class="swipe-stage-btn btn" style="padding:2px 6px;">4</button>
+                        <button data-swipe-stage="5" class="swipe-stage-btn btn" style="padding:2px 7px;background:rgba(245,158,11,0.25);color:#fde68a;">All 5!</button>
+                    </div>
+                </div>
+                <label class="chk-row"><span><b>1. Trace the Tip</b> (Whole Swing)</span><input id="chk-swipe-1" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>2. Make an Arc</b> (Reach to Hilt)</span><input id="chk-swipe-2" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>3. Make It a Mesh</b> (UV Arc)</span><input id="chk-swipe-3" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>4. Fade the Tail</b> (Alpha 0 Start)</span><input id="chk-swipe-4" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>5. Slash &times; Mask!</b> (Tile &amp; Pan)</span><input id="chk-swipe-5" type="checkbox" checked /></label>
+                <div style="padding:9px;border-radius:10px;background:rgba(2,6,23,0.75);border:1px solid rgba(245,158,11,0.25);display:flex;flex-direction:column;gap:7px;">
+                    <div class="flex items-center justify-between" style="font-size:10px;"><span style="font-weight:700;color:#fcd34d;">STEP 5: SLASH × MASK</span><span class="mono" style="color:#94a3b8;">UV Pan</span></div>
+                    <div class="flex items-center gap-15">
+                        <div style="flex:1;"><canvas id="preview-slash-tex" width="110" height="36" style="width:100%;height:30px;border-radius:6px;border:1px solid rgba(251,191,36,0.4);background:#020617;"></canvas></div>
+                        <span style="color:#fcd34d;font-weight:900;">&times;</span>
+                        <div style="flex:1;"><canvas id="preview-pan-mask" width="110" height="36" style="width:100%;height:30px;border-radius:6px;border:1px solid rgba(251,191,36,0.4);background:#020617;"></canvas></div>
+                    </div>
+                    <div><div class="flex justify-between" style="font-size:10px;"><span>Arc Depth</span><span id="val-swipe-width" class="mono" style="color:#fcd34d;">78%</span></div><input id="slider-swipe-width" type="range" min="0.25" max="0.92" step="0.01" value="0.78" /></div>
+                    <div><div class="flex justify-between" style="font-size:10px;"><span>Texture Tiling</span><span id="val-swipe-tile" class="mono" style="color:#fcd34d;">2.2x</span></div><input id="slider-swipe-tile" type="range" min="1.0" max="4.5" step="0.1" value="2.2" /></div>
+                    <div class="flex items-center justify-between gap-2">
+                        <select id="sel-swipe-palette" style="flex:1;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:4px 6px;font-size:11px;color:#e2e8f0;"><option value="gold">Fiery Gold</option><option value="cyan">Cyber Cyan</option><option value="crimson">Blood Crimson</option><option value="violet">Void Violet</option><option value="white">Pure Wind White</option></select>
+                        <label class="flex items-center gap-1" style="font-size:10px;color:#fde68a;cursor:pointer;"><input id="chk-swipe-guides" type="checkbox" /><span>📐 Dots</span></label>
+                    </div>
+                </div>
+            </div>
+            <div id="tab-hit" class="hidden" style="display:flex;flex-direction:column;gap:7px;">
+                <div class="flex items-center justify-between"><span style="font-size:11px;font-weight:700;color:#cbd5e1;">Make Hits Punchy (5 Steps)</span><div class="flex gap-1"><button id="hit-none" class="btn">0 Steps</button><button id="hit-all" class="btn active">All 5!</button></div></div>
+                <label class="chk-row"><span><b>1. Flash</b> (White Emissive)</span><input id="chk-hit-flash" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>2. Sound</b> (Sharp Impact Whack)</span><input id="chk-hit-sound" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>3. Particles</b> (Directional Sparks)</span><input id="chk-hit-particles" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>4. Knockback</b> (Push &amp; Recoil)</span><input id="chk-hit-knockback" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>5. Shake + Freeze</b> (Hitstop)</span><input id="chk-hit-shake" type="checkbox" checked /></label>
+                <label class="chk-row" style="border-color:rgba(168,85,247,0.4);"><span><b>🎈 Balloon Pop Kill</b> (Shatter)</span><input id="chk-hit-pop" type="checkbox" checked /></label>
+            </div>
+            <div id="tab-anime" class="hidden" style="display:flex;flex-direction:column;gap:7px;">
+                <div class="flex items-center justify-between"><span style="font-size:11px;font-weight:700;color:#fda4af;">Anime Hits (5 Steps)</span><div class="flex gap-1"><button id="anime-none" class="btn">Off (0)</button><button id="anime-all" class="btn" style="background:rgba(244,63,94,0.25);color:#fecdd3;">Anime (5!)</button></div></div>
+                <label class="chk-row"><span><b>1. Freeze</b> (Stop on Contact)</span><input id="chk-anime-1" type="checkbox" /></label>
+                <label class="chk-row"><span><b>2. Silhouette</b> (Black on White)</span><input id="chk-anime-2" type="checkbox" /></label>
+                <label class="chk-row"><span><b>3. Invert</b> (Flip Negative)</span><input id="chk-anime-3" type="checkbox" /></label>
+                <label class="chk-row"><span><b>4. Burst Lines</b> (Manga Spikes)</span><input id="chk-anime-4" type="checkbox" /></label>
+                <label class="chk-row"><span><b>5. Punch In!</b> (Zoom &amp; Snap)</span><input id="chk-anime-5" type="checkbox" /></label>
+                <div style="padding:8px;border-radius:10px;background:rgba(136,19,55,0.25);border:1px solid rgba(244,63,94,0.3);display:flex;flex-direction:column;gap:6px;">
+                    <div class="flex items-center justify-between"><span style="font-weight:700;color:#fecdd3;">🕵️ Hidden Cut</span><input id="chk-anime-secret" type="checkbox" checked /></div>
+                    <div class="flex items-center gap-15"><select id="sel-anime-secret" style="flex:1;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:4px 6px;color:#e2e8f0;"><option value="crest">Secret Slash Crest</option><option value="skull">Subliminal Skull</option><option value="kanji">Kanji [斬] Cut</option><option value="eyes">Demon Eyes</option></select><button id="btn-test-anime" class="btn">👁️ Test</button></div>
+                </div>
+            </div>
+            <div id="tab-gun" class="hidden" style="display:flex;flex-direction:column;gap:7px;">
+                <div class="flex items-center justify-between"><span style="font-size:11px;font-weight:700;color:#fcd34d;">Gunfire Punchy (7 Steps)</span><div class="flex gap-1"><button id="gun-none" class="btn">Laser (0)</button><button id="gun-all" class="btn" style="background:rgba(245,158,11,0.25);color:#fde68a;">Thunder (7!)</button></div></div>
+                <label class="chk-row"><span><b>1. The Shot</b> (Kick &amp; Flash)</span><input id="chk-gun-1" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>2. Bullets</b> (Spread &amp; Tail)</span><input id="chk-gun-2" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>3. The Hit</b> (Flash &amp; Squash)</span><input id="chk-gun-3" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>4. Recoil</b> (Hero &amp; Camera)</span><input id="chk-gun-4" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>5. Blood &amp; Shells</b> (Mess)</span><input id="chk-gun-5" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>6. Sound</b> (Crack/Whiz/Ping)</span><input id="chk-gun-6" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>7. The Kill</b> (Wall Throw)</span><input id="chk-gun-7" type="checkbox" checked /></label>
+                <div class="flex items-center justify-between"><span id="mess-count" class="mono" style="font-size:10px;color:#94a3b8;">Floor Mess: 0 items</span><button id="btn-clean-mess" class="btn">🧹 Clean Floor</button></div>
+            </div>
+            <div id="tab-magic" class="hidden" style="display:flex;flex-direction:column;gap:7px;">
+                <div class="flex items-center justify-between"><span style="font-size:11px;font-weight:700;color:#fdba74;">Magic Attack (8 Steps)</span><div class="flex gap-1"><button id="magic-none" class="btn">Dot (0)</button><button id="magic-all" class="btn" style="background:rgba(249,115,22,0.25);color:#fed7aa;">All 8!</button></div></div>
+                <label class="chk-row"><span><b>1. Charge</b> (Swirl Rings)</span><input id="chk-mag-1" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>2. Core</b> (Swelling Orb)</span><input id="chk-mag-2" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>3. Trail</b> (Flame Tongues)</span><input id="chk-mag-3" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>4. Burst</b> (Spray Through)</span><input id="chk-mag-4" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>5. Reaction</b> (Flash &amp; Flinch)</span><input id="chk-mag-5" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>6. Sound</b> (Whoosh &amp; Boom)</span><input id="chk-mag-6" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>7. Aftermath</b> (Burn Target)</span><input id="chk-mag-7" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>8. Damage Numbers</b> (Crits/Ash)</span><input id="chk-mag-8" type="checkbox" checked /></label>
+            </div>
+            <div id="tab-bolt" class="hidden" style="display:flex;flex-direction:column;gap:7px;">
+                <div class="flex items-center justify-between"><span style="font-size:11px;font-weight:700;color:#67e8f9;">Lightning VFX (7 Steps)</span><div class="flex gap-1"><button id="bolt-one" class="btn">Step 1</button><button id="bolt-all" class="btn" style="background:rgba(6,182,212,0.25);color:#a5f3fc;">All 7!</button></div></div>
+                <label class="chk-row"><span><b>1. Squiggle</b> (Base Bolt)</span><input id="chk-bolt-1" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>2. Exaggerate</b> (Sharp Bends)</span><input id="chk-bolt-2" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>3. Shape</b> (Thick/Thin Width)</span><input id="chk-bolt-3" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>4. Broad Glow</b> (Atmosphere)</span><input id="chk-bolt-4" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>5. Narrow Glow</b> (Bright Cyan)</span><input id="chk-bolt-5" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>6. Accents</b> (Tapered Arcs)</span><input id="chk-bolt-6" type="checkbox" checked /></label>
+                <label class="chk-row"><span><b>7. Add Dat Zap!</b> (White Core)</span><input id="chk-bolt-7" type="checkbox" checked /></label>
+                <label class="chk-row" style="border-color:rgba(6,182,212,0.4);"><span><b>⚔️ Proc Bolt On Melee Hit</b></span><input id="chk-bolt-onhit" type="checkbox" /></label>
+            </div>
+        </div>
+    </aside>
+    <div id="bottom-action-bar" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:20;pointer-events:auto;">
+        <button id="btn-trigger-attack" class="btn" style="padding:11px 22px;border-radius:14px;font-size:13px;font-weight:800;background:linear-gradient(90deg,#f97316,#f59e0b);color:#090d16;border:0;box-shadow:0 0 24px rgba(249,115,22,0.45);">⚡ STRIKE / CAST [SPACE]</button>
+    </div>
+<!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>

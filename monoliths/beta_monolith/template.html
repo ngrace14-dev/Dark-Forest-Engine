@@ -46,6 +46,14 @@
             50% { opacity: 1.0; }
             100% { opacity: 0.93; }
         }
+        #anime-overlay { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
+        #hud-combat-popups { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 12; }
+        @keyframes betaFloatDmg {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.75); }
+            20% { opacity: 1; transform: translate(-50%, -14px) scale(1.18); }
+            100% { opacity: 0; transform: translate(-50%, -44px) scale(0.92); }
+        }
+        .beta-dmg-popup { position: absolute; font-family: 'JetBrains Mono', monospace; font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,0.9); animation: betaFloatDmg 0.72s cubic-bezier(0.16,1,0.3,1) forwards; white-space: nowrap; }
         #viewport-wrap canvas { display: block; width: 100%; height: 100%; }
         .hud-layer { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
         .hud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
@@ -92,6 +100,8 @@
 <body>
     <div id="viewport-wrap"></div>
     <div id="cinema-overlay" class="hidden"></div>
+    <canvas id="anime-overlay"></canvas>
+    <div id="hud-combat-popups"></div>
 
     <!-- MAIN HUD -->
     <div id="hud-root" class="hud-layer">

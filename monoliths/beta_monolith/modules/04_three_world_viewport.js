@@ -910,6 +910,17 @@ const World3D = {
 
     triggerPlayerAttack() {
         if (this.playerKinematics) this.playerKinematics.triggerAction();
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        if (this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
+            const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+            CombatVfxEngine.triggerSwipe(this._swipeRig, {
+                worldPos: { x: GameState.x, y: gy, z: GameState.z },
+                yaw: GameState.heading,
+                reach: 1.15 * (fx?.effectScale ?? 1.0),
+                swingDur: 0.24,
+                lingerDur: 0.18
+            });
+        }
     },
 
     initCombatFxHooks() {
@@ -948,6 +959,71 @@ const World3D = {
             this.scene.add(m);
             this._fxSparks.push({ mesh: m, vel: new THREE.Vector3() });
         }
+
+        this._shockwaves = [];
+        this._lightningBolts = [];
+        if (typeof CombatVfxEngine !== 'undefined') {
+            this._swipeRig = CombatVfxEngine.createSwipeRig(THREE, this.scene, {
+                palette: GameState?.fxSettings?.swipePalette || 'gold',
+                tileRepeat: GameState?.fxSettings?.swipeTileRepeat ?? 2.2
+            });
+            const animeEl = typeof document !== 'undefined' ? document.getElementById('anime-overlay') : null;
+            if (animeEl) {
+                if (typeof window !== 'undefined') { animeEl.width = window.innerWidth || 1280; animeEl.height = window.innerHeight || 720; }
+                this._animeOverlay = CombatVfxEngine.createAnimeImpactOverlay(THREE, animeEl);
+            }
+        }
+    },
+
+    spawnDamagePopup(worldPos, dmg, isCrit = false) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        if (!fx?.enabled || !fx?.damagePopupsEnabled || !this.camera || typeof document === 'undefined') return;
+        const container = document.getElementById('hud-combat-popups');
+        if (!container) return;
+        const v = new THREE.Vector3(worldPos.x || 0, (worldPos.y ?? 1.2) + 0.5, worldPos.z || 0);
+        if (typeof v.project === 'function') v.project(this.camera);
+        if (v.z > 1) return;
+        const x = (v.x * 0.5 + 0.5) * (window.innerWidth || 1280);
+        const y = (-v.y * 0.5 + 0.5) * (window.innerHeight || 720);
+        const el = document.createElement('div');
+        el.className = 'beta-dmg-popup';
+        el.style.left = `${x + (Math.random() - 0.5) * 18}px`;
+        el.style.top = `${y - 12}px`;
+        el.style.color = isCrit ? '#fb7185' : '#fde047';
+        el.style.fontSize = isCrit ? '20px' : '14px';
+        el.textContent = isCrit ? `CRIT ${Math.round(dmg)}` : `${Math.round(dmg)}`;
+        container.appendChild(el);
+        setTimeout(() => el.remove?.(), 720);
+    },
+
+    triggerActorHitJuice(entity, dmg = 34, isThreat = false) {
+        if (!entity) return;
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        const hitPos = { x: entity.x, y: 1.15, z: entity.z };
+        this.triggerImpactVfx(hitPos, dmg);
+        if (!fx || !fx.enabled) return;
+        const mesh = isThreat ? this.threatMeshes?.[entity.id] : this.actorMeshes?.[entity.id];
+        if (mesh && typeof CombatVfxEngine !== 'undefined') {
+            CombatVfxEngine.applyActorHitJuice(mesh, {
+                flash: fx.hitFlashEnabled !== false,
+                squash: true,
+                flinch: 0.36
+            });
+        }
+        if (fx.shockwavesEnabled && typeof CombatVfxEngine !== 'undefined') {
+            const sw = CombatVfxEngine.spawnShockwave(THREE, this.scene, { x: entity.x, y: 0.06, z: entity.z }, 1.9 * (fx.effectScale ?? 1.0), 0xfbbf24);
+            if (sw) this._shockwaves.push(sw);
+        }
+        if (fx.lightningOnHit && typeof CombatVfxEngine !== 'undefined') {
+            const sky = { x: entity.x + (Math.random() - 0.5) * 0.7, y: 6.2, z: entity.z + (Math.random() - 0.5) * 0.7 };
+            const lb = CombatVfxEngine.spawnLightningBolt(THREE, this.scene, this.camera, sky, hitPos);
+            if (lb) this._lightningBolts.push(lb);
+            BetaSFX?.blink?.();
+        }
+        if (fx.animeImpactEnabled && this._animeOverlay) {
+            this._animeOverlay.trigger(this.camera, hitPos);
+        }
+        this.spawnDamagePopup(hitPos, dmg, dmg >= 50);
     },
 
     triggerImpactVfx(impactPos, dmg = 45) {
@@ -1037,6 +1113,31 @@ const World3D = {
         if (this._shakeIntensity > 0) {
             this._shakeIntensity = Math.max(0, this._shakeIntensity - dt * 0.95);
         }
+        if (typeof CombatVfxEngine !== 'undefined') {
+            if (this._swipeRig) {
+                CombatVfxEngine.updateSwipe(THREE, this._swipeRig, dt, {
+                    enabled: active && fx.swipeEnabled !== false,
+                    palette: fx?.swipePalette || 'gold',
+                    arcWidth: fx?.swipeArcWidth ?? 0.78,
+                    tileRepeat: fx?.swipeTileRepeat ?? 2.2,
+                    opacityScale: fx?.trailIntensity ?? 1.0,
+                    reach: 1.15 * (fx?.effectScale ?? 1.0)
+                });
+            }
+            if (this._shockwaves?.length) CombatVfxEngine.stepShockwaves(this.scene, this._shockwaves, dt);
+            if (this._lightningBolts?.length) CombatVfxEngine.stepLightningBolts(this.scene, this._lightningBolts, dt);
+            if (this.actorMeshes) {
+                for (const m of Object.values(this.actorMeshes)) {
+                    if (m?.visible && m.userData?._hitJuice) CombatVfxEngine.stepActorHitJuice(m, dt);
+                }
+            }
+            if (this.threatMeshes) {
+                for (const m of Object.values(this.threatMeshes)) {
+                    if (m?.visible && m.userData?._hitJuice) CombatVfxEngine.stepActorHitJuice(m, dt);
+                }
+            }
+        }
+        this._animeOverlay?.step?.(dt);
     },
 
     applyPlayerLimbDamage(limbId, dmgAmount) {
