@@ -622,8 +622,9 @@ export function createKinematicsController(THREE, opts = {}) {
                     if (combo.time > 1.85) { state.boltLoaded = true; if (rig.boltMesh) rig.boltMesh.visible = true; }
                 } else { combo.phase = 'stance'; state.boltLoaded = true; if (rig.boltMesh) rig.boltMesh.visible = true; }
             } else {
-                if (combo.time < 0.28) {
-                    const u = kSmoothstep(0, 0.28, combo.time);
+                const t = combo.time;
+                if (t < 0.28) {
+                    const u = kSmoothstep(0, 0.28, t);
                     combo.phase = 'init'; comboHipDrop = -0.11 * u; comboYawTorque = -0.35 * u; comboTorsoPitch = 0.10 * u; combo.lungeVel = 1.6 * u;
                 } else if (t < 0.72) {
                     const u = kSmoothstep(0.28, 0.72, t);
@@ -633,7 +634,7 @@ export function createKinematicsController(THREE, opts = {}) {
                     combo.step = 2; combo.kind = 'sword_chain'; combo.time = 0; combo.duration = 0.76;
                     combo.queuedNext = false; combo.impactTriggered = false; combo.baseYaw = state.yaw; combo.hitDamage = 68;
                 } else if (t < 1.22) {
-                    const u = kSmoothstep(0.72, 1.22, combo.time);
+                    const u = kSmoothstep(0.72, 1.22, t);
                     combo.phase = 'swing2'; comboHipDrop = -0.08; comboYawTorque = 0.50 - 1.05 * u;
                     comboTorsoPitch = 0.06; comboTorsoRoll = 0.16 * Math.sin(Math.PI * u); combo.lungeVel = 1.9 * Math.sin(Math.PI * u); combo.trailActive = true;
                 } else if (combo.time < 1.72) {
