@@ -252,15 +252,22 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         document.getElementById('btnHelp')?.addEventListener('click', () => document.getElementById('guideModal')?.classList.toggle('hidden'));
         document.getElementById('btnCloseGuide')?.addEventListener('click', () => document.getElementById('guideModal')?.classList.add('hidden'));
 
-        let prev = performance.now();
-        const frame = (now) => {
-            const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
-            prev = now;
-            if (window.VoxelController) window.VoxelController.step(dt);
-            RendererEngine.renderFrame(now * 0.001);
+        if (typeof createGameLoop === 'function') {
+            RendererEngine._loop = createGameLoop({
+                onUpdate: (dt) => { if (window.VoxelController) window.VoxelController.step(dt); },
+                onRender: (tSec) => RendererEngine.renderFrame(tSec)
+            }).start();
+        } else {
+            let prev = performance.now();
+            const frame = (now) => {
+                const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
+                prev = now;
+                if (window.VoxelController) window.VoxelController.step(dt);
+                RendererEngine.renderFrame(now * 0.001);
+                requestAnimationFrame(frame);
+            };
             requestAnimationFrame(frame);
-        };
-        requestAnimationFrame(frame);
+        }
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootDoomVoxel);
     else bootDoomVoxel();

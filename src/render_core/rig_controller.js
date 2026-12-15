@@ -315,11 +315,117 @@ export function bindMeshyGlb(THREE, gltf, manifest = {}) {
     return { root: norm.root, hitboxes: norm.hitboxes, mixer, actions, clips, creatureUniforms, hasSkeletalClips: clips.length > 0 };
 }
 
+export const BONE_ALIASES = Object.freeze({
+    left_leg: ['left_leg', 'thigh_L', 'upperLeg_L'],
+    right_leg: ['right_leg', 'thigh_R', 'upperLeg_R'],
+    left_arm: ['left_arm', 'upperArm_L'],
+    right_arm: ['right_arm', 'upperArm_R'],
+    torso: ['torso', 'spine', 'chest'],
+    head: ['head'],
+    tail: ['tail'],
+    left_wing: ['left_wing'],
+    right_wing: ['right_wing']
+});
+
+export const AnimationClipRegistry = {
+    clips: new Map(),
+    register(clipId, clipDef) {
+        if (!clipId || !clipDef || !clipDef.tracks) return null;
+        const normalized = {
+            id: clipId,
+            chassis: clipDef.chassis || 'HUMANOID',
+            duration: Math.max(0.05, Number(clipDef.duration || 1.0)),
+            loop: clipDef.loop !== false,
+            tracks: clipDef.tracks
+        };
+        this.clips.set(clipId, normalized);
+        return normalized;
+    },
+    get(clipId) {
+        return this.clips.get(clipId) || null;
+    },
+    list() {
+        return Array.from(this.clips.keys());
+    }
+};
+
+function resolveBoneNode(nodeRefs, key) {
+    if (!nodeRefs) return null;
+    if (nodeRefs[key]) return nodeRefs[key];
+    const aliases = BONE_ALIASES[key];
+    if (aliases) {
+        for (let i = 0; i < aliases.length; i++) {
+            if (nodeRefs[aliases[i]]) return nodeRefs[aliases[i]];
+        }
+    }
+    return null;
+}
+
+function sampleTrackValue(keys, phase) {
+    if (!Array.isArray(keys) || keys.length === 0) return 0;
+    if (keys.length === 1) return Number(keys[0].v ?? keys[0][1] ?? 0);
+    for (let i = 0; i < keys.length - 1; i++) {
+        const a = keys[i], b = keys[i + 1];
+        const t0 = Number(a.t ?? a[0] ?? 0), t1 = Number(b.t ?? b[0] ?? 1);
+        if (phase >= t0 && phase <= t1) {
+            const span = Math.max(0.0001, t1 - t0);
+            const u = (phase - t0) / span;
+            const v0 = Number(a.v ?? a[1] ?? 0), v1 = Number(b.v ?? b[1] ?? 0);
+            return v0 + (v1 - v0) * u;
+        }
+    }
+    const last = keys[keys.length - 1];
+    return Number(last.v ?? last[1] ?? 0);
+}
+
+export function animateWithClipOrChassis(nodeRefs, restTransforms = null, mode = 'IDLE', time = 0, chassisType = 'HUMANOID', opts = {}) {
+    if (!nodeRefs) return;
+    const clipId = opts.clipId || (mode === 'WALK' ? 'WALK_STUDIO_DEFAULT' : null);
+    const clip = clipId ? AnimationClipRegistry.get(clipId) : null;
+    if (clip && (!clip.chassis || clip.chassis === chassisType)) {
+        if (restTransforms) restoreRigRestPose(nodeRefs, restTransforms);
+        const rawT = time * (opts.speedMult || 1.0);
+        const phase = clip.loop ? ((rawT % clip.duration) / clip.duration) : Math.min(1, rawT / clip.duration);
+        for (const [boneKey, ch] of Object.entries(clip.tracks)) {
+            const node = resolveBoneNode(nodeRefs, boneKey);
+            if (!node) continue;
+            const rest = restTransforms?.[boneKey];
+            const rxBase = rest ? rest.rot.x : 0, ryBase = rest ? rest.rot.y : 0, rzBase = rest ? rest.rot.z : 0;
+            const pyBase = rest ? rest.pos.y : node.position.y;
+            if (ch.rx) node.rotation.x = rxBase + sampleTrackValue(ch.rx, phase);
+            if (ch.ry) node.rotation.y = ryBase + sampleTrackValue(ch.ry, phase);
+            if (ch.rz) node.rotation.z = rzBase + sampleTrackValue(ch.rz, phase);
+            if (ch.py) node.position.y = pyBase + sampleTrackValue(ch.py, phase);
+        }
+        return;
+    }
+    if (restTransforms) {
+        animateChassis(nodeRefs, restTransforms, mode, time, chassisType, opts);
+        return;
+    }
+    // Lightweight fallback for rigs with nodeRefs without restTransforms (e.g. CharacterAssembler skeletons)
+    const moving = mode === 'WALK' || mode === 'SPRINT';
+    const spd = mode === 'SPRINT' ? 11.0 : (moving ? 9.5 : 1.5);
+    const amp = mode === 'SPRINT' ? 0.72 : (moving ? 0.52 : 0.04);
+    const swing = Math.sin(time * spd) * amp;
+    const legL = resolveBoneNode(nodeRefs, 'left_leg');
+    const legR = resolveBoneNode(nodeRefs, 'right_leg');
+    const armL = resolveBoneNode(nodeRefs, 'left_arm');
+    const armR = resolveBoneNode(nodeRefs, 'right_arm');
+    if (legL) legL.rotation.x = swing;
+    if (legR) legR.rotation.x = -swing;
+    if (armL) armL.rotation.x = -swing * 0.7;
+    if (armR) armR.rotation.x = swing * 0.7;
+}
+
 export const RigController = {
     BODY_PLANS,
+    BONE_ALIASES,
+    AnimationClipRegistry,
     getRequiredNodesForPlan,
     restoreRigRestPose,
     animateChassis,
+    animateWithClipOrChassis,
     bindExternalGlbToChassis,
     buildKenshiAnatomyHitboxes,
     normalizeGlbToUnitBox,

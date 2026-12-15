@@ -97,99 +97,101 @@ function triggerDawnShift0600() {
     }
 }
 
+let betaInput = null;
+
+function handleBetaStrike() {
+    if (typeof World3D !== 'undefined' && World3D.triggerPlayerAttack) World3D.triggerPlayerAttack();
+    const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
+    if (thHit) {
+        BetaSFX.carve();
+        BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
+        return;
+    }
+    const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
+    if (!hit.hit) BetaUI.toast(hit.reason);
+    else if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
+    else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
+}
+
+function handleBetaInteract() {
+    const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
+    if (WorldNodesSystem.carriedActorId && nearNode?.kind === 'CAGE') {
+        const lockRes = WorldNodesSystem.lockCarriedInCage(nearNode.data.id);
+        if (lockRes.ok) { BetaSFX.carve(); BetaUI.toast(`Locked ${lockRes.actor.name} inside ${lockRes.cage.name}! Inspect [G] Inquest Chamber!`); }
+        return;
+    }
+    if (nearNode?.kind === 'ACTOR') { DialogueRegistry.openForActor(nearNode.data); BetaUI.renderKenshiDialogue(); return; }
+    if (nearNode?.kind === 'BOARD') { BetaUI.openModal('QUEST_BOARD'); return; }
+    if (nearNode?.kind === 'CAGE') {
+        if (nearNode.data.prisoners.length > 0 && typeof DialogueRegistry.openForCage === 'function') {
+            DialogueRegistry.openForCage(nearNode.data); BetaUI.renderKenshiDialogue();
+        } else BetaUI.openModal('TACTICAL');
+        return;
+    }
+    const seedPick = HeraldSeedLifecycle.pickUpSeed(GameState.x, GameState.z);
+    if (seedPick.ok) { BetaSFX.coin(); BetaUI.toast(seedPick.msg); return; }
+    if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) {
+        const plant = HeraldSeedLifecycle.plantAtWorldTree(GameState.x, GameState.z);
+        BetaSFX.carve(); BetaUI.toast(plant.msg); return;
+    }
+    const rescued = TileGrid5x5.rescueNearestLost(GameState.x, GameState.z);
+    if (rescued) { BetaSFX.coin(); BetaUI.toast(`Rescued ${rescued.name} (+18T)!`); return; }
+    const harv = FloraSystem.harvestNearest(GameState.x, GameState.z);
+    if (harv) {
+        BetaSFX.coin();
+        if (ContractHunterSystem.activeContract && !ContractHunterSystem.activeContract.itemCollected) {
+            ContractHunterSystem.collectObjective();
+            BetaUI.toast(`Harvested ${harv.yieldItem} (+10T) -> CONTRACT OBJECTIVE SECURED! Vesper is charging!`);
+        } else BetaUI.toast(`Harvested ${harv.yieldItem} (+10T)!`);
+        return;
+    }
+    BetaUI.openModal('SITE', 'OVERVIEW');
+}
+
 function bindBetaInputs() {
     if (typeof window === 'undefined') return;
-    window.addEventListener('keydown', (e) => {
-        keys[e.code] = true;
-        if (e.code === 'Escape') {
-            if (GameState.activeModal) BetaUI.closeModal();
-            else if (DialogueRegistry.activeActorId) DialogueRegistry.close();
-            return;
-        }
-        if (GameState.activeModal) return;
-        if (e.code === 'KeyV') toggleCamMode();
-        else if (e.code === 'KeyF') toggleFocusMode();
-        else if (e.code === 'KeyX') triggerCrowShadowBlink();
-        else if (e.code === 'KeyZ') toggleSensoryVoid();
-        else if (e.code === 'KeyT') tearWantedPoster();
-        else if (e.code === 'KeyJ') {
-            const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
-            if (thHit) {
-                BetaSFX.carve();
-                BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
-                return;
-            }
-            const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
-            if (!hit.hit) BetaUI.toast(hit.reason);
-            else if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
-            else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
-        }
-        else if (e.code === 'KeyR') {
-            const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
-            BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
-        }
-        else if (e.code === 'KeyK') {
-            advanceDayAndShift(1);
-        }
-        else if (e.code === 'KeyC') BetaUI.openModal('FLESH');
-        else if (e.code === 'KeyM') BetaUI.openModal('ATLAS');
-        else if (e.code === 'KeyB') BetaUI.openModal('OBSERVATORY');
-        else if (e.code === 'KeyG') BetaUI.openModal('TACTICAL');
-        else if (e.code === 'KeyU') BetaUI.openModal('ASSET_FORGE');
-        else if (e.code === 'KeyO' && typeof TomographicPipeline !== 'undefined') {
-            TomographicPipeline.enabled = !TomographicPipeline.enabled;
-            BetaUI.toast(TomographicPipeline.enabled ? `3-Layer Tomographic Brain-Scan ON (Slice ${Math.round(TomographicPipeline.clipMax * 48)}/48) • [ / ] to scrub` : 'Tomographic Brain-Scan OFF');
-        }
-        else if (e.code === 'BracketLeft' && typeof TomographicPipeline !== 'undefined') {
-            TomographicPipeline.clipMax = Math.max(0.08, Number((TomographicPipeline.clipMax - 0.08).toFixed(2)));
-            BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
-        }
-        else if (e.code === 'BracketRight' && typeof TomographicPipeline !== 'undefined') {
-            TomographicPipeline.clipMax = Math.min(1.0, Number((TomographicPipeline.clipMax + 0.08).toFixed(2)));
-            BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
-        }
-        else if (e.code === 'KeyL') BetaUI.openModal('CODEX', 'POEMS');
-        else if (e.code === 'KeyE') {
-            const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
-            if (WorldNodesSystem.carriedActorId && nearNode?.kind === 'CAGE') {
-                const lockRes = WorldNodesSystem.lockCarriedInCage(nearNode.data.id);
-                if (lockRes.ok) { BetaSFX.carve(); BetaUI.toast(`Locked ${lockRes.actor.name} inside ${lockRes.cage.name}! Inspect [G] Inquest Chamber!`); }
-                return;
-            }
-            if (nearNode?.kind === 'ACTOR') {
-                DialogueRegistry.openForActor(nearNode.data);
-                BetaUI.renderKenshiDialogue();
-                return;
-            }
-            if (nearNode?.kind === 'BOARD') { BetaUI.openModal('QUEST_BOARD'); return; }
-            if (nearNode?.kind === 'CAGE') {
-                if (nearNode.data.prisoners.length > 0 && typeof DialogueRegistry.openForCage === 'function') {
-                    DialogueRegistry.openForCage(nearNode.data);
-                    BetaUI.renderKenshiDialogue();
-                } else BetaUI.openModal('TACTICAL');
-                return;
-            }
-            const seedPick = HeraldSeedLifecycle.pickUpSeed(GameState.x, GameState.z);
-            if (seedPick.ok) { BetaSFX.coin(); BetaUI.toast(seedPick.msg); return; }
-            if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) {
-                const plant = HeraldSeedLifecycle.plantAtWorldTree(GameState.x, GameState.z);
-                BetaSFX.carve(); BetaUI.toast(plant.msg); return;
-            }
-            const rescued = TileGrid5x5.rescueNearestLost(GameState.x, GameState.z);
-            if (rescued) { BetaSFX.coin(); BetaUI.toast(`Rescued ${rescued.name} (+18T)!`); return; }
-            const harv = FloraSystem.harvestNearest(GameState.x, GameState.z);
-            if (harv) {
-                BetaSFX.coin();
-                if (ContractHunterSystem.activeContract && !ContractHunterSystem.activeContract.itemCollected) {
-                    ContractHunterSystem.collectObjective();
-                    BetaUI.toast(`Harvested ${harv.yieldItem} (+10T) -> CONTRACT OBJECTIVE SECURED! Vesper is charging!`);
-                } else BetaUI.toast(`Harvested ${harv.yieldItem} (+10T)!`);
-                return;
-            }
-            BetaUI.openModal('SITE', 'OVERVIEW');
-        }
-    });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    if (betaInput) betaInput.dispose();
+    if (typeof createInputManager === 'function') {
+        betaInput = createInputManager({ keysTarget: keys, isBlocked: () => Boolean(GameState.activeModal) })
+            .bindAction('Escape', () => {
+                if (GameState.activeModal) BetaUI.closeModal();
+                else if (DialogueRegistry.activeActorId) DialogueRegistry.close();
+            }, { allowWhenBlocked: true })
+            .bindAction('KeyV', toggleCamMode)
+            .bindAction('KeyF', toggleFocusMode)
+            .bindAction('KeyX', triggerCrowShadowBlink)
+            .bindAction('KeyZ', toggleSensoryVoid)
+            .bindAction('KeyT', tearWantedPoster)
+            .bindAction('KeyJ', handleBetaStrike)
+            .bindAction('KeyR', () => {
+                const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
+                BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
+            })
+            .bindAction('KeyK', () => advanceDayAndShift(1))
+            .bindAction('KeyC', () => BetaUI.openModal('FLESH'))
+            .bindAction('KeyM', () => BetaUI.openModal('ATLAS'))
+            .bindAction('KeyB', () => BetaUI.openModal('OBSERVATORY'))
+            .bindAction('KeyG', () => BetaUI.openModal('TACTICAL'))
+            .bindAction('KeyU', () => BetaUI.openModal('ASSET_FORGE'))
+            .bindAction('KeyL', () => BetaUI.openModal('CODEX', 'POEMS'))
+            .bindAction('KeyE', handleBetaInteract)
+            .bindAction('KeyO', () => {
+                if (typeof TomographicPipeline === 'undefined') return;
+                TomographicPipeline.enabled = !TomographicPipeline.enabled;
+                BetaUI.toast(TomographicPipeline.enabled ? `3-Layer Tomographic Brain-Scan ON (Slice ${Math.round(TomographicPipeline.clipMax * 48)}/48) • [ / ] to scrub` : 'Tomographic Brain-Scan OFF');
+            })
+            .bindAction('BracketLeft', () => {
+                if (typeof TomographicPipeline === 'undefined') return;
+                TomographicPipeline.clipMax = Math.max(0.08, Number((TomographicPipeline.clipMax - 0.08).toFixed(2)));
+                BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
+            })
+            .bindAction('BracketRight', () => {
+                if (typeof TomographicPipeline === 'undefined') return;
+                TomographicPipeline.clipMax = Math.min(1.0, Number((TomographicPipeline.clipMax + 0.08).toFixed(2)));
+                BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
+            })
+            .attachWindowListeners();
+    }
 
     document.getElementById('btn-cam')?.addEventListener('click', toggleCamMode);
     document.getElementById('btn-focus')?.addEventListener('click', toggleFocusMode);
@@ -219,10 +221,12 @@ function stepSimulation(dt) {
         if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
         const mag = Math.hypot(ix, iz);
         GameState._moving = mag > 0;
+        GameState._sprinting = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
-            const sprint = (keys['ShiftLeft'] || keys['ShiftRight']) ? 1.75 : 1.0;
-            const spd = 9.5 * sprint; // Proportionally scaled to doorway-height actors (0.42x scale -> ~6 body-lengths/sec)
+            const mobMult = (typeof World3D !== 'undefined' && World3D.playerKinematics?.getMobility) ? World3D.playerKinematics.getMobility().speedMult : 1.0;
+            const sprint = GameState._sprinting ? 1.75 : 1.0;
+            const spd = 9.5 * sprint * mobMult; // Proportionally scaled to doorway-height actors + Kenshi limb mobility
             GameState.heading = Math.atan2(ix, iz);
             GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
             GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
@@ -260,7 +264,12 @@ function stepSimulation(dt) {
         const agEvts = NavigationAgendaSystem.stepAgendas(dt, GameState.x, GameState.z);
         for (const ev of agEvts) {
             if (ev.kind === 'SNITCHED') BetaUI.toast(`SNITCHED! ${ev.actor.name} reported you to ${ev.guard.name} (+35 Heat)`);
-            else if (ev.kind === 'GUARD_STRIKE') { BetaSFX.carve(); BetaUI.toast(`GUARD ${ev.guard.name} STRUCK YOU (-12 Vitae)!`); }
+            else if (ev.kind === 'GUARD_STRIKE') {
+                BetaSFX.carve();
+                const hitL = LIMB_KEYS[Math.floor(Math.random() * LIMB_KEYS.length)];
+                const lRes = (typeof World3D !== 'undefined' && World3D.applyPlayerLimbDamage) ? World3D.applyPlayerLimbDamage(hitL, 28) : { severed: false };
+                BetaUI.toast(lRes.severed ? `GUARD ${ev.guard.name} SEVERED YOUR ${hitL}!` : `GUARD ${ev.guard.name} STRUCK ${hitL} (-12 Vitae)!`);
+            }
         }
         WorldCollisionSystem.evaluateCollisions();
         const waveRes = ShiftWaveSystem.step(dt, GameState.x, GameState.z);
@@ -271,7 +280,12 @@ function stepSimulation(dt) {
         for (const te of thEvts) {
             if (te.kind === 'HUNTSMAN_SCORN') { BetaSFX.carve(); BetaUI.toast('THE HUNTSMAN & ORB STRUCK YOU TO 5% HP! 24h SCORN ACTIVE!'); }
             else if (te.kind === 'HUNTER_STOLE_CONTRACT') { BetaSFX.carve(); BetaUI.toast(`${te.threat.name} DROPPED YOU & STOLE YOUR CONTRACT!`); }
-            else if (te.kind === 'THREAT_STRIKE') { BetaSFX.carve(); BetaUI.toast(`${te.threat.name} hit you (-${te.dmg} Vitae)!`); }
+            else if (te.kind === 'THREAT_STRIKE') {
+                BetaSFX.carve();
+                const hitL = LIMB_KEYS[Math.floor(Math.random() * LIMB_KEYS.length)];
+                const lRes = (typeof World3D !== 'undefined' && World3D.applyPlayerLimbDamage) ? World3D.applyPlayerLimbDamage(hitL, (te.dmg || 14) * 2.2) : { severed: false };
+                BetaUI.toast(lRes.severed ? `${te.threat.name} SEVERED YOUR ${hitL}!` : `${te.threat.name} struck ${hitL} (-${te.dmg} Vitae)!`);
+            }
         }
     }
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
@@ -359,16 +373,25 @@ const BetaMonolith = {
         World3D.hydrateAllRegistrySlots?.();
         bindBetaInputs();
         BetaUI.syncHud();
-        let prev = typeof performance !== 'undefined' ? performance.now() : 0;
-        const loop = (now) => {
-            const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
-            prev = now;
-            stepSimulation(dt);
-            World3D.updateCameraAndScene(now * 0.001);
-            BetaUI.syncHud();
+        if (typeof createGameLoop === 'function') {
+            this._loop = createGameLoop({
+                onUpdate: (dt) => stepSimulation(dt),
+                onRender: (tSec, dt) => World3D.updateCameraAndScene(tSec, dt),
+                onHudSync: () => BetaUI.syncHud(),
+                hudHz: 12
+            }).start();
+        } else if (typeof requestAnimationFrame === 'function') {
+            let prev = typeof performance !== 'undefined' ? performance.now() : 0;
+            const loop = (now) => {
+                const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
+                prev = now;
+                stepSimulation(dt);
+                World3D.updateCameraAndScene(now * 0.001, dt);
+                BetaUI.syncHud();
+                requestAnimationFrame(loop);
+            };
             requestAnimationFrame(loop);
-        };
-        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+        }
     }
 };
 

@@ -85,6 +85,40 @@ try {
         World3D.init();
         World3D.updateCameraAndScene(1.0);
         World3D.updateCameraAndScene(2.0);
+        if (!World3D.playerKinematics || World3D.playerRig?.name !== 'studio_seeker_rig') {
+            throw new Error('Expected beta_monolith default player model to use studio_seeker_rig + KinematicsBridge');
+        }
+        if ((World3D.jobBoardMeshes || []).length !== 20 || (World3D.villageGroundMeshes || []).length !== 20) {
+            throw new Error('Expected 20 village-center 3D Job Boards and 20 wet cobblestone village grounds in beta_monolith');
+        }
+        const boardPois = (World3D.poiMarkers || []).filter(m => m.kind === 'BOARD');
+        if (boardPois.length !== 20 || !World3D.poiMarkers.some(m => m.kind === 'FLORA') || !World3D.poiMarkers.some(m => m.kind === 'CAGE') || !World3D.poiMarkers.some(m => m.kind === 'SEED')) {
+            throw new Error('Expected floating ! POI markers above all 20 Job Boards, Cages, Seed, and Flora');
+        }
+        if (!World3D.forestDetailFloor || !World3D.grassField?.mesh || (World3D.shiftGroup?.children?.length || 0) < 2) {
+            throw new Error('Expected procedural undulating forest floor, wind-swayed instanced grass, and fluted redwood trunk+canopy layers');
+        }
+        GameState.x = 0; GameState.z = -(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.5);
+        World3D.updateCameraAndScene(3.0);
+        if (World3D._lastFloraBiome !== 'MOUNTAIN_RING' || !World3D.shiftGroup?.children?.length) {
+            throw new Error('Expected MOUNTAIN_RING terrain & alpine crag/boulder instancing');
+        }
+        GameState.x = 0; GameState.z = -(WORLD_SCALE.MOUNTAIN_OUTER_RADIUS + 400);
+        World3D.updateCameraAndScene(4.0);
+        if (World3D._lastFloraBiome !== 'ENDLESS_DUNES' || !World3D.shiftGroup?.children?.length) {
+            throw new Error('Expected ENDLESS_DUNES rippled sand terrain & sandstone/sand-hump instancing');
+        }
+        GameState.x = 0; GameState.z = 0;
+        const agEvts = NavigationAgendaSystem.stepAgendas(0.5, 0, 0);
+        const capActors = WorldNodesSystem.actors.filter(a => a.houseId === 'aethel');
+        const movingCap = capActors.filter(a => a.isMoving);
+        if (capActors.length < 12 || movingCap.length < 4 || !Array.isArray(agEvts)) {
+            throw new Error(`Expected >=12 living Capital actors with >=4 moving in daily life, got ${capActors.length} / ${movingCap.length}`);
+        }
+        const limbRes = World3D.applyPlayerLimbDamage('L_LEG', 220);
+        if (!limbRes.severed || GameState.limbs.L_LEG > -100) {
+            throw new Error('Expected beta_monolith applyPlayerLimbDamage to sever L_LEG at <= -100');
+        }
     `, vmCtx);
 } catch (err) {
     console.error('WORLD3D VM ERROR:', err?.stack || err);

@@ -43,6 +43,87 @@ export const ASSET_MANIFEST = Object.freeze({
     bound_huntsman:        { id: 'bound_huntsman',        label: 'The Bound Huntsman',      chassis: 'HUMANOID',  defaultScale: 1.15, path: './assets/bound_huntsman.glb' }
 });
 
+export const AAA_ENV_MANIFEST = Object.freeze({
+    TRN_WAT_01: { id: 'TRN_WAT_01', label: 'Stagnant Blackwater Bog Shader', category: 'HYDROLOGY', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/TRN_WAT_01.glb' },
+    TRN_WAT_02: { id: 'TRN_WAT_02', label: 'Spline Forest Brook & Ravine Trickle', category: 'HYDROLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/TRN_WAT_02.glb' },
+    TRN_SPL_01: { id: 'TRN_SPL_01', label: 'Deep Wagon-Rut Mud Road', category: 'HYDROLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/TRN_SPL_01.glb' },
+    TRN_SPL_02: { id: 'TRN_SPL_02', label: 'Sunken Flagstone Pilgrim Path', category: 'HYDROLOGY', chassis: 'PROP', priority: 'P1', phase: 3, variants: 1, defaultScale: 1.0, path: './assets/env/TRN_SPL_02.glb' },
+    TRN_DCL_01: { id: 'TRN_DCL_01', label: 'Bog Scum, Algae & Duckweed Decals', category: 'DECAL', chassis: 'PROP', priority: 'P1', phase: 4, variants: 6, defaultScale: 1.0, path: './assets/env/TRN_DCL_01.glb' },
+    TRN_DCL_02: { id: 'TRN_DCL_02', label: 'Erosion Gullies, Blood/Tar & Ash Decals', category: 'DECAL', chassis: 'PROP', priority: 'P2', phase: 4, variants: 10, defaultScale: 1.0, path: './assets/env/TRN_DCL_02.glb' },
+    GEO_CLF_01: { id: 'GEO_CLF_01', label: 'Stratified Basalt Cliff Wall (30m x 20m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 3, defaultScale: 1.0, path: './assets/env/GEO_CLF_01.glb' },
+    GEO_CLF_02: { id: 'GEO_CLF_02', label: 'Overhanging Crag & Cave Brow (18m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 3, defaultScale: 1.0, path: './assets/env/GEO_CLF_02.glb' },
+    GEO_CLF_03: { id: 'GEO_CLF_03', label: 'Vertical Ravine Buttress / Spire (25m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/GEO_CLF_03.glb' },
+    GEO_CLF_04: { id: 'GEO_CLF_04', label: 'Natural Stone Arch / Hollow Ledge (16m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 2, defaultScale: 1.0, path: './assets/env/GEO_CLF_04.glb' },
+    GEO_CLF_05: { id: 'GEO_CLF_05', label: 'Sunken Quarry / Fault Step Ledge (12m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/GEO_CLF_05.glb' },
+    GEO_BLD_01: { id: 'GEO_BLD_01', label: 'Moss-Shrouded Hero Boulders (4m-7m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 5, defaultScale: 1.0, path: './assets/env/GEO_BLD_01.glb' },
+    GEO_BLD_02: { id: 'GEO_BLD_02', label: 'Mid-Scale Fractured Rocks (1.5m-3m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/GEO_BLD_02.glb' },
+    GEO_BLD_03: { id: 'GEO_BLD_03', label: 'Talus & Scree Apron Skirt (8m x 6m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/GEO_BLD_03.glb' },
+    GEO_BNK_01: { id: 'GEO_BNK_01', label: 'Undercut Mud & Root Riverbank (8m)', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 5, defaultScale: 1.0, path: './assets/env/GEO_BNK_01.glb' },
+    GEO_SCT_01: { id: 'GEO_SCT_01', label: 'Instanced Cobble & Shale Scatter Pack', category: 'GEOLOGY', chassis: 'PROP', priority: 'P1', phase: 2, variants: 12, defaultScale: 1.0, path: './assets/env/GEO_SCT_01.glb' },
+    FLR_TRE_01: { id: 'FLR_TRE_01', label: 'Ancient Gnarled Blackwood (Hero 28m-35m)', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/FLR_TRE_01.glb' },
+    FLR_TRE_02: { id: 'FLR_TRE_02', label: 'Tall Stricken Conifer / Dark Spruce (24m-32m)', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_TRE_02.glb' },
+    FLR_TRE_03: { id: 'FLR_TRE_03', label: 'Weeping Gallows Willow (16m-22m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 3, defaultScale: 1.0, path: './assets/env/FLR_TRE_03.glb' },
+    FLR_TRE_04: { id: 'FLR_TRE_04', label: 'Lightning-Split / Ash-Charred Snag (18m-26m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 5, defaultScale: 1.0, path: './assets/env/FLR_TRE_04.glb' },
+    FLR_TRE_05: { id: 'FLR_TRE_05', label: 'Fused Twin-Husk Ritual Tree (Hero)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 2, defaultScale: 1.0, path: './assets/env/FLR_TRE_05.glb' },
+    FLR_SUB_01: { id: 'FLR_SUB_01', label: 'Twisted Hornbeam / Witch-Hazel (7m-11m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 5, defaultScale: 1.0, path: './assets/env/FLR_SUB_01.glb' },
+    FLR_SUB_02: { id: 'FLR_SUB_02', label: 'Spindly Dead Sapling Cluster (3m-6m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_SUB_02.glb' },
+    FLR_SUB_03: { id: 'FLR_SUB_03', label: 'Bog Alder & Bent Birch Clump (6m-9m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/FLR_SUB_03.glb' },
+    FLR_UND_01: { id: 'FLR_UND_01', label: 'Razor-Briar & Blackthorn Thicket', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_UND_01.glb' },
+    FLR_UND_02: { id: 'FLR_UND_02', label: 'Frost-Bitten Bracken & Coffin Ferns', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 8, defaultScale: 1.0, path: './assets/env/FLR_UND_02.glb' },
+    FLR_UND_03: { id: 'FLR_UND_03', label: 'Bog Reeds, Cattails & Sedge Tussocks', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 7, defaultScale: 1.0, path: './assets/env/FLR_UND_03.glb' },
+    FLR_UND_04: { id: 'FLR_UND_04', label: 'Blighted Nettles, Hemlock & Nightshade', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/FLR_UND_04.glb' },
+    FLR_UND_05: { id: 'FLR_UND_05', label: 'Patchy Forest Grass & Dead Clovers', category: 'FLORA', chassis: 'PROP', priority: 'P0', phase: 2, variants: 8, defaultScale: 1.0, path: './assets/env/FLR_UND_05.glb' },
+    FLR_PAR_01: { id: 'FLR_PAR_01', label: 'Strangler Ivy & Dead Creeper Vines', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 8, defaultScale: 1.0, path: './assets/env/FLR_PAR_01.glb' },
+    FLR_PAR_02: { id: 'FLR_PAR_02', label: 'Shelf Fungi & Hoof Polypore Clusters', category: 'FLORA', chassis: 'PROP', priority: 'P2', phase: 4, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_PAR_02.glb' },
+    FLR_PAR_03: { id: 'FLR_PAR_03', label: 'Corpse-Candle / Pale Ghost Fungi', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/FLR_PAR_03.glb' },
+    FLR_PAR_04: { id: 'FLR_PAR_04', label: 'Hanging Beard Lichen / Old Man Moss', category: 'FLORA', chassis: 'PROP', priority: 'P2', phase: 4, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_PAR_04.glb' },
+    FLR_PAR_05: { id: 'FLR_PAR_05', label: 'Slime Mold & Mycelium Web Decals', category: 'DECAL', chassis: 'PROP', priority: 'P2', phase: 4, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_PAR_05.glb' },
+    FLR_DED_01: { id: 'FLR_DED_01', label: 'Hollow Fallen Giant Trunk (10m-16m)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 3, defaultScale: 1.0, path: './assets/env/FLR_DED_01.glb' },
+    FLR_DED_02: { id: 'FLR_DED_02', label: 'Uprooted Windfall Root-Plate (5m Tall)', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 3, defaultScale: 1.0, path: './assets/env/FLR_DED_02.glb' },
+    FLR_DED_03: { id: 'FLR_DED_03', label: 'Rotting Logs & Splintered Stumps', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 8, defaultScale: 1.0, path: './assets/env/FLR_DED_03.glb' },
+    FLR_DED_04: { id: 'FLR_DED_04', label: 'Arching Surface Root Kit', category: 'FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/FLR_DED_04.glb' },
+    FLR_DED_05: { id: 'FLR_DED_05', label: 'Stick Litter, Bark Slabs & Pinecones', category: 'FLORA', chassis: 'PROP', priority: 'P2', phase: 4, variants: 10, defaultScale: 1.0, path: './assets/env/FLR_DED_05.glb' },
+    STR_STN_01: { id: 'STR_STN_01', label: 'Ashlar Curtain Wall (4m Straight / Broken)', category: 'STRUCTURE', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/STR_STN_01.glb' },
+    STR_STN_02: { id: 'STR_STN_02', label: 'Gothic Lancet Archway & Gatehouse Frame', category: 'STRUCTURE', chassis: 'PROP', priority: 'P0', phase: 2, variants: 4, defaultScale: 1.0, path: './assets/env/STR_STN_02.glb' },
+    STR_STN_03: { id: 'STR_STN_03', label: 'Corner Pillars, Buttresses & Spire Caps', category: 'STRUCTURE', chassis: 'PROP', priority: 'P0', phase: 2, variants: 6, defaultScale: 1.0, path: './assets/env/STR_STN_03.glb' },
+    STR_STN_04: { id: 'STR_STN_04', label: 'Ruined Watchtower / Bastion Shell (Curved)', category: 'STRUCTURE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_STN_04.glb' },
+    STR_STN_05: { id: 'STR_STN_05', label: 'Cracked Vaulted Ceiling & Rib Arches', category: 'STRUCTURE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_STN_05.glb' },
+    STR_STN_06: { id: 'STR_STN_06', label: 'Worn Stone Stairways & Landings (2m/4m)', category: 'STRUCTURE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/STR_STN_06.glb' },
+    STR_STN_07: { id: 'STR_STN_07', label: 'Masonry Rubble Piles & Fallen Voussoirs', category: 'STRUCTURE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 8, defaultScale: 1.0, path: './assets/env/STR_STN_07.glb' },
+    STR_CRP_01: { id: 'STR_CRP_01', label: 'Sunken Crypt Threshold & Descent Stairs', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 2, defaultScale: 1.0, path: './assets/env/STR_CRP_01.glb' },
+    STR_CRP_02: { id: 'STR_CRP_02', label: 'Decrepit Family Mausoleum (6m x 8m)', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 3, defaultScale: 1.0, path: './assets/env/STR_CRP_02.glb' },
+    STR_CRP_03: { id: 'STR_CRP_03', label: 'Weathered Gravestones, Crosses & Stele', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 12, defaultScale: 1.0, path: './assets/env/STR_CRP_03.glb' },
+    STR_CRP_04: { id: 'STR_CRP_04', label: 'Cracked Stone Sarcophagus & Tomb Slabs', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_CRP_04.glb' },
+    STR_CRP_05: { id: 'STR_CRP_05', label: 'Ossuary Niche Wall & Bone Alcoves', category: 'CRYPT', chassis: 'PROP', priority: 'P1', phase: 3, variants: 3, defaultScale: 1.0, path: './assets/env/STR_CRP_05.glb' },
+    STR_TMB_01: { id: 'STR_TMB_01', label: 'Log & Daub Cabin Wall Kit (4m Grid)', category: 'TIMBER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 8, defaultScale: 1.0, path: './assets/env/STR_TMB_01.glb' },
+    STR_TMB_02: { id: 'STR_TMB_02', label: 'Sagging Shingle & Moss-Thatch Roof Kit', category: 'TIMBER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_TMB_02.glb' },
+    STR_TMB_03: { id: 'STR_TMB_03', label: 'Sharpened Stake Palisade & Gate', category: 'TIMBER', chassis: 'PROP', priority: 'P0', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/STR_TMB_03.glb' },
+    STR_TMB_04: { id: 'STR_TMB_04', label: 'Skeletal Wood Watch-Post / Hunter Blind', category: 'TIMBER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 2, defaultScale: 1.0, path: './assets/env/STR_TMB_04.glb' },
+    STR_TRV_01: { id: 'STR_TRV_01', label: 'Sunken Bog Plank Boardwalk Kit', category: 'TRAVERSAL', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_TRV_01.glb' },
+    STR_TRV_02: { id: 'STR_TRV_02', label: 'Ruined Stone Viaduct / Ravine Bridge', category: 'TRAVERSAL', chassis: 'PROP', priority: 'P1', phase: 3, variants: 3, defaultScale: 1.0, path: './assets/env/STR_TRV_02.glb' },
+    STR_TRV_03: { id: 'STR_TRV_03', label: 'Rotted Rope & Plank Suspension Bridge', category: 'TRAVERSAL', chassis: 'PROP', priority: 'P1', phase: 3, variants: 2, defaultScale: 1.0, path: './assets/env/STR_TRV_03.glb' },
+    STR_TRV_04: { id: 'STR_TRV_04', label: 'Crude Timber Ladders & Scaffolds', category: 'TRAVERSAL', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/STR_TRV_04.glb' },
+    STR_FLK_01: { id: 'STR_FLK_01', label: 'Roadside Wayshrine & Weeping Idol', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_FLK_01.glb' },
+    STR_FLK_02: { id: 'STR_FLK_02', label: 'Oak Gallows, Gibbet Posts & Hanging Cages', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 4, defaultScale: 1.0, path: './assets/env/STR_FLK_02.glb' },
+    STR_FLK_03: { id: 'STR_FLK_03', label: 'Runic Boundary Monoliths & Ward Stones', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/STR_FLK_03.glb' },
+    STR_FLK_04: { id: 'STR_FLK_04', label: 'Wrought-Iron Fence, Spikes & Cemetery Gate', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_FLK_04.glb' },
+    STR_FLK_05: { id: 'STR_FLK_05', label: 'Iron Braziers, Cressets & Lantern Posts', category: 'FOLKLORE', chassis: 'PROP', priority: 'P0', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_FLK_05.glb' },
+    STR_FLK_06: { id: 'STR_FLK_06', label: 'Wicker Effigies, Bone Chimes & Ward Totems', category: 'FOLKLORE', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/STR_FLK_06.glb' },
+    PRP_CMP_01: { id: 'PRP_CMP_01', label: 'Abandoned Woodland Camp Kit (10 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 10, defaultScale: 1.0, path: './assets/env/PRP_CMP_01.glb' },
+    PRP_WGN_01: { id: 'PRP_WGN_01', label: 'Wrecked Pilgrim Cart & Wagon Kit (6 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 6, defaultScale: 1.0, path: './assets/env/PRP_WGN_01.glb' },
+    PRP_REM_01: { id: 'PRP_REM_01', label: 'Skeletal Remains & Carrion Kit (12 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 12, defaultScale: 1.0, path: './assets/env/PRP_REM_01.glb' },
+    PRP_SIG_01: { id: 'PRP_SIG_01', label: 'Crooked Trail Signposts & Warning Boards (5 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P1', phase: 3, variants: 5, defaultScale: 1.0, path: './assets/env/PRP_SIG_01.glb' },
+    PRP_CON_01: { id: 'PRP_CON_01', label: 'Rotted Barrels, Crates & Burlap Sacks (8 pcs)', category: 'CLUTTER', chassis: 'PROP', priority: 'P2', phase: 4, variants: 8, defaultScale: 1.0, path: './assets/env/PRP_CON_01.glb' },
+    def_stake_barricade: { id: 'def_stake_barricade', label: 'Tactical Barricade Stake', category: 'TACTICAL', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/def_stake_barricade.glb' },
+    def_punji_trap: { id: 'def_punji_trap', label: 'Camouflaged Punji Trap', category: 'TACTICAL', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/def_punji_trap.glb' },
+    prop_evidence_cache: { id: 'prop_evidence_cache', label: 'Sealed Evidence Cache', category: 'TACTICAL', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/prop_evidence_cache.glb' },
+    prop_shackles: { id: 'prop_shackles', label: 'Inquest Floor Shackles', category: 'TACTICAL', chassis: 'PROP', priority: 'P0', phase: 1, variants: 1, defaultScale: 1.0, path: './assets/env/prop_shackles.glb' },
+    flora_void_spore_tree: { id: 'flora_void_spore_tree', label: 'Void-Touched Spore Tree', category: 'VOID_FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.5, path: './assets/env/flora_void_spore_tree.glb' },
+    flora_void_dune_cactus: { id: 'flora_void_dune_cactus', label: 'Void-Touched Dune Cactus', category: 'VOID_FLORA', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/flora_void_dune_cactus.glb' },
+    vfx_rift_portal: { id: 'vfx_rift_portal', label: 'Phase-Shift Rift Portal', category: 'VFX', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 2.0, path: './assets/env/vfx_rift_portal.glb' },
+    vfx_impact_debris: { id: 'vfx_impact_debris', label: 'Geometer Shatter Debris', category: 'VFX', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/vfx_impact_debris.glb' }
+});
+
 const _memoryOverrides = new Map();
 
 function _openAssetDb() {
@@ -65,10 +146,11 @@ function _openAssetDb() {
 
 export const AssetRegistry = {
     ASSET_MANIFEST,
+    AAA_ENV_MANIFEST,
     BLOODLINE_TINTS,
 
     async saveGlbOverride(slotId, buffer, meta = {}) {
-        const slot = ASSET_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
         const record = {
             slotId,
             buffer,
@@ -78,6 +160,13 @@ export const AssetRegistry = {
             titanStage: Number(meta.titanStage || 1),
             chassis: meta.chassis || slot.chassis || 'PROP',
             fileName: meta.fileName || `${slotId}.glb`,
+            boneMapping: meta.boneMapping || null,
+            glbOffsets: meta.glbOffsets || null,
+            weaponOffset: meta.weaponOffset || null,
+            offhandOffset: meta.offhandOffset || null,
+            isQuadruped: Boolean(meta.isQuadruped),
+            hasWings: Boolean(meta.hasWings),
+            archetype: meta.archetype || null,
             updatedAt: Date.now()
         };
         _memoryOverrides.set(slotId, record);
@@ -142,7 +231,7 @@ export const AssetRegistry = {
     },
 
     async resolveAssetSource(slotId, customUrl = '') {
-        const slot = ASSET_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
         const override = await this.loadGlbOverride(slotId);
         if (override && override.buffer) {
             return { sourceType: 'INDEXED_DB', slot, override, url: null };

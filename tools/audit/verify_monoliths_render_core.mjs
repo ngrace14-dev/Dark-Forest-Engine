@@ -3,14 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-import { RendererCore, UltraHD4KRenderer, RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
+import { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, MotionRegistry, KinematicsBridge, buildStudioCharacterRig, WEAPON_CONFIGS, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicPipeline, RenderHooks, PaletteManager } from '../../src/render_core/index.js';
 import { AssetRegistry as MobileAssetRegistry } from '../../ledger-mobile/src/core/asset_registry.js';
 import MobileRendererCore from '../../ledger-mobile/src/render_core/index.js';
 import { MnemonicCalibration } from '../../src/systems/mnemonic_calibration.js';
 import MobileMnemonicCalibration from '../../ledger-mobile/src/systems/mnemonic_calibration.js';
 import { BetaGateway } from '../../src/systems/beta_gateway.js';
 import MobileBetaGateway from '../../ledger-mobile/src/systems/beta_gateway.js';
-import { MONOLITH_CATALOG } from '../../monoliths/monolith_registry.js';
+import { MONOLITH_CATALOG, PRODUCTION_STATUS } from '../../monoliths/monolith_registry.js';
 import CommanderEngine from '../../src/core/commander_engine.js';
 
 console.log('================================================================================');
@@ -66,7 +66,7 @@ RenderHooks.removeHook('post-render', 'audit_test_hook');
 
 // 2. Verify all offline-first monolith exports exist & contain zero external http(s) script/link CDNs
 const exportsDir = path.resolve('monoliths/exports');
-for (const file of ['beta_monolith.html', 'doom_voxel_world.html', 'grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html', 'terrain_forge.html']) {
+for (const file of ['beta_monolith.html', 'doom_voxel_world.html', 'grand_theft_barrier_fuel.html', 'fuel_crisis.html', 'dark_forest_64.html', 'rig_forge.html', 'terrain_forge.html', 'kinematics_lab.html']) {
     const html = fs.readFileSync(path.join(exportsDir, file), 'utf8');
     assert.ok(html.includes('[INDEXED_KEY]'), `${file} must have [INDEXED_KEY] header`);
     assert.equal(/<(script|link)[^>]+(src|href)=["']https?:\/\//i.test(html), false, `${file} must be 100% offline-first (zero CDNs)`);
@@ -74,13 +74,20 @@ for (const file of ['beta_monolith.html', 'doom_voxel_world.html', 'grand_theft_
 
 // 2b. Verify BetaGateway parity, Beta Monolith Phase 2.3R VM execution, and Home Screen button order
 assert.equal(BetaGateway.state.targetFile, MobileBetaGateway.state.targetFile);
+assert.equal(PRODUCTION_STATUS?.phase, 'JULY_BETA_PUSH', 'Production status must officially flag JULY_BETA_PUSH');
+assert.equal(PRODUCTION_STATUS?.betaLocked, true, 'Production status must enforce Beta Push lockdown');
 const betaEntry = MONOLITH_CATALOG.find(m => m.id === 'beta_monolith');
-assert.ok(betaEntry && betaEntry.rosterHidden === true, 'beta_monolith must register with rosterHidden: true so it stays separate from legacy module roster');
+assert.ok(betaEntry && betaEntry.rosterHidden === true && betaEntry.sunset === false && betaEntry.status === 'BETA_PUSH_ACTIVE', 'beta_monolith must be the sole active BETA_PUSH_ACTIVE flagship');
+for (const nonBeta of MONOLITH_CATALOG.filter(m => m.id !== 'beta_monolith')) {
+    assert.equal(nonBeta.sunset, true, `${nonBeta.id} must be flagged sunset: true during July Beta Push`);
+    assert.equal(nonBeta.status, 'SUNSET', `${nonBeta.id} must carry status: SUNSET`);
+}
 for (const homePath of ['index.html', 'ledger-mobile/index.html']) {
     const homeHtml = fs.readFileSync(homePath, 'utf8');
     const betaIdx = homeHtml.indexOf('id="btn-begin-beta"');
     const archiveIdx = homeHtml.indexOf('monolith-actions-row');
     assert.ok(betaIdx !== -1 && archiveIdx !== -1 && betaIdx < archiveIdx, `${homePath} must place btn-begin-beta above monolith-actions-row`);
+    assert.ok(homeHtml.includes('id="btn-rig-editor"'), `${homePath} must expose standalone Asset & Rig Editor menu button`);
 }
 const betaHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'utf8');
 const betaIdxJson = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
@@ -116,8 +123,11 @@ assert.equal(betaOut.TileGrid5x5.roadLinks.length, 19, 'King\'s Chain must have 
 for (const s of betaOut.CHAINED_SETTLEMENTS_20) {
     assert.ok(betaOut.WorldNodesSystem.actors.some(a => a.houseId === s.id && a.role === 'MERCHANT'), `${s.seat} must have a populated Merchant`);
     assert.ok(betaOut.WorldNodesSystem.actors.some(a => a.houseId === s.id && a.role === 'GUARD'), `${s.seat} must have a populated Guard`);
-    assert.ok(betaOut.WorldNodesSystem.questBoards.some(b => b.houseId === s.id), `${s.seat} must have a populated Careers Board`);
+    const board = betaOut.WorldNodesSystem.questBoards.find(b => b.houseId === s.id);
+    assert.ok(board, `${s.seat} must have a populated Job & Careers Board`);
+    assert.ok(Math.hypot(board.x - s.x, board.z - s.z) <= 6.0, `${s.seat} Job Board must be placed in the village center`);
 }
+assert.equal(betaOut.WorldNodesSystem.findNearestNode(3.2, 3.2, 7.5)?.kind, 'BOARD', 'Standing at Citadel center Job Board must prioritize BOARD interaction');
 assert.equal(betaOut.WORLD_SCALE.UNITS_PER_MILE, 18000, '1 mile at 30 u/s must take 10 minutes (18,000 units)');
 assert.equal(betaOut.WORLD_SCALE.UNITS_PER_MILE / 30, 600, 'Travel time per mile at normal walk speed must be 600s (10 min)');
 assert.equal(betaOut.WORLD_SCALE.FOREST_RADIUS, 7200000);
@@ -444,10 +454,19 @@ assert.equal(Object.keys(BLOODLINE_TINTS).length, 13);
 assert.equal(Object.keys(MobileAssetRegistry.ASSET_MANIFEST).length, 18);
 const fbRes = await AssetRegistry.resolveAssetSource('dragon_western');
 assert.equal(fbRes.sourceType, 'PROCEDURAL_FALLBACK');
-await AssetRegistry.saveGlbOverride('dragon_western', new Uint8Array([1, 2, 3, 4]).buffer, { rotationYDeg: 90, scale: 4.5, bloodline: 'CRIMSON_WYRM', titanStage: 7 });
+await AssetRegistry.saveGlbOverride('dragon_western', new Uint8Array([1, 2, 3, 4]).buffer, {
+    rotationYDeg: 90, scale: 4.5, bloodline: 'CRIMSON_WYRM', titanStage: 7,
+    boneMapping: { hips: 'RootHips', tail: 'Tail_01' },
+    glbOffsets: { legPitch: 0.12 },
+    weaponOffset: { x: 0.05 },
+    isQuadruped: true, hasWings: true
+});
 const idbRes = await AssetRegistry.resolveAssetSource('dragon_western');
 assert.equal(idbRes.sourceType, 'INDEXED_DB');
 assert.equal(idbRes.override.rotationYDeg, 90);
+assert.equal(idbRes.override.boneMapping.tail, 'Tail_01');
+assert.equal(idbRes.override.isQuadruped, true);
+assert.equal(idbRes.override.hasWings, true);
 await AssetRegistry.deleteGlbOverride('dragon_western');
 assert.equal((await AssetRegistry.resolveAssetSource('dragon_western')).sourceType, 'PROCEDURAL_FALLBACK');
 
@@ -562,5 +581,322 @@ UltraHD4KRenderer.applyQualityPreset({
 });
 assert.equal(mockPostMat.uniforms.uUltraHD.value, 0.0, '64-Bit mode must disable uUltraHD');
 assert.equal(mockRenderer.shadowMap.enabled, false, '64-Bit mode must disable soft shadows');
+
+// 5. Verify Unified Player-Facing Layer (InputManager, RuntimeLoop + HudDiffCache, CameraRig3D & AnimationClipRegistry)
+let blockedFlag = false;
+let actionHits = 0;
+const fakeListeners = {};
+const fakeWin = {
+    addEventListener(t, fn) { (fakeListeners[t] = fakeListeners[t] || []).push(fn); },
+    removeEventListener(t, fn) { if (fakeListeners[t]) fakeListeners[t] = fakeListeners[t].filter(f => f !== fn); }
+};
+const inpMgr = createInputManager({ isBlocked: () => blockedFlag })
+    .bindAction('KeyF', () => { actionHits++; })
+    .attachWindowListeners(fakeWin, null);
+fakeListeners.keydown[0]({ code: 'KeyW', preventDefault() {} });
+fakeListeners.keydown[0]({ code: 'KeyF', preventDefault() {} });
+assert.equal(actionHits, 1, 'InputManager must fire bound action once on initial keydown');
+assert.equal(inpMgr.consumePress('KeyW'), true, 'InputManager must record edge-triggered press');
+assert.equal(inpMgr.consumePress('KeyW'), false, 'consumePress must clear edge flag');
+assert.equal(inpMgr.getMoveVector().rawY, -1, 'InputManager getMoveVector must normalize WASD/Arrow keys');
+blockedFlag = true;
+fakeListeners.keydown[0]({ code: 'KeyF', preventDefault() {} });
+assert.equal(actionHits, 1, 'InputManager must suppress non-whitelisted actions while modal blocked');
+inpMgr.dispose();
+assert.equal(fakeListeners.keydown.length, 0, 'InputManager dispose() must remove all attached listeners');
+
+let hudWrites = 0;
+const fakeEl = { _t: '', get textContent() { return this._t; }, set textContent(v) { hudWrites++; this._t = v; }, style: {} };
+const hudCache = createHudDiffCache();
+hudCache.setText(fakeEl, 'DAY 1/14');
+hudCache.setText(fakeEl, 'DAY 1/14');
+assert.equal(hudWrites, 1, 'HudDiffCache must skip redundant DOM writes for identical text');
+
+let updateSteps = 0, hudSteps = 0;
+const gameLoop = createGameLoop({
+    onUpdate: () => { updateSteps++; },
+    onRender: () => {},
+    onHudSync: () => { hudSteps++; },
+    hudHz: 10
+});
+gameLoop.stepOnce(100);
+gameLoop.stepOnce(116);
+gameLoop.stepOnce(132);
+assert.equal(updateSteps, 3, 'GameLoop must step simulation on every frame');
+assert.equal(hudSteps, 0, 'GameLoop must throttle HUD syncs below hudHz interval');
+gameLoop.stepOnce(250);
+assert.equal(hudSteps, 1, 'GameLoop must fire HUD sync once interval elapses');
+
+AnimationClipRegistry.register('WALK_TEST_STUDIO', {
+    chassis: 'HUMANOID',
+    duration: 1.0,
+    loop: true,
+    tracks: {
+        left_leg: { rx: [[0, 0], [0.5, 0.8], [1.0, 0]] },
+        right_leg: { rx: [[0, 0], [0.5, -0.8], [1.0, 0]] }
+    }
+});
+const aliasRig = { thigh_L: mkNode(), thigh_R: mkNode() };
+animateWithClipOrChassis(aliasRig, null, 'WALK', 0.25, 'HUMANOID', { clipId: 'WALK_TEST_STUDIO' });
+assert.ok(Math.abs(aliasRig.thigh_L.rotation.x - 0.4) < 0.01, 'AnimationClipRegistry must interpolate keyframes & resolve thigh_L alias');
+
+const mockCam = { fov: 60, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, updateProjectionMatrix() {}, lookAt() {} };
+CameraRig3D.applyFollowCamera(mockCam, { mode: 'ISO', targetX: 10, targetZ: 20 });
+assert.equal(mockCam.fov, 25, 'CameraRig3D ISO mode must enforce 25deg FOV');
+assert.equal(mockCam.position.x, 32, 'CameraRig3D ISO mode must offset camera symmetrically');
+
+// 6. Verify Modular KinematicsBridge, MotionRegistry & Studio Character Rig in Headless Three.js
+assert.ok(MotionRegistry.list().includes('studio_ik_v1'), 'MotionRegistry must register studio_ik_v1 default');
+const kScene = new ctxObj.THREE.Scene();
+const kCtrl = KinematicsBridge.createController(ctxObj.THREE, { scene: kScene, weaponType: 'sword_2h', stance: 'athletic' });
+assert.equal(kCtrl.rig.root.name, 'studio_seeker_rig', 'Studio character rig must instantiate cleanly');
+assert.equal(Object.keys(WEAPON_CONFIGS).length, 11, 'All 11 Studio weapon/unarmed presets must be available');
+const telWalk = kCtrl.stepFromInput(0.016, { fwdInput: 1, turnInput: 0, isRunning: false });
+assert.ok(telWalk.speed > 0, 'stepFromInput must accelerate forward velocity');
+const telExt = kCtrl.stepFromExternal(0.016, { x: 0.4, z: 14.2, yaw: 0.5, isRunning: true });
+assert.ok(telExt.pelvisPct > 0 && kCtrl.rig.pelvis.position.y > 0.4, 'stepFromExternal must drive pelvis and 2-bone IK limbs');
+kCtrl.triggerAction();
+assert.equal(kCtrl.state.combo.active, true, 'triggerAction must initiate weapon combo');
+kCtrl.state.combo.active = false;
+assert.equal(kCtrl.triggerDodge(-1, 'auto', false), 'side', 'triggerDodge must enter side slip-spin');
+const dgTel = kCtrl.stepFromInput(0.20, {});
+assert.ok(dgTel.gaitLabel.includes('Dodge:'), 'Dodge telemetry must report active phase');
+kCtrl.state.dodge.active = false;
+assert.equal(kCtrl.triggerDodge(0, 'back', true), 'back', 'triggerDodge with back flag must enter backstep');
+kCtrl.state.dodge.active = false;
+assert.equal(kCtrl.triggerParkour(false), true, 'triggerParkour must initiate 5-phase wall run & ledge climb');
+const pkTel = kCtrl.stepFromInput(0.05, {});
+assert.ok(pkTel.gaitLabel.includes('Parkour:'), 'Parkour telemetry must report active phase');
+kCtrl.state.parkour.active = false;
+
+// 6a. Verify Biomechanical Upgrades: Scabbard + Batto Draw, Injured Gait, Camera-Relative Input & Crossbow Bolt Cycle
+kCtrl.setWeapon('sword_1h');
+kCtrl.setOffHand('scabbard');
+kCtrl.setCarryStyle('low_carry');
+const telSheathed = kCtrl.stepFromInput(0.016, { fwdInput: 0, cameraYaw: 0.6 });
+assert.equal(telSheathed.swordIsSheathed, true, '1H sword with scabbard in low_carry must sheathe cleanly');
+assert.equal(kCtrl.triggerAction(), 'batto', '1H sword + scabbard triggerAction must launch Batto Draw');
+kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'unlatch');
+for (let i = 0; i < 8; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'batto_draw', 'Batto Draw must advance into saya-biki draw slash');
+kCtrl.state.combo.active = false;
+
+kCtrl.setInjuredGait(true);
+const injTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, rightInput: 0.5, cameraYaw: 0.65 });
+assert.equal(injTel.injuredGait, true);
+assert.ok(injTel.gaitLabel.includes('Injured') && injTel.phaseLabel === 'Limp', 'Injured gait must report Injured Hurried Pace & Limp phase');
+kCtrl.setInjuredGait(false);
+
+kCtrl.setWeapon('crossbow');
+assert.equal(kCtrl.triggerAction(), 'crossbow');
+for (let i = 0; i < 12; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.boltLoaded, false, 'Crossbow fire phase must unload bolt');
+for (let i = 0; i < 45; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.boltLoaded, true, 'Crossbow reload phase must restore boltLoaded');
+kCtrl.setWeapon('sword_2h');
+
+kCtrl.setWeapon('unarmed');
+assert.equal(kCtrl.rig.twoHandWeaponRoot.visible, false);
+assert.equal(kCtrl.rig.oneHandWeaponRoot.visible, false);
+assert.equal(kCtrl.triggerAction(), 'unarmed_3hit', 'Unarmed triggerAction must launch Martial 3-Hit');
+kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'jab1');
+for (let i = 0; i < 10; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'cross2');
+kCtrl.state.combo.active = false;
+
+kCtrl.setWeapon('spear');
+assert.equal(kCtrl.triggerAction(), 'spear_3hit', 'Spear triggerAction must launch Spear 3-Hit');
+kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'thrust1');
+for (let i = 0; i < 11; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.phase, 'sweep2');
+kCtrl.state.combo.active = false;
+kCtrl.setWeapon('dagger_1h');
+assert.equal(kCtrl.rig.oneHandMeshes.dagger_1h.visible, true, 'dagger_1h mesh must display when equipped');
+kCtrl.setWeapon('sword_1h');
+kCtrl.setCarryStyle('ready');
+let menTel = null;
+for (let i = 0; i < 6; i++) menTel = kCtrl.stepFromInput(0.05, { fwdInput: 0.7, cameraYaw: 0 });
+assert.ok(menTel.phaseLabel === 'Menace' && menTel.gaitLabel === 'Menacing Drawn Walk', 'Walking with drawn 1H sword in ready stance must engage Menacing Drawn Walk');
+kCtrl.setCarryStyle('low_carry');
+kCtrl.setWeapon('sword_2h');
+assert.ok(kCtrl.rig.scarfSegs.length === 4 && kCtrl.rig.sashSegs.length === 3, 'Sculpted studio rig must include 4-segment scarf and 3-segment sash');
+kCtrl.setPalette('crimson');
+assert.equal(kCtrl.rig.materials.primary.color.getHex(), 0x881337, 'setPalette must recolor primary armor material');
+const encHeavy = kCtrl.setGearSlots({ head: 'strawhat', chest: 'dustcoat', pack: 'trader', legs: 'plated' });
+assert.ok(kCtrl.rig.gearMeshes.strawHatGroup.visible && kCtrl.rig.gearMeshes.traderPackGroup.visible && kCtrl.rig.gearMeshes.dustcoatTails.visible, 'Kenshi gear slots must toggle sculpted headgear, dustcoat & backpack meshes');
+assert.ok(encHeavy.totalKg > 25 && encHeavy.encumbranceMult < 0.9, 'Heavy trader pack + legplates must apply encumbrance penalty');
+kCtrl.setGearSlots({ head: 'kabuto', chest: 'plate', pack: 'none', legs: 'hakama' });
+kCtrl.setPalette('teal');
+kCtrl.setCarryStyle('back_stowed');
+kCtrl.stepFromInput(0.016, {});
+assert.ok(kCtrl.rig.twoHandWeaponRoot.position.z < kCtrl.rig.chest.getWorldPosition(new ctxObj.THREE.Vector3()).z + 0.5, 'back_stowed must mount weapon onto back');
+kCtrl.setCarryStyle('low_carry');
+
+// 6c. Verify Kenshi-Style Limb Loss, Physical Drop, Weapon Downgrade, Limp/Crawl & Prosthetics
+const sevArm = kCtrl.damageLimb('L_ARM', 210);
+assert.equal(sevArm.severed, true, 'Overkill limb damage past -100 must sever L_ARM');
+assert.equal(kCtrl.rig.leftArm.shoulder.visible, false, 'Severed L_ARM bone hierarchy must hide');
+assert.ok(kCtrl.state.damage.stumpMeshes.L_ARM, 'Severed L_ARM must spawn stump cap mesh');
+assert.equal(kCtrl.state.damage.droppedLimbs.length, 1, 'Severed L_ARM must spawn physical dropped limb');
+assert.equal(kCtrl.rig.twoHandWeaponRoot.visible, false, 'Severing L_ARM must drop 2H weapon');
+assert.equal(kCtrl.rig.oneHandWeaponRoot.visible, true, 'Severing L_ARM with intact R_ARM must fall back to 1H weapon');
+
+kCtrl.severLimb('L_LEG');
+const limpTel = kCtrl.stepFromInput(0.05, { fwdInput: 1 });
+assert.ok(limpTel.gaitLabel.includes('Limping'), 'Losing 1 leg must switch gait to Limping');
+assert.ok(limpTel.mobility.speedMult < 0.6, 'Losing 1 leg must halve movement speed');
+
+kCtrl.severLimb('R_LEG');
+const crawlTel = kCtrl.stepFromInput(0.05, { fwdInput: 1 });
+assert.ok(crawlTel.gaitLabel.includes('Crawl'), 'Losing both legs must drop rig into ground Crawl');
+assert.ok(kCtrl.rig.pelvis.position.y < 0.45, 'Crawling pelvis must drop near ground');
+
+const prosRes = kCtrl.attachProsthetic('L_ARM', 'IRON_RUNIC');
+assert.equal(prosRes.ok, true, 'attachProsthetic must re-enable severed limb');
+assert.equal(kCtrl.rig.leftArm.shoulder.visible, true, 'Prosthetic must restore arm visibility');
+assert.equal(kCtrl.rig.twoHandWeaponRoot.visible, true, 'Prosthetic L_ARM must restore 2H weapon usage');
+kCtrl.attachProsthetic('L_LEG', 'RESTORE_FLESH');
+kCtrl.attachProsthetic('R_LEG', 'RESTORE_FLESH');
+
+// 6b. Verify Desktop <-> Mobile kinematics/ byte-for-byte parity & kinematics_lab.html VM execution
+for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'maneuvers.js', 'damage.js', 'glb_retargeter.js', 'bridge.js', 'index.js']) {
+    const a = fs.readFileSync(path.join('src/render_core/kinematics', kf), 'utf8');
+    const b = fs.readFileSync(path.join('ledger-mobile/src/render_core/kinematics', kf), 'utf8');
+    assert.equal(a, b, `Desktop/Mobile parity mismatch in kinematics/${kf}`);
+}
+
+// 6d. Verify Quadrupeds (wolf/horse/winged_griffin) & Winged Valkyrie Flight Mode
+kCtrl.setArchetype('winged_valkyrie');
+assert.equal(kCtrl.rig.wings.left.root.visible, true, 'Winged Valkyrie must reveal articulated wings');
+assert.equal(kCtrl.triggerAction(), 'valkyrie_gust');
+kCtrl.state.combo.active = false;
+kCtrl.setFlightMode(true);
+let flyTel = null;
+for (let i = 0; i < 12; i++) flyTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
+assert.equal(flyTel.gaitLabel, 'Soaring Flight', 'Winged Valkyrie in Flight Mode must report Soaring Flight');
+kCtrl.setFlightMode(false);
+kCtrl.setArchetype('wolf');
+assert.equal(kCtrl.quadRig.root.visible, true, 'Wolf archetype must switch to Quadruped rig');
+assert.equal(kCtrl.triggerAction(), 'wolf_lunge');
+kCtrl.state.combo.active = false;
+const quadTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
+assert.ok(quadTel.gaitLabel.includes('Quadruped'), 'Wolf movement must report Quadruped Trot/Gallop');
+kCtrl.setArchetype('horse');
+assert.equal(kCtrl.triggerAction(), 'horse_stomp');
+kCtrl.state.combo.active = false;
+kCtrl.setArchetype('winged_griffin');
+assert.equal(kCtrl.quadRig.wings.left.root.visible, true, 'Winged Griffin must reveal quadruped wings');
+assert.equal(kCtrl.triggerAction(), 'griffin_dive');
+kCtrl.state.combo.active = false;
+kCtrl.setArchetype('samurai');
+
+// 6e. Verify Mounted Steed, Parry & Hurdle Vaulting
+kCtrl.setMounted(true);
+assert.ok(kCtrl.rig.root.visible && kCtrl.quadRig.root.visible, 'Mounted mode must display both rider and warhorse steed');
+const mntTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
+assert.ok(mntTel.gaitLabel.includes('Mounted'), 'Mounted movement must report Mounted Trot/Gallop');
+kCtrl.setMounted(false);
+assert.equal(kCtrl.triggerParry(), true);
+assert.equal(kCtrl.stepFromInput(0.05, {}).gaitLabel, 'Parry Guard');
+kCtrl.state.parry.active = false;
+assert.equal(kCtrl.triggerVault({ x: 0, z: 3.4, halfW: 1.35, halfD: 0.22, h: 0.58 }), true);
+assert.equal(kCtrl.stepFromInput(0.05, {}).gaitLabel, 'Parkour: Hurdle Vault');
+kCtrl.state.vault.active = false;
+
+// 6f. Verify 3-Hit Chained Sword Combo (Input Buffering -> 2/3 Rising Cut -> 3/3 Whirlwind Finisher)
+kCtrl.setWeapon('sword_1h'); kCtrl.setOffHand('scabbard'); kCtrl.setCarryStyle('low_carry');
+kCtrl.triggerAction();
+for (let i = 0; i < 6; i++) kCtrl.stepFromInput(0.05, {});
+kCtrl.triggerAction(); // Buffer step 2
+assert.equal(kCtrl.state.combo.queuedNext, true);
+for (let i = 0; i < 14; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.step, 2);
+assert.equal(kCtrl.state.combo.phase, '2/3_rising_crosscut');
+kCtrl.triggerAction(); // Buffer step 3
+for (let i = 0; i < 10; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.step, 3);
+assert.equal(kCtrl.state.combo.phase, '3/3_whirlwind_cleave');
+kCtrl.state.combo.active = false; kCtrl.setWeapon('sword_2h');
+
+const klHtml = fs.readFileSync(path.join(exportsDir, 'kinematics_lab.html'), 'utf8');
+const klMatch = klHtml.match(/<script>([\s\S]*)<\/script>/);
+assert.ok(klMatch, 'kinematics_lab.html missing <script> payload');
+const klMockEl = () => ({
+    innerHTML: '', textContent: '', style: {}, value: '1.95',
+    classList: { add() {}, remove() {}, toggle() {} },
+    appendChild() {}, addEventListener() {}, removeEventListener() {},
+    getAttribute() { return null; }
+});
+const klCtx = {
+    console, Math, Date, Set, Map, Float32Array, Uint32Array, Uint8Array, Uint16Array, Int32Array,
+    ArrayBuffer, DataView, JSON, Object, Array, String, Number, Boolean, Error, RangeError, RegExp, URL,
+    performance: { now: () => 0 },
+    requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+    setTimeout, clearTimeout,
+    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
+    addEventListener() {}, removeEventListener() {},
+    document: {
+        readyState: 'loading',
+        getElementById: () => klMockEl(),
+        createElement: () => ({ width: 64, height: 64, getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillStyle: '', fillRect() {} }) }),
+        querySelectorAll: () => [],
+        addEventListener() {}
+    }
+};
+klCtx.globalThis = klCtx; klCtx.window = klCtx; klCtx.self = klCtx;
+const klVm = vm.createContext(klCtx);
+vm.runInContext(klMatch[1], klVm);
+const klOut = vm.runInContext(`
+    Object.defineProperty(THREE, 'WebGLRenderer', {
+        configurable: true,
+        value: class {
+            constructor() { this.domElement = { style: {}, addEventListener() {}, removeEventListener() {} }; this.shadowMap = {}; }
+            setSize() {} setPixelRatio() {} render() {} dispose() {}
+        }
+    });
+    LabScene.init();
+    LabRig.init();
+    LabUI.init();
+    const t1 = LabRig.ctrl.stepFromInput(0.016, { fwdInput: 1, turnInput: 0.5, isRunning: true });
+    LabRig.ctrl.triggerAction();
+    const t2 = LabRig.ctrl.stepFromInput(0.016, { fwdInput: 0, turnInput: 0, isRunning: false });
+    LabRig.updateVfxAndDebug(0.016);
+    LabUI.syncHud();
+    ({ t1, t2, rigName: LabRig.ctrl.rig.root.name });
+`, klVm);
+assert.equal(klOut.rigName, 'studio_seeker_rig', 'kinematics_lab.html must instantiate studio_seeker_rig');
+assert.ok(klOut.t1.speed > 0 && klOut.t2.gaitLabel.includes('Sequence:') && klOut.t2.actionLabel === 'batto', 'kinematics_lab.html VM loop must step gait & Batto Draw combo cleanly');
+
+assert.equal(ctxObj.THREE.GLSL3 !== undefined && ProceduralSurfaceManager.version === '1.0.0', true, 'ProceduralSurfaceManager must be exported');
+const cobbleMat1 = ProceduralSurfaceManager.createWetCobbleMaterial(ctxObj.THREE, { tileScale: 9.5 });
+const cobbleMat2 = ProceduralSurfaceManager.createWetCobbleMaterial(ctxObj.THREE, { tileScale: 9.5 });
+assert.equal(cobbleMat1, cobbleMat2, 'ProceduralSurfaceManager must cache wet cobblestone ShaderMaterial across villages');
+assert.ok(cobbleMat1.fragmentShader.includes('perturbNormalFromHeight') && cobbleMat1.uniforms.uLanternPos, 'Wet cobblestone shader must include height-derivative normal perturbation & lantern uniforms');
+ProceduralSurfaceManager.syncVillageGroundUniforms(cobbleMat1, { lanternPos: { x: 12, y: 2.2, z: -8 } });
+assert.equal(cobbleMat1.uniforms.uLanternPos.value.x, 12, 'syncVillageGroundUniforms must track player/lantern coordinates');
+
+// 7. Verify AAA Environment Manifest, 8 Landscape Layers & EnvMasterShaders
+const aaaJson = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'assets', 'blueprints', 'aaa_environment_manifest.json'), 'utf8'));
+assert.equal(aaaJson.landscapeLayers.length, 8, 'AAA manifest must define all 8 TRN_MAT_01..08 layers');
+assert.ok(Object.keys(aaaJson.assets).length >= 70, 'AAA manifest must register all environment, structure, folklore & V1 tactical slots');
+assert.equal(Object.keys(AAA_ENV_MANIFEST).length, Object.keys(aaaJson.assets).length, 'AssetRegistry.AAA_ENV_MANIFEST must stay 1:1 with aaa_environment_manifest.json');
+assert.equal(Object.keys(MobileAssetRegistry.AAA_ENV_MANIFEST).length, Object.keys(AAA_ENV_MANIFEST).length);
+assert.equal(LANDSCAPE_LAYER_DEFS.length, 8);
+assert.equal(ENV_TECH_STANDARDS.albedoCalibrationSRGB.minFloor, 35);
+const bogMat = EnvMasterShaders.createBlackwaterBogMaterial(ctxObj.THREE, { shoreRadius: 120 });
+assert.ok(bogMat.fragmentShader.includes('iridescence') && bogMat.uniforms.uPlayerPos, 'TRN_WAT_01 Blackwater Bog shader must include iridescence & player wake');
+const vpStoneMat = EnvMasterShaders.createGrimdarkVertexPaintMaterial(ctxObj.THREE, { layerId: 'TRN_MAT_06' });
+assert.ok(vpStoneMat.userData.vertexPaintSpec.R.includes('Moss') && vpStoneMat.userData.vertexPaintSpec.B.includes('Ash'));
+EnvMasterShaders.injectHierarchicalWindAndBend(vpStoneMat, { maxHeight: 14 });
+assert.equal(vpStoneMat.userData.hierarchicalWind, true);
+EnvMasterShaders.updateFrameUniforms(ctxObj.THREE, { time: 2.5, playerPos: { x: 18, y: 0, z: -9 }, shiftFactor: 0.5 });
+assert.equal(EnvMasterShaders._sharedUniforms.uPlayerPos.value.x, 18);
+await AssetRegistry.saveGlbOverride('STR_STN_01', new Uint8Array([7, 8, 9]).buffer, { scale: 1.25 });
+const stnSrc = await AssetRegistry.resolveAssetSource('STR_STN_01');
+assert.equal(stnSrc.sourceType, 'INDEXED_DB');
+await AssetRegistry.deleteGlbOverride('STR_STN_01');
 
 console.log('✅ ALL RENDER CORE, 4K UHD PIPELINE & 3 OFFLINE MONOLITH CHECKS PASSED!');

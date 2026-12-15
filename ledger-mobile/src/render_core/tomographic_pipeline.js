@@ -1,6 +1,6 @@
 // ============================================================================
 // Dark Forest Engine - 3-Layer Hybrid Tomographic Volumetric Pipeline
-// File: ledger-mobile/src/render_core/tomographic_pipeline.js
+// File: src/render_core/tomographic_pipeline.js
 // ============================================================================
 
 export const TomographicLayer1Atlas = {
@@ -8,7 +8,7 @@ export const TomographicLayer1Atlas = {
         const slices = [];
         let nonEmptyVoxels = 0;
         for (let z = 0; z < sliceCount; z++) {
-            const nz = (z + 0.5) / sliceCount;
+            const nz = (z + 0.5) / sliceCount; // 0 (bedrock) .. 1 (canopy/crown)
             const mask = new Uint8Array(gridSize * gridSize);
             let activeCells = 0;
             for (let y = 0; y < gridSize; y++) {
@@ -27,6 +27,7 @@ export const TomographicLayer1Atlas = {
                         const core = r < 0.25 && nz < 0.6;
                         filled = wall || core || nz < 0.12;
                     } else {
+                        // Dragon / Creature / Seeker silhouette volume
                         const bodyR = 0.52 * Math.sin(Math.max(0.05, nz) * Math.PI);
                         filled = r <= bodyR || (nz > 0.45 && nz < 0.72 && Math.abs(nx) < 0.88 && Math.abs(ny) < 0.22);
                     }
@@ -45,6 +46,7 @@ export const TomographicLayer1Atlas = {
 
 export const TomographicLayer2GpuSlicer = {
     captureDynamicSlices(object3D, renderer, sliceCount = 16, res = 64) {
+        // Pure-JS headless fallback if no WebGLRenderer / THREE present
         if (typeof THREE === 'undefined' || !renderer || !object3D) {
             return {
                 mode: 'HEADLESS_PROXY',
@@ -138,8 +140,10 @@ export const TomographicLayer3Shader = {
                     vec2 p = (vUv - 0.5) * 2.0;
                     float r = length(p);
                     float ang = atan(p.y, p.x);
+                    // Laniakea dendritic subterranean rivers flowing inward toward Attractor r=0
                     float dendrite = abs(sin(ang * 7.0 + r * 9.0 - uTime * 0.45) * cos(r * 12.0 + sin(ang * 3.0)));
                     float riverMask = smoothstep(0.55, 0.88, dendrite) * smoothstep(0.08, 0.92, r);
+                    // Bedrock chain rings + 100-mile Mountain Event Horizon slice band
                     float horizonRing = smoothstep(0.035, 0.0, abs(r - 0.72));
                     float attractorCore = smoothstep(0.16, 0.0, r) * (1.0 - vSliceNorm * 0.6);
                     float bedrockMask = step(vSliceNorm, 0.25) * riverMask;

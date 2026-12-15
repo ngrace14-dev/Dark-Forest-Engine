@@ -26,43 +26,48 @@ const BetaUI = {
 
     syncHud() {
         if (typeof document === 'undefined' || !document.getElementById('hud-clock')) return;
+        const hc = this._hudCache || (this._hudCache = (typeof createHudDiffCache === 'function' ? createHudDiffCache() : null));
+        const setTxt = (id, v) => { if (hc) hc.setText(id, v); else { const e = document.getElementById(id); if (e) e.textContent = v; } };
+        const setW = (id, v) => { if (hc) hc.setStyle(id, 'width', v); else { const e = document.getElementById(id); if (e) e.style.width = v; } };
+        const setCls = (id, cls, f) => { if (hc) hc.setClassToggle(id, cls, f); else document.getElementById(id)?.classList.toggle(cls, f); };
+        const setHtml = (id, h) => { if (hc) hc.setHtml(id, h); else { const e = document.getElementById(id); if (e) e.innerHTML = h; } };
+
         const hh = String(Math.floor(GameState.clock)).padStart(2, '0');
         const mm = String(Math.floor((GameState.clock % 1) * 60)).padStart(2, '0');
-        document.getElementById('hud-clock').textContent = `DAY ${GameState.day}/14 • ${hh}:${mm}`;
-        document.getElementById('hud-hp-txt').textContent = `${Math.round(GameState.hp)} / ${GameState.maxHp}`;
-        document.getElementById('hud-hp-bar').style.width = `${Math.max(0, Math.min(100, (GameState.hp / GameState.maxHp) * 100))}%`;
-        document.getElementById('hud-ward-txt').textContent = `${Math.round(GameState.ward)}%`;
-        document.getElementById('hud-ward-bar').style.width = `${Math.max(0, Math.min(100, GameState.ward))}%`;
-        document.getElementById('hud-hunger').textContent = `${Math.round(GameState.hunger)}%`;
-        document.getElementById('hud-warmth').textContent = `${Math.round(GameState.warmth)}%`;
-        document.getElementById('hud-tallies').textContent = GameState.tallies;
-        document.getElementById('hud-fuel').textContent = GameState.fuel;
-        document.getElementById('hud-density').textContent = GameState.sensoryVoid ? '0 (VOID)' : GameState.storyDensity;
-        document.getElementById('hud-heat').textContent = `${GameState.heat}/600`;
-        document.getElementById('hud-identity').textContent = GameState.wendigoForm ? `FERAL WENDIGO (${GameState.wendigoKillsNeeded})` : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : 'SEEKER // PHASE 2.3R');
+        setTxt('hud-clock', `DAY ${GameState.day}/14 • ${hh}:${mm}`);
+        setTxt('hud-hp-txt', `${Math.round(GameState.hp)} / ${GameState.maxHp}`);
+        setW('hud-hp-bar', `${Math.max(0, Math.min(100, (GameState.hp / GameState.maxHp) * 100))}%`);
+        setTxt('hud-ward-txt', `${Math.round(GameState.ward)}%`);
+        setW('hud-ward-bar', `${Math.max(0, Math.min(100, GameState.ward))}%`);
+        setTxt('hud-hunger', `${Math.round(GameState.hunger)}%`);
+        setTxt('hud-warmth', `${Math.round(GameState.warmth)}%`);
+        setTxt('hud-tallies', GameState.tallies);
+        setTxt('hud-fuel', GameState.fuel);
+        setTxt('hud-density', GameState.sensoryVoid ? '0 (VOID)' : GameState.storyDensity);
+        setTxt('hud-heat', `${GameState.heat}/600`);
+        setTxt('hud-identity', GameState.wendigoForm ? `FERAL WENDIGO (${GameState.wendigoKillsNeeded})` : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : 'SEEKER // PHASE 2.3R'));
 
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
         const biome = RelativityTimeSystem.getBiome(GameState.x, GameState.z);
         const distMiRaw = Math.hypot(GameState.x, GameState.z) / WORLD_SCALE.UNITS_PER_MILE;
         const distMi = distMiRaw < 10 ? distMiRaw.toFixed(2) : Math.round(distMiRaw);
-        document.getElementById('hud-site-name').textContent = MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`);
-        document.getElementById('hud-coords').textContent = `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`;
+        setTxt('hud-site-name', MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`));
+        setTxt('hud-coords', `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`);
         const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
         const carried = WorldNodesSystem.carriedActorId ? WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId) : null;
         let promptTxt = 'Move [WASD] • Strike/KO [J] • +1 Day [K] • Inspect Seat [SITE]';
         if (carried && nearNode?.kind === 'CAGE') promptTxt = `[E] LOCK ${carried.name.toUpperCase()} IN ${nearNode.data.name.toUpperCase()} • [R] DROP/BIND`;
         else if (carried) promptTxt = `Carrying ${carried.name} • Walk to a Cage [E] or [R] Drop/Bind`;
         else if (nearNode?.kind === 'ACTOR') promptTxt = nearNode.data.isKO ? `[E] PICK UP KO'D ${nearNode.data.name.toUpperCase()}` : `[E] TALK (KENSHI) TO ${nearNode.data.name.toUpperCase()} • [J] STRIKE/KO`;
-        else if (nearNode?.kind === 'BOARD') promptTxt = `[E] OPEN ${nearNode.data.name.toUpperCase()} (QUEST BOARD MENU)`;
+        else if (nearNode?.kind === 'BOARD') promptTxt = `[E] OPEN ${nearNode.data.name.toUpperCase()} (JOB & CAREERS BOARD)`;
         else if (nearNode?.kind === 'CAGE') promptTxt = `[E] INSPECT ${nearNode.data.name.toUpperCase()} (${nearNode.data.prisoners.length} Caged)`;
         else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
         else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
-        const promptEl = document.getElementById('hud-prompt');
-        if (promptEl) promptEl.textContent = promptTxt;
-        document.getElementById('btn-cam').textContent = GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°';
-        document.getElementById('btn-focus').classList.toggle('active', GameState.focusActive);
-        document.getElementById('btn-void').classList.toggle('active', GameState.sensoryVoid);
+        setTxt('hud-prompt', promptTxt);
+        setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°');
+        setCls('btn-focus', 'active', GameState.focusActive);
+        setCls('btn-void', 'active', GameState.sensoryVoid);
 
         const pills = [];
         if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
@@ -87,7 +92,7 @@ const BetaUI = {
         if (typeof TomographicPipeline !== 'undefined' && TomographicPipeline.enabled) {
             pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">MRI SLICE ${Math.round(TomographicPipeline.clipMax * 48)}/48</span>`);
         }
-        document.getElementById('hud-status-pills').innerHTML = pills.join('');
+        setHtml('hud-status-pills', pills.join(''));
     },
 
     openModal(kind, tab) {
@@ -213,7 +218,44 @@ const BetaUI = {
         subEl.textContent = `Carved: ${Object.values(GameState.bodyRunes).reduce((a, b) => a + b, 0)}/48 • Merkstave Inversions: ${GameState.merkstaveCount}`;
         const limbRow = document.createElement('div');
         limbRow.className = 'sub-card';
-        limbRow.innerHTML = `<div style="font-size:11px; color:#fca5a5; font-weight:700; margin-bottom:4px;">7-PART KENSHI LIMB STATUS</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${LIMB_KEYS.map(k => `<span class="badge">${k}: ${Math.round(GameState.limbs[k])}%</span>`).join('')}</div>`;
+        const kLimbs = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state?.damage?.limbs : null;
+        const badges = LIMB_KEYS.map(k => {
+            const ks = kLimbs?.[k];
+            const st = ks?.severed ? 'SEVERED [STUMP]' : (ks?.prosthetic ? `${ks.prosthetic}` : `${Math.round(GameState.limbs[k])}%`);
+            const col = ks?.severed ? '#f87171' : (ks?.prosthetic ? '#22d3ee' : '#e2e8f0');
+            return `<span class="badge" style="color:${col};">${k}: ${st}</span>`;
+        }).join('');
+        limbRow.innerHTML = `<div style="font-size:11px; color:#fca5a5; font-weight:700; margin-bottom:4px;">7-PART KENSHI LIMB STATUS (SEVER AT -100%)</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${badges}</div>`;
+        const limbActions = document.createElement('div');
+        limbActions.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
+        const cautBtn = document.createElement('button');
+        cautBtn.className = 'btn-ui';
+        cautBtn.textContent = 'CAUTERIZE & BANDAGE (5T)';
+        cautBtn.onclick = () => {
+            if (GameState.tallies < 5) { this.toast('Need 5 Tallies.'); return; }
+            GameState.tallies -= 5;
+            if (typeof World3D !== 'undefined' && World3D.playerKinematics) World3D.playerKinematics.cauterizeLimbs();
+            GameState.bleedingLimbs = 0;
+            BetaSFX.coin(); this.toast('Wounds cauterized & bandaged.'); this.renderModal();
+        };
+        limbActions.appendChild(cautBtn);
+        ['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG'].forEach(lk => {
+            const ks = kLimbs?.[lk];
+            if (ks?.severed || GameState.limbs[lk] <= -100) {
+                const pBtn = document.createElement('button');
+                pBtn.className = 'btn-ui cyan';
+                pBtn.textContent = `ATTACH IRON ${lk} (12T)`;
+                pBtn.onclick = () => {
+                    if (GameState.tallies < 12) { this.toast('Need 12 Tallies for Runic Iron Prosthetic.'); return; }
+                    GameState.tallies -= 12;
+                    GameState.limbs[lk] = 115;
+                    if (typeof World3D !== 'undefined' && World3D.playerKinematics) World3D.playerKinematics.attachProsthetic(lk, 'IRON_RUNIC');
+                    BetaSFX.carve(); this.toast(`Runic Iron Prosthetic fitted to ${lk}!`); this.renderModal();
+                };
+                limbActions.appendChild(pBtn);
+            }
+        });
+        limbRow.appendChild(limbActions);
         bodyEl.appendChild(limbRow);
 
         const grid = document.createElement('div');
@@ -706,16 +748,33 @@ const BetaUI = {
                 <input id="betaGlbFile" type="file" accept=".glb,.gltf" class="hidden">
             </div>
             <div class="grid-3" style="margin-top:10px;">
-                <div><div style="font-size:10px; color:#94a3b8;">Target Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</select></div>
+                <div><div style="font-size:10px; color:#94a3b8;">Target Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;"><optgroup label="Characters &amp; Dragons">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px; flex-wrap:wrap;">
                 <label style="font-size:11px; color:#cbd5e1;"><input id="betaTitanChk" type="checkbox"> Titan Stage VI–VIII Glow Pulse</label>
-                <button id="betaGlbClear" class="btn-ui crimson">CLEAR SLOT OVERRIDE</button>
+                <div style="display:flex; gap:6px;">
+                    <button id="betaOpenRigEditor" class="btn-ui amber">🛠️ OPEN STANDALONE RIG &amp; BONE EDITOR</button>
+                    <button id="betaGlbClear" class="btn-ui crimson">CLEAR SLOT OVERRIDE</button>
+                </div>
             </div>
+            <div id="betaPushedList" style="margin-top:8px; padding-top:8px; border-top:1px solid #1e293b; font-size:10px; color:#94a3b8;">Checking IndexedDB pushed overrides...</div>
         `;
         bodyEl.appendChild(box);
+        const pushedListEl = box.querySelector('#betaPushedList');
+        if (typeof AssetRegistry !== 'undefined' && pushedListEl) {
+            AssetRegistry.listOverrides().then((list) => {
+                if (!list || !list.length) {
+                    pushedListEl.textContent = 'No custom .GLB overrides pushed yet. Use the Standalone Rig & Bone Editor to upload, map bones, and Push to Main Engine.';
+                } else {
+                    pushedListEl.innerHTML = `<b style="color:#34d399;">Active Pushed Overrides (${list.length}):</b> ` + list.map((o) => `<span class="badge">${o.slotId}: ${o.fileName}${o.boneMapping ? ' (Mapped)' : ''}</span>`).join(' ');
+                }
+            });
+        }
+        box.querySelector('#betaOpenRigEditor')?.addEventListener('click', () => {
+            if (typeof window !== 'undefined') window.open('./kinematics_lab.html', '_blank');
+        });
 
         let rotDeg = 0;
         const dropEl = box.querySelector('#betaGlbDrop');
@@ -750,7 +809,11 @@ const BetaUI = {
         rotEl.addEventListener('click', () => { rotDeg = (rotDeg + 90) % 360; rotEl.textContent = `↻ 90° (${rotDeg}°)`; });
         box.querySelector('#betaGlbClear').addEventListener('click', async () => {
             await AssetRegistry.deleteGlbOverride(slotEl.value);
+            if (slotEl.value === 'seeker_player' && World3D.playerKinematics?.clearGlbModel) {
+                World3D.playerKinematics.clearGlbModel();
+            }
             this.toast(`Cleared ${slotEl.value} -> Procedural Fallback active.`);
+            this.renderModal();
         });
     },
 

@@ -33,8 +33,8 @@ const WorldNodesSystem = {
         }
     ],
     questBoards: [
-        { id: 'board_citadel', name: 'Obsidian Citadel Careers Board', houseId: 'aethel', x: 6, z: -10 },
-        { id: 'board_terminus', name: "World's End Gate Board", houseId: 'terminus', x: _termPos.x + 6, z: _termPos.z + 8 }
+        { id: 'board_citadel', name: 'Obsidian Citadel Job & Careers Board', houseId: 'aethel', x: 3.2, z: 3.2 },
+        { id: 'board_terminus', name: "World's End Gate Job & Careers Board", houseId: 'terminus', x: _termPos.x + 3.2, z: _termPos.z + 3.2 }
     ],
     cages: [
         { id: 'cage_citadel_inquest', name: 'Basalt Inquest Cage', x: -22, z: -14, prisoners: [] },
@@ -43,13 +43,31 @@ const WorldNodesSystem = {
     carriedActorId: null,
 
     initAllSettlementPopulations() {
-        for (const s of CHAINED_SETTLEMENTS_20) {
+        const radiusMap = { aethel: 195, terminus: 150, thorn: 115, shadowfen: 120, mire: 125 };
+        const citizenTitles = [
+            ['Market Hawker', 'CITIZEN', 1.75],
+            ['Chancery Acolyte', 'CITIZEN', 1.85],
+            ['Guild Courier', 'CITIZEN', 2.05],
+            ['Supply Porter', 'PORTER', 1.65],
+            ['Lantern Keeper', 'CITIZEN', 1.80],
+            ['Hearth Artisan', 'PORTER', 1.70],
+            ['Ration Baker', 'CITIZEN', 1.75],
+            ['Wayfarer Scribe', 'CITIZEN', 1.95],
+            ['Tannery Apprentice', 'PORTER', 1.70],
+            ['Plaza Chronicler', 'CITIZEN', 1.80]
+        ];
+        const guardTitles = ['Gate Sentinel', 'Ring Watchman', 'Plaza Warden', 'Bastion Guard'];
+
+        for (let sIdx = 0; sIdx < CHAINED_SETTLEMENTS_20.length; sIdx++) {
+            const s = CHAINED_SETTLEMENTS_20[sIdx];
+            const R = radiusMap[s.id] || 52;
             if (!this.actors.some(a => a.houseId === s.id && a.role === 'MERCHANT')) {
                 this.actors.push({
                     id: `npc_merchant_${s.id}`,
                     name: `${s.seat} Quartermaster`,
                     role: 'MERCHANT',
                     houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
                     x: s.x + 9, z: s.z + 7,
                     hp: 90, maxHp: 90, isKO: false, bound: false, carriedBy: null, containedIn: null,
                     inventory: { fuelCrates: 2, rations: 5, ironCages: 1, coldResin: 3 },
@@ -62,21 +80,73 @@ const WorldNodesSystem = {
                     name: `${s.seat} Chain-Warden`,
                     role: 'GUARD',
                     houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
                     x: s.x - 9, z: s.z + 8,
                     hp: 115, maxHp: 115, isKO: false, bound: false, carriedBy: null, containedIn: null,
                     inventory: { rations: 2 },
                     baseTallyReserve: 45
                 });
             }
+            const extraCitizens = R >= 140 ? 10 : (R >= 100 ? 7 : 4);
+            for (let c = 0; c < extraCitizens; c++) {
+                const cid = `npc_citizen_${s.id}_${c + 1}`;
+                if (this.actors.some(a => a.id === cid)) continue;
+                const [title, role, spd] = citizenTitles[(sIdx * 3 + c) % citizenTitles.length];
+                const ang = ((c / extraCitizens) * Math.PI * 2) + sIdx * 0.4;
+                const dist = Math.min(R * 0.65, 10 + (c % 4) * (R * 0.14));
+                this.actors.push({
+                    id: cid,
+                    name: `${s.seat} ${title}`,
+                    role,
+                    houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
+                    x: s.x + Math.cos(ang) * dist,
+                    z: s.z + Math.sin(ang) * dist,
+                    speed: spd,
+                    hp: 75, maxHp: 75, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 1 },
+                    baseTallyReserve: 25
+                });
+            }
+            const extraGuards = R >= 140 ? 4 : (R >= 100 ? 2 : 1);
+            for (let g = 0; g < extraGuards; g++) {
+                const gid = `npc_watch_${s.id}_${g + 1}`;
+                if (this.actors.some(a => a.id === gid)) continue;
+                const ang = ((g / extraGuards) * Math.PI * 2) + 0.35;
+                const dist = Math.min(R * 0.72, 14 + g * (R * 0.12));
+                this.actors.push({
+                    id: gid,
+                    name: `${s.seat} ${guardTitles[g % guardTitles.length]}`,
+                    role: 'GUARD',
+                    houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
+                    x: s.x + Math.cos(ang) * dist,
+                    z: s.z + Math.sin(ang) * dist,
+                    speed: 2.5 + (g % 2) * 0.3,
+                    hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 2 },
+                    baseTallyReserve: 40
+                });
+            }
             if (!this.questBoards.some(b => b.houseId === s.id)) {
                 this.questBoards.push({
                     id: `board_${s.id}`,
-                    name: `${s.seat} Careers Board`,
+                    name: `${s.seat} Job & Careers Board`,
                     houseId: s.id,
-                    x: s.x + 6, z: s.z - 9
+                    x: s.x + 3.2, z: s.z + 3.2
                 });
             }
         }
+        this.actors.forEach(a => {
+            if (a.settlementX === undefined) {
+                const seat = CHAINED_SETTLEMENTS_20.find(s => s.id === a.houseId);
+                if (seat) {
+                    a.settlementX = seat.x;
+                    a.settlementZ = seat.z;
+                    a.settlementRadius = radiusMap[seat.id] || 52;
+                }
+            }
+        });
         if (!this.actors.some(a => a.id === 'npc_epitaph_archivist')) {
             this.actors.push({
                 id: 'npc_epitaph_archivist',
@@ -111,15 +181,22 @@ const WorldNodesSystem = {
                 if (Math.hypot(c.x - x, c.z - z) < maxDist) return { kind: 'CAGE', data: c };
             }
         }
-        const actor = this.findNearestActor(x, z, maxDist);
-        if (actor) return { kind: 'ACTOR', data: actor };
+        let best = null;
+        let bestDist = maxDist;
+        for (const a of this.actors) {
+            if (a.containedIn || a.carriedBy === 'player') continue;
+            const d = Math.hypot(a.x - x, a.z - z);
+            if (d < bestDist) { bestDist = d; best = { kind: 'ACTOR', data: a }; }
+        }
         for (const b of this.questBoards) {
-            if (Math.hypot(b.x - x, b.z - z) < maxDist) return { kind: 'BOARD', data: b };
+            const d = Math.hypot(b.x - x, b.z - z);
+            if (d < bestDist) { bestDist = d; best = { kind: 'BOARD', data: b }; }
         }
         for (const c of this.cages) {
-            if (Math.hypot(c.x - x, c.z - z) < maxDist) return { kind: 'CAGE', data: c };
+            const d = Math.hypot(c.x - x, c.z - z);
+            if (d < bestDist) { bestDist = d; best = { kind: 'CAGE', data: c }; }
         }
-        return null;
+        return best;
     },
 
     strikeNearestActor(x, z, dmg = 34) {
@@ -381,9 +458,10 @@ const DialogueRegistry = {
             opts.push({ label: 'BUY RATION & WARMTH REST (10T)', fn: () => { if (GameState.tallies >= 10) { GameState.tallies -= 10; GameState.hunger = 100; GameState.warmth = 100; GameState.hp = GameState.maxHp; BetaUI.toast('Rested & Fed (+100% Vitae/Hunger/Warmth).'); } else BetaUI.toast('Need 10 Tallies.'); this.close(); } });
             opts.push({ label: 'OPEN KNOWN CHARACTERS DOSSIER', fn: () => { this.close(); BetaUI.openModal('CODEX', 'KORVAN'); } });
         } else {
+            const taskDesc = actor.currentTask ? ` Currently: ${actor.currentTask}.` : '';
             this.currentLine = GameState.heraldOfSeed
-                ? `"The World-Tree's roots hum around you, Herald. House ${actor.houseId.toUpperCase()} awaits your counsel."`
-                : `"Watch the Churn outside the domes—the Entropy Shade passes every 14 days."`;
+                ? `"The World-Tree's roots hum around you, Herald. House ${actor.houseId.toUpperCase()} awaits your counsel."${taskDesc}`
+                : `"Watch the Churn outside the walls—every ring road keeps us tethered to the Anchor Stone."${taskDesc}`;
             opts.push({ label: 'ASK ABOUT LOCAL HOUSE SEAT', fn: () => { this.close(); BetaUI.openModal('SITE', 'OVERVIEW'); } });
         }
 

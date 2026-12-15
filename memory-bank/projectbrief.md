@@ -1,5 +1,7 @@
 # Dark Forest Engine — Project Brief
 
+> **Production Status Flag:** **JULY BETA PUSH TERRITORY (`JULY_BETA_PUSH` / `beta_monolith` Sole Active Flagship)** — All non-Beta standalone games (`dark_forest_64`, `doom_voxel_world`, `fuel_crisis`, `grand_theft_barrier_fuel`, `iron_and_aether`, `kinematics_lab`, `rig_forge`, `runastefn`, `terrain_forge`) are sunset and locked from player launch while all production focus is invested in `beta_monolith`.
+
 ## 1. Fundamental "Why" & Core Vision
 The **Dark Forest Engine** is a simulation-first, systemic reality engine where **Truth is a resource, Information travels farther than people, and the Simulation is the primary storyteller.**
 Rather than scripting linear RPG quests or static event outcomes, the engine simulates an 18,000-year objective (12,000-year perceived) post-fracture civilization governed by metaphysical Fundamental Forces, physical/regional spatial pressures, feudal Noble House monopolies, and autonomous NPC/Squad agency.

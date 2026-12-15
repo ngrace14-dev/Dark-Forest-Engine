@@ -4,6 +4,9 @@
   "shortTitle": "FUEL CRISIS: SURVIVORS",
   "genre": "8-Bit Bullet-Hell Horde & Fuel Convoy",
   "version": "0.1.0",
+  "status": "SUNSET",
+  "sunset": true,
+  "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
   "sharedRenderCore": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js Volatility bridge)",
   "modules": [

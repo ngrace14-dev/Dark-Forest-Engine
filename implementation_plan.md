@@ -246,3 +246,29 @@ Upgrade the world-generation and systemic simulation engines to treat geological
        - Shifts macro world coordinates by one full sector (`±100` world units), enforces the Outer Mountain Mirage boundary (`checkDuneHorizonBoundary`), advances expedition travel time & mileage, and consumes travel supplies every 3 sector transitions (`sectorsTraversedThisTrip`).
        - Generates the new adjacent `20 × 20` local tactical sector deterministically and places the player's Cyan Squad Blips at the **opposite entrance edge** of the new screen (e.g., exiting the North edge `gy = 0` flips to the next sector North and spawns the squad at the South entrance `gy = 17`; exiting East `gx = 19` spawns at the West entrance `gx = 2`), with fresh per-sector Fog of War (`exploredLocalCells`) to uncover as you march across the screen.
 
+
+### Phase 18: Unified Player-Facing Render, Input & Runtime Layer (Optimization & Refactor)
+- **Files Affected:**
+  - `src/render_core/input_manager.js` & `ledger-mobile/src/render_core/input_manager.js` (New — Unified `InputManager` for keyboard, pointer/wheel, and `[data-key]`/`[data-hold]`/`[data-tap]` touch controls)
+  - `src/render_core/runtime_loop.js` & `ledger-mobile/src/render_core/runtime_loop.js` (New — `createGameLoop` with `dt` clamping + throttled `HudDiffCache` eliminating 60fps DOM thrashing)
+  - `src/render_core/viewport_3d.js` & `ledger-mobile/src/render_core/viewport_3d.js` (New — `Viewport3DCore`, `CameraRig3D`, and `ContactShadowFactory` unifying Three.js viewport/resize/camera setup)
+  - `src/render_core/rig_controller.js`, `canvas_renderer.js`, `index.js` (+ `ledger-mobile/` mirrors) & `monoliths/build_monolith.mjs` (Studio keyframe `AnimationClipRegistry`, shared Canvas2D text helpers, auto-bundled into `00_shared_render_core.js`)
+  - `monoliths/beta_monolith/modules/` (`04_three_world_viewport.js`, `05_ui_panels_and_modals.js`, `06_gameplay_loop_and_boot.js`)
+  - `monoliths/dark_forest_64/modules/` (`03_three_pipeline_and_shaders.js`, `06_gameplay_and_systems.js`, `07_simulation_hud_and_loop.js`)
+  - `monoliths/grand_theft_barrier_fuel/modules/` (`05_input_and_mechanics.js`, `07_renderer_and_loop.js`)
+  - `monoliths/fuel_crisis/modules/` (`04_state_and_init.js`, `07_renderer_and_loop.js`)
+  - `monoliths/doom_voxel_world/modules/` (`controller.js`, `renderer.js`)
+  - `tools/audit/verify_monoliths_render_core.mjs`
+- **Guardrails:**
+  - Leave `src/core/commander_engine.js`, all simulation systems, and frozen `src/character/PlayerController.js` untouched.
+  - Keep all monolith exports 100% offline-first (zero external CDNs).
+
+
+### Phase 19: Modular Procedural Kinematics Lab, Kenshi Limb Loss & Default Beta Player Model (`studio_seeker_rig`)
+- **Files Affected:**
+  - `src/render_core/kinematics/` (`solver.js`, `presets.js`, `studio_rig_builder.js`, `maneuvers.js`, `damage.js`, `bridge.js`, `index.js`) & `ledger-mobile/src/render_core/kinematics/`
+  - `src/render_core/index.js`, `ledger-mobile/src/render_core/index.js`, `monoliths/build_monolith.mjs`
+  - `monoliths/kinematics_lab/` (`monolith.config.json`, `template.html`, `modules/01_lab_scene_and_terrain.js`, `02_lab_rig_and_vfx.js`, `03_lab_ui_and_loop.js`) -> `monoliths/exports/kinematics_lab.html`
+  - `monoliths/beta_monolith/modules/04_three_world_viewport.js`, `05_ui_panels_and_modals.js`, & `06_gameplay_loop_and_boot.js`
+  - `tools/audit/verify_monoliths_render_core.mjs` & `tools/audit/verify_beta_monolith_bundle.mjs`
+

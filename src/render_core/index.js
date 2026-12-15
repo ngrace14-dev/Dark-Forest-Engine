@@ -7,30 +7,66 @@ import { PaletteManager, NES_CRIMSON_PALETTE, BIOME_VISUAL_STYLES } from './pale
 import { RenderHooks, createRenderHooks } from './render_hooks.js';
 import { SpriteCache, createSpriteCache } from './sprite_cache.js';
 import { RendererCore } from './canvas_renderer.js';
-import { UltraHD4KRenderer } from './renderer_4k.js';
-import { RigController, BODY_PLANS, animateChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } from './rig_controller.js';
+import { UltraHD4KRenderer, ProceduralSurfaceManager } from './renderer_4k.js';
+import { ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D } from './procedural_forest.js';
+import { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } from './env_master_shaders.js';
+import { RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } from './rig_controller.js';
 import { StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } from './structural_projection.js';
 import { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } from './tomographic_pipeline.js';
-import { AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
+import { InputManager, createInputManager } from './input_manager.js';
+import { RuntimeLoop, createGameLoop, createHudDiffCache } from './runtime_loop.js';
+import { Viewport3DCore, CameraRig3D, createContactShadowFactory } from './viewport_3d.js';
+import {
+    KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
+    aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
+    STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry,
+    buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies,
+    stepDodgeManeuver, stepParkourManeuver,
+    SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry,
+    createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames,
+    createKinematicsController, KinematicsBridge
+} from './kinematics/index.js';
+import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 rootScope.DarkForestRenderer = RendererCore;
 rootScope.RenderHooks = RenderHooks;
 rootScope.UltraHD4KRenderer = UltraHD4KRenderer;
+rootScope.ProceduralSurfaceManager = ProceduralSurfaceManager;
+rootScope.ProceduralForestSystem = ProceduralForestSystem;
 rootScope.RigController = RigController;
 rootScope.StructuralProjection = StructuralProjection;
 rootScope.TomographicLayer1Atlas = TomographicLayer1Atlas;
 rootScope.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer;
 rootScope.TomographicLayer3Shader = TomographicLayer3Shader;
 rootScope.TomographicPipeline = TomographicPipeline;
+rootScope.InputManager = InputManager;
+rootScope.RuntimeLoop = RuntimeLoop;
+rootScope.Viewport3DCore = Viewport3DCore;
+rootScope.CameraRig3D = CameraRig3D;
+rootScope.KinematicsBridge = KinematicsBridge;
+rootScope.MotionRegistry = MotionRegistry;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
     RendererCore,
     UltraHD4KRenderer,
+    ProceduralSurfaceManager,
+    ProceduralForestSystem,
+    makeForestSeededRandom,
+    hash2,
+    valueNoise2D,
+    fbm2D,
+    ridgedNoise2D,
+    EnvMasterShaders,
+    ENV_TECH_STANDARDS,
+    LANDSCAPE_LAYER_DEFS,
     RigController,
     BODY_PLANS,
+    BONE_ALIASES,
+    AnimationClipRegistry,
     animateChassis,
+    animateWithClipOrChassis,
     getRequiredNodesForPlan,
     bindExternalGlbToChassis,
     buildKenshiAnatomyHitboxes,
@@ -38,8 +74,66 @@ export {
     injectCreatureVertexShader,
     applyBloodlineTintAndTitanGlow,
     bindMeshyGlb,
+    InputManager,
+    createInputManager,
+    RuntimeLoop,
+    createGameLoop,
+    createHudDiffCache,
+    Viewport3DCore,
+    CameraRig3D,
+    createContactShadowFactory,
+    KINEMATICS_CONSTANTS,
+    kClamp,
+    kSmoothstep,
+    kNormalizeAngle,
+    kLerpAngle,
+    aimBoneInParentSpace,
+    solveTwoBoneIKWorld,
+    createFootState,
+    snapFootState,
+    updateFootStep,
+    solveAndApplyLeg,
+    solveAndApplyArm,
+    STANCE_CONFIGS,
+    WEAPON_CONFIGS,
+    OFFHAND_OPTIONS,
+    QUAD_PROPS,
+    MotionRegistry,
+    buildStudioMaterials,
+    buildStudioCharacterRig,
+    enableStudioShadows,
+    buildStudioArsenal,
+    updateStudioEquipmentVisibility,
+    buildWingPair,
+    updateWingKinematics,
+    buildQuadrupedRig,
+    configureQuadrupedSpecies,
+    stepDodgeManeuver,
+    stepParkourManeuver,
+    SEVERABLE_LIMBS,
+    ALL_LIMB_ZONES,
+    createDamageState,
+    computeMobilityModifiers,
+    severLimb,
+    applyLimbDamage,
+    attachProsthetic,
+    cauterizeAndBandageAll,
+    stepDroppedLimbsAndBlood,
+    DamageRegistry,
+    createGlbRetargetState,
+    mapHumanoidBones,
+    buildBindDataFromMapped,
+    attachGltfToRetargetState,
+    clearGlbRetargetState,
+    retargetProceduralPoseToGlb,
+    keepHandOutsideTorso,
+    exportBoneMappingNames,
+    applyBoneMappingByNames,
+    createKinematicsController,
+    KinematicsBridge,
     AssetRegistry,
     ASSET_MANIFEST,
+    AAA_ENV_MANIFEST,
     BLOODLINE_TINTS,
     StructuralProjection,
     STRUCTURAL_SCALE,

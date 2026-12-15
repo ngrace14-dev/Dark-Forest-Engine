@@ -3,26 +3,154 @@
 const World3D = {
     scene: null, camera: null, renderer: null,
     playerMesh: null, seekerRing: null, crowMesh: null, orbMesh: null, shackleMesh: null,
-    houseNodes: [], worldTreeMesh: null, epitaphMesh: null, aegisMesh: null, beaconMesh: null,
+    houseNodes: [], jobBoardMeshes: [], villageGroundMeshes: [], poiMarkers: [],
+    worldTreeMesh: null, epitaphMesh: null, aegisMesh: null, beaconMesh: null,
     sunLight: null, shiftGroup: null,
+
+    buildJobBoardMesh(board) {
+        const grp = new THREE.Group();
+        grp.name = `job_board_${board?.id || 'village'}`;
+
+        const timberMat = new THREE.MeshLambertMaterial({ color: 0x3f2a1d });
+        const slateMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const backingMat = new THREE.MeshLambertMaterial({ color: 0x5c3d28 });
+        const paperMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+        const sealMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+        const lanternMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.14, 0.42), slateMat);
+        sill.position.y = 0.07;
+        grp.add(sill);
+
+        [-0.72, 0.72].forEach(px => {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.25, 0.16), timberMat);
+            post.position.set(px, 1.15, 0);
+            grp.add(post);
+        });
+
+        const backing = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.08, 0.12), backingMat);
+        backing.position.set(0, 1.42, 0);
+        grp.add(backing);
+
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.20, 0.62), slateMat);
+        roof.position.set(0, 2.30, 0);
+        grp.add(roof);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.12, 0.40), timberMat);
+        cap.position.set(0, 2.43, 0);
+        grp.add(cap);
+
+        const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.18), lanternMat);
+        lantern.position.set(0, 2.08, 0.24);
+        grp.add(lantern);
+
+        const notes = [
+            [-0.38, 1.60, 0.08], [0.05, 1.56, -0.06], [0.40, 1.58, 0.05], [-0.12, 1.18, -0.05]
+        ];
+        notes.forEach(([nx, ny, rot]) => {
+            [0.075, -0.075].forEach(fz => {
+                const page = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.36, 0.02), paperMat);
+                page.position.set(nx, ny, fz);
+                page.rotation.z = rot;
+                grp.add(page);
+                const seal = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.03), sealMat);
+                seal.position.set(nx, ny + 0.11, fz + (fz > 0 ? 0.01 : -0.01));
+                grp.add(seal);
+            });
+        });
+
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(1.12, 1.30, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.48 })
+        );
+        ring.rotation.x = -Math.PI * 0.5;
+        ring.position.y = 0.04;
+        grp.add(ring);
+        return grp;
+    },
+
+    createFloatingExclamationMarker(opts = {}) {
+        const color = opts.color ?? 0xfbbf24;
+        const scale = opts.scale ?? 1.0;
+        const grp = new THREE.Group();
+        grp.name = opts.name || 'poi_exclamation';
+
+        const coreMat = new THREE.MeshBasicMaterial({ color });
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.07, 0.68, 6), coreMat);
+        stem.position.y = 0.46;
+        const dot = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), coreMat);
+        dot.position.y = -0.06;
+
+        const haloMat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.32 });
+        const halo = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 16), haloMat);
+        halo.rotation.x = Math.PI * 0.5;
+        halo.position.y = -0.22;
+
+        const beamMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.14 });
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 1.6, 6), beamMat);
+        beam.position.y = -0.75;
+
+        grp.add(stem, dot, halo, beam);
+        grp.scale.setScalar(scale);
+        grp.userData = {
+            coreMat, haloMat, beamMat,
+            baseScale: scale,
+            baseColor: color
+        };
+        return grp;
+    },
+
+    registerPoiMarker(opts) {
+        const marker = this.createFloatingExclamationMarker(opts);
+        marker.position.set(opts.x || 0, opts.baseY ?? 3.2, opts.z || 0);
+        this.scene.add(marker);
+        const entry = {
+            mesh: marker,
+            kind: opts.kind || 'GENERIC',
+            ref: opts.ref || null,
+            x: opts.x || 0,
+            z: opts.z || 0,
+            baseY: opts.baseY ?? 3.2,
+            maxDist: opts.maxDist ?? 135,
+            phase: opts.phase ?? (this.poiMarkers.length * 0.7)
+        };
+        this.poiMarkers.push(entry);
+        return entry;
+    },
 
     init() {
         if (typeof THREE === 'undefined' || typeof document === 'undefined') return;
         const wrap = document.getElementById('viewport-wrap');
         if (!wrap) return;
 
-        this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x090b12);
-        this.scene.fog = new THREE.FogExp2(0x090b12, 0.0014);
-
-        this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 2600);
-        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        wrap.innerHTML = '';
-        wrap.appendChild(this.renderer.domElement);
+        if (typeof Viewport3DCore !== 'undefined') {
+            this._viewport = Viewport3DCore.create(THREE, wrap, {
+                bgColor: 0x090b12,
+                fogDensity: 0.0014,
+                fov: 25,
+                near: 0.5,
+                far: 2600,
+                shadows: true
+            });
+            this.scene = this._viewport.scene;
+            this.camera = this._viewport.camera;
+            this.renderer = this._viewport.renderer;
+            this._shadowFactory = this._viewport.shadows;
+            this._attachContactShadow = (parent, scale = 1.0, roleRimColor = null) => this._shadowFactory.attach(parent, scale, roleRimColor);
+        } else {
+            this.scene = new THREE.Scene();
+            this.scene.background = new THREE.Color(0x090b12);
+            this.scene.fog = new THREE.FogExp2(0x090b12, 0.0014);
+            this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 2600);
+            this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+            this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+            this.renderer.shadowMap.enabled = true;
+            this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            wrap.innerHTML = '';
+            wrap.appendChild(this.renderer.domElement);
+            this._attachContactShadow = () => {};
+        }
 
         this.scene.add(new THREE.AmbientLight(0x8fa4c8, 0.52));
         this.scene.add(new THREE.HemisphereLight(0x9fb8de, 0x26211c, 0.68));
@@ -44,13 +172,130 @@ const World3D = {
         this.scene.add(dunesPlane);
         this.dunesPlane = dunesPlane;
 
+        const forestMatFar = (typeof ProceduralForestSystem !== 'undefined')
+            ? ProceduralForestSystem.createForestFloorMaterial(THREE, { repeat: 300, cacheKey: 'forest_floor_far_300' })
+            : new THREE.MeshLambertMaterial({ color: 0x111720 });
         const ground = new THREE.Mesh(
             new THREE.PlaneGeometry(6000, 6000, 12, 12),
-            new THREE.MeshLambertMaterial({ color: 0x111720 })
+            forestMatFar
         );
         ground.rotation.x = -Math.PI * 0.5;
+        ground.position.y = -0.02;
+        ground.receiveShadow = true;
         this.scene.add(ground);
         this.groundPlane = ground;
+
+        const layoutSlugMap = {
+            aethel: 'capital_aethelgard',
+            terminus: 'terminus_gate',
+            thorn: 'thornvale',
+            shadowfen: 'iron_retort',
+            mire: 'mires_edge'
+        };
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : {};
+
+        this.isPointInSettlementPlaza = (wx, wz) => {
+            if (typeof CHAINED_SETTLEMENTS_20 === 'undefined') return false;
+            for (let i = 0; i < CHAINED_SETTLEMENTS_20.length; i++) {
+                const s = CHAINED_SETTLEMENTS_20[i];
+                const cfg = layoutCfgs[layoutSlugMap[s.id]];
+                const dx = Math.abs(wx - s.x);
+                const dz = Math.abs(wz - s.z);
+                if (cfg) {
+                    const R = cfg.perimeterRadius || 120;
+                    if (cfg.mode === 'GRID') {
+                        const halfSide = R * 1.32 * Math.SQRT1_2 + 2.0;
+                        if (dx < halfSide && dz < halfSide) return true;
+                    } else if (Math.hypot(dx, dz) < R + 2.0) {
+                        return true;
+                    }
+                } else if (Math.hypot(dx, dz) < 54.0) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        this.sampleGroundHeight = (wx, wz) => {
+            if (typeof ProceduralForestSystem === 'undefined') return 0;
+            if (this.isPointInSettlementPlaza(wx, wz)) return 0;
+            if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) return 0;
+            const biome = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(wx, wz) : 'DARK_FOREST';
+            const fRad = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.FOREST_RADIUS : 7200000;
+            const mWid = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.MOUNTAIN_WIDTH : 1800000;
+            return ProceduralForestSystem.getZoneTerrainHeight(wx, wz, biome, {
+                seed: 1042 + (typeof GameState !== 'undefined' ? (GameState.shiftCount || 0) * 17 : 0),
+                clearings: typeof CHAINED_SETTLEMENTS_20 !== 'undefined' ? CHAINED_SETTLEMENTS_20 : null,
+                forestRadius: fRad,
+                mountainWidth: mWid,
+                greatLakeSink: typeof OrphicHydrology !== 'undefined' ? OrphicHydrology.greatLakeSink : null
+            });
+        };
+
+        if (typeof ProceduralForestSystem !== 'undefined') {
+            this._biomeTerrainMats = ProceduralForestSystem.createBiomeTerrainMaterials(THREE, { repeat: 9 });
+            const detailGeo = new THREE.PlaneGeometry(180, 180, 96, 96);
+            detailGeo.rotateX(-Math.PI * 0.5);
+            const detailCount = detailGeo.getAttribute('position').count;
+            detailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(detailCount * 3), 3));
+            const detailFloor = new THREE.Mesh(detailGeo, this._biomeTerrainMats.forestMat);
+            detailFloor.receiveShadow = true;
+            detailFloor.position.y = 0.002;
+            this.scene.add(detailFloor);
+            this.forestDetailFloor = detailFloor;
+            this._lastDetailSnap = null;
+            this._tmpTerrainCol = new THREE.Color();
+            this.updateForestDetailFloor = (sx, sz, biomeNow = 'DARK_FOREST') => {
+                if (!this.forestDetailFloor) return;
+                if (this._biomeTerrainMats) {
+                    this.forestDetailFloor.material = biomeNow === 'ENDLESS_DUNES'
+                        ? this._biomeTerrainMats.desertMat
+                        : (biomeNow === 'MOUNTAIN_RING' ? this._biomeTerrainMats.mountainMat : this._biomeTerrainMats.forestMat);
+                }
+                this.forestDetailFloor.position.set(sx, 0.002, sz);
+                const pos = this.forestDetailFloor.geometry.getAttribute('position');
+                for (let i = 0; i < pos.count; i++) {
+                    const lx = pos.getX(i), lz = pos.getZ(i);
+                    const wx = sx + lx, wz = sz + lz;
+                    const edgeDist = Math.max(Math.abs(lx), Math.abs(lz));
+                    const edgeFade = Math.max(0, Math.min(1, (88 - edgeDist) / 14));
+                    pos.setY(i, this.sampleGroundHeight(wx, wz) * edgeFade);
+                }
+                pos.needsUpdate = true;
+                this.forestDetailFloor.geometry.computeVertexNormals();
+                const norm = this.forestDetailFloor.geometry.getAttribute('normal');
+                const col = this.forestDetailFloor.geometry.getAttribute('color');
+                if (norm && col) {
+                    for (let i = 0; i < pos.count; i++) {
+                        ProceduralForestSystem.computeTerrainVertexColor(THREE, biomeNow, pos.getY(i), norm.getY(i), this._tmpTerrainCol);
+                        col.setXYZ(i, this._tmpTerrainCol.r, this._tmpTerrainCol.g, this._tmpTerrainCol.b);
+                    }
+                    col.needsUpdate = true;
+                }
+            };
+            this.updateForestDetailFloor(0, 0, 'DARK_FOREST');
+
+            const isBlockedGrass = (wx, wz) => {
+                if (this.isPointInSettlementPlaza(wx, wz)) return true;
+                if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) return true;
+                return false;
+            };
+            this.grassField = ProceduralForestSystem.createWindGrassField(THREE, {
+                count: 2800,
+                radius: 68,
+                windStrength: 0.45,
+                cx: 0,
+                cz: 0,
+                sampleHeightFn: (wx, wz) => this.sampleGroundHeight(wx, wz),
+                isBlockedFn: isBlockedGrass
+            });
+            if (this.grassField?.mesh) {
+                this.scene.add(this.grassField.mesh);
+                this._grassOrigin = { x: 0, z: 0 };
+                this._lastGrassBiome = 'DARK_FOREST';
+                this._isBlockedGrass = isBlockedGrass;
+            }
+        }
 
         const grid = new THREE.GridHelper(1600, 80, 0x22d3ee, 0x1a2232);
         grid.position.y = 0.012;
@@ -58,51 +303,6 @@ const World3D = {
         grid.material.transparent = true;
         this.scene.add(grid);
         this.gridHelper = grid;
-
-        // Shared soft radial-gradient ground contact shadow helper (prevents floating silhouettes)
-        this._shadowDiscGeo = new THREE.PlaneGeometry(1.35, 1.35);
-        this._shadowDiscGeo.rotateX(-Math.PI * 0.5);
-        let shadowTex = null;
-        if (typeof document !== 'undefined') {
-            const sc = document.createElement('canvas');
-            sc.width = 64; sc.height = 64;
-            const sctx = sc.getContext('2d');
-            if (sctx) {
-                const grad = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-                grad.addColorStop(0, 'rgba(4, 6, 12, 0.72)');
-                grad.addColorStop(0.55, 'rgba(4, 6, 12, 0.38)');
-                grad.addColorStop(1, 'rgba(4, 6, 12, 0.0)');
-                sctx.fillStyle = grad;
-                sctx.fillRect(0, 0, 64, 64);
-                shadowTex = new THREE.CanvasTexture(sc);
-            }
-        }
-        this._shadowMat = new THREE.MeshBasicMaterial({
-            map: shadowTex,
-            color: shadowTex ? 0xffffff : 0x05070c,
-            transparent: true,
-            opacity: shadowTex ? 0.92 : 0.48,
-            depthWrite: false,
-            polygonOffset: true,
-            polygonOffsetFactor: -2
-        });
-        this._attachContactShadow = (parent, scale = 1.0, roleRimColor = null) => {
-            const sh = new THREE.Mesh(this._shadowDiscGeo, this._shadowMat);
-            sh.position.y = 0.03;
-            sh.scale.setScalar(scale);
-            sh.renderOrder = 1;
-            parent.add(sh);
-            if (roleRimColor) {
-                const rim = new THREE.Mesh(
-                    new THREE.RingGeometry(0.46 * scale, 0.58 * scale, 20),
-                    new THREE.MeshBasicMaterial({ color: roleRimColor, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false })
-                );
-                rim.rotation.x = -Math.PI * 0.5;
-                rim.position.y = 0.035;
-                rim.renderOrder = 2;
-                parent.add(rim);
-            }
-        };
 
         // 100-Mile Mountain Ring sentinel peaks & North Gate Pass at Terminus
         const mtnGeom = new THREE.ConeGeometry(42, 110, 5);
@@ -127,32 +327,65 @@ const World3D = {
         mtnInst.instanceMatrix.needsUpdate = true;
         this.scene.add(mtnInst);
 
-        // Single Non-Branching King's Chain Road & 50-Ton Anchor Chain (Link 0 -> Link 19, ZERO branches)
+        // Single Non-Branching King's Chain Road (Tiled Wet Cobblestone Carriageway + Flanking Flagstone Sidewalks)
+        this.highwayCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
+                useLocalXZ: false, tileScale: 1.0, bumpStrength: 1.35, cacheKey: 'highway_cobble_v1'
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x3b352d });
+        this.sidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
+                useLocalXZ: true, localTileScale: 0.25, bumpStrength: 1.05, cacheKey: 'ashlar_sidewalk_wall_world_v1'
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x5c6472 });
+        this.highwaySidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
+                useLocalXZ: false, tileScale: 1.0, bumpStrength: 1.05, cacheKey: 'highway_sidewalk_v1'
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x5c6472 });
+
+        const scalePlaneUvs = (geo, uMul, vMul) => {
+            const uv = geo.getAttribute('uv');
+            if (!uv) return geo;
+            for (let k = 0; k < uv.count; k++) {
+                uv.setXY(k, uv.getX(k) * uMul, uv.getY(k) * vMul);
+            }
+            uv.needsUpdate = true;
+            return geo;
+        };
+
         const chainPoints = CHAINED_SETTLEMENTS_20.map(s => new THREE.Vector3(s.x, 0.14, s.z));
         for (let i = 0; i < chainPoints.length - 1; i++) {
             const a = chainPoints[i], b = chainPoints[i + 1];
             const dist = a.distanceTo(b);
-            const roadSeg = new THREE.Mesh(
-                new THREE.PlaneGeometry(14, dist),
-                new THREE.MeshLambertMaterial({ color: 0x3b352d })
-            );
-            roadSeg.rotation.x = -Math.PI * 0.5;
-            roadSeg.rotation.z = -Math.atan2(b.x - a.x, b.z - a.z);
-            roadSeg.position.set((a.x + b.x) * 0.5, 0.01, (a.z + b.z) * 0.5);
-            this.scene.add(roadSeg);
+            const roadGrp = new THREE.Group();
+            roadGrp.position.set((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5);
+            roadGrp.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+
+            const mainGeo = scalePlaneUvs(new THREE.PlaneGeometry(12, dist), 3.0, Math.max(1, dist * 0.25));
+            mainGeo.rotateX(-Math.PI * 0.5);
+            const roadSeg = new THREE.Mesh(mainGeo, this.highwayCobbleMat);
+            roadSeg.position.y = 0.012;
+            roadSeg.receiveShadow = true;
+
+            const swGeoL = scalePlaneUvs(new THREE.PlaneGeometry(2.6, dist), 0.65, Math.max(1, dist * 0.25));
+            swGeoL.rotateX(-Math.PI * 0.5);
+            const swGeoR = scalePlaneUvs(new THREE.PlaneGeometry(2.6, dist), 0.65, Math.max(1, dist * 0.25));
+            swGeoR.rotateX(-Math.PI * 0.5);
+            const swL = new THREE.Mesh(swGeoL, this.highwaySidewalkMat);
+            swL.position.set(-7.3, 0.032, 0);
+            swL.receiveShadow = true;
+            const swR = new THREE.Mesh(swGeoR, this.highwaySidewalkMat);
+            swR.position.set(7.3, 0.032, 0);
+            swR.receiveShadow = true;
+
+            roadGrp.add(roadSeg, swL, swR);
+            this.scene.add(roadGrp);
         }
         const chainLineGeom = new THREE.BufferGeometry().setFromPoints(chainPoints.map(p => new THREE.Vector3(p.x, 0.35, p.z)));
         this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
 
         // Populate all 20 Public Surface Settlements with 50-100x InstancedMesh Layouts & ARCH_PALETTE Blueprints
-        const layoutSlugMap = {
-            aethel: 'capital_aethelgard',
-            terminus: 'terminus_gate',
-            thorn: 'thornvale',
-            shadowfen: 'iron_retort',
-            mire: 'mires_edge'
-        };
-        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : {};
         const protoClusterIds = ['timber_apothecary', 'sunken_townhouse_facade', 'blacksmith_forge_smelter', 'plague_infirmary'];
         const protoCache = {};
         const getProto = (id, lod = 'TACTICAL') => {
@@ -162,15 +395,61 @@ const World3D = {
             return protoCache[k].clone(true);
         };
 
+        this.villageGroundMeshes = [];
+        this.villageCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
+                useLocalXZ: true,
+                localTileScale: 0.24,
+                bumpStrength: 1.35,
+                cacheKey: 'wet_cobble_wall_world_v1'
+            })
+            : null;
         CHAINED_SETTLEMENTS_20.forEach((h, sIdx) => {
             const g = new THREE.Group();
             const isCap = h.id === 'aethel';
             const slug = layoutSlugMap[h.id];
+            const cfg = (slug && layoutCfgs[slug]) ? layoutCfgs[slug] : {
+                id: h.id,
+                name: h.name,
+                mode: 'CYRODIIL',
+                seed: 6100 + sIdx * 17,
+                perimeterRadius: 52,
+                plazaRadius: 15,
+                river: { enabled: false },
+                plazaAssets: ['ruined_basilica_spire', 'timber_apothecary', 'plague_infirmary'],
+                civicAssets: ['timber_apothecary', 'bakery', 'weaver', 'alchemist', 'blacksmith_forge_smelter'],
+                rowhouseAssets: ['sunken_townhouse_facade', 'timber_apothecary', 'plague_infirmary']
+            };
             let mono = null;
 
-            if (slug && layoutCfgs[slug] && this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
-                const layout = VillageLayoutEngine.generate(layoutCfgs[slug]);
-                const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, { lod: isCap ? 'TACTICAL' : 'LOW' });
+            const R = cfg.perimeterRadius || 52;
+            const modeUpper = (cfg.mode || 'CYRODIIL').toUpperCase();
+            let cobbleGeo = null;
+            if (modeUpper === 'GRID') {
+                const sideLen = R * 1.32 * Math.SQRT2;
+                cobbleGeo = new THREE.PlaneGeometry(sideLen, sideLen, 1, 1);
+                cobbleGeo.rotateX(-Math.PI * 0.5);
+            } else {
+                const sides = (modeUpper === 'CYRODIIL' && R >= 140) ? 12 : 8;
+                cobbleGeo = new THREE.CircleGeometry(R, sides);
+                cobbleGeo.rotateX(-Math.PI * 0.5);
+                cobbleGeo.rotateY(Math.PI / sides);
+            }
+            const cobbleDisc = new THREE.Mesh(
+                cobbleGeo,
+                this.villageCobbleMat || new THREE.MeshLambertMaterial({ color: 0x1e2530 })
+            );
+            cobbleDisc.position.y = 0.018;
+            cobbleDisc.receiveShadow = true;
+            g.add(cobbleDisc);
+            this.villageGroundMeshes.push(cobbleDisc);
+
+            if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
+                const layout = VillageLayoutEngine.generate(cfg);
+                const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
+                    lod: isCap ? 'TACTICAL' : 'LOW',
+                    sidewalkMaterial: this.sidewalkMat
+                });
                 g.add(instCity);
                 mono = getProto('runic_waypoint_obelisk', 'HERO');
                 if (mono) {
@@ -235,7 +514,18 @@ const World3D = {
         this.rebuildShiftFlora();
 
         const pGroup = new THREE.Group();
-        if (this.procLoader) {
+        if (typeof KinematicsBridge !== 'undefined') {
+            this.playerKinematics = KinematicsBridge.createController(THREE, {
+                scene: this.scene,
+                x: GameState.x,
+                z: GameState.z,
+                yaw: GameState.heading,
+                weaponType: 'sword_2h',
+                stance: 'athletic',
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+            });
+            this.playerRig = this.playerKinematics.rig.root;
+        } else if (this.procLoader) {
             const knight = this.procLoader.instantiate('paladin_knight', { lod: 'HERO' });
             knight.scale.setScalar(0.42);
             pGroup.add(knight);
@@ -292,7 +582,10 @@ const World3D = {
                 GUARD: 'npc_caravan_guard',
                 CARAVAN: 'npc_traveler_porter',
                 EMISSARY: 'npc_courier_scribe',
-                TAVERN: 'npc_villager_merchant'
+                TAVERN: 'npc_villager_merchant',
+                SPECIALIST: 'npc_courier_scribe',
+                CITIZEN: 'npc_courier_scribe',
+                PORTER: 'npc_traveler_porter'
             };
             const npcProtoCache = {};
             const rebindClonedBones = (grp) => {
@@ -303,6 +596,8 @@ const World3D = {
                 grp.userData.bones = bones;
                 return grp;
             };
+            this.poiMarkers = [];
+            this.jobBoardMeshes = [];
             WorldNodesSystem.actors.forEach(a => {
                 let m = null;
                 if (this.procLoader) {
@@ -322,15 +617,29 @@ const World3D = {
                 }
                 this.scene.add(m);
                 this.actorMeshes[a.id] = m;
+                if (a.role === 'TAVERN' || a.role === 'SPECIALIST') {
+                    this.registerPoiMarker({
+                        name: `poi_actor_${a.id}`,
+                        kind: 'ACTOR_KEY',
+                        ref: a,
+                        x: a.x, z: a.z, baseY: 2.75,
+                        color: 0x38bdf8, scale: 0.78, maxDist: 95
+                    });
+                }
             });
-            const boardProto = this.procLoader ? this.procLoader.instantiate('weathered_street_lamp_post', { lod: 'TACTICAL' }) : null;
             WorldNodesSystem.questBoards.forEach(b => {
-                const bm = boardProto
-                    ? boardProto.clone(true)
-                    : new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.4), new THREE.MeshPhongMaterial({ color: 0xb45309, flatShading: true }));
-                bm.position.set(b.x, boardProto ? 0 : 1.4, b.z);
-                if (boardProto) this._attachContactShadow(bm, 1.15, null);
+                const bm = this.buildJobBoardMesh(b);
+                bm.position.set(b.x, 0, b.z);
+                this._attachContactShadow(bm, 1.45, 0xfbbf24);
                 this.scene.add(bm);
+                this.jobBoardMeshes.push(bm);
+                this.registerPoiMarker({
+                    name: `poi_board_${b.id}`,
+                    kind: 'BOARD',
+                    ref: b,
+                    x: b.x, z: b.z, baseY: 3.35,
+                    color: 0xfbbf24, scale: 1.05, maxDist: 160
+                });
             });
             const cageProto = this.procLoader ? this.procLoader.instantiate('iron_cell_door_frame', { lod: 'TACTICAL' }) : null;
             WorldNodesSystem.cages.forEach(c => {
@@ -340,10 +649,26 @@ const World3D = {
                 cm.position.set(c.x, cageProto ? 0 : 1.5, c.z);
                 if (cageProto) this._attachContactShadow(cm, 1.8, null);
                 this.scene.add(cm);
+                this.registerPoiMarker({
+                    name: `poi_cage_${c.id}`,
+                    kind: 'CAGE',
+                    ref: c,
+                    x: c.x, z: c.z, baseY: 3.55,
+                    color: 0xf97316, scale: 0.88, maxDist: 110
+                });
             });
         }
         this.seedMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
-        if (typeof HeraldSeedLifecycle !== 'undefined') this.seedMesh.position.set(HeraldSeedLifecycle.seedNode.x, 1.2, HeraldSeedLifecycle.seedNode.z);
+        if (typeof HeraldSeedLifecycle !== 'undefined') {
+            this.seedMesh.position.set(HeraldSeedLifecycle.seedNode.x, 1.2, HeraldSeedLifecycle.seedNode.z);
+            this.registerPoiMarker({
+                name: 'poi_luminous_seed',
+                kind: 'SEED',
+                ref: HeraldSeedLifecycle.seedNode,
+                x: HeraldSeedLifecycle.seedNode.x, z: HeraldSeedLifecycle.seedNode.z, baseY: 2.55,
+                color: 0x4ade80, scale: 1.0, maxDist: 140
+            });
+        }
         if (this.procLoader) {
             this.entropyShadeMesh = this.procLoader.instantiate('entropy_shade_unit', { lod: 'HERO' });
             this.entropyShadeMesh.scale.setScalar(0.56);
@@ -391,21 +716,47 @@ const World3D = {
             });
         }
         this.floraMeshes = {};
+        if (typeof OrphicHydrology !== 'undefined' && OrphicHydrology.greatLakeSink && typeof EnvMasterShaders !== 'undefined') {
+            const sink = OrphicHydrology.greatLakeSink;
+            const bogMat = EnvMasterShaders.createBlackwaterBogMaterial(THREE, { shoreRadius: sink.radius || 120 });
+            if (bogMat) {
+                const lakeMesh = new THREE.Mesh(new THREE.CircleGeometry(sink.radius || 120, 48), bogMat);
+                lakeMesh.rotation.x = -Math.PI * 0.5;
+                lakeMesh.position.set(sink.x || 0, -0.35, sink.z || 0);
+                this.scene.add(lakeMesh);
+                this.blackwaterLakeMesh = lakeMesh;
+            }
+        }
         if (typeof FloraSystem !== 'undefined') {
             FloraSystem.nodes.forEach(fn => {
                 const fm = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshPhongMaterial({ color: fn.color || 0x4ade80, emissive: fn.color || 0x4ade80, emissiveIntensity: 0.25 }));
                 fm.position.set(fn.x, 0.9, fn.z);
                 this.scene.add(fm);
                 this.floraMeshes[fn.id] = fm;
+                this.registerPoiMarker({
+                    name: `poi_flora_${fn.id}`,
+                    kind: 'FLORA',
+                    ref: fn,
+                    x: fn.x, z: fn.z, baseY: 2.25,
+                    color: fn.color || 0x34d399, scale: 0.68, maxDist: 70
+                });
             });
         }
-
-        window.addEventListener('resize', () => {
-            if (!this.camera || !this.renderer) return;
-            this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
-            this.camera.updateProjectionMatrix();
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
+        [SANCTUARIES.epitaph, SANCTUARIES.aegis_rest, SANCTUARIES.beacon_city].forEach(sanc => {
+            if (!sanc) return;
+            this.registerPoiMarker({
+                name: `poi_sanctuary_${sanc.id}`,
+                kind: 'SANCTUARY',
+                ref: sanc,
+                x: sanc.x, z: sanc.z, baseY: 12.2,
+                color: 0xfde68a, scale: 1.35, maxDist: 160
+            });
         });
+
+        // Resize listener handled cleanly by Viewport3DCore
+        if (typeof AssetRegistry !== 'undefined') {
+            this.hydrateAllRegistrySlots?.().catch(() => {});
+        }
     },
 
     makeLandmark(x, z, hex, h, kind) {
@@ -420,78 +771,225 @@ const World3D = {
         if (!this.shiftGroup || typeof THREE === 'undefined') return;
         while (this.shiftGroup.children.length) this.shiftGroup.remove(this.shiftGroup.children[0]);
         const seed = GameState.shiftCount * 97 + 13;
-        let treeGeom = null;
-        let treeMat = null;
-        if (this.procLoader) {
+        const maxTrees = 900;
+        const cx = Math.round(GameState.x / 400) * 400;
+        const cz = Math.round(GameState.z / 400) * 400;
+        const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
+        this._lastFloraBiome = biomeNow;
+        const dummy = new THREE.Object3D();
+
+        if (biomeNow === 'ENDLESS_DUNES' && typeof ProceduralForestSystem !== 'undefined') {
+            const pMats = ProceduralForestSystem.createBiomePropMaterials(THREE);
+            const rockGeo = new THREE.DodecahedronGeometry(1.1, 0);
+            rockGeo.scale(1.45, 0.65, 1.15);
+            const rockInst = new THREE.InstancedMesh(rockGeo, pMats.desertRockMat, 180);
+            const humpGeo = new THREE.SphereGeometry(0.85, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.5);
+            humpGeo.scale(1.4, 0.45, 1.1);
+            const humpInst = new THREE.InstancedMesh(humpGeo, pMats.desertSandMat, 260);
+            let rPlaced = 0, hPlaced = 0;
+            for (let i = 0; i < 440; i++) {
+                const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
+                const r = 18 + Math.sqrt((i + 1) / 440) * 800;
+                const tx = cx + Math.cos(a) * r, tz = cz + Math.sin(a) * r;
+                if (this.isPointInSettlementPlaza && this.isPointInSettlementPlaza(tx, tz)) continue;
+                const ty = this.sampleGroundHeight ? this.sampleGroundHeight(tx, tz) : 0;
+                const s = 0.7 + ((i * 23) % 10) * 0.14;
+                dummy.position.set(tx - cx, ty - 0.04, tz - cz);
+                dummy.scale.set(s, s * 0.85, s);
+                dummy.rotation.set(((i % 5) - 2) * 0.08, i * 0.9, ((i % 3) - 1) * 0.08);
+                dummy.updateMatrix();
+                if (i % 5 < 2 && rPlaced < 180) rockInst.setMatrixAt(rPlaced++, dummy.matrix);
+                else if (hPlaced < 260) humpInst.setMatrixAt(hPlaced++, dummy.matrix);
+            }
+            rockInst.count = rPlaced; rockInst.position.set(cx, 0, cz); rockInst.instanceMatrix.needsUpdate = true; rockInst.computeBoundingSphere();
+            humpInst.count = hPlaced; humpInst.position.set(cx, 0, cz); humpInst.instanceMatrix.needsUpdate = true; humpInst.computeBoundingSphere();
+            this.shiftGroup.add(rockInst, humpInst);
+            this._floraChunkOrigin = { x: cx, z: cz };
+            return;
+        }
+
+        if (biomeNow === 'MOUNTAIN_RING' && typeof ProceduralForestSystem !== 'undefined') {
+            const pMats = ProceduralForestSystem.createBiomePropMaterials(THREE);
+            const cragGeo = new THREE.ConeGeometry(2.6, 5.4, 7, 2);
+            cragGeo.translate(0, 1.8, 0);
+            const cragInst = new THREE.InstancedMesh(cragGeo, pMats.alpineCragMat, 220);
+            const bldGeo = new THREE.DodecahedronGeometry(0.45, 0);
+            bldGeo.scale(1.35, 0.6, 1.15);
+            const bldInst = new THREE.InstancedMesh(bldGeo, pMats.alpineCragMat, 340);
+            let cPlaced = 0, bPlaced = 0;
+            for (let i = 0; i < 600; i++) {
+                const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
+                const r = 24 + Math.sqrt((i + 1) / 600) * 950;
+                const tx = cx + Math.cos(a) * r, tz = cz + Math.sin(a) * r;
+                if (this.isPointInSettlementPlaza && this.isPointInSettlementPlaza(tx, tz)) continue;
+                if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
+                const ty = this.sampleGroundHeight ? this.sampleGroundHeight(tx, tz) : 0;
+                const s = 0.75 + ((i * 17) % 10) * 0.14;
+                dummy.position.set(tx - cx, ty - 0.1, tz - cz);
+                dummy.scale.set(s, s * (0.8 + (i % 4) * 0.18), s);
+                dummy.rotation.set(((i % 5) - 2) * 0.06, i * 0.85, ((i % 3) - 1) * 0.06);
+                dummy.updateMatrix();
+                if (i % 3 === 0 && cPlaced < 220) cragInst.setMatrixAt(cPlaced++, dummy.matrix);
+                else if (bPlaced < 340) bldInst.setMatrixAt(bPlaced++, dummy.matrix);
+            }
+            cragInst.count = cPlaced; cragInst.position.set(cx, 0, cz); cragInst.instanceMatrix.needsUpdate = true; cragInst.computeBoundingSphere();
+            bldInst.count = bPlaced; bldInst.position.set(cx, 0, cz); bldInst.instanceMatrix.needsUpdate = true; bldInst.computeBoundingSphere();
+            this.shiftGroup.add(cragInst, bldInst);
+            this._floraChunkOrigin = { x: cx, z: cz };
+            return;
+        }
+
+        let trunkGeo = null, trunkMat = null, canopyGeo = null, canopyMat = null;
+        if (typeof ProceduralForestSystem !== 'undefined') {
+            const mats = ProceduralForestSystem.createRedwoodMaterials(THREE);
+            trunkGeo = ProceduralForestSystem.createFlutedTrunkGeometry(THREE, 0.72, 0.34, 16, 7, seed);
+            canopyGeo = ProceduralForestSystem.createRedwoodCanopyGeometry(THREE, 16);
+            trunkMat = mats?.barkMat || null;
+            canopyMat = mats?.needleMat || null;
+            if (canopyMat && typeof EnvMasterShaders !== 'undefined' && !canopyMat.userData?.hierarchicalWind) {
+                EnvMasterShaders.injectHierarchicalWindAndBend(canopyMat, { maxHeight: 16.0, swayAmp: 0.14, branchAmp: 0.05, bendStrength: 0.45 });
+            }
+        }
+        if (!trunkGeo && this.procLoader) {
             const oak = this.procLoader.instantiate('gnarled_dead_oak', { lod: 'LOW' });
             const oakMesh = oak.children.find(ch => ch.isMesh);
             if (oakMesh) {
-                treeGeom = oakMesh.geometry;
-                treeMat = oakMesh.material;
+                trunkGeo = oakMesh.geometry;
+                trunkMat = oakMesh.material;
             }
         }
-        if (!treeGeom) {
-            treeGeom = new THREE.ConeGeometry(2.6, 10.5, 5);
-            treeGeom.translate(0, 5.25, 0);
-            treeMat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
+        if (!trunkGeo) {
+            trunkGeo = new THREE.ConeGeometry(2.6, 10.5, 5);
+            trunkGeo.translate(0, 5.25, 0);
+            trunkMat = new THREE.MeshLambertMaterial({ color: 0x163024, flatShading: true });
         }
-        const maxTrees = 900;
-        const inst = new THREE.InstancedMesh(treeGeom, treeMat, maxTrees);
-        const dummy = new THREE.Object3D();
-        const cx = Math.round(GameState.x / 400) * 400;
-        const cz = Math.round(GameState.z / 400) * 400;
+
+        const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, maxTrees);
+        trunkInst.castShadow = true;
+        trunkInst.receiveShadow = true;
+        const canopyInst = (canopyGeo && canopyMat) ? new THREE.InstancedMesh(canopyGeo, canopyMat, maxTrees) : null;
+        if (canopyInst) {
+            canopyInst.castShadow = true;
+            canopyInst.receiveShadow = true;
+        }
+
         let placed = 0;
-        for (let i = 0; i < 1600 && placed < maxTrees; i++) {
+        for (let i = 0; i < 1800 && placed < maxTrees; i++) {
             const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
-            const r = 45 + Math.sqrt((i + 1) / 1600) * 1400;
+            const r = 34 + Math.sqrt((i + 1) / 1800) * 1400;
             const tx = cx + Math.cos(a) * r;
             const tz = cz + Math.sin(a) * r;
             if (Math.hypot(tx, tz) > WORLD_SCALE.FOREST_RADIUS) continue;
+            if (this.isPointInSettlementPlaza && this.isPointInSettlementPlaza(tx, tz)) continue;
             if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
-            const s = 0.75 + ((i * 19) % 10) * 0.08;
-            dummy.position.set(tx - cx, 0, tz - cz);
+            const ty = this.sampleGroundHeight ? this.sampleGroundHeight(tx, tz) - 0.12 : 0;
+            const s = 0.72 + ((i * 19) % 10) * 0.08;
+            dummy.position.set(tx - cx, ty, tz - cz);
             dummy.scale.set(s, s, s);
             dummy.rotation.y = i * 0.7;
             dummy.updateMatrix();
-            inst.setMatrixAt(placed++, dummy.matrix);
+            trunkInst.setMatrixAt(placed, dummy.matrix);
+            if (canopyInst) canopyInst.setMatrixAt(placed, dummy.matrix);
+            placed++;
         }
-        inst.count = placed;
-        inst.position.set(cx, 0, cz);
-        inst.instanceMatrix.needsUpdate = true;
-        inst.computeBoundingSphere();
-        this.shiftGroup.add(inst);
+        trunkInst.count = placed;
+        trunkInst.position.set(cx, 0, cz);
+        trunkInst.instanceMatrix.needsUpdate = true;
+        trunkInst.computeBoundingSphere();
+        this.shiftGroup.add(trunkInst);
+        if (canopyInst) {
+            canopyInst.count = placed;
+            canopyInst.position.set(cx, 0, cz);
+            canopyInst.instanceMatrix.needsUpdate = true;
+            canopyInst.computeBoundingSphere();
+            this.shiftGroup.add(canopyInst);
+        }
         this._floraChunkOrigin = { x: cx, z: cz };
     },
 
-    updateCameraAndScene(t) {
+    triggerPlayerAttack() {
+        if (this.playerKinematics) this.playerKinematics.triggerAction();
+    },
+
+    applyPlayerLimbDamage(limbId, dmgAmount) {
+        if (!limbId || !GameState.limbs) return { severed: false };
+        const prev = GameState.limbs[limbId] ?? 100;
+        const next = Math.max(-100, prev - Math.abs(dmgAmount));
+        GameState.limbs[limbId] = next;
+        let res = { severed: false, limbId };
+        if (this.playerKinematics && typeof this.playerKinematics.damageLimb === 'function') {
+            res = this.playerKinematics.damageLimb(limbId, Math.abs(dmgAmount));
+            const mob = this.playerKinematics.getMobility();
+            GameState.bleedingLimbs = Math.round(mob.bleedingTotal);
+        } else if (prev > -100 && next <= -100) {
+            res.severed = true;
+        }
+        return res;
+    },
+
+    updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
-        this.playerMesh.position.set(GameState.x, 0, GameState.z);
+        const groundY = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        this.playerMesh.position.set(GameState.x, groundY, GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.seekerRing.visible = GameState.camMode === 'ISO';
-        if (this.playerRig?.userData?.bones) {
-            const b = this.playerRig.userData.bones;
-            const swing = GameState._moving ? Math.sin(t * 10) * 0.55 : Math.sin(t * 1.5) * 0.04;
-            const legL = b.thigh_L || b.upperLeg_L;
-            const legR = b.thigh_R || b.upperLeg_R;
-            if (legL) legL.rotation.x = swing;
-            if (legR) legR.rotation.x = -swing;
-            if (b.upperArm_L) b.upperArm_L.rotation.x = -swing * 0.7;
-            if (b.upperArm_R) b.upperArm_R.rotation.x = swing * 0.7;
+        if (this.playerKinematics && !this.customBindings?.seeker_player) {
+            this.playerKinematics.stepFromExternal(dt, {
+                x: GameState.x,
+                z: GameState.z,
+                yaw: GameState.heading,
+                isRunning: Boolean(GameState._sprinting),
+                isCrouched: Boolean(GameState._crouched)
+            });
+        } else if (this.playerRig?.userData?.bones) {
+            if (typeof animateWithClipOrChassis === 'function') {
+                animateWithClipOrChassis(this.playerRig.userData.bones, null, GameState._moving ? 'WALK' : 'IDLE', t, 'HUMANOID');
+            } else {
+                const b = this.playerRig.userData.bones;
+                const swing = GameState._moving ? Math.sin(t * 10) * 0.55 : Math.sin(t * 1.5) * 0.04;
+                const legL = b.thigh_L || b.upperLeg_L, legR = b.thigh_R || b.upperLeg_R;
+                if (legL) legL.rotation.x = swing;
+                if (legR) legR.rotation.x = -swing;
+            }
         }
         if (typeof updateLeadOutlinesVisibility === 'function' && this.camera) {
-            updateLeadOutlinesVisibility(this.scene, this.camera.position, 25.0);
+            const cPos = this.camera.position;
+            const prevCam = this._lastOutlineCam;
+            if (!prevCam || Math.hypot(cPos.x - prevCam.x, cPos.z - prevCam.z) > 2.5 || (t - (this._lastOutlineT || 0)) > 0.16) {
+                updateLeadOutlinesVisibility(this.scene, cPos, 25.0);
+                this._lastOutlineCam = { x: cPos.x, z: cPos.z };
+                this._lastOutlineT = t;
+            }
         }
 
         const snapX = Math.round(GameState.x / 20) * 20;
         const snapZ = Math.round(GameState.z / 20) * 20;
-        if (this.dunesPlane) this.dunesPlane.position.set(snapX, -0.15, snapZ);
+        const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
+        if (this.dunesPlane) this.dunesPlane.position.set(snapX, biomeNow === 'ENDLESS_DUNES' ? -3.4 : -0.15, snapZ);
         if (this.groundPlane) {
-            this.groundPlane.position.set(snapX, 0, snapZ);
-            const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
-            this.groundPlane.material.color.setHex(biomeNow === 'ENDLESS_DUNES' ? 0x5c4d32 : (biomeNow === 'MOUNTAIN_RING' ? 0x292d38 : 0x111720));
+            this.groundPlane.position.set(snapX, biomeNow === 'DARK_FOREST' ? -0.02 : -2.6, snapZ);
+            this.groundPlane.material.color.setHex(biomeNow === 'ENDLESS_DUNES' ? 0xd4b57b : (biomeNow === 'MOUNTAIN_RING' ? 0x8c97ab : 0xffffff));
+        }
+        if (this.forestDetailFloor && this.updateForestDetailFloor) {
+            this.forestDetailFloor.visible = true;
+            if (!this._lastDetailSnap || this._lastDetailSnap.x !== snapX || this._lastDetailSnap.z !== snapZ || this._lastDetailSnap.biome !== biomeNow) {
+                this.updateForestDetailFloor(snapX, snapZ, biomeNow);
+                this._lastDetailSnap = { x: snapX, z: snapZ, biome: biomeNow };
+            }
+        }
+        if (this.grassField?.uniforms) {
+            this.grassField.uniforms.uTime.value = t;
+            this.grassField.mesh.visible = true;
+            if (this._grassOrigin && (this._lastGrassBiome !== biomeNow || Math.hypot(GameState.x - this._grassOrigin.x, GameState.z - this._grassOrigin.z) > 28)) {
+                const gx = Math.round(GameState.x / 20) * 20;
+                const gz = Math.round(GameState.z / 20) * 20;
+                this.grassField.populateChunk(gx, gz, (wx, wz) => this.sampleGroundHeight(wx, wz), this._isBlockedGrass, biomeNow);
+                this._grassOrigin = { x: gx, z: gz };
+                this._lastGrassBiome = biomeNow;
+            }
         }
         if (this.gridHelper) this.gridHelper.position.set(snapX, 0.012, snapZ);
-        if (this._floraChunkOrigin && Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650) {
+        if (this._floraChunkOrigin && (this._lastFloraBiome !== biomeNow || Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650)) {
             this.rebuildShiftFlora();
         }
 
@@ -515,20 +1013,30 @@ const World3D = {
             WorldNodesSystem.actors.forEach((a, idx) => {
                 const m = this.actorMeshes[a.id];
                 if (!m) return;
+                const dP = Math.hypot(a.x - GameState.x, a.z - GameState.z);
                 if (a.carriedBy === 'player') {
+                    m.visible = true;
                     m.position.set(GameState.x + 0.35, 1.05, GameState.z);
                     m.rotation.z = Math.PI * 0.5;
+                } else if (a.containedIn || dP > 260) {
+                    m.visible = false;
                 } else if (a.isKO || a.bound) {
+                    m.visible = true;
                     m.position.set(a.x, 0.25, a.z);
                     m.rotation.z = Math.PI * 0.5;
                 } else {
-                    m.position.set(a.x, m.userData?.baseY ?? 0.68, a.z);
+                    m.visible = true;
+                    const gy = this.sampleGroundHeight ? this.sampleGroundHeight(a.x, a.z) : 0;
+                    m.position.set(a.x, gy + (m.userData?.baseY ?? 0), a.z);
                     m.rotation.z = 0;
+                    if (typeof a.heading === 'number') m.rotation.y = a.heading;
                     const nb = m.userData?.bones;
-                    if (nb) {
-                        const sw = Math.sin(t * 4.5 + idx) * 0.18;
+                    if (nb && dP < 85) {
+                        const sw = a.isMoving ? Math.sin(t * 7.5 + idx) * 0.34 : 0;
                         if (nb.thigh_L?.rotation) nb.thigh_L.rotation.x = sw;
                         if (nb.thigh_R?.rotation) nb.thigh_R.rotation.x = -sw;
+                        if (nb.upperArm_L?.rotation) nb.upperArm_L.rotation.x = -sw * 0.7;
+                        if (nb.upperArm_R?.rotation) nb.upperArm_R.rotation.x = sw * 0.7;
                     }
                 }
             });
@@ -552,6 +1060,26 @@ const World3D = {
             const bgHex = flash ? 0xe2e8f0 : (RelativityTimeSystem.inTimeDilation ? 0x1e293b : 0x090b12);
             this.scene.background.setHex(bgHex);
             this.scene.fog.color.setHex(bgHex);
+        }
+        if (typeof EnvMasterShaders !== 'undefined') {
+            EnvMasterShaders.updateFrameUniforms(THREE, {
+                time: t,
+                playerPos: { x: GameState.x, y: 0, z: GameState.z },
+                shiftFactor: (typeof RelativityTimeSystem !== 'undefined' && RelativityTimeSystem.visualShiftFlashTimer > 0) ? 1.0 : 0.0
+            });
+        }
+        if (typeof ProceduralSurfaceManager !== 'undefined') {
+            const uSyncOpts = {
+                camera: this.camera,
+                sunLight: this.sunLight,
+                lanternPos: { x: GameState.x, y: 2.2, z: GameState.z },
+                fogColor: this.scene?.fog?.color,
+                fogDensity: this.scene?.fog?.density
+            };
+            if (this.villageCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.villageCobbleMat, uSyncOpts);
+            if (this.sidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.sidewalkMat, uSyncOpts);
+            if (this.highwayCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwayCobbleMat, uSyncOpts);
+            if (this.highwaySidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwaySidewalkMat, uSyncOpts);
         }
         if (this.shiftWaveRing && typeof ShiftWaveSystem !== 'undefined') {
             this.shiftWaveRing.visible = ShiftWaveSystem.active;
@@ -577,11 +1105,12 @@ const World3D = {
                 const m = this.threatMeshes[th.id];
                 if (!m) return;
                 m.visible = th.active && !th.isKO;
+                if (!m.visible) return;
                 const jitter = Math.sin(t * 9.5 + idx) * 0.06;
                 m.position.set(th.x + jitter, 0.14 + Math.sin(t * 5 + idx) * 0.08, th.z);
                 m.rotation.y = Math.atan2(GameState.x - th.x, GameState.z - th.z);
                 const tb = m.userData?.bones;
-                if (tb) {
+                if (tb && Math.abs(th.x - GameState.x) < 70 && Math.abs(th.z - GameState.z) < 70) {
                     const sw = Math.sin(t * 8 + idx) * 0.35;
                     if (tb.thigh_L?.rotation) tb.thigh_L.rotation.x = sw;
                     if (tb.thigh_R?.rotation) tb.thigh_R.rotation.x = -sw;
@@ -593,12 +1122,61 @@ const World3D = {
                 const fm = this.floraMeshes[fn.id];
                 if (!fm) return;
                 fm.visible = !fn.harvested;
-                fm.position.set(fn.x, 0.9, fn.z);
-                fm.rotation.y = t * 1.1;
+                if (fm.visible && Math.abs(fn.x - GameState.x) < 90 && Math.abs(fn.z - GameState.z) < 90) {
+                    fm.position.set(fn.x, 0.9, fn.z);
+                    fm.rotation.y = t * 1.1;
+                }
             });
         }
+        if (this.poiMarkers && this.poiMarkers.length) {
+            const focusBoost = GameState.focusActive ? 1.32 : 1.0;
+            const rangeMult = GameState.focusActive ? 1.65 : 1.0;
+            for (let i = 0; i < this.poiMarkers.length; i++) {
+                const pm = this.poiMarkers[i];
+                let wx = pm.x, wz = pm.z, wy = pm.baseY, vis = true;
+                if (pm.kind === 'FLORA' && pm.ref) {
+                    vis = !pm.ref.harvested;
+                } else if (pm.kind === 'SEED' && typeof HeraldSeedLifecycle !== 'undefined') {
+                    if (HeraldSeedLifecycle.carryingSeed) {
+                        wx = SANCTUARIES.world_tree.x;
+                        wz = SANCTUARIES.world_tree.z;
+                        wy = 16.5;
+                    } else if (HeraldSeedLifecycle.seedNode.pickedUp || HeraldSeedLifecycle.seedNode.planted) {
+                        vis = false;
+                    }
+                } else if (pm.kind === 'CAGE' && pm.ref) {
+                    const hasPrisoner = pm.ref.prisoners && pm.ref.prisoners.length > 0;
+                    pm.mesh.userData?.coreMat?.color?.setHex?.(hasPrisoner ? 0xf97316 : 0x94a3b8);
+                } else if (pm.kind === 'ACTOR_KEY' && pm.ref) {
+                    wx = pm.ref.x; wz = pm.ref.z;
+                    vis = !pm.ref.containedIn && pm.ref.carriedBy !== 'player';
+                }
+                const maxD = pm.maxDist * rangeMult;
+                if (vis && (Math.abs(wx - GameState.x) > maxD || Math.abs(wz - GameState.z) > maxD)) {
+                    vis = false;
+                }
+                pm.mesh.visible = vis;
+                if (!vis) continue;
+                const bob = Math.sin(t * 3.4 + pm.phase) * 0.18;
+                pm.mesh.position.set(wx, wy + bob, wz);
+                pm.mesh.rotation.y = t * 1.8 + pm.phase;
+                const sc = (pm.mesh.userData?.baseScale || 1.0) * focusBoost;
+                pm.mesh.scale.setScalar(sc);
+                if (pm.mesh.userData?.haloMat) {
+                    pm.mesh.userData.haloMat.opacity = GameState.focusActive ? 0.62 : (0.24 + 0.12 * Math.sin(t * 4 + pm.phase));
+                }
+            }
+        }
 
-        if (GameState.camMode === 'ISO') {
+        if (typeof CameraRig3D !== 'undefined') {
+            CameraRig3D.applyFollowCamera(this.camera, {
+                mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
+                targetX: GameState.x,
+                targetY: 0,
+                targetZ: GameState.z,
+                heading: GameState.heading
+            });
+        } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
             this.camera.position.set(GameState.x + 22, 24, GameState.z + 22);
             this.camera.lookAt(GameState.x, 0.7, GameState.z);
@@ -624,6 +1202,15 @@ const World3D = {
         const applyGltf = (gltf) => {
             const ov = resolved.override || {};
             const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
+            if (slotId === 'seeker_player' && this.playerKinematics?.attachGlbModel && gltf?.scene) {
+                if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
+                if (tint || (ov.titanStage && ov.titanStage > 1)) {
+                    RigController.applyBloodlineTintAndTitanGlow?.(gltf.scene, tint, ov.titanStage || 1);
+                }
+                const map = this.playerKinematics.attachGlbModel(gltf, ov);
+                this.customBindings[slotId] = { root: this.playerKinematics.state.glbTarget?.root || gltf.scene, map, retargeted: true };
+                return;
+            }
             const bound = RigController.bindMeshyGlb(THREE, gltf, {
                 chassis: ov.chassis || resolved.slot.chassis,
                 scale: ov.scale || resolved.slot.defaultScale || 1.0,
@@ -637,7 +1224,14 @@ const World3D = {
                 this.customBindings[slotId].tomoSlices = TomographicLayer2GpuSlicer.captureDynamicSlices(bound.root, this.renderer, 16, 64);
             }
             if (slotId === 'seeker_player' && this.playerMesh) {
-                while (this.playerMesh.children.length > 1) this.playerMesh.remove(this.playerMesh.children[0]);
+                if (this.playerKinematics?.rig) {
+                    const kr = this.playerKinematics.rig;
+                    kr.root.visible = false;
+                    kr.twoHandWeaponRoot.visible = false;
+                    kr.oneHandWeaponRoot.visible = false;
+                    kr.offHandRoot.visible = false;
+                }
+                while (this.playerMesh.children.length > 2) this.playerMesh.remove(this.playerMesh.children[0]);
                 this.playerMesh.add(bound.root);
             } else {
                 bound.root.position.set(GameState.x + 8, 0, GameState.z - 8);

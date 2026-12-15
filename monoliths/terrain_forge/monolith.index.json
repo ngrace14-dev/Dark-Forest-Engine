@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "asset_pipeline (exports terrain .GLB + manifest for dark_forest_64)",
-  "stateSignature": "23c70430920d69cf",
+  "stateSignature": "2ca0bf2198d9947f",
   "exportPath": "monoliths/exports/terrain_forge.html",
-  "totalExportLines": 96577,
+  "totalExportLines": 99116,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -20,19 +20,19 @@
     {
       "file": "node_modules/three/",
       "summary": "Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)",
-      "sourceLines": 12741,
+      "sourceLines": 12742,
       "exportLineRange": [
         81098,
-        93838
+        93839
       ]
     },
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 1547,
+      "sourceLines": 4085,
       "exportLineRange": [
-        93840,
-        95386
+        93841,
+        97925
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "DF64 PaletteManager, 8 Aethelgard Biome Presets, Prop/Spawn Catalogs, 2D FBM noise & forgeState",
       "sourceLines": 89,
       "exportLineRange": [
-        95388,
-        95477
+        97927,
+        98016
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Three.js viewport, 480x270 N64 Bayer dither post-pass, 2.0u Seeker reference & 64x64 NearestFilter painter",
       "sourceLines": 140,
       "exportLineRange": [
-        95479,
-        95619
+        98018,
+        98158
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Non-indexed flat-shaded heightfield + tabletop skirt rim, water plane & low-poly N64 prop/spawn builders",
       "sourceLines": 321,
       "exportLineRange": [
-        95621,
-        95942
+        98160,
+        98481
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Live 3D raycast sculpt brushes, graded RAMP/ROAD carve, Undo/Redo & Image/Heightmap->3D reconstruction",
       "sourceLines": 278,
       "exportLineRange": [
-        95944,
-        96222
+        98483,
+        98761
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "External .GLB inspector/auto-fixer, binary .GLB export, heightmap/atlas PNG, Manifest JSON & Blender .PY",
       "sourceLines": 140,
       "exportLineRange": [
-        96224,
-        96364
+        98763,
+        98903
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "UI event wiring, Capital 8-Bit Blueprint quick-stamp & 60fps N64 render loop",
       "sourceLines": 207,
       "exportLineRange": [
-        96366,
-        96573
+        98905,
+        99112
       ]
     }
   ]

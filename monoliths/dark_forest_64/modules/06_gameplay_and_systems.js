@@ -38,48 +38,30 @@ function initPlayerMeshes() {
 }
 
 const keys = {}, tapped = {};
-let pointerDragging = false, lastMouseX = 0;
-
-window.addEventListener('keydown', (e) => {
-    if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-    if (!keys[e.code]) tapped[e.code] = true;
-    keys[e.code] = true;
-    if (state.started) sfx.init();
-});
-window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-
-renderer.domElement.addEventListener('mousedown', (e) => {
-    if (!state.started || isOverlayBlocking()) return;
-    sfx.init();
-    if (e.button === 0) tapped['AttackPrimary'] = true;
-    else if (e.button === 2) tapped['AttackRanged'] = true;
-    else if (e.button === 1) { pointerDragging = true; lastMouseX = e.clientX; }
-});
-window.addEventListener('mouseup', () => { pointerDragging = false; });
-window.addEventListener('mousemove', (e) => {
-    if (pointerDragging || (state.camMode === 1 && keys['ShiftLeft'] === false && e.buttons === 4)) {
-        state.camYawOffset -= (e.clientX - lastMouseX) * 0.006;
-        lastMouseX = e.clientX;
-    }
-});
-window.addEventListener('wheel', (e) => {
-    state.camZoom = Math.max(0.65, Math.min(1.45, state.camZoom + e.deltaY * 0.0006));
-}, { passive: true });
-
-document.querySelectorAll('[data-hold]').forEach(btn => {
-    const code = btn.getAttribute('data-hold');
-    btn.addEventListener('touchstart', (e) => { e.preventDefault(); sfx.init(); keys[code] = true; }, { passive: false });
-    btn.addEventListener('touchend', () => { keys[code] = false; });
-});
-document.querySelectorAll('[data-tap]').forEach(btn => {
-    const code = btn.getAttribute('data-tap');
-    btn.addEventListener('touchstart', (e) => {
-        e.preventDefault(); sfx.init();
-        if (code === 'KeyJ') tapped['AttackPrimary'] = true;
-        else if (code === 'KeyK') tapped['AttackRanged'] = true;
-        else tapped[code] = true;
-    }, { passive: false });
-});
+const df64Input = (typeof createInputManager === 'function')
+    ? createInputManager({
+        keysTarget: keys,
+        pressedTarget: tapped,
+        pointerTarget: renderer.domElement,
+        isBlocked: () => !state.started || isOverlayBlocking(),
+        onFirstInput: () => { if (state.started) sfx.init(); },
+        mapTapCode: (code) => (code === 'KeyJ' ? 'AttackPrimary' : (code === 'KeyK' ? 'AttackRanged' : code)),
+        onPointerDown: (e, ptr) => {
+            if (e.button === 0) tapped['AttackPrimary'] = true;
+            else if (e.button === 2) tapped['AttackRanged'] = true;
+            else if (e.button === 1) { ptr.dragging = true; ptr.lastX = e.clientX; }
+        },
+        onPointerMove: (e, ptr) => {
+            if (ptr.dragging || (state.camMode === 1 && keys['ShiftLeft'] === false && e.buttons === 4)) {
+                state.camYawOffset -= (e.clientX - ptr.lastX) * 0.006;
+                ptr.lastX = e.clientX;
+            }
+        },
+        onWheel: (e) => {
+            state.camZoom = Math.max(0.65, Math.min(1.45, state.camZoom + e.deltaY * 0.0006));
+        }
+    }).attachWindowListeners()
+    : null;
 
 document.getElementById('btnStartGame').addEventListener('click', () => {
     sfx.init(); state.started = true;

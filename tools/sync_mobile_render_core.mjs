@@ -1,0 +1,24 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const files = [
+    'core/asset_registry.js',
+    'render_core/index.js',
+    'render_core/env_master_shaders.js',
+    'render_core/kinematics/presets.js',
+    'render_core/kinematics/glb_retargeter.js',
+    'render_core/kinematics/studio_rig_builder.js',
+    'render_core/kinematics/bridge.js',
+    'render_core/kinematics/index.js',
+    'render_core/kinematics/solver.js',
+    'render_core/kinematics/maneuvers.js',
+    'render_core/kinematics/damage.js'
+];
+
+for (const rel of files) {
+    const src = path.resolve('src', rel);
+    const dst = path.resolve('ledger-mobile/src', rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(src, dst);
+}
+console.log(`Synced ${files.length} render_core/asset files -> ledger-mobile/src/`);

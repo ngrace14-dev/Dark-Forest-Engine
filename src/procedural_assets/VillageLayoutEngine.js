@@ -3,7 +3,8 @@ import { mulberry32 } from './PrimitiveFactory.js';
 
 export const LayoutMode = Object.freeze({
     GRID: 'GRID',
-    ORGANIC: 'ORGANIC'
+    ORGANIC: 'ORGANIC',
+    CYRODIIL: 'CYRODIIL'
 });
 
 /**
@@ -235,16 +236,13 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
     });
     index.insert(new OBB2D(0, 0, 0, 1, plazaR * 0.45, plazaR * 0.45, 'plaza_anchor'));
 
-    // Perimeter Wall Polygon (Octagonal / Rectilinear-Cardinals)
-    const sides = config.mode === LayoutMode.GRID ? 4 : 8;
-    const gateAngles = config.mode === LayoutMode.GRID
-        ? [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5]
-        : [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
+    // Perimeter Wall Polygon (Cyrodiil Circular 12/8-gon, Octagonal, or Rectilinear)
+    const sides = config.mode === LayoutMode.CYRODIIL ? (R >= 140 ? 12 : 8) : (config.mode === LayoutMode.GRID ? 4 : 8);
     const gatePositions = [];
 
     const verts = [];
     for (let i = 0; i < sides; i++) {
-        const ang = (i / sides) * Math.PI * 2 + (sides === 4 ? Math.PI * 0.25 : Math.PI / 8);
+        const ang = (i / sides) * Math.PI * 2 + (sides === 4 ? Math.PI * 0.25 : Math.PI / sides);
         const rad = sides === 4 ? R * 1.32 : R;
         verts.push({ x: Math.cos(ang) * rad, z: Math.sin(ang) * rad });
     }
@@ -282,7 +280,7 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
             const t = s / count;
             const wx = a.x + dx * t;
             const wz = a.z + dz * t;
-            const isGate = (s === midIdx) && (sides === 4 || i % 2 === 0);
+            const isGate = (s === midIdx) && (sides === 4 || (sides === 12 ? (i % 3 === 0) : (i % 2 === 0)));
             if (isGate) {
                 buildings.push({
                     assetId: 'barbican_gatehouse',
@@ -662,6 +660,143 @@ function buildOrganicRibbonParcels(config, index, roads, perimeterInfo) {
 }
 
 
+/**
+ * LayoutMode.CYRODIIL (Oblivion Imperial City & County Towns):
+ * Builds a concentric radial-wheel road layout radiating from the Central Great Plaza
+ * (Obelisk / Chapel / Market Ring) out through Wedge Districts to circular/polygonal stone walls.
+ */
+function buildCyrodiilWheelAndParcels(config, index, perimeterInfo, river, buildings, rng) {
+    const R = perimeterInfo.perimeterRadius;
+    const plazaR = perimeterInfo.plazaRadius;
+    const roads = [];
+    const industryAnchors = [];
+
+    // 1. Optional River/Industry Anchors near Waterfront or Outer Ring
+    if (Array.isArray(config.industryAnchors) && config.industryAnchors.length > 0) {
+        const orgOut = buildOrganicGravityWellsAndRoads(config, index, perimeterInfo, river, buildings, rng);
+        industryAnchors.push(...orgOut.industryAnchors);
+        roads.push(...orgOut.roads);
+    }
+
+    // 2. Central Plaza Monument Ring & Braziers facing (0, 0)
+    const plazaCount = R >= 140 ? 6 : 4;
+    const plazaPool = config.plazaAssets || ['ruined_basilica_spire', 'defiled_stained_glass_archway', 'timber_apothecary', 'plague_infirmary'];
+    for (let i = 0; i < plazaCount; i++) {
+        const ang = (i / plazaCount) * Math.PI * 2 + Math.PI / plazaCount;
+        const dist = plazaR * 0.72;
+        const ax = Math.cos(ang) * dist;
+        const az = Math.sin(ang) * dist;
+        const fx = -Math.cos(ang);
+        const fz = -Math.sin(ang);
+        const assetId = plazaPool[i % plazaPool.length];
+        const fp = ASSET_FOOTPRINTS[assetId] || [5.4, 4.8];
+        const cand = new OBB2D(ax, az, fx, fz, fp[0] * 0.5 + 0.6, fp[1] * 0.5 + 0.6, 'industry_anchor');
+        if (!index.overlapsAny(cand, 0.04)) {
+            index.insert(cand);
+            buildings.push({
+                assetId,
+                zoneType: 'PLAZA',
+                x: ax,
+                z: az,
+                forwardNormal: { x: fx, z: fz },
+                width: fp[0],
+                depth: fp[1],
+                corruptionScalar: 0.0
+            });
+        }
+    }
+
+    // 3. Radial Cardinal / Imperial Wheel Spokes (Plaza -> Barbican Gates & Wall Sectors)
+    const spokeCount = R >= 140 ? 6 : 4;
+    const spokeW = R >= 140 ? 7.5 : 5.2;
+    for (let s = 0; s < spokeCount; s++) {
+        const ang = (s / spokeCount) * Math.PI * 2;
+        const rStart = plazaR * 0.65;
+        const rEnd = R - 4;
+        const pts = [
+            { x: Math.cos(ang) * rStart, z: Math.sin(ang) * rStart },
+            { x: Math.cos(ang) * rEnd, z: Math.sin(ang) * rEnd }
+        ];
+        roads.push({ type: 'AVENUE', width: spokeW, points: pts });
+        index.insertPolyline(pts, spokeW, 0.45, 'road');
+    }
+
+    // 4. Concentric Ring Boulevards dividing Wedge Districts
+    const ringStep = R >= 140 ? 20.5 : (R >= 95 ? 21 : 13.5);
+    const ringStart = plazaR + (R >= 95 ? 11 : 9);
+    const ringW = R >= 140 ? 5.2 : 4.2;
+    for (let rad = ringStart; rad <= R - 13; rad += ringStep) {
+        const segs = R >= 140 ? 30 : (R >= 95 ? 20 : 12);
+        const pts = [];
+        for (let k = 0; k <= segs; k++) {
+            const ang = (k / segs) * Math.PI * 2;
+            pts.push({ x: Math.cos(ang) * rad, z: Math.sin(ang) * rad });
+        }
+        roads.push({ type: 'RING_BOULEVARD', width: ringW, points: pts, ringRadius: rad });
+        index.insertPolyline(pts, ringW, 0.4, 'road');
+    }
+
+    // 5. March Street-Facing Wedge Parcels along every Concentric Ring & Spoke
+    const parcels = [];
+    const lotW = R >= 140 ? 5.1 : 5.4;
+    const lotD = R >= 140 ? 5.8 : 5.6;
+
+    for (const road of roads) {
+        const pts = road.points;
+        const roadHalf = road.width * 0.5;
+        for (const side of [-1, 1]) {
+            for (let seg = 0; seg < pts.length - 1; seg++) {
+                const a = pts[seg], b = pts[seg + 1];
+                const dx = b.x - a.x, dz = b.z - a.z;
+                const segLen = Math.hypot(dx, dz);
+                if (segLen < lotW * 0.65) continue;
+                const tx = dx / segLen, tz = dz / segLen;
+                const outX = -tz * side, outZ = tx * side;
+                const fx = -outX, fz = -outZ;
+
+                let dist = lotW * 0.5;
+                while (dist <= segLen - lotW * 0.35) {
+                    const rx = a.x + tx * dist;
+                    const rz = a.z + tz * dist;
+                    const cx = rx + outX * (roadHalf + lotD * 0.5 + 0.65);
+                    const cz = rz + outZ * (roadHalf + lotD * 0.5 + 0.65);
+
+                    const rCenter = Math.hypot(cx, cz);
+                    if (rCenter < plazaR * 0.85 || rCenter > R - 9.0) {
+                        dist += 1.4;
+                        continue;
+                    }
+
+                    const candOBB = new OBB2D(cx, cz, fx, fz, lotW * 0.48, lotD * 0.48, 'parcel');
+                    const hit = index.overlapsAny(candOBB, 0.04);
+                    if (hit) {
+                        dist += hit.tag === 'parcel' ? 1.2 : 1.8;
+                        continue;
+                    }
+
+                    index.insert(candOBB);
+                    const corruptionScalar = getCorruptionScalar(cx, cz, 0, 0, plazaR, R);
+                    const zoneType = rCenter < plazaR + 24
+                        ? 'CIVIC_CHANCERY'
+                        : (rCenter < R * 0.68 ? 'CIVIC_TOWN' : 'ROWHOUSE_RESIDENTIAL');
+
+                    parcels.push({
+                        center: { x: cx, z: cz },
+                        forwardNormal: { x: fx, z: fz },
+                        width: lotW,
+                        depth: lotD,
+                        zoneType,
+                        corruptionScalar
+                    });
+                    dist += lotW + 0.12;
+                }
+            }
+        }
+    }
+
+    return { industryAnchors, roads, parcels };
+}
+
 function pickBuildingForParcel(parcel, config, rng) {
     const z = parcel.zoneType;
     if (z === 'PLAZA') {
@@ -790,6 +925,11 @@ export const VillageLayoutEngine = {
             const gridOut = buildGridRoadsAndParcels(config, index, perimeterInfo);
             roads = gridOut.roads;
             parcels = gridOut.parcels;
+        } else if (mode === LayoutMode.CYRODIIL) {
+            const cyroOut = buildCyrodiilWheelAndParcels(config, index, perimeterInfo, river, buildings, rng);
+            industryAnchors = cyroOut.industryAnchors;
+            roads = cyroOut.roads;
+            parcels = cyroOut.parcels;
         } else {
             const orgOut = buildOrganicGravityWellsAndRoads(config, index, perimeterInfo, river, buildings, rng);
             industryAnchors = orgOut.industryAnchors;
@@ -982,6 +1122,77 @@ export const VillageLayoutEngine = {
             shadowInst.computeBoundingSphere();
             group.add(shadowInst);
             instancedPoolCount++;
+            drawCallCount++;
+        }
+
+        // Single-draw-call Flagstone Sidewalks (flanking all paths to/from Plaza) + Under-Building Foundations
+        const swQuads = [];
+        const addQuad = (cx, cz, ux, uz, fx, fz, halfW, halfD, y) => {
+            swQuads.push({ cx, cz, ux, uz, fx, fz, halfW, halfD, y });
+        };
+        for (const road of layout.roads) {
+            const pts = road.points || [];
+            const swW = (road.type === 'AVENUE' || road.type === 'ARTERY') ? 1.8 : 1.35;
+            const halfSw = swW * 0.5;
+            const roadHalf = (road.width || 4.0) * 0.5;
+            for (let s = 0; s < pts.length - 1; s++) {
+                const a = pts[s], b = pts[s + 1];
+                const dx = b.x - a.x, dz = b.z - a.z;
+                const len = Math.hypot(dx, dz);
+                if (len < 0.5) continue;
+                const fx = dx / len, fz = dz / len;
+                const ux = fz, uz = -fx;
+                const mx = (a.x + b.x) * 0.5, mz = (a.z + b.z) * 0.5;
+                const off = roadHalf + halfSw;
+                addQuad(mx + ux * off, mz + uz * off, ux, uz, fx, fz, halfSw, len * 0.5 + 0.15, 0.044);
+                addQuad(mx - ux * off, mz - uz * off, ux, uz, fx, fz, halfSw, len * 0.5 + 0.15, 0.044);
+            }
+        }
+        for (const b of layout.buildings) {
+            if (b.zoneType === 'PERIMETER_WALL' || b.zoneType === 'PERIMETER_BASTION' || b.zoneType === 'PERIMETER_GATE') continue;
+            const fx = b.forwardNormal?.x ?? 0, fz = b.forwardNormal?.z ?? 1;
+            const fLen = Math.hypot(fx, fz) || 1;
+            const nfx = fx / fLen, nfz = fz / fLen;
+            const ux = nfz, uz = -nfx;
+            addQuad(b.x, b.z, ux, uz, nfx, nfz, (b.width || 5.0) * 0.5 + 0.85, (b.depth || 4.8) * 0.5 + 0.85, 0.036);
+        }
+        if (swQuads.length > 0 && THREE.BufferGeometry) {
+            const qCount = swQuads.length;
+            const posArr = new Float32Array(qCount * 4 * 3);
+            const normArr = new Float32Array(qCount * 4 * 3);
+            const uvArr = new Float32Array(qCount * 4 * 2);
+            const idxArr = new Uint32Array(qCount * 6);
+            for (let i = 0; i < qCount; i++) {
+                const q = swQuads[i];
+                const vBase = i * 4, iBase = i * 6;
+                const c0x = q.cx - q.ux * q.halfW - q.fx * q.halfD, c0z = q.cz - q.uz * q.halfW - q.fz * q.halfD;
+                const c1x = q.cx + q.ux * q.halfW - q.fx * q.halfD, c1z = q.cz + q.uz * q.halfW - q.fz * q.halfD;
+                const c2x = q.cx + q.ux * q.halfW + q.fx * q.halfD, c2z = q.cz + q.uz * q.halfW + q.fz * q.halfD;
+                const c3x = q.cx - q.ux * q.halfW + q.fx * q.halfD, c3z = q.cz - q.uz * q.halfW + q.fz * q.halfD;
+                const coords = [[c0x, c0z, 0, 0], [c1x, c1z, q.halfW * 0.5, 0], [c2x, c2z, q.halfW * 0.5, q.halfD * 0.5], [c3x, c3z, 0, q.halfD * 0.5]];
+                for (let k = 0; k < 4; k++) {
+                    const vi = vBase + k;
+                    posArr[vi * 3] = coords[k][0]; posArr[vi * 3 + 1] = q.y; posArr[vi * 3 + 2] = coords[k][1];
+                    normArr[vi * 3] = 0; normArr[vi * 3 + 1] = 1; normArr[vi * 3 + 2] = 0;
+                    uvArr[vi * 2] = coords[k][2]; uvArr[vi * 2 + 1] = coords[k][3];
+                }
+                idxArr[iBase] = vBase; idxArr[iBase + 1] = vBase + 2; idxArr[iBase + 2] = vBase + 1;
+                idxArr[iBase + 3] = vBase; idxArr[iBase + 4] = vBase + 3; idxArr[iBase + 5] = vBase + 2;
+            }
+            const swGeo = new THREE.BufferGeometry();
+            swGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+            swGeo.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+            swGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+            swGeo.setIndex(new THREE.BufferAttribute(idxArr, 1));
+            swGeo.computeBoundingBox();
+            swGeo.computeBoundingSphere();
+            const swMesh = new THREE.Mesh(
+                swGeo,
+                options.sidewalkMaterial || new THREE.MeshLambertMaterial({ color: 0x5c6472 })
+            );
+            swMesh.name = 'Settlement_Sidewalks_And_Foundations';
+            swMesh.receiveShadow = true;
+            group.add(swMesh);
             drawCallCount++;
         }
 
