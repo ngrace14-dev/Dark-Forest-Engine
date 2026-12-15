@@ -444,8 +444,10 @@ const World3D = {
             g.add(cobbleDisc);
             this.villageGroundMeshes.push(cobbleDisc);
 
+            let wallBoxes = [];
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
                 const layout = VillageLayoutEngine.generate(cfg);
+                wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor');
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
                     lod: isCap ? 'TACTICAL' : 'LOW',
                     sidewalkMaterial: this.sidewalkMat
@@ -492,7 +494,7 @@ const World3D = {
             g.add(dome);
             g.position.set(h.x, 0, h.z);
             this.scene.add(g);
-            this.houseNodes.push({ house: h, group: g, mono, dome });
+            this.houseNodes.push({ house: h, group: g, mono, dome, perimeterRadius: R, wallBoxes });
         });
 
         this.epitaphMesh = this.makeLandmark(SANCTUARIES.epitaph.x, SANCTUARIES.epitaph.z, 0xfbbf24, 9, 'OCT');
@@ -522,7 +524,7 @@ const World3D = {
                 yaw: GameState.heading,
                 weaponType: 'sword_2h',
                 stance: 'athletic',
-                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+                sampleHeight: (wx, wz) => ((this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0) + (typeof GameState !== 'undefined' ? (GameState.y || 0) : 0))
             });
             this.playerRig = this.playerKinematics.rig.root;
             this.initCombatFxHooks();
@@ -1193,20 +1195,31 @@ const World3D = {
         return res;
     },
 
+    sampleWallRay(wx, wy, wz, dx, dz, maxDist = 1.4) {
+        if (typeof WallRunEngine !== 'undefined') {
+            return WallRunEngine.raycastSettlementWalls(wx, wy, wz, dx, dz, maxDist, this.houseNodes);
+        }
+        return { hit: false, dist: Infinity, nx: 0, nz: 0 };
+    },
+
     updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
         const groundY = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
-        this.playerMesh.position.set(GameState.x, groundY, GameState.z);
+        this.playerMesh.position.set(GameState.x, groundY + (GameState.y || 0), GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
+        this.playerMesh.rotation.z = GameState.wallTilt || 0;
         this.seekerRing.visible = GameState.camMode === 'ISO';
         if (this.playerKinematics && !this.customBindings?.seeker_player) {
             this.playerKinematics.stepFromExternal(dt, {
                 x: GameState.x,
                 z: GameState.z,
                 yaw: GameState.heading,
-                isRunning: Boolean(GameState._sprinting),
+                isRunning: Boolean(GameState._sprinting || GameState.onWall),
                 isCrouched: Boolean(GameState._crouched)
             });
+            if (GameState.wallTilt && this.playerKinematics.rig?.pelvis) {
+                this.playerKinematics.rig.pelvis.rotateZ(GameState.wallTilt);
+            }
         } else if (this.playerRig?.userData?.bones) {
             if (typeof animateWithClipOrChassis === 'function') {
                 animateWithClipOrChassis(this.playerRig.userData.bones, null, GameState._moving ? 'WALK' : 'IDLE', t, 'HUMANOID');
@@ -1449,7 +1462,7 @@ const World3D = {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
                 targetX: GameState.x,
-                targetY: groundY,
+                targetY: groundY + (GameState.y || 0) * 0.65,
                 targetZ: GameState.z,
                 heading: GameState.heading,
                 dt,
@@ -1457,6 +1470,10 @@ const World3D = {
                 yawLerpRate: GameState.camMode === 'ISO' ? 0 : 6.0,
                 lookLerpRate: GameState.camMode === 'ISO' ? 14.0 : 12.0
             });
+            if (GameState.camMode === 'OTS' && typeof GameState.speedFov === 'number' && Math.abs(this.camera.fov - GameState.speedFov) > 0.1) {
+                this.camera.fov = GameState.speedFov;
+                this.camera.updateProjectionMatrix();
+            }
         } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
             this.camera.position.set(GameState.x + 22, groundY + 24, GameState.z + 22);

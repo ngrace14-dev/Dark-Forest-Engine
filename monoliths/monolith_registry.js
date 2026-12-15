@@ -4,7 +4,7 @@ export const PRODUCTION_STATUS = {
   "betaLocked": true,
   "activeTarget": "beta_monolith",
   "activeCount": 1,
-  "sunsetCount": 12,
+  "sunsetCount": 13,
   "note": "Official July Beta Push lockdown — all production focus invested in Beta Monolith; all other standalone games sunset."
 };
 export const MONOLITH_CATALOG = [
@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "35e8e09227c96119",
+    "stateSignature": "4941226484d25284",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -165,6 +165,19 @@ export const MONOLITH_CATALOG = [
     "sunsetReason": "Standalone TRAFFIC.STUDIO pathing lab (integrated into Beta Monolith NavigationAgendaSystem & launched from Beta Settings).",
     "stateSignature": "ce46fdf125be372c",
     "exportFile": "traffic_studio.html",
+    "rosterHidden": true
+  },
+  {
+    "id": "wall_run_studio",
+    "title": "Wall-Run Mechanics Studio — 3D Physics & GDScript Lab",
+    "shortTitle": "WALL-RUN STUDIO",
+    "genre": "3D Wall-Running, Coyote Time & Speed FOV Laboratory",
+    "version": "1.0.0",
+    "status": "SUNSET",
+    "sunset": true,
+    "sunsetReason": "Standalone Wall-Run Mechanics Studio (integrated into Beta Monolith WallRunEngine & launched from Beta Settings).",
+    "stateSignature": "711b04dc95674552",
+    "exportFile": "wall_run_studio.html",
     "rosterHidden": true
   }
 ];

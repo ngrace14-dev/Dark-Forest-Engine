@@ -86,6 +86,8 @@ const BetaUI = {
         if (GeometerSystem.entropyMultiplier > 1) pills.push(`<span class="badge" style="color:#f43f5e;">10x ENTROPY / 2.5x SURGE</span>`);
         const shadeHouse = NOBLE_HOUSES_19[EntropyShadeSystem.currentVillageIdx];
         if (shadeHouse) pills.push(`<span class="badge" style="color:#d8b4fe;">SHADE @ ${shadeHouse.seat.toUpperCase()}</span>`);
+        if (GameState.onWall) pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">WALL-RUN (${GameState.wallSide < 0 ? 'L' : 'R'})</span>`);
+        else if (!GameState.onGround && GameState.coyoteTimer > 0) pills.push(`<span class="badge" style="color:#fbbf24;">COYOTE ${GameState.coyoteTimer.toFixed(2)}s</span>`);
         if (typeof NavigationAgendaSystem !== 'undefined') {
             const safe = NavigationAgendaSystem.isAnchoredSafe(GameState.x, GameState.z);
             pills.push(`<span class="badge" style="color:${safe ? '#34d399' : '#fca5a5'};">${safe ? 'SAFE ANCHORED' : 'EXPOSED CHURN'}</span>`);
@@ -961,6 +963,10 @@ const BetaUI = {
         trafficBtn.className = 'btn-ui';
         trafficBtn.textContent = '🚦 TRAFFIC.STUDIO';
         trafficBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./traffic_studio.html', '_blank'); };
+        const wallBtn = document.createElement('button');
+        wallBtn.className = 'btn-ui';
+        wallBtn.textContent = '🧗 WALL-RUN STUDIO';
+        wallBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./wall_run_studio.html', '_blank'); };
         const resetBtn = document.createElement('button');
         resetBtn.className = 'btn-ui crimson';
         resetBtn.textContent = 'RESET ALL DEFAULTS';
@@ -970,7 +976,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, studioBtn, motionBtn, trafficBtn, resetBtn);
+        footRow.append(testBtn, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 

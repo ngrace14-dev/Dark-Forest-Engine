@@ -199,6 +199,7 @@ function bindBetaInputs() {
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
                 if (pk?.triggerParry && pk.triggerParry()) BetaSFX.coin?.();
             })
+            .bindAction('Space', () => { GameState.jumpQueued = true; })
             .bindAction('KeyR', () => {
                 const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
@@ -276,8 +277,15 @@ function stepSimulation(dt) {
             GameState.heading += hDiff * (1 - Math.exp(-12.0 * Math.max(0.001, dt)));
             while (GameState.heading > Math.PI) GameState.heading -= Math.PI * 2;
             while (GameState.heading < -Math.PI) GameState.heading += Math.PI * 2;
-            GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
-            GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
+            if (GameState.onGround) {
+                GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
+                GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
+                GameState.vx = (ix / mag) * spd;
+                GameState.vz = (iz / mag) * spd;
+            } else {
+                GameState.vx += (ix / mag) * 18 * dt;
+                GameState.vz += (iz / mag) * 18 * dt;
+            }
             SkillEngine.evolveInField('SURVIVAL', 0.08 * dt);
             const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
             if (tile.key !== TileGrid5x5.currentTileKey) {
@@ -295,6 +303,60 @@ function stepSimulation(dt) {
                 const da = WorldNodesSystem.getActor(DialogueRegistry.activeActorId) || WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId);
                 if (!da || Math.hypot(da.x - GameState.x, da.z - GameState.z) > 16) DialogueRegistry.close();
             }
+        }
+        if (mag === 0 && GameState.onGround) { GameState.vx = 0; GameState.vz = 0; }
+        if (typeof WallRunEngine !== 'undefined') {
+            const rayFn = (typeof World3D !== 'undefined' && World3D.sampleWallRay) ? World3D.sampleWallRay.bind(World3D) : null;
+            const wrRes = !GameState.onGround && rayFn
+                ? WallRunEngine.detectLateralWall({ x: GameState.x, y: GameState.y || 0, z: GameState.z }, GameState.heading, rayFn)
+                : { wallFound: false, wallNormal: { x: 0, z: 0 }, wallSide: 0 };
+            if (wrRes.wallFound) {
+                if (!GameState.onWall) BetaSFX.coin?.();
+                GameState.onWall = true; GameState.wallSide = wrRes.wallSide;
+                GameState.wallNormal = wrRes.wallNormal; GameState.lastWallNormal = wrRes.wallNormal;
+            } else {
+                GameState.onWall = false;
+            }
+            GameState.coyoteTimer = WallRunEngine.stepCoyoteTimer(wrRes.wallFound, GameState.coyoteTimer || 0, dt);
+
+            const velObj = { x: GameState.vx || 0, y: GameState.vy || 0, z: GameState.vz || 0 };
+            if (GameState.onWall) {
+                WallRunEngine.applyWallRunVelocity(velObj, GameState.wallNormal, dt);
+                GameState.wallTilt += (GameState.wallSide * 0.22 - (GameState.wallTilt || 0)) * Math.min(1, 10 * dt);
+            } else if (!GameState.onGround) {
+                velObj.y -= WallRunEngine.DEFAULTS.gravity * dt;
+                GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * Math.min(1, 8 * dt);
+            } else {
+                GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * Math.min(1, 12 * dt);
+            }
+
+            if (GameState.jumpQueued) {
+                GameState.jumpQueued = false;
+                if (GameState.onGround) {
+                    velObj.y = WallRunEngine.DEFAULTS.jumpUp * 0.92;
+                    GameState.onGround = false;
+                    BetaSFX.playSwing?.(1.25, true);
+                } else if (GameState.coyoteTimer > 0) {
+                    WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
+                        fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
+                    });
+                    GameState.coyoteTimer = 0; GameState.onWall = false;
+                    BetaSFX.playSwing?.(1.4, true);
+                }
+            }
+
+            if (!GameState.onGround) {
+                GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + velObj.x * dt));
+                GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + velObj.z * dt));
+                GameState.y = (GameState.y || 0) + velObj.y * dt;
+                if (GameState.y <= 0) {
+                    GameState.y = 0; velObj.y = 0;
+                    GameState.onGround = true; GameState.onWall = false;
+                }
+            }
+            GameState.vx = velObj.x; GameState.vy = velObj.y; GameState.vz = velObj.z;
+            const spdNow = Math.hypot(GameState.vx, GameState.vz);
+            GameState.speedFov = WallRunEngine.computeSpeedFov(spdNow, GameState.speedFov || 60, dt, 60, 78).fov;
         }
     }
 

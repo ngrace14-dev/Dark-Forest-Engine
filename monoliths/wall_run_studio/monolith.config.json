@@ -1,0 +1,19 @@
+{
+  "id": "wall_run_studio",
+  "title": "Wall-Run Mechanics Studio — 3D Physics & GDScript Lab",
+  "shortTitle": "WALL-RUN STUDIO",
+  "genre": "3D Wall-Running, Coyote Time & Speed FOV Laboratory",
+  "version": "1.0.0",
+  "status": "SUNSET",
+  "sunset": true,
+  "sunsetReason": "Standalone Wall-Run Mechanics Studio (integrated into Beta Monolith WallRunEngine & launched from Beta Settings).",
+  "rosterHidden": true,
+  "bundleThree": true,
+  "sharedRenderCore": true,
+  "engineBridge": "WallRunEngine (src/render_core/kinematics/wall_run.js)",
+  "modules": [
+    { "file": "01_scene_and_camera.js", "summary": "Studio state, WebAudio synth, corridor geometry, capsule mesh, trail & 3D vector overlay pool" },
+    { "file": "02_wall_mechanics.js", "summary": "Steps 1-5 interactive demonstrations + Playable Wall-Run Sandbox via WallRunEngine" },
+    { "file": "03_ui_and_loop.js", "summary": "Step tabs, Physics Lab sliders, GDScript code card, orbit/touch/keyboard controls & 60fps loop" }
+  ]
+}

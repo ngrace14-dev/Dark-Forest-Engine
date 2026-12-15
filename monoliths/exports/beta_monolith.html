@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 35e8e09227c96119
+STATE_SIGNATURE: 4941226484d25284
 MODULES:
   - 00_three_offline_bundle.js   | L0238..L80947 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80949..L93690 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93692..L101583 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L101585..L112529 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L112531..L114458 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L114460..L114685 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L114687..L114901 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L114903..L115080 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L115082..L115465 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L115467..L115714 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L115716..L115969 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L115971..L116449 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L116451..L116826 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L116828..L116985 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L116987..L118535 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L118537..L119754 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L119756..L120211 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93692..L101795 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L101797..L112741 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L112743..L114670 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L114672..L114897 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L114899..L115113 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L115115..L115296 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L115298..L115681 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L115683..L115930 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L115932..L116185 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L116187..L116665 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L116667..L117042 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L117044..L117201 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L117203..L118768 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L118770..L119993 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L119995..L120512 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -99796,6 +99796,218 @@ function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = {}) {
     glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
     return { activeRHandWorld, activeLHandWorld };
 }
+// -- kinematics/wall_run.js --
+// ============================================================================
+// Dark Forest Engine - 5-Step Wall-Run Mechanics & Coyote Time Kernel
+// File: src/render_core/kinematics/wall_run.js
+// Headless-capable (Zero DOM / Zero Three.js dependencies)
+// ============================================================================
+
+const WALL_RUN_DEFAULTS = Object.freeze({
+    rayLength: 1.4,
+    gravity: 24.0,
+    wallGravityScale: 0.12,
+    jumpOut: 11.5,
+    jumpUp: 10.5,
+    forwardBoost: 4.0,
+    coyoteMax: 0.15,
+    baseFov: 60,
+    maxFov: 80,
+    studioBaseFov: 90,
+    studioMaxFov: 120
+});
+
+function wrClamp(v, min, max) {
+    return v < min ? min : (v > max ? max : v);
+}
+
+function wrLerp(a, b, t) {
+    return a + (b - a) * t;
+}
+
+/**
+ * Step 1: Cast short lateral rays (left & right) while airborne; return surface normal on hit.
+ */
+function detectLateralWall(pos, heading, sampleWallRay, rayLength = WALL_RUN_DEFAULTS.rayLength) {
+    if (typeof sampleWallRay !== 'function') {
+        return { wallFound: false, wallNormal: { x: 0, z: 0 }, wallSide: 0, hitDist: Infinity };
+    }
+    // Right and Left perpendiculars on XZ plane relative to heading
+    const rightX = Math.cos(heading);
+    const rightZ = -Math.sin(heading);
+
+    const sides = [
+        { side: -1, dx: -rightX, dz: -rightZ },
+        { side: 1, dx: rightX, dz: rightZ }
+    ];
+
+    let bestHit = null;
+    for (let i = 0; i < sides.length; i++) {
+        const s = sides[i];
+        const res = sampleWallRay(pos.x, pos.y ?? 0, pos.z, s.dx, s.dz, rayLength);
+        if (res && res.hit && res.dist <= rayLength) {
+            if (!bestHit || res.dist < bestHit.hitDist) {
+                bestHit = {
+                    wallFound: true,
+                    wallNormal: { x: res.nx, z: res.nz },
+                    wallSide: s.side,
+                    hitDist: res.dist
+                };
+            }
+        }
+    }
+    return bestHit || { wallFound: false, wallNormal: { x: 0, z: 0 }, wallSide: 0, hitDist: Infinity };
+}
+
+/**
+ * Step 2: Remove velocity pushing into the wall and cut gravity by wallGravityScale.
+ */
+function applyWallRunVelocity(vel, wallNormal, dt, opts = {}) {
+    const grav = opts.gravity ?? WALL_RUN_DEFAULTS.gravity;
+    const scale = opts.wallGravityScale ?? WALL_RUN_DEFAULTS.wallGravityScale;
+    const intoDot = vel.x * wallNormal.x + vel.z * wallNormal.z;
+    if (intoDot < 0) {
+        vel.x -= wallNormal.x * intoDot;
+        vel.z -= wallNormal.z * intoDot;
+    }
+    vel.y -= grav * scale * dt;
+    if (vel.y < -2.5) {
+        const a = Math.min(1, 8 * dt);
+        vel.y = wrLerp(vel.y, -1.2, a);
+    }
+    return vel;
+}
+
+/**
+ * Step 3: Launch UP, OUT along surface normal, and FORWARD along the wall tangent.
+ */
+function executeWallJump(vel, wallNormal, opts = {}) {
+    const jumpOut = opts.jumpOut ?? WALL_RUN_DEFAULTS.jumpOut;
+    const jumpUp = opts.jumpUp ?? WALL_RUN_DEFAULTS.jumpUp;
+    const forwardBoost = opts.forwardBoost ?? WALL_RUN_DEFAULTS.forwardBoost;
+    const fallbackFwd = opts.fallbackFwd || { x: 0, z: -1 };
+
+    const dot = vel.x * wallNormal.x + vel.z * wallNormal.z;
+    let alongX = vel.x - wallNormal.x * dot;
+    let alongZ = vel.z - wallNormal.z * dot;
+    const alongLenSq = alongX * alongX + alongZ * alongZ;
+    if (alongLenSq > 0.1) {
+        const inv = 1 / Math.sqrt(alongLenSq);
+        alongX += alongX * inv * forwardBoost;
+        alongZ += alongZ * inv * forwardBoost;
+    } else {
+        alongX = fallbackFwd.x * 12;
+        alongZ = fallbackFwd.z * 12;
+    }
+    vel.x = alongX + wallNormal.x * jumpOut;
+    vel.z = alongZ + wallNormal.z * jumpOut;
+    vel.y = jumpUp;
+    return vel;
+}
+
+/**
+ * Step 4: Refresh coyote timer on wall contact; count down after leaving edge.
+ */
+function stepCoyoteTimer(wallFound, prevTimer, dt, coyoteMax = WALL_RUN_DEFAULTS.coyoteMax) {
+    return wallFound ? coyoteMax : Math.max(0, prevTimer - dt);
+}
+
+/**
+ * Step 5: Compute speed-driven FOV expansion across [14 .. 50] m/s.
+ */
+function computeSpeedFov(speed, currentFov, dt, baseFov = WALL_RUN_DEFAULTS.baseFov, maxFov = WALL_RUN_DEFAULTS.maxFov) {
+    const t = wrClamp((speed - 14) / (50 - 14), 0, 1);
+    const targetFov = baseFov + (maxFov - baseFov) * t;
+    const nextFov = wrLerp(currentFov, targetFov, Math.min(1, 6 * dt));
+    return { fov: nextFov, t, targetFov };
+}
+
+/**
+ * Exact 2D OBB slab raycast in XZ space against VillageLayoutEngine OBB2D boxes.
+ */
+function raycastObbWall(ox, oz, dx, dz, maxDist, obb) {
+    if (!obb) return null;
+    const ux = obb.ux ?? 1, uz = obb.uz ?? 0;
+    const fx = obb.fx ?? 0, fz = obb.fz ?? 1;
+    const relX = ox - obb.cx, relZ = oz - obb.cz;
+
+    // Transform ray origin & direction into OBB local frame
+    const pU = relX * ux + relZ * uz;
+    const pF = relX * fx + relZ * fz;
+    const dU = dx * ux + dz * uz;
+    const dF = dx * fx + dz * fz;
+
+    let tMin = 0;
+    let tMax = maxDist;
+    let hitNormalLocal = null;
+
+    const testSlab = (p, d, half, axisU) => {
+        if (Math.abs(d) < 1e-6) {
+            return Math.abs(p) <= half;
+        }
+        let t1 = (-half - p) / d;
+        let t2 = (half - p) / d;
+        let sign = -1;
+        if (t1 > t2) {
+            const tmp = t1; t1 = t2; t2 = tmp;
+            sign = 1;
+        }
+        if (t1 > tMin) {
+            tMin = t1;
+            hitNormalLocal = axisU ? { u: sign, f: 0 } : { u: 0, f: sign };
+        }
+        if (t2 < tMax) tMax = t2;
+        return tMin <= tMax;
+    };
+
+    if (!testSlab(pU, dU, obb.halfW, true)) return null;
+    if (!testSlab(pF, dF, obb.halfD, false)) return null;
+    if (!hitNormalLocal || tMin < 0 || tMin > maxDist) return null;
+
+    const nx = hitNormalLocal.u * ux + hitNormalLocal.f * fx;
+    const nz = hitNormalLocal.u * uz + hitNormalLocal.f * fz;
+    const nLen = Math.hypot(nx, nz) || 1;
+    return { hit: true, dist: tMin, nx: nx / nLen, nz: nz / nLen, tag: obb.tag };
+}
+
+/**
+ * Raycasts lateral wall-run probe against the nearest settlement's curtain walls & building OBBs.
+ */
+function raycastSettlementWalls(ox, oy, oz, dx, dz, maxDist, houseNodes = []) {
+    if (oy > 8.0 || !Array.isArray(houseNodes) || !houseNodes.length) {
+        return { hit: false, dist: Infinity, nx: 0, nz: 0 };
+    }
+    let best = null;
+    for (let i = 0; i < houseNodes.length; i++) {
+        const hn = houseNodes[i];
+        if (!hn?.house) continue;
+        const hx = hn.house.x, hz = hn.house.z;
+        const R = hn.perimeterRadius || 52;
+        if (Math.hypot(ox - hx, oz - hz) > R + 12) continue;
+
+        const lx = ox - hx, lz = oz - hz;
+        const wallBoxes = hn.wallBoxes || [];
+        for (let j = 0; j < wallBoxes.length; j++) {
+            const b = wallBoxes[j];
+            if (Math.hypot(lx - b.cx, lz - b.cz) > Math.max(b.halfW, b.halfD) + maxDist + 1.5) continue;
+            const hit = raycastObbWall(lx, lz, dx, dz, maxDist, b);
+            if (hit && (!best || hit.dist < best.dist)) best = hit;
+        }
+        break;
+    }
+    return best || { hit: false, dist: Infinity, nx: 0, nz: 0 };
+}
+
+const WallRunEngine = {
+    DEFAULTS: WALL_RUN_DEFAULTS,
+    detectLateralWall,
+    applyWallRunVelocity,
+    executeWallJump,
+    stepCoyoteTimer,
+    computeSpeedFov,
+    raycastObbWall,
+    raycastSettlementWalls
+};
 // -- kinematics/bridge.js --
 // ============================================================================
 // Dark Forest Engine - Modular Kinematics Bridge & MotionRegistry Binding
@@ -101553,7 +101765,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -101571,7 +101783,7 @@ const CameraRig3D = DarkForestRenderCore.CameraRig3D;
 const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;
 const { CombatVfxEngine, SWIPE_PALETTE_DEFS } = DarkForestRenderCore;
 const { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
@@ -101579,7 +101791,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.KinematicsBridge = KinematicsBridge; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===
 globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = {
@@ -114905,7 +115117,11 @@ CompactedHistoryEngine.initTombstones();
 const LIMB_KEYS = ['HEAD', 'CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG'];
 
 const GameState = {
-    x: 0, z: 14, heading: Math.PI, speed: 0,
+    x: 0, z: 14, y: 0, heading: Math.PI, speed: 0,
+    vx: 0, vy: 0, vz: 0,
+    onGround: true, onWall: false, wallSide: 0,
+    wallNormal: { x: 0, z: 0 }, lastWallNormal: { x: 1, z: 0 },
+    coyoteTimer: 0, wallTilt: 0, speedFov: 60, jumpQueued: false,
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     focusActive: false,
     sensoryVoid: false,
@@ -117430,8 +117646,10 @@ const World3D = {
             g.add(cobbleDisc);
             this.villageGroundMeshes.push(cobbleDisc);
 
+            let wallBoxes = [];
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
                 const layout = VillageLayoutEngine.generate(cfg);
+                wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor');
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
                     lod: isCap ? 'TACTICAL' : 'LOW',
                     sidewalkMaterial: this.sidewalkMat
@@ -117478,7 +117696,7 @@ const World3D = {
             g.add(dome);
             g.position.set(h.x, 0, h.z);
             this.scene.add(g);
-            this.houseNodes.push({ house: h, group: g, mono, dome });
+            this.houseNodes.push({ house: h, group: g, mono, dome, perimeterRadius: R, wallBoxes });
         });
 
         this.epitaphMesh = this.makeLandmark(SANCTUARIES.epitaph.x, SANCTUARIES.epitaph.z, 0xfbbf24, 9, 'OCT');
@@ -117508,7 +117726,7 @@ const World3D = {
                 yaw: GameState.heading,
                 weaponType: 'sword_2h',
                 stance: 'athletic',
-                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+                sampleHeight: (wx, wz) => ((this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0) + (typeof GameState !== 'undefined' ? (GameState.y || 0) : 0))
             });
             this.playerRig = this.playerKinematics.rig.root;
             this.initCombatFxHooks();
@@ -118179,20 +118397,31 @@ const World3D = {
         return res;
     },
 
+    sampleWallRay(wx, wy, wz, dx, dz, maxDist = 1.4) {
+        if (typeof WallRunEngine !== 'undefined') {
+            return WallRunEngine.raycastSettlementWalls(wx, wy, wz, dx, dz, maxDist, this.houseNodes);
+        }
+        return { hit: false, dist: Infinity, nx: 0, nz: 0 };
+    },
+
     updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
         const groundY = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
-        this.playerMesh.position.set(GameState.x, groundY, GameState.z);
+        this.playerMesh.position.set(GameState.x, groundY + (GameState.y || 0), GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
+        this.playerMesh.rotation.z = GameState.wallTilt || 0;
         this.seekerRing.visible = GameState.camMode === 'ISO';
         if (this.playerKinematics && !this.customBindings?.seeker_player) {
             this.playerKinematics.stepFromExternal(dt, {
                 x: GameState.x,
                 z: GameState.z,
                 yaw: GameState.heading,
-                isRunning: Boolean(GameState._sprinting),
+                isRunning: Boolean(GameState._sprinting || GameState.onWall),
                 isCrouched: Boolean(GameState._crouched)
             });
+            if (GameState.wallTilt && this.playerKinematics.rig?.pelvis) {
+                this.playerKinematics.rig.pelvis.rotateZ(GameState.wallTilt);
+            }
         } else if (this.playerRig?.userData?.bones) {
             if (typeof animateWithClipOrChassis === 'function') {
                 animateWithClipOrChassis(this.playerRig.userData.bones, null, GameState._moving ? 'WALK' : 'IDLE', t, 'HUMANOID');
@@ -118435,7 +118664,7 @@ const World3D = {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
                 targetX: GameState.x,
-                targetY: groundY,
+                targetY: groundY + (GameState.y || 0) * 0.65,
                 targetZ: GameState.z,
                 heading: GameState.heading,
                 dt,
@@ -118443,6 +118672,10 @@ const World3D = {
                 yawLerpRate: GameState.camMode === 'ISO' ? 0 : 6.0,
                 lookLerpRate: GameState.camMode === 'ISO' ? 14.0 : 12.0
             });
+            if (GameState.camMode === 'OTS' && typeof GameState.speedFov === 'number' && Math.abs(this.camera.fov - GameState.speedFov) > 0.1) {
+                this.camera.fov = GameState.speedFov;
+                this.camera.updateProjectionMatrix();
+            }
         } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
             this.camera.position.set(GameState.x + 22, groundY + 24, GameState.z + 22);
@@ -118622,6 +118855,8 @@ const BetaUI = {
         if (GeometerSystem.entropyMultiplier > 1) pills.push(`<span class="badge" style="color:#f43f5e;">10x ENTROPY / 2.5x SURGE</span>`);
         const shadeHouse = NOBLE_HOUSES_19[EntropyShadeSystem.currentVillageIdx];
         if (shadeHouse) pills.push(`<span class="badge" style="color:#d8b4fe;">SHADE @ ${shadeHouse.seat.toUpperCase()}</span>`);
+        if (GameState.onWall) pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">WALL-RUN (${GameState.wallSide < 0 ? 'L' : 'R'})</span>`);
+        else if (!GameState.onGround && GameState.coyoteTimer > 0) pills.push(`<span class="badge" style="color:#fbbf24;">COYOTE ${GameState.coyoteTimer.toFixed(2)}s</span>`);
         if (typeof NavigationAgendaSystem !== 'undefined') {
             const safe = NavigationAgendaSystem.isAnchoredSafe(GameState.x, GameState.z);
             pills.push(`<span class="badge" style="color:${safe ? '#34d399' : '#fca5a5'};">${safe ? 'SAFE ANCHORED' : 'EXPOSED CHURN'}</span>`);
@@ -119497,6 +119732,10 @@ const BetaUI = {
         trafficBtn.className = 'btn-ui';
         trafficBtn.textContent = '🚦 TRAFFIC.STUDIO';
         trafficBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./traffic_studio.html', '_blank'); };
+        const wallBtn = document.createElement('button');
+        wallBtn.className = 'btn-ui';
+        wallBtn.textContent = '🧗 WALL-RUN STUDIO';
+        wallBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./wall_run_studio.html', '_blank'); };
         const resetBtn = document.createElement('button');
         resetBtn.className = 'btn-ui crimson';
         resetBtn.textContent = 'RESET ALL DEFAULTS';
@@ -119506,7 +119745,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, studioBtn, motionBtn, trafficBtn, resetBtn);
+        footRow.append(testBtn, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 
@@ -119954,6 +120193,7 @@ function bindBetaInputs() {
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
                 if (pk?.triggerParry && pk.triggerParry()) BetaSFX.coin?.();
             })
+            .bindAction('Space', () => { GameState.jumpQueued = true; })
             .bindAction('KeyR', () => {
                 const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
@@ -120031,8 +120271,15 @@ function stepSimulation(dt) {
             GameState.heading += hDiff * (1 - Math.exp(-12.0 * Math.max(0.001, dt)));
             while (GameState.heading > Math.PI) GameState.heading -= Math.PI * 2;
             while (GameState.heading < -Math.PI) GameState.heading += Math.PI * 2;
-            GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
-            GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
+            if (GameState.onGround) {
+                GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
+                GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
+                GameState.vx = (ix / mag) * spd;
+                GameState.vz = (iz / mag) * spd;
+            } else {
+                GameState.vx += (ix / mag) * 18 * dt;
+                GameState.vz += (iz / mag) * 18 * dt;
+            }
             SkillEngine.evolveInField('SURVIVAL', 0.08 * dt);
             const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
             if (tile.key !== TileGrid5x5.currentTileKey) {
@@ -120050,6 +120297,60 @@ function stepSimulation(dt) {
                 const da = WorldNodesSystem.getActor(DialogueRegistry.activeActorId) || WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId);
                 if (!da || Math.hypot(da.x - GameState.x, da.z - GameState.z) > 16) DialogueRegistry.close();
             }
+        }
+        if (mag === 0 && GameState.onGround) { GameState.vx = 0; GameState.vz = 0; }
+        if (typeof WallRunEngine !== 'undefined') {
+            const rayFn = (typeof World3D !== 'undefined' && World3D.sampleWallRay) ? World3D.sampleWallRay.bind(World3D) : null;
+            const wrRes = !GameState.onGround && rayFn
+                ? WallRunEngine.detectLateralWall({ x: GameState.x, y: GameState.y || 0, z: GameState.z }, GameState.heading, rayFn)
+                : { wallFound: false, wallNormal: { x: 0, z: 0 }, wallSide: 0 };
+            if (wrRes.wallFound) {
+                if (!GameState.onWall) BetaSFX.coin?.();
+                GameState.onWall = true; GameState.wallSide = wrRes.wallSide;
+                GameState.wallNormal = wrRes.wallNormal; GameState.lastWallNormal = wrRes.wallNormal;
+            } else {
+                GameState.onWall = false;
+            }
+            GameState.coyoteTimer = WallRunEngine.stepCoyoteTimer(wrRes.wallFound, GameState.coyoteTimer || 0, dt);
+
+            const velObj = { x: GameState.vx || 0, y: GameState.vy || 0, z: GameState.vz || 0 };
+            if (GameState.onWall) {
+                WallRunEngine.applyWallRunVelocity(velObj, GameState.wallNormal, dt);
+                GameState.wallTilt += (GameState.wallSide * 0.22 - (GameState.wallTilt || 0)) * Math.min(1, 10 * dt);
+            } else if (!GameState.onGround) {
+                velObj.y -= WallRunEngine.DEFAULTS.gravity * dt;
+                GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * Math.min(1, 8 * dt);
+            } else {
+                GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * Math.min(1, 12 * dt);
+            }
+
+            if (GameState.jumpQueued) {
+                GameState.jumpQueued = false;
+                if (GameState.onGround) {
+                    velObj.y = WallRunEngine.DEFAULTS.jumpUp * 0.92;
+                    GameState.onGround = false;
+                    BetaSFX.playSwing?.(1.25, true);
+                } else if (GameState.coyoteTimer > 0) {
+                    WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
+                        fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
+                    });
+                    GameState.coyoteTimer = 0; GameState.onWall = false;
+                    BetaSFX.playSwing?.(1.4, true);
+                }
+            }
+
+            if (!GameState.onGround) {
+                GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + velObj.x * dt));
+                GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + velObj.z * dt));
+                GameState.y = (GameState.y || 0) + velObj.y * dt;
+                if (GameState.y <= 0) {
+                    GameState.y = 0; velObj.y = 0;
+                    GameState.onGround = true; GameState.onWall = false;
+                }
+            }
+            GameState.vx = velObj.x; GameState.vy = velObj.y; GameState.vz = velObj.z;
+            const spdNow = Math.hypot(GameState.vx, GameState.vz);
+            GameState.speedFov = WallRunEngine.computeSpeedFov(spdNow, GameState.speedFov || 60, dt, 60, 78).fov;
         }
     }
 

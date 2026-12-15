@@ -3,7 +3,11 @@
 const LIMB_KEYS = ['HEAD', 'CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG'];
 
 const GameState = {
-    x: 0, z: 14, heading: Math.PI, speed: 0,
+    x: 0, z: 14, y: 0, heading: Math.PI, speed: 0,
+    vx: 0, vy: 0, vz: 0,
+    onGround: true, onWall: false, wallSide: 0,
+    wallNormal: { x: 0, z: 0 }, lastWallNormal: { x: 1, z: 0 },
+    coyoteTimer: 0, wallTilt: 0, speedFov: 60, jumpQueued: false,
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     focusActive: false,
     sensoryVoid: false,

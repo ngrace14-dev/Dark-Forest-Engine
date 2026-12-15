@@ -1,0 +1,57 @@
+{
+  "monolithId": "wall_run_studio",
+  "title": "Wall-Run Mechanics Studio — 3D Physics & GDScript Lab",
+  "version": "1.0.0",
+  "offlineFirst": true,
+  "engineBridge": "WallRunEngine (src/render_core/kinematics/wall_run.js)",
+  "stateSignature": "711b04dc95674552",
+  "exportPath": "monoliths/exports/wall_run_studio.html",
+  "totalExportLines": 89530,
+  "modules": [
+    {
+      "file": "node_modules/three/",
+      "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
+      "sourceLines": 80710,
+      "exportLineRange": [
+        152,
+        80861
+      ]
+    },
+    {
+      "file": "src/render_core/",
+      "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
+      "sourceLines": 8104,
+      "exportLineRange": [
+        80863,
+        88966
+      ]
+    },
+    {
+      "file": "modules/01_scene_and_camera.js",
+      "summary": "Studio state, WebAudio synth, corridor geometry, capsule mesh, trail & 3D vector overlay pool",
+      "sourceLines": 164,
+      "exportLineRange": [
+        88968,
+        89132
+      ]
+    },
+    {
+      "file": "modules/02_wall_mechanics.js",
+      "summary": "Steps 1-5 interactive demonstrations + Playable Wall-Run Sandbox via WallRunEngine",
+      "sourceLines": 256,
+      "exportLineRange": [
+        89134,
+        89390
+      ]
+    },
+    {
+      "file": "modules/03_ui_and_loop.js",
+      "summary": "Step tabs, Physics Lab sliders, GDScript code card, orbit/touch/keyboard controls & 60fps loop",
+      "sourceLines": 133,
+      "exportLineRange": [
+        89392,
+        89525
+      ]
+    }
+  ]
+}

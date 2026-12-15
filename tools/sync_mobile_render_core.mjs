@@ -15,6 +15,7 @@ const files = [
     'render_core/kinematics/solver.js',
     'render_core/kinematics/maneuvers.js',
     'render_core/kinematics/damage.js',
+    'render_core/kinematics/wall_run.js',
     'systems/spline_pathing_engine.js'
 ];
 
