@@ -498,6 +498,7 @@ export function createKinematicsController(THREE, opts = {}) {
                         combo.phase = 'zanshin_settle'; comboYawTorque = THREE.MathUtils.lerp(0.54, 0, u); combo.lungeVel = 0;
                     }
                 } else {
+                    const t = combo.time;
                     if (combo.time < 0.62) {
                         const u = kSmoothstep(0, 0.62, combo.time);
                         combo.phase = '3/3_whirlwind_cleave';
