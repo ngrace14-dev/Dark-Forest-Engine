@@ -599,13 +599,19 @@ const World3D = {
             };
             this.poiMarkers = [];
             this.jobBoardMeshes = [];
-            WorldNodesSystem.actors.forEach(a => {
+            WorldNodesSystem.actors.forEach((a, aIdx) => {
                 let m = null;
                 if (this.procLoader) {
                     const vId = npcVariants[a.role] || 'npc_courier_scribe';
                     if (!npcProtoCache[vId]) npcProtoCache[vId] = this.procLoader.instantiate(vId, { lod: 'TACTICAL' });
                     m = rebindClonedBones(npcProtoCache[vId].clone(true));
-                    m.scale.setScalar(0.40);
+                    const mPreset = typeof MotionBlocksEngine !== 'undefined' ? MotionBlocksEngine.getPresetForRole(a.role, aIdx + 1) : null;
+                    if (mPreset) {
+                        m.userData.motionBlocks = mPreset;
+                        MotionBlocksEngine.applyAutoScale(m, 0.40, mPreset.heightScale, mPreset.massScale);
+                    } else {
+                        m.scale.setScalar(0.40);
+                    }
                     m.userData.baseY = 0;
                     m.userData.archetype = npcProtoCache[vId].userData.archetype || 'CIVILIAN';
                     m.position.set(a.x, 0, a.z);
@@ -696,14 +702,20 @@ const World3D = {
         this.threatMeshes = {};
         if (typeof HostileThreatsSystem !== 'undefined') {
             const wendigoProto = this.procLoader ? this.procLoader.instantiate('hostile_wendigo', { lod: 'TACTICAL' }) : null;
-            HostileThreatsSystem.threats.forEach(th => {
+            HostileThreatsSystem.threats.forEach((th, thIdx) => {
                 let m = null;
                 if (wendigoProto) {
                     m = wendigoProto.clone(true);
                     const bones = {};
                     m.traverse((ch) => { if (ch.userData?.isBone && ch.name) bones[ch.name] = ch; });
                     m.userData.bones = bones;
-                    m.scale.setScalar(th.kind === 'HUNTSMAN' ? 0.50 : 0.44);
+                    const tPreset = typeof MotionBlocksEngine !== 'undefined' ? MotionBlocksEngine.getPresetForRole(th.kind, thIdx + 20) : null;
+                    if (tPreset) {
+                        m.userData.motionBlocks = tPreset;
+                        MotionBlocksEngine.applyAutoScale(m, th.kind === 'HUNTSMAN' ? 0.48 : 0.42, tPreset.heightScale, tPreset.massScale);
+                    } else {
+                        m.scale.setScalar(th.kind === 'HUNTSMAN' ? 0.50 : 0.44);
+                    }
                     m.position.set(th.x, 0, th.z);
                     this._attachContactShadow(m, 2.3, 0x991b1b);
                 } else {
@@ -1261,11 +1273,16 @@ const World3D = {
                     if (typeof a.heading === 'number') m.rotation.y = a.heading;
                     const nb = m.userData?.bones;
                     if (nb && dP < 85) {
-                        const sw = a.isMoving ? Math.sin(t * 7.5 + idx) * 0.34 : 0;
-                        if (nb.thigh_L?.rotation) nb.thigh_L.rotation.x = sw;
-                        if (nb.thigh_R?.rotation) nb.thigh_R.rotation.x = -sw;
-                        if (nb.upperArm_L?.rotation) nb.upperArm_L.rotation.x = -sw * 0.7;
-                        if (nb.upperArm_R?.rotation) nb.upperArm_R.rotation.x = sw * 0.7;
+                        if (typeof MotionBlocksEngine !== 'undefined' && m.userData?.motionBlocks) {
+                            const pose = MotionBlocksEngine.applyToBones(nb, t, { ...m.userData.motionBlocks, isMoving: Boolean(a.isMoving) }, dt);
+                            if (pose && a.isMoving) m.position.y = gy + (m.userData?.baseY ?? 0) + Math.max(0, pose.pelvisBob * 0.65);
+                        } else {
+                            const sw = a.isMoving ? Math.sin(t * 7.5 + idx) * 0.34 : 0;
+                            if (nb.thigh_L?.rotation) nb.thigh_L.rotation.x = sw;
+                            if (nb.thigh_R?.rotation) nb.thigh_R.rotation.x = -sw;
+                            if (nb.upperArm_L?.rotation) nb.upperArm_L.rotation.x = -sw * 0.7;
+                            if (nb.upperArm_R?.rotation) nb.upperArm_R.rotation.x = sw * 0.7;
+                        }
                     }
                 }
             });
@@ -1340,9 +1357,13 @@ const World3D = {
                 m.rotation.y = Math.atan2(GameState.x - th.x, GameState.z - th.z);
                 const tb = m.userData?.bones;
                 if (tb && Math.abs(th.x - GameState.x) < 70 && Math.abs(th.z - GameState.z) < 70) {
-                    const sw = Math.sin(t * 8 + idx) * 0.35;
-                    if (tb.thigh_L?.rotation) tb.thigh_L.rotation.x = sw;
-                    if (tb.thigh_R?.rotation) tb.thigh_R.rotation.x = -sw;
+                    if (typeof MotionBlocksEngine !== 'undefined' && m.userData?.motionBlocks) {
+                        MotionBlocksEngine.applyToBones(tb, t, { ...m.userData.motionBlocks, isMoving: true }, dt);
+                    } else {
+                        const sw = Math.sin(t * 8 + idx) * 0.35;
+                        if (tb.thigh_L?.rotation) tb.thigh_L.rotation.x = sw;
+                        if (tb.thigh_R?.rotation) tb.thigh_R.rotation.x = -sw;
+                    }
                 }
             });
         }

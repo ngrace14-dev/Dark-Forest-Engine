@@ -1,0 +1,88 @@
+<!-- {{MONOLITH_INDEXED_KEY}} -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MOTION.STUDIO — Modular Procedural Animation Engine (Offline)</title>
+    <style>
+        :root { --bg-dark: #070b0f; --panel-bg: rgba(12, 17, 23, 0.88); --border-subtle: rgba(255, 255, 255, 0.12); --cyan: #00e5c8; --white: #f8fafc; --green: #22ff88; --lime: #d4ff00; --danger: #ff3b30; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg-dark); color: #e2e8f0; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; font-size: 12px; }
+        .font-mono-tech { font-family: 'JetBrains Mono', Consolas, monospace; }
+        .hidden { display: none !important; }
+        #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; cursor: grab; transition: filter 0.22s ease; }
+        #canvas-container:active { cursor: grabbing; }
+        #canvas-container.classic-cinema { filter: grayscale(1.0) contrast(1.58) brightness(0.94) sepia(0.14); }
+        #cinema-overlay { position: fixed; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 48%, transparent 46%, rgba(0,0,0,0.68) 100%), repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(0,0,0,0.03) 2px, transparent 4px); }
+        .vignette-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(circle at 50% 45%, transparent 45%, rgba(4, 7, 10, 0.72) 100%); }
+        #hud-svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+        #hud-labels { position: fixed; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+        .glass-panel { background: var(--panel-bg); backdrop-filter: blur(14px); border: 1px solid var(--border-subtle); box-shadow: 0 12px 40px rgba(0,0,0,0.55); border-radius: 14px; }
+        .btn { cursor: pointer; font-weight: 600; font-size: 11px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #cbd5e1; transition: 0.14s ease; white-space: nowrap; }
+        .btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+        .mode-btn.active { background: rgba(212, 255, 0, 0.16); color: #d4ff00; border-color: rgba(212, 255, 0, 0.55); }
+        .speed-btn.active { background: rgba(212, 255, 0, 0.2); color: #d4ff00; border-color: rgba(212, 255, 0, 0.4); font-weight: 700; }
+        .chip-btn.active { background: rgba(255, 255, 255, 0.18); color: #fff; border-color: rgba(255, 255, 255, 0.45); }
+        .layer-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.06); cursor: pointer; transition: 0.16s ease; }
+        .layer-row:hover { background: rgba(255,255,255,0.11); }
+        .layer-row.inactive { opacity: 0.42; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: rgba(255,255,255,0.14); border-radius: 999px; outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--lime); border: 2px solid #070b0f; cursor: pointer; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 99px; }
+        .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        @media (max-width: 768px) { #inspector-panel.collapsed { transform: translateY(calc(100% - 42px)); } }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="cinema-overlay" class="hidden"></div>
+    <div class="vignette-overlay"></div>
+    <svg id="hud-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="hud-labels"></div>
+    <header style="position:fixed;top:0;left:0;right:0;z-index:20;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;">
+        <div class="glass-panel" style="padding:7px 12px;display:flex;align-items:center;gap:10px;pointer-events:auto;">
+            <div style="width:9px;height:9px;border-radius:99px;background:#d4ff00;box-shadow:0 0 10px #d4ff00;"></div>
+            <div>
+                <div style="font-size:13px;font-weight:800;letter-spacing:0.06em;color:#fff;line-height:1;">MOTION<span style="color:#d4ff00;">.STUDIO</span></div>
+                <div class="font-mono-tech" style="font-size:9px;color:#94a3b8;letter-spacing:0.12em;text-transform:uppercase;margin-top:2px;">Procedural Rig Engine</div>
+            </div>
+            <div style="display:flex;gap:5px;margin-left:6px;">
+                <a href="./beta_monolith.html" class="btn" style="text-decoration:none;color:#6ee7b7;border-color:rgba(52,211,153,0.4);">⚔️ Engine</a>
+                <a href="./kinematics_lab.html" class="btn" style="text-decoration:none;color:#7dd3fc;border-color:rgba(56,189,248,0.4);">🦴 Rig</a>
+                <a href="./combat_juice_studio.html" class="btn" style="text-decoration:none;color:#fcd34d;border-color:rgba(251,191,36,0.4);">✨ Juice</a>
+            </div>
+        </div>
+        <nav class="glass-panel custom-scroll" style="padding:4px;display:flex;align-items:center;gap:4px;overflow-x:auto;max-width:100%;pointer-events:auto;">
+            <button data-mode="blocks" class="btn mode-btn active"><span class="font-mono-tech" style="opacity:0.65;">01</span> Motion Blocks</button>
+            <button data-mode="autoscale" class="btn mode-btn"><span class="font-mono-tech" style="opacity:0.65;">02</span> Auto-Scale</button>
+            <button data-mode="crash" class="btn mode-btn"><span class="font-mono-tech" style="opacity:0.65;">03</span> Crash Physics</button>
+            <button data-mode="city" class="btn mode-btn"><span class="font-mono-tech" style="opacity:0.65;">04</span> Living City</button>
+        </nav>
+        <div id="top-status-badge" class="glass-panel" style="padding:7px 12px;display:flex;align-items:center;gap:8px;pointer-events:auto;border-color:rgba(212,255,0,0.4);">
+            <span id="status-dot" style="width:8px;height:8px;border-radius:99px;background:#d4ff00;"></span>
+            <span id="status-text" class="font-mono-tech" style="font-size:11px;font-weight:700;color:#d4ff00;letter-spacing:0.06em;">MODULAR RIG • LIVE</span>
+        </div>
+    </header>
+    <aside id="inspector-panel" class="glass-panel" style="position:fixed;top:74px;left:16px;width:min(calc(100vw - 32px),310px);max-height:calc(100vh - 145px);z-index:20;display:flex;flex-direction:column;overflow:hidden;transition:transform 0.25s ease;">
+        <button id="drawer-toggle" class="font-mono-tech" style="width:100%;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.04);border:0;border-bottom:1px solid rgba(255,255,255,0.1);color:#d4ff00;font-size:11px;font-weight:700;cursor:pointer;">
+            <span id="drawer-title">Layers &amp; Controls</span>
+            <span id="drawer-chevron" style="color:#94a3b8;">▼</span>
+        </button>
+        <div id="inspector-content" class="custom-scroll" style="padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;"></div>
+    </aside>
+    <footer class="glass-panel custom-scroll" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:20;padding:6px 10px;display:flex;align-items:center;gap:6px;max-width:96vw;overflow-x:auto;">
+        <button id="btn-play-pause" class="btn"><span id="play-icon">❚❚</span> Live</button>
+        <button data-speed="0.25" class="btn speed-btn font-mono-tech">0.25x</button>
+        <button data-speed="0.5" class="btn speed-btn font-mono-tech">0.5x</button>
+        <button data-speed="1" class="btn speed-btn active font-mono-tech">1.0x</button>
+        <button id="btn-xray" class="btn font-mono-tech" style="color:#00e5c8;border-color:rgba(0,229,200,0.35);">X-Ray: ON</button>
+        <button id="btn-rain" class="btn font-mono-tech">Rain: ON</button>
+        <button id="btn-cinema" class="btn font-mono-tech">🎬 1931 B&amp;W</button>
+        <button id="btn-reset-cam" class="btn font-mono-tech">Reset Cam</button>
+    </footer>
+<!-- {{MONOLITH_MODULES_SCRIPT}} -->
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "monolithId": "motion_studio",
+  "title": "MOTION.STUDIO — Modular Procedural Animation Engine",
+  "version": "1.0.0",
+  "offlineFirst": true,
+  "engineBridge": "standalone",
+  "stateSignature": "7a7c45ce0a8cffc5",
+  "exportPath": "monoliths/exports/motion_studio.html",
+  "totalExportLines": 81392,
+  "modules": [
+    {
+      "file": "node_modules/three/",
+      "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
+      "sourceLines": 80710,
+      "exportLineRange": [
+        102,
+        80811
+      ]
+    },
+    {
+      "file": "modules/01_motion_library_and_rig.js",
+      "summary": "Motion Block Library, Studio State & ProceduralHumanoid X-Ray Rig",
+      "sourceLines": 234,
+      "exportLineRange": [
+        80813,
+        81047
+      ]
+    },
+    {
+      "file": "modules/02_env_and_modes.js",
+      "summary": "Stylized Car, Street/Rain Environment & 4 Interactive Modes (Blocks/Auto-Scale/Crash/City)",
+      "sourceLines": 120,
+      "exportLineRange": [
+        81049,
+        81169
+      ]
+    },
+    {
+      "file": "modules/03_ui_and_loop.js",
+      "summary": "HUD Leader Lines, Inspector Renderer, Orbit Controls, 1931 B&W & 60fps Loop",
+      "sourceLines": 217,
+      "exportLineRange": [
+        81171,
+        81388
+      ]
+    }
+  ]
+}

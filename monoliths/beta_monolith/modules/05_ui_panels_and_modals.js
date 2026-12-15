@@ -950,6 +950,10 @@ const BetaUI = {
         studioBtn.className = 'btn-ui';
         studioBtn.textContent = '✨ COMBAT & JUICE STUDIO';
         studioBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./combat_juice_studio.html', '_blank'); };
+        const motionBtn = document.createElement('button');
+        motionBtn.className = 'btn-ui';
+        motionBtn.textContent = '🏃 MOTION.STUDIO';
+        motionBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./motion_studio.html', '_blank'); };
         const resetBtn = document.createElement('button');
         resetBtn.className = 'btn-ui crimson';
         resetBtn.textContent = 'RESET ALL DEFAULTS';
@@ -959,7 +963,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, studioBtn, resetBtn);
+        footRow.append(testBtn, studioBtn, motionBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 

@@ -7,11 +7,11 @@ OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone
 STATE_SIGNATURE: 88bfa1b6df718d55
 MODULES:
-  - 00_three_offline_bundle.js   | L0253..L80962 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 01_audio_and_state.js        | L80964..L81077 | Procedural WebAudio synth & Combat Studio state
-  - 02_scene_and_swipe.js        | L81079..L81309 | Three.js arena, primitive capsules & 5-step Slash x Mask swipe
-  - 03_vfx_and_combat.js         | L81311..L81588 | 7-step Lightning, 5-step Anime Impact, Gunfire & Magic hit pipeline
-  - 04_ui_and_loop.js            | L81590..L81911 | Responsive drawer UI, Classic 1931 B&W toggle & 60fps simulation loop
+  - 00_three_offline_bundle.js   | L0254..L80963 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 01_audio_and_state.js        | L80965..L81078 | Procedural WebAudio synth & Combat Studio state
+  - 02_scene_and_swipe.js        | L81080..L81310 | Three.js arena, primitive capsules & 5-step Slash x Mask swipe
+  - 03_vfx_and_combat.js         | L81312..L81589 | 7-step Lightning, 5-step Anime Impact, Gunfire & Magic hit pipeline
+  - 04_ui_and_loop.js            | L81591..L81912 | Responsive drawer UI, Classic 1931 B&W toggle & 60fps simulation loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -81,6 +81,7 @@ MODULES:
         <div class="glass-panel flex items-center gap-15" style="padding:5px 9px;pointer-events:auto;">
             <a href="./beta_monolith.html" class="btn" style="text-decoration:none;background:rgba(16,185,129,0.2);color:#6ee7b7;border-color:rgba(52,211,153,0.5);">⚔️ Main Engine</a>
             <a href="./kinematics_lab.html" class="btn" style="text-decoration:none;background:rgba(56,189,248,0.18);color:#7dd3fc;border-color:rgba(56,189,248,0.45);">🦴 Rig Studio</a>
+            <a href="./motion_studio.html" class="btn" style="text-decoration:none;background:rgba(212,255,0,0.16);color:#d4ff00;border-color:rgba(212,255,0,0.45);">🏃 Motion</a>
             <button id="btn-cinema-mode" class="btn">🎬 1931 B&amp;W</button>
             <button id="btn-auto-demo" class="btn flex items-center gap-15" style="background:rgba(245,158,11,0.2);color:#fcd34d;border-color:rgba(251,191,36,0.5);">
                 <span id="auto-dot" style="width:7px;height:7px;border-radius:99px;background:#fbbf24;display:inline-block;"></span>

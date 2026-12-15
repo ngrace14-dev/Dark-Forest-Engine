@@ -17,6 +17,7 @@ import { InputManager, createInputManager } from './input_manager.js';
 import { RuntimeLoop, createGameLoop, createHudDiffCache } from './runtime_loop.js';
 import { Viewport3DCore, CameraRig3D, createContactShadowFactory } from './viewport_3d.js';
 import { CombatVfxEngine, SWIPE_PALETTE_DEFS } from './combat_vfx.js';
+import { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } from './motion_blocks.js';
 import {
     KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
@@ -48,6 +49,7 @@ rootScope.CameraRig3D = CameraRig3D;
 rootScope.KinematicsBridge = KinematicsBridge;
 rootScope.MotionRegistry = MotionRegistry;
 rootScope.CombatVfxEngine = CombatVfxEngine;
+rootScope.MotionBlocksEngine = MotionBlocksEngine;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
@@ -86,6 +88,9 @@ export {
     createContactShadowFactory,
     CombatVfxEngine,
     SWIPE_PALETTE_DEFS,
+    MotionBlocksEngine,
+    MOTION_BLOCK_LIBRARY,
+    ROLE_MOTION_PRESETS,
     KINEMATICS_CONSTANTS,
     kClamp,
     kSmoothstep,

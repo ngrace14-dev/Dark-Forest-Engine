@@ -1,0 +1,19 @@
+{
+  "id": "motion_studio",
+  "title": "MOTION.STUDIO — Modular Procedural Animation Engine",
+  "shortTitle": "MOTION.STUDIO",
+  "genre": "Modular Procedural Animation & Crowd Rigging Studio",
+  "version": "1.0.0",
+  "status": "SUNSET",
+  "sunset": true,
+  "sunsetReason": "Standalone MOTION.STUDIO (launched from Main Engine / Rig Studio / Juice Lab).",
+  "rosterHidden": true,
+  "bundleThree": true,
+  "sharedRenderCore": false,
+  "engineBridge": "standalone",
+  "modules": [
+    { "file": "01_motion_library_and_rig.js", "summary": "Motion Block Library, Studio State & ProceduralHumanoid X-Ray Rig" },
+    { "file": "02_env_and_modes.js", "summary": "Stylized Car, Street/Rain Environment & 4 Interactive Modes (Blocks/Auto-Scale/Crash/City)" },
+    { "file": "03_ui_and_loop.js", "summary": "HUD Leader Lines, Inspector Renderer, Orbit Controls, 1931 B&W & 60fps Loop" }
+  ]
+}

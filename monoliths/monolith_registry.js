@@ -4,7 +4,7 @@ export const PRODUCTION_STATUS = {
   "betaLocked": true,
   "activeTarget": "beta_monolith",
   "activeCount": 1,
-  "sunsetCount": 10,
+  "sunsetCount": 11,
   "note": "Official July Beta Push lockdown — all production focus invested in Beta Monolith; all other standalone games sunset."
 };
 export const MONOLITH_CATALOG = [
@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "50e43bbf701dc369",
+    "stateSignature": "6ebb1dea438a245a",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -102,8 +102,21 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "e421277ce3f3e83b",
+    "stateSignature": "845366d5717acc0e",
     "exportFile": "kinematics_lab.html"
+  },
+  {
+    "id": "motion_studio",
+    "title": "MOTION.STUDIO — Modular Procedural Animation Engine",
+    "shortTitle": "MOTION.STUDIO",
+    "genre": "Modular Procedural Animation & Crowd Rigging Studio",
+    "version": "1.0.0",
+    "status": "SUNSET",
+    "sunset": true,
+    "sunsetReason": "Standalone MOTION.STUDIO (launched from Main Engine / Rig Studio / Juice Lab).",
+    "stateSignature": "7a7c45ce0a8cffc5",
+    "exportFile": "motion_studio.html",
+    "rosterHidden": true
   },
   {
     "id": "rig_forge",
