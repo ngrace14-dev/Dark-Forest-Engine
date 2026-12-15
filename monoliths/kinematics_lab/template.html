@@ -84,6 +84,7 @@
       </div>
       <div class="xs-hide" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">
         <button id="btn-combo" class="btn cyan" style="flex:1;min-width:125px;">Battō Draw (Space)</button>
+        <button id="btn-parry" class="btn cyan">Parry (P)</button>
         <button id="btn-crouch" class="btn">Crouch (C)</button>
         <button id="btn-injured" class="btn">Injured: OFF (I)</button>
         <button id="btn-dodge" class="btn amber">Dodge (E/Q)</button>
@@ -91,8 +92,15 @@
         <button id="btn-parkour" class="btn violet">Wall Run (F)</button>
         <button id="btn-fly" class="btn violet">Fly (G)</button>
         <button id="btn-run" class="btn">Run (Shift)</button>
+        <button id="btn-dummy" class="btn amber">Dummy: ON</button>
+        <button id="btn-companion" class="btn">Companion: OFF</button>
+        <button id="btn-mount" class="btn">Mount Steed: OFF</button>
       </div>
     </div>
+  </div>
+  <div id="hit-banner" class="panel hidden" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:25;padding:7px 14px;border-color:rgba(251,191,36,0.55);background:rgba(69,26,3,0.78);pointer-events:none;text-align:center;">
+    <div id="hit-banner-title" style="font-size:11px;font-weight:700;color:#fcd34d;text-transform:uppercase;letter-spacing:0.06em;">1 HIT COMBO!</div>
+    <div id="hit-banner-sub" style="font-size:10px;color:#fef3c7;">Strike: 48 DMG</div>
   </div>
   <div id="hud-hidden-bar" class="hidden" style="position:fixed;top:12px;left:12px;z-index:30;display:flex;gap:6px;">
     <button id="btn-show-all-ui" class="btn" style="padding:8px 13px;">Show UI</button>
@@ -256,6 +264,23 @@
       <button class="btn rose limb-btn" data-limb="R_LEG">Sever R-Leg</button>
       <button id="btn-prosthetic-all" class="btn cyan">Iron Prosthetics</button>
       <button id="btn-restore-limbs" class="btn emerald">Restore Flesh</button>
+    </div>
+    <span class="lbl" style="color:#a5f3fc;">Calibration Presets &amp; Clip Export</span>
+    <div style="display:flex;flex-direction:column;gap:5px;font-size:10px;">
+      <div style="display:flex;gap:5px;">
+        <input id="preset-name-input" type="text" placeholder="Preset name..." style="flex:1;background:#0f172a;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:4px 7px;font-size:10px;" />
+        <button id="btn-save-preset" class="btn emerald">Save</button>
+      </div>
+      <div style="display:flex;gap:5px;">
+        <select id="preset-list-select" style="flex:1;background:#0f172a;color:#7dd3fc;border:1px solid #334155;border-radius:8px;padding:4px;font-size:10px;"><option value="">-- Saved Presets --</option></select>
+        <button id="btn-load-preset" class="btn">Load</button>
+        <button id="btn-del-preset" class="btn rose">Del</button>
+      </div>
+      <div class="grid2">
+        <button id="btn-export-pose" class="btn cyan">Export Pose .JSON</button>
+        <button id="btn-record-clip" class="btn amber">Record Clip (3s)</button>
+      </div>
+      <div id="export-status" class="hidden" style="color:#6ee7b7;font-size:10px;"></div>
     </div>
     <button id="btn-reset-cam" class="btn" style="width:100%;margin-top:10px;">Reset Orbit Camera</button>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e293b;font-size:10px;color:#94a3b8;line-height:1.45;">

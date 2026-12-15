@@ -13,17 +13,31 @@ const LabUI = {
     syncActionLabels() {
         const st = LabRig.ctrl?.state;
         if (!st) return;
+        const arch = st.archetype;
         const isUnarmed = st.weaponType === 'unarmed';
-        const is1HBlade = st.weaponType === 'sword_1h' || st.weaponType === 'mace_1h' || st.weaponType === 'dagger_1h';
-        const isBatto = st.weaponType === 'sword_1h' && st.offHandType === 'scabbard' && st.oneHandCarryStyle === 'low_carry';
-        const isTipdown = is1HBlade && st.oneHandCarryStyle === 'ready';
-        const isStone = is1HBlade && st.oneHandCarryStyle === 'stone_stance';
-        const isSpear = st.weaponType === 'spear';
-        const isRanged = st.weaponType === 'crossbow' || st.weaponType === 'rifle';
-        const isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h' || st.weaponType === 'warhammer_2h' || st.weaponType === 'mace_1h' || st.weaponType === 'dagger_1h';
-        const label = isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isTipdown ? 'Reverse-Grip 3-Hit' : (isStone ? 'Stone Stance Combo' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire / Reload' : (isA ? 'Heavy Cleave' : '3-Swing Combo'))))));
-        this.hudCache?.setText('btn-combo', `${label} (Space)`);
-        this.hudCache?.setText('pad-combo', isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isTipdown ? 'Reverse-Grip' : (isStone ? 'Stone Stance' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire/Load' : 'Combo'))))));
+        if (!st.glbTarget?.active && (arch === 'wolf' || arch === 'horse' || arch === 'winged_griffin' || arch === 'winged_valkyrie')) {
+            const archMap = { wolf: 'Wolf Lunge Bite', horse: 'Rear & Hoof Stomp', winged_griffin: 'Griffin Dive Gust', winged_valkyrie: 'Valkyrie Wing Gust' };
+            this.hudCache?.setText('btn-combo', `${archMap[arch]} (Space)`);
+            this.hudCache?.setText('pad-combo', archMap[arch]);
+        } else if (st.combo?.active && (st.combo.kind === 'batto' || st.combo.kind === 'sword' || st.combo.kind === 'sword_chain')) {
+            const cb = st.combo;
+            const cLbl = cb.step === 1
+                ? (cb.queuedNext ? 'Queued: 2/3 Rising Cut!' : 'Chain 2/3 Cross-Cut (Space)')
+                : (cb.step === 2 ? (cb.queuedNext ? 'Queued: 3/3 Whirlwind!' : 'Chain 3/3 Whirlwind (Space)') : 'Whirlwind Finisher! (3/3)');
+            this.hudCache?.setText('btn-combo', cLbl);
+            this.hudCache?.setText('pad-combo', cLbl);
+        } else {
+            const is1HBlade = st.weaponType === 'sword_1h' || st.weaponType === 'mace_1h' || st.weaponType === 'dagger_1h';
+            const isBatto = st.weaponType === 'sword_1h' && st.offHandType === 'scabbard' && st.oneHandCarryStyle === 'low_carry';
+            const isTipdown = is1HBlade && st.oneHandCarryStyle === 'ready';
+            const isStone = is1HBlade && st.oneHandCarryStyle === 'stone_stance';
+            const isSpear = st.weaponType === 'spear';
+            const isRanged = st.weaponType === 'crossbow' || st.weaponType === 'rifle';
+            const isA = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h' || st.weaponType === 'warhammer_2h' || st.weaponType === 'mace_1h' || st.weaponType === 'dagger_1h';
+            const label = isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isTipdown ? 'Reverse-Grip 3-Hit' : (isStone ? 'Stone Stance Combo' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire / Reload' : (isA ? 'Heavy Cleave' : '3-Swing Combo'))))));
+            this.hudCache?.setText('btn-combo', `${label} (Space)`);
+            this.hudCache?.setText('pad-combo', isUnarmed ? 'Martial 3-Hit' : (isBatto ? 'Battō Draw' : (isTipdown ? 'Reverse-Grip' : (isStone ? 'Stone Stance' : (isSpear ? 'Spear 3-Hit' : (isRanged ? 'Fire/Load' : 'Combo'))))));
+        }
         const wCfg = WEAPON_CONFIGS[st.weaponType] || WEAPON_CONFIGS.sword_2h;
         const off = document.getElementById('offhand-section');
         if (off) { off.style.opacity = (wCfg.isTwoHand || isUnarmed) ? '0.5' : '1'; off.style.pointerEvents = (wCfg.isTwoHand || isUnarmed) ? 'none' : 'auto'; }
@@ -108,6 +122,7 @@ const LabUI = {
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
             .bindAction('KeyF', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); })
             .bindAction('KeyG', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } })
+            .bindAction('KeyP', () => { ctrl?.triggerParry(); this.syncCrouchRunButtons(); })
             .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
             .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
@@ -149,6 +164,29 @@ const LabUI = {
         document.getElementById('btn-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
         document.getElementById('pad-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
         document.getElementById('btn-parkour')?.addEventListener('click', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-parry')?.addEventListener('click', () => { ctrl?.triggerParry(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-dummy')?.addEventListener('click', (e) => {
+            if (!LabRig.dummy) return;
+            LabRig.dummy.enabled = !LabRig.dummy.enabled;
+            LabRig.dummy.group.visible = LabRig.dummy.enabled;
+            e.currentTarget.textContent = `Dummy: ${LabRig.dummy.enabled ? 'ON' : 'OFF'}`;
+        });
+        document.getElementById('btn-companion')?.addEventListener('click', (e) => {
+            if (!LabRig.companion) return;
+            LabRig.companion.enabled = !LabRig.companion.enabled;
+            if (LabRig.companion.root) {
+                LabRig.companion.root.visible = LabRig.companion.enabled;
+                if (ctrl) LabRig.companion.pos.copy(ctrl.state.pos).add(new THREE.Vector3(-1.3, 0, -0.4));
+            }
+            e.currentTarget.textContent = `Companion: ${LabRig.companion.enabled ? 'ON' : 'OFF'}`;
+        });
+        document.getElementById('btn-mount')?.addEventListener('click', (e) => {
+            if (!ctrl) return;
+            ctrl.setMounted(!ctrl.state.isMounted);
+            e.currentTarget.textContent = `Mount Steed: ${ctrl.state.isMounted ? 'ON' : 'OFF'}`;
+            e.currentTarget.classList.toggle('emerald', ctrl.state.isMounted);
+            this.syncActionLabels();
+        });
         document.getElementById('btn-fly')?.addEventListener('click', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } });
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
@@ -449,6 +487,69 @@ const LabUI = {
                 b.classList.remove('cyan'); b.classList.add('rose');
             });
         });
+        const PRESET_KEY = 'locomotion_studio_presets_v1';
+        const pSel = document.getElementById('preset-list-select');
+        const pStat = document.getElementById('export-status');
+        const refreshPresets = () => {
+            if (!pSel || typeof localStorage === 'undefined') return;
+            const saved = JSON.parse(localStorage.getItem(PRESET_KEY) || '{}');
+            pSel.innerHTML = '<option value="">-- Saved Presets --</option>';
+            Object.keys(saved).forEach((n) => {
+                const o = document.createElement('option'); o.value = n; o.textContent = n; pSel.appendChild(o);
+            });
+        };
+        refreshPresets();
+        document.getElementById('btn-save-preset')?.addEventListener('click', () => {
+            if (!ctrl || typeof localStorage === 'undefined') return;
+            const name = document.getElementById('preset-name-input')?.value?.trim() || `Preset_${Date.now().toString().slice(-4)}`;
+            const saved = JSON.parse(localStorage.getItem(PRESET_KEY) || '{}');
+            saved[name] = {
+                ...ctrl.exportCalibration(),
+                head: ctrl.state.gearHead, chest: ctrl.state.gearChest, pack: ctrl.state.gearPack, legs: ctrl.state.gearLegs,
+                weaponType: ctrl.state.weaponType, offHandType: ctrl.state.offHandType, paletteId: ctrl.state.paletteId
+            };
+            localStorage.setItem(PRESET_KEY, JSON.stringify(saved));
+            refreshPresets();
+            if (pSel) pSel.value = name;
+            if (pStat) { pStat.textContent = `Saved preset "${name}".`; pStat.classList.remove('hidden'); }
+        });
+        document.getElementById('btn-load-preset')?.addEventListener('click', () => {
+            if (!ctrl || !pSel?.value || typeof localStorage === 'undefined') return;
+            const saved = JSON.parse(localStorage.getItem(PRESET_KEY) || '{}');
+            const p = saved[pSel.value]; if (!p) return;
+            if (p.archetype) ctrl.setArchetype(p.archetype);
+            if (p.paletteId) ctrl.setPalette(p.paletteId);
+            if (p.weaponType) ctrl.setWeapon(p.weaponType);
+            if (p.offHandType) ctrl.setOffHand(p.offHandType);
+            ctrl.setGearSlots({ head: p.head, chest: p.chest, pack: p.pack, legs: p.legs });
+            if (p.glbOffsets) ctrl.setGlbOffsets(p.glbOffsets);
+            if (p.weaponOffset) ctrl.setWeaponOffsets(p.weaponOffset);
+            if (p.offhandOffset) ctrl.setOffhandOffsets(p.offhandOffset);
+            if (p.boneMapping && ctrl.state.glbTarget?.active) ctrl.applyGlbBoneMapping(p.boneMapping);
+            this.syncActionLabels();
+            if (pStat) { pStat.textContent = `Loaded "${pSel.value}".`; pStat.classList.remove('hidden'); }
+        });
+        document.getElementById('btn-del-preset')?.addEventListener('click', () => {
+            if (!pSel?.value || typeof localStorage === 'undefined') return;
+            const saved = JSON.parse(localStorage.getItem(PRESET_KEY) || '{}');
+            delete saved[pSel.value];
+            localStorage.setItem(PRESET_KEY, JSON.stringify(saved));
+            refreshPresets();
+        });
+        document.getElementById('btn-export-pose')?.addEventListener('click', () => {
+            const frame = LabRig.captureSkeletonFrame?.(0);
+            if (!frame) return;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify({ archetype: ctrl.state.archetype, frame }, null, 2)], { type: 'application/json' }));
+            a.download = `pose_${ctrl.state.archetype}.json`;
+            a.click();
+            if (pStat) { pStat.textContent = 'Exported pose JSON.'; pStat.classList.remove('hidden'); }
+        });
+        document.getElementById('btn-record-clip')?.addEventListener('click', () => {
+            if (!LabRig.recorder || LabRig.recorder.active) return;
+            LabRig.recorder.active = true; LabRig.recorder.elapsed = 0; LabRig.recorder.frames = [];
+            if (pStat) { pStat.textContent = 'Recording 3.0s clip...'; pStat.classList.remove('hidden'); }
+        });
         this.syncActionLabels();
     },
 
@@ -459,6 +560,11 @@ const LabUI = {
         this.loop = createGameLoop({
             onUpdate: (dt) => {
                 if (!LabRig.ctrl) return;
+                if (LabRig.hitStopTimer > 0) {
+                    LabRig.hitStopTimer -= dt;
+                    LabRig.updateVfxAndDebug(dt);
+                    return;
+                }
                 const fwd = (this.input.anyDown(['KeyW', 'ArrowUp']) ? 1 : 0) - (this.input.anyDown(['KeyS', 'ArrowDown']) ? 1 : 0);
                 const right = (this.input.anyDown(['KeyD', 'ArrowRight']) ? 1 : 0) - (this.input.anyDown(['KeyA', 'ArrowLeft']) ? 1 : 0);
                 const run = this.input.anyDown(['ShiftLeft', 'ShiftRight']);

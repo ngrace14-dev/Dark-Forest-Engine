@@ -23,6 +23,13 @@ const LabScene = {
         } else if (x >= -7.5 && x <= -3.8 && z >= -2.0 && z <= 4.0) {
             baseH = kClamp((z + 2.0) / 6.0, 0, 1) * 0.75;
         }
+        if (x >= 4.2 && x <= 10.2 && z >= -4.5 && z <= 4.5) baseH = Math.max(baseH, 1.05);
+        else if (x >= 4.5 && x <= 6.9 && z > 4.5 && z <= 7.3) {
+            const st = Math.min(6, Math.max(0, Math.floor((7.3 - z) / 0.40)));
+            baseH = Math.max(baseH, (st + 1) * (1.05 / 7));
+        } else if (x >= 7.3 && x <= 9.9 && z >= -7.5 && z < -4.5) {
+            baseH = Math.max(baseH, kClamp((z + 7.5) / 3.0, 0, 1) * 1.05);
+        }
         if (Math.abs(x) <= 2.6 && z >= 4.2 && z <= 6.8) return Math.max(baseH, 2.65);
         return baseH;
     },
@@ -142,6 +149,33 @@ const LabScene = {
         ledgeMarker.position.set(0, 2.67, 4.22);
         wallGroup.add(wallBlock, ledgeTrim, ledgeMarker);
         this.scene.add(wallGroup);
+
+        const tMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.78, metalness: 0.12 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.68, metalness: 0.18 });
+        const hurdleMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55, metalness: 0.22 });
+        const terrace = new THREE.Mesh(new THREE.BoxGeometry(6.0, 1.05, 9.0), tMat);
+        terrace.position.set(7.2, 0.525, 0); terrace.castShadow = true; terrace.receiveShadow = true;
+        this.scene.add(terrace);
+        for (let si = 0; si < 7; si++) {
+            const sh = (si + 1) * (1.05 / 7);
+            const stM = new THREE.Mesh(new THREE.BoxGeometry(2.4, sh, 0.40), trimMat);
+            stM.position.set(5.7, sh * 0.5, 7.3 - (si + 0.5) * 0.40); stM.castShadow = true; stM.receiveShadow = true;
+            this.scene.add(stM);
+        }
+        const rampM = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, Math.hypot(3.0, 1.05)), trimMat);
+        rampM.position.set(8.6, 0.445, -6.0); rampM.rotation.x = Math.atan2(1.05, 3.0);
+        rampM.castShadow = true; rampM.receiveShadow = true; this.scene.add(rampM);
+        this.vaultBarriers = [
+            { x: 0.0, z: 3.4, halfW: 1.35, halfD: 0.22, h: 0.58 },
+            { x: -3.2, z: -2.4, halfW: 1.35, halfD: 0.22, h: 0.58 }
+        ];
+        this.vaultBarriers.forEach((b) => {
+            const bm = new THREE.Mesh(new THREE.BoxGeometry(b.halfW * 2, b.h, b.halfD * 2), hurdleMat);
+            bm.position.set(b.x, b.h * 0.5, b.z); bm.castShadow = true; bm.receiveShadow = true;
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(b.halfW * 2 + 0.08, 0.08, b.halfD * 2 + 0.08), trimMat);
+            cap.position.set(b.x, b.h + 0.02, b.z); cap.castShadow = true; cap.receiveShadow = true;
+            this.scene.add(bm, cap);
+        });
 
         const toriiGroup = new THREE.Group();
         toriiGroup.position.set(0, 0, -9.5);

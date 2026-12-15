@@ -771,6 +771,8 @@ for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'maneuvers
 // 6d. Verify Quadrupeds (wolf/horse/winged_griffin) & Winged Valkyrie Flight Mode
 kCtrl.setArchetype('winged_valkyrie');
 assert.equal(kCtrl.rig.wings.left.root.visible, true, 'Winged Valkyrie must reveal articulated wings');
+assert.equal(kCtrl.triggerAction(), 'valkyrie_gust');
+kCtrl.state.combo.active = false;
 kCtrl.setFlightMode(true);
 let flyTel = null;
 for (let i = 0; i < 12; i++) flyTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
@@ -778,11 +780,46 @@ assert.equal(flyTel.gaitLabel, 'Soaring Flight', 'Winged Valkyrie in Flight Mode
 kCtrl.setFlightMode(false);
 kCtrl.setArchetype('wolf');
 assert.equal(kCtrl.quadRig.root.visible, true, 'Wolf archetype must switch to Quadruped rig');
+assert.equal(kCtrl.triggerAction(), 'wolf_lunge');
+kCtrl.state.combo.active = false;
 const quadTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
 assert.ok(quadTel.gaitLabel.includes('Quadruped'), 'Wolf movement must report Quadruped Trot/Gallop');
+kCtrl.setArchetype('horse');
+assert.equal(kCtrl.triggerAction(), 'horse_stomp');
+kCtrl.state.combo.active = false;
 kCtrl.setArchetype('winged_griffin');
 assert.equal(kCtrl.quadRig.wings.left.root.visible, true, 'Winged Griffin must reveal quadruped wings');
+assert.equal(kCtrl.triggerAction(), 'griffin_dive');
+kCtrl.state.combo.active = false;
 kCtrl.setArchetype('samurai');
+
+// 6e. Verify Mounted Steed, Parry & Hurdle Vaulting
+kCtrl.setMounted(true);
+assert.ok(kCtrl.rig.root.visible && kCtrl.quadRig.root.visible, 'Mounted mode must display both rider and warhorse steed');
+const mntTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
+assert.ok(mntTel.gaitLabel.includes('Mounted'), 'Mounted movement must report Mounted Trot/Gallop');
+kCtrl.setMounted(false);
+assert.equal(kCtrl.triggerParry(), true);
+assert.equal(kCtrl.stepFromInput(0.05, {}).gaitLabel, 'Parry Guard');
+kCtrl.state.parry.active = false;
+assert.equal(kCtrl.triggerVault({ x: 0, z: 3.4, halfW: 1.35, halfD: 0.22, h: 0.58 }), true);
+assert.equal(kCtrl.stepFromInput(0.05, {}).gaitLabel, 'Parkour: Hurdle Vault');
+kCtrl.state.vault.active = false;
+
+// 6f. Verify 3-Hit Chained Sword Combo (Input Buffering -> 2/3 Rising Cut -> 3/3 Whirlwind Finisher)
+kCtrl.setWeapon('sword_1h'); kCtrl.setOffHand('scabbard'); kCtrl.setCarryStyle('low_carry');
+kCtrl.triggerAction();
+for (let i = 0; i < 6; i++) kCtrl.stepFromInput(0.05, {});
+kCtrl.triggerAction(); // Buffer step 2
+assert.equal(kCtrl.state.combo.queuedNext, true);
+for (let i = 0; i < 14; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.step, 2);
+assert.equal(kCtrl.state.combo.phase, '2/3_rising_crosscut');
+kCtrl.triggerAction(); // Buffer step 3
+for (let i = 0; i < 10; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.state.combo.step, 3);
+assert.equal(kCtrl.state.combo.phase, '3/3_whirlwind_cleave');
+kCtrl.state.combo.active = false; kCtrl.setWeapon('sword_2h');
 
 const klHtml = fs.readFileSync(path.join(exportsDir, 'kinematics_lab.html'), 'utf8');
 const klMatch = klHtml.match(/<script>([\s\S]*)<\/script>/);
