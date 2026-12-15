@@ -336,6 +336,18 @@ const LabScene = {
             }
             this.scene.add(this.u5CoreBeam);
         }
+        this.mvrConfig = (typeof JumpPhysicsEngine !== 'undefined')
+            ? { ...JumpPhysicsEngine.PRESETS.juicy, trails: true, arc: true, footIkEnabled: true }
+            : { squashEnabled: true, squashAmount: 1.0, variableJump: true, jumpPower: 14.2, jumpCut: 0.45, hangTimeEnabled: true, baseGravity: 37.2, apexGravMult: 0.45, fallGravMult: 1.65, doubleJumpEnabled: true, maxAirJumps: 1, landJuiceEnabled: true, shakeAmount: 1.0, coyoteEnabled: true, coyoteFrames: 7, bufferEnabled: true, bufferFrames: 7, trails: true, arc: true, footIkEnabled: true };
+        this.mvrArcPoints = [];
+        this.mvrGhosts = [];
+        const arcGeo = new THREE.BufferGeometry();
+        arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(72 * 3), 3));
+        arcGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72 * 3), 3));
+        arcGeo.setDrawRange(0, 0);
+        this.mvrArcLine = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }));
+        this.mvrArcLine.frustumCulled = false;
+        this.scene.add(this.mvrArcLine);
     },
 
     stepAtmosphere(dt) {

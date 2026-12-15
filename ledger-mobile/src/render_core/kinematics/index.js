@@ -10,4 +10,5 @@ export * from './maneuvers.js';
 export * from './damage.js';
 export * from './glb_retargeter.js';
 export * from './wall_run.js';
+export * from './jump_physics.js';
 export * from './bridge.js';

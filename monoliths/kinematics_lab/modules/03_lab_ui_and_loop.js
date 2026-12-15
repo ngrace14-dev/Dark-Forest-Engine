@@ -126,8 +126,14 @@ const LabUI = {
             .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
             .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
             .bindAction('KeyB', () => this.toggleClassicCinema?.())
+            .bindAction('KeyV', () => { LabRig.triggerMovementJump?.(true); })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
+        if (typeof window !== 'undefined') {
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'KeyV') LabRig.triggerMovementJump?.(false);
+            });
+        }
 
         this.uiHidden = false;
         this.drawerExpanded = (typeof window !== 'undefined' ? window.innerWidth : 1280) >= 640;
@@ -769,6 +775,7 @@ const LabUI = {
             });
         });
         this._initBossStudioControls(syncU5);
+        this._initMovementStudioControls();
         syncU5();
     },
 
@@ -849,6 +856,77 @@ const LabUI = {
             LabRig.u5GrantXP?.(need);
         });
         syncBossUI();
+    },
+
+    _initMovementStudioControls() {
+        const cfg = LabScene.mvrConfig;
+        if (!cfg) return;
+        const jBtn = document.getElementById('btn-jump-feel');
+        if (jBtn) {
+            jBtn.addEventListener('pointerdown', () => LabRig.triggerMovementJump?.(true));
+            jBtn.addEventListener('pointerup', () => LabRig.triggerMovementJump?.(false));
+            jBtn.addEventListener('pointerleave', () => LabRig.triggerMovementJump?.(false));
+        }
+        const syncMvr = () => {
+            const setB = (id, lbl, on) => {
+                const e = document.getElementById(id);
+                if (e) { e.textContent = lbl; e.classList?.toggle?.('active', Boolean(on)); }
+            };
+            setB('mvr-toggle-squash', `Squash: ${cfg.squashEnabled ? 'ON' : 'OFF'}`, cfg.squashEnabled);
+            setB('mvr-toggle-variable', `Var Jump: ${cfg.variableJump ? 'ON' : 'OFF'}`, cfg.variableJump);
+            setB('mvr-toggle-hang', `Hang Time: ${cfg.hangTimeEnabled ? 'ON' : 'OFF'}`, cfg.hangTimeEnabled);
+            setB('mvr-toggle-double', `Double Jump: ${cfg.doubleJumpEnabled ? 'ON' : 'OFF'}`, cfg.doubleJumpEnabled);
+            setB('mvr-toggle-coyote', `Coyote ${cfg.coyoteFrames || 0}f: ${cfg.coyoteEnabled ? 'ON' : 'OFF'}`, cfg.coyoteEnabled);
+            setB('mvr-toggle-buffer', `Buffer ${cfg.bufferFrames || 0}f: ${cfg.bufferEnabled ? 'ON' : 'OFF'}`, cfg.bufferEnabled);
+            setB('mvr-toggle-trails', `Ghost Trail: ${cfg.trails ? 'ON' : 'OFF'}`, cfg.trails);
+            setB('mvr-toggle-arc', `Arc Guide: ${cfg.arc ? 'ON' : 'OFF'}`, cfg.arc);
+            setB('mvr-toggle-ik', `Foot IK: ${cfg.footIkEnabled !== false ? 'ON' : 'OFF'}`, cfg.footIkEnabled !== false);
+            const sj = document.getElementById('mvr-sl-jpow'); if (sj) sj.value = String(cfg.jumpPower);
+            const sc = document.getElementById('mvr-sl-jcut'); if (sc) sc.value = String(cfg.jumpCut);
+            const sa = document.getElementById('mvr-sl-apex'); if (sa) sa.value = String(cfg.apexGravMult);
+            const sf = document.getElementById('mvr-sl-fall'); if (sf) sf.value = String(cfg.fallGravMult);
+            this.hudCache?.setText('mvr-val-jpow', Number(cfg.jumpPower).toFixed(1));
+            this.hudCache?.setText('mvr-val-jcut', `${Number(cfg.jumpCut).toFixed(2)}x`);
+            this.hudCache?.setText('mvr-val-apex', `${Number(cfg.apexGravMult).toFixed(2)}x`);
+            this.hudCache?.setText('mvr-val-fall', `${Number(cfg.fallGravMult).toFixed(2)}x`);
+        };
+        document.querySelectorAll('.mvr-jpreset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.getAttribute('data-jpreset');
+                const p = typeof JumpPhysicsEngine !== 'undefined' ? JumpPhysicsEngine.PRESETS[key] : null;
+                if (!p) return;
+                Object.assign(cfg, p);
+                this.setActiveGroup('.mvr-jpreset-btn', 'data-jpreset', key);
+                LabRig.u5ShowCallout?.(`JUMP PRESET: ${key.toUpperCase()}`, 'rgba(13,148,136,0.92)');
+                syncMvr();
+            });
+        });
+        [
+            ['mvr-toggle-squash', 'squashEnabled'],
+            ['mvr-toggle-variable', 'variableJump'],
+            ['mvr-toggle-hang', 'hangTimeEnabled'],
+            ['mvr-toggle-double', 'doubleJumpEnabled'],
+            ['mvr-toggle-coyote', 'coyoteEnabled'],
+            ['mvr-toggle-buffer', 'bufferEnabled'],
+            ['mvr-toggle-trails', 'trails'],
+            ['mvr-toggle-arc', 'arc'],
+            ['mvr-toggle-ik', 'footIkEnabled']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => {
+                cfg[key] = !cfg[key];
+                syncMvr();
+            });
+        });
+        document.getElementById('mvr-sl-jpow')?.addEventListener('input', (e) => { cfg.jumpPower = parseFloat(e.target.value); syncMvr(); });
+        document.getElementById('mvr-sl-jcut')?.addEventListener('input', (e) => { cfg.jumpCut = parseFloat(e.target.value); syncMvr(); });
+        document.getElementById('mvr-sl-apex')?.addEventListener('input', (e) => { cfg.apexGravMult = parseFloat(e.target.value); syncMvr(); });
+        document.getElementById('mvr-sl-fall')?.addEventListener('input', (e) => { cfg.fallGravMult = parseFloat(e.target.value); syncMvr(); });
+        document.getElementById('mvr-btn-export')?.addEventListener('click', () => {
+            const payload = JSON.stringify(cfg, null, 2);
+            if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(payload).catch(() => {});
+            LabRig.u5ShowCallout?.('📋 MOVEMENT JSON EXPORTED!', 'rgba(13,148,136,0.94)');
+        });
+        syncMvr();
     },
 
     boot() {

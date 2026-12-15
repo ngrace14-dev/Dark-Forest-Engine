@@ -34,7 +34,7 @@ assert.equal(miss.wallFound, false, 'Step 1 must return wallFound=false when in 
 const vel = { x: -6.0, y: 0.0, z: -12.0 };
 applyWallRunVelocity(vel, { x: 1, z: 0 }, 0.1, WALL_RUN_DEFAULTS);
 assert.ok(Math.abs(vel.x) < 1e-6, `Step 2 must strip velocity pushing into wall (got vx=${vel.x})`);
-assert.ok(Math.abs(vel.y - (-24.0 * 0.12 * 0.1)) < 1e-4, `Step 2 must reduce gravity to 0.12x (got vy=${vel.y})`);
+assert.ok(Math.abs(vel.y - (-WALL_RUN_DEFAULTS.gravity * 0.12 * 0.1)) < 1e-4, `Step 2 must reduce gravity to 0.12x (got vy=${vel.y})`);
 
 // 3. Step 3: Wall Jump (UP + OUT + FORWARD BOOST)
 const jVel = { x: 0, y: -0.5, z: -12.0 };

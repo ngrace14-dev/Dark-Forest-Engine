@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: e5ea8478fbcce020
+STATE_SIGNATURE: 4a76547646eac405
 MODULES:
-  - 00_three_offline_bundle.js   | L0514..L81223 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81225..L90894 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L90896..L93412 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L93414..L93808 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L93810..L94853 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L94855..L95737 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0546..L81255 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81257..L91110 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L91112..L93628 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L93630..L94036 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L94038..L95185 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L95187..L96147 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -171,6 +171,7 @@ MODULES:
         <button id="btn-backstep" class="btn rose">Backstep (R)</button>
         <button id="btn-parkour" class="btn violet">Wall Run (F)</button>
         <button id="btn-fly" class="btn violet">Fly (G)</button>
+        <button id="btn-jump-feel" class="btn emerald">Jump (V)</button>
         <button id="btn-run" class="btn">Run (Shift)</button>
         <button id="btn-dummy" class="btn amber">Dummy: ON</button>
         <button id="btn-companion" class="btn">Companion: OFF</button>
@@ -460,6 +461,37 @@ MODULES:
       <button id="u5-toggle-lujuice" class="btn active">Level-Up Juice: ON</button>
       <button id="u5-btn-test-levelup" class="btn amber">⭐ Test Level Up</button>
     </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#00f5d4;">Movement Studio (Jump, IK &amp; Wall)</span>
+      <span id="mvr-phase-badge" style="font-size:10px;color:#fee440;font-family:monospace;">GROUNDED</span>
+    </div>
+    <div class="grid4" style="margin-top:6px;">
+      <button class="btn mvr-jpreset-btn" data-jpreset="balloon">🎈 Balloon</button>
+      <button class="btn active mvr-jpreset-btn" data-jpreset="juicy">✨ Juicy</button>
+      <button class="btn mvr-jpreset-btn" data-jpreset="mario">🍄 Snappy</button>
+      <button class="btn mvr-jpreset-btn" data-jpreset="celeste">🍓 Air</button>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="mvr-toggle-squash" class="btn active">Squash: ON</button>
+      <button id="mvr-toggle-variable" class="btn active">Var Jump: ON</button>
+      <button id="mvr-toggle-hang" class="btn active">Hang Time: ON</button>
+      <button id="mvr-toggle-double" class="btn active">Double Jump: ON</button>
+      <button id="mvr-toggle-coyote" class="btn active">Coyote 7f: ON</button>
+      <button id="mvr-toggle-buffer" class="btn active">Buffer 7f: ON</button>
+      <button id="mvr-toggle-trails" class="btn active">Ghost Trail: ON</button>
+      <button id="mvr-toggle-arc" class="btn active">Arc Guide: ON</button>
+    </div>
+    <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;font-size:10px;">
+      <div><div class="row"><span>Jump Power</span><span id="mvr-val-jpow" style="color:#6ee7b7;">14.2</span></div><input id="mvr-sl-jpow" type="range" min="10" max="18" step="0.2" value="14.2" class="slider" /></div>
+      <div><div class="row"><span>Short Hop Cut</span><span id="mvr-val-jcut" style="color:#6ee7b7;">0.45x</span></div><input id="mvr-sl-jcut" type="range" min="0.2" max="0.85" step="0.05" value="0.45" class="slider" /></div>
+      <div><div class="row"><span>Peak Hang Gravity</span><span id="mvr-val-apex" style="color:#fde047;">0.45x</span></div><input id="mvr-sl-apex" type="range" min="0.2" max="1.0" step="0.05" value="0.45" class="slider" /></div>
+      <div><div class="row"><span>Fast Fall Multiplier</span><span id="mvr-val-fall" style="color:#fda4af;">1.65x</span></div><input id="mvr-sl-fall" type="range" min="1.0" max="2.5" step="0.05" value="1.65" class="slider" /></div>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="mvr-toggle-ik" class="btn active">Foot IK: ON</button>
+      <button id="mvr-btn-export" class="btn cyan">📋 Export Mvr JSON</button>
+    </div>
+    <div id="mvr-ik-readout" style="margin-top:4px;font-size:10px;color:#94a3b8;font-family:monospace;">IK: L 0° · R 0° · Hip Drop 0.00m</div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
       <button class="btn rose limb-btn" data-limb="L_ARM">Sever L-Arm</button>
@@ -88902,11 +88934,11 @@ function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = {}) {
 
 const WALL_RUN_DEFAULTS = Object.freeze({
     rayLength: 1.4,
-    gravity: 24.0,
+    gravity: 28.0,
     wallGravityScale: 0.12,
-    jumpOut: 11.5,
-    jumpUp: 10.5,
-    forwardBoost: 4.0,
+    jumpOut: 12.5,
+    jumpUp: 11.5,
+    forwardBoost: 4.5,
     coyoteMax: 0.15,
     baseFov: 60,
     maxFov: 80,
@@ -89104,6 +89136,190 @@ const WallRunEngine = {
     computeSpeedFov,
     raycastObbWall,
     raycastSettlementWalls
+};
+// -- kinematics/jump_physics.js --
+// ============================================================================
+// Dark Forest Engine - 7-Secret Jump Feel & 4-Step Foot IK Kernel
+// File: src/render_core/kinematics/jump_physics.js
+// Headless-capable (Zero DOM / Zero Three.js dependencies)
+// ============================================================================
+
+const JUMP_PRESETS = Object.freeze({
+    balloon: {
+        id: 'balloon', label: 'Balloon (Before)',
+        squashEnabled: false, squashAmount: 0.0,
+        variableJump: false, jumpPower: 13.0, jumpCut: 1.0,
+        hangTimeEnabled: false, baseGravity: 25.2, apexGravMult: 1.0, fallGravMult: 1.0,
+        doubleJumpEnabled: false, maxAirJumps: 0,
+        landJuiceEnabled: false, shakeAmount: 0.0,
+        coyoteEnabled: false, coyoteFrames: 0,
+        bufferEnabled: false, bufferFrames: 0
+    },
+    juicy: {
+        id: 'juicy', label: 'Juicy Pro (After)',
+        squashEnabled: true, squashAmount: 1.0,
+        variableJump: true, jumpPower: 14.2, jumpCut: 0.45,
+        hangTimeEnabled: true, baseGravity: 37.2, apexGravMult: 0.45, fallGravMult: 1.65,
+        doubleJumpEnabled: true, maxAirJumps: 1,
+        landJuiceEnabled: true, shakeAmount: 1.0,
+        coyoteEnabled: true, coyoteFrames: 7,
+        bufferEnabled: true, bufferFrames: 7
+    },
+    mario: {
+        id: 'mario', label: 'Snappy Classic',
+        squashEnabled: true, squashAmount: 0.65,
+        variableJump: true, jumpPower: 15.0, jumpCut: 0.40,
+        hangTimeEnabled: true, baseGravity: 43.2, apexGravMult: 0.65, fallGravMult: 1.75,
+        doubleJumpEnabled: false, maxAirJumps: 0,
+        landJuiceEnabled: true, shakeAmount: 0.5,
+        coyoteEnabled: true, coyoteFrames: 5,
+        bufferEnabled: true, bufferFrames: 6
+    },
+    celeste: {
+        id: 'celeste', label: 'Precision Air',
+        squashEnabled: true, squashAmount: 1.25,
+        variableJump: true, jumpPower: 14.8, jumpCut: 0.35,
+        hangTimeEnabled: true, baseGravity: 45.0, apexGravMult: 0.38, fallGravMult: 1.95,
+        doubleJumpEnabled: true, maxAirJumps: 1,
+        landJuiceEnabled: true, shakeAmount: 1.3,
+        coyoteEnabled: true, coyoteFrames: 8,
+        bufferEnabled: true, bufferFrames: 8
+    }
+});
+
+function createJumpState(opts = {}) {
+    return {
+        y: opts.y ?? 0,
+        vy: opts.vy ?? 0,
+        grounded: opts.grounded ?? true,
+        coyoteTimer: 0,
+        bufferTimer: 0,
+        airJumpsLeft: opts.airJumpsLeft ?? 1,
+        holdTime: 0,
+        isHoldingJump: false,
+        scaleX: 1,
+        scaleY: 1,
+        inApex: false,
+        shakeTime: 0
+    };
+}
+
+function stepJumpPhysics(state, input = {}, dt = 0.016, cfg = JUMP_PRESETS.juicy) {
+    if (!state) return { events: [] };
+    const safeDt = Math.max(0.001, Math.min(0.05, dt));
+    const events = [];
+    const coyoteMax = cfg.coyoteEnabled ? (cfg.coyoteFrames ?? 7) / 60 : 0;
+    const bufferMax = cfg.bufferEnabled ? (cfg.bufferFrames ?? 7) / 60 : 0;
+
+    if (state.grounded) {
+        state.coyoteTimer = coyoteMax;
+        state.airJumpsLeft = cfg.doubleJumpEnabled ? (cfg.maxAirJumps ?? 1) : 0;
+    } else {
+        state.coyoteTimer = Math.max(0, state.coyoteTimer - safeDt);
+    }
+
+    if (input.jumpJustPressed) state.bufferTimer = bufferMax;
+    else state.bufferTimer = Math.max(0, state.bufferTimer - safeDt);
+
+    const doLaunch = (isAir, isCoyote, isBuffered) => {
+        const power = isAir ? (cfg.jumpPower ?? 14.2) * 0.92 : (cfg.jumpPower ?? 14.2);
+        state.vy = power;
+        state.grounded = false;
+        state.coyoteTimer = 0;
+        state.bufferTimer = 0;
+        state.holdTime = 0;
+        state.isHoldingJump = true;
+        if (cfg.squashEnabled) {
+            const s = cfg.squashAmount ?? 1.0;
+            state.scaleX = 1 - 0.24 * s;
+            state.scaleY = 1 + 0.30 * s;
+        }
+        if (isAir) {
+            state.airJumpsLeft = Math.max(0, state.airJumpsLeft - 1);
+            events.push({ kind: 'doubleJump' });
+        } else {
+            events.push({ kind: 'jump', isCoyote, isBuffered });
+            if (isCoyote) events.push({ kind: 'coyoteSave' });
+            else if (isBuffered) events.push({ kind: 'bufferedJump' });
+        }
+    };
+
+    const wantJump = Boolean(input.jumpJustPressed) || (cfg.bufferEnabled && state.bufferTimer > 0);
+    if (wantJump && !input.wallLocked) {
+        if (state.grounded) doLaunch(false, false, !input.jumpJustPressed);
+        else if (cfg.coyoteEnabled && state.coyoteTimer > 0) doLaunch(false, true, false);
+        else if (input.jumpJustPressed && cfg.doubleJumpEnabled && state.airJumpsLeft > 0) doLaunch(true, false, false);
+    }
+
+    if (input.jumpJustReleased && state.vy > 0 && cfg.variableJump) {
+        state.vy *= (cfg.jumpCut ?? 0.45);
+        state.isHoldingJump = false;
+        events.push({ kind: 'shortHopCut' });
+    }
+    if (input.jumpHeld && state.vy > 0) state.holdTime = Math.min(0.30, state.holdTime + safeDt);
+    else if (!input.jumpHeld) state.isHoldingJump = false;
+
+    let grav = cfg.baseGravity ?? 37.2;
+    state.inApex = false;
+    if (cfg.hangTimeEnabled && !state.grounded) {
+        if (Math.abs(state.vy) < 2.8) { grav *= (cfg.apexGravMult ?? 0.45); state.inApex = true; }
+        else if (state.vy < 0) grav *= (cfg.fallGravMult ?? 1.65);
+    }
+
+    if (!state.grounded && !input.wallLocked) {
+        state.vy = Math.max(-28, state.vy - grav * safeDt);
+        const prevVy = state.vy;
+        state.y += state.vy * safeDt;
+        const floorY = input.floorY ?? 0;
+        if (state.y <= floorY) {
+            state.y = floorY; state.vy = 0; state.grounded = true;
+            const impact = Math.min(1, Math.abs(prevVy) / 18);
+            if (impact > 0.14) {
+                if (cfg.squashEnabled) {
+                    const s = (cfg.squashAmount ?? 1.0) * (0.5 + impact * 0.7);
+                    state.scaleX = 1 + 0.32 * s;
+                    state.scaleY = 1 - 0.28 * s;
+                }
+                if (cfg.landJuiceEnabled) state.shakeTime = Math.max(state.shakeTime, 0.14 * impact * (cfg.shakeAmount ?? 1.0));
+                events.push({ kind: 'land', impact, dustCount: Math.round(7 + impact * 10) });
+            }
+        }
+    }
+
+    const springAlpha = Math.min(1, 13.5 * safeDt);
+    state.scaleX += (1 - state.scaleX) * springAlpha;
+    state.scaleY += (1 - state.scaleY) * springAlpha;
+    state.shakeTime = Math.max(0, state.shakeTime - safeDt);
+    return { events, phase: state.grounded ? 'GROUNDED' : (state.inApex ? 'APEX_HANG' : (state.vy > 0 ? 'RISING' : 'FAST_FALL')) };
+}
+
+function computeFourStepFootIK(leftHit, rightHit, rootY = 0, opts = {}) {
+    const enabled = opts.enabled !== false;
+    const ankleHeight = opts.ankleHeight ?? 0.10;
+    const tiltWeight = opts.tiltWeight ?? 1.0;
+    const hipWeight = opts.hipWeight ?? 1.0;
+    const lDelta = (leftHit?.y ?? rootY) - rootY;
+    const rDelta = (rightHit?.y ?? rootY) - rootY;
+    const minDrop = Math.min(lDelta, rDelta, 0);
+    const hipOffset = enabled ? Math.max(-0.38, minDrop) * hipWeight : 0;
+    const lSlopeRad = enabled ? Math.atan2(leftHit?.nx ?? 0, leftHit?.ny ?? 1) * tiltWeight : 0;
+    const rSlopeRad = enabled ? Math.atan2(rightHit?.nx ?? 0, rightHit?.ny ?? 1) * tiltWeight : 0;
+    return {
+        enabled,
+        leftTargetY: (enabled ? (leftHit?.y ?? rootY) : rootY) + ankleHeight,
+        rightTargetY: (enabled ? (rightHit?.y ?? rootY) : rootY) + ankleHeight,
+        leftSlopeDeg: Math.round((lSlopeRad * 180) / Math.PI),
+        rightSlopeDeg: Math.round((rSlopeRad * 180) / Math.PI),
+        hipDrop: Number(Math.abs(hipOffset).toFixed(3)),
+        hipOffset
+    };
+}
+
+const JumpPhysicsEngine = {
+    PRESETS: JUMP_PRESETS,
+    createJumpState,
+    stepJumpPhysics,
+    computeFourStepFootIK
 };
 // -- kinematics/bridge.js --
 // ============================================================================
@@ -90862,7 +91078,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -90882,7 +91098,7 @@ const { CombatVfxEngine, SWIPE_PALETTE_DEFS } = DarkForestRenderCore;
 const { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } = DarkForestRenderCore;
 const { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } = DarkForestRenderCore;
 const { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
@@ -90890,7 +91106,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_info_economy_bundle.js] — Headless GraphEngine, NarrativeManifestEngine & CaravanLogisticsEngine ===
 const DarkForestInfoEconomy = (() => {
@@ -93749,6 +93965,18 @@ const LabScene = {
             }
             this.scene.add(this.u5CoreBeam);
         }
+        this.mvrConfig = (typeof JumpPhysicsEngine !== 'undefined')
+            ? { ...JumpPhysicsEngine.PRESETS.juicy, trails: true, arc: true, footIkEnabled: true }
+            : { squashEnabled: true, squashAmount: 1.0, variableJump: true, jumpPower: 14.2, jumpCut: 0.45, hangTimeEnabled: true, baseGravity: 37.2, apexGravMult: 0.45, fallGravMult: 1.65, doubleJumpEnabled: true, maxAirJumps: 1, landJuiceEnabled: true, shakeAmount: 1.0, coyoteEnabled: true, coyoteFrames: 7, bufferEnabled: true, bufferFrames: 7, trails: true, arc: true, footIkEnabled: true };
+        this.mvrArcPoints = [];
+        this.mvrGhosts = [];
+        const arcGeo = new THREE.BufferGeometry();
+        arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(72 * 3), 3));
+        arcGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72 * 3), 3));
+        arcGeo.setDrawRange(0, 0);
+        this.mvrArcLine = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }));
+        this.mvrArcLine.frustumCulled = false;
+        this.scene.add(this.mvrArcLine);
     },
 
     stepAtmosphere(dt) {
@@ -94217,6 +94445,7 @@ const LabRig = {
             if (this.dummy?.pivot?.userData?._hitJuice) CombatVfxEngine.stepActorHitJuice(this.dummy.pivot, dt);
         }
         this.stepUpdate5?.(dt);
+        this.stepMovementUpdate?.(dt);
         this.animeOverlay?.step?.(dt);
     },
 
@@ -94848,6 +95077,109 @@ const LabRig = {
             stTxt.textContent = safe ? 'SAFE (INVINCIBLE)' : 'VULNERABLE';
             stTxt.style.color = safe ? '#6ee7b7' : '#94a3b8';
         }
+    },
+
+    mvrJump: null,
+    mvrInput: { jumpJustPressed: false, jumpHeld: false, jumpJustReleased: false },
+
+    triggerMovementJump(pressed) {
+        if (pressed && !this.mvrInput.jumpHeld) this.mvrInput.jumpJustPressed = true;
+        else if (!pressed && this.mvrInput.jumpHeld) this.mvrInput.jumpJustReleased = true;
+        this.mvrInput.jumpHeld = Boolean(pressed);
+    },
+
+    stepMovementUpdate(dt) {
+        const cfg = LabScene.mvrConfig;
+        if (!cfg || !this.ctrl?.rig?.root || typeof JumpPhysicsEngine === 'undefined') return;
+        if (!this.mvrJump) this.mvrJump = JumpPhysicsEngine.createJumpState({ y: LabScene.sampleTerrainHeight(this.ctrl.state.pos.x, this.ctrl.state.pos.z), grounded: true });
+        const st = this.ctrl.state;
+        const floorY = LabScene.sampleTerrainHeight(st.pos.x, st.pos.z);
+        if (this.mvrJump.grounded) this.mvrJump.y = floorY;
+
+        const out = JumpPhysicsEngine.stepJumpPhysics(this.mvrJump, {
+            ...this.mvrInput,
+            floorY,
+            wallLocked: Boolean(st.parkour?.active)
+        }, dt, cfg);
+        this.mvrInput.jumpJustPressed = false;
+        this.mvrInput.jumpJustReleased = false;
+
+        for (const ev of out.events) {
+            if (ev.kind === 'jump') {
+                LabScene.mvrArcPoints = [];
+                this.u5PlayTone?.('clink', 1.45);
+            } else if (ev.kind === 'doubleJump') {
+                this.u5PlayTone?.('parry', 1.1);
+                LabScene.u5Fx?.spawnLightRing({ x: st.pos.x, y: this.mvrJump.y + 0.08, z: st.pos.z }, 0x00f5d4, 2.3, 0.35);
+                this.u5ShowCallout?.('💨 DOUBLE JUMP!', 'rgba(13,148,136,0.92)');
+            } else if (ev.kind === 'coyoteSave') {
+                this.u5ShowCallout?.('🦊 COYOTE SAVE!', 'rgba(161,98,7,0.94)');
+            } else if (ev.kind === 'bufferedJump') {
+                this.u5ShowCallout?.('⚡ BUFFERED JUMP!', 'rgba(190,24,93,0.94)');
+            } else if (ev.kind === 'land') {
+                this.u5PlayTone?.('clink', 0.65);
+                if (cfg.landJuiceEnabled) this.shakeIntensity = Math.max(this.shakeIntensity || 0, ev.impact * 0.14 * (cfg.shakeAmount ?? 1.0));
+            }
+        }
+
+        const airOffset = Math.max(0, this.mvrJump.y - floorY);
+        this.ctrl.rig.root.position.y += airOffset;
+        this.ctrl.rig.root.scale.set(this.mvrJump.scaleX, this.mvrJump.scaleY, this.mvrJump.scaleX);
+
+        if (LabScene.mvrArcLine) {
+            if (!this.mvrJump.grounded && cfg.arc) {
+                LabScene.mvrArcPoints.push({ x: st.pos.x, y: this.mvrJump.y + 0.25, z: st.pos.z, phase: out.phase });
+                if (LabScene.mvrArcPoints.length > 72) LabScene.mvrArcPoints.shift();
+            }
+            const pts = LabScene.mvrArcPoints;
+            if (cfg.arc && pts.length > 1) {
+                const posAttr = LabScene.mvrArcLine.geometry.attributes.position;
+                const colAttr = LabScene.mvrArcLine.geometry.attributes.color;
+                for (let i = 0; i < pts.length; i++) {
+                    const pt = pts[i];
+                    posAttr.setXYZ(i, pt.x, pt.y, pt.z);
+                    if (pt.phase === 'APEX_HANG') colAttr.setXYZ(i, 1.0, 0.89, 0.25);
+                    else if (pt.phase === 'RISING') colAttr.setXYZ(i, 0.0, 0.96, 0.83);
+                    else colAttr.setXYZ(i, 0.97, 0.15, 0.52);
+                }
+                posAttr.needsUpdate = true; colAttr.needsUpdate = true;
+                LabScene.mvrArcLine.geometry.setDrawRange(0, pts.length);
+                LabScene.mvrArcLine.visible = true;
+            } else {
+                LabScene.mvrArcLine.visible = false;
+            }
+        }
+
+        if (!this.mvrJump.grounded && cfg.trails && Math.random() < 0.28 && LabScene.scene) {
+            const gm = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.42 }));
+            gm.position.set(st.pos.x, this.mvrJump.y + 0.85, st.pos.z);
+            LabScene.scene.add(gm);
+            LabScene.mvrGhosts.push({ mesh: gm, life: 0.45 });
+        }
+        for (let i = (LabScene.mvrGhosts?.length || 0) - 1; i >= 0; i--) {
+            const g = LabScene.mvrGhosts[i];
+            g.life -= dt;
+            g.mesh.material.opacity = Math.max(0, g.life * 0.85);
+            if (g.life <= 0) { LabScene.scene?.remove(g.mesh); LabScene.mvrGhosts.splice(i, 1); }
+        }
+
+        const lf = this.ctrl.lFoot, rf = this.ctrl.rFoot;
+        if (lf && rf) {
+            const lNorm = LabScene.sampleTerrainNormal(lf.pos.x, lf.pos.z);
+            const rNorm = LabScene.sampleTerrainNormal(rf.pos.x, rf.pos.z);
+            const ikOut = JumpPhysicsEngine.computeFourStepFootIK(
+                { y: lf.pos.y, nx: lNorm.x, ny: lNorm.y },
+                { y: rf.pos.y, nx: rNorm.x, ny: rNorm.y },
+                floorY,
+                { enabled: cfg.footIkEnabled !== false }
+            );
+            if (typeof document !== 'undefined') {
+                const phEl = document.getElementById('mvr-phase-badge');
+                if (phEl) phEl.textContent = out.phase.replace('_', ' ');
+                const ikEl = document.getElementById('mvr-ik-readout');
+                if (ikEl) ikEl.textContent = `IK (${ikOut.enabled ? 'ON' : 'OFF'}): L ${ikOut.leftSlopeDeg}° · R ${ikOut.rightSlopeDeg}° · Hip Drop ${ikOut.hipDrop.toFixed(2)}m`;
+            }
+        }
     }
 };
 
@@ -94980,8 +95312,14 @@ const LabUI = {
             .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
             .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
             .bindAction('KeyB', () => this.toggleClassicCinema?.())
+            .bindAction('KeyV', () => { LabRig.triggerMovementJump?.(true); })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
+        if (typeof window !== 'undefined') {
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'KeyV') LabRig.triggerMovementJump?.(false);
+            });
+        }
 
         this.uiHidden = false;
         this.drawerExpanded = (typeof window !== 'undefined' ? window.innerWidth : 1280) >= 640;
@@ -95623,6 +95961,7 @@ const LabUI = {
             });
         });
         this._initBossStudioControls(syncU5);
+        this._initMovementStudioControls();
         syncU5();
     },
 
@@ -95703,6 +96042,77 @@ const LabUI = {
             LabRig.u5GrantXP?.(need);
         });
         syncBossUI();
+    },
+
+    _initMovementStudioControls() {
+        const cfg = LabScene.mvrConfig;
+        if (!cfg) return;
+        const jBtn = document.getElementById('btn-jump-feel');
+        if (jBtn) {
+            jBtn.addEventListener('pointerdown', () => LabRig.triggerMovementJump?.(true));
+            jBtn.addEventListener('pointerup', () => LabRig.triggerMovementJump?.(false));
+            jBtn.addEventListener('pointerleave', () => LabRig.triggerMovementJump?.(false));
+        }
+        const syncMvr = () => {
+            const setB = (id, lbl, on) => {
+                const e = document.getElementById(id);
+                if (e) { e.textContent = lbl; e.classList?.toggle?.('active', Boolean(on)); }
+            };
+            setB('mvr-toggle-squash', `Squash: ${cfg.squashEnabled ? 'ON' : 'OFF'}`, cfg.squashEnabled);
+            setB('mvr-toggle-variable', `Var Jump: ${cfg.variableJump ? 'ON' : 'OFF'}`, cfg.variableJump);
+            setB('mvr-toggle-hang', `Hang Time: ${cfg.hangTimeEnabled ? 'ON' : 'OFF'}`, cfg.hangTimeEnabled);
+            setB('mvr-toggle-double', `Double Jump: ${cfg.doubleJumpEnabled ? 'ON' : 'OFF'}`, cfg.doubleJumpEnabled);
+            setB('mvr-toggle-coyote', `Coyote ${cfg.coyoteFrames || 0}f: ${cfg.coyoteEnabled ? 'ON' : 'OFF'}`, cfg.coyoteEnabled);
+            setB('mvr-toggle-buffer', `Buffer ${cfg.bufferFrames || 0}f: ${cfg.bufferEnabled ? 'ON' : 'OFF'}`, cfg.bufferEnabled);
+            setB('mvr-toggle-trails', `Ghost Trail: ${cfg.trails ? 'ON' : 'OFF'}`, cfg.trails);
+            setB('mvr-toggle-arc', `Arc Guide: ${cfg.arc ? 'ON' : 'OFF'}`, cfg.arc);
+            setB('mvr-toggle-ik', `Foot IK: ${cfg.footIkEnabled !== false ? 'ON' : 'OFF'}`, cfg.footIkEnabled !== false);
+            const sj = document.getElementById('mvr-sl-jpow'); if (sj) sj.value = String(cfg.jumpPower);
+            const sc = document.getElementById('mvr-sl-jcut'); if (sc) sc.value = String(cfg.jumpCut);
+            const sa = document.getElementById('mvr-sl-apex'); if (sa) sa.value = String(cfg.apexGravMult);
+            const sf = document.getElementById('mvr-sl-fall'); if (sf) sf.value = String(cfg.fallGravMult);
+            this.hudCache?.setText('mvr-val-jpow', Number(cfg.jumpPower).toFixed(1));
+            this.hudCache?.setText('mvr-val-jcut', `${Number(cfg.jumpCut).toFixed(2)}x`);
+            this.hudCache?.setText('mvr-val-apex', `${Number(cfg.apexGravMult).toFixed(2)}x`);
+            this.hudCache?.setText('mvr-val-fall', `${Number(cfg.fallGravMult).toFixed(2)}x`);
+        };
+        document.querySelectorAll('.mvr-jpreset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.getAttribute('data-jpreset');
+                const p = typeof JumpPhysicsEngine !== 'undefined' ? JumpPhysicsEngine.PRESETS[key] : null;
+                if (!p) return;
+                Object.assign(cfg, p);
+                this.setActiveGroup('.mvr-jpreset-btn', 'data-jpreset', key);
+                LabRig.u5ShowCallout?.(`JUMP PRESET: ${key.toUpperCase()}`, 'rgba(13,148,136,0.92)');
+                syncMvr();
+            });
+        });
+        [
+            ['mvr-toggle-squash', 'squashEnabled'],
+            ['mvr-toggle-variable', 'variableJump'],
+            ['mvr-toggle-hang', 'hangTimeEnabled'],
+            ['mvr-toggle-double', 'doubleJumpEnabled'],
+            ['mvr-toggle-coyote', 'coyoteEnabled'],
+            ['mvr-toggle-buffer', 'bufferEnabled'],
+            ['mvr-toggle-trails', 'trails'],
+            ['mvr-toggle-arc', 'arc'],
+            ['mvr-toggle-ik', 'footIkEnabled']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => {
+                cfg[key] = !cfg[key];
+                syncMvr();
+            });
+        });
+        document.getElementById('mvr-sl-jpow')?.addEventListener('input', (e) => { cfg.jumpPower = parseFloat(e.target.value); syncMvr(); });
+        document.getElementById('mvr-sl-jcut')?.addEventListener('input', (e) => { cfg.jumpCut = parseFloat(e.target.value); syncMvr(); });
+        document.getElementById('mvr-sl-apex')?.addEventListener('input', (e) => { cfg.apexGravMult = parseFloat(e.target.value); syncMvr(); });
+        document.getElementById('mvr-sl-fall')?.addEventListener('input', (e) => { cfg.fallGravMult = parseFloat(e.target.value); syncMvr(); });
+        document.getElementById('mvr-btn-export')?.addEventListener('click', () => {
+            const payload = JSON.stringify(cfg, null, 2);
+            if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(payload).catch(() => {});
+            LabRig.u5ShowCallout?.('📋 MOVEMENT JSON EXPORTED!', 'rgba(13,148,136,0.94)');
+        });
+        syncMvr();
     },
 
     boot() {

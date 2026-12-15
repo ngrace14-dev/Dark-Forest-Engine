@@ -1181,6 +1181,11 @@ const World3D = {
         this.spawnDamagePopup(clashPos, isPerfect ? 100 : 50, isPerfect);
     },
 
+    spawnJumpPuffRing() {
+        const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        this._transientFx?.spawnLightRing?.({ x: GameState.x, y: gy + (GameState.y || 0) + 0.1, z: GameState.z }, 0x00f5d4, 2.2, 0.35);
+    },
+
     triggerLevelUpJuice() {
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
         if (fx.levelUpJuiceEnabled === false) return;
@@ -1426,6 +1431,9 @@ const World3D = {
         this.playerMesh.position.set(GameState.x, groundY + (GameState.y || 0), GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.playerMesh.rotation.z = GameState.wallTilt || 0;
+        if (this.playerRig?.scale) {
+            this.playerRig.scale.set(GameState.jumpScaleX || 1, GameState.jumpScaleY || 1, GameState.jumpScaleX || 1);
+        }
         this.seekerRing.visible = GameState.camMode === 'ISO';
         if (this.playerKinematics && !this.customBindings?.seeker_player) {
             this.playerKinematics.stepFromExternal(dt, {

@@ -408,6 +408,7 @@ const LabRig = {
             if (this.dummy?.pivot?.userData?._hitJuice) CombatVfxEngine.stepActorHitJuice(this.dummy.pivot, dt);
         }
         this.stepUpdate5?.(dt);
+        this.stepMovementUpdate?.(dt);
         this.animeOverlay?.step?.(dt);
     },
 
@@ -1038,6 +1039,109 @@ const LabRig = {
         if (stTxt) {
             stTxt.textContent = safe ? 'SAFE (INVINCIBLE)' : 'VULNERABLE';
             stTxt.style.color = safe ? '#6ee7b7' : '#94a3b8';
+        }
+    },
+
+    mvrJump: null,
+    mvrInput: { jumpJustPressed: false, jumpHeld: false, jumpJustReleased: false },
+
+    triggerMovementJump(pressed) {
+        if (pressed && !this.mvrInput.jumpHeld) this.mvrInput.jumpJustPressed = true;
+        else if (!pressed && this.mvrInput.jumpHeld) this.mvrInput.jumpJustReleased = true;
+        this.mvrInput.jumpHeld = Boolean(pressed);
+    },
+
+    stepMovementUpdate(dt) {
+        const cfg = LabScene.mvrConfig;
+        if (!cfg || !this.ctrl?.rig?.root || typeof JumpPhysicsEngine === 'undefined') return;
+        if (!this.mvrJump) this.mvrJump = JumpPhysicsEngine.createJumpState({ y: LabScene.sampleTerrainHeight(this.ctrl.state.pos.x, this.ctrl.state.pos.z), grounded: true });
+        const st = this.ctrl.state;
+        const floorY = LabScene.sampleTerrainHeight(st.pos.x, st.pos.z);
+        if (this.mvrJump.grounded) this.mvrJump.y = floorY;
+
+        const out = JumpPhysicsEngine.stepJumpPhysics(this.mvrJump, {
+            ...this.mvrInput,
+            floorY,
+            wallLocked: Boolean(st.parkour?.active)
+        }, dt, cfg);
+        this.mvrInput.jumpJustPressed = false;
+        this.mvrInput.jumpJustReleased = false;
+
+        for (const ev of out.events) {
+            if (ev.kind === 'jump') {
+                LabScene.mvrArcPoints = [];
+                this.u5PlayTone?.('clink', 1.45);
+            } else if (ev.kind === 'doubleJump') {
+                this.u5PlayTone?.('parry', 1.1);
+                LabScene.u5Fx?.spawnLightRing({ x: st.pos.x, y: this.mvrJump.y + 0.08, z: st.pos.z }, 0x00f5d4, 2.3, 0.35);
+                this.u5ShowCallout?.('💨 DOUBLE JUMP!', 'rgba(13,148,136,0.92)');
+            } else if (ev.kind === 'coyoteSave') {
+                this.u5ShowCallout?.('🦊 COYOTE SAVE!', 'rgba(161,98,7,0.94)');
+            } else if (ev.kind === 'bufferedJump') {
+                this.u5ShowCallout?.('⚡ BUFFERED JUMP!', 'rgba(190,24,93,0.94)');
+            } else if (ev.kind === 'land') {
+                this.u5PlayTone?.('clink', 0.65);
+                if (cfg.landJuiceEnabled) this.shakeIntensity = Math.max(this.shakeIntensity || 0, ev.impact * 0.14 * (cfg.shakeAmount ?? 1.0));
+            }
+        }
+
+        const airOffset = Math.max(0, this.mvrJump.y - floorY);
+        this.ctrl.rig.root.position.y += airOffset;
+        this.ctrl.rig.root.scale.set(this.mvrJump.scaleX, this.mvrJump.scaleY, this.mvrJump.scaleX);
+
+        if (LabScene.mvrArcLine) {
+            if (!this.mvrJump.grounded && cfg.arc) {
+                LabScene.mvrArcPoints.push({ x: st.pos.x, y: this.mvrJump.y + 0.25, z: st.pos.z, phase: out.phase });
+                if (LabScene.mvrArcPoints.length > 72) LabScene.mvrArcPoints.shift();
+            }
+            const pts = LabScene.mvrArcPoints;
+            if (cfg.arc && pts.length > 1) {
+                const posAttr = LabScene.mvrArcLine.geometry.attributes.position;
+                const colAttr = LabScene.mvrArcLine.geometry.attributes.color;
+                for (let i = 0; i < pts.length; i++) {
+                    const pt = pts[i];
+                    posAttr.setXYZ(i, pt.x, pt.y, pt.z);
+                    if (pt.phase === 'APEX_HANG') colAttr.setXYZ(i, 1.0, 0.89, 0.25);
+                    else if (pt.phase === 'RISING') colAttr.setXYZ(i, 0.0, 0.96, 0.83);
+                    else colAttr.setXYZ(i, 0.97, 0.15, 0.52);
+                }
+                posAttr.needsUpdate = true; colAttr.needsUpdate = true;
+                LabScene.mvrArcLine.geometry.setDrawRange(0, pts.length);
+                LabScene.mvrArcLine.visible = true;
+            } else {
+                LabScene.mvrArcLine.visible = false;
+            }
+        }
+
+        if (!this.mvrJump.grounded && cfg.trails && Math.random() < 0.28 && LabScene.scene) {
+            const gm = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.42 }));
+            gm.position.set(st.pos.x, this.mvrJump.y + 0.85, st.pos.z);
+            LabScene.scene.add(gm);
+            LabScene.mvrGhosts.push({ mesh: gm, life: 0.45 });
+        }
+        for (let i = (LabScene.mvrGhosts?.length || 0) - 1; i >= 0; i--) {
+            const g = LabScene.mvrGhosts[i];
+            g.life -= dt;
+            g.mesh.material.opacity = Math.max(0, g.life * 0.85);
+            if (g.life <= 0) { LabScene.scene?.remove(g.mesh); LabScene.mvrGhosts.splice(i, 1); }
+        }
+
+        const lf = this.ctrl.lFoot, rf = this.ctrl.rFoot;
+        if (lf && rf) {
+            const lNorm = LabScene.sampleTerrainNormal(lf.pos.x, lf.pos.z);
+            const rNorm = LabScene.sampleTerrainNormal(rf.pos.x, rf.pos.z);
+            const ikOut = JumpPhysicsEngine.computeFourStepFootIK(
+                { y: lf.pos.y, nx: lNorm.x, ny: lNorm.y },
+                { y: rf.pos.y, nx: rNorm.x, ny: rNorm.y },
+                floorY,
+                { enabled: cfg.footIkEnabled !== false }
+            );
+            if (typeof document !== 'undefined') {
+                const phEl = document.getElementById('mvr-phase-badge');
+                if (phEl) phEl.textContent = out.phase.replace('_', ' ');
+                const ikEl = document.getElementById('mvr-ik-readout');
+                if (ikEl) ikEl.textContent = `IK (${ikOut.enabled ? 'ON' : 'OFF'}): L ${ikOut.leftSlopeDeg}° · R ${ikOut.rightSlopeDeg}° · Hip Drop ${ikOut.hipDrop.toFixed(2)}m`;
+            }
         }
     }
 };

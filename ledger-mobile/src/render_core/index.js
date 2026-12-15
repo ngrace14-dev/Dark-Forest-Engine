@@ -29,6 +29,7 @@ import {
     SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry,
     createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames,
     WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine,
+    JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
@@ -51,6 +52,7 @@ rootScope.Viewport3DCore = Viewport3DCore;
 rootScope.CameraRig3D = CameraRig3D;
 rootScope.KinematicsBridge = KinematicsBridge;
 rootScope.WallRunEngine = WallRunEngine;
+rootScope.JumpPhysicsEngine = JumpPhysicsEngine;
 rootScope.MotionRegistry = MotionRegistry;
 rootScope.CombatVfxEngine = CombatVfxEngine;
 rootScope.MotionBlocksEngine = MotionBlocksEngine;
@@ -171,6 +173,11 @@ export {
     raycastObbWall,
     raycastSettlementWalls,
     WallRunEngine,
+    JUMP_PRESETS,
+    createJumpState,
+    stepJumpPhysics,
+    computeFourStepFootIK,
+    JumpPhysicsEngine,
     createKinematicsController,
     KinematicsBridge,
     AssetRegistry,

@@ -8,6 +8,7 @@ const GameState = {
     onGround: true, onWall: false, wallSide: 0,
     wallNormal: { x: 0, z: 0 }, lastWallNormal: { x: 1, z: 0 },
     coyoteTimer: 0, wallTilt: 0, speedFov: 60, jumpQueued: false,
+    jumpHeld: false, jumpReleased: false, jumpScaleX: 1, jumpScaleY: 1,
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     focusActive: false,
     sensoryVoid: false,
@@ -58,7 +59,11 @@ const GameState = {
         oreCracksEnabled: true,
         oreGlintsEnabled: true,
         bossMercyEnabled: true,
-        levelUpJuiceEnabled: true
+        levelUpJuiceEnabled: true,
+        jumpPreset: 'juicy',
+        jumpSquashEnabled: true,
+        jumpDoubleEnabled: true,
+        jumpHangEnabled: true
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -193,6 +198,13 @@ const BetaSFX = {
             g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
             osc.connect(g).connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.8);
         });
+    },
+    playDoubleJump() {
+        this.tone(420, 0.11, 'sine', 0.09);
+        this.later(() => this.tone(780, 0.12, 'triangle', 0.07), 35);
+    },
+    playLandImpact(impact = 0.6) {
+        this.tone(120, 0.08, 'sine', Math.min(0.16, 0.05 + impact * 0.09));
     }
 };
 

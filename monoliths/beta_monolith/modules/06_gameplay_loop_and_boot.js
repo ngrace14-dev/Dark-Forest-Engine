@@ -220,7 +220,7 @@ function bindBetaInputs() {
                     World3D.triggerParryFeedback?.('perfect');
                 }
             })
-            .bindAction('Space', () => { GameState.jumpQueued = true; })
+            .bindAction('Space', () => { GameState.jumpQueued = true; GameState.jumpHeld = true; })
             .bindAction('KeyR', () => {
                 const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
@@ -249,6 +249,9 @@ function bindBetaInputs() {
                 BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
             })
             .attachWindowListeners();
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') { GameState.jumpHeld = false; GameState.jumpReleased = true; }
+        });
     }
 
     document.getElementById('btn-cam')?.addEventListener('click', toggleCamMode);
@@ -345,36 +348,72 @@ function stepSimulation(dt) {
                 WallRunEngine.applyWallRunVelocity(velObj, GameState.wallNormal, dt);
                 GameState.wallTilt += (GameState.wallSide * 0.22 - (GameState.wallTilt || 0)) * Math.min(1, 10 * dt);
             } else if (!GameState.onGround) {
-                velObj.y -= WallRunEngine.DEFAULTS.gravity * dt;
                 GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * Math.min(1, 8 * dt);
             } else {
                 GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * Math.min(1, 12 * dt);
             }
 
-            if (GameState.jumpQueued) {
+            let wallJumped = false;
+            if (GameState.jumpQueued && !GameState.onGround && GameState.coyoteTimer > 0) {
                 GameState.jumpQueued = false;
-                if (GameState.onGround) {
-                    velObj.y = WallRunEngine.DEFAULTS.jumpUp * 0.92;
-                    GameState.onGround = false;
-                    BetaSFX.playSwing?.(1.25, true);
-                } else if (GameState.coyoteTimer > 0) {
-                    WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
-                        fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
-                    });
-                    GameState.coyoteTimer = 0; GameState.onWall = false;
-                    BetaSFX.playSwing?.(1.4, true);
+                WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
+                    fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
+                });
+                GameState.coyoteTimer = 0; GameState.onWall = false;
+                wallJumped = true;
+                BetaSFX.playSwing?.(1.4, true);
+            }
+
+            if (typeof JumpPhysicsEngine !== 'undefined') {
+                if (!GameState._jumpState) GameState._jumpState = JumpPhysicsEngine.createJumpState({ y: GameState.y || 0, grounded: GameState.onGround });
+                const js = GameState._jumpState;
+                js.y = GameState.y || 0;
+                js.vy = velObj.y;
+                js.grounded = GameState.onGround;
+                const fx = GameState.fxSettings || {};
+                const basePreset = JumpPhysicsEngine.PRESETS[fx.jumpPreset || 'juicy'] || JumpPhysicsEngine.PRESETS.juicy;
+                const jCfg = {
+                    ...basePreset,
+                    squashEnabled: fx.jumpSquashEnabled !== false && basePreset.squashEnabled,
+                    doubleJumpEnabled: fx.jumpDoubleEnabled !== false && basePreset.doubleJumpEnabled,
+                    hangTimeEnabled: fx.jumpHangEnabled !== false && basePreset.hangTimeEnabled
+                };
+                const jOut = JumpPhysicsEngine.stepJumpPhysics(js, {
+                    jumpJustPressed: Boolean(GameState.jumpQueued),
+                    jumpHeld: Boolean(GameState.jumpHeld),
+                    jumpJustReleased: Boolean(GameState.jumpReleased),
+                    wallLocked: Boolean(GameState.onWall || wallJumped),
+                    floorY: 0
+                }, dt, jCfg);
+                GameState.jumpQueued = false;
+                GameState.jumpReleased = false;
+                GameState.y = js.y;
+                velObj.y = js.vy;
+                GameState.onGround = js.grounded;
+                GameState.jumpScaleX = js.scaleX;
+                GameState.jumpScaleY = js.scaleY;
+                for (const je of jOut.events) {
+                    if (je.kind === 'jump') BetaSFX.playSwing?.(1.25, true);
+                    else if (je.kind === 'doubleJump') { BetaSFX.playDoubleJump?.(); if (typeof World3D !== 'undefined') World3D.spawnJumpPuffRing?.(); }
+                    else if (je.kind === 'land') { BetaSFX.playLandImpact?.(je.impact); if (typeof World3D !== 'undefined' && fx.shakeEnabled) World3D._shakeIntensity = Math.max(World3D._shakeIntensity || 0, je.impact * 0.14); }
+                }
+            } else {
+                if (!GameState.onGround && !GameState.onWall) velObj.y -= WallRunEngine.DEFAULTS.gravity * dt;
+                if (GameState.jumpQueued) {
+                    GameState.jumpQueued = false;
+                    if (GameState.onGround) { velObj.y = WallRunEngine.DEFAULTS.jumpUp * 0.92; GameState.onGround = false; BetaSFX.playSwing?.(1.25, true); }
+                }
+                if (!GameState.onGround) {
+                    GameState.y = (GameState.y || 0) + velObj.y * dt;
+                    if (GameState.y <= 0) { GameState.y = 0; velObj.y = 0; GameState.onGround = true; GameState.onWall = false; }
                 }
             }
 
             if (!GameState.onGround) {
                 GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + velObj.x * dt));
                 GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + velObj.z * dt));
-                GameState.y = (GameState.y || 0) + velObj.y * dt;
-                if (GameState.y <= 0) {
-                    GameState.y = 0; velObj.y = 0;
-                    GameState.onGround = true; GameState.onWall = false;
-                }
             }
+            if (GameState.onGround) GameState.onWall = false;
             GameState.vx = velObj.x; GameState.vy = velObj.y; GameState.vz = velObj.z;
             const spdNow = Math.hypot(GameState.vx, GameState.vz);
             GameState.speedFov = WallRunEngine.computeSpeedFov(spdNow, GameState.speedFov || 60, dt, 60, 78).fov;

@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "d1ff72f2cff04843",
+    "stateSignature": "be78e2064e38d718",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -102,7 +102,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "e5ea8478fbcce020",
+    "stateSignature": "4a76547646eac405",
     "exportFile": "kinematics_lab.html"
   },
   {
@@ -176,7 +176,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone Wall-Run Mechanics Studio (integrated into Beta Monolith WallRunEngine & launched from Beta Settings).",
-    "stateSignature": "711b04dc95674552",
+    "stateSignature": "6bbacd635aa6ff37",
     "exportFile": "wall_run_studio.html",
     "rosterHidden": true
   }

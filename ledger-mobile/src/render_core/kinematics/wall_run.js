@@ -6,11 +6,11 @@
 
 export const WALL_RUN_DEFAULTS = Object.freeze({
     rayLength: 1.4,
-    gravity: 24.0,
+    gravity: 28.0,
     wallGravityScale: 0.12,
-    jumpOut: 11.5,
-    jumpUp: 10.5,
-    forwardBoost: 4.0,
+    jumpOut: 12.5,
+    jumpUp: 11.5,
+    forwardBoost: 4.5,
     coyoteMax: 0.15,
     baseFov: 60,
     maxFov: 80,

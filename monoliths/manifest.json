@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T17:58:14.384Z",
+  "generatedAt": "2026-12-15T18:06:11.122Z",
   "productionStatus": {
     "phase": "JULY_BETA_PUSH",
     "betaLocked": true,
@@ -17,7 +17,7 @@
       "version": "2.6.0-beta",
       "status": "BETA_PUSH_ACTIVE",
       "sunset": false,
-      "stateSignature": "d1ff72f2cff04843",
+      "stateSignature": "be78e2064e38d718",
       "exportFile": "beta_monolith.html",
       "rosterHidden": true
     },
@@ -103,7 +103,7 @@
       "status": "SUNSET",
       "sunset": true,
       "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-      "stateSignature": "e5ea8478fbcce020",
+      "stateSignature": "4a76547646eac405",
       "exportFile": "kinematics_lab.html"
     },
     {
@@ -177,7 +177,7 @@
       "status": "SUNSET",
       "sunset": true,
       "sunsetReason": "Standalone Wall-Run Mechanics Studio (integrated into Beta Monolith WallRunEngine & launched from Beta Settings).",
-      "stateSignature": "711b04dc95674552",
+      "stateSignature": "6bbacd635aa6ff37",
       "exportFile": "wall_run_studio.html",
       "rosterHidden": true
     }
