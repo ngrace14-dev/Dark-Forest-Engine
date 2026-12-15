@@ -62,6 +62,8 @@ const LabUI = {
         this.hudCache.setClassToggle('pad-injured', 'amber', st.injuredGait);
         this.hudCache.setText('btn-injured', st.injuredGait ? 'Injured: ON (I)' : 'Injured: OFF (I)');
         this.hudCache.setText('pad-injured', st.injuredGait ? 'Injured: ON' : 'Injured: OFF');
+        this.hudCache.setClassToggle('btn-fly', 'emerald', st.isFlying);
+        this.hudCache.setText('btn-fly', st.isFlying ? 'Flying: ON (G)' : 'Fly (G)');
         this.setActiveGroup('.gait-btn', 'data-gait', st.injuredGait ? 'injured' : 'healthy');
     },
 
@@ -105,6 +107,7 @@ const LabUI = {
             .bindAction('KeyQ', () => { ctrl?.triggerDodge(1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
             .bindAction('KeyF', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); })
+            .bindAction('KeyG', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } })
             .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
             .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
@@ -146,6 +149,24 @@ const LabUI = {
         document.getElementById('btn-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
         document.getElementById('pad-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
         document.getElementById('btn-parkour')?.addEventListener('click', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-fly')?.addEventListener('click', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } });
+        document.getElementById('archetype-select')?.addEventListener('change', (e) => {
+            if (!ctrl) return;
+            const arch = e.target.value;
+            ctrl.setArchetype(arch);
+            if (arch === 'hunter') {
+                ctrl.setGearSlots({ head: 'hood', chest: 'dustcoat', pack: 'thief', legs: 'cargo' });
+                ctrl.setWeapon('crossbow');
+            } else if (arch === 'villager') {
+                ctrl.setGearSlots({ head: 'strawhat', chest: 'gi', pack: 'trader', legs: 'cargo' });
+                ctrl.setWeapon('unarmed');
+            } else if (arch === 'samurai' || arch === 'winged_valkyrie') {
+                ctrl.setGearSlots({ head: 'kabuto', chest: 'plate', pack: 'none', legs: 'hakama' });
+                ctrl.setWeapon('sword_1h'); ctrl.setOffHand('scabbard');
+            }
+            this.syncActionLabels();
+            this.syncCrouchRunButtons();
+        });
         document.getElementById('pad-parkour')?.addEventListener('click', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); });
         document.getElementById('btn-crouch')?.addEventListener('click', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } });
         document.getElementById('pad-crouch')?.addEventListener('click', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } });
@@ -249,7 +270,7 @@ const LabUI = {
             const gs = ctrl?.state?.glbTarget;
             if (!box || !gs?.allBoneList?.length) return;
             box.innerHTML = '';
-            const slots = [['hips', 'Hips'], ['spine', 'Spine'], ['chest', 'Chest'], ['head', 'Head'], ['rUpperArm', 'R UpperArm'], ['rForeArm', 'R Forearm'], ['rHand', 'R Hand'], ['lUpperArm', 'L UpperArm'], ['lForeArm', 'L Forearm'], ['lHand', 'L Hand'], ['rUpLeg', 'R Thigh'], ['rLeg', 'R Calf'], ['rFoot', 'R Foot'], ['lUpLeg', 'L Thigh'], ['lLeg', 'L Calf'], ['lFoot', 'L Foot']];
+            const slots = [['hips', 'Hips'], ['spine', 'Spine'], ['chest', 'Chest'], ['head', 'Head'], ['tail', 'Tail'], ['rUpperArm', 'R Upper / Front-R'], ['rForeArm', 'R Fore / Front-R Low'], ['rHand', 'R Hand / Paw'], ['lUpperArm', 'L Upper / Front-L'], ['lForeArm', 'L Fore / Front-L Low'], ['lHand', 'L Hand / Paw'], ['rUpLeg', 'R Thigh / Hind-R'], ['rLeg', 'R Calf / Hind-R Low'], ['rFoot', 'R Foot / Paw'], ['lUpLeg', 'L Thigh / Hind-L'], ['lLeg', 'L Calf / Hind-L Low'], ['lFoot', 'L Foot / Paw'], ['lWingRoot', 'L Wing Root'], ['lWingMid', 'L Wing Mid'], ['rWingRoot', 'R Wing Root'], ['rWingMid', 'R Wing Mid']];
             slots.forEach(([sk, lbl]) => {
                 const row = document.createElement('div');
                 row.style.cssText = 'display:flex;justify-content:space-between;gap:4px;margin-bottom:3px;';
@@ -274,21 +295,83 @@ const LabUI = {
                 row.append(s1, sel); box.appendChild(row);
             });
         };
-        document.getElementById('glb-file-input')?.addEventListener('change', (e) => {
+        const slotSel = document.getElementById('push-slot-select');
+        const tintSel = document.getElementById('push-bloodline-select');
+        const manifest = DarkForestRenderCore?.ASSET_MANIFEST || {};
+        const bloodlines = DarkForestRenderCore?.BLOODLINE_TINTS || {};
+        if (slotSel && slotSel.options && !slotSel.options.length) {
+            const ordered = ['seeker_player', ...Object.keys(manifest).filter((k) => k !== 'seeker_player')];
+            ordered.forEach((k) => {
+                const s = manifest[k]; if (!s) return;
+                const o = document.createElement('option'); o.value = s.id; o.textContent = `${s.label} (${s.chassis})`;
+                slotSel.appendChild(o);
+            });
+        }
+        if (tintSel && tintSel.options && !tintSel.options.length) {
+            Object.values(bloodlines).forEach((b) => {
+                const o = document.createElement('option'); o.value = b.id; o.textContent = b.name;
+                tintSel.appendChild(o);
+            });
+        }
+        let pushRotDeg = 0;
+        document.getElementById('push-glb-rot')?.addEventListener('click', (e) => {
+            pushRotDeg = (pushRotDeg + 90) % 360;
+            e.currentTarget.textContent = `↻${pushRotDeg}°`;
+        });
+        document.getElementById('btn-push-to-engine')?.addEventListener('click', async () => {
+            const reg = DarkForestRenderCore?.AssetRegistry;
+            if (!reg || !this._lastGlbBuffer || !ctrl) {
+                this.hudCache?.setText('push-status', 'Upload a .GLB first!');
+                return;
+            }
+            const targetSlot = slotSel?.value || 'seeker_player';
+            const cal = ctrl.exportCalibration();
+            const scaleVal = parseFloat(document.getElementById('push-glb-scale')?.value || '1.0') || 1.0;
+            const titanOn = Boolean(document.getElementById('push-titan-chk')?.checked);
+            await reg.saveGlbOverride(targetSlot, this._lastGlbBuffer.slice(0), {
+                fileName: this._lastGlbName || `${targetSlot}.glb`,
+                scale: scaleVal,
+                rotationYDeg: pushRotDeg,
+                bloodline: tintSel?.value || 'PALE_ASH',
+                titanStage: titanOn ? 7 : 1,
+                boneMapping: cal.boneMapping,
+                glbOffsets: cal.glbOffsets,
+                weaponOffset: cal.weaponOffset,
+                offhandOffset: cal.offhandOffset,
+                isQuadruped: cal.isQuadruped,
+                hasWings: cal.hasWings,
+                archetype: cal.archetype
+            });
+            this.hudCache?.setText('push-status', `Pushed → ${targetSlot}!`);
+        });
+        document.getElementById('btn-clear-engine-slot')?.addEventListener('click', async () => {
+            const reg = DarkForestRenderCore?.AssetRegistry;
+            const targetSlot = slotSel?.value || 'seeker_player';
+            if (reg) await reg.deleteGlbOverride(targetSlot);
+            this.hudCache?.setText('push-status', `Cleared ${targetSlot}`);
+        });
+
+        document.getElementById('glb-file-input')?.addEventListener('change', async (e) => {
             const file = e.target.files?.[0];
             if (!file || !ctrl || typeof GLTFLoader === 'undefined') return;
+            this._lastGlbName = file.name;
+            this._lastGlbBuffer = await file.arrayBuffer();
             const url = URL.createObjectURL(file);
             this.hudCache?.setText('glb-status', 'Loading...');
             new GLTFLoader().load(url, (gltf) => {
                 URL.revokeObjectURL(url);
                 const map = ctrl.attachGlbModel(gltf);
                 const gs = ctrl.state.glbTarget;
-                const tag = map ? `IK (${Object.keys(map.bindPose).length}/${map.totalBones})` : (gs.hasEmbeddedAnim ? 'Clip' : 'Static');
+                const kindTag = gs.isQuadruped ? 'Quadruped' : (gs.hasWings ? 'Winged' : 'Biped');
+                const tag = map ? `${kindTag} IK (${Object.keys(map.bindPose).length}/${map.totalBones})` : (gs.hasEmbeddedAnim ? 'Clip' : 'Static');
                 this.hudCache?.setText('glb-status', `${file.name} (${tag})`);
                 document.getElementById('glb-clear-btn')?.classList.remove('hidden');
+                document.getElementById('glb-cal-panel')?.classList.remove('hidden');
                 if (gs.allBoneList.length) {
-                    document.getElementById('glb-cal-panel')?.classList.remove('hidden');
                     rebuildBoneMapper();
+                } else {
+                    const bm = document.getElementById('glb-bone-mapper');
+                    if (bm) bm.innerHTML = '<div style="color:#94a3b8;padding:4px;">Static / Rigless .GLB — Scale, Rotate &amp; Push ready.</div>';
                 }
             }, undefined, () => { URL.revokeObjectURL(url); this.hudCache?.setText('glb-status', 'Load failed'); });
             e.target.value = '';

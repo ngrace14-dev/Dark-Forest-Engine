@@ -1,6 +1,6 @@
 // ============================================================================
 // Dark Forest Engine - Meshy .GLB Asset Manifest, Bloodlines & IndexedDB Registry
-// File: ledger-mobile/src/core/asset_registry.js
+// File: src/core/asset_registry.js
 // ============================================================================
 
 export const ASSET_DB_NAME = 'df_meshy_asset_forge_v1';
@@ -78,6 +78,13 @@ export const AssetRegistry = {
             titanStage: Number(meta.titanStage || 1),
             chassis: meta.chassis || slot.chassis || 'PROP',
             fileName: meta.fileName || `${slotId}.glb`,
+            boneMapping: meta.boneMapping || null,
+            glbOffsets: meta.glbOffsets || null,
+            weaponOffset: meta.weaponOffset || null,
+            offhandOffset: meta.offhandOffset || null,
+            isQuadruped: Boolean(meta.isQuadruped),
+            hasWings: Boolean(meta.hasWings),
+            archetype: meta.archetype || null,
             updatedAt: Date.now()
         };
         _memoryOverrides.set(slotId, record);

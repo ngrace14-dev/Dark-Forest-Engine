@@ -66,9 +66,10 @@
       <div class="row" style="margin-bottom:8px;">
         <div class="row" style="gap:6px;">
           <span style="width:9px;height:9px;border-radius:99px;background:#34d399;display:inline-block;"></span>
-          <strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;">Kinematics Lab</strong>
+          <strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;">Asset &amp; Rig Editor</strong>
         </div>
         <div class="row" style="gap:5px;">
+          <a href="./beta_monolith.html" class="btn emerald" style="padding:4px 9px;text-decoration:none;">⚔️ Main Engine</a>
           <button id="btn-toggle-panel" class="btn" style="padding:4px 9px;">Settings</button>
           <button id="btn-hide-all-ui" title="Hide Menus (H)" class="btn" style="padding:4px 9px;">Hide</button>
         </div>
@@ -88,6 +89,7 @@
         <button id="btn-dodge" class="btn amber">Dodge (E/Q)</button>
         <button id="btn-backstep" class="btn rose">Backstep (R)</button>
         <button id="btn-parkour" class="btn violet">Wall Run (F)</button>
+        <button id="btn-fly" class="btn violet">Fly (G)</button>
         <button id="btn-run" class="btn">Run (Shift)</button>
       </div>
     </div>
@@ -104,6 +106,18 @@
         <button id="btn-vectors" class="btn emerald">Vectors: ON</button>
         <button id="btn-close-drawer" title="Collapse" class="btn" style="padding:4px 9px;">▴</button>
       </div>
+    </div>
+    <span class="lbl" style="color:#a5f3fc;">Default Model / Archetype</span>
+    <div class="stat-card" style="margin-bottom:6px;">
+      <select id="archetype-select" style="width:100%;background:transparent;color:#a5f3fc;border:0;font-size:11px;font-weight:700;">
+        <option value="samurai" selected>Biped: Armored Samurai</option>
+        <option value="hunter">Biped: Medieval Hunter</option>
+        <option value="villager">Biped: Townsfolk / Villager</option>
+        <option value="winged_valkyrie">Biped: Winged Valkyrie</option>
+        <option value="wolf">Quadruped: Dire Wolf</option>
+        <option value="horse">Quadruped: Warhorse</option>
+        <option value="winged_griffin">Quadruped: Winged Griffin</option>
+      </select>
     </div>
     <span class="lbl">Terrain Surface</span>
     <div class="grid3">
@@ -163,11 +177,11 @@
       <span id="encumbrance-val" style="font-size:10px;color:#cbd5e1;font-family:monospace;">Load: 14.5 kg (100%)</span>
     </div>
     <div class="grid2" style="margin-top:6px;font-size:10px;">
-      <div class="stat-card"><div class="stat-lbl">Headgear</div><select id="slot-head" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="kabuto" selected>Samurai Kabuto</option><option value="strawhat">Straw Hat</option><option value="hood">Ashlander Hood</option><option value="none">Bare Head</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Headgear</div><select id="slot-head" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="kabuto" selected>Samurai Kabuto</option><option value="topknot">Topknot</option><option value="strawhat">Straw Hat</option><option value="hood">Ashlander Hood</option><option value="none">Bare Head</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Body Armor</div><select id="slot-chest" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="plate" selected>Samurai Plate</option><option value="dustcoat">Drifter Dustcoat</option><option value="gi">Martial Gi</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Backpack</div><select id="slot-pack" style="width:100%;background:transparent;color:#fcd34d;border:0;font-size:11px;font-weight:600;"><option value="none" selected>None (Light)</option><option value="thief">Thieves Pack</option><option value="trader">Trader Pack</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Legwear</div><select id="slot-legs" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="hakama" selected>Armored Greaves</option><option value="plated">Samurai Legplates</option><option value="cargo">Drifter Pants</option></select></div>
-      <div class="stat-card"><div class="stat-lbl">Armor Palette</div><select id="palette-select" style="width:100%;background:transparent;color:#fde68a;border:0;font-size:11px;font-weight:600;"><option value="teal" selected>Vanguard Teal</option><option value="crimson">Crimson Ronin</option><option value="obsidian">Shadow Steel</option><option value="cobalt">Royal Cobalt</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Armor Palette</div><select id="palette-select" style="width:100%;background:transparent;color:#fde68a;border:0;font-size:11px;font-weight:600;"><option value="vermilion" selected>Concept Vermilion</option><option value="teal">Vanguard Teal</option><option value="crimson">Crimson Ronin</option><option value="obsidian">Shadow Steel</option><option value="cobalt">Royal Cobalt</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Camera Angle</div><select id="camera-select" style="width:100%;background:transparent;color:#a5f3fc;border:0;font-size:11px;font-weight:600;"><option value="orbit" selected>Free Orbit</option><option value="side">Side Profile</option><option value="front">Front 3/4</option><option value="rear">Over Shoulder</option></select></div>
     </div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:11px;">
@@ -220,6 +234,19 @@
       </div>
       <button id="glb-map-toggle" class="btn" style="width:100%;margin-top:6px;">Edit Bone Nodes ▾</button>
       <div id="glb-bone-mapper" class="hidden" style="margin-top:6px;max-height:140px;overflow-y:auto;"></div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;">
+        <div class="row" style="margin-bottom:5px;"><strong style="color:#34d399;">Deploy / Push to Main Engine</strong><span id="push-status" style="font-size:9px;color:#94a3b8;">Ready</span></div>
+        <div class="grid2" style="gap:5px;margin-bottom:6px;">
+          <select id="push-slot-select" style="grid-column:span 2;background:#0f172a;color:#fde68a;border:1px solid #334155;border-radius:6px;padding:4px;font-size:10px;"></select>
+          <select id="push-bloodline-select" style="background:#0f172a;color:#7dd3fc;border:1px solid #334155;border-radius:6px;padding:4px;font-size:10px;"></select>
+          <div style="display:flex;gap:4px;"><input id="push-glb-scale" type="number" step="0.05" min="0.2" max="14" value="1.0" title="Engine Scale" style="width:52px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:3px;font-size:10px;" /><button id="push-glb-rot" class="btn" style="padding:3px 6px;font-size:9px;">↻0°</button></div>
+        </div>
+        <label style="display:flex;align-items:center;gap:5px;margin-bottom:6px;"><input id="push-titan-chk" type="checkbox" /><span>Titan Glow Pulse (Stage VI–VIII)</span></label>
+        <div class="grid2" style="gap:5px;">
+          <button id="btn-push-to-engine" class="btn emerald">🚀 Push to Engine</button>
+          <button id="btn-clear-engine-slot" class="btn rose">Clear Slot</button>
+        </div>
+      </div>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">

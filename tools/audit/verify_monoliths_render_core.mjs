@@ -87,6 +87,7 @@ for (const homePath of ['index.html', 'ledger-mobile/index.html']) {
     const betaIdx = homeHtml.indexOf('id="btn-begin-beta"');
     const archiveIdx = homeHtml.indexOf('monolith-actions-row');
     assert.ok(betaIdx !== -1 && archiveIdx !== -1 && betaIdx < archiveIdx, `${homePath} must place btn-begin-beta above monolith-actions-row`);
+    assert.ok(homeHtml.includes('id="btn-rig-editor"'), `${homePath} must expose standalone Asset & Rig Editor menu button`);
 }
 const betaHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'utf8');
 const betaIdxJson = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
@@ -453,10 +454,19 @@ assert.equal(Object.keys(BLOODLINE_TINTS).length, 13);
 assert.equal(Object.keys(MobileAssetRegistry.ASSET_MANIFEST).length, 18);
 const fbRes = await AssetRegistry.resolveAssetSource('dragon_western');
 assert.equal(fbRes.sourceType, 'PROCEDURAL_FALLBACK');
-await AssetRegistry.saveGlbOverride('dragon_western', new Uint8Array([1, 2, 3, 4]).buffer, { rotationYDeg: 90, scale: 4.5, bloodline: 'CRIMSON_WYRM', titanStage: 7 });
+await AssetRegistry.saveGlbOverride('dragon_western', new Uint8Array([1, 2, 3, 4]).buffer, {
+    rotationYDeg: 90, scale: 4.5, bloodline: 'CRIMSON_WYRM', titanStage: 7,
+    boneMapping: { hips: 'RootHips', tail: 'Tail_01' },
+    glbOffsets: { legPitch: 0.12 },
+    weaponOffset: { x: 0.05 },
+    isQuadruped: true, hasWings: true
+});
 const idbRes = await AssetRegistry.resolveAssetSource('dragon_western');
 assert.equal(idbRes.sourceType, 'INDEXED_DB');
 assert.equal(idbRes.override.rotationYDeg, 90);
+assert.equal(idbRes.override.boneMapping.tail, 'Tail_01');
+assert.equal(idbRes.override.isQuadruped, true);
+assert.equal(idbRes.override.hasWings, true);
 await AssetRegistry.deleteGlbOverride('dragon_western');
 assert.equal((await AssetRegistry.resolveAssetSource('dragon_western')).sourceType, 'PROCEDURAL_FALLBACK');
 
@@ -752,11 +762,27 @@ kCtrl.attachProsthetic('L_LEG', 'RESTORE_FLESH');
 kCtrl.attachProsthetic('R_LEG', 'RESTORE_FLESH');
 
 // 6b. Verify Desktop <-> Mobile kinematics/ byte-for-byte parity & kinematics_lab.html VM execution
-for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'maneuvers.js', 'damage.js', 'bridge.js', 'index.js']) {
+for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'maneuvers.js', 'damage.js', 'glb_retargeter.js', 'bridge.js', 'index.js']) {
     const a = fs.readFileSync(path.join('src/render_core/kinematics', kf), 'utf8');
     const b = fs.readFileSync(path.join('ledger-mobile/src/render_core/kinematics', kf), 'utf8');
     assert.equal(a, b, `Desktop/Mobile parity mismatch in kinematics/${kf}`);
 }
+
+// 6d. Verify Quadrupeds (wolf/horse/winged_griffin) & Winged Valkyrie Flight Mode
+kCtrl.setArchetype('winged_valkyrie');
+assert.equal(kCtrl.rig.wings.left.root.visible, true, 'Winged Valkyrie must reveal articulated wings');
+kCtrl.setFlightMode(true);
+let flyTel = null;
+for (let i = 0; i < 12; i++) flyTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
+assert.equal(flyTel.gaitLabel, 'Soaring Flight', 'Winged Valkyrie in Flight Mode must report Soaring Flight');
+kCtrl.setFlightMode(false);
+kCtrl.setArchetype('wolf');
+assert.equal(kCtrl.quadRig.root.visible, true, 'Wolf archetype must switch to Quadruped rig');
+const quadTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, isRunning: true });
+assert.ok(quadTel.gaitLabel.includes('Quadruped'), 'Wolf movement must report Quadruped Trot/Gallop');
+kCtrl.setArchetype('winged_griffin');
+assert.equal(kCtrl.quadRig.wings.left.root.visible, true, 'Winged Griffin must reveal quadruped wings');
+kCtrl.setArchetype('samurai');
 
 const klHtml = fs.readFileSync(path.join(exportsDir, 'kinematics_lab.html'), 'utf8');
 const klMatch = klHtml.match(/<script>([\s\S]*)<\/script>/);

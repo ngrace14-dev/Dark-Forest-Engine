@@ -752,12 +752,29 @@ const BetaUI = {
                 <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px; flex-wrap:wrap;">
                 <label style="font-size:11px; color:#cbd5e1;"><input id="betaTitanChk" type="checkbox"> Titan Stage VI–VIII Glow Pulse</label>
-                <button id="betaGlbClear" class="btn-ui crimson">CLEAR SLOT OVERRIDE</button>
+                <div style="display:flex; gap:6px;">
+                    <button id="betaOpenRigEditor" class="btn-ui amber">🛠️ OPEN STANDALONE RIG &amp; BONE EDITOR</button>
+                    <button id="betaGlbClear" class="btn-ui crimson">CLEAR SLOT OVERRIDE</button>
+                </div>
             </div>
+            <div id="betaPushedList" style="margin-top:8px; padding-top:8px; border-top:1px solid #1e293b; font-size:10px; color:#94a3b8;">Checking IndexedDB pushed overrides...</div>
         `;
         bodyEl.appendChild(box);
+        const pushedListEl = box.querySelector('#betaPushedList');
+        if (typeof AssetRegistry !== 'undefined' && pushedListEl) {
+            AssetRegistry.listOverrides().then((list) => {
+                if (!list || !list.length) {
+                    pushedListEl.textContent = 'No custom .GLB overrides pushed yet. Use the Standalone Rig & Bone Editor to upload, map bones, and Push to Main Engine.';
+                } else {
+                    pushedListEl.innerHTML = `<b style="color:#34d399;">Active Pushed Overrides (${list.length}):</b> ` + list.map((o) => `<span class="badge">${o.slotId}: ${o.fileName}${o.boneMapping ? ' (Mapped)' : ''}</span>`).join(' ');
+                }
+            });
+        }
+        box.querySelector('#betaOpenRigEditor')?.addEventListener('click', () => {
+            if (typeof window !== 'undefined') window.open('./kinematics_lab.html', '_blank');
+        });
 
         let rotDeg = 0;
         const dropEl = box.querySelector('#betaGlbDrop');
@@ -792,7 +809,11 @@ const BetaUI = {
         rotEl.addEventListener('click', () => { rotDeg = (rotDeg + 90) % 360; rotEl.textContent = `↻ 90° (${rotDeg}°)`; });
         box.querySelector('#betaGlbClear').addEventListener('click', async () => {
             await AssetRegistry.deleteGlbOverride(slotEl.value);
+            if (slotEl.value === 'seeker_player' && World3D.playerKinematics?.clearGlbModel) {
+                World3D.playerKinematics.clearGlbModel();
+            }
             this.toast(`Cleared ${slotEl.value} -> Procedural Fallback active.`);
+            this.renderModal();
         });
     },
 

@@ -23,6 +23,8 @@ const LabRig = {
             weaponType: 'sword_1h',
             offHandType: 'scabbard',
             stance: 'athletic',
+            paletteId: 'vermilion',
+            palette: 'vermilion',
             enableAutoParkour: true
         });
 

@@ -24,14 +24,26 @@ export const WEAPON_CONFIGS = Object.freeze({
 });
 
 export const ARMOR_PALETTES = Object.freeze({
-    teal:     { label: 'Vanguard Teal',  primary: 0x33656c, dark: 0x1e293b, trim: 0xd97706 },
-    crimson:  { label: 'Crimson Ronin',  primary: 0x881337, dark: 0x18181b, trim: 0xf59e0b },
-    obsidian: { label: 'Shadow Steel',   primary: 0x334155, dark: 0x0f172a, trim: 0x38bdf8 },
-    cobalt:   { label: 'Royal Cobalt',   primary: 0x1d4ed8, dark: 0x1e1b4b, trim: 0xeab308 }
+    vermilion:{ label: 'Concept Vermilion', primary: 0xb94a3e, dark: 0x3b4d5e, trim: 0xd4a857, cloth: 0x4b5d6e, scarf: 0xe6dec8, skin: 0x67a3a1 },
+    teal:     { label: 'Vanguard Teal',     primary: 0x33656c, dark: 0x1e293b, trim: 0xd97706, cloth: 0x1e293b, scarf: 0xb91c1c, skin: 0xe2e8f0 },
+    crimson:  { label: 'Crimson Ronin',     primary: 0x881337, dark: 0x18181b, trim: 0xf59e0b, cloth: 0x1c1917, scarf: 0xfbbf24, skin: 0xe2e8f0 },
+    obsidian: { label: 'Shadow Steel',      primary: 0x334155, dark: 0x0f172a, trim: 0x38bdf8, cloth: 0x18181b, scarf: 0x0284c7, skin: 0xe2e8f0 },
+    cobalt:   { label: 'Royal Cobalt',      primary: 0x1d4ed8, dark: 0x1e1b4b, trim: 0xeab308, cloth: 0x1e293b, scarf: 0xe11d48, skin: 0xe2e8f0 }
+});
+
+export const QUAD_PROPS = Object.freeze({
+    wolf: {
+        hipY: 0.62, halfWidth: 0.125, spineLen: 0.64,
+        foreL1: 0.28, foreL2: 0.30, hindL1: 0.30, hindL2: 0.32, strideMult: 1.25
+    },
+    horse: {
+        hipY: 1.08, halfWidth: 0.185, spineLen: 0.96,
+        foreL1: 0.48, foreL2: 0.52, hindL1: 0.50, hindL2: 0.54, strideMult: 1.65
+    }
 });
 
 export const GEAR_SLOT_WEIGHTS = Object.freeze({
-    head:  { kabuto: 3.5, strawhat: 0.8, hood: 1.0, none: 0 },
+    head:  { kabuto: 3.5, topknot: 0.0, strawhat: 0.8, hood: 1.0, none: 0 },
     chest: { plate: 8.0, dustcoat: 3.5, gi: 1.5 },
     pack:  { none: 0, thief: 4.5, trader: 14.0 },
     legs:  { plated: 5.5, hakama: 2.5, cargo: 1.2 },

@@ -78,6 +78,13 @@ export const AssetRegistry = {
             titanStage: Number(meta.titanStage || 1),
             chassis: meta.chassis || slot.chassis || 'PROP',
             fileName: meta.fileName || `${slotId}.glb`,
+            boneMapping: meta.boneMapping || null,
+            glbOffsets: meta.glbOffsets || null,
+            weaponOffset: meta.weaponOffset || null,
+            offhandOffset: meta.offhandOffset || null,
+            isQuadruped: Boolean(meta.isQuadruped),
+            hasWings: Boolean(meta.hasWings),
+            archetype: meta.archetype || null,
             updatedAt: Date.now()
         };
         _memoryOverrides.set(slotId, record);

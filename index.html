@@ -29,6 +29,9 @@
             </div>
 
             <div id="start-actions" class="monolith-actions-row">
+                <button id="btn-rig-editor" class="monolith-stone-btn secondary" title="Open Standalone Asset & Rig Bone-Mapping Editor">
+                    🛠️ ASSET &amp; RIG EDITOR
+                </button>
                 <button id="btn-soft-launch" disabled class="monolith-stone-btn" style="opacity:0.48;cursor:not-allowed;" title="Royal Archive / Dark Forest 64 sunset during July Beta Push">
                     🔒 ROYAL ARCHIVE SUNSET
                 </button>
@@ -240,6 +243,7 @@
         mountMonolithDropdown({ containerSelector: '#start-actions', exportsBasePath: './monoliths/exports' });
 
         const beginBetaBtn = document.getElementById('btn-begin-beta');
+        const rigEditorBtn = document.getElementById('btn-rig-editor');
         const closeViewportBtn = document.getElementById('btn-close-viewport');
         const loadingBar = document.getElementById('loading-bar');
         const loadingText = document.getElementById('loading-text');
@@ -250,7 +254,19 @@
             BetaGateway.start({
                 viewportId: 'text-commander-viewport',
                 containerId: 'commander-terminal-root',
-                exportsBasePath: './monoliths/exports'
+                exportsBasePath: './monoliths/exports',
+                targetFile: 'beta_monolith.html'
+            });
+        });
+
+        rigEditorBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            BetaGateway.start({
+                viewportId: 'text-commander-viewport',
+                containerId: 'commander-terminal-root',
+                exportsBasePath: './monoliths/exports',
+                targetFile: 'kinematics_lab.html',
+                brandTitle: '🛠️ DARK FOREST // STANDALONE ASSET & RIG EDITOR'
             });
         });
 

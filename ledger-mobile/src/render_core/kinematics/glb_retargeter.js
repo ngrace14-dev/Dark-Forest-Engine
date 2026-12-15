@@ -29,6 +29,8 @@ export function createGlbRetargetState(THREE) {
         allBoneList: [],
         hasEmbeddedAnim: false,
         active: false,
+        isQuadruped: false,
+        hasWings: false,
         offsets: {
             rArmDrop: 0, rArmPitch: 0, rArmYaw: 0, rElbow: 0,
             lArmDrop: 0, lArmPitch: 0, lArmYaw: 0, lElbow: 0,
@@ -122,34 +124,45 @@ export function mapHumanoidBones(THREE, model, glbState = null) {
     if (boneList.length === 0) return null;
 
     model.updateMatrixWorld(true);
-    const findBone = (patterns) => {
+    const usedBones = new Set();
+    const findBone = (patterns, excludePatterns = []) => {
         for (const pat of patterns) {
-            const hit = boneList.find((b) => pat.test(b.name));
-            if (hit) return hit;
+            const hit = boneList.find((b) => {
+                if (usedBones.has(b)) return false;
+                const n = b.name.toLowerCase();
+                if (excludePatterns.some((ex) => ex.test(n))) return false;
+                return pat.test(n);
+            });
+            if (hit) { usedBones.add(hit); return hit; }
         }
         return null;
     };
 
     const mapped = {
-        hips: findBone([/hip/i, /pelvis/i, /root.*hip/i]),
+        hips: findBone([/hips/i, /pelvis/i, /root.*hip/i]),
         spine: findBone([/spine0?1$/i, /waist/i, /abdomen/i, /spine$/i]),
         chest: findBone([/spine0?2$/i, /spine0?3$/i, /chest/i, /thorax/i]),
         neck: findBone([/neck/i]),
-        head: findBone([/head$/i, /head_/i, /head/i]),
+        head: findBone([/head$/i, /head_/i, /head/i], [/headtop/i, /head_end/i]),
+        tail: findBone([/tail/i]),
         lShoulder: findBone([/(^|[_.\s-])l[_.\s-]*(clavicle|shoulder)/i, /left.*(clavicle|shoulder)/i, /(clavicle|shoulder)[_.\s-]*l$/i]),
-        lUpperArm: findBone([/(^|[_.\s-])l[_.\s-]*(upperarm|arm|humerus)/i, /left.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*l$/i]),
-        lForeArm: findBone([/(^|[_.\s-])l[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /left.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*l$/i]),
-        lHand: findBone([/(^|[_.\s-])l[_.\s-]*hand$/i, /left.*hand$/i, /hand[_.\s-]*l$/i]),
+        lUpperArm: findBone([/frontleft.*upper/i, /front.*l.*leg/i, /(^|[_.\s-])l[_.\s-]*(upperarm|arm|humerus)/i, /left.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*l$/i], [/fore/i, /lower/i, /hand/i]),
+        lForeArm: findBone([/frontleft.*lower/i, /frontleft.*shin/i, /(^|[_.\s-])l[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /left.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*l$/i]),
+        lHand: findBone([/frontleft.*foot/i, /frontleft.*paw/i, /(^|[_.\s-])l[_.\s-]*hand$/i, /left.*hand$/i, /hand[_.\s-]*l$/i], [/thumb/i, /index/i, /middle/i, /ring/i, /pinky/i]),
         rShoulder: findBone([/(^|[_.\s-])r[_.\s-]*(clavicle|shoulder)/i, /right.*(clavicle|shoulder)/i, /(clavicle|shoulder)[_.\s-]*r$/i]),
-        rUpperArm: findBone([/(^|[_.\s-])r[_.\s-]*(upperarm|arm|humerus)/i, /right.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*r$/i]),
-        rForeArm: findBone([/(^|[_.\s-])r[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /right.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*r$/i]),
-        rHand: findBone([/(^|[_.\s-])r[_.\s-]*hand$/i, /right.*hand$/i, /hand[_.\s-]*r$/i]),
-        lUpLeg: findBone([/left.*(thigh|upleg|femur)/i, /(^|[_.\s-])l[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*l$/i]),
-        lLeg: findBone([/left.*(calf|shin|tibia)/i, /left(?<!up)leg$/i, /mixamorig.*leftleg$/i, /(^|[_.\s-])l[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])l[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*l$/i]),
-        lFoot: findBone([/left.*foot$/i, /(^|[_.\s-])l[_.\s-]*foot$/i, /foot[_.\s-]*l$/i]),
-        rUpLeg: findBone([/right.*(thigh|upleg|femur)/i, /(^|[_.\s-])r[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*r$/i]),
-        rLeg: findBone([/right.*(calf|shin|tibia)/i, /right(?<!up)leg$/i, /mixamorig.*rightleg$/i, /(^|[_.\s-])r[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])r[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*r$/i]),
-        rFoot: findBone([/right.*foot$/i, /(^|[_.\s-])r[_.\s-]*foot$/i, /foot[_.\s-]*r$/i])
+        rUpperArm: findBone([/frontright.*upper/i, /front.*r.*leg/i, /(^|[_.\s-])r[_.\s-]*(upperarm|arm|humerus)/i, /right.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*r$/i], [/fore/i, /lower/i, /hand/i]),
+        rForeArm: findBone([/frontright.*lower/i, /frontright.*shin/i, /(^|[_.\s-])r[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /right.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*r$/i]),
+        rHand: findBone([/frontright.*foot/i, /frontright.*paw/i, /(^|[_.\s-])r[_.\s-]*hand$/i, /right.*hand$/i, /hand[_.\s-]*r$/i], [/thumb/i, /index/i, /middle/i, /ring/i, /pinky/i]),
+        lUpLeg: findBone([/backleft.*upper/i, /hindleft.*upper/i, /left.*(thigh|upleg|femur)/i, /(^|[_.\s-])l[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*l$/i]),
+        lLeg: findBone([/backleft.*lower/i, /hindleft.*lower/i, /left.*(calf|shin|tibia)/i, /left(?<!up)leg$/i, /mixamorig.*leftleg$/i, /(^|[_.\s-])l[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])l[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*l$/i], [/upleg/i, /thigh/i, /hip/i, /front/i]),
+        lFoot: findBone([/backleft.*foot/i, /hindleft.*foot/i, /left.*foot$/i, /(^|[_.\s-])l[_.\s-]*foot$/i, /foot[_.\s-]*l$/i], [/toe/i, /front/i]),
+        rUpLeg: findBone([/backright.*upper/i, /hindright.*upper/i, /right.*(thigh|upleg|femur)/i, /(^|[_.\s-])r[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*r$/i]),
+        rLeg: findBone([/backright.*lower/i, /hindright.*lower/i, /right.*(calf|shin|tibia)/i, /right(?<!up)leg$/i, /mixamorig.*rightleg$/i, /(^|[_.\s-])r[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])r[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*r$/i], [/upleg/i, /thigh/i, /hip/i, /front/i]),
+        rFoot: findBone([/backright.*foot/i, /hindright.*foot/i, /right.*foot$/i, /(^|[_.\s-])r[_.\s-]*foot$/i, /foot[_.\s-]*r$/i], [/toe/i, /front/i]),
+        lWingRoot: findBone([/leftwing/i, /wing.*l.*1/i, /wing.*l/i, /l.*wing/i]),
+        lWingMid: findBone([/leftwing.*2/i, /wing.*l.*2/i, /l.*wing.*mid/i, /l.*wing.*tip/i]),
+        rWingRoot: findBone([/rightwing/i, /wing.*r.*1/i, /wing.*r/i, /r.*wing/i]),
+        rWingMid: findBone([/rightwing.*2/i, /wing.*r.*2/i, /r.*wing.*mid/i, /r.*wing.*tip/i])
     };
 
     if (mapped.lLeg && (mapped.lLeg === mapped.lUpLeg || mapped.lLeg === mapped.hips || /upleg|thigh|hip/i.test(mapped.lLeg.name))) mapped.lLeg = null;
@@ -216,7 +229,38 @@ export function clearGlbRetargetState(glbState) {
     glbState.active = false;
 }
 
-export function attachGltfToRetargetState(THREE, glbState, gltf) {
+export function exportBoneMappingNames(glbState) {
+    if (!glbState?.bones) return null;
+    const out = {};
+    Object.entries(glbState.bones).forEach(([slot, bone]) => {
+        out[slot] = bone ? bone.name : null;
+    });
+    return out;
+}
+
+export function applyBoneMappingByNames(THREE, glbState, nameMap) {
+    if (!THREE || !glbState?.model || !nameMap || !glbState.allBoneList?.length) return null;
+    if (glbState.bindPose) {
+        Object.entries(glbState.bindPose).forEach(([k, bp]) => {
+            if (glbState.bones?.[k]) glbState.bones[k].quaternion.copy(bp.quat);
+        });
+    }
+    const nextBones = { ...(glbState.bones || {}) };
+    Object.entries(nameMap).forEach(([slot, bName]) => {
+        if (bName === null) { nextBones[slot] = null; return; }
+        const hit = glbState.allBoneList.find((b) => b.name === bName);
+        if (hit) nextBones[slot] = hit;
+    });
+    glbState.bones = nextBones;
+    const rebuilt = buildBindDataFromMapped(THREE, glbState.model, nextBones, glbState.allBoneList.length);
+    if (rebuilt) {
+        glbState.bindPose = rebuilt.bindPose;
+        glbState.bindAxes = rebuilt.bindAxes;
+    }
+    return rebuilt;
+}
+
+export function attachGltfToRetargetState(THREE, glbState, gltf, savedMeta = null) {
     if (!THREE || !glbState || !gltf?.scene) return null;
     clearGlbRetargetState(glbState);
     const model = gltf.scene;
@@ -231,17 +275,31 @@ export function attachGltfToRetargetState(THREE, glbState, gltf) {
     glbState.model = model;
     glbState.active = true;
 
-    const rigMap = mapHumanoidBones(THREE, model, glbState);
+    let rigMap = mapHumanoidBones(THREE, model, glbState);
     glbState.bones = rigMap ? rigMap.mapped : null;
     glbState.bindPose = rigMap ? rigMap.bindPose : null;
     glbState.bindAxes = rigMap ? rigMap.bindAxes : null;
+    if (savedMeta?.boneMapping) {
+        const customMap = applyBoneMappingByNames(THREE, glbState, savedMeta.boneMapping);
+        if (customMap) rigMap = customMap;
+    }
+    if (savedMeta?.glbOffsets) {
+        Object.assign(glbState.offsets, savedMeta.glbOffsets);
+    }
 
     model.scale.setScalar(1.0);
     model.position.set(0, 0, 0);
     model.updateMatrixWorld(true);
+    const rawBox = new THREE.Box3().setFromObject(model);
+    const rawSize = new THREE.Vector3();
+    rawBox.getSize(rawSize);
+    const hasQuadNaming = glbState.allBoneList.some((bn) => /front.*leg|hind.*leg|back.*leg|tail|hoof|paw/i.test(bn.name));
+    const hasWingNaming = Boolean(glbState.bones && (glbState.bones.lWingRoot || glbState.bones.rWingRoot));
+    glbState.isQuadruped = savedMeta?.isQuadruped ?? (hasQuadNaming || (rawSize.z > rawSize.y * 1.18 && rawSize.y > 0.001));
+    glbState.hasWings = savedMeta?.hasWings ?? hasWingNaming;
 
     let rawHeight = 0;
-    if (glbState.bones?.head && (glbState.bones.lFoot || glbState.bones.rFoot)) {
+    if (!glbState.isQuadruped && glbState.bones?.head && (glbState.bones.lFoot || glbState.bones.rFoot)) {
         const headPos = new THREE.Vector3(), footPos = new THREE.Vector3();
         glbState.bones.head.getWorldPosition(headPos);
         (glbState.bones.lFoot || glbState.bones.rFoot).getWorldPosition(footPos);
@@ -249,13 +307,12 @@ export function attachGltfToRetargetState(THREE, glbState, gltf) {
         if (span > 0.001) rawHeight = span / 0.88;
     }
     if (rawHeight <= 0.001) {
-        const box = new THREE.Box3().setFromObject(model);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        rawHeight = size.y > 0.001 ? size.y : Math.max(size.x, size.y, size.z);
+        rawHeight = rawSize.y > 0.001 ? rawSize.y : Math.max(rawSize.x, rawSize.y, rawSize.z);
     }
-    const scaleFactor = rawHeight > 0.0001 ? THREE.MathUtils.clamp(1.72 / rawHeight, 0.001, 50.0) : 1.0;
+    const normTarget = glbState.isQuadruped ? 1.15 : 1.72;
+    const scaleFactor = (rawHeight > 0.0001 ? THREE.MathUtils.clamp(normTarget / rawHeight, 0.001, 50.0) : 1.0) * (savedMeta?.scale || 1.0);
     model.scale.setScalar(scaleFactor);
+    if (savedMeta?.rotationYDeg) model.rotation.y += (savedMeta.rotationYDeg * Math.PI) / 180;
     model.updateMatrixWorld(true);
 
     if (glbState.bones && (glbState.bones.lFoot || glbState.bones.rFoot)) {
@@ -362,6 +419,11 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
 
     if (b.rHand) applyAdditiveBoneEuler(THREE, b.rHand, bp.rHand?.quat, 0.08, 0, -0.06);
     if (b.lHand) applyAdditiveBoneEuler(THREE, b.lHand, bp.lHand?.quat, 0.08, 0, 0.06);
+    if (b.tail && opts.tailRot) applyAdditiveBoneEuler(THREE, b.tail, bp.tail?.quat, opts.tailRot.x || 0, opts.tailRot.y || 0, 0);
+    if (b.lWingRoot && rig.wings?.left?.root) applyAdditiveBoneEuler(THREE, b.lWingRoot, bp.lWingRoot?.quat, rig.wings.left.root.rotation.x, rig.wings.left.root.rotation.y, rig.wings.left.root.rotation.z);
+    if (b.lWingMid && rig.wings?.left?.mid) applyAdditiveBoneEuler(THREE, b.lWingMid, bp.lWingMid?.quat, 0, rig.wings.left.mid.rotation.y, rig.wings.left.mid.rotation.z);
+    if (b.rWingRoot && rig.wings?.right?.root) applyAdditiveBoneEuler(THREE, b.rWingRoot, bp.rWingRoot?.quat, rig.wings.right.root.rotation.x, rig.wings.right.root.rotation.y, rig.wings.right.root.rotation.z);
+    if (b.rWingMid && rig.wings?.right?.mid) applyAdditiveBoneEuler(THREE, b.rWingMid, bp.rWingMid?.quat, 0, rig.wings.right.mid.rotation.y, rig.wings.right.mid.rotation.z);
 
     if (glbState.root) glbState.root.updateMatrixWorld(true);
     let activeRHandWorld = null, activeLHandWorld = null;

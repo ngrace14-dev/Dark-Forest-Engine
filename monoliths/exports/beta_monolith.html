@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 33d7dd598704eee2
+STATE_SIGNATURE: 119e9065a491bdce
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93662..L99874 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L99876..L110820 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L110822..L112342 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L112344..L112569 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L112571..L112785 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L112787..L112847 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L112849..L113232 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L113234..L113481 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L113483..L113736 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L113738..L114216 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L114218..L114565 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L114567..L114724 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L114726..L115951 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L115953..L116992 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L116994..L117398 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93662..L100309 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L100311..L111255 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L111257..L112777 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L112779..L113004 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L113006..L113220 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L113222..L113282 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L113284..L113667 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L113669..L113916 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L113918..L114171 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L114173..L114651 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L114653..L115000 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L115002..L115159 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L115161..L116398 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L116400..L117460 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L117462..L117866 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -97001,14 +97001,26 @@ const WEAPON_CONFIGS = Object.freeze({
 });
 
 const ARMOR_PALETTES = Object.freeze({
-    teal:     { label: 'Vanguard Teal',  primary: 0x33656c, dark: 0x1e293b, trim: 0xd97706 },
-    crimson:  { label: 'Crimson Ronin',  primary: 0x881337, dark: 0x18181b, trim: 0xf59e0b },
-    obsidian: { label: 'Shadow Steel',   primary: 0x334155, dark: 0x0f172a, trim: 0x38bdf8 },
-    cobalt:   { label: 'Royal Cobalt',   primary: 0x1d4ed8, dark: 0x1e1b4b, trim: 0xeab308 }
+    vermilion:{ label: 'Concept Vermilion', primary: 0xb94a3e, dark: 0x3b4d5e, trim: 0xd4a857, cloth: 0x4b5d6e, scarf: 0xe6dec8, skin: 0x67a3a1 },
+    teal:     { label: 'Vanguard Teal',     primary: 0x33656c, dark: 0x1e293b, trim: 0xd97706, cloth: 0x1e293b, scarf: 0xb91c1c, skin: 0xe2e8f0 },
+    crimson:  { label: 'Crimson Ronin',     primary: 0x881337, dark: 0x18181b, trim: 0xf59e0b, cloth: 0x1c1917, scarf: 0xfbbf24, skin: 0xe2e8f0 },
+    obsidian: { label: 'Shadow Steel',      primary: 0x334155, dark: 0x0f172a, trim: 0x38bdf8, cloth: 0x18181b, scarf: 0x0284c7, skin: 0xe2e8f0 },
+    cobalt:   { label: 'Royal Cobalt',      primary: 0x1d4ed8, dark: 0x1e1b4b, trim: 0xeab308, cloth: 0x1e293b, scarf: 0xe11d48, skin: 0xe2e8f0 }
+});
+
+const QUAD_PROPS = Object.freeze({
+    wolf: {
+        hipY: 0.62, halfWidth: 0.125, spineLen: 0.64,
+        foreL1: 0.28, foreL2: 0.30, hindL1: 0.30, hindL2: 0.32, strideMult: 1.25
+    },
+    horse: {
+        hipY: 1.08, halfWidth: 0.185, spineLen: 0.96,
+        foreL1: 0.48, foreL2: 0.52, hindL1: 0.50, hindL2: 0.54, strideMult: 1.65
+    }
 });
 
 const GEAR_SLOT_WEIGHTS = Object.freeze({
-    head:  { kabuto: 3.5, strawhat: 0.8, hood: 1.0, none: 0 },
+    head:  { kabuto: 3.5, topknot: 0.0, strawhat: 0.8, hood: 1.0, none: 0 },
     chest: { plate: 8.0, dustcoat: 3.5, gi: 1.5 },
     pack:  { none: 0, thief: 4.5, trader: 14.0 },
     legs:  { plated: 5.5, hakama: 2.5, cargo: 1.2 },
@@ -97258,6 +97270,16 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     ashHoodGroup.add(hoodCowl, hoodMask); ashHoodGroup.visible = false;
     rig.head.add(ashHoodGroup);
 
+    const topknotGroup = new THREE.Group();
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.118, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), mats.dark);
+    hairCap.position.set(0, 0.112, -0.006);
+    const bunTie = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.020, 8), mats.primary);
+    bunTie.position.set(0, 0.222, -0.028); bunTie.rotation.x = -0.25;
+    const topBun = new THREE.Mesh(new THREE.DodecahedronGeometry(0.040, 0), mats.dark);
+    topBun.position.set(0, 0.248, -0.036); topBun.scale.set(0.95, 1.15, 0.95);
+    topknotGroup.add(hairCap, bunTie, topBun); topknotGroup.visible = false;
+    rig.head.add(topknotGroup);
+
     const dustcoatTails = new THREE.Group();
     [-1, 1].forEach((side) => {
         const coatFlap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.024), mats.cloth);
@@ -97284,7 +97306,7 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     rig.chest.add(traderPackGroup);
 
     rig.gearMeshes = {
-        helmCap, neckGuard, headband, browPlate, strawHatGroup, ashHoodGroup,
+        helmCap, neckGuard, headband, browPlate, strawHatGroup, ashHoodGroup, topknotGroup,
         chestPlate, chestCrest, dustcoatTails, thiefPackGroup, traderPackGroup,
         tassets: tassetGroups,
         legPlates: []
@@ -97375,9 +97397,47 @@ function buildStudioCharacterRig(THREE, opts = {}) {
 
     rig.leftArm = buildArm(true);
     rig.rightArm = buildArm(false);
+    rig.wings = buildWingPair(THREE, rig.chest, 1.05, mats.cloth, mats.trim);
+    rig.wings.setVisible(false);
     if (opts.scene) opts.scene.add(rig.root);
     if (opts.withArsenal !== false) buildStudioArsenal(THREE, rig, opts.scene || rig.root);
     return rig;
+}
+
+function buildWingPair(THREE, parentChest, spanScale = 1.0, featherMat, trimMat) {
+    const makeWing = (sideSign) => {
+        const root = new THREE.Group();
+        root.position.set(sideSign * 0.14, 0.22 * spanScale, -0.14);
+        if (parentChest) parentChest.add(root);
+        const innerSpar = new THREE.Mesh(new THREE.BoxGeometry(0.46 * spanScale, 0.036 * spanScale, 0.042 * spanScale), trimMat);
+        innerSpar.position.set(sideSign * 0.23 * spanScale, 0.04 * spanScale, 0);
+        innerSpar.rotation.z = sideSign * 0.22;
+        root.add(innerSpar);
+        for (let f = 0; f < 5; f++) {
+            const fLen = (0.34 + f * 0.045) * spanScale;
+            const feather = new THREE.Mesh(new THREE.BoxGeometry(0.068 * spanScale, fLen, 0.012), featherMat);
+            feather.position.set(sideSign * (0.09 + f * 0.075) * spanScale, -fLen * 0.44 + f * 0.018 * spanScale, -0.015);
+            feather.rotation.z = sideSign * (-0.12 - f * 0.06);
+            root.add(feather);
+        }
+        const mid = new THREE.Group();
+        mid.position.set(sideSign * 0.44 * spanScale, 0.09 * spanScale, 0);
+        root.add(mid);
+        const outerSpar = new THREE.Mesh(new THREE.BoxGeometry(0.56 * spanScale, 0.028 * spanScale, 0.032 * spanScale), trimMat);
+        outerSpar.position.set(sideSign * 0.28 * spanScale, -0.02 * spanScale, 0);
+        outerSpar.rotation.z = sideSign * -0.12;
+        mid.add(outerSpar);
+        for (let p = 0; p < 6; p++) {
+            const pLen = (0.48 + (5 - p) * 0.055) * spanScale;
+            const pinion = new THREE.Mesh(new THREE.BoxGeometry(0.075 * spanScale, pLen, 0.010), featherMat);
+            pinion.position.set(sideSign * (0.08 + p * 0.085) * spanScale, -pLen * 0.46, -0.012);
+            pinion.rotation.z = sideSign * (0.18 + p * 0.14);
+            mid.add(pinion);
+        }
+        return { root, mid, sideSign };
+    };
+    const left = makeWing(1), right = makeWing(-1);
+    return { left, right, setVisible(v) { left.root.visible = v; right.root.visible = v; } };
 }
 
 function enableStudioShadows(obj) {
@@ -97563,6 +97623,8 @@ function applyArmorPalette(rig, paletteId = 'teal') {
     m.primary?.color?.setHex?.(p.primary);
     m.dark?.color?.setHex?.(p.dark);
     m.trim?.color?.setHex?.(p.trim);
+    if (p.cloth !== undefined) m.cloth?.color?.setHex?.(p.cloth);
+    if (p.skin !== undefined) m.skin?.color?.setHex?.(p.skin);
     m.eyeGlow?.color?.setHex?.(p.trim);
     m.eyeGlow?.emissive?.setHex?.(p.trim);
     return p;
@@ -97581,6 +97643,7 @@ function applyKenshiGearSlots(rig, state) {
         if (gm.neckGuard) gm.neckGuard.visible = isKabuto;
         if (gm.headband) gm.headband.visible = isKabuto;
         if (gm.browPlate) gm.browPlate.visible = isKabuto;
+        if (gm.topknotGroup) gm.topknotGroup.visible = head === 'topknot';
         if (gm.strawHatGroup) gm.strawHatGroup.visible = head === 'strawhat';
         if (gm.ashHoodGroup) gm.ashHoodGroup.visible = head === 'hood';
         if (gm.chestPlate) gm.chestPlate.visible = chest === 'plate';
@@ -97618,6 +97681,156 @@ function updateStudioEquipmentVisibility(rig, state) {
     rig.offHandRoot.visible = showOffHand;
     Object.keys(rig.offHandMeshes).forEach((k) => { rig.offHandMeshes[k].visible = k === state.offHandType; });
     if (rig.boltMesh) rig.boltMesh.visible = state.boltLoaded !== false;
+}
+
+function updateWingKinematics(wingPair, timeNow, { isAirborne = false, isRunning = false, dodgeActive = false } = {}) {
+    if (!wingPair) return;
+    const flapFreq = isAirborne ? (isRunning ? 7.8 : 5.4) : 1.6;
+    const flapPhase = timeNow * flapFreq;
+    const downstroke = Math.sin(flapPhase);
+    const featherLag = Math.sin(flapPhase - 0.65);
+    [wingPair.left, wingPair.right].forEach((w) => {
+        const s = w.sideSign;
+        if (isAirborne) {
+            w.root.rotation.set(isRunning ? 0.35 : 0.12, s * (-0.28 + Math.cos(flapPhase) * 0.22), s * (0.18 + downstroke * 0.68));
+            w.mid.rotation.set(0, s * (-0.15 + featherLag * 0.18), s * (-0.12 + featherLag * 0.52));
+        } else {
+            const flare = dodgeActive ? 0.65 : (isRunning ? 0.22 : 0.0);
+            w.root.rotation.set(0.12, s * (-0.95 + flare * 0.55), s * (-0.42 + flare * 0.45 + downstroke * 0.04));
+            w.mid.rotation.set(0, s * (-0.55 + flare * 0.35), s * (-0.48 + flare * 0.35));
+        }
+    });
+}
+
+function configureQuadrupedSpecies(quadRig, species = 'wolf') {
+    if (!quadRig) return;
+    quadRig.species = species;
+    const baseSpecies = species === 'winged_griffin' ? 'wolf' : species;
+    const p = QUAD_PROPS[baseSpecies] || QUAD_PROPS.wolf;
+    const isWolf = baseSpecies === 'wolf';
+    const hasWings = species === 'winged_griffin';
+    const qm = quadRig.materials;
+
+    quadRig.wings?.setVisible?.(hasWings);
+    quadRig.spine.position.set(0, 0.01, p.spineLen * 0.44);
+    quadRig.chest.position.set(0, 0.02, p.spineLen * 0.46);
+    quadRig.neck.position.set(0, isWolf ? 0.08 : 0.16, isWolf ? 0.18 : 0.24);
+    quadRig.head.position.set(0, isWolf ? 0.20 : 0.44, isWolf ? 0.14 : 0.22);
+    quadRig.tailRoot.position.set(0, isWolf ? 0.07 : 0.15, isWolf ? -0.17 : -0.27);
+
+    const coatMat = isWolf ? qm.wolfFur : qm.horseCoat;
+    const tailMat = isWolf ? qm.wolfFur : qm.horseMane;
+    quadRig.bodyMeshes?.forEach((m) => { if (m) m.material = coatMat; });
+    quadRig.tailSegs.forEach((seg, idx) => {
+        seg.mesh.material = (isWolf && idx === 3) ? qm.wolfBelly : tailMat;
+        seg.mesh.scale.set(isWolf ? 1.0 : 1.15, isWolf ? 1.0 : 1.35 + idx * 0.15, isWolf ? 1.0 : 1.15);
+    });
+    const limbs = [
+        { limb: quadRig.frontLeft, x: p.halfWidth, z: 0.12, l1: p.foreL1, l2: p.foreL2 },
+        { limb: quadRig.frontRight, x: -p.halfWidth, z: 0.12, l1: p.foreL1, l2: p.foreL2 },
+        { limb: quadRig.backLeft, x: p.halfWidth, z: -0.08, l1: p.hindL1, l2: p.hindL2 },
+        { limb: quadRig.backRight, x: -p.halfWidth, z: -0.08, l1: p.hindL1, l2: p.hindL2 }
+    ];
+    limbs.forEach(({ limb, x, z, l1, l2 }) => {
+        limb.root.position.set(x, -0.04, z);
+        limb.upperMesh.material = coatMat; limb.midJoint.material = coatMat; limb.lowerMesh.material = coatMat;
+        limb.pawMesh.material = isWolf ? qm.wolfBelly : qm.hoofMat;
+        const rScale = isWolf ? 1.0 : 1.38;
+        limb.upperMesh.scale.set(rScale, l1 / 0.32, rScale); limb.upperMesh.position.y = -l1 / 2; limb.mid.position.y = -l1;
+        limb.lowerMesh.scale.set(rScale * 0.92, l2 / 0.34, rScale * 0.92); limb.lowerMesh.position.y = -l2 / 2; limb.foot.position.y = -l2;
+        limb.pawMesh.scale.set(isWolf ? 1.0 : 1.25, isWolf ? 1.0 : 1.35, isWolf ? 0.95 : 0.85);
+    });
+}
+
+function buildQuadrupedRig(THREE, baseMats = null, opts = {}) {
+    if (!THREE) return null;
+    const mats = baseMats || buildStudioMaterials(THREE);
+    const clothBump = createStudioBumpTexture(THREE, 'cloth');
+    const qm = {
+        wolfFur: new THREE.MeshStandardMaterial({ color: 0x333b48, roughness: 0.84, bumpMap: clothBump || null, bumpScale: 0.032 }),
+        wolfDorsal: new THREE.MeshStandardMaterial({ color: 0x1e242e, roughness: 0.88 }),
+        wolfBelly: new THREE.MeshStandardMaterial({ color: 0xa8b5c4, roughness: 0.80 }),
+        wolfEyes: new THREE.MeshBasicMaterial({ color: 0xfbbf24 }),
+        horseCoat: new THREE.MeshStandardMaterial({ color: 0x5c341d, roughness: 0.62 }),
+        horseMane: new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.86 }),
+        hoofMat: new THREE.MeshStandardMaterial({ color: 0x161b22, roughness: 0.45, metalness: 0.25 })
+    };
+
+    const quadRig = {
+        root: new THREE.Group(),
+        pelvis: new THREE.Group(),
+        spine: new THREE.Group(),
+        chest: new THREE.Group(),
+        neck: new THREE.Group(),
+        head: new THREE.Group(),
+        tailRoot: new THREE.Group(),
+        tailSegs: [],
+        bodyMeshes: [],
+        species: opts.species || 'wolf',
+        materials: qm
+    };
+    quadRig.root.name = opts.name || 'studio_quadruped_rig';
+    quadRig.root.add(quadRig.pelvis);
+    quadRig.pelvis.add(quadRig.spine, quadRig.tailRoot);
+    quadRig.spine.add(quadRig.chest);
+    quadRig.chest.add(quadRig.neck);
+    quadRig.neck.add(quadRig.head);
+
+    const pelvM = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.142, 0.34, 12), qm.wolfFur);
+    pelvM.rotation.x = Math.PI / 2; pelvM.scale.set(0.92, 1.0, 1.16);
+    const spineM = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.124, 0.38, 12), qm.wolfFur);
+    spineM.rotation.x = Math.PI / 2; spineM.scale.set(0.90, 1.0, 1.18);
+    const chestM = new THREE.Mesh(new THREE.CylinderGeometry(0.184, 0.150, 0.44, 12), qm.wolfFur);
+    chestM.rotation.x = Math.PI / 2; chestM.scale.set(0.94, 1.0, 1.26);
+    const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.146, 0.30, 12), qm.wolfFur);
+    neckM.position.set(0, 0.11, 0.08); neckM.rotation.x = 0.56;
+    const skullM = new THREE.Mesh(new THREE.DodecahedronGeometry(0.118, 1), qm.wolfFur);
+    skullM.position.set(0, 0.035, 0.075); skullM.scale.set(1.04, 0.92, 1.18);
+    const snoutM = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.064, 0.165, 8), qm.wolfFur);
+    snoutM.rotation.x = Math.PI / 2 + 0.06; snoutM.scale.set(0.95, 1.0, 0.78); snoutM.position.set(0, 0.022, 0.225);
+    const noseM = new THREE.Mesh(new THREE.DodecahedronGeometry(0.024, 0), qm.hoofMat);
+    noseM.position.set(0, 0.028, 0.308);
+    quadRig.pelvis.add(pelvM); quadRig.spine.add(spineM); quadRig.chest.add(chestM);
+    quadRig.neck.add(neckM); quadRig.head.add(skullM, snoutM, noseM);
+    quadRig.bodyMeshes.push(pelvM, spineM, chestM, neckM, skullM, snoutM);
+    [-1, 1].forEach((s) => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.125, 5), qm.wolfDorsal);
+        ear.position.set(s * 0.066, 0.142, 0.025); ear.rotation.set(0.14, s * -0.18, s * -0.22);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), qm.wolfEyes);
+        eye.position.set(s * 0.054, 0.056, 0.172);
+        quadRig.head.add(ear, eye);
+    });
+
+    let prevT = quadRig.tailRoot;
+    [[0.038, 0.056], [0.056, 0.052], [0.052, 0.036], [0.036, 0.014]].forEach(([rt, rb], idx) => {
+        const tg = new THREE.Group();
+        tg.position.set(0, idx === 0 ? 0.04 : -0.135, idx === 0 ? -0.02 : 0);
+        const tm = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, 0.155, 9), idx === 3 ? qm.wolfBelly : qm.wolfFur);
+        tm.position.y = -0.068; tg.add(tm); prevT.add(tg); quadRig.tailSegs.push({ group: tg, mesh: tm }); prevT = tg;
+    });
+
+    const mkQuadLimb = (parent) => {
+        const root = new THREE.Group(); parent.add(root);
+        const upperMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.046, 0.32, 10), qm.wolfFur); upperMesh.position.y = -0.16; root.add(upperMesh);
+        const mid = new THREE.Group(); mid.position.y = -0.32; root.add(mid);
+        const midJoint = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), qm.wolfFur); mid.add(midJoint);
+        const lowerMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.030, 0.34, 10), qm.wolfFur); lowerMesh.position.y = -0.17; mid.add(lowerMesh);
+        const foot = new THREE.Group(); foot.position.y = -0.34; mid.add(foot);
+        const pawMesh = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.042, 0.105), qm.wolfBelly); pawMesh.position.set(0, -0.015, 0.022); foot.add(pawMesh);
+        return { root, mid, foot, upperMesh, lowerMesh, midJoint, pawMesh };
+    };
+    quadRig.frontLeft = mkQuadLimb(quadRig.chest);
+    quadRig.frontRight = mkQuadLimb(quadRig.chest);
+    quadRig.backLeft = mkQuadLimb(quadRig.pelvis);
+    quadRig.backRight = mkQuadLimb(quadRig.pelvis);
+    quadRig.wings = buildWingPair(THREE, quadRig.chest, 1.38, qm.wolfBelly, mats.trim);
+    quadRig.wings.left.root.position.set(0.16, 0.18, 0.02);
+    quadRig.wings.right.root.position.set(-0.16, 0.18, 0.02);
+    configureQuadrupedSpecies(quadRig, quadRig.species);
+    enableStudioShadows(quadRig.root);
+    quadRig.root.visible = false;
+    if (opts.scene) opts.scene.add(quadRig.root);
+    return quadRig;
 }
 // -- kinematics/maneuvers.js --
 // ============================================================================
@@ -98248,6 +98461,8 @@ function createGlbRetargetState(THREE) {
         allBoneList: [],
         hasEmbeddedAnim: false,
         active: false,
+        isQuadruped: false,
+        hasWings: false,
         offsets: {
             rArmDrop: 0, rArmPitch: 0, rArmYaw: 0, rElbow: 0,
             lArmDrop: 0, lArmPitch: 0, lArmYaw: 0, lElbow: 0,
@@ -98341,34 +98556,45 @@ function mapHumanoidBones(THREE, model, glbState = null) {
     if (boneList.length === 0) return null;
 
     model.updateMatrixWorld(true);
-    const findBone = (patterns) => {
+    const usedBones = new Set();
+    const findBone = (patterns, excludePatterns = []) => {
         for (const pat of patterns) {
-            const hit = boneList.find((b) => pat.test(b.name));
-            if (hit) return hit;
+            const hit = boneList.find((b) => {
+                if (usedBones.has(b)) return false;
+                const n = b.name.toLowerCase();
+                if (excludePatterns.some((ex) => ex.test(n))) return false;
+                return pat.test(n);
+            });
+            if (hit) { usedBones.add(hit); return hit; }
         }
         return null;
     };
 
     const mapped = {
-        hips: findBone([/hip/i, /pelvis/i, /root.*hip/i]),
+        hips: findBone([/hips/i, /pelvis/i, /root.*hip/i]),
         spine: findBone([/spine0?1$/i, /waist/i, /abdomen/i, /spine$/i]),
         chest: findBone([/spine0?2$/i, /spine0?3$/i, /chest/i, /thorax/i]),
         neck: findBone([/neck/i]),
-        head: findBone([/head$/i, /head_/i, /head/i]),
+        head: findBone([/head$/i, /head_/i, /head/i], [/headtop/i, /head_end/i]),
+        tail: findBone([/tail/i]),
         lShoulder: findBone([/(^|[_.\s-])l[_.\s-]*(clavicle|shoulder)/i, /left.*(clavicle|shoulder)/i, /(clavicle|shoulder)[_.\s-]*l$/i]),
-        lUpperArm: findBone([/(^|[_.\s-])l[_.\s-]*(upperarm|arm|humerus)/i, /left.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*l$/i]),
-        lForeArm: findBone([/(^|[_.\s-])l[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /left.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*l$/i]),
-        lHand: findBone([/(^|[_.\s-])l[_.\s-]*hand$/i, /left.*hand$/i, /hand[_.\s-]*l$/i]),
+        lUpperArm: findBone([/frontleft.*upper/i, /front.*l.*leg/i, /(^|[_.\s-])l[_.\s-]*(upperarm|arm|humerus)/i, /left.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*l$/i], [/fore/i, /lower/i, /hand/i]),
+        lForeArm: findBone([/frontleft.*lower/i, /frontleft.*shin/i, /(^|[_.\s-])l[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /left.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*l$/i]),
+        lHand: findBone([/frontleft.*foot/i, /frontleft.*paw/i, /(^|[_.\s-])l[_.\s-]*hand$/i, /left.*hand$/i, /hand[_.\s-]*l$/i], [/thumb/i, /index/i, /middle/i, /ring/i, /pinky/i]),
         rShoulder: findBone([/(^|[_.\s-])r[_.\s-]*(clavicle|shoulder)/i, /right.*(clavicle|shoulder)/i, /(clavicle|shoulder)[_.\s-]*r$/i]),
-        rUpperArm: findBone([/(^|[_.\s-])r[_.\s-]*(upperarm|arm|humerus)/i, /right.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*r$/i]),
-        rForeArm: findBone([/(^|[_.\s-])r[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /right.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*r$/i]),
-        rHand: findBone([/(^|[_.\s-])r[_.\s-]*hand$/i, /right.*hand$/i, /hand[_.\s-]*r$/i]),
-        lUpLeg: findBone([/left.*(thigh|upleg|femur)/i, /(^|[_.\s-])l[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*l$/i]),
-        lLeg: findBone([/left.*(calf|shin|tibia)/i, /left(?<!up)leg$/i, /mixamorig.*leftleg$/i, /(^|[_.\s-])l[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])l[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*l$/i]),
-        lFoot: findBone([/left.*foot$/i, /(^|[_.\s-])l[_.\s-]*foot$/i, /foot[_.\s-]*l$/i]),
-        rUpLeg: findBone([/right.*(thigh|upleg|femur)/i, /(^|[_.\s-])r[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*r$/i]),
-        rLeg: findBone([/right.*(calf|shin|tibia)/i, /right(?<!up)leg$/i, /mixamorig.*rightleg$/i, /(^|[_.\s-])r[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])r[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*r$/i]),
-        rFoot: findBone([/right.*foot$/i, /(^|[_.\s-])r[_.\s-]*foot$/i, /foot[_.\s-]*r$/i])
+        rUpperArm: findBone([/frontright.*upper/i, /front.*r.*leg/i, /(^|[_.\s-])r[_.\s-]*(upperarm|arm|humerus)/i, /right.*(upperarm|arm|humerus)/i, /(upperarm|arm)[_.\s-]*r$/i], [/fore/i, /lower/i, /hand/i]),
+        rForeArm: findBone([/frontright.*lower/i, /frontright.*shin/i, /(^|[_.\s-])r[_.\s-]*(forearm|lowerarm|elbow|radius)/i, /right.*(forearm|lowerarm)/i, /(forearm|lowerarm)[_.\s-]*r$/i]),
+        rHand: findBone([/frontright.*foot/i, /frontright.*paw/i, /(^|[_.\s-])r[_.\s-]*hand$/i, /right.*hand$/i, /hand[_.\s-]*r$/i], [/thumb/i, /index/i, /middle/i, /ring/i, /pinky/i]),
+        lUpLeg: findBone([/backleft.*upper/i, /hindleft.*upper/i, /left.*(thigh|upleg|femur)/i, /(^|[_.\s-])l[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*l$/i]),
+        lLeg: findBone([/backleft.*lower/i, /hindleft.*lower/i, /left.*(calf|shin|tibia)/i, /left(?<!up)leg$/i, /mixamorig.*leftleg$/i, /(^|[_.\s-])l[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])l[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*l$/i], [/upleg/i, /thigh/i, /hip/i, /front/i]),
+        lFoot: findBone([/backleft.*foot/i, /hindleft.*foot/i, /left.*foot$/i, /(^|[_.\s-])l[_.\s-]*foot$/i, /foot[_.\s-]*l$/i], [/toe/i, /front/i]),
+        rUpLeg: findBone([/backright.*upper/i, /hindright.*upper/i, /right.*(thigh|upleg|femur)/i, /(^|[_.\s-])r[_.\s-]*(thigh|upleg|femur)/i, /(thigh|upleg)[_.\s-]*r$/i]),
+        rLeg: findBone([/backright.*lower/i, /hindright.*lower/i, /right.*(calf|shin|tibia)/i, /right(?<!up)leg$/i, /mixamorig.*rightleg$/i, /(^|[_.\s-])r[_.\s-]*(calf|shin|tibia)/i, /(^|[_.\s-])r[_.\s-]*leg$/i, /(calf|shin|leg)[_.\s-]*r$/i], [/upleg/i, /thigh/i, /hip/i, /front/i]),
+        rFoot: findBone([/backright.*foot/i, /hindright.*foot/i, /right.*foot$/i, /(^|[_.\s-])r[_.\s-]*foot$/i, /foot[_.\s-]*r$/i], [/toe/i, /front/i]),
+        lWingRoot: findBone([/leftwing/i, /wing.*l.*1/i, /wing.*l/i, /l.*wing/i]),
+        lWingMid: findBone([/leftwing.*2/i, /wing.*l.*2/i, /l.*wing.*mid/i, /l.*wing.*tip/i]),
+        rWingRoot: findBone([/rightwing/i, /wing.*r.*1/i, /wing.*r/i, /r.*wing/i]),
+        rWingMid: findBone([/rightwing.*2/i, /wing.*r.*2/i, /r.*wing.*mid/i, /r.*wing.*tip/i])
     };
 
     if (mapped.lLeg && (mapped.lLeg === mapped.lUpLeg || mapped.lLeg === mapped.hips || /upleg|thigh|hip/i.test(mapped.lLeg.name))) mapped.lLeg = null;
@@ -98435,7 +98661,38 @@ function clearGlbRetargetState(glbState) {
     glbState.active = false;
 }
 
-function attachGltfToRetargetState(THREE, glbState, gltf) {
+function exportBoneMappingNames(glbState) {
+    if (!glbState?.bones) return null;
+    const out = {};
+    Object.entries(glbState.bones).forEach(([slot, bone]) => {
+        out[slot] = bone ? bone.name : null;
+    });
+    return out;
+}
+
+function applyBoneMappingByNames(THREE, glbState, nameMap) {
+    if (!THREE || !glbState?.model || !nameMap || !glbState.allBoneList?.length) return null;
+    if (glbState.bindPose) {
+        Object.entries(glbState.bindPose).forEach(([k, bp]) => {
+            if (glbState.bones?.[k]) glbState.bones[k].quaternion.copy(bp.quat);
+        });
+    }
+    const nextBones = { ...(glbState.bones || {}) };
+    Object.entries(nameMap).forEach(([slot, bName]) => {
+        if (bName === null) { nextBones[slot] = null; return; }
+        const hit = glbState.allBoneList.find((b) => b.name === bName);
+        if (hit) nextBones[slot] = hit;
+    });
+    glbState.bones = nextBones;
+    const rebuilt = buildBindDataFromMapped(THREE, glbState.model, nextBones, glbState.allBoneList.length);
+    if (rebuilt) {
+        glbState.bindPose = rebuilt.bindPose;
+        glbState.bindAxes = rebuilt.bindAxes;
+    }
+    return rebuilt;
+}
+
+function attachGltfToRetargetState(THREE, glbState, gltf, savedMeta = null) {
     if (!THREE || !glbState || !gltf?.scene) return null;
     clearGlbRetargetState(glbState);
     const model = gltf.scene;
@@ -98450,17 +98707,31 @@ function attachGltfToRetargetState(THREE, glbState, gltf) {
     glbState.model = model;
     glbState.active = true;
 
-    const rigMap = mapHumanoidBones(THREE, model, glbState);
+    let rigMap = mapHumanoidBones(THREE, model, glbState);
     glbState.bones = rigMap ? rigMap.mapped : null;
     glbState.bindPose = rigMap ? rigMap.bindPose : null;
     glbState.bindAxes = rigMap ? rigMap.bindAxes : null;
+    if (savedMeta?.boneMapping) {
+        const customMap = applyBoneMappingByNames(THREE, glbState, savedMeta.boneMapping);
+        if (customMap) rigMap = customMap;
+    }
+    if (savedMeta?.glbOffsets) {
+        Object.assign(glbState.offsets, savedMeta.glbOffsets);
+    }
 
     model.scale.setScalar(1.0);
     model.position.set(0, 0, 0);
     model.updateMatrixWorld(true);
+    const rawBox = new THREE.Box3().setFromObject(model);
+    const rawSize = new THREE.Vector3();
+    rawBox.getSize(rawSize);
+    const hasQuadNaming = glbState.allBoneList.some((bn) => /front.*leg|hind.*leg|back.*leg|tail|hoof|paw/i.test(bn.name));
+    const hasWingNaming = Boolean(glbState.bones && (glbState.bones.lWingRoot || glbState.bones.rWingRoot));
+    glbState.isQuadruped = savedMeta?.isQuadruped ?? (hasQuadNaming || (rawSize.z > rawSize.y * 1.18 && rawSize.y > 0.001));
+    glbState.hasWings = savedMeta?.hasWings ?? hasWingNaming;
 
     let rawHeight = 0;
-    if (glbState.bones?.head && (glbState.bones.lFoot || glbState.bones.rFoot)) {
+    if (!glbState.isQuadruped && glbState.bones?.head && (glbState.bones.lFoot || glbState.bones.rFoot)) {
         const headPos = new THREE.Vector3(), footPos = new THREE.Vector3();
         glbState.bones.head.getWorldPosition(headPos);
         (glbState.bones.lFoot || glbState.bones.rFoot).getWorldPosition(footPos);
@@ -98468,13 +98739,12 @@ function attachGltfToRetargetState(THREE, glbState, gltf) {
         if (span > 0.001) rawHeight = span / 0.88;
     }
     if (rawHeight <= 0.001) {
-        const box = new THREE.Box3().setFromObject(model);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        rawHeight = size.y > 0.001 ? size.y : Math.max(size.x, size.y, size.z);
+        rawHeight = rawSize.y > 0.001 ? rawSize.y : Math.max(rawSize.x, rawSize.y, rawSize.z);
     }
-    const scaleFactor = rawHeight > 0.0001 ? THREE.MathUtils.clamp(1.72 / rawHeight, 0.001, 50.0) : 1.0;
+    const normTarget = glbState.isQuadruped ? 1.15 : 1.72;
+    const scaleFactor = (rawHeight > 0.0001 ? THREE.MathUtils.clamp(normTarget / rawHeight, 0.001, 50.0) : 1.0) * (savedMeta?.scale || 1.0);
     model.scale.setScalar(scaleFactor);
+    if (savedMeta?.rotationYDeg) model.rotation.y += (savedMeta.rotationYDeg * Math.PI) / 180;
     model.updateMatrixWorld(true);
 
     if (glbState.bones && (glbState.bones.lFoot || glbState.bones.rFoot)) {
@@ -98581,6 +98851,11 @@ function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = {}) {
 
     if (b.rHand) applyAdditiveBoneEuler(THREE, b.rHand, bp.rHand?.quat, 0.08, 0, -0.06);
     if (b.lHand) applyAdditiveBoneEuler(THREE, b.lHand, bp.lHand?.quat, 0.08, 0, 0.06);
+    if (b.tail && opts.tailRot) applyAdditiveBoneEuler(THREE, b.tail, bp.tail?.quat, opts.tailRot.x || 0, opts.tailRot.y || 0, 0);
+    if (b.lWingRoot && rig.wings?.left?.root) applyAdditiveBoneEuler(THREE, b.lWingRoot, bp.lWingRoot?.quat, rig.wings.left.root.rotation.x, rig.wings.left.root.rotation.y, rig.wings.left.root.rotation.z);
+    if (b.lWingMid && rig.wings?.left?.mid) applyAdditiveBoneEuler(THREE, b.lWingMid, bp.lWingMid?.quat, 0, rig.wings.left.mid.rotation.y, rig.wings.left.mid.rotation.z);
+    if (b.rWingRoot && rig.wings?.right?.root) applyAdditiveBoneEuler(THREE, b.rWingRoot, bp.rWingRoot?.quat, rig.wings.right.root.rotation.x, rig.wings.right.root.rotation.y, rig.wings.right.root.rotation.z);
+    if (b.rWingMid && rig.wings?.right?.mid) applyAdditiveBoneEuler(THREE, b.rWingMid, bp.rWingMid?.quat, 0, rig.wings.right.mid.rotation.y, rig.wings.right.mid.rotation.z);
 
     if (glbState.root) glbState.root.updateMatrixWorld(true);
     let activeRHandWorld = null, activeLHandWorld = null;
@@ -98606,6 +98881,13 @@ function createKinematicsController(THREE, opts = {}) {
     const sampleHeight = opts.sampleHeight || (() => 0);
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
     const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette });
+    const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
+    const quadFeet = {
+        fl: { pos: new THREE.Vector3(0.125, 0, 0.32), pitch: 0 },
+        fr: { pos: new THREE.Vector3(-0.125, 0, 0.32), pitch: 0 },
+        bl: { pos: new THREE.Vector3(0.125, 0, -0.32), pitch: 0 },
+        br: { pos: new THREE.Vector3(-0.125, 0, -0.32), pitch: 0 }
+    };
 
     const WORLD_UP = new THREE.Vector3(0, 1, 0);
     const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
@@ -98655,6 +98937,12 @@ function createKinematicsController(THREE, opts = {}) {
         weaponOffset: { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 },
         offhandOffset: { x: 0, y: 0, z: 0, pitch: 0 },
         glbTarget: opts.glbTarget || createGlbRetargetState(THREE),
+        archetype: opts.archetype || 'samurai',
+        isFlying: false,
+        flightAltitude: 0,
+        turnRate: 0,
+        prevYaw: initYaw,
+        moveBlend: 0,
         pivotFootSide: 'none',
         pelvisWorldPos: new THREE.Vector3(initX, KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, initZ),
         effectiveHipRest: KINEMATICS_CONSTANTS.REST_HIP_HEIGHT,
@@ -98699,7 +98987,37 @@ function createKinematicsController(THREE, opts = {}) {
     }
 
     const ctrl = {
-        rig, state, lFoot, rFoot,
+        rig, quadRig, state, lFoot, rFoot,
+        setArchetype(arch = 'samurai') {
+            state.archetype = arch;
+            const isQuad = arch === 'wolf' || arch === 'horse' || arch === 'winged_griffin';
+            const isWingedBiped = arch === 'winged_valkyrie';
+            const hasWings = isWingedBiped || arch === 'winged_griffin';
+            if (!hasWings && !state.glbTarget?.hasWings) { state.isFlying = false; state.flightAltitude = 0; }
+            if (!state.glbTarget?.active) {
+                rig.root.visible = !isQuad;
+                if (quadRig) quadRig.root.visible = isQuad;
+            }
+            if (rig.wings) rig.wings.setVisible(!state.glbTarget?.active && isWingedBiped);
+            if (quadRig && isQuad) configureQuadrupedSpecies(quadRig, arch);
+            updateStudioEquipmentVisibility(rig, state);
+            return { archetype: arch, isQuad, hasWings };
+        },
+        setFlightMode(enabled) {
+            state.isFlying = Boolean(enabled);
+            return state.isFlying;
+        },
+        exportCalibration() {
+            return {
+                archetype: state.archetype,
+                isQuadruped: Boolean(state.glbTarget?.active ? state.glbTarget.isQuadruped : (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin')),
+                hasWings: Boolean(state.glbTarget?.active ? state.glbTarget.hasWings : (state.archetype === 'winged_valkyrie' || state.archetype === 'winged_griffin')),
+                boneMapping: exportBoneMappingNames(state.glbTarget),
+                glbOffsets: state.glbTarget?.offsets ? { ...state.glbTarget.offsets } : null,
+                weaponOffset: { ...state.weaponOffset },
+                offhandOffset: { ...state.offhandOffset }
+            };
+        },
         setWeapon(w) {
             state.weaponType = w;
             if (w !== 'sword_1h' && state.offHandType === 'scabbard') state.offHandType = 'none';
@@ -98755,16 +99073,23 @@ function createKinematicsController(THREE, opts = {}) {
             Object.assign(state.offhandOffset, off);
             return state.offhandOffset;
         },
-        attachGlbModel(gltf) {
+        attachGlbModel(gltf, savedMeta = null) {
             if (!state.glbTarget) state.glbTarget = createGlbRetargetState(THREE);
             if (state.glbTarget.root && opts.scene && state.glbTarget.root.parent !== opts.scene) opts.scene.add(state.glbTarget.root);
-            const map = attachGltfToRetargetState(THREE, state.glbTarget, gltf);
+            const map = attachGltfToRetargetState(THREE, state.glbTarget, gltf, savedMeta);
+            if (savedMeta?.weaponOffset) Object.assign(state.weaponOffset, savedMeta.weaponOffset);
+            if (savedMeta?.offhandOffset) Object.assign(state.offhandOffset, savedMeta.offhandOffset);
             rig.pelvis.visible = false;
+            if (quadRig) quadRig.root.visible = false;
             return map;
         },
         clearGlbModel() {
             if (state.glbTarget) clearGlbRetargetState(state.glbTarget);
             rig.pelvis.visible = true;
+            ctrl.setArchetype(state.archetype);
+        },
+        applyGlbBoneMapping(nameMap) {
+            return applyBoneMappingByNames(THREE, state.glbTarget, nameMap);
         },
         setGlbOffsets(off = {}) {
             if (state.glbTarget?.offsets) Object.assign(state.glbTarget.offsets, off);
@@ -99564,6 +99889,97 @@ function createKinematicsController(THREE, opts = {}) {
             rig.offHandRoot.quaternion.multiply(oOffQ);
         }
     }
+    function stepQuadrupedAndWings(clampedDt, isRunning) {
+        const isQuad = Boolean(state.glbTarget?.active ? state.glbTarget.isQuadruped : (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin'));
+        const hasWings = Boolean(state.glbTarget?.active ? state.glbTarget.hasWings : (state.archetype === 'winged_valkyrie' || state.archetype === 'winged_griffin'));
+        const targetAlt = (hasWings && state.isFlying) ? (isRunning ? 1.85 : 1.35) : 0;
+        state.flightAltitude = THREE.MathUtils.lerp(state.flightAltitude, targetAlt, Math.min(1, clampedDt * 4.5));
+        const isAirborne = state.flightAltitude > 0.15;
+        const nowSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+
+        if (rig.wings && !isQuad) {
+            updateWingKinematics(rig.wings, nowSec, { isAirborne, isRunning, dodgeActive: state.dodge.active });
+        }
+        if (isAirborne && !isQuad) {
+            rig.pelvis.position.y += state.flightAltitude + Math.sin(nowSec * 5.4) * 0.075;
+            state.pelvisWorldPos.y = rig.pelvis.position.y;
+        }
+        if (!isQuad || !quadRig) return false;
+
+        const baseSp = state.archetype === 'horse' ? 'horse' : 'wolf';
+        const qp = QUAD_PROPS[baseSp] || QUAD_PROPS.wolf;
+        const spd = state.vel.length();
+        const moveBlend = THREE.MathUtils.lerp(state.moveBlend || 0, spd > 0.12 ? 1 : 0, Math.min(1, clampedDt * 8));
+        state.moveBlend = moveBlend;
+        const gallopBlend = THREE.MathUtils.lerp(state.runBlend || 0, (spd > 0.12 && isRunning) ? 1 : 0, Math.min(1, clampedDt * 6));
+        const yawDiff = kNormalizeAngle(state.yaw - (state.prevYaw ?? state.yaw));
+        state.prevYaw = state.yaw;
+        state.turnRate = THREE.MathUtils.lerp(state.turnRate || 0, yawDiff / Math.max(1e-4, clampedDt), Math.min(1, clampedDt * 10));
+
+        const g1 = Math.sin(state.stridePhase), g2 = Math.sin(state.stridePhase * 2);
+        const spineFlex = moveBlend * THREE.MathUtils.lerp(g2 * 0.032, g1 * 0.19, gallopBlend);
+        const qBob = isAirborne ? Math.sin(nowSec * 5.4) * 0.08 : moveBlend * THREE.MathUtils.lerp(Math.abs(g1) * 0.038, (Math.sin(state.stridePhase - 0.45) * 0.5 + 0.5) * 0.115, gallopBlend);
+        const gy = sampleHeight(state.pos.x, state.pos.z);
+
+        quadRig.pelvis.position.set(state.pos.x, gy + qp.hipY + state.flightAltitude + qBob, state.pos.z);
+        quadRig.pelvis.rotation.set(moveBlend * THREE.MathUtils.lerp(-g2 * 0.025, Math.cos(state.stridePhase) * 0.12, gallopBlend), state.yaw, kClamp(-state.turnRate * 0.055 * moveBlend, -0.22, 0.22));
+        state.pelvisWorldPos.copy(quadRig.pelvis.position);
+        updateWingKinematics(quadRig.wings, nowSec, { isAirborne, isRunning, dodgeActive: state.dodge.active });
+
+        const turnYaw = kClamp(state.turnRate * 0.09, -0.28, 0.28);
+        quadRig.spine.rotation.set(spineFlex * 0.62, turnYaw * 0.35, 0);
+        quadRig.chest.rotation.set(spineFlex * 0.48, turnYaw * 0.45, 0);
+        quadRig.neck.rotation.set(-spineFlex * 0.45, turnYaw * 0.65, 0);
+        quadRig.head.rotation.set(-spineFlex * 0.25, turnYaw * 0.45, 0);
+        quadRig.tailSegs.forEach((seg, idx) => {
+            const tv = Math.sin(state.stridePhase * (1 + gallopBlend * 0.35) - idx * 0.68) * (0.12 + kClamp(spd / 4.2, 0, 1.35) * 0.22);
+            const tl = Math.cos(state.stridePhase * 0.85 - idx * 0.68) * 0.09 - turnYaw * 0.45;
+            seg.group.rotation.set((idx === 0 ? 0.58 : 0) + tv, tl, 0);
+        });
+        quadRig.pelvis.updateWorldMatrix(true, true);
+        const phaseBL = 0;
+        const phaseBR = THREE.MathUtils.lerp(Math.PI, 0.58, gallopBlend);
+        const phaseFL = THREE.MathUtils.lerp(Math.PI * 0.85, Math.PI * 1.12, gallopBlend);
+        const phaseFR = THREE.MathUtils.lerp(Math.PI * 1.85, Math.PI * 1.68, gallopBlend);
+        const charFwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+        const charRight = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+        const solveQLeg = (limbObj, phOff, footObj, L1, L2, isFront, sideSign) => {
+            const rootW = new THREE.Vector3(); limbObj.root.getWorldPosition(rootW);
+            const s = Math.sin(state.stridePhase + phOff), c = Math.cos(state.stridePhase + phOff);
+            const hG = new THREE.Vector3(rootW.x, sampleHeight(rootW.x, rootW.z), rootW.z);
+            if (isAirborne) {
+                footObj.pos.copy(rootW).addScaledVector(charFwd, isFront ? 0.18 : -0.24).add(new THREE.Vector3(0, -(L1 + L2) * 0.72, 0));
+            } else if (moveBlend > 0.04) {
+                const amp = 0.42 * qp.strideMult * state.strideScale * (isRunning ? 1.32 : 1.0) * moveBlend;
+                footObj.pos.copy(hG).addScaledVector(charFwd, s * amp);
+                footObj.pos.y += Math.pow(Math.max(0, c), 0.78) * 0.15 * moveBlend;
+            } else {
+                footObj.pos.lerp(hG, Math.min(1, clampedDt * 14));
+            }
+            const poleDirVec = charFwd.clone().multiplyScalar(isFront ? -0.9 : 0.9).addScaledVector(charRight, sideSign * 0.14).normalize();
+            const ik = solveTwoBoneIKWorld(THREE, rootW, footObj.pos, L1, L2, poleDirVec);
+            limbObj.root.parent.updateWorldMatrix(true, false);
+            const invP = new THREE.Quaternion(); limbObj.root.parent.getWorldQuaternion(invP).invert();
+            const uDir = new THREE.Vector3().subVectors(ik.midPos, rootW).normalize().applyQuaternion(invP);
+            limbObj.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), uDir);
+            limbObj.root.updateWorldMatrix(true, false);
+            limbObj.root.getWorldQuaternion(invP).invert();
+            const lDir = new THREE.Vector3().subVectors(ik.endPos, ik.midPos).normalize().applyQuaternion(invP);
+            limbObj.mid.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), lDir);
+        };
+        solveQLeg(quadRig.frontLeft, phaseFL, quadFeet.fl, qp.foreL1, qp.foreL2, true, 1);
+        solveQLeg(quadRig.frontRight, phaseFR, quadFeet.fr, qp.foreL1, qp.foreL2, true, -1);
+        solveQLeg(quadRig.backLeft, phaseBL, quadFeet.bl, qp.hindL1, qp.hindL2, false, 1);
+        solveQLeg(quadRig.backRight, phaseBR, quadFeet.br, qp.hindL1, qp.hindL2, false, -1);
+        if (state.glbTarget?.active) {
+            retargetProceduralPoseToGlb(THREE, state.glbTarget, quadRig, state, {
+                dt: clampedDt, isMoving: spd > 0.12, isRunning,
+                tailRot: quadRig.tailSegs[0]?.group?.rotation
+            });
+        }
+        return true;
+    }
+
     ctrl.stepFromInput = function stepFromInput(dt, { fwdInput = 0, rightInput = 0, turnInput = 0, cameraYaw = null, isRunning = false } = {}) {
         const clampedDt = kClamp(dt * (state.timeScale || 1.0), 0.0005, 0.075);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
@@ -99592,7 +100008,13 @@ function createKinematicsController(THREE, opts = {}) {
         }
 
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput, rightInput, turnInput, cameraYaw, isRunning: runActive });
-        solveArmsAndWeapons(slerpAlpha, res, clampedDt);
+        if (!stepQuadrupedAndWings(clampedDt, runActive)) {
+            solveArmsAndWeapons(slerpAlpha, res, clampedDt);
+        } else {
+            rig.twoHandWeaponRoot.visible = false;
+            rig.oneHandWeaponRoot.visible = false;
+            rig.offHandRoot.visible = false;
+        }
         return ctrl.getTelemetry();
     };
 
@@ -99618,7 +100040,9 @@ function createKinematicsController(THREE, opts = {}) {
             externalPos,
             externalYaw: yaw
         });
-        solveArmsAndWeapons(slerpAlpha, res, clampedDt);
+        if (!stepQuadrupedAndWings(clampedDt, Boolean(isRunning || fwdMag > 11))) {
+            solveArmsAndWeapons(slerpAlpha, res, clampedDt);
+        }
         return ctrl.getTelemetry();
     };
 
@@ -99629,6 +100053,10 @@ function createKinematicsController(THREE, opts = {}) {
         const dmgL = state.damage.limbs;
         let gaitLabel = 'Idle Stance';
         if (mob.crawling) gaitLabel = speed > 0.1 ? 'Crawling (Limbs Lost)' : 'Downed Crawl';
+        else if (state.flightAltitude > 0.15) gaitLabel = speed > 0.15 ? 'Soaring Flight' : 'Wing Hover';
+        else if (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin' || state.glbTarget?.isQuadruped) {
+            gaitLabel = speed > 0.15 ? (state.runBlend > 0.45 ? 'Quadruped Gallop' : 'Quadruped Trot') : '4-Leg Stance';
+        }
         else if (state.parkour.active) {
             const pkMap = { approach: 'Parkour: Approach', takeoff: 'Parkour: Launch Jump', wall_contact: 'Parkour: Wall Plant', wall_run: 'Parkour: Wall Run', ledge_climb: 'Parkour: Ledge Climb' };
             gaitLabel = pkMap[state.parkour.phase] || 'Parkour';
@@ -99768,6 +100196,13 @@ const AssetRegistry = {
             titanStage: Number(meta.titanStage || 1),
             chassis: meta.chassis || slot.chassis || 'PROP',
             fileName: meta.fileName || `${slotId}.glb`,
+            boneMapping: meta.boneMapping || null,
+            glbOffsets: meta.glbOffsets || null,
+            weaponOffset: meta.weaponOffset || null,
+            offhandOffset: meta.offhandOffset || null,
+            isQuadruped: Boolean(meta.isQuadruped),
+            hasWings: Boolean(meta.hasWings),
+            archetype: meta.archetype || null,
             updatedAt: Date.now()
         };
         _memoryOverrides.set(slotId, record);
@@ -99847,7 +100282,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -99863,7 +100298,7 @@ const { createGameLoop, createHudDiffCache } = RuntimeLoop;
 const Viewport3DCore = DarkForestRenderCore.Viewport3DCore;
 const CameraRig3D = DarkForestRenderCore.CameraRig3D;
 const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;
-const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const StructuralProjection = DarkForestRenderCore.StructuralProjection;
@@ -115468,6 +115903,9 @@ const World3D = {
         });
 
         // Resize listener handled cleanly by Viewport3DCore
+        if (typeof AssetRegistry !== 'undefined') {
+            this.hydrateAllRegistrySlots?.().catch(() => {});
+        }
     },
 
     makeLandmark(x, z, hex, h, kind) {
@@ -115903,6 +116341,15 @@ const World3D = {
         const applyGltf = (gltf) => {
             const ov = resolved.override || {};
             const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
+            if (slotId === 'seeker_player' && this.playerKinematics?.attachGlbModel && gltf?.scene) {
+                if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
+                if (tint || (ov.titanStage && ov.titanStage > 1)) {
+                    RigController.applyBloodlineTintAndTitanGlow?.(gltf.scene, tint, ov.titanStage || 1);
+                }
+                const map = this.playerKinematics.attachGlbModel(gltf, ov);
+                this.customBindings[slotId] = { root: this.playerKinematics.state.glbTarget?.root || gltf.scene, map, retargeted: true };
+                return;
+            }
             const bound = RigController.bindMeshyGlb(THREE, gltf, {
                 chassis: ov.chassis || resolved.slot.chassis,
                 scale: ov.scale || resolved.slot.defaultScale || 1.0,
@@ -116704,12 +117151,29 @@ const BetaUI = {
                 <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px; flex-wrap:wrap;">
                 <label style="font-size:11px; color:#cbd5e1;"><input id="betaTitanChk" type="checkbox"> Titan Stage VI–VIII Glow Pulse</label>
-                <button id="betaGlbClear" class="btn-ui crimson">CLEAR SLOT OVERRIDE</button>
+                <div style="display:flex; gap:6px;">
+                    <button id="betaOpenRigEditor" class="btn-ui amber">🛠️ OPEN STANDALONE RIG &amp; BONE EDITOR</button>
+                    <button id="betaGlbClear" class="btn-ui crimson">CLEAR SLOT OVERRIDE</button>
+                </div>
             </div>
+            <div id="betaPushedList" style="margin-top:8px; padding-top:8px; border-top:1px solid #1e293b; font-size:10px; color:#94a3b8;">Checking IndexedDB pushed overrides...</div>
         `;
         bodyEl.appendChild(box);
+        const pushedListEl = box.querySelector('#betaPushedList');
+        if (typeof AssetRegistry !== 'undefined' && pushedListEl) {
+            AssetRegistry.listOverrides().then((list) => {
+                if (!list || !list.length) {
+                    pushedListEl.textContent = 'No custom .GLB overrides pushed yet. Use the Standalone Rig & Bone Editor to upload, map bones, and Push to Main Engine.';
+                } else {
+                    pushedListEl.innerHTML = `<b style="color:#34d399;">Active Pushed Overrides (${list.length}):</b> ` + list.map((o) => `<span class="badge">${o.slotId}: ${o.fileName}${o.boneMapping ? ' (Mapped)' : ''}</span>`).join(' ');
+                }
+            });
+        }
+        box.querySelector('#betaOpenRigEditor')?.addEventListener('click', () => {
+            if (typeof window !== 'undefined') window.open('./kinematics_lab.html', '_blank');
+        });
 
         let rotDeg = 0;
         const dropEl = box.querySelector('#betaGlbDrop');
@@ -116744,7 +117208,11 @@ const BetaUI = {
         rotEl.addEventListener('click', () => { rotDeg = (rotDeg + 90) % 360; rotEl.textContent = `↻ 90° (${rotDeg}°)`; });
         box.querySelector('#betaGlbClear').addEventListener('click', async () => {
             await AssetRegistry.deleteGlbOverride(slotEl.value);
+            if (slotEl.value === 'seeker_player' && World3D.playerKinematics?.clearGlbModel) {
+                World3D.playerKinematics.clearGlbModel();
+            }
             this.toast(`Cleared ${slotEl.value} -> Procedural Fallback active.`);
+            this.renderModal();
         });
     },
 

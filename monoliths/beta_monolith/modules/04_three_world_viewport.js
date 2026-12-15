@@ -743,6 +743,9 @@ const World3D = {
         });
 
         // Resize listener handled cleanly by Viewport3DCore
+        if (typeof AssetRegistry !== 'undefined') {
+            this.hydrateAllRegistrySlots?.().catch(() => {});
+        }
     },
 
     makeLandmark(x, z, hex, h, kind) {
@@ -1178,6 +1181,15 @@ const World3D = {
         const applyGltf = (gltf) => {
             const ov = resolved.override || {};
             const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
+            if (slotId === 'seeker_player' && this.playerKinematics?.attachGlbModel && gltf?.scene) {
+                if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
+                if (tint || (ov.titanStage && ov.titanStage > 1)) {
+                    RigController.applyBloodlineTintAndTitanGlow?.(gltf.scene, tint, ov.titanStage || 1);
+                }
+                const map = this.playerKinematics.attachGlbModel(gltf, ov);
+                this.customBindings[slotId] = { root: this.playerKinematics.state.glbTarget?.root || gltf.scene, map, retargeted: true };
+                return;
+            }
             const bound = RigController.bindMeshyGlb(THREE, gltf, {
                 chassis: ov.chassis || resolved.slot.chassis,
                 scale: ov.scale || resolved.slot.defaultScale || 1.0,

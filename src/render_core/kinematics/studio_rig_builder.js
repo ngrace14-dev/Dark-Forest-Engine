@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { KINEMATICS_CONSTANTS } from './solver.js';
-import { WEAPON_CONFIGS, ARMOR_PALETTES, GEAR_SLOT_WEIGHTS } from './presets.js';
+import { WEAPON_CONFIGS, ARMOR_PALETTES, GEAR_SLOT_WEIGHTS, QUAD_PROPS } from './presets.js';
 
 const _studioBumpCache = new Map();
 
@@ -206,6 +206,16 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     ashHoodGroup.add(hoodCowl, hoodMask); ashHoodGroup.visible = false;
     rig.head.add(ashHoodGroup);
 
+    const topknotGroup = new THREE.Group();
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.118, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), mats.dark);
+    hairCap.position.set(0, 0.112, -0.006);
+    const bunTie = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.020, 8), mats.primary);
+    bunTie.position.set(0, 0.222, -0.028); bunTie.rotation.x = -0.25;
+    const topBun = new THREE.Mesh(new THREE.DodecahedronGeometry(0.040, 0), mats.dark);
+    topBun.position.set(0, 0.248, -0.036); topBun.scale.set(0.95, 1.15, 0.95);
+    topknotGroup.add(hairCap, bunTie, topBun); topknotGroup.visible = false;
+    rig.head.add(topknotGroup);
+
     const dustcoatTails = new THREE.Group();
     [-1, 1].forEach((side) => {
         const coatFlap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.024), mats.cloth);
@@ -232,7 +242,7 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     rig.chest.add(traderPackGroup);
 
     rig.gearMeshes = {
-        helmCap, neckGuard, headband, browPlate, strawHatGroup, ashHoodGroup,
+        helmCap, neckGuard, headband, browPlate, strawHatGroup, ashHoodGroup, topknotGroup,
         chestPlate, chestCrest, dustcoatTails, thiefPackGroup, traderPackGroup,
         tassets: tassetGroups,
         legPlates: []
@@ -323,9 +333,47 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
 
     rig.leftArm = buildArm(true);
     rig.rightArm = buildArm(false);
+    rig.wings = buildWingPair(THREE, rig.chest, 1.05, mats.cloth, mats.trim);
+    rig.wings.setVisible(false);
     if (opts.scene) opts.scene.add(rig.root);
     if (opts.withArsenal !== false) buildStudioArsenal(THREE, rig, opts.scene || rig.root);
     return rig;
+}
+
+export function buildWingPair(THREE, parentChest, spanScale = 1.0, featherMat, trimMat) {
+    const makeWing = (sideSign) => {
+        const root = new THREE.Group();
+        root.position.set(sideSign * 0.14, 0.22 * spanScale, -0.14);
+        if (parentChest) parentChest.add(root);
+        const innerSpar = new THREE.Mesh(new THREE.BoxGeometry(0.46 * spanScale, 0.036 * spanScale, 0.042 * spanScale), trimMat);
+        innerSpar.position.set(sideSign * 0.23 * spanScale, 0.04 * spanScale, 0);
+        innerSpar.rotation.z = sideSign * 0.22;
+        root.add(innerSpar);
+        for (let f = 0; f < 5; f++) {
+            const fLen = (0.34 + f * 0.045) * spanScale;
+            const feather = new THREE.Mesh(new THREE.BoxGeometry(0.068 * spanScale, fLen, 0.012), featherMat);
+            feather.position.set(sideSign * (0.09 + f * 0.075) * spanScale, -fLen * 0.44 + f * 0.018 * spanScale, -0.015);
+            feather.rotation.z = sideSign * (-0.12 - f * 0.06);
+            root.add(feather);
+        }
+        const mid = new THREE.Group();
+        mid.position.set(sideSign * 0.44 * spanScale, 0.09 * spanScale, 0);
+        root.add(mid);
+        const outerSpar = new THREE.Mesh(new THREE.BoxGeometry(0.56 * spanScale, 0.028 * spanScale, 0.032 * spanScale), trimMat);
+        outerSpar.position.set(sideSign * 0.28 * spanScale, -0.02 * spanScale, 0);
+        outerSpar.rotation.z = sideSign * -0.12;
+        mid.add(outerSpar);
+        for (let p = 0; p < 6; p++) {
+            const pLen = (0.48 + (5 - p) * 0.055) * spanScale;
+            const pinion = new THREE.Mesh(new THREE.BoxGeometry(0.075 * spanScale, pLen, 0.010), featherMat);
+            pinion.position.set(sideSign * (0.08 + p * 0.085) * spanScale, -pLen * 0.46, -0.012);
+            pinion.rotation.z = sideSign * (0.18 + p * 0.14);
+            mid.add(pinion);
+        }
+        return { root, mid, sideSign };
+    };
+    const left = makeWing(1), right = makeWing(-1);
+    return { left, right, setVisible(v) { left.root.visible = v; right.root.visible = v; } };
 }
 
 export function enableStudioShadows(obj) {
@@ -511,6 +559,8 @@ export function applyArmorPalette(rig, paletteId = 'teal') {
     m.primary?.color?.setHex?.(p.primary);
     m.dark?.color?.setHex?.(p.dark);
     m.trim?.color?.setHex?.(p.trim);
+    if (p.cloth !== undefined) m.cloth?.color?.setHex?.(p.cloth);
+    if (p.skin !== undefined) m.skin?.color?.setHex?.(p.skin);
     m.eyeGlow?.color?.setHex?.(p.trim);
     m.eyeGlow?.emissive?.setHex?.(p.trim);
     return p;
@@ -529,6 +579,7 @@ export function applyKenshiGearSlots(rig, state) {
         if (gm.neckGuard) gm.neckGuard.visible = isKabuto;
         if (gm.headband) gm.headband.visible = isKabuto;
         if (gm.browPlate) gm.browPlate.visible = isKabuto;
+        if (gm.topknotGroup) gm.topknotGroup.visible = head === 'topknot';
         if (gm.strawHatGroup) gm.strawHatGroup.visible = head === 'strawhat';
         if (gm.ashHoodGroup) gm.ashHoodGroup.visible = head === 'hood';
         if (gm.chestPlate) gm.chestPlate.visible = chest === 'plate';
@@ -566,4 +617,154 @@ export function updateStudioEquipmentVisibility(rig, state) {
     rig.offHandRoot.visible = showOffHand;
     Object.keys(rig.offHandMeshes).forEach((k) => { rig.offHandMeshes[k].visible = k === state.offHandType; });
     if (rig.boltMesh) rig.boltMesh.visible = state.boltLoaded !== false;
+}
+
+export function updateWingKinematics(wingPair, timeNow, { isAirborne = false, isRunning = false, dodgeActive = false } = {}) {
+    if (!wingPair) return;
+    const flapFreq = isAirborne ? (isRunning ? 7.8 : 5.4) : 1.6;
+    const flapPhase = timeNow * flapFreq;
+    const downstroke = Math.sin(flapPhase);
+    const featherLag = Math.sin(flapPhase - 0.65);
+    [wingPair.left, wingPair.right].forEach((w) => {
+        const s = w.sideSign;
+        if (isAirborne) {
+            w.root.rotation.set(isRunning ? 0.35 : 0.12, s * (-0.28 + Math.cos(flapPhase) * 0.22), s * (0.18 + downstroke * 0.68));
+            w.mid.rotation.set(0, s * (-0.15 + featherLag * 0.18), s * (-0.12 + featherLag * 0.52));
+        } else {
+            const flare = dodgeActive ? 0.65 : (isRunning ? 0.22 : 0.0);
+            w.root.rotation.set(0.12, s * (-0.95 + flare * 0.55), s * (-0.42 + flare * 0.45 + downstroke * 0.04));
+            w.mid.rotation.set(0, s * (-0.55 + flare * 0.35), s * (-0.48 + flare * 0.35));
+        }
+    });
+}
+
+export function configureQuadrupedSpecies(quadRig, species = 'wolf') {
+    if (!quadRig) return;
+    quadRig.species = species;
+    const baseSpecies = species === 'winged_griffin' ? 'wolf' : species;
+    const p = QUAD_PROPS[baseSpecies] || QUAD_PROPS.wolf;
+    const isWolf = baseSpecies === 'wolf';
+    const hasWings = species === 'winged_griffin';
+    const qm = quadRig.materials;
+
+    quadRig.wings?.setVisible?.(hasWings);
+    quadRig.spine.position.set(0, 0.01, p.spineLen * 0.44);
+    quadRig.chest.position.set(0, 0.02, p.spineLen * 0.46);
+    quadRig.neck.position.set(0, isWolf ? 0.08 : 0.16, isWolf ? 0.18 : 0.24);
+    quadRig.head.position.set(0, isWolf ? 0.20 : 0.44, isWolf ? 0.14 : 0.22);
+    quadRig.tailRoot.position.set(0, isWolf ? 0.07 : 0.15, isWolf ? -0.17 : -0.27);
+
+    const coatMat = isWolf ? qm.wolfFur : qm.horseCoat;
+    const tailMat = isWolf ? qm.wolfFur : qm.horseMane;
+    quadRig.bodyMeshes?.forEach((m) => { if (m) m.material = coatMat; });
+    quadRig.tailSegs.forEach((seg, idx) => {
+        seg.mesh.material = (isWolf && idx === 3) ? qm.wolfBelly : tailMat;
+        seg.mesh.scale.set(isWolf ? 1.0 : 1.15, isWolf ? 1.0 : 1.35 + idx * 0.15, isWolf ? 1.0 : 1.15);
+    });
+    const limbs = [
+        { limb: quadRig.frontLeft, x: p.halfWidth, z: 0.12, l1: p.foreL1, l2: p.foreL2 },
+        { limb: quadRig.frontRight, x: -p.halfWidth, z: 0.12, l1: p.foreL1, l2: p.foreL2 },
+        { limb: quadRig.backLeft, x: p.halfWidth, z: -0.08, l1: p.hindL1, l2: p.hindL2 },
+        { limb: quadRig.backRight, x: -p.halfWidth, z: -0.08, l1: p.hindL1, l2: p.hindL2 }
+    ];
+    limbs.forEach(({ limb, x, z, l1, l2 }) => {
+        limb.root.position.set(x, -0.04, z);
+        limb.upperMesh.material = coatMat; limb.midJoint.material = coatMat; limb.lowerMesh.material = coatMat;
+        limb.pawMesh.material = isWolf ? qm.wolfBelly : qm.hoofMat;
+        const rScale = isWolf ? 1.0 : 1.38;
+        limb.upperMesh.scale.set(rScale, l1 / 0.32, rScale); limb.upperMesh.position.y = -l1 / 2; limb.mid.position.y = -l1;
+        limb.lowerMesh.scale.set(rScale * 0.92, l2 / 0.34, rScale * 0.92); limb.lowerMesh.position.y = -l2 / 2; limb.foot.position.y = -l2;
+        limb.pawMesh.scale.set(isWolf ? 1.0 : 1.25, isWolf ? 1.0 : 1.35, isWolf ? 0.95 : 0.85);
+    });
+}
+
+export function buildQuadrupedRig(THREE, baseMats = null, opts = {}) {
+    if (!THREE) return null;
+    const mats = baseMats || buildStudioMaterials(THREE);
+    const clothBump = createStudioBumpTexture(THREE, 'cloth');
+    const qm = {
+        wolfFur: new THREE.MeshStandardMaterial({ color: 0x333b48, roughness: 0.84, bumpMap: clothBump || null, bumpScale: 0.032 }),
+        wolfDorsal: new THREE.MeshStandardMaterial({ color: 0x1e242e, roughness: 0.88 }),
+        wolfBelly: new THREE.MeshStandardMaterial({ color: 0xa8b5c4, roughness: 0.80 }),
+        wolfEyes: new THREE.MeshBasicMaterial({ color: 0xfbbf24 }),
+        horseCoat: new THREE.MeshStandardMaterial({ color: 0x5c341d, roughness: 0.62 }),
+        horseMane: new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.86 }),
+        hoofMat: new THREE.MeshStandardMaterial({ color: 0x161b22, roughness: 0.45, metalness: 0.25 })
+    };
+
+    const quadRig = {
+        root: new THREE.Group(),
+        pelvis: new THREE.Group(),
+        spine: new THREE.Group(),
+        chest: new THREE.Group(),
+        neck: new THREE.Group(),
+        head: new THREE.Group(),
+        tailRoot: new THREE.Group(),
+        tailSegs: [],
+        bodyMeshes: [],
+        species: opts.species || 'wolf',
+        materials: qm
+    };
+    quadRig.root.name = opts.name || 'studio_quadruped_rig';
+    quadRig.root.add(quadRig.pelvis);
+    quadRig.pelvis.add(quadRig.spine, quadRig.tailRoot);
+    quadRig.spine.add(quadRig.chest);
+    quadRig.chest.add(quadRig.neck);
+    quadRig.neck.add(quadRig.head);
+
+    const pelvM = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.142, 0.34, 12), qm.wolfFur);
+    pelvM.rotation.x = Math.PI / 2; pelvM.scale.set(0.92, 1.0, 1.16);
+    const spineM = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.124, 0.38, 12), qm.wolfFur);
+    spineM.rotation.x = Math.PI / 2; spineM.scale.set(0.90, 1.0, 1.18);
+    const chestM = new THREE.Mesh(new THREE.CylinderGeometry(0.184, 0.150, 0.44, 12), qm.wolfFur);
+    chestM.rotation.x = Math.PI / 2; chestM.scale.set(0.94, 1.0, 1.26);
+    const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.146, 0.30, 12), qm.wolfFur);
+    neckM.position.set(0, 0.11, 0.08); neckM.rotation.x = 0.56;
+    const skullM = new THREE.Mesh(new THREE.DodecahedronGeometry(0.118, 1), qm.wolfFur);
+    skullM.position.set(0, 0.035, 0.075); skullM.scale.set(1.04, 0.92, 1.18);
+    const snoutM = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.064, 0.165, 8), qm.wolfFur);
+    snoutM.rotation.x = Math.PI / 2 + 0.06; snoutM.scale.set(0.95, 1.0, 0.78); snoutM.position.set(0, 0.022, 0.225);
+    const noseM = new THREE.Mesh(new THREE.DodecahedronGeometry(0.024, 0), qm.hoofMat);
+    noseM.position.set(0, 0.028, 0.308);
+    quadRig.pelvis.add(pelvM); quadRig.spine.add(spineM); quadRig.chest.add(chestM);
+    quadRig.neck.add(neckM); quadRig.head.add(skullM, snoutM, noseM);
+    quadRig.bodyMeshes.push(pelvM, spineM, chestM, neckM, skullM, snoutM);
+    [-1, 1].forEach((s) => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.125, 5), qm.wolfDorsal);
+        ear.position.set(s * 0.066, 0.142, 0.025); ear.rotation.set(0.14, s * -0.18, s * -0.22);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), qm.wolfEyes);
+        eye.position.set(s * 0.054, 0.056, 0.172);
+        quadRig.head.add(ear, eye);
+    });
+
+    let prevT = quadRig.tailRoot;
+    [[0.038, 0.056], [0.056, 0.052], [0.052, 0.036], [0.036, 0.014]].forEach(([rt, rb], idx) => {
+        const tg = new THREE.Group();
+        tg.position.set(0, idx === 0 ? 0.04 : -0.135, idx === 0 ? -0.02 : 0);
+        const tm = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, 0.155, 9), idx === 3 ? qm.wolfBelly : qm.wolfFur);
+        tm.position.y = -0.068; tg.add(tm); prevT.add(tg); quadRig.tailSegs.push({ group: tg, mesh: tm }); prevT = tg;
+    });
+
+    const mkQuadLimb = (parent) => {
+        const root = new THREE.Group(); parent.add(root);
+        const upperMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.046, 0.32, 10), qm.wolfFur); upperMesh.position.y = -0.16; root.add(upperMesh);
+        const mid = new THREE.Group(); mid.position.y = -0.32; root.add(mid);
+        const midJoint = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), qm.wolfFur); mid.add(midJoint);
+        const lowerMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.030, 0.34, 10), qm.wolfFur); lowerMesh.position.y = -0.17; mid.add(lowerMesh);
+        const foot = new THREE.Group(); foot.position.y = -0.34; mid.add(foot);
+        const pawMesh = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.042, 0.105), qm.wolfBelly); pawMesh.position.set(0, -0.015, 0.022); foot.add(pawMesh);
+        return { root, mid, foot, upperMesh, lowerMesh, midJoint, pawMesh };
+    };
+    quadRig.frontLeft = mkQuadLimb(quadRig.chest);
+    quadRig.frontRight = mkQuadLimb(quadRig.chest);
+    quadRig.backLeft = mkQuadLimb(quadRig.pelvis);
+    quadRig.backRight = mkQuadLimb(quadRig.pelvis);
+    quadRig.wings = buildWingPair(THREE, quadRig.chest, 1.38, qm.wolfBelly, mats.trim);
+    quadRig.wings.left.root.position.set(0.16, 0.18, 0.02);
+    quadRig.wings.right.root.position.set(-0.16, 0.18, 0.02);
+    configureQuadrupedSpecies(quadRig, quadRig.species);
+    enableStudioShadows(quadRig.root);
+    quadRig.root.visible = false;
+    if (opts.scene) opts.scene.add(quadRig.root);
+    return quadRig;
 }

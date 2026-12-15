@@ -17,7 +17,7 @@ export const BetaGateway = {
 
     start(opts = {}) {
         if (opts.exportsBasePath) this.state.exportsBasePath = opts.exportsBasePath;
-        if (opts.targetFile) this.state.targetFile = opts.targetFile;
+        this.state.targetFile = opts.targetFile || 'beta_monolith.html';
         this.state.active = true;
 
         if (typeof document === 'undefined') return;
@@ -28,7 +28,7 @@ export const BetaGateway = {
         if (mobileTitle) mobileTitle.classList.add('hidden');
 
         const brandEl = document.getElementById('viewport-brand-title');
-        if (brandEl) brandEl.textContent = '⚔️ DARK FOREST // JULY BETA PUSH (PHASE 2.6 ACTIVE)';
+        if (brandEl) brandEl.textContent = opts.brandTitle || '⚔️ DARK FOREST // JULY BETA PUSH (PHASE 2.6 ACTIVE)';
 
         const recalBtn = document.getElementById('btn-recalibrate-machine') || document.getElementById('btn-nav-recalibrate');
         if (recalBtn) recalBtn.classList.add('hidden');

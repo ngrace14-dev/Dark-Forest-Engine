@@ -5,10 +5,13 @@
 
 import {
     KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle,
-    createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm
+    createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm, solveTwoBoneIKWorld
 } from './solver.js';
-import { STANCE_CONFIGS, WEAPON_CONFIGS, MotionRegistry } from './presets.js';
-import { buildStudioCharacterRig, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots } from './studio_rig_builder.js';
+import { STANCE_CONFIGS, WEAPON_CONFIGS, QUAD_PROPS, MotionRegistry } from './presets.js';
+import {
+    buildStudioCharacterRig, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots,
+    buildQuadrupedRig, configureQuadrupedSpecies, updateWingKinematics
+} from './studio_rig_builder.js';
 import { stepDodgeManeuver, stepParkourManeuver } from './maneuvers.js';
 import {
     createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage,
@@ -16,7 +19,7 @@ import {
 } from './damage.js';
 import {
     createGlbRetargetState, attachGltfToRetargetState, clearGlbRetargetState,
-    retargetProceduralPoseToGlb, keepHandOutsideTorso
+    retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames
 } from './glb_retargeter.js';
 
 export function createKinematicsController(THREE, opts = {}) {
@@ -24,6 +27,13 @@ export function createKinematicsController(THREE, opts = {}) {
     const sampleHeight = opts.sampleHeight || (() => 0);
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
     const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette });
+    const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
+    const quadFeet = {
+        fl: { pos: new THREE.Vector3(0.125, 0, 0.32), pitch: 0 },
+        fr: { pos: new THREE.Vector3(-0.125, 0, 0.32), pitch: 0 },
+        bl: { pos: new THREE.Vector3(0.125, 0, -0.32), pitch: 0 },
+        br: { pos: new THREE.Vector3(-0.125, 0, -0.32), pitch: 0 }
+    };
 
     const WORLD_UP = new THREE.Vector3(0, 1, 0);
     const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
@@ -73,6 +83,12 @@ export function createKinematicsController(THREE, opts = {}) {
         weaponOffset: { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 },
         offhandOffset: { x: 0, y: 0, z: 0, pitch: 0 },
         glbTarget: opts.glbTarget || createGlbRetargetState(THREE),
+        archetype: opts.archetype || 'samurai',
+        isFlying: false,
+        flightAltitude: 0,
+        turnRate: 0,
+        prevYaw: initYaw,
+        moveBlend: 0,
         pivotFootSide: 'none',
         pelvisWorldPos: new THREE.Vector3(initX, KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, initZ),
         effectiveHipRest: KINEMATICS_CONSTANTS.REST_HIP_HEIGHT,
@@ -117,7 +133,37 @@ export function createKinematicsController(THREE, opts = {}) {
     }
 
     const ctrl = {
-        rig, state, lFoot, rFoot,
+        rig, quadRig, state, lFoot, rFoot,
+        setArchetype(arch = 'samurai') {
+            state.archetype = arch;
+            const isQuad = arch === 'wolf' || arch === 'horse' || arch === 'winged_griffin';
+            const isWingedBiped = arch === 'winged_valkyrie';
+            const hasWings = isWingedBiped || arch === 'winged_griffin';
+            if (!hasWings && !state.glbTarget?.hasWings) { state.isFlying = false; state.flightAltitude = 0; }
+            if (!state.glbTarget?.active) {
+                rig.root.visible = !isQuad;
+                if (quadRig) quadRig.root.visible = isQuad;
+            }
+            if (rig.wings) rig.wings.setVisible(!state.glbTarget?.active && isWingedBiped);
+            if (quadRig && isQuad) configureQuadrupedSpecies(quadRig, arch);
+            updateStudioEquipmentVisibility(rig, state);
+            return { archetype: arch, isQuad, hasWings };
+        },
+        setFlightMode(enabled) {
+            state.isFlying = Boolean(enabled);
+            return state.isFlying;
+        },
+        exportCalibration() {
+            return {
+                archetype: state.archetype,
+                isQuadruped: Boolean(state.glbTarget?.active ? state.glbTarget.isQuadruped : (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin')),
+                hasWings: Boolean(state.glbTarget?.active ? state.glbTarget.hasWings : (state.archetype === 'winged_valkyrie' || state.archetype === 'winged_griffin')),
+                boneMapping: exportBoneMappingNames(state.glbTarget),
+                glbOffsets: state.glbTarget?.offsets ? { ...state.glbTarget.offsets } : null,
+                weaponOffset: { ...state.weaponOffset },
+                offhandOffset: { ...state.offhandOffset }
+            };
+        },
         setWeapon(w) {
             state.weaponType = w;
             if (w !== 'sword_1h' && state.offHandType === 'scabbard') state.offHandType = 'none';
@@ -173,16 +219,23 @@ export function createKinematicsController(THREE, opts = {}) {
             Object.assign(state.offhandOffset, off);
             return state.offhandOffset;
         },
-        attachGlbModel(gltf) {
+        attachGlbModel(gltf, savedMeta = null) {
             if (!state.glbTarget) state.glbTarget = createGlbRetargetState(THREE);
             if (state.glbTarget.root && opts.scene && state.glbTarget.root.parent !== opts.scene) opts.scene.add(state.glbTarget.root);
-            const map = attachGltfToRetargetState(THREE, state.glbTarget, gltf);
+            const map = attachGltfToRetargetState(THREE, state.glbTarget, gltf, savedMeta);
+            if (savedMeta?.weaponOffset) Object.assign(state.weaponOffset, savedMeta.weaponOffset);
+            if (savedMeta?.offhandOffset) Object.assign(state.offhandOffset, savedMeta.offhandOffset);
             rig.pelvis.visible = false;
+            if (quadRig) quadRig.root.visible = false;
             return map;
         },
         clearGlbModel() {
             if (state.glbTarget) clearGlbRetargetState(state.glbTarget);
             rig.pelvis.visible = true;
+            ctrl.setArchetype(state.archetype);
+        },
+        applyGlbBoneMapping(nameMap) {
+            return applyBoneMappingByNames(THREE, state.glbTarget, nameMap);
         },
         setGlbOffsets(off = {}) {
             if (state.glbTarget?.offsets) Object.assign(state.glbTarget.offsets, off);
@@ -982,6 +1035,97 @@ export function createKinematicsController(THREE, opts = {}) {
             rig.offHandRoot.quaternion.multiply(oOffQ);
         }
     }
+    function stepQuadrupedAndWings(clampedDt, isRunning) {
+        const isQuad = Boolean(state.glbTarget?.active ? state.glbTarget.isQuadruped : (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin'));
+        const hasWings = Boolean(state.glbTarget?.active ? state.glbTarget.hasWings : (state.archetype === 'winged_valkyrie' || state.archetype === 'winged_griffin'));
+        const targetAlt = (hasWings && state.isFlying) ? (isRunning ? 1.85 : 1.35) : 0;
+        state.flightAltitude = THREE.MathUtils.lerp(state.flightAltitude, targetAlt, Math.min(1, clampedDt * 4.5));
+        const isAirborne = state.flightAltitude > 0.15;
+        const nowSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+
+        if (rig.wings && !isQuad) {
+            updateWingKinematics(rig.wings, nowSec, { isAirborne, isRunning, dodgeActive: state.dodge.active });
+        }
+        if (isAirborne && !isQuad) {
+            rig.pelvis.position.y += state.flightAltitude + Math.sin(nowSec * 5.4) * 0.075;
+            state.pelvisWorldPos.y = rig.pelvis.position.y;
+        }
+        if (!isQuad || !quadRig) return false;
+
+        const baseSp = state.archetype === 'horse' ? 'horse' : 'wolf';
+        const qp = QUAD_PROPS[baseSp] || QUAD_PROPS.wolf;
+        const spd = state.vel.length();
+        const moveBlend = THREE.MathUtils.lerp(state.moveBlend || 0, spd > 0.12 ? 1 : 0, Math.min(1, clampedDt * 8));
+        state.moveBlend = moveBlend;
+        const gallopBlend = THREE.MathUtils.lerp(state.runBlend || 0, (spd > 0.12 && isRunning) ? 1 : 0, Math.min(1, clampedDt * 6));
+        const yawDiff = kNormalizeAngle(state.yaw - (state.prevYaw ?? state.yaw));
+        state.prevYaw = state.yaw;
+        state.turnRate = THREE.MathUtils.lerp(state.turnRate || 0, yawDiff / Math.max(1e-4, clampedDt), Math.min(1, clampedDt * 10));
+
+        const g1 = Math.sin(state.stridePhase), g2 = Math.sin(state.stridePhase * 2);
+        const spineFlex = moveBlend * THREE.MathUtils.lerp(g2 * 0.032, g1 * 0.19, gallopBlend);
+        const qBob = isAirborne ? Math.sin(nowSec * 5.4) * 0.08 : moveBlend * THREE.MathUtils.lerp(Math.abs(g1) * 0.038, (Math.sin(state.stridePhase - 0.45) * 0.5 + 0.5) * 0.115, gallopBlend);
+        const gy = sampleHeight(state.pos.x, state.pos.z);
+
+        quadRig.pelvis.position.set(state.pos.x, gy + qp.hipY + state.flightAltitude + qBob, state.pos.z);
+        quadRig.pelvis.rotation.set(moveBlend * THREE.MathUtils.lerp(-g2 * 0.025, Math.cos(state.stridePhase) * 0.12, gallopBlend), state.yaw, kClamp(-state.turnRate * 0.055 * moveBlend, -0.22, 0.22));
+        state.pelvisWorldPos.copy(quadRig.pelvis.position);
+        updateWingKinematics(quadRig.wings, nowSec, { isAirborne, isRunning, dodgeActive: state.dodge.active });
+
+        const turnYaw = kClamp(state.turnRate * 0.09, -0.28, 0.28);
+        quadRig.spine.rotation.set(spineFlex * 0.62, turnYaw * 0.35, 0);
+        quadRig.chest.rotation.set(spineFlex * 0.48, turnYaw * 0.45, 0);
+        quadRig.neck.rotation.set(-spineFlex * 0.45, turnYaw * 0.65, 0);
+        quadRig.head.rotation.set(-spineFlex * 0.25, turnYaw * 0.45, 0);
+        quadRig.tailSegs.forEach((seg, idx) => {
+            const tv = Math.sin(state.stridePhase * (1 + gallopBlend * 0.35) - idx * 0.68) * (0.12 + kClamp(spd / 4.2, 0, 1.35) * 0.22);
+            const tl = Math.cos(state.stridePhase * 0.85 - idx * 0.68) * 0.09 - turnYaw * 0.45;
+            seg.group.rotation.set((idx === 0 ? 0.58 : 0) + tv, tl, 0);
+        });
+        quadRig.pelvis.updateWorldMatrix(true, true);
+        const phaseBL = 0;
+        const phaseBR = THREE.MathUtils.lerp(Math.PI, 0.58, gallopBlend);
+        const phaseFL = THREE.MathUtils.lerp(Math.PI * 0.85, Math.PI * 1.12, gallopBlend);
+        const phaseFR = THREE.MathUtils.lerp(Math.PI * 1.85, Math.PI * 1.68, gallopBlend);
+        const charFwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+        const charRight = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+        const solveQLeg = (limbObj, phOff, footObj, L1, L2, isFront, sideSign) => {
+            const rootW = new THREE.Vector3(); limbObj.root.getWorldPosition(rootW);
+            const s = Math.sin(state.stridePhase + phOff), c = Math.cos(state.stridePhase + phOff);
+            const hG = new THREE.Vector3(rootW.x, sampleHeight(rootW.x, rootW.z), rootW.z);
+            if (isAirborne) {
+                footObj.pos.copy(rootW).addScaledVector(charFwd, isFront ? 0.18 : -0.24).add(new THREE.Vector3(0, -(L1 + L2) * 0.72, 0));
+            } else if (moveBlend > 0.04) {
+                const amp = 0.42 * qp.strideMult * state.strideScale * (isRunning ? 1.32 : 1.0) * moveBlend;
+                footObj.pos.copy(hG).addScaledVector(charFwd, s * amp);
+                footObj.pos.y += Math.pow(Math.max(0, c), 0.78) * 0.15 * moveBlend;
+            } else {
+                footObj.pos.lerp(hG, Math.min(1, clampedDt * 14));
+            }
+            const poleDirVec = charFwd.clone().multiplyScalar(isFront ? -0.9 : 0.9).addScaledVector(charRight, sideSign * 0.14).normalize();
+            const ik = solveTwoBoneIKWorld(THREE, rootW, footObj.pos, L1, L2, poleDirVec);
+            limbObj.root.parent.updateWorldMatrix(true, false);
+            const invP = new THREE.Quaternion(); limbObj.root.parent.getWorldQuaternion(invP).invert();
+            const uDir = new THREE.Vector3().subVectors(ik.midPos, rootW).normalize().applyQuaternion(invP);
+            limbObj.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), uDir);
+            limbObj.root.updateWorldMatrix(true, false);
+            limbObj.root.getWorldQuaternion(invP).invert();
+            const lDir = new THREE.Vector3().subVectors(ik.endPos, ik.midPos).normalize().applyQuaternion(invP);
+            limbObj.mid.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), lDir);
+        };
+        solveQLeg(quadRig.frontLeft, phaseFL, quadFeet.fl, qp.foreL1, qp.foreL2, true, 1);
+        solveQLeg(quadRig.frontRight, phaseFR, quadFeet.fr, qp.foreL1, qp.foreL2, true, -1);
+        solveQLeg(quadRig.backLeft, phaseBL, quadFeet.bl, qp.hindL1, qp.hindL2, false, 1);
+        solveQLeg(quadRig.backRight, phaseBR, quadFeet.br, qp.hindL1, qp.hindL2, false, -1);
+        if (state.glbTarget?.active) {
+            retargetProceduralPoseToGlb(THREE, state.glbTarget, quadRig, state, {
+                dt: clampedDt, isMoving: spd > 0.12, isRunning,
+                tailRot: quadRig.tailSegs[0]?.group?.rotation
+            });
+        }
+        return true;
+    }
+
     ctrl.stepFromInput = function stepFromInput(dt, { fwdInput = 0, rightInput = 0, turnInput = 0, cameraYaw = null, isRunning = false } = {}) {
         const clampedDt = kClamp(dt * (state.timeScale || 1.0), 0.0005, 0.075);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
@@ -1010,7 +1154,13 @@ export function createKinematicsController(THREE, opts = {}) {
         }
 
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput, rightInput, turnInput, cameraYaw, isRunning: runActive });
-        solveArmsAndWeapons(slerpAlpha, res, clampedDt);
+        if (!stepQuadrupedAndWings(clampedDt, runActive)) {
+            solveArmsAndWeapons(slerpAlpha, res, clampedDt);
+        } else {
+            rig.twoHandWeaponRoot.visible = false;
+            rig.oneHandWeaponRoot.visible = false;
+            rig.offHandRoot.visible = false;
+        }
         return ctrl.getTelemetry();
     };
 
@@ -1036,7 +1186,9 @@ export function createKinematicsController(THREE, opts = {}) {
             externalPos,
             externalYaw: yaw
         });
-        solveArmsAndWeapons(slerpAlpha, res, clampedDt);
+        if (!stepQuadrupedAndWings(clampedDt, Boolean(isRunning || fwdMag > 11))) {
+            solveArmsAndWeapons(slerpAlpha, res, clampedDt);
+        }
         return ctrl.getTelemetry();
     };
 
@@ -1047,6 +1199,10 @@ export function createKinematicsController(THREE, opts = {}) {
         const dmgL = state.damage.limbs;
         let gaitLabel = 'Idle Stance';
         if (mob.crawling) gaitLabel = speed > 0.1 ? 'Crawling (Limbs Lost)' : 'Downed Crawl';
+        else if (state.flightAltitude > 0.15) gaitLabel = speed > 0.15 ? 'Soaring Flight' : 'Wing Hover';
+        else if (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin' || state.glbTarget?.isQuadruped) {
+            gaitLabel = speed > 0.15 ? (state.runBlend > 0.45 ? 'Quadruped Gallop' : 'Quadruped Trot') : '4-Leg Stance';
+        }
         else if (state.parkour.active) {
             const pkMap = { approach: 'Parkour: Approach', takeoff: 'Parkour: Launch Jump', wall_contact: 'Parkour: Wall Plant', wall_run: 'Parkour: Wall Run', ledge_climb: 'Parkour: Ledge Climb' };
             gaitLabel = pkMap[state.parkour.phase] || 'Parkour';
