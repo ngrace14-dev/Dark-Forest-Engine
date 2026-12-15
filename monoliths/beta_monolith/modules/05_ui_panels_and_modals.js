@@ -917,7 +917,12 @@ const BetaUI = {
             ['Speed FOV', 'speedFovEnabled'],
             ['Speed Lines', 'speedLinesEnabled'],
             ['Speed Lag', 'speedCamLagEnabled'],
-            ['Wagon Whoosh', 'speedWagonWhooshEnabled']
+            ['Wagon Whoosh', 'speedWagonWhooshEnabled'],
+            ['Place Ghost', 'placeGhost'],
+            ['Place Drop', 'placeDrop'],
+            ['Place Dust', 'placeDust'],
+            ['Place Sound', 'placeSound'],
+            ['Place Links', 'placeNeighbors']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
@@ -1055,6 +1060,72 @@ const BetaUI = {
             BetaSFX?.playRuneWhoosh?.(1.1, false);
             this.toast('1.6x Cultivation Speed Rush active for 10s! Hold Shift / Sprint in OTS!');
         };
+        const gate = typeof SkillEngine !== 'undefined' ? SkillEngine.checkBaseBuildingUnlock() : { unlocked: Boolean(GameState.baseBuildingUnlocked), reason: 'LOCKED' };
+        const buildCard = document.createElement('div');
+        buildCard.className = 'sub-card';
+        buildCard.style.cssText = 'width:100%; margin-top:8px; border-color:rgba(242,180,90,0.35);';
+        const tel = (typeof ProceduralPlacementEngine !== 'undefined' && typeof World3D !== 'undefined' && World3D._outpostState)
+            ? ProceduralPlacementEngine.getOutpostTelemetry(World3D._outpostState)
+            : { count: 0, netPower: 0, links: 0 };
+        buildCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#f2b45a;font-weight:700;font-size:12px;">CAREER-END OUTPOST BASE-BUILDING</span><span style="color:#6ee7b7;font-size:11px;font-family:monospace;">Structs:${tel.count} · ${tel.netPower >= 0 ? '+' : ''}${tel.netPower}W</span></div><div style="font-size:11px;color:${gate.unlocked ? '#6ee7b7' : '#fca5a5'};margin-bottom:6px;">${gate.reason}</div>`;
+        const bRow = document.createElement('div');
+        bRow.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;';
+        const unlockBtn = document.createElement('button');
+        unlockBtn.className = `btn-ui ${gate.unlocked ? 'active' : 'amber'}`;
+        unlockBtn.textContent = gate.unlocked ? '🔓 MASTER BUILDER ACTIVE' : '🔓 UNLOCK MASTER BUILDER (SANDBOX)';
+        unlockBtn.onclick = () => { GameState.baseBuildingUnlocked = true; GameState.buildMode = true; this.renderModal(); this.toast('Master Outpost Charter Unlocked! Press [E] to Place, [R] to Rotate.'); };
+        const bmBtn = document.createElement('button');
+        bmBtn.className = `btn-ui ${GameState.buildMode ? 'active' : ''}`;
+        bmBtn.textContent = `🏗️ BUILD MODE: ${GameState.buildMode ? 'ON' : 'OFF'}`;
+        bmBtn.onclick = () => {
+            if (!gate.unlocked) { this.toast(gate.reason); return; }
+            GameState.buildMode = !GameState.buildMode;
+            this.renderModal();
+            this.toast(GameState.buildMode ? 'Build Mode ON ([E] Place Ahead, [R] Rotate +45°)' : 'Build Mode OFF');
+        };
+        bRow.append(unlockBtn, bmBtn);
+        if (typeof ProceduralPlacementEngine !== 'undefined') {
+            ProceduralPlacementEngine.STRUCTURE_DEFS.forEach(def => {
+                const sb = document.createElement('button');
+                sb.className = `btn-ui ${GameState.buildType === def.id ? 'active' : ''}`;
+                sb.textContent = def.shortName;
+                sb.onclick = () => {
+                    GameState.buildType = def.id;
+                    if (gate.unlocked) GameState.buildMode = true;
+                    World3D?.rebuildPlacementGhost?.();
+                    this.renderModal();
+                };
+                bRow.appendChild(sb);
+            });
+        }
+        const placeNowBtn = document.createElement('button');
+        placeNowBtn.className = 'btn-ui amber';
+        placeNowBtn.textContent = '🏗️ PLACE AHEAD ([E])';
+        placeNowBtn.onclick = () => {
+            const res = World3D?.placeOutpostStructure?.();
+            if (res?.ok) { this.renderModal(); this.toast(`Built ${res.def.name}!`); }
+            else this.toast(res?.reason || 'Cannot build here');
+        };
+        const rotBtn = document.createElement('button');
+        rotBtn.className = 'btn-ui';
+        rotBtn.textContent = '↻ ROTATE +45°';
+        rotBtn.onclick = () => { GameState.buildRot = (GameState.buildRot || 0) + Math.PI / 4; this.toast('Rotated Blueprint +45°'); };
+        const undoBBtn = document.createElement('button');
+        undoBBtn.className = 'btn-ui crimson';
+        undoBBtn.textContent = '↶ UNDO';
+        undoBBtn.onclick = () => { if (World3D?.undoOutpostStructure?.()) { this.renderModal(); this.toast('Removed last outpost structure'); } };
+        const expBBtn = document.createElement('button');
+        expBBtn.className = 'btn-ui';
+        expBBtn.textContent = '📋 EXPORT JSON';
+        expBBtn.onclick = () => {
+            if (typeof ProceduralPlacementEngine !== 'undefined' && World3D?._outpostState) {
+                const j = ProceduralPlacementEngine.exportOutpostJson(World3D._outpostState);
+                if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(j).catch(() => {});
+                this.toast('Outpost JSON copied / exported!');
+            }
+        };
+        bRow.append(placeNowBtn, rotBtn, undoBBtn, expBBtn);
+        buildCard.appendChild(bRow);
         const wallBtn = document.createElement('button');
         wallBtn.className = 'btn-ui';
         wallBtn.textContent = '🧗 WALL-RUN STUDIO';
@@ -1070,6 +1141,7 @@ const BetaUI = {
         };
         footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
+        fxCard.appendChild(buildCard);
     },
 
     renderKenshiDialogue() {

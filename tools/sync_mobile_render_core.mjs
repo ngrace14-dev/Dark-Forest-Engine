@@ -8,6 +8,7 @@ const files = [
     'render_core/motion_blocks.js',
     'render_core/weather_and_grass_vfx.js',
     'render_core/gathering_and_hitbox_vfx.js',
+    'render_core/placement_vfx.js',
     'render_core/procedural_forest.js',
     'render_core/env_master_shaders.js',
     'render_core/kinematics/presets.js',
@@ -22,7 +23,8 @@ const files = [
     'render_core/kinematics/jump_physics.js',
     'systems/spline_pathing_engine.js',
     'systems/resource_gathering_and_hitbox.js',
-    'systems/speed_sense.js'
+    'systems/speed_sense.js',
+    'systems/procedural_placement.js'
 ];
 
 for (const rel of files) {

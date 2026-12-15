@@ -366,6 +366,19 @@ const LabScene = {
                 ? SpeedSenseEngine.createRuneWagonState('lab_wagon_1', { name: 'Siphon-Resin Barge', x: -14, z: -2.5, speed: 3.2 })
                 : null;
         }
+        this.placementCfg = {
+            enabled: false, selectedType: 'shack', rotation: 0,
+            steps: { ghost: true, drop: true, dust: true, sound: true, neighbors: true }
+        };
+        if (typeof ProceduralPlacementEngine !== 'undefined') {
+            this.outpostState = ProceduralPlacementEngine.createOutpostState();
+        }
+        if (typeof PlacementVfx !== 'undefined') {
+            this.placementMgr = PlacementVfx.createPlacementEffectsManager(THREE, this.scene, {
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z)
+            });
+            this.placementGhost = PlacementVfx.createGhostPreview(THREE, this.scene, 'shack', 2.35);
+        }
     },
 
     stepAtmosphere(dt) {
@@ -420,5 +433,31 @@ const LabScene = {
             }
         }
         if (this.u5Fx) this.u5Fx.step(dt, this.camera, typeof LabRig !== 'undefined' ? LabRig.ctrl?.state?.pos : null);
+        if (this.placementMgr && this.outpostState) {
+            for (const st of this.outpostState.structures) {
+                if (st.dropAnim && typeof ProceduralPlacementEngine !== 'undefined') {
+                    const step = ProceduralPlacementEngine.stepDropSpringAnimation(st.dropAnim, st.mesh.position.y, st.position.y, dt);
+                    st.mesh.position.y = step.y;
+                    st.mesh.scale.set(step.sxz, step.sy, step.sxz);
+                    if (step.impactJustFired && typeof LabRig !== 'undefined') LabRig.onOutpostImpact?.(st);
+                    if (step.done) { st.mesh.scale.set(1, 1, 1); st.dropAnim = null; }
+                }
+            }
+            this.placementMgr.step(dt, nowSec, this.outpostState.structures);
+            if (this.placementGhost && typeof PlacementVfx !== 'undefined' && typeof LabRig !== 'undefined' && LabRig.ctrl?.state) {
+                const p = LabRig.ctrl.state.pos, yaw = LabRig.ctrl.state.yaw;
+                const gx = p.x + Math.sin(yaw) * 4.8, gz = p.z + Math.cos(yaw) * 4.8;
+                const gy = this.sampleTerrainHeight(gx, gz);
+                const def = ProceduralPlacementEngine?.getStructureDef(this.placementCfg.selectedType);
+                const chk = ProceduralPlacementEngine ? ProceduralPlacementEngine.validatePlacement({ x: gx, z: gz }, def?.radius || 2.2, { placedStructures: this.outpostState.structures }) : { valid: true };
+                PlacementVfx.updateGhostPreview(THREE, this.placementGhost, {
+                    visible: Boolean(this.placementCfg.enabled && this.placementCfg.steps.ghost),
+                    pos: { x: gx, y: gy, z: gz },
+                    rotation: this.placementCfg.rotation,
+                    elapsed: nowSec,
+                    valid: chk.valid
+                });
+            }
+        }
     }
 };

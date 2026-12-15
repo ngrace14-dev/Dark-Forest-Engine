@@ -777,6 +777,7 @@ const LabUI = {
         this._initBossStudioControls(syncU5);
         this._initMovementStudioControls();
         this._initSpeedSenseControls();
+        this._initPlacementStudioControls();
         syncU5();
     },
 
@@ -975,6 +976,62 @@ const LabUI = {
             }
         });
         syncSpd();
+    },
+
+    _initPlacementStudioControls() {
+        const pcfg = LabScene.placementCfg;
+        if (!pcfg) return;
+        const syncPlc = () => {
+            const setB = (id, txt, on) => {
+                const e = document.getElementById(id);
+                if (e) { e.textContent = txt; e.classList?.toggle?.('active', Boolean(on)); }
+            };
+            setB('plc-toggle-build', `Build Mode: ${pcfg.enabled ? 'ON' : 'OFF'}`, pcfg.enabled);
+            const cnt = Object.values(pcfg.steps).filter(Boolean).length;
+            const cBtn = document.getElementById('plc-toggle-compare');
+            if (cBtn) cBtn.textContent = cnt === 5 ? 'Juice: FULL (5/5)' : (cnt === 0 ? 'Juice: RAW (0/5)' : `Juice: ${cnt}/5`);
+            setB('plc-step-ghost', `1. Ghost: ${pcfg.steps.ghost ? 'ON' : 'OFF'}`, pcfg.steps.ghost);
+            setB('plc-step-drop', `2. Drop: ${pcfg.steps.drop ? 'ON' : 'OFF'}`, pcfg.steps.drop);
+            setB('plc-step-dust', `3. Dust: ${pcfg.steps.dust ? 'ON' : 'OFF'}`, pcfg.steps.dust);
+            setB('plc-step-sound', `4. Sound: ${pcfg.steps.sound ? 'ON' : 'OFF'}`, pcfg.steps.sound);
+            setB('plc-step-neighbors', `5. Neighbors (Paths/Cables): ${pcfg.steps.neighbors ? 'ON' : 'OFF'}`, pcfg.steps.neighbors);
+            this.setActiveGroup('.plc-type-btn', 'data-ptype', pcfg.selectedType);
+            LabRig.syncPlacementHud?.();
+        };
+        document.getElementById('plc-toggle-build')?.addEventListener('click', () => { pcfg.enabled = !pcfg.enabled; syncPlc(); });
+        document.getElementById('plc-toggle-compare')?.addEventListener('click', () => {
+            const next = !Object.values(pcfg.steps).some(Boolean);
+            Object.keys(pcfg.steps).forEach(k => { pcfg.steps[k] = next; });
+            syncPlc();
+        });
+        [
+            ['plc-step-ghost', 'ghost'],
+            ['plc-step-drop', 'drop'],
+            ['plc-step-dust', 'dust'],
+            ['plc-step-sound', 'sound'],
+            ['plc-step-neighbors', 'neighbors']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => { pcfg.steps[key] = !pcfg.steps[key]; syncPlc(); });
+        });
+        document.querySelectorAll('.plc-type-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                pcfg.selectedType = btn.getAttribute('data-ptype') || 'shack';
+                pcfg.enabled = true;
+                LabRig.rebuildPlacementGhost?.();
+                syncPlc();
+            });
+        });
+        document.getElementById('plc-btn-place')?.addEventListener('click', () => { LabRig.placeOutpostAhead?.(); });
+        document.getElementById('plc-btn-rot')?.addEventListener('click', () => { pcfg.rotation += Math.PI / 4; });
+        document.getElementById('plc-btn-undo')?.addEventListener('click', () => { LabRig.undoOutpostStructure?.(); });
+        document.getElementById('plc-btn-export')?.addEventListener('click', () => {
+            if (typeof ProceduralPlacementEngine !== 'undefined' && LabScene.outpostState) {
+                const json = ProceduralPlacementEngine.exportOutpostJson(LabScene.outpostState);
+                if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(json).catch(() => {});
+                LabRig.u5ShowCallout?.('📋 OUTPOST JSON EXPORTED!', 'rgba(161,98,7,0.94)');
+            }
+        });
+        syncPlc();
     },
 
     boot() {

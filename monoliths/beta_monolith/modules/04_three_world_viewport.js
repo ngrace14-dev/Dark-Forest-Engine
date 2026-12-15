@@ -308,6 +308,15 @@ const World3D = {
                 sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
             });
         }
+        if (typeof ProceduralPlacementEngine !== 'undefined') {
+            this._outpostState = ProceduralPlacementEngine.createOutpostState();
+        }
+        if (typeof PlacementVfx !== 'undefined') {
+            this._placementMgr = PlacementVfx.createPlacementEffectsManager(THREE, this.scene, {
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+            });
+            this._placementGhost = PlacementVfx.createGhostPreview(THREE, this.scene, GameState.buildType || 'shack', 2.35);
+        }
 
         const grid = new THREE.GridHelper(1600, 80, 0x22d3ee, 0x1a2232);
         grid.position.y = 0.012;
@@ -1767,6 +1776,36 @@ const World3D = {
                 GameState.speedFov = Math.max(GameState.speedFov || 60, 60 + ill.fovBoost);
             }
         }
+        if (this._placementMgr && this._outpostState && typeof ProceduralPlacementEngine !== 'undefined') {
+            const fx = GameState.fxSettings || {};
+            for (const st of this._outpostState.structures) {
+                if (st.dropAnim) {
+                    const step = ProceduralPlacementEngine.stepDropSpringAnimation(st.dropAnim, st.mesh.position.y, st.position.y, dt);
+                    st.mesh.position.y = step.y;
+                    st.mesh.scale.set(step.sxz, step.sy, step.sxz);
+                    if (step.impactJustFired) this.onOutpostImpact?.(st);
+                    if (step.done) { st.mesh.scale.set(1, 1, 1); st.dropAnim = null; }
+                }
+            }
+            this._placementMgr.step(dt, this._animTime || 0, this._outpostState.structures);
+            if (this._placementGhost && typeof PlacementVfx !== 'undefined') {
+                const gx = GameState.x + Math.sin(GameState.heading || 0) * 6.5;
+                const gz = GameState.z + Math.cos(GameState.heading || 0) * 6.5;
+                const gy = this.sampleGroundHeight ? this.sampleGroundHeight(gx, gz) : 0;
+                const def = ProceduralPlacementEngine.getStructureDef(GameState.buildType || 'shack');
+                const chk = ProceduralPlacementEngine.validatePlacement({ x: gx, z: gz }, def.radius, {
+                    placedStructures: this._outpostState.structures,
+                    isBlockedFn: (wx, wz) => this.isPointInSettlementPlaza(wx, wz) || (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz))
+                });
+                PlacementVfx.updateGhostPreview(THREE, this._placementGhost, {
+                    visible: Boolean(GameState.buildMode && fx.placeGhost !== false),
+                    pos: { x: gx, y: gy, z: gz },
+                    rotation: GameState.buildRot || 0,
+                    elapsed: this._animTime || 0,
+                    valid: chk.valid
+                });
+            }
+        }
         if (typeof CameraRig3D !== 'undefined') {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
@@ -1804,6 +1843,80 @@ const World3D = {
             this.camera.position.y += (Math.random() - 0.5) * this._shakeIntensity;
         }
         this.renderer.render(this.scene, this.camera);
+    },
+
+    onOutpostImpact(rec) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+        if (!rec) return;
+        if (fx.placeDrop !== false && fx.shakeEnabled !== false) this._shakeIntensity = Math.max(this._shakeIntensity || 0, Math.min(0.45, 0.16 + rec.def.radius * 0.04));
+        if (fx.placeDust !== false) this._placementMgr?.spawnDustRing(rec.position, rec.def.radius);
+        if (fx.placeSound !== false && typeof BetaSFX !== 'undefined') BetaSFX.playPlacementThunk?.(rec.def.radius / 2.2);
+        if (fx.placeNeighbors !== false && this._outpostState) {
+            rec.lifeActive = true;
+            const nearby = this._outpostState.structures
+                .filter(s => s.id !== rec.id)
+                .map(s => ({ s, d: Math.hypot(s.position.x - rec.position.x, s.position.z - rec.position.z) }))
+                .filter(x => x.d < 15.0)
+                .sort((a, b) => a.d - b.d)
+                .slice(0, 2);
+            nearby.forEach(({ s }) => {
+                const kind = (rec.type === 'windmill' || s.type === 'windmill' || rec.type === 'watchtower') ? 'cable' : 'fence';
+                const lnk = this._placementMgr?.spawnNeighborLink(rec, s, kind, false);
+                if (lnk) this._outpostState.links.push({ fromId: rec.id, toId: s.id, kind });
+            });
+        }
+    },
+
+    placeOutpostStructure() {
+        if (typeof ProceduralPlacementEngine === 'undefined' || typeof PlacementVfx === 'undefined' || !this._outpostState) return { ok: false, reason: 'Placement kernel unavailable' };
+        const gate = typeof SkillEngine !== 'undefined' ? SkillEngine.checkBaseBuildingUnlock() : { unlocked: Boolean(GameState.baseBuildingUnlocked), reason: 'LOCKED' };
+        if (!gate.unlocked) return { ok: false, reason: gate.reason };
+        const fx = GameState.fxSettings || {};
+        const px = GameState.x + Math.sin(GameState.heading || 0) * 6.5;
+        const pz = GameState.z + Math.cos(GameState.heading || 0) * 6.5;
+        const py = this.sampleGroundHeight ? this.sampleGroundHeight(px, pz) : 0;
+        const def = ProceduralPlacementEngine.getStructureDef(GameState.buildType || 'shack');
+        const chk = ProceduralPlacementEngine.validatePlacement({ x: px, z: pz }, def.radius, {
+            placedStructures: this._outpostState.structures,
+            isBlockedFn: (wx, wz) => this.isPointInSettlementPlaza(wx, wz) || (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz))
+        });
+        if (!chk.valid) return { ok: false, reason: chk.reason };
+        const built = PlacementVfx.buildKenshiStructureMesh(THREE, def.id, { isGhost: false });
+        const useDrop = fx.placeDrop !== false;
+        built.group.position.set(px, useDrop ? py + 4.2 : py, pz);
+        built.group.rotation.y = GameState.buildRot || 0;
+        if (useDrop) built.group.scale.set(0.92, 1.14, 0.92);
+        this.scene.add(built.group);
+        const rec = {
+            id: `b_${this._outpostState.nextId++}`,
+            type: def.id, def, mesh: built.group,
+            position: new THREE.Vector3(px, py, pz),
+            rotation: GameState.buildRot || 0,
+            smokePoints: built.smokePoints, turbine: built.turbine, turbineSpeed: 0,
+            glowMats: built.glowMats, lifeActive: fx.placeNeighbors !== false,
+            smokeTimer: 0.3,
+            dropAnim: useDrop ? { phase: 'falling', vy: -6.5, springTime: 0, impactFired: false } : null
+        };
+        this._outpostState.structures.push(rec);
+        if (!useDrop) this.onOutpostImpact(rec);
+        return { ok: true, rec, def };
+    },
+
+    undoOutpostStructure() {
+        if (!this._outpostState || !this._outpostState.structures.length) return false;
+        const last = this._outpostState.structures.pop();
+        this.scene?.remove(last.mesh);
+        this._placementMgr?.removeLinksForId(last.id);
+        this._outpostState.links = this._outpostState.links.filter(l => l.fromId !== last.id && l.toId !== last.id);
+        return true;
+    },
+
+    rebuildPlacementGhost() {
+        if (this._placementGhost?.root) this.scene?.remove(this._placementGhost.root);
+        if (typeof PlacementVfx !== 'undefined' && typeof ProceduralPlacementEngine !== 'undefined') {
+            const def = ProceduralPlacementEngine.getStructureDef(GameState.buildType || 'shack');
+            this._placementGhost = PlacementVfx.createGhostPreview(THREE, this.scene, def.id, def.radius);
+        }
     },
 
     customBindings: {},

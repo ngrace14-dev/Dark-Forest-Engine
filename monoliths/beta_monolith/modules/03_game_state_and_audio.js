@@ -10,6 +10,7 @@ const GameState = {
     coyoteTimer: 0, wallTilt: 0, speedFov: 60, jumpQueued: false,
     jumpHeld: false, jumpReleased: false, jumpScaleX: 1, jumpScaleY: 1,
     speedBuffMult: 1.0, speedBuffTimer: 0, wagonsPassed: 0,
+    baseBuildingUnlocked: false, buildMode: false, buildType: 'shack', buildRot: 0,
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     focusActive: false,
     sensoryVoid: false,
@@ -69,7 +70,12 @@ const GameState = {
         speedLinesEnabled: true,
         speedCamLagEnabled: true,
         speedWagonWhooshEnabled: true,
-        speedWindAudioEnabled: true
+        speedWindAudioEnabled: true,
+        placeGhost: true,
+        placeDrop: true,
+        placeDust: true,
+        placeSound: true,
+        placeNeighbors: true
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -227,6 +233,23 @@ const BetaSFX = {
             this.tone(220, 0.32, 'triangle', 0.08);
             this.later(() => this.tone(110, 0.28, 'triangle', 0.05), 80);
         }
+    },
+    playPlacementThunk(weight = 1.0) {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(weight > 1.2 ? 98 : 130, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.24);
+        g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.3);
+        const cOsc = this.ctx.createOscillator(), cg = this.ctx.createGain();
+        cOsc.type = 'sawtooth';
+        cOsc.frequency.setValueAtTime(140, now + 0.11); cOsc.frequency.exponentialRampToValueAtTime(86, now + 0.32);
+        cg.gain.setValueAtTime(0.001, now + 0.11); cg.gain.linearRampToValueAtTime(0.08, now + 0.15); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        cOsc.connect(cg).connect(this.ctx.destination); cOsc.start(now + 0.11); cOsc.stop(now + 0.35);
     }
 };
 

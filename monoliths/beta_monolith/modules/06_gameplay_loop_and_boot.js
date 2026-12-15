@@ -156,6 +156,12 @@ function handleBetaStrike() {
 }
 
 function handleBetaInteract() {
+    if (GameState.buildMode && typeof World3D !== 'undefined' && World3D.placeOutpostStructure) {
+        const res = World3D.placeOutpostStructure();
+        if (res?.ok) BetaUI.toast(`🏗️ Built ${res.def.name}!`);
+        else BetaUI.toast(res?.reason || 'Cannot build here.');
+        return;
+    }
     const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
     if (WorldNodesSystem.carriedActorId && nearNode?.kind === 'CAGE') {
         const lockRes = WorldNodesSystem.lockCarriedInCage(nearNode.data.id);
@@ -222,6 +228,11 @@ function bindBetaInputs() {
             })
             .bindAction('Space', () => { GameState.jumpQueued = true; GameState.jumpHeld = true; })
             .bindAction('KeyR', () => {
+                if (GameState.buildMode) {
+                    GameState.buildRot = (GameState.buildRot || 0) + Math.PI / 4;
+                    BetaUI.toast(`↻ Rotated Blueprint (${Math.round(((GameState.buildRot * 180) / Math.PI) % 360)}°)`);
+                    return;
+                }
                 const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
             })

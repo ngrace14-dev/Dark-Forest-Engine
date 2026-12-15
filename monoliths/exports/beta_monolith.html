@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: b7cf7d85c77df8bd
+STATE_SIGNATURE: fa738cbd87d7914d
 MODULES:
   - 00_three_offline_bundle.js   | L0246..L80955 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80957..L93698 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93700..L103607 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L103609..L114553 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L114555..L117226 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L117228..L117453 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L117455..L117669 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L117671..L117955 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L117957..L118385 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L118387..L118634 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L118636..L118889 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L118891..L119369 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L119371..L119746 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L119748..L119905 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L119907..L121781 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L121783..L123098 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L123100..L123698 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93700..L103954 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L103956..L114900 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L114902..L117761 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L117763..L117988 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L117990..L118215 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L118217..L118524 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L118526..L118954 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L118956..L119203 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L119205..L119458 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L119460..L119938 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L119940..L120315 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L120317..L120474 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L120476..L122463 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L122465..L123852 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L123854..L124463 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -99270,6 +99270,352 @@ const GatheringAndHitboxVfx = {
     createRuneCargoWagonMesh,
     createTransientFxManager
 };
+// -- placement_vfx.js --
+// ============================================================================
+// Dark Forest Engine - Kenshi-Inspired Procedural Outpost & 5-Step Placement VFX
+// File: src/render_core/placement_vfx.js
+// ============================================================================
+
+const _PLACE_TEX_CACHE = new Map();
+const _PLACE_MAT_CACHE = new Map();
+
+function getPlacementSharedMaterials(THREE) {
+    if (!THREE) return null;
+    if (_PLACE_MAT_CACHE.has(THREE)) return _PLACE_MAT_CACHE.get(THREE);
+
+    const mkTex = (type) => {
+        if (_PLACE_TEX_CACHE.has(type)) return _PLACE_TEX_CACHE.get(type);
+        if (typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext?.('2d');
+        if (!ctx || typeof ctx.fillRect !== 'function') return null;
+        if (type === 'rust') {
+            ctx.fillStyle = '#73422b'; ctx.fillRect(0, 0, 128, 128);
+            for (let x = 0; x < 128; x += 8) {
+                ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x, 0, 3, 128);
+                ctx.fillStyle = 'rgba(255,190,130,0.08)'; ctx.fillRect(x + 3, 0, 2, 128);
+            }
+        } else {
+            ctx.fillStyle = '#a68a6a'; ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = 'rgba(55,42,30,0.22)';
+            for (let y = 16; y < 128; y += 32) ctx.fillRect(0, y, 128, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        _PLACE_TEX_CACHE.set(type, tex);
+        return tex;
+    };
+
+    const rustTex = mkTex('rust');
+    const adobeTex = mkTex('adobe');
+    const mats = {
+        adobe: new THREE.MeshStandardMaterial({ map: adobeTex, color: 0xc9b08e, roughness: 0.92, metalness: 0.05 }),
+        concrete: new THREE.MeshStandardMaterial({ map: adobeTex, color: 0x8f8375, roughness: 0.88, metalness: 0.1 }),
+        rust: new THREE.MeshStandardMaterial({ map: rustTex, color: 0x9e5334, roughness: 0.78, metalness: 0.45 }),
+        darkIron: new THREE.MeshStandardMaterial({ color: 0x3b332c, roughness: 0.65, metalness: 0.7 }),
+        tarp: new THREE.MeshStandardMaterial({ color: 0xa86b3a, roughness: 0.9, metalness: 0.0 }),
+        wood: new THREE.MeshStandardMaterial({ color: 0x5c4129, roughness: 0.9, metalness: 0.05 }),
+        glowAmber: new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0xff8c1a, emissiveIntensity: 0.25, roughness: 0.4 }),
+        molten: new THREE.MeshStandardMaterial({ color: 0xff5511, emissive: 0xff3b00, emissiveIntensity: 0.35, roughness: 0.3 }),
+        ghostValid: new THREE.MeshStandardMaterial({ color: 0x5be37d, emissive: 0x1d7a36, emissiveIntensity: 0.45, transparent: true, opacity: 0.52, roughness: 0.4, depthWrite: false }),
+        ghostInvalid: new THREE.MeshStandardMaterial({ color: 0xf25244, emissive: 0x8c1912, emissiveIntensity: 0.5, transparent: true, opacity: 0.52, roughness: 0.4, depthWrite: false })
+    };
+    _PLACE_MAT_CACHE.set(THREE, mats);
+    return mats;
+}
+
+function buildKenshiStructureMesh(THREE, type = 'shack', opts = {}) {
+    if (!THREE) return null;
+    const isGhost = Boolean(opts.isGhost);
+    const mats = getPlacementSharedMaterials(THREE);
+    const group = new THREE.Group();
+    const smokePoints = [];
+    const glowMats = [];
+    let turbine = null;
+
+    const addPart = (geo, mat, pos, rot = [0, 0, 0], cast = !isGhost) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(pos[0], pos[1], pos[2]);
+        m.rotation.set(rot[0], rot[1], rot[2]);
+        m.castShadow = cast;
+        m.receiveShadow = !isGhost;
+        group.add(m);
+        return m;
+    };
+
+    const localGlow = isGhost ? mats.ghostValid : mats.glowAmber.clone();
+    const localMolten = isGhost ? mats.ghostValid : mats.molten.clone();
+    if (!isGhost) glowMats.push(localGlow);
+
+    if (type === 'shack') {
+        addPart(new THREE.BoxGeometry(3.4, 0.35, 2.8), mats.concrete, [0, 0.175, 0]);
+        addPart(new THREE.BoxGeometry(3.1, 1.9, 2.5), mats.adobe, [0, 1.25, 0]);
+        addPart(new THREE.BoxGeometry(3.6, 0.18, 3.0), mats.rust, [0, 2.32, 0], [0.14, 0, 0]);
+        addPart(new THREE.BoxGeometry(0.85, 1.45, 0.14), mats.darkIron, [0, 1.05, 1.25]);
+        addPart(new THREE.BoxGeometry(1.7, 0.06, 0.95), mats.tarp, [0, 1.85, 1.65], [0.28, 0, 0]);
+        addPart(new THREE.BoxGeometry(0.65, 0.32, 0.08), localGlow, [0.95, 1.45, 1.25], [0, 0, 0], false);
+        addPart(new THREE.CylinderGeometry(0.16, 0.2, 1.5, 8), mats.darkIron, [1.05, 2.75, -0.75]);
+        smokePoints.push(new THREE.Vector3(1.05, 3.55, -0.75));
+    } else if (type === 'stormhouse') {
+        addPart(new THREE.CylinderGeometry(2.85, 3.25, 0.45, 8), mats.concrete, [0, 0.225, 0], [0, Math.PI / 8, 0]);
+        addPart(new THREE.CylinderGeometry(2.55, 2.95, 2.45, 8), mats.adobe, [0, 1.65, 0], [0, Math.PI / 8, 0]);
+        addPart(new THREE.CylinderGeometry(2.65, 2.65, 0.35, 8), mats.concrete, [0, 2.95, 0], [0, Math.PI / 8, 0]);
+        addPart(new THREE.BoxGeometry(2.2, 0.14, 2.2), mats.rust, [0, 3.12, 0]);
+        addPart(new THREE.BoxGeometry(1.5, 1.8, 0.9), mats.concrete, [0, 1.15, 2.45]);
+        addPart(new THREE.BoxGeometry(0.95, 1.5, 0.16), mats.darkIron, [0, 1.05, 2.88]);
+        addPart(new THREE.BoxGeometry(1.2, 0.24, 0.1), localGlow, [0, 2.2, 2.55], [0, 0, 0], false);
+        addPart(new THREE.CylinderGeometry(0.18, 0.22, 1.1, 8), mats.darkIron, [1.1, 3.45, -0.8]);
+        smokePoints.push(new THREE.Vector3(1.1, 4.05, -0.8));
+    } else if (type === 'watchtower') {
+        addPart(new THREE.CylinderGeometry(1.9, 2.25, 0.55, 8), mats.concrete, [0, 0.275, 0]);
+        addPart(new THREE.CylinderGeometry(1.35, 1.85, 5.2, 8), mats.adobe, [0, 3.1, 0]);
+        addPart(new THREE.CylinderGeometry(2.15, 1.55, 0.6, 8), mats.concrete, [0, 5.8, 0]);
+        addPart(new THREE.CylinderGeometry(1.35, 1.35, 1.4, 8), mats.rust, [0, 6.8, 0]);
+        addPart(new THREE.ConeGeometry(1.65, 0.65, 8), mats.darkIron, [0, 7.82, 0]);
+        addPart(new THREE.CylinderGeometry(1.39, 1.39, 0.28, 8), localGlow, [0, 6.95, 0], [0, 0, 0], false);
+        addPart(new THREE.SphereGeometry(0.16, 8, 8), localGlow, [0.5, 9.0, -0.3], [0, 0, 0], false);
+    } else if (type === 'windmill') {
+        addPart(new THREE.CylinderGeometry(1.5, 1.7, 0.4, 6), mats.concrete, [0, 0.2, 0]);
+        for (const [lx, lz] of [[-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65], [0.65, 0.65]]) {
+            addPart(new THREE.CylinderGeometry(0.08, 0.13, 6.4, 6), mats.rust, [lx * 0.7, 3.4, lz * 0.7], [lz * 0.09, 0, -lx * 0.09]);
+        }
+        addPart(new THREE.BoxGeometry(0.9, 0.85, 1.7), mats.rust, [0, 6.75, 0]);
+        addPart(new THREE.BoxGeometry(0.28, 0.28, 0.28), localGlow, [0, 0.9, 0.95], [0, 0, 0], false);
+        turbine = new THREE.Group();
+        turbine.position.set(0, 6.75, 0.98);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.45, 8), mats.darkIron);
+        hub.rotation.x = Math.PI / 2;
+        turbine.add(hub);
+        for (let i = 0; i < 3; i++) {
+            const bp = new THREE.Group();
+            bp.rotation.z = (i * Math.PI * 2) / 3;
+            const bl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.7, 0.07), mats.adobe);
+            bl.position.y = 1.45; bl.rotation.y = 0.22; bl.castShadow = !isGhost;
+            bp.add(bl); turbine.add(bp);
+        }
+        group.add(turbine);
+    } else if (type === 'post') {
+        addPart(new THREE.CylinderGeometry(1.1, 1.35, 1.1, 6), mats.concrete, [0, 0.55, 0]);
+        addPart(new THREE.BoxGeometry(1.4, 0.95, 0.14), mats.rust, [0, 1.1, 0.85], [-0.15, 0, 0]);
+        addPart(new THREE.CylinderGeometry(0.18, 0.24, 3.6, 6), mats.darkIron, [0, 2.2, 0]);
+        addPart(new THREE.BoxGeometry(0.38, 0.28, 0.32), localGlow, [0, 3.9, 0.18], [0.25, 0, 0], false);
+    } else {
+        addPart(new THREE.BoxGeometry(3.0, 0.4, 2.6), mats.concrete, [0, 0.2, 0]);
+        addPart(new THREE.CylinderGeometry(1.05, 1.35, 2.2, 8), mats.darkIron, [0, 1.45, -0.1]);
+        addPart(new THREE.CylinderGeometry(0.24, 0.3, 2.5, 8), mats.rust, [-0.55, 3.3, -0.35]);
+        addPart(new THREE.CylinderGeometry(0.2, 0.26, 2.0, 8), mats.rust, [0.58, 3.0, -0.35]);
+        smokePoints.push(new THREE.Vector3(-0.55, 4.6, -0.35), new THREE.Vector3(0.58, 4.05, -0.35));
+        addPart(new THREE.BoxGeometry(0.95, 0.85, 0.35), localMolten, [0, 0.85, 1.1], [0, 0, 0], false);
+        if (!isGhost) glowMats.push(localMolten);
+    }
+
+    if (isGhost) {
+        group.traverse((ch) => {
+            if (ch.isMesh) { ch.material = mats.ghostValid; ch.castShadow = false; ch.receiveShadow = false; }
+        });
+    }
+    return { group, smokePoints, turbine, glowMats };
+}
+
+function createGhostPreview(THREE, scene, type = 'shack', radius = 2.35) {
+    if (!THREE || !scene) return null;
+    const root = new THREE.Group();
+    const built = buildKenshiStructureMesh(THREE, type, { isGhost: true });
+    root.add(built.group);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x5be37d, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(Math.max(0.2, radius - 0.16), radius, 36), ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(Math.max(0.2, radius - 0.16), 36), new THREE.MeshBasicMaterial({ color: 0x5be37d, transparent: true, opacity: 0.16, side: THREE.DoubleSide }));
+    disc.rotation.x = -Math.PI / 2; disc.position.y = 0.06;
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.7, 4), ringMat);
+    arrow.rotation.x = Math.PI / 2; arrow.position.set(0, 0.18, radius + 0.55);
+    root.add(ring, disc, arrow);
+    root.visible = false;
+    scene.add(root);
+    return { root, model: built.group, ring, disc, arrow, type };
+}
+
+function updateGhostPreview(THREE, ghost, opts = {}) {
+    if (!ghost) return;
+    ghost.root.visible = Boolean(opts.visible);
+    if (!ghost.root.visible) return;
+    if (opts.pos) ghost.root.position.set(opts.pos.x || 0, opts.pos.y || 0, opts.pos.z || 0);
+    if (typeof opts.rotation === 'number') ghost.root.rotation.y = opts.rotation;
+    if (typeof opts.elapsed === 'number' && ghost.ring) ghost.ring.rotation.z = opts.elapsed * 0.4;
+    const mats = getPlacementSharedMaterials(THREE);
+    const valid = opts.valid !== false;
+    const targetMat = valid ? mats.ghostValid : mats.ghostInvalid;
+    const hex = valid ? 0x5be37d : 0xf25244;
+    ghost.model.traverse((ch) => { if (ch.isMesh) ch.material = targetMat; });
+    ghost.ring.material.color.setHex(hex);
+    ghost.disc.material.color.setHex(hex);
+    ghost.arrow.material.color.setHex(hex);
+}
+
+function createPlacementEffectsManager(THREE, scene, opts = {}) {
+    if (!THREE || !scene) return null;
+    const mats = getPlacementSharedMaterials(THREE);
+    const dustParticles = [];
+    const smokeParticles = [];
+    const neighborLinks = [];
+    const scrubBushes = opts.scrubBushes || [];
+    const sampleHeight = opts.sampleHeight || (() => 0);
+
+    return {
+        dustParticles, smokeParticles, neighborLinks,
+        spawnDustRing(center, radius = 2.2) {
+            const count = Math.floor(14 + radius * 4);
+            const geo = new THREE.DodecahedronGeometry(0.38, 0);
+            for (let i = 0; i < count; i++) {
+                const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+                const mat = new THREE.MeshStandardMaterial({ color: 0xd9b88c, roughness: 1.0, transparent: true, opacity: 0.78, flatShading: true });
+                const puff = new THREE.Mesh(geo, mat);
+                const r = radius * (0.72 + Math.random() * 0.25);
+                puff.position.set(center.x + Math.cos(ang) * r, (center.y || 0) + 0.25, center.z + Math.sin(ang) * r);
+                puff.scale.setScalar(0.55 + Math.random() * 0.5);
+                scene.add(puff);
+                const spd = 2.6 + Math.random() * 2.4;
+                dustParticles.push({ mesh: puff, vel: new THREE.Vector3(Math.cos(ang) * spd, 1.3 + Math.random() * 1.4, Math.sin(ang) * spd), life: 0, maxLife: 0.65 + Math.random() * 0.45, scaleRate: 1.6 + Math.random() * 1.2 });
+            }
+            for (const b of scrubBushes) {
+                const dx = b.x - center.x, dz = b.z - center.z, d = Math.hypot(dx, dz);
+                if (d > 0.1 && d < radius + 4.8) {
+                    const str = (1 - d / (radius + 4.8)) * 1.45;
+                    b.velX += (dz / d) * str * 9.5;
+                    b.velZ -= (dx / d) * str * 9.5;
+                }
+            }
+        },
+        spawnNeighborLink(fromStruct, toStruct, kind = 'fence', instant = false) {
+            const grp = new THREE.Group();
+            const pA = fromStruct.position, pB = toStruct.position;
+            if (kind === 'cable') {
+                const p1 = new THREE.Vector3(pA.x, (pA.y || 0) + (fromStruct.type === 'windmill' ? 4.8 : 2.6), pA.z);
+                const p2 = new THREE.Vector3(pB.x, (pB.y || 0) + (toStruct.type === 'windmill' ? 4.8 : 2.6), pB.z);
+                const mid = p1.clone().lerp(p2, 0.5); mid.y -= 0.95;
+                const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+                const cable = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.045, 5, false), mats.darkIron);
+                cable.castShadow = true; cable.userData.threshold = 0.25;
+                if (!instant) cable.scale.setScalar(0.01);
+                grp.add(cable);
+            } else if (kind === 'road') {
+                const steps = Math.max(3, Math.floor(Math.hypot(pB.x - pA.x, pB.z - pA.z) / 1.1));
+                const sMat = new THREE.MeshStandardMaterial({ color: 0x7d5d3b, roughness: 0.98 });
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const px = pA.x + (pB.x - pA.x) * t + Math.sin(t * Math.PI) * 0.35;
+                    const pz = pA.z + (pB.z - pA.z) * t;
+                    const py = sampleHeight(px, pz) + 0.04;
+                    const slab = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.06, 7), sMat);
+                    slab.position.set(px, py, pz); slab.receiveShadow = true; slab.userData.threshold = t;
+                    if (!instant) slab.scale.setScalar(0.01);
+                    grp.add(slab);
+                }
+            } else {
+                const dx = pB.x - pA.x, dz = pB.z - pA.z, totalD = Math.hypot(dx, dz) || 1;
+                const nx = dx / totalD, nz = dz / totalD;
+                const sD = (fromStruct.def?.radius || 2) + 0.35, eD = totalD - (toStruct.def?.radius || 2) - 0.35;
+                if (eD > sD + 0.6) {
+                    const span = eD - sD, cnt = Math.max(2, Math.floor(span / 1.8) + 1);
+                    for (let i = 0; i < cnt; i++) {
+                        const t = i / (cnt - 1), d = sD + span * t;
+                        const px = pA.x + nx * d, pz = pA.z + nz * d, py = sampleHeight(px, pz);
+                        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.05, 5), mats.darkIron);
+                        post.position.set(px, py + 0.5, pz); post.castShadow = true; post.userData.threshold = t * 0.85;
+                        if (!instant) post.scale.setScalar(0.01);
+                        grp.add(post);
+                    }
+                }
+            }
+            scene.add(grp);
+            const link = { group: grp, fromId: fromStruct.id, toId: toStruct.id, growProgress: instant ? 1 : 0 };
+            neighborLinks.push(link);
+            return link;
+        },
+        spawnSmokePuff(worldPos, isEmber = false) {
+            const geo = isEmber ? new THREE.BoxGeometry(0.09, 0.09, 0.09) : new THREE.DodecahedronGeometry(0.24, 0);
+            const mat = isEmber
+                ? new THREE.MeshBasicMaterial({ color: 0xff942e, transparent: true, opacity: 0.95 })
+                : new THREE.MeshStandardMaterial({ color: 0xbdb1a0, roughness: 1, transparent: true, opacity: 0.48, flatShading: true });
+            const p = new THREE.Mesh(geo, mat);
+            p.position.set(worldPos.x || 0, worldPos.y || 0, worldPos.z || 0);
+            scene.add(p);
+            smokeParticles.push({
+                mesh: p,
+                vel: new THREE.Vector3(0.42 + (Math.random() - 0.5) * 0.3, isEmber ? 1.8 + Math.random() : 1.0 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3),
+                life: 0, maxLife: isEmber ? 0.95 : 2.1, isEmber
+            });
+        },
+        removeLinksForId(id) {
+            for (let i = neighborLinks.length - 1; i >= 0; i--) {
+                if (neighborLinks[i].fromId === id || neighborLinks[i].toId === id) {
+                    scene.remove(neighborLinks[i].group);
+                    neighborLinks.splice(i, 1);
+                }
+            }
+        },
+        step(dt, elapsed = 0, structures = []) {
+            for (const st of structures) {
+                if (st.lifeActive && st.turbine) {
+                    st.turbineSpeed = (st.turbineSpeed || 0) + (2.2 - (st.turbineSpeed || 0)) * Math.min(1, dt * 1.4);
+                    st.turbine.rotation.z -= st.turbineSpeed * dt;
+                }
+                if (st.lifeActive && st.smokePoints?.length) {
+                    st.smokeTimer = (st.smokeTimer || 0) - dt;
+                    if (st.smokeTimer <= 0) {
+                        st.smokeTimer = st.def?.hasEmbers ? 0.25 : 0.45;
+                        for (const lp of st.smokePoints) {
+                            const wp = lp.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), st.rotation || 0).add(st.position);
+                            this.spawnSmokePuff(wp, false);
+                            if (st.def?.hasEmbers && Math.random() > 0.4) this.spawnSmokePuff(wp, true);
+                        }
+                    }
+                }
+            }
+            for (let i = dustParticles.length - 1; i >= 0; i--) {
+                const p = dustParticles[i]; p.life += dt; const r = p.life / p.maxLife;
+                if (r >= 1) { scene.remove(p.mesh); dustParticles.splice(i, 1); continue; }
+                p.mesh.position.addScaledVector(p.vel, dt);
+                p.vel.multiplyScalar(Math.pow(0.08, dt));
+                p.mesh.scale.addScalar(p.scaleRate * dt);
+                p.mesh.material.opacity = 0.78 * (1 - r);
+            }
+            for (const link of neighborLinks) {
+                if (link.growProgress < 1) {
+                    link.growProgress = Math.min(1, link.growProgress + dt * 1.75);
+                    link.group.children.forEach((ch) => {
+                        const t = Math.max(0, Math.min(1, (link.growProgress - (ch.userData.threshold || 0)) / 0.25));
+                        ch.scale.setScalar(t === 0 ? 0.001 : 1 - Math.pow(1 - t, 3));
+                    });
+                }
+            }
+            for (let i = smokeParticles.length - 1; i >= 0; i--) {
+                const p = smokeParticles[i]; p.life += dt; const r = p.life / p.maxLife;
+                if (r >= 1) { scene.remove(p.mesh); smokeParticles.splice(i, 1); continue; }
+                p.mesh.position.addScaledVector(p.vel, dt);
+                if (!p.isEmber) { p.mesh.scale.addScalar(dt * 0.65); p.mesh.material.opacity = 0.45 * (1 - r); }
+                else p.mesh.material.opacity = 0.95 * (1 - r);
+            }
+            for (const b of scrubBushes) {
+                b.velX += (-b.bendX * 28 - b.velX * 5.5) * dt;
+                b.velZ += (-b.bendZ * 28 - b.velZ * 5.5) * dt;
+                b.bendX += b.velX * dt; b.bendZ += b.velZ * dt;
+                const br = Math.sin(elapsed * 1.6 + b.x * 0.4) * 0.04;
+                b.mesh.rotation.x = Math.max(-0.85, Math.min(0.85, b.bendX + br));
+                b.mesh.rotation.z = Math.max(-0.85, Math.min(0.85, b.bendZ));
+            }
+        }
+    };
+}
+
+const PlacementVfx = {
+    getPlacementSharedMaterials,
+    buildKenshiStructureMesh,
+    createGhostPreview,
+    updateGhostPreview,
+    createPlacementEffectsManager
+};
 // -- kinematics/solver.js --
 // ============================================================================
 // Dark Forest Engine - Modular Procedural Kinematics: 2-Bone IK & Foot Solver
@@ -103575,7 +103921,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -103595,6 +103941,7 @@ const { CombatVfxEngine, SWIPE_PALETTE_DEFS } = DarkForestRenderCore;
 const { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } = DarkForestRenderCore;
 const { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } = DarkForestRenderCore;
 const { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } = DarkForestRenderCore;
+const { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager } = DarkForestRenderCore;
 const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
@@ -103603,7 +103950,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===
 globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = {
@@ -117219,10 +117566,198 @@ return { SPEED_ILLUSION_DEFAULTS, computeActorSpeedProfile, computeSpeedIllusion
 })();
 const { SPEED_ILLUSION_DEFAULTS } = _spMod;
 const SpeedSenseEngine = _spMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+const _plMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - Procedural Outpost Placement & Career-End Building Kernel
+// Pure-JS, Zero-DOM, Zero-Three.js Headless Module
+// File: src/systems/procedural_placement.js
+// ============================================================================
+
+const PLACEMENT_STEPS_DEFAULT = Object.freeze({
+    ghost: true,
+    drop: true,
+    dust: true,
+    sound: true,
+    neighbors: true
+});
+
+const PLACEMENT_STRUCTURE_DEFS = Object.freeze([
+    {
+        id: 'shack', name: 'Ironbark Outpost Shack', shortName: 'Small Shack', key: '1',
+        radius: 2.35, power: -5, tallyCost: 20, fuelCost: 0,
+        hasChimney: true, hasTurbine: false, hasEmbers: false, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 1.9 }
+    },
+    {
+        id: 'stormhouse', name: 'Basalt Storm House', shortName: 'Storm House', key: '2',
+        radius: 3.3, power: -10, tallyCost: 35, fuelCost: 1,
+        hasChimney: true, hasTurbine: false, hasEmbers: false, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 2.7 }
+    },
+    {
+        id: 'watchtower', name: 'Runic Watchtower', shortName: 'Watchtower', key: '3',
+        radius: 2.4, power: -10, tallyCost: 30, fuelCost: 1,
+        hasChimney: false, hasTurbine: false, hasEmbers: false, hasBeacon: true,
+        doorOffset: { x: 0, y: 0, z: 1.8 }
+    },
+    {
+        id: 'windmill', name: 'Aether Wind Generator', shortName: 'Wind Gen', key: '4',
+        radius: 2.0, power: 35, tallyCost: 25, fuelCost: 0,
+        hasChimney: false, hasTurbine: true, hasEmbers: false, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 1.4 }
+    },
+    {
+        id: 'post', name: 'OCP Palisade Post', shortName: 'Scrap Post', key: '5',
+        radius: 1.55, power: -2, tallyCost: 15, fuelCost: 0,
+        hasChimney: false, hasTurbine: false, hasEmbers: false, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 1.1 }
+    },
+    {
+        id: 'smelter', name: 'Iron-Retort Smelter', shortName: 'Ore Smelter', key: '6',
+        radius: 2.15, power: -15, tallyCost: 30, fuelCost: 1,
+        hasChimney: true, hasTurbine: false, hasEmbers: true, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 1.7 }
+    }
+]);
+
+function getPlacementStructureDef(typeId) {
+    return PLACEMENT_STRUCTURE_DEFS.find(d => d.id === typeId) || PLACEMENT_STRUCTURE_DEFS[0];
+}
+
+function evaluateCareerBaseBuildGate(skills = [], state = {}) {
+    const jobSkills = (Array.isArray(skills) ? skills : []).filter(s => s && s.group === 'JOB');
+    let best = null;
+    for (const sk of jobSkills) {
+        if (!best || (sk.points || 0) > (best.points || 0)) best = sk;
+    }
+    const maxPts = best?.points || 0;
+    const careerComplete = maxPts >= 150 || (best?.tier >= 6 && maxPts >= 120);
+    const unlocked = Boolean(state?.baseBuildingUnlocked) || careerComplete;
+    return {
+        unlocked,
+        careerComplete,
+        highestCareer: best ? best.name : 'None',
+        highestPoints: maxPts,
+        requiredPoints: 150,
+        reason: unlocked
+            ? (careerComplete ? `UNLOCKED (${best.name} ${Math.floor(maxPts)}/150)` : 'UNLOCKED (SANDBOX)')
+            : `LOCKED — Reach True Master (150/200) in any Career Path (Best: ${Math.floor(maxPts)}/150)`
+    };
+}
+
+function validatePlacement(pos, radius = 2.0, ctx = {}) {
+    const px = pos?.x || 0;
+    const pz = pos?.z || 0;
+    if (ctx.outpostCenter && ctx.maxOutpostRadius) {
+        if (Math.hypot(px - ctx.outpostCenter.x, pz - ctx.outpostCenter.z) > ctx.maxOutpostRadius) {
+            return { valid: false, reason: 'OUT OF OUTPOST BOUNDS' };
+        }
+    }
+    if (typeof ctx.isBlockedFn === 'function' && ctx.isBlockedFn(px, pz, radius)) {
+        return { valid: false, reason: 'BLOCKING ROAD OR SETTLEMENT' };
+    }
+    if (Array.isArray(ctx.obstacles)) {
+        for (const ob of ctx.obstacles) {
+            if (Math.hypot(px - (ob.x || 0), pz - (ob.z || 0)) < radius + (ob.radius || 1.5)) {
+                return { valid: false, reason: 'TERRAIN OBSTRUCTED' };
+            }
+        }
+    }
+    if (Array.isArray(ctx.placedStructures)) {
+        for (const st of ctx.placedStructures) {
+            const sr = st.def?.radius ?? st.radius ?? 2.0;
+            const sx = st.position?.x ?? st.x ?? 0;
+            const sz = st.position?.z ?? st.z ?? 0;
+            if (Math.hypot(px - sx, pz - sz) < radius + sr + 0.35) {
+                return { valid: false, reason: 'TOO CLOSE TO STRUCTURE' };
+            }
+        }
+    }
+    return { valid: true, reason: 'CLEAR TO BUILD' };
+}
+
+function createOutpostState() {
+    return {
+        structures: [],
+        links: [],
+        nextId: 1
+    };
+}
+
+function getOutpostTelemetry(outpost) {
+    const structs = outpost?.structures || [];
+    const netPower = structs.reduce((s, x) => s + (x.def?.power ?? x.power ?? 0), 0);
+    return {
+        count: structs.length,
+        netPower,
+        links: (outpost?.links || []).length
+    };
+}
+
+function stepDropSpringAnimation(dropAnim, posY, groundY, dt = 0.016) {
+    if (!dropAnim) return { done: true, impactJustFired: false, y: groundY, sxz: 1, sy: 1 };
+    if (dropAnim.phase === 'falling') {
+        dropAnim.vy = (dropAnim.vy ?? -6.5) - 42 * dt;
+        const nextY = posY + dropAnim.vy * dt;
+        if (nextY <= groundY) {
+            dropAnim.phase = 'squash';
+            dropAnim.springTime = 0;
+            const fired = !dropAnim.impactFired;
+            dropAnim.impactFired = true;
+            return { done: false, impactJustFired: fired, y: groundY, sxz: 1.14, sy: 0.76 };
+        }
+        return { done: false, impactJustFired: false, y: nextY, sxz: 0.92, sy: 1.14 };
+    }
+    dropAnim.springTime = (dropAnim.springTime || 0) + dt;
+    const t = dropAnim.springTime;
+    const osc = Math.cos(24 * t) * Math.exp(-9.5 * t);
+    const sy = 1.0 - 0.24 * osc;
+    const sxz = 1.0 + 0.14 * osc;
+    if (t > 0.55) {
+        return { done: true, impactJustFired: false, y: groundY, sxz: 1, sy: 1 };
+    }
+    return { done: false, impactJustFired: false, y: groundY, sxz, sy };
+}
+
+function exportOutpostJson(outpost) {
+    const structs = (outpost?.structures || []).map(s => ({
+        id: s.id,
+        type: s.type,
+        x: Number((s.position?.x ?? s.x ?? 0).toFixed(2)),
+        y: Number((s.position?.y ?? s.y ?? 0).toFixed(2)),
+        z: Number((s.position?.z ?? s.z ?? 0).toFixed(2)),
+        rotation: Number((s.rotation || 0).toFixed(3))
+    }));
+    return JSON.stringify({
+        schema: 'dark-forest-outpost-v1',
+        exportedAt: new Date().toISOString(),
+        telemetry: getOutpostTelemetry(outpost),
+        structures: structs
+    }, null, 2);
+}
+
+const ProceduralPlacementEngine = {
+    STEPS_DEFAULT: PLACEMENT_STEPS_DEFAULT,
+    STRUCTURE_DEFS: PLACEMENT_STRUCTURE_DEFS,
+    getStructureDef: getPlacementStructureDef,
+    evaluateCareerBaseBuildGate,
+    validatePlacement,
+    createOutpostState,
+    getOutpostTelemetry,
+    stepDropSpringAnimation,
+    exportOutpostJson
+};
+
+
+return { PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, getPlacementStructureDef, evaluateCareerBaseBuildGate, validatePlacement, createOutpostState, getOutpostTelemetry, stepDropSpringAnimation, exportOutpostJson, ProceduralPlacementEngine, default: ProceduralPlacementEngine };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS } = _plMod;
+const ProceduralPlacementEngine = _plMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_codex_registries.js] — Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix ===
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
@@ -117638,7 +118173,18 @@ const SkillEngine = {
         sk.points = Math.min(this.MAX_CEILING, Number((sk.points + gain).toFixed(2)));
         sk.lastUsedDay = GameState.day;
         this.evaluateBreakthrough();
+        this.checkBaseBuildingUnlock();
         return sk.points;
+    },
+
+    checkBaseBuildingUnlock() {
+        if (typeof ProceduralPlacementEngine === 'undefined' || typeof GameState === 'undefined') return { unlocked: Boolean(GameState?.baseBuildingUnlocked) };
+        const gate = ProceduralPlacementEngine.evaluateCareerBaseBuildGate(SKILL_MATRIX_56, GameState);
+        if (gate.unlocked && !GameState.baseBuildingUnlocked) {
+            GameState.baseBuildingUnlocked = true;
+            CompactedHistoryEngine.mintFactPacket('CAREER_END', 'Master Outpost Charter Unlocked', gate.reason, 'SURFACE_VILLAGES', 'OBSERVATIONAL_TRUTH');
+        }
+        return gate;
     },
 
     applyDailyAtrophyRollover(currentDay) {
@@ -117680,6 +118226,7 @@ const GameState = {
     coyoteTimer: 0, wallTilt: 0, speedFov: 60, jumpQueued: false,
     jumpHeld: false, jumpReleased: false, jumpScaleX: 1, jumpScaleY: 1,
     speedBuffMult: 1.0, speedBuffTimer: 0, wagonsPassed: 0,
+    baseBuildingUnlocked: false, buildMode: false, buildType: 'shack', buildRot: 0,
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     focusActive: false,
     sensoryVoid: false,
@@ -117739,7 +118286,12 @@ const GameState = {
         speedLinesEnabled: true,
         speedCamLagEnabled: true,
         speedWagonWhooshEnabled: true,
-        speedWindAudioEnabled: true
+        speedWindAudioEnabled: true,
+        placeGhost: true,
+        placeDrop: true,
+        placeDust: true,
+        placeSound: true,
+        placeNeighbors: true
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -117897,6 +118449,23 @@ const BetaSFX = {
             this.tone(220, 0.32, 'triangle', 0.08);
             this.later(() => this.tone(110, 0.28, 'triangle', 0.05), 80);
         }
+    },
+    playPlacementThunk(weight = 1.0) {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(weight > 1.2 ? 98 : 130, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.24);
+        g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.3);
+        const cOsc = this.ctx.createOscillator(), cg = this.ctx.createGain();
+        cOsc.type = 'sawtooth';
+        cOsc.frequency.setValueAtTime(140, now + 0.11); cOsc.frequency.exponentialRampToValueAtTime(86, now + 0.32);
+        cg.gain.setValueAtTime(0.001, now + 0.11); cg.gain.linearRampToValueAtTime(0.08, now + 0.15); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        cOsc.connect(cg).connect(this.ctx.destination); cOsc.start(now + 0.11); cOsc.stop(now + 0.35);
     }
 };
 
@@ -120214,6 +120783,15 @@ const World3D = {
                 sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
             });
         }
+        if (typeof ProceduralPlacementEngine !== 'undefined') {
+            this._outpostState = ProceduralPlacementEngine.createOutpostState();
+        }
+        if (typeof PlacementVfx !== 'undefined') {
+            this._placementMgr = PlacementVfx.createPlacementEffectsManager(THREE, this.scene, {
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+            });
+            this._placementGhost = PlacementVfx.createGhostPreview(THREE, this.scene, GameState.buildType || 'shack', 2.35);
+        }
 
         const grid = new THREE.GridHelper(1600, 80, 0x22d3ee, 0x1a2232);
         grid.position.y = 0.012;
@@ -121673,6 +122251,36 @@ const World3D = {
                 GameState.speedFov = Math.max(GameState.speedFov || 60, 60 + ill.fovBoost);
             }
         }
+        if (this._placementMgr && this._outpostState && typeof ProceduralPlacementEngine !== 'undefined') {
+            const fx = GameState.fxSettings || {};
+            for (const st of this._outpostState.structures) {
+                if (st.dropAnim) {
+                    const step = ProceduralPlacementEngine.stepDropSpringAnimation(st.dropAnim, st.mesh.position.y, st.position.y, dt);
+                    st.mesh.position.y = step.y;
+                    st.mesh.scale.set(step.sxz, step.sy, step.sxz);
+                    if (step.impactJustFired) this.onOutpostImpact?.(st);
+                    if (step.done) { st.mesh.scale.set(1, 1, 1); st.dropAnim = null; }
+                }
+            }
+            this._placementMgr.step(dt, this._animTime || 0, this._outpostState.structures);
+            if (this._placementGhost && typeof PlacementVfx !== 'undefined') {
+                const gx = GameState.x + Math.sin(GameState.heading || 0) * 6.5;
+                const gz = GameState.z + Math.cos(GameState.heading || 0) * 6.5;
+                const gy = this.sampleGroundHeight ? this.sampleGroundHeight(gx, gz) : 0;
+                const def = ProceduralPlacementEngine.getStructureDef(GameState.buildType || 'shack');
+                const chk = ProceduralPlacementEngine.validatePlacement({ x: gx, z: gz }, def.radius, {
+                    placedStructures: this._outpostState.structures,
+                    isBlockedFn: (wx, wz) => this.isPointInSettlementPlaza(wx, wz) || (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz))
+                });
+                PlacementVfx.updateGhostPreview(THREE, this._placementGhost, {
+                    visible: Boolean(GameState.buildMode && fx.placeGhost !== false),
+                    pos: { x: gx, y: gy, z: gz },
+                    rotation: GameState.buildRot || 0,
+                    elapsed: this._animTime || 0,
+                    valid: chk.valid
+                });
+            }
+        }
         if (typeof CameraRig3D !== 'undefined') {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
@@ -121710,6 +122318,80 @@ const World3D = {
             this.camera.position.y += (Math.random() - 0.5) * this._shakeIntensity;
         }
         this.renderer.render(this.scene, this.camera);
+    },
+
+    onOutpostImpact(rec) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+        if (!rec) return;
+        if (fx.placeDrop !== false && fx.shakeEnabled !== false) this._shakeIntensity = Math.max(this._shakeIntensity || 0, Math.min(0.45, 0.16 + rec.def.radius * 0.04));
+        if (fx.placeDust !== false) this._placementMgr?.spawnDustRing(rec.position, rec.def.radius);
+        if (fx.placeSound !== false && typeof BetaSFX !== 'undefined') BetaSFX.playPlacementThunk?.(rec.def.radius / 2.2);
+        if (fx.placeNeighbors !== false && this._outpostState) {
+            rec.lifeActive = true;
+            const nearby = this._outpostState.structures
+                .filter(s => s.id !== rec.id)
+                .map(s => ({ s, d: Math.hypot(s.position.x - rec.position.x, s.position.z - rec.position.z) }))
+                .filter(x => x.d < 15.0)
+                .sort((a, b) => a.d - b.d)
+                .slice(0, 2);
+            nearby.forEach(({ s }) => {
+                const kind = (rec.type === 'windmill' || s.type === 'windmill' || rec.type === 'watchtower') ? 'cable' : 'fence';
+                const lnk = this._placementMgr?.spawnNeighborLink(rec, s, kind, false);
+                if (lnk) this._outpostState.links.push({ fromId: rec.id, toId: s.id, kind });
+            });
+        }
+    },
+
+    placeOutpostStructure() {
+        if (typeof ProceduralPlacementEngine === 'undefined' || typeof PlacementVfx === 'undefined' || !this._outpostState) return { ok: false, reason: 'Placement kernel unavailable' };
+        const gate = typeof SkillEngine !== 'undefined' ? SkillEngine.checkBaseBuildingUnlock() : { unlocked: Boolean(GameState.baseBuildingUnlocked), reason: 'LOCKED' };
+        if (!gate.unlocked) return { ok: false, reason: gate.reason };
+        const fx = GameState.fxSettings || {};
+        const px = GameState.x + Math.sin(GameState.heading || 0) * 6.5;
+        const pz = GameState.z + Math.cos(GameState.heading || 0) * 6.5;
+        const py = this.sampleGroundHeight ? this.sampleGroundHeight(px, pz) : 0;
+        const def = ProceduralPlacementEngine.getStructureDef(GameState.buildType || 'shack');
+        const chk = ProceduralPlacementEngine.validatePlacement({ x: px, z: pz }, def.radius, {
+            placedStructures: this._outpostState.structures,
+            isBlockedFn: (wx, wz) => this.isPointInSettlementPlaza(wx, wz) || (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz))
+        });
+        if (!chk.valid) return { ok: false, reason: chk.reason };
+        const built = PlacementVfx.buildKenshiStructureMesh(THREE, def.id, { isGhost: false });
+        const useDrop = fx.placeDrop !== false;
+        built.group.position.set(px, useDrop ? py + 4.2 : py, pz);
+        built.group.rotation.y = GameState.buildRot || 0;
+        if (useDrop) built.group.scale.set(0.92, 1.14, 0.92);
+        this.scene.add(built.group);
+        const rec = {
+            id: `b_${this._outpostState.nextId++}`,
+            type: def.id, def, mesh: built.group,
+            position: new THREE.Vector3(px, py, pz),
+            rotation: GameState.buildRot || 0,
+            smokePoints: built.smokePoints, turbine: built.turbine, turbineSpeed: 0,
+            glowMats: built.glowMats, lifeActive: fx.placeNeighbors !== false,
+            smokeTimer: 0.3,
+            dropAnim: useDrop ? { phase: 'falling', vy: -6.5, springTime: 0, impactFired: false } : null
+        };
+        this._outpostState.structures.push(rec);
+        if (!useDrop) this.onOutpostImpact(rec);
+        return { ok: true, rec, def };
+    },
+
+    undoOutpostStructure() {
+        if (!this._outpostState || !this._outpostState.structures.length) return false;
+        const last = this._outpostState.structures.pop();
+        this.scene?.remove(last.mesh);
+        this._placementMgr?.removeLinksForId(last.id);
+        this._outpostState.links = this._outpostState.links.filter(l => l.fromId !== last.id && l.toId !== last.id);
+        return true;
+    },
+
+    rebuildPlacementGhost() {
+        if (this._placementGhost?.root) this.scene?.remove(this._placementGhost.root);
+        if (typeof PlacementVfx !== 'undefined' && typeof ProceduralPlacementEngine !== 'undefined') {
+            const def = ProceduralPlacementEngine.getStructureDef(GameState.buildType || 'shack');
+            this._placementGhost = PlacementVfx.createGhostPreview(THREE, this.scene, def.id, def.radius);
+        }
     },
 
     customBindings: {},
@@ -122699,7 +123381,12 @@ const BetaUI = {
             ['Speed FOV', 'speedFovEnabled'],
             ['Speed Lines', 'speedLinesEnabled'],
             ['Speed Lag', 'speedCamLagEnabled'],
-            ['Wagon Whoosh', 'speedWagonWhooshEnabled']
+            ['Wagon Whoosh', 'speedWagonWhooshEnabled'],
+            ['Place Ghost', 'placeGhost'],
+            ['Place Drop', 'placeDrop'],
+            ['Place Dust', 'placeDust'],
+            ['Place Sound', 'placeSound'],
+            ['Place Links', 'placeNeighbors']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
@@ -122837,6 +123524,72 @@ const BetaUI = {
             BetaSFX?.playRuneWhoosh?.(1.1, false);
             this.toast('1.6x Cultivation Speed Rush active for 10s! Hold Shift / Sprint in OTS!');
         };
+        const gate = typeof SkillEngine !== 'undefined' ? SkillEngine.checkBaseBuildingUnlock() : { unlocked: Boolean(GameState.baseBuildingUnlocked), reason: 'LOCKED' };
+        const buildCard = document.createElement('div');
+        buildCard.className = 'sub-card';
+        buildCard.style.cssText = 'width:100%; margin-top:8px; border-color:rgba(242,180,90,0.35);';
+        const tel = (typeof ProceduralPlacementEngine !== 'undefined' && typeof World3D !== 'undefined' && World3D._outpostState)
+            ? ProceduralPlacementEngine.getOutpostTelemetry(World3D._outpostState)
+            : { count: 0, netPower: 0, links: 0 };
+        buildCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#f2b45a;font-weight:700;font-size:12px;">CAREER-END OUTPOST BASE-BUILDING</span><span style="color:#6ee7b7;font-size:11px;font-family:monospace;">Structs:${tel.count} · ${tel.netPower >= 0 ? '+' : ''}${tel.netPower}W</span></div><div style="font-size:11px;color:${gate.unlocked ? '#6ee7b7' : '#fca5a5'};margin-bottom:6px;">${gate.reason}</div>`;
+        const bRow = document.createElement('div');
+        bRow.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;';
+        const unlockBtn = document.createElement('button');
+        unlockBtn.className = `btn-ui ${gate.unlocked ? 'active' : 'amber'}`;
+        unlockBtn.textContent = gate.unlocked ? '🔓 MASTER BUILDER ACTIVE' : '🔓 UNLOCK MASTER BUILDER (SANDBOX)';
+        unlockBtn.onclick = () => { GameState.baseBuildingUnlocked = true; GameState.buildMode = true; this.renderModal(); this.toast('Master Outpost Charter Unlocked! Press [E] to Place, [R] to Rotate.'); };
+        const bmBtn = document.createElement('button');
+        bmBtn.className = `btn-ui ${GameState.buildMode ? 'active' : ''}`;
+        bmBtn.textContent = `🏗️ BUILD MODE: ${GameState.buildMode ? 'ON' : 'OFF'}`;
+        bmBtn.onclick = () => {
+            if (!gate.unlocked) { this.toast(gate.reason); return; }
+            GameState.buildMode = !GameState.buildMode;
+            this.renderModal();
+            this.toast(GameState.buildMode ? 'Build Mode ON ([E] Place Ahead, [R] Rotate +45°)' : 'Build Mode OFF');
+        };
+        bRow.append(unlockBtn, bmBtn);
+        if (typeof ProceduralPlacementEngine !== 'undefined') {
+            ProceduralPlacementEngine.STRUCTURE_DEFS.forEach(def => {
+                const sb = document.createElement('button');
+                sb.className = `btn-ui ${GameState.buildType === def.id ? 'active' : ''}`;
+                sb.textContent = def.shortName;
+                sb.onclick = () => {
+                    GameState.buildType = def.id;
+                    if (gate.unlocked) GameState.buildMode = true;
+                    World3D?.rebuildPlacementGhost?.();
+                    this.renderModal();
+                };
+                bRow.appendChild(sb);
+            });
+        }
+        const placeNowBtn = document.createElement('button');
+        placeNowBtn.className = 'btn-ui amber';
+        placeNowBtn.textContent = '🏗️ PLACE AHEAD ([E])';
+        placeNowBtn.onclick = () => {
+            const res = World3D?.placeOutpostStructure?.();
+            if (res?.ok) { this.renderModal(); this.toast(`Built ${res.def.name}!`); }
+            else this.toast(res?.reason || 'Cannot build here');
+        };
+        const rotBtn = document.createElement('button');
+        rotBtn.className = 'btn-ui';
+        rotBtn.textContent = '↻ ROTATE +45°';
+        rotBtn.onclick = () => { GameState.buildRot = (GameState.buildRot || 0) + Math.PI / 4; this.toast('Rotated Blueprint +45°'); };
+        const undoBBtn = document.createElement('button');
+        undoBBtn.className = 'btn-ui crimson';
+        undoBBtn.textContent = '↶ UNDO';
+        undoBBtn.onclick = () => { if (World3D?.undoOutpostStructure?.()) { this.renderModal(); this.toast('Removed last outpost structure'); } };
+        const expBBtn = document.createElement('button');
+        expBBtn.className = 'btn-ui';
+        expBBtn.textContent = '📋 EXPORT JSON';
+        expBBtn.onclick = () => {
+            if (typeof ProceduralPlacementEngine !== 'undefined' && World3D?._outpostState) {
+                const j = ProceduralPlacementEngine.exportOutpostJson(World3D._outpostState);
+                if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(j).catch(() => {});
+                this.toast('Outpost JSON copied / exported!');
+            }
+        };
+        bRow.append(placeNowBtn, rotBtn, undoBBtn, expBBtn);
+        buildCard.appendChild(bRow);
         const wallBtn = document.createElement('button');
         wallBtn.className = 'btn-ui';
         wallBtn.textContent = '🧗 WALL-RUN STUDIO';
@@ -122852,6 +123605,7 @@ const BetaUI = {
         };
         footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
+        fxCard.appendChild(buildCard);
     },
 
     renderKenshiDialogue() {
@@ -123255,6 +124009,12 @@ function handleBetaStrike() {
 }
 
 function handleBetaInteract() {
+    if (GameState.buildMode && typeof World3D !== 'undefined' && World3D.placeOutpostStructure) {
+        const res = World3D.placeOutpostStructure();
+        if (res?.ok) BetaUI.toast(`🏗️ Built ${res.def.name}!`);
+        else BetaUI.toast(res?.reason || 'Cannot build here.');
+        return;
+    }
     const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
     if (WorldNodesSystem.carriedActorId && nearNode?.kind === 'CAGE') {
         const lockRes = WorldNodesSystem.lockCarriedInCage(nearNode.data.id);
@@ -123321,6 +124081,11 @@ function bindBetaInputs() {
             })
             .bindAction('Space', () => { GameState.jumpQueued = true; GameState.jumpHeld = true; })
             .bindAction('KeyR', () => {
+                if (GameState.buildMode) {
+                    GameState.buildRot = (GameState.buildRot || 0) + Math.PI / 4;
+                    BetaUI.toast(`↻ Rotated Blueprint (${Math.round(((GameState.buildRot * 180) / Math.PI) % 360)}°)`);
+                    return;
+                }
                 const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
             })

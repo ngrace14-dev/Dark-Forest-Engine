@@ -184,7 +184,18 @@ const SkillEngine = {
         sk.points = Math.min(this.MAX_CEILING, Number((sk.points + gain).toFixed(2)));
         sk.lastUsedDay = GameState.day;
         this.evaluateBreakthrough();
+        this.checkBaseBuildingUnlock();
         return sk.points;
+    },
+
+    checkBaseBuildingUnlock() {
+        if (typeof ProceduralPlacementEngine === 'undefined' || typeof GameState === 'undefined') return { unlocked: Boolean(GameState?.baseBuildingUnlocked) };
+        const gate = ProceduralPlacementEngine.evaluateCareerBaseBuildGate(SKILL_MATRIX_56, GameState);
+        if (gate.unlocked && !GameState.baseBuildingUnlocked) {
+            GameState.baseBuildingUnlocked = true;
+            CompactedHistoryEngine.mintFactPacket('CAREER_END', 'Master Outpost Charter Unlocked', gate.reason, 'SURFACE_VILLAGES', 'OBSERVATIONAL_TRUTH');
+        }
+        return gate;
     },
 
     applyDailyAtrophyRollover(currentDay) {

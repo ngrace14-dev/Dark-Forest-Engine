@@ -495,6 +495,33 @@
       <div class="row"><span>Cultivation / Buff Speed</span><span id="spd-val-buff" style="color:#38bdf8;">1.00x</span></div>
       <input id="spd-sl-buff" type="range" min="1.0" max="3.0" step="0.05" value="1.0" class="slider" />
     </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#f2b45a;">Outpost Placement (5-Step)</span>
+      <span id="plc-stats" style="font-size:10px;color:#68b86b;font-family:monospace;">Structs: 0 · 0W</span>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="plc-toggle-build" class="btn">Build Mode: OFF</button>
+      <button id="plc-toggle-compare" class="btn amber">Juice: FULL (5/5)</button>
+      <button id="plc-step-ghost" class="btn active">1. Ghost: ON</button>
+      <button id="plc-step-drop" class="btn active">2. Drop: ON</button>
+      <button id="plc-step-dust" class="btn active">3. Dust: ON</button>
+      <button id="plc-step-sound" class="btn active">4. Sound: ON</button>
+      <button id="plc-step-neighbors" class="btn active" style="grid-column:span 2;">5. Neighbors (Paths/Cables): ON</button>
+    </div>
+    <div class="grid3" style="margin-top:6px;">
+      <button class="btn active plc-type-btn" data-ptype="shack">Shack</button>
+      <button class="btn plc-type-btn" data-ptype="stormhouse">Stormhouse</button>
+      <button class="btn plc-type-btn" data-ptype="watchtower">Tower</button>
+      <button class="btn plc-type-btn" data-ptype="windmill">Wind Gen</button>
+      <button class="btn plc-type-btn" data-ptype="post">Post</button>
+      <button class="btn plc-type-btn" data-ptype="smelter">Smelter</button>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="plc-btn-place" class="btn emerald">🏗️ Place Ahead</button>
+      <button id="plc-btn-rot" class="btn">↻ Rotate +45°</button>
+      <button id="plc-btn-undo" class="btn rose">↶ Undo</button>
+      <button id="plc-btn-export" class="btn cyan">📋 Outpost JSON</button>
+    </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
       <button class="btn rose limb-btn" data-limb="L_ARM">Sever L-Arm</button>

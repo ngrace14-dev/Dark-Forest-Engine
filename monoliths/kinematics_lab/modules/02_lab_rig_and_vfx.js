@@ -1192,5 +1192,110 @@ const LabRig = {
                 }
             }
         }
+    },
+
+    playPlacementThunk(weight = 1.0) {
+        try {
+            const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+            if (!AC) return;
+            if (!this._u5Actx) this._u5Actx = new AC();
+            const ctx = this._u5Actx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator(), g = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(weight > 1.2 ? 98 : 130, now);
+            osc.frequency.exponentialRampToValueAtTime(34, now + 0.24);
+            g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.connect(g).connect(ctx.destination); osc.start(now); osc.stop(now + 0.3);
+            const cOsc = ctx.createOscillator(), cg = ctx.createGain();
+            cOsc.type = 'sawtooth';
+            cOsc.frequency.setValueAtTime(140, now + 0.11); cOsc.frequency.exponentialRampToValueAtTime(86, now + 0.32);
+            cg.gain.setValueAtTime(0.001, now + 0.11); cg.gain.linearRampToValueAtTime(0.08, now + 0.15); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            cOsc.connect(cg).connect(ctx.destination); cOsc.start(now + 0.11); cOsc.stop(now + 0.35);
+        } catch (_) {}
+    },
+
+    onOutpostImpact(rec) {
+        const cfg = LabScene.placementCfg;
+        if (!rec || !cfg) return;
+        if (cfg.steps.drop) this.shakeIntensity = Math.max(this.shakeIntensity || 0, Math.min(0.4, 0.14 + rec.def.radius * 0.04));
+        if (cfg.steps.dust) LabScene.placementMgr?.spawnDustRing(rec.position, rec.def.radius);
+        if (cfg.steps.sound) this.playPlacementThunk(rec.def.radius / 2.2);
+        if (cfg.steps.neighbors && LabScene.outpostState) {
+            rec.lifeActive = true;
+            const nearby = LabScene.outpostState.structures
+                .filter(s => s.id !== rec.id)
+                .map(s => ({ s, d: Math.hypot(s.position.x - rec.position.x, s.position.z - rec.position.z) }))
+                .filter(x => x.d < 14.5)
+                .sort((a, b) => a.d - b.d)
+                .slice(0, 2);
+            nearby.forEach(({ s }) => {
+                const kind = (rec.type === 'windmill' || s.type === 'windmill' || rec.type === 'watchtower') ? 'cable' : 'fence';
+                const lnk = LabScene.placementMgr?.spawnNeighborLink(rec, s, kind, false);
+                if (lnk) LabScene.outpostState.links.push({ fromId: rec.id, toId: s.id, kind });
+            });
+            this.syncPlacementHud?.();
+        }
+    },
+
+    placeOutpostAhead() {
+        if (!LabScene.outpostState || typeof ProceduralPlacementEngine === 'undefined' || typeof PlacementVfx === 'undefined') return null;
+        const cfg = LabScene.placementCfg;
+        const p = this.ctrl?.state?.pos || { x: 0, z: 0 }, yaw = this.ctrl?.state?.yaw || 0;
+        const px = p.x + Math.sin(yaw) * 4.8, pz = p.z + Math.cos(yaw) * 4.8;
+        const py = LabScene.sampleTerrainHeight(px, pz);
+        const def = ProceduralPlacementEngine.getStructureDef(cfg.selectedType);
+        const chk = ProceduralPlacementEngine.validatePlacement({ x: px, z: pz }, def.radius, { placedStructures: LabScene.outpostState.structures });
+        if (!chk.valid) {
+            this.u5ShowCallout?.(chk.reason, 'rgba(153,27,27,0.94)');
+            return null;
+        }
+        const built = PlacementVfx.buildKenshiStructureMesh(THREE, def.id, { isGhost: false });
+        built.group.position.set(px, cfg.steps.drop ? py + 4.2 : py, pz);
+        built.group.rotation.y = cfg.rotation;
+        if (cfg.steps.drop) built.group.scale.set(0.92, 1.14, 0.92);
+        LabScene.scene?.add(built.group);
+        const rec = {
+            id: `st_${LabScene.outpostState.nextId++}`,
+            type: def.id, def, mesh: built.group,
+            position: new THREE.Vector3(px, py, pz),
+            rotation: cfg.rotation,
+            smokePoints: built.smokePoints, turbine: built.turbine, turbineSpeed: 0,
+            glowMats: built.glowMats, lifeActive: Boolean(cfg.steps.neighbors),
+            smokeTimer: 0.3,
+            dropAnim: cfg.steps.drop ? { phase: 'falling', vy: -6.5, springTime: 0, impactFired: false } : null
+        };
+        LabScene.outpostState.structures.push(rec);
+        if (!cfg.steps.drop) this.onOutpostImpact(rec);
+        this.syncPlacementHud?.();
+        this.u5ShowCallout?.(`BUILT ${def.shortName.toUpperCase()}!`, 'rgba(161,98,7,0.94)');
+        return rec;
+    },
+
+    undoOutpostStructure() {
+        const os = LabScene.outpostState;
+        if (!os || !os.structures.length) return false;
+        const last = os.structures.pop();
+        LabScene.scene?.remove(last.mesh);
+        LabScene.placementMgr?.removeLinksForId(last.id);
+        os.links = os.links.filter(l => l.fromId !== last.id && l.toId !== last.id);
+        this.syncPlacementHud?.();
+        return true;
+    },
+
+    rebuildPlacementGhost() {
+        if (LabScene.placementGhost?.root) LabScene.scene?.remove(LabScene.placementGhost.root);
+        if (typeof PlacementVfx !== 'undefined' && typeof ProceduralPlacementEngine !== 'undefined') {
+            const def = ProceduralPlacementEngine.getStructureDef(LabScene.placementCfg.selectedType);
+            LabScene.placementGhost = PlacementVfx.createGhostPreview(THREE, LabScene.scene, def.id, def.radius);
+        }
+    },
+
+    syncPlacementHud() {
+        if (typeof document === 'undefined' || !LabScene.outpostState || typeof ProceduralPlacementEngine === 'undefined') return;
+        const tel = ProceduralPlacementEngine.getOutpostTelemetry(LabScene.outpostState);
+        const el = document.getElementById('plc-stats');
+        if (el) el.textContent = `Structs: ${tel.count} · ${tel.netPower >= 0 ? '+' : ''}${tel.netPower}W`;
     }
 };

@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 323782b5d7f93caa
+STATE_SIGNATURE: 571dfe74dc8c37a2
 MODULES:
-  - 00_three_offline_bundle.js   | L0565..L81274 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81276..L91183 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L91185..L93856 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L93858..L94282 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L94284..L95480 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L95482..L96490 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0592..L81301 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81303..L91557 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L91559..L94418 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L94420..L94883 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L94885..L96186 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L96188..L97253 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -510,6 +510,33 @@ MODULES:
     <div style="margin-top:6px;font-size:10px;">
       <div class="row"><span>Cultivation / Buff Speed</span><span id="spd-val-buff" style="color:#38bdf8;">1.00x</span></div>
       <input id="spd-sl-buff" type="range" min="1.0" max="3.0" step="0.05" value="1.0" class="slider" />
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#f2b45a;">Outpost Placement (5-Step)</span>
+      <span id="plc-stats" style="font-size:10px;color:#68b86b;font-family:monospace;">Structs: 0 · 0W</span>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="plc-toggle-build" class="btn">Build Mode: OFF</button>
+      <button id="plc-toggle-compare" class="btn amber">Juice: FULL (5/5)</button>
+      <button id="plc-step-ghost" class="btn active">1. Ghost: ON</button>
+      <button id="plc-step-drop" class="btn active">2. Drop: ON</button>
+      <button id="plc-step-dust" class="btn active">3. Dust: ON</button>
+      <button id="plc-step-sound" class="btn active">4. Sound: ON</button>
+      <button id="plc-step-neighbors" class="btn active" style="grid-column:span 2;">5. Neighbors (Paths/Cables): ON</button>
+    </div>
+    <div class="grid3" style="margin-top:6px;">
+      <button class="btn active plc-type-btn" data-ptype="shack">Shack</button>
+      <button class="btn plc-type-btn" data-ptype="stormhouse">Stormhouse</button>
+      <button class="btn plc-type-btn" data-ptype="watchtower">Tower</button>
+      <button class="btn plc-type-btn" data-ptype="windmill">Wind Gen</button>
+      <button class="btn plc-type-btn" data-ptype="post">Post</button>
+      <button class="btn plc-type-btn" data-ptype="smelter">Smelter</button>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="plc-btn-place" class="btn emerald">🏗️ Place Ahead</button>
+      <button id="plc-btn-rot" class="btn">↻ Rotate +45°</button>
+      <button id="plc-btn-undo" class="btn rose">↶ Undo</button>
+      <button id="plc-btn-export" class="btn cyan">📋 Outpost JSON</button>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
@@ -86846,6 +86873,352 @@ const GatheringAndHitboxVfx = {
     createRuneCargoWagonMesh,
     createTransientFxManager
 };
+// -- placement_vfx.js --
+// ============================================================================
+// Dark Forest Engine - Kenshi-Inspired Procedural Outpost & 5-Step Placement VFX
+// File: src/render_core/placement_vfx.js
+// ============================================================================
+
+const _PLACE_TEX_CACHE = new Map();
+const _PLACE_MAT_CACHE = new Map();
+
+function getPlacementSharedMaterials(THREE) {
+    if (!THREE) return null;
+    if (_PLACE_MAT_CACHE.has(THREE)) return _PLACE_MAT_CACHE.get(THREE);
+
+    const mkTex = (type) => {
+        if (_PLACE_TEX_CACHE.has(type)) return _PLACE_TEX_CACHE.get(type);
+        if (typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext?.('2d');
+        if (!ctx || typeof ctx.fillRect !== 'function') return null;
+        if (type === 'rust') {
+            ctx.fillStyle = '#73422b'; ctx.fillRect(0, 0, 128, 128);
+            for (let x = 0; x < 128; x += 8) {
+                ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x, 0, 3, 128);
+                ctx.fillStyle = 'rgba(255,190,130,0.08)'; ctx.fillRect(x + 3, 0, 2, 128);
+            }
+        } else {
+            ctx.fillStyle = '#a68a6a'; ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = 'rgba(55,42,30,0.22)';
+            for (let y = 16; y < 128; y += 32) ctx.fillRect(0, y, 128, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        _PLACE_TEX_CACHE.set(type, tex);
+        return tex;
+    };
+
+    const rustTex = mkTex('rust');
+    const adobeTex = mkTex('adobe');
+    const mats = {
+        adobe: new THREE.MeshStandardMaterial({ map: adobeTex, color: 0xc9b08e, roughness: 0.92, metalness: 0.05 }),
+        concrete: new THREE.MeshStandardMaterial({ map: adobeTex, color: 0x8f8375, roughness: 0.88, metalness: 0.1 }),
+        rust: new THREE.MeshStandardMaterial({ map: rustTex, color: 0x9e5334, roughness: 0.78, metalness: 0.45 }),
+        darkIron: new THREE.MeshStandardMaterial({ color: 0x3b332c, roughness: 0.65, metalness: 0.7 }),
+        tarp: new THREE.MeshStandardMaterial({ color: 0xa86b3a, roughness: 0.9, metalness: 0.0 }),
+        wood: new THREE.MeshStandardMaterial({ color: 0x5c4129, roughness: 0.9, metalness: 0.05 }),
+        glowAmber: new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0xff8c1a, emissiveIntensity: 0.25, roughness: 0.4 }),
+        molten: new THREE.MeshStandardMaterial({ color: 0xff5511, emissive: 0xff3b00, emissiveIntensity: 0.35, roughness: 0.3 }),
+        ghostValid: new THREE.MeshStandardMaterial({ color: 0x5be37d, emissive: 0x1d7a36, emissiveIntensity: 0.45, transparent: true, opacity: 0.52, roughness: 0.4, depthWrite: false }),
+        ghostInvalid: new THREE.MeshStandardMaterial({ color: 0xf25244, emissive: 0x8c1912, emissiveIntensity: 0.5, transparent: true, opacity: 0.52, roughness: 0.4, depthWrite: false })
+    };
+    _PLACE_MAT_CACHE.set(THREE, mats);
+    return mats;
+}
+
+function buildKenshiStructureMesh(THREE, type = 'shack', opts = {}) {
+    if (!THREE) return null;
+    const isGhost = Boolean(opts.isGhost);
+    const mats = getPlacementSharedMaterials(THREE);
+    const group = new THREE.Group();
+    const smokePoints = [];
+    const glowMats = [];
+    let turbine = null;
+
+    const addPart = (geo, mat, pos, rot = [0, 0, 0], cast = !isGhost) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(pos[0], pos[1], pos[2]);
+        m.rotation.set(rot[0], rot[1], rot[2]);
+        m.castShadow = cast;
+        m.receiveShadow = !isGhost;
+        group.add(m);
+        return m;
+    };
+
+    const localGlow = isGhost ? mats.ghostValid : mats.glowAmber.clone();
+    const localMolten = isGhost ? mats.ghostValid : mats.molten.clone();
+    if (!isGhost) glowMats.push(localGlow);
+
+    if (type === 'shack') {
+        addPart(new THREE.BoxGeometry(3.4, 0.35, 2.8), mats.concrete, [0, 0.175, 0]);
+        addPart(new THREE.BoxGeometry(3.1, 1.9, 2.5), mats.adobe, [0, 1.25, 0]);
+        addPart(new THREE.BoxGeometry(3.6, 0.18, 3.0), mats.rust, [0, 2.32, 0], [0.14, 0, 0]);
+        addPart(new THREE.BoxGeometry(0.85, 1.45, 0.14), mats.darkIron, [0, 1.05, 1.25]);
+        addPart(new THREE.BoxGeometry(1.7, 0.06, 0.95), mats.tarp, [0, 1.85, 1.65], [0.28, 0, 0]);
+        addPart(new THREE.BoxGeometry(0.65, 0.32, 0.08), localGlow, [0.95, 1.45, 1.25], [0, 0, 0], false);
+        addPart(new THREE.CylinderGeometry(0.16, 0.2, 1.5, 8), mats.darkIron, [1.05, 2.75, -0.75]);
+        smokePoints.push(new THREE.Vector3(1.05, 3.55, -0.75));
+    } else if (type === 'stormhouse') {
+        addPart(new THREE.CylinderGeometry(2.85, 3.25, 0.45, 8), mats.concrete, [0, 0.225, 0], [0, Math.PI / 8, 0]);
+        addPart(new THREE.CylinderGeometry(2.55, 2.95, 2.45, 8), mats.adobe, [0, 1.65, 0], [0, Math.PI / 8, 0]);
+        addPart(new THREE.CylinderGeometry(2.65, 2.65, 0.35, 8), mats.concrete, [0, 2.95, 0], [0, Math.PI / 8, 0]);
+        addPart(new THREE.BoxGeometry(2.2, 0.14, 2.2), mats.rust, [0, 3.12, 0]);
+        addPart(new THREE.BoxGeometry(1.5, 1.8, 0.9), mats.concrete, [0, 1.15, 2.45]);
+        addPart(new THREE.BoxGeometry(0.95, 1.5, 0.16), mats.darkIron, [0, 1.05, 2.88]);
+        addPart(new THREE.BoxGeometry(1.2, 0.24, 0.1), localGlow, [0, 2.2, 2.55], [0, 0, 0], false);
+        addPart(new THREE.CylinderGeometry(0.18, 0.22, 1.1, 8), mats.darkIron, [1.1, 3.45, -0.8]);
+        smokePoints.push(new THREE.Vector3(1.1, 4.05, -0.8));
+    } else if (type === 'watchtower') {
+        addPart(new THREE.CylinderGeometry(1.9, 2.25, 0.55, 8), mats.concrete, [0, 0.275, 0]);
+        addPart(new THREE.CylinderGeometry(1.35, 1.85, 5.2, 8), mats.adobe, [0, 3.1, 0]);
+        addPart(new THREE.CylinderGeometry(2.15, 1.55, 0.6, 8), mats.concrete, [0, 5.8, 0]);
+        addPart(new THREE.CylinderGeometry(1.35, 1.35, 1.4, 8), mats.rust, [0, 6.8, 0]);
+        addPart(new THREE.ConeGeometry(1.65, 0.65, 8), mats.darkIron, [0, 7.82, 0]);
+        addPart(new THREE.CylinderGeometry(1.39, 1.39, 0.28, 8), localGlow, [0, 6.95, 0], [0, 0, 0], false);
+        addPart(new THREE.SphereGeometry(0.16, 8, 8), localGlow, [0.5, 9.0, -0.3], [0, 0, 0], false);
+    } else if (type === 'windmill') {
+        addPart(new THREE.CylinderGeometry(1.5, 1.7, 0.4, 6), mats.concrete, [0, 0.2, 0]);
+        for (const [lx, lz] of [[-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65], [0.65, 0.65]]) {
+            addPart(new THREE.CylinderGeometry(0.08, 0.13, 6.4, 6), mats.rust, [lx * 0.7, 3.4, lz * 0.7], [lz * 0.09, 0, -lx * 0.09]);
+        }
+        addPart(new THREE.BoxGeometry(0.9, 0.85, 1.7), mats.rust, [0, 6.75, 0]);
+        addPart(new THREE.BoxGeometry(0.28, 0.28, 0.28), localGlow, [0, 0.9, 0.95], [0, 0, 0], false);
+        turbine = new THREE.Group();
+        turbine.position.set(0, 6.75, 0.98);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.45, 8), mats.darkIron);
+        hub.rotation.x = Math.PI / 2;
+        turbine.add(hub);
+        for (let i = 0; i < 3; i++) {
+            const bp = new THREE.Group();
+            bp.rotation.z = (i * Math.PI * 2) / 3;
+            const bl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.7, 0.07), mats.adobe);
+            bl.position.y = 1.45; bl.rotation.y = 0.22; bl.castShadow = !isGhost;
+            bp.add(bl); turbine.add(bp);
+        }
+        group.add(turbine);
+    } else if (type === 'post') {
+        addPart(new THREE.CylinderGeometry(1.1, 1.35, 1.1, 6), mats.concrete, [0, 0.55, 0]);
+        addPart(new THREE.BoxGeometry(1.4, 0.95, 0.14), mats.rust, [0, 1.1, 0.85], [-0.15, 0, 0]);
+        addPart(new THREE.CylinderGeometry(0.18, 0.24, 3.6, 6), mats.darkIron, [0, 2.2, 0]);
+        addPart(new THREE.BoxGeometry(0.38, 0.28, 0.32), localGlow, [0, 3.9, 0.18], [0.25, 0, 0], false);
+    } else {
+        addPart(new THREE.BoxGeometry(3.0, 0.4, 2.6), mats.concrete, [0, 0.2, 0]);
+        addPart(new THREE.CylinderGeometry(1.05, 1.35, 2.2, 8), mats.darkIron, [0, 1.45, -0.1]);
+        addPart(new THREE.CylinderGeometry(0.24, 0.3, 2.5, 8), mats.rust, [-0.55, 3.3, -0.35]);
+        addPart(new THREE.CylinderGeometry(0.2, 0.26, 2.0, 8), mats.rust, [0.58, 3.0, -0.35]);
+        smokePoints.push(new THREE.Vector3(-0.55, 4.6, -0.35), new THREE.Vector3(0.58, 4.05, -0.35));
+        addPart(new THREE.BoxGeometry(0.95, 0.85, 0.35), localMolten, [0, 0.85, 1.1], [0, 0, 0], false);
+        if (!isGhost) glowMats.push(localMolten);
+    }
+
+    if (isGhost) {
+        group.traverse((ch) => {
+            if (ch.isMesh) { ch.material = mats.ghostValid; ch.castShadow = false; ch.receiveShadow = false; }
+        });
+    }
+    return { group, smokePoints, turbine, glowMats };
+}
+
+function createGhostPreview(THREE, scene, type = 'shack', radius = 2.35) {
+    if (!THREE || !scene) return null;
+    const root = new THREE.Group();
+    const built = buildKenshiStructureMesh(THREE, type, { isGhost: true });
+    root.add(built.group);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x5be37d, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(Math.max(0.2, radius - 0.16), radius, 36), ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(Math.max(0.2, radius - 0.16), 36), new THREE.MeshBasicMaterial({ color: 0x5be37d, transparent: true, opacity: 0.16, side: THREE.DoubleSide }));
+    disc.rotation.x = -Math.PI / 2; disc.position.y = 0.06;
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.7, 4), ringMat);
+    arrow.rotation.x = Math.PI / 2; arrow.position.set(0, 0.18, radius + 0.55);
+    root.add(ring, disc, arrow);
+    root.visible = false;
+    scene.add(root);
+    return { root, model: built.group, ring, disc, arrow, type };
+}
+
+function updateGhostPreview(THREE, ghost, opts = {}) {
+    if (!ghost) return;
+    ghost.root.visible = Boolean(opts.visible);
+    if (!ghost.root.visible) return;
+    if (opts.pos) ghost.root.position.set(opts.pos.x || 0, opts.pos.y || 0, opts.pos.z || 0);
+    if (typeof opts.rotation === 'number') ghost.root.rotation.y = opts.rotation;
+    if (typeof opts.elapsed === 'number' && ghost.ring) ghost.ring.rotation.z = opts.elapsed * 0.4;
+    const mats = getPlacementSharedMaterials(THREE);
+    const valid = opts.valid !== false;
+    const targetMat = valid ? mats.ghostValid : mats.ghostInvalid;
+    const hex = valid ? 0x5be37d : 0xf25244;
+    ghost.model.traverse((ch) => { if (ch.isMesh) ch.material = targetMat; });
+    ghost.ring.material.color.setHex(hex);
+    ghost.disc.material.color.setHex(hex);
+    ghost.arrow.material.color.setHex(hex);
+}
+
+function createPlacementEffectsManager(THREE, scene, opts = {}) {
+    if (!THREE || !scene) return null;
+    const mats = getPlacementSharedMaterials(THREE);
+    const dustParticles = [];
+    const smokeParticles = [];
+    const neighborLinks = [];
+    const scrubBushes = opts.scrubBushes || [];
+    const sampleHeight = opts.sampleHeight || (() => 0);
+
+    return {
+        dustParticles, smokeParticles, neighborLinks,
+        spawnDustRing(center, radius = 2.2) {
+            const count = Math.floor(14 + radius * 4);
+            const geo = new THREE.DodecahedronGeometry(0.38, 0);
+            for (let i = 0; i < count; i++) {
+                const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+                const mat = new THREE.MeshStandardMaterial({ color: 0xd9b88c, roughness: 1.0, transparent: true, opacity: 0.78, flatShading: true });
+                const puff = new THREE.Mesh(geo, mat);
+                const r = radius * (0.72 + Math.random() * 0.25);
+                puff.position.set(center.x + Math.cos(ang) * r, (center.y || 0) + 0.25, center.z + Math.sin(ang) * r);
+                puff.scale.setScalar(0.55 + Math.random() * 0.5);
+                scene.add(puff);
+                const spd = 2.6 + Math.random() * 2.4;
+                dustParticles.push({ mesh: puff, vel: new THREE.Vector3(Math.cos(ang) * spd, 1.3 + Math.random() * 1.4, Math.sin(ang) * spd), life: 0, maxLife: 0.65 + Math.random() * 0.45, scaleRate: 1.6 + Math.random() * 1.2 });
+            }
+            for (const b of scrubBushes) {
+                const dx = b.x - center.x, dz = b.z - center.z, d = Math.hypot(dx, dz);
+                if (d > 0.1 && d < radius + 4.8) {
+                    const str = (1 - d / (radius + 4.8)) * 1.45;
+                    b.velX += (dz / d) * str * 9.5;
+                    b.velZ -= (dx / d) * str * 9.5;
+                }
+            }
+        },
+        spawnNeighborLink(fromStruct, toStruct, kind = 'fence', instant = false) {
+            const grp = new THREE.Group();
+            const pA = fromStruct.position, pB = toStruct.position;
+            if (kind === 'cable') {
+                const p1 = new THREE.Vector3(pA.x, (pA.y || 0) + (fromStruct.type === 'windmill' ? 4.8 : 2.6), pA.z);
+                const p2 = new THREE.Vector3(pB.x, (pB.y || 0) + (toStruct.type === 'windmill' ? 4.8 : 2.6), pB.z);
+                const mid = p1.clone().lerp(p2, 0.5); mid.y -= 0.95;
+                const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+                const cable = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.045, 5, false), mats.darkIron);
+                cable.castShadow = true; cable.userData.threshold = 0.25;
+                if (!instant) cable.scale.setScalar(0.01);
+                grp.add(cable);
+            } else if (kind === 'road') {
+                const steps = Math.max(3, Math.floor(Math.hypot(pB.x - pA.x, pB.z - pA.z) / 1.1));
+                const sMat = new THREE.MeshStandardMaterial({ color: 0x7d5d3b, roughness: 0.98 });
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const px = pA.x + (pB.x - pA.x) * t + Math.sin(t * Math.PI) * 0.35;
+                    const pz = pA.z + (pB.z - pA.z) * t;
+                    const py = sampleHeight(px, pz) + 0.04;
+                    const slab = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.06, 7), sMat);
+                    slab.position.set(px, py, pz); slab.receiveShadow = true; slab.userData.threshold = t;
+                    if (!instant) slab.scale.setScalar(0.01);
+                    grp.add(slab);
+                }
+            } else {
+                const dx = pB.x - pA.x, dz = pB.z - pA.z, totalD = Math.hypot(dx, dz) || 1;
+                const nx = dx / totalD, nz = dz / totalD;
+                const sD = (fromStruct.def?.radius || 2) + 0.35, eD = totalD - (toStruct.def?.radius || 2) - 0.35;
+                if (eD > sD + 0.6) {
+                    const span = eD - sD, cnt = Math.max(2, Math.floor(span / 1.8) + 1);
+                    for (let i = 0; i < cnt; i++) {
+                        const t = i / (cnt - 1), d = sD + span * t;
+                        const px = pA.x + nx * d, pz = pA.z + nz * d, py = sampleHeight(px, pz);
+                        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.05, 5), mats.darkIron);
+                        post.position.set(px, py + 0.5, pz); post.castShadow = true; post.userData.threshold = t * 0.85;
+                        if (!instant) post.scale.setScalar(0.01);
+                        grp.add(post);
+                    }
+                }
+            }
+            scene.add(grp);
+            const link = { group: grp, fromId: fromStruct.id, toId: toStruct.id, growProgress: instant ? 1 : 0 };
+            neighborLinks.push(link);
+            return link;
+        },
+        spawnSmokePuff(worldPos, isEmber = false) {
+            const geo = isEmber ? new THREE.BoxGeometry(0.09, 0.09, 0.09) : new THREE.DodecahedronGeometry(0.24, 0);
+            const mat = isEmber
+                ? new THREE.MeshBasicMaterial({ color: 0xff942e, transparent: true, opacity: 0.95 })
+                : new THREE.MeshStandardMaterial({ color: 0xbdb1a0, roughness: 1, transparent: true, opacity: 0.48, flatShading: true });
+            const p = new THREE.Mesh(geo, mat);
+            p.position.set(worldPos.x || 0, worldPos.y || 0, worldPos.z || 0);
+            scene.add(p);
+            smokeParticles.push({
+                mesh: p,
+                vel: new THREE.Vector3(0.42 + (Math.random() - 0.5) * 0.3, isEmber ? 1.8 + Math.random() : 1.0 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3),
+                life: 0, maxLife: isEmber ? 0.95 : 2.1, isEmber
+            });
+        },
+        removeLinksForId(id) {
+            for (let i = neighborLinks.length - 1; i >= 0; i--) {
+                if (neighborLinks[i].fromId === id || neighborLinks[i].toId === id) {
+                    scene.remove(neighborLinks[i].group);
+                    neighborLinks.splice(i, 1);
+                }
+            }
+        },
+        step(dt, elapsed = 0, structures = []) {
+            for (const st of structures) {
+                if (st.lifeActive && st.turbine) {
+                    st.turbineSpeed = (st.turbineSpeed || 0) + (2.2 - (st.turbineSpeed || 0)) * Math.min(1, dt * 1.4);
+                    st.turbine.rotation.z -= st.turbineSpeed * dt;
+                }
+                if (st.lifeActive && st.smokePoints?.length) {
+                    st.smokeTimer = (st.smokeTimer || 0) - dt;
+                    if (st.smokeTimer <= 0) {
+                        st.smokeTimer = st.def?.hasEmbers ? 0.25 : 0.45;
+                        for (const lp of st.smokePoints) {
+                            const wp = lp.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), st.rotation || 0).add(st.position);
+                            this.spawnSmokePuff(wp, false);
+                            if (st.def?.hasEmbers && Math.random() > 0.4) this.spawnSmokePuff(wp, true);
+                        }
+                    }
+                }
+            }
+            for (let i = dustParticles.length - 1; i >= 0; i--) {
+                const p = dustParticles[i]; p.life += dt; const r = p.life / p.maxLife;
+                if (r >= 1) { scene.remove(p.mesh); dustParticles.splice(i, 1); continue; }
+                p.mesh.position.addScaledVector(p.vel, dt);
+                p.vel.multiplyScalar(Math.pow(0.08, dt));
+                p.mesh.scale.addScalar(p.scaleRate * dt);
+                p.mesh.material.opacity = 0.78 * (1 - r);
+            }
+            for (const link of neighborLinks) {
+                if (link.growProgress < 1) {
+                    link.growProgress = Math.min(1, link.growProgress + dt * 1.75);
+                    link.group.children.forEach((ch) => {
+                        const t = Math.max(0, Math.min(1, (link.growProgress - (ch.userData.threshold || 0)) / 0.25));
+                        ch.scale.setScalar(t === 0 ? 0.001 : 1 - Math.pow(1 - t, 3));
+                    });
+                }
+            }
+            for (let i = smokeParticles.length - 1; i >= 0; i--) {
+                const p = smokeParticles[i]; p.life += dt; const r = p.life / p.maxLife;
+                if (r >= 1) { scene.remove(p.mesh); smokeParticles.splice(i, 1); continue; }
+                p.mesh.position.addScaledVector(p.vel, dt);
+                if (!p.isEmber) { p.mesh.scale.addScalar(dt * 0.65); p.mesh.material.opacity = 0.45 * (1 - r); }
+                else p.mesh.material.opacity = 0.95 * (1 - r);
+            }
+            for (const b of scrubBushes) {
+                b.velX += (-b.bendX * 28 - b.velX * 5.5) * dt;
+                b.velZ += (-b.bendZ * 28 - b.velZ * 5.5) * dt;
+                b.bendX += b.velX * dt; b.bendZ += b.velZ * dt;
+                const br = Math.sin(elapsed * 1.6 + b.x * 0.4) * 0.04;
+                b.mesh.rotation.x = Math.max(-0.85, Math.min(0.85, b.bendX + br));
+                b.mesh.rotation.z = Math.max(-0.85, Math.min(0.85, b.bendZ));
+            }
+        }
+    };
+}
+
+const PlacementVfx = {
+    getPlacementSharedMaterials,
+    buildKenshiStructureMesh,
+    createGhostPreview,
+    updateGhostPreview,
+    createPlacementEffectsManager
+};
 // -- kinematics/solver.js --
 // ============================================================================
 // Dark Forest Engine - Modular Procedural Kinematics: 2-Bone IK & Foot Solver
@@ -91151,7 +91524,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -91171,6 +91544,7 @@ const { CombatVfxEngine, SWIPE_PALETTE_DEFS } = DarkForestRenderCore;
 const { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } = DarkForestRenderCore;
 const { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } = DarkForestRenderCore;
 const { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } = DarkForestRenderCore;
+const { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager } = DarkForestRenderCore;
 const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
@@ -91179,7 +91553,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_info_economy_bundle.js] — Headless GraphEngine, NarrativeManifestEngine & CaravanLogisticsEngine ===
 const DarkForestInfoEconomy = (() => {
@@ -93849,10 +94223,198 @@ return { SPEED_ILLUSION_DEFAULTS, computeActorSpeedProfile, computeSpeedIllusion
 })();
 const { SPEED_ILLUSION_DEFAULTS } = _spMod;
 const SpeedSenseEngine = _spMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+const _plMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - Procedural Outpost Placement & Career-End Building Kernel
+// Pure-JS, Zero-DOM, Zero-Three.js Headless Module
+// File: src/systems/procedural_placement.js
+// ============================================================================
+
+const PLACEMENT_STEPS_DEFAULT = Object.freeze({
+    ghost: true,
+    drop: true,
+    dust: true,
+    sound: true,
+    neighbors: true
+});
+
+const PLACEMENT_STRUCTURE_DEFS = Object.freeze([
+    {
+        id: 'shack', name: 'Ironbark Outpost Shack', shortName: 'Small Shack', key: '1',
+        radius: 2.35, power: -5, tallyCost: 20, fuelCost: 0,
+        hasChimney: true, hasTurbine: false, hasEmbers: false, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 1.9 }
+    },
+    {
+        id: 'stormhouse', name: 'Basalt Storm House', shortName: 'Storm House', key: '2',
+        radius: 3.3, power: -10, tallyCost: 35, fuelCost: 1,
+        hasChimney: true, hasTurbine: false, hasEmbers: false, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 2.7 }
+    },
+    {
+        id: 'watchtower', name: 'Runic Watchtower', shortName: 'Watchtower', key: '3',
+        radius: 2.4, power: -10, tallyCost: 30, fuelCost: 1,
+        hasChimney: false, hasTurbine: false, hasEmbers: false, hasBeacon: true,
+        doorOffset: { x: 0, y: 0, z: 1.8 }
+    },
+    {
+        id: 'windmill', name: 'Aether Wind Generator', shortName: 'Wind Gen', key: '4',
+        radius: 2.0, power: 35, tallyCost: 25, fuelCost: 0,
+        hasChimney: false, hasTurbine: true, hasEmbers: false, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 1.4 }
+    },
+    {
+        id: 'post', name: 'OCP Palisade Post', shortName: 'Scrap Post', key: '5',
+        radius: 1.55, power: -2, tallyCost: 15, fuelCost: 0,
+        hasChimney: false, hasTurbine: false, hasEmbers: false, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 1.1 }
+    },
+    {
+        id: 'smelter', name: 'Iron-Retort Smelter', shortName: 'Ore Smelter', key: '6',
+        radius: 2.15, power: -15, tallyCost: 30, fuelCost: 1,
+        hasChimney: true, hasTurbine: false, hasEmbers: true, hasBeacon: false,
+        doorOffset: { x: 0, y: 0, z: 1.7 }
+    }
+]);
+
+function getPlacementStructureDef(typeId) {
+    return PLACEMENT_STRUCTURE_DEFS.find(d => d.id === typeId) || PLACEMENT_STRUCTURE_DEFS[0];
+}
+
+function evaluateCareerBaseBuildGate(skills = [], state = {}) {
+    const jobSkills = (Array.isArray(skills) ? skills : []).filter(s => s && s.group === 'JOB');
+    let best = null;
+    for (const sk of jobSkills) {
+        if (!best || (sk.points || 0) > (best.points || 0)) best = sk;
+    }
+    const maxPts = best?.points || 0;
+    const careerComplete = maxPts >= 150 || (best?.tier >= 6 && maxPts >= 120);
+    const unlocked = Boolean(state?.baseBuildingUnlocked) || careerComplete;
+    return {
+        unlocked,
+        careerComplete,
+        highestCareer: best ? best.name : 'None',
+        highestPoints: maxPts,
+        requiredPoints: 150,
+        reason: unlocked
+            ? (careerComplete ? `UNLOCKED (${best.name} ${Math.floor(maxPts)}/150)` : 'UNLOCKED (SANDBOX)')
+            : `LOCKED — Reach True Master (150/200) in any Career Path (Best: ${Math.floor(maxPts)}/150)`
+    };
+}
+
+function validatePlacement(pos, radius = 2.0, ctx = {}) {
+    const px = pos?.x || 0;
+    const pz = pos?.z || 0;
+    if (ctx.outpostCenter && ctx.maxOutpostRadius) {
+        if (Math.hypot(px - ctx.outpostCenter.x, pz - ctx.outpostCenter.z) > ctx.maxOutpostRadius) {
+            return { valid: false, reason: 'OUT OF OUTPOST BOUNDS' };
+        }
+    }
+    if (typeof ctx.isBlockedFn === 'function' && ctx.isBlockedFn(px, pz, radius)) {
+        return { valid: false, reason: 'BLOCKING ROAD OR SETTLEMENT' };
+    }
+    if (Array.isArray(ctx.obstacles)) {
+        for (const ob of ctx.obstacles) {
+            if (Math.hypot(px - (ob.x || 0), pz - (ob.z || 0)) < radius + (ob.radius || 1.5)) {
+                return { valid: false, reason: 'TERRAIN OBSTRUCTED' };
+            }
+        }
+    }
+    if (Array.isArray(ctx.placedStructures)) {
+        for (const st of ctx.placedStructures) {
+            const sr = st.def?.radius ?? st.radius ?? 2.0;
+            const sx = st.position?.x ?? st.x ?? 0;
+            const sz = st.position?.z ?? st.z ?? 0;
+            if (Math.hypot(px - sx, pz - sz) < radius + sr + 0.35) {
+                return { valid: false, reason: 'TOO CLOSE TO STRUCTURE' };
+            }
+        }
+    }
+    return { valid: true, reason: 'CLEAR TO BUILD' };
+}
+
+function createOutpostState() {
+    return {
+        structures: [],
+        links: [],
+        nextId: 1
+    };
+}
+
+function getOutpostTelemetry(outpost) {
+    const structs = outpost?.structures || [];
+    const netPower = structs.reduce((s, x) => s + (x.def?.power ?? x.power ?? 0), 0);
+    return {
+        count: structs.length,
+        netPower,
+        links: (outpost?.links || []).length
+    };
+}
+
+function stepDropSpringAnimation(dropAnim, posY, groundY, dt = 0.016) {
+    if (!dropAnim) return { done: true, impactJustFired: false, y: groundY, sxz: 1, sy: 1 };
+    if (dropAnim.phase === 'falling') {
+        dropAnim.vy = (dropAnim.vy ?? -6.5) - 42 * dt;
+        const nextY = posY + dropAnim.vy * dt;
+        if (nextY <= groundY) {
+            dropAnim.phase = 'squash';
+            dropAnim.springTime = 0;
+            const fired = !dropAnim.impactFired;
+            dropAnim.impactFired = true;
+            return { done: false, impactJustFired: fired, y: groundY, sxz: 1.14, sy: 0.76 };
+        }
+        return { done: false, impactJustFired: false, y: nextY, sxz: 0.92, sy: 1.14 };
+    }
+    dropAnim.springTime = (dropAnim.springTime || 0) + dt;
+    const t = dropAnim.springTime;
+    const osc = Math.cos(24 * t) * Math.exp(-9.5 * t);
+    const sy = 1.0 - 0.24 * osc;
+    const sxz = 1.0 + 0.14 * osc;
+    if (t > 0.55) {
+        return { done: true, impactJustFired: false, y: groundY, sxz: 1, sy: 1 };
+    }
+    return { done: false, impactJustFired: false, y: groundY, sxz, sy };
+}
+
+function exportOutpostJson(outpost) {
+    const structs = (outpost?.structures || []).map(s => ({
+        id: s.id,
+        type: s.type,
+        x: Number((s.position?.x ?? s.x ?? 0).toFixed(2)),
+        y: Number((s.position?.y ?? s.y ?? 0).toFixed(2)),
+        z: Number((s.position?.z ?? s.z ?? 0).toFixed(2)),
+        rotation: Number((s.rotation || 0).toFixed(3))
+    }));
+    return JSON.stringify({
+        schema: 'dark-forest-outpost-v1',
+        exportedAt: new Date().toISOString(),
+        telemetry: getOutpostTelemetry(outpost),
+        structures: structs
+    }, null, 2);
+}
+
+const ProceduralPlacementEngine = {
+    STEPS_DEFAULT: PLACEMENT_STEPS_DEFAULT,
+    STRUCTURE_DEFS: PLACEMENT_STRUCTURE_DEFS,
+    getStructureDef: getPlacementStructureDef,
+    evaluateCareerBaseBuildGate,
+    validatePlacement,
+    createOutpostState,
+    getOutpostTelemetry,
+    stepDropSpringAnimation,
+    exportOutpostJson
+};
+
+
+return { PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, getPlacementStructureDef, evaluateCareerBaseBuildGate, validatePlacement, createOutpostState, getOutpostTelemetry, stepDropSpringAnimation, exportOutpostJson, ProceduralPlacementEngine, default: ProceduralPlacementEngine };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS } = _plMod;
+const ProceduralPlacementEngine = _plMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays ===
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js Viewport, Terrain & Debug Vectors ===
@@ -94223,6 +94785,19 @@ const LabScene = {
                 ? SpeedSenseEngine.createRuneWagonState('lab_wagon_1', { name: 'Siphon-Resin Barge', x: -14, z: -2.5, speed: 3.2 })
                 : null;
         }
+        this.placementCfg = {
+            enabled: false, selectedType: 'shack', rotation: 0,
+            steps: { ghost: true, drop: true, dust: true, sound: true, neighbors: true }
+        };
+        if (typeof ProceduralPlacementEngine !== 'undefined') {
+            this.outpostState = ProceduralPlacementEngine.createOutpostState();
+        }
+        if (typeof PlacementVfx !== 'undefined') {
+            this.placementMgr = PlacementVfx.createPlacementEffectsManager(THREE, this.scene, {
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z)
+            });
+            this.placementGhost = PlacementVfx.createGhostPreview(THREE, this.scene, 'shack', 2.35);
+        }
     },
 
     stepAtmosphere(dt) {
@@ -94277,6 +94852,32 @@ const LabScene = {
             }
         }
         if (this.u5Fx) this.u5Fx.step(dt, this.camera, typeof LabRig !== 'undefined' ? LabRig.ctrl?.state?.pos : null);
+        if (this.placementMgr && this.outpostState) {
+            for (const st of this.outpostState.structures) {
+                if (st.dropAnim && typeof ProceduralPlacementEngine !== 'undefined') {
+                    const step = ProceduralPlacementEngine.stepDropSpringAnimation(st.dropAnim, st.mesh.position.y, st.position.y, dt);
+                    st.mesh.position.y = step.y;
+                    st.mesh.scale.set(step.sxz, step.sy, step.sxz);
+                    if (step.impactJustFired && typeof LabRig !== 'undefined') LabRig.onOutpostImpact?.(st);
+                    if (step.done) { st.mesh.scale.set(1, 1, 1); st.dropAnim = null; }
+                }
+            }
+            this.placementMgr.step(dt, nowSec, this.outpostState.structures);
+            if (this.placementGhost && typeof PlacementVfx !== 'undefined' && typeof LabRig !== 'undefined' && LabRig.ctrl?.state) {
+                const p = LabRig.ctrl.state.pos, yaw = LabRig.ctrl.state.yaw;
+                const gx = p.x + Math.sin(yaw) * 4.8, gz = p.z + Math.cos(yaw) * 4.8;
+                const gy = this.sampleTerrainHeight(gx, gz);
+                const def = ProceduralPlacementEngine?.getStructureDef(this.placementCfg.selectedType);
+                const chk = ProceduralPlacementEngine ? ProceduralPlacementEngine.validatePlacement({ x: gx, z: gz }, def?.radius || 2.2, { placedStructures: this.outpostState.structures }) : { valid: true };
+                PlacementVfx.updateGhostPreview(THREE, this.placementGhost, {
+                    visible: Boolean(this.placementCfg.enabled && this.placementCfg.steps.ghost),
+                    pos: { x: gx, y: gy, z: gz },
+                    rotation: this.placementCfg.rotation,
+                    elapsed: nowSec,
+                    valid: chk.valid
+                });
+            }
+        }
     }
 };
 
@@ -95475,6 +96076,111 @@ const LabRig = {
                 }
             }
         }
+    },
+
+    playPlacementThunk(weight = 1.0) {
+        try {
+            const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+            if (!AC) return;
+            if (!this._u5Actx) this._u5Actx = new AC();
+            const ctx = this._u5Actx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator(), g = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(weight > 1.2 ? 98 : 130, now);
+            osc.frequency.exponentialRampToValueAtTime(34, now + 0.24);
+            g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.connect(g).connect(ctx.destination); osc.start(now); osc.stop(now + 0.3);
+            const cOsc = ctx.createOscillator(), cg = ctx.createGain();
+            cOsc.type = 'sawtooth';
+            cOsc.frequency.setValueAtTime(140, now + 0.11); cOsc.frequency.exponentialRampToValueAtTime(86, now + 0.32);
+            cg.gain.setValueAtTime(0.001, now + 0.11); cg.gain.linearRampToValueAtTime(0.08, now + 0.15); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            cOsc.connect(cg).connect(ctx.destination); cOsc.start(now + 0.11); cOsc.stop(now + 0.35);
+        } catch (_) {}
+    },
+
+    onOutpostImpact(rec) {
+        const cfg = LabScene.placementCfg;
+        if (!rec || !cfg) return;
+        if (cfg.steps.drop) this.shakeIntensity = Math.max(this.shakeIntensity || 0, Math.min(0.4, 0.14 + rec.def.radius * 0.04));
+        if (cfg.steps.dust) LabScene.placementMgr?.spawnDustRing(rec.position, rec.def.radius);
+        if (cfg.steps.sound) this.playPlacementThunk(rec.def.radius / 2.2);
+        if (cfg.steps.neighbors && LabScene.outpostState) {
+            rec.lifeActive = true;
+            const nearby = LabScene.outpostState.structures
+                .filter(s => s.id !== rec.id)
+                .map(s => ({ s, d: Math.hypot(s.position.x - rec.position.x, s.position.z - rec.position.z) }))
+                .filter(x => x.d < 14.5)
+                .sort((a, b) => a.d - b.d)
+                .slice(0, 2);
+            nearby.forEach(({ s }) => {
+                const kind = (rec.type === 'windmill' || s.type === 'windmill' || rec.type === 'watchtower') ? 'cable' : 'fence';
+                const lnk = LabScene.placementMgr?.spawnNeighborLink(rec, s, kind, false);
+                if (lnk) LabScene.outpostState.links.push({ fromId: rec.id, toId: s.id, kind });
+            });
+            this.syncPlacementHud?.();
+        }
+    },
+
+    placeOutpostAhead() {
+        if (!LabScene.outpostState || typeof ProceduralPlacementEngine === 'undefined' || typeof PlacementVfx === 'undefined') return null;
+        const cfg = LabScene.placementCfg;
+        const p = this.ctrl?.state?.pos || { x: 0, z: 0 }, yaw = this.ctrl?.state?.yaw || 0;
+        const px = p.x + Math.sin(yaw) * 4.8, pz = p.z + Math.cos(yaw) * 4.8;
+        const py = LabScene.sampleTerrainHeight(px, pz);
+        const def = ProceduralPlacementEngine.getStructureDef(cfg.selectedType);
+        const chk = ProceduralPlacementEngine.validatePlacement({ x: px, z: pz }, def.radius, { placedStructures: LabScene.outpostState.structures });
+        if (!chk.valid) {
+            this.u5ShowCallout?.(chk.reason, 'rgba(153,27,27,0.94)');
+            return null;
+        }
+        const built = PlacementVfx.buildKenshiStructureMesh(THREE, def.id, { isGhost: false });
+        built.group.position.set(px, cfg.steps.drop ? py + 4.2 : py, pz);
+        built.group.rotation.y = cfg.rotation;
+        if (cfg.steps.drop) built.group.scale.set(0.92, 1.14, 0.92);
+        LabScene.scene?.add(built.group);
+        const rec = {
+            id: `st_${LabScene.outpostState.nextId++}`,
+            type: def.id, def, mesh: built.group,
+            position: new THREE.Vector3(px, py, pz),
+            rotation: cfg.rotation,
+            smokePoints: built.smokePoints, turbine: built.turbine, turbineSpeed: 0,
+            glowMats: built.glowMats, lifeActive: Boolean(cfg.steps.neighbors),
+            smokeTimer: 0.3,
+            dropAnim: cfg.steps.drop ? { phase: 'falling', vy: -6.5, springTime: 0, impactFired: false } : null
+        };
+        LabScene.outpostState.structures.push(rec);
+        if (!cfg.steps.drop) this.onOutpostImpact(rec);
+        this.syncPlacementHud?.();
+        this.u5ShowCallout?.(`BUILT ${def.shortName.toUpperCase()}!`, 'rgba(161,98,7,0.94)');
+        return rec;
+    },
+
+    undoOutpostStructure() {
+        const os = LabScene.outpostState;
+        if (!os || !os.structures.length) return false;
+        const last = os.structures.pop();
+        LabScene.scene?.remove(last.mesh);
+        LabScene.placementMgr?.removeLinksForId(last.id);
+        os.links = os.links.filter(l => l.fromId !== last.id && l.toId !== last.id);
+        this.syncPlacementHud?.();
+        return true;
+    },
+
+    rebuildPlacementGhost() {
+        if (LabScene.placementGhost?.root) LabScene.scene?.remove(LabScene.placementGhost.root);
+        if (typeof PlacementVfx !== 'undefined' && typeof ProceduralPlacementEngine !== 'undefined') {
+            const def = ProceduralPlacementEngine.getStructureDef(LabScene.placementCfg.selectedType);
+            LabScene.placementGhost = PlacementVfx.createGhostPreview(THREE, LabScene.scene, def.id, def.radius);
+        }
+    },
+
+    syncPlacementHud() {
+        if (typeof document === 'undefined' || !LabScene.outpostState || typeof ProceduralPlacementEngine === 'undefined') return;
+        const tel = ProceduralPlacementEngine.getOutpostTelemetry(LabScene.outpostState);
+        const el = document.getElementById('plc-stats');
+        if (el) el.textContent = `Structs: ${tel.count} · ${tel.netPower >= 0 ? '+' : ''}${tel.netPower}W`;
     }
 };
 
@@ -96258,6 +96964,7 @@ const LabUI = {
         this._initBossStudioControls(syncU5);
         this._initMovementStudioControls();
         this._initSpeedSenseControls();
+        this._initPlacementStudioControls();
         syncU5();
     },
 
@@ -96456,6 +97163,62 @@ const LabUI = {
             }
         });
         syncSpd();
+    },
+
+    _initPlacementStudioControls() {
+        const pcfg = LabScene.placementCfg;
+        if (!pcfg) return;
+        const syncPlc = () => {
+            const setB = (id, txt, on) => {
+                const e = document.getElementById(id);
+                if (e) { e.textContent = txt; e.classList?.toggle?.('active', Boolean(on)); }
+            };
+            setB('plc-toggle-build', `Build Mode: ${pcfg.enabled ? 'ON' : 'OFF'}`, pcfg.enabled);
+            const cnt = Object.values(pcfg.steps).filter(Boolean).length;
+            const cBtn = document.getElementById('plc-toggle-compare');
+            if (cBtn) cBtn.textContent = cnt === 5 ? 'Juice: FULL (5/5)' : (cnt === 0 ? 'Juice: RAW (0/5)' : `Juice: ${cnt}/5`);
+            setB('plc-step-ghost', `1. Ghost: ${pcfg.steps.ghost ? 'ON' : 'OFF'}`, pcfg.steps.ghost);
+            setB('plc-step-drop', `2. Drop: ${pcfg.steps.drop ? 'ON' : 'OFF'}`, pcfg.steps.drop);
+            setB('plc-step-dust', `3. Dust: ${pcfg.steps.dust ? 'ON' : 'OFF'}`, pcfg.steps.dust);
+            setB('plc-step-sound', `4. Sound: ${pcfg.steps.sound ? 'ON' : 'OFF'}`, pcfg.steps.sound);
+            setB('plc-step-neighbors', `5. Neighbors (Paths/Cables): ${pcfg.steps.neighbors ? 'ON' : 'OFF'}`, pcfg.steps.neighbors);
+            this.setActiveGroup('.plc-type-btn', 'data-ptype', pcfg.selectedType);
+            LabRig.syncPlacementHud?.();
+        };
+        document.getElementById('plc-toggle-build')?.addEventListener('click', () => { pcfg.enabled = !pcfg.enabled; syncPlc(); });
+        document.getElementById('plc-toggle-compare')?.addEventListener('click', () => {
+            const next = !Object.values(pcfg.steps).some(Boolean);
+            Object.keys(pcfg.steps).forEach(k => { pcfg.steps[k] = next; });
+            syncPlc();
+        });
+        [
+            ['plc-step-ghost', 'ghost'],
+            ['plc-step-drop', 'drop'],
+            ['plc-step-dust', 'dust'],
+            ['plc-step-sound', 'sound'],
+            ['plc-step-neighbors', 'neighbors']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => { pcfg.steps[key] = !pcfg.steps[key]; syncPlc(); });
+        });
+        document.querySelectorAll('.plc-type-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                pcfg.selectedType = btn.getAttribute('data-ptype') || 'shack';
+                pcfg.enabled = true;
+                LabRig.rebuildPlacementGhost?.();
+                syncPlc();
+            });
+        });
+        document.getElementById('plc-btn-place')?.addEventListener('click', () => { LabRig.placeOutpostAhead?.(); });
+        document.getElementById('plc-btn-rot')?.addEventListener('click', () => { pcfg.rotation += Math.PI / 4; });
+        document.getElementById('plc-btn-undo')?.addEventListener('click', () => { LabRig.undoOutpostStructure?.(); });
+        document.getElementById('plc-btn-export')?.addEventListener('click', () => {
+            if (typeof ProceduralPlacementEngine !== 'undefined' && LabScene.outpostState) {
+                const json = ProceduralPlacementEngine.exportOutpostJson(LabScene.outpostState);
+                if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(json).catch(() => {});
+                LabRig.u5ShowCallout?.('📋 OUTPOST JSON EXPORTED!', 'rgba(161,98,7,0.94)');
+            }
+        });
+        syncPlc();
     },
 
     boot() {
