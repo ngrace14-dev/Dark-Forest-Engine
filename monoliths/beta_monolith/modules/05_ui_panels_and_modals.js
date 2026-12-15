@@ -922,7 +922,12 @@ const BetaUI = {
             ['Place Drop', 'placeDrop'],
             ['Place Dust', 'placeDust'],
             ['Place Sound', 'placeSound'],
-            ['Place Links', 'placeNeighbors']
+            ['Place Links', 'placeNeighbors'],
+            ['Dlg Type', 'dialogueTypewriter'],
+            ['Dlg Pause', 'dialoguePauses'],
+            ['Dlg Sound', 'dialogueSound'],
+            ['Dlg FX', 'dialogueEffects'],
+            ['Dlg Face', 'dialogueSpeaker']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
@@ -1139,9 +1144,41 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        const testDlgBtn = document.createElement('button');
+        testDlgBtn.className = 'btn-ui';
+        testDlgBtn.textContent = '💬 TEST DIALOGUE';
+        testDlgBtn.onclick = () => {
+            if (typeof DialogueRegistry !== 'undefined' && typeof WorldNodesSystem !== 'undefined') {
+                const sample = WorldNodesSystem.actors[0] || { id: '_dlg_demo', name: 'Master Alaric', role: 'MERCHANT', houseId: 'aethel' };
+                DialogueRegistry.openForActor(sample);
+                DialogueRegistry.currentRawLine = '[happy]Welcome back, {wave}seeker!{/wave}\n[thinking]...Hold on.[pause]\n[angry]Who tampered with the {shake}{red}RUNE LEDGER?!{/red}{/shake}';
+                this.closeModal();
+                this.renderKenshiDialogue();
+            }
+        };
+        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
         fxCard.appendChild(buildCard);
+    },
+
+    _setDialogueFace(mood, speakerOn = true) {
+        const eff = speakerOn ? (mood || 'neutral') : 'neutral';
+        const pill = document.getElementById('kd-mood-pill');
+        if (pill) pill.textContent = eff;
+        ['neutral', 'happy', 'thinking', 'surprised', 'angry', 'sad'].forEach(m => {
+            const g = document.getElementById(`kd-face-${m}`);
+            if (g) g.style.display = m === eff ? 'block' : 'none';
+        });
+        const prop = document.getElementById('kd-mood-prop');
+        const box = document.getElementById('kenshi-dialogue-box');
+        if (prop) {
+            if (speakerOn && eff === 'angry') {
+                prop.textContent = '💢'; prop.classList.remove('hidden');
+                if (box) { box.classList.remove('kd-box-shake'); void box.offsetWidth; box.classList.add('kd-box-shake'); }
+            } else if (speakerOn && eff === 'surprised') { prop.textContent = '❗'; prop.classList.remove('hidden'); }
+            else if (speakerOn && eff === 'thinking') { prop.textContent = '❓'; prop.classList.remove('hidden'); }
+            else prop.classList.add('hidden');
+        }
     },
 
     renderKenshiDialogue() {
@@ -1149,11 +1186,10 @@ const BetaUI = {
         if (!box) return;
         const actor = DialogueRegistry.activeActorId ? WorldNodesSystem.getActor(DialogueRegistry.activeActorId) : null;
         const cage = (!actor && DialogueRegistry.activeActorId) ? WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId) : null;
-        const speakerObj = actor || cage;
+        const speakerObj = actor || cage || (DialogueRegistry.activeActorId ? { name: 'Master Alaric', role: 'MERCHANT' } : null);
         if (!speakerObj) { box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
-        document.getElementById('kd-speaker').textContent = actor ? `${actor.name.toUpperCase()} (${actor.role})` : `${cage.name.toUpperCase()} (CAGE)`;
-        document.getElementById('kd-line').textContent = DialogueRegistry.currentLine;
+        document.getElementById('kd-speaker').textContent = actor ? `${actor.name.toUpperCase()} (${actor.role})` : (cage ? `${cage.name.toUpperCase()} (CAGE)` : `${speakerObj.name.toUpperCase()}`);
         const optWrap = document.getElementById('kd-options');
         optWrap.innerHTML = '';
         DialogueRegistry.currentOptions.forEach((o, i) => {
@@ -1164,6 +1200,91 @@ const BetaUI = {
             b.onclick = o.fn;
             optWrap.appendChild(b);
         });
+        const lineEl = document.getElementById('kd-line');
+        const rawText = DialogueRegistry.currentRawLine || DialogueRegistry.currentLine || '';
+        const sessionId = (this._dlgSessionId = (this._dlgSessionId || 0) + 1);
+        if (typeof DialogueJuiceEngine === 'undefined') { lineEl.textContent = rawText; return; }
+        this._playDialogueJuiceLine(lineEl, rawText, speakerObj.role, sessionId);
+    },
+
+    _playDialogueJuiceLine(lineEl, rawText, role, sessionId) {
+        const fx = GameState.fxSettings || {};
+        const steps = {
+            typewriter: fx.dialogueTypewriter !== false,
+            pauses: fx.dialoguePauses !== false,
+            sound: fx.dialogueSound !== false,
+            effects: fx.dialogueEffects !== false,
+            speaker: fx.dialogueSpeaker !== false
+        };
+        const tokens = DialogueJuiceEngine.parseDialogueScript(rawText, 240);
+        lineEl.innerHTML = '';
+        const nodeMap = new Map();
+        let curWord = null, chIdx = 0;
+        const flushWord = () => { if (curWord) { lineEl.appendChild(curWord); curWord = null; } };
+        tokens.forEach((tok, idx) => {
+            if (tok.type === 'newline') { flushWord(); lineEl.appendChild(document.createElement('br')); return; }
+            if (tok.type !== 'char') return;
+            if (tok.char === ' ') {
+                flushWord();
+                const sp = document.createElement('span');
+                sp.className = 'kd-char'; sp.innerHTML = '&nbsp;';
+                lineEl.appendChild(sp); nodeMap.set(idx, sp); chIdx++; return;
+            }
+            if (!curWord) { curWord = document.createElement('span'); curWord.style.cssText = 'display:inline-block; white-space:nowrap;'; }
+            const outer = document.createElement('span'); outer.className = 'kd-char';
+            const inner = document.createElement('span'); inner.className = 'kd-inner'; inner.textContent = tok.char;
+            if (steps.effects) {
+                tok.effects.forEach(e => outer.classList.add(`kd-fx-${e}`));
+                inner.style.setProperty('--kd-delay', `${(chIdx * 0.055).toFixed(2)}s`);
+                const col = DialogueJuiceEngine.TEXT_COLORS[tok.color];
+                if (col) inner.style.color = col;
+            }
+            outer.appendChild(inner); curWord.appendChild(outer);
+            nodeMap.set(idx, outer); chIdx++;
+        });
+        flushWord();
+
+        const revealAll = () => {
+            this._dlgSessionId++;
+            let lastMood = 'neutral';
+            tokens.forEach((t, idx) => {
+                if (t.type === 'emotion') lastMood = t.value;
+                const n = nodeMap.get(idx); if (n) n.classList.add('instant');
+            });
+            this._setDialogueFace(lastMood, steps.speaker);
+        };
+        const skipBtn = document.getElementById('kd-skip-btn');
+        if (skipBtn) skipBtn.onclick = revealAll;
+        lineEl.onclick = revealAll;
+
+        if (!steps.typewriter) { revealAll(); return; }
+        this._setDialogueFace('neutral', steps.speaker);
+        const rig = document.getElementById('kd-portrait-rig');
+        const profile = DialogueRegistry.currentVoiceProfile || DialogueJuiceEngine.getVoiceProfile(role);
+        (async () => {
+            let mood = 'neutral', spoken = 0;
+            for (let i = 0; i < tokens.length; i++) {
+                if (this._dlgSessionId !== sessionId || !DialogueRegistry.activeActorId) return;
+                const tok = tokens[i];
+                if (tok.type === 'emotion') { mood = tok.value; this._setDialogueFace(mood, steps.speaker); continue; }
+                if (tok.type === 'pause') { if (steps.pauses) await new Promise(r => setTimeout(r, tok.duration)); continue; }
+                if (tok.type === 'newline') { if (steps.pauses) await new Promise(r => setTimeout(r, 180)); continue; }
+                const node = nodeMap.get(i);
+                if (node) node.classList.add('visible');
+                spoken++;
+                const isPunct = /[.,!?;:…]/.test(tok.char);
+                if (tok.char !== ' ' && !isPunct) {
+                    if (steps.sound) BetaSFX?.playDialogueBlip?.(mood, tok.char.charCodeAt(0), profile);
+                    if (steps.speaker && rig && spoken % 2 === 1) {
+                        rig.classList.remove('bob-up', 'bob-angry');
+                        rig.classList.add(mood === 'angry' ? 'bob-angry' : 'bob-up');
+                        setTimeout(() => rig.classList.remove('bob-up', 'bob-angry'), 80);
+                    }
+                }
+                const d = DialogueJuiceEngine.computeCharDelay(tok.char, tokens[i + 1]?.char, steps, 28, 240);
+                if (d > 0) await new Promise(r => setTimeout(r, d));
+            }
+        })();
     },
 
     renderTradeModal(titleEl, subEl, bodyEl) {

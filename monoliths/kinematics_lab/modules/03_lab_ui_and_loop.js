@@ -778,6 +778,7 @@ const LabUI = {
         this._initMovementStudioControls();
         this._initSpeedSenseControls();
         this._initPlacementStudioControls();
+        this._initDialogueStudioControls();
         syncU5();
     },
 
@@ -1032,6 +1033,72 @@ const LabUI = {
             }
         });
         syncPlc();
+    },
+
+    _initDialogueStudioControls() {
+        if (typeof DialogueJuiceEngine === 'undefined') return;
+        const presets = [
+            { name: 'Shopkeeper', role: 'MERCHANT', line: '[happy]Welcome back, {wave}seeker!{/wave}\n[thinking]...Hold on.[pause]\n[angry]Who ate my {shake}{red}RUNE CAKE?!{/red}{/shake}' },
+            { name: 'Huntsman', role: 'GUARD', line: '[neutral]Stay on the chained road.[pause]\n[angry]The {shake}{red}PALE SOVEREIGN{/red}{/shake} watches the mist.' },
+            { name: 'Archivist', role: 'SPECIALIST', line: '[thinking]Scanning 12,000 AF ledgers...[pause]\n[surprised]Wait—{gold}{wave}6,000 years{/wave}{/gold} are missing!' }
+        ];
+        let pIdx = 0;
+        const steps = { typewriter: true, pauses: true, sound: true, effects: true, speaker: true };
+        let session = 0;
+        const playLabLine = async () => {
+            const box = document.getElementById('dlg-preview-box');
+            const badge = document.getElementById('dlg-mood-badge');
+            if (!box) return;
+            const p = presets[pIdx];
+            const mySess = ++session;
+            const tokens = DialogueJuiceEngine.parseDialogueScript(p.line, 220);
+            box.innerHTML = '';
+            const map = new Map();
+            tokens.forEach((t, idx) => {
+                if (t.type === 'newline') { box.appendChild(document.createElement('br')); return; }
+                if (t.type !== 'char') return;
+                const sp = document.createElement('span');
+                sp.textContent = t.char;
+                if (sp.style) {
+                    sp.style.opacity = steps.typewriter ? '0' : '1';
+                    if (steps.effects && t.color && DialogueJuiceEngine.TEXT_COLORS[t.color]) sp.style.color = DialogueJuiceEngine.TEXT_COLORS[t.color];
+                }
+                box.appendChild(sp); map.set(idx, sp);
+            });
+            const prof = DialogueJuiceEngine.getVoiceProfile(p.role);
+            let mood = 'neutral';
+            for (let i = 0; i < tokens.length; i++) {
+                if (mySess !== session) return;
+                const t = tokens[i];
+                if (t.type === 'emotion') { mood = steps.speaker ? t.value : 'neutral'; if (badge) badge.textContent = mood; continue; }
+                if (t.type === 'pause') { if (steps.typewriter && steps.pauses) await new Promise(r => setTimeout(r, t.duration)); continue; }
+                if (t.type !== 'char') continue;
+                const sp = map.get(i); if (sp?.style) sp.style.opacity = '1';
+                if (steps.typewriter && steps.sound && t.char !== ' ' && !/[.,!?;:]/.test(t.char)) {
+                    const bp = DialogueJuiceEngine.computeVoiceBlipParams(mood, t.char.charCodeAt(0), prof, Math.random());
+                    LabRig.u5PlayTone?.('statTick');
+                    if (bp.freq > 350 && LabRig.shakeIntensity !== undefined) LabRig.shakeIntensity = Math.max(LabRig.shakeIntensity, 0.01);
+                }
+                const d = DialogueJuiceEngine.computeCharDelay(t.char, tokens[i + 1]?.char, steps, 28, 220);
+                if (d > 0) await new Promise(r => setTimeout(r, d));
+            }
+        };
+        const syncDlg = () => {
+            const setB = (id, txt, on) => { const e = document.getElementById(id); if (e) { e.textContent = txt; e.classList?.toggle?.('active', Boolean(on)); } };
+            const pBtn = document.getElementById('dlg-preset-btn'); if (pBtn) pBtn.textContent = `Preset: ${presets[pIdx].name}`;
+            setB('dlg-step-tw', `1. Type: ${steps.typewriter ? 'ON' : 'OFF'}`, steps.typewriter);
+            setB('dlg-step-pz', `2. Pause: ${steps.pauses ? 'ON' : 'OFF'}`, steps.pauses);
+            setB('dlg-step-sn', `3. Sound: ${steps.sound ? 'ON' : 'OFF'}`, steps.sound);
+            setB('dlg-step-fx', `4. FX: ${steps.effects ? 'ON' : 'OFF'}`, steps.effects);
+            setB('dlg-step-sp', `5. Speaker Mood: ${steps.speaker ? 'ON' : 'OFF'}`, steps.speaker);
+        };
+        document.getElementById('dlg-play-btn')?.addEventListener('click', playLabLine);
+        document.getElementById('dlg-preset-btn')?.addEventListener('click', () => { pIdx = (pIdx + 1) % presets.length; syncDlg(); playLabLine(); });
+        [['dlg-step-tw', 'typewriter'], ['dlg-step-pz', 'pauses'], ['dlg-step-sn', 'sound'], ['dlg-step-fx', 'effects'], ['dlg-step-sp', 'speaker']].forEach(([id, k]) => {
+            document.getElementById(id)?.addEventListener('click', () => { steps[k] = !steps[k]; syncDlg(); playLabLine(); });
+        });
+        syncDlg();
+        if (typeof document.getElementById('dlg-preview-box')?.getBoundingClientRect === 'function') playLabLine();
     },
 
     boot() {

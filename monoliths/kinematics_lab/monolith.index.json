@@ -4,17 +4,17 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "571dfe74dc8c37a2",
+  "stateSignature": "40b051934c7f299d",
   "exportPath": "monoliths/exports/kinematics_lab.html",
-  "totalExportLines": 97257,
+  "totalExportLines": 97527,
   "modules": [
     {
       "file": "node_modules/three/",
       "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
       "sourceLines": 80710,
       "exportLineRange": [
-        592,
-        81301
+        606,
+        81315
       ]
     },
     {
@@ -22,17 +22,17 @@
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
       "sourceLines": 10255,
       "exportLineRange": [
-        81303,
-        91557
+        81317,
+        91571
       ]
     },
     {
       "file": "src/systems/",
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
-      "sourceLines": 2860,
+      "sourceLines": 3049,
       "exportLineRange": [
-        91559,
-        94418
+        91573,
+        94621
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays",
       "sourceLines": 463,
       "exportLineRange": [
-        94420,
-        94883
+        94623,
+        95086
       ]
     },
     {
@@ -49,17 +49,17 @@
       "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks",
       "sourceLines": 1301,
       "exportLineRange": [
-        94885,
-        96186
+        95088,
+        96389
       ]
     },
     {
       "file": "modules/03_lab_ui_and_loop.js",
       "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop",
-      "sourceLines": 1065,
+      "sourceLines": 1132,
       "exportLineRange": [
-        96188,
-        97253
+        96391,
+        97523
       ]
     }
   ]

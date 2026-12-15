@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: fa738cbd87d7914d
+STATE_SIGNATURE: c3ebc37f294c8b35
 MODULES:
-  - 00_three_offline_bundle.js   | L0246..L80955 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L80957..L93698 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93700..L103954 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L103956..L114900 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L114902..L117761 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L117763..L117988 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L117990..L118215 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L118217..L118524 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L118526..L118954 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L118956..L119203 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L119205..L119458 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L119460..L119938 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L119940..L120315 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L120317..L120474 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L120476..L122463 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L122465..L123852 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L123854..L124463 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L93738..L103992 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L103994..L114938 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L114940..L117988 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L117990..L118215 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L118217..L118442 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L118444..L118775 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L118777..L119205 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L119207..L119454 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L119456..L119709 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L119711..L120196 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L120198..L120573 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L120575..L120732 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L120734..L122721 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L122723..L124231 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L124233..L124842 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -86,6 +86,20 @@ MODULES:
             100% { opacity: 0; transform: translate(-50%, -44px) scale(0.92); }
         }
         .beta-dmg-popup { position: absolute; font-family: 'JetBrains Mono', monospace; font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,0.9); animation: betaFloatDmg 0.72s cubic-bezier(0.16,1,0.3,1) forwards; white-space: nowrap; }
+        .kd-char { display: inline-block; opacity: 0; transform: translateY(3px) scale(0.85); transition: opacity 0.05s ease-out, transform 0.07s cubic-bezier(0.34,1.56,0.64,1); }
+        .kd-char.visible, .kd-char.instant { opacity: 1; transform: translateY(0) scale(1); }
+        .kd-char.instant { transition: none; }
+        @keyframes kdWave { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        .kd-fx-wave .kd-inner { display: inline-block; animation: kdWave 1.05s ease-in-out infinite; animation-delay: var(--kd-delay, 0s); }
+        @keyframes kdShake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-1.5px,1.2px) rotate(-1.5deg); } 50% { transform: translate(1.5px,-1.2px) rotate(1.5deg); } 75% { transform: translate(-1px,-1px); } }
+        .kd-fx-shake .kd-inner { display: inline-block; animation: kdShake 0.2s linear infinite; animation-delay: var(--kd-delay, 0s); }
+        @keyframes kdBounce { 0%,100% { transform: translateY(0) scaleY(1); } 35% { transform: translateY(-5px) scaleY(1.06); } 65% { transform: translateY(0) scaleY(0.94); } }
+        .kd-fx-bounce .kd-inner { display: inline-block; animation: kdBounce 0.8s ease-in-out infinite; animation-delay: var(--kd-delay, 0s); }
+        @keyframes kdBoxImpact { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+        .kd-box-shake { animation: kdBoxImpact 0.28s ease-out; }
+        #kd-portrait-rig { transform-origin: bottom center; transition: transform 0.08s cubic-bezier(0.34,1.56,0.64,1); }
+        #kd-portrait-rig.bob-up { transform: translateY(-6px) scale(0.95, 1.06); }
+        #kd-portrait-rig.bob-angry { transform: translateY(-5px) scale(1.05, 0.94) rotate(-2deg); }
         #viewport-wrap canvas { display: block; width: 100%; height: 100%; }
         .hud-layer { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
         .hud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
@@ -196,12 +210,36 @@ MODULES:
 
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
             <div id="kenshi-dialogue-box" class="hidden iron-card" style="width:min(94vw, 680px); border-color:#fbbf24;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                    <span id="kd-speaker" class="font-display" style="font-size:12px; font-weight:800; color:#fde68a;">SPEAKER</span>
-                    <span style="font-size:10px; color:#94a3b8;">Walk away to end</span>
+                <div style="display:flex; gap:10px; align-items:flex-start;">
+                    <div id="kd-portrait-wrap" style="position:relative; width:56px; height:56px; shrink:0; border-radius:8px; border:1px solid #475569; background:linear-gradient(180deg,#1e1b2e 0%,#0f131f 100%); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <span id="kd-mood-prop" class="hidden" style="position:absolute; top:-8px; right:-6px; font-size:14px; font-weight:800; pointer-events:none;">❗</span>
+                        <div id="kd-portrait-rig" style="width:46px; height:46px;">
+                            <svg viewBox="0 0 100 100" style="width:100%; height:100%;">
+                                <rect x="16" y="16" width="68" height="72" rx="22" fill="#334155" stroke="#fbbf24" stroke-width="3"/>
+                                <g id="kd-face-neutral"><rect x="33" y="40" width="9" height="16" rx="4" fill="#fde68a"/><rect x="58" y="40" width="9" height="16" rx="4" fill="#fde68a"/></g>
+                                <g id="kd-face-happy" style="display:none;"><path d="M30 50 Q38 38 46 50" fill="none" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round"/><path d="M54 50 Q62 38 70 50" fill="none" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round"/><path d="M44 62 Q50 68 56 62" fill="none" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/></g>
+                                <g id="kd-face-thinking" style="display:none;"><rect x="34" y="43" width="8" height="11" rx="4" fill="#fde68a"/><rect x="58" y="43" width="8" height="11" rx="4" fill="#fde68a"/><path d="M30 37 L45 40" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round"/><path d="M55 37 Q63 32 70 37" fill="none" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round"/></g>
+                                <g id="kd-face-surprised" style="display:none;"><circle cx="38" cy="46" r="6" fill="#fde68a"/><circle cx="62" cy="46" r="6" fill="#fde68a"/><ellipse cx="50" cy="63" rx="4.5" ry="6" fill="#fde68a"/></g>
+                                <g id="kd-face-angry" style="display:none;"><path d="M29 37 L46 44" stroke="#fca5a5" stroke-width="4.5" stroke-linecap="round"/><path d="M71 37 L54 44" stroke="#fca5a5" stroke-width="4.5" stroke-linecap="round"/><circle cx="38" cy="50" r="5" fill="#f87171"/><circle cx="62" cy="50" r="5" fill="#f87171"/><path d="M42 64 Q50 58 58 64" fill="none" stroke="#fca5a5" stroke-width="3" stroke-linecap="round"/></g>
+                                <g id="kd-face-sad" style="display:none;"><path d="M31 42 L44 38" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round"/><path d="M69 42 L56 38" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round"/><rect x="34" y="45" width="8" height="12" rx="4" fill="#93c5fd"/><rect x="58" y="45" width="8" height="12" rx="4" fill="#93c5fd"/><path d="M44 65 Q50 60 56 65" fill="none" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/></g>
+                            </svg>
+                        </div>
+                    </div>
+                    <div style="flex:1; min-width:0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span id="kd-speaker" class="font-display" style="font-size:12px; font-weight:800; color:#fde68a;">SPEAKER</span>
+                                <span id="kd-mood-pill" style="font-size:9px; padding:1px 6px; border-radius:999px; background:#1e293b; color:#cbd5e1; border:1px solid #334155;">neutral</span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <button id="kd-skip-btn" class="btn-ui" style="padding:2px 6px; font-size:9px;">⏭ Skip</button>
+                                <span style="font-size:10px; color:#94a3b8;">Walk away to end</span>
+                            </div>
+                        </div>
+                        <div id="kd-line" style="font-size:13px; color:#e2e8f0; margin-bottom:7px; min-height:22px; cursor:pointer;"></div>
+                    </div>
                 </div>
-                <div id="kd-line" style="font-size:12px; color:#e2e8f0; margin-bottom:7px;"></div>
-                <div id="kd-options" style="display:flex; flex-direction:column; gap:4px;"></div>
+                <div id="kd-options" style="display:flex; flex-direction:column; gap:4px; margin-top:4px;"></div>
             </div>
             <div id="toast-box" class="toast-box hidden"></div>
             <div class="iron-card hotkey-bar">
@@ -117754,10 +117792,199 @@ return { PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, getPlacementStructur
 })();
 const { PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS } = _plMod;
 const ProceduralPlacementEngine = _plMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+const _djMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - 5-Step Actor Dialogue Juice Kernel
+// Pure-JS, Zero-DOM, Zero-Three.js Headless Module
+// File: src/systems/dialogue_juice.js
+// ============================================================================
+
+const DIALOGUE_STEPS_DEFAULT = Object.freeze({
+    typewriter: true,
+    pauses: true,
+    sound: true,
+    effects: true,
+    speaker: true
+});
+
+const DIALOGUE_MOODS = Object.freeze(['neutral', 'happy', 'thinking', 'surprised', 'angry', 'sad']);
+
+const DIALOGUE_TEXT_COLORS = Object.freeze({
+    red: '#f87171',
+    gold: '#fbbf24',
+    amber: '#f59e0b',
+    blue: '#60a5fa',
+    cyan: '#22d3ee',
+    green: '#4ade80',
+    purple: '#c084fc'
+});
+
+const VOICE_PROFILES_BY_ROLE = Object.freeze({
+    MERCHANT:   { wave: 'triangle', pitch: 320, variance: 20 },
+    GUARD:      { wave: 'sawtooth', pitch: 185, variance: 14 },
+    TAVERN:     { wave: 'sine',     pitch: 270, variance: 24 },
+    SPECIALIST: { wave: 'square',   pitch: 390, variance: 18 },
+    VILLAGER:   { wave: 'triangle', pitch: 340, variance: 22 },
+    CAGE:       { wave: 'sine',     pitch: 155, variance: 12 },
+    DEFAULT:    { wave: 'triangle', pitch: 310, variance: 20 }
+});
+
+function getVoiceProfile(role = 'DEFAULT') {
+    const k = String(role || 'DEFAULT').toUpperCase();
+    return VOICE_PROFILES_BY_ROLE[k] || VOICE_PROFILES_BY_ROLE.DEFAULT;
+}
+
+function parseDialogueScript(raw = '', pauseMs = 240) {
+    const str = String(raw || '');
+    const tokens = [];
+    const activeEffects = new Set();
+    const colorStack = [];
+    const validEmotions = new Set(DIALOGUE_MOODS);
+    const validFx = new Set(['wave', 'shake', 'bounce']);
+
+    let i = 0;
+    while (i < str.length) {
+        if (str[i] === '[') {
+            const closeIdx = str.indexOf(']', i);
+            if (closeIdx !== -1) {
+                const tag = str.slice(i + 1, closeIdx).trim().toLowerCase();
+                if (validEmotions.has(tag)) {
+                    tokens.push({ type: 'emotion', value: tag });
+                    i = closeIdx + 1;
+                    continue;
+                }
+                if (tag === 'pause') {
+                    tokens.push({ type: 'pause', duration: Math.round(pauseMs * 1.5) });
+                    i = closeIdx + 1;
+                    continue;
+                }
+            }
+        }
+
+        if (str[i] === '{') {
+            const closeIdx = str.indexOf('}', i);
+            if (closeIdx !== -1) {
+                const tagRaw = str.slice(i + 1, closeIdx).trim().toLowerCase();
+                const isClosing = tagRaw.startsWith('/');
+                const tagName = isClosing ? tagRaw.slice(1) : tagRaw;
+                if (validFx.has(tagName)) {
+                    if (isClosing) activeEffects.delete(tagName);
+                    else activeEffects.add(tagName);
+                    i = closeIdx + 1;
+                    continue;
+                }
+                if (DIALOGUE_TEXT_COLORS[tagName]) {
+                    if (isClosing) {
+                        const idx = colorStack.lastIndexOf(tagName);
+                        if (idx !== -1) colorStack.splice(idx, 1);
+                    } else {
+                        colorStack.push(tagName);
+                    }
+                    i = closeIdx + 1;
+                    continue;
+                }
+            }
+        }
+
+        if (str[i] === '\n') {
+            tokens.push({ type: 'newline' });
+            i++;
+            continue;
+        }
+
+        tokens.push({
+            type: 'char',
+            char: str[i],
+            effects: Array.from(activeEffects),
+            color: colorStack.length ? colorStack[colorStack.length - 1] : null
+        });
+        i++;
+    }
+    return tokens;
+}
+
+function stripDialogueMarkup(raw = '') {
+    return parseDialogueScript(raw)
+        .map(t => (t.type === 'char' ? t.char : (t.type === 'newline' ? '\n' : '')))
+        .join('');
+}
+
+function computeCharDelay(ch, nextCh, steps = DIALOGUE_STEPS_DEFAULT, speedMs = 28, pauseMs = 240) {
+    if (!steps?.typewriter) return 0;
+    let delay = speedMs;
+    if (steps.pauses) {
+        if (ch === ',') {
+            delay = Math.round(pauseMs * 0.72);
+        } else if (ch === '.' || ch === '!' || ch === '?') {
+            const nextIsSamePunct = Boolean(nextCh && /[.,!?]/.test(nextCh));
+            delay = nextIsSamePunct ? Math.round(pauseMs * 0.45) : pauseMs;
+        }
+    }
+    return delay;
+}
+
+function computeVoiceBlipParams(mood = 'neutral', charCode = 65, profile = VOICE_PROFILES_BY_ROLE.DEFAULT, randVal = 0.5) {
+    let freq = profile?.pitch ?? 310;
+    if (mood === 'happy') freq *= 1.12;
+    else if (mood === 'angry') freq *= 0.84;
+    else if (mood === 'surprised') freq *= 1.24;
+    else if (mood === 'sad') freq *= 0.88;
+    else if (mood === 'thinking') freq *= 0.95;
+
+    const varianceRatio = (profile?.variance ?? 20) / 100;
+    const jitter = ((randVal * 2 - 1) * varianceRatio) + (((charCode % 5) - 2) * 0.015);
+    freq = Math.max(85, freq * (1 + jitter));
+    const wave = profile?.wave || 'triangle';
+    const slideTarget = mood === 'angry' ? freq * 0.88 : freq * 1.07;
+    const filterCutoff = mood === 'angry' ? 2400 : 1800;
+    const peakGain = wave === 'sine' ? 0.14 : 0.085;
+    return { freq, slideTarget, wave, filterCutoff, peakGain };
+}
+
+function formatActorDialogueLine(actor, baseLine, ctx = {}) {
+    const line = String(baseLine || '');
+    if (!actor) return line;
+    if (actor.isKO || actor.bound) return `[sad]${line}`;
+    if (actor.role === 'GUARD') {
+        if ((ctx.heat || 0) > 0) return `[angry]${line.replace(/(\d+ Heat)/i, '{shake}{red}$1{/red}{/shake}')}`;
+        return `[neutral]${line}`;
+    }
+    if (actor.role === 'MERCHANT') {
+        if ((ctx.heat || 0) >= 100) return `[thinking]${line}`;
+        return `[happy]${line.replace(/(Fact Dossiers|barrier fuel)/gi, '{gold}{wave}$1{/wave}{/gold}')}`;
+    }
+    if (actor.role === 'TAVERN') {
+        return `[thinking]${line}`;
+    }
+    if (ctx.heraldOfSeed) {
+        return `[happy]${line.replace(/(World-Tree's roots|Herald)/gi, '{gold}{wave}$1{/wave}{/gold}')}`;
+    }
+    return `[neutral]${line}`;
+}
+
+const DialogueJuiceEngine = {
+    STEPS_DEFAULT: DIALOGUE_STEPS_DEFAULT,
+    MOODS: DIALOGUE_MOODS,
+    TEXT_COLORS: DIALOGUE_TEXT_COLORS,
+    VOICE_PROFILES_BY_ROLE,
+    getVoiceProfile,
+    parseDialogueScript,
+    stripDialogueMarkup,
+    computeCharDelay,
+    computeVoiceBlipParams,
+    formatActorDialogueLine
+};
+
+
+return { DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, getVoiceProfile, parseDialogueScript, stripDialogueMarkup, computeCharDelay, computeVoiceBlipParams, formatActorDialogueLine, DialogueJuiceEngine, default: DialogueJuiceEngine };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE } = _djMod;
+const DialogueJuiceEngine = _djMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_codex_registries.js] — Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix ===
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
@@ -118291,7 +118518,12 @@ const GameState = {
         placeDrop: true,
         placeDust: true,
         placeSound: true,
-        placeNeighbors: true
+        placeNeighbors: true,
+        dialogueTypewriter: true,
+        dialoguePauses: true,
+        dialogueSound: true,
+        dialogueEffects: true,
+        dialogueSpeaker: true
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -118466,6 +118698,25 @@ const BetaSFX = {
         cOsc.frequency.setValueAtTime(140, now + 0.11); cOsc.frequency.exponentialRampToValueAtTime(86, now + 0.32);
         cg.gain.setValueAtTime(0.001, now + 0.11); cg.gain.linearRampToValueAtTime(0.08, now + 0.15); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
         cOsc.connect(cg).connect(this.ctx.destination); cOsc.start(now + 0.11); cOsc.stop(now + 0.35);
+    },
+    playDialogueBlip(mood = 'neutral', charCode = 65, profile = null) {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const params = (typeof DialogueJuiceEngine !== 'undefined')
+            ? DialogueJuiceEngine.computeVoiceBlipParams(mood, charCode, profile, Math.random())
+            : { freq: 310, slideTarget: 330, wave: 'triangle', filterCutoff: 1800, peakGain: 0.08 };
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain(), filt = this.ctx.createBiquadFilter();
+        osc.type = params.wave;
+        osc.frequency.setValueAtTime(params.freq, now);
+        osc.frequency.exponentialRampToValueAtTime(params.slideTarget, now + 0.055);
+        filt.type = 'lowpass'; filt.frequency.setValueAtTime(params.filterCutoff, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(params.peakGain, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
+        osc.connect(filt).connect(g).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.075);
     }
 };
 
@@ -119876,15 +120127,19 @@ const TradeWindowSystem = {
 const DialogueRegistry = {
     activeActorId: null,
     currentLine: '',
+    currentRawLine: '',
+    currentVoiceProfile: null,
     currentOptions: [],
 
     openForActor(actor) {
         if (!actor) return null;
         this.activeActorId = actor.id;
+        this.currentVoiceProfile = typeof DialogueJuiceEngine !== 'undefined' ? DialogueJuiceEngine.getVoiceProfile(actor.role) : null;
         const opts = [];
 
         if (actor.isKO || actor.bound) {
             this.currentLine = `[${actor.name} is ${actor.isKO ? 'UNCONSCIOUS' : 'BOUND'} • HP ${Math.round(actor.hp)}/${actor.maxHp} • Agenda: ${actor.agenda || 'IDLE'}]`;
+            this.currentRawLine = `[sad]${this.currentLine}`;
             opts.push({ label: 'PICK UP / CARRY (KENSHI LAW)', fn: () => { const r = WorldNodesSystem.pickUpActor(actor.id); this.close(); BetaUI.toast(r.ok ? `Carrying ${r.actor.name} — take to a Cage [E] or Drop/Bind [R]` : r.reason); } });
             if (typeof NavigationAgendaSystem !== 'undefined') {
                 opts.push({ label: `LOOT INVENTORY (${actor.inventory?.fuelCrates || 0} Fuel, ${actor.baseTallyReserve || 0}T)`, fn: () => { const r = NavigationAgendaSystem.lootActor(actor.id); this.close(); BetaUI.toast(r.msg); } });
@@ -119926,6 +120181,9 @@ const DialogueRegistry = {
 
         opts.push({ label: 'WALK AWAY [ESC]', fn: () => this.close() });
         this.currentOptions = opts;
+        this.currentRawLine = (typeof DialogueJuiceEngine !== 'undefined')
+            ? DialogueJuiceEngine.formatActorDialogueLine(actor, this.currentLine, { heat: GameState.heat, heraldOfSeed: GameState.heraldOfSeed })
+            : this.currentLine;
         return this;
     },
 
@@ -123386,7 +123644,12 @@ const BetaUI = {
             ['Place Drop', 'placeDrop'],
             ['Place Dust', 'placeDust'],
             ['Place Sound', 'placeSound'],
-            ['Place Links', 'placeNeighbors']
+            ['Place Links', 'placeNeighbors'],
+            ['Dlg Type', 'dialogueTypewriter'],
+            ['Dlg Pause', 'dialoguePauses'],
+            ['Dlg Sound', 'dialogueSound'],
+            ['Dlg FX', 'dialogueEffects'],
+            ['Dlg Face', 'dialogueSpeaker']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
@@ -123603,9 +123866,41 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        const testDlgBtn = document.createElement('button');
+        testDlgBtn.className = 'btn-ui';
+        testDlgBtn.textContent = '💬 TEST DIALOGUE';
+        testDlgBtn.onclick = () => {
+            if (typeof DialogueRegistry !== 'undefined' && typeof WorldNodesSystem !== 'undefined') {
+                const sample = WorldNodesSystem.actors[0] || { id: '_dlg_demo', name: 'Master Alaric', role: 'MERCHANT', houseId: 'aethel' };
+                DialogueRegistry.openForActor(sample);
+                DialogueRegistry.currentRawLine = '[happy]Welcome back, {wave}seeker!{/wave}\n[thinking]...Hold on.[pause]\n[angry]Who tampered with the {shake}{red}RUNE LEDGER?!{/red}{/shake}';
+                this.closeModal();
+                this.renderKenshiDialogue();
+            }
+        };
+        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
         fxCard.appendChild(buildCard);
+    },
+
+    _setDialogueFace(mood, speakerOn = true) {
+        const eff = speakerOn ? (mood || 'neutral') : 'neutral';
+        const pill = document.getElementById('kd-mood-pill');
+        if (pill) pill.textContent = eff;
+        ['neutral', 'happy', 'thinking', 'surprised', 'angry', 'sad'].forEach(m => {
+            const g = document.getElementById(`kd-face-${m}`);
+            if (g) g.style.display = m === eff ? 'block' : 'none';
+        });
+        const prop = document.getElementById('kd-mood-prop');
+        const box = document.getElementById('kenshi-dialogue-box');
+        if (prop) {
+            if (speakerOn && eff === 'angry') {
+                prop.textContent = '💢'; prop.classList.remove('hidden');
+                if (box) { box.classList.remove('kd-box-shake'); void box.offsetWidth; box.classList.add('kd-box-shake'); }
+            } else if (speakerOn && eff === 'surprised') { prop.textContent = '❗'; prop.classList.remove('hidden'); }
+            else if (speakerOn && eff === 'thinking') { prop.textContent = '❓'; prop.classList.remove('hidden'); }
+            else prop.classList.add('hidden');
+        }
     },
 
     renderKenshiDialogue() {
@@ -123613,11 +123908,10 @@ const BetaUI = {
         if (!box) return;
         const actor = DialogueRegistry.activeActorId ? WorldNodesSystem.getActor(DialogueRegistry.activeActorId) : null;
         const cage = (!actor && DialogueRegistry.activeActorId) ? WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId) : null;
-        const speakerObj = actor || cage;
+        const speakerObj = actor || cage || (DialogueRegistry.activeActorId ? { name: 'Master Alaric', role: 'MERCHANT' } : null);
         if (!speakerObj) { box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
-        document.getElementById('kd-speaker').textContent = actor ? `${actor.name.toUpperCase()} (${actor.role})` : `${cage.name.toUpperCase()} (CAGE)`;
-        document.getElementById('kd-line').textContent = DialogueRegistry.currentLine;
+        document.getElementById('kd-speaker').textContent = actor ? `${actor.name.toUpperCase()} (${actor.role})` : (cage ? `${cage.name.toUpperCase()} (CAGE)` : `${speakerObj.name.toUpperCase()}`);
         const optWrap = document.getElementById('kd-options');
         optWrap.innerHTML = '';
         DialogueRegistry.currentOptions.forEach((o, i) => {
@@ -123628,6 +123922,91 @@ const BetaUI = {
             b.onclick = o.fn;
             optWrap.appendChild(b);
         });
+        const lineEl = document.getElementById('kd-line');
+        const rawText = DialogueRegistry.currentRawLine || DialogueRegistry.currentLine || '';
+        const sessionId = (this._dlgSessionId = (this._dlgSessionId || 0) + 1);
+        if (typeof DialogueJuiceEngine === 'undefined') { lineEl.textContent = rawText; return; }
+        this._playDialogueJuiceLine(lineEl, rawText, speakerObj.role, sessionId);
+    },
+
+    _playDialogueJuiceLine(lineEl, rawText, role, sessionId) {
+        const fx = GameState.fxSettings || {};
+        const steps = {
+            typewriter: fx.dialogueTypewriter !== false,
+            pauses: fx.dialoguePauses !== false,
+            sound: fx.dialogueSound !== false,
+            effects: fx.dialogueEffects !== false,
+            speaker: fx.dialogueSpeaker !== false
+        };
+        const tokens = DialogueJuiceEngine.parseDialogueScript(rawText, 240);
+        lineEl.innerHTML = '';
+        const nodeMap = new Map();
+        let curWord = null, chIdx = 0;
+        const flushWord = () => { if (curWord) { lineEl.appendChild(curWord); curWord = null; } };
+        tokens.forEach((tok, idx) => {
+            if (tok.type === 'newline') { flushWord(); lineEl.appendChild(document.createElement('br')); return; }
+            if (tok.type !== 'char') return;
+            if (tok.char === ' ') {
+                flushWord();
+                const sp = document.createElement('span');
+                sp.className = 'kd-char'; sp.innerHTML = '&nbsp;';
+                lineEl.appendChild(sp); nodeMap.set(idx, sp); chIdx++; return;
+            }
+            if (!curWord) { curWord = document.createElement('span'); curWord.style.cssText = 'display:inline-block; white-space:nowrap;'; }
+            const outer = document.createElement('span'); outer.className = 'kd-char';
+            const inner = document.createElement('span'); inner.className = 'kd-inner'; inner.textContent = tok.char;
+            if (steps.effects) {
+                tok.effects.forEach(e => outer.classList.add(`kd-fx-${e}`));
+                inner.style.setProperty('--kd-delay', `${(chIdx * 0.055).toFixed(2)}s`);
+                const col = DialogueJuiceEngine.TEXT_COLORS[tok.color];
+                if (col) inner.style.color = col;
+            }
+            outer.appendChild(inner); curWord.appendChild(outer);
+            nodeMap.set(idx, outer); chIdx++;
+        });
+        flushWord();
+
+        const revealAll = () => {
+            this._dlgSessionId++;
+            let lastMood = 'neutral';
+            tokens.forEach((t, idx) => {
+                if (t.type === 'emotion') lastMood = t.value;
+                const n = nodeMap.get(idx); if (n) n.classList.add('instant');
+            });
+            this._setDialogueFace(lastMood, steps.speaker);
+        };
+        const skipBtn = document.getElementById('kd-skip-btn');
+        if (skipBtn) skipBtn.onclick = revealAll;
+        lineEl.onclick = revealAll;
+
+        if (!steps.typewriter) { revealAll(); return; }
+        this._setDialogueFace('neutral', steps.speaker);
+        const rig = document.getElementById('kd-portrait-rig');
+        const profile = DialogueRegistry.currentVoiceProfile || DialogueJuiceEngine.getVoiceProfile(role);
+        (async () => {
+            let mood = 'neutral', spoken = 0;
+            for (let i = 0; i < tokens.length; i++) {
+                if (this._dlgSessionId !== sessionId || !DialogueRegistry.activeActorId) return;
+                const tok = tokens[i];
+                if (tok.type === 'emotion') { mood = tok.value; this._setDialogueFace(mood, steps.speaker); continue; }
+                if (tok.type === 'pause') { if (steps.pauses) await new Promise(r => setTimeout(r, tok.duration)); continue; }
+                if (tok.type === 'newline') { if (steps.pauses) await new Promise(r => setTimeout(r, 180)); continue; }
+                const node = nodeMap.get(i);
+                if (node) node.classList.add('visible');
+                spoken++;
+                const isPunct = /[.,!?;:…]/.test(tok.char);
+                if (tok.char !== ' ' && !isPunct) {
+                    if (steps.sound) BetaSFX?.playDialogueBlip?.(mood, tok.char.charCodeAt(0), profile);
+                    if (steps.speaker && rig && spoken % 2 === 1) {
+                        rig.classList.remove('bob-up', 'bob-angry');
+                        rig.classList.add(mood === 'angry' ? 'bob-angry' : 'bob-up');
+                        setTimeout(() => rig.classList.remove('bob-up', 'bob-angry'), 80);
+                    }
+                }
+                const d = DialogueJuiceEngine.computeCharDelay(tok.char, tokens[i + 1]?.char, steps, 28, 240);
+                if (d > 0) await new Promise(r => setTimeout(r, d));
+            }
+        })();
     },
 
     renderTradeModal(titleEl, subEl, bodyEl) {

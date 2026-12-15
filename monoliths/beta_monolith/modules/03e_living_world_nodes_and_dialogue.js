@@ -417,15 +417,19 @@ const TradeWindowSystem = {
 const DialogueRegistry = {
     activeActorId: null,
     currentLine: '',
+    currentRawLine: '',
+    currentVoiceProfile: null,
     currentOptions: [],
 
     openForActor(actor) {
         if (!actor) return null;
         this.activeActorId = actor.id;
+        this.currentVoiceProfile = typeof DialogueJuiceEngine !== 'undefined' ? DialogueJuiceEngine.getVoiceProfile(actor.role) : null;
         const opts = [];
 
         if (actor.isKO || actor.bound) {
             this.currentLine = `[${actor.name} is ${actor.isKO ? 'UNCONSCIOUS' : 'BOUND'} • HP ${Math.round(actor.hp)}/${actor.maxHp} • Agenda: ${actor.agenda || 'IDLE'}]`;
+            this.currentRawLine = `[sad]${this.currentLine}`;
             opts.push({ label: 'PICK UP / CARRY (KENSHI LAW)', fn: () => { const r = WorldNodesSystem.pickUpActor(actor.id); this.close(); BetaUI.toast(r.ok ? `Carrying ${r.actor.name} — take to a Cage [E] or Drop/Bind [R]` : r.reason); } });
             if (typeof NavigationAgendaSystem !== 'undefined') {
                 opts.push({ label: `LOOT INVENTORY (${actor.inventory?.fuelCrates || 0} Fuel, ${actor.baseTallyReserve || 0}T)`, fn: () => { const r = NavigationAgendaSystem.lootActor(actor.id); this.close(); BetaUI.toast(r.msg); } });
@@ -467,6 +471,9 @@ const DialogueRegistry = {
 
         opts.push({ label: 'WALK AWAY [ESC]', fn: () => this.close() });
         this.currentOptions = opts;
+        this.currentRawLine = (typeof DialogueJuiceEngine !== 'undefined')
+            ? DialogueJuiceEngine.formatActorDialogueLine(actor, this.currentLine, { heat: GameState.heat, heraldOfSeed: GameState.heraldOfSeed })
+            : this.currentLine;
         return this;
     },
 

@@ -75,7 +75,12 @@ const GameState = {
         placeDrop: true,
         placeDust: true,
         placeSound: true,
-        placeNeighbors: true
+        placeNeighbors: true,
+        dialogueTypewriter: true,
+        dialoguePauses: true,
+        dialogueSound: true,
+        dialogueEffects: true,
+        dialogueSpeaker: true
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -250,6 +255,25 @@ const BetaSFX = {
         cOsc.frequency.setValueAtTime(140, now + 0.11); cOsc.frequency.exponentialRampToValueAtTime(86, now + 0.32);
         cg.gain.setValueAtTime(0.001, now + 0.11); cg.gain.linearRampToValueAtTime(0.08, now + 0.15); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
         cOsc.connect(cg).connect(this.ctx.destination); cOsc.start(now + 0.11); cOsc.stop(now + 0.35);
+    },
+    playDialogueBlip(mood = 'neutral', charCode = 65, profile = null) {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const params = (typeof DialogueJuiceEngine !== 'undefined')
+            ? DialogueJuiceEngine.computeVoiceBlipParams(mood, charCode, profile, Math.random())
+            : { freq: 310, slideTarget: 330, wave: 'triangle', filterCutoff: 1800, peakGain: 0.08 };
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain(), filt = this.ctx.createBiquadFilter();
+        osc.type = params.wave;
+        osc.frequency.setValueAtTime(params.freq, now);
+        osc.frequency.exponentialRampToValueAtTime(params.slideTarget, now + 0.055);
+        filt.type = 'lowpass'; filt.frequency.setValueAtTime(params.filterCutoff, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(params.peakGain, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
+        osc.connect(filt).connect(g).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.075);
     }
 };
 

@@ -24,7 +24,8 @@ const files = [
     'systems/spline_pathing_engine.js',
     'systems/resource_gathering_and_hitbox.js',
     'systems/speed_sense.js',
-    'systems/procedural_placement.js'
+    'systems/procedural_placement.js',
+    'systems/dialogue_juice.js'
 ];
 
 for (const rel of files) {

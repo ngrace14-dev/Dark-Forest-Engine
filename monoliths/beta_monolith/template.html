@@ -59,6 +59,20 @@
             100% { opacity: 0; transform: translate(-50%, -44px) scale(0.92); }
         }
         .beta-dmg-popup { position: absolute; font-family: 'JetBrains Mono', monospace; font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,0.9); animation: betaFloatDmg 0.72s cubic-bezier(0.16,1,0.3,1) forwards; white-space: nowrap; }
+        .kd-char { display: inline-block; opacity: 0; transform: translateY(3px) scale(0.85); transition: opacity 0.05s ease-out, transform 0.07s cubic-bezier(0.34,1.56,0.64,1); }
+        .kd-char.visible, .kd-char.instant { opacity: 1; transform: translateY(0) scale(1); }
+        .kd-char.instant { transition: none; }
+        @keyframes kdWave { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        .kd-fx-wave .kd-inner { display: inline-block; animation: kdWave 1.05s ease-in-out infinite; animation-delay: var(--kd-delay, 0s); }
+        @keyframes kdShake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-1.5px,1.2px) rotate(-1.5deg); } 50% { transform: translate(1.5px,-1.2px) rotate(1.5deg); } 75% { transform: translate(-1px,-1px); } }
+        .kd-fx-shake .kd-inner { display: inline-block; animation: kdShake 0.2s linear infinite; animation-delay: var(--kd-delay, 0s); }
+        @keyframes kdBounce { 0%,100% { transform: translateY(0) scaleY(1); } 35% { transform: translateY(-5px) scaleY(1.06); } 65% { transform: translateY(0) scaleY(0.94); } }
+        .kd-fx-bounce .kd-inner { display: inline-block; animation: kdBounce 0.8s ease-in-out infinite; animation-delay: var(--kd-delay, 0s); }
+        @keyframes kdBoxImpact { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+        .kd-box-shake { animation: kdBoxImpact 0.28s ease-out; }
+        #kd-portrait-rig { transform-origin: bottom center; transition: transform 0.08s cubic-bezier(0.34,1.56,0.64,1); }
+        #kd-portrait-rig.bob-up { transform: translateY(-6px) scale(0.95, 1.06); }
+        #kd-portrait-rig.bob-angry { transform: translateY(-5px) scale(1.05, 0.94) rotate(-2deg); }
         #viewport-wrap canvas { display: block; width: 100%; height: 100%; }
         .hud-layer { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
         .hud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
@@ -169,12 +183,36 @@
 
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
             <div id="kenshi-dialogue-box" class="hidden iron-card" style="width:min(94vw, 680px); border-color:#fbbf24;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                    <span id="kd-speaker" class="font-display" style="font-size:12px; font-weight:800; color:#fde68a;">SPEAKER</span>
-                    <span style="font-size:10px; color:#94a3b8;">Walk away to end</span>
+                <div style="display:flex; gap:10px; align-items:flex-start;">
+                    <div id="kd-portrait-wrap" style="position:relative; width:56px; height:56px; shrink:0; border-radius:8px; border:1px solid #475569; background:linear-gradient(180deg,#1e1b2e 0%,#0f131f 100%); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <span id="kd-mood-prop" class="hidden" style="position:absolute; top:-8px; right:-6px; font-size:14px; font-weight:800; pointer-events:none;">❗</span>
+                        <div id="kd-portrait-rig" style="width:46px; height:46px;">
+                            <svg viewBox="0 0 100 100" style="width:100%; height:100%;">
+                                <rect x="16" y="16" width="68" height="72" rx="22" fill="#334155" stroke="#fbbf24" stroke-width="3"/>
+                                <g id="kd-face-neutral"><rect x="33" y="40" width="9" height="16" rx="4" fill="#fde68a"/><rect x="58" y="40" width="9" height="16" rx="4" fill="#fde68a"/></g>
+                                <g id="kd-face-happy" style="display:none;"><path d="M30 50 Q38 38 46 50" fill="none" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round"/><path d="M54 50 Q62 38 70 50" fill="none" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round"/><path d="M44 62 Q50 68 56 62" fill="none" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/></g>
+                                <g id="kd-face-thinking" style="display:none;"><rect x="34" y="43" width="8" height="11" rx="4" fill="#fde68a"/><rect x="58" y="43" width="8" height="11" rx="4" fill="#fde68a"/><path d="M30 37 L45 40" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round"/><path d="M55 37 Q63 32 70 37" fill="none" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round"/></g>
+                                <g id="kd-face-surprised" style="display:none;"><circle cx="38" cy="46" r="6" fill="#fde68a"/><circle cx="62" cy="46" r="6" fill="#fde68a"/><ellipse cx="50" cy="63" rx="4.5" ry="6" fill="#fde68a"/></g>
+                                <g id="kd-face-angry" style="display:none;"><path d="M29 37 L46 44" stroke="#fca5a5" stroke-width="4.5" stroke-linecap="round"/><path d="M71 37 L54 44" stroke="#fca5a5" stroke-width="4.5" stroke-linecap="round"/><circle cx="38" cy="50" r="5" fill="#f87171"/><circle cx="62" cy="50" r="5" fill="#f87171"/><path d="M42 64 Q50 58 58 64" fill="none" stroke="#fca5a5" stroke-width="3" stroke-linecap="round"/></g>
+                                <g id="kd-face-sad" style="display:none;"><path d="M31 42 L44 38" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round"/><path d="M69 42 L56 38" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round"/><rect x="34" y="45" width="8" height="12" rx="4" fill="#93c5fd"/><rect x="58" y="45" width="8" height="12" rx="4" fill="#93c5fd"/><path d="M44 65 Q50 60 56 65" fill="none" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/></g>
+                            </svg>
+                        </div>
+                    </div>
+                    <div style="flex:1; min-width:0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span id="kd-speaker" class="font-display" style="font-size:12px; font-weight:800; color:#fde68a;">SPEAKER</span>
+                                <span id="kd-mood-pill" style="font-size:9px; padding:1px 6px; border-radius:999px; background:#1e293b; color:#cbd5e1; border:1px solid #334155;">neutral</span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <button id="kd-skip-btn" class="btn-ui" style="padding:2px 6px; font-size:9px;">⏭ Skip</button>
+                                <span style="font-size:10px; color:#94a3b8;">Walk away to end</span>
+                            </div>
+                        </div>
+                        <div id="kd-line" style="font-size:13px; color:#e2e8f0; margin-bottom:7px; min-height:22px; cursor:pointer;"></div>
+                    </div>
                 </div>
-                <div id="kd-line" style="font-size:12px; color:#e2e8f0; margin-bottom:7px;"></div>
-                <div id="kd-options" style="display:flex; flex-direction:column; gap:4px;"></div>
+                <div id="kd-options" style="display:flex; flex-direction:column; gap:4px; margin-top:4px;"></div>
             </div>
             <div id="toast-box" class="toast-box hidden"></div>
             <div class="iron-card hotkey-bar">

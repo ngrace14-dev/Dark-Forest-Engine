@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 571dfe74dc8c37a2
+STATE_SIGNATURE: 40b051934c7f299d
 MODULES:
-  - 00_three_offline_bundle.js   | L0592..L81301 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81303..L91557 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L91559..L94418 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L94420..L94883 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L94885..L96186 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L96188..L97253 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0606..L81315 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81317..L91571 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L91573..L94621 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L94623..L95086 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L95088..L96389 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L96391..L97523 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -537,6 +537,20 @@ MODULES:
       <button id="plc-btn-rot" class="btn">↻ Rotate +45°</button>
       <button id="plc-btn-undo" class="btn rose">↶ Undo</button>
       <button id="plc-btn-export" class="btn cyan">📋 Outpost JSON</button>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#c084fc;">Actor Dialogue (5-Step)</span>
+      <span id="dlg-mood-badge" style="font-size:10px;color:#cbd5e1;font-family:monospace;">neutral</span>
+    </div>
+    <div id="dlg-preview-box" style="margin-top:6px;padding:8px;border-radius:8px;background:#0f172a;border:1px solid #334155;font-size:11px;min-height:42px;color:#f8fafc;"></div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="dlg-play-btn" class="btn violet">▶ Play Line</button>
+      <button id="dlg-preset-btn" class="btn">Preset: Shopkeeper</button>
+      <button id="dlg-step-tw" class="btn active">1. Type: ON</button>
+      <button id="dlg-step-pz" class="btn active">2. Pause: ON</button>
+      <button id="dlg-step-sn" class="btn active">3. Sound: ON</button>
+      <button id="dlg-step-fx" class="btn active">4. FX: ON</button>
+      <button id="dlg-step-sp" class="btn active" style="grid-column:span 2;">5. Speaker Mood: ON</button>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
@@ -94411,10 +94425,199 @@ return { PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, getPlacementStructur
 })();
 const { PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS } = _plMod;
 const ProceduralPlacementEngine = _plMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+const _djMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - 5-Step Actor Dialogue Juice Kernel
+// Pure-JS, Zero-DOM, Zero-Three.js Headless Module
+// File: src/systems/dialogue_juice.js
+// ============================================================================
+
+const DIALOGUE_STEPS_DEFAULT = Object.freeze({
+    typewriter: true,
+    pauses: true,
+    sound: true,
+    effects: true,
+    speaker: true
+});
+
+const DIALOGUE_MOODS = Object.freeze(['neutral', 'happy', 'thinking', 'surprised', 'angry', 'sad']);
+
+const DIALOGUE_TEXT_COLORS = Object.freeze({
+    red: '#f87171',
+    gold: '#fbbf24',
+    amber: '#f59e0b',
+    blue: '#60a5fa',
+    cyan: '#22d3ee',
+    green: '#4ade80',
+    purple: '#c084fc'
+});
+
+const VOICE_PROFILES_BY_ROLE = Object.freeze({
+    MERCHANT:   { wave: 'triangle', pitch: 320, variance: 20 },
+    GUARD:      { wave: 'sawtooth', pitch: 185, variance: 14 },
+    TAVERN:     { wave: 'sine',     pitch: 270, variance: 24 },
+    SPECIALIST: { wave: 'square',   pitch: 390, variance: 18 },
+    VILLAGER:   { wave: 'triangle', pitch: 340, variance: 22 },
+    CAGE:       { wave: 'sine',     pitch: 155, variance: 12 },
+    DEFAULT:    { wave: 'triangle', pitch: 310, variance: 20 }
+});
+
+function getVoiceProfile(role = 'DEFAULT') {
+    const k = String(role || 'DEFAULT').toUpperCase();
+    return VOICE_PROFILES_BY_ROLE[k] || VOICE_PROFILES_BY_ROLE.DEFAULT;
+}
+
+function parseDialogueScript(raw = '', pauseMs = 240) {
+    const str = String(raw || '');
+    const tokens = [];
+    const activeEffects = new Set();
+    const colorStack = [];
+    const validEmotions = new Set(DIALOGUE_MOODS);
+    const validFx = new Set(['wave', 'shake', 'bounce']);
+
+    let i = 0;
+    while (i < str.length) {
+        if (str[i] === '[') {
+            const closeIdx = str.indexOf(']', i);
+            if (closeIdx !== -1) {
+                const tag = str.slice(i + 1, closeIdx).trim().toLowerCase();
+                if (validEmotions.has(tag)) {
+                    tokens.push({ type: 'emotion', value: tag });
+                    i = closeIdx + 1;
+                    continue;
+                }
+                if (tag === 'pause') {
+                    tokens.push({ type: 'pause', duration: Math.round(pauseMs * 1.5) });
+                    i = closeIdx + 1;
+                    continue;
+                }
+            }
+        }
+
+        if (str[i] === '{') {
+            const closeIdx = str.indexOf('}', i);
+            if (closeIdx !== -1) {
+                const tagRaw = str.slice(i + 1, closeIdx).trim().toLowerCase();
+                const isClosing = tagRaw.startsWith('/');
+                const tagName = isClosing ? tagRaw.slice(1) : tagRaw;
+                if (validFx.has(tagName)) {
+                    if (isClosing) activeEffects.delete(tagName);
+                    else activeEffects.add(tagName);
+                    i = closeIdx + 1;
+                    continue;
+                }
+                if (DIALOGUE_TEXT_COLORS[tagName]) {
+                    if (isClosing) {
+                        const idx = colorStack.lastIndexOf(tagName);
+                        if (idx !== -1) colorStack.splice(idx, 1);
+                    } else {
+                        colorStack.push(tagName);
+                    }
+                    i = closeIdx + 1;
+                    continue;
+                }
+            }
+        }
+
+        if (str[i] === '\n') {
+            tokens.push({ type: 'newline' });
+            i++;
+            continue;
+        }
+
+        tokens.push({
+            type: 'char',
+            char: str[i],
+            effects: Array.from(activeEffects),
+            color: colorStack.length ? colorStack[colorStack.length - 1] : null
+        });
+        i++;
+    }
+    return tokens;
+}
+
+function stripDialogueMarkup(raw = '') {
+    return parseDialogueScript(raw)
+        .map(t => (t.type === 'char' ? t.char : (t.type === 'newline' ? '\n' : '')))
+        .join('');
+}
+
+function computeCharDelay(ch, nextCh, steps = DIALOGUE_STEPS_DEFAULT, speedMs = 28, pauseMs = 240) {
+    if (!steps?.typewriter) return 0;
+    let delay = speedMs;
+    if (steps.pauses) {
+        if (ch === ',') {
+            delay = Math.round(pauseMs * 0.72);
+        } else if (ch === '.' || ch === '!' || ch === '?') {
+            const nextIsSamePunct = Boolean(nextCh && /[.,!?]/.test(nextCh));
+            delay = nextIsSamePunct ? Math.round(pauseMs * 0.45) : pauseMs;
+        }
+    }
+    return delay;
+}
+
+function computeVoiceBlipParams(mood = 'neutral', charCode = 65, profile = VOICE_PROFILES_BY_ROLE.DEFAULT, randVal = 0.5) {
+    let freq = profile?.pitch ?? 310;
+    if (mood === 'happy') freq *= 1.12;
+    else if (mood === 'angry') freq *= 0.84;
+    else if (mood === 'surprised') freq *= 1.24;
+    else if (mood === 'sad') freq *= 0.88;
+    else if (mood === 'thinking') freq *= 0.95;
+
+    const varianceRatio = (profile?.variance ?? 20) / 100;
+    const jitter = ((randVal * 2 - 1) * varianceRatio) + (((charCode % 5) - 2) * 0.015);
+    freq = Math.max(85, freq * (1 + jitter));
+    const wave = profile?.wave || 'triangle';
+    const slideTarget = mood === 'angry' ? freq * 0.88 : freq * 1.07;
+    const filterCutoff = mood === 'angry' ? 2400 : 1800;
+    const peakGain = wave === 'sine' ? 0.14 : 0.085;
+    return { freq, slideTarget, wave, filterCutoff, peakGain };
+}
+
+function formatActorDialogueLine(actor, baseLine, ctx = {}) {
+    const line = String(baseLine || '');
+    if (!actor) return line;
+    if (actor.isKO || actor.bound) return `[sad]${line}`;
+    if (actor.role === 'GUARD') {
+        if ((ctx.heat || 0) > 0) return `[angry]${line.replace(/(\d+ Heat)/i, '{shake}{red}$1{/red}{/shake}')}`;
+        return `[neutral]${line}`;
+    }
+    if (actor.role === 'MERCHANT') {
+        if ((ctx.heat || 0) >= 100) return `[thinking]${line}`;
+        return `[happy]${line.replace(/(Fact Dossiers|barrier fuel)/gi, '{gold}{wave}$1{/wave}{/gold}')}`;
+    }
+    if (actor.role === 'TAVERN') {
+        return `[thinking]${line}`;
+    }
+    if (ctx.heraldOfSeed) {
+        return `[happy]${line.replace(/(World-Tree's roots|Herald)/gi, '{gold}{wave}$1{/wave}{/gold}')}`;
+    }
+    return `[neutral]${line}`;
+}
+
+const DialogueJuiceEngine = {
+    STEPS_DEFAULT: DIALOGUE_STEPS_DEFAULT,
+    MOODS: DIALOGUE_MOODS,
+    TEXT_COLORS: DIALOGUE_TEXT_COLORS,
+    VOICE_PROFILES_BY_ROLE,
+    getVoiceProfile,
+    parseDialogueScript,
+    stripDialogueMarkup,
+    computeCharDelay,
+    computeVoiceBlipParams,
+    formatActorDialogueLine
+};
+
+
+return { DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, getVoiceProfile, parseDialogueScript, stripDialogueMarkup, computeCharDelay, computeVoiceBlipParams, formatActorDialogueLine, DialogueJuiceEngine, default: DialogueJuiceEngine };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE } = _djMod;
+const DialogueJuiceEngine = _djMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays ===
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js Viewport, Terrain & Debug Vectors ===
@@ -96965,6 +97168,7 @@ const LabUI = {
         this._initMovementStudioControls();
         this._initSpeedSenseControls();
         this._initPlacementStudioControls();
+        this._initDialogueStudioControls();
         syncU5();
     },
 
@@ -97219,6 +97423,72 @@ const LabUI = {
             }
         });
         syncPlc();
+    },
+
+    _initDialogueStudioControls() {
+        if (typeof DialogueJuiceEngine === 'undefined') return;
+        const presets = [
+            { name: 'Shopkeeper', role: 'MERCHANT', line: '[happy]Welcome back, {wave}seeker!{/wave}\n[thinking]...Hold on.[pause]\n[angry]Who ate my {shake}{red}RUNE CAKE?!{/red}{/shake}' },
+            { name: 'Huntsman', role: 'GUARD', line: '[neutral]Stay on the chained road.[pause]\n[angry]The {shake}{red}PALE SOVEREIGN{/red}{/shake} watches the mist.' },
+            { name: 'Archivist', role: 'SPECIALIST', line: '[thinking]Scanning 12,000 AF ledgers...[pause]\n[surprised]Wait—{gold}{wave}6,000 years{/wave}{/gold} are missing!' }
+        ];
+        let pIdx = 0;
+        const steps = { typewriter: true, pauses: true, sound: true, effects: true, speaker: true };
+        let session = 0;
+        const playLabLine = async () => {
+            const box = document.getElementById('dlg-preview-box');
+            const badge = document.getElementById('dlg-mood-badge');
+            if (!box) return;
+            const p = presets[pIdx];
+            const mySess = ++session;
+            const tokens = DialogueJuiceEngine.parseDialogueScript(p.line, 220);
+            box.innerHTML = '';
+            const map = new Map();
+            tokens.forEach((t, idx) => {
+                if (t.type === 'newline') { box.appendChild(document.createElement('br')); return; }
+                if (t.type !== 'char') return;
+                const sp = document.createElement('span');
+                sp.textContent = t.char;
+                if (sp.style) {
+                    sp.style.opacity = steps.typewriter ? '0' : '1';
+                    if (steps.effects && t.color && DialogueJuiceEngine.TEXT_COLORS[t.color]) sp.style.color = DialogueJuiceEngine.TEXT_COLORS[t.color];
+                }
+                box.appendChild(sp); map.set(idx, sp);
+            });
+            const prof = DialogueJuiceEngine.getVoiceProfile(p.role);
+            let mood = 'neutral';
+            for (let i = 0; i < tokens.length; i++) {
+                if (mySess !== session) return;
+                const t = tokens[i];
+                if (t.type === 'emotion') { mood = steps.speaker ? t.value : 'neutral'; if (badge) badge.textContent = mood; continue; }
+                if (t.type === 'pause') { if (steps.typewriter && steps.pauses) await new Promise(r => setTimeout(r, t.duration)); continue; }
+                if (t.type !== 'char') continue;
+                const sp = map.get(i); if (sp?.style) sp.style.opacity = '1';
+                if (steps.typewriter && steps.sound && t.char !== ' ' && !/[.,!?;:]/.test(t.char)) {
+                    const bp = DialogueJuiceEngine.computeVoiceBlipParams(mood, t.char.charCodeAt(0), prof, Math.random());
+                    LabRig.u5PlayTone?.('statTick');
+                    if (bp.freq > 350 && LabRig.shakeIntensity !== undefined) LabRig.shakeIntensity = Math.max(LabRig.shakeIntensity, 0.01);
+                }
+                const d = DialogueJuiceEngine.computeCharDelay(t.char, tokens[i + 1]?.char, steps, 28, 220);
+                if (d > 0) await new Promise(r => setTimeout(r, d));
+            }
+        };
+        const syncDlg = () => {
+            const setB = (id, txt, on) => { const e = document.getElementById(id); if (e) { e.textContent = txt; e.classList?.toggle?.('active', Boolean(on)); } };
+            const pBtn = document.getElementById('dlg-preset-btn'); if (pBtn) pBtn.textContent = `Preset: ${presets[pIdx].name}`;
+            setB('dlg-step-tw', `1. Type: ${steps.typewriter ? 'ON' : 'OFF'}`, steps.typewriter);
+            setB('dlg-step-pz', `2. Pause: ${steps.pauses ? 'ON' : 'OFF'}`, steps.pauses);
+            setB('dlg-step-sn', `3. Sound: ${steps.sound ? 'ON' : 'OFF'}`, steps.sound);
+            setB('dlg-step-fx', `4. FX: ${steps.effects ? 'ON' : 'OFF'}`, steps.effects);
+            setB('dlg-step-sp', `5. Speaker Mood: ${steps.speaker ? 'ON' : 'OFF'}`, steps.speaker);
+        };
+        document.getElementById('dlg-play-btn')?.addEventListener('click', playLabLine);
+        document.getElementById('dlg-preset-btn')?.addEventListener('click', () => { pIdx = (pIdx + 1) % presets.length; syncDlg(); playLabLine(); });
+        [['dlg-step-tw', 'typewriter'], ['dlg-step-pz', 'pauses'], ['dlg-step-sn', 'sound'], ['dlg-step-fx', 'effects'], ['dlg-step-sp', 'speaker']].forEach(([id, k]) => {
+            document.getElementById(id)?.addEventListener('click', () => { steps[k] = !steps[k]; syncDlg(); playLabLine(); });
+        });
+        syncDlg();
+        if (typeof document.getElementById('dlg-preview-box')?.getBoundingClientRect === 'function') playLabLine();
     },
 
     boot() {
