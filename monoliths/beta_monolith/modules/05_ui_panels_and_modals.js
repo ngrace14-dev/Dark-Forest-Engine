@@ -901,7 +901,15 @@ const BetaUI = {
             ['Anime Impact', 'animeImpactEnabled'],
             ['7-Step Bolt', 'lightningOnHit'],
             ['Dmg Popups', 'damagePopupsEnabled'],
-            ['Blood/Trauma', 'bloodFxEnabled']
+            ['Blood/Trauma', 'bloodFxEnabled'],
+            ['Hitboxes', 'hitboxesEnabled'],
+            ['2F Impact', 'impactFrameEnabled'],
+            ['Floor Decals', 'splatterDecalsEnabled'],
+            ['Mercy i-Frames', 'mercyFramesEnabled'],
+            ['Low-HP Vignette', 'lowHealthVignetteEnabled'],
+            ['Ore Cracks', 'oreCracksEnabled'],
+            ['Ore Glints', 'oreGlintsEnabled'],
+            ['Boss Mercy x2', 'bossMercyEnabled']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
@@ -985,6 +993,28 @@ const BetaUI = {
         trafficBtn.className = 'btn-ui';
         trafficBtn.textContent = '🚦 TRAFFIC.STUDIO';
         trafficBtn.onclick = () => { if (typeof window !== 'undefined') window.open('./traffic_studio.html', '_blank'); };
+        const parryBtn = document.createElement('button');
+        parryBtn.className = 'btn-ui';
+        parryBtn.textContent = '🛡️ TEST PARRY';
+        parryBtn.onclick = () => {
+            if (typeof World3D !== 'undefined') {
+                World3D.playerKinematics?.triggerParry?.();
+                World3D.triggerParryFeedback?.('perfect');
+            }
+            this.toast('Triggered Perfect Parry Clash!');
+        };
+        const gatherBtn = document.createElement('button');
+        gatherBtn.className = 'btn-ui amber';
+        gatherBtn.textContent = '⛏️ STRIKE NEAREST ORE';
+        gatherBtn.onclick = () => {
+            if (typeof FloraSystem !== 'undefined') {
+                const res = FloraSystem.strikeNearest(GameState.x, GameState.z, 25, 250);
+                if (res?.node) {
+                    World3D?.triggerResourceHitJuice?.(res.node, res);
+                    this.toast(res.broken ? `Broke ${res.node.name} (+${res.node.yieldItem})!` : `Chipped ${res.node.name} (${res.hp}/${res.maxHp} HP)`);
+                } else this.toast('No resource nodes left nearby.');
+            }
+        };
         const wallBtn = document.createElement('button');
         wallBtn.className = 'btn-ui';
         wallBtn.textContent = '🧗 WALL-RUN STUDIO';
@@ -998,7 +1028,7 @@ const BetaUI = {
             this.renderModal();
             this.syncHud();
         };
-        footRow.append(testBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        footRow.append(testBtn, parryBtn, gatherBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
     },
 

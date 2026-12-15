@@ -49,7 +49,15 @@ const GameState = {
         gustStrength: 0.65,
         rootFlare: 1.35,
         buttressLobes: 7,
-        stripCount: 6
+        stripCount: 6,
+        hitboxesEnabled: false,
+        impactFrameEnabled: false,
+        splatterDecalsEnabled: true,
+        mercyFramesEnabled: false,
+        lowHealthVignetteEnabled: true,
+        oreCracksEnabled: true,
+        oreGlintsEnabled: true,
+        bossMercyEnabled: true
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -135,6 +143,41 @@ const BetaSFX = {
         const filter = this.ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1400;
         const nGain = this.ctx.createGain(); nGain.gain.value = 0.28;
         noise.connect(filter).connect(nGain).connect(this.ctx.destination); noise.start(now);
+    },
+    playClink(progress = 0) {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime, p = 1 + progress * 0.35;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(360 * p, now); osc.frequency.exponentialRampToValueAtTime(120 * p, now + 0.08);
+        g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.095);
+    },
+    playParryClang(isPerfect = false) {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime;
+        (isPerfect ? [1980, 2970] : [1760, 2640]).forEach((f, idx) => {
+            const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(f, now);
+            g.gain.setValueAtTime(idx === 0 ? 0.2 : 0.1, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            osc.connect(g).connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.45);
+        });
+    },
+    playHeartbeat() {
+        if (!this.enabled) return;
+        this.init(); if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime;
+        [0, 0.22].forEach((off, idx) => {
+            const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+            osc.type = 'sine'; const t = now + off;
+            osc.frequency.setValueAtTime(idx === 0 ? 72 : 58, t); osc.frequency.exponentialRampToValueAtTime(34, t + 0.14);
+            g.gain.setValueAtTime(idx === 0 ? 0.28 : 0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            osc.connect(g).connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.18);
+        });
     }
 };
 

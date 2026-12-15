@@ -122,7 +122,7 @@ const LabUI = {
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
             .bindAction('KeyF', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); })
             .bindAction('KeyG', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } })
-            .bindAction('KeyP', () => { ctrl?.triggerParry(); this.syncCrouchRunButtons(); })
+            .bindAction('KeyP', () => { ctrl?.triggerParry(); LabRig.u5TriggerParry?.(LabScene.u5Config?.parryMode === 'off' ? 'auto-perfect' : LabScene.u5Config.parryMode); this.syncCrouchRunButtons(); })
             .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
             .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
             .bindAction('KeyB', () => this.toggleClassicCinema?.())
@@ -165,7 +165,7 @@ const LabUI = {
         document.getElementById('btn-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
         document.getElementById('pad-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
         document.getElementById('btn-parkour')?.addEventListener('click', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); });
-        document.getElementById('btn-parry')?.addEventListener('click', () => { ctrl?.triggerParry(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-parry')?.addEventListener('click', () => { ctrl?.triggerParry(); LabRig.u5TriggerParry?.(LabScene.u5Config?.parryMode === 'off' ? 'auto-perfect' : LabScene.u5Config.parryMode); this.syncCrouchRunButtons(); });
         document.getElementById('btn-dummy')?.addEventListener('click', (e) => {
             if (!LabRig.dummy) return;
             LabRig.dummy.enabled = !LabRig.dummy.enabled;
@@ -191,6 +191,7 @@ const LabUI = {
         document.getElementById('btn-fly')?.addEventListener('click', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } });
         this._initFxControls();
         this._initEnvAndWeatherControls();
+        this._initUpdate5Controls();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
             const arch = e.target.value;
@@ -699,6 +700,75 @@ const LabUI = {
             });
         });
         syncEnv();
+    },
+
+    _initUpdate5Controls() {
+        const cfg = LabScene.u5Config;
+        if (!cfg) return;
+        const syncU5 = () => {
+            this.setActiveGroup('.u5-target-btn', 'data-u5target', cfg.target);
+            const setBtn = (id, label, on) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = label;
+                el.classList.toggle('active', Boolean(on));
+            };
+            setBtn('u5-toggle-hitboxes', `Hitboxes: ${cfg.hitboxes ? 'ON' : 'OFF'}`, cfg.hitboxes);
+            setBtn('u5-toggle-impact2f', `2F Impact: ${cfg.impactFrame ? 'ON' : 'OFF'}`, cfg.impactFrame);
+            setBtn('u5-toggle-mercy', `Mercy i-Frames: ${cfg.mercyFrames ? 'ON' : 'OFF'}`, cfg.mercyFrames);
+            setBtn('u5-toggle-lowhp', `Low-HP Vignette: ${cfg.lowHealth ? 'ON' : 'OFF'}`, cfg.lowHealth);
+            setBtn('u5-toggle-cracks', `Ore Cracks: ${cfg.cracks ? 'ON' : 'OFF'}`, cfg.cracks);
+            setBtn('u5-toggle-glints', `Ore Glints: ${cfg.oreGlints ? 'ON' : 'OFF'}`, cfg.oreGlints);
+            setBtn('u5-toggle-parry', `Parry Mode: ${cfg.parryMode.toUpperCase()}`, cfg.parryMode !== 'off');
+        };
+        document.querySelectorAll('.u5-target-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                LabRig.u5SetTarget?.(btn.getAttribute('data-u5target') || 'dummy');
+                syncU5();
+            });
+        });
+        [
+            ['u5-toggle-hitboxes', 'hitboxes'],
+            ['u5-toggle-impact2f', 'impactFrame'],
+            ['u5-toggle-mercy', 'mercyFrames'],
+            ['u5-toggle-lowhp', 'lowHealth'],
+            ['u5-toggle-cracks', 'cracks'],
+            ['u5-toggle-glints', 'oreGlints']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => {
+                cfg[key] = !cfg[key];
+                if (LabRig.u5State?.nodeMesh && typeof GatheringAndHitboxVfx !== 'undefined') {
+                    const ns = LabRig.u5State.nodeState;
+                    GatheringAndHitboxVfx.syncGatherableNodeVisuals(LabRig.u5State.nodeMesh, ns ? ns.hp / ns.maxHp : 1, {
+                        cracks: cfg.cracks, oreGlints: cfg.oreGlints
+                    });
+                }
+                syncU5();
+            });
+        });
+        document.getElementById('u5-toggle-parry')?.addEventListener('click', () => {
+            cfg.parryMode = cfg.parryMode === 'off' ? 'auto-perfect' : 'off';
+            syncU5();
+        });
+        document.getElementById('u5-btn-reset-target')?.addEventListener('click', () => {
+            LabRig.u5State.heroHp = 100;
+            LabRig.u5SetTarget?.(cfg.target);
+            syncU5();
+        });
+        [
+            ['u5-boss-p2', 'phase2'],
+            ['u5-boss-beam', 'beam'],
+            ['u5-boss-minions', 'minions'],
+            ['u5-boss-desp', 'desperation'],
+            ['u5-boss-mercy', 'mercy'],
+            ['u5-boss-kill', 'kill']
+        ].forEach(([id, act]) => {
+            document.getElementById(id)?.addEventListener('click', () => {
+                LabRig.u5TriggerBossAction?.(act);
+                syncU5();
+            });
+        });
+        syncU5();
     },
 
     boot() {

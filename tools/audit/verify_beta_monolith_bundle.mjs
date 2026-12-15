@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
+console.log('Running beta_monolith VM bundle audit...');
+
 const html = fs.readFileSync(new URL('../../monoliths/exports/beta_monolith.html', import.meta.url), 'utf8');
 const match = html.match(/<script>([\s\S]*)<\/script>/);
 assert.ok(match, 'beta_monolith.html missing <script> payload');
@@ -113,7 +115,7 @@ try {
         const capActors = WorldNodesSystem.actors.filter(a => a.houseId === 'aethel');
         const movingCap = capActors.filter(a => a.isMoving);
         if (capActors.length < 12 || movingCap.length < 4 || !Array.isArray(agEvts)) {
-            throw new Error(`Expected >=12 living Capital actors with >=4 moving in daily life, got ${capActors.length} / ${movingCap.length}`);
+            throw new Error('Expected >=12 living Capital actors with >=4 moving in daily life, got ' + capActors.length + ' / ' + movingCap.length);
         }
         const limbRes = World3D.applyPlayerLimbDamage('L_LEG', 220);
         if (!limbRes.severed || GameState.limbs.L_LEG > -100) {

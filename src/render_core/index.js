@@ -19,6 +19,7 @@ import { Viewport3DCore, CameraRig3D, createContactShadowFactory } from './viewp
 import { CombatVfxEngine, SWIPE_PALETTE_DEFS } from './combat_vfx.js';
 import { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } from './motion_blocks.js';
 import { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } from './weather_and_grass_vfx.js';
+import { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } from './gathering_and_hitbox_vfx.js';
 import {
     KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
@@ -54,6 +55,7 @@ rootScope.MotionRegistry = MotionRegistry;
 rootScope.CombatVfxEngine = CombatVfxEngine;
 rootScope.MotionBlocksEngine = MotionBlocksEngine;
 rootScope.WeatherAndGrassVfx = WeatherAndGrassVfx;
+rootScope.GatheringAndHitboxVfx = GatheringAndHitboxVfx;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
@@ -106,6 +108,13 @@ export {
     stepWeatherSystem,
     createExplodingBarrel,
     stepExplodingBarrel,
+    GatheringAndHitboxVfx,
+    createGatherableNodeMesh,
+    syncGatherableNodeVisuals,
+    stepGatherableNodeJuice,
+    createHitboxDebugPair,
+    createLavaCoreGolemRig,
+    createTransientFxManager,
     KINEMATICS_CONSTANTS,
     kClamp,
     kSmoothstep,

@@ -287,6 +287,50 @@ const LabScene = {
                 gridDim: 2, tileSize: 28, trees: studioTrees, lodDist: 28, cullDist: 95
             });
         }
+        this.u5Config = {
+            target: 'dummy',
+            hitboxes: false,
+            impactFrame: false,
+            mercyFrames: false,
+            lowHealth: true,
+            cracks: true,
+            oreGlints: true,
+            parryMode: 'off',
+            bossMercy: true
+        };
+        if (typeof GatheringAndHitboxVfx !== 'undefined') {
+            this.u5Fx = GatheringAndHitboxVfx.createTransientFxManager(THREE, this.scene);
+            this.u5Hitboxes = GatheringAndHitboxVfx.createHitboxDebugPair(THREE, this.scene);
+            this.u5GolemRig = GatheringAndHitboxVfx.createLavaCoreGolemRig(THREE, this.scene);
+            if (this.u5GolemRig?.root) {
+                this.u5GolemRig.root.position.set(0, 0, -3.6);
+                this.u5GolemRig.root.rotation.y = Math.PI * 0.5;
+                this.u5GolemRig.root.visible = false;
+            }
+            this.u5CoverRock = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.62, 0),
+                new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9, flatShading: true })
+            );
+            this.u5CoverRock.position.set(-1.35, 0.55, -2.15);
+            this.u5CoverRock.visible = false;
+            const beamGeo = new THREE.CylinderGeometry(0.18, 0.28, 3.2, 14, 1, true);
+            beamGeo.rotateZ(Math.PI / 2);
+            this.u5CoreBeam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
+                color: 0xfbbf24, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+            }));
+            this.u5CoreBeam.visible = false;
+            this.u5ExitStones = [];
+            for (let i = 0; i < 4; i++) {
+                const st = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.52 - i * 0.04, 0.32, 0.24, 8),
+                    new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x38bdf8, emissiveIntensity: 0.25, roughness: 0.75, flatShading: true })
+                );
+                st.position.set(2.4 + i * 1.1, -3.2, -3.8 - i * 0.45);
+                this.scene.add(st);
+                this.u5ExitStones.push({ mesh: st, startY: -3.2, targetY: 0.1 + i * 0.18, delay: i * 0.18 });
+            }
+            this.scene.add(this.u5CoverRock, this.u5CoreBeam);
+        }
     },
 
     stepAtmosphere(dt) {
@@ -340,5 +384,6 @@ const LabScene = {
                 if (wrap) wrap.classList.toggle('impact-frame', Boolean(bOut.impactFrame));
             }
         }
+        if (this.u5Fx) this.u5Fx.step(dt, this.camera);
     }
 };

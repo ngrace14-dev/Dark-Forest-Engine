@@ -125,15 +125,32 @@ function handleBetaStrike() {
         return;
     }
     const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
-    if (!hit.hit) BetaUI.toast(hit.reason);
-    else {
+    if (hit.hit) {
         if (typeof World3D !== 'undefined') {
             if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(hit.actor, 34, false);
             else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, 34);
         }
         if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
         else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
+        return;
     }
+    const fHit = (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) ? FloraSystem.strikeNearest(GameState.x, GameState.z, 25, 8.5) : null;
+    if (fHit) {
+        if (fHit.immune) { BetaUI.toast('Node Mercy i-Frame active!'); return; }
+        World3D?.triggerResourceHitJuice?.(fHit.node, fHit);
+        if (fHit.broken) {
+            if (ContractHunterSystem.activeContract && !ContractHunterSystem.activeContract.itemCollected) {
+                ContractHunterSystem.collectObjective();
+                BetaUI.toast(`Shattered ${fHit.node.name} -> +${fHit.node.yieldItem} & CONTRACT SECURED!`);
+            } else {
+                BetaUI.toast(`Shattered ${fHit.node.name} (+${fHit.node.yieldItem}, +${fHit.loot?.tallies || 10}T)!`);
+            }
+        } else {
+            BetaUI.toast(`Chipped ${fHit.node.name} (Cracks Lv.${fHit.crackStage || 0} · ${fHit.hp}/${fHit.maxHp} HP)`);
+        }
+        return;
+    }
+    BetaUI.toast(hit.reason);
 }
 
 function handleBetaInteract() {
@@ -197,7 +214,9 @@ function bindBetaInputs() {
             })
             .bindAction('KeyH', () => {
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
-                if (pk?.triggerParry && pk.triggerParry()) BetaSFX.coin?.();
+                if (pk?.triggerParry && pk.triggerParry()) {
+                    World3D.triggerParryFeedback?.('perfect');
+                }
             })
             .bindAction('Space', () => { GameState.jumpQueued = true; })
             .bindAction('KeyR', () => {
@@ -377,8 +396,13 @@ function stepSimulation(dt) {
             else if (ev.kind === 'GUARD_STRIKE') {
                 BetaSFX.carve();
                 const hitL = LIMB_KEYS[Math.floor(Math.random() * LIMB_KEYS.length)];
+                const rawDmg = 12;
+                const mercy = (typeof GatheringAndHitboxEngine !== 'undefined' && GameState.fxSettings?.bossMercyEnabled)
+                    ? GatheringAndHitboxEngine.evaluatePlayerMercyDamage(GameState.hp, GameState.maxHp, rawDmg, true)
+                    : { finalDmg: rawDmg, nextHp: Math.max(0, GameState.hp - rawDmg), mercyTriggered: false };
+                GameState.hp = mercy.nextHp;
                 const lRes = (typeof World3D !== 'undefined' && World3D.applyPlayerLimbDamage) ? World3D.applyPlayerLimbDamage(hitL, 28) : { severed: false };
-                BetaUI.toast(lRes.severed ? `GUARD ${ev.guard.name} SEVERED YOUR ${hitL}!` : `GUARD ${ev.guard.name} STRUCK ${hitL} (-12 Vitae)!`);
+                BetaUI.toast(mercy.mercyTriggered ? `MERCY x2! Barely survived ${ev.guard.name} (-${mercy.finalDmg} Vitae)` : (lRes.severed ? `GUARD ${ev.guard.name} SEVERED YOUR ${hitL}!` : `GUARD ${ev.guard.name} STRUCK ${hitL} (-${mercy.finalDmg} Vitae)!`));
             }
         }
         WorldCollisionSystem.evaluateCollisions();

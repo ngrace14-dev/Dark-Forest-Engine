@@ -5,13 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 8644fb417daaad2a
+STATE_SIGNATURE: 6fb1c8b78e741756
 MODULES:
-  - 00_three_offline_bundle.js   | L0401..L81110 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81112..L90313 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_lab_scene_and_terrain.js  | L90315..L90659 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L90661..L91072 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L91074..L91806 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0456..L81165 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81167..L90742 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L90744..L93083 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L93085..L93474 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L93476..L94245 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L94247..L95049 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -28,7 +29,10 @@ MODULES:
       background: #0b1120; color: #f1f5f9;
     }
     #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; transition: filter 0.22s ease; }
-    #canvas-container.impact-frame { filter: grayscale(100%) contrast(900%) brightness(1.35) !important; }
+    #canvas-container.impact-frame { filter: grayscale(100%) contrast(440%) brightness(1.22) !important; }
+    #canvas-container.impact-frame-invert { filter: grayscale(100%) invert(100%) contrast(390%) !important; }
+    #screen-flash { position: fixed; inset: 0; pointer-events: none; z-index: 28; background: radial-gradient(circle, #ffffff 0%, #fef08a 65%, rgba(251,146,60,0.8) 100%); opacity: 0; transition: opacity 0.14s ease-out; }
+    #low-health-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 8; opacity: 0; box-shadow: inset 0 0 110px 36px rgba(220,38,38,0.85), inset 0 0 36px 10px rgba(239,68,68,0.65); transition: opacity 0.18s ease; }
     #canvas-container.classic-cinema { filter: grayscale(1.0) contrast(var(--cinema-contrast, 1.58)) brightness(var(--cinema-brightness, 0.94)) sepia(var(--cinema-sepia, 0.14)); }
     #lightning-flash { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: #e0f2fe; opacity: 0; transition: opacity 0.06s ease; }
     #heat-shimmer { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: repeating-linear-gradient(0deg, rgba(255,196,80,0.08) 0px, rgba(255,255,255,0.02) 4px, rgba(255,140,40,0.07) 8px); opacity: 0.28; }
@@ -88,10 +92,33 @@ MODULES:
 </head>
 <body>
   <div id="canvas-container"></div>
+  <div id="screen-flash"></div>
+  <div id="low-health-vignette"></div>
   <div id="lightning-flash"></div>
   <div id="heat-shimmer" class="hidden"></div>
   <div id="cinema-overlay" class="hidden"></div>
   <canvas id="anime-overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;"></canvas>
+  <div id="u5-boss-hud" class="panel hidden" style="position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 14px;width:min(90vw,380px);pointer-events:none;">
+    <div class="row" style="margin-bottom:4px;">
+      <span style="font-size:10px;font-weight:800;color:#fb923c;letter-spacing:0.06em;">🔥 LAVA CORE GOLEM <span id="u5-boss-immune" class="hidden" style="color:#cbd5e1;">🛡️ IMMUNE</span></span>
+      <span id="u5-boss-hp-num" style="font-size:10px;font-weight:700;color:#fde68a;font-family:monospace;">400 / 400</span>
+    </div>
+    <div style="position:relative;height:10px;border-radius:99px;background:#020617;border:1px solid #64748b;overflow:hidden;">
+      <div id="u5-boss-hp-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#dc2626,#f97316);transition:width 0.14s ease;"></div>
+      <div style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fcd34d;"></div>
+    </div>
+    <div class="row" style="margin-top:4px;font-size:9px;color:#cbd5e1;">
+      <span id="u5-boss-cp">🚩 Checkpoint (50%)</span>
+      <span id="u5-mercy-badge" class="hidden" style="color:#facc15;font-weight:800;">🛡️ MERCY x2!</span>
+    </div>
+    <div id="u5-desp-wrap" class="hidden" style="margin-top:4px;">
+      <div class="row" style="font-size:9px;color:#fca5a5;"><span>⚠️ OVERCHARGING CORE</span><span id="u5-desp-pct">0%</span></div>
+      <div style="height:5px;border-radius:99px;background:#020617;overflow:hidden;"><div id="u5-desp-fill" style="height:100%;width:0%;background:#ef4444;"></div></div>
+    </div>
+  </div>
+  <div id="u5-callout" class="panel hidden" style="position:fixed;top:148px;left:50%;transform:translateX(-50%);z-index:26;padding:6px 16px;border-color:#34d399;background:rgba(6,78,59,0.92);pointer-events:none;">
+    <strong id="u5-callout-text" style="font-size:13px;letter-spacing:0.06em;color:#ecfdf5;">PARRY!</strong>
+  </div>
   <div id="hud-left-panel" class="hud-wrap">
     <div class="panel" style="padding:12px;">
       <div class="row" style="margin-bottom:8px;">
@@ -346,6 +373,34 @@ MODULES:
         <input id="env-col-flame" type="color" value="#ff7a1a" title="Flame Color" style="width:32px;height:26px;border:1px solid #334155;border-radius:6px;background:transparent;padding:0;cursor:pointer;" />
       </div>
       <div><div class="row"><span>Explosion Size</span><span id="val-env-esize" style="color:#fb923c;">1.20x</span></div><input id="sl-env-esize" type="range" min="0.4" max="2.5" step="0.05" value="1.20" class="slider" /></div>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#fbbf24;">Gathering, Hitbox, Parry &amp; Boss</span>
+      <span id="u5-loot-count" style="font-size:10px;color:#6ee7b7;font-family:monospace;">Loot: 0</span>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button class="btn active u5-target-btn" data-u5target="dummy">🎯 Training Dummy</button>
+      <button class="btn u5-target-btn" data-u5target="ironwood">⛏️ Ironbark Ore</button>
+      <button class="btn u5-target-btn" data-u5target="ruby">💎 Ruby Core</button>
+      <button class="btn u5-target-btn" data-u5target="boss">🔥 Golem Boss</button>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button id="u5-toggle-hitboxes" class="btn">Hitboxes: OFF</button>
+      <button id="u5-toggle-impact2f" class="btn">2F Impact: OFF</button>
+      <button id="u5-toggle-mercy" class="btn">Mercy i-Frames: OFF</button>
+      <button id="u5-toggle-lowhp" class="btn active">Low-HP Vignette: ON</button>
+      <button id="u5-toggle-cracks" class="btn active">Ore Cracks: ON</button>
+      <button id="u5-toggle-glints" class="btn active">Ore Glints: ON</button>
+      <button id="u5-toggle-parry" class="btn">Parry Mode: OFF</button>
+      <button id="u5-btn-reset-target" class="btn cyan">↺ Reset Target</button>
+    </div>
+    <div class="grid3" style="margin-top:6px;">
+      <button id="u5-boss-p2" class="btn amber">⚡ Phase 2</button>
+      <button id="u5-boss-beam" class="btn amber">🔆 Core Beam</button>
+      <button id="u5-boss-minions" class="btn amber">👾 Minions</button>
+      <button id="u5-boss-desp" class="btn rose">💥 Desperation</button>
+      <button id="u5-boss-mercy" class="btn emerald">🛡️ Mercy x2</button>
+      <button id="u5-boss-kill" class="btn rose">🏆 Boss Kill</button>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
@@ -86161,6 +86216,379 @@ const WeatherAndGrassVfx = {
     createGpuGrassField, createWeatherSystem, stepWeatherSystem,
     createExplodingBarrel, stepExplodingBarrel
 };
+// -- gathering_and_hitbox_vfx.js --
+// ============================================================================
+// Dark Forest Engine - Shared 3D Gathering Nodes, Hitboxes, Decals & Boss Rig
+// File: src/render_core/gathering_and_hitbox_vfx.js
+// ============================================================================
+
+const _ROCK_GEO_CACHE = new Map();
+
+function getSharedRockGeo(THREE, shape = 'crystal') {
+    const key = shape === 'ruby' ? 'ruby' : 'standard';
+    if (_ROCK_GEO_CACHE.has(key)) return _ROCK_GEO_CACHE.get(key);
+    const geo = new THREE.DodecahedronGeometry(shape === 'ruby' ? 0.96 : 1.0, shape === 'ruby' ? 0 : 1);
+    if (shape !== 'ruby' && geo.attributes?.position) {
+        const pos = geo.attributes.position;
+        const v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i);
+            const n = Math.sin(v.x * 2.7 + 0.5) * Math.cos(v.y * 2.3) * Math.sin(v.z * 2.9);
+            v.multiplyScalar(1 + n * 0.14);
+            v.y *= 1.08;
+            if (v.y < -0.74) v.y = -0.74;
+            pos.setXYZ(i, v.x, v.y, v.z);
+        }
+        geo.computeVertexNormals?.();
+    }
+    _ROCK_GEO_CACHE.set(key, geo);
+    return geo;
+}
+
+function createGatherableNodeMesh(THREE, opts = {}) {
+    if (!THREE) return null;
+    const root = new THREE.Group();
+    const shape = opts.shape || 'crystal';
+    const isRuby = shape === 'ruby';
+    const rockMat = new THREE.MeshStandardMaterial({
+        color: opts.rockColor ?? 0x6b7280,
+        emissive: isRuby ? 0x4c0519 : 0x000000,
+        emissiveIntensity: isRuby ? 0.55 : 0,
+        roughness: isRuby ? 0.25 : 0.88,
+        metalness: isRuby ? 0.32 : 0.08,
+        flatShading: true,
+        transparent: true,
+        opacity: 1
+    });
+    const body = new THREE.Mesh(getSharedRockGeo(THREE, shape), rockMat);
+    body.position.y = 0.86;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    root.add(body);
+
+    const crackGroup = new THREE.Group();
+    const crackMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    const crackDefs = [
+        { pos: [-0.5, 0.18, 0.72], rot: [0.1, -0.55, 0.4], len: 0.55, w: 0.045, stage: 1 },
+        { pos: [-0.3, -0.08, 0.84], rot: [0.15, -0.35, -0.5], len: 0.52, w: 0.045, stage: 1 },
+        { pos: [-0.14, 0.28, 0.85], rot: [-0.2, -0.15, 0.75], len: 0.62, w: 0.055, stage: 2 },
+        { pos: [0.18, 0.08, 0.91], rot: [0.05, 0.22, -0.65], len: 0.72, w: 0.068, stage: 3 }
+    ];
+    for (const c of crackDefs) {
+        const cm = new THREE.Mesh(new THREE.BoxGeometry(c.len, c.w, 0.07), crackMat);
+        cm.position.set(c.pos[0], c.pos[1], c.pos[2]);
+        cm.rotation.set(c.rot[0], c.rot[1], c.rot[2]);
+        cm.userData.stage = c.stage;
+        cm.visible = false;
+        crackGroup.add(cm);
+    }
+    body.add(crackGroup);
+
+    const veinGroup = new THREE.Group();
+    const veinColor = opts.color ?? 0x22d3ee;
+    const veinEmissive = opts.emissive ?? veinColor;
+    const veinMat = new THREE.MeshStandardMaterial({
+        color: veinColor, emissive: veinEmissive, emissiveIntensity: 1.35, roughness: 0.2, metalness: 0.3
+    });
+    const veinOffsets = [[0.35, 0.42, 0.74], [-0.44, 0.44, 0.66], [0.6, -0.1, 0.6]];
+    for (const [vx, vy, vz] of veinOffsets) {
+        const vm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.065, 0.09), veinMat);
+        vm.position.set(vx, vy, vz);
+        vm.rotation.set(0.2, 0.4, 0.5);
+        veinGroup.add(vm);
+    }
+    const spire = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), veinMat);
+    spire.scale.set(0.75, 1.35, 0.75);
+    spire.position.set(0.05, 0.96, 0.08);
+    veinGroup.add(spire);
+    body.add(veinGroup);
+
+    root.scale.setScalar(opts.scale ?? 1.0);
+    root.userData.nodeParts = {
+        body, rockMat, crackGroup, veinGroup,
+        baseEmissiveHex: isRuby ? 0x4c0519 : 0x000000,
+        baseEmissiveIntensity: isRuby ? 0.55 : 0,
+        flashTimer: 0, recoilTilt: 0, squashTimer: 0, mercyTimer: 0
+    };
+    return root;
+}
+
+function syncGatherableNodeVisuals(nodeRoot, hpFrac = 1.0, opts = {}) {
+    const np = nodeRoot?.userData?.nodeParts;
+    if (!np) return;
+    const showCracks = opts.cracks !== false;
+    const showGlints = opts.oreGlints !== false;
+    if (np.veinGroup) np.veinGroup.visible = showGlints;
+    if (np.crackGroup) {
+        np.crackGroup.visible = showCracks;
+        const dmgFrac = 1 - Math.max(0, Math.min(1, hpFrac));
+        for (const m of np.crackGroup.children) {
+            const s = m.userData?.stage || 1;
+            m.visible = showCracks && (
+                (s === 1 && dmgFrac > 0.05) ||
+                (s === 2 && dmgFrac >= 0.42) ||
+                (s === 3 && dmgFrac >= 0.72)
+            );
+        }
+    }
+}
+
+function stepGatherableNodeJuice(nodeRoot, dt, elapsed = 0) {
+    const np = nodeRoot?.userData?.nodeParts;
+    if (!np) return;
+    if (np.flashTimer > 0) {
+        np.flashTimer = Math.max(0, np.flashTimer - dt);
+        np.rockMat.emissive.setHex(0xffffff);
+        np.rockMat.emissiveIntensity = 1.5;
+    } else {
+        np.rockMat.emissive.setHex(np.baseEmissiveHex);
+        np.rockMat.emissiveIntensity = np.baseEmissiveIntensity;
+    }
+    if (np.mercyTimer > 0) {
+        np.mercyTimer = Math.max(0, np.mercyTimer - dt);
+        np.rockMat.opacity = Math.floor(elapsed * 24) % 2 === 0 ? 0.35 : 1.0;
+    } else if (np.rockMat.opacity !== 1.0) {
+        np.rockMat.opacity = 1.0;
+    }
+    if (Math.abs(np.recoilTilt) > 0.002) {
+        np.recoilTilt *= Math.exp(-12 * dt);
+        np.body.rotation.z = np.recoilTilt;
+    } else if (np.body.rotation.z !== 0) {
+        np.recoilTilt = 0;
+        np.body.rotation.z = 0;
+    }
+    if (np.squashTimer > 0) {
+        np.squashTimer = Math.max(0, np.squashTimer - dt);
+        np.body.scale.set(1.16, 0.84, 1.16);
+    } else {
+        np.body.scale.set(
+            1 + (np.body.scale.x - 1) * Math.exp(-14 * dt),
+            1 + (np.body.scale.y - 1) * Math.exp(-14 * dt),
+            1 + (np.body.scale.z - 1) * Math.exp(-14 * dt)
+        );
+    }
+}
+
+function createHitboxDebugPair(THREE, scene) {
+    if (!THREE || !scene) return null;
+    const hitboxWire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(1.1, 1.35, 1.1)),
+        new THREE.LineBasicMaterial({ color: 0xef4444 })
+    );
+    const hurtboxWire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(1.3, 1.75, 1.3)),
+        new THREE.LineBasicMaterial({ color: 0x22c55e })
+    );
+    hitboxWire.visible = false;
+    hurtboxWire.visible = false;
+    scene.add(hitboxWire, hurtboxWire);
+    return { hitboxWire, hurtboxWire };
+}
+
+function createLavaCoreGolemRig(THREE, scene = null) {
+    if (!THREE) return null;
+    const grp = new THREE.Group();
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3a322e, roughness: 0.9, metalness: 0.15, flatShading: true });
+    const lavaMat = new THREE.MeshStandardMaterial({ color: 0xff8c00, emissive: 0xff4500, emissiveIntensity: 1.8, roughness: 0.25 });
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xff6b00, emissiveIntensity: 2.5, roughness: 0.1 });
+
+    const torso = new THREE.Group();
+    torso.position.y = 1.45;
+    grp.add(torso);
+    const chestMain = new THREE.Mesh(new THREE.DodecahedronGeometry(0.82, 0), stoneMat);
+    chestMain.scale.set(1.15, 1.05, 0.85);
+    chestMain.castShadow = true;
+    torso.add(chestMain);
+
+    for (const [vx, vy, vz, rz] of [[-0.35, 0.2, 0.55, 0.4], [0.32, -0.15, 0.55, -0.5], [0, 0.42, 0.52, 0.1]]) {
+        const vein = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.14), lavaMat);
+        vein.position.set(vx, vy, vz);
+        vein.rotation.z = rz;
+        torso.add(vein);
+    }
+
+    const coreOrb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 1), coreMat);
+    coreOrb.position.set(-0.22, 0.02, 0.46);
+    torso.add(coreOrb);
+
+    const head = new THREE.Group();
+    head.position.set(-0.08, 2.38, 0.12);
+    grp.add(head);
+    const headBlock = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.58, 0.68), stoneMat);
+    headBlock.castShadow = true;
+    head.add(headBlock);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    for (const ex of [-0.16, 0.16]) {
+        const e = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.06), eyeMat);
+        e.position.set(ex - 0.18, 0.05, 0.34);
+        head.add(e);
+    }
+
+    const leftArm = new THREE.Group();
+    leftArm.position.set(-0.25, 1.85, 0.95);
+    grp.add(leftArm);
+    leftArm.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 0), stoneMat));
+    const lFist = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.56, 0.52), stoneMat);
+    lFist.position.set(-0.15, -0.82, 0.12);
+    lFist.castShadow = true;
+    leftArm.add(lFist);
+
+    const rightArm = new THREE.Group();
+    rightArm.position.set(0.25, 1.85, -0.85);
+    grp.add(rightArm);
+    rightArm.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 0), stoneMat));
+    const rFist = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.56, 0.52), stoneMat);
+    rFist.position.set(-0.15, -0.82, -0.1);
+    rFist.castShadow = true;
+    rightArm.add(rFist);
+
+    const legBase = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), stoneMat);
+    legBase.position.y = 0.52;
+    legBase.castShadow = true;
+    grp.add(legBase);
+
+    const desperationRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.15, 1.45, 32),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+    );
+    desperationRing.rotation.x = -Math.PI / 2;
+    desperationRing.position.y = 0.08;
+    desperationRing.visible = false;
+    grp.add(desperationRing);
+
+    if (scene) scene.add(grp);
+    return { root: grp, torso, head, leftArm, rightArm, coreOrb, desperationRing, stoneMat, lavaMat, coreMat };
+}
+
+function createTransientFxManager(THREE, scene) {
+    if (!THREE || !scene) return null;
+    const decals = [];
+    const lightRings = [];
+    const arcingLoots = [];
+    const chunks = [];
+
+    return {
+        decals, lightRings, arcingLoots, chunks,
+        spawnDecal(x, y, z, colorHex = 0xdc2626) {
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85, depthWrite: false });
+            const mesh = new THREE.Mesh(new THREE.CircleGeometry(0.18 + Math.random() * 0.16, 10), mat);
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.position.set(x, (y ?? 0) + 0.05, z);
+            scene.add(mesh);
+            decals.push({ mesh, life: 4.5, maxLife: 4.5 });
+            if (decals.length > 48) {
+                const old = decals.shift();
+                scene.remove(old.mesh);
+            }
+        },
+        spawnLightRing(pos, colorHex = 0x6ee7b7, maxScale = 3.6, duration = 0.44) {
+            const mat = new THREE.MeshBasicMaterial({
+                color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.92,
+                blending: THREE.AdditiveBlending, depthWrite: false
+            });
+            const mesh = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 28), mat);
+            mesh.position.set(pos.x || 0, pos.y ?? 1.0, pos.z || 0);
+            scene.add(mesh);
+            lightRings.push({ mesh, t: 0, dur: duration, maxScale });
+        },
+        spawnShatterChunks(pos, rockColor = 0x574c3e, count = 10, emissiveHex = 0x000000, emissiveInt = 0) {
+            const geo = new THREE.DodecahedronGeometry(0.2, 0);
+            const mat = new THREE.MeshStandardMaterial({
+                color: rockColor, emissive: emissiveHex, emissiveIntensity: emissiveInt, roughness: 0.88, flatShading: true
+            });
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(geo, mat);
+                const ang = (i / Math.max(1, count)) * Math.PI * 2;
+                m.position.set((pos.x || 0) + Math.cos(ang) * 0.3, (pos.y ?? 0.7) + 0.4, (pos.z || 0) + Math.sin(ang) * 0.3);
+                scene.add(m);
+                chunks.push({
+                    mesh: m, mat,
+                    vel: new THREE.Vector3(Math.cos(ang) * 3.1, 2.8 + Math.random() * 2.4, Math.sin(ang) * 3.1),
+                    rotVel: new THREE.Vector3(7, 8, 6),
+                    life: 1.35, coolRate: emissiveInt > 0 ? 1.1 : 0
+                });
+            }
+        },
+        spawnArcingLoot(startPos, getTargetPos, colorHex = 0x22d3ee, onCollect = null) {
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex, emissive: colorHex, emissiveIntensity: 1.45, roughness: 0.15
+            });
+            const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), mat);
+            mesh.scale.set(0.75, 1.3, 0.75);
+            const sp = new THREE.Vector3(startPos.x || 0, (startPos.y ?? 0) + 0.85, startPos.z || 0);
+            mesh.position.copy(sp);
+            scene.add(mesh);
+            arcingLoots.push({
+                mesh, t: 0, phase: 'rise', startPos: sp.clone(),
+                peakPos: sp.clone().add(new THREE.Vector3(0, 1.45, 0)),
+                getTargetPos, onCollect
+            });
+        },
+        step(dt, camera) {
+            for (let i = decals.length - 1; i >= 0; i--) {
+                const dc = decals[i];
+                dc.life -= dt;
+                if (dc.life <= 0) { scene.remove(dc.mesh); decals.splice(i, 1); continue; }
+                dc.mesh.material.opacity = Math.min(0.85, (dc.life / dc.maxLife) * 1.1);
+            }
+            for (let i = lightRings.length - 1; i >= 0; i--) {
+                const r = lightRings[i];
+                r.t += dt;
+                const k = r.t / r.dur;
+                if (k >= 1) { scene.remove(r.mesh); lightRings.splice(i, 1); continue; }
+                r.mesh.scale.setScalar(1 + k * r.maxScale);
+                r.mesh.material.opacity = (1 - k) * 0.9;
+                if (camera) r.mesh.lookAt(camera.position);
+            }
+            for (let i = chunks.length - 1; i >= 0; i--) {
+                const c = chunks[i];
+                c.life -= dt;
+                if (c.life <= 0) { scene.remove(c.mesh); chunks.splice(i, 1); continue; }
+                c.vel.y -= 12 * dt;
+                c.mesh.position.addScaledVector(c.vel, dt);
+                c.mesh.rotation.x += c.rotVel.x * dt;
+                c.mesh.rotation.y += c.rotVel.y * dt;
+                if (c.mesh.position.y < 0.16) {
+                    c.mesh.position.y = 0.16;
+                    c.vel.y *= -0.32; c.vel.x *= 0.7; c.vel.z *= 0.7;
+                }
+                if (c.coolRate > 0) c.mat.emissiveIntensity = Math.max(0, c.mat.emissiveIntensity - c.coolRate * dt);
+            }
+            for (let i = arcingLoots.length - 1; i >= 0; i--) {
+                const l = arcingLoots[i];
+                l.t += dt;
+                l.mesh.rotation.y += dt * 6;
+                if (l.phase === 'rise') {
+                    const k = Math.min(1, l.t / 0.38);
+                    l.mesh.position.lerpVectors(l.startPos, l.peakPos, 1 - Math.pow(1 - k, 3));
+                    if (k >= 1) { l.phase = 'arc'; l.t = 0; }
+                } else {
+                    const k = Math.min(1, l.t / 0.42);
+                    const dst = typeof l.getTargetPos === 'function' ? l.getTargetPos() : l.startPos;
+                    const endVec = new THREE.Vector3(dst.x || 0, (dst.y ?? 0) + 0.95, dst.z || 0);
+                    const ctrl = l.peakPos.clone().lerp(endVec, 0.5).add(new THREE.Vector3(0, 1.3, 0));
+                    const a = l.peakPos.clone().lerp(ctrl, k);
+                    const b = ctrl.lerp(endVec, k);
+                    l.mesh.position.lerpVectors(a, b, k);
+                    if (k >= 1) {
+                        scene.remove(l.mesh);
+                        arcingLoots.splice(i, 1);
+                        l.onCollect?.();
+                    }
+                }
+            }
+        }
+    };
+}
+
+const GatheringAndHitboxVfx = {
+    createGatherableNodeMesh,
+    syncGatherableNodeVisuals,
+    stepGatherableNodeJuice,
+    createHitboxDebugPair,
+    createLavaCoreGolemRig,
+    createTransientFxManager
+};
 // -- kinematics/solver.js --
 // ============================================================================
 // Dark Forest Engine - Modular Procedural Kinematics: 2-Bone IK & Foot Solver
@@ -90282,7 +90710,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -90301,6 +90729,7 @@ const createContactShadowFactory = DarkForestRenderCore.createContactShadowFacto
 const { CombatVfxEngine, SWIPE_PALETTE_DEFS } = DarkForestRenderCore;
 const { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } = DarkForestRenderCore;
 const { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } = DarkForestRenderCore;
+const { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } = DarkForestRenderCore;
 const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
@@ -90309,7 +90738,2348 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+
+// === [MODULE: 00_info_economy_bundle.js] — Headless GraphEngine, NarrativeManifestEngine & CaravanLogisticsEngine ===
+const DarkForestInfoEconomy = (() => {
+const _gMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - Headless Settlement Graph & Route Topology (GraphEngine)
+// Pure JS / Zero Three.js / Zero DOM — Step 1 of Information Economy
+// File: src/systems/graph_engine.js
+// ============================================================================
+
+const rootScope = typeof window !== 'undefined' ? window : globalThis;
+
+const TERRAIN_ROUTE_TYPES = Object.freeze({
+    ROAD: Object.freeze({
+        id: 'ROAD',
+        label: 'Cobbled Runic Causeway',
+        speedMult: 1.0,
+        baseDistortion: 0.06,
+        passiveBandwidth: 1.0
+    }),
+    CANAL_WATER: Object.freeze({
+        id: 'CANAL_WATER',
+        label: 'Sluice & Dendritic Canal Corridor',
+        speedMult: 1.35,
+        baseDistortion: 0.04,
+        passiveBandwidth: 0.85
+    }),
+    MOUNTAIN_PASS: Object.freeze({
+        id: 'MOUNTAIN_PASS',
+        label: 'Mountain Ring & Mirage Pass',
+        speedMult: 0.55,
+        baseDistortion: 0.16,
+        passiveBandwidth: 0.45
+    })
+});
+
+const PACKET_ALIGNMENT = Object.freeze({
+    ORDERLY: 'ORDERLY',
+    HERESY: 'HERESY'
+});
+
+const LAYOUT_SLUG_TO_NODE_ID = Object.freeze({
+    capital_aethelgard: 0,
+    the_capital: 0,
+    oakhaven: 1,
+    gallows_hill: 2,
+    mires_edge: 3,
+    blackwood: 4,
+    hollow_creek: 5,
+    ashen_hold: 6,
+    epitaph: 7,
+    crows_perch: 8,
+    widows_web: 9,
+    thornbury: 10,
+    thornvale: 10,
+    gloomhaven: 11,
+    duskendale: 12,
+    grimsby: 13,
+    shadowfen: 14,
+    iron_retort: 14,
+    blighted_watch: 15,
+    bleakmire: 16,
+    wraiths_end: 17,
+    cullfield: 18,
+    terminus: 19,
+    terminus_gate: 19,
+    aegis_rest: 20
+});
+
+const CANONICAL_GRAPH_NODES = Object.freeze([
+    { id: 0, slug: 'capital_aethelgard', name: 'The Capital', house: 'House Aethel', industry: 'barrier_fuel', x: 2000, y: 2000, rZone: 'INNER_FOREST', biome: 'CLEARING', baseTaint: 0.05, chainIdx: 0, isCrownSeat: true, hasCanalCorridor: true },
+    { id: 1, slug: 'oakhaven', name: 'Oakhaven', house: 'House Oakheart', industry: 'ironwood', x: 2260, y: 2180, rZone: 'INNER_FOREST', biome: 'DENSE_FOREST', baseTaint: 0.12, chainIdx: 1 },
+    { id: 2, slug: 'gallows_hill', name: 'Gallows Hill', house: 'House Gallows', industry: 'runic_dust', x: 1710, y: 2290, rZone: 'INNER_FOREST', biome: 'HILLS', baseTaint: 0.18, chainIdx: 2 },
+    { id: 3, slug: 'mires_edge', name: "Mire's Edge", house: 'House Mire', industry: 'toxic_fungi', x: 2380, y: 1740, rZone: 'INNER_FOREST', biome: 'RIVER_VALLEY', baseTaint: 0.24, chainIdx: 7, hasCanalCorridor: true },
+    { id: 4, slug: 'blackwood', name: 'Blackwood', house: 'House Blackwood', industry: 'weevil_fluid', x: 1620, y: 1690, rZone: 'INNER_FOREST', biome: 'DENSE_FOREST', baseTaint: 0.22, chainIdx: 12 },
+    { id: 5, slug: 'hollow_creek', name: 'Hollow Creek', house: 'House Hollow', industry: 'gator_leather', x: 2040, y: 2520, rZone: 'INNER_FOREST', biome: 'RIVER_VALLEY', baseTaint: 0.20, chainIdx: 8, hasCanalCorridor: true },
+    { id: 6, slug: 'ashen_hold', name: 'Ashen Hold', house: 'House Ashen', industry: 'basalt_tablets', x: 2560, y: 2040, rZone: 'INNER_FOREST', biome: 'HILLS', baseTaint: 0.26, chainIdx: 14 },
+    { id: 7, slug: 'epitaph', name: 'Epitaph', house: 'Hidden Sanctuary of Epitaph', industry: 'fallen_era_household_runes', x: 1120, y: 1180, rZone: 'OUTER_HORIZON', biome: 'OUTER_DUNES', baseTaint: 0.02, chainIdx: -1, hiddenGapKeeper: true, concealedByFallenEraRunes: true },
+    { id: 8, slug: 'crows_perch', name: "Crow's Perch", house: 'House Crow', industry: 'intel', x: 1460, y: 2040, rZone: 'INNER_FOREST', biome: 'HILLS', baseTaint: 0.16, chainIdx: 5 },
+    { id: 9, slug: 'widows_web', name: "Widow's Web", house: 'House Widow', industry: 'cold_resin', x: 1860, y: 1450, rZone: 'INNER_FOREST', biome: 'DENSE_FOREST', baseTaint: 0.25, chainIdx: 6 },
+    { id: 10, slug: 'thornvale', name: 'Thornbury', house: 'House Thorn', industry: 'pacifying_wax', x: 2280, y: 1460, rZone: 'INNER_FOREST', biome: 'CLEARING', baseTaint: 0.15, chainIdx: 3, hasCanalCorridor: true },
+    { id: 11, slug: 'gloomhaven', name: 'Gloomhaven', house: 'House Gloom', industry: 'gloom_glass', x: 2940, y: 2480, rZone: 'OUTER_HORIZON', biome: 'HILLS', baseTaint: 0.34, chainIdx: 15 },
+    { id: 12, slug: 'duskendale', name: 'Duskendale', house: 'House Dusken', industry: 'kinetic_silk', x: 3120, y: 1820, rZone: 'OUTER_HORIZON', biome: 'RIVER_VALLEY', baseTaint: 0.30, chainIdx: 4, hasCanalCorridor: true },
+    { id: 13, slug: 'grimsby', name: 'Grimsby', house: 'House Grim', industry: 'tether_chains', x: 2780, y: 1120, rZone: 'OUTER_HORIZON', biome: 'HILLS', baseTaint: 0.28, chainIdx: 10 },
+    { id: 14, slug: 'iron_retort', name: 'Shadowfen', house: 'House Shadowfen', industry: 'pre_fuel_matrix', x: 1980, y: 880, rZone: 'OUTER_HORIZON', biome: 'OUTER_DUNES', baseTaint: 0.38, chainIdx: 16, hasCanalCorridor: true },
+    { id: 15, slug: 'blighted_watch', name: 'Blighted Watch', house: 'House Blightwatch', industry: 'conduit_rods', x: 1240, y: 960, rZone: 'OUTER_HORIZON', biome: 'HILLS', baseTaint: 0.45, chainIdx: 17 },
+    { id: 16, slug: 'bleakmire', name: 'Bleakmire', house: 'House Bleak', industry: 'pale_caps', x: 860, y: 1680, rZone: 'OUTER_HORIZON', biome: 'DENSE_FOREST', baseTaint: 0.42, chainIdx: 9 },
+    { id: 17, slug: 'wraiths_end', name: "Wraith's End", house: 'House Wraith', industry: 'abyssal_oil', x: 920, y: 2540, rZone: 'OUTER_HORIZON', biome: 'RIVER_VALLEY', baseTaint: 0.40, chainIdx: 11, hasCanalCorridor: true },
+    { id: 18, slug: 'cullfield', name: 'Cullfield', house: 'House Cull', industry: 'cardiac_catalysts', x: 1380, y: 3120, rZone: 'OUTER_HORIZON', biome: 'MOUNTAIN_RING', baseTaint: 0.36, chainIdx: 13 },
+    { id: 19, slug: 'terminus_gate', name: 'Terminus', house: 'House Terminus', industry: 'containment_defense', x: 2260, y: 3180, rZone: 'OUTER_HORIZON', biome: 'MOUNTAIN_RING', baseTaint: 0.32, chainIdx: 19, crossesMountainRing: true },
+    { id: 20, slug: 'aegis_rest', name: 'Aegis Rest (Outer Ward)', house: 'Crown Outer Sanctuary', industry: 'spatial_stabilization', x: 2920, y: 2920, rZone: 'OUTER_HORIZON', biome: 'MOUNTAIN_RING', baseTaint: 0.22, chainIdx: 18 }
+]);
+
+const KINGS_CHAIN_ORDER = [0, 1, 2, 10, 12, 8, 9, 3, 5, 16, 13, 17, 4, 18, 6, 11, 14, 15, 20, 19];
+
+const RAW_CORRIDOR_SPECS = [
+    { id: 'route_oak_cap', from: 1, to: 0, terrainType: 'ROAD', isTradeCorridor: true },
+    { id: 'route_retort_cap', from: 14, to: 0, terrainType: 'ROAD', isTradeCorridor: true },
+    { id: 'route_retort_mire', from: 14, to: 3, terrainType: 'CANAL_WATER', isTradeCorridor: true },
+    { id: 'route_mire_cap', from: 3, to: 0, terrainType: 'CANAL_WATER', isTradeCorridor: true },
+    { id: 'route_widow_oak', from: 9, to: 1, terrainType: 'ROAD', isTradeCorridor: true },
+    { id: 'route_black_grim', from: 4, to: 13, terrainType: 'ROAD', isTradeCorridor: true },
+    { id: 'route_ashen_term', from: 6, to: 19, terrainType: 'MOUNTAIN_PASS', isTradeCorridor: true, crossesMountainRing: true },
+    { id: 'route_dusk_hollow', from: 12, to: 5, terrainType: 'CANAL_WATER', isTradeCorridor: true },
+    { id: 'canal_cap_hollow', from: 0, to: 5, terrainType: 'CANAL_WATER' },
+    { id: 'canal_mire_thorn', from: 3, to: 10, terrainType: 'CANAL_WATER' },
+    { id: 'canal_wraith_bleak', from: 17, to: 16, terrainType: 'CANAL_WATER' },
+    { id: 'pass_cull_term', from: 18, to: 19, terrainType: 'MOUNTAIN_PASS', crossesMountainRing: true },
+    { id: 'pass_aegis_term', from: 20, to: 19, terrainType: 'MOUNTAIN_PASS', crossesMountainRing: true },
+    { id: 'hidden_epitaph_blighted', from: 7, to: 15, terrainType: 'MOUNTAIN_PASS', hiddenOnly: true, crossesMountainRing: true },
+    { id: 'hidden_epitaph_terminus', from: 7, to: 19, terrainType: 'MOUNTAIN_PASS', hiddenOnly: true, crossesMountainRing: true }
+];
+
+const MILES_PER_PX = 0.19947;
+const BASE_MARCH_MPH = 2.8;
+
+class GraphEngine {
+    constructor() {
+        this.nodes = new Map();
+        this.edges = [];
+        this.adjacency = new Map();
+        this.dynamicNodeTaint = new Map();
+        this.severedCorridors = new Set();
+        this.epitaphRevealed = false;
+        this._buildCanonicalGraph();
+    }
+
+    _buildCanonicalGraph() {
+        this.nodes.clear();
+        this.edges = [];
+        this.adjacency.clear();
+
+        for (const n of CANONICAL_GRAPH_NODES) {
+            this.nodes.set(n.id, { ...n });
+            this.adjacency.set(n.id, []);
+            this.dynamicNodeTaint.set(n.id, n.baseTaint);
+        }
+
+        const pairKey = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
+        const seenPairs = new Map();
+
+        const addOrMergeEdge = (spec) => {
+            const na = this.nodes.get(spec.from);
+            const nb = this.nodes.get(spec.to);
+            if (!na || !nb || na.id === nb.id) return;
+
+            const key = pairKey(na.id, nb.id);
+            if (seenPairs.has(key)) {
+                const existing = seenPairs.get(key);
+                if (spec.isKingsChain) existing.isKingsChain = true;
+                if (spec.isTradeCorridor) existing.isTradeCorridor = true;
+                if (spec.terrainType === 'CANAL_WATER') {
+                    existing.terrainType = 'CANAL_WATER';
+                    this._recomputeEdgeBaseMetrics(existing, na, nb);
+                }
+                return;
+            }
+
+            const edge = {
+                id: spec.id,
+                from: na.id,
+                to: nb.id,
+                terrainType: spec.terrainType || 'ROAD',
+                isKingsChain: Boolean(spec.isKingsChain),
+                isTradeCorridor: Boolean(spec.isTradeCorridor),
+                crossesMountainRing: Boolean(spec.crossesMountainRing || na.biome === 'MOUNTAIN_RING' || nb.biome === 'MOUNTAIN_RING'),
+                hiddenOnly: Boolean(spec.hiddenOnly)
+            };
+            this._recomputeEdgeBaseMetrics(edge, na, nb);
+            this.edges.push(edge);
+            seenPairs.set(key, edge);
+            this.adjacency.get(na.id).push(edge);
+            this.adjacency.get(nb.id).push(edge);
+        };
+
+        for (let i = 0; i < KINGS_CHAIN_ORDER.length - 1; i++) {
+            const from = KINGS_CHAIN_ORDER[i];
+            const to = KINGS_CHAIN_ORDER[i + 1];
+            const na = this.nodes.get(from);
+            const nb = this.nodes.get(to);
+            const useCanal = Boolean(na?.hasCanalCorridor && nb?.hasCanalCorridor);
+            const usePass = Boolean(na?.biome === 'MOUNTAIN_RING' && nb?.biome === 'MOUNTAIN_RING');
+            addOrMergeEdge({
+                id: `chain_${from}_${to}`,
+                from,
+                to,
+                terrainType: useCanal ? 'CANAL_WATER' : (usePass ? 'MOUNTAIN_PASS' : 'ROAD'),
+                isKingsChain: true
+            });
+        }
+
+        for (const spec of RAW_CORRIDOR_SPECS) {
+            addOrMergeEdge(spec);
+        }
+    }
+
+    _recomputeEdgeBaseMetrics(edge, na, nb) {
+        const distPx = Math.hypot(nb.x - na.x, nb.y - na.y);
+        const distanceMiles = Number(Math.max(5, distPx * MILES_PER_PX).toFixed(1));
+        const terrain = TERRAIN_ROUTE_TYPES[edge.terrainType] || TERRAIN_ROUTE_TYPES.ROAD;
+        const effectiveMph = BASE_MARCH_MPH * terrain.speedMult;
+        const travelHours = Number(Math.max(1, distanceMiles / effectiveMph).toFixed(2));
+        const edgeTaint = Number((((na.baseTaint || 0) + (nb.baseTaint || 0)) * 0.5).toFixed(3));
+
+        edge.distanceMiles = distanceMiles;
+        edge.travelHours = travelHours;
+        edge.baseLatency = travelHours;
+        edge.baseDistortion = terrain.baseDistortion;
+        edge.baseTaint = edgeTaint;
+        edge.passiveBandwidth = terrain.passiveBandwidth;
+    }
+
+    resolveNodeId(idOrSlug) {
+        if (typeof idOrSlug === 'number' && this.nodes.has(idOrSlug)) return idOrSlug;
+        const str = String(idOrSlug ?? '').trim();
+        if (/^\d+$/.test(str)) {
+            const num = Number(str);
+            if (this.nodes.has(num)) return num;
+        }
+        const norm = str.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        if (LAYOUT_SLUG_TO_NODE_ID[norm] !== undefined) return LAYOUT_SLUG_TO_NODE_ID[norm];
+        for (const node of this.nodes.values()) {
+            const nodeNorm = node.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+            if (node.slug === norm || nodeNorm === norm) return node.id;
+        }
+        return null;
+    }
+
+    getNode(idOrSlug) {
+        const id = this.resolveNodeId(idOrSlug);
+        return id !== null ? this.nodes.get(id) : null;
+    }
+
+    listNodes({ includeHidden = this.epitaphRevealed } = {}) {
+        const out = [];
+        for (const node of this.nodes.values()) {
+            if (!includeHidden && node.hiddenGapKeeper) continue;
+            out.push({
+                ...node,
+                voidTaint: this.getNodeTaint(node.id)
+            });
+        }
+        return out;
+    }
+
+    setEpitaphRevealed(revealed = true) {
+        this.epitaphRevealed = Boolean(revealed);
+    }
+
+    setNodeTaint(idOrSlug, taintScalar) {
+        const id = this.resolveNodeId(idOrSlug);
+        if (id === null) return false;
+        const clamped = Math.max(0, Math.min(1, Number(taintScalar) || 0));
+        this.dynamicNodeTaint.set(id, Number(clamped.toFixed(3)));
+        return true;
+    }
+
+    getNodeTaint(idOrSlug) {
+        const id = this.resolveNodeId(idOrSlug);
+        if (id === null) return 0;
+        return this.dynamicNodeTaint.get(id) ?? this.nodes.get(id)?.baseTaint ?? 0;
+    }
+
+    setEdgeSevered(edgeId, severed = true) {
+        if (severed) this.severedCorridors.add(edgeId);
+        else this.severedCorridors.delete(edgeId);
+    }
+
+    getTerrainMultiplier(terrainType) {
+        const t = TERRAIN_ROUTE_TYPES[String(terrainType || 'ROAD').toUpperCase()];
+        return t ? t.speedMult : 1.0;
+    }
+
+    /**
+     * Computes effective travel hours, latency, distortion, and mutation bias for an edge,
+     * applying asymmetric VoidTaint behavior by packet alignment:
+     * - ORDERLY (TradeIntelligence / Chancery / Verified FactPacket): VoidTaint acts as friction & distortion.
+     * - HERESY (Omen / Void-Aligned Rumor / Sovereign): VoidTaint acts as speed amplifier & mutator.
+     */
+    evaluateEdgeCost(edge, options = {}) {
+        const alignment = String(options.alignment || PACKET_ALIGNMENT.ORDERLY).toUpperCase();
+        const naTaint = this.getNodeTaint(edge.from);
+        const nbTaint = this.getNodeTaint(edge.to);
+        const edgeTaint = Number(((naTaint + nbTaint) * 0.5).toFixed(3));
+        const isSevered = this.severedCorridors.has(edge.id);
+
+        let latencyMult = 1.0;
+        let distortion = edge.baseDistortion;
+        let mutationBias = 0.0;
+
+        if (alignment === PACKET_ALIGNMENT.HERESY) {
+            latencyMult = Math.max(0.45, Number((1.0 - edgeTaint * 0.45).toFixed(3)));
+            distortion = Number(Math.min(0.95, edge.baseDistortion + edgeTaint * 0.25).toFixed(3));
+            mutationBias = Number(Math.min(1.0, edgeTaint * 0.65).toFixed(3));
+        } else {
+            latencyMult = Number((1.0 + edgeTaint * 1.4).toFixed(3));
+            distortion = Number(Math.min(0.95, edge.baseDistortion + edgeTaint * 0.45).toFixed(3));
+            mutationBias = Number((edgeTaint * 0.20).toFixed(3));
+        }
+
+        if (isSevered) {
+            latencyMult = Number((latencyMult * 1.85).toFixed(3));
+            distortion = Number(Math.min(0.98, distortion + 0.25).toFixed(3));
+        }
+
+        const effectiveTravelHours = Number((edge.travelHours * latencyMult).toFixed(2));
+        return {
+            edgeId: edge.id,
+            terrainType: edge.terrainType,
+            baseTravelHours: edge.travelHours,
+            effectiveTravelHours,
+            edgeTaint,
+            latencyMult,
+            distortion,
+            mutationBias,
+            isSevered
+        };
+    }
+
+    /**
+     * Dijkstra shortest path between two settlement nodes (supports numeric IDs, slugs, or names).
+     */
+    getShortestPath(startIdOrSlug, endIdOrSlug, options = {}) {
+        const startId = this.resolveNodeId(startIdOrSlug);
+        const endId = this.resolveNodeId(endIdOrSlug);
+        if (startId === null || endId === null) {
+            return { found: false, reason: 'INVALID_NODE_ID', path: [], edges: [], totalTravelHours: Infinity, totalMiles: 0 };
+        }
+
+        const includeHidden = Boolean(options.includeHidden ?? this.epitaphRevealed);
+        const startNode = this.nodes.get(startId);
+        const endNode = this.nodes.get(endId);
+        if (!includeHidden && (startNode.hiddenGapKeeper || endNode.hiddenGapKeeper)) {
+            return { found: false, reason: 'HIDDEN_SANCTUARY_CONCEALED', path: [], edges: [], totalTravelHours: Infinity, totalMiles: 0 };
+        }
+
+        if (startId === endId) {
+            return {
+                found: true,
+                startId,
+                endId,
+                path: [startId],
+                edges: [],
+                hops: 0,
+                totalTravelHours: 0,
+                totalMiles: 0,
+                cumulativeDistortion: 0
+            };
+        }
+
+        const dist = new Map();
+        const prev = new Map();
+        const prevEdge = new Map();
+        const visited = new Set();
+
+        for (const id of this.nodes.keys()) dist.set(id, Infinity);
+        dist.set(startId, 0);
+
+        while (true) {
+            let u = null;
+            let bestDist = Infinity;
+            for (const [id, d] of dist.entries()) {
+                if (!visited.has(id) && d < bestDist) {
+                    bestDist = d;
+                    u = id;
+                }
+            }
+            if (u === null || u === endId || bestDist === Infinity) break;
+            visited.add(u);
+
+            const neighbors = this.adjacency.get(u) || [];
+            for (const edge of neighbors) {
+                if (edge.hiddenOnly && !includeHidden) continue;
+                const v = edge.from === u ? edge.to : edge.from;
+                const vNode = this.nodes.get(v);
+                if (!includeHidden && vNode?.hiddenGapKeeper) continue;
+                if (visited.has(v)) continue;
+
+                const cost = this.evaluateEdgeCost(edge, options);
+                const alt = bestDist + cost.effectiveTravelHours;
+                if (alt < (dist.get(v) ?? Infinity)) {
+                    dist.set(v, alt);
+                    prev.set(v, u);
+                    prevEdge.set(v, { edge, cost });
+                }
+            }
+        }
+
+        if (!prev.has(endId)) {
+            return { found: false, reason: 'UNREACHABLE', path: [], edges: [], totalTravelHours: Infinity, totalMiles: 0 };
+        }
+
+        const path = [];
+        const edges = [];
+        let cur = endId;
+        let totalMiles = 0;
+        let survivalProduct = 1.0;
+
+        while (cur !== undefined) {
+            path.unshift(cur);
+            const step = prevEdge.get(cur);
+            if (step) {
+                edges.unshift({
+                    edgeId: step.edge.id,
+                    from: prev.get(cur),
+                    to: cur,
+                    terrainType: step.edge.terrainType,
+                    distanceMiles: step.edge.distanceMiles,
+                    ...step.cost
+                });
+                totalMiles += step.edge.distanceMiles;
+                survivalProduct *= (1 - step.cost.distortion);
+            }
+            cur = prev.get(cur);
+        }
+
+        return {
+            found: true,
+            startId,
+            endId,
+            path,
+            edges,
+            hops: edges.length,
+            totalTravelHours: Number(dist.get(endId).toFixed(2)),
+            totalMiles: Number(totalMiles.toFixed(1)),
+            cumulativeDistortion: Number((1 - survivalProduct).toFixed(3))
+        };
+    }
+
+    /**
+     * Returns connected neighbors for throttled passive rumor diffusion across the graph.
+     */
+    getDiffusionNeighbors(idOrSlug, options = {}) {
+        const nodeId = this.resolveNodeId(idOrSlug);
+        if (nodeId === null) return [];
+        const includeHidden = Boolean(options.includeHidden ?? this.epitaphRevealed);
+        const node = this.nodes.get(nodeId);
+        if (!includeHidden && node?.hiddenGapKeeper) return [];
+
+        const list = [];
+        for (const edge of this.adjacency.get(nodeId) || []) {
+            if (edge.hiddenOnly && !includeHidden) continue;
+            const neighborId = edge.from === nodeId ? edge.to : edge.from;
+            const neighborNode = this.nodes.get(neighborId);
+            if (!neighborNode || (!includeHidden && neighborNode.hiddenGapKeeper)) continue;
+
+            const cost = this.evaluateEdgeCost(edge, {
+                alignment: options.alignment || PACKET_ALIGNMENT.HERESY
+            });
+            list.push({
+                neighborId,
+                name: neighborNode.name,
+                house: neighborNode.house,
+                slug: neighborNode.slug,
+                edgeId: edge.id,
+                terrainType: edge.terrainType,
+                distanceMiles: edge.distanceMiles,
+                passiveBandwidth: edge.passiveBandwidth,
+                ...cost
+            });
+        }
+        return list;
+    }
+}
+
+const singleton = rootScope.GraphEngine || new GraphEngine();
+rootScope.GraphEngine = singleton;
+
+return { TERRAIN_ROUTE_TYPES, PACKET_ALIGNMENT, LAYOUT_SLUG_TO_NODE_ID, CANONICAL_GRAPH_NODES, GraphEngine, default: singleton };
+})();
+const { TERRAIN_ROUTE_TYPES, PACKET_ALIGNMENT, LAYOUT_SLUG_TO_NODE_ID, CANONICAL_GRAPH_NODES } = _gMod;
+const GraphEngine = _gMod.default;
+const _nMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - FactPacket Schema & Deterministic Narrative Distortion
+// Pure JS / Zero Three.js / Zero DOM — Step 2 of Information Economy
+// File: src/systems/narrative_manifest.js
+// ============================================================================
+
+
+const rootScope = typeof window !== 'undefined' ? window : globalThis;
+
+const PACKET_TYPES = Object.freeze({
+    TRADE_INTELLIGENCE: Object.freeze({
+        id: 'TRADE_INTELLIGENCE',
+        alignment: PACKET_ALIGNMENT.ORDERLY,
+        carrierBound: true,
+        allowPassiveDiffusion: false,
+        baseCredibility: 92
+    }),
+    FACT_DOSSIER: Object.freeze({
+        id: 'FACT_DOSSIER',
+        alignment: PACKET_ALIGNMENT.ORDERLY,
+        carrierBound: true,
+        allowPassiveDiffusion: false,
+        baseCredibility: 88
+    }),
+    GUILD_DISPATCH: Object.freeze({
+        id: 'GUILD_DISPATCH',
+        alignment: PACKET_ALIGNMENT.ORDERLY,
+        carrierBound: true,
+        allowPassiveDiffusion: false,
+        baseCredibility: 90
+    }),
+    CORRUPTION_REPORT: Object.freeze({
+        id: 'CORRUPTION_REPORT',
+        alignment: PACKET_ALIGNMENT.ORDERLY,
+        carrierBound: true,
+        allowPassiveDiffusion: true,
+        baseCredibility: 82
+    }),
+    RUMOR_TALK: Object.freeze({
+        id: 'RUMOR_TALK',
+        alignment: PACKET_ALIGNMENT.HERESY,
+        carrierBound: false,
+        allowPassiveDiffusion: true,
+        baseCredibility: 48
+    }),
+    OMEN_HERESY: Object.freeze({
+        id: 'OMEN_HERESY',
+        alignment: PACKET_ALIGNMENT.HERESY,
+        carrierBound: false,
+        allowPassiveDiffusion: true,
+        baseCredibility: 35
+    })
+});
+
+const CLAIM_STATES = Object.freeze({
+    VERIFIED: 'VERIFIED',
+    DISPUTED: 'DISPUTED',
+    CORRUPTED: 'CORRUPTED',
+    MYTH_MUTATED: 'MYTH_MUTATED'
+});
+
+const HERETICAL_MUTATION_THEMES = Object.freeze([
+    { tag: 'SOVEREIGN_HUSK_OMEN', titlePrefix: '[VOID-TOUCHED OMEN]', riskSuffix: 'Whispers claim the Pale Sovereign already breached the tether post.', biasHouse: 'The Pale Sovereign' },
+    { tag: 'ANCHOR_SEVERANCE_PANIC', titlePrefix: '[CHAIN-SNAP RUMOR]', riskSuffix: 'Talk spreads that fifty-ton anchor links are liquefying in the dark.', biasHouse: 'House Grim' },
+    { tag: 'CHRONO_GAP_LEAK', titlePrefix: '[6000-YEAR SLIP]', riskSuffix: 'Witnesses swear the sun dial jumped seven days behind Terminus.', biasHouse: 'House Terminus' },
+    { tag: 'SMUGGLED_STILL_HERESY', titlePrefix: '[ILLICIT STILL WHISPER]', riskSuffix: 'Mutated tales accuse the Crown assessors of burning pure grain for resin.', biasHouse: 'House Shadowfen' }
+]);
+
+const RIVAL_HOUSE_BIASES = Object.freeze([
+    'House Gallows', 'House Shadowfen', 'House Mire', 'House Crow', 'House Blackwood', 'House Cull', 'House Terminus'
+]);
+
+function hashString32(str) {
+    let h = 2166136261 >>> 0;
+    const s = String(str || 'df_packet');
+    for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+}
+
+function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function deriveClaimState(distortionScore = 0, mutationScore = 0, alignment = PACKET_ALIGNMENT.ORDERLY) {
+    if (alignment === PACKET_ALIGNMENT.HERESY && mutationScore >= 0.45) return CLAIM_STATES.MYTH_MUTATED;
+    if (distortionScore >= 0.72) return CLAIM_STATES.MYTH_MUTATED;
+    if (distortionScore >= 0.42) return CLAIM_STATES.CORRUPTED;
+    if (distortionScore >= 0.14 || mutationScore >= 0.20) return CLAIM_STATES.DISPUTED;
+    return CLAIM_STATES.VERIFIED;
+}
+
+let _packetSeq = 0;
+
+/**
+ * Creates a canonical FactPacket carrying the 5 Manifesto Fact properties
+ * (source, owner, value, cost, risk) plus provenance, alignment, and distortion telemetry.
+ */
+function createFactPacket(opts = {}) {
+    const typeSpec = PACKET_TYPES[String(opts.packetType || 'FACT_DOSSIER').toUpperCase()] || PACKET_TYPES.FACT_DOSSIER;
+    const alignment = String(opts.alignment || typeSpec.alignment).toUpperCase();
+    const originNodeId = Number(opts.originNodeId ?? 0);
+    const currentNodeId = Number(opts.currentNodeId ?? originNodeId);
+    const targetNodeId = opts.targetNodeId !== undefined && opts.targetNodeId !== null ? Number(opts.targetNodeId) : null;
+    const createdDay = Number(opts.createdDay ?? 1);
+    const createdHour = Number(opts.createdHour ?? 6);
+    _packetSeq += 1;
+
+    const id = opts.id || `pkt_${typeSpec.id.toLowerCase()}_${createdDay}_${_packetSeq}`;
+    const seed = opts.seed !== undefined ? (Number(opts.seed) >>> 0) : hashString32(`${id}|${originNodeId}|${opts.title || ''}|${createdDay}`);
+    const payloadInput = opts.payload || {};
+
+    const payload = {
+        title: String(opts.title || payloadInput.title || 'Unverified Border Ledger'),
+        targetHouse: String(opts.targetHouse || payloadInput.targetHouse || 'House Gallows'),
+        source: String(opts.source || payloadInput.source || `Archive Runner Dispatch (Node #${originNodeId})`),
+        owner: String(opts.owner || payloadInput.owner || opts.originHouse || 'House Aethel'),
+        value: {
+            fuel: Number(opts.valueFuel ?? payloadInput.value?.fuel ?? 10),
+            res: Number(opts.valueRes ?? payloadInput.value?.res ?? 14),
+            coin: Number(opts.coinValue ?? payloadInput.value?.coin ?? 35),
+            commodity: String(opts.commodity || payloadInput.value?.commodity || 'ironbark_dust')
+        },
+        cost: String(opts.costPaid || payloadInput.cost || '6h Courier Escort & Toll Stamp'),
+        risk: String(opts.riskDesc || payloadInput.risk || 'Exposes House supply variance along the King\'s Chain.')
+    };
+
+    const distortionScore = Number(Math.max(0, Math.min(1, opts.distortionScore ?? 0)).toFixed(3));
+    const mutationScore = Number(Math.max(0, Math.min(1, opts.mutationScore ?? 0)).toFixed(3));
+    const credibility = Number(Math.max(5, Math.min(100, opts.credibility ?? typeSpec.baseCredibility)).toFixed(1));
+
+    return {
+        id,
+        packetType: typeSpec.id,
+        alignment,
+        carrierBound: opts.carrierBound !== undefined ? Boolean(opts.carrierBound) : typeSpec.carrierBound,
+        allowPassiveDiffusion: opts.allowPassiveDiffusion !== undefined ? Boolean(opts.allowPassiveDiffusion) : typeSpec.allowPassiveDiffusion,
+        originNodeId,
+        originHouse: String(opts.originHouse || payload.owner),
+        currentNodeId,
+        targetNodeId,
+        hops: Number(opts.hops ?? 0),
+        hopHistory: Array.isArray(opts.hopHistory) ? [...opts.hopHistory] : [],
+        createdDay,
+        createdHour,
+        transitHours: Number(opts.transitHours ?? 0),
+        seed,
+        distortionScore,
+        mutationScore,
+        credibility,
+        claimState: deriveClaimState(distortionScore, mutationScore, alignment),
+        calibrationRequired: Boolean(distortionScore >= 0.25),
+        calibrationCost: Number(opts.calibrationCost ?? 0),
+        missingFields: Array.isArray(opts.missingFields) ? [...opts.missingFields] : [],
+        mutations: Array.isArray(opts.mutations) ? [...opts.mutations] : [],
+        payload,
+        canonicalSnapshot: JSON.parse(JSON.stringify(payload))
+    };
+}
+
+/**
+ * Deterministically propagates a FactPacket across one SettlementGraph edge evaluation.
+ * - ORDERLY packets suffer VoidTaint friction, value drift, field redaction, and calibration cost.
+ * - HERESY / OMEN packets amplify & mutate claims toward eldritch/faction bias without deleting fields.
+ */
+function propagatePacketAlongEdge(packet, edgeEval = {}, options = {}) {
+    if (!packet) return null;
+    const next = {
+        ...packet,
+        payload: {
+            ...packet.payload,
+            value: { ...(packet.payload?.value || {}) }
+        },
+        hopHistory: [...(packet.hopHistory || [])],
+        missingFields: [...(packet.missingFields || [])],
+        mutations: [...(packet.mutations || [])]
+    };
+
+    const edgeSeed = hashString32(`${next.seed}|${edgeEval.edgeId || 'edge'}|${next.hops}|${options.stepTag || ''}`);
+    const rng = mulberry32(edgeSeed);
+
+    const toNodeId = options.toNodeId !== undefined ? Number(options.toNodeId) : next.currentNodeId;
+    const fromNodeId = options.fromNodeId !== undefined ? Number(options.fromNodeId) : next.currentNodeId;
+    const edgeTaint = Number(edgeEval.edgeTaint ?? 0.2);
+    const edgeDistortion = Number(edgeEval.distortion ?? 0.06);
+    const edgeMutation = Number(edgeEval.mutationBias ?? 0.0);
+    const hopHours = Number(edgeEval.effectiveTravelHours ?? edgeEval.baseTravelHours ?? 4);
+
+    let distDelta = 0;
+    let mutDelta = 0;
+
+    if (next.alignment === PACKET_ALIGNMENT.HERESY) {
+        mutDelta = Number((edgeMutation * (0.75 + rng() * 0.5) + 0.05).toFixed(3));
+        distDelta = Number((edgeDistortion * 0.45 * (0.8 + rng() * 0.4)).toFixed(3));
+        next.mutationScore = Number(Math.min(1, next.mutationScore + mutDelta).toFixed(3));
+        next.distortionScore = Number(Math.min(1, next.distortionScore + distDelta).toFixed(3));
+
+        const ampMult = 1.12 + edgeTaint * 0.38;
+        next.payload.value.fuel = Math.round((next.payload.value.fuel || 8) * ampMult);
+        next.payload.value.res = Math.round((next.payload.value.res || 12) * ampMult);
+
+        if (rng() < Math.min(0.95, 0.35 + edgeMutation) || (next.mutationScore >= 0.35 && next.mutations.length === 0)) {
+            const theme = HERETICAL_MUTATION_THEMES[Math.floor(rng() * HERETICAL_MUTATION_THEMES.length)];
+            const rivalBias = RIVAL_HOUSE_BIASES[Math.floor(rng() * RIVAL_HOUSE_BIASES.length)];
+            if (!next.payload.title.startsWith(theme.titlePrefix)) {
+                next.payload.title = `${theme.titlePrefix} ${next.payload.title}`;
+            }
+            next.payload.targetHouse = edgeTaint >= 0.35 ? theme.biasHouse : rivalBias;
+            if (!next.payload.risk.includes(theme.riskSuffix)) {
+                next.payload.risk = `${next.payload.risk} ${theme.riskSuffix}`.trim();
+            }
+            next.mutations.push({
+                hop: next.hops + 1,
+                tag: theme.tag,
+                biasedHouse: next.payload.targetHouse,
+                edgeId: edgeEval.edgeId || 'unknown'
+            });
+        }
+        next.credibility = Number(Math.max(10, next.credibility - distDelta * 18 + mutDelta * 6).toFixed(1));
+    } else {
+        distDelta = Number((edgeDistortion * (0.75 + rng() * 0.5)).toFixed(3));
+        next.distortionScore = Number(Math.min(1, next.distortionScore + distDelta).toFixed(3));
+        next.credibility = Number(Math.max(5, next.credibility - distDelta * 45).toFixed(1));
+
+        const drift = 1 + (rng() * 2 - 1) * Math.min(0.35, distDelta);
+        next.payload.value.fuel = Math.max(1, Math.round((next.payload.value.fuel || 8) * drift));
+        next.payload.value.res = Math.max(1, Math.round((next.payload.value.res || 12) * drift));
+        next.payload.value.coin = Math.max(4, Math.round((next.payload.value.coin || 20) * drift));
+
+        const redactRoll = rng();
+        if (redactRoll < edgeDistortion * 0.85) {
+            const fields = ['source', 'owner', 'cost', 'risk'];
+            const available = fields.filter(f => !next.missingFields.includes(f));
+            if (available.length > 0) {
+                const picked = available[Math.floor(rng() * available.length)];
+                next.missingFields.push(picked);
+                next.payload[picked] = `[REDACTED / CHURN STATIC @ HOP ${next.hops + 1}]`;
+            }
+        }
+    }
+
+    next.hops += 1;
+    next.currentNodeId = toNodeId;
+    next.transitHours = Number((next.transitHours + hopHours).toFixed(2));
+    next.claimState = deriveClaimState(next.distortionScore, next.mutationScore, next.alignment);
+    next.calibrationRequired = next.distortionScore >= 0.25 || next.missingFields.length > 0;
+    next.calibrationCost = next.calibrationRequired
+        ? Math.max(2, Math.round(next.distortionScore * 12 + next.missingFields.length * 4))
+        : 0;
+
+    next.hopHistory.push({
+        hop: next.hops,
+        fromNodeId,
+        toNodeId,
+        edgeId: edgeEval.edgeId || 'edge',
+        terrainType: edgeEval.terrainType || 'ROAD',
+        edgeTaint,
+        distortionApplied: distDelta,
+        mutationApplied: mutDelta,
+        day: Number(options.day ?? next.createdDay),
+        hour: Number(options.hour ?? next.createdHour)
+    });
+
+    return next;
+}
+
+
+/**
+ * Propagates a FactPacket across a full GraphEngine shortest path result.
+ */
+function propagatePacketAlongPath(packet, pathResult, options = {}) {
+    if (!packet || !pathResult?.found) return packet;
+    let cur = packet;
+    for (const edgeStep of pathResult.edges || []) {
+        cur = propagatePacketAlongEdge(cur, edgeStep, {
+            fromNodeId: edgeStep.from,
+            toNodeId: edgeStep.to,
+            day: options.day,
+            hour: options.hour,
+            stepTag: options.stepTag
+        });
+    }
+    return cur;
+}
+
+/**
+ * Calibrates a distorted FactPacket against a Rúnakefli split-tally check in TruthRecoveryObservatory.
+ */
+function calibrateFactPacket(packet, splitTallyCheck = { verified: true }) {
+    if (!packet) return { calibrated: false, reason: 'INVALID_PACKET', packet: null };
+    const next = {
+        ...packet,
+        payload: JSON.parse(JSON.stringify(packet.canonicalSnapshot || packet.payload)),
+        missingFields: [],
+        calibrationRequired: false,
+        calibrationCost: 0
+    };
+
+    if (splitTallyCheck?.forgeryDetected || splitTallyCheck?.verified === false) {
+        return {
+            calibrated: false,
+            reason: 'SPLIT_TALLY_FORGERY',
+            packet: {
+                ...packet,
+                claimState: CLAIM_STATES.CORRUPTED,
+                credibility: Math.max(5, Number((packet.credibility * 0.4).toFixed(1)))
+            }
+        };
+    }
+
+    next.distortionScore = Number(Math.max(0, packet.distortionScore * 0.15).toFixed(3));
+    next.mutationScore = Number(Math.max(0, packet.mutationScore * 0.25).toFixed(3));
+    next.credibility = Number(Math.min(99, Math.max(85, packet.credibility + 25)).toFixed(1));
+    next.claimState = CLAIM_STATES.VERIFIED;
+    return { calibrated: true, reason: 'CALIBRATED_BY_SPLIT_TALLY', packet: next };
+}
+
+/**
+ * Converts a FactPacket into the 5-property Dossier shape consumed by RealityEditorVault.discoverFact().
+ */
+function toRealityVaultFact(packet) {
+    if (!packet) return null;
+    const p = packet.payload || {};
+    return {
+        id: `fact_pkt_${packet.id}`,
+        packetId: packet.id,
+        packetType: packet.packetType,
+        alignment: packet.alignment,
+        claimState: packet.claimState,
+        distortionScore: packet.distortionScore,
+        mutationScore: packet.mutationScore,
+        calibrationRequired: packet.calibrationRequired,
+        calibrationCost: packet.calibrationCost,
+        originNodeId: packet.originNodeId,
+        currentNodeId: packet.currentNodeId,
+        hops: packet.hops,
+        title: p.title,
+        source: p.source,
+        owner: p.owner,
+        targetHouse: p.targetHouse,
+        valueFuel: p.value?.fuel ?? 10,
+        valueRes: p.value?.res ?? 14,
+        coinValue: p.value?.coin ?? 30,
+        commodity: p.value?.commodity ?? 'ironbark_dust',
+        costPaid: p.cost,
+        riskDesc: p.risk,
+        credibility: packet.credibility
+    };
+}
+
+class NarrativeManifestEngine {
+    createPacket(opts) {
+        return createFactPacket(opts);
+    }
+
+    propagateAlongEdge(packet, edgeEval, options) {
+        return propagatePacketAlongEdge(packet, edgeEval, options);
+    }
+
+    propagateAlongPath(packet, pathResult, options) {
+        return propagatePacketAlongPath(packet, pathResult, options);
+    }
+
+    calibrate(packet, splitTallyCheck) {
+        return calibrateFactPacket(packet, splitTallyCheck);
+    }
+
+    toVaultFact(packet) {
+        return toRealityVaultFact(packet);
+    }
+}
+
+const singleton = rootScope.NarrativeManifestEngine || new NarrativeManifestEngine();
+rootScope.NarrativeManifestEngine = singleton;
+
+return { PACKET_TYPES, CLAIM_STATES, deriveClaimState, createFactPacket, propagatePacketAlongEdge, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, NarrativeManifestEngine, default: singleton };
+})();
+const { PACKET_TYPES, CLAIM_STATES, deriveClaimState, createFactPacket, propagatePacketAlongEdge, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact } = _nMod;
+const NarrativeManifestEngine = _nMod.default;
+const _cMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - Physicalized Caravan Logistics, 8-Tile Dual-Carriageway
+// Traffic, Carrier PropagationStack & Throttled Rumor Diffusion
+// File: src/systems/caravan_engine.js
+// ============================================================================
+
+
+
+const rootScope = typeof window !== 'undefined' ? window : globalThis;
+
+const CANONICAL_TRADE_CORRIDORS = Object.freeze([
+    { id: 'route_oak_cap', originId: 1, originName: 'Oakhaven', originHouse: 'House Oakheart', destId: 0, destName: 'The Capital', destHouse: 'House Aethel', commodity: 'ironbark_dust', fuelUnits: 12, resUnits: 16, coinValue: 45 },
+    { id: 'route_retort_cap', originId: 14, originName: 'Shadowfen', originHouse: 'House Shadowfen', destId: 0, destName: 'The Capital', destHouse: 'House Aethel', commodity: 'pre_fuel_matrix', fuelUnits: 18, resUnits: 12, coinValue: 60 },
+    { id: 'route_retort_mire', originId: 14, originName: 'Shadowfen', originHouse: 'House Shadowfen', destId: 3, destName: "Mire's Edge", destHouse: 'House Mire', commodity: 'pre_fuel_matrix', fuelUnits: 10, resUnits: 12, coinValue: 34 },
+    { id: 'route_mire_cap', originId: 3, originName: "Mire's Edge", originHouse: 'House Mire', destId: 0, destName: 'The Capital', destHouse: 'House Aethel', commodity: 'pale_cap_rations', fuelUnits: 6, resUnits: 22, coinValue: 48 },
+    { id: 'route_widow_oak', originId: 9, originName: "Widow's Web", originHouse: 'House Widow', destId: 1, destName: 'Oakhaven', destHouse: 'House Oakheart', commodity: 'cold_resin', fuelUnits: 8, resUnits: 14, coinValue: 38 },
+    { id: 'route_black_grim', originId: 4, originName: 'Blackwood', originHouse: 'House Blackwood', destId: 13, destName: 'Grimsby', destHouse: 'House Grim', commodity: 'weevil_fluid', fuelUnits: 10, resUnits: 15, coinValue: 42 },
+    { id: 'route_ashen_term', originId: 6, originName: 'Ashen Hold', originHouse: 'House Ashen', destId: 19, destName: 'Terminus', destHouse: 'House Terminus', commodity: 'basalt_tablets', fuelUnits: 9, resUnits: 18, coinValue: 50, crossesMountainRing: true },
+    { id: 'route_dusk_hollow', originId: 12, originName: 'Duskendale', originHouse: 'House Dusken', destId: 5, destName: 'Hollow Creek', destHouse: 'House Hollow', commodity: 'kinetic_silk', fuelUnits: 7, resUnits: 14, coinValue: 36 }
+]);
+
+const ADVENTURER_ROAM_PARTIES = Object.freeze([
+    { id: 'adv_party_1', name: 'Iron-Ledger Guild Escort', faction: 'Adventurers Guild', originId: 1, destId: 0, power: 58, coin: 28 },
+    { id: 'adv_party_2', name: 'Gloom-Glass Relic Seekers', faction: 'Adventurers Guild', originId: 11, destId: 8, power: 52, coin: 34 },
+    { id: 'adv_party_3', name: 'Terminus Outrider Lancers', faction: 'House Terminus', originId: 19, destId: 6, power: 68, coin: 40 }
+]);
+
+class CaravanLogisticsEngine {
+    constructor() {
+        this.caravans = [];
+        this.adventurers = [];
+        this.settlementInventories = new Map();
+        this.settlementIntelLedger = new Map();
+        this.packetDeliveryLog = [];
+        this.tradeLedger = [];
+        this.assaultLedger = [];
+        this.totalDeliveriesCompleted = 0;
+        this.totalUnitsDelivered = 0;
+        this.totalCaravansAssaulted = 0;
+        this.totalPacketsDelivered = 0;
+        this.totalPassiveDiffusions = 0;
+        this.totalHoursElapsed = 0;
+        this.lastDiffusionHour = 0;
+        this.passiveDiffusionIntervalHours = 12;
+        this.initialized = false;
+    }
+
+    ensureInitialized(settlements = [], getCoordsFn = null) {
+        if (this.initialized && this.caravans.length > 0) return;
+        this.settlementInventories.clear();
+        this.settlementIntelLedger.clear();
+        const list = (settlements && settlements.length > 0) ? settlements : [
+            { id: 0, name: 'The Capital', house: 'House Aethel', barrierFuel: 500, industry: 'barrier_fuel' },
+            { id: 1, name: 'Oakhaven', house: 'House Oakheart', barrierFuel: 50, industry: 'ironwood' },
+            { id: 3, name: "Mire's Edge", house: 'House Mire', barrierFuel: 50, industry: 'pale_cap_rations' },
+            { id: 4, name: 'Blackwood', house: 'House Blackwood', barrierFuel: 50, industry: 'weevil_fluid' },
+            { id: 5, name: 'Hollow Creek', house: 'House Hollow', barrierFuel: 50, industry: 'gator_leather' },
+            { id: 6, name: 'Ashen Hold', house: 'House Ashen', barrierFuel: 50, industry: 'basalt_tablets' },
+            { id: 9, name: "Widow's Web", house: 'House Widow', barrierFuel: 50, industry: 'cold_resin' },
+            { id: 11, name: 'Gloomhaven', house: 'House Gloom', barrierFuel: 50, industry: 'gloom_glass' },
+            { id: 12, name: 'Duskendale', house: 'House Dusken', barrierFuel: 50, industry: 'kinetic_silk' },
+            { id: 13, name: 'Grimsby', house: 'House Grim', barrierFuel: 50, industry: 'tether_chains' },
+            { id: 14, name: 'Shadowfen', house: 'House Shadowfen', barrierFuel: 50, industry: 'pre_fuel_matrix' },
+            { id: 19, name: 'Terminus', house: 'House Terminus', barrierFuel: 50, industry: 'containment_defense' }
+        ];
+        list.forEach((s, idx) => {
+            const coords = getCoordsFn ? getCoordsFn(s, idx, list.length) : { x: 2000 + (s.id % 5) * 140 - 280, y: 2000 + Math.floor(s.id / 5) * 120 - 200 };
+            const sid = Number(s.id);
+            this.settlementInventories.set(sid, {
+                settlementId: sid, name: s.name, house: s.house, x: coords.x, y: coords.y,
+                barrierFuel: Number(s.barrierFuel ?? 50), resources: 40, coin: sid === 0 ? 500 : 120,
+                commodity: s.industry || 'ironbark_dust', stockUnits: 45
+            });
+            this.settlementIntelLedger.set(sid, { arrivedPackets: [], rumors: [], corruptedCount: 0 });
+        });
+        for (const node of GraphEngine.listNodes({ includeHidden: false })) {
+            if (!this.settlementIntelLedger.has(node.id)) {
+                this.settlementIntelLedger.set(node.id, { arrivedPackets: [], rumors: [], corruptedCount: 0 });
+            }
+        }
+        this.caravans = CANONICAL_TRADE_CORRIDORS.map((r, idx) => {
+            const orig = this.settlementInventories.get(r.originId) || { x: 2260, y: 2180, name: r.originName, house: r.originHouse };
+            const dest = this.settlementInventories.get(r.destId) || { x: 2000, y: 2000, name: r.destName, house: r.destHouse };
+            const startProg = Number(((idx * 0.17 + 0.15) % 0.85).toFixed(2));
+            const dir = idx % 2 === 0 ? 1 : -1;
+            const routePath = GraphEngine.getShortestPath(r.originId, r.destId, { alignment: PACKET_ALIGNMENT.ORDERLY });
+            const initialPacket = createFactPacket({
+                packetType: 'TRADE_INTELLIGENCE',
+                originNodeId: dir >= 0 ? r.originId : r.destId,
+                targetNodeId: dir >= 0 ? r.destId : r.originId,
+                originHouse: dir >= 0 ? r.originHouse : r.destHouse,
+                targetHouse: dir >= 0 ? r.destHouse : r.originHouse,
+                title: `${r.commodity} Freight Manifest (${r.originName} -> ${r.destName})`,
+                source: `${r.originName} Weighhouse Dispatch`,
+                owner: r.originHouse,
+                valueFuel: r.fuelUnits,
+                valueRes: r.resUnits,
+                coinValue: r.coinValue,
+                commodity: r.commodity,
+                costPaid: `${Math.round(routePath.totalTravelHours || 12)}h Corridor Escort`,
+                riskDesc: `Exposes ${r.originHouse} ${r.commodity} surplus & toll margin.`
+            });
+            return {
+                id: `caravan_${r.id}`,
+                name: `${r.originName} -> ${r.destName} Merchant Caravan`,
+                entityType: 'MERCHANT_CARAVAN',
+                routeId: r.id,
+                originId: r.originId, originName: r.originName, originHouse: r.originHouse,
+                destId: r.destId, destName: r.destName, destHouse: r.destHouse,
+                directionSign: dir, laneIndex: idx % 4, progress: startProg,
+                x: Math.round(orig.x + (dest.x - orig.x) * startProg),
+                y: Math.round(orig.y + (dest.y - orig.y) * startProg),
+                routeHours: routePath.totalTravelHours || 16,
+                crossesMountainRing: Boolean(r.crossesMountainRing),
+                status: 'IN_TRANSIT', alive: true, hp: 120, maxHp: 120, guardPower: 42,
+                cargoManifest: { commodity: r.commodity, commodityUnits: r.resUnits, barrierFuel: r.fuelUnits, coin: r.coinValue },
+                propagationStack: [initialPacket]
+            };
+        });
+        this.adventurers = ADVENTURER_ROAM_PARTIES.map((a, idx) => {
+            const orig = this.settlementInventories.get(a.originId) || { x: 2260, y: 2180 };
+            const dest = this.settlementInventories.get(a.destId) || { x: 2000, y: 2000 };
+            const prog = 0.25 + idx * 0.2;
+            const routePath = GraphEngine.getShortestPath(a.originId, a.destId, { alignment: PACKET_ALIGNMENT.ORDERLY });
+            const guildPacket = createFactPacket({
+                packetType: 'GUILD_DISPATCH',
+                originNodeId: a.originId,
+                targetNodeId: a.destId,
+                originHouse: a.faction,
+                targetHouse: GraphEngine.getNode(a.destId)?.house || 'House Aethel',
+                title: `${a.name} Field Reconnaissance Seal`,
+                source: `${a.name} Courier Pouch`,
+                owner: a.faction,
+                valueFuel: 8,
+                valueRes: 14,
+                coinValue: a.coin,
+                commodity: 'field_recon',
+                costPaid: `${Math.round(routePath.totalTravelHours || 10)}h Outrider Dispatch`,
+                riskDesc: `Border patrol intel carried by ${a.name}.`
+            });
+            return {
+                id: a.id, name: a.name, entityType: 'ADVENTURER_PARTY', faction: a.faction,
+                originId: a.originId, destId: a.destId, directionSign: idx % 2 === 0 ? 1 : -1,
+                laneIndex: (idx + 1) % 4, progress: prog,
+                x: Math.round(orig.x + (dest.x - orig.x) * prog),
+                y: Math.round(orig.y + (dest.y - orig.y) * prog),
+                routeHours: routePath.totalTravelHours || 14,
+                power: a.power, coin: a.coin, alive: true,
+                propagationStack: [guildPacket]
+            };
+        });
+        this.initialized = true;
+    }
+
+    advanceNetworkTick(daysDelta = 1.0) {
+        this.ensureInitialized();
+        const hoursElapsed = Math.max(1, Number(daysDelta || 1) * 24);
+        this.totalHoursElapsed += hoursElapsed;
+        const baseStep = Math.max(0.05, Number(daysDelta || 1) * 0.25);
+        const deliveries = [];
+        const packetsDelivered = [];
+
+        this.caravans.forEach(c => {
+            if (!c.alive || c.status === 'ASSAULTED_LOOTED') return;
+            const pathRes = GraphEngine.getShortestPath(c.originId, c.destId, { alignment: PACKET_ALIGNMENT.ORDERLY });
+            const routeHours = Math.max(8, pathRes?.totalTravelHours || c.routeHours || 16);
+            c.routeHours = routeHours;
+            const step = Math.max(baseStep * 0.65, Math.min(0.65, hoursElapsed / routeHours));
+            c.progress = Number((c.progress + c.directionSign * step).toFixed(3));
+            const orig = this.settlementInventories.get(c.originId);
+            const dest = this.settlementInventories.get(c.destId);
+
+            if (c.progress >= 1.0 || c.progress <= 0.0) {
+                const arrivingAtDest = c.progress >= 1.0;
+                const receiver = arrivingAtDest ? dest : orig;
+                const sender = arrivingAtDest ? orig : dest;
+                const fromId = arrivingAtDest ? c.originId : c.destId;
+                const toId = arrivingAtDest ? c.destId : c.originId;
+                c.progress = arrivingAtDest ? 1.0 : 0.0;
+                const deliv = this.completeCaravanDelivery(c, sender, receiver);
+                if (deliv) deliveries.push(deliv);
+                const arrived = this.deliverCarrierPropagationStack(c, fromId, toId);
+                if (arrived.length > 0) packetsDelivered.push(...arrived);
+                c.directionSign = arrivingAtDest ? -1 : 1;
+            }
+            if (orig && dest) {
+                c.x = Math.round(orig.x + (dest.x - orig.x) * c.progress);
+                c.y = Math.round(orig.y + (dest.y - orig.y) * c.progress);
+            }
+        });
+
+        this.adventurers.forEach(a => {
+            if (!a.alive) return;
+            const pathRes = GraphEngine.getShortestPath(a.originId, a.destId, { alignment: PACKET_ALIGNMENT.ORDERLY });
+            const routeHours = Math.max(8, pathRes?.totalTravelHours || a.routeHours || 14);
+            a.routeHours = routeHours;
+            const advStep = Math.max(baseStep * 0.85, Math.min(0.75, (hoursElapsed * 1.15) / routeHours));
+            a.progress = Number((a.progress + a.directionSign * advStep).toFixed(3));
+            if (a.progress >= 1.0 || a.progress <= 0.0) {
+                const arrivingAtDest = a.progress >= 1.0;
+                const fromId = arrivingAtDest ? a.originId : a.destId;
+                const toId = arrivingAtDest ? a.destId : a.originId;
+                a.progress = arrivingAtDest ? 1.0 : 0.0;
+                const arrived = this.deliverCarrierPropagationStack(a, fromId, toId);
+                if (arrived.length > 0) packetsDelivered.push(...arrived);
+                a.directionSign = arrivingAtDest ? -1 : 1;
+            }
+            const orig = this.settlementInventories.get(a.originId);
+            const dest = this.settlementInventories.get(a.destId);
+            if (orig && dest) {
+                a.x = Math.round(orig.x + (dest.x - orig.x) * a.progress);
+                a.y = Math.round(orig.y + (dest.y - orig.y) * a.progress);
+            }
+        });
+
+        const diffusion = this.stepPassiveRumorDiffusion();
+        return {
+            deliveries,
+            packetsDelivered,
+            passiveDiffusions: diffusion.diffusedCount,
+            activeCaravans: this.caravans.filter(c => c.alive).length
+        };
+    }
+
+    completeCaravanDelivery(caravan, sender, receiver) {
+        if (!caravan || !caravan.alive || caravan.status === 'ASSAULTED_LOOTED' || !receiver) return null;
+        const m = caravan.cargoManifest || {};
+        const fuelDelivered = Number(m.barrierFuel || 0);
+        const unitsDelivered = Number(m.commodityUnits || 0);
+        const saleCoin = Math.max(10, Number(m.coin || 25));
+
+        receiver.barrierFuel += fuelDelivered;
+        receiver.resources += unitsDelivered;
+        receiver.coin = Math.max(0, receiver.coin - saleCoin);
+        if (sender) {
+            sender.coin += saleCoin;
+            sender.stockUnits = Math.max(0, sender.stockUnits - unitsDelivered);
+        }
+        if (caravan.crossesMountainRing) {
+            const terminus = this.settlementInventories.get(19);
+            if (terminus) terminus.coin += 4;
+        }
+        const cmSettlement = rootScope.CampaignManager?.settlements?.find?.(s => Number(s.id) === Number(receiver.settlementId));
+        if (cmSettlement) {
+            cmSettlement.barrierFuel = Math.min(999, (cmSettlement.barrierFuel || 0) + fuelDelivered);
+        }
+
+        this.totalDeliveriesCompleted += 1;
+        this.totalUnitsDelivered += unitsDelivered + fuelDelivered;
+        const record = {
+            caravanId: caravan.id,
+            fromName: sender?.name || caravan.originName,
+            toName: receiver.name,
+            commodity: m.commodity,
+            unitsDelivered,
+            fuelDelivered,
+            saleCoin
+        };
+        this.tradeLedger.unshift(record);
+        if (this.tradeLedger.length > 30) this.tradeLedger.pop();
+
+        const nextUnits = Math.min(18, Math.max(6, Math.floor((receiver.stockUnits || 24) * 0.35)));
+        receiver.stockUnits = Math.max(0, (receiver.stockUnits || 24) - nextUnits);
+        caravan.cargoManifest = {
+            commodity: receiver.commodity || 'ironbark_dust',
+            commodityUnits: nextUnits,
+            barrierFuel: Math.max(4, Math.floor(receiver.barrierFuel * 0.08)),
+            coin: 30 + nextUnits
+        };
+        return record;
+    }
+
+    tradeWithCaravan(caravanOrId, { buyUnits = 4, buyFuel = 2 } = {}) {
+        const c = typeof caravanOrId === 'string'
+            ? (this.caravans.find(x => x.id === caravanOrId) || null)
+            : caravanOrId;
+        if (!c || !c.alive || c.status === 'ASSAULTED_LOOTED') {
+            return { success: false, message: 'Caravan unavailable for trade.' };
+        }
+        const m = c.cargoManifest || { commodityUnits: 0, barrierFuel: 0, coin: 0 };
+        const soldUnits = Math.min(Math.max(0, Number(buyUnits) || 0), m.commodityUnits || 0);
+        const soldFuel = Math.min(Math.max(0, Number(buyFuel) || 0), m.barrierFuel || 0);
+        if (soldUnits === 0 && soldFuel === 0) {
+            return { success: false, message: `${c.name} has no remaining cargo to sell.` };
+        }
+        const costPaid = soldUnits * 2 + soldFuel * 3;
+        m.commodityUnits -= soldUnits;
+        m.barrierFuel -= soldFuel;
+        m.coin = (m.coin || 0) + costPaid;
+        if (rootScope.FacilityEngine) {
+            rootScope.FacilityEngine.settlementResources = (rootScope.FacilityEngine.settlementResources || 0) + soldUnits;
+        }
+        return {
+            success: true,
+            caravanId: c.id,
+            commodity: m.commodity,
+            soldUnits,
+            soldFuel,
+            costPaid,
+            remainingManifest: { ...m },
+            message: `🛒🐪 [CARAVAN TRADE] Purchased ${soldUnits}u ${m.commodity} & ${soldFuel}u Barrier Fuel from ${c.name} (${costPaid} coin).`
+        };
+    }
+
+    assaultCaravan(caravanOrId, attacker = { name: 'Highway Raider', isPlayer: true }) {
+        const targetId = typeof caravanOrId === 'string' ? caravanOrId : (caravanOrId?.sourceCaravanId || caravanOrId?.id);
+        const c = this.caravans.find(x => x.id === targetId) || (typeof caravanOrId === 'object' ? caravanOrId : null);
+        if (!c || !c.alive || c.status === 'ASSAULTED_LOOTED') {
+            return { success: false, message: 'Caravan already looted or destroyed.' };
+        }
+        const m = c.cargoManifest || { commodity: 'ironbark_dust', commodityUnits: 8, barrierFuel: 6, coin: 25 };
+        const lootedFuel = Number(m.barrierFuel || 0);
+        const lootedRes = Number(m.commodityUnits || 0);
+        const lootedCoin = Number(m.coin || 0);
+        const lootedPackets = Array.isArray(c.propagationStack) ? [...c.propagationStack] : [];
+
+        c.alive = false;
+        c.hp = 0;
+        c.status = 'ASSAULTED_LOOTED';
+        c.cargoManifest = { commodity: m.commodity, commodityUnits: 0, barrierFuel: 0, coin: 0 };
+        c.propagationStack = [];
+        this.totalCaravansAssaulted += 1;
+
+        if (attacker.isPlayer !== false && rootScope.FacilityEngine) {
+            rootScope.FacilityEngine.settlementResources = (rootScope.FacilityEngine.settlementResources || 0) + lootedRes;
+            const h = rootScope.CampaignManager?.state?.house;
+            if (h) h.barrierFuelUnits = Math.min(120, (h.barrierFuelUnits || 20) + lootedFuel);
+            if (rootScope.RealityEditorVault?.discoverFact) {
+                for (const pkt of lootedPackets) {
+                    const vf = toRealityVaultFact(pkt);
+                    if (vf) rootScope.RealityEditorVault.discoverFact(vf);
+                }
+            }
+        }
+
+        if (c.originHouse) rootScope.CampaignManager?.mutateWarBoard?.(c.originHouse, -3, 'SKIRMISH', `${c.name} raided on highway`);
+        if (c.destHouse && c.destHouse !== c.originHouse) rootScope.CampaignManager?.mutateWarBoard?.(c.destHouse, -2, 'DEFENSIVE', `Incoming supply caravan raided`);
+
+        const rec = {
+            caravanId: c.id,
+            caravanName: c.name,
+            attackerName: attacker.name || 'Highway Raider',
+            isPlayerAttacker: attacker.isPlayer !== false,
+            lootedCommodity: m.commodity,
+            lootedRes,
+            lootedFuel,
+            lootedCoin,
+            lootedPackets
+        };
+        this.assaultLedger.unshift(rec);
+        if (this.assaultLedger.length > 30) this.assaultLedger.pop();
+
+        return {
+            success: true,
+            ...rec,
+            message: `⚔️💰 [CARAVAN ASSAULTED & LOOTED!] ${rec.attackerName} raided [${c.name}]! Seized ${lootedRes}u ${m.commodity}, ${lootedFuel}u Barrier Fuel & ${lootedCoin} Coin (Delivery prevented!).`
+        };
+    }
+
+    spawnRoadTrafficOnGrid(ltm) {
+        if (!ltm || !Array.isArray(ltm.grid)) return [];
+        this.ensureInitialized();
+        const outboundCells = [];
+        const inboundCells = [];
+        for (let gy = 0; gy < ltm.grid.length; gy++) {
+            for (let gx = 0; gx < (ltm.grid[gy]?.length || 0); gx++) {
+                const c = ltm.grid[gy][gx];
+                if (!c || c.solid || !c.isRoadTile) continue;
+                if (c.roadLaneGroup === 'OUTBOUND_4_LANES') outboundCells.push(c);
+                else if (c.roadLaneGroup === 'INBOUND_4_LANES') inboundCells.push(c);
+            }
+        }
+        if (outboundCells.length === 0 && inboundCells.length === 0) return [];
+
+        const liveCaravans = this.caravans.filter(c => c.alive && c.status !== 'ASSAULTED_LOOTED');
+        const traffic = [];
+
+        if (outboundCells.length > 0 && liveCaravans.length > 0) {
+            const cOut = liveCaravans[0];
+            const cell = outboundCells[Math.floor(outboundCells.length * 0.25)];
+            traffic.push({
+                id: `grid_${cOut.id}`,
+                sourceCaravanId: cOut.id,
+                name: cOut.name,
+                entityType: 'MERCHANT_CARAVAN',
+                isMerchantCaravan: true,
+                roadLaneGroup: 'OUTBOUND_4_LANES',
+                laneDirection: cell.laneDirection || 'WEST',
+                gx: cell.gx,
+                gy: cell.gy,
+                facing: cell.laneDirection || 'WEST',
+                fovDegrees: 100,
+                sightRadius: 5,
+                cargoManifest: cOut.cargoManifest,
+                alive: true,
+                hp: cOut.hp,
+                maxHp: cOut.maxHp
+            });
+        }
+        if (inboundCells.length > 0 && liveCaravans.length > 1) {
+            const cIn = liveCaravans[1];
+            const cell = inboundCells[Math.floor(inboundCells.length * 0.65)];
+            traffic.push({
+                id: `grid_${cIn.id}`,
+                sourceCaravanId: cIn.id,
+                name: cIn.name,
+                entityType: 'MERCHANT_CARAVAN',
+                isMerchantCaravan: true,
+                roadLaneGroup: 'INBOUND_4_LANES',
+                laneDirection: cell.laneDirection || 'EAST',
+                gx: cell.gx,
+                gy: cell.gy,
+                facing: cell.laneDirection || 'EAST',
+                fovDegrees: 100,
+                sightRadius: 5,
+                cargoManifest: cIn.cargoManifest,
+                alive: true,
+                hp: cIn.hp,
+                maxHp: cIn.maxHp
+            });
+        }
+        const liveAdv = this.adventurers.find(a => a.alive);
+        const advPool = inboundCells.length > 0 ? inboundCells : outboundCells;
+        if (liveAdv && advPool.length > 0) {
+            const cell = advPool[Math.floor(advPool.length * 0.35)];
+            traffic.push({
+                id: `grid_${liveAdv.id}`,
+                sourceAdventurerId: liveAdv.id,
+                name: liveAdv.name,
+                entityType: 'ADVENTURER_PARTY',
+                isAdventurerTraveler: true,
+                roadLaneGroup: cell.roadLaneGroup || 'INBOUND_4_LANES',
+                laneDirection: cell.laneDirection || 'EAST',
+                gx: cell.gx,
+                gy: cell.gy,
+                facing: cell.laneDirection || 'EAST',
+                fovDegrees: 120,
+                sightRadius: 6,
+                alive: true,
+                hp: 100,
+                maxHp: 100
+            });
+        }
+        ltm.roadTrafficActors = traffic;
+        return traffic;
+    }
+
+    stepRoadTrafficOnGrid(ltm) {
+        if (!ltm || !Array.isArray(ltm.roadTrafficActors) || !Array.isArray(ltm.grid)) return 0;
+        let moved = 0;
+        const deltaMap = { UP: [0, -1], NORTH: [0, -1], DOWN: [0, 1], SOUTH: [0, 1], LEFT: [-1, 0], WEST: [-1, 0], RIGHT: [1, 0], EAST: [1, 0] };
+        const w = ltm.grid[0]?.length || 20;
+        const h = ltm.grid.length;
+
+        ltm.roadTrafficActors.forEach(actor => {
+            if (!actor.alive) return;
+            const [dx, dy] = deltaMap[String(actor.laneDirection || 'EAST').toUpperCase()] || [1, 0];
+            let nx = actor.gx + dx;
+            let ny = actor.gy + dy;
+            if (nx < 0 || nx >= w || ny < 0 || ny >= h) {
+                nx = (nx + w) % w;
+                ny = (ny + h) % h;
+            }
+            const nextCell = ltm.grid[ny]?.[nx];
+            if (nextCell && !nextCell.solid && nextCell.isRoadTile && nextCell.roadLaneGroup === actor.roadLaneGroup) {
+                actor.gx = nx;
+                actor.gy = ny;
+                actor.facing = actor.laneDirection;
+                moved++;
+                if (actor.isMerchantCaravan && nextCell.isCaravanLoadingDock) {
+                    this.dockCaravanAtCommissary(ltm, actor);
+                }
+            } else {
+                const alt = ltm.grid.flat().find(c => c && !c.solid && c.isRoadTile && c.roadLaneGroup === actor.roadLaneGroup && Math.hypot(c.gx - actor.gx, c.gy - actor.gy) <= 1.5 && (c.gx !== actor.gx || c.gy !== actor.gy));
+                if (alt) {
+                    actor.gx = alt.gx;
+                    actor.gy = alt.gy;
+                    moved++;
+                }
+            }
+        });
+        return moved;
+    }
+
+    dockCaravanAtCommissary(ltm, gridCaravanActor) {
+        if (!gridCaravanActor || gridCaravanActor.dockedDelivered) return null;
+        const src = this.caravans.find(c => c.id === (gridCaravanActor.sourceCaravanId || gridCaravanActor.id));
+        if (!src || !src.alive || src.status === 'ASSAULTED_LOOTED') return null;
+        const receiver = this.settlementInventories.get(Number(ltm?.settlementId ?? src.destId));
+        const sender = this.settlementInventories.get(Number(src.originId));
+        if (!receiver) return null;
+        const rec = this.completeCaravanDelivery(src, sender, receiver);
+        if (rec) {
+            gridCaravanActor.dockedDelivered = true;
+            if (Array.isArray(ltm?.tacticalLogs)) {
+                ltm.tacticalLogs.unshift(`🐪📦 [COMMISSARY DOCK DELIVERY] ${src.name} offloaded ${rec.unitsDelivered}u ${rec.commodity} & ${rec.fuelDelivered}u Fuel at ${receiver.name} (${rec.saleCoin}c)!`);
+            }
+        }
+        return rec;
+    }
+
+    dispatchCarrierPacket(carrierId, packetOpts = {}) {
+        this.ensureInitialized();
+        const carrier = this.caravans.find(c => c.id === carrierId) || this.adventurers.find(a => a.id === carrierId);
+        if (!carrier || !carrier.alive || carrier.status === 'ASSAULTED_LOOTED') {
+            return { success: false, reason: 'CARRIER_UNAVAILABLE', packet: null };
+        }
+        const pkt = packetOpts.packetType && packetOpts.payload
+            ? packetOpts
+            : createFactPacket({
+                originNodeId: carrier.originId,
+                targetNodeId: carrier.destId,
+                originHouse: carrier.originHouse || carrier.faction || 'House Aethel',
+                targetHouse: carrier.destHouse || 'House Aethel',
+                createdDay: rootScope.EngineParams?.worldDay || 1,
+                ...packetOpts
+            });
+        carrier.propagationStack ??= [];
+        carrier.propagationStack.push(pkt);
+        return { success: true, carrierId: carrier.id, packet: pkt };
+    }
+
+    deliverCarrierPropagationStack(carrier, fromNodeId, toNodeId) {
+        if (!carrier || !Array.isArray(carrier.propagationStack) || carrier.propagationStack.length === 0) return [];
+        const day = rootScope.EngineParams?.worldDay || 1;
+        const ledger = this.settlementIntelLedger.get(Number(toNodeId)) || { arrivedPackets: [], rumors: [], corruptedCount: 0 };
+        this.settlementIntelLedger.set(Number(toNodeId), ledger);
+
+        const delivered = [];
+        const stack = carrier.propagationStack.splice(0, carrier.propagationStack.length);
+        for (const pkt of stack) {
+            const pathRes = GraphEngine.getShortestPath(fromNodeId, toNodeId, { alignment: pkt.alignment });
+            const arrivedPkt = pathRes.found ? propagatePacketAlongPath(pkt, pathRes, { day }) : pkt;
+            ledger.arrivedPackets.unshift(arrivedPkt);
+            if (ledger.arrivedPackets.length > 24) ledger.arrivedPackets.pop();
+            if (arrivedPkt.calibrationRequired) ledger.corruptedCount += 1;
+
+            this.totalPacketsDelivered += 1;
+            const logEntry = {
+                packetId: arrivedPkt.id,
+                carrierId: carrier.id,
+                fromNodeId,
+                toNodeId,
+                claimState: arrivedPkt.claimState,
+                distortionScore: arrivedPkt.distortionScore,
+                transitHours: arrivedPkt.transitHours,
+                day
+            };
+            this.packetDeliveryLog.unshift(logEntry);
+            if (this.packetDeliveryLog.length > 40) this.packetDeliveryLog.pop();
+            delivered.push(arrivedPkt);
+            rootScope.EventBus?.emit('CARRIER_INTEL_ARRIVED', arrivedPkt);
+        }
+
+        const receiver = this.settlementInventories.get(Number(toNodeId));
+        const sender = this.settlementInventories.get(Number(fromNodeId));
+        if (receiver && sender) {
+            carrier.propagationStack.push(createFactPacket({
+                packetType: carrier.entityType === 'ADVENTURER_PARTY' ? 'GUILD_DISPATCH' : 'TRADE_INTELLIGENCE',
+                originNodeId: toNodeId,
+                targetNodeId: fromNodeId,
+                originHouse: receiver.house,
+                targetHouse: sender.house,
+                title: `${receiver.commodity || 'supply'} Return Ledger (${receiver.name} -> ${sender.name})`,
+                source: `${receiver.name} Weighhouse`,
+                owner: receiver.house,
+                valueFuel: Math.max(4, Math.floor((receiver.barrierFuel || 20) * 0.1)),
+                valueRes: Math.max(6, Math.floor((receiver.resources || 20) * 0.25)),
+                commodity: receiver.commodity || 'ironbark_dust',
+                createdDay: day
+            }));
+        }
+        return delivered;
+    }
+
+    seedRumorAtSettlement(nodeIdOrSlug, packetOpts = {}) {
+        this.ensureInitialized();
+        const nodeId = GraphEngine.resolveNodeId(nodeIdOrSlug);
+        if (nodeId === null) return null;
+        const node = GraphEngine.getNode(nodeId);
+        const pkt = createFactPacket({
+            packetType: 'RUMOR_TALK',
+            alignment: PACKET_ALIGNMENT.HERESY,
+            carrierBound: false,
+            allowPassiveDiffusion: true,
+            originNodeId: nodeId,
+            originHouse: node?.house || 'House Aethel',
+            targetHouse: packetOpts.targetHouse || node?.house || 'House Gallows',
+            createdDay: rootScope.EngineParams?.worldDay || 1,
+            ...packetOpts
+        });
+        const ledger = this.settlementIntelLedger.get(nodeId) || { arrivedPackets: [], rumors: [], corruptedCount: 0 };
+        ledger.rumors.unshift(pkt);
+        if (ledger.rumors.length > 16) ledger.rumors.pop();
+        this.settlementIntelLedger.set(nodeId, ledger);
+        return pkt;
+    }
+
+    stepPassiveRumorDiffusion(force = false) {
+        if (!force && (this.totalHoursElapsed - this.lastDiffusionHour) < this.passiveDiffusionIntervalHours) {
+            return { ran: false, diffusedCount: 0 };
+        }
+        this.lastDiffusionHour = this.totalHoursElapsed;
+        const day = rootScope.EngineParams?.worldDay || 1;
+        let diffusedCount = 0;
+        const staged = [];
+
+        for (const [nodeId, ledger] of this.settlementIntelLedger.entries()) {
+            const spreadable = (ledger.rumors || []).filter(p => p.allowPassiveDiffusion && (p.hops || 0) < 4);
+            if (spreadable.length === 0) continue;
+            const latest = spreadable[0];
+            const neighbors = GraphEngine.getDiffusionNeighbors(nodeId, { alignment: latest.alignment });
+            for (const nb of neighbors) {
+                const targetLedger = this.settlementIntelLedger.get(nb.neighborId);
+                if (!targetLedger) continue;
+                const alreadyHas = targetLedger.rumors.some(r => r.id === latest.id || (r.originNodeId === latest.originNodeId && r.payload?.title === latest.payload?.title));
+                if (alreadyHas) continue;
+                const mutated = propagatePacketAlongEdge(latest, nb, {
+                    fromNodeId: nodeId,
+                    toNodeId: nb.neighborId,
+                    day,
+                    stepTag: `diff_${this.totalHoursElapsed}`
+                });
+                staged.push({ targetId: nb.neighborId, packet: mutated });
+                break;
+            }
+        }
+
+        for (const item of staged) {
+            const targetLedger = this.settlementIntelLedger.get(item.targetId);
+            if (!targetLedger) continue;
+            targetLedger.rumors.unshift(item.packet);
+            if (targetLedger.rumors.length > 16) targetLedger.rumors.pop();
+            diffusedCount += 1;
+            this.totalPassiveDiffusions += 1;
+        }
+        return { ran: true, diffusedCount };
+    }
+
+    getSettlementIntel(nodeIdOrSlug) {
+        const nodeId = GraphEngine.resolveNodeId(nodeIdOrSlug);
+        if (nodeId === null) return { arrivedPackets: [], rumors: [], corruptedCount: 0 };
+        return this.settlementIntelLedger.get(nodeId) || { arrivedPackets: [], rumors: [], corruptedCount: 0 };
+    }
+}
+
+const singleton = rootScope.CaravanLogisticsEngine || new CaravanLogisticsEngine();
+rootScope.CaravanLogisticsEngine = singleton;
+
+return { CANONICAL_TRADE_CORRIDORS, ADVENTURER_ROAM_PARTIES, CaravanLogisticsEngine, default: singleton };
+})();
+const { CANONICAL_TRADE_CORRIDORS, ADVENTURER_ROAM_PARTIES } = _cMod;
+const CaravanLogisticsEngine = _cMod.default;
+const _pMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - Autonomous Spline Pathing, Speed-Scan Radar & On-Foot AI
+// File: src/systems/spline_pathing_engine.js
+// Headless-capable (Zero DOM / Zero Three.js dependencies)
+// ============================================================================
+
+const TEMPER_PROFILES = Object.freeze({
+    IMPATIENT_COURIER: {
+        id: 'IMPATIENT_COURIER',
+        label: 'Impatient Courier',
+        locomotionMode: 'VEHICLE_CART',
+        gapThresholdM: 12,
+        brakeDistanceM: 14,
+        scanRange: 13.5,
+        scanHalfFov: 0.62,
+        passAggression: 1.30,
+        scurryMult: 1.35,
+        sidewalkBias: 0.0
+    },
+    CAUTIOUS_HAULER: {
+        id: 'CAUTIOUS_HAULER',
+        label: 'Cautious Hauler',
+        locomotionMode: 'VEHICLE_CART',
+        gapThresholdM: 28,
+        brakeDistanceM: 38,
+        scanRange: 22.0,
+        scanHalfFov: 0.56,
+        passAggression: 0.72,
+        scurryMult: 0.90,
+        sidewalkBias: 0.0
+    },
+    DISCIPLINED_WATCH: {
+        id: 'DISCIPLINED_WATCH',
+        label: 'Disciplined Watch',
+        locomotionMode: 'ON_FOOT',
+        gapThresholdM: 9,
+        brakeDistanceM: 7,
+        scanRange: 8.5,
+        scanHalfFov: 0.78,
+        passAggression: 1.10,
+        scurryMult: 1.18,
+        sidewalkBias: 0.35
+    },
+    CAUTIOUS_PEDESTRIAN: {
+        id: 'CAUTIOUS_PEDESTRIAN',
+        label: 'Cautious Pedestrian',
+        locomotionMode: 'ON_FOOT',
+        gapThresholdM: 14,
+        brakeDistanceM: 10,
+        scanRange: 9.5,
+        scanHalfFov: 0.88,
+        passAggression: 0.85,
+        scurryMult: 1.45,
+        sidewalkBias: 0.85
+    }
+});
+
+function normalizeAngleRad(a) {
+    let x = a;
+    while (x > Math.PI) x -= Math.PI * 2;
+    while (x < -Math.PI) x += Math.PI * 2;
+    return x;
+}
+
+function catmullRomScalar(p0, p1, p2, p3, t) {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return 0.5 * (
+        (2 * p1) +
+        (-p0 + p2) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+    );
+}
+
+function createCatmullRomSampler(points = []) {
+    const pts = points.map(p => ({ x: Number(p.x || 0), z: Number(p.z || 0) }));
+    if (pts.length === 0) return { getPoint: () => ({ x: 0, z: 0 }), getTangent: () => ({ x: 0, z: 1 }), length: 0 };
+    if (pts.length === 1) return { getPoint: () => ({ ...pts[0] }), getTangent: () => ({ x: 0, z: 1 }), length: 0 };
+
+    const segCount = pts.length - 1;
+    let approxLen = 0;
+    for (let i = 0; i < segCount; i++) {
+        approxLen += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z);
+    }
+
+    const getPoint = (uRaw) => {
+        const u = Math.max(0, Math.min(1, uRaw));
+        if (u === 1) return { ...pts[pts.length - 1] };
+        const scaled = u * segCount;
+        const seg = Math.min(segCount - 1, Math.floor(scaled));
+        const localT = scaled - seg;
+        const p0 = pts[Math.max(0, seg - 1)];
+        const p1 = pts[seg];
+        const p2 = pts[Math.min(pts.length - 1, seg + 1)];
+        const p3 = pts[Math.min(pts.length - 1, seg + 2)];
+        return {
+            x: catmullRomScalar(p0.x, p1.x, p2.x, p3.x, localT),
+            z: catmullRomScalar(p0.z, p1.z, p2.z, p3.z, localT)
+        };
+    };
+
+    const getTangent = (uRaw) => {
+        const eps = 0.005;
+        const a = getPoint(Math.max(0, Math.min(1, uRaw - eps)));
+        const b = getPoint(Math.max(0, Math.min(1, uRaw + eps)));
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const len = Math.hypot(dx, dz) || 1;
+        return { x: dx / len, z: dz / len };
+    };
+
+    return { points: pts, length: approxLen, getPoint, getTangent };
+}
+
+function buildBypassSpline(startPos, heading, obstaclePos, lateralShift = 2.6, passSpan = 6.5) {
+    const fwdX = Math.sin(heading), fwdZ = Math.cos(heading);
+    const rightX = Math.cos(heading), rightZ = -Math.sin(heading);
+    const relObsX = obstaclePos.x - startPos.x, relObsZ = obstaclePos.z - startPos.z;
+    const along = Math.max(2.0, relObsX * fwdX + relObsZ * fwdZ);
+    const sideDot = relObsX * rightX + relObsZ * rightZ;
+    const dirSign = sideDot >= 0 ? -1 : 1;
+    const shift = Math.abs(lateralShift) * dirSign;
+
+    const pt = (fDist, sDist) => ({
+        x: startPos.x + fwdX * fDist + rightX * sDist,
+        z: startPos.z + fwdZ * fDist + rightZ * sDist
+    });
+
+    const curve = createCatmullRomSampler([
+        pt(0, 0),
+        pt(along * 0.45, shift * 0.55),
+        pt(along, shift),
+        pt(along + passSpan * 0.55, shift * 0.55),
+        pt(along + passSpan, 0),
+        pt(along + passSpan + 2.5, 0)
+    ]);
+
+    return { curve, dirSign, lateralShift: shift, duration: Math.max(0.8, curve.length / 4.2) };
+}
+
+function scanRadarCone(scanner, candidates = [], opts = {}) {
+    const heading = Number(scanner.heading || 0) + Number(opts.headingOffset || 0);
+    const range = Number(opts.range ?? 12.0);
+    const halfFov = Number(opts.halfFov ?? (Math.PI * 0.25));
+    const minClosingSpeed = Number(opts.minClosingSpeed ?? -999);
+    const fwdX = Math.sin(heading);
+    const fwdZ = Math.cos(heading);
+
+    let blocked = false, threat = null, minDistance = Infinity, minTTC = Infinity;
+
+    for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i];
+        if (!c || c.id === scanner.id || c.isKO || c.containedIn) continue;
+        const dx = c.x - scanner.x, dz = c.z - scanner.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.001 || dist > range) continue;
+
+        const dirX = dx / dist, dirZ = dz / dist;
+        const dot = Math.max(-1, Math.min(1, dirX * fwdX + dirZ * fwdZ));
+        if (Math.acos(dot) > halfFov) continue;
+
+        const cSpd = c.isMoving ? Number(c.speed || 0) : 0;
+        const cHead = Number(c.heading || 0);
+        const cvx = Math.sin(cHead) * cSpd, cvz = Math.cos(cHead) * cSpd;
+        const svx = Math.sin(scanner.heading || 0) * Number(scanner.speed || 0);
+        const svz = Math.cos(scanner.heading || 0) * Number(scanner.speed || 0);
+        const closing = ((svx - cvx) * dirX + (svz - cvz) * dirZ);
+        if (closing < minClosingSpeed) continue;
+
+        const ttc = closing > 0.1 ? dist / closing : Infinity;
+        blocked = true;
+        if (dist < minDistance) { minDistance = dist; threat = c; }
+        if (ttc < minTTC) minTTC = ttc;
+    }
+
+    return { blocked, status: blocked ? 'RED' : 'GREEN', threat, minDistance, minTTC };
+}
+
+function resolveTemperProfile(actor) {
+    if (!actor) return TEMPER_PROFILES.CAUTIOUS_PEDESTRIAN;
+    if (actor.temperProfile && TEMPER_PROFILES[actor.temperProfile]) return TEMPER_PROFILES[actor.temperProfile];
+    const role = String(actor.role || '').toUpperCase();
+    if (role === 'CARAVAN') return TEMPER_PROFILES.CAUTIOUS_HAULER;
+    if (role === 'EMISSARY') return TEMPER_PROFILES.IMPATIENT_COURIER;
+    if (role === 'GUARD') return TEMPER_PROFILES.DISCIPLINED_WATCH;
+    return TEMPER_PROFILES.CAUTIOUS_PEDESTRIAN;
+}
+
+function evaluateJunctionGap(agent, oncomingTraffic = [], opts = {}) {
+    const profile = opts.profile || resolveTemperProfile(agent);
+    const requiredGap = Number(opts.gapThresholdM ?? profile.gapThresholdM ?? 14);
+    const scan = scanRadarCone(agent, oncomingTraffic, {
+        headingOffset: opts.headingOffset ?? 0,
+        range: Math.max(requiredGap, opts.range ?? 20),
+        halfFov: opts.halfFov ?? 0.58
+    });
+    const safeToTurn = !scan.blocked || scan.minDistance >= requiredGap;
+    return { safeToTurn, status: safeToTurn ? 'GREEN' : 'RED', nearestConflictDist: scan.minDistance, requiredGap, threat: scan.threat };
+}
+
+
+function evaluateOnFootNavigation(actor, nearbyActors = [], player = null, desiredHeading = 0, baseSpeed = 1.85, opts = {}) {
+    const profile = resolveTemperProfile(actor);
+    const checkList = player
+        ? [...nearbyActors, { id: '__player__', x: player.x, z: player.z, heading: player.heading || 0, speed: player.speed || 0, isMoving: Boolean(player.isMoving), locomotionMode: 'ON_FOOT' }]
+        : nearbyActors;
+
+    const fastThreats = checkList.filter(o => o && o.id !== actor.id && !o.isKO && !o.containedIn && ((o.role === 'CARAVAN' || o.locomotionMode === 'VEHICLE_CART') || (o.speed || 0) >= 6.0));
+    const fwdX = Math.sin(desiredHeading), fwdZ = Math.cos(desiredHeading);
+    const rightX = Math.cos(desiredHeading), rightZ = -Math.sin(desiredHeading);
+
+    let crosswalkHold = false, scurryDir = 0, scurryUrgency = 0;
+
+    for (let i = 0; i < fastThreats.length; i++) {
+        const v = fastThreats[i];
+        const dx = v.x - actor.x, dz = v.z - actor.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > profile.scanRange) continue;
+
+        const aheadDot = (dx * fwdX + dz * fwdZ) / Math.max(0.001, dist);
+        const vFwdX = Math.sin(v.heading || 0), vFwdZ = Math.cos(v.heading || 0);
+        const toActorX = actor.x - v.x, toActorZ = actor.z - v.z;
+        const vApproach = (toActorX * vFwdX + toActorZ * vFwdZ) / Math.max(0.001, dist);
+
+        if (vApproach > 0.35 && dist < Math.max(6.5, profile.gapThresholdM * 0.65)) {
+            const sideProj = toActorX * (-vFwdZ) + toActorZ * vFwdX;
+            if (Math.abs(sideProj) >= 2.2 && Math.abs(sideProj) <= 4.5 && aheadDot > 0.2) {
+                crosswalkHold = true;
+            } else if (Math.abs(sideProj) < 2.2) {
+                scurryDir = sideProj >= 0 ? 1 : -1;
+                scurryUrgency = Math.max(scurryUrgency, 1.0 - dist / profile.scanRange);
+            }
+        }
+    }
+
+    let sepX = 0, sepZ = 0;
+    const personalSpace = Number(opts.personalSpace ?? 1.65);
+    for (let i = 0; i < nearbyActors.length; i++) {
+        const other = nearbyActors[i];
+        if (!other || other.id === actor.id || other.isKO || other.containedIn) continue;
+        const dx = actor.x - other.x, dz = actor.z - other.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.001 && dist < personalSpace) {
+            const push = (personalSpace - dist) / personalSpace;
+            sepX += (dx / dist) * push;
+            sepZ += (dz / dist) * push;
+        }
+    }
+
+    if (crosswalkHold) {
+        return { pathState: 'CROSSWALK_WAIT', shouldPause: true, speed: 0, heading: desiredHeading, steerAngle: 0, scurryActive: false };
+    }
+
+    let vx = fwdX * baseSpeed + sepX * 1.45, vz = fwdZ * baseSpeed + sepZ * 1.45;
+    let pathState = (Math.hypot(sepX, sepZ) > 0.15) ? 'SOCIAL_SEPARATE' : 'ON_FOOT_CRUISE';
+    let scurryActive = false;
+
+    if (scurryDir !== 0) {
+        scurryActive = true;
+        pathState = 'SCURRY_EVADE';
+        const evadePush = baseSpeed * profile.scurryMult * (0.75 + scurryUrgency);
+        vx += rightX * scurryDir * evadePush;
+        vz += rightZ * scurryDir * evadePush;
+    }
+
+    const finalHeading = Math.atan2(vx, vz);
+    const steerAngle = Math.max(-0.65, Math.min(0.65, normalizeAngleRad(finalHeading - desiredHeading)));
+    const finalSpeed = Math.min(baseSpeed * profile.scurryMult, Math.hypot(vx, vz));
+    return { pathState, shouldPause: false, speed: finalSpeed, heading: finalHeading, steerAngle, scurryActive };
+}
+
+const SplinePathingEngine = {
+    TEMPER_PROFILES,
+    DEFAULT_LOCAL_RING_RADIUS: 115,
+
+    resolveTemperProfile,
+    createCatmullRomSampler,
+    buildBypassSpline,
+    scanRadarCone,
+    evaluateJunctionGap,
+    evaluateOnFootNavigation,
+
+    partitionLocalRingLOD(actors = [], playerX = 0, playerZ = 0, ringRadius = 115) {
+        let fullPhys = 0, macroRail = 0;
+        const r2 = ringRadius * ringRadius;
+        for (let i = 0; i < actors.length; i++) {
+            const a = actors[i];
+            if (!a || a.isKO || a.containedIn) continue;
+            const dx = a.x - playerX, dz = a.z - playerZ;
+            if (dx * dx + dz * dz <= r2) fullPhys++;
+            else macroRail++;
+        }
+        const total = Math.max(1, fullPhys + macroRail);
+        return { fullPhys, macroRail, cpuSavedPct: Math.round((macroRail / total) * 82) };
+    },
+
+    stepAgent(actor, tx, tz, baseSpeed, dt, context = {}) {
+        const dx = tx - actor.x, dz = tz - actor.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= 0.75) {
+            actor.isMoving = false; actor.steerAngle = 0; actor.pathState = 'AT_TARGET';
+            return { moved: false, lodMode: actor.lodMode || 'MACRO_RAIL', pathState: 'AT_TARGET' };
+        }
+
+        const profile = resolveTemperProfile(actor);
+        actor.temperProfile = profile.id;
+        actor.locomotionMode = actor.locomotionMode || profile.locomotionMode;
+
+        const playerX = Number(context.playerX ?? 0);
+        const playerZ = Number(context.playerZ ?? 0);
+        const ringRadius = Number(context.localRingRadius ?? this.DEFAULT_LOCAL_RING_RADIUS);
+        const distToPlayer = Math.hypot(actor.x - playerX, actor.z - playerZ);
+        const inLocalRing = context.forceFullPhysics ? true : (distToPlayer <= ringRadius);
+        const desiredHeading = Math.atan2(dx, dz);
+
+        if (!inLocalRing) {
+            const step = Math.min(dist, baseSpeed * dt);
+            actor.x += (dx / dist) * step; actor.z += (dz / dist) * step;
+            actor.heading = desiredHeading; actor.steerAngle = 0; actor.isMoving = true;
+            actor.lodMode = 'MACRO_RAIL'; actor.pathState = 'MACRO_RAIL';
+            return { moved: true, lodMode: 'MACRO_RAIL', pathState: 'MACRO_RAIL' };
+        }
+
+        actor.lodMode = 'FULL_PHYS';
+        const neighbors = context.neighbors || [];
+
+        if (actor._bypassSpline && actor._bypassSpline.progress < 1) {
+            actor._bypassSpline.progress = Math.min(1, actor._bypassSpline.progress + dt / Math.max(0.25, actor._bypassSpline.duration));
+            const u = actor._bypassSpline.progress;
+            const pt = actor._bypassSpline.curve.getPoint(u);
+            const tan = actor._bypassSpline.curve.getTangent(u);
+            const nextTan = actor._bypassSpline.curve.getTangent(Math.min(1, u + 0.05));
+            const h0 = Math.atan2(tan.x, tan.z), h1 = Math.atan2(nextTan.x, nextTan.z);
+            actor.x = pt.x; actor.z = pt.z; actor.heading = h0;
+            actor.steerAngle = Math.max(-0.55, Math.min(0.55, normalizeAngleRad(h1 - h0) * 4.2));
+            actor.isMoving = true; actor.pathState = 'BYPASS_SPLINE';
+            if (u >= 1) actor._bypassSpline = null;
+            return { moved: true, lodMode: 'FULL_PHYS', pathState: 'BYPASS_SPLINE', steerAngle: actor.steerAngle };
+        }
+
+        if (actor.locomotionMode === 'VEHICLE_CART') {
+            const fwdScan = scanRadarCone(
+                { id: actor.id, x: actor.x, z: actor.z, heading: desiredHeading, speed: baseSpeed },
+                neighbors,
+                { range: Math.min(profile.brakeDistanceM, 14), halfFov: 0.36 }
+            );
+
+            if (fwdScan.blocked && fwdScan.threat) {
+                const rightX = Math.cos(desiredHeading), rightZ = -Math.sin(desiredHeading);
+                const sideDot = (fwdScan.threat.x - actor.x) * rightX + (fwdScan.threat.z - actor.z) * rightZ;
+                const passSideSign = sideDot >= 0 ? -1 : 1;
+                const passScan = scanRadarCone(
+                    { id: actor.id, x: actor.x, z: actor.z, heading: desiredHeading, speed: baseSpeed },
+                    neighbors,
+                    { headingOffset: passSideSign * Math.PI * 0.76, range: profile.scanRange, halfFov: Math.max(0.68, profile.scanHalfFov) }
+                );
+                if (passScan.blocked && passScan.minDistance < profile.gapThresholdM) {
+                    actor.isMoving = false; actor.steerAngle = 0; actor.heading = desiredHeading;
+                    actor.pathState = 'SCAN_HOLD';
+                    return { moved: false, lodMode: 'FULL_PHYS', pathState: 'SCAN_HOLD', scan: passScan };
+                }
+
+                actor._bypassSpline = buildBypassSpline({ x: actor.x, z: actor.z }, desiredHeading, fwdScan.threat, 2.6 * profile.passAggression, 6.8);
+                actor._bypassSpline.progress = Math.min(1, dt / Math.max(0.25, actor._bypassSpline.duration));
+                const pt = actor._bypassSpline.curve.getPoint(actor._bypassSpline.progress);
+                const tan = actor._bypassSpline.curve.getTangent(actor._bypassSpline.progress);
+                actor.x = pt.x; actor.z = pt.z; actor.heading = Math.atan2(tan.x, tan.z);
+                actor.isMoving = true; actor.pathState = 'BYPASS_SPLINE';
+                return { moved: true, lodMode: 'FULL_PHYS', pathState: 'BYPASS_SPLINE' };
+            }
+
+            const step = Math.min(dist, baseSpeed * dt);
+            const hDiff = normalizeAngleRad(desiredHeading - (actor.heading ?? desiredHeading));
+            actor.steerAngle = Math.max(-0.52, Math.min(0.52, hDiff));
+            actor.heading = normalizeAngleRad((actor.heading ?? desiredHeading) + hDiff * Math.min(1, dt * 8));
+            actor.x += (dx / dist) * step; actor.z += (dz / dist) * step;
+            actor.isMoving = true; actor.pathState = 'SPLINE_CRUISE';
+            return { moved: true, lodMode: 'FULL_PHYS', pathState: 'SPLINE_CRUISE' };
+        }
+
+        const foot = evaluateOnFootNavigation(actor, neighbors, context.playerState || null, desiredHeading, baseSpeed, context);
+        if (foot.shouldPause) {
+            actor.isMoving = false; actor.steerAngle = 0; actor.heading = desiredHeading;
+            actor.pathState = foot.pathState;
+            return { moved: false, lodMode: 'FULL_PHYS', pathState: foot.pathState };
+        }
+
+        const step = Math.min(dist, foot.speed * dt);
+        actor.x += Math.sin(foot.heading) * step;
+        actor.z += Math.cos(foot.heading) * step;
+        actor.heading = foot.heading; actor.steerAngle = foot.steerAngle;
+        actor.isMoving = true; actor.pathState = foot.pathState;
+        return { moved: true, lodMode: 'FULL_PHYS', pathState: foot.pathState, steerAngle: foot.steerAngle };
+    }
+};
+
+const rootScope = typeof window !== 'undefined' ? window : globalThis;
+rootScope.SplinePathingEngine = SplinePathingEngine;
+
+
+return { TEMPER_PROFILES, normalizeAngleRad, createCatmullRomSampler, buildBypassSpline, scanRadarCone, resolveTemperProfile, evaluateJunctionGap, evaluateOnFootNavigation, SplinePathingEngine, default: SplinePathingEngine };
+})();
+const { TEMPER_PROFILES } = _pMod;
+const SplinePathingEngine = _pMod.default;
+const _ghMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - Resource Gathering, Hitbox/Hurtbox, Parry & Boss Kernel
+// Pure-JS, Zero-DOM, Zero-Three.js Headless Simulation Module
+// File: src/systems/resource_gathering_and_hitbox.js
+// ============================================================================
+
+const GATHERING_NODE_TYPES = Object.freeze({
+    ironwood: {
+        id: 'ironwood', name: 'Ironwood Heartwood', canonicalCommodity: 'ironbark_dust',
+        yieldItem: 'Ironwood Bark', house: 'oakheart',
+        color: 0x65a30d, emissive: 0x3f6212, rockColor: 0x574c3e, shape: 'nugget',
+        maxHp: 100, maxHits: 4, talliesReward: 12
+    },
+    pale_cap: {
+        id: 'pale_cap', name: 'Pale-Cap Mushroom', canonicalCommodity: 'pale_cap_extract',
+        yieldItem: 'Pale-Cap Binder', house: 'bleak',
+        color: 0x67e8f9, emissive: 0x0891b2, rockColor: 0x475569, shape: 'crystal',
+        maxHp: 100, maxHits: 4, talliesReward: 14
+    },
+    siphon_vine: {
+        id: 'siphon_vine', name: 'Siphon-Vine Tendril', canonicalCommodity: 'siphon_vine_resin',
+        yieldItem: 'Cold Vine Resin', house: 'widow',
+        color: 0xa855f7, emissive: 0x7e22ce, rockColor: 0x4c445c, shape: 'crystal',
+        maxHp: 100, maxHits: 4, talliesReward: 15
+    },
+    swamp_root: {
+        id: 'swamp_root', name: 'Mire Swamp-Root', canonicalCommodity: 'slag_weevil_fluid',
+        yieldItem: 'Toxic Root Extract', house: 'mire',
+        color: 0x22c55e, emissive: 0x15803d, rockColor: 0x3f4d43, shape: 'nugget',
+        maxHp: 100, maxHits: 4, talliesReward: 13
+    },
+    basalt_tablet: {
+        id: 'basalt_tablet', name: 'Basalt Runic Outcrop', canonicalCommodity: 'basalt_tablets',
+        yieldItem: 'Basalt Tablet', house: 'terminus',
+        color: 0xfbbf24, emissive: 0xd97706, rockColor: 0x334155, shape: 'ruby',
+        maxHp: 120, maxHits: 5, talliesReward: 18
+    },
+    cyan: {
+        id: 'cyan', name: 'Cyan Crystal', canonicalCommodity: 'pale_cap_extract',
+        yieldItem: 'Cyan Crystal', house: 'bleak',
+        color: 0x22d3ee, emissive: 0x06b6d4, rockColor: 0x7c8594, shape: 'crystal',
+        maxHp: 100, maxHits: 5, talliesReward: 10
+    },
+    gold: {
+        id: 'gold', name: 'Gold Vein', canonicalCommodity: 'ironbark_dust',
+        yieldItem: 'Gold Nugget', house: 'oakheart',
+        color: 0xfbbf24, emissive: 0xd97706, rockColor: 0x73706a, shape: 'nugget',
+        maxHp: 100, maxHits: 5, talliesReward: 14
+    },
+    amethyst: {
+        id: 'amethyst', name: 'Amethyst Geode', canonicalCommodity: 'siphon_vine_resin',
+        yieldItem: 'Amethyst Shard', house: 'widow',
+        color: 0xc084fc, emissive: 0x9333ea, rockColor: 0x6b667d, shape: 'crystal',
+        maxHp: 100, maxHits: 5, talliesReward: 16
+    },
+    ruby: {
+        id: 'ruby', name: 'Ruby Core', canonicalCommodity: 'basalt_tablets',
+        yieldItem: 'Ruby Core', house: 'terminus',
+        color: 0xf43f5e, emissive: 0x9f1239, rockColor: 0x5c1824, shape: 'ruby',
+        maxHp: 100, maxHits: 5, talliesReward: 20
+    }
+});
+
+const UPDATE5_DEFAULT_LAYERS = Object.freeze({
+    cracks: true, chips: true, sound: true, shake: true, breakLoot: true, oreGlints: true,
+    hitboxes: false, freezeFlash: true, impactFrame: false, pushback: true,
+    splatter: true, healthBar: true, mercyFrames: false, lowHealth: true, finalCinematic: true,
+    parryTell: true, parryWindow: true, parryFreeze: true, parrySparks: true,
+    parrySound: true, parryStagger: true, parryCounter: true, parryPerfect: true,
+    bossPhaseMarkers: true, bossTransition: true, bossCoreBeam: true, bossMinions: true,
+    bossTwist: true, bossDesperation: true, bossRetry: true, bossMercy: true,
+    bossFinalHit: true, bossDeath: true, bossReward: true
+});
+
+function computeCrackStage(hp, maxHp) {
+    const safeMax = Math.max(1, maxHp || 100);
+    const dmgFrac = 1 - Math.max(0, hp) / safeMax;
+    if (dmgFrac >= 0.72) return 3;
+    if (dmgFrac >= 0.42) return 2;
+    if (dmgFrac > 0.05) return 1;
+    return 0;
+}
+
+
+function computeWeaponHitboxAabb(attackerPos, heading = 0, opts = {}) {
+    const reach = opts.reach ?? 1.45;
+    const halfW = opts.halfWidth ?? 0.65;
+    const halfH = opts.halfHeight ?? 0.75;
+    const cx = (attackerPos?.x || 0) + Math.sin(heading) * reach;
+    const cy = (attackerPos?.y || 0) + (opts.heightOffset ?? 0.95);
+    const cz = (attackerPos?.z || 0) + Math.cos(heading) * reach;
+    return {
+        minX: cx - halfW, maxX: cx + halfW,
+        minY: cy - halfH, maxY: cy + halfH,
+        minZ: cz - halfW, maxZ: cz + halfW,
+        center: { x: cx, y: cy, z: cz }
+    };
+}
+
+function computeEntityHurtboxAabb(pos, radius = 0.68, height = 1.65) {
+    const x = pos?.x || 0;
+    const y = pos?.y || 0;
+    const z = pos?.z || 0;
+    return {
+        minX: x - radius, maxX: x + radius,
+        minY: y, maxY: y + height,
+        minZ: z - radius, maxZ: z + radius,
+        center: { x, y: y + height * 0.5, z }
+    };
+}
+
+function aabbOverlap3D(a, b) {
+    if (!a || !b) return false;
+    return (
+        a.minX <= b.maxX && a.maxX >= b.minX &&
+        a.minY <= b.maxY && a.maxY >= b.minY &&
+        a.minZ <= b.maxZ && a.maxZ >= b.minZ
+    );
+}
+
+function evaluateMeleeHitbox(strikeOpts = {}, targets = []) {
+    const pos = strikeOpts.pos || { x: 0, y: 0, z: 0 };
+    const heading = strikeOpts.heading ?? 0;
+    const reach = strikeOpts.reach ?? 1.55;
+    const maxAngleCos = strikeOpts.maxAngleCos ?? -0.25;
+    const hitbox = computeWeaponHitboxAabb(pos, heading, {
+        reach,
+        halfWidth: strikeOpts.halfWidth ?? 1.25,
+        halfHeight: strikeOpts.halfHeight ?? 1.2
+    });
+    const fwdX = Math.sin(heading);
+    const fwdZ = Math.cos(heading);
+    const hits = [];
+
+    for (const t of targets) {
+        if (!t || t.harvested || t.isKO || t.dead) continue;
+        const tx = t.x ?? t.pos?.x ?? 0;
+        const ty = t.y ?? t.pos?.y ?? 0;
+        const tz = t.z ?? t.pos?.z ?? 0;
+        const hurtbox = computeEntityHurtboxAabb({ x: tx, y: ty, z: tz }, t.radius ?? 0.85, t.height ?? 1.85);
+        const dx = tx - (pos.x || 0);
+        const dz = tz - (pos.z || 0);
+        const dist = Math.hypot(dx, dz);
+        const nx = dist > 1e-4 ? dx / dist : fwdX;
+        const nz = dist > 1e-4 ? dz / dist : fwdZ;
+        const dot = nx * fwdX + nz * fwdZ;
+        const overlaps = aabbOverlap3D(hitbox, hurtbox) || (dist <= (strikeOpts.maxDist ?? (reach + 1.1)) && dot >= maxAngleCos);
+        if (overlaps) {
+            hits.push({ target: t, dist, dirX: nx, dirZ: nz, hitbox, hurtbox });
+        }
+    }
+    hits.sort((a, b) => a.dist - b.dist);
+    return { hitbox, hits, primaryHit: hits[0] || null };
+}
+
+function createResourceNodeState(typeId = 'ironwood', opts = {}) {
+    const cfg = GATHERING_NODE_TYPES[typeId] || GATHERING_NODE_TYPES.ironwood;
+    const maxHp = opts.maxHp ?? cfg.maxHp ?? 100;
+    return {
+        id: opts.id || `${cfg.id}_${Math.round(opts.x || 0)}_${Math.round(opts.z || 0)}`,
+        typeId: cfg.id,
+        name: opts.name || cfg.name,
+        canonicalCommodity: cfg.canonicalCommodity,
+        yieldItem: opts.yieldItem || cfg.yieldItem,
+        house: opts.house || cfg.house,
+        x: opts.x ?? 0,
+        y: opts.y ?? 0,
+        z: opts.z ?? 0,
+        hp: opts.hp ?? maxHp,
+        maxHp,
+        maxHits: opts.maxHits ?? cfg.maxHits ?? 4,
+        crackStage: computeCrackStage(opts.hp ?? maxHp, maxHp),
+        mercyTimer: 0,
+        harvested: false,
+        talliesReward: opts.talliesReward ?? cfg.talliesReward ?? 10
+    };
+}
+
+function applyGatheringStrike(nodeState, opts = {}) {
+    if (!nodeState || nodeState.harvested) {
+        return { hit: false, broken: false, immune: false, crackStage: 3, damage: 0 };
+    }
+    const layers = opts.layers || UPDATE5_DEFAULT_LAYERS;
+    if (layers.mercyFrames && (nodeState.mercyTimer || 0) > 0) {
+        return { hit: false, broken: false, immune: true, crackStage: nodeState.crackStage || 0, damage: 0 };
+    }
+    const maxHp = Math.max(1, nodeState.maxHp || 100);
+    const perHit = Math.ceil(maxHp / Math.max(1, nodeState.maxHits || 4));
+    const dmg = opts.damage ?? perHit;
+    nodeState.hp = Math.max(0, (nodeState.hp ?? maxHp) - dmg);
+    const broken = nodeState.hp <= 0;
+    nodeState.crackStage = layers.cracks ? computeCrackStage(nodeState.hp, maxHp) : 0;
+    const progress = 1 - nodeState.hp / maxHp;
+    if (broken) nodeState.harvested = true;
+    else if (layers.mercyFrames) nodeState.mercyTimer = opts.mercyDuration ?? 0.35;
+
+    return {
+        hit: true,
+        broken,
+        immune: false,
+        damage: dmg,
+        hp: nodeState.hp,
+        maxHp,
+        hpFrac: nodeState.hp / maxHp,
+        crackStage: nodeState.crackStage,
+        clinkPitch: Number((1 + progress * 0.35).toFixed(3)),
+        chipCount: layers.chips ? (broken ? 14 : 7) : 0,
+        hitstopSec: layers.freezeFlash ? (broken ? 0.14 : 0.055) : 0,
+        impactFrames: layers.impactFrame ? 2 : 0,
+        shakeKick: layers.shake ? (broken ? 0.24 : 0.12) : 0,
+        loot: broken && layers.breakLoot ? {
+            typeId: nodeState.typeId,
+            yieldItem: nodeState.yieldItem,
+            canonicalCommodity: nodeState.canonicalCommodity,
+            tallies: nodeState.talliesReward || 10
+        } : null
+    };
+}
+
+function evaluateHitReaction(targetState, opts = {}) {
+    if (!targetState) return { applied: false, immune: false };
+    const layers = opts.layers || UPDATE5_DEFAULT_LAYERS;
+    if (layers.mercyFrames && (targetState.mercyTimer || 0) > 0) {
+        return { applied: false, immune: true, damage: 0 };
+    }
+    const maxHp = Math.max(1, targetState.maxHp || 100);
+    const prevHp = targetState.hp ?? maxHp;
+    const rawDmg = opts.damage ?? 25;
+    const nextHp = Math.max(0, prevHp - rawDmg);
+    const isFinal = nextHp <= 0;
+    targetState.hp = nextHp;
+    if (!isFinal && layers.mercyFrames) {
+        targetState.mercyTimer = opts.mercyDuration ?? 1.0;
+    }
+    const kbScale = layers.pushback ? (opts.knockbackScale ?? 3.6) : 0;
+    const dirX = opts.dirX ?? 1;
+    const dirZ = opts.dirZ ?? 0;
+
+    return {
+        applied: true,
+        immune: false,
+        damage: rawDmg,
+        hp: nextHp,
+        maxHp,
+        hpFrac: nextHp / maxHp,
+        isFinal,
+        lowHealth: layers.lowHealth && nextHp > 0 && (nextHp / maxHp) <= 0.30,
+        hitstopSec: layers.freezeFlash ? (isFinal ? 0.15 : 0.065) : 0,
+        whiteFlashSec: layers.freezeFlash ? 0.095 : 0,
+        impactFrames: layers.impactFrame ? (isFinal ? 3 : 2) : 0,
+        knockback: { vx: dirX * kbScale, vz: dirZ * kbScale, recoilTilt: layers.pushback ? -0.32 : 0 },
+        splatterCount: layers.splatter ? 10 : 0,
+        finalCinematic: Boolean(isFinal && layers.finalCinematic)
+    };
+}
+
+function evaluateParryWindow(progress, timingMode = 'interactive') {
+    if (timingMode === 'auto-perfect') return { hit: true, grade: 'perfect', windowZone: 'perfect' };
+    if (timingMode === 'auto-normal') return { hit: true, grade: 'normal', windowZone: 'normal' };
+    if (timingMode === 'auto-late') return { hit: true, grade: 'late', windowZone: 'late' };
+    const p = Number(progress) || 0;
+    if (p >= 0.62 && p <= 0.76) return { hit: true, grade: 'perfect', windowZone: 'perfect' };
+    if (p >= 0.50 && p < 0.62) return { hit: true, grade: 'normal', windowZone: 'normal' };
+    if (p > 0.76 && p <= 0.93) return { hit: true, grade: 'late', windowZone: 'late' };
+    return { hit: false, grade: p < 0.50 ? 'early' : 'miss', windowZone: p < 0.50 ? 'windup' : 'miss' };
+}
+
+function computeParryOutcome(grade = 'normal', layers = UPDATE5_DEFAULT_LAYERS) {
+    const isPerfect = grade === 'perfect';
+    const isLate = grade === 'late';
+    return {
+        grade,
+        isPerfect,
+        isLate,
+        hitstopSec: layers.parryFreeze ? (isPerfect ? 0.16 : 0.095) : 0,
+        clashFlareSec: layers.parryFreeze ? (isPerfect ? 0.28 : 0.16) : 0,
+        sparkCount: layers.parrySparks ? (isPerfect ? 24 : 14) : 0,
+        ringColorHex: isPerfect ? 0x6ee7b7 : 0xfef08a,
+        ringScale: isPerfect ? 4.4 : 2.6,
+        staggerVel: layers.parryStagger ? (isPerfect ? -4.8 : -3.4) : 0,
+        staggerDuration: layers.parryStagger ? 0.78 : 0,
+        counterDamage: layers.parryCounter ? (isPerfect ? 42 : 28) : 0,
+        cinematicSlowMoSec: (isPerfect && layers.parryPerfect) ? 1.2 : 0,
+        callout: isPerfect ? 'PERFECT PARRY!' : (isLate ? 'LATE PARRY!' : 'PARRY!')
+    };
+}
+
+function createBossEncounterState(opts = {}) {
+    const maxHp = opts.maxHp ?? 400;
+    return {
+        id: opts.id || 'lava_core_golem',
+        name: opts.name || 'Lava Core Golem',
+        maxHp,
+        hp: opts.hp ?? maxHp,
+        phase: 1,
+        checkpointHp: Math.round(maxHp * 0.5),
+        checkpointReached: false,
+        immune: false,
+        immuneTimer: 0,
+        desperationActive: false,
+        desperationCharge: 0,
+        dead: false
+    };
+}
+
+function applyBossDamage(bossState, rawDmg = 34, layers = UPDATE5_DEFAULT_LAYERS) {
+    if (!bossState || bossState.dead) return { hit: false, dead: true };
+    if (bossState.immune) {
+        return { hit: false, immune: true, phaseTransition: false, desperationTriggered: false, dead: false, hp: bossState.hp };
+    }
+    const dmg = bossState.desperationActive ? Math.round(rawDmg * 1.4) : rawDmg;
+    let nextHp = Math.max(0, bossState.hp - dmg);
+
+    if (bossState.phase === 1 && nextHp <= bossState.checkpointHp) {
+        nextHp = bossState.checkpointHp;
+        bossState.hp = nextHp;
+        bossState.phase = 2;
+        bossState.checkpointReached = true;
+        if (layers.bossTransition) {
+            bossState.immune = true;
+            bossState.immuneTimer = 1.85;
+        }
+        return {
+            hit: true, immune: false, damage: dmg, hp: bossState.hp, maxHp: bossState.maxHp,
+            phase: bossState.phase, phaseTransition: true, desperationTriggered: false, dead: false
+        };
+    }
+
+    bossState.hp = nextHp;
+    const isDead = nextHp <= 0;
+    let desperationTriggered = false;
+    if (!isDead && nextHp <= bossState.maxHp * 0.15 && !bossState.desperationActive && layers.bossDesperation) {
+        bossState.desperationActive = true;
+        bossState.desperationCharge = 0;
+        desperationTriggered = true;
+    }
+    if (isDead) {
+        bossState.dead = true;
+        bossState.desperationActive = false;
+        bossState.immune = false;
+    }
+
+    return {
+        hit: true,
+        immune: false,
+        damage: dmg,
+        hp: bossState.hp,
+        maxHp: bossState.maxHp,
+        phase: bossState.phase,
+        phaseTransition: false,
+        desperationTriggered,
+        dead: isDead,
+        finalHitCinematic: Boolean(isDead && layers.bossFinalHit),
+        crumbleDeath: Boolean(isDead && layers.bossDeath),
+        rewardExitBridge: Boolean(isDead && layers.bossReward)
+    };
+}
+
+function stepBossDesperation(bossState, dt = 0.016) {
+    if (!bossState || bossState.dead) return { explosionTriggered: false };
+    if (bossState.immune && bossState.immuneTimer > 0) {
+        bossState.immuneTimer = Math.max(0, bossState.immuneTimer - dt);
+        if (bossState.immuneTimer <= 0) bossState.immune = false;
+    }
+    if (!bossState.desperationActive) return { explosionTriggered: false, charge: bossState.desperationCharge || 0 };
+    bossState.desperationCharge = Math.min(100, (bossState.desperationCharge || 0) + dt * 16);
+    if (bossState.desperationCharge >= 100) {
+        bossState.desperationActive = false;
+        return { explosionTriggered: true, charge: 100, rawDamage: 45 };
+    }
+    return { explosionTriggered: false, charge: bossState.desperationCharge };
+}
+
+function evaluatePlayerMercyDamage(playerHp, maxHp = 100, rawDmg = 20, mercyEnabled = true) {
+    const safeMax = Math.max(1, maxHp);
+    const inLast20 = (playerHp / safeMax) <= 0.25 || (playerHp - rawDmg <= 0 && playerHp > 12);
+    if (mercyEnabled && inLast20 && playerHp > 5) {
+        let finalDmg = Math.max(4, Math.floor(rawDmg * 0.5));
+        if (playerHp - finalDmg <= 0) finalDmg = Math.max(1, playerHp - 6);
+        const nextHp = Math.max(1, playerHp - finalDmg);
+        return { finalDmg, nextHp, mercyTriggered: true, fell: false };
+    }
+    const nextHp = Math.max(0, playerHp - rawDmg);
+    return { finalDmg: rawDmg, nextHp, mercyTriggered: false, fell: nextHp <= 0 };
+}
+
+const GatheringAndHitboxEngine = {
+    NODE_TYPES: GATHERING_NODE_TYPES,
+    DEFAULT_LAYERS: UPDATE5_DEFAULT_LAYERS,
+    computeCrackStage,
+    computeWeaponHitboxAabb,
+    computeEntityHurtboxAabb,
+    aabbOverlap3D,
+    evaluateMeleeHitbox,
+    createResourceNodeState,
+    applyGatheringStrike,
+    evaluateHitReaction,
+    evaluateParryWindow,
+    computeParryOutcome,
+    createBossEncounterState,
+    applyBossDamage,
+    stepBossDesperation,
+    evaluatePlayerMercyDamage
+};
+
+
+return { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, computeCrackStage, computeWeaponHitboxAabb, computeEntityHurtboxAabb, aabbOverlap3D, evaluateMeleeHitbox, createResourceNodeState, applyGatheringStrike, evaluateHitReaction, evaluateParryWindow, computeParryOutcome, createBossEncounterState, applyBossDamage, stepBossDesperation, evaluatePlayerMercyDamage, GatheringAndHitboxEngine, default: GatheringAndHitboxEngine };
+})();
+const { GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS } = _ghMod;
+const GatheringAndHitboxEngine = _ghMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays ===
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js Viewport, Terrain & Debug Vectors ===
@@ -90601,6 +93371,50 @@ const LabScene = {
                 gridDim: 2, tileSize: 28, trees: studioTrees, lodDist: 28, cullDist: 95
             });
         }
+        this.u5Config = {
+            target: 'dummy',
+            hitboxes: false,
+            impactFrame: false,
+            mercyFrames: false,
+            lowHealth: true,
+            cracks: true,
+            oreGlints: true,
+            parryMode: 'off',
+            bossMercy: true
+        };
+        if (typeof GatheringAndHitboxVfx !== 'undefined') {
+            this.u5Fx = GatheringAndHitboxVfx.createTransientFxManager(THREE, this.scene);
+            this.u5Hitboxes = GatheringAndHitboxVfx.createHitboxDebugPair(THREE, this.scene);
+            this.u5GolemRig = GatheringAndHitboxVfx.createLavaCoreGolemRig(THREE, this.scene);
+            if (this.u5GolemRig?.root) {
+                this.u5GolemRig.root.position.set(0, 0, -3.6);
+                this.u5GolemRig.root.rotation.y = Math.PI * 0.5;
+                this.u5GolemRig.root.visible = false;
+            }
+            this.u5CoverRock = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.62, 0),
+                new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9, flatShading: true })
+            );
+            this.u5CoverRock.position.set(-1.35, 0.55, -2.15);
+            this.u5CoverRock.visible = false;
+            const beamGeo = new THREE.CylinderGeometry(0.18, 0.28, 3.2, 14, 1, true);
+            beamGeo.rotateZ(Math.PI / 2);
+            this.u5CoreBeam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
+                color: 0xfbbf24, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+            }));
+            this.u5CoreBeam.visible = false;
+            this.u5ExitStones = [];
+            for (let i = 0; i < 4; i++) {
+                const st = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.52 - i * 0.04, 0.32, 0.24, 8),
+                    new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x38bdf8, emissiveIntensity: 0.25, roughness: 0.75, flatShading: true })
+                );
+                st.position.set(2.4 + i * 1.1, -3.2, -3.8 - i * 0.45);
+                this.scene.add(st);
+                this.u5ExitStones.push({ mesh: st, startY: -3.2, targetY: 0.1 + i * 0.18, delay: i * 0.18 });
+            }
+            this.scene.add(this.u5CoverRock, this.u5CoreBeam);
+        }
     },
 
     stepAtmosphere(dt) {
@@ -90654,6 +93468,7 @@ const LabScene = {
                 if (wrap) wrap.classList.toggle('impact-frame', Boolean(bOut.impactFrame));
             }
         }
+        if (this.u5Fx) this.u5Fx.step(dt, this.camera);
     }
 };
 
@@ -90940,6 +93755,7 @@ const LabRig = {
                     CombatVfxEngine.applyActorHitJuice(this.dummy.pivot, { flash: false, squash: true, flinch: 0.25 });
                 }
             }
+            this.u5HandleImpact?.(c.lastImpactPos, c.hitDamage || 48);
             c.lastImpactPos = null;
         }
         if (this.dummy?.enabled) {
@@ -91066,7 +93882,364 @@ const LabRig = {
             if (this.lightningBolts?.length) CombatVfxEngine.stepLightningBolts(LabScene.scene, this.lightningBolts, dt);
             if (this.dummy?.pivot?.userData?._hitJuice) CombatVfxEngine.stepActorHitJuice(this.dummy.pivot, dt);
         }
+        this.stepUpdate5?.(dt);
         this.animeOverlay?.step?.(dt);
+    },
+
+    u5State: {
+        heroHp: 100, heroMaxHp: 100, lootCount: 0,
+        nodeState: null, nodeMesh: null, nodeRespawn: 0,
+        bossState: null, bossBeamTimer: 0, bossMinions: [],
+        exitRising: false, exitTime: 0,
+        impactFrames: 0, heartbeatTimer: 0, slowMoTimer: 0,
+        deathCoreOrb: null, deathCoreTimer: 0, rewardOrb: null
+    },
+
+    u5ShowCallout(text, bg = 'rgba(6,78,59,0.92)') {
+        const el = typeof document !== 'undefined' ? document.getElementById('u5-callout') : null;
+        const tx = typeof document !== 'undefined' ? document.getElementById('u5-callout-text') : null;
+        if (!el || !tx) return;
+        tx.textContent = text;
+        el.style.background = bg;
+        el.classList.remove('hidden');
+        clearTimeout(this._u5CalloutT);
+        this._u5CalloutT = setTimeout(() => el.classList.add('hidden'), 1200);
+    },
+
+    u5PlayTone(kind, param = 1.0) {
+        try {
+            const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+            if (!AC) return;
+            if (!this._u5Actx) this._u5Actx = new AC();
+            const ctx = this._u5Actx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const now = ctx.currentTime;
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            if (kind === 'clink') {
+                o.type = 'triangle'; o.frequency.setValueAtTime(360 * param, now); o.frequency.exponentialRampToValueAtTime(120 * param, now + 0.08);
+                g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.095);
+            } else if (kind === 'parry') {
+                o.type = 'triangle'; o.frequency.setValueAtTime(param > 1 ? 1980 : 1620, now);
+                g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.45);
+            } else if (kind === 'heartbeat') {
+                o.type = 'sine'; o.frequency.setValueAtTime(68, now); o.frequency.exponentialRampToValueAtTime(32, now + 0.14);
+                g.gain.setValueAtTime(0.26, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.18);
+            } else {
+                o.type = 'sawtooth'; o.frequency.setValueAtTime(84, now); o.frequency.exponentialRampToValueAtTime(32, now + 0.45);
+                g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + 0.5);
+            }
+        } catch (_) {}
+    },
+
+    u5SetTarget(kind = 'dummy') {
+        if (!LabScene.u5Config) return;
+        LabScene.u5Config.target = kind;
+        const st = this.u5State;
+        if (st.nodeMesh) { LabScene.scene?.remove(st.nodeMesh); st.nodeMesh = null; }
+        st.nodeState = null; st.nodeRespawn = 0;
+        st.bossMinions.forEach(m => LabScene.scene?.remove(m.mesh));
+        st.bossMinions = [];
+        if (st.deathCoreOrb) { LabScene.scene?.remove(st.deathCoreOrb); st.deathCoreOrb = null; }
+        if (st.rewardOrb) { LabScene.scene?.remove(st.rewardOrb); st.rewardOrb = null; }
+        st.exitRising = false; st.exitTime = 0;
+        LabScene.u5ExitStones?.forEach(s => { s.mesh.position.y = s.startY; });
+        if (LabScene.u5CoreBeam) LabScene.u5CoreBeam.visible = false;
+
+        if (this.dummy) {
+            this.dummy.enabled = (kind === 'dummy');
+            this.dummy.group.visible = (kind === 'dummy');
+        }
+        if (LabScene.u5GolemRig?.root) {
+            LabScene.u5GolemRig.root.visible = (kind === 'boss');
+            if (LabScene.u5CoverRock) LabScene.u5CoverRock.visible = (kind === 'boss');
+        }
+        if ((kind === 'ironwood' || kind === 'ruby') && typeof GatheringAndHitboxEngine !== 'undefined' && typeof GatheringAndHitboxVfx !== 'undefined') {
+            const cfg = GatheringAndHitboxEngine.NODE_TYPES[kind] || GatheringAndHitboxEngine.NODE_TYPES.ironwood;
+            st.nodeState = GatheringAndHitboxEngine.createResourceNodeState(kind, { x: 0, z: -3.6 });
+            st.nodeMesh = GatheringAndHitboxVfx.createGatherableNodeMesh(THREE, cfg);
+            st.nodeMesh.position.set(0, 0, -3.6);
+            LabScene.scene?.add(st.nodeMesh);
+            GatheringAndHitboxVfx.syncGatherableNodeVisuals(st.nodeMesh, 1.0, {
+                cracks: LabScene.u5Config.cracks, oreGlints: LabScene.u5Config.oreGlints
+            });
+        }
+        if (kind === 'boss' && typeof GatheringAndHitboxEngine !== 'undefined') {
+            st.bossState = GatheringAndHitboxEngine.createBossEncounterState({ maxHp: 400 });
+            if (LabScene.u5GolemRig?.desperationRing) LabScene.u5GolemRig.desperationRing.visible = false;
+        }
+        this.u5SyncHud?.();
+    },
+
+    u5SyncHud() {
+        if (typeof document === 'undefined') return;
+        const isBoss = LabScene.u5Config?.target === 'boss';
+        const bh = document.getElementById('u5-boss-hud');
+        if (bh) bh.classList.toggle('hidden', !isBoss);
+        const bs = this.u5State.bossState;
+        if (isBoss && bs) {
+            const pct = Math.max(0, (bs.hp / bs.maxHp) * 100);
+            const fill = document.getElementById('u5-boss-hp-fill');
+            if (fill) fill.style.width = `${pct}%`;
+            const num = document.getElementById('u5-boss-hp-num');
+            if (num) num.textContent = `${Math.ceil(bs.hp)} / ${bs.maxHp}`;
+            document.getElementById('u5-boss-immune')?.classList.toggle('hidden', !bs.immune);
+            const cp = document.getElementById('u5-boss-cp');
+            if (cp) cp.textContent = bs.checkpointReached ? '🚩 Checkpoint Saved (Phase 2)' : '🚩 Checkpoint (50%)';
+            document.getElementById('u5-desp-wrap')?.classList.toggle('hidden', !bs.desperationActive);
+        }
+        const lc = document.getElementById('u5-loot-count');
+        if (lc) lc.textContent = `Loot: ${this.u5State.lootCount}`;
+    },
+
+    u5HandleImpact(impactPos, dmg = 48) {
+        const cfg = LabScene.u5Config;
+        const st = this.u5State;
+        if (!cfg || typeof GatheringAndHitboxEngine === 'undefined') return;
+        if (cfg.impactFrame) st.impactFrames = 2;
+        if (LabScene.u5Fx && impactPos) LabScene.u5Fx.spawnDecal(impactPos.x, 0, impactPos.z, cfg.target === 'boss' ? 0xf97316 : 0xdc2626);
+
+        if (cfg.parryMode === 'auto-perfect') {
+            this.u5TriggerParry('auto-perfect');
+            return;
+        }
+
+        if ((cfg.target === 'ironwood' || cfg.target === 'ruby') && st.nodeState && !st.nodeState.harvested) {
+            const hit = GatheringAndHitboxEngine.applyGatheringStrike(st.nodeState, {
+                layers: { ...GatheringAndHitboxEngine.DEFAULT_LAYERS, cracks: cfg.cracks, oreGlints: cfg.oreGlints, mercyFrames: cfg.mercyFrames, impactFrame: cfg.impactFrame }
+            });
+            if (hit.immune) { this.u5ShowCallout('IMMUNE', 'rgba(30,58,138,0.92)'); return; }
+            if (hit.hit) {
+                this.u5PlayTone('clink', hit.clinkPitch);
+                if (st.nodeMesh?.userData?.nodeParts) {
+                    st.nodeMesh.userData.nodeParts.flashTimer = 0.095;
+                    st.nodeMesh.userData.nodeParts.recoilTilt = -0.28;
+                    st.nodeMesh.userData.nodeParts.squashTimer = 0.14;
+                    if (cfg.mercyFrames && !hit.broken) st.nodeMesh.userData.nodeParts.mercyTimer = 0.35;
+                    GatheringAndHitboxVfx.syncGatherableNodeVisuals(st.nodeMesh, hit.hpFrac, { cracks: cfg.cracks, oreGlints: cfg.oreGlints });
+                }
+                if (hit.broken) {
+                    st.nodeMesh.visible = false;
+                    st.nodeRespawn = 1.6;
+                    const nCfg = GatheringAndHitboxEngine.NODE_TYPES[cfg.target] || GatheringAndHitboxEngine.NODE_TYPES.ironwood;
+                    LabScene.u5Fx?.spawnShatterChunks(st.nodeMesh.position, nCfg.rockColor, 10);
+                    LabScene.u5Fx?.spawnArcingLoot(st.nodeMesh.position, () => this.ctrl.state.pos, nCfg.color, () => {
+                        st.lootCount++;
+                        this.u5SyncHud();
+                        this.u5ShowCallout(`+${nCfg.yieldItem.toUpperCase()}!`, 'rgba(6,78,59,0.92)');
+                    });
+                }
+            }
+            return;
+        }
+
+        if (cfg.target === 'boss' && st.bossState && !st.bossState.dead) {
+            if (st.bossMinions.length > 0) {
+                const mn = st.bossMinions.pop();
+                LabScene.u5Fx?.spawnShatterChunks(mn.mesh.position, 0xf97316, 6, 0xff4500, 1.5);
+                LabScene.scene?.remove(mn.mesh);
+                this.u5PlayTone('clink', 1.25);
+                return;
+            }
+            const res = GatheringAndHitboxEngine.applyBossDamage(st.bossState, dmg, {
+                ...GatheringAndHitboxEngine.DEFAULT_LAYERS, impactFrame: cfg.impactFrame
+            });
+            if (res.immune) { this.u5ShowCallout('BOSS IMMUNE!', 'rgba(51,65,85,0.92)'); return; }
+            if (res.phaseTransition) {
+                this.u5PlayTone('rumble');
+                this.u5ShowCallout('PHASE 2 — CHECKPOINT SAVED!', 'rgba(154,52,18,0.94)');
+                LabScene.u5Fx?.spawnLightRing(LabScene.u5GolemRig.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xff6b00, 4.8, 0.65);
+            } else if (res.desperationTriggered) {
+                this.u5PlayTone('rumble');
+                this.u5ShowCallout('DESPERATION — HIT CORE!', 'rgba(153,27,27,0.94)');
+                if (LabScene.u5GolemRig?.desperationRing) LabScene.u5GolemRig.desperationRing.visible = true;
+            } else if (res.dead) {
+                this.u5TriggerBossAction('kill');
+            }
+            this.u5SyncHud();
+        }
+    },
+
+    u5TriggerParry(mode = 'auto-perfect') {
+        if (typeof GatheringAndHitboxEngine === 'undefined') return;
+        const win = GatheringAndHitboxEngine.evaluateParryWindow(0.68, mode);
+        const out = GatheringAndHitboxEngine.computeParryOutcome(win.grade);
+        this.u5PlayTone('parry', out.isPerfect ? 1.2 : 1.0);
+        const pos = this.ctrl?.state?.pos?.clone?.().add(new THREE.Vector3(0, 1.05, -0.8)) || new THREE.Vector3(0, 1.05, -0.8);
+        LabScene.u5Fx?.spawnLightRing(pos, out.ringColorHex, out.ringScale, 0.45);
+        this.u5ShowCallout(out.callout, out.isPerfect ? 'rgba(6,78,59,0.94)' : 'rgba(146,64,14,0.94)');
+        if (out.hitstopSec > 0) this.hitStopTimer = Math.max(this.hitStopTimer || 0, out.hitstopSec);
+        if (out.cinematicSlowMoSec > 0) this.u5State.slowMoTimer = out.cinematicSlowMoSec;
+    },
+
+    u5TriggerBossAction(action) {
+        const st = this.u5State;
+        if (LabScene.u5Config?.target !== 'boss') this.u5SetTarget('boss');
+        const bs = st.bossState;
+        if (!bs) return;
+        if (action === 'phase2') {
+            bs.hp = Math.min(bs.hp, bs.checkpointHp); bs.phase = 2; bs.checkpointReached = true; bs.immune = true; bs.immuneTimer = 1.85;
+            this.u5PlayTone('rumble');
+            this.u5ShowCallout('PHASE 2 — CHECKPOINT SAVED!', 'rgba(154,52,18,0.94)');
+            LabScene.u5Fx?.spawnLightRing(LabScene.u5GolemRig.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xff6b00, 4.8, 0.65);
+        } else if (action === 'beam') {
+            st.bossBeamTimer = 1.65;
+            this.u5ShowCallout('CORE BEAM — COVER ROCK!', 'rgba(180,83,9,0.94)');
+        } else if (action === 'minions') {
+            this.u5PlayTone('rumble');
+            this.u5ShowCallout('LAVA MINIONS SPAWNED!', 'rgba(180,83,9,0.94)');
+            const mMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 1.5, roughness: 0.35 });
+            for (let i = 0; i < 3; i++) {
+                const m = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), mMat);
+                m.position.set(-1.1 + i * 1.1, 0.25, -2.5);
+                LabScene.scene?.add(m);
+                st.bossMinions.push({ mesh: m, hopT: i * 0.7 });
+            }
+        } else if (action === 'desperation') {
+            bs.hp = Math.min(bs.hp, 48); bs.desperationActive = true; bs.desperationCharge = 0;
+            if (LabScene.u5GolemRig?.desperationRing) LabScene.u5GolemRig.desperationRing.visible = true;
+            this.u5PlayTone('rumble');
+            this.u5ShowCallout('DESPERATION — HIT CORE!', 'rgba(153,27,27,0.94)');
+        } else if (action === 'mercy') {
+            st.heroHp = 18;
+            const res = GatheringAndHitboxEngine.evaluatePlayerMercyDamage(st.heroHp, st.heroMaxHp, 22, true);
+            st.heroHp = res.nextHp;
+            if (res.mercyTriggered) {
+                document.getElementById('u5-mercy-badge')?.classList.remove('hidden');
+                setTimeout(() => document.getElementById('u5-mercy-badge')?.classList.add('hidden'), 2400);
+                this.u5ShowCallout(`MERCY x2! (${st.heroHp} HP LEFT)`, 'rgba(146,64,14,0.94)');
+            }
+        } else if (action === 'kill') {
+            bs.hp = 0; bs.dead = true; bs.desperationActive = false; bs.immune = false;
+            if (LabScene.u5GolemRig?.desperationRing) LabScene.u5GolemRig.desperationRing.visible = false;
+            if (LabScene.u5GolemRig?.root) LabScene.u5GolemRig.root.visible = false;
+            st.impactFrames = 4; this.hitStopTimer = 0.2; this.shakeIntensity = 0.35;
+            const sf = typeof document !== 'undefined' ? document.getElementById('screen-flash') : null;
+            if (sf) { sf.style.opacity = '0.9'; setTimeout(() => { sf.style.opacity = '0'; }, 140); }
+            const bp = LabScene.u5GolemRig?.root?.position || new THREE.Vector3(0, 0, -3.6);
+            LabScene.u5Fx?.spawnShatterChunks(bp, 0x3a322e, 14, 0xff5500, 1.8);
+            LabScene.u5Fx?.spawnLightRing(bp.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xfef08a, 5.8, 0.7);
+            const cOrb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 1), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xff6b00, emissiveIntensity: 2.8 }));
+            cOrb.position.set(bp.x, 1.45, bp.z);
+            LabScene.scene?.add(cOrb);
+            st.deathCoreOrb = cOrb; st.deathCoreTimer = 1.4;
+            st.exitRising = true; st.exitTime = 0;
+            this.u5PlayTone('rumble');
+            this.u5ShowCallout('BOSS DEFEATED — LAVA CORE & EXIT!', 'rgba(154,52,18,0.96)');
+        }
+        this.u5SyncHud();
+    },
+
+    stepUpdate5(dt) {
+        const cfg = LabScene.u5Config;
+        const st = this.u5State;
+        if (!cfg) return;
+        const nowSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+
+        const wrap = typeof document !== 'undefined' ? document.getElementById('canvas-container') : null;
+        if (wrap) {
+            if (st.impactFrames > 0) {
+                wrap.classList.toggle('impact-frame', st.impactFrames % 2 === 0);
+                wrap.classList.toggle('impact-frame-invert', st.impactFrames % 2 === 1);
+                st.impactFrames--;
+            } else {
+                wrap.classList.remove('impact-frame', 'impact-frame-invert');
+            }
+        }
+
+        if (st.nodeMesh && typeof GatheringAndHitboxVfx !== 'undefined') {
+            GatheringAndHitboxVfx.stepGatherableNodeJuice(st.nodeMesh, dt, nowSec);
+        }
+        if (st.nodeRespawn > 0) {
+            st.nodeRespawn -= dt;
+            if (st.nodeRespawn <= 0) this.u5SetTarget(cfg.target);
+        }
+
+        if (LabScene.u5Hitboxes) {
+            const showHb = Boolean(cfg.hitboxes);
+            LabScene.u5Hitboxes.hitboxWire.visible = showHb;
+            LabScene.u5Hitboxes.hurtboxWire.visible = showHb;
+            if (showHb && this.ctrl?.state) {
+                const p = this.ctrl.state.pos, y = this.ctrl.state.yaw;
+                LabScene.u5Hitboxes.hitboxWire.position.set(p.x + Math.sin(y) * 1.15, p.y + 0.95, p.z + Math.cos(y) * 1.15);
+                const tp = (cfg.target === 'boss' ? LabScene.u5GolemRig?.root?.position : (st.nodeMesh ? st.nodeMesh.position : this.dummy?.group?.position)) || new THREE.Vector3(0, 0, -3.6);
+                LabScene.u5Hitboxes.hurtboxWire.position.set(tp.x, tp.y + 0.9, tp.z);
+            }
+        }
+
+        if (cfg.target === 'boss' && st.bossState && LabScene.u5GolemRig?.root?.visible) {
+            const gr = LabScene.u5GolemRig;
+            gr.torso.position.y = 1.45 + Math.sin(nowSec * 2.4) * 0.1;
+            gr.head.position.y = 2.38 + Math.sin(nowSec * 2.4) * 0.12;
+            gr.coreOrb.rotation.y += dt * 2.2;
+            if (typeof GatheringAndHitboxEngine !== 'undefined') {
+                const dRes = GatheringAndHitboxEngine.stepBossDesperation(st.bossState, dt);
+                if (st.bossState.desperationActive) {
+                    const pf = document.getElementById('u5-desp-fill');
+                    const pp = document.getElementById('u5-desp-pct');
+                    if (pf) pf.style.width = `${dRes.charge}%`;
+                    if (pp) pp.textContent = `${Math.round(dRes.charge)}%`;
+                    if (gr.desperationRing) gr.desperationRing.scale.setScalar(1 + Math.sin(nowSec * 12) * 0.12);
+                } else if (dRes.explosionTriggered) {
+                    if (gr.desperationRing) gr.desperationRing.visible = false;
+                    const mRes = GatheringAndHitboxEngine.evaluatePlayerMercyDamage(st.heroHp, st.heroMaxHp, dRes.rawDamage, cfg.bossMercy);
+                    st.heroHp = mRes.nextHp;
+                    this.u5ShowCallout(mRes.mercyTriggered ? 'MERCY x2 SURVIVED!' : 'CORE BLAST!', 'rgba(153,27,27,0.94)');
+                }
+                this.u5SyncHud();
+            }
+        }
+
+        if (st.bossBeamTimer > 0 && LabScene.u5CoreBeam && LabScene.u5GolemRig && LabScene.u5CoverRock) {
+            st.bossBeamTimer -= dt;
+            LabScene.u5CoreBeam.visible = true;
+            const bOrig = LabScene.u5GolemRig.root.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+            const rPos = LabScene.u5CoverRock.position.clone();
+            LabScene.u5CoreBeam.position.copy(bOrig.clone().lerp(rPos, 0.5));
+            LabScene.u5CoreBeam.lookAt(rPos);
+            LabScene.u5CoreBeam.rotateY(Math.PI / 2);
+            if (st.bossBeamTimer <= 0) LabScene.u5CoreBeam.visible = false;
+        }
+
+        for (const mn of st.bossMinions) {
+            mn.hopT += dt * 5;
+            mn.mesh.position.y = 0.22 + Math.abs(Math.sin(mn.hopT)) * 0.38;
+        }
+
+        if (st.deathCoreOrb) {
+            st.deathCoreTimer -= dt;
+            st.deathCoreOrb.rotation.y += dt * 5;
+            st.deathCoreOrb.scale.setScalar(0.2 + Math.max(0, st.deathCoreTimer / 1.4) * 0.9);
+            if (st.deathCoreTimer <= 0) {
+                LabScene.u5Fx?.spawnLightRing(st.deathCoreOrb.position, 0xfef08a, 4.2, 0.5);
+                LabScene.scene?.remove(st.deathCoreOrb);
+                st.deathCoreOrb = null;
+            }
+        }
+
+        if (st.exitRising && LabScene.u5ExitStones) {
+            st.exitTime += dt;
+            LabScene.u5ExitStones.forEach(s => {
+                const k = Math.max(0, Math.min(1, (st.exitTime - s.delay) / 0.85));
+                const ease = 1 - Math.pow(1 - k, 3);
+                s.mesh.position.y = s.startY + (s.targetY - s.startY) * ease;
+            });
+        }
+
+        const lowVig = typeof document !== 'undefined' ? document.getElementById('low-health-vignette') : null;
+        if (lowVig) {
+            const isLow = cfg.lowHealth && st.heroHp > 0 && (st.heroHp / st.heroMaxHp) <= 0.30;
+            if (isLow) {
+                st.heartbeatTimer -= dt;
+                if (st.heartbeatTimer <= 0) { st.heartbeatTimer = 0.95; this.u5PlayTone('heartbeat'); }
+                lowVig.style.opacity = (0.45 + Math.pow(Math.max(0, Math.sin(nowSec * 6.5)), 2) * 0.55).toFixed(2);
+            } else {
+                lowVig.style.opacity = '0';
+            }
+        }
     }
 };
 
@@ -91195,7 +94368,7 @@ const LabUI = {
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
             .bindAction('KeyF', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); })
             .bindAction('KeyG', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } })
-            .bindAction('KeyP', () => { ctrl?.triggerParry(); this.syncCrouchRunButtons(); })
+            .bindAction('KeyP', () => { ctrl?.triggerParry(); LabRig.u5TriggerParry?.(LabScene.u5Config?.parryMode === 'off' ? 'auto-perfect' : LabScene.u5Config.parryMode); this.syncCrouchRunButtons(); })
             .bindAction('KeyC', () => { if (ctrl) { ctrl.state.crouchEnabled = !ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); } })
             .bindAction('KeyI', () => { if (ctrl) { ctrl.setInjuredGait(!ctrl.state.injuredGait); this.syncCrouchRunButtons(); } })
             .bindAction('KeyB', () => this.toggleClassicCinema?.())
@@ -91238,7 +94411,7 @@ const LabUI = {
         document.getElementById('btn-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
         document.getElementById('pad-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
         document.getElementById('btn-parkour')?.addEventListener('click', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); });
-        document.getElementById('btn-parry')?.addEventListener('click', () => { ctrl?.triggerParry(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-parry')?.addEventListener('click', () => { ctrl?.triggerParry(); LabRig.u5TriggerParry?.(LabScene.u5Config?.parryMode === 'off' ? 'auto-perfect' : LabScene.u5Config.parryMode); this.syncCrouchRunButtons(); });
         document.getElementById('btn-dummy')?.addEventListener('click', (e) => {
             if (!LabRig.dummy) return;
             LabRig.dummy.enabled = !LabRig.dummy.enabled;
@@ -91264,6 +94437,7 @@ const LabUI = {
         document.getElementById('btn-fly')?.addEventListener('click', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } });
         this._initFxControls();
         this._initEnvAndWeatherControls();
+        this._initUpdate5Controls();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
             const arch = e.target.value;
@@ -91772,6 +94946,75 @@ const LabUI = {
             });
         });
         syncEnv();
+    },
+
+    _initUpdate5Controls() {
+        const cfg = LabScene.u5Config;
+        if (!cfg) return;
+        const syncU5 = () => {
+            this.setActiveGroup('.u5-target-btn', 'data-u5target', cfg.target);
+            const setBtn = (id, label, on) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = label;
+                el.classList.toggle('active', Boolean(on));
+            };
+            setBtn('u5-toggle-hitboxes', `Hitboxes: ${cfg.hitboxes ? 'ON' : 'OFF'}`, cfg.hitboxes);
+            setBtn('u5-toggle-impact2f', `2F Impact: ${cfg.impactFrame ? 'ON' : 'OFF'}`, cfg.impactFrame);
+            setBtn('u5-toggle-mercy', `Mercy i-Frames: ${cfg.mercyFrames ? 'ON' : 'OFF'}`, cfg.mercyFrames);
+            setBtn('u5-toggle-lowhp', `Low-HP Vignette: ${cfg.lowHealth ? 'ON' : 'OFF'}`, cfg.lowHealth);
+            setBtn('u5-toggle-cracks', `Ore Cracks: ${cfg.cracks ? 'ON' : 'OFF'}`, cfg.cracks);
+            setBtn('u5-toggle-glints', `Ore Glints: ${cfg.oreGlints ? 'ON' : 'OFF'}`, cfg.oreGlints);
+            setBtn('u5-toggle-parry', `Parry Mode: ${cfg.parryMode.toUpperCase()}`, cfg.parryMode !== 'off');
+        };
+        document.querySelectorAll('.u5-target-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                LabRig.u5SetTarget?.(btn.getAttribute('data-u5target') || 'dummy');
+                syncU5();
+            });
+        });
+        [
+            ['u5-toggle-hitboxes', 'hitboxes'],
+            ['u5-toggle-impact2f', 'impactFrame'],
+            ['u5-toggle-mercy', 'mercyFrames'],
+            ['u5-toggle-lowhp', 'lowHealth'],
+            ['u5-toggle-cracks', 'cracks'],
+            ['u5-toggle-glints', 'oreGlints']
+        ].forEach(([id, key]) => {
+            document.getElementById(id)?.addEventListener('click', () => {
+                cfg[key] = !cfg[key];
+                if (LabRig.u5State?.nodeMesh && typeof GatheringAndHitboxVfx !== 'undefined') {
+                    const ns = LabRig.u5State.nodeState;
+                    GatheringAndHitboxVfx.syncGatherableNodeVisuals(LabRig.u5State.nodeMesh, ns ? ns.hp / ns.maxHp : 1, {
+                        cracks: cfg.cracks, oreGlints: cfg.oreGlints
+                    });
+                }
+                syncU5();
+            });
+        });
+        document.getElementById('u5-toggle-parry')?.addEventListener('click', () => {
+            cfg.parryMode = cfg.parryMode === 'off' ? 'auto-perfect' : 'off';
+            syncU5();
+        });
+        document.getElementById('u5-btn-reset-target')?.addEventListener('click', () => {
+            LabRig.u5State.heroHp = 100;
+            LabRig.u5SetTarget?.(cfg.target);
+            syncU5();
+        });
+        [
+            ['u5-boss-p2', 'phase2'],
+            ['u5-boss-beam', 'beam'],
+            ['u5-boss-minions', 'minions'],
+            ['u5-boss-desp', 'desperation'],
+            ['u5-boss-mercy', 'mercy'],
+            ['u5-boss-kill', 'kill']
+        ].forEach(([id, act]) => {
+            document.getElementById(id)?.addEventListener('click', () => {
+                LabRig.u5TriggerBossAction?.(act);
+                syncU5();
+            });
+        });
+        syncU5();
     },
 
     boot() {

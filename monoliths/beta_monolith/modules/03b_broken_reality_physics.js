@@ -119,10 +119,10 @@ const TileGrid5x5 = {
 
 const FloraSystem = {
     species: [
-        { id: 'ironwood', name: 'Ironwood Heartwood', house: 'oakheart', yieldItem: 'Ironwood Bark', color: 0x65a30d },
-        { id: 'pale_cap', name: 'Pale-Cap Mushroom', house: 'bleak', yieldItem: 'Pale-Cap Binder', color: 0x67e8f9 },
-        { id: 'siphon_vine', name: 'Siphon-Vine Tendril', house: 'widow', yieldItem: 'Cold Vine Resin', color: 0xa855f7 },
-        { id: 'swamp_root', name: 'Mire Swamp-Root', house: 'mire', yieldItem: 'Toxic Root Extract', color: 0x22c55e }
+        { id: 'ironwood', name: 'Ironwood Heartwood', house: 'oakheart', yieldItem: 'Ironwood Bark', color: 0x65a30d, rockColor: 0x574c3e, shape: 'nugget' },
+        { id: 'pale_cap', name: 'Pale-Cap Mushroom', house: 'bleak', yieldItem: 'Pale-Cap Binder', color: 0x67e8f9, rockColor: 0x475569, shape: 'crystal' },
+        { id: 'siphon_vine', name: 'Siphon-Vine Tendril', house: 'widow', yieldItem: 'Cold Vine Resin', color: 0xa855f7, rockColor: 0x4c445c, shape: 'crystal' },
+        { id: 'swamp_root', name: 'Mire Swamp-Root', house: 'mire', yieldItem: 'Toxic Root Extract', color: 0x22c55e, rockColor: 0x3f4d43, shape: 'nugget' }
     ],
     nodes: [],
     harvestedCount: 0,
@@ -136,22 +136,67 @@ const FloraSystem = {
             const rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % (WORLD_SCALE.FOREST_RADIUS - 300)));
             this.nodes.push({
                 id: `FLORA-${i + 1}`, ...sp,
+                typeId: sp.id,
                 x: Math.round(Math.cos(ang) * rad),
                 z: Math.round(Math.sin(ang) * rad),
+                hp: 100, maxHp: 100, maxHits: 4, crackStage: 0, mercyTimer: 0,
                 harvested: false
             });
         }
     },
 
-    harvestNearest(x, z) {
+    findNearest(x, z, maxDist = 16) {
+        let best = null, bestD = maxDist;
         for (const n of this.nodes) {
-            if (!n.harvested && Math.hypot(n.x - x, n.z - z) < 16) {
-                n.harvested = true;
+            if (n.harvested) continue;
+            const d = Math.hypot(n.x - x, n.z - z);
+            if (d < bestD) { bestD = d; best = n; }
+        }
+        return best;
+    },
+
+    strikeNearest(x, z, dmg = 25, maxDist = 8.5) {
+        const n = this.findNearest(x, z, maxDist);
+        if (!n) return null;
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+        if (typeof GatheringAndHitboxEngine !== 'undefined') {
+            const res = GatheringAndHitboxEngine.applyGatheringStrike(n, {
+                damage: dmg,
+                layers: {
+                    ...GatheringAndHitboxEngine.DEFAULT_LAYERS,
+                    cracks: fx.oreCracksEnabled !== false,
+                    oreGlints: fx.oreGlintsEnabled !== false,
+                    mercyFrames: Boolean(fx.mercyFramesEnabled),
+                    impactFrame: Boolean(fx.impactFrameEnabled)
+                }
+            });
+            if (res.broken) {
                 this.harvestedCount++;
-                GameState.tallies += 10;
+                GameState.tallies += (res.loot?.tallies || 10);
                 SkillEngine.evolveInField('gatherer', 2.5);
-                return n;
             }
+            return { node: n, ...res };
+        }
+        n.hp = Math.max(0, (n.hp ?? 100) - dmg);
+        const broken = n.hp <= 0;
+        if (broken) {
+            n.harvested = true;
+            this.harvestedCount++;
+            GameState.tallies += 10;
+            SkillEngine.evolveInField('gatherer', 2.5);
+        }
+        return { node: n, hit: true, broken, immune: false, damage: dmg, hp: n.hp, maxHp: n.maxHp || 100, hpFrac: n.hp / (n.maxHp || 100), clinkPitch: 1.0 };
+    },
+
+    harvestNearest(x, z) {
+        const n = this.findNearest(x, z, 16);
+        if (n) {
+            n.hp = 0;
+            n.harvested = true;
+            this.harvestedCount++;
+            GameState.tallies += 10;
+            SkillEngine.evolveInField('gatherer', 2.5);
+            return n;
         }
         return null;
     }

@@ -756,15 +756,24 @@ const World3D = {
         }
         if (typeof FloraSystem !== 'undefined') {
             FloraSystem.nodes.forEach(fn => {
-                const fm = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshPhongMaterial({ color: fn.color || 0x4ade80, emissive: fn.color || 0x4ade80, emissiveIntensity: 0.25 }));
-                fm.position.set(fn.x, 0.9, fn.z);
+                const fm = (typeof GatheringAndHitboxVfx !== 'undefined' && GatheringAndHitboxVfx.createGatherableNodeMesh)
+                    ? GatheringAndHitboxVfx.createGatherableNodeMesh(THREE, {
+                        color: fn.color || 0x4ade80,
+                        emissive: fn.color || 0x4ade80,
+                        rockColor: fn.rockColor || 0x574c3e,
+                        shape: fn.shape || 'crystal',
+                        scale: 0.78
+                    })
+                    : new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshPhongMaterial({ color: fn.color || 0x4ade80, emissive: fn.color || 0x4ade80, emissiveIntensity: 0.25 }));
+                const gy = this.sampleGroundHeight ? this.sampleGroundHeight(fn.x, fn.z) : 0;
+                fm.position.set(fn.x, gy, fn.z);
                 this.scene.add(fm);
                 this.floraMeshes[fn.id] = fm;
                 this.registerPoiMarker({
                     name: `poi_flora_${fn.id}`,
                     kind: 'FLORA',
                     ref: fn,
-                    x: fn.x, z: fn.z, baseY: 2.25,
+                    x: fn.x, z: fn.z, baseY: gy + 2.25,
                     color: fn.color || 0x34d399, scale: 0.68, maxDist: 70
                 });
             });
@@ -1060,6 +1069,12 @@ const World3D = {
                 this._animeOverlay = CombatVfxEngine.createAnimeImpactOverlay(THREE, animeEl);
             }
         }
+        if (typeof GatheringAndHitboxVfx !== 'undefined') {
+            this._transientFx = GatheringAndHitboxVfx.createTransientFxManager(THREE, this.scene);
+            this._hitboxPair = GatheringAndHitboxVfx.createHitboxDebugPair(THREE, this.scene);
+        }
+        this._impactFrames = 0;
+        this._heartbeatTimer = 0;
     },
 
     spawnDamagePopup(worldPos, dmg, isCrit = false) {
@@ -1111,7 +1126,59 @@ const World3D = {
         if (fx.animeImpactEnabled && this._animeOverlay) {
             this._animeOverlay.trigger(this.camera, hitPos);
         }
+        if (fx.impactFrameEnabled) this._impactFrames = 2;
+        if (fx.splatterDecalsEnabled && this._transientFx) {
+            const gy = this.sampleGroundHeight ? this.sampleGroundHeight(entity.x, entity.z) : 0;
+            this._transientFx.spawnDecal(entity.x, gy, entity.z, isThreat ? 0x991b1b : 0xdc2626);
+        }
         this.spawnDamagePopup(hitPos, dmg, dmg >= 50);
+    },
+
+    triggerResourceHitJuice(node, res) {
+        if (!node || !res) return;
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+        const gy = this.sampleGroundHeight ? this.sampleGroundHeight(node.x, node.z) : 0;
+        const hitPos = { x: node.x, y: gy + 1.0, z: node.z };
+        this.triggerImpactVfx(hitPos, res.damage || 25);
+        if (fx.impactFrameEnabled) this._impactFrames = res.broken ? 3 : 2;
+        if (typeof BetaSFX !== 'undefined' && BetaSFX.playClink) BetaSFX.playClink(1 - (res.hpFrac ?? 1));
+        const fm = this.floraMeshes?.[node.id];
+        if (fm?.userData?.nodeParts && typeof GatheringAndHitboxVfx !== 'undefined') {
+            fm.userData.nodeParts.flashTimer = 0.095;
+            fm.userData.nodeParts.recoilTilt = -0.28;
+            fm.userData.nodeParts.squashTimer = 0.14;
+            if (fx.mercyFramesEnabled && !res.broken) fm.userData.nodeParts.mercyTimer = 0.35;
+            GatheringAndHitboxVfx.syncGatherableNodeVisuals(fm, res.hpFrac ?? 1, {
+                cracks: fx.oreCracksEnabled !== false,
+                oreGlints: fx.oreGlintsEnabled !== false
+            });
+        }
+        if (res.broken && this._transientFx) {
+            this._transientFx.spawnShatterChunks(hitPos, node.rockColor || 0x574c3e, 10);
+            this._transientFx.spawnArcingLoot(
+                { x: node.x, y: gy, z: node.z },
+                () => ({ x: GameState.x, y: this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0, z: GameState.z }),
+                node.color || 0x22d3ee,
+                () => { BetaSFX?.coin?.(); }
+            );
+        }
+        this.spawnDamagePopup(hitPos, res.damage || 25, Boolean(res.broken));
+    },
+
+    triggerParryFeedback(grade = 'perfect') {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+        const isPerfect = grade === 'perfect';
+        const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        const clashPos = {
+            x: GameState.x + Math.sin(GameState.heading) * 1.1,
+            y: gy + 1.05,
+            z: GameState.z + Math.cos(GameState.heading) * 1.1
+        };
+        if (typeof BetaSFX !== 'undefined' && BetaSFX.playParryClang) BetaSFX.playParryClang(isPerfect);
+        if (fx.hitStopEnabled) this._hitStopTimer = Math.max(this._hitStopTimer || 0, isPerfect ? 0.14 : 0.08);
+        this.triggerImpactVfx(clashPos, isPerfect ? 55 : 30);
+        this._transientFx?.spawnLightRing(clashPos, isPerfect ? 0x6ee7b7 : 0xfef08a, isPerfect ? 4.2 : 2.6, 0.45);
+        this.spawnDamagePopup(clashPos, isPerfect ? 100 : 50, isPerfect);
     },
 
     triggerImpactVfx(impactPos, dmg = 45) {
@@ -1236,6 +1303,56 @@ const World3D = {
             }
         }
         this._animeOverlay?.step?.(dt);
+        this._transientFx?.step?.(dt, this.camera);
+        if (typeof document !== 'undefined') {
+            const wrap = document.getElementById('viewport-wrap');
+            if (wrap) {
+                if (this._impactFrames > 0) {
+                    wrap.classList.toggle('impact-frame', this._impactFrames % 2 === 0);
+                    wrap.classList.toggle('impact-frame-invert', this._impactFrames % 2 === 1);
+                    this._impactFrames--;
+                } else {
+                    wrap.classList.remove('impact-frame', 'impact-frame-invert');
+                }
+            }
+            const lowVig = document.getElementById('low-health-vignette');
+            if (lowVig && typeof GameState !== 'undefined') {
+                const isLow = Boolean(fx?.lowHealthVignetteEnabled) && GameState.hp > 0 && (GameState.hp / Math.max(1, GameState.maxHp)) <= 0.30;
+                if (isLow) {
+                    this._heartbeatTimer = (this._heartbeatTimer || 0) - dt;
+                    if (this._heartbeatTimer <= 0) {
+                        this._heartbeatTimer = 0.95;
+                        BetaSFX?.playHeartbeat?.();
+                    }
+                    const nowSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+                    lowVig.style.opacity = (0.45 + Math.pow(Math.max(0, Math.sin(nowSec * 6.5)), 2) * 0.55).toFixed(2);
+                } else {
+                    lowVig.style.opacity = '0';
+                }
+            }
+        }
+        if (this._hitboxPair && typeof GameState !== 'undefined') {
+            const showHb = Boolean(fx?.enabled && fx?.hitboxesEnabled);
+            this._hitboxPair.hitboxWire.visible = showHb;
+            this._hitboxPair.hurtboxWire.visible = showHb;
+            if (showHb) {
+                const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+                this._hitboxPair.hitboxWire.position.set(
+                    GameState.x + Math.sin(GameState.heading) * 1.45,
+                    gy + (GameState.y || 0) + 0.95,
+                    GameState.z + Math.cos(GameState.heading) * 1.45
+                );
+                const nearF = typeof FloraSystem !== 'undefined' ? FloraSystem.findNearest?.(GameState.x, GameState.z, 12) : null;
+                const nearA = typeof WorldNodesSystem !== 'undefined' ? WorldNodesSystem.findNearestActor?.(GameState.x, GameState.z, 12) : null;
+                const tgt = nearA || nearF;
+                if (tgt) {
+                    const tgy = this.sampleGroundHeight ? this.sampleGroundHeight(tgt.x, tgt.z) : 0;
+                    this._hitboxPair.hurtboxWire.position.set(tgt.x, tgy + 0.9, tgt.z);
+                } else {
+                    this._hitboxPair.hurtboxWire.visible = false;
+                }
+            }
+        }
     },
 
     applyPlayerLimbDamage(limbId, dmgAmount) {
@@ -1465,13 +1582,25 @@ const World3D = {
             });
         }
         if (this.floraMeshes && typeof FloraSystem !== 'undefined') {
+            const fx = GameState.fxSettings || {};
             FloraSystem.nodes.forEach(fn => {
                 const fm = this.floraMeshes[fn.id];
                 if (!fm) return;
                 fm.visible = !fn.harvested;
                 if (fm.visible && Math.abs(fn.x - GameState.x) < 90 && Math.abs(fn.z - GameState.z) < 90) {
-                    fm.position.set(fn.x, 0.9, fn.z);
-                    fm.rotation.y = t * 1.1;
+                    const gy = this.sampleGroundHeight ? this.sampleGroundHeight(fn.x, fn.z) : 0;
+                    fm.position.set(fn.x, gy, fn.z);
+                    if (fm.userData?.nodeParts && typeof GatheringAndHitboxVfx !== 'undefined') {
+                        GatheringAndHitboxVfx.stepGatherableNodeJuice(fm, dt, t);
+                        if (fn.mercyTimer > 0) fn.mercyTimer = Math.max(0, fn.mercyTimer - dt);
+                        GatheringAndHitboxVfx.syncGatherableNodeVisuals(fm, (fn.hp ?? 100) / Math.max(1, fn.maxHp || 100), {
+                            cracks: fx.oreCracksEnabled !== false,
+                            oreGlints: fx.oreGlintsEnabled !== false
+                        });
+                    } else {
+                        fm.position.y = gy + 0.9;
+                        fm.rotation.y = t * 1.1;
+                    }
                 }
             });
         }
