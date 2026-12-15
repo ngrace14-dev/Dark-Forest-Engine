@@ -1172,20 +1172,29 @@ const World3D = {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
                 targetX: GameState.x,
-                targetY: 0,
+                targetY: groundY,
                 targetZ: GameState.z,
-                heading: GameState.heading
+                heading: GameState.heading,
+                dt,
+                lerpRate: GameState.camMode === 'ISO' ? 10.0 : 8.5,
+                yawLerpRate: GameState.camMode === 'ISO' ? 0 : 6.0,
+                lookLerpRate: GameState.camMode === 'ISO' ? 14.0 : 12.0
             });
         } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
-            this.camera.position.set(GameState.x + 22, 24, GameState.z + 22);
-            this.camera.lookAt(GameState.x, 0.7, GameState.z);
+            this.camera.position.set(GameState.x + 22, groundY + 24, GameState.z + 22);
+            this.camera.lookAt(GameState.x, groundY + 0.7, GameState.z);
         } else {
             if (this.camera.fov !== 60) { this.camera.fov = 60; this.camera.updateProjectionMatrix(); }
-            const bx = GameState.x - Math.sin(GameState.heading) * 4.2;
-            const bz = GameState.z - Math.cos(GameState.heading) * 4.2;
-            this.camera.position.set(bx, 2.1, bz);
-            this.camera.lookAt(GameState.x + Math.sin(GameState.heading) * 3.5, 1.0, GameState.z + Math.cos(GameState.heading) * 3.5);
+            if (typeof this._otsYaw !== 'number') this._otsYaw = GameState.heading;
+            let diff = GameState.heading - this._otsYaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            this._otsYaw += diff * (1 - Math.exp(-6.0 * Math.max(0.001, dt)));
+            const bx = GameState.x - Math.sin(this._otsYaw) * 4.2;
+            const bz = GameState.z - Math.cos(this._otsYaw) * 4.2;
+            this.camera.position.lerp(new THREE.Vector3(bx, groundY + 2.1, bz), 1 - Math.exp(-8.5 * Math.max(0.001, dt)));
+            this.camera.lookAt(GameState.x + Math.sin(this._otsYaw) * 3.5, groundY + 1.0, GameState.z + Math.cos(this._otsYaw) * 3.5);
         }
         this.renderer.render(this.scene, this.camera);
     },

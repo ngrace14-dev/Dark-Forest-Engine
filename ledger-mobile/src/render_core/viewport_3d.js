@@ -59,32 +59,66 @@ export function createContactShadowFactory(THREE) {
 }
 
 export const CameraRig3D = {
-    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, dt = 0.016, lerpRate = 0, minY = 0 } = {}) {
+    _normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+    },
+    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, dt = 0.016, lerpRate = 0, yawLerpRate = 0, lookLerpRate = 0, minY = 0 } = {}) {
         if (!camera) return;
+        let effHeading = heading;
+        const st = camera.userData || (camera.userData = {});
+        if (yawLerpRate > 0 && mode !== 'ISO') {
+            if (typeof st._rigYaw !== 'number' || st._rigMode !== mode) {
+                st._rigYaw = heading;
+            } else {
+                const diff = this._normalizeAngle(heading - st._rigYaw);
+                const ya = 1 - Math.exp(-yawLerpRate * Math.max(0.001, dt));
+                st._rigYaw = this._normalizeAngle(st._rigYaw + diff * ya);
+            }
+            effHeading = st._rigYaw;
+        } else {
+            st._rigYaw = heading;
+        }
+
         let desiredFov = 25, px = targetX + 22, py = 24, pz = targetZ + 22, lx = targetX, ly = targetY + 0.7, lz = targetZ;
         if (mode === 'ISO') {
             desiredFov = 25;
             px = targetX + 22 * zoom; py = targetY + 24 * zoom; pz = targetZ + 22 * zoom;
         } else if (mode === 'OTS') {
             desiredFov = 60;
-            px = targetX - Math.sin(heading) * 4.2 * zoom; py = targetY + 2.1; pz = targetZ - Math.cos(heading) * 4.2 * zoom;
-            lx = targetX + Math.sin(heading) * 3.5; ly = targetY + 1.0; lz = targetZ + Math.cos(heading) * 3.5;
+            px = targetX - Math.sin(effHeading) * 4.2 * zoom; py = targetY + 2.1; pz = targetZ - Math.cos(effHeading) * 4.2 * zoom;
+            lx = targetX + Math.sin(effHeading) * 3.5; ly = targetY + 1.0; lz = targetZ + Math.cos(effHeading) * 3.5;
         } else if (mode === 'CHASE') {
             desiredFov = 52;
-            const yaw = heading + yawOffset;
+            const yaw = effHeading + yawOffset;
             px = targetX - Math.sin(yaw) * 14 * zoom; py = Math.max(minY, targetY + 7.2 * zoom); pz = targetZ - Math.cos(yaw) * 14 * zoom;
-            lx = targetX + Math.sin(heading) * 6; ly = targetY + 2.1; lz = targetZ + Math.cos(heading) * 6;
+            lx = targetX + Math.sin(effHeading) * 6; ly = targetY + 2.1; lz = targetZ + Math.cos(effHeading) * 6;
         }
         if (camera.fov !== desiredFov) { camera.fov = desiredFov; camera.updateProjectionMatrix(); }
-        if (lerpRate > 0 && camera.position) {
-            const a = Math.min(1, dt * lerpRate);
+
+        const modeChanged = st._rigMode !== undefined && st._rigMode !== mode;
+        const jumpDist = camera.position ? Math.hypot(px - camera.position.x, pz - camera.position.z) : 0;
+        if (lerpRate > 0 && camera.position && !modeChanged && jumpDist < 45) {
+            const a = 1 - Math.exp(-lerpRate * Math.max(0.001, dt));
             camera.position.x += (px - camera.position.x) * a;
             camera.position.y += (py - camera.position.y) * a;
             camera.position.z += (pz - camera.position.z) * a;
         } else {
             camera.position.set(px, py, pz);
         }
-        camera.lookAt(lx, ly, lz);
+
+        const effLookRate = lookLerpRate > 0 ? lookLerpRate : (lerpRate > 0 ? lerpRate * 1.35 : 0);
+        if (effLookRate > 0 && !modeChanged && jumpDist < 45 && typeof st._lookX === 'number') {
+            const la = 1 - Math.exp(-effLookRate * Math.max(0.001, dt));
+            st._lookX += (lx - st._lookX) * la;
+            st._lookY += (ly - st._lookY) * la;
+            st._lookZ += (lz - st._lookZ) * la;
+        } else {
+            st._lookX = lx; st._lookY = ly; st._lookZ = lz;
+        }
+        st._rigMode = mode;
+        camera.lookAt(st._lookX, st._lookY, st._lookZ);
     }
 };
 

@@ -227,7 +227,13 @@ function stepSimulation(dt) {
             const mobMult = (typeof World3D !== 'undefined' && World3D.playerKinematics?.getMobility) ? World3D.playerKinematics.getMobility().speedMult : 1.0;
             const sprint = GameState._sprinting ? 1.75 : 1.0;
             const spd = 9.5 * sprint * mobMult; // Proportionally scaled to doorway-height actors + Kenshi limb mobility
-            GameState.heading = Math.atan2(ix, iz);
+            const targetHeading = Math.atan2(ix, iz);
+            let hDiff = targetHeading - GameState.heading;
+            while (hDiff > Math.PI) hDiff -= Math.PI * 2;
+            while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+            GameState.heading += hDiff * (1 - Math.exp(-12.0 * Math.max(0.001, dt)));
+            while (GameState.heading > Math.PI) GameState.heading -= Math.PI * 2;
+            while (GameState.heading < -Math.PI) GameState.heading += Math.PI * 2;
             GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
             GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
             SkillEngine.evolveInField('SURVIVAL', 0.08 * dt);

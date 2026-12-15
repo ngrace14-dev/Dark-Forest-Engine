@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 01f36ed9db9a240e
+STATE_SIGNATURE: a463fef85c683014
 MODULES:
   - 00_three_offline_bundle.js   | L0208..L80917 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80919..L93660 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93662..L100916 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L100918..L111862 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L111864..L113384 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L113386..L113611 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L113613..L113827 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L113829..L113889 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L113891..L114274 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L114276..L114523 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L114525..L114778 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L114780..L115258 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L115260..L115607 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L115609..L115766 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L115768..L117026 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L117028..L118088 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L118090..L118494 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93662..L100950 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L100952..L111896 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L111898..L113418 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L113420..L113645 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L113647..L113861 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L113863..L113923 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L113925..L114308 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L114310..L114557 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L114559..L114812 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L114814..L115292 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L115294..L115641 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L115643..L115800 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L115802..L117069 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L117071..L118131 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L118133..L118543 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -96917,32 +96917,66 @@ function createContactShadowFactory(THREE) {
 }
 
 const CameraRig3D = {
-    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, dt = 0.016, lerpRate = 0, minY = 0 } = {}) {
+    _normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+    },
+    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, dt = 0.016, lerpRate = 0, yawLerpRate = 0, lookLerpRate = 0, minY = 0 } = {}) {
         if (!camera) return;
+        let effHeading = heading;
+        const st = camera.userData || (camera.userData = {});
+        if (yawLerpRate > 0 && mode !== 'ISO') {
+            if (typeof st._rigYaw !== 'number' || st._rigMode !== mode) {
+                st._rigYaw = heading;
+            } else {
+                const diff = this._normalizeAngle(heading - st._rigYaw);
+                const ya = 1 - Math.exp(-yawLerpRate * Math.max(0.001, dt));
+                st._rigYaw = this._normalizeAngle(st._rigYaw + diff * ya);
+            }
+            effHeading = st._rigYaw;
+        } else {
+            st._rigYaw = heading;
+        }
+
         let desiredFov = 25, px = targetX + 22, py = 24, pz = targetZ + 22, lx = targetX, ly = targetY + 0.7, lz = targetZ;
         if (mode === 'ISO') {
             desiredFov = 25;
             px = targetX + 22 * zoom; py = targetY + 24 * zoom; pz = targetZ + 22 * zoom;
         } else if (mode === 'OTS') {
             desiredFov = 60;
-            px = targetX - Math.sin(heading) * 4.2 * zoom; py = targetY + 2.1; pz = targetZ - Math.cos(heading) * 4.2 * zoom;
-            lx = targetX + Math.sin(heading) * 3.5; ly = targetY + 1.0; lz = targetZ + Math.cos(heading) * 3.5;
+            px = targetX - Math.sin(effHeading) * 4.2 * zoom; py = targetY + 2.1; pz = targetZ - Math.cos(effHeading) * 4.2 * zoom;
+            lx = targetX + Math.sin(effHeading) * 3.5; ly = targetY + 1.0; lz = targetZ + Math.cos(effHeading) * 3.5;
         } else if (mode === 'CHASE') {
             desiredFov = 52;
-            const yaw = heading + yawOffset;
+            const yaw = effHeading + yawOffset;
             px = targetX - Math.sin(yaw) * 14 * zoom; py = Math.max(minY, targetY + 7.2 * zoom); pz = targetZ - Math.cos(yaw) * 14 * zoom;
-            lx = targetX + Math.sin(heading) * 6; ly = targetY + 2.1; lz = targetZ + Math.cos(heading) * 6;
+            lx = targetX + Math.sin(effHeading) * 6; ly = targetY + 2.1; lz = targetZ + Math.cos(effHeading) * 6;
         }
         if (camera.fov !== desiredFov) { camera.fov = desiredFov; camera.updateProjectionMatrix(); }
-        if (lerpRate > 0 && camera.position) {
-            const a = Math.min(1, dt * lerpRate);
+
+        const modeChanged = st._rigMode !== undefined && st._rigMode !== mode;
+        const jumpDist = camera.position ? Math.hypot(px - camera.position.x, pz - camera.position.z) : 0;
+        if (lerpRate > 0 && camera.position && !modeChanged && jumpDist < 45) {
+            const a = 1 - Math.exp(-lerpRate * Math.max(0.001, dt));
             camera.position.x += (px - camera.position.x) * a;
             camera.position.y += (py - camera.position.y) * a;
             camera.position.z += (pz - camera.position.z) * a;
         } else {
             camera.position.set(px, py, pz);
         }
-        camera.lookAt(lx, ly, lz);
+
+        const effLookRate = lookLerpRate > 0 ? lookLerpRate : (lerpRate > 0 ? lerpRate * 1.35 : 0);
+        if (effLookRate > 0 && !modeChanged && jumpDist < 45 && typeof st._lookX === 'number') {
+            const la = 1 - Math.exp(-effLookRate * Math.max(0.001, dt));
+            st._lookX += (lx - st._lookX) * la;
+            st._lookY += (ly - st._lookY) * la;
+            st._lookZ += (lz - st._lookZ) * la;
+        } else {
+            st._lookX = lx; st._lookY = ly; st._lookZ = lz;
+        }
+        st._rigMode = mode;
+        camera.lookAt(st._lookX, st._lookY, st._lookZ);
     }
 };
 
@@ -116939,20 +116973,29 @@ const World3D = {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
                 targetX: GameState.x,
-                targetY: 0,
+                targetY: groundY,
                 targetZ: GameState.z,
-                heading: GameState.heading
+                heading: GameState.heading,
+                dt,
+                lerpRate: GameState.camMode === 'ISO' ? 10.0 : 8.5,
+                yawLerpRate: GameState.camMode === 'ISO' ? 0 : 6.0,
+                lookLerpRate: GameState.camMode === 'ISO' ? 14.0 : 12.0
             });
         } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
-            this.camera.position.set(GameState.x + 22, 24, GameState.z + 22);
-            this.camera.lookAt(GameState.x, 0.7, GameState.z);
+            this.camera.position.set(GameState.x + 22, groundY + 24, GameState.z + 22);
+            this.camera.lookAt(GameState.x, groundY + 0.7, GameState.z);
         } else {
             if (this.camera.fov !== 60) { this.camera.fov = 60; this.camera.updateProjectionMatrix(); }
-            const bx = GameState.x - Math.sin(GameState.heading) * 4.2;
-            const bz = GameState.z - Math.cos(GameState.heading) * 4.2;
-            this.camera.position.set(bx, 2.1, bz);
-            this.camera.lookAt(GameState.x + Math.sin(GameState.heading) * 3.5, 1.0, GameState.z + Math.cos(GameState.heading) * 3.5);
+            if (typeof this._otsYaw !== 'number') this._otsYaw = GameState.heading;
+            let diff = GameState.heading - this._otsYaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            this._otsYaw += diff * (1 - Math.exp(-6.0 * Math.max(0.001, dt)));
+            const bx = GameState.x - Math.sin(this._otsYaw) * 4.2;
+            const bz = GameState.z - Math.cos(this._otsYaw) * 4.2;
+            this.camera.position.lerp(new THREE.Vector3(bx, groundY + 2.1, bz), 1 - Math.exp(-8.5 * Math.max(0.001, dt)));
+            this.camera.lookAt(GameState.x + Math.sin(this._otsYaw) * 3.5, groundY + 1.0, GameState.z + Math.cos(this._otsYaw) * 3.5);
         }
         this.renderer.render(this.scene, this.camera);
     },
@@ -118316,7 +118359,13 @@ function stepSimulation(dt) {
             const mobMult = (typeof World3D !== 'undefined' && World3D.playerKinematics?.getMobility) ? World3D.playerKinematics.getMobility().speedMult : 1.0;
             const sprint = GameState._sprinting ? 1.75 : 1.0;
             const spd = 9.5 * sprint * mobMult; // Proportionally scaled to doorway-height actors + Kenshi limb mobility
-            GameState.heading = Math.atan2(ix, iz);
+            const targetHeading = Math.atan2(ix, iz);
+            let hDiff = targetHeading - GameState.heading;
+            while (hDiff > Math.PI) hDiff -= Math.PI * 2;
+            while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+            GameState.heading += hDiff * (1 - Math.exp(-12.0 * Math.max(0.001, dt)));
+            while (GameState.heading > Math.PI) GameState.heading -= Math.PI * 2;
+            while (GameState.heading < -Math.PI) GameState.heading += Math.PI * 2;
             GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
             GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
             SkillEngine.evolveInField('SURVIVAL', 0.08 * dt);
