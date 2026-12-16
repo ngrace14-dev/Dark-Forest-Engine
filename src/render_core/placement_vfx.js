@@ -411,6 +411,123 @@ export function updateWeavePortalMesh(group, portal, timeSec = 0) {
     }
 }
 
+export function createGrimoireTomeMesh(THREE, opts = {}) {
+    if (!THREE) return null;
+    const root = new THREE.Group();
+    root.userData = { isGrimoire: true, openAmt: opts.open ? 1 : 0 };
+
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.25 });
+    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.62, metalness: 0.18 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.85, emissive: 0x78350f, emissiveIntensity: 0.25 });
+    const pageMat = new THREE.MeshStandardMaterial({ color: 0xf5e9d0, roughness: 0.88, metalness: 0.02 });
+    const runeMat = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+
+    let pedestalGroup = null;
+    if (opts.withPedestal) {
+        pedestalGroup = new THREE.Group();
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.54, 0.18, 8), stoneMat);
+        plinth.position.y = 0.09;
+        const column = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.30, 0.78, 8), stoneMat);
+        column.position.y = 0.56;
+        const lectern = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.54), stoneMat);
+        lectern.position.set(0, 0.97, 0);
+        lectern.rotation.x = 0.28;
+        const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.025, 8, 24), runeMat);
+        rimRing.rotation.x = Math.PI / 2;
+        rimRing.position.y = 0.19;
+        pedestalGroup.add(plinth, column, lectern, rimRing);
+        root.add(pedestalGroup);
+    }
+
+    const scale = opts.scale ?? 1.0;
+    const bookGroup = new THREE.Group();
+    bookGroup.position.set(0, opts.withPedestal ? 1.16 : 0, 0);
+    bookGroup.rotation.x = opts.withPedestal ? 0.28 : 0;
+    bookGroup.scale.setScalar(scale);
+
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.52), leatherMat);
+    spine.position.set(-0.18, 0.025, 0);
+    const backCover = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.024, 0.52), leatherMat);
+    backCover.position.set(0.01, -0.01, 0);
+    const backTrim = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.016, 0.54), brassMat);
+    backTrim.position.set(0.01, -0.016, 0);
+
+    for (let i = -2; i <= 2; i++) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.098, 0.024), brassMat);
+        rib.position.set(-0.18, 0.025, i * 0.105);
+        bookGroup.add(rib);
+    }
+
+    const pageRight = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.048, 0.48), pageMat);
+    pageRight.position.set(0.01, 0.024, 0);
+    const runePageLine = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.34), glowMat);
+    runePageLine.rotation.x = -Math.PI / 2;
+    runePageLine.position.set(0.01, 0.050, 0);
+
+    const frontHinge = new THREE.Group();
+    frontHinge.position.set(-0.17, 0.052, 0);
+    const frontCover = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.024, 0.52), leatherMat);
+    frontCover.position.set(0.18, 0.012, 0);
+    const coverSeal = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.012, 8, 20), runeMat);
+    coverSeal.rotation.x = -Math.PI / 2;
+    coverSeal.position.set(0.19, 0.026, 0);
+    const coverGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), runeMat);
+    coverGem.position.set(0.19, 0.032, 0);
+    const pageLeft = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.034, 0.48), pageMat);
+    pageLeft.position.set(0.18, -0.014, 0);
+    frontHinge.add(frontCover, coverSeal, coverGem, pageLeft);
+
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.016, 8, 28), runeMat);
+    haloRing.rotation.x = Math.PI / 2;
+    haloRing.position.set(0, 0.34, 0);
+    const haloInner = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.24, 6), glowMat);
+    haloInner.rotation.x = -Math.PI / 2;
+    haloInner.position.set(0, 0.34, 0);
+
+    bookGroup.add(spine, backCover, backTrim, pageRight, runePageLine, frontHinge, haloRing, haloInner);
+    root.add(bookGroup);
+
+    root.userData.pedestalGroup = pedestalGroup;
+    root.userData.bookGroup = bookGroup;
+    root.userData.frontHinge = frontHinge;
+    root.userData.haloRing = haloRing;
+    root.userData.haloInner = haloInner;
+    root.userData.runePageLine = runePageLine;
+    root.userData.baseBookY = opts.withPedestal ? 1.16 : 0;
+    return root;
+}
+
+export function updateGrimoireTomeMesh(group, opts = {}, timeSec = 0) {
+    if (!group || !group.userData?.bookGroup) return;
+    const openTarget = opts.open ? 1 : 0;
+    const curOpen = group.userData.openAmt ?? 0;
+    const nextOpen = curOpen + (openTarget - curOpen) * Math.min(1, (opts.dt || 0.016) * 7.5);
+    group.userData.openAmt = nextOpen;
+
+    const { bookGroup, frontHinge, haloRing, haloInner, runePageLine, baseBookY } = group.userData;
+    const hoverAmp = opts.held ? 0.05 : 0.035;
+    bookGroup.position.y = (baseBookY ?? 0) + Math.sin(timeSec * 2.4) * hoverAmp + nextOpen * 0.08;
+    if (frontHinge) {
+        frontHinge.rotation.z = nextOpen * (Math.PI * 0.86);
+    }
+    if (runePageLine?.material) {
+        runePageLine.material.opacity = 0.12 + nextOpen * (0.48 + Math.sin(timeSec * 5.0) * 0.16);
+    }
+    if (haloRing && haloInner) {
+        const showHalo = nextOpen > 0.18 || Boolean(opts.casting);
+        haloRing.visible = showHalo;
+        haloInner.visible = showHalo;
+        if (showHalo) {
+            const s = (0.45 + nextOpen * 0.65) * (1 + Math.sin(timeSec * 3.8) * 0.06);
+            haloRing.scale.set(s, s, 1);
+            haloRing.rotation.z = timeSec * 1.4;
+            haloInner.scale.set(s, s, 1);
+            haloInner.rotation.z = -timeSec * 1.9;
+        }
+    }
+}
+
 export const PlacementVfx = {
     getPlacementSharedMaterials,
     buildKenshiStructureMesh,
@@ -418,7 +535,9 @@ export const PlacementVfx = {
     updateGhostPreview,
     createPlacementEffectsManager,
     createWeavePortalMesh,
-    updateWeavePortalMesh
+    updateWeavePortalMesh,
+    createGrimoireTomeMesh,
+    updateGrimoireTomeMesh
 };
 
 export default PlacementVfx;

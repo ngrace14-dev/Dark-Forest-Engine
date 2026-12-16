@@ -125,6 +125,9 @@ const LabUI = {
             .bindAction('KeyB', () => this.toggleClassicCinema?.())
             .bindAction('KeyV', () => { LabRig.triggerMovementJump?.(true); })
             .bindAction('KeyT', () => { LabRig.castEarthSpell?.(); })
+            .bindAction('KeyO', () => { LabRig.toggleGrimoireOpen?.(); })
+            .bindAction('Digit1', () => { LabRig.spawnWeavePortalInLab?.('BLUE_TAVERN'); })
+            .bindAction('Digit2', () => { LabRig.spawnWeavePortalInLab?.('PURPLE_POCKET'); })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
         if (typeof window !== 'undefined') {
@@ -197,6 +200,7 @@ const LabUI = {
         this._initEnvAndWeatherControls();
         this._initUpdate5Controls();
         this._initHuntsmanSwarmControls?.();
+        this._initWeavePortalControls?.();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
             const arch = e.target.value;
@@ -1207,6 +1211,18 @@ const LabUI = {
             syncHm();
         });
         syncHm();
+    },
+
+    _initWeavePortalControls() {
+        document.getElementById('wv-btn-blue')?.addEventListener('click', () => LabRig.spawnWeavePortalInLab?.('BLUE_TAVERN'));
+        document.getElementById('wv-btn-purple')?.addEventListener('click', () => LabRig.spawnWeavePortalInLab?.('PURPLE_POCKET'));
+        document.getElementById('wv-btn-open-book')?.addEventListener('click', () => LabRig.toggleGrimoireOpen?.());
+        document.getElementById('wv-btn-carry-book')?.addEventListener('click', () => LabRig.toggleGrimoireCarry?.());
+        document.getElementById('wv-btn-toggle-tome')?.addEventListener('click', () => LabRig.toggleHasAncientTome?.());
+        document.getElementById('wv-btn-clear')?.addEventListener('click', () => LabRig.clearWeavePortalsInLab?.());
+        document.getElementById('wv-btn-deposit')?.addEventListener('click', () => LabRig.depositLabPocketItem?.());
+        document.getElementById('wv-btn-withdraw')?.addEventListener('click', () => LabRig.withdrawLabPocketItem?.());
+        LabRig.syncWeaveHud?.();
     },
 
     boot() {

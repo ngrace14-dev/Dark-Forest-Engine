@@ -1434,5 +1434,130 @@ const LabRig = {
             tf.onionHist.push(snap); if (tf.onionHist.length > 8) tf.onionHist.shift();
             tf.onionPos.set(tf.onionHist[0]); tf.onionGeo.attributes.position.needsUpdate = true;
         }
+    },
+
+    spawnWeavePortalInLab(type = 'PURPLE_POCKET') {
+        if (typeof WeaveEngine === 'undefined' || typeof PlacementVfx === 'undefined' || !LabScene.weaveState) return null;
+        const p = this.ctrl?.state?.pos || { x: 0, z: 0 };
+        const yaw = this.ctrl?.state?.yaw || 0;
+        const px = p.x + Math.sin(yaw) * 3.8;
+        const pz = p.z + Math.cos(yaw) * 3.8;
+        const py = LabScene.sampleTerrainHeight(px, pz);
+        const res = WeaveEngine.spawnPlayerPortal(
+            LabScene.weaveState, [],
+            { tavernUnlocked: LabScene.weaveState.tavernUnlocked, hasAncientTome: LabScene.weaveState.hasAncientTome },
+            { x: px, y: py, z: pz },
+            { type, yaw: yaw + Math.PI, hasAncientTome: LabScene.weaveState.hasAncientTome }
+        );
+        if (!res?.ok || !res.portal) {
+            this.u5ShowCallout?.(res?.reason || 'Cannot summon portal.', 'rgba(153,27,27,0.94)');
+            return res;
+        }
+        if (PlacementVfx.createWeavePortalMesh && LabScene.scene) {
+            const mesh = PlacementVfx.createWeavePortalMesh(THREE, res.portal);
+            mesh.position.set(px, py, pz);
+            mesh.rotation.y = res.portal.yaw || 0;
+            LabScene.scene.add(mesh);
+            LabScene.weavePortalMeshes?.set(res.portal.id, mesh);
+        }
+        if (type === 'PURPLE_POCKET' && LabScene.grimoireState) {
+            LabScene.grimoireState.open = true;
+            LabScene.grimoireState.castTimer = 2.4;
+        }
+        this.u5PlayTone?.(type === 'PURPLE_POCKET' ? 'levelUpChime' : 'xpWhoosh');
+        this.u5ShowCallout?.(type === 'PURPLE_POCKET' ? '🟣 POCKET DIMENSION OPENED!' : '🌀 WEAVE TAVERN PORTAL!', type === 'PURPLE_POCKET' ? 'rgba(88,28,135,0.94)' : 'rgba(12,74,110,0.94)');
+        this.syncWeaveHud?.();
+        return res;
+    },
+
+    clearWeavePortalsInLab() {
+        if (!LabScene.weaveState) return;
+        if (LabScene.weavePortalMeshes) {
+            for (const mesh of LabScene.weavePortalMeshes.values()) LabScene.scene?.remove(mesh);
+            LabScene.weavePortalMeshes.clear();
+        }
+        LabScene.weaveState.playerPortals = [];
+        if (LabScene.grimoireBeamLine) LabScene.grimoireBeamLine.visible = false;
+        this.syncWeaveHud?.();
+    },
+
+    toggleGrimoireOpen() {
+        if (!LabScene.grimoireState) return false;
+        LabScene.grimoireState.open = !LabScene.grimoireState.open;
+        if (LabScene.grimoireState.open) {
+            LabScene.grimoireState.castTimer = 1.6;
+            this.u5PlayTone?.('xpWhoosh');
+        }
+        this.syncWeaveHud?.();
+        return LabScene.grimoireState.open;
+    },
+
+    toggleGrimoireCarry() {
+        if (!LabScene.grimoireState) return false;
+        LabScene.grimoireState.heldByPlayer = !LabScene.grimoireState.heldByPlayer;
+        this.syncWeaveHud?.();
+        return LabScene.grimoireState.heldByPlayer;
+    },
+
+    toggleHasAncientTome() {
+        if (!LabScene.weaveState) return false;
+        LabScene.weaveState.hasAncientTome = !LabScene.weaveState.hasAncientTome;
+        this.syncWeaveHud?.();
+        return LabScene.weaveState.hasAncientTome;
+    },
+
+    depositLabPocketItem() {
+        if (typeof WeaveEngine === 'undefined' || !LabScene.weaveState) return null;
+        let purp = LabScene.weaveState.playerPortals.find(p => p.active && p.type === 'PURPLE_POCKET');
+        if (!purp) {
+            const spawned = this.spawnWeavePortalInLab('PURPLE_POCKET');
+            purp = spawned?.portal;
+        }
+        if (!purp) return null;
+        const sampleRelics = [
+            { id: 'relic_ironbark', name: 'Ironbark Seal-Dust', category: 'MONOPOLY' },
+            { id: 'relic_siphon', name: 'Siphon-Vine Cold Resin', category: 'REAGENT' },
+            { id: 'relic_palecap', name: 'Pale Cap Extract Vial', category: 'REAGENT' },
+            { id: 'relic_basalt', name: 'Basalt Runic Tablet', category: 'LEDGER' }
+        ];
+        const pick = sampleRelics[LabScene.weaveState.nextId % sampleRelics.length];
+        const res = WeaveEngine.depositToPocketStorage(LabScene.weaveState, purp, 'player', { ...pick, qty: 1 });
+        if (res?.ok) { this.u5PlayTone?.('statTick'); this.syncWeaveHud?.(); }
+        return res;
+    },
+
+    withdrawLabPocketItem() {
+        if (typeof WeaveEngine === 'undefined' || !LabScene.weaveState) return null;
+        const purp = LabScene.weaveState.playerPortals.find(p => p.active && p.type === 'PURPLE_POCKET');
+        const first = LabScene.weaveState.pocketStorage[0];
+        if (!purp || !first) {
+            this.u5ShowCallout?.(!purp ? 'Open a Purple Portal first!' : 'Pocket Storage empty!', 'rgba(153,27,27,0.92)');
+            return null;
+        }
+        const res = WeaveEngine.withdrawFromPocketStorage(LabScene.weaveState, purp, 'party_member', first.id, 1);
+        if (res?.ok) { this.u5PlayTone?.('statTick'); this.syncWeaveHud?.(); }
+        return res;
+    },
+
+    syncWeaveHud() {
+        if (typeof document === 'undefined' || !LabScene.weaveState) return;
+        const ws = LabScene.weaveState;
+        const gs = LabScene.grimoireState || {};
+        const badge = document.getElementById('wv-status-badge');
+        const totalQty = ws.pocketStorage.reduce((acc, it) => acc + (it.qty || 1), 0);
+        if (badge) badge.textContent = `${ws.hasAncientTome ? 'Tome: ON' : 'No Tome'} · ${totalQty} Stored`;
+        const listEl = document.getElementById('wv-pocket-list');
+        if (listEl) {
+            listEl.textContent = ws.pocketStorage.length
+                ? ws.pocketStorage.map(i => `${i.name} ×${i.qty}`).join(' · ')
+                : '(Pocket dimension empty)';
+        }
+        const setB = (id, txt, on) => {
+            const el = document.getElementById(id);
+            if (el) { el.textContent = txt; el.classList?.toggle?.('active', Boolean(on)); }
+        };
+        setB('wv-btn-open-book', gs.open ? '📖 Grimoire: OPEN [O]' : '📖 Open Grimoire [O]', gs.open);
+        setB('wv-btn-carry-book', gs.heldByPlayer ? '🎒 Tome: HOVERING' : '🏛️ Tome: PEDESTAL', gs.heldByPlayer);
+        setB('wv-btn-toggle-tome', ws.hasAncientTome ? '📚 Ancient Tome: ON' : '📚 Ancient Tome: OFF', ws.hasAncientTome);
     }
 };

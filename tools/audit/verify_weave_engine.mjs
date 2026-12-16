@@ -7,12 +7,18 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import WeaveEngine, {
     WEAVE_RANDOM_DOOR_COUNT,
     WEAVE_UNLOCK_POINTS,
     PORTAL_TYPES
 } from '../../src/systems/weave_engine.js';
-import { createWeavePortalMesh, updateWeavePortalMesh } from '../../src/render_core/placement_vfx.js';
+import {
+    createWeavePortalMesh,
+    updateWeavePortalMesh,
+    createGrimoireTomeMesh,
+    updateGrimoireTomeMesh
+} from '../../src/render_core/placement_vfx.js';
 
 const mockSettlements = [
     { id: 'aethel', seat: 'Obsidian Citadel', x: 0, z: 0 },
@@ -105,6 +111,9 @@ const mockThree = {
     MeshStandardMaterial: class {},
     MeshBasicMaterial: class {},
     BoxGeometry: class {},
+    CylinderGeometry: class {},
+    PlaneGeometry: class {},
+    RingGeometry: class {},
     TorusGeometry: class {},
     CircleGeometry: class {},
     OctahedronGeometry: class {},
@@ -116,7 +125,67 @@ updateWeavePortalMesh(mBlue, bluePortal, 1.5);
 updateWeavePortalMesh(mPurp, purp, 1.5);
 assert.equal(mPurp.userData.innerOrbs.length, 3, 'Purple portal shows interior floating pocket-storage relics');
 
+const mockMeshProto = {
+    position: { set() {} }, rotation: { x: 0, z: 0, y: 0 }, scale: { set() {}, setScalar() {} }
+};
+const OrigGroup = mockThree.Group;
+mockThree.Group = class extends OrigGroup {
+    constructor() { super(); this.scale = { setScalar() {} }; this.rotation = { x: 0, y: 0, z: 0 }; }
+};
+const OrigMesh = mockThree.Mesh;
+mockThree.Mesh = class extends OrigMesh {
+    constructor() { super(); this.material = { opacity: 1 }; }
+};
+const mBook = createGrimoireTomeMesh(mockThree, { withPedestal: true, open: false });
+assert.equal(mBook.userData.isGrimoire, true, 'Grimoire tome mesh must flag isGrimoire');
+updateGrimoireTomeMesh(mBook, { open: true, casting: true, dt: 0.1 }, 1.5);
+assert.ok(mBook.userData.openAmt > 0.2, 'Grimoire front cover hinges open when activated');
+
 const betaHtml = fs.readFileSync(path.resolve('monoliths/exports/beta_monolith.html'), 'utf8');
 assert.ok(betaHtml.includes('WeaveEngine') && betaHtml.includes('WEAVE_TAVERN') && betaHtml.includes('POCKET_SCRY'), 'beta_monolith.html must contain WeaveEngine & modals');
+
+const labHtml = fs.readFileSync(path.resolve('monoliths/exports/kinematics_lab.html'), 'utf8');
+assert.ok(labHtml.includes('createGrimoireTomeMesh') && labHtml.includes('spawnWeavePortalInLab') && labHtml.includes('wv-pocket-list'), 'kinematics_lab.html must include Grimoire & Weave portals');
+
+console.log('7. Testing kinematics_lab.html Grimoire & Portal Studio runtime in Node VM...');
+const scriptMatch = labHtml.match(/<script>([\s\S]*)<\/script>/);
+assert.ok(scriptMatch, 'kinematics_lab.html must contain main script block');
+const labCtx = {
+    console, Math, Date, JSON, Set, Map, Array, Object, Number, String, Boolean, Error, Promise,
+    Float32Array, Uint8Array, Uint16Array, Uint32Array, Int32Array,
+    performance: { now: () => 1000 },
+    window: null, document: undefined, localStorage: undefined,
+    requestAnimationFrame: () => 0, cancelAnimationFrame: () => {}
+};
+labCtx.window = labCtx;
+labCtx.globalThis = labCtx;
+vm.createContext(labCtx);
+vm.runInContext(scriptMatch[1], labCtx);
+assert.equal(typeof labCtx.PlacementVfx.createGrimoireTomeMesh, 'function');
+assert.equal(typeof labCtx.PlacementVfx.updateGrimoireTomeMesh, 'function');
+assert.equal(typeof labCtx.WeaveEngine.createWeaveState, 'function');
+
+vm.runInContext(`
+    LabScene.scene = new THREE.Scene();
+    LabScene.weavePortalMeshes = new Map();
+    LabScene.grimoireState = { open: false, heldByPlayer: false, pedestalPos: { x: -6.8, z: -5.2 }, castTimer: 0 };
+    LabScene.weaveState = WeaveEngine.createWeaveState({ tavernUnlocked: true, hasAncientTome: true });
+    LabScene.grimoireMesh = PlacementVfx.createGrimoireTomeMesh(THREE, { withPedestal: true, open: false });
+    LabScene.grimoireBeamLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xc084fc }));
+    LabScene.scene.add(LabScene.grimoireMesh, LabScene.grimoireBeamLine);
+    LabRig.ctrl = { state: { pos: new THREE.Vector3(0, 0, 0), yaw: 0 } };
+    const pRes = LabRig.spawnWeavePortalInLab('PURPLE_POCKET');
+    if (!pRes?.ok) throw new Error('Expected Purple Portal spawn in Lab');
+    const bRes = LabRig.spawnWeavePortalInLab('BLUE_TAVERN');
+    if (!bRes?.ok) throw new Error('Expected Blue Portal spawn in Lab');
+    LabRig.toggleGrimoireCarry();
+    LabScene.stepAtmosphere(0.05);
+    const dep = LabRig.depositLabPocketItem();
+    if (!dep?.ok) throw new Error('Expected pocket item deposit');
+    const wd = LabRig.withdrawLabPocketItem();
+    if (!wd?.ok) throw new Error('Expected pocket item withdraw');
+    LabRig.clearWeavePortalsInLab();
+    if (LabScene.weaveState.playerPortals.length !== 0) throw new Error('Expected cleared portals');
+`, labCtx);
 
 console.log('ALL WEAVE ENGINE & PURPLE SCRY PORTAL AUDITS PASSED!');

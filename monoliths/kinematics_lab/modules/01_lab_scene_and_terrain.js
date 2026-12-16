@@ -405,6 +405,40 @@ const LabScene = {
                 radius: 5.8
             });
         }
+        this.weavePortalMeshes = new Map();
+        this.grimoireState = { open: false, heldByPlayer: false, pedestalPos: { x: -6.8, z: -5.2 }, castTimer: 0 };
+        if (typeof WeaveEngine !== 'undefined') {
+            this.weaveState = WeaveEngine.createWeaveState({ tavernUnlocked: true, hasAncientTome: true });
+        }
+        if (typeof PlacementVfx !== 'undefined' && PlacementVfx.createGrimoireTomeMesh) {
+            const gx = this.grimoireState.pedestalPos.x, gz = this.grimoireState.pedestalPos.z;
+            const gy = this.sampleTerrainHeight(gx, gz);
+            this.grimoireMesh = PlacementVfx.createGrimoireTomeMesh(THREE, { withPedestal: true, open: false, scale: 1.05 });
+            if (this.grimoireMesh) {
+                this.grimoireMesh.position.set(gx, gy, gz);
+                this.grimoireMesh.rotation.y = Math.atan2(-gx, -gz);
+                this.scene.add(this.grimoireMesh);
+            }
+            const beamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+            this.grimoireBeamLine = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.72 }));
+            this.grimoireBeamLine.visible = false;
+            this.scene.add(this.grimoireBeamLine);
+            if (this.weaveState && PlacementVfx.createWeavePortalMesh) {
+                const px = -9.4, pz = -4.2, py = this.sampleTerrainHeight(px, pz);
+                const seedPortal = WeaveEngine.spawnPlayerPortal(
+                    this.weaveState, [], { tavernUnlocked: true, hasAncientTome: true },
+                    { x: px, y: py, z: pz },
+                    { type: 'PURPLE_POCKET', yaw: Math.atan2(-px, -pz), hasAncientTome: true }
+                );
+                if (seedPortal?.ok && seedPortal.portal) {
+                    const pm = PlacementVfx.createWeavePortalMesh(THREE, seedPortal.portal);
+                    pm.position.set(px, py, pz);
+                    pm.rotation.y = seedPortal.portal.yaw || 0;
+                    this.scene.add(pm);
+                    this.weavePortalMeshes.set(seedPortal.portal.id, pm);
+                }
+            }
+        }
     },
 
     stepAtmosphere(dt) {
@@ -500,6 +534,62 @@ const LabScene = {
                     elapsed: nowSec,
                     valid: chk.valid
                 });
+            }
+        }
+        if (this.grimoireState && this.grimoireMesh && typeof PlacementVfx !== 'undefined') {
+            const gs = this.grimoireState;
+            if (gs.castTimer > 0) gs.castTimer = Math.max(0, gs.castTimer - dt);
+            const pState = typeof LabRig !== 'undefined' ? LabRig.ctrl?.state : null;
+            const pedX = gs.pedestalPos.x, pedZ = gs.pedestalPos.z;
+            const pedY = this.sampleTerrainHeight(pedX, pedZ);
+            if (gs.heldByPlayer && pState) {
+                const pYaw = pState.yaw || 0;
+                const rX = Math.cos(pYaw), rZ = -Math.sin(pYaw), fX = Math.sin(pYaw), fZ = Math.cos(pYaw);
+                const bx = pState.pos.x + rX * 0.72 + fX * 0.42;
+                const bz = pState.pos.z + rZ * 0.72 + fZ * 0.42;
+                const by = this.sampleTerrainHeight(bx, bz) + 0.25;
+                if (this.grimoireMesh.userData.pedestalGroup) this.grimoireMesh.userData.pedestalGroup.visible = false;
+                this.grimoireMesh.position.set(bx, by, bz);
+                this.grimoireMesh.rotation.y = pYaw + 0.35;
+            } else {
+                if (this.grimoireMesh.userData.pedestalGroup) this.grimoireMesh.userData.pedestalGroup.visible = true;
+                this.grimoireMesh.position.set(pedX, pedY, pedZ);
+                this.grimoireMesh.rotation.y = Math.atan2(-pedX, -pedZ);
+            }
+            const distToBook = pState ? Math.hypot(pState.pos.x - this.grimoireMesh.position.x, pState.pos.z - this.grimoireMesh.position.z) : 99;
+            const hasActivePurple = Boolean(this.weaveState?.playerPortals?.some(p => p.active && p.type === 'PURPLE_POCKET'));
+            const shouldOpen = Boolean(gs.open || gs.castTimer > 0 || (distToBook < 2.6 && (this.weaveState?.hasAncientTome !== false)) || (gs.heldByPlayer && hasActivePurple));
+            PlacementVfx.updateGrimoireTomeMesh?.(this.grimoireMesh, {
+                open: shouldOpen,
+                held: gs.heldByPlayer,
+                casting: gs.castTimer > 0,
+                dt
+            }, nowSec);
+
+            let nearestPurple = null, bestD = 999;
+            if (this.weaveState && this.weavePortalMeshes) {
+                for (const p of this.weaveState.playerPortals) {
+                    const m = this.weavePortalMeshes.get(p.id);
+                    if (m) PlacementVfx.updateWeavePortalMesh?.(m, p, nowSec);
+                    if (p.active && p.type === 'PURPLE_POCKET') {
+                        const d = Math.hypot(p.x - this.grimoireMesh.position.x, p.z - this.grimoireMesh.position.z);
+                        if (d < bestD) { bestD = d; nearestPurple = p; }
+                    }
+                }
+            }
+            if (this.grimoireBeamLine) {
+                const showBeam = Boolean(nearestPurple && shouldOpen && bestD < 14);
+                this.grimoireBeamLine.visible = showBeam;
+                if (showBeam) {
+                    const bookOrigin = new THREE.Vector3(
+                        this.grimoireMesh.position.x,
+                        this.grimoireMesh.position.y + (gs.heldByPlayer ? 0.36 : 1.48),
+                        this.grimoireMesh.position.z
+                    );
+                    const portalTarget = new THREE.Vector3(nearestPurple.x, (nearestPurple.y || 0) + 1.85, nearestPurple.z);
+                    this.grimoireBeamLine.geometry.setFromPoints([bookOrigin, portalTarget]);
+                    this.grimoireBeamLine.material.opacity = 0.42 + Math.sin(nowSec * 6.0) * 0.25;
+                }
             }
         }
     }

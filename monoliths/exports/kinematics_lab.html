@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 40fe993467a757f8
+STATE_SIGNATURE: 76a2b4c2f3cf605a
 MODULES:
-  - 00_three_offline_bundle.js   | L0687..L81396 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81398..L93062 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L93064..L96471 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L96473..L96979 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L96981..L98419 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L98421..L99661 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0702..L81411 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81413..L93196 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L93198..L96605 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L96607..L97203 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L97205..L98768 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L98770..L100026 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -633,6 +633,21 @@ MODULES:
       <button class="btn active cg-wstep" data-ws="splash">Splash: ON</button>
       <button class="btn active cg-wstep" data-ws="goUnder">Underwater: ON</button>
     </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#c084fc;">The Weave: Portals &amp; Grimoire</span>
+      <span id="wv-status-badge" style="font-size:10px;color:#e9d5ff;font-family:monospace;">Tome: ON · 3 Stored</span>
+    </div>
+    <div class="grid2" style="margin-top:5px;">
+      <button id="wv-btn-blue" class="btn cyan">🌀 Blue Portal [1]</button>
+      <button id="wv-btn-purple" class="btn violet">🟣 Pocket Portal [2]</button>
+      <button id="wv-btn-open-book" class="btn violet">📖 Open Grimoire [O]</button>
+      <button id="wv-btn-carry-book" class="btn">🏛️ Tome: PEDESTAL</button>
+      <button id="wv-btn-toggle-tome" class="btn active">📚 Ancient Tome: ON</button>
+      <button id="wv-btn-clear" class="btn rose">✖ Clear Portals</button>
+      <button id="wv-btn-deposit" class="btn emerald">+ Deposit Relic</button>
+      <button id="wv-btn-withdraw" class="btn amber">- Withdraw</button>
+    </div>
+    <div id="wv-pocket-list" style="margin-top:5px;padding:6px 8px;border-radius:8px;background:#0f172a;border:1px solid rgba(168,85,247,0.35);font-size:10px;color:#e9d5ff;">Pre-Fuel Matrix Flask ×1 · Chancery Split-Tally Stock ×2</div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
       <button class="btn rose limb-btn" data-limb="L_ARM">Sever L-Arm</button>
@@ -661,7 +676,7 @@ MODULES:
     </div>
     <button id="btn-reset-cam" class="btn" style="width:100%;margin-top:10px;">Reset Orbit Camera</button>
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e293b;font-size:10px;color:#94a3b8;line-height:1.45;">
-      <strong style="color:#cbd5e1;">Controls:</strong> WASD / Arrows (camera-relative) · Shift to run · C to crouch · I for Injured Gait · E / Q for Side Dodge · R (or S+E) for Backstep · F (or sprint into wall) for Wall Run &amp; Climb · Space for Battō Draw / Combo · H to hide/show menus · Drag viewport to orbit.
+      <strong style="color:#cbd5e1;">Controls:</strong> WASD / Arrows (camera-relative) · Shift to run · C to crouch · I for Injured Gait · E / Q for Side Dodge · R (or S+E) for Backstep · F (or sprint into wall) for Wall Run &amp; Climb · 1 / 2 for Blue/Purple Portals · O for Grimoire · Space for Battō Draw / Combo · H to hide/show menus · Drag viewport to orbit.
     </div>
   </div>
 
@@ -87543,6 +87558,123 @@ function updateWeavePortalMesh(group, portal, timeSec = 0) {
     }
 }
 
+function createGrimoireTomeMesh(THREE, opts = {}) {
+    if (!THREE) return null;
+    const root = new THREE.Group();
+    root.userData = { isGrimoire: true, openAmt: opts.open ? 1 : 0 };
+
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.25 });
+    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.62, metalness: 0.18 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.85, emissive: 0x78350f, emissiveIntensity: 0.25 });
+    const pageMat = new THREE.MeshStandardMaterial({ color: 0xf5e9d0, roughness: 0.88, metalness: 0.02 });
+    const runeMat = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+
+    let pedestalGroup = null;
+    if (opts.withPedestal) {
+        pedestalGroup = new THREE.Group();
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.54, 0.18, 8), stoneMat);
+        plinth.position.y = 0.09;
+        const column = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.30, 0.78, 8), stoneMat);
+        column.position.y = 0.56;
+        const lectern = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.54), stoneMat);
+        lectern.position.set(0, 0.97, 0);
+        lectern.rotation.x = 0.28;
+        const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.025, 8, 24), runeMat);
+        rimRing.rotation.x = Math.PI / 2;
+        rimRing.position.y = 0.19;
+        pedestalGroup.add(plinth, column, lectern, rimRing);
+        root.add(pedestalGroup);
+    }
+
+    const scale = opts.scale ?? 1.0;
+    const bookGroup = new THREE.Group();
+    bookGroup.position.set(0, opts.withPedestal ? 1.16 : 0, 0);
+    bookGroup.rotation.x = opts.withPedestal ? 0.28 : 0;
+    bookGroup.scale.setScalar(scale);
+
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.52), leatherMat);
+    spine.position.set(-0.18, 0.025, 0);
+    const backCover = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.024, 0.52), leatherMat);
+    backCover.position.set(0.01, -0.01, 0);
+    const backTrim = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.016, 0.54), brassMat);
+    backTrim.position.set(0.01, -0.016, 0);
+
+    for (let i = -2; i <= 2; i++) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.098, 0.024), brassMat);
+        rib.position.set(-0.18, 0.025, i * 0.105);
+        bookGroup.add(rib);
+    }
+
+    const pageRight = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.048, 0.48), pageMat);
+    pageRight.position.set(0.01, 0.024, 0);
+    const runePageLine = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.34), glowMat);
+    runePageLine.rotation.x = -Math.PI / 2;
+    runePageLine.position.set(0.01, 0.050, 0);
+
+    const frontHinge = new THREE.Group();
+    frontHinge.position.set(-0.17, 0.052, 0);
+    const frontCover = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.024, 0.52), leatherMat);
+    frontCover.position.set(0.18, 0.012, 0);
+    const coverSeal = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.012, 8, 20), runeMat);
+    coverSeal.rotation.x = -Math.PI / 2;
+    coverSeal.position.set(0.19, 0.026, 0);
+    const coverGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), runeMat);
+    coverGem.position.set(0.19, 0.032, 0);
+    const pageLeft = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.034, 0.48), pageMat);
+    pageLeft.position.set(0.18, -0.014, 0);
+    frontHinge.add(frontCover, coverSeal, coverGem, pageLeft);
+
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.016, 8, 28), runeMat);
+    haloRing.rotation.x = Math.PI / 2;
+    haloRing.position.set(0, 0.34, 0);
+    const haloInner = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.24, 6), glowMat);
+    haloInner.rotation.x = -Math.PI / 2;
+    haloInner.position.set(0, 0.34, 0);
+
+    bookGroup.add(spine, backCover, backTrim, pageRight, runePageLine, frontHinge, haloRing, haloInner);
+    root.add(bookGroup);
+
+    root.userData.pedestalGroup = pedestalGroup;
+    root.userData.bookGroup = bookGroup;
+    root.userData.frontHinge = frontHinge;
+    root.userData.haloRing = haloRing;
+    root.userData.haloInner = haloInner;
+    root.userData.runePageLine = runePageLine;
+    root.userData.baseBookY = opts.withPedestal ? 1.16 : 0;
+    return root;
+}
+
+function updateGrimoireTomeMesh(group, opts = {}, timeSec = 0) {
+    if (!group || !group.userData?.bookGroup) return;
+    const openTarget = opts.open ? 1 : 0;
+    const curOpen = group.userData.openAmt ?? 0;
+    const nextOpen = curOpen + (openTarget - curOpen) * Math.min(1, (opts.dt || 0.016) * 7.5);
+    group.userData.openAmt = nextOpen;
+
+    const { bookGroup, frontHinge, haloRing, haloInner, runePageLine, baseBookY } = group.userData;
+    const hoverAmp = opts.held ? 0.05 : 0.035;
+    bookGroup.position.y = (baseBookY ?? 0) + Math.sin(timeSec * 2.4) * hoverAmp + nextOpen * 0.08;
+    if (frontHinge) {
+        frontHinge.rotation.z = nextOpen * (Math.PI * 0.86);
+    }
+    if (runePageLine?.material) {
+        runePageLine.material.opacity = 0.12 + nextOpen * (0.48 + Math.sin(timeSec * 5.0) * 0.16);
+    }
+    if (haloRing && haloInner) {
+        const showHalo = nextOpen > 0.18 || Boolean(opts.casting);
+        haloRing.visible = showHalo;
+        haloInner.visible = showHalo;
+        if (showHalo) {
+            const s = (0.45 + nextOpen * 0.65) * (1 + Math.sin(timeSec * 3.8) * 0.06);
+            haloRing.scale.set(s, s, 1);
+            haloRing.rotation.z = timeSec * 1.4;
+            haloInner.scale.set(s, s, 1);
+            haloInner.rotation.z = -timeSec * 1.9;
+        }
+    }
+}
+
 const PlacementVfx = {
     getPlacementSharedMaterials,
     buildKenshiStructureMesh,
@@ -87550,7 +87682,9 @@ const PlacementVfx = {
     updateGhostPreview,
     createPlacementEffectsManager,
     createWeavePortalMesh,
-    updateWeavePortalMesh
+    updateWeavePortalMesh,
+    createGrimoireTomeMesh,
+    updateGrimoireTomeMesh
 };
 // -- campground_vfx.js --
 // ============================================================================
@@ -93028,7 +93162,7 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -93048,7 +93182,7 @@ const { CombatVfxEngine, SWIPE_PALETTE_DEFS } = DarkForestRenderCore;
 const { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } = DarkForestRenderCore;
 const { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } = DarkForestRenderCore;
 const { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } = DarkForestRenderCore;
-const { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager } = DarkForestRenderCore;
+const { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh } = DarkForestRenderCore;
 const { CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem } = DarkForestRenderCore;
 const { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
@@ -96877,6 +97011,40 @@ const LabScene = {
                 radius: 5.8
             });
         }
+        this.weavePortalMeshes = new Map();
+        this.grimoireState = { open: false, heldByPlayer: false, pedestalPos: { x: -6.8, z: -5.2 }, castTimer: 0 };
+        if (typeof WeaveEngine !== 'undefined') {
+            this.weaveState = WeaveEngine.createWeaveState({ tavernUnlocked: true, hasAncientTome: true });
+        }
+        if (typeof PlacementVfx !== 'undefined' && PlacementVfx.createGrimoireTomeMesh) {
+            const gx = this.grimoireState.pedestalPos.x, gz = this.grimoireState.pedestalPos.z;
+            const gy = this.sampleTerrainHeight(gx, gz);
+            this.grimoireMesh = PlacementVfx.createGrimoireTomeMesh(THREE, { withPedestal: true, open: false, scale: 1.05 });
+            if (this.grimoireMesh) {
+                this.grimoireMesh.position.set(gx, gy, gz);
+                this.grimoireMesh.rotation.y = Math.atan2(-gx, -gz);
+                this.scene.add(this.grimoireMesh);
+            }
+            const beamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+            this.grimoireBeamLine = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.72 }));
+            this.grimoireBeamLine.visible = false;
+            this.scene.add(this.grimoireBeamLine);
+            if (this.weaveState && PlacementVfx.createWeavePortalMesh) {
+                const px = -9.4, pz = -4.2, py = this.sampleTerrainHeight(px, pz);
+                const seedPortal = WeaveEngine.spawnPlayerPortal(
+                    this.weaveState, [], { tavernUnlocked: true, hasAncientTome: true },
+                    { x: px, y: py, z: pz },
+                    { type: 'PURPLE_POCKET', yaw: Math.atan2(-px, -pz), hasAncientTome: true }
+                );
+                if (seedPortal?.ok && seedPortal.portal) {
+                    const pm = PlacementVfx.createWeavePortalMesh(THREE, seedPortal.portal);
+                    pm.position.set(px, py, pz);
+                    pm.rotation.y = seedPortal.portal.yaw || 0;
+                    this.scene.add(pm);
+                    this.weavePortalMeshes.set(seedPortal.portal.id, pm);
+                }
+            }
+        }
     },
 
     stepAtmosphere(dt) {
@@ -96972,6 +97140,62 @@ const LabScene = {
                     elapsed: nowSec,
                     valid: chk.valid
                 });
+            }
+        }
+        if (this.grimoireState && this.grimoireMesh && typeof PlacementVfx !== 'undefined') {
+            const gs = this.grimoireState;
+            if (gs.castTimer > 0) gs.castTimer = Math.max(0, gs.castTimer - dt);
+            const pState = typeof LabRig !== 'undefined' ? LabRig.ctrl?.state : null;
+            const pedX = gs.pedestalPos.x, pedZ = gs.pedestalPos.z;
+            const pedY = this.sampleTerrainHeight(pedX, pedZ);
+            if (gs.heldByPlayer && pState) {
+                const pYaw = pState.yaw || 0;
+                const rX = Math.cos(pYaw), rZ = -Math.sin(pYaw), fX = Math.sin(pYaw), fZ = Math.cos(pYaw);
+                const bx = pState.pos.x + rX * 0.72 + fX * 0.42;
+                const bz = pState.pos.z + rZ * 0.72 + fZ * 0.42;
+                const by = this.sampleTerrainHeight(bx, bz) + 0.25;
+                if (this.grimoireMesh.userData.pedestalGroup) this.grimoireMesh.userData.pedestalGroup.visible = false;
+                this.grimoireMesh.position.set(bx, by, bz);
+                this.grimoireMesh.rotation.y = pYaw + 0.35;
+            } else {
+                if (this.grimoireMesh.userData.pedestalGroup) this.grimoireMesh.userData.pedestalGroup.visible = true;
+                this.grimoireMesh.position.set(pedX, pedY, pedZ);
+                this.grimoireMesh.rotation.y = Math.atan2(-pedX, -pedZ);
+            }
+            const distToBook = pState ? Math.hypot(pState.pos.x - this.grimoireMesh.position.x, pState.pos.z - this.grimoireMesh.position.z) : 99;
+            const hasActivePurple = Boolean(this.weaveState?.playerPortals?.some(p => p.active && p.type === 'PURPLE_POCKET'));
+            const shouldOpen = Boolean(gs.open || gs.castTimer > 0 || (distToBook < 2.6 && (this.weaveState?.hasAncientTome !== false)) || (gs.heldByPlayer && hasActivePurple));
+            PlacementVfx.updateGrimoireTomeMesh?.(this.grimoireMesh, {
+                open: shouldOpen,
+                held: gs.heldByPlayer,
+                casting: gs.castTimer > 0,
+                dt
+            }, nowSec);
+
+            let nearestPurple = null, bestD = 999;
+            if (this.weaveState && this.weavePortalMeshes) {
+                for (const p of this.weaveState.playerPortals) {
+                    const m = this.weavePortalMeshes.get(p.id);
+                    if (m) PlacementVfx.updateWeavePortalMesh?.(m, p, nowSec);
+                    if (p.active && p.type === 'PURPLE_POCKET') {
+                        const d = Math.hypot(p.x - this.grimoireMesh.position.x, p.z - this.grimoireMesh.position.z);
+                        if (d < bestD) { bestD = d; nearestPurple = p; }
+                    }
+                }
+            }
+            if (this.grimoireBeamLine) {
+                const showBeam = Boolean(nearestPurple && shouldOpen && bestD < 14);
+                this.grimoireBeamLine.visible = showBeam;
+                if (showBeam) {
+                    const bookOrigin = new THREE.Vector3(
+                        this.grimoireMesh.position.x,
+                        this.grimoireMesh.position.y + (gs.heldByPlayer ? 0.36 : 1.48),
+                        this.grimoireMesh.position.z
+                    );
+                    const portalTarget = new THREE.Vector3(nearestPurple.x, (nearestPurple.y || 0) + 1.85, nearestPurple.z);
+                    this.grimoireBeamLine.geometry.setFromPoints([bookOrigin, portalTarget]);
+                    this.grimoireBeamLine.material.opacity = 0.42 + Math.sin(nowSec * 6.0) * 0.25;
+                }
             }
         }
     }
@@ -98414,6 +98638,131 @@ const LabRig = {
             tf.onionHist.push(snap); if (tf.onionHist.length > 8) tf.onionHist.shift();
             tf.onionPos.set(tf.onionHist[0]); tf.onionGeo.attributes.position.needsUpdate = true;
         }
+    },
+
+    spawnWeavePortalInLab(type = 'PURPLE_POCKET') {
+        if (typeof WeaveEngine === 'undefined' || typeof PlacementVfx === 'undefined' || !LabScene.weaveState) return null;
+        const p = this.ctrl?.state?.pos || { x: 0, z: 0 };
+        const yaw = this.ctrl?.state?.yaw || 0;
+        const px = p.x + Math.sin(yaw) * 3.8;
+        const pz = p.z + Math.cos(yaw) * 3.8;
+        const py = LabScene.sampleTerrainHeight(px, pz);
+        const res = WeaveEngine.spawnPlayerPortal(
+            LabScene.weaveState, [],
+            { tavernUnlocked: LabScene.weaveState.tavernUnlocked, hasAncientTome: LabScene.weaveState.hasAncientTome },
+            { x: px, y: py, z: pz },
+            { type, yaw: yaw + Math.PI, hasAncientTome: LabScene.weaveState.hasAncientTome }
+        );
+        if (!res?.ok || !res.portal) {
+            this.u5ShowCallout?.(res?.reason || 'Cannot summon portal.', 'rgba(153,27,27,0.94)');
+            return res;
+        }
+        if (PlacementVfx.createWeavePortalMesh && LabScene.scene) {
+            const mesh = PlacementVfx.createWeavePortalMesh(THREE, res.portal);
+            mesh.position.set(px, py, pz);
+            mesh.rotation.y = res.portal.yaw || 0;
+            LabScene.scene.add(mesh);
+            LabScene.weavePortalMeshes?.set(res.portal.id, mesh);
+        }
+        if (type === 'PURPLE_POCKET' && LabScene.grimoireState) {
+            LabScene.grimoireState.open = true;
+            LabScene.grimoireState.castTimer = 2.4;
+        }
+        this.u5PlayTone?.(type === 'PURPLE_POCKET' ? 'levelUpChime' : 'xpWhoosh');
+        this.u5ShowCallout?.(type === 'PURPLE_POCKET' ? '🟣 POCKET DIMENSION OPENED!' : '🌀 WEAVE TAVERN PORTAL!', type === 'PURPLE_POCKET' ? 'rgba(88,28,135,0.94)' : 'rgba(12,74,110,0.94)');
+        this.syncWeaveHud?.();
+        return res;
+    },
+
+    clearWeavePortalsInLab() {
+        if (!LabScene.weaveState) return;
+        if (LabScene.weavePortalMeshes) {
+            for (const mesh of LabScene.weavePortalMeshes.values()) LabScene.scene?.remove(mesh);
+            LabScene.weavePortalMeshes.clear();
+        }
+        LabScene.weaveState.playerPortals = [];
+        if (LabScene.grimoireBeamLine) LabScene.grimoireBeamLine.visible = false;
+        this.syncWeaveHud?.();
+    },
+
+    toggleGrimoireOpen() {
+        if (!LabScene.grimoireState) return false;
+        LabScene.grimoireState.open = !LabScene.grimoireState.open;
+        if (LabScene.grimoireState.open) {
+            LabScene.grimoireState.castTimer = 1.6;
+            this.u5PlayTone?.('xpWhoosh');
+        }
+        this.syncWeaveHud?.();
+        return LabScene.grimoireState.open;
+    },
+
+    toggleGrimoireCarry() {
+        if (!LabScene.grimoireState) return false;
+        LabScene.grimoireState.heldByPlayer = !LabScene.grimoireState.heldByPlayer;
+        this.syncWeaveHud?.();
+        return LabScene.grimoireState.heldByPlayer;
+    },
+
+    toggleHasAncientTome() {
+        if (!LabScene.weaveState) return false;
+        LabScene.weaveState.hasAncientTome = !LabScene.weaveState.hasAncientTome;
+        this.syncWeaveHud?.();
+        return LabScene.weaveState.hasAncientTome;
+    },
+
+    depositLabPocketItem() {
+        if (typeof WeaveEngine === 'undefined' || !LabScene.weaveState) return null;
+        let purp = LabScene.weaveState.playerPortals.find(p => p.active && p.type === 'PURPLE_POCKET');
+        if (!purp) {
+            const spawned = this.spawnWeavePortalInLab('PURPLE_POCKET');
+            purp = spawned?.portal;
+        }
+        if (!purp) return null;
+        const sampleRelics = [
+            { id: 'relic_ironbark', name: 'Ironbark Seal-Dust', category: 'MONOPOLY' },
+            { id: 'relic_siphon', name: 'Siphon-Vine Cold Resin', category: 'REAGENT' },
+            { id: 'relic_palecap', name: 'Pale Cap Extract Vial', category: 'REAGENT' },
+            { id: 'relic_basalt', name: 'Basalt Runic Tablet', category: 'LEDGER' }
+        ];
+        const pick = sampleRelics[LabScene.weaveState.nextId % sampleRelics.length];
+        const res = WeaveEngine.depositToPocketStorage(LabScene.weaveState, purp, 'player', { ...pick, qty: 1 });
+        if (res?.ok) { this.u5PlayTone?.('statTick'); this.syncWeaveHud?.(); }
+        return res;
+    },
+
+    withdrawLabPocketItem() {
+        if (typeof WeaveEngine === 'undefined' || !LabScene.weaveState) return null;
+        const purp = LabScene.weaveState.playerPortals.find(p => p.active && p.type === 'PURPLE_POCKET');
+        const first = LabScene.weaveState.pocketStorage[0];
+        if (!purp || !first) {
+            this.u5ShowCallout?.(!purp ? 'Open a Purple Portal first!' : 'Pocket Storage empty!', 'rgba(153,27,27,0.92)');
+            return null;
+        }
+        const res = WeaveEngine.withdrawFromPocketStorage(LabScene.weaveState, purp, 'party_member', first.id, 1);
+        if (res?.ok) { this.u5PlayTone?.('statTick'); this.syncWeaveHud?.(); }
+        return res;
+    },
+
+    syncWeaveHud() {
+        if (typeof document === 'undefined' || !LabScene.weaveState) return;
+        const ws = LabScene.weaveState;
+        const gs = LabScene.grimoireState || {};
+        const badge = document.getElementById('wv-status-badge');
+        const totalQty = ws.pocketStorage.reduce((acc, it) => acc + (it.qty || 1), 0);
+        if (badge) badge.textContent = `${ws.hasAncientTome ? 'Tome: ON' : 'No Tome'} · ${totalQty} Stored`;
+        const listEl = document.getElementById('wv-pocket-list');
+        if (listEl) {
+            listEl.textContent = ws.pocketStorage.length
+                ? ws.pocketStorage.map(i => `${i.name} ×${i.qty}`).join(' · ')
+                : '(Pocket dimension empty)';
+        }
+        const setB = (id, txt, on) => {
+            const el = document.getElementById(id);
+            if (el) { el.textContent = txt; el.classList?.toggle?.('active', Boolean(on)); }
+        };
+        setB('wv-btn-open-book', gs.open ? '📖 Grimoire: OPEN [O]' : '📖 Open Grimoire [O]', gs.open);
+        setB('wv-btn-carry-book', gs.heldByPlayer ? '🎒 Tome: HOVERING' : '🏛️ Tome: PEDESTAL', gs.heldByPlayer);
+        setB('wv-btn-toggle-tome', ws.hasAncientTome ? '📚 Ancient Tome: ON' : '📚 Ancient Tome: OFF', ws.hasAncientTome);
     }
 };
 
@@ -98545,6 +98894,9 @@ const LabUI = {
             .bindAction('KeyB', () => this.toggleClassicCinema?.())
             .bindAction('KeyV', () => { LabRig.triggerMovementJump?.(true); })
             .bindAction('KeyT', () => { LabRig.castEarthSpell?.(); })
+            .bindAction('KeyO', () => { LabRig.toggleGrimoireOpen?.(); })
+            .bindAction('Digit1', () => { LabRig.spawnWeavePortalInLab?.('BLUE_TAVERN'); })
+            .bindAction('Digit2', () => { LabRig.spawnWeavePortalInLab?.('PURPLE_POCKET'); })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
         if (typeof window !== 'undefined') {
@@ -98617,6 +98969,7 @@ const LabUI = {
         this._initEnvAndWeatherControls();
         this._initUpdate5Controls();
         this._initHuntsmanSwarmControls?.();
+        this._initWeavePortalControls?.();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
             const arch = e.target.value;
@@ -99627,6 +99980,18 @@ const LabUI = {
             syncHm();
         });
         syncHm();
+    },
+
+    _initWeavePortalControls() {
+        document.getElementById('wv-btn-blue')?.addEventListener('click', () => LabRig.spawnWeavePortalInLab?.('BLUE_TAVERN'));
+        document.getElementById('wv-btn-purple')?.addEventListener('click', () => LabRig.spawnWeavePortalInLab?.('PURPLE_POCKET'));
+        document.getElementById('wv-btn-open-book')?.addEventListener('click', () => LabRig.toggleGrimoireOpen?.());
+        document.getElementById('wv-btn-carry-book')?.addEventListener('click', () => LabRig.toggleGrimoireCarry?.());
+        document.getElementById('wv-btn-toggle-tome')?.addEventListener('click', () => LabRig.toggleHasAncientTome?.());
+        document.getElementById('wv-btn-clear')?.addEventListener('click', () => LabRig.clearWeavePortalsInLab?.());
+        document.getElementById('wv-btn-deposit')?.addEventListener('click', () => LabRig.depositLabPocketItem?.());
+        document.getElementById('wv-btn-withdraw')?.addEventListener('click', () => LabRig.withdrawLabPocketItem?.());
+        LabRig.syncWeaveHud?.();
     },
 
     boot() {
