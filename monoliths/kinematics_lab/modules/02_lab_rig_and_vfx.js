@@ -41,11 +41,13 @@ const LabRig = {
             scene,
             sampleHeight: LabScene.sampleTerrainHeight,
             sampleNormal: LabScene.sampleTerrainNormal,
+            resolveMoveXZ: (cx, cz, nx, nz, cy) => LabScene.resolveMoveXZ(cx, cz, nx, nz, cy),
             weaponType: 'sword_1h',
             offHandType: 'scabbard',
             stance: 'athletic',
-            paletteId: 'vermilion',
-            palette: 'vermilion',
+            paletteId: 'studio',
+            palette: 'studio',
+            showGizmos: true,
             enableAutoParkour: true
         });
 
@@ -1069,55 +1071,40 @@ const LabRig = {
     mvrInput: { jumpJustPressed: false, jumpHeld: false, jumpJustReleased: false },
 
     triggerMovementJump(pressed) {
-        if (pressed && !this.mvrInput.jumpHeld) this.mvrInput.jumpJustPressed = true;
-        else if (!pressed && this.mvrInput.jumpHeld) this.mvrInput.jumpJustReleased = true;
+        if (pressed && !this.mvrInput.jumpHeld) {
+            this.mvrInput.jumpJustPressed = true;
+            this.ctrl?.triggerStudioJump?.();
+        } else if (!pressed && this.mvrInput.jumpHeld) {
+            this.mvrInput.jumpJustReleased = true;
+        }
         this.mvrInput.jumpHeld = Boolean(pressed);
     },
 
     stepMovementUpdate(dt) {
         const cfg = LabScene.mvrConfig;
         if (!cfg || !this.ctrl?.rig?.root || typeof JumpPhysicsEngine === 'undefined') return;
-        if (!this.mvrJump) this.mvrJump = JumpPhysicsEngine.createJumpState({ y: LabScene.sampleTerrainHeight(this.ctrl.state.pos.x, this.ctrl.state.pos.z), grounded: true });
         const st = this.ctrl.state;
         const floorY = LabScene.sampleTerrainHeight(st.pos.x, st.pos.z);
-        if (this.mvrJump.grounded) this.mvrJump.y = floorY;
-
-        const out = JumpPhysicsEngine.stepJumpPhysics(this.mvrJump, {
-            ...this.mvrInput,
-            floorY,
-            wallLocked: Boolean(st.parkour?.active)
-        }, dt, cfg);
+        if (!this.mvrJump) this.mvrJump = JumpPhysicsEngine.createJumpState({ y: floorY, grounded: true });
+        this.mvrJump.y = st.posY ?? floorY;
+        this.mvrJump.vy = st.vy ?? 0;
+        this.mvrJump.grounded = st.grounded !== false;
         this.mvrInput.jumpJustPressed = false;
         this.mvrInput.jumpJustReleased = false;
-
-        for (const ev of out.events) {
-            if (ev.kind === 'jump') {
-                LabScene.mvrArcPoints = [];
-                this.ctrl?.triggerJump?.();
-                this.u5PlayTone?.('clink', 1.45);
-            } else if (ev.kind === 'doubleJump') {
-                this.ctrl?.triggerJump?.();
-                this.u5PlayTone?.('parry', 1.1);
-                LabScene.u5Fx?.spawnLightRing({ x: st.pos.x, y: this.mvrJump.y + 0.08, z: st.pos.z }, 0x00f5d4, 2.3, 0.35);
-                this.u5ShowCallout?.('💨 DOUBLE JUMP!', 'rgba(13,148,136,0.92)');
-            } else if (ev.kind === 'coyoteSave') {
-                this.u5ShowCallout?.('🦊 COYOTE SAVE!', 'rgba(161,98,7,0.94)');
-            } else if (ev.kind === 'bufferedJump') {
-                this.u5ShowCallout?.('⚡ BUFFERED JUMP!', 'rgba(190,24,93,0.94)');
-            } else if (ev.kind === 'land') {
-                this.u5PlayTone?.('clink', 0.65);
-                if (cfg.landJuiceEnabled) this.shakeIntensity = Math.max(this.shakeIntensity || 0, ev.impact * 0.14 * (cfg.shakeAmount ?? 1.0));
-            }
+        if (st.justLanded) {
+            this.u5PlayTone?.('clink', 0.65);
+            if (cfg.landJuiceEnabled) this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.12 * (cfg.shakeAmount ?? 1.0));
         }
-
-        const airOffset = Math.max(0, this.mvrJump.y - floorY);
-        this.ctrl.rig.root.position.y += airOffset;
-        this.ctrl.rig.root.scale.set(this.mvrJump.scaleX, this.mvrJump.scaleY, this.mvrJump.scaleX);
+        this.ctrl.rig.root.position.y = 0;
+        this.ctrl.rig.root.scale.set(1, 1, 1);
 
         if (LabScene.mvrArcLine) {
             if (!this.mvrJump.grounded && cfg.arc) {
-                LabScene.mvrArcPoints.push({ x: st.pos.x, y: this.mvrJump.y + 0.25, z: st.pos.z, phase: out.phase });
+                const ph = st.vy > 1.15 ? 'RISING' : (st.vy > -0.85 ? 'APEX_HANG' : 'FAST_FALL');
+                LabScene.mvrArcPoints.push({ x: st.pos.x, y: this.mvrJump.y + 0.25, z: st.pos.z, phase: ph });
                 if (LabScene.mvrArcPoints.length > 72) LabScene.mvrArcPoints.shift();
+            } else if (this.mvrJump.grounded && st.jumpPhase === 'NONE') {
+                LabScene.mvrArcPoints = [];
             }
             const pts = LabScene.mvrArcPoints;
             if (cfg.arc && pts.length > 1) {
@@ -1163,7 +1150,7 @@ const LabRig = {
             );
             if (typeof document !== 'undefined') {
                 const phEl = document.getElementById('mvr-phase-badge');
-                if (phEl) phEl.textContent = out.phase.replace('_', ' ');
+                if (phEl) phEl.textContent = st.telPhase || (this.mvrJump.grounded ? 'GROUNDED' : 'AIRBORNE');
                 const ikEl = document.getElementById('mvr-ik-readout');
                 if (ikEl) ikEl.textContent = `IK (${ikOut.enabled ? 'ON' : 'OFF'}): L ${ikOut.leftSlopeDeg}° · R ${ikOut.rightSlopeDeg}° · Hip Drop ${ikOut.hipDrop.toFixed(2)}m`;
             }

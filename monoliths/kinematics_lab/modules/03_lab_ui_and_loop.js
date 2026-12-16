@@ -31,8 +31,8 @@ const LabUI = {
             const isSpear = st.weaponType === 'spear';
             const isRanged = st.weaponType === 'crossbow' || st.weaponType === 'rifle';
             const isHammer = st.weaponType === 'axe_2h' || st.weaponType === 'axe_1h' || st.weaponType === 'warhammer_2h' || st.weaponType === 'mace_1h';
-            const label = isUnarmed ? 'Juicy Strike' : (isBatto ? 'Juicy Battō Draw' : (isSpear ? 'Juicy Spear Lunge' : (isRanged ? 'Juicy Fire / Load' : (isHammer ? 'Juicy Heavy Slam' : 'Juicy Sword Slash'))));
-            this.hudCache?.setText('btn-combo', `${label} (Space)`);
+            const label = isUnarmed ? 'Unarmed Strike' : (isBatto ? 'Battō Draw' : (isSpear ? 'Spear Lunge' : (isRanged ? 'Fire / Load' : (isHammer ? 'Heavy Slam' : 'Sword Slash'))));
+            this.hudCache?.setText('btn-combo', `${label} (J)`);
             this.hudCache?.setText('pad-combo', label);
         }
         const wCfg = WEAPON_CONFIGS[st.weaponType] || WEAPON_CONFIGS.sword_2h;
@@ -55,10 +55,12 @@ const LabUI = {
         if (!tel || !this.hudCache) return;
         this.hudCache.setText('hud-gait', tel.gaitLabel);
         this.hudCache.setText('hud-speed', `${tel.speed.toFixed(2)} m/s · ${tel.pelvisPct}%`);
-        this.hudCache.setText('hud-phase', tel.phaseLabel || 'Stance');
-        this.hudCache.setText('hud-action', tel.actionLabel || 'low_carry');
+        this.hudCache.setText('hud-phase', tel.telPhase || tel.phaseLabel || 'Stance');
+        this.hudCache.setText('hud-action', tel.actionLabel || 'unarmed');
         this.hudCache.setText('hud-lean', `${tel.leanDeg}° · ${tel.hipLead >= 0 ? '+' : ''}${tel.hipLead.toFixed(2)}m`);
         this.hudCache.setText('hud-contact', `L: ${tel.lFootLabel} · R: ${tel.rFootLabel}`);
+        this.hudCache.setText('tel-slip', `${(tel.lSlipMm || 0).toFixed(1)} / ${(tel.rSlipMm || 0).toFixed(1)} mm`);
+        this.hudCache.setText('tel-gear', `${Math.round((tel.gearAngle || 0) * (180 / Math.PI))}° · ${(tel.neckPitchDeg || 0).toFixed(0)}°/${(tel.neckRollDeg || 0).toFixed(0)}°`);
     },
 
     syncCrouchRunButtons() {
@@ -113,7 +115,8 @@ const LabUI = {
             },
             onWheel: (e) => { orb.distance = kClamp(orb.distance + e.deltaY * 0.002, 1.7, 7.5); }
         })
-            .bindAction('Space', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); })
+            .bindAction('Space', () => { LabRig.triggerMovementJump?.(true); })
+            .bindAction('KeyJ', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); })
             .bindAction('KeyE', () => { ctrl?.triggerDodge(-1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyQ', () => { ctrl?.triggerDodge(1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
@@ -132,7 +135,7 @@ const LabUI = {
             .attachWindowListeners();
         if (typeof window !== 'undefined') {
             window.addEventListener('keyup', (e) => {
-                if (e.code === 'KeyV') LabRig.triggerMovementJump?.(false);
+                if (e.code === 'KeyV' || e.code === 'Space') LabRig.triggerMovementJump?.(false);
             });
         }
 
@@ -201,6 +204,7 @@ const LabUI = {
         this._initUpdate5Controls();
         this._initHuntsmanSwarmControls?.();
         this._initWeavePortalControls?.();
+        this._initLocomotionStudioControls?.();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
             const arch = e.target.value;
@@ -1225,6 +1229,143 @@ const LabUI = {
         LabRig.syncWeaveHud?.();
     },
 
+    _initLocomotionStudioControls() {
+        const ctrl = LabRig.ctrl;
+        this.joyState = { x: 0, y: 0, mag: 0, pointerId: null };
+        this.gpState = { x: 0, y: 0, sprint: false, prevA: false, prevB: false, prevX: false, prevY: false, prevLB: false };
+        this.demoState = { autoDemo: false, activeSlide: 0, simTime: 0 };
+
+        const joyBase = document.getElementById('joy-base');
+        const joyKnob = document.getElementById('joy-knob');
+        if (joyBase && joyKnob) {
+            const updJoy = (cx, cy) => {
+                const r = joyBase.getBoundingClientRect();
+                const maxR = Math.max(24, r.width * 0.40);
+                let dx = cx - (r.left + r.width * 0.5), dy = cy - (r.top + r.height * 0.5);
+                const d = Math.hypot(dx, dy);
+                if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+                joyKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+                this.joyState.x = dx / maxR; this.joyState.y = -dy / maxR; this.joyState.mag = Math.min(1, d / maxR);
+                joyBase.classList?.toggle('sprinting', this.joyState.mag > 0.84 || Boolean(ctrl?.state?.forceRun));
+            };
+            const endJoy = (e) => {
+                if (e.pointerId !== this.joyState.pointerId) return;
+                this.joyState.pointerId = null; this.joyState.x = 0; this.joyState.y = 0; this.joyState.mag = 0;
+                joyKnob.style.transform = 'translate3d(0px, 0px, 0)';
+                joyBase.classList?.remove('sprinting');
+            };
+            joyBase.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.joyState.pointerId = e.pointerId; joyBase.setPointerCapture?.(e.pointerId); updJoy(e.clientX, e.clientY); });
+            joyBase.addEventListener('pointermove', (e) => { if (e.pointerId === this.joyState.pointerId) updJoy(e.clientX, e.clientY); });
+            joyBase.addEventListener('pointerup', endJoy);
+            joyBase.addEventListener('pointercancel', endJoy);
+        }
+
+        const jumpBtn = document.getElementById('pad-jump');
+        if (jumpBtn) {
+            jumpBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); LabRig.triggerMovementJump?.(true); });
+            jumpBtn.addEventListener('pointerup', () => LabRig.triggerMovementJump?.(false));
+            jumpBtn.addEventListener('pointercancel', () => LabRig.triggerMovementJump?.(false));
+        }
+        document.getElementById('btn-jump-feel')?.addEventListener('click', () => { LabRig.triggerMovementJump?.(true); setTimeout(() => LabRig.triggerMovementJump?.(false), 60); });
+
+        const scaleModes = [1.0, 0.35, 0.15];
+        const cycleScale = () => {
+            if (!ctrl) return;
+            const cur = ctrl.state.timeScale ?? 1.0;
+            const idx = scaleModes.findIndex(v => Math.abs(v - cur) < 0.05);
+            const next = scaleModes[(idx + 1) % scaleModes.length];
+            ctrl.state.timeScale = next;
+            const txt = `${next === 1 ? '1.0' : next.toFixed(2)}x`;
+            const b1 = document.getElementById('btn-timescale'), b2 = document.getElementById('pad-timescale');
+            if (b1) { b1.textContent = txt; b1.classList?.toggle('active', next < 1.0); }
+            if (b2) { b2.textContent = txt; b2.classList?.toggle('active', next < 1.0); }
+        };
+        document.getElementById('btn-timescale')?.addEventListener('click', cycleScale);
+        document.getElementById('pad-timescale')?.addEventListener('click', cycleScale);
+        document.getElementById('btn-gizmos')?.addEventListener('click', (e) => {
+            const on = ctrl?.setGizmosVisible?.(!ctrl.state.gizmosOn);
+            e.currentTarget.textContent = on ? 'Gizmos: ON' : 'Gizmos: OFF';
+            e.currentTarget.classList?.toggle('active', Boolean(on));
+        });
+
+        const syncSlides = () => {
+            document.querySelectorAll('.slide-btn').forEach(b => b.classList?.toggle('active', Number(b.getAttribute('data-slide')) === this.demoState.activeSlide));
+            const ab = document.getElementById('btn-auto-demo');
+            if (ab) { ab.textContent = this.demoState.autoDemo ? '⏸ Auto: ON' : '▶ Auto: OFF'; ab.classList?.toggle('active', this.demoState.autoDemo); }
+            document.getElementById('btn-all-slides')?.classList?.toggle('active', this.demoState.autoDemo && this.demoState.activeSlide === 0);
+        };
+        document.querySelectorAll('.slide-btn').forEach(b => b.addEventListener('click', () => {
+            const n = Number(b.getAttribute('data-slide'));
+            this.demoState.activeSlide = (this.demoState.activeSlide === n) ? 0 : n;
+            if (this.demoState.activeSlide > 0) this.demoState.autoDemo = false;
+            syncSlides();
+        }));
+        document.getElementById('btn-all-slides')?.addEventListener('click', () => { this.demoState.activeSlide = 0; this.demoState.autoDemo = true; syncSlides(); });
+        document.getElementById('btn-auto-demo')?.addEventListener('click', () => { this.demoState.autoDemo = !this.demoState.autoDemo; if (this.demoState.autoDemo) this.demoState.activeSlide = 0; syncSlides(); });
+
+        const sDefs = [
+            { key: 'neckStab', label: 'Neck Gimbal Stabilization', min: 0, max: 1.5, step: 0.05, fmt: v => `${v.toFixed(2)}x` },
+            { key: 'headYawDeg', label: 'Head Look Yaw (±98°)', min: -98, max: 98, step: 1, fmt: v => `${v > 0 ? '+' : ''}${Math.round(v)}°` },
+            { key: 'spineCupSway', label: 'Spine Cup Sway & Flex', min: 0, max: 1.8, step: 0.05, fmt: v => `${v.toFixed(2)}x` },
+            { key: 'femurTwistMult', label: 'Femur Axial Gear Twist', min: 0, max: 2.0, step: 0.05, fmt: v => `${v.toFixed(2)}x` },
+            { key: 'forwardLeadBias', label: 'Forward Lead Bias', min: 0.6, max: 1.4, step: 0.02, fmt: v => `${v.toFixed(2)}x` },
+            { key: 'kneeDriveLift', label: 'Knee Drive Lift', min: 0.5, max: 1.5, step: 0.02, fmt: v => `${v.toFixed(2)}x` },
+            { key: 'figure8Amp', label: 'Figure-8 Sway / Vault', min: 0, max: 1.6, step: 0.05, fmt: v => `${v.toFixed(2)}x` },
+            { key: 'turnBankGrip', label: 'Turn Bank & Grip', min: 0, max: 1.6, step: 0.05, fmt: v => `${v.toFixed(2)}x` }
+        ];
+        const box = document.getElementById('solver-sliders'), refs = [];
+        if (box && ctrl?.state?.solverParams) {
+            box.innerHTML = '';
+            sDefs.forEach((def) => {
+                const row = document.createElement('div'), val = ctrl.state.solverParams[def.key] ?? 1.0;
+                const hdr = document.createElement('div'); hdr.className = 'row';
+                const lblEl = document.createElement('span'); lblEl.textContent = def.label;
+                const vEl = document.createElement('span');
+                if (vEl.style) vEl.style.cssText = 'color:#38bdf8;font-family:monospace;';
+                vEl.textContent = def.fmt(val);
+                hdr.appendChild?.(lblEl); hdr.appendChild?.(vEl);
+                const rng = document.createElement('input');
+                rng.type = 'range'; rng.min = String(def.min); rng.max = String(def.max); rng.step = String(def.step); rng.value = String(val); rng.className = 'slider';
+                rng.addEventListener?.('input', () => { const nv = parseFloat(rng.value); ctrl.setSolverParams?.({ [def.key]: nv }); vEl.textContent = def.fmt(nv); });
+                row.appendChild?.(hdr); row.appendChild?.(rng);
+                box.appendChild?.(row); refs.push({ def, rng, vEl });
+            });
+        }
+        document.getElementById('btn-reset-cfg')?.addEventListener('click', () => {
+            const p = ctrl?.resetSolverParams?.(); if (!p) return;
+            refs.forEach(({ def, rng, vEl }) => { if (rng) rng.value = p[def.key]; if (vEl) vEl.textContent = def.fmt(p[def.key]); });
+            LabRig.u5ShowCallout?.('Solver Lab reset!', 'rgba(14,116,144,0.92)');
+        });
+        document.getElementById('btn-copy-cfg')?.addEventListener('click', () => {
+            if (!ctrl?.state?.solverParams) return;
+            if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(JSON.stringify(ctrl.state.solverParams, null, 2)).catch(() => {});
+            LabRig.u5ShowCallout?.('Solver JSON copied!', 'rgba(14,116,144,0.92)');
+        });
+    },
+
+    pollGamepad(dt) {
+        const gp = this.gpState;
+        if (!gp || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
+        const pads = navigator.getGamepads();
+        let active = null;
+        for (let i = 0; i < pads.length; i++) { if (pads[i] && pads[i].connected) { active = pads[i]; break; } }
+        if (!active) { gp.x = 0; gp.y = 0; gp.sprint = false; return; }
+        const ax0 = active.axes?.[0] || 0, ax1 = active.axes?.[1] || 0;
+        gp.x = Math.abs(ax0) > 0.15 ? ax0 : 0; gp.y = Math.abs(ax1) > 0.15 ? -ax1 : 0;
+        const ax2 = active.axes?.[2] || 0, ax3 = active.axes?.[3] || 0;
+        if (Math.abs(ax2) > 0.18) LabScene.camOrbit.yaw -= ax2 * 2.2 * dt;
+        if (Math.abs(ax3) > 0.18) LabScene.camOrbit.pitch = kClamp(LabScene.camOrbit.pitch + ax3 * 1.6 * dt, 0.06, 1.25);
+        const btns = active.buttons || [];
+        const bA = Boolean(btns[0]?.pressed), bB = Boolean(btns[1]?.pressed), bX = Boolean(btns[2]?.pressed), bY = Boolean(btns[3]?.pressed), bLB = Boolean(btns[4]?.pressed);
+        gp.sprint = Boolean(btns[7]?.pressed || btns[10]?.pressed);
+        if (bA && !gp.prevA) LabRig.triggerMovementJump?.(true); else if (!bA && gp.prevA) LabRig.triggerMovementJump?.(false);
+        if (bB && !gp.prevB) LabRig.ctrl?.triggerDodge?.(0, 'auto', false);
+        if (bX && !gp.prevX) { LabRig.trailHistory = []; LabRig.ctrl?.triggerAction?.(); LabRig.triggerSwipeEffect?.(); }
+        if (bY && !gp.prevY && LabRig.ctrl) { LabRig.ctrl.state.crouchEnabled = !LabRig.ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); }
+        if (bLB && !gp.prevLB) { LabRig.ctrl?.triggerParry?.(); LabRig.u5TriggerParry?.('auto-perfect'); }
+        gp.prevA = bA; gp.prevB = bB; gp.prevX = bX; gp.prevY = bY; gp.prevLB = bLB;
+    },
+
     boot() {
         LabScene.init();
         LabRig.init();
@@ -1237,10 +1378,34 @@ const LabUI = {
                     LabRig.updateVfxAndDebug(dt);
                     return;
                 }
-                const fwd = (this.input.anyDown(['KeyW', 'ArrowUp']) ? 1 : 0) - (this.input.anyDown(['KeyS', 'ArrowDown']) ? 1 : 0);
-                const right = (this.input.anyDown(['KeyD', 'ArrowRight']) ? 1 : 0) - (this.input.anyDown(['KeyA', 'ArrowLeft']) ? 1 : 0);
-                const run = this.input.anyDown(['ShiftLeft', 'ShiftRight']);
-                LabRig.ctrl.stepFromInput(dt, { fwdInput: fwd, rightInput: right, cameraYaw: LabScene.camOrbit.yaw, isRunning: run });
+                this.pollGamepad?.(dt);
+                let fwd = (this.input.anyDown(['KeyW', 'ArrowUp']) ? 1 : 0) - (this.input.anyDown(['KeyS', 'ArrowDown']) ? 1 : 0);
+                let right = (this.input.anyDown(['KeyD', 'ArrowRight']) ? 1 : 0) - (this.input.anyDown(['KeyA', 'ArrowLeft']) ? 1 : 0);
+                const kbMag = Math.hypot(fwd, right);
+                if (kbMag > 1) { fwd /= kbMag; right /= kbMag; }
+                const joy = this.joyState || { x: 0, y: 0, mag: 0 };
+                const gp = this.gpState || { x: 0, y: 0, sprint: false };
+                let analogMag = kbMag > 0.05 ? 1.0 : null;
+                if (kbMag <= 0.05 && joy.mag > 0.05) { fwd = joy.y; right = joy.x; analogMag = joy.mag; }
+                else if (kbMag <= 0.05 && Math.hypot(gp.x, gp.y) > 0.05) { fwd = gp.y; right = gp.x; analogMag = Math.min(1, Math.hypot(gp.x, gp.y)); }
+
+                let run = this.input.anyDown(['ShiftLeft', 'ShiftRight']) || Boolean(gp.sprint) || (analogMag !== null && analogMag > 0.84 && kbMag <= 0.05);
+                if (this.demoState && (this.demoState.autoDemo || this.demoState.activeSlide > 0)) {
+                    this.demoState.simTime += dt;
+                    const t = this.demoState.simTime;
+                    const sl = this.demoState.activeSlide > 0 ? this.demoState.activeSlide : (Math.floor(t / 6.5) % 5) + 1;
+                    if (sl === 1) { fwd = Math.sin(t * 0.45) * 0.48; right = Math.cos(t * 0.45) * 0.48; analogMag = 0.48; run = false; }
+                    else if (sl === 2) { fwd = Math.sin(t * 0.95); right = Math.cos(t * 0.95); analogMag = 1.0; run = true; }
+                    else if (sl === 3) { const tx = Math.cos(t * 1.15), tz = Math.sin(t * 2.3) * 0.75, m = Math.hypot(tx, tz) || 1; fwd = (tz / m) * 0.98; right = (tx / m) * 0.98; analogMag = 0.98; run = true; }
+                    else if (sl === 4) { const u = (t % 8.0) / 8.0, gx = 5.7, gz = u < 0.5 ? 6.8 : 0.2, dx = gx - LabRig.ctrl.state.pos.x, dz = gz - LabRig.ctrl.state.pos.z, d = Math.hypot(dx, dz) || 1; fwd = (dz / d) * 0.65; right = (dx / d) * 0.65; analogMag = 0.65; run = false; }
+                    else { fwd = 0; right = 0; analogMag = 0; run = false; if ((t % 2.15) < dt * 1.5) LabRig.ctrl.triggerStudioJump?.(); }
+                }
+                const ap = document.getElementById('analog-pill');
+                if (ap) {
+                    const spdNow = LabRig.ctrl.state.vel.length();
+                    ap.textContent = (analogMag || 0) < 0.05 && spdNow < 0.25 ? 'ANALOG · IDLE' : (run || LabRig.ctrl.state.runBlend > 0.45 ? `ANALOG · SPRINT ${Math.round((analogMag || 1) * 100)}%` : `ANALOG · WALK ${Math.round((analogMag || 1) * 100)}%`);
+                }
+                LabRig.ctrl.stepFromInput(dt, { fwdInput: fwd, rightInput: right, cameraYaw: LabScene.camOrbit.yaw, isRunning: run, analogMag });
                 LabRig.updateVfxAndDebug(dt);
             },
             onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },

@@ -23,7 +23,7 @@ import { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisu
 import { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh } from './placement_vfx.js';
 import { CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem } from './campground_vfx.js';
 import {
-    KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
+    KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
     STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry,
     buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies,
@@ -142,6 +142,7 @@ export {
     createCampfireSystem,
     createWaterJumpSystem,
     KINEMATICS_CONSTANTS,
+    STUDIO_SOLVER_DEFAULTS,
     kClamp,
     kSmoothstep,
     kNormalizeAngle,

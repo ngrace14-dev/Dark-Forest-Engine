@@ -552,6 +552,9 @@ const World3D = {
                 yaw: GameState.heading,
                 weaponType: 'sword_2h',
                 stance: 'athletic',
+                paletteId: 'studio',
+                palette: 'studio',
+                showGizmos: false,
                 sampleHeight: (wx, wz) => ((this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0) + (typeof GameState !== 'undefined' ? (GameState.y || 0) : 0))
             });
             if (typeof GameState !== 'undefined' && GameState.fxSettings?.traversalPreset && this.playerKinematics?.setTraversalPreset) {
@@ -1480,7 +1483,7 @@ const World3D = {
         this.playerMesh.position.set(GameState.x, groundY + (GameState.y || 0), GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.playerMesh.rotation.z = GameState.wallTilt || 0;
-        if (this.playerRig?.scale) {
+        if (this.playerRig?.scale && !this.playerKinematics) {
             this.playerRig.scale.set(GameState.jumpScaleX || 1, GameState.jumpScaleY || 1, GameState.jumpScaleX || 1);
         }
         this.seekerRing.visible = GameState.camMode === 'ISO';

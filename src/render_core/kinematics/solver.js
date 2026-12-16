@@ -4,13 +4,110 @@
 // ============================================================================
 
 export const KINEMATICS_CONSTANTS = Object.freeze({
-    LEG_L1: 0.42,
-    LEG_L2: 0.42,
-    ARM_L1: 0.27,
+    LEG_L1: 0.44,
+    LEG_L2: 0.44,
+    ANKLE_HEIGHT: 0.055,
+    ARM_L1: 0.28,
     ARM_L2: 0.27,
-    HIP_HALF_WIDTH: 0.105,
-    SHOULDER_HALF_WIDTH: 0.19,
-    REST_HIP_HEIGHT: 0.85
+    HIP_HALF_WIDTH: 0.112,
+    HIP_SOCKET_OFFSET_Y: -0.02,
+    SHOULDER_HALF_WIDTH: 0.215,
+    REST_HIP_HEIGHT: 0.945,
+    SPRINT_HIP_DROP: 0.135,
+    CROUCH_HIP_DROP: 0.28,
+    WALK_SPEED: 2.35,
+    SPRINT_SPEED: 6.15,
+    MAX_STEP_UP: 0.34,
+    MAX_STEP_DOWN: 0.38,
+    CAPSULE_RADIUS: 0.22
+});
+
+export const STUDIO_SOLVER_DEFAULTS = Object.freeze({
+    neckStab: 1.00,
+    headYawDeg: 0,
+    spineCupSway: 1.00,
+    femurTwistMult: 1.00,
+    forwardLeadBias: 1.00,
+    kneeDriveLift: 1.00,
+    figure8Amp: 1.00,
+    turnBankGrip: 1.00
+});
+
+export function shortestAngleDiff(from, to) {
+    let d = (to - from) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+}
+
+export function softStopAsym(val, minLim, maxLim) {
+    if (val >= 0) return maxLim <= 1e-5 ? 0 : maxLim * Math.tanh(val / maxLim);
+    const negLim = Math.abs(minLim);
+    return negLim <= 1e-5 ? 0 : -negLim * Math.tanh(Math.abs(val) / negLim);
+}
+
+export function sampleHermiteTrack(keys, u) {
+    const n = keys.length;
+    if (u <= keys[0][0]) return keys[0][1];
+    if (u >= keys[n - 1][0]) return keys[n - 1][1];
+    let i = 0;
+    while (i < n - 2 && u > keys[i + 1][0]) i++;
+    const u0 = keys[i][0], v0 = keys[i][1];
+    const u1 = keys[i + 1][0], v1 = keys[i + 1][1];
+    const h = Math.max(1e-5, u1 - u0);
+    const t = (u - u0) / h;
+    const slope = (v1 - v0) / h;
+    let m0 = slope;
+    if (i > 0) {
+        const sPrev = (v0 - keys[i - 1][1]) / Math.max(1e-5, u0 - keys[i - 1][0]);
+        m0 = (sPrev * slope > 0) ? (sPrev + slope) * 0.5 : 0;
+    }
+    let m1 = slope;
+    if (i < n - 2) {
+        const sNext = (keys[i + 2][1] - v1) / Math.max(1e-5, keys[i + 2][0] - u1);
+        m1 = (slope * sNext > 0) ? (slope + sNext) * 0.5 : 0;
+    }
+    const t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * v0
+        + (t3 - 2 * t2 + t) * h * m0
+        + (-2 * t3 + 3 * t2) * v1
+        + (t3 - t2) * h * m1;
+}
+
+export const JUMP_TAKEOFF_TRACKS = Object.freeze({
+    pelvisY: [[0.00, 0.00], [0.34, -0.22], [0.66, -0.33], [0.86, -0.15], [1.00, 0.03]],
+    pelvisZ: [[0.00, 0.00], [0.34, -0.04], [0.66, -0.06], [0.86, -0.01], [1.00, 0.03]],
+    torso:   [[0.00, 0.02], [0.34,  0.52], [0.66,  0.80], [0.86,  0.50], [1.00, 0.24]],
+    armL:    [[0.00, 0.00], [0.34,  0.85], [0.66,  1.38], [0.86, -0.55], [1.00, -2.25]],
+    armR:    [[0.00, 0.00], [0.34,  0.80], [0.66,  1.30], [0.86, -0.45], [1.00, -2.10]],
+    elbowL:  [[0.00, -0.12], [0.34, -0.35], [0.66, -0.42], [0.86, -0.60], [1.00, -0.22]],
+    elbowR:  [[0.00, -0.12], [0.34, -0.35], [0.66, -0.42], [0.86, -0.60], [1.00, -0.25]],
+    heelPeel:[[0.00, 0.00], [0.62,  0.00], [0.82, -0.26], [1.00, -0.44]]
+});
+
+export const JUMP_AIR_TRACKS = Object.freeze({
+    torso:   [[0.00,  0.22], [0.22,  0.16], [0.50,  0.34], [0.76,  0.60], [1.00,  0.76]],
+    armL:    [[0.00, -2.35], [0.22, -2.12], [0.50, -1.62], [0.78, -1.18], [1.00, -0.92]],
+    armR:    [[0.00, -2.05], [0.22, -1.88], [0.50, -1.48], [0.78, -1.08], [1.00, -0.84]],
+    elbowL:  [[0.00, -0.20], [0.50, -0.34], [1.00, -0.28]],
+    elbowR:  [[0.00, -0.28], [0.50, -0.42], [1.00, -0.32]],
+    lFwd:    [[0.00,  0.24], [0.24,  0.38], [0.50,  0.42], [0.78,  0.34], [1.00,  0.22]],
+    lUp:     [[0.00, -0.58], [0.24, -0.44], [0.50, -0.42], [0.78, -0.60], [1.00, -0.78]],
+    lPitch:  [[0.00, -0.20], [0.50,  0.22], [0.82,  0.18], [1.00,  0.08]],
+    rFwd:    [[0.00, -0.36], [0.24, -0.28], [0.50, -0.18], [0.78,  0.08], [1.00,  0.20]],
+    rUp:     [[0.00, -0.80], [0.24, -0.52], [0.50, -0.44], [0.78, -0.62], [1.00, -0.78]],
+    rPitch:  [[0.00, -0.42], [0.50, -0.18], [0.82,  0.06], [1.00,  0.08]]
+});
+
+export const JUMP_LAND_TRACKS = Object.freeze({
+    pelvisY:   [[0.00,  0.02], [0.22, -0.30], [0.38, -0.38], [0.64, -0.14], [0.86, -0.02], [1.00,  0.00]],
+    pelvisZ:   [[0.00,  0.02], [0.36, -0.05], [0.72, -0.01], [1.00,  0.00]],
+    torso:     [[0.00,  0.70], [0.28,  0.96], [0.46,  0.84], [0.72,  0.28], [0.90,  0.05], [1.00,  0.00]],
+    armL:      [[0.00, -0.92], [0.28, -1.58], [0.46, -1.52], [0.74, -0.52], [0.92, -0.08], [1.00,  0.00]],
+    armR:      [[0.00, -0.84], [0.28, -1.52], [0.46, -1.46], [0.74, -0.46], [0.92, -0.06], [1.00,  0.00]],
+    elbowL:    [[0.00, -0.28], [0.34, -0.18], [0.75, -0.22], [1.00, -0.12]],
+    elbowR:    [[0.00, -0.32], [0.34, -0.18], [0.75, -0.22], [1.00, -0.12]],
+    spineWave: [[0.00,  0.20], [0.34,  1.00], [0.68,  0.35], [1.00,  0.00]]
 });
 
 export function kClamp(val, min, max) {
@@ -75,22 +172,26 @@ export function solveTwoBoneIKWorld(THREE, rootPos, targetPos, L1, L2, poleDir) 
 
 export function createFootState(THREE, isLeft, sampleHeightFn = () => 0, initX = 0, initZ = 0) {
     const sign = isLeft ? 1 : -1;
+    const sideSign = isLeft ? -1 : 1;
     const x = initX + sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
     const y = sampleHeightFn(x, initZ);
     return {
-        isLeft, sign,
+        isLeft, sign, sideSign,
         pos: new THREE.Vector3(x, y, initZ),
+        worldPos: new THREE.Vector3(x, y, initZ),
         plantedPos: new THREE.Vector3(x, y, initZ),
         startPos: new THREE.Vector3(x, y, initZ),
         targetPos: new THREE.Vector3(x, y, initZ),
-        yaw: 0, plantedYaw: 0, startYaw: 0, targetYaw: 0,
+        yaw: 0, plantedYaw: 0, startYaw: 0, targetYaw: 0, currentYaw: 0,
         isStepping: false, isPivotLeg: false,
+        settleActive: false, settleTimer: 0, startPitch: 0, footPitch: 0, lastSlipMm: 0,
         stepProgress: 0, stepDuration: 0.34, arcHeight: 0.09
     };
 }
 
 export function snapFootState(foot, x, y, z, yaw = 0) {
     foot.pos.set(x, y, z);
+    if (foot.worldPos) foot.worldPos.set(x, y, z);
     foot.plantedPos.set(x, y, z);
     foot.startPos.set(x, y, z);
     foot.targetPos.set(x, y, z);
@@ -98,7 +199,11 @@ export function snapFootState(foot, x, y, z, yaw = 0) {
     foot.plantedYaw = yaw;
     foot.startYaw = yaw;
     foot.targetYaw = yaw;
+    foot.currentYaw = yaw;
     foot.isStepping = false;
+    foot.settleActive = false;
+    foot.settleTimer = 0;
+    foot.footPitch = 0;
     foot.stepProgress = 0;
 }
 
@@ -260,4 +365,109 @@ export function solveAndApplyArm(THREE, armGroup, shoulderWorldPos, handTargetWo
     safeSmoothed.foreArm.slerp(targetForeQuat, slerpAlpha);
     armGroup.elbow.quaternion.copy(safeSmoothed.foreArm);
     return ik;
+}
+
+export function resolveSafeFootTarget(THREE, hipSocketXZ, candidateXZ, rootGroundY, sampleHeightFn) {
+    const maxUp = KINEMATICS_CONSTANTS.MAX_STEP_UP;
+    const maxDown = KINEMATICS_CONSTANTS.MAX_STEP_DOWN;
+    const isValidY = (v) => v <= rootGroundY + maxUp && v >= rootGroundY - maxDown;
+    const candY = sampleHeightFn(candidateXZ.x, candidateXZ.z);
+    if (isValidY(candY)) return new THREE.Vector3(candidateXZ.x, candY, candidateXZ.z);
+    for (let s = 1; s <= 10; s++) {
+        const frac = s / 10;
+        const tx = THREE.MathUtils.lerp(candidateXZ.x, hipSocketXZ.x, frac);
+        const tz = THREE.MathUtils.lerp(candidateXZ.z, hipSocketXZ.z, frac);
+        const ty = sampleHeightFn(tx, tz);
+        if (isValidY(ty)) return new THREE.Vector3(tx, ty, tz);
+    }
+    return new THREE.Vector3(hipSocketXZ.x, rootGroundY, hipSocketXZ.z);
+}
+
+export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeightFn, solverParams = STUDIO_SOLVER_DEFAULTS) {
+    const turnRateAbs = Math.abs(yawVel);
+    const turnCompact = 1.0 / (1.0 + turnRateAbs * 0.24);
+    const diffBias = THREE.MathUtils.clamp(sideSign * yawVel * 0.045, -0.18, 0.18);
+    const strideScale = (solverParams.forwardLeadBias ?? 1.0) * (1.0 - crouchBlend * 0.22) * (1.0 - stoppingBlend * 0.65);
+    const leadMult = THREE.MathUtils.lerp(0.68, 0.42, runBlend) * strideScale * turnCompact * (1 + diffBias);
+    const predictTime = stepDuration * leadMult;
+    const predVel = velXZ.clone();
+    if (turnRateAbs > 0.05) {
+        const arcAngle = THREE.MathUtils.clamp(yawVel * predictTime * 0.65, -0.85, 0.85);
+        const c = Math.cos(arcAngle), s = Math.sin(arcAngle);
+        predVel.set(predVel.x * c + predVel.z * s, 0, -predVel.x * s + predVel.z * c);
+    }
+    const ideal = hipSocketXZ.clone().addScaledVector(predVel, predictTime);
+    const delta = ideal.clone().sub(hipSocketXZ);
+    const maxRadius = THREE.MathUtils.lerp(0.41, 0.34, runBlend) * (1.0 - stoppingBlend * 0.45);
+    if (delta.length() > maxRadius) {
+        delta.setLength(maxRadius);
+        ideal.copy(hipSocketXZ).add(delta);
+    }
+    const moveConverge = THREE.MathUtils.clamp((speed - 0.15) / 1.15, 0, 1) * (1.0 / (1.0 + turnRateAbs * 0.65)) * (1.0 - stoppingBlend * 0.75);
+    const adductionFactor = THREE.MathUtils.lerp(0.48, 0.32, runBlend);
+    const adductionInward = KINEMATICS_CONSTANTS.HIP_HALF_WIDTH * adductionFactor * moveConverge;
+    const stanceExtra = Math.min(0.06, turnRateAbs * 0.015);
+    ideal.addScaledVector(charRight, sideSign * (stanceExtra - adductionInward));
+    const pelvisCenterX = hipSocketXZ.x - charRight.x * sideSign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
+    const pelvisCenterZ = hipSocketXZ.z - charRight.z * sideSign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
+    const relSide = (ideal.x - pelvisCenterX) * charRight.x + (ideal.z - pelvisCenterZ) * charRight.z;
+    const minSide = THREE.MathUtils.lerp(0.054, 0.074, runBlend) + Math.min(0.03, turnRateAbs * 0.012);
+    if (relSide * sideSign < minSide) ideal.addScaledVector(charRight, (minSide - relSide * sideSign) * sideSign);
+    return resolveSafeFootTarget(THREE, hipSocketXZ, ideal, rootGroundY, sampleHeightFn);
+}
+
+export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorld, charFwd, charRight, sideSign, t, runBlend, stoppingBlend, speed, solverParams = STUDIO_SOLVER_DEFAULTS) {
+    const liftScale = solverParams.kneeDriveLift ?? 1.0;
+    const walkT = t * t * (3 - 2 * t);
+    const walkPos = new THREE.Vector3().lerpVectors(startPos, targetPos, walkT);
+    const walkLift = Math.sin(Math.PI * Math.pow(t, 0.85)) * THREE.MathUtils.lerp(0.044, 0.088, THREE.MathUtils.clamp(speed / 2.35, 0, 1)) * liftScale;
+    walkPos.y = Math.max(startPos.y, targetPos.y) + walkLift;
+    const walkPitch = t < 0.34 ? THREE.MathUtils.lerp(-0.22, -0.04, t / 0.34) : THREE.MathUtils.lerp(-0.04, 0.21, (t - 0.34) / 0.66);
+    const effRunBlend = runBlend * (1.0 - stoppingBlend * 0.75);
+    if (effRunBlend < 0.02) return { pos: walkPos, pitch: walkPitch };
+
+    const ovalFwd = t < 0.38 ? THREE.MathUtils.lerp(-0.24, -0.16, t / 0.38) : (t < 0.74 ? THREE.MathUtils.lerp(-0.16, 0.26, (t - 0.38) / 0.36) : THREE.MathUtils.lerp(0.26, 0.21, (t - 0.74) / 0.26));
+    const ovalUp = (t < 0.32 ? THREE.MathUtils.lerp(0.04, 0.34, Math.sin((t / 0.32) * Math.PI * 0.5)) : (t < 0.72 ? THREE.MathUtils.lerp(0.34, 0.16, (t - 0.32) / 0.40) : THREE.MathUtils.lerp(0.16, 0.0, (t - 0.72) / 0.28))) * liftScale;
+    const hipBaseY = Math.min(startPos.y, targetPos.y);
+    const sprintOvalPos = new THREE.Vector3(hipWorld.x, hipBaseY + ovalUp, hipWorld.z)
+        .addScaledVector(charFwd, ovalFwd)
+        .addScaledVector(charRight, sideSign * (0.076 - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH));
+    const ovalWeight = Math.pow(Math.sin(Math.PI * t), 1.55);
+    const sprintPos = new THREE.Vector3().lerpVectors(startPos, targetPos, t).lerp(sprintOvalPos, ovalWeight * 0.88);
+    sprintPos.y = Math.max(sprintPos.y, Math.min(startPos.y, targetPos.y));
+    const sprintPitch = t < 0.36 ? THREE.MathUtils.lerp(-0.22, -0.30, t / 0.36) : THREE.MathUtils.lerp(-0.30, -0.04, (t - 0.36) / 0.64);
+    return { pos: walkPos.lerp(sprintPos, effRunBlend), pitch: THREE.MathUtils.lerp(walkPitch, sprintPitch, effRunBlend) };
+}
+
+export function solveTwoBoneIKStudio(THREE, hipPos, anklePos, L1, L2, poleDir) {
+    const toAnkle = new THREE.Vector3().subVectors(anklePos, hipPos);
+    const rawDist = toAnkle.length();
+    const maxReach = (L1 + L2) * 0.996;
+    const d = THREE.MathUtils.clamp(rawDist, 0.05, maxReach);
+    const u = rawDist > 1e-5 ? toAnkle.divideScalar(rawDist) : new THREE.Vector3(0, -1, 0);
+    const cosA = THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
+    const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+    const bend = poleDir.clone().addScaledVector(u, -poleDir.dot(u));
+    if (bend.lengthSq() < 1e-6) {
+        bend.set(0, 0, 1).addScaledVector(u, -u.z);
+        if (bend.lengthSq() < 1e-6) bend.set(1, 0, 0);
+    }
+    bend.normalize();
+    const kneePos = hipPos.clone().addScaledVector(u, L1 * cosA).addScaledVector(bend, L1 * sinA);
+    const actualAnkle = hipPos.clone().addScaledVector(u, d);
+    return { kneePos, actualAnkle, extRatio: rawDist / (L1 + L2) };
+}
+
+export function buildLimbWorldQuat(THREE, startPos, endPos, poleDir) {
+    const dir = new THREE.Vector3().subVectors(endPos, startPos);
+    if (dir.lengthSq() < 1e-8) return new THREE.Quaternion();
+    const yAxis = dir.normalize().negate();
+    const zAxis = poleDir.clone().addScaledVector(yAxis, -poleDir.dot(yAxis));
+    if (zAxis.lengthSq() < 1e-6) {
+        zAxis.set(0, 0, 1).addScaledVector(yAxis, -yAxis.z);
+        if (zAxis.lengthSq() < 1e-6) zAxis.set(1, 0, 0);
+    }
+    zAxis.normalize();
+    const xAxis = new THREE.Vector3().crossVectors(yAxis, zAxis).normalize();
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis));
 }

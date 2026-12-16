@@ -37,11 +37,36 @@ const LabScene = {
     sampleTerrainNormal(x, z) {
         if (Math.abs(x) <= 2.55 && z >= 4.25 && z <= 6.75) return new THREE.Vector3(0, 1, 0);
         const eps = 0.08;
+        const hC = LabScene.sampleTerrainHeight(x, z);
         const hL = LabScene.sampleTerrainHeight(x - eps, z);
         const hR = LabScene.sampleTerrainHeight(x + eps, z);
         const hD = LabScene.sampleTerrainHeight(x, z - eps);
         const hU = LabScene.sampleTerrainHeight(x, z + eps);
-        return new THREE.Vector3(hL - hR, 2 * eps, hD - hU).normalize();
+        const dL = Math.abs(hL - hC) > 0.12 ? 0 : (hC - hL);
+        const dR = Math.abs(hR - hC) > 0.12 ? 0 : (hR - hC);
+        const dD = Math.abs(hD - hC) > 0.12 ? 0 : (hC - hD);
+        const dU = Math.abs(hU - hC) > 0.12 ? 0 : (hU - hC);
+        const nx = -(dL + dR) / (2 * eps);
+        const nz = -(dD + dU) / (2 * eps);
+        return new THREE.Vector3(nx, 1, nz).normalize();
+    },
+
+    canStandAt(x, z, currentY) {
+        const r = (typeof KINEMATICS_CONSTANTS !== 'undefined' ? KINEMATICS_CONSTANTS.CAPSULE_RADIUS : 0.22) * 0.72;
+        const maxAllowed = currentY + (typeof KINEMATICS_CONSTANTS !== 'undefined' ? KINEMATICS_CONSTANTS.MAX_STEP_UP : 0.34);
+        const pts = [[x, z], [x + r, z], [x - r, z], [x, z + r], [x, z - r]];
+        for (let i = 0; i < pts.length; i++) {
+            if (LabScene.sampleTerrainHeight(pts[i][0], pts[i][1]) > maxAllowed) return false;
+        }
+        return true;
+    },
+
+    resolveMoveXZ(curX, curZ, nextX, nextZ, curY) {
+        const nx = kClamp(nextX, -24, 24), nz = kClamp(nextZ, -24, 24);
+        let outX = curX, outZ = curZ;
+        if (LabScene.canStandAt(nx, curZ, curY)) outX = nx;
+        if (LabScene.canStandAt(outX, nz, curY)) outZ = nz;
+        return { x: outX, z: outZ };
     },
 
     rebuildTerrainGeometry() {

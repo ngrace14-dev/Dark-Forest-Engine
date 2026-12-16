@@ -160,8 +160,8 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 
     const chestWPos = new THREE.Vector3(), chestWQuat = new THREE.Quaternion();
     rig.chest.getWorldPosition(chestWPos); rig.chest.getWorldQuaternion(chestWQuat);
-    const lShW = new THREE.Vector3(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.22, 0).applyQuaternion(chestWQuat).add(chestWPos);
-    const rShW = new THREE.Vector3(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.22, 0).applyQuaternion(chestWQuat).add(chestWPos);
+    const lShW = new THREE.Vector3(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWQuat).add(chestWPos);
+    const rShW = new THREE.Vector3(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWQuat).add(chestWPos);
     const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
     const lPole = curFwd.clone().multiplyScalar(0.35).addScaledVector(curRight, 0.55).add(new THREE.Vector3(0, -0.75, 0)).normalize();
     const rPole = curFwd.clone().multiplyScalar(0.35).addScaledVector(curRight, -0.55).add(new THREE.Vector3(0, -0.75, 0)).normalize();
@@ -279,8 +279,8 @@ export function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 
     const chestWPos = new THREE.Vector3(), chestWQuat = new THREE.Quaternion();
     rig.chest.getWorldPosition(chestWPos); rig.chest.getWorldQuaternion(chestWQuat);
-    const lShW = new THREE.Vector3(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.22, 0).applyQuaternion(chestWQuat).add(chestWPos);
-    const rShW = new THREE.Vector3(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.22, 0).applyQuaternion(chestWQuat).add(chestWPos);
+    const lShW = new THREE.Vector3(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWQuat).add(chestWPos);
+    const rShW = new THREE.Vector3(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWQuat).add(chestWPos);
     const lPole = pkFwd.clone().multiplyScalar(-0.3).addScaledVector(pkRight, 0.5).add(new THREE.Vector3(0, -0.75, 0)).normalize();
     const rPole = pkFwd.clone().multiplyScalar(-0.3).addScaledVector(pkRight, -0.5).add(new THREE.Vector3(0, -0.75, 0)).normalize();
     if (!customArms) {

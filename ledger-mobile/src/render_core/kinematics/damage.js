@@ -120,10 +120,10 @@ export function buildSeveredLimbDropMesh(THREE, limbId, mats = {}) {
 
 export function resolveLimbSocket(rig, limbId) {
     if (!rig) return null;
-    if (limbId === 'L_ARM') return { group: rig.leftArm?.shoulder, parent: rig.chest, offset: [KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.22, 0] };
-    if (limbId === 'R_ARM') return { group: rig.rightArm?.shoulder, parent: rig.chest, offset: [-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.22, 0] };
-    if (limbId === 'L_LEG') return { group: rig.lHip, parent: rig.pelvis, offset: [KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0] };
-    if (limbId === 'R_LEG') return { group: rig.rHip, parent: rig.pelvis, offset: [-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0] };
+    if (limbId === 'L_ARM') return { group: rig.leftArm?.shoulder, parent: rig.chest, offset: [KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0] };
+    if (limbId === 'R_ARM') return { group: rig.rightArm?.shoulder, parent: rig.chest, offset: [-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0] };
+    if (limbId === 'L_LEG') return { group: rig.lHip, extras: [rig.lShin, rig.lFoot], parent: rig.pelvis, offset: [KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.02, 0] };
+    if (limbId === 'R_LEG') return { group: rig.rHip, extras: [rig.rShin, rig.rFoot], parent: rig.pelvis, offset: [-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.02, 0] };
     return null;
 }
 
@@ -149,6 +149,7 @@ export function severLimb(THREE, rig, dmgState, limbId, opts = {}) {
             socket.group.getWorldPosition(dropWorldPos);
         }
         socket.group.visible = false;
+        if (Array.isArray(socket.extras)) socket.extras.forEach((ex) => { if (ex) ex.visible = false; });
     }
 
     if (THREE && socket?.parent && !dmgState.stumpMeshes[limbId]) {
@@ -217,6 +218,7 @@ export function attachProsthetic(THREE, rig, dmgState, limbId, tier = 'IRON_RUNI
     const socket = resolveLimbSocket(rig, limbId);
     if (socket?.group) {
         socket.group.visible = true;
+        if (Array.isArray(socket.extras)) socket.extras.forEach((ex) => { if (ex) ex.visible = true; });
         if (THREE) {
             socket.group.traverse((ch) => {
                 if (!ch.isMesh) return;

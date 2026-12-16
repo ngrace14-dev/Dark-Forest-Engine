@@ -147,6 +147,36 @@ function triggerDawnShift0600() {
 }
 
 let betaInput = null;
+const betaGamepadState = { x: 0, z: 0, sprint: false, prevA: false, prevB: false, prevX: false, prevY: false, prevLB: false };
+
+function pollBetaGamepad() {
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
+    const pads = navigator.getGamepads();
+    let active = null;
+    for (let i = 0; i < pads.length; i++) { if (pads[i] && pads[i].connected) { active = pads[i]; break; } }
+    if (!active) { betaGamepadState.x = 0; betaGamepadState.z = 0; betaGamepadState.sprint = false; return; }
+    const ax0 = active.axes?.[0] || 0, ax1 = active.axes?.[1] || 0;
+    betaGamepadState.x = Math.abs(ax0) > 0.15 ? ax0 : 0;
+    betaGamepadState.z = Math.abs(ax1) > 0.15 ? ax1 : 0;
+    const btns = active.buttons || [];
+    betaGamepadState.sprint = Boolean(btns[7]?.pressed || btns[10]?.pressed);
+    const bA = Boolean(btns[0]?.pressed), bB = Boolean(btns[1]?.pressed), bX = Boolean(btns[2]?.pressed), bY = Boolean(btns[3]?.pressed), bLB = Boolean(btns[4]?.pressed || btns[6]?.pressed);
+    if (!GameState.activeModal) {
+        if (bA && !betaGamepadState.prevA && canSpendStamina(10)) { GameState.jumpQueued = true; GameState.jumpHeld = true; }
+        else if (!bA && betaGamepadState.prevA) { GameState.jumpHeld = false; GameState.jumpReleased = true; }
+        if (bB && !betaGamepadState.prevB && canSpendStamina(18)) {
+            const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+            if (pk?.triggerDodge && pk.triggerDodge(0, 'auto', false)) { spendStamina(18, 0.60); BetaSFX.playSwing?.(1.35, true); }
+        }
+        if (bX && !betaGamepadState.prevX) handleBetaStrike();
+        if (bY && !betaGamepadState.prevY) handleBetaInteract();
+        if (bLB && !betaGamepadState.prevLB && canSpendStamina(12)) {
+            const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+            if (pk?.triggerParry && pk.triggerParry()) { spendStamina(12, 0.45); World3D.triggerParryFeedback?.('perfect'); }
+        }
+    }
+    betaGamepadState.prevA = bA; betaGamepadState.prevB = bB; betaGamepadState.prevX = bX; betaGamepadState.prevY = bY; betaGamepadState.prevLB = bLB;
+}
 
 function executeBetaStrikeHit(comboStep = 1) {
     const dmgScale = comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1.0);
@@ -463,14 +493,19 @@ function stepSimulation(dt) {
     }
 
     if (!GameState.activeModal) {
+        pollBetaGamepad();
         let ix = 0, iz = 0;
         if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
         if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
         if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
         if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+        if (ix === 0 && iz === 0 && (betaGamepadState.x !== 0 || betaGamepadState.z !== 0)) {
+            ix = betaGamepadState.x;
+            iz = betaGamepadState.z;
+        }
         const mag = Math.hypot(ix, iz);
         GameState._moving = mag > 0;
-        const wantSprint = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
+        const wantSprint = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || betaGamepadState.sprint);
         const isSwinging = Boolean(activeCombo?.active);
         const canSprint = mag > 0 && wantSprint && !isSwinging && !GameState._staminaExhausted && (GameState.ward || 0) > 0;
         GameState._sprinting = canSprint;
