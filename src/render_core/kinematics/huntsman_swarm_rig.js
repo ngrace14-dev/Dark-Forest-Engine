@@ -382,7 +382,10 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
             if (rig.fireLight) rig.fireLight.intensity = 2.0 * firePow + Math.sin(tNow * 17) * 0.45;
         }
 
-        const wantSpin = Boolean(kState.spinJump || hState.testJumpTimer > 0);
+        if (hState.testWraithTimer > 0 && hState.surfaceMode !== 'smoke_fire') {
+            setSurfaceMode('smoke_fire');
+        }
+        const wantSpin = Boolean(kState.spinJump || kState.isJump || hState.testJumpTimer > 0);
         const wantWraith = Boolean(kState.isRunning || hState.testWraithTimer > 0);
         if (hState.testJumpTimer > 0) hState.testJumpTimer = Math.max(0, hState.testJumpTimer - clampedDt);
         if (hState.testWraithTimer > 0) hState.testWraithTimer = Math.max(0, hState.testWraithTimer - clampedDt);
@@ -584,7 +587,11 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         setVisible, setSurfaceMode, applyPalette, setCoreSkeletonVisible,
         setWraithMorph(val) { hState.wraithMorph = kClamp(Number(val) || 0, 0, 1); return hState.wraithMorph; },
         triggerSpinJump(dur = 1.75) { hState.testJumpTimer = dur; return true; },
-        triggerWraithSprint(dur = 2.2) { hState.testWraithTimer = dur; return true; },
+        triggerWraithSprint(dur = 2.2) {
+            hState.testWraithTimer = dur;
+            if (hState.surfaceMode !== 'smoke_fire') setSurfaceMode('smoke_fire');
+            return true;
+        },
         triggerSlam(dur = 2.05) { hState.slamTimer = dur; return true; },
         update
     };

@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 5313c9982e53a92d
+STATE_SIGNATURE: 3b5199ac26b436f5
 MODULES:
   - 00_three_offline_bundle.js   | L0687..L81396 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81398..L92917 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L92919..L95967 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L95969..L96475 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L96477..L97913 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L97915..L99155 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_shared_render_core.js     | L81398..L93038 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L93040..L96447 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L96449..L96955 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L96957..L98395 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L98397..L99637 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -87455,12 +87455,89 @@ function createPlacementEffectsManager(THREE, scene, opts = {}) {
     };
 }
 
+function createWeavePortalMesh(THREE, portal = {}) {
+    const isPurple = portal.type === 'PURPLE_POCKET' || portal.color === 'purple';
+    const root = new THREE.Group();
+    root.userData = { portalId: portal.id, portalType: portal.type || 'BLUE_TAVERN', isPurple };
+
+    const frameMat = new THREE.MeshStandardMaterial({
+        color: isPurple ? 0x2e1065 : 0x1e293b,
+        roughness: 0.72,
+        metalness: 0.35
+    });
+    const runeHex = isPurple ? 0xc084fc : 0x38bdf8;
+    const coreHex = isPurple ? 0x9333ea : 0x0ea5e9;
+
+    const pillarGeo = new THREE.BoxGeometry(0.38, 3.6, 0.42);
+    const pL = new THREE.Mesh(pillarGeo, frameMat); pL.position.set(-1.32, 1.8, 0);
+    const pR = new THREE.Mesh(pillarGeo, frameMat); pR.position.set(1.32, 1.8, 0);
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.42, 0.52), frameMat);
+    lintel.position.set(0, 3.65, 0);
+
+    const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.08, 10, 28),
+        new THREE.MeshBasicMaterial({ color: runeHex, transparent: true, opacity: 0.9 })
+    );
+    ring.position.set(0, 1.85, 0);
+
+    // Bi-directional translucent scrying mirror for Purple, swirling vortex for Blue
+    const lensMat = new THREE.MeshBasicMaterial({
+        color: coreHex,
+        transparent: true,
+        opacity: isPurple ? 0.34 : 0.48,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(1.12, 24), lensMat);
+    lens.position.set(0, 1.85, 0);
+
+    const innerOrbs = [];
+    if (isPurple) {
+        // Floating pocket-dimension storage relics visible when scrying through the aperture
+        const orbMat = new THREE.MeshBasicMaterial({ color: 0xe9d5ff });
+        for (let i = 0; i < 3; i++) {
+            const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), orbMat);
+            orb.position.set((i - 1) * 0.44, 1.8 + (i % 2) * 0.25, 0.02);
+            root.add(orb);
+            innerOrbs.push(orb);
+        }
+    }
+
+    root.add(pL, pR, lintel, ring, lens);
+    root.userData.ring = ring;
+    root.userData.lens = lens;
+    root.userData.innerOrbs = innerOrbs;
+    return root;
+}
+
+function updateWeavePortalMesh(group, portal, timeSec = 0) {
+    if (!group) return;
+    const isPurple = Boolean(group.userData?.isPurple);
+    if (group.userData?.ring) {
+        group.userData.ring.rotation.z = timeSec * (isPurple ? -0.9 : 1.35);
+    }
+    if (group.userData?.lens) {
+        const s = 1.0 + Math.sin(timeSec * 2.8) * 0.04;
+        group.userData.lens.scale.set(s, s, 1);
+    }
+    const orbs = group.userData?.innerOrbs || [];
+    for (let i = 0; i < orbs.length; i++) {
+        orbs[i].rotation.y = timeSec * 1.4 + i;
+        orbs[i].position.y = 1.85 + Math.sin(timeSec * 2.1 + i * 2.0) * 0.22;
+    }
+    if (portal) {
+        group.visible = Boolean(portal.active);
+    }
+}
+
 const PlacementVfx = {
     getPlacementSharedMaterials,
     buildKenshiStructureMesh,
     createGhostPreview,
     updateGhostPreview,
-    createPlacementEffectsManager
+    createPlacementEffectsManager,
+    createWeavePortalMesh,
+    updateWeavePortalMesh
 };
 // -- campground_vfx.js --
 // ============================================================================
@@ -91105,7 +91182,10 @@ function createHuntsmanSwarmController(THREE, opts = {}) {
             if (rig.fireLight) rig.fireLight.intensity = 2.0 * firePow + Math.sin(tNow * 17) * 0.45;
         }
 
-        const wantSpin = Boolean(kState.spinJump || hState.testJumpTimer > 0);
+        if (hState.testWraithTimer > 0 && hState.surfaceMode !== 'smoke_fire') {
+            setSurfaceMode('smoke_fire');
+        }
+        const wantSpin = Boolean(kState.spinJump || kState.isJump || hState.testJumpTimer > 0);
         const wantWraith = Boolean(kState.isRunning || hState.testWraithTimer > 0);
         if (hState.testJumpTimer > 0) hState.testJumpTimer = Math.max(0, hState.testJumpTimer - clampedDt);
         if (hState.testWraithTimer > 0) hState.testWraithTimer = Math.max(0, hState.testWraithTimer - clampedDt);
@@ -91307,7 +91387,11 @@ function createHuntsmanSwarmController(THREE, opts = {}) {
         setVisible, setSurfaceMode, applyPalette, setCoreSkeletonVisible,
         setWraithMorph(val) { hState.wraithMorph = kClamp(Number(val) || 0, 0, 1); return hState.wraithMorph; },
         triggerSpinJump(dur = 1.75) { hState.testJumpTimer = dur; return true; },
-        triggerWraithSprint(dur = 2.2) { hState.testWraithTimer = dur; return true; },
+        triggerWraithSprint(dur = 2.2) {
+            hState.testWraithTimer = dur;
+            if (hState.surfaceMode !== 'smoke_fire') setSurfaceMode('smoke_fire');
+            return true;
+        },
         triggerSlam(dur = 2.05) { hState.slamTimer = dur; return true; },
         update
     };
@@ -91398,6 +91482,9 @@ function createKinematicsController(THREE, opts = {}) {
         isFlying: false,
         flightAltitude: 0,
         isMounted: false,
+        isJump: false,
+        jumpTimer: 0,
+        dashTimer: 0,
         parry: { active: false, time: 0, duration: 0.46 },
         vault: {
             active: false, time: 0, duration: 0.62,
@@ -91479,8 +91566,23 @@ function createKinematicsController(THREE, opts = {}) {
         setHuntsmanWraithMorph(val) { return huntsmanRig ? huntsmanRig.setWraithMorph(val) : 0; },
         setHuntsmanCoreSkel(v) { return huntsmanRig ? huntsmanRig.setCoreSkeletonVisible(v) : null; },
         triggerHuntsmanSlam() { return huntsmanRig ? huntsmanRig.triggerSlam() : false; },
-        triggerHuntsmanSpinJump() { return huntsmanRig ? huntsmanRig.triggerSpinJump() : false; },
-        triggerHuntsmanWraithSprint() { return huntsmanRig ? huntsmanRig.triggerWraithSprint() : false; },
+        triggerHuntsmanSpinJump(dur = 1.75) { return huntsmanRig ? huntsmanRig.triggerSpinJump(dur) : false; },
+        triggerHuntsmanWraithSprint(dur = 2.2) { return huntsmanRig ? huntsmanRig.triggerWraithSprint(dur) : false; },
+        triggerJump(dur = 1.75) {
+            state.isJump = true;
+            state.jumpTimer = Math.max(0.25, Number(dur) || 1.75);
+            if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
+                return ctrl.triggerHuntsmanSpinJump(dur);
+            }
+            return true;
+        },
+        triggerDash(dur = 2.2) {
+            if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
+                state.dashTimer = Math.max(0.25, Number(dur) || 2.2);
+                return ctrl.triggerHuntsmanWraithSprint(dur);
+            }
+            return ctrl.triggerDodge(0, 'auto', false);
+        },
         setMounted(enabled) {
             state.isMounted = Boolean(enabled);
             if (state.isMounted && (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin')) {
@@ -91697,6 +91799,10 @@ function createKinematicsController(THREE, opts = {}) {
             return c.kind;
         },
         triggerDodge(preferredDir = 0, forceKind = 'auto', holdingBack = false) {
+            if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
+                ctrl.triggerDash();
+                return 'wraith_sprint';
+            }
             const dg = state.dodge;
             if (dg.active || state.parkour.active) return false;
             state.crouchEnabled = false;
@@ -92486,15 +92592,23 @@ function createKinematicsController(THREE, opts = {}) {
         }
 
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput, rightInput, turnInput, cameraYaw, isRunning: runActive });
+        if (state.jumpTimer > 0) {
+            state.jumpTimer = Math.max(0, state.jumpTimer - clampedDt);
+            if (state.jumpTimer <= 0) state.isJump = false;
+        }
+        if (state.dashTimer > 0) state.dashTimer = Math.max(0, state.dashTimer - clampedDt);
         if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
             rig.twoHandWeaponRoot.visible = false;
             rig.oneHandWeaponRoot.visible = false;
             rig.offHandRoot.visible = false;
+            const jumpActive = Boolean(state.isJump || state.jumpTimer > 0);
             huntsmanRig.update(clampedDt, {
                 x: state.pos.x, z: state.pos.z,
                 groundY: sampleHeight(state.pos.x, state.pos.z),
-                yaw: state.yaw, speed: state.vel.length(), isRunning: runActive,
-                spinJump: Boolean(state.vault.active || state.dodge.active),
+                yaw: state.yaw, speed: state.vel.length(),
+                isRunning: Boolean(runActive || state.dashTimer > 0),
+                isJump: jumpActive,
+                spinJump: Boolean(state.vault.active || state.dodge.active || jumpActive),
                 strideScale: state.strideScale, bounceScale: state.bounceScale,
                 swingScale: state.swingScale, curveMode: state.curveMode
             });
@@ -92508,11 +92622,16 @@ function createKinematicsController(THREE, opts = {}) {
         return ctrl.getTelemetry();
     };
 
-    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false } = {}) {
+    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false, isJump = false } = {}) {
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-14.0 * clampedDt);
         stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
+        if (state.jumpTimer > 0) {
+            state.jumpTimer = Math.max(0, state.jumpTimer - clampedDt);
+            if (state.jumpTimer <= 0) state.isJump = false;
+        }
+        if (state.dashTimer > 0) state.dashTimer = Math.max(0, state.dashTimer - clampedDt);
         if (state.dodge.active) {
             stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
             return ctrl.getTelemetry();
@@ -92524,7 +92643,7 @@ function createKinematicsController(THREE, opts = {}) {
         state.crouchEnabled = Boolean(isCrouched);
         const externalPos = (x !== undefined && z !== undefined) ? { x, z } : null;
         const fwdMag = externalPos ? Math.hypot(externalPos.x - state.pos.x, externalPos.z - state.pos.z) / clampedDt : 0;
-        const extRun = Boolean(isRunning || fwdMag > 11);
+        const extRun = Boolean(isRunning || fwdMag > 11 || state.dashTimer > 0);
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, {
             fwdInput: fwdMag > 0.1 ? 1 : 0,
             isRunning: extRun,
@@ -92535,11 +92654,13 @@ function createKinematicsController(THREE, opts = {}) {
             rig.twoHandWeaponRoot.visible = false;
             rig.oneHandWeaponRoot.visible = false;
             rig.offHandRoot.visible = false;
+            const jumpActive = Boolean(isJump || state.isJump || state.jumpTimer > 0);
             huntsmanRig.update(clampedDt, {
                 x: state.pos.x, z: state.pos.z,
                 groundY: sampleHeight(state.pos.x, state.pos.z),
                 yaw: state.yaw, speed: state.vel.length(), isRunning: extRun,
-                spinJump: Boolean(state.vault.active || state.dodge.active),
+                isJump: jumpActive,
+                spinJump: Boolean(state.vault.active || state.dodge.active || jumpActive),
                 strideScale: state.strideScale, bounceScale: state.bounceScale,
                 swingScale: state.swingScale, curveMode: state.curveMode
             });
@@ -95960,10 +96081,369 @@ return { DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PRO
 })();
 const { DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE } = _djMod;
 const DialogueJuiceEngine = _djMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+const _wvMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - "The Weave" Magic Tavern, 50 Random Doors,
+// Player-Spawned Filtering Portals & Ancient-Tome Purple Pocket Storage
+// Pure JS Headless Kernel (Zero DOM / Zero Three.js)
+// File: src/systems/weave_engine.js
+// ============================================================================
+
+const WEAVE_RANDOM_DOOR_COUNT = 50;
+const WEAVE_POPULATED_BIAS = 0.78;
+const WEAVE_INNKEEPER_SKILL_ID = 'arcane_proprietor';
+const WEAVE_UNLOCK_POINTS = 150;
+const ANCIENT_TOME_ITEM_ID = 'ancient_tome_of_the_weave';
+
+const PORTAL_TYPES = Object.freeze({
+    BLUE_TAVERN: 'BLUE_TAVERN',
+    PURPLE_POCKET: 'PURPLE_POCKET'
+});
+
+function hashFloat(seed) {
+    const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+}
+
+function createWeaveState(opts = {}) {
+    return {
+        tavernUnlocked: Boolean(opts.tavernUnlocked),
+        hasAncientTome: Boolean(opts.hasAncientTome),
+        randomDoors: [],
+        playerPortals: [],
+        allowedKnownIds: Array.isArray(opts.allowedKnownIds) ? [...opts.allowedKnownIds] : [],
+        disallowedKnownIds: Array.isArray(opts.disallowedKnownIds) ? [...opts.disallowedKnownIds] : [],
+        pocketStorage: Array.isArray(opts.pocketStorage) ? [...opts.pocketStorage] : [
+            { id: 'pocket_seed_1', name: 'Pre-Fuel Matrix Flask', qty: 1, category: 'REAGENT' },
+            { id: 'pocket_seed_2', name: 'Chancery Split-Tally Stock', qty: 2, category: 'LEDGER' }
+        ],
+        inTavern: false,
+        anchorPos: null,
+        anchorTime: null,
+        visitorsInside: [],
+        reboundCount: 0,
+        memorySuppressed: false,
+        lastSeed: 1,
+        nextId: 1
+    };
+}
+
+function evaluateTavernUnlock(skills = [], gameState = {}) {
+    const arr = Array.isArray(skills) ? skills : [];
+    const innSk = arr.find(s => s && (s.id === WEAVE_INNKEEPER_SKILL_ID || s.id === 'innkeeper'));
+    const pts = Number(innSk?.points ?? gameState?.innkeeperPoints ?? 0);
+    const maxRank = Boolean(
+        pts >= WEAVE_UNLOCK_POINTS ||
+        gameState?.tavernUnlocked ||
+        gameState?.careers?.INNKEEPER?.rank === 'MAX' ||
+        gameState?.careers?.arcane_proprietor?.rank === 'MAX'
+    );
+    return {
+        unlocked: maxRank,
+        skillId: WEAVE_INNKEEPER_SKILL_ID,
+        skillPoints: pts,
+        requiredPoints: WEAVE_UNLOCK_POINTS,
+        reason: maxRank
+            ? 'UNLOCKED: Max Innkeeper Rank — The Weave Magic Tavern & 50 Doors active.'
+            : `LOCKED: Reach ${WEAVE_UNLOCK_POINTS}/200 True Master in Pacifying-Smoke Hospitality (${pts.toFixed(0)}/${WEAVE_UNLOCK_POINTS}) to unlock The Weave.`
+    };
+}
+
+function pickRandomDoorPlacement(idx, seed, settlements = [], rng = Math.random) {
+    const rPop = typeof rng === 'function' ? rng() : hashFloat(seed + idx * 3.1);
+    const rAng = (typeof rng === 'function' ? rng() : hashFloat(seed + idx * 7.3)) * Math.PI * 2;
+    const rDist = typeof rng === 'function' ? rng() : hashFloat(seed + idx * 11.7);
+
+    if (settlements.length > 0 && rPop < WEAVE_POPULATED_BIAS) {
+        const wIdx = Math.min(settlements.length - 1, Math.floor(Math.pow(rDist, 1.45) * settlements.length));
+        const s = settlements[wIdx] || settlements[0];
+        const rad = 8 + rDist * 36;
+        return {
+            zone: 'POPULATED',
+            settlementId: s.id || 'aethel',
+            settlementName: s.seat || s.name || 'Settlement',
+            x: Number(((s.x || 0) + Math.cos(rAng) * rad).toFixed(2)),
+            z: Number(((s.z || 0) + Math.sin(rAng) * rad).toFixed(2))
+        };
+    }
+    const forestDist = 55 + rDist * 260;
+    return {
+        zone: 'FOREST',
+        settlementId: null,
+        settlementName: 'Deep Dark Forest',
+        x: Number((Math.cos(rAng) * forestDist).toFixed(2)),
+        z: Number((Math.sin(rAng) * forestDist).toFixed(2))
+    };
+}
+
+function stepRandomDoors(weaveState, skills, gameState, settlements = [], currentTimeSec = 0, rng = Math.random) {
+    if (!weaveState) return [];
+    const gate = evaluateTavernUnlock(skills, gameState);
+    if (!gate.unlocked) {
+        weaveState.randomDoors = [];
+        return [];
+    }
+    weaveState.tavernUnlocked = true;
+
+    if (weaveState.randomDoors.length !== WEAVE_RANDOM_DOOR_COUNT) {
+        weaveState.randomDoors = [];
+        for (let i = 0; i < WEAVE_RANDOM_DOOR_COUNT; i++) {
+            const loc = pickRandomDoorPlacement(i, weaveState.lastSeed + i, settlements, rng);
+            const activeNow = (typeof rng === 'function' ? rng() : hashFloat(i + 19)) < 0.72;
+            const span = 18 + (typeof rng === 'function' ? rng() : hashFloat(i + 41)) * 37;
+            weaveState.randomDoors.push({
+                id: `weave_door_${i + 1}`,
+                type: PORTAL_TYPES.BLUE_TAVERN,
+                color: 'blue',
+                isRandomWorldDoor: true,
+                visibleTo: 'ALL',
+                canEnter: true,
+                canSeeInto: false,
+                canSeeOutOf: false,
+                active: activeNow,
+                nextToggleTime: currentTimeSec + span,
+                ...loc
+            });
+        }
+        return weaveState.randomDoors;
+    }
+
+    for (let i = 0; i < weaveState.randomDoors.length; i++) {
+        const d = weaveState.randomDoors[i];
+        if (currentTimeSec >= d.nextToggleTime) {
+            d.active = !d.active;
+            const span = d.active ? (22 + rng() * 36) : (10 + rng() * 18);
+            d.nextToggleTime = currentTimeSec + span;
+            if (d.active) {
+                const loc = pickRandomDoorPlacement(i, currentTimeSec + i, settlements, rng);
+                d.zone = loc.zone;
+                d.settlementId = loc.settlementId;
+                d.settlementName = loc.settlementName;
+                d.x = loc.x;
+                d.z = loc.z;
+            }
+        }
+    }
+    return weaveState.randomDoors;
+}
+
+function spawnPlayerPortal(weaveState, skills, gameState, pos = { x: 0, z: 0 }, opts = {}) {
+    if (!weaveState) return { ok: false, reason: 'Missing Weave state.' };
+    const gate = evaluateTavernUnlock(skills, gameState);
+    if (!gate.unlocked) return { ok: false, reason: gate.reason };
+
+    const wantPurple = opts.type === PORTAL_TYPES.PURPLE_POCKET || opts.color === 'purple';
+    const hasTome = Boolean(weaveState.hasAncientTome || gameState?.hasAncientTome || opts.hasAncientTome || gameState?.inventory?.includes?.(ANCIENT_TOME_ITEM_ID));
+    if (wantPurple && !hasTome) {
+        return { ok: false, reason: 'Purple Pocket-Storage Portals require the Ancient Tome of The Weave!' };
+    }
+
+    const portal = wantPurple
+        ? {
+            id: `portal_purple_${weaveState.nextId++}`,
+            type: PORTAL_TYPES.PURPLE_POCKET,
+            color: 'purple',
+            isPlayerSpawned: true,
+            visibleTo: 'PARTY_ONLY',
+            canEnter: false,
+            canSeeInto: true,
+            canSeeOutOf: true,
+            active: true,
+            x: Number(pos.x || 0),
+            y: Number(pos.y || 0),
+            z: Number(pos.z || 0),
+            yaw: Number(opts.yaw || 0),
+            createdDay: Number(gameState?.day || 1),
+            createdClock: Number(gameState?.clock || 8)
+        }
+        : {
+            id: `portal_blue_${weaveState.nextId++}`,
+            type: PORTAL_TYPES.BLUE_TAVERN,
+            color: 'blue',
+            isPlayerSpawned: true,
+            visibleTo: 'ALL',
+            canEnter: true,
+            canSeeInto: false,
+            canSeeOutOf: false,
+            active: true,
+            x: Number(pos.x || 0),
+            y: Number(pos.y || 0),
+            z: Number(pos.z || 0),
+            yaw: Number(opts.yaw || 0),
+            createdDay: Number(gameState?.day || 1),
+            createdClock: Number(gameState?.clock || 8)
+        };
+    weaveState.playerPortals.push(portal);
+    if (weaveState.playerPortals.length > 24) weaveState.playerPortals.shift();
+    return { ok: true, portal };
+}
+
+function isPortalVisibleToViewer(portal, viewer = { kind: 'player' }) {
+    if (!portal || !portal.active) return false;
+    if (portal.type === PORTAL_TYPES.PURPLE_POCKET || portal.visibleTo === 'PARTY_ONLY') {
+        const k = typeof viewer === 'string' ? viewer : viewer?.kind;
+        return k === 'player' || k === 'party_member';
+    }
+    return true;
+}
+
+function allowKnownActor(weaveState, actorId) {
+    if (!weaveState || !actorId) return false;
+    weaveState.disallowedKnownIds = weaveState.disallowedKnownIds.filter(id => id !== actorId);
+    if (!weaveState.allowedKnownIds.includes(actorId)) weaveState.allowedKnownIds.push(actorId);
+    return true;
+}
+
+function disallowKnownActor(weaveState, actorId) {
+    if (!weaveState || !actorId) return false;
+    weaveState.allowedKnownIds = weaveState.allowedKnownIds.filter(id => id !== actorId);
+    if (!weaveState.disallowedKnownIds.includes(actorId)) weaveState.disallowedKnownIds.push(actorId);
+    return true;
+}
+
+function evaluatePortalEntry(weaveState, portal, actor, opts = {}) {
+    if (!portal || !portal.active) return { allowed: false, reason: 'Portal is dormant or missing.' };
+    if (portal.type === PORTAL_TYPES.PURPLE_POCKET || portal.canEnter === false) {
+        return { allowed: false, canSeeInto: portal.canSeeInto, canSeeOutOf: portal.canSeeOutOf, reason: 'Purple Pocket-Dimension portals cannot be entered (Scrying & Storage only).' };
+    }
+    if (!actor) return { allowed: false, reason: 'No actor specified.' };
+
+    const isActivelyHostile = Boolean(
+        actor.isHostile ||
+        actor.aggroToPlayer ||
+        actor.kind === 'WENDIGO' ||
+        actor.kind === 'CONTRACT_HUNTER' ||
+        actor.kind === 'HUNTSMAN' ||
+        actor.role === 'WENDIGO' ||
+        actor.role === 'CONTRACT_HUNTER' ||
+        actor.role === 'HUNTSMAN' ||
+        (typeof opts.isHostileFn === 'function' && opts.isHostileFn(actor))
+    );
+    if (isActivelyHostile) {
+        return { allowed: false, rebound: true, reason: `Actively hostile actor (${actor.name || actor.id}) is barred from The Weave!` };
+    }
+
+    const actorId = actor.id;
+    const isDisallowed = weaveState?.disallowedKnownIds?.includes(actorId);
+    if (isDisallowed) {
+        return { allowed: false, knownBlocked: true, reason: `Known actor ${actor.name || actorId} is disallowed by the Portal Keeper.` };
+    }
+
+    const knownSet = opts.knownActorIds instanceof Set ? opts.knownActorIds : null;
+    const isKnown = Boolean(
+        actor.isKnown ||
+        weaveState?.allowedKnownIds?.includes(actorId) ||
+        (knownSet && knownSet.has(actorId))
+    );
+    if (!isKnown) {
+        return { allowed: true, isUnknown: true, reason: `Unknown traveler (${actor.name || actorId || 'Stranger'}) permitted to enter The Weave.` };
+    }
+    return { allowed: true, isKnown: true, reason: `Known visitor ${actor.name || actorId} admitted to The Weave.` };
+}
+
+function enterTavern(weaveState, portal, originPos = { x: 0, z: 0 }, originTime = { day: 1, clock: 8 }) {
+    if (!weaveState || !portal || portal.type === PORTAL_TYPES.PURPLE_POCKET || !portal.canEnter) {
+        return { ok: false, reason: 'Cannot physically enter this portal.' };
+    }
+    weaveState.inTavern = true;
+    weaveState.anchorPos = { x: Number(originPos.x || 0), z: Number(originPos.z || 0) };
+    weaveState.anchorTime = { day: Number(originTime.day || 1), clock: Number(originTime.clock || 8) };
+    return { ok: true, anchorPos: weaveState.anchorPos, anchorTime: weaveState.anchorTime };
+}
+
+function exitTavern(weaveState, attemptedExitPos = null, forestEdgeRadius = 6600000) {
+    if (!weaveState) return { ok: false, reason: 'No Weave state.' };
+    const anchor = weaveState.anchorPos || { x: 0, z: 0 };
+    const timeAnchor = weaveState.anchorTime || { day: 1, clock: 8 };
+    const dev = attemptedExitPos ? Math.hypot((attemptedExitPos.x || 0) - anchor.x, (attemptedExitPos.z || 0) - anchor.z) : 0;
+
+    weaveState.inTavern = false;
+    if (attemptedExitPos && dev > 2.5) {
+        weaveState.reboundCount += 1;
+        weaveState.memorySuppressed = true;
+        const rEdge = Number(forestEdgeRadius || 6600000);
+        const reboundPos = { x: Math.round(rEdge * 0.707), z: Math.round(rEdge * 0.707) };
+        return {
+            ok: true, rebound: true, pos: reboundPos, time: timeAnchor,
+            reason: 'REALITY REBOUND: Bi-directional Transit Conservation violated! Expelled to Dark Forest edge & memory suppressed.'
+        };
+    }
+    return { ok: true, rebound: false, pos: { ...anchor }, time: { ...timeAnchor }, reason: 'Conservation Law upheld: exited to exact origin spot & moment.' };
+}
+
+function scryThroughPurplePortal(weaveState, portal, viewer = { kind: 'player' }) {
+    if (!weaveState || !portal || portal.type !== PORTAL_TYPES.PURPLE_POCKET) {
+        return { ok: false, reason: 'Not a Purple Pocket-Storage portal.' };
+    }
+    if (!isPortalVisibleToViewer(portal, viewer)) {
+        return { ok: false, reason: 'Purple portals are invisible to non-party observers.' };
+    }
+    return {
+        ok: true,
+        canSeeInto: true,
+        canSeeOutOf: true,
+        canEnter: false,
+        storageItems: weaveState.pocketStorage,
+        outsideCoords: { x: portal.x, z: portal.z }
+    };
+}
+
+function depositToPocketStorage(weaveState, portal, viewer, item) {
+    const scry = scryThroughPurplePortal(weaveState, portal, viewer);
+    if (!scry.ok) return scry;
+    if (!item || !item.name) return { ok: false, reason: 'Invalid storage item.' };
+    const existing = weaveState.pocketStorage.find(i => i.id === item.id || i.name === item.name);
+    if (existing) existing.qty += Math.max(1, Number(item.qty || 1));
+    else weaveState.pocketStorage.push({ id: item.id || `item_${weaveState.nextId++}`, name: item.name, qty: Math.max(1, Number(item.qty || 1)), category: item.category || 'CARGO' });
+    return { ok: true, pocketStorage: weaveState.pocketStorage };
+}
+
+function withdrawFromPocketStorage(weaveState, portal, viewer, itemId, qty = 1) {
+    const scry = scryThroughPurplePortal(weaveState, portal, viewer);
+    if (!scry.ok) return scry;
+    const idx = weaveState.pocketStorage.findIndex(i => i.id === itemId);
+    if (idx < 0) return { ok: false, reason: 'Item not found in Pocket Storage.' };
+    const rec = weaveState.pocketStorage[idx];
+    const take = Math.min(rec.qty, Math.max(1, Number(qty || 1)));
+    rec.qty -= take;
+    if (rec.qty <= 0) weaveState.pocketStorage.splice(idx, 1);
+    return { ok: true, withdrawn: { ...rec, qty: take }, pocketStorage: weaveState.pocketStorage };
+}
+
+function getWeaveTelemetry(weaveState) {
+    if (!weaveState) return { unlocked: false, totalRandomDoors: 0, activeRandomDoors: 0, populatedDoors: 0, forestDoors: 0, bluePortals: 0, purplePortals: 0, pocketItems: 0 };
+    const activeDoors = weaveState.randomDoors.filter(d => d.active);
+    return {
+        unlocked: weaveState.tavernUnlocked,
+        hasAncientTome: weaveState.hasAncientTome,
+        totalRandomDoors: weaveState.randomDoors.length,
+        activeRandomDoors: activeDoors.length,
+        populatedDoors: weaveState.randomDoors.filter(d => d.zone === 'POPULATED').length,
+        forestDoors: weaveState.randomDoors.filter(d => d.zone === 'FOREST').length,
+        bluePortals: weaveState.playerPortals.filter(p => p.type === PORTAL_TYPES.BLUE_TAVERN).length,
+        purplePortals: weaveState.playerPortals.filter(p => p.type === PORTAL_TYPES.PURPLE_POCKET).length,
+        pocketItems: weaveState.pocketStorage.reduce((acc, it) => acc + (it.qty || 1), 0),
+        inTavern: weaveState.inTavern,
+        reboundCount: weaveState.reboundCount
+    };
+}
+
+const WeaveEngine = {
+    WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, PORTAL_TYPES,
+    createWeaveState, evaluateTavernUnlock, stepRandomDoors, spawnPlayerPortal, isPortalVisibleToViewer,
+    allowKnownActor, disallowKnownActor, evaluatePortalEntry, enterTavern, exitTavern,
+    scryThroughPurplePortal, depositToPocketStorage, withdrawFromPocketStorage, getWeaveTelemetry
+};
+
+return { WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, PORTAL_TYPES, createWeaveState, evaluateTavernUnlock, stepRandomDoors, spawnPlayerPortal, isPortalVisibleToViewer, allowKnownActor, disallowKnownActor, evaluatePortalEntry, enterTavern, exitTavern, scryThroughPurplePortal, depositToPocketStorage, withdrawFromPocketStorage, getWeaveTelemetry, WeaveEngine, default: WeaveEngine };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, PORTAL_TYPES: WEAVE_PORTAL_TYPES } = _wvMod;
+const WeaveEngine = _wvMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.WeaveEngine = WeaveEngine; window.WEAVE_PORTAL_TYPES = WEAVE_PORTAL_TYPES; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays ===
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js Viewport, Terrain & Debug Vectors ===
@@ -97569,8 +98049,10 @@ const LabRig = {
         for (const ev of out.events) {
             if (ev.kind === 'jump') {
                 LabScene.mvrArcPoints = [];
+                this.ctrl?.triggerJump?.();
                 this.u5PlayTone?.('clink', 1.45);
             } else if (ev.kind === 'doubleJump') {
+                this.ctrl?.triggerJump?.();
                 this.u5PlayTone?.('parry', 1.1);
                 LabScene.u5Fx?.spawnLightRing({ x: st.pos.x, y: this.mvrJump.y + 0.08, z: st.pos.z }, 0x00f5d4, 2.3, 0.35);
                 this.u5ShowCallout?.('💨 DOUBLE JUMP!', 'rgba(13,148,136,0.92)');

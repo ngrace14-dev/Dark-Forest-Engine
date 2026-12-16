@@ -96,6 +96,9 @@ export function createKinematicsController(THREE, opts = {}) {
         isFlying: false,
         flightAltitude: 0,
         isMounted: false,
+        isJump: false,
+        jumpTimer: 0,
+        dashTimer: 0,
         parry: { active: false, time: 0, duration: 0.46 },
         vault: {
             active: false, time: 0, duration: 0.62,
@@ -177,8 +180,23 @@ export function createKinematicsController(THREE, opts = {}) {
         setHuntsmanWraithMorph(val) { return huntsmanRig ? huntsmanRig.setWraithMorph(val) : 0; },
         setHuntsmanCoreSkel(v) { return huntsmanRig ? huntsmanRig.setCoreSkeletonVisible(v) : null; },
         triggerHuntsmanSlam() { return huntsmanRig ? huntsmanRig.triggerSlam() : false; },
-        triggerHuntsmanSpinJump() { return huntsmanRig ? huntsmanRig.triggerSpinJump() : false; },
-        triggerHuntsmanWraithSprint() { return huntsmanRig ? huntsmanRig.triggerWraithSprint() : false; },
+        triggerHuntsmanSpinJump(dur = 1.75) { return huntsmanRig ? huntsmanRig.triggerSpinJump(dur) : false; },
+        triggerHuntsmanWraithSprint(dur = 2.2) { return huntsmanRig ? huntsmanRig.triggerWraithSprint(dur) : false; },
+        triggerJump(dur = 1.75) {
+            state.isJump = true;
+            state.jumpTimer = Math.max(0.25, Number(dur) || 1.75);
+            if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
+                return ctrl.triggerHuntsmanSpinJump(dur);
+            }
+            return true;
+        },
+        triggerDash(dur = 2.2) {
+            if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
+                state.dashTimer = Math.max(0.25, Number(dur) || 2.2);
+                return ctrl.triggerHuntsmanWraithSprint(dur);
+            }
+            return ctrl.triggerDodge(0, 'auto', false);
+        },
         setMounted(enabled) {
             state.isMounted = Boolean(enabled);
             if (state.isMounted && (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin')) {
@@ -395,6 +413,10 @@ export function createKinematicsController(THREE, opts = {}) {
             return c.kind;
         },
         triggerDodge(preferredDir = 0, forceKind = 'auto', holdingBack = false) {
+            if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
+                ctrl.triggerDash();
+                return 'wraith_sprint';
+            }
             const dg = state.dodge;
             if (dg.active || state.parkour.active) return false;
             state.crouchEnabled = false;
@@ -1184,15 +1206,23 @@ export function createKinematicsController(THREE, opts = {}) {
         }
 
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput, rightInput, turnInput, cameraYaw, isRunning: runActive });
+        if (state.jumpTimer > 0) {
+            state.jumpTimer = Math.max(0, state.jumpTimer - clampedDt);
+            if (state.jumpTimer <= 0) state.isJump = false;
+        }
+        if (state.dashTimer > 0) state.dashTimer = Math.max(0, state.dashTimer - clampedDt);
         if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
             rig.twoHandWeaponRoot.visible = false;
             rig.oneHandWeaponRoot.visible = false;
             rig.offHandRoot.visible = false;
+            const jumpActive = Boolean(state.isJump || state.jumpTimer > 0);
             huntsmanRig.update(clampedDt, {
                 x: state.pos.x, z: state.pos.z,
                 groundY: sampleHeight(state.pos.x, state.pos.z),
-                yaw: state.yaw, speed: state.vel.length(), isRunning: runActive,
-                spinJump: Boolean(state.vault.active || state.dodge.active),
+                yaw: state.yaw, speed: state.vel.length(),
+                isRunning: Boolean(runActive || state.dashTimer > 0),
+                isJump: jumpActive,
+                spinJump: Boolean(state.vault.active || state.dodge.active || jumpActive),
                 strideScale: state.strideScale, bounceScale: state.bounceScale,
                 swingScale: state.swingScale, curveMode: state.curveMode
             });
@@ -1206,11 +1236,16 @@ export function createKinematicsController(THREE, opts = {}) {
         return ctrl.getTelemetry();
     };
 
-    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false } = {}) {
+    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false, isJump = false } = {}) {
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-14.0 * clampedDt);
         stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
+        if (state.jumpTimer > 0) {
+            state.jumpTimer = Math.max(0, state.jumpTimer - clampedDt);
+            if (state.jumpTimer <= 0) state.isJump = false;
+        }
+        if (state.dashTimer > 0) state.dashTimer = Math.max(0, state.dashTimer - clampedDt);
         if (state.dodge.active) {
             stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
             return ctrl.getTelemetry();
@@ -1222,7 +1257,7 @@ export function createKinematicsController(THREE, opts = {}) {
         state.crouchEnabled = Boolean(isCrouched);
         const externalPos = (x !== undefined && z !== undefined) ? { x, z } : null;
         const fwdMag = externalPos ? Math.hypot(externalPos.x - state.pos.x, externalPos.z - state.pos.z) / clampedDt : 0;
-        const extRun = Boolean(isRunning || fwdMag > 11);
+        const extRun = Boolean(isRunning || fwdMag > 11 || state.dashTimer > 0);
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, {
             fwdInput: fwdMag > 0.1 ? 1 : 0,
             isRunning: extRun,
@@ -1233,11 +1268,13 @@ export function createKinematicsController(THREE, opts = {}) {
             rig.twoHandWeaponRoot.visible = false;
             rig.oneHandWeaponRoot.visible = false;
             rig.offHandRoot.visible = false;
+            const jumpActive = Boolean(isJump || state.isJump || state.jumpTimer > 0);
             huntsmanRig.update(clampedDt, {
                 x: state.pos.x, z: state.pos.z,
                 groundY: sampleHeight(state.pos.x, state.pos.z),
                 yaw: state.yaw, speed: state.vel.length(), isRunning: extRun,
-                spinJump: Boolean(state.vault.active || state.dodge.active),
+                isJump: jumpActive,
+                spinJump: Boolean(state.vault.active || state.dodge.active || jumpActive),
                 strideScale: state.strideScale, bounceScale: state.bounceScale,
                 swingScale: state.swingScale, curveMode: state.curveMode
             });

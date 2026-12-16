@@ -1480,8 +1480,9 @@ const World3D = {
                 x: GameState.x,
                 z: GameState.z,
                 yaw: GameState.heading,
-                isRunning: Boolean(GameState._sprinting || GameState.onWall),
-                isCrouched: Boolean(GameState._crouched)
+                isRunning: Boolean(GameState._sprinting || GameState.onWall || (GameState._dashTimer || 0) > 0),
+                isCrouched: Boolean(GameState._crouched),
+                isJump: !GameState.onGround
             });
             if (GameState.wallTilt && this.playerKinematics.rig?.pelvis) {
                 this.playerKinematics.rig.pelvis.rotateZ(GameState.wallTilt);

@@ -17,6 +17,15 @@ function toggleFocusMode() {
 }
 
 function triggerCrowShadowBlink() {
+    const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+    if (pk?.state?.archetype === 'huntsman' && pk.triggerDash) {
+        pk.triggerDash(1.25);
+        GameState._dashTimer = 0.45;
+        SkillEngine.evolveInField('shadow_blink_ambush', 2.0);
+        BetaSFX.blink();
+        BetaUI.toast('Huntsman Wraith Sprint Dash [X] engaged!');
+        return;
+    }
     GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
     GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
     SkillEngine.evolveInField('shadow_blink_ambush', 2.0);
@@ -231,7 +240,12 @@ function bindBetaInputs() {
             .bindAction('KeyJ', handleBetaStrike)
             .bindAction('KeyQ', () => {
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
-                if (pk?.triggerDodge) {
+                if (pk?.state?.archetype === 'huntsman' && pk.triggerDash) {
+                    if (pk.triggerDash(1.25)) {
+                        GameState._dashTimer = 0.45;
+                        BetaSFX.playSwing?.(1.35, true);
+                    }
+                } else if (pk?.triggerDodge) {
                     const kind = pk.triggerDodge(0, 'auto', Boolean(keys['KeyS'] || keys['ArrowDown']));
                     if (kind) BetaSFX.playSwing?.(1.35, true);
                 }
@@ -368,7 +382,15 @@ function stepSimulation(dt) {
                 if (!da || Math.hypot(da.x - GameState.x, da.z - GameState.z) > 16) DialogueRegistry.close();
             }
         }
-        if (mag === 0 && GameState.onGround) { GameState.vx = 0; GameState.vz = 0; }
+        if (GameState._dashTimer > 0) {
+            GameState._dashTimer = Math.max(0, GameState._dashTimer - dt);
+            const dashSpd = 22.0;
+            GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * dashSpd * dt));
+            GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * dashSpd * dt));
+            GameState.vx = Math.sin(GameState.heading) * dashSpd;
+            GameState.vz = Math.cos(GameState.heading) * dashSpd;
+        }
+        if (mag === 0 && GameState.onGround && !(GameState._dashTimer > 0)) { GameState.vx = 0; GameState.vz = 0; }
         if (typeof WallRunEngine !== 'undefined') {
             const rayFn = (typeof World3D !== 'undefined' && World3D.sampleWallRay) ? World3D.sampleWallRay.bind(World3D) : null;
             const wrRes = !GameState.onGround && rayFn
@@ -433,8 +455,8 @@ function stepSimulation(dt) {
                 GameState.jumpScaleX = js.scaleX;
                 GameState.jumpScaleY = js.scaleY;
                 for (const je of jOut.events) {
-                    if (je.kind === 'jump') BetaSFX.playSwing?.(1.25, true);
-                    else if (je.kind === 'doubleJump') { BetaSFX.playDoubleJump?.(); if (typeof World3D !== 'undefined') World3D.spawnJumpPuffRing?.(); }
+                    if (je.kind === 'jump') { BetaSFX.playSwing?.(1.25, true); if (typeof World3D !== 'undefined') World3D.playerKinematics?.triggerJump?.(); }
+                    else if (je.kind === 'doubleJump') { BetaSFX.playDoubleJump?.(); if (typeof World3D !== 'undefined') { World3D.playerKinematics?.triggerJump?.(); World3D.spawnJumpPuffRing?.(); } }
                     else if (je.kind === 'land') { BetaSFX.playLandImpact?.(je.impact); if (typeof World3D !== 'undefined' && fx.shakeEnabled) World3D._shakeIntensity = Math.max(World3D._shakeIntensity || 0, je.impact * 0.14); }
                 }
             } else {

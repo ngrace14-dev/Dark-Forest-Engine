@@ -1093,8 +1093,10 @@ const LabRig = {
         for (const ev of out.events) {
             if (ev.kind === 'jump') {
                 LabScene.mvrArcPoints = [];
+                this.ctrl?.triggerJump?.();
                 this.u5PlayTone?.('clink', 1.45);
             } else if (ev.kind === 'doubleJump') {
+                this.ctrl?.triggerJump?.();
                 this.u5PlayTone?.('parry', 1.1);
                 LabScene.u5Fx?.spawnLightRing({ x: st.pos.x, y: this.mvrJump.y + 0.08, z: st.pos.z }, 0x00f5d4, 2.3, 0.35);
                 this.u5ShowCallout?.('💨 DOUBLE JUMP!', 'rgba(13,148,136,0.92)');
