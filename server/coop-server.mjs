@@ -1,6 +1,7 @@
 import { WebSocketServer } from 'ws';
 
 const port = Number(process.env.PORT || 8787);
+const MAX_PLAYERS = Number(process.env.MAX_PLAYERS || 4);
 const tickRate = 20;
 const session = {
     id: 'forest-session',
@@ -66,8 +67,8 @@ function spawnMonster(index) {
 
 const server = new WebSocketServer({ port });
 server.on('connection', socket => {
-    if (session.players.size >= 2) {
-        socket.send(JSON.stringify({ type: 'ERROR', message: 'This session already has two players.' }));
+    if (session.players.size >= MAX_PLAYERS) {
+        socket.send(JSON.stringify({ type: 'ERROR', message: `This session already has ${MAX_PLAYERS} players.` }));
         socket.close();
         return;
     }
@@ -104,6 +105,19 @@ server.on('connection', socket => {
     socket.on('message', raw => {
         let message;
         try { message = JSON.parse(raw.toString()); } catch { return; }
+        if (message.protocol === 'DFE-COOP-NET-1.0') {
+            if (message.type === 'PLAYER_STATE') {
+                if (typeof message.x === 'number') player.x = message.x;
+                if (typeof message.z === 'number') player.z = message.z;
+                if (typeof message.hp === 'number') player.hp = message.hp;
+                if (message.playerName) player.name = String(message.playerName).slice(0, 24);
+            }
+            const out = JSON.stringify(message);
+            for (const other of session.players.values()) {
+                if (other.socket !== socket && other.socket.readyState === 1) other.socket.send(out);
+            }
+            return;
+        }
         if (message.type === 'INPUT') {
             const inputX = Number(message.x) || 0;
             const inputZ = Number(message.z) || 0;

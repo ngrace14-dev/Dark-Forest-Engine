@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 1c01dba4de435ca9
+STATE_SIGNATURE: 2121a46e20429247
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L105521 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L105523..L116467 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L116469..L119876 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L119878..L120103 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L120105..L120330 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L120332..L120667 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L120669..L121097 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L121099..L121346 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L121348..L121601 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L121603..L122088 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L122090..L122465 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L122467..L122624 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L122626..L124727 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L124729..L126435 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L126437..L127246 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L105694 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L105696..L116640 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L116642..L120049 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L120051..L120276 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L120278..L120503 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L120505..L120840 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L120842..L121270 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L121272..L121519 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L121521..L121866 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L121868..L122353 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L122355..L122730 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L122732..L122889 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L122891..L125079 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L125081..L126844 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L126846..L127659 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -105487,7 +105487,179 @@ const AssetRegistry = {
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     }
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+// -- coop_network.js --
+// ============================================================================
+// Dark Forest Engine - Cooperative Multiplayer Network & State Manager
+// File: src/net/coop_network.js
+// Protocol: DFE-COOP-NET-1.0 (Local BroadcastChannel, WebSocket Relay, WebRTC P2P)
+// Headless-safe (Node.js & Browser)
+// ============================================================================
+
+const COOP_NET_PROTOCOL = 'DFE-COOP-NET-1.0';
+
+class CoopNetworkManager {
+    constructor(opts = {}) {
+        this.protocol = COOP_NET_PROTOCOL;
+        this.mode = opts.mode || 'local_broadcast';
+        this.isHost = Boolean(opts.isHost);
+        this.peerId = opts.peerId || `seeker_${Math.random().toString(36).slice(2, 8)}`;
+        this.playerName = opts.playerName || `Seeker ${this.peerId.slice(-4).toUpperCase()}`;
+        this.roomId = opts.roomId || 'aethelgard_coop_room';
+        this.channelName = opts.channelName || 'aethelgard_coop_sync';
+        this.wsUrl = opts.wsUrl || 'ws://localhost:8787';
+        this.connected = false;
+        this.socket = null;
+        this.rtcConnection = null;
+        this.rtcDataChannel = null;
+        this._bc = null;
+        this._sendAccum = 0;
+        this.sendHz = opts.sendHz || 18;
+
+        this.remotePlayers = new Map();
+        this.eventQueue = [];
+        this.onPlayerJoined = opts.onPlayerJoined || (() => {});
+        this.onPlayerLeft = opts.onPlayerLeft || (() => {});
+        this.onRemoteAction = opts.onRemoteAction || (() => {});
+        this.onStateSync = opts.onStateSync || (() => {});
+    }
+
+    connect(modeOverride, urlOverride) {
+        if (modeOverride) this.mode = modeOverride;
+        if (urlOverride) this.wsUrl = urlOverride;
+        this.disconnect(true);
+        if (this.mode === 'local_broadcast' && typeof BroadcastChannel !== 'undefined') {
+            this._bc = new BroadcastChannel(this.channelName);
+            this._bc.onmessage = (ev) => this._handleIncomingMessage(ev?.data);
+            this.connected = true;
+            this.send({ type: 'JOIN', peerId: this.peerId, playerName: this.playerName, roomId: this.roomId });
+        } else if (this.mode === 'websocket' && this.wsUrl && typeof WebSocket !== 'undefined') {
+            try {
+                this.socket = new WebSocket(this.wsUrl);
+                this.socket.onopen = () => {
+                    this.connected = true;
+                    this.send({ type: 'JOIN', peerId: this.peerId, playerName: this.playerName, roomId: this.roomId });
+                };
+                this.socket.onmessage = (ev) => {
+                    try { this._handleIncomingMessage(JSON.parse(ev.data)); } catch (_) {}
+                };
+                this.socket.onclose = () => { this.connected = false; };
+                this.socket.onerror = () => { this.connected = false; };
+            } catch (_) { this.connected = false; }
+        }
+        return this;
+    }
+
+    send(packet) {
+        const payload = { protocol: this.protocol, senderId: this.peerId, roomId: this.roomId, timestamp: Date.now(), ...packet };
+        const raw = JSON.stringify(payload);
+        if (this.socket && this.socket.readyState === 1) { try { this.socket.send(raw); } catch (_) {} }
+        if (this.rtcDataChannel && this.rtcDataChannel.readyState === 'open') { try { this.rtcDataChannel.send(raw); } catch (_) {} }
+        if (this._bc) { try { this._bc.postMessage(payload); } catch (_) {} }
+        return payload;
+    }
+
+    broadcastPlayerState(stateData) {
+        return this.send({ type: 'PLAYER_STATE', peerId: this.peerId, playerName: this.playerName, ...stateData });
+    }
+
+    broadcastAction(actionKind, actionPayload = {}) {
+        return this.send({ type: 'PLAYER_ACTION', peerId: this.peerId, playerName: this.playerName, actionKind, actionPayload });
+    }
+
+    tickBroadcast(dt, localState) {
+        if (!this.connected) return false;
+        this._sendAccum += dt;
+        if (this._sendAccum >= (1 / this.sendHz)) {
+            this._sendAccum = 0;
+            this.broadcastPlayerState(localState);
+            return true;
+        }
+        return false;
+    }
+    _handleIncomingMessage(data) {
+        if (!data || typeof data !== 'object') return;
+        if (data.type === 'SNAPSHOT' && Array.isArray(data.players)) {
+            const now = Date.now();
+            for (const p of data.players) {
+                if (!p.id || p.id === this.peerId) continue;
+                const prev = this.remotePlayers.get(p.id);
+                this.remotePlayers.set(p.id, {
+                    peerId: p.id, playerName: p.name || p.id,
+                    x: p.x || 0, z: p.z || 0, heading: p.heading || 0,
+                    hp: p.hp ?? 100, maxHp: p.maxHp ?? 100, isMoving: true,
+                    renderX: prev ? prev.renderX : (p.x || 0),
+                    renderZ: prev ? prev.renderZ : (p.z || 0),
+                    lastTs: now
+                });
+            }
+            return;
+        }
+        if (data.protocol !== this.protocol || data.senderId === this.peerId) return;
+        if (data.roomId && data.roomId !== this.roomId) return;
+        const { senderId, type } = data;
+        const now = Date.now();
+        if (type === 'JOIN') {
+            this.onPlayerJoined(senderId, data);
+            this.send({ type: 'WELCOME', peerId: this.peerId, playerName: this.playerName, isHost: this.isHost });
+        } else if (type === 'WELCOME') {
+            this.onPlayerJoined(senderId, data);
+        } else if (type === 'PLAYER_STATE') {
+            const prev = this.remotePlayers.get(senderId);
+            const peer = {
+                peerId: senderId,
+                playerName: data.playerName || prev?.playerName || senderId,
+                x: Number(data.x) || 0, z: Number(data.z) || 0,
+                heading: Number(data.heading) || 0,
+                hp: Number(data.hp ?? 100), maxHp: Number(data.maxHp ?? 100),
+                isMoving: Boolean(data.isMoving), isSprinting: Boolean(data.isSprinting),
+                weaponType: data.weaponType || 'sword_2h',
+                renderX: prev ? prev.renderX : (Number(data.x) || 0),
+                renderZ: prev ? prev.renderZ : (Number(data.z) || 0),
+                lastTs: now
+            };
+            this.remotePlayers.set(senderId, peer);
+            this.onStateSync(senderId, peer);
+        } else if (type === 'PLAYER_ACTION') {
+            this.eventQueue.push(data);
+            this.onRemoteAction(senderId, data.actionKind, data.actionPayload || {});
+        } else if (type === 'LEAVE') {
+            this.remotePlayers.delete(senderId);
+            this.onPlayerLeft(senderId);
+        }
+    }
+
+    stepInterpolation(dt) {
+        const alpha = 1 - Math.exp(-12 * Math.max(0.001, dt));
+        for (const p of this.remotePlayers.values()) {
+            p.renderX += (p.x - p.renderX) * alpha;
+            p.renderZ += (p.z - p.renderZ) * alpha;
+        }
+    }
+
+    pollEvents() {
+        const batch = [...this.eventQueue];
+        this.eventQueue.length = 0;
+        const now = Date.now();
+        for (const [pid, p] of this.remotePlayers.entries()) {
+            if (now - (p.lastTs || 0) > 6500) {
+                this.remotePlayers.delete(pid);
+                this.onPlayerLeft(pid);
+            }
+        }
+        return batch;
+    }
+
+    disconnect(silent = false) {
+        if (this.connected && !silent) this.send({ type: 'LEAVE', peerId: this.peerId });
+        this.connected = false;
+        if (this.socket) { try { this.socket.close(); } catch (_) {} this.socket = null; }
+        if (this._bc) { try { this._bc.close(); } catch (_) {} this._bc = null; }
+        if (this.rtcDataChannel) { try { this.rtcDataChannel.close(); } catch (_) {} this.rtcDataChannel = null; }
+        if (this.rtcConnection) { try { this.rtcConnection.close(); } catch (_) {} this.rtcConnection = null; }
+        this.remotePlayers.clear();
+    }
+}
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -105505,6 +105677,7 @@ const CameraRig3D = DarkForestRenderCore.CameraRig3D;
 const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;
 const { CombatVfxEngine, SWIPE_PALETTE_DEFS } = DarkForestRenderCore;
 const { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } = DarkForestRenderCore;
+const { COOP_NET_PROTOCOL, CoopNetworkManager } = DarkForestRenderCore;
 const { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } = DarkForestRenderCore;
 const { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } = DarkForestRenderCore;
 const { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh } = DarkForestRenderCore;
@@ -105517,7 +105690,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===
 globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = {
@@ -121599,6 +121772,98 @@ const CompanionSyncBridge = {
     }
 };
 
+const CoopSessionManager = {
+    net: null,
+    wsUrl: 'ws://localhost:8787',
+    mode: 'OFFLINE', // 'OFFLINE' | 'LOCAL_MULTITAB' | 'WEBSOCKET'
+    lastEvents: [],
+
+    _ensureNet() {
+        if (this.net) return this.net;
+        if (typeof CoopNetworkManager === 'undefined') return null;
+        this.net = new CoopNetworkManager({
+            onPlayerJoined: (pid, info) => {
+                const name = info?.playerName || pid;
+                this.lastEvents.unshift(`🤝 ${name} joined Co-Op party`);
+                if (this.lastEvents.length > 8) this.lastEvents.length = 8;
+                if (typeof BetaUI !== 'undefined') BetaUI.toast(`CO-OP: ${name} joined your session!`);
+            },
+            onPlayerLeft: (pid) => {
+                this.lastEvents.unshift(`🚪 ${pid} left Co-Op party`);
+                if (typeof World3D !== 'undefined') World3D.removeRemoteCoopPlayer?.(pid);
+            },
+            onRemoteAction: (pid, kind, payload) => {
+                if (kind === 'STRIKE') {
+                    if (typeof World3D !== 'undefined') World3D.triggerRemoteCoopAction?.(pid, kind, payload);
+                    if (payload?.threatId && typeof HostileThreatsSystem !== 'undefined') {
+                        const th = HostileThreatsSystem.threats.find(t => t.id === payload.threatId);
+                        if (th && !th.isKO) th.hp = Math.max(0, th.hp - (payload.dmg || 28));
+                    }
+                } else if (kind === 'PING') {
+                    if (typeof BetaUI !== 'undefined') BetaUI.toast(`📡 CO-OP PING from ${payload.fromName || pid} at (${Math.round(payload.x || 0)}, ${Math.round(payload.z || 0)})`);
+                }
+            }
+        });
+        return this.net;
+    },
+
+    enableLocal() {
+        const net = this._ensureNet();
+        if (!net) return false;
+        this.mode = 'LOCAL_MULTITAB';
+        net.connect('local_broadcast');
+        return true;
+    },
+
+    connectWebSocket(url) {
+        const net = this._ensureNet();
+        if (!net) return false;
+        this.wsUrl = url || this.wsUrl;
+        this.mode = 'WEBSOCKET';
+        net.connect('websocket', this.wsUrl);
+        return true;
+    },
+
+    disconnect() {
+        if (this.net) this.net.disconnect();
+        this.mode = 'OFFLINE';
+        if (typeof World3D !== 'undefined') World3D.clearRemoteCoopPlayers?.();
+    },
+
+    broadcastStrike(payload = {}) {
+        if (!this.net || !this.net.connected) return;
+        this.net.broadcastAction('STRIKE', {
+            x: GameState.x, z: GameState.z, heading: GameState.heading, ...payload
+        });
+    },
+
+    pingParty() {
+        if (!this.net || !this.net.connected) return false;
+        this.net.broadcastAction('PING', { fromName: this.net.playerName, x: GameState.x, z: GameState.z });
+        return true;
+    },
+
+    getPeers() {
+        return this.net ? Array.from(this.net.remotePlayers.values()) : [];
+    },
+
+    step(dt) {
+        if (!this.net || !this.net.connected) return;
+        this.net.tickBroadcast(dt, {
+            x: GameState.x,
+            z: GameState.z,
+            heading: GameState.heading,
+            hp: GameState.hp,
+            maxHp: GameState.maxHp,
+            isMoving: Boolean(GameState._moving),
+            isSprinting: Boolean(GameState._sprinting),
+            weaponType: (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.weaponType) || 'sword_2h'
+        });
+        this.net.stepInterpolation(dt);
+        this.net.pollEvents();
+    }
+};
+
 // === [MODULE: 03e_living_world_nodes_and_dialogue.js] — Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation ===
 // === [MODULE: 03e_living_world_nodes_and_dialogue.js] — Phase 3.1: Physicalized World Nodes, Kenshi Kidnap/Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation ===
 
@@ -124392,6 +124657,7 @@ const World3D = {
         }
 
         this.stepCombatFx?.(dt);
+        this.syncRemoteCoopPlayers?.(t, dt);
         if (typeof WeatherAndGrassVfx !== 'undefined') {
             const fx = GameState.fxSettings || {};
             const wOut = this._weatherSystem
@@ -124660,6 +124926,92 @@ const World3D = {
 
     customBindings: {},
 
+    remoteCoopMeshes: {},
+
+    syncRemoteCoopPlayers(t, dt = 0.016) {
+        if (!this.scene || typeof THREE === 'undefined' || typeof CoopSessionManager === 'undefined') return;
+        const peers = CoopSessionManager.getPeers();
+        const activeIds = new Set(peers.map(p => p.peerId));
+        for (const pid of Object.keys(this.remoteCoopMeshes)) {
+            if (!activeIds.has(pid)) this.removeRemoteCoopPlayer(pid);
+        }
+        peers.forEach((p, idx) => {
+            let entry = this.remoteCoopMeshes[p.peerId];
+            if (!entry) {
+                const grp = new THREE.Group();
+                grp.name = `coop_partner_${p.peerId}`;
+                let rig = null;
+                if (this.procLoader) {
+                    rig = this.procLoader.instantiate('paladin_knight', { lod: 'TACTICAL' });
+                    rig.scale.setScalar(0.42);
+                    const bones = {};
+                    rig.traverse((ch) => { if (ch.userData?.isBone && ch.name) bones[ch.name] = ch; });
+                    rig.userData.bones = bones;
+                    grp.add(rig);
+                } else {
+                    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.4, 8), new THREE.MeshPhongMaterial({ color: 0x22d3ee, flatShading: true }));
+                    body.position.y = 0.72;
+                    grp.add(body);
+                }
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(0.52, 0.68, 24),
+                    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+                );
+                ring.rotation.x = -Math.PI * 0.5;
+                ring.position.y = 0.09;
+                grp.add(ring);
+                this._attachContactShadow?.(grp, 1.15, 0x22d3ee);
+                this.scene.add(grp);
+                const swipeRig = typeof CombatVfxEngine !== 'undefined' ? CombatVfxEngine.createSwipeRig(THREE, this.scene, { palette: 'cyan' }) : null;
+                entry = { group: grp, rig, swipeRig, preset: typeof MotionBlocksEngine !== 'undefined' ? MotionBlocksEngine.getPresetForRole('GUARD', idx + 5) : null };
+                this.remoteCoopMeshes[p.peerId] = entry;
+            }
+            const rx = p.renderX ?? p.x ?? 0;
+            const rz = p.renderZ ?? p.z ?? 0;
+            const gy = this.sampleGroundHeight ? this.sampleGroundHeight(rx, rz) : 0;
+            entry.group.position.set(rx, gy, rz);
+            entry.group.rotation.y = p.heading || 0;
+            if (entry.rig?.userData?.bones && typeof MotionBlocksEngine !== 'undefined' && entry.preset) {
+                MotionBlocksEngine.applyToBones(entry.rig.userData.bones, t, {
+                    ...entry.preset,
+                    legs: p.isSprinting ? 'sprint' : (p.isMoving ? 'walk' : 'idle'),
+                    isMoving: Boolean(p.isMoving)
+                }, dt);
+            }
+            if (entry.swipeRig && typeof CombatVfxEngine !== 'undefined') {
+                CombatVfxEngine.updateSwipe(THREE, entry.swipeRig, dt, { enabled: true, palette: 'cyan', reach: 1.1 });
+            }
+        });
+    },
+
+    triggerRemoteCoopAction(peerId, kind, payload = {}) {
+        const entry = this.remoteCoopMeshes[peerId];
+        if (!entry) return;
+        if (kind === 'STRIKE' && entry.swipeRig && typeof CombatVfxEngine !== 'undefined') {
+            const pos = entry.group.position;
+            CombatVfxEngine.triggerSwipe(entry.swipeRig, {
+                worldPos: { x: pos.x, y: pos.y, z: pos.z },
+                yaw: payload.heading ?? entry.group.rotation.y,
+                reach: 1.15
+            });
+            this.triggerImpactVfx?.({ x: pos.x + Math.sin(entry.group.rotation.y) * 1.4, y: pos.y + 1.1, z: pos.z + Math.cos(entry.group.rotation.y) * 1.4 }, payload.dmg || 32);
+        }
+    },
+
+    removeRemoteCoopPlayer(peerId) {
+        const entry = this.remoteCoopMeshes[peerId];
+        if (!entry) return;
+        if (this.scene) {
+            this.scene.remove(entry.group);
+            if (entry.swipeRig?.root) this.scene.remove(entry.swipeRig.root);
+        }
+        delete this.remoteCoopMeshes[peerId];
+    },
+
+    clearRemoteCoopPlayers() {
+        Object.keys(this.remoteCoopMeshes).forEach(pid => this.removeRemoteCoopPlayer(pid));
+    },
+
     async loadSlotFromRegistry(slotId = 'seeker_player') {
         if (typeof AssetRegistry === 'undefined' || typeof GLTFLoader === 'undefined' || !this.scene) {
             return { sourceType: 'PROCEDURAL_FALLBACK' };
@@ -124835,6 +125187,10 @@ const BetaUI = {
         if (typeof TomographicPipeline !== 'undefined' && TomographicPipeline.enabled) {
             pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">MRI SLICE ${Math.round(TomographicPipeline.clipMax * 48)}/48</span>`);
         }
+        if (typeof CoopSessionManager !== 'undefined' && CoopSessionManager.mode !== 'OFFLINE') {
+            const pCnt = CoopSessionManager.getPeers().length;
+            pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">CO-OP ${CoopSessionManager.mode === 'WEBSOCKET' ? 'WS' : 'LOCAL'} (${pCnt + 1}P)</span>`);
+        }
         if (typeof WeaveEngine !== 'undefined' && GameState.weaveState) {
             const wt = WeaveEngine.getWeaveTelemetry(GameState.weaveState);
             if (wt.unlocked) pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0ea5e9;">THE WEAVE (${wt.activeRandomDoors}/50 DOORS)</span>`);
@@ -124885,8 +125241,11 @@ const BetaUI = {
         grid[mapY(SANCTUARIES.epitaph.z)][mapX(SANCTUARIES.epitaph.x)] = 'E';
         grid[mapY(SANCTUARIES.world_tree.z)][mapX(SANCTUARIES.world_tree.x)] = 'T';
         grid[mapY(SANCTUARIES.beacon_city.z)][mapX(SANCTUARIES.beacon_city.x)] = 'O';
+        if (typeof CoopSessionManager !== 'undefined') {
+            CoopSessionManager.getPeers().forEach(p => { grid[mapY(p.z)][mapX(p.x)] = 'P'; });
+        }
         grid[mapY(GameState.z)][mapX(GameState.x)] = '@';
-        return grid.map(r => r.join('')).join('\n') + '\nLegend: [@] You  [C] Citadel  [B] Blessed-10  [h] Tributary  [A] Aegis Rest  [G] Terminus Gate  [-] Linear Chain  [^] 100-Mi Mountains  [~] Dunes  [E] Epitaph';
+        return grid.map(r => r.join('')).join('\n') + '\nLegend: [@] You  [P] Co-Op Ally  [C] Citadel  [B] Blessed-10  [h] Tributary  [A] Aegis Rest  [G] Terminus Gate  [-] Linear Chain  [^] 100-Mi Mountains  [~] Dunes  [E] Epitaph';
     },
 
     renderModal() {
@@ -125476,6 +125835,56 @@ const BetaUI = {
             const b = document.createElement('button'); b.className = 'btn-ui'; b.textContent = lbl; b.onclick = fn; row.appendChild(b);
         });
         bodyEl.appendChild(row);
+
+        if (typeof CoopSessionManager !== 'undefined') {
+            const peers = CoopSessionManager.getPeers();
+            const coopCard = document.createElement('div');
+            coopCard.className = 'sub-card';
+            coopCard.style.cssText = 'border-color:#22d3ee; margin-top:4px;';
+            coopCard.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                    <div style="color:#67e8f9; font-weight:700;">🤝 CO-OP MULTIPLAYER PARTY (2–4 PLAYERS • DFE-COOP-NET-1.0)</div>
+                    <span class="badge" style="color:${CoopSessionManager.mode !== 'OFFLINE' ? '#34d399' : '#94a3b8'};">${CoopSessionManager.mode} • ${peers.length + 1}/4 SEEKERS</span>
+                </div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:6px;">
+                    Open a 2nd browser tab of <b>beta_monolith.html</b> for instant Local Multi-Tab Co-Op, or run <code>node server/coop-server.mjs</code> for cross-machine WebSocket Co-Op.
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px;">
+                    <button id="coop-btn-local" class="btn-ui ${CoopSessionManager.mode === 'LOCAL_MULTITAB' ? 'active' : ''}">ENABLE LOCAL CO-OP (MULTI-TAB)</button>
+                    <input id="coop-ws-input" type="text" value="${CoopSessionManager.wsUrl}" style="background:#0a0f18; color:#67e8f9; border:1px solid #334155; border-radius:4px; padding:4px 6px; font-size:11px; width:190px; font-family:monospace;">
+                    <button id="coop-btn-ws" class="btn-ui ${CoopSessionManager.mode === 'WEBSOCKET' ? 'active' : ''}">CONNECT WS</button>
+                    <button id="coop-btn-ping" class="btn-ui amber">📡 PING PARTY</button>
+                    <button id="coop-btn-off" class="btn-ui crimson">DISCONNECT</button>
+                </div>
+                <div style="font-size:10px; color:#cbd5e1;">
+                    <b>Connected Allies (${peers.length}):</b> ${peers.length ? peers.map(p => `<span class="badge" style="color:#67e8f9;">${p.playerName} (${Math.round(p.hp)}/${p.maxHp} HP • ${Math.round(p.x)},${Math.round(p.z)})</span>`).join(' ') : '<span style="color:#64748b;">Waiting for Co-Op Seekers...</span>'}
+                </div>
+            `;
+            coopCard.querySelector('#coop-btn-local')?.addEventListener('click', () => {
+                CoopSessionManager.enableLocal();
+                this.toast('CO-OP Local Multi-Tab enabled! Open a 2nd tab to join.');
+                this.renderModal();
+                this.syncHud();
+            });
+            coopCard.querySelector('#coop-btn-ws')?.addEventListener('click', () => {
+                const url = coopCard.querySelector('#coop-ws-input')?.value?.trim() || 'ws://localhost:8787';
+                CoopSessionManager.connectWebSocket(url);
+                this.toast(`CO-OP connecting to ${url}...`);
+                this.renderModal();
+                this.syncHud();
+            });
+            coopCard.querySelector('#coop-btn-ping')?.addEventListener('click', () => {
+                const ok = CoopSessionManager.pingParty();
+                this.toast(ok ? 'Sent Co-Op Rally Ping to party!' : 'Enable Co-Op first before pinging.');
+            });
+            coopCard.querySelector('#coop-btn-off')?.addEventListener('click', () => {
+                CoopSessionManager.disconnect();
+                this.toast('Disconnected from Co-Op session.');
+                this.renderModal();
+                this.syncHud();
+            });
+            bodyEl.appendChild(coopCard);
+        }
 
         const fGrid = document.createElement('div');
         fGrid.className = 'grid-3';
@@ -126590,6 +126999,9 @@ function executeBetaStrikeHit(comboStep = 1) {
     const actorDmg = Math.round(34 * dmgScale);
     const floraDmg = Math.round(25 * dmgScale);
     const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, threatDmg) : null;
+    if (typeof CoopSessionManager !== 'undefined') {
+        CoopSessionManager.broadcastStrike({ step: comboStep, dmg: threatDmg, threatId: thHit?.threat?.id || null });
+    }
     if (thHit) {
         if (typeof World3D !== 'undefined') {
             if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(thHit.threat, threatDmg, true);
@@ -126857,6 +127269,7 @@ function stepSimulation(dt) {
     }
     if ((GameState._attackLockTimer || 0) > 0) GameState._attackLockTimer = Math.max(0, GameState._attackLockTimer - dt);
     if ((GameState._staminaRegenDelay || 0) > 0) GameState._staminaRegenDelay = Math.max(0, GameState._staminaRegenDelay - dt);
+    if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
     if (activeCombo?.active) {

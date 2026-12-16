@@ -154,6 +154,9 @@ function executeBetaStrikeHit(comboStep = 1) {
     const actorDmg = Math.round(34 * dmgScale);
     const floraDmg = Math.round(25 * dmgScale);
     const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, threatDmg) : null;
+    if (typeof CoopSessionManager !== 'undefined') {
+        CoopSessionManager.broadcastStrike({ step: comboStep, dmg: threatDmg, threatId: thHit?.threat?.id || null });
+    }
     if (thHit) {
         if (typeof World3D !== 'undefined') {
             if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(thHit.threat, threatDmg, true);
@@ -421,6 +424,7 @@ function stepSimulation(dt) {
     }
     if ((GameState._attackLockTimer || 0) > 0) GameState._attackLockTimer = Math.max(0, GameState._attackLockTimer - dt);
     if ((GameState._staminaRegenDelay || 0) > 0) GameState._staminaRegenDelay = Math.max(0, GameState._staminaRegenDelay - dt);
+    if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
     if (activeCombo?.active) {
