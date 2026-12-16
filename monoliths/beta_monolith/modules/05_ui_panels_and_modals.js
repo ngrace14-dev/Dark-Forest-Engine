@@ -107,6 +107,10 @@ const BetaUI = {
         if (typeof TomographicPipeline !== 'undefined' && TomographicPipeline.enabled) {
             pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">MRI SLICE ${Math.round(TomographicPipeline.clipMax * 48)}/48</span>`);
         }
+        if (typeof CoopSessionManager !== 'undefined' && CoopSessionManager.mode !== 'OFFLINE') {
+            const pCnt = CoopSessionManager.getPeers().length;
+            pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">CO-OP ${CoopSessionManager.mode === 'WEBSOCKET' ? 'WS' : 'LOCAL'} (${pCnt + 1}P)</span>`);
+        }
         if (typeof WeaveEngine !== 'undefined' && GameState.weaveState) {
             const wt = WeaveEngine.getWeaveTelemetry(GameState.weaveState);
             if (wt.unlocked) pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0ea5e9;">THE WEAVE (${wt.activeRandomDoors}/50 DOORS)</span>`);
@@ -157,8 +161,11 @@ const BetaUI = {
         grid[mapY(SANCTUARIES.epitaph.z)][mapX(SANCTUARIES.epitaph.x)] = 'E';
         grid[mapY(SANCTUARIES.world_tree.z)][mapX(SANCTUARIES.world_tree.x)] = 'T';
         grid[mapY(SANCTUARIES.beacon_city.z)][mapX(SANCTUARIES.beacon_city.x)] = 'O';
+        if (typeof CoopSessionManager !== 'undefined') {
+            CoopSessionManager.getPeers().forEach(p => { grid[mapY(p.z)][mapX(p.x)] = 'P'; });
+        }
         grid[mapY(GameState.z)][mapX(GameState.x)] = '@';
-        return grid.map(r => r.join('')).join('\n') + '\nLegend: [@] You  [C] Citadel  [B] Blessed-10  [h] Tributary  [A] Aegis Rest  [G] Terminus Gate  [-] Linear Chain  [^] 100-Mi Mountains  [~] Dunes  [E] Epitaph';
+        return grid.map(r => r.join('')).join('\n') + '\nLegend: [@] You  [P] Co-Op Ally  [C] Citadel  [B] Blessed-10  [h] Tributary  [A] Aegis Rest  [G] Terminus Gate  [-] Linear Chain  [^] 100-Mi Mountains  [~] Dunes  [E] Epitaph';
     },
 
     renderModal() {
@@ -748,6 +755,56 @@ const BetaUI = {
             const b = document.createElement('button'); b.className = 'btn-ui'; b.textContent = lbl; b.onclick = fn; row.appendChild(b);
         });
         bodyEl.appendChild(row);
+
+        if (typeof CoopSessionManager !== 'undefined') {
+            const peers = CoopSessionManager.getPeers();
+            const coopCard = document.createElement('div');
+            coopCard.className = 'sub-card';
+            coopCard.style.cssText = 'border-color:#22d3ee; margin-top:4px;';
+            coopCard.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                    <div style="color:#67e8f9; font-weight:700;">🤝 CO-OP MULTIPLAYER PARTY (2–4 PLAYERS • DFE-COOP-NET-1.0)</div>
+                    <span class="badge" style="color:${CoopSessionManager.mode !== 'OFFLINE' ? '#34d399' : '#94a3b8'};">${CoopSessionManager.mode} • ${peers.length + 1}/4 SEEKERS</span>
+                </div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:6px;">
+                    Open a 2nd browser tab of <b>beta_monolith.html</b> for instant Local Multi-Tab Co-Op, or run <code>node server/coop-server.mjs</code> for cross-machine WebSocket Co-Op.
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px;">
+                    <button id="coop-btn-local" class="btn-ui ${CoopSessionManager.mode === 'LOCAL_MULTITAB' ? 'active' : ''}">ENABLE LOCAL CO-OP (MULTI-TAB)</button>
+                    <input id="coop-ws-input" type="text" value="${CoopSessionManager.wsUrl}" style="background:#0a0f18; color:#67e8f9; border:1px solid #334155; border-radius:4px; padding:4px 6px; font-size:11px; width:190px; font-family:monospace;">
+                    <button id="coop-btn-ws" class="btn-ui ${CoopSessionManager.mode === 'WEBSOCKET' ? 'active' : ''}">CONNECT WS</button>
+                    <button id="coop-btn-ping" class="btn-ui amber">📡 PING PARTY</button>
+                    <button id="coop-btn-off" class="btn-ui crimson">DISCONNECT</button>
+                </div>
+                <div style="font-size:10px; color:#cbd5e1;">
+                    <b>Connected Allies (${peers.length}):</b> ${peers.length ? peers.map(p => `<span class="badge" style="color:#67e8f9;">${p.playerName} (${Math.round(p.hp)}/${p.maxHp} HP • ${Math.round(p.x)},${Math.round(p.z)})</span>`).join(' ') : '<span style="color:#64748b;">Waiting for Co-Op Seekers...</span>'}
+                </div>
+            `;
+            coopCard.querySelector('#coop-btn-local')?.addEventListener('click', () => {
+                CoopSessionManager.enableLocal();
+                this.toast('CO-OP Local Multi-Tab enabled! Open a 2nd tab to join.');
+                this.renderModal();
+                this.syncHud();
+            });
+            coopCard.querySelector('#coop-btn-ws')?.addEventListener('click', () => {
+                const url = coopCard.querySelector('#coop-ws-input')?.value?.trim() || 'ws://localhost:8787';
+                CoopSessionManager.connectWebSocket(url);
+                this.toast(`CO-OP connecting to ${url}...`);
+                this.renderModal();
+                this.syncHud();
+            });
+            coopCard.querySelector('#coop-btn-ping')?.addEventListener('click', () => {
+                const ok = CoopSessionManager.pingParty();
+                this.toast(ok ? 'Sent Co-Op Rally Ping to party!' : 'Enable Co-Op first before pinging.');
+            });
+            coopCard.querySelector('#coop-btn-off')?.addEventListener('click', () => {
+                CoopSessionManager.disconnect();
+                this.toast('Disconnected from Co-Op session.');
+                this.renderModal();
+                this.syncHud();
+            });
+            bodyEl.appendChild(coopCard);
+        }
 
         const fGrid = document.createElement('div');
         fGrid.className = 'grid-3';

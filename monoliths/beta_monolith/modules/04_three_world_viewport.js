@@ -1767,6 +1767,7 @@ const World3D = {
         }
 
         this.stepCombatFx?.(dt);
+        this.syncRemoteCoopPlayers?.(t, dt);
         if (typeof WeatherAndGrassVfx !== 'undefined') {
             const fx = GameState.fxSettings || {};
             const wOut = this._weatherSystem
@@ -2034,6 +2035,92 @@ const World3D = {
     },
 
     customBindings: {},
+
+    remoteCoopMeshes: {},
+
+    syncRemoteCoopPlayers(t, dt = 0.016) {
+        if (!this.scene || typeof THREE === 'undefined' || typeof CoopSessionManager === 'undefined') return;
+        const peers = CoopSessionManager.getPeers();
+        const activeIds = new Set(peers.map(p => p.peerId));
+        for (const pid of Object.keys(this.remoteCoopMeshes)) {
+            if (!activeIds.has(pid)) this.removeRemoteCoopPlayer(pid);
+        }
+        peers.forEach((p, idx) => {
+            let entry = this.remoteCoopMeshes[p.peerId];
+            if (!entry) {
+                const grp = new THREE.Group();
+                grp.name = `coop_partner_${p.peerId}`;
+                let rig = null;
+                if (this.procLoader) {
+                    rig = this.procLoader.instantiate('paladin_knight', { lod: 'TACTICAL' });
+                    rig.scale.setScalar(0.42);
+                    const bones = {};
+                    rig.traverse((ch) => { if (ch.userData?.isBone && ch.name) bones[ch.name] = ch; });
+                    rig.userData.bones = bones;
+                    grp.add(rig);
+                } else {
+                    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.4, 8), new THREE.MeshPhongMaterial({ color: 0x22d3ee, flatShading: true }));
+                    body.position.y = 0.72;
+                    grp.add(body);
+                }
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(0.52, 0.68, 24),
+                    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+                );
+                ring.rotation.x = -Math.PI * 0.5;
+                ring.position.y = 0.09;
+                grp.add(ring);
+                this._attachContactShadow?.(grp, 1.15, 0x22d3ee);
+                this.scene.add(grp);
+                const swipeRig = typeof CombatVfxEngine !== 'undefined' ? CombatVfxEngine.createSwipeRig(THREE, this.scene, { palette: 'cyan' }) : null;
+                entry = { group: grp, rig, swipeRig, preset: typeof MotionBlocksEngine !== 'undefined' ? MotionBlocksEngine.getPresetForRole('GUARD', idx + 5) : null };
+                this.remoteCoopMeshes[p.peerId] = entry;
+            }
+            const rx = p.renderX ?? p.x ?? 0;
+            const rz = p.renderZ ?? p.z ?? 0;
+            const gy = this.sampleGroundHeight ? this.sampleGroundHeight(rx, rz) : 0;
+            entry.group.position.set(rx, gy, rz);
+            entry.group.rotation.y = p.heading || 0;
+            if (entry.rig?.userData?.bones && typeof MotionBlocksEngine !== 'undefined' && entry.preset) {
+                MotionBlocksEngine.applyToBones(entry.rig.userData.bones, t, {
+                    ...entry.preset,
+                    legs: p.isSprinting ? 'sprint' : (p.isMoving ? 'walk' : 'idle'),
+                    isMoving: Boolean(p.isMoving)
+                }, dt);
+            }
+            if (entry.swipeRig && typeof CombatVfxEngine !== 'undefined') {
+                CombatVfxEngine.updateSwipe(THREE, entry.swipeRig, dt, { enabled: true, palette: 'cyan', reach: 1.1 });
+            }
+        });
+    },
+
+    triggerRemoteCoopAction(peerId, kind, payload = {}) {
+        const entry = this.remoteCoopMeshes[peerId];
+        if (!entry) return;
+        if (kind === 'STRIKE' && entry.swipeRig && typeof CombatVfxEngine !== 'undefined') {
+            const pos = entry.group.position;
+            CombatVfxEngine.triggerSwipe(entry.swipeRig, {
+                worldPos: { x: pos.x, y: pos.y, z: pos.z },
+                yaw: payload.heading ?? entry.group.rotation.y,
+                reach: 1.15
+            });
+            this.triggerImpactVfx?.({ x: pos.x + Math.sin(entry.group.rotation.y) * 1.4, y: pos.y + 1.1, z: pos.z + Math.cos(entry.group.rotation.y) * 1.4 }, payload.dmg || 32);
+        }
+    },
+
+    removeRemoteCoopPlayer(peerId) {
+        const entry = this.remoteCoopMeshes[peerId];
+        if (!entry) return;
+        if (this.scene) {
+            this.scene.remove(entry.group);
+            if (entry.swipeRig?.root) this.scene.remove(entry.swipeRig.root);
+        }
+        delete this.remoteCoopMeshes[peerId];
+    },
+
+    clearRemoteCoopPlayers() {
+        Object.keys(this.remoteCoopMeshes).forEach(pid => this.removeRemoteCoopPlayer(pid));
+    },
 
     async loadSlotFromRegistry(slotId = 'seeker_player') {
         if (typeof AssetRegistry === 'undefined' || typeof GLTFLoader === 'undefined' || !this.scene) {

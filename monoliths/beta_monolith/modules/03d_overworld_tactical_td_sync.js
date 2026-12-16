@@ -251,3 +251,95 @@ const CompanionSyncBridge = {
         return pkt;
     }
 };
+
+const CoopSessionManager = {
+    net: null,
+    wsUrl: 'ws://localhost:8787',
+    mode: 'OFFLINE', // 'OFFLINE' | 'LOCAL_MULTITAB' | 'WEBSOCKET'
+    lastEvents: [],
+
+    _ensureNet() {
+        if (this.net) return this.net;
+        if (typeof CoopNetworkManager === 'undefined') return null;
+        this.net = new CoopNetworkManager({
+            onPlayerJoined: (pid, info) => {
+                const name = info?.playerName || pid;
+                this.lastEvents.unshift(`🤝 ${name} joined Co-Op party`);
+                if (this.lastEvents.length > 8) this.lastEvents.length = 8;
+                if (typeof BetaUI !== 'undefined') BetaUI.toast(`CO-OP: ${name} joined your session!`);
+            },
+            onPlayerLeft: (pid) => {
+                this.lastEvents.unshift(`🚪 ${pid} left Co-Op party`);
+                if (typeof World3D !== 'undefined') World3D.removeRemoteCoopPlayer?.(pid);
+            },
+            onRemoteAction: (pid, kind, payload) => {
+                if (kind === 'STRIKE') {
+                    if (typeof World3D !== 'undefined') World3D.triggerRemoteCoopAction?.(pid, kind, payload);
+                    if (payload?.threatId && typeof HostileThreatsSystem !== 'undefined') {
+                        const th = HostileThreatsSystem.threats.find(t => t.id === payload.threatId);
+                        if (th && !th.isKO) th.hp = Math.max(0, th.hp - (payload.dmg || 28));
+                    }
+                } else if (kind === 'PING') {
+                    if (typeof BetaUI !== 'undefined') BetaUI.toast(`📡 CO-OP PING from ${payload.fromName || pid} at (${Math.round(payload.x || 0)}, ${Math.round(payload.z || 0)})`);
+                }
+            }
+        });
+        return this.net;
+    },
+
+    enableLocal() {
+        const net = this._ensureNet();
+        if (!net) return false;
+        this.mode = 'LOCAL_MULTITAB';
+        net.connect('local_broadcast');
+        return true;
+    },
+
+    connectWebSocket(url) {
+        const net = this._ensureNet();
+        if (!net) return false;
+        this.wsUrl = url || this.wsUrl;
+        this.mode = 'WEBSOCKET';
+        net.connect('websocket', this.wsUrl);
+        return true;
+    },
+
+    disconnect() {
+        if (this.net) this.net.disconnect();
+        this.mode = 'OFFLINE';
+        if (typeof World3D !== 'undefined') World3D.clearRemoteCoopPlayers?.();
+    },
+
+    broadcastStrike(payload = {}) {
+        if (!this.net || !this.net.connected) return;
+        this.net.broadcastAction('STRIKE', {
+            x: GameState.x, z: GameState.z, heading: GameState.heading, ...payload
+        });
+    },
+
+    pingParty() {
+        if (!this.net || !this.net.connected) return false;
+        this.net.broadcastAction('PING', { fromName: this.net.playerName, x: GameState.x, z: GameState.z });
+        return true;
+    },
+
+    getPeers() {
+        return this.net ? Array.from(this.net.remotePlayers.values()) : [];
+    },
+
+    step(dt) {
+        if (!this.net || !this.net.connected) return;
+        this.net.tickBroadcast(dt, {
+            x: GameState.x,
+            z: GameState.z,
+            heading: GameState.heading,
+            hp: GameState.hp,
+            maxHp: GameState.maxHp,
+            isMoving: Boolean(GameState._moving),
+            isSprinting: Boolean(GameState._sprinting),
+            weaponType: (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.weaponType) || 'sword_2h'
+        });
+        this.net.stepInterpolation(dt);
+        this.net.pollEvents();
+    }
+};
