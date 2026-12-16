@@ -613,7 +613,7 @@ export function createKinematicsController(THREE, opts = {}) {
         if (inSwing) {
             if (!foot.isStepping) { foot.isStepping = true; foot.startPos.copy(foot.worldPos); }
             const ideal = computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, foot.sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeight, sp);
-            foot.targetPos.lerp(ideal, Math.min(1, dt * 22));
+            foot.targetPos.lerp(ideal, Math.min(1, dt * 28));
             const evalRes = evaluateStudioFootSwingCurve(THREE, foot.startPos, foot.targetPos, hipWorld, charFwd, charRight, foot.sideSign, swingProgress, runBlend, stoppingBlend, speed, sp);
             const swingPos = evalRes.pos;
             if (Math.abs(yawVel) > 0.35) {
@@ -958,13 +958,13 @@ export function createKinematicsController(THREE, opts = {}) {
         state.landSpringY += state.landSpringVel * clampedDt;
         const targetHipLead = kClamp(state.vel.dot(charFwd) * 0.012, -0.02, 0.03) - crouchCurve * 0.045;
         state.currentHipLead += (targetHipLead - state.currentHipLead) * (1 - Math.exp(-10.0 * clampedDt));
-        const targetStepLen = THREE.MathUtils.lerp(0.68, 0.80, runBlend) * (1 - crouchCurve * 0.25) * state.strideScale;
+        const targetStepLen = THREE.MathUtils.lerp(0.68, 1.06, runBlend) * (1 - crouchCurve * 0.25) * state.strideScale;
         const effDist = (speed + Math.abs(state.yawVel) * 0.22) * clampedDt;
         if (state.grounded && state.jumpPhase !== 'ANTIC') {
             if (effDist > 1e-4 && state.stoppingBlend < 0.65) {
                 state.gearAngle = (state.gearAngle + (effDist / Math.max(0.35, targetStepLen)) * Math.PI) % (Math.PI * 2);
                 state.stepDuration = kClamp(targetStepLen / Math.max(0.8, speed), 0.13, 0.42);
-                const maxRearReach = THREE.MathUtils.lerp(0.36, 0.24, runBlend);
+                const maxRearReach = THREE.MathUtils.lerp(0.36, 0.30, runBlend);
                 const lRelFwd = (lFoot.worldPos.x - state.pos.x) * charFwd.x + (lFoot.worldPos.z - state.pos.z) * charFwd.z;
                 const rRelFwd = (rFoot.worldPos.x - state.pos.x) * charFwd.x + (rFoot.worldPos.z - state.pos.z) * charFwd.z;
                 if (!lFoot.isStepping && lRelFwd < -maxRearReach && state.gearAngle > Math.PI * 1.15) {
@@ -977,7 +977,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 state.gearAngle += (nearestNeutral - state.gearAngle) * Math.min(1, clampedDt * 14);
             }
         }
-        const swingArcFrac = THREE.MathUtils.lerp(0.475, 0.69, runBlend);
+        const swingArcFrac = THREE.MathUtils.lerp(0.475, 0.655, runBlend);
         const swingArcRad = swingArcFrac * Math.PI * 2;
         const moveWeight = kClamp((speed + Math.abs(state.yawVel) * 0.25) / 0.55, 0, 1) * (1.0 - state.stoppingBlend * 0.72);
         const phiL = state.gearAngle % (Math.PI * 2);

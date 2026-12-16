@@ -3,6 +3,14 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { KinematicsBridge } from '../../src/render_core/kinematics/bridge.js';
+import {
+    KINEMATICS_CONSTANTS,
+    SPRINT_OVAL_FWD,
+    SPRINT_OVAL_UP,
+    SPRINT_FOOT_PITCH,
+    computeIdealStudioFootTarget,
+    evaluateStudioFootSwingCurve
+} from '../../src/render_core/kinematics/solver.js';
 import JumpPhysicsEngine, {
     JUMP_PRESETS,
     createJumpState,
@@ -58,6 +66,30 @@ const ikOut = computeFourStepFootIK(
     { enabled: true, ankleHeight: 0.10, tiltWeight: 1.0, hipWeight: 1.0 }
 );
 assert.ok(ikOut.leftSlopeDeg > 20 && ikOut.hipDrop >= 0.20, 'Foot IK must tilt left foot and drop hips to reach lower stair');
+
+// 3b. Sprint Leg Placement Hermite Running Oval & Athletic Forward Reach
+assert.equal(KINEMATICS_CONSTANTS.SPRINT_HIP_DROP, 0.168, 'Sprint pelvis drop must be 0.168m for deep stride reach');
+assert.equal(SPRINT_OVAL_FWD.length, 6);
+assert.equal(SPRINT_OVAL_UP.length, 6);
+assert.equal(SPRINT_FOOT_PITCH.length, 6);
+{
+    const fwd = new THREE.Vector3(0, 0, 1);
+    const right = new THREE.Vector3(-1, 0, 0);
+    const hipSockXZ = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, 0, 0);
+    const hipWorld = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - KINEMATICS_CONSTANTS.SPRINT_HIP_DROP, 0);
+    const sprintTarget = computeIdealStudioFootTarget(
+        THREE, hipSockXZ, new THREE.Vector3(0, 0, KINEMATICS_CONSTANTS.SPRINT_SPEED),
+        KINEMATICS_CONSTANTS.SPRINT_SPEED, 0, fwd, right, -1, 0.172, 1.0, 0.0, 0.0, 0.0, () => 0
+    );
+    assert.ok(sprintTarget.z > 0.44 && sprintTarget.z <= 0.52, `Sprint target lead must reach ~0.48-0.51m ahead of hip (got ${sprintTarget.z.toFixed(3)}m)`);
+    const apexSwing = evaluateStudioFootSwingCurve(
+        THREE, new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, 0, -0.30), sprintTarget,
+        hipWorld, fwd, right, -1, 0.74, 1.0, 0.0, KINEMATICS_CONSTANTS.SPRINT_SPEED
+    );
+    assert.ok(apexSwing.pos.z > 0.50, `Sprint oval apex at t=0.74 must extend forward > 0.50m (got ${apexSwing.pos.z.toFixed(3)}m)`);
+    assert.ok(apexSwing.pos.y > 0.15, `Sprint oval apex at t=0.74 must maintain foot clearance (got ${apexSwing.pos.y.toFixed(3)}m)`);
+    assert.ok(apexSwing.pitch <= -0.35, `Sprint apex foot pitch must point toe outward/downward (got ${apexSwing.pitch.toFixed(3)})`);
+}
 
 // 4. Bundled Studio + Beta VM Parity
 for (const [label, relPath] of [

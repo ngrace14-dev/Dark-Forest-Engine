@@ -13,7 +13,7 @@ export const KINEMATICS_CONSTANTS = Object.freeze({
     HIP_SOCKET_OFFSET_Y: -0.02,
     SHOULDER_HALF_WIDTH: 0.215,
     REST_HIP_HEIGHT: 0.945,
-    SPRINT_HIP_DROP: 0.135,
+    SPRINT_HIP_DROP: 0.168,
     CROUCH_HIP_DROP: 0.28,
     WALK_SPEED: 2.35,
     SPRINT_SPEED: 6.15,
@@ -109,6 +109,13 @@ export const JUMP_LAND_TRACKS = Object.freeze({
     elbowR:    [[0.00, -0.32], [0.34, -0.18], [0.75, -0.22], [1.00, -0.12]],
     spineWave: [[0.00,  0.20], [0.34,  1.00], [0.68,  0.35], [1.00,  0.00]]
 });
+
+// Hip-relative Hermite sprint running oval:
+// Glute fold (0.26) -> knee punch (0.48) -> pointed-out forward step apex (0.74) -> paw-back touchdown (1.00)
+export const SPRINT_OVAL_FWD   = Object.freeze([[0.00, -0.25], [0.26, -0.18], [0.48,  0.22], [0.74,  0.64], [0.90,  0.55], [1.00, 0.48]]);
+export const SPRINT_OVAL_UP    = Object.freeze([[0.00,  0.00], [0.26,  0.34], [0.50,  0.31], [0.74,  0.21], [0.90,  0.07], [1.00, 0.00]]);
+// Negative pitch = toe points down/outward along the extended shin at forward apex (t=0.74)
+export const SPRINT_FOOT_PITCH = Object.freeze([[0.00, -0.28], [0.30, -0.34], [0.56, -0.36], [0.74, -0.44], [0.92, -0.12], [1.00, 0.03]]);
 
 export function kClamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
@@ -388,7 +395,7 @@ export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, y
     const turnCompact = 1.0 / (1.0 + turnRateAbs * 0.24);
     const diffBias = THREE.MathUtils.clamp(sideSign * yawVel * 0.045, -0.18, 0.18);
     const strideScale = (solverParams.forwardLeadBias ?? 1.0) * (1.0 - crouchBlend * 0.22) * (1.0 - stoppingBlend * 0.65);
-    const leadMult = THREE.MathUtils.lerp(0.68, 0.42, runBlend) * strideScale * turnCompact * (1 + diffBias);
+    const leadMult = THREE.MathUtils.lerp(0.68, 0.48, runBlend) * strideScale * turnCompact * (1 + diffBias);
     const predictTime = stepDuration * leadMult;
     const predVel = velXZ.clone();
     if (turnRateAbs > 0.05) {
@@ -398,7 +405,7 @@ export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, y
     }
     const ideal = hipSocketXZ.clone().addScaledVector(predVel, predictTime);
     const delta = ideal.clone().sub(hipSocketXZ);
-    const maxRadius = THREE.MathUtils.lerp(0.41, 0.34, runBlend) * (1.0 - stoppingBlend * 0.45);
+    const maxRadius = THREE.MathUtils.lerp(0.41, 0.51, runBlend) * (1.0 - stoppingBlend * 0.45);
     if (delta.length() > maxRadius) {
         delta.setLength(maxRadius);
         ideal.copy(hipSocketXZ).add(delta);
@@ -426,16 +433,25 @@ export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorl
     const effRunBlend = runBlend * (1.0 - stoppingBlend * 0.75);
     if (effRunBlend < 0.02) return { pos: walkPos, pitch: walkPitch };
 
-    const ovalFwd = t < 0.38 ? THREE.MathUtils.lerp(-0.24, -0.16, t / 0.38) : (t < 0.74 ? THREE.MathUtils.lerp(-0.16, 0.26, (t - 0.38) / 0.36) : THREE.MathUtils.lerp(0.26, 0.21, (t - 0.74) / 0.26));
-    const ovalUp = (t < 0.32 ? THREE.MathUtils.lerp(0.04, 0.34, Math.sin((t / 0.32) * Math.PI * 0.5)) : (t < 0.72 ? THREE.MathUtils.lerp(0.34, 0.16, (t - 0.32) / 0.40) : THREE.MathUtils.lerp(0.16, 0.0, (t - 0.72) / 0.28))) * liftScale;
-    const hipBaseY = Math.min(startPos.y, targetPos.y);
+    // Sprint: Hip-Relative Hermite Running Oval
+    // Glute fold (0.26) -> knee punch (0.48) -> pointed-out forward step apex (+0.64m at t=0.74) -> paw-back touchdown
+    const targetRelFwd = (targetPos.x - hipWorld.x) * charFwd.x + (targetPos.z - hipWorld.z) * charFwd.z;
+    const fwdReachScale = THREE.MathUtils.clamp(targetRelFwd / 0.48, 0.35, 1.25);
+    const ovalFwdRaw = sampleHermiteTrack(SPRINT_OVAL_FWD, t);
+    const ovalFwd = ovalFwdRaw > 0 ? ovalFwdRaw * fwdReachScale : ovalFwdRaw;
+    const ovalUp = sampleHermiteTrack(SPRINT_OVAL_UP, t) * liftScale;
+
+    const hipBaseY = THREE.MathUtils.lerp(startPos.y, targetPos.y, THREE.MathUtils.smoothstep(t, 0.15, 0.85));
     const sprintOvalPos = new THREE.Vector3(hipWorld.x, hipBaseY + ovalUp, hipWorld.z)
         .addScaledVector(charFwd, ovalFwd)
         .addScaledVector(charRight, sideSign * (0.076 - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH));
-    const ovalWeight = Math.pow(Math.sin(Math.PI * t), 1.55);
-    const sprintPos = new THREE.Vector3().lerpVectors(startPos, targetPos, t).lerp(sprintOvalPos, ovalWeight * 0.88);
+
+    const blendIn = THREE.MathUtils.smoothstep(t, 0.0, 0.22);
+    const blendOut = THREE.MathUtils.smoothstep(t, 0.78, 1.0);
+    const sprintPos = startPos.clone().lerp(sprintOvalPos, blendIn).lerp(targetPos, blendOut);
     sprintPos.y = Math.max(sprintPos.y, Math.min(startPos.y, targetPos.y));
-    const sprintPitch = t < 0.36 ? THREE.MathUtils.lerp(-0.22, -0.30, t / 0.36) : THREE.MathUtils.lerp(-0.30, -0.04, (t - 0.36) / 0.64);
+
+    const sprintPitch = sampleHermiteTrack(SPRINT_FOOT_PITCH, t);
     return { pos: walkPos.lerp(sprintPos, effRunBlend), pitch: THREE.MathUtils.lerp(walkPitch, sprintPitch, effRunBlend) };
 }
 
