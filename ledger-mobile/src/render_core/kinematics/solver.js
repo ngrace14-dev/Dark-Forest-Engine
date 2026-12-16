@@ -106,8 +106,8 @@ export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charR
     const speed = velXZ.length();
     const fwdDir = charFwd || new THREE.Vector3(Math.sin(bodyYaw), 0, Math.cos(bodyYaw));
     const homeOffset = charRight.clone().multiplyScalar(foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH);
-    const maxLegReach = (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * (0.42 + 0.12 * runBlend - 0.10 * crouchCurve) * kClamp(strideScale, 0.75, 1.2);
-    const clampedLead = kClamp(speed * (0.20 - 0.04 * crouchCurve) * strideScale, 0, maxLegReach);
+    const maxLegReach = (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * (0.48 + 0.16 * runBlend - 0.10 * crouchCurve) * kClamp(strideScale, 0.75, 1.25);
+    const clampedLead = kClamp(speed * (0.21 - 0.04 * crouchCurve) * strideScale, 0, maxLegReach);
     const velDir = speed > 1e-4 ? velXZ.clone().divideScalar(speed) : fwdDir;
     const idealXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z).add(homeOffset).addScaledVector(velDir, clampedLead);
 
@@ -124,25 +124,23 @@ export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charR
         const yawError = Math.abs(kNormalizeAngle(bodyYaw - foot.plantedYaw));
         const relFromHip = new THREE.Vector3().subVectors(flatFoot, new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z));
         const crossedCenter = (relFromHip.dot(charRight) * foot.sign) < 0.035;
-        const baseThreshold = kClamp((0.18 + 0.08 * runBlend - 0.04 * crouchCurve) * strideScale, 0.12, 0.30);
+        const baseThreshold = kClamp((0.17 + 0.08 * runBlend - 0.04 * crouchCurve) * strideScale, 0.12, 0.28);
         const yawThreshold = foot.isPivotLeg ? 0.85 : 0.44;
         const wantsStep = distError > baseThreshold || yawError > yawThreshold || crossedCenter;
-        const canLaunch = !otherFoot.isStepping || otherFoot.stepProgress > (runBlend > 0.35 ? 0.36 : 0.54);
+        const emergencyStride = distError > maxLegReach * 1.15;
+        const canLaunch = emergencyStride || !otherFoot.isStepping || otherFoot.stepProgress > (runBlend > 0.35 ? 0.34 : 0.50);
 
         if (wantsStep && canLaunch) {
             foot.isStepping = true;
             foot.stepProgress = 0;
             foot.startPos.copy(foot.plantedPos);
             foot.startYaw = foot.plantedYaw;
-            const dur = (speed < 0.35 && Math.abs(yawVel) > 0.1)
-                ? 0.25
-                : kClamp((0.30 - 0.11 * runBlend) / Math.max(strideScale, 0.75), 0.14, 0.34);
-            foot.stepDuration = dur;
-            const predictedYaw = kNormalizeAngle(bodyYaw + yawVel * dur * 0.65);
+            const predictedYaw = kNormalizeAngle(bodyYaw + yawVel * 0.16);
             const predRight = new THREE.Vector3(Math.cos(predictedYaw), 0, -Math.sin(predictedYaw));
-            const speedBoostEst = speed > 0.1 ? kClamp(speed / 1.55, 0.95, 2.65) : 1.0;
-            const effectiveDur = dur / speedBoostEst;
-            const landingLead = kClamp(speed * (effectiveDur * 0.62 + 0.11 * strideScale), 0, maxLegReach);
+            const baseDur = (speed < 0.35 && Math.abs(yawVel) > 0.1)
+                ? 0.24
+                : kClamp((0.30 - 0.10 * runBlend) / Math.max(strideScale, 0.75), 0.13, 0.34);
+            const landingLead = kClamp(speed * (baseDur * 0.56 + 0.10 * strideScale), 0, maxLegReach);
             const landingXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
                 .addScaledVector(predRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
                 .addScaledVector(velDir, landingLead);
@@ -151,24 +149,27 @@ export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charR
             const groundY = sampleHeightFn(landingXZ.x, landingXZ.z);
             foot.targetPos.set(landingXZ.x, groundY, landingXZ.z);
             foot.targetYaw = predictedYaw;
+            const stepSpan = Math.hypot(landingXZ.x - foot.startPos.x, landingXZ.z - foot.startPos.z);
+            // Match step duration directly to ground speed so feet plant cleanly without sliding on ice
+            foot.stepDuration = speed > 0.25
+                ? kClamp(stepSpan / Math.max(speed * 1.35, 1.4), 0.12, 0.34)
+                : baseDur;
             const dy = Math.max(0, groundY - foot.startPos.y);
             foot.arcHeight = (0.09 + 0.11 * runBlend - 0.025 * crouchCurve) + dy * 0.65;
         }
     } else {
-        if (speed > 0.2) {
-            const speedBoostLive = kClamp(speed / 1.55, 0.95, 2.65);
-            const remTime = ((1 - kClamp(foot.stepProgress, 0, 1)) * foot.stepDuration) / speedBoostLive;
-            const liveLead = kClamp(speed * (remTime * 0.62 + 0.11 * strideScale), 0, maxLegReach);
+        if (speed > 0.2 && foot.stepProgress < 0.55) {
+            const remTime = (1 - kClamp(foot.stepProgress, 0, 1)) * foot.stepDuration;
+            const liveLead = kClamp(speed * (remTime * 0.56 + 0.10 * strideScale), 0, maxLegReach);
             const liveIdeal = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
                 .addScaledVector(charRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
                 .addScaledVector(velDir, liveLead);
-            const follow = 1 - Math.exp(-15.0 * dt);
+            const follow = 1 - Math.exp(-14.0 * dt);
             foot.targetPos.x = foot.targetPos.x + (liveIdeal.x - foot.targetPos.x) * follow;
             foot.targetPos.z = foot.targetPos.z + (liveIdeal.z - foot.targetPos.z) * follow;
             foot.targetPos.y = sampleHeightFn(foot.targetPos.x, foot.targetPos.z);
         }
-        const speedBoost = speed > 0.1 ? kClamp(speed / 1.55, 0.95, 2.65) : 1.0;
-        foot.stepProgress += (dt * speedBoost) / foot.stepDuration;
+        foot.stepProgress += dt / Math.max(0.08, foot.stepDuration);
         const rawT = kClamp(foot.stepProgress, 0, 1);
         const t = curveMode === 'stepped' ? Math.floor(rawT * 8) / 8 : rawT;
         const u = curveMode === 'linear' ? t : kSmoothstep(0, 1, t);

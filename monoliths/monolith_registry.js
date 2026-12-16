@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "a734f89fd783542d",
+    "stateSignature": "a3f797cec36a4ff0",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -29,7 +29,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone Combat & Juice Studio (launched from Asset & Rig Editor / Beta FX Settings).",
-    "stateSignature": "8d3284904208a374",
+    "stateSignature": "d23c9f8e93449019",
     "exportFile": "combat_juice_studio.html",
     "rosterHidden": true
   },
@@ -42,7 +42,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "7c485f4306bcf6f7",
+    "stateSignature": "c9e1048e8e61a071",
     "exportFile": "dark_forest_64.html"
   },
   {
@@ -54,7 +54,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "7d311324fa90a5a1",
+    "stateSignature": "07f9b2c5cd7fc94b",
     "exportFile": "doom_voxel_world.html"
   },
   {
@@ -66,7 +66,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "1b7e060136092c2a",
+    "stateSignature": "1b4c89f95337eb2f",
     "exportFile": "fuel_crisis.html"
   },
   {
@@ -78,7 +78,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "9425e11263103966",
+    "stateSignature": "1b512a74034c980e",
     "exportFile": "grand_theft_barrier_fuel.html"
   },
   {
@@ -90,7 +90,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "e2409a7521b69628",
+    "stateSignature": "988fc2f99d1e3ea3",
     "exportFile": "iron_and_aether.html"
   },
   {
@@ -102,7 +102,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "3b5199ac26b436f5",
+    "stateSignature": "40fe993467a757f8",
     "exportFile": "kinematics_lab.html"
   },
   {

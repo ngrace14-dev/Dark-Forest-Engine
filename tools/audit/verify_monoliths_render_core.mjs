@@ -660,10 +660,10 @@ assert.ok(telExt.pelvisPct > 0 && kCtrl.rig.pelvis.position.y > 0.4, 'stepFromEx
 assert.equal(kCtrl.triggerAction(), 'juicy_sword', '2H sword triggerAction must use combat_juice_studio juicy_sword');
 assert.equal(kCtrl.state.combo.active, true, 'triggerAction must initiate weapon combo');
 const dir1 = kCtrl.state.combo.swingDir;
-kCtrl.state.combo.active = false;
+kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
 kCtrl.triggerAction();
 assert.equal(kCtrl.state.combo.swingDir, -dir1, 'Subsequent juicy_sword swings must alternate swingDir');
-kCtrl.state.combo.active = false;
+kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
 assert.equal(kCtrl.triggerDodge(-1, 'auto', false), 'side', 'triggerDodge must enter side slip-spin');
 const dgTel = kCtrl.stepFromInput(0.20, {});
 assert.ok(dgTel.gaitLabel.includes('Dodge:'), 'Dodge telemetry must report active phase');
@@ -684,9 +684,9 @@ assert.equal(telSheathed.swordIsSheathed, true, '1H sword with scabbard in low_c
 assert.equal(kCtrl.triggerAction(), 'juicy_batto', '1H sword + scabbard triggerAction must launch Juicy Batto Draw');
 kCtrl.stepFromInput(0.03, {});
 assert.equal(kCtrl.state.combo.phase, 'unlatch');
-for (let i = 0; i < 4; i++) kCtrl.stepFromInput(0.03, {});
+for (let i = 0; i < 6; i++) kCtrl.stepFromInput(0.04, {});
 assert.equal(kCtrl.state.combo.phase, 'batto_draw', 'Juicy Batto Draw must snap into saya-biki draw slash');
-kCtrl.state.combo.active = false;
+kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0; kCtrl.snapTo(0, 0, 0);
 
 kCtrl.setInjuredGait(true);
 const injTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, rightInput: 0.5, cameraYaw: 0.65 });
@@ -696,17 +696,18 @@ kCtrl.setInjuredGait(false);
 
 kCtrl.setWeapon('crossbow');
 assert.equal(kCtrl.triggerAction(), 'juicy_firearm');
-for (let i = 0; i < 4; i++) kCtrl.stepFromInput(0.04, {});
+for (let i = 0; i < 6; i++) kCtrl.stepFromInput(0.04, {});
 assert.equal(kCtrl.state.boltLoaded, false, 'Crossbow fire phase must unload bolt');
-for (let i = 0; i < 16; i++) kCtrl.stepFromInput(0.04, {});
+for (let i = 0; i < 24; i++) kCtrl.stepFromInput(0.04, {});
 assert.equal(kCtrl.state.boltLoaded, true, 'Crossbow reload phase must restore boltLoaded');
+kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
 kCtrl.setWeapon('warhammer_2h');
 assert.equal(kCtrl.triggerAction(), 'juicy_hammer', 'Warhammer must use combat_juice_studio juicy_hammer slam');
 kCtrl.stepFromInput(0.05, {});
 assert.equal(kCtrl.state.combo.phase, 'windup');
-for (let i = 0; i < 6; i++) kCtrl.stepFromInput(0.05, {});
+for (let i = 0; i < 12; i++) kCtrl.stepFromInput(0.05, {});
 assert.equal(kCtrl.state.combo.phase, 'slam', 'Juicy hammer must transition into explosive slam');
-kCtrl.state.combo.active = false;
+kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
 kCtrl.setWeapon('sword_2h');
 
 kCtrl.setWeapon('unarmed');
@@ -715,13 +716,13 @@ assert.equal(kCtrl.rig.oneHandWeaponRoot.visible, false);
 assert.equal(kCtrl.triggerAction(), 'juicy_unarmed', 'Unarmed triggerAction must launch juicy_unarmed');
 kCtrl.stepFromInput(0.04, {});
 assert.ok(kCtrl.state.combo.phase === 'jab' || kCtrl.state.combo.phase === 'cross', 'Juicy unarmed must snap into alternating jab/cross');
-kCtrl.state.combo.active = false;
+kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
 
 kCtrl.setWeapon('spear');
 assert.equal(kCtrl.triggerAction(), 'juicy_spear', 'Spear triggerAction must launch juicy_spear lunge');
 kCtrl.stepFromInput(0.04, {});
 assert.equal(kCtrl.state.combo.phase, 'thrust');
-kCtrl.state.combo.active = false;
+kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
 kCtrl.setWeapon('dagger_1h');
 assert.equal(kCtrl.rig.oneHandMeshes.dagger_1h.visible, true, 'dagger_1h mesh must display when equipped');
 kCtrl.setWeapon('sword_1h');
@@ -841,20 +842,23 @@ assert.equal(kCtrl.triggerVault({ x: 0, z: 3.4, halfW: 1.35, halfD: 0.22, h: 0.5
 assert.equal(kCtrl.stepFromInput(0.05, {}).gaitLabel, 'Parkour: Hurdle Vault');
 kCtrl.state.vault.active = false;
 
-// 6f. Verify 3-Hit Chained Juicy Sword Combo (Input Buffering -> 2/3 Rising Cut -> 3/3 Whirlwind Finisher)
+// 6f. Verify 3-Hit Chained Juicy Sword Combo (Input Buffering -> 2/3 Rising Cut -> 3/3 Whirlwind Finisher, DD2 Pacing + Anti-Mash)
 kCtrl.setWeapon('sword_1h'); kCtrl.setOffHand('scabbard'); kCtrl.setCarryStyle('low_carry');
-kCtrl.triggerAction();
-for (let i = 0; i < 3; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.triggerAction(), 'juicy_batto');
+assert.equal(kCtrl.triggerAction(), false, 'Immediate button-mash during early windup must be rejected');
+for (let i = 0; i < 6; i++) kCtrl.stepFromInput(0.05, {});
 kCtrl.triggerAction(); // Buffer step 2
 assert.equal(kCtrl.state.combo.queuedNext, true);
-for (let i = 0; i < 5; i++) kCtrl.stepFromInput(0.05, {});
+assert.equal(kCtrl.triggerAction(), false, 'Duplicate mash while step 2 already queued must be ignored');
+for (let i = 0; i < 10; i++) kCtrl.stepFromInput(0.05, {});
 assert.equal(kCtrl.state.combo.step, 2);
 assert.equal(kCtrl.state.combo.phase, '2/3_rising_crosscut');
+for (let i = 0; i < 4; i++) kCtrl.stepFromInput(0.05, {});
 kCtrl.triggerAction(); // Buffer step 3
-for (let i = 0; i < 5; i++) kCtrl.stepFromInput(0.05, {});
+for (let i = 0; i < 10; i++) kCtrl.stepFromInput(0.05, {});
 assert.equal(kCtrl.state.combo.step, 3);
 assert.equal(kCtrl.state.combo.phase, '3/3_whirlwind_cleave');
-kCtrl.state.combo.active = false; kCtrl.setWeapon('sword_2h');
+kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0; kCtrl.setWeapon('sword_2h');
 
 const klHtml = fs.readFileSync(path.join(exportsDir, 'kinematics_lab.html'), 'utf8');
 const klMatch = klHtml.match(/<script>([\s\S]*)<\/script>/);

@@ -16,7 +16,34 @@ function toggleFocusMode() {
     BetaUI.syncHud();
 }
 
+function canSpendStamina(cost = 0) {
+    if (GameState._staminaExhausted) return false;
+    return (GameState.ward ?? 0) >= cost;
+}
+
+function spendStamina(cost = 0, regenDelay = 0.55) {
+    const next = Math.max(0, (GameState.ward ?? 0) - Math.max(0, cost));
+    GameState.ward = next;
+    GameState._staminaRegenDelay = Math.max(GameState._staminaRegenDelay || 0, regenDelay);
+    if (next <= 0) GameState._staminaExhausted = true;
+    return next;
+}
+
+function getSwingStaminaCost(step = 1) {
+    const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+    const wType = pk?.state?.weaponType || 'sword_2h';
+    const isHeavy2H = wType === 'sword_2h' || wType === 'axe_2h' || wType === 'warhammer_2h';
+    if (wType === 'unarmed') return step === 3 ? 14 : 10;
+    if (isHeavy2H) return step === 3 ? 26 : 20;
+    return step === 3 ? 20 : 15;
+}
+
 function triggerCrowShadowBlink() {
+    if (!canSpendStamina(20)) {
+        BetaUI.toast('Out of Stamina — cannot Shadow-Blink [X]!');
+        return;
+    }
+    spendStamina(20, 0.65);
     const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
     if (pk?.state?.archetype === 'huntsman' && pk.triggerDash) {
         pk.triggerDash(1.25);
@@ -121,32 +148,35 @@ function triggerDawnShift0600() {
 
 let betaInput = null;
 
-function handleBetaStrike() {
-    if (typeof World3D !== 'undefined' && World3D.triggerPlayerAttack) World3D.triggerPlayerAttack();
-    const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
+function executeBetaStrikeHit(comboStep = 1) {
+    const dmgScale = comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1.0);
+    const threatDmg = Math.round(38 * dmgScale);
+    const actorDmg = Math.round(34 * dmgScale);
+    const floraDmg = Math.round(25 * dmgScale);
+    const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, threatDmg) : null;
     if (thHit) {
         if (typeof World3D !== 'undefined') {
-            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(thHit.threat, 38, true);
-            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, 38);
+            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(thHit.threat, threatDmg, true);
+            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, threatDmg);
         }
         BetaSFX.carve();
         if (thHit.slain) World3D?.grantPlayerXp?.(45);
         BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density, +45 XP)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
-        return;
+        return true;
     }
-    const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
+    const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, actorDmg);
     if (hit.hit) {
         if (typeof World3D !== 'undefined') {
-            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(hit.actor, 34, false);
-            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, 34);
+            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(hit.actor, actorDmg, false);
+            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, actorDmg);
         }
         if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
         else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
-        return;
+        return true;
     }
-    const fHit = (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) ? FloraSystem.strikeNearest(GameState.x, GameState.z, 25, 8.5) : null;
+    const fHit = (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) ? FloraSystem.strikeNearest(GameState.x, GameState.z, floraDmg, 8.5) : null;
     if (fHit) {
-        if (fHit.immune) { BetaUI.toast('Node Mercy i-Frame active!'); return; }
+        if (fHit.immune) { BetaUI.toast('Node Mercy i-Frame active!'); return true; }
         World3D?.triggerResourceHitJuice?.(fHit.node, fHit);
         if (fHit.broken) {
             World3D?.grantPlayerXp?.(25);
@@ -159,9 +189,48 @@ function handleBetaStrike() {
         } else {
             BetaUI.toast(`Chipped ${fHit.node.name} (Cracks Lv.${fHit.crackStage || 0} · ${fHit.hp}/${fHit.maxHp} HP)`);
         }
-        return;
+        return true;
     }
-    BetaUI.toast(hit.reason);
+    return false;
+}
+
+function handleBetaStrike() {
+    const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+    const combo = pk?.state?.combo;
+    if ((GameState._attackLockTimer || 0) > 0 || combo?.active) {
+        if (combo?.active && combo.step < 3 && !combo.queuedNext) {
+            const nextCost = getSwingStaminaCost(combo.step + 1);
+            if (!canSpendStamina(nextCost)) {
+                BetaUI.toast('Out of Stamina — cannot chain strike!');
+                return false;
+            }
+            const queuedRes = World3D?.triggerPlayerAttack?.();
+            if (queuedRes?.queued) {
+                spendStamina(nextCost, 0.60);
+                return true;
+            }
+        }
+        return false;
+    }
+    const cost = getSwingStaminaCost(1);
+    if (!canSpendStamina(cost)) {
+        BetaUI.toast('Out of Stamina — recover before swinging!');
+        return false;
+    }
+    const atk = (typeof World3D !== 'undefined' && World3D.triggerPlayerAttack)
+        ? World3D.triggerPlayerAttack()
+        : { started: true, step: 1, duration: 0.77 };
+    if (!atk) return false;
+    spendStamina(cost, 0.60);
+    const dur = atk.duration || 0.77;
+    GameState._attackLockTimer = dur + 0.14;
+    if (pk) {
+        GameState._lastComboStep = atk.step || 1;
+        GameState._pendingStrikeHit = { step: atk.step || 1, fired: false };
+    } else {
+        executeBetaStrikeHit(atk.step || 1);
+    }
+    return true;
 }
 
 function handleBetaInteract() {
@@ -239,24 +308,43 @@ function bindBetaInputs() {
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('KeyJ', handleBetaStrike)
             .bindAction('KeyQ', () => {
+                if (!canSpendStamina(18)) {
+                    BetaUI.toast('Out of Stamina — cannot Dodge [Q]!');
+                    return;
+                }
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
                 if (pk?.state?.archetype === 'huntsman' && pk.triggerDash) {
                     if (pk.triggerDash(1.25)) {
+                        spendStamina(18, 0.60);
                         GameState._dashTimer = 0.45;
                         BetaSFX.playSwing?.(1.35, true);
                     }
                 } else if (pk?.triggerDodge) {
                     const kind = pk.triggerDodge(0, 'auto', Boolean(keys['KeyS'] || keys['ArrowDown']));
-                    if (kind) BetaSFX.playSwing?.(1.35, true);
+                    if (kind) {
+                        spendStamina(18, 0.60);
+                        BetaSFX.playSwing?.(1.35, true);
+                    }
                 }
             })
             .bindAction('KeyH', () => {
+                if (!canSpendStamina(12)) {
+                    BetaUI.toast('Out of Stamina — cannot Parry [H]!');
+                    return;
+                }
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
                 if (pk?.triggerParry && pk.triggerParry()) {
+                    spendStamina(12, 0.45);
                     World3D.triggerParryFeedback?.('perfect');
                 }
             })
-            .bindAction('Space', () => { GameState.jumpQueued = true; GameState.jumpHeld = true; })
+            .bindAction('Space', () => {
+                if (!canSpendStamina(10)) {
+                    BetaUI.toast('Out of Stamina — cannot Jump!');
+                    return;
+                }
+                GameState.jumpQueued = true; GameState.jumpHeld = true;
+            })
             .bindAction('KeyR', () => {
                 if (GameState.buildMode) {
                     GameState.buildRot = (GameState.buildRot || 0) + Math.PI / 4;
@@ -331,6 +419,45 @@ function stepSimulation(dt) {
         World3D._hitStopTimer = Math.max(0, World3D._hitStopTimer - dt);
         return;
     }
+    if ((GameState._attackLockTimer || 0) > 0) GameState._attackLockTimer = Math.max(0, GameState._attackLockTimer - dt);
+    if ((GameState._staminaRegenDelay || 0) > 0) GameState._staminaRegenDelay = Math.max(0, GameState._staminaRegenDelay - dt);
+
+    const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
+    if (activeCombo?.active) {
+        if (GameState._lastComboStep && activeCombo.step !== GameState._lastComboStep) {
+            GameState._lastComboStep = activeCombo.step;
+            GameState._attackLockTimer = (activeCombo.duration || 0.75) + 0.14;
+            GameState._pendingStrikeHit = { step: activeCombo.step, fired: false };
+            const fx = GameState.fxSettings || null;
+            BetaSFX?.playSwing?.(activeCombo.step === 3 ? 0.80 : 1.02, !fx || (fx.enabled && fx.swipeEnabled));
+            if (World3D?._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
+                const gy = World3D.sampleGroundHeight ? World3D.sampleGroundHeight(GameState.x, GameState.z) : 0;
+                CombatVfxEngine.triggerSwipe(World3D._swipeRig, {
+                    worldPos: { x: GameState.x, y: gy, z: GameState.z },
+                    yaw: GameState.heading,
+                    swingDir: activeCombo.swingDir ?? 1,
+                    reach: (activeCombo.step === 3 ? 1.45 : 1.15) * (fx?.effectScale ?? 1.0),
+                    arcRad: activeCombo.step === 3 ? 2.6 : 1.62,
+                    swingDur: Math.max(0.32, (activeCombo.duration || 0.75) * 0.56),
+                    lingerDur: 0.22
+                });
+            }
+        }
+        if (GameState._pendingStrikeHit && !GameState._pendingStrikeHit.fired) {
+            if (activeCombo.pose?.isImpact || activeCombo.time >= activeCombo.duration * 0.42) {
+                GameState._pendingStrikeHit.fired = true;
+                executeBetaStrikeHit(GameState._pendingStrikeHit.step);
+            }
+        }
+    } else if (GameState._pendingStrikeHit) {
+        if (!GameState._pendingStrikeHit.fired) {
+            GameState._pendingStrikeHit.fired = true;
+            executeBetaStrikeHit(GameState._pendingStrikeHit.step);
+        }
+        GameState._pendingStrikeHit = null;
+        GameState._lastComboStep = 0;
+    }
+
     if (!GameState.activeModal) {
         let ix = 0, iz = 0;
         if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
@@ -339,15 +466,21 @@ function stepSimulation(dt) {
         if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
         const mag = Math.hypot(ix, iz);
         GameState._moving = mag > 0;
-        GameState._sprinting = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
+        const wantSprint = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
+        const isSwinging = Boolean(activeCombo?.active);
+        const canSprint = mag > 0 && wantSprint && !isSwinging && !GameState._staminaExhausted && (GameState.ward || 0) > 0;
+        GameState._sprinting = canSprint;
+        if (canSprint) spendStamina(18 * dt, 0.50);
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
             const mobMult = (typeof World3D !== 'undefined' && World3D.playerKinematics?.getMobility) ? World3D.playerKinematics.getMobility().speedMult : 1.0;
-            const sprint = GameState._sprinting ? 1.75 : 1.0;
+            const sprint = canSprint ? 1.95 : 1.0;
+            const swingMoveMult = isSwinging ? 0.28 : 1.0;
             const athPts = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('ATHLETICS')?.points : 0) || 0;
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
-            const spd = 9.5 * sprint * cultMult * buffMult * mobMult; // Scaled by cultivation, buffs, sprint & Kenshi limb mobility
+            // Grounded walk speed (2.35 m/s) matched to 1.75m rig step stride to prevent ice-skating
+            const spd = 2.35 * sprint * cultMult * buffMult * mobMult * swingMoveMult;
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;
@@ -418,12 +551,15 @@ function stepSimulation(dt) {
             let wallJumped = false;
             if (GameState.jumpQueued && !GameState.onGround && GameState.coyoteTimer > 0) {
                 GameState.jumpQueued = false;
-                WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
-                    fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
-                });
-                GameState.coyoteTimer = 0; GameState.onWall = false;
-                wallJumped = true;
-                BetaSFX.playSwing?.(1.4, true);
+                if (canSpendStamina(10)) {
+                    spendStamina(10, 0.50);
+                    WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
+                        fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
+                    });
+                    GameState.coyoteTimer = 0; GameState.onWall = false;
+                    wallJumped = true;
+                    BetaSFX.playSwing?.(1.4, true);
+                }
             }
 
             if (typeof JumpPhysicsEngine !== 'undefined') {
@@ -440,8 +576,9 @@ function stepSimulation(dt) {
                     doubleJumpEnabled: fx.jumpDoubleEnabled !== false && basePreset.doubleJumpEnabled,
                     hangTimeEnabled: fx.jumpHangEnabled !== false && basePreset.hangTimeEnabled
                 };
+                const allowJumpPress = Boolean(GameState.jumpQueued) && canSpendStamina(10);
                 const jOut = JumpPhysicsEngine.stepJumpPhysics(js, {
-                    jumpJustPressed: Boolean(GameState.jumpQueued),
+                    jumpJustPressed: allowJumpPress,
                     jumpHeld: Boolean(GameState.jumpHeld),
                     jumpJustReleased: Boolean(GameState.jumpReleased),
                     wallLocked: Boolean(GameState.onWall || wallJumped),
@@ -455,15 +592,15 @@ function stepSimulation(dt) {
                 GameState.jumpScaleX = js.scaleX;
                 GameState.jumpScaleY = js.scaleY;
                 for (const je of jOut.events) {
-                    if (je.kind === 'jump') { BetaSFX.playSwing?.(1.25, true); if (typeof World3D !== 'undefined') World3D.playerKinematics?.triggerJump?.(); }
-                    else if (je.kind === 'doubleJump') { BetaSFX.playDoubleJump?.(); if (typeof World3D !== 'undefined') { World3D.playerKinematics?.triggerJump?.(); World3D.spawnJumpPuffRing?.(); } }
+                    if (je.kind === 'jump') { spendStamina(10, 0.50); BetaSFX.playSwing?.(1.25, true); if (typeof World3D !== 'undefined') World3D.playerKinematics?.triggerJump?.(); }
+                    else if (je.kind === 'doubleJump') { spendStamina(10, 0.50); BetaSFX.playDoubleJump?.(); if (typeof World3D !== 'undefined') { World3D.playerKinematics?.triggerJump?.(); World3D.spawnJumpPuffRing?.(); } }
                     else if (je.kind === 'land') { BetaSFX.playLandImpact?.(je.impact); if (typeof World3D !== 'undefined' && fx.shakeEnabled) World3D._shakeIntensity = Math.max(World3D._shakeIntensity || 0, je.impact * 0.14); }
                 }
             } else {
                 if (!GameState.onGround && !GameState.onWall) velObj.y -= WallRunEngine.DEFAULTS.gravity * dt;
                 if (GameState.jumpQueued) {
                     GameState.jumpQueued = false;
-                    if (GameState.onGround) { velObj.y = WallRunEngine.DEFAULTS.jumpUp * 0.92; GameState.onGround = false; BetaSFX.playSwing?.(1.25, true); }
+                    if (GameState.onGround && canSpendStamina(10)) { spendStamina(10, 0.50); velObj.y = WallRunEngine.DEFAULTS.jumpUp * 0.92; GameState.onGround = false; BetaSFX.playSwing?.(1.25, true); }
                 }
                 if (!GameState.onGround) {
                     GameState.y = (GameState.y || 0) + velObj.y * dt;
@@ -534,7 +671,7 @@ function stepSimulation(dt) {
     if (GameState.speedBuffTimer > 0) GameState.speedBuffTimer = Math.max(0, GameState.speedBuffTimer - dt);
     if (typeof SpeedSenseEngine !== 'undefined' && GameState.fxSettings?.speedWagonWhooshEnabled !== false && typeof WorldNodesSystem !== 'undefined') {
         const curSpd = Math.hypot(GameState.vx || 0, GameState.vz || 0);
-        if (curSpd > 10.5) {
+        if (curSpd > 4.2) {
             const wagons = WorldNodesSystem.actors.filter(a => a.role === 'CARAVAN' && !a.isKO && !a.containedIn);
             const wEvts = SpeedSenseEngine.stepRuneWagonPassDetector({ x: GameState.x, z: GameState.z }, curSpd, wagons, dt);
             for (const we of wEvts) {
@@ -544,8 +681,19 @@ function stepSimulation(dt) {
             }
         }
     }
-    const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 8 * dt;
-    GameState.ward = Math.min(100, GameState.ward + wardRegen);
+    const isStaminaBusy = Boolean(
+        GameState._sprinting ||
+        activeCombo?.active ||
+        (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.dodge?.active) ||
+        (GameState._staminaRegenDelay || 0) > 0
+    );
+    if (!isStaminaBusy) {
+        const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 15 * dt;
+        GameState.ward = Math.min(GameState.maxWard || 100, (GameState.ward || 0) + wardRegen);
+        if (GameState._staminaExhausted && GameState.ward >= 20) {
+            GameState._staminaExhausted = false;
+        }
+    }
     GameState.hunger = Math.max(0, GameState.hunger - 0.12 * dt);
     GameState.warmth = Math.max(0, GameState.warmth - 0.10 * dt);
 

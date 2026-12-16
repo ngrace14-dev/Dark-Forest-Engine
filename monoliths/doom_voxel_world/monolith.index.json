@@ -4,17 +4,17 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone",
-  "stateSignature": "7d311324fa90a5a1",
+  "stateSignature": "07f9b2c5cd7fc94b",
   "exportPath": "monoliths/exports/doom_voxel_world.html",
-  "totalExportLines": 11692,
+  "totalExportLines": 12484,
   "modules": [
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 10873,
+      "sourceLines": 11665,
       "exportLineRange": [
         325,
-        11197
+        11989
       ]
     },
     {
@@ -22,8 +22,8 @@
       "summary": "Global voxel material and color palette lookup",
       "sourceLines": 16,
       "exportLineRange": [
-        11199,
-        11215
+        11991,
+        12007
       ]
     },
     {
@@ -31,8 +31,8 @@
       "summary": "Multi-region ground terrain generator",
       "sourceLines": 18,
       "exportLineRange": [
-        11217,
-        11235
+        12009,
+        12027
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Classic RPG building procedural templates",
       "sourceLines": 39,
       "exportLineRange": [
-        11237,
-        11276
+        12029,
+        12068
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Standard trees, redwoods, and foliage scattering",
       "sourceLines": 30,
       "exportLineRange": [
-        11278,
-        11308
+        12070,
+        12100
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Articulated voxel character rig system",
       "sourceLines": 32,
       "exportLineRange": [
-        11310,
-        11342
+        12102,
+        12134
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "WASD/Arrow/Touch controls mapped to Voxel character & Doom camera",
       "sourceLines": 68,
       "exportLineRange": [
-        11344,
-        11412
+        12136,
+        12204
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "DOOM-style 320x240 voxel-space & raycasted chunk renderer",
       "sourceLines": 274,
       "exportLineRange": [
-        11414,
-        11688
+        12206,
+        12480
       ]
     }
   ]

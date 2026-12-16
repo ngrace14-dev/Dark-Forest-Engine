@@ -12,16 +12,16 @@ export const SWIPE_PALETTE_DEFS = Object.freeze({
 });
 
 export const JUICY_WEAPON_ANIMS = Object.freeze({
-    version: '2.0.0',
+    version: '2.1.0',
     source: 'combat_juice_studio',
-    easing: 'cubicOut_3_2',
+    easing: 'dd2_weighted_cubic',
     profiles: Object.freeze({
-        juicy_sword:   { duration: 0.27, settleDur: 0.14, hitTime: 0.36, arcStart: 1.62, arcEnd: -1.62, tilt: 0.14, damage: 48, chain2Duration: 0.27, chain2Damage: 68, chain3Duration: 0.44, chain3Damage: 96 },
-        juicy_batto:   { duration: 0.34, unlatchFrac: 0.24, hitTime: 0.56, arcStart: 1.45, arcEnd: -1.55, tilt: 0.16, damage: 56 },
-        juicy_hammer:  { duration: 0.52, windupFrac: 0.45, hitTime: 0.64, windupLift: 1.35, slamDelta: 1.85, damage: 74 },
-        juicy_spear:   { duration: 0.30, hitTime: 0.40, reachExt: 0.95, lungeBoost: 5.2, damage: 62 },
-        juicy_firearm: { duration: 0.22, reloadDuration: 0.62, hitTime: 0.16, kickPow: 9.0, damage: 58 },
-        juicy_unarmed: { duration: 0.25, hitTime: 0.38, reachExt: 0.46, damage: 38 }
+        juicy_sword:   { duration: 0.62, settleDur: 0.24, hitTime: 0.44, arcStart: 1.62, arcEnd: -1.62, tilt: 0.14, damage: 48, chain2Duration: 0.60, chain2Damage: 68, chain3Duration: 0.88, chain3Damage: 96 },
+        juicy_batto:   { duration: 0.72, unlatchFrac: 0.26, hitTime: 0.56, arcStart: 1.45, arcEnd: -1.55, tilt: 0.16, damage: 56 },
+        juicy_hammer:  { duration: 0.98, windupFrac: 0.46, hitTime: 0.68, windupLift: 1.35, slamDelta: 1.85, damage: 74 },
+        juicy_spear:   { duration: 0.64, hitTime: 0.44, reachExt: 0.95, lungeBoost: 5.2, damage: 62 },
+        juicy_firearm: { duration: 0.44, reloadDuration: 0.96, hitTime: 0.18, kickPow: 9.0, damage: 58 },
+        juicy_unarmed: { duration: 0.48, hitTime: 0.42, reachExt: 0.46, damage: 38 }
     })
 });
 
@@ -30,8 +30,8 @@ export function evaluateJuicyWeaponSwing(kind, tNorm = 0, swingDir = 1, step = 1
     const dir = swingDir >= 0 ? 1 : -1;
     const ease = 1 - Math.pow(1 - t, 3.2);
     if (kind === 'juicy_hammer' || kind === 'hammer' || kind === 'axe') {
-        if (t < 0.45) {
-            const u = t / 0.45;
+        if (t < 0.46) {
+            const u = t / 0.46;
             return {
                 phase: 'windup', ease: u, rotZ: u * 1.35, rotY: -0.22 * u, rotX: -0.15 * u,
                 handX: -0.06, handY: 0.12 + u * 0.38, handZ: 0.24 - u * 0.10,
@@ -39,23 +39,23 @@ export function evaluateJuicyWeaponSwing(kind, tNorm = 0, swingDir = 1, step = 1
                 lungeVel: 0, trailActive: false, isImpact: false
             };
         }
-        const slamT = (t - 0.45) / 0.55;
+        const slamT = (t - 0.46) / 0.54;
         const slamEase = Math.min(1, slamT * 2.2);
         return {
             phase: 'slam', ease: slamEase, rotZ: 1.35 - slamEase * 1.85, rotY: -0.22 + slamEase * 0.34, rotX: -0.15 + slamEase * 1.35,
             handX: -0.04, handY: 0.50 - slamEase * 0.66, handZ: 0.14 + slamEase * 0.36,
             yawTorque: -0.32 + slamEase * 0.48, torsoPitch: -0.18 + slamEase * 0.44, torsoRoll: -0.10 + slamEase * 0.14, hipDrop: -0.06 - slamEase * 0.12,
-            lungeVel: Math.sin(slamEase * Math.PI) * 2.4, trailActive: slamEase < 0.85, isImpact: slamT >= 0.35
+            lungeVel: Math.sin(slamEase * Math.PI) * 1.6, trailActive: slamEase < 0.85, isImpact: slamT >= 0.38
         };
     }
     if (kind === 'juicy_spear' || kind === 'spear') {
-        const ext = Math.sin(t * Math.PI);
+        const ext = t < 0.22 ? -0.15 * (t / 0.22) : Math.sin(((t - 0.22) / 0.78) * Math.PI);
         return {
-            phase: 'thrust', ease, spearOffsetX: ext * 0.95,
+            phase: 'thrust', ease, spearOffsetX: Math.max(0, ext) * 0.95,
             handX: -0.12 + ext * 0.04, handY: -0.04 + ext * 0.06, handZ: 0.18 + ext * 0.46,
-            rotY: 0.16 * (1 - ext), rotX: -0.04 * ext, rotZ: 0.04,
-            yawTorque: 0.22 * (1 - ext) - 0.24 * ext, torsoPitch: 0.18 * ext, torsoRoll: 0.06 * ext, hipDrop: -0.09 * ext,
-            lungeVel: 5.2 * ext, trailActive: ext > 0.22, isImpact: t >= 0.40
+            rotY: 0.16 * (1 - Math.max(0, ext)), rotX: -0.04 * ext, rotZ: 0.04,
+            yawTorque: 0.22 * (1 - Math.max(0, ext)) - 0.24 * ext, torsoPitch: 0.18 * ext, torsoRoll: 0.06 * ext, hipDrop: -0.09 * Math.max(0, ext),
+            lungeVel: Math.max(0, ext) * 2.8, trailActive: ext > 0.22, isImpact: t >= 0.44
         };
     }
     if (kind === 'juicy_firearm' || kind === 'crossbow' || kind === 'rifle') {
@@ -65,29 +65,29 @@ export function evaluateJuicyWeaponSwing(kind, tNorm = 0, swingDir = 1, step = 1
             handX: -0.08, handY: 0.19, handZ: 0.32 - 0.08 * kick,
             rotY: 0.04, rotX: -0.16 * kick, rotZ: 0,
             yawTorque: 0, torsoPitch: -0.12 * kick, torsoRoll: -0.07 * kick, hipDrop: -0.03 * kick,
-            lungeVel: -0.45 * kick, trailActive: false, isImpact: t >= 0.16
+            lungeVel: -0.45 * kick, trailActive: false, isImpact: t >= 0.18
         };
     }
     if (kind === 'juicy_unarmed' || kind === 'unarmed') {
-        const pulse = Math.sin(ease * Math.PI);
+        const pulse = t < 0.20 ? 0 : Math.sin(((t - 0.20) / 0.80) * Math.PI);
         const phase = step === 3 ? 'uppercut' : (dir > 0 ? 'jab' : 'cross');
         return {
             phase, ease, swingDir: dir, pulse,
             yawTorque: dir * (0.28 * pulse), torsoPitch: (step === 3 ? 0.16 : 0.10) * pulse, torsoRoll: -dir * 0.10 * pulse, hipDrop: -0.08 * pulse,
-            lungeVel: 1.8 * pulse, trailActive: pulse > 0.25, isImpact: t >= 0.38
+            lungeVel: 1.2 * pulse, trailActive: pulse > 0.25, isImpact: t >= 0.42
         };
     }
     if (kind === 'juicy_batto') {
-        if (t < 0.24) {
-            const u = t / 0.24;
+        if (t < 0.26) {
+            const u = t / 0.26;
             return {
                 phase: 'unlatch', ease: u, swingDir: 1, rotY: 0.16 * u, rotX: 0.34 * u, rotZ: 0,
                 yawTorque: 0.16 * u, torsoPitch: 0.04 * u, torsoRoll: 0, hipDrop: -0.06 * u,
                 lungeVel: 0, trailActive: false, isImpact: false
             };
         }
-        const dtNorm = (t - 0.24) / 0.76;
-        const dEase = 1 - Math.pow(1 - dtNorm, 3.2);
+        const dtNorm = (t - 0.26) / 0.74;
+        const dEase = 1 - Math.pow(1 - dtNorm, 3.0);
         const ang = 1.45 + (-1.55 - 1.45) * dEase;
         return {
             phase: 'batto_draw', ease: dEase, swingDir: 1, drawFrac: Math.min(1, dtNorm * 2.2), slashFrac: dEase,
@@ -95,30 +95,43 @@ export function evaluateJuicyWeaponSwing(kind, tNorm = 0, swingDir = 1, step = 1
             handX: -0.32 * Math.sin(ang) + 0.04, handY: 0.06 + dEase * 0.12, handZ: 0.34 + 0.14 * Math.cos(ang),
             rotY: ang * 0.55, rotX: 0.25 - dEase * 0.45, rotZ: -0.45 * dEase,
             yawTorque: -0.42 * Math.sin(dEase * Math.PI), torsoPitch: 0.12 * Math.sin(dEase * Math.PI), torsoRoll: -0.14 * Math.sin(dEase * Math.PI), hipDrop: -0.08 * Math.sin(dEase * Math.PI),
-            lungeVel: 2.6 * Math.sin(dEase * Math.PI), trailActive: dEase > 0.12 && dEase < 0.92, isImpact: dtNorm >= 0.42
+            lungeVel: 1.6 * Math.sin(dEase * Math.PI), trailActive: dEase > 0.12 && dEase < 0.88, isImpact: dtNorm >= 0.44
         };
     }
+    const windupFrac = step === 3 ? 0.26 : 0.22;
+    const isWindup = t < windupFrac;
+    const swingEase = isWindup ? 0 : (1 - Math.pow(1 - Math.min(1, (t - windupFrac) / (1 - windupFrac)), 2.8));
+    const coilFrac = isWindup ? (t / windupFrac) : 1.0;
     if (step === 3) {
         return {
-            phase: '3/3_whirlwind_cleave', ease, swingDir: dir, spinYaw: ease * Math.PI * 2,
-            pivotRotY: (1.62 - 3.24 * ease) * dir, pivotRotX: 0.16,
-            handX: -0.14, handY: 0.18 - 0.28 * ease, handZ: 0.46,
-            rotY: -0.35, rotX: 1.25 + 0.53 * ease, rotZ: -1.25,
-            yawTorque: Math.sin(ease * Math.PI) * 0.35, torsoPitch: Math.sin(ease * Math.PI) * 0.22, torsoRoll: -Math.sin(ease * Math.PI) * 0.16, hipDrop: -0.08 * Math.sin(ease * Math.PI),
-            lungeVel: 2.8 * Math.sin(ease * Math.PI), trailActive: ease > 0.08 && ease < 0.94, isImpact: t >= 0.42
+            phase: '3/3_whirlwind_cleave', ease: swingEase, swingDir: dir, spinYaw: swingEase * Math.PI * 2,
+            pivotRotY: (1.62 - 3.24 * swingEase) * dir, pivotRotX: 0.16,
+            handX: isWindup ? (-0.22 * coilFrac * dir) : -0.14, handY: isWindup ? (0.18 + 0.08 * coilFrac) : (0.18 - 0.28 * swingEase), handZ: isWindup ? (0.34 - 0.12 * coilFrac) : 0.46,
+            rotY: isWindup ? (-0.55 * coilFrac * dir) : -0.35, rotX: isWindup ? (0.95 + 0.30 * coilFrac) : (1.25 + 0.53 * swingEase), rotZ: -1.25,
+            yawTorque: isWindup ? (-0.28 * coilFrac * dir) : (Math.sin(swingEase * Math.PI) * 0.35), torsoPitch: isWindup ? (-0.12 * coilFrac) : (Math.sin(swingEase * Math.PI) * 0.22), torsoRoll: -Math.sin(swingEase * Math.PI) * 0.16, hipDrop: -0.08 * Math.sin(Math.max(0.2, swingEase) * Math.PI),
+            lungeVel: isWindup ? 0 : (1.7 * Math.sin(swingEase * Math.PI)), trailActive: !isWindup && swingEase > 0.08 && swingEase < 0.90, isImpact: t >= 0.48
         };
     }
     const startAng = (step === 2 ? -1.62 : 1.62) * dir;
     const endAng = -startAng;
-    const pivotRotY = startAng + (endAng - startAng) * ease;
+    const pivotRotY = startAng + (endAng - startAng) * swingEase;
     const arcProg = pivotRotY / 1.62;
     return {
         phase: step === 2 ? '2/3_rising_crosscut' : '1/3_juicy_slash',
-        ease, swingDir: dir, pivotRotY, pivotRotX: 0.14 * dir,
-        handX: -0.34 * arcProg, handY: step === 2 ? (-0.16 + 0.48 * ease) : (0.12 - 0.10 * ease), handZ: 0.24 + 0.24 * Math.cos(pivotRotY * 0.5),
-        rotY: -0.78 * arcProg, rotX: step === 2 ? (1.9 - 1.05 * ease) : (0.18 + 0.25 * ease), rotZ: dir * (step === 2 ? -0.95 : 0.85),
-        yawTorque: (endAng - startAng) * 0.18 * Math.sin(ease * Math.PI), torsoPitch: (step === 2 ? -0.12 : 0.12) * Math.sin(ease * Math.PI), torsoRoll: 0.14 * dir * Math.sin(ease * Math.PI), hipDrop: -0.07 * Math.sin(ease * Math.PI),
-        lungeVel: 2.2 * Math.sin(ease * Math.PI), trailActive: ease > 0.06 && ease < 0.92, isImpact: t >= 0.36
+        ease: swingEase, swingDir: dir, pivotRotY, pivotRotX: 0.14 * dir,
+        handX: isWindup ? (-0.38 * (startAng / 1.62) * coilFrac) : (-0.34 * arcProg),
+        handY: isWindup ? ((step === 2 ? -0.18 : 0.16) * coilFrac) : (step === 2 ? (-0.16 + 0.48 * swingEase) : (0.12 - 0.10 * swingEase)),
+        handZ: isWindup ? (0.20 - 0.08 * coilFrac) : (0.24 + 0.24 * Math.cos(pivotRotY * 0.5)),
+        rotY: isWindup ? (-0.85 * (startAng / 1.62) * coilFrac) : (-0.78 * arcProg),
+        rotX: step === 2 ? (1.9 - 1.05 * swingEase) : (0.18 + 0.25 * swingEase),
+        rotZ: dir * (step === 2 ? -0.95 : 0.85),
+        yawTorque: isWindup ? (-0.22 * (startAng / 1.62) * coilFrac) : ((endAng - startAng) * 0.18 * Math.sin(swingEase * Math.PI)),
+        torsoPitch: isWindup ? (-0.10 * coilFrac) : ((step === 2 ? -0.12 : 0.12) * Math.sin(swingEase * Math.PI)),
+        torsoRoll: 0.14 * dir * Math.sin(Math.max(0.15, swingEase) * Math.PI),
+        hipDrop: -0.07 * Math.sin(Math.max(0.2, swingEase) * Math.PI),
+        lungeVel: isWindup ? 0 : (1.35 * Math.sin(swingEase * Math.PI)),
+        trailActive: !isWindup && swingEase > 0.06 && swingEase < 0.88,
+        isImpact: t >= 0.44
     };
 }
 

@@ -97,7 +97,8 @@ try {
         if (boardPois.length !== 20 || !World3D.poiMarkers.some(m => m.kind === 'FLORA') || !World3D.poiMarkers.some(m => m.kind === 'CAGE') || !World3D.poiMarkers.some(m => m.kind === 'SEED')) {
             throw new Error('Expected floating ! POI markers above all 20 Job Boards, Cages, Seed, and Flora');
         }
-        if (!World3D.forestDetailFloor || !World3D.grassField?.mesh || (World3D.shiftGroup?.children?.length || 0) < 2) {
+        const hasRedwoodGrove = Boolean(World3D._redwoodGrove && World3D._redwoodGrove.group?.children?.length >= 6);
+        if (!World3D.forestDetailFloor || !World3D.grassField?.mesh || (!hasRedwoodGrove && (World3D.shiftGroup?.children?.length || 0) < 2)) {
             throw new Error('Expected procedural undulating forest floor, wind-swayed instanced grass, and fluted redwood trunk+canopy layers');
         }
         GameState.x = 0; GameState.z = -(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.5);
@@ -121,6 +122,48 @@ try {
         if (!limbRes.severed || GameState.limbs.L_LEG > -100) {
             throw new Error('Expected beta_monolith applyPlayerLimbDamage to sever L_LEG at <= -100');
         }
+        World3D.playerKinematics.attachProsthetic('L_LEG', 'RESTORE_FLESH');
+        GameState.limbs.L_LEG = 100;
+
+        // Verify Stamina binding, DD2 swing lock/speed, and grounded walk speed (no ice-skating)
+        GameState.ward = 100;
+        GameState._staminaExhausted = false;
+        GameState._attackLockTimer = 0;
+        World3D.playerKinematics.state.combo.active = false;
+        World3D.playerKinematics.state.combo.recoveryTimer = 0;
+        const swung = handleBetaStrike();
+        if (!swung || GameState.ward >= 100) {
+            throw new Error('Expected handleBetaStrike to consume stamina (ward) on swing');
+        }
+        if ((World3D.playerKinematics.state.combo.duration || 0) < 0.55) {
+            throw new Error('Expected Dragon\\'s Dogma 2 sword swing duration >= 0.55s, got ' + World3D.playerKinematics.state.combo.duration);
+        }
+        const wardAfter1 = GameState.ward;
+        const mashed = handleBetaStrike();
+        if (mashed || GameState.ward !== wardAfter1) {
+            throw new Error('Expected immediate button-mash strike during windup to be blocked without spending extra stamina');
+        }
+        World3D.playerKinematics.state.combo.active = false;
+        World3D.playerKinematics.state.combo.recoveryTimer = 0;
+        GameState._attackLockTimer = 0;
+        GameState.ward = 5;
+        if (handleBetaStrike()) {
+            throw new Error('Expected handleBetaStrike to be blocked when stamina is below swing cost');
+        }
+        GameState.ward = 100;
+        GameState.x = 0; GameState.z = 14;
+        keys['KeyW'] = true; keys['ShiftLeft'] = false;
+        for (let f = 0; f < 10; f++) stepSimulation(0.05);
+        const walkSpd = Math.hypot(GameState.vx, GameState.vz);
+        if (walkSpd < 1.5 || walkSpd > 3.5) {
+            throw new Error('Expected grounded walk speed matched to stride (~2.35 m/s), got ' + walkSpd);
+        }
+        keys['ShiftLeft'] = true;
+        stepSimulation(0.05);
+        if (GameState.ward >= 100 || !GameState._sprinting) {
+            throw new Error('Expected sprinting to bind to and drain stamina (ward)');
+        }
+        keys['KeyW'] = false; keys['ShiftLeft'] = false;
     `, vmCtx);
 } catch (err) {
     console.error('WORLD3D VM ERROR:', err?.stack || err);

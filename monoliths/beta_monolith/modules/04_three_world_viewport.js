@@ -1020,9 +1020,17 @@ const World3D = {
 
     triggerPlayerAttack() {
         let comboStep = 1;
+        let swingDur = 0.62;
         if (this.playerKinematics) {
-            this.playerKinematics.triggerAction();
-            comboStep = this.playerKinematics.state?.combo?.step || 1;
+            const kind = this.playerKinematics.triggerAction();
+            if (!kind) return null;
+            const cb = this.playerKinematics.state?.combo;
+            comboStep = cb?.step || 1;
+            swingDur = cb?.duration || 0.62;
+            // If step was queued rather than started immediately, let advanceComboAndRoot transition it
+            if (cb?.queuedNext && cb.time > 0.01) {
+                return { started: false, queued: true, kind, step: comboStep, duration: swingDur };
+            }
         }
         if (this._tacticalBarrel && this._tacticalBarrel.phase === 'idle') {
             if (Math.hypot(GameState.x - this._tacticalBarrel.pos.x, GameState.z - this._tacticalBarrel.pos.z) < 3.6) {
@@ -1031,7 +1039,7 @@ const World3D = {
         }
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
         if (typeof BetaSFX !== 'undefined' && BetaSFX.playSwing) {
-            BetaSFX.playSwing(comboStep === 3 ? 0.88 : (comboStep === 2 ? 1.18 : 1.05), !fx || (fx.enabled && fx.swipeEnabled));
+            BetaSFX.playSwing(comboStep === 3 ? 0.80 : (comboStep === 2 ? 1.02 : 0.92), !fx || (fx.enabled && fx.swipeEnabled));
         }
         if (this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
@@ -1042,10 +1050,11 @@ const World3D = {
                 swingDir: sDir,
                 reach: (comboStep === 3 ? 1.45 : 1.15) * (fx?.effectScale ?? 1.0),
                 arcRad: comboStep === 3 ? 2.6 : 1.62,
-                swingDur: comboStep === 3 ? 0.36 : 0.27,
-                lingerDur: 0.14
+                swingDur: Math.max(0.32, swingDur * 0.56),
+                lingerDur: 0.22
             });
         }
+        return { started: true, queued: false, kind: this.playerKinematics?.state?.combo?.kind || 'juicy_sword', step: comboStep, duration: swingDur };
     },
 
     initCombatFxHooks() {
@@ -1795,7 +1804,7 @@ const World3D = {
             const fx = GameState.fxSettings || {};
             const spdNow = Math.hypot(GameState.vx || 0, GameState.vz || 0);
             const prof = SpeedSenseEngine.computeActorSpeedProfile({
-                baseSpeed: 9.5, maxSpeed: 28.0, actualSpeed: spdNow, isMoving: Boolean(GameState._moving)
+                baseSpeed: 2.35, maxSpeed: 10.5, actualSpeed: spdNow, isMoving: Boolean(GameState._moving)
             });
             const ill = SpeedSenseEngine.computeSpeedIllusions(prof.speedNorm, 0, {
                 fov: fx.speedFovEnabled !== false,

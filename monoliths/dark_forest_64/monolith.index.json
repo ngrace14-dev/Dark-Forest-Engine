@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "offlineFirst": true,
   "engineBridge": "standalone (slated for src/core/commander_engine.js 3D bridge)",
-  "stateSignature": "7c485f4306bcf6f7",
+  "stateSignature": "c9e1048e8e61a071",
   "exportPath": "monoliths/exports/dark_forest_64.html",
-  "totalExportLines": 106493,
+  "totalExportLines": 107285,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -29,10 +29,10 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 10873,
+      "sourceLines": 11665,
       "exportLineRange": [
         93817,
-        104689
+        105481
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "64-bit WebAudio engine/combat synth and procedural 64x64 painted N64 textures",
       "sourceLines": 191,
       "exportLineRange": [
-        104691,
-        104882
+        105483,
+        105674
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Terrain heightmap, 7 major 3D settlements (incl. Epitaph #21), 10 core attributes, body runes & game state",
       "sourceLines": 82,
       "exportLineRange": [
-        104884,
-        104966
+        105676,
+        105758
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Three.js WebGL renderer, dual 64-bit (480x270) & 4K Ultra-HD targets, UltraHD4KRenderer post-shader & Barrier Domes",
       "sourceLines": 90,
       "exportLineRange": [
-        104968,
-        105058
+        105760,
+        105850
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Articulated FFVII/OoT low-poly rigs and 4 drivable 3D Aethelgard vehicles (Convoy, Tanker, Hauler, Chariot)",
       "sourceLines": 136,
       "exportLineRange": [
-        105060,
-        105196
+        105852,
+        105988
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "3D Overworld terrain, King's Chain roads, Anchor-Stones, Noticeboards, Epitaph Illusion Wall, Quarry & player meshes",
       "sourceLines": 19,
       "exportLineRange": [
-        105198,
-        105217
+        105990,
+        106009
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Input bindings, 64-bit/4K quality toggle [U], camera/focus/outfit, Heat/Posters/Sunset Audit, Quarry, Combat & Flesh-Runes",
       "sourceLines": 713,
       "exportLineRange": [
-        105219,
-        105932
+        106011,
+        106724
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Vehicle/foot movement, Quarry Wardens, Shift clock, FFVII/OoT camera, HUD, Radar Minimap & 60fps render loop",
       "sourceLines": 555,
       "exportLineRange": [
-        105934,
-        106489
+        106726,
+        107281
       ]
     }
   ]

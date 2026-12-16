@@ -87,7 +87,8 @@ const GameState = {
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
-    hp: 100, maxHp: 100, ward: 100, hunger: 100, warmth: 100,
+    hp: 100, maxHp: 100, ward: 100, maxWard: 100, hunger: 100, warmth: 100,
+    _staminaExhausted: false, _staminaRegenDelay: 0, _attackLockTimer: 0, _pendingStrikeHit: null,
     level: 1, xp: 0, xpToNext: 100, str: 12, spdStat: 6,
     koTimer: 0, wendigoForm: false, wendigoKillsNeeded: 3,
     limbs: { HEAD: 100, CHEST: 100, STOMACH: 100, L_ARM: 100, R_ARM: 100, L_LEG: 100, R_LEG: 100 },

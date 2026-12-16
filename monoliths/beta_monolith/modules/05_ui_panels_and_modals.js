@@ -37,8 +37,12 @@ const BetaUI = {
         setTxt('hud-clock', `DAY ${GameState.day}/14 • ${hh}:${mm}`);
         setTxt('hud-hp-txt', `${Math.round(GameState.hp)} / ${GameState.maxHp}`);
         setW('hud-hp-bar', `${Math.max(0, Math.min(100, (GameState.hp / GameState.maxHp) * 100))}%`);
-        setTxt('hud-ward-txt', `${Math.round(GameState.ward)}%`);
+        setTxt('hud-ward-txt', GameState._staminaExhausted ? `EXHAUSTED (${Math.round(GameState.ward)}%)` : `${Math.round(GameState.ward)}%`);
         setW('hud-ward-bar', `${Math.max(0, Math.min(100, GameState.ward))}%`);
+        const wardBarEl = document.getElementById('hud-ward-bar');
+        if (wardBarEl) {
+            wardBarEl.style.background = GameState._staminaExhausted ? '#ef4444' : (GameState.ward < 25 ? '#f59e0b' : '#22d3ee');
+        }
         setTxt('hud-hunger', `${Math.round(GameState.hunger)}%`);
         setTxt('hud-warmth', `${Math.round(GameState.warmth)}%`);
         setTxt('hud-tallies', GameState.tallies);
@@ -76,6 +80,7 @@ const BetaUI = {
         setCls('btn-settings', 'active', GameState.activeModal === 'SETTINGS');
 
         const pills = [];
+        if (GameState._staminaExhausted) pills.push(`<span class="badge" style="color:#fca5a5; border-color:#ef4444;">STAMINA EXHAUSTED</span>`);
         if (GameState.classicCinema) pills.push(`<span class="badge" style="color:#f8fafc; border-color:#cbd5e1;">1931 CINEMA B&amp;W</span>`);
         if (GameState.fxSettings && !GameState.fxSettings.enabled) pills.push(`<span class="badge" style="color:#94a3b8; border-color:#475569;">COMBAT FX: OFF</span>`);
         if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);

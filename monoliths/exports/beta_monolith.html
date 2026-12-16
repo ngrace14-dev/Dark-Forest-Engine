@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: a734f89fd783542d
+STATE_SIGNATURE: a3f797cec36a4ff0
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L105378 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L105380..L116324 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L116326..L119733 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L119735..L119960 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L119962..L120187 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L120189..L120523 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L120525..L120953 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L120955..L121202 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L121204..L121457 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L121459..L121944 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L121946..L122321 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L122323..L122480 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L122482..L124574 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L124576..L126277 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L126279..L126940 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L105402 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L105404..L116348 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L116350..L119757 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L119759..L119984 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L119986..L120211 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L120213..L120548 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L120550..L120978 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L120980..L121227 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L121229..L121482 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L121484..L121969 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L121971..L122346 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L122348..L122505 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L122507..L124608 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L124610..L126316 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L126318..L127127 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -97385,16 +97385,16 @@ const SWIPE_PALETTE_DEFS = Object.freeze({
 });
 
 const JUICY_WEAPON_ANIMS = Object.freeze({
-    version: '2.0.0',
+    version: '2.1.0',
     source: 'combat_juice_studio',
-    easing: 'cubicOut_3_2',
+    easing: 'dd2_weighted_cubic',
     profiles: Object.freeze({
-        juicy_sword:   { duration: 0.27, settleDur: 0.14, hitTime: 0.36, arcStart: 1.62, arcEnd: -1.62, tilt: 0.14, damage: 48, chain2Duration: 0.27, chain2Damage: 68, chain3Duration: 0.44, chain3Damage: 96 },
-        juicy_batto:   { duration: 0.34, unlatchFrac: 0.24, hitTime: 0.56, arcStart: 1.45, arcEnd: -1.55, tilt: 0.16, damage: 56 },
-        juicy_hammer:  { duration: 0.52, windupFrac: 0.45, hitTime: 0.64, windupLift: 1.35, slamDelta: 1.85, damage: 74 },
-        juicy_spear:   { duration: 0.30, hitTime: 0.40, reachExt: 0.95, lungeBoost: 5.2, damage: 62 },
-        juicy_firearm: { duration: 0.22, reloadDuration: 0.62, hitTime: 0.16, kickPow: 9.0, damage: 58 },
-        juicy_unarmed: { duration: 0.25, hitTime: 0.38, reachExt: 0.46, damage: 38 }
+        juicy_sword:   { duration: 0.62, settleDur: 0.24, hitTime: 0.44, arcStart: 1.62, arcEnd: -1.62, tilt: 0.14, damage: 48, chain2Duration: 0.60, chain2Damage: 68, chain3Duration: 0.88, chain3Damage: 96 },
+        juicy_batto:   { duration: 0.72, unlatchFrac: 0.26, hitTime: 0.56, arcStart: 1.45, arcEnd: -1.55, tilt: 0.16, damage: 56 },
+        juicy_hammer:  { duration: 0.98, windupFrac: 0.46, hitTime: 0.68, windupLift: 1.35, slamDelta: 1.85, damage: 74 },
+        juicy_spear:   { duration: 0.64, hitTime: 0.44, reachExt: 0.95, lungeBoost: 5.2, damage: 62 },
+        juicy_firearm: { duration: 0.44, reloadDuration: 0.96, hitTime: 0.18, kickPow: 9.0, damage: 58 },
+        juicy_unarmed: { duration: 0.48, hitTime: 0.42, reachExt: 0.46, damage: 38 }
     })
 });
 
@@ -97403,8 +97403,8 @@ function evaluateJuicyWeaponSwing(kind, tNorm = 0, swingDir = 1, step = 1) {
     const dir = swingDir >= 0 ? 1 : -1;
     const ease = 1 - Math.pow(1 - t, 3.2);
     if (kind === 'juicy_hammer' || kind === 'hammer' || kind === 'axe') {
-        if (t < 0.45) {
-            const u = t / 0.45;
+        if (t < 0.46) {
+            const u = t / 0.46;
             return {
                 phase: 'windup', ease: u, rotZ: u * 1.35, rotY: -0.22 * u, rotX: -0.15 * u,
                 handX: -0.06, handY: 0.12 + u * 0.38, handZ: 0.24 - u * 0.10,
@@ -97412,23 +97412,23 @@ function evaluateJuicyWeaponSwing(kind, tNorm = 0, swingDir = 1, step = 1) {
                 lungeVel: 0, trailActive: false, isImpact: false
             };
         }
-        const slamT = (t - 0.45) / 0.55;
+        const slamT = (t - 0.46) / 0.54;
         const slamEase = Math.min(1, slamT * 2.2);
         return {
             phase: 'slam', ease: slamEase, rotZ: 1.35 - slamEase * 1.85, rotY: -0.22 + slamEase * 0.34, rotX: -0.15 + slamEase * 1.35,
             handX: -0.04, handY: 0.50 - slamEase * 0.66, handZ: 0.14 + slamEase * 0.36,
             yawTorque: -0.32 + slamEase * 0.48, torsoPitch: -0.18 + slamEase * 0.44, torsoRoll: -0.10 + slamEase * 0.14, hipDrop: -0.06 - slamEase * 0.12,
-            lungeVel: Math.sin(slamEase * Math.PI) * 2.4, trailActive: slamEase < 0.85, isImpact: slamT >= 0.35
+            lungeVel: Math.sin(slamEase * Math.PI) * 1.6, trailActive: slamEase < 0.85, isImpact: slamT >= 0.38
         };
     }
     if (kind === 'juicy_spear' || kind === 'spear') {
-        const ext = Math.sin(t * Math.PI);
+        const ext = t < 0.22 ? -0.15 * (t / 0.22) : Math.sin(((t - 0.22) / 0.78) * Math.PI);
         return {
-            phase: 'thrust', ease, spearOffsetX: ext * 0.95,
+            phase: 'thrust', ease, spearOffsetX: Math.max(0, ext) * 0.95,
             handX: -0.12 + ext * 0.04, handY: -0.04 + ext * 0.06, handZ: 0.18 + ext * 0.46,
-            rotY: 0.16 * (1 - ext), rotX: -0.04 * ext, rotZ: 0.04,
-            yawTorque: 0.22 * (1 - ext) - 0.24 * ext, torsoPitch: 0.18 * ext, torsoRoll: 0.06 * ext, hipDrop: -0.09 * ext,
-            lungeVel: 5.2 * ext, trailActive: ext > 0.22, isImpact: t >= 0.40
+            rotY: 0.16 * (1 - Math.max(0, ext)), rotX: -0.04 * ext, rotZ: 0.04,
+            yawTorque: 0.22 * (1 - Math.max(0, ext)) - 0.24 * ext, torsoPitch: 0.18 * ext, torsoRoll: 0.06 * ext, hipDrop: -0.09 * Math.max(0, ext),
+            lungeVel: Math.max(0, ext) * 2.8, trailActive: ext > 0.22, isImpact: t >= 0.44
         };
     }
     if (kind === 'juicy_firearm' || kind === 'crossbow' || kind === 'rifle') {
@@ -97438,29 +97438,29 @@ function evaluateJuicyWeaponSwing(kind, tNorm = 0, swingDir = 1, step = 1) {
             handX: -0.08, handY: 0.19, handZ: 0.32 - 0.08 * kick,
             rotY: 0.04, rotX: -0.16 * kick, rotZ: 0,
             yawTorque: 0, torsoPitch: -0.12 * kick, torsoRoll: -0.07 * kick, hipDrop: -0.03 * kick,
-            lungeVel: -0.45 * kick, trailActive: false, isImpact: t >= 0.16
+            lungeVel: -0.45 * kick, trailActive: false, isImpact: t >= 0.18
         };
     }
     if (kind === 'juicy_unarmed' || kind === 'unarmed') {
-        const pulse = Math.sin(ease * Math.PI);
+        const pulse = t < 0.20 ? 0 : Math.sin(((t - 0.20) / 0.80) * Math.PI);
         const phase = step === 3 ? 'uppercut' : (dir > 0 ? 'jab' : 'cross');
         return {
             phase, ease, swingDir: dir, pulse,
             yawTorque: dir * (0.28 * pulse), torsoPitch: (step === 3 ? 0.16 : 0.10) * pulse, torsoRoll: -dir * 0.10 * pulse, hipDrop: -0.08 * pulse,
-            lungeVel: 1.8 * pulse, trailActive: pulse > 0.25, isImpact: t >= 0.38
+            lungeVel: 1.2 * pulse, trailActive: pulse > 0.25, isImpact: t >= 0.42
         };
     }
     if (kind === 'juicy_batto') {
-        if (t < 0.24) {
-            const u = t / 0.24;
+        if (t < 0.26) {
+            const u = t / 0.26;
             return {
                 phase: 'unlatch', ease: u, swingDir: 1, rotY: 0.16 * u, rotX: 0.34 * u, rotZ: 0,
                 yawTorque: 0.16 * u, torsoPitch: 0.04 * u, torsoRoll: 0, hipDrop: -0.06 * u,
                 lungeVel: 0, trailActive: false, isImpact: false
             };
         }
-        const dtNorm = (t - 0.24) / 0.76;
-        const dEase = 1 - Math.pow(1 - dtNorm, 3.2);
+        const dtNorm = (t - 0.26) / 0.74;
+        const dEase = 1 - Math.pow(1 - dtNorm, 3.0);
         const ang = 1.45 + (-1.55 - 1.45) * dEase;
         return {
             phase: 'batto_draw', ease: dEase, swingDir: 1, drawFrac: Math.min(1, dtNorm * 2.2), slashFrac: dEase,
@@ -97468,30 +97468,43 @@ function evaluateJuicyWeaponSwing(kind, tNorm = 0, swingDir = 1, step = 1) {
             handX: -0.32 * Math.sin(ang) + 0.04, handY: 0.06 + dEase * 0.12, handZ: 0.34 + 0.14 * Math.cos(ang),
             rotY: ang * 0.55, rotX: 0.25 - dEase * 0.45, rotZ: -0.45 * dEase,
             yawTorque: -0.42 * Math.sin(dEase * Math.PI), torsoPitch: 0.12 * Math.sin(dEase * Math.PI), torsoRoll: -0.14 * Math.sin(dEase * Math.PI), hipDrop: -0.08 * Math.sin(dEase * Math.PI),
-            lungeVel: 2.6 * Math.sin(dEase * Math.PI), trailActive: dEase > 0.12 && dEase < 0.92, isImpact: dtNorm >= 0.42
+            lungeVel: 1.6 * Math.sin(dEase * Math.PI), trailActive: dEase > 0.12 && dEase < 0.88, isImpact: dtNorm >= 0.44
         };
     }
+    const windupFrac = step === 3 ? 0.26 : 0.22;
+    const isWindup = t < windupFrac;
+    const swingEase = isWindup ? 0 : (1 - Math.pow(1 - Math.min(1, (t - windupFrac) / (1 - windupFrac)), 2.8));
+    const coilFrac = isWindup ? (t / windupFrac) : 1.0;
     if (step === 3) {
         return {
-            phase: '3/3_whirlwind_cleave', ease, swingDir: dir, spinYaw: ease * Math.PI * 2,
-            pivotRotY: (1.62 - 3.24 * ease) * dir, pivotRotX: 0.16,
-            handX: -0.14, handY: 0.18 - 0.28 * ease, handZ: 0.46,
-            rotY: -0.35, rotX: 1.25 + 0.53 * ease, rotZ: -1.25,
-            yawTorque: Math.sin(ease * Math.PI) * 0.35, torsoPitch: Math.sin(ease * Math.PI) * 0.22, torsoRoll: -Math.sin(ease * Math.PI) * 0.16, hipDrop: -0.08 * Math.sin(ease * Math.PI),
-            lungeVel: 2.8 * Math.sin(ease * Math.PI), trailActive: ease > 0.08 && ease < 0.94, isImpact: t >= 0.42
+            phase: '3/3_whirlwind_cleave', ease: swingEase, swingDir: dir, spinYaw: swingEase * Math.PI * 2,
+            pivotRotY: (1.62 - 3.24 * swingEase) * dir, pivotRotX: 0.16,
+            handX: isWindup ? (-0.22 * coilFrac * dir) : -0.14, handY: isWindup ? (0.18 + 0.08 * coilFrac) : (0.18 - 0.28 * swingEase), handZ: isWindup ? (0.34 - 0.12 * coilFrac) : 0.46,
+            rotY: isWindup ? (-0.55 * coilFrac * dir) : -0.35, rotX: isWindup ? (0.95 + 0.30 * coilFrac) : (1.25 + 0.53 * swingEase), rotZ: -1.25,
+            yawTorque: isWindup ? (-0.28 * coilFrac * dir) : (Math.sin(swingEase * Math.PI) * 0.35), torsoPitch: isWindup ? (-0.12 * coilFrac) : (Math.sin(swingEase * Math.PI) * 0.22), torsoRoll: -Math.sin(swingEase * Math.PI) * 0.16, hipDrop: -0.08 * Math.sin(Math.max(0.2, swingEase) * Math.PI),
+            lungeVel: isWindup ? 0 : (1.7 * Math.sin(swingEase * Math.PI)), trailActive: !isWindup && swingEase > 0.08 && swingEase < 0.90, isImpact: t >= 0.48
         };
     }
     const startAng = (step === 2 ? -1.62 : 1.62) * dir;
     const endAng = -startAng;
-    const pivotRotY = startAng + (endAng - startAng) * ease;
+    const pivotRotY = startAng + (endAng - startAng) * swingEase;
     const arcProg = pivotRotY / 1.62;
     return {
         phase: step === 2 ? '2/3_rising_crosscut' : '1/3_juicy_slash',
-        ease, swingDir: dir, pivotRotY, pivotRotX: 0.14 * dir,
-        handX: -0.34 * arcProg, handY: step === 2 ? (-0.16 + 0.48 * ease) : (0.12 - 0.10 * ease), handZ: 0.24 + 0.24 * Math.cos(pivotRotY * 0.5),
-        rotY: -0.78 * arcProg, rotX: step === 2 ? (1.9 - 1.05 * ease) : (0.18 + 0.25 * ease), rotZ: dir * (step === 2 ? -0.95 : 0.85),
-        yawTorque: (endAng - startAng) * 0.18 * Math.sin(ease * Math.PI), torsoPitch: (step === 2 ? -0.12 : 0.12) * Math.sin(ease * Math.PI), torsoRoll: 0.14 * dir * Math.sin(ease * Math.PI), hipDrop: -0.07 * Math.sin(ease * Math.PI),
-        lungeVel: 2.2 * Math.sin(ease * Math.PI), trailActive: ease > 0.06 && ease < 0.92, isImpact: t >= 0.36
+        ease: swingEase, swingDir: dir, pivotRotY, pivotRotX: 0.14 * dir,
+        handX: isWindup ? (-0.38 * (startAng / 1.62) * coilFrac) : (-0.34 * arcProg),
+        handY: isWindup ? ((step === 2 ? -0.18 : 0.16) * coilFrac) : (step === 2 ? (-0.16 + 0.48 * swingEase) : (0.12 - 0.10 * swingEase)),
+        handZ: isWindup ? (0.20 - 0.08 * coilFrac) : (0.24 + 0.24 * Math.cos(pivotRotY * 0.5)),
+        rotY: isWindup ? (-0.85 * (startAng / 1.62) * coilFrac) : (-0.78 * arcProg),
+        rotX: step === 2 ? (1.9 - 1.05 * swingEase) : (0.18 + 0.25 * swingEase),
+        rotZ: dir * (step === 2 ? -0.95 : 0.85),
+        yawTorque: isWindup ? (-0.22 * (startAng / 1.62) * coilFrac) : ((endAng - startAng) * 0.18 * Math.sin(swingEase * Math.PI)),
+        torsoPitch: isWindup ? (-0.10 * coilFrac) : ((step === 2 ? -0.12 : 0.12) * Math.sin(swingEase * Math.PI)),
+        torsoRoll: 0.14 * dir * Math.sin(Math.max(0.15, swingEase) * Math.PI),
+        hipDrop: -0.07 * Math.sin(Math.max(0.2, swingEase) * Math.PI),
+        lungeVel: isWindup ? 0 : (1.35 * Math.sin(swingEase * Math.PI)),
+        trailActive: !isWindup && swingEase > 0.06 && swingEase < 0.88,
+        isImpact: t >= 0.44
     };
 }
 
@@ -100689,8 +100702,8 @@ function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, b
     const speed = velXZ.length();
     const fwdDir = charFwd || new THREE.Vector3(Math.sin(bodyYaw), 0, Math.cos(bodyYaw));
     const homeOffset = charRight.clone().multiplyScalar(foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH);
-    const maxLegReach = (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * (0.42 + 0.12 * runBlend - 0.10 * crouchCurve) * kClamp(strideScale, 0.75, 1.2);
-    const clampedLead = kClamp(speed * (0.20 - 0.04 * crouchCurve) * strideScale, 0, maxLegReach);
+    const maxLegReach = (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * (0.48 + 0.16 * runBlend - 0.10 * crouchCurve) * kClamp(strideScale, 0.75, 1.25);
+    const clampedLead = kClamp(speed * (0.21 - 0.04 * crouchCurve) * strideScale, 0, maxLegReach);
     const velDir = speed > 1e-4 ? velXZ.clone().divideScalar(speed) : fwdDir;
     const idealXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z).add(homeOffset).addScaledVector(velDir, clampedLead);
 
@@ -100707,25 +100720,23 @@ function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, b
         const yawError = Math.abs(kNormalizeAngle(bodyYaw - foot.plantedYaw));
         const relFromHip = new THREE.Vector3().subVectors(flatFoot, new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z));
         const crossedCenter = (relFromHip.dot(charRight) * foot.sign) < 0.035;
-        const baseThreshold = kClamp((0.18 + 0.08 * runBlend - 0.04 * crouchCurve) * strideScale, 0.12, 0.30);
+        const baseThreshold = kClamp((0.17 + 0.08 * runBlend - 0.04 * crouchCurve) * strideScale, 0.12, 0.28);
         const yawThreshold = foot.isPivotLeg ? 0.85 : 0.44;
         const wantsStep = distError > baseThreshold || yawError > yawThreshold || crossedCenter;
-        const canLaunch = !otherFoot.isStepping || otherFoot.stepProgress > (runBlend > 0.35 ? 0.36 : 0.54);
+        const emergencyStride = distError > maxLegReach * 1.15;
+        const canLaunch = emergencyStride || !otherFoot.isStepping || otherFoot.stepProgress > (runBlend > 0.35 ? 0.34 : 0.50);
 
         if (wantsStep && canLaunch) {
             foot.isStepping = true;
             foot.stepProgress = 0;
             foot.startPos.copy(foot.plantedPos);
             foot.startYaw = foot.plantedYaw;
-            const dur = (speed < 0.35 && Math.abs(yawVel) > 0.1)
-                ? 0.25
-                : kClamp((0.30 - 0.11 * runBlend) / Math.max(strideScale, 0.75), 0.14, 0.34);
-            foot.stepDuration = dur;
-            const predictedYaw = kNormalizeAngle(bodyYaw + yawVel * dur * 0.65);
+            const predictedYaw = kNormalizeAngle(bodyYaw + yawVel * 0.16);
             const predRight = new THREE.Vector3(Math.cos(predictedYaw), 0, -Math.sin(predictedYaw));
-            const speedBoostEst = speed > 0.1 ? kClamp(speed / 1.55, 0.95, 2.65) : 1.0;
-            const effectiveDur = dur / speedBoostEst;
-            const landingLead = kClamp(speed * (effectiveDur * 0.62 + 0.11 * strideScale), 0, maxLegReach);
+            const baseDur = (speed < 0.35 && Math.abs(yawVel) > 0.1)
+                ? 0.24
+                : kClamp((0.30 - 0.10 * runBlend) / Math.max(strideScale, 0.75), 0.13, 0.34);
+            const landingLead = kClamp(speed * (baseDur * 0.56 + 0.10 * strideScale), 0, maxLegReach);
             const landingXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
                 .addScaledVector(predRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
                 .addScaledVector(velDir, landingLead);
@@ -100734,24 +100745,27 @@ function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, b
             const groundY = sampleHeightFn(landingXZ.x, landingXZ.z);
             foot.targetPos.set(landingXZ.x, groundY, landingXZ.z);
             foot.targetYaw = predictedYaw;
+            const stepSpan = Math.hypot(landingXZ.x - foot.startPos.x, landingXZ.z - foot.startPos.z);
+            // Match step duration directly to ground speed so feet plant cleanly without sliding on ice
+            foot.stepDuration = speed > 0.25
+                ? kClamp(stepSpan / Math.max(speed * 1.35, 1.4), 0.12, 0.34)
+                : baseDur;
             const dy = Math.max(0, groundY - foot.startPos.y);
             foot.arcHeight = (0.09 + 0.11 * runBlend - 0.025 * crouchCurve) + dy * 0.65;
         }
     } else {
-        if (speed > 0.2) {
-            const speedBoostLive = kClamp(speed / 1.55, 0.95, 2.65);
-            const remTime = ((1 - kClamp(foot.stepProgress, 0, 1)) * foot.stepDuration) / speedBoostLive;
-            const liveLead = kClamp(speed * (remTime * 0.62 + 0.11 * strideScale), 0, maxLegReach);
+        if (speed > 0.2 && foot.stepProgress < 0.55) {
+            const remTime = (1 - kClamp(foot.stepProgress, 0, 1)) * foot.stepDuration;
+            const liveLead = kClamp(speed * (remTime * 0.56 + 0.10 * strideScale), 0, maxLegReach);
             const liveIdeal = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
                 .addScaledVector(charRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
                 .addScaledVector(velDir, liveLead);
-            const follow = 1 - Math.exp(-15.0 * dt);
+            const follow = 1 - Math.exp(-14.0 * dt);
             foot.targetPos.x = foot.targetPos.x + (liveIdeal.x - foot.targetPos.x) * follow;
             foot.targetPos.z = foot.targetPos.z + (liveIdeal.z - foot.targetPos.z) * follow;
             foot.targetPos.y = sampleHeightFn(foot.targetPos.x, foot.targetPos.z);
         }
-        const speedBoost = speed > 0.1 ? kClamp(speed / 1.55, 0.95, 2.65) : 1.0;
-        foot.stepProgress += (dt * speedBoost) / foot.stepDuration;
+        foot.stepProgress += dt / Math.max(0.08, foot.stepDuration);
         const rawT = kClamp(foot.stepProgress, 0, 1);
         const t = curveMode === 'stepped' ? Math.floor(rawT * 8) / 8 : rawT;
         const u = curveMode === 'linear' ? t : kSmoothstep(0, 1, t);
@@ -103854,9 +103868,9 @@ function createKinematicsController(THREE, opts = {}) {
             takeoffPos: new THREE.Vector3(), contactPos: new THREE.Vector3(), ledgePos: new THREE.Vector3()
         },
         combo: {
-            active: false, kind: 'juicy_sword', time: 0, duration: 0.27, phase: 'init',
+            active: false, kind: 'juicy_sword', time: 0, duration: 0.62, phase: 'init',
             step: 1, swingDir: 1, queuedNext: false, baseYaw: initYaw, hitDamage: 48, pose: null,
-            stanceBlend: 0, stanceTimer: 0, lungeVel: 0,
+            stanceBlend: 0, stanceTimer: 0, lungeVel: 0, recoveryTimer: 0,
             impactTriggered: false, impactTimer: 0, trailActive: false,
             lastImpactPos: null, justFiredBolt: false, boltOrigin: null, boltVel: null
         },
@@ -104097,13 +104111,17 @@ function createKinematicsController(THREE, opts = {}) {
                 state.weaponType = 'sword_2h'; state.twoHandCarryStyle = 'low_carry';
                 updateStudioEquipmentVisibility(rig, state);
             }
-            state.crouchEnabled = false;
             const c = state.combo;
             const isQuad = !state.glbTarget?.active && (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin');
-            if (c.active && !isQuad && (c.kind === 'juicy_batto' || c.kind === 'juicy_sword' || c.kind === 'juicy_unarmed') && c.step < 3 && c.time > 0.04) {
-                c.queuedNext = true;
-                return c.kind;
+            if (c.active) {
+                if (!isQuad && (c.kind === 'juicy_batto' || c.kind === 'juicy_sword' || c.kind === 'juicy_unarmed') && c.step < 3 && !c.queuedNext && c.time >= Math.max(0.14, c.duration * 0.26)) {
+                    c.queuedNext = true;
+                    return c.kind;
+                }
+                return false;
             }
+            if ((c.recoveryTimer || 0) > 0) return false;
+            state.crouchEnabled = false;
             c.active = true; c.time = 0; c.step = 1; c.queuedNext = false; c.baseYaw = state.yaw;
             c.swingDir = -(c.swingDir || 1);
             c.pose = null;
@@ -104116,7 +104134,7 @@ function createKinematicsController(THREE, opts = {}) {
                 return c.kind;
             }
             if (!state.glbTarget?.active && state.archetype === 'huntsman') {
-                c.kind = 'huntsman_flock_slam'; c.duration = 0.90; c.phase = 'flock_slam';
+                c.kind = 'huntsman_flock_slam'; c.duration = 0.95; c.phase = 'flock_slam';
                 c.stanceBlend = 1.0; c.stanceTimer = 1.6;
                 c.lungeVel = 0; c.impactTriggered = false; c.impactTimer = 0; c.hitDamage = 88;
                 huntsmanRig?.triggerSlam?.();
@@ -104131,7 +104149,8 @@ function createKinematicsController(THREE, opts = {}) {
             const profs = JUICY_WEAPON_ANIMS.profiles;
             c.kind = isUnarmed ? 'juicy_unarmed' : (isBatto ? 'juicy_batto' : (isSpear ? 'juicy_spear' : ((isXbow || isRifle) ? 'juicy_firearm' : (isHammer ? 'juicy_hammer' : 'juicy_sword'))));
             const prof = profs[c.kind] || profs.juicy_sword;
-            c.duration = isXbow ? profs.juicy_firearm.reloadDuration : prof.duration;
+            const heavy2HMult = (state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h' || state.weaponType === 'warhammer_2h') ? 1.24 : 1.0;
+            c.duration = (isXbow ? profs.juicy_firearm.reloadDuration : prof.duration) * heavy2HMult;
             c.hitDamage = prof.damage;
             c.phase = c.kind === 'juicy_batto' ? 'unlatch' : (c.kind === 'juicy_hammer' ? 'windup' : (c.kind === 'juicy_spear' ? 'thrust' : (c.kind === 'juicy_firearm' ? 'fire' : (c.kind === 'juicy_unarmed' ? (c.swingDir > 0 ? 'jab' : 'cross') : '1/3_juicy_slash'))));
             c.stanceBlend = 1.0; c.stanceTimer = isXbow ? 2.0 : 1.6;
@@ -104274,12 +104293,13 @@ function createKinematicsController(THREE, opts = {}) {
             if (combo.time >= combo.duration) {
                 if (combo.queuedNext && combo.step < 3 && (combo.kind === 'juicy_batto' || combo.kind === 'juicy_sword' || combo.kind === 'juicy_unarmed')) {
                     const profs = JUICY_WEAPON_ANIMS.profiles;
+                    const heavy2HMult = (state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h' || state.weaponType === 'warhammer_2h') ? 1.24 : 1.0;
                     combo.step += 1;
                     if (combo.kind === 'juicy_batto') combo.kind = 'juicy_sword';
                     combo.time = 0; combo.queuedNext = false; combo.impactTriggered = false;
                     combo.swingDir = -(combo.swingDir || 1); combo.baseYaw = state.yaw;
                     if (combo.kind === 'juicy_sword') {
-                        combo.duration = combo.step === 3 ? profs.juicy_sword.chain3Duration : profs.juicy_sword.chain2Duration;
+                        combo.duration = (combo.step === 3 ? profs.juicy_sword.chain3Duration : profs.juicy_sword.chain2Duration) * heavy2HMult;
                         combo.hitDamage = combo.step === 3 ? profs.juicy_sword.chain3Damage : profs.juicy_sword.chain2Damage;
                         combo.phase = combo.step === 3 ? '3/3_whirlwind_cleave' : '2/3_rising_crosscut';
                     } else {
@@ -104291,15 +104311,19 @@ function createKinematicsController(THREE, opts = {}) {
                     const wasBatto = combo.kind === 'juicy_batto' || (combo.kind === 'juicy_sword' && state.weaponType === 'sword_1h' && state.offHandType === 'scabbard');
                     if (combo.kind === 'juicy_sword' && combo.step === 3) state.yaw = combo.baseYaw;
                     combo.active = false; combo.phase = 'stance'; combo.step = 1; combo.queuedNext = false; combo.pose = null;
+                    combo.recoveryTimer = 0.16;
                     state.boltLoaded = true;
                     if (rig.boltMesh) rig.boltMesh.visible = true;
                     if (wasBatto) { state.oneHandCarryStyle = 'ready'; combo.stanceTimer = 0; combo.stanceBlend = 0; }
                 }
             }
-        } else if (combo.stanceTimer > 0) {
-            combo.stanceTimer = Math.max(0, combo.stanceTimer - clampedDt * ((Math.abs(fwdInput) > 0.1 || Math.abs(rightInput) > 0.1 || Math.abs(turnInput) > 0.1) ? 3.5 : 1.0));
-            combo.stanceBlend = kClamp(combo.stanceTimer / 0.65, 0, 1);
-        } else { combo.stanceBlend = 0; }
+        } else {
+            if ((combo.recoveryTimer || 0) > 0) combo.recoveryTimer = Math.max(0, combo.recoveryTimer - clampedDt);
+            if (combo.stanceTimer > 0) {
+                combo.stanceTimer = Math.max(0, combo.stanceTimer - clampedDt * ((Math.abs(fwdInput) > 0.1 || Math.abs(rightInput) > 0.1 || Math.abs(turnInput) > 0.1) ? 3.5 : 1.0));
+                combo.stanceBlend = kClamp(combo.stanceTimer / 0.65, 0, 1);
+            } else { combo.stanceBlend = 0; }
+        }
 
         state.crouchBlend += ((state.crouchEnabled ? 1 : 0) - state.crouchBlend) * (1 - Math.exp(-8.5 * clampedDt));
         const crouchCurve = kSmoothstep(0, 1, state.crouchBlend);
@@ -104399,7 +104423,7 @@ function createKinematicsController(THREE, opts = {}) {
         state.runBlend = runBlend;
         if (speed > 0.12) {
             const strideLen = (1.15 + 0.55 * runBlend - 0.25 * crouchCurve - 0.22 * inj + (isMenacingWalk ? 0.35 : 0)) * state.strideScale;
-            const effPhaseSpd = externalPos ? Math.min(speed, isRunning ? 4.4 : 2.35) : speed;
+            const effPhaseSpd = externalPos ? Math.min(speed, isRunning ? 5.2 : 2.95) : speed;
             state.stridePhase = (state.stridePhase + ((2 * Math.PI * effPhaseSpd) / Math.max(strideLen, 0.35)) * clampedDt) % (Math.PI * 2);
         } else {
             state.stridePhase *= Math.exp(-8.0 * clampedDt);
@@ -104413,7 +104437,7 @@ function createKinematicsController(THREE, opts = {}) {
         const lowestFootY = mob.crawling ? sampleHeight(state.pos.x, state.pos.z) : Math.min(lGroundY, rGroundY);
         const targetHipLead = kClamp(state.vel.dot(charFwd) * 0.012, -0.02, 0.03) - crouchCurve * 0.045;
         state.currentHipLead += (targetHipLead - state.currentHipLead) * (1 - Math.exp(-10.0 * clampedDt));
-        const feetAlignWeight = mob.crawling ? 0.0 : THREE.MathUtils.lerp(0.45, 0.18, runBlend);
+        const feetAlignWeight = mob.crawling ? 0.0 : (externalPos ? THREE.MathUtils.lerp(0.14, 0.04, runBlend) : THREE.MathUtils.lerp(0.45, 0.18, runBlend));
         const alignedX = THREE.MathUtils.lerp(state.pos.x, feetMidX, feetAlignWeight) + charFwd.x * state.currentHipLead;
         const alignedZ = THREE.MathUtils.lerp(state.pos.z, feetMidZ, feetAlignWeight) + charFwd.z * state.currentHipLead;
         const bothAirborne = !mob.crawling && lFoot.isStepping && rFoot.isStepping;
@@ -120275,7 +120299,8 @@ const GameState = {
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
-    hp: 100, maxHp: 100, ward: 100, hunger: 100, warmth: 100,
+    hp: 100, maxHp: 100, ward: 100, maxWard: 100, hunger: 100, warmth: 100,
+    _staminaExhausted: false, _staminaRegenDelay: 0, _attackLockTimer: 0, _pendingStrikeHit: null,
     level: 1, xp: 0, xpToNext: 100, str: 12, spdStat: 6,
     koTimer: 0, wendigoForm: false, wendigoKillsNeeded: 3,
     limbs: { HEAD: 100, CHEST: 100, STOMACH: 100, L_ARM: 100, R_ARM: 100, L_LEG: 100, R_LEG: 100 },
@@ -123501,9 +123526,17 @@ const World3D = {
 
     triggerPlayerAttack() {
         let comboStep = 1;
+        let swingDur = 0.62;
         if (this.playerKinematics) {
-            this.playerKinematics.triggerAction();
-            comboStep = this.playerKinematics.state?.combo?.step || 1;
+            const kind = this.playerKinematics.triggerAction();
+            if (!kind) return null;
+            const cb = this.playerKinematics.state?.combo;
+            comboStep = cb?.step || 1;
+            swingDur = cb?.duration || 0.62;
+            // If step was queued rather than started immediately, let advanceComboAndRoot transition it
+            if (cb?.queuedNext && cb.time > 0.01) {
+                return { started: false, queued: true, kind, step: comboStep, duration: swingDur };
+            }
         }
         if (this._tacticalBarrel && this._tacticalBarrel.phase === 'idle') {
             if (Math.hypot(GameState.x - this._tacticalBarrel.pos.x, GameState.z - this._tacticalBarrel.pos.z) < 3.6) {
@@ -123512,7 +123545,7 @@ const World3D = {
         }
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
         if (typeof BetaSFX !== 'undefined' && BetaSFX.playSwing) {
-            BetaSFX.playSwing(comboStep === 3 ? 0.88 : (comboStep === 2 ? 1.18 : 1.05), !fx || (fx.enabled && fx.swipeEnabled));
+            BetaSFX.playSwing(comboStep === 3 ? 0.80 : (comboStep === 2 ? 1.02 : 0.92), !fx || (fx.enabled && fx.swipeEnabled));
         }
         if (this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
@@ -123523,10 +123556,11 @@ const World3D = {
                 swingDir: sDir,
                 reach: (comboStep === 3 ? 1.45 : 1.15) * (fx?.effectScale ?? 1.0),
                 arcRad: comboStep === 3 ? 2.6 : 1.62,
-                swingDur: comboStep === 3 ? 0.36 : 0.27,
-                lingerDur: 0.14
+                swingDur: Math.max(0.32, swingDur * 0.56),
+                lingerDur: 0.22
             });
         }
+        return { started: true, queued: false, kind: this.playerKinematics?.state?.combo?.kind || 'juicy_sword', step: comboStep, duration: swingDur };
     },
 
     initCombatFxHooks() {
@@ -124276,7 +124310,7 @@ const World3D = {
             const fx = GameState.fxSettings || {};
             const spdNow = Math.hypot(GameState.vx || 0, GameState.vz || 0);
             const prof = SpeedSenseEngine.computeActorSpeedProfile({
-                baseSpeed: 9.5, maxSpeed: 28.0, actualSpeed: spdNow, isMoving: Boolean(GameState._moving)
+                baseSpeed: 2.35, maxSpeed: 10.5, actualSpeed: spdNow, isMoving: Boolean(GameState._moving)
             });
             const ill = SpeedSenseEngine.computeSpeedIllusions(prof.speedNorm, 0, {
                 fov: fx.speedFovEnabled !== false,
@@ -124612,8 +124646,12 @@ const BetaUI = {
         setTxt('hud-clock', `DAY ${GameState.day}/14 • ${hh}:${mm}`);
         setTxt('hud-hp-txt', `${Math.round(GameState.hp)} / ${GameState.maxHp}`);
         setW('hud-hp-bar', `${Math.max(0, Math.min(100, (GameState.hp / GameState.maxHp) * 100))}%`);
-        setTxt('hud-ward-txt', `${Math.round(GameState.ward)}%`);
+        setTxt('hud-ward-txt', GameState._staminaExhausted ? `EXHAUSTED (${Math.round(GameState.ward)}%)` : `${Math.round(GameState.ward)}%`);
         setW('hud-ward-bar', `${Math.max(0, Math.min(100, GameState.ward))}%`);
+        const wardBarEl = document.getElementById('hud-ward-bar');
+        if (wardBarEl) {
+            wardBarEl.style.background = GameState._staminaExhausted ? '#ef4444' : (GameState.ward < 25 ? '#f59e0b' : '#22d3ee');
+        }
         setTxt('hud-hunger', `${Math.round(GameState.hunger)}%`);
         setTxt('hud-warmth', `${Math.round(GameState.warmth)}%`);
         setTxt('hud-tallies', GameState.tallies);
@@ -124651,6 +124689,7 @@ const BetaUI = {
         setCls('btn-settings', 'active', GameState.activeModal === 'SETTINGS');
 
         const pills = [];
+        if (GameState._staminaExhausted) pills.push(`<span class="badge" style="color:#fca5a5; border-color:#ef4444;">STAMINA EXHAUSTED</span>`);
         if (GameState.classicCinema) pills.push(`<span class="badge" style="color:#f8fafc; border-color:#cbd5e1;">1931 CINEMA B&amp;W</span>`);
         if (GameState.fxSettings && !GameState.fxSettings.enabled) pills.push(`<span class="badge" style="color:#94a3b8; border-color:#475569;">COMBAT FX: OFF</span>`);
         if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
@@ -126294,7 +126333,34 @@ function toggleFocusMode() {
     BetaUI.syncHud();
 }
 
+function canSpendStamina(cost = 0) {
+    if (GameState._staminaExhausted) return false;
+    return (GameState.ward ?? 0) >= cost;
+}
+
+function spendStamina(cost = 0, regenDelay = 0.55) {
+    const next = Math.max(0, (GameState.ward ?? 0) - Math.max(0, cost));
+    GameState.ward = next;
+    GameState._staminaRegenDelay = Math.max(GameState._staminaRegenDelay || 0, regenDelay);
+    if (next <= 0) GameState._staminaExhausted = true;
+    return next;
+}
+
+function getSwingStaminaCost(step = 1) {
+    const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+    const wType = pk?.state?.weaponType || 'sword_2h';
+    const isHeavy2H = wType === 'sword_2h' || wType === 'axe_2h' || wType === 'warhammer_2h';
+    if (wType === 'unarmed') return step === 3 ? 14 : 10;
+    if (isHeavy2H) return step === 3 ? 26 : 20;
+    return step === 3 ? 20 : 15;
+}
+
 function triggerCrowShadowBlink() {
+    if (!canSpendStamina(20)) {
+        BetaUI.toast('Out of Stamina — cannot Shadow-Blink [X]!');
+        return;
+    }
+    spendStamina(20, 0.65);
     const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
     if (pk?.state?.archetype === 'huntsman' && pk.triggerDash) {
         pk.triggerDash(1.25);
@@ -126399,32 +126465,35 @@ function triggerDawnShift0600() {
 
 let betaInput = null;
 
-function handleBetaStrike() {
-    if (typeof World3D !== 'undefined' && World3D.triggerPlayerAttack) World3D.triggerPlayerAttack();
-    const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, 38) : null;
+function executeBetaStrikeHit(comboStep = 1) {
+    const dmgScale = comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1.0);
+    const threatDmg = Math.round(38 * dmgScale);
+    const actorDmg = Math.round(34 * dmgScale);
+    const floraDmg = Math.round(25 * dmgScale);
+    const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, threatDmg) : null;
     if (thHit) {
         if (typeof World3D !== 'undefined') {
-            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(thHit.threat, 38, true);
-            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, 38);
+            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(thHit.threat, threatDmg, true);
+            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, threatDmg);
         }
         BetaSFX.carve();
         if (thHit.slain) World3D?.grantPlayerXp?.(45);
         BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density, +45 XP)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
-        return;
+        return true;
     }
-    const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, 34);
+    const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, actorDmg);
     if (hit.hit) {
         if (typeof World3D !== 'undefined') {
-            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(hit.actor, 34, false);
-            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, 34);
+            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(hit.actor, actorDmg, false);
+            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, actorDmg);
         }
         if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
         else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
-        return;
+        return true;
     }
-    const fHit = (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) ? FloraSystem.strikeNearest(GameState.x, GameState.z, 25, 8.5) : null;
+    const fHit = (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) ? FloraSystem.strikeNearest(GameState.x, GameState.z, floraDmg, 8.5) : null;
     if (fHit) {
-        if (fHit.immune) { BetaUI.toast('Node Mercy i-Frame active!'); return; }
+        if (fHit.immune) { BetaUI.toast('Node Mercy i-Frame active!'); return true; }
         World3D?.triggerResourceHitJuice?.(fHit.node, fHit);
         if (fHit.broken) {
             World3D?.grantPlayerXp?.(25);
@@ -126437,9 +126506,48 @@ function handleBetaStrike() {
         } else {
             BetaUI.toast(`Chipped ${fHit.node.name} (Cracks Lv.${fHit.crackStage || 0} · ${fHit.hp}/${fHit.maxHp} HP)`);
         }
-        return;
+        return true;
     }
-    BetaUI.toast(hit.reason);
+    return false;
+}
+
+function handleBetaStrike() {
+    const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+    const combo = pk?.state?.combo;
+    if ((GameState._attackLockTimer || 0) > 0 || combo?.active) {
+        if (combo?.active && combo.step < 3 && !combo.queuedNext) {
+            const nextCost = getSwingStaminaCost(combo.step + 1);
+            if (!canSpendStamina(nextCost)) {
+                BetaUI.toast('Out of Stamina — cannot chain strike!');
+                return false;
+            }
+            const queuedRes = World3D?.triggerPlayerAttack?.();
+            if (queuedRes?.queued) {
+                spendStamina(nextCost, 0.60);
+                return true;
+            }
+        }
+        return false;
+    }
+    const cost = getSwingStaminaCost(1);
+    if (!canSpendStamina(cost)) {
+        BetaUI.toast('Out of Stamina — recover before swinging!');
+        return false;
+    }
+    const atk = (typeof World3D !== 'undefined' && World3D.triggerPlayerAttack)
+        ? World3D.triggerPlayerAttack()
+        : { started: true, step: 1, duration: 0.77 };
+    if (!atk) return false;
+    spendStamina(cost, 0.60);
+    const dur = atk.duration || 0.77;
+    GameState._attackLockTimer = dur + 0.14;
+    if (pk) {
+        GameState._lastComboStep = atk.step || 1;
+        GameState._pendingStrikeHit = { step: atk.step || 1, fired: false };
+    } else {
+        executeBetaStrikeHit(atk.step || 1);
+    }
+    return true;
 }
 
 function handleBetaInteract() {
@@ -126517,24 +126625,43 @@ function bindBetaInputs() {
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('KeyJ', handleBetaStrike)
             .bindAction('KeyQ', () => {
+                if (!canSpendStamina(18)) {
+                    BetaUI.toast('Out of Stamina — cannot Dodge [Q]!');
+                    return;
+                }
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
                 if (pk?.state?.archetype === 'huntsman' && pk.triggerDash) {
                     if (pk.triggerDash(1.25)) {
+                        spendStamina(18, 0.60);
                         GameState._dashTimer = 0.45;
                         BetaSFX.playSwing?.(1.35, true);
                     }
                 } else if (pk?.triggerDodge) {
                     const kind = pk.triggerDodge(0, 'auto', Boolean(keys['KeyS'] || keys['ArrowDown']));
-                    if (kind) BetaSFX.playSwing?.(1.35, true);
+                    if (kind) {
+                        spendStamina(18, 0.60);
+                        BetaSFX.playSwing?.(1.35, true);
+                    }
                 }
             })
             .bindAction('KeyH', () => {
+                if (!canSpendStamina(12)) {
+                    BetaUI.toast('Out of Stamina — cannot Parry [H]!');
+                    return;
+                }
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
                 if (pk?.triggerParry && pk.triggerParry()) {
+                    spendStamina(12, 0.45);
                     World3D.triggerParryFeedback?.('perfect');
                 }
             })
-            .bindAction('Space', () => { GameState.jumpQueued = true; GameState.jumpHeld = true; })
+            .bindAction('Space', () => {
+                if (!canSpendStamina(10)) {
+                    BetaUI.toast('Out of Stamina — cannot Jump!');
+                    return;
+                }
+                GameState.jumpQueued = true; GameState.jumpHeld = true;
+            })
             .bindAction('KeyR', () => {
                 if (GameState.buildMode) {
                     GameState.buildRot = (GameState.buildRot || 0) + Math.PI / 4;
@@ -126609,6 +126736,45 @@ function stepSimulation(dt) {
         World3D._hitStopTimer = Math.max(0, World3D._hitStopTimer - dt);
         return;
     }
+    if ((GameState._attackLockTimer || 0) > 0) GameState._attackLockTimer = Math.max(0, GameState._attackLockTimer - dt);
+    if ((GameState._staminaRegenDelay || 0) > 0) GameState._staminaRegenDelay = Math.max(0, GameState._staminaRegenDelay - dt);
+
+    const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
+    if (activeCombo?.active) {
+        if (GameState._lastComboStep && activeCombo.step !== GameState._lastComboStep) {
+            GameState._lastComboStep = activeCombo.step;
+            GameState._attackLockTimer = (activeCombo.duration || 0.75) + 0.14;
+            GameState._pendingStrikeHit = { step: activeCombo.step, fired: false };
+            const fx = GameState.fxSettings || null;
+            BetaSFX?.playSwing?.(activeCombo.step === 3 ? 0.80 : 1.02, !fx || (fx.enabled && fx.swipeEnabled));
+            if (World3D?._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
+                const gy = World3D.sampleGroundHeight ? World3D.sampleGroundHeight(GameState.x, GameState.z) : 0;
+                CombatVfxEngine.triggerSwipe(World3D._swipeRig, {
+                    worldPos: { x: GameState.x, y: gy, z: GameState.z },
+                    yaw: GameState.heading,
+                    swingDir: activeCombo.swingDir ?? 1,
+                    reach: (activeCombo.step === 3 ? 1.45 : 1.15) * (fx?.effectScale ?? 1.0),
+                    arcRad: activeCombo.step === 3 ? 2.6 : 1.62,
+                    swingDur: Math.max(0.32, (activeCombo.duration || 0.75) * 0.56),
+                    lingerDur: 0.22
+                });
+            }
+        }
+        if (GameState._pendingStrikeHit && !GameState._pendingStrikeHit.fired) {
+            if (activeCombo.pose?.isImpact || activeCombo.time >= activeCombo.duration * 0.42) {
+                GameState._pendingStrikeHit.fired = true;
+                executeBetaStrikeHit(GameState._pendingStrikeHit.step);
+            }
+        }
+    } else if (GameState._pendingStrikeHit) {
+        if (!GameState._pendingStrikeHit.fired) {
+            GameState._pendingStrikeHit.fired = true;
+            executeBetaStrikeHit(GameState._pendingStrikeHit.step);
+        }
+        GameState._pendingStrikeHit = null;
+        GameState._lastComboStep = 0;
+    }
+
     if (!GameState.activeModal) {
         let ix = 0, iz = 0;
         if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
@@ -126617,15 +126783,21 @@ function stepSimulation(dt) {
         if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
         const mag = Math.hypot(ix, iz);
         GameState._moving = mag > 0;
-        GameState._sprinting = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
+        const wantSprint = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
+        const isSwinging = Boolean(activeCombo?.active);
+        const canSprint = mag > 0 && wantSprint && !isSwinging && !GameState._staminaExhausted && (GameState.ward || 0) > 0;
+        GameState._sprinting = canSprint;
+        if (canSprint) spendStamina(18 * dt, 0.50);
         if (mag > 0) {
             const drift = TileGrid5x5.computeDenaryDrift(GameState.x, GameState.z);
             const mobMult = (typeof World3D !== 'undefined' && World3D.playerKinematics?.getMobility) ? World3D.playerKinematics.getMobility().speedMult : 1.0;
-            const sprint = GameState._sprinting ? 1.75 : 1.0;
+            const sprint = canSprint ? 1.95 : 1.0;
+            const swingMoveMult = isSwinging ? 0.28 : 1.0;
             const athPts = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('ATHLETICS')?.points : 0) || 0;
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
-            const spd = 9.5 * sprint * cultMult * buffMult * mobMult; // Scaled by cultivation, buffs, sprint & Kenshi limb mobility
+            // Grounded walk speed (2.35 m/s) matched to 1.75m rig step stride to prevent ice-skating
+            const spd = 2.35 * sprint * cultMult * buffMult * mobMult * swingMoveMult;
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;
@@ -126696,12 +126868,15 @@ function stepSimulation(dt) {
             let wallJumped = false;
             if (GameState.jumpQueued && !GameState.onGround && GameState.coyoteTimer > 0) {
                 GameState.jumpQueued = false;
-                WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
-                    fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
-                });
-                GameState.coyoteTimer = 0; GameState.onWall = false;
-                wallJumped = true;
-                BetaSFX.playSwing?.(1.4, true);
+                if (canSpendStamina(10)) {
+                    spendStamina(10, 0.50);
+                    WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
+                        fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
+                    });
+                    GameState.coyoteTimer = 0; GameState.onWall = false;
+                    wallJumped = true;
+                    BetaSFX.playSwing?.(1.4, true);
+                }
             }
 
             if (typeof JumpPhysicsEngine !== 'undefined') {
@@ -126718,8 +126893,9 @@ function stepSimulation(dt) {
                     doubleJumpEnabled: fx.jumpDoubleEnabled !== false && basePreset.doubleJumpEnabled,
                     hangTimeEnabled: fx.jumpHangEnabled !== false && basePreset.hangTimeEnabled
                 };
+                const allowJumpPress = Boolean(GameState.jumpQueued) && canSpendStamina(10);
                 const jOut = JumpPhysicsEngine.stepJumpPhysics(js, {
-                    jumpJustPressed: Boolean(GameState.jumpQueued),
+                    jumpJustPressed: allowJumpPress,
                     jumpHeld: Boolean(GameState.jumpHeld),
                     jumpJustReleased: Boolean(GameState.jumpReleased),
                     wallLocked: Boolean(GameState.onWall || wallJumped),
@@ -126733,15 +126909,15 @@ function stepSimulation(dt) {
                 GameState.jumpScaleX = js.scaleX;
                 GameState.jumpScaleY = js.scaleY;
                 for (const je of jOut.events) {
-                    if (je.kind === 'jump') { BetaSFX.playSwing?.(1.25, true); if (typeof World3D !== 'undefined') World3D.playerKinematics?.triggerJump?.(); }
-                    else if (je.kind === 'doubleJump') { BetaSFX.playDoubleJump?.(); if (typeof World3D !== 'undefined') { World3D.playerKinematics?.triggerJump?.(); World3D.spawnJumpPuffRing?.(); } }
+                    if (je.kind === 'jump') { spendStamina(10, 0.50); BetaSFX.playSwing?.(1.25, true); if (typeof World3D !== 'undefined') World3D.playerKinematics?.triggerJump?.(); }
+                    else if (je.kind === 'doubleJump') { spendStamina(10, 0.50); BetaSFX.playDoubleJump?.(); if (typeof World3D !== 'undefined') { World3D.playerKinematics?.triggerJump?.(); World3D.spawnJumpPuffRing?.(); } }
                     else if (je.kind === 'land') { BetaSFX.playLandImpact?.(je.impact); if (typeof World3D !== 'undefined' && fx.shakeEnabled) World3D._shakeIntensity = Math.max(World3D._shakeIntensity || 0, je.impact * 0.14); }
                 }
             } else {
                 if (!GameState.onGround && !GameState.onWall) velObj.y -= WallRunEngine.DEFAULTS.gravity * dt;
                 if (GameState.jumpQueued) {
                     GameState.jumpQueued = false;
-                    if (GameState.onGround) { velObj.y = WallRunEngine.DEFAULTS.jumpUp * 0.92; GameState.onGround = false; BetaSFX.playSwing?.(1.25, true); }
+                    if (GameState.onGround && canSpendStamina(10)) { spendStamina(10, 0.50); velObj.y = WallRunEngine.DEFAULTS.jumpUp * 0.92; GameState.onGround = false; BetaSFX.playSwing?.(1.25, true); }
                 }
                 if (!GameState.onGround) {
                     GameState.y = (GameState.y || 0) + velObj.y * dt;
@@ -126812,7 +126988,7 @@ function stepSimulation(dt) {
     if (GameState.speedBuffTimer > 0) GameState.speedBuffTimer = Math.max(0, GameState.speedBuffTimer - dt);
     if (typeof SpeedSenseEngine !== 'undefined' && GameState.fxSettings?.speedWagonWhooshEnabled !== false && typeof WorldNodesSystem !== 'undefined') {
         const curSpd = Math.hypot(GameState.vx || 0, GameState.vz || 0);
-        if (curSpd > 10.5) {
+        if (curSpd > 4.2) {
             const wagons = WorldNodesSystem.actors.filter(a => a.role === 'CARAVAN' && !a.isKO && !a.containedIn);
             const wEvts = SpeedSenseEngine.stepRuneWagonPassDetector({ x: GameState.x, z: GameState.z }, curSpd, wagons, dt);
             for (const we of wEvts) {
@@ -126822,8 +126998,19 @@ function stepSimulation(dt) {
             }
         }
     }
-    const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 8 * dt;
-    GameState.ward = Math.min(100, GameState.ward + wardRegen);
+    const isStaminaBusy = Boolean(
+        GameState._sprinting ||
+        activeCombo?.active ||
+        (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.dodge?.active) ||
+        (GameState._staminaRegenDelay || 0) > 0
+    );
+    if (!isStaminaBusy) {
+        const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 15 * dt;
+        GameState.ward = Math.min(GameState.maxWard || 100, (GameState.ward || 0) + wardRegen);
+        if (GameState._staminaExhausted && GameState.ward >= 20) {
+            GameState._staminaExhausted = false;
+        }
+    }
     GameState.hunger = Math.max(0, GameState.hunger - 0.12 * dt);
     GameState.warmth = Math.max(0, GameState.warmth - 0.10 * dt);
 
