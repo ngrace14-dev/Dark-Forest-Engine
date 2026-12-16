@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "SplinePathingEngine (src/systems/spline_pathing_engine.js)",
-  "stateSignature": "1a995f10a0462d66",
+  "stateSignature": "3ab99a6244628ca4",
   "exportPath": "monoliths/exports/traffic_studio.html",
-  "totalExportLines": 95471,
+  "totalExportLines": 96118,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -20,10 +20,10 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 10873,
+      "sourceLines": 11520,
       "exportLineRange": [
         80808,
-        91680
+        92327
       ]
     },
     {
@@ -31,8 +31,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 3049,
       "exportLineRange": [
-        91682,
-        94730
+        92329,
+        95377
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Studio state, X-Ray vehicle builder, On-Foot pedestrian rig, radar cones & spline ribbons",
       "sourceLines": 150,
       "exportLineRange": [
-        94732,
-        94882
+        95379,
+        95529
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Modes 01-05 (Spline/Junction/Temper/Ring LOD/Rush Hour) + Mode 06 (On-Foot Crosswalk & Scurry AI)",
       "sourceLines": 377,
       "exportLineRange": [
-        94884,
-        95261
+        95531,
+        95908
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "HUD leader lines, 3D telemetry labels, inspector controls, orbit camera & 60fps loop",
       "sourceLines": 202,
       "exportLineRange": [
-        95263,
-        95465
+        95910,
+        96112
       ]
     }
   ]

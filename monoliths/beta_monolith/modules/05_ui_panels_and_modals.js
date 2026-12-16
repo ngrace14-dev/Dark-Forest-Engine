@@ -55,10 +55,14 @@ const BetaUI = {
         setTxt('hud-site-name', MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`));
         setTxt('hud-coords', `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`);
         const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
+        const nearPortal = (typeof World3D !== 'undefined' && World3D.findNearestWeavePortal) ? World3D.findNearestWeavePortal(6.5) : null;
         const carried = WorldNodesSystem.carriedActorId ? WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId) : null;
         let promptTxt = 'Move [WASD] • Strike/KO [J] • +1 Day [K] • Inspect Seat [SITE]';
         if (carried && nearNode?.kind === 'CAGE') promptTxt = `[E] LOCK ${carried.name.toUpperCase()} IN ${nearNode.data.name.toUpperCase()} • [R] DROP/BIND`;
         else if (carried) promptTxt = `Carrying ${carried.name} • Walk to a Cage [E] or [R] Drop/Bind`;
+        else if (nearPortal) promptTxt = nearPortal.type === 'PURPLE_POCKET'
+            ? `[E] SCRY PURPLE POCKET PORTAL (PARTY ONLY · CANNOT ENTER)`
+            : `[E] ENTER THE WEAVE MAGIC TAVERN (${nearPortal.isRandomWorldDoor ? (nearPortal.settlementName || 'RANDOM DOOR') : 'PLAYER PORTAL'})`;
         else if (nearNode?.kind === 'ACTOR') promptTxt = nearNode.data.isKO ? `[E] PICK UP KO'D ${nearNode.data.name.toUpperCase()}` : `[E] TALK (KENSHI) TO ${nearNode.data.name.toUpperCase()} • [J] STRIKE/KO`;
         else if (nearNode?.kind === 'BOARD') promptTxt = `[E] OPEN ${nearNode.data.name.toUpperCase()} (JOB & CAREERS BOARD)`;
         else if (nearNode?.kind === 'CAGE') promptTxt = `[E] INSPECT ${nearNode.data.name.toUpperCase()} (${nearNode.data.prisoners.length} Caged)`;
@@ -97,6 +101,11 @@ const BetaUI = {
         }
         if (typeof TomographicPipeline !== 'undefined' && TomographicPipeline.enabled) {
             pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">MRI SLICE ${Math.round(TomographicPipeline.clipMax * 48)}/48</span>`);
+        }
+        if (typeof WeaveEngine !== 'undefined' && GameState.weaveState) {
+            const wt = WeaveEngine.getWeaveTelemetry(GameState.weaveState);
+            if (wt.unlocked) pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0ea5e9;">THE WEAVE (${wt.activeRandomDoors}/50 DOORS)</span>`);
+            if (GameState.hasAncientTome || GameState.weaveState.hasAncientTome) pills.push(`<span class="badge" style="color:#c084fc; border-color:#9333ea;">POCKET TOME (${wt.pocketItems} STORED)</span>`);
         }
         setHtml('hud-status-pills', pills.join(''));
     },
@@ -169,6 +178,10 @@ const BetaUI = {
             this.renderTradeModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'QUEST_BOARD') {
             this.renderQuestBoardModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'WEAVE_TAVERN') {
+            this.renderWeaveTavernModal(titleEl, subEl, bodyEl);
+        } else if (GameState.activeModal === 'POCKET_SCRY') {
+            this.renderPocketScryModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'FLESH') {
             this.renderFleshModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'SITE') {
@@ -1182,6 +1195,71 @@ const BetaUI = {
         footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
         fxCard.appendChild(buildCard);
+
+        if (typeof WeaveEngine !== 'undefined' && GameState.weaveState) {
+            const wGate = WeaveEngine.evaluateTavernUnlock(typeof SKILL_MATRIX_56 !== 'undefined' ? SKILL_MATRIX_56 : [], GameState);
+            const wt = WeaveEngine.getWeaveTelemetry(GameState.weaveState);
+            const weaveCard = document.createElement('div');
+            weaveCard.className = 'sub-card';
+            weaveCard.style.cssText = 'width:100%; margin-top:8px; border-color:rgba(168,85,247,0.45);';
+            weaveCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#c084fc;font-weight:700;font-size:12px;">THE WEAVE (MAGIC TAVERN) &amp; PURPLE POCKET PORTALS</span><span style="color:#67e8f9;font-size:11px;font-family:monospace;">Doors:${wt.activeRandomDoors}/${wt.totalRandomDoors} (Pop:${wt.populatedDoors} · For:${wt.forestDoors}) · Pocket:${wt.pocketItems}</span></div><div style="font-size:11px;color:${wGate.unlocked ? '#6ee7b7' : '#fca5a5'};margin-bottom:6px;">${wGate.reason}</div>`;
+            const wRow = document.createElement('div');
+            wRow.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;';
+            const wUnlockBtn = document.createElement('button');
+            wUnlockBtn.className = `btn-ui ${wGate.unlocked ? 'active' : 'amber'}`;
+            wUnlockBtn.textContent = wGate.unlocked ? '🍺 INNKEEPER MAX UNLOCKED' : '🍺 UNLOCK TAVERN (SANDBOX)';
+            wUnlockBtn.onclick = () => {
+                const sk = typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('arcane_proprietor') : null;
+                if (sk && sk.points < 150) sk.points = 150;
+                GameState.tavernUnlocked = true;
+                GameState.weaveState.tavernUnlocked = true;
+                World3D?.stepWeavePortals?.(World3D._animTime || 0);
+                this.renderModal();
+                this.syncHud();
+                this.toast('The Weave Unlocked! 50 Magic Doors active ([1] Blue Portal · [2] Purple Scry).');
+            };
+            const tomeBtn = document.createElement('button');
+            tomeBtn.className = `btn-ui ${(GameState.hasAncientTome || GameState.weaveState.hasAncientTome) ? 'active' : ''}`;
+            tomeBtn.textContent = (GameState.hasAncientTome || GameState.weaveState.hasAncientTome) ? '📖 ANCIENT TOME HELD' : '📖 CLAIM ANCIENT TOME';
+            tomeBtn.onclick = () => {
+                GameState.hasAncientTome = true;
+                GameState.weaveState.hasAncientTome = true;
+                this.renderModal();
+                this.syncHud();
+                this.toast('Ancient Tome of The Weave acquired! Purple Pocket-Storage Portals unlocked.');
+            };
+            const blueBtn = document.createElement('button');
+            blueBtn.className = 'btn-ui';
+            blueBtn.textContent = '🌀 SPAWN BLUE PORTAL ([1])';
+            blueBtn.onclick = () => {
+                const res = World3D?.spawnWeavePortal?.('BLUE_TAVERN');
+                if (res?.ok) { this.renderModal(); this.toast('Spawned Blue Tavern Portal ahead!'); }
+                else this.toast(res?.reason || 'Locked.');
+            };
+            const purpBtn = document.createElement('button');
+            purpBtn.className = 'btn-ui';
+            purpBtn.style.borderColor = '#a855f7';
+            purpBtn.textContent = '🟣 SPAWN PURPLE PORTAL ([2])';
+            purpBtn.onclick = () => {
+                const res = World3D?.spawnWeavePortal?.('PURPLE_POCKET');
+                if (res?.ok) { this.renderModal(); this.toast('Spawned Purple Pocket-Storage Portal (Party-Only · Cannot Enter)!'); }
+                else this.toast(res?.reason || 'Locked.');
+            };
+            const openHubBtn = document.createElement('button');
+            openHubBtn.className = 'btn-ui amber';
+            openHubBtn.textContent = '🚪 WEAVE GATEKEEPER';
+            openHubBtn.onclick = () => {
+                if (!wGate.unlocked) { this.toast(wGate.reason); return; }
+                this.openModal('WEAVE_TAVERN');
+            };
+            const openScryBtn = document.createElement('button');
+            openScryBtn.className = 'btn-ui';
+            openScryBtn.textContent = '👁️ SCRY POCKET STORAGE';
+            openScryBtn.onclick = () => { this.openModal('POCKET_SCRY'); };
+            wRow.append(wUnlockBtn, tomeBtn, blueBtn, purpBtn, openHubBtn, openScryBtn);
+            weaveCard.appendChild(wRow);
+            fxCard.appendChild(weaveCard);
+        }
     },
 
     _setDialogueFace(mood, speakerOn = true) {
@@ -1308,6 +1386,98 @@ const BetaUI = {
                 if (d > 0) await new Promise(r => setTimeout(r, d));
             }
         })();
+    },
+
+    renderWeaveTavernModal(titleEl, subEl, bodyEl) {
+        const ws = GameState.weaveState;
+        const wt = typeof WeaveEngine !== 'undefined' ? WeaveEngine.getWeaveTelemetry(ws) : { activeRandomDoors: 0, totalRandomDoors: 0, populatedDoors: 0, forestDoors: 0 };
+        titleEl.textContent = 'THE WEAVE // MAGIC TAVERN & PORTAL GATEKEEPER';
+        subEl.textContent = `Bi-Directional Anchor: (${Math.round(ws?.anchorPos?.x ?? GameState.x)}, ${Math.round(ws?.anchorPos?.z ?? GameState.z)}) Day ${ws?.anchorTime?.day ?? GameState.day} · 50 Doors (${wt.populatedDoors} Populated / ${wt.forestDoors} Forest)`;
+
+        const topCard = document.createElement('div');
+        topCard.className = 'sub-card';
+        topCard.innerHTML = `<div style="color:#67e8f9;font-weight:700;margin-bottom:6px;">THE CONSERVATION LAW &amp; ACCESS POLICY</div>
+            <div style="font-size:11px;color:#cbd5e1;margin-bottom:8px;">Unknown travelers may enter by default. Actively hostile threats are strictly barred. Known actors follow your explicit Allow / Disallow ledger below.</div>`;
+        const exitBtn = document.createElement('button');
+        exitBtn.className = 'btn-ui amber';
+        exitBtn.textContent = '↩ EXIT TO EXACT ORIGIN ANCHOR';
+        exitBtn.onclick = () => {
+            const ex = WeaveEngine.exitTavern(ws);
+            if (ex.ok) { GameState.x = ex.pos.x; GameState.z = ex.pos.z; this.closeModal(); this.syncHud(); this.toast(ex.reason); }
+        };
+        topCard.appendChild(exitBtn);
+        bodyEl.appendChild(topCard);
+
+        const knownList = (typeof WorldNodesSystem !== 'undefined' ? WorldNodesSystem.actors.slice(0, 12) : []);
+        const gateCard = document.createElement('div');
+        gateCard.className = 'sub-card';
+        gateCard.style.marginTop = '8px';
+        gateCard.innerHTML = `<div style="color:#fbbf24;font-weight:700;margin-bottom:6px;">KNOWN ACTOR PORTAL PERMISSIONS (CLICK TO ALLOW / DISALLOW)</div>`;
+        const gGrid = document.createElement('div');
+        gGrid.className = 'grid-2';
+        knownList.forEach(act => {
+            const barred = ws.disallowedKnownIds.includes(act.id);
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:4px 6px;border:1px solid rgba(148,163,184,0.2);border-radius:4px;font-size:11px;';
+            row.innerHTML = `<span>${act.name} <span style="color:${barred ? '#f87171' : '#6ee7b7'};">[${barred ? 'DISALLOWED' : 'ALLOWED'}]</span></span>`;
+            const tg = document.createElement('button');
+            tg.className = `btn-ui ${barred ? 'crimson' : ''}`;
+            tg.textContent = barred ? 'ALLOW' : 'DISALLOW';
+            tg.onclick = () => {
+                if (barred) WeaveEngine.allowKnownActor(ws, act.id);
+                else WeaveEngine.disallowKnownActor(ws, act.id);
+                this.renderModal();
+            };
+            row.appendChild(tg);
+            gGrid.appendChild(row);
+        });
+        gateCard.appendChild(gGrid);
+        bodyEl.appendChild(gateCard);
+    },
+
+    renderPocketScryModal(titleEl, subEl, bodyEl) {
+        const ws = GameState.weaveState;
+        const hasTome = Boolean(GameState.hasAncientTome || ws?.hasAncientTome);
+        titleEl.textContent = 'PURPLE POCKET DIMENSION // TWO-WAY SCRY & STORAGE';
+        subEl.textContent = hasTome
+            ? 'Visible ONLY to You & Party Members · Cannot Be Entered · Look Into & Out Of Aperture'
+            : 'LOCKED: Acquire the Ancient Tome of The Weave to manifest Purple Portals';
+
+        const card = document.createElement('div');
+        card.className = 'sub-card';
+        card.style.borderColor = 'rgba(168,85,247,0.5)';
+        card.innerHTML = `<div style="color:#c084fc;font-weight:700;margin-bottom:6px;">SCRYING APERTURE VIEWPORT (OUTSIDE ↔ POCKET)</div>
+            <div style="font-size:11px;color:#e9d5ff;margin-bottom:8px;">Looking Out: XZ (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) · Day ${GameState.day} · Non-party observers see empty air. Physical entry blocked.</div>`;
+        const depBtn = document.createElement('button');
+        depBtn.className = 'btn-ui';
+        depBtn.textContent = '+ STORE RATION / REAGENT IN POCKET';
+        depBtn.onclick = () => {
+            const p = ws.playerPortals.find(x => x.type === 'PURPLE_POCKET') || { type: 'PURPLE_POCKET', active: true, x: GameState.x, z: GameState.z };
+            WeaveEngine.depositToPocketStorage(ws, p, { kind: 'player' }, { id: 'pocket_resin', name: 'Siphon-Vine Cold Resin', qty: 1, category: 'REAGENT' });
+            this.renderModal();
+            this.syncHud();
+        };
+        card.appendChild(depBtn);
+        const list = document.createElement('div');
+        list.style.marginTop = '8px';
+        (ws?.pocketStorage || []).forEach(it => {
+            const r = document.createElement('div');
+            r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:4px 6px;border-bottom:1px solid rgba(168,85,247,0.2);font-size:11px;';
+            r.innerHTML = `<span>🟣 ${it.name} × ${it.qty} <span style="color:#94a3b8;">[${it.category}]</span></span>`;
+            const wBtn = document.createElement('button');
+            wBtn.className = 'btn-ui';
+            wBtn.textContent = 'WITHDRAW 1';
+            wBtn.onclick = () => {
+                const p = ws.playerPortals.find(x => x.type === 'PURPLE_POCKET') || { type: 'PURPLE_POCKET', active: true, x: GameState.x, z: GameState.z };
+                WeaveEngine.withdrawFromPocketStorage(ws, p, { kind: 'player' }, it.id, 1);
+                this.renderModal();
+                this.syncHud();
+            };
+            r.appendChild(wBtn);
+            list.appendChild(r);
+        });
+        card.appendChild(list);
+        bodyEl.appendChild(card);
     },
 
     renderTradeModal(titleEl, subEl, bodyEl) {

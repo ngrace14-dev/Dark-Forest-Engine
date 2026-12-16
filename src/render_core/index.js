@@ -32,6 +32,7 @@ import {
     createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames,
     WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine,
     JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine,
+    HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
@@ -197,6 +198,14 @@ export {
     stepJumpPhysics,
     computeFourStepFootIK,
     JumpPhysicsEngine,
+    HUNTSMAN_SWARM_CONSTANTS,
+    createBlackSmokeTexture,
+    createSculpted3DLeafGeo,
+    createSmokeCardGeo,
+    createBoltCardGeo,
+    createLightningBoltFrames,
+    buildHuntsmanSwarmRig,
+    createHuntsmanSwarmController,
     createKinematicsController,
     KinematicsBridge,
     AssetRegistry,

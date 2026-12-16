@@ -42,6 +42,12 @@ export const QUAD_PROPS = Object.freeze({
     }
 });
 
+export const HUNTSMAN_SWARM_PROPS = Object.freeze({
+    hipY: 0.94, bodyInstances: 2400, wakeInstances: 360, trailNodes: 36,
+    defaultSurfaceMode: 'smoke_fire', defaultPalette: 'ember',
+    morphs: { spinBallRate: 20.0, wraithDist: 2.35, flockStreams: 7 }
+});
+
 export const GEAR_SLOT_WEIGHTS = Object.freeze({
     head:  { kabuto: 3.5, topknot: 0.0, strawhat: 0.8, hood: 1.0, none: 0 },
     chest: { plate: 8.0, dustcoat: 3.5, gi: 1.5 },

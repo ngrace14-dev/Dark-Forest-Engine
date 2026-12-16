@@ -742,11 +742,16 @@ const World3D = {
             }
         }
         this.threatMeshes = {};
+        this._huntsmanThreatRigs = {};
         if (typeof HostileThreatsSystem !== 'undefined') {
             const wendigoProto = this.procLoader ? this.procLoader.instantiate('hostile_wendigo', { lod: 'TACTICAL' }) : null;
             HostileThreatsSystem.threats.forEach((th, thIdx) => {
                 let m = null;
-                if (wendigoProto) {
+                if (th.kind === 'HUNTSMAN' && typeof createHuntsmanSwarmController === 'function') {
+                    const hm = createHuntsmanSwarmController(THREE, { scene: this.scene, surfaceMode: 'smoke_fire', palette: 'ember', visible: false });
+                    this._huntsmanThreatRigs[th.id] = hm;
+                    m = hm.rig.root;
+                } else if (wendigoProto) {
                     m = wendigoProto.clone(true);
                     const bones = {};
                     m.traverse((ch) => { if (ch.userData?.isBone && ch.name) bones[ch.name] = ch; });
@@ -1653,6 +1658,22 @@ const World3D = {
         }
         if (this.threatMeshes && typeof HostileThreatsSystem !== 'undefined') {
             HostileThreatsSystem.threats.forEach((th, idx) => {
+                const hm = this._huntsmanThreatRigs?.[th.id];
+                if (hm) {
+                    const vis = Boolean(th.active && !th.isKO);
+                    hm.setVisible(vis);
+                    if (!vis) return;
+                    const gy = this.sampleGroundHeight ? this.sampleGroundHeight(th.x, th.z) : 0;
+                    const distP = Math.hypot(GameState.x - th.x, GameState.z - th.z);
+                    hm.update(dt, {
+                        x: th.x, z: th.z, groundY: gy,
+                        yaw: Math.atan2(GameState.x - th.x, GameState.z - th.z),
+                        speed: th.speed || 3.3,
+                        isRunning: distP > 8 && distP < 60,
+                        curveMode: this.playerKinematics?.state?.curveMode || 'spline'
+                    });
+                    return;
+                }
                 const m = this.threatMeshes[th.id];
                 if (!m) return;
                 m.visible = th.active && !th.isKO;
@@ -1825,6 +1846,7 @@ const World3D = {
                 });
             }
         }
+        this.stepWeavePortals?.(t);
         if (typeof CameraRig3D !== 'undefined') {
             CameraRig3D.applyFollowCamera(this.camera, {
                 mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
@@ -1862,6 +1884,69 @@ const World3D = {
             this.camera.position.y += (Math.random() - 0.5) * this._shakeIntensity;
         }
         this.renderer.render(this.scene, this.camera);
+    },
+
+    stepWeavePortals(t = 0) {
+        if (typeof WeaveEngine === 'undefined' || typeof GameState === 'undefined' || !GameState.weaveState) return;
+        const settlements = typeof CHAINED_SETTLEMENTS_20 !== 'undefined' ? CHAINED_SETTLEMENTS_20 : [];
+        WeaveEngine.stepRandomDoors(GameState.weaveState, typeof SKILL_MATRIX_56 !== 'undefined' ? SKILL_MATRIX_56 : [], GameState, settlements, t);
+        if (!this.scene || typeof PlacementVfx === 'undefined' || !PlacementVfx.createWeavePortalMesh) return;
+        if (!this._weavePortalMeshes) this._weavePortalMeshes = new Map();
+        const activeIds = new Set();
+        const allPortals = [...GameState.weaveState.playerPortals, ...GameState.weaveState.randomDoors];
+        for (const p of allPortals) {
+            if (!p || !p.active) continue;
+            if (!WeaveEngine.isPortalVisibleToViewer(p, { kind: 'player' })) continue;
+            const dist = Math.hypot((p.x || 0) - GameState.x, (p.z || 0) - GameState.z);
+            if (!p.isPlayerSpawned && dist > 140) continue;
+            activeIds.add(p.id);
+            let mesh = this._weavePortalMeshes.get(p.id);
+            if (!mesh) {
+                mesh = PlacementVfx.createWeavePortalMesh(THREE, p);
+                this.scene.add(mesh);
+                this._weavePortalMeshes.set(p.id, mesh);
+            }
+            const gy = this.sampleGroundHeight ? this.sampleGroundHeight(p.x, p.z) : 0;
+            mesh.position.set(p.x, gy, p.z);
+            if (typeof p.yaw === 'number') mesh.rotation.y = p.yaw;
+            PlacementVfx.updateWeavePortalMesh(mesh, p, t);
+        }
+        for (const [id, mesh] of this._weavePortalMeshes.entries()) {
+            if (!activeIds.has(id)) {
+                mesh.visible = false;
+            }
+        }
+    },
+
+    spawnWeavePortal(type = 'BLUE_TAVERN') {
+        if (typeof WeaveEngine === 'undefined' || typeof GameState === 'undefined' || !GameState.weaveState) {
+            return { ok: false, reason: 'WeaveEngine unavailable.' };
+        }
+        const px = GameState.x + Math.sin(GameState.heading || 0) * 4.2;
+        const pz = GameState.z + Math.cos(GameState.heading || 0) * 4.2;
+        const py = this.sampleGroundHeight ? this.sampleGroundHeight(px, pz) : 0;
+        const res = WeaveEngine.spawnPlayerPortal(
+            GameState.weaveState,
+            typeof SKILL_MATRIX_56 !== 'undefined' ? SKILL_MATRIX_56 : [],
+            GameState,
+            { x: px, y: py, z: pz },
+            { type, yaw: GameState.heading || 0, hasAncientTome: Boolean(GameState.hasAncientTome || GameState.weaveState.hasAncientTome) }
+        );
+        if (res.ok) this.stepWeavePortals(this._animTime || 0);
+        return res;
+    },
+
+    findNearestWeavePortal(maxDist = 6.5) {
+        if (typeof WeaveEngine === 'undefined' || !GameState?.weaveState) return null;
+        const pool = [...GameState.weaveState.playerPortals, ...GameState.weaveState.randomDoors];
+        let best = null, bestD = maxDist;
+        for (const p of pool) {
+            if (!p || !p.active) continue;
+            if (!WeaveEngine.isPortalVisibleToViewer(p, { kind: 'player' })) continue;
+            const d = Math.hypot((p.x || 0) - GameState.x, (p.z || 0) - GameState.z);
+            if (d < bestD) { bestD = d; best = p; }
+        }
+        return best;
     },
 
     onOutpostImpact(rec) {

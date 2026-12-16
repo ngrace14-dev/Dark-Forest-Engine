@@ -22,11 +22,13 @@ const files = [
     'render_core/kinematics/damage.js',
     'render_core/kinematics/wall_run.js',
     'render_core/kinematics/jump_physics.js',
+    'render_core/kinematics/huntsman_swarm_rig.js',
     'systems/spline_pathing_engine.js',
     'systems/resource_gathering_and_hitbox.js',
     'systems/speed_sense.js',
     'systems/procedural_placement.js',
-    'systems/dialogue_juice.js'
+    'systems/dialogue_juice.js',
+    'systems/weave_engine.js'
 ];
 
 for (const rel of files) {

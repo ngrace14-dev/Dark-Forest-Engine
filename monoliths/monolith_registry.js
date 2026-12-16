@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "76d98e6dd31a2ce1",
+    "stateSignature": "fd04ca4339007477",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -29,7 +29,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone Combat & Juice Studio (launched from Asset & Rig Editor / Beta FX Settings).",
-    "stateSignature": "10f325d00e84786a",
+    "stateSignature": "8d3284904208a374",
     "exportFile": "combat_juice_studio.html",
     "rosterHidden": true
   },
@@ -102,7 +102,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "e597b656cbe83197",
+    "stateSignature": "5313c9982e53a92d",
     "exportFile": "kinematics_lab.html"
   },
   {
@@ -151,7 +151,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset for July Beta Push — all production focus invested in Beta Monolith.",
-    "stateSignature": "f7fab6094b559b37",
+    "stateSignature": "0217650a6ff36053",
     "exportFile": "terrain_forge.html"
   },
   {
@@ -163,7 +163,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone TRAFFIC.STUDIO pathing lab (integrated into Beta Monolith NavigationAgendaSystem & launched from Beta Settings).",
-    "stateSignature": "1a995f10a0462d66",
+    "stateSignature": "3ab99a6244628ca4",
     "exportFile": "traffic_studio.html",
     "rosterHidden": true
   },
@@ -176,7 +176,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone Wall-Run Mechanics Studio (integrated into Beta Monolith WallRunEngine & launched from Beta Settings).",
-    "stateSignature": "aae819aad0677ec7",
+    "stateSignature": "122d644e174f2e70",
     "exportFile": "wall_run_studio.html",
     "rosterHidden": true
   }

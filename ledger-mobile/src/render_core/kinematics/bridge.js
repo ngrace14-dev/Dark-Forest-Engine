@@ -22,6 +22,7 @@ import {
     retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames
 } from './glb_retargeter.js';
 import { JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing } from '../combat_vfx.js';
+import { createHuntsmanSwarmController } from './huntsman_swarm_rig.js';
 
 export function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
@@ -29,6 +30,7 @@ export function createKinematicsController(THREE, opts = {}) {
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
     const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette });
     const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
+    const huntsmanRig = opts.huntsmanRig || (opts.withHuntsmanSwarm !== false ? createHuntsmanSwarmController(THREE, { scene: opts.scene, visible: opts.archetype === 'huntsman' }) : null);
     const quadFeet = {
         fl: { pos: new THREE.Vector3(0.125, 0, 0.32), pitch: 0 },
         fr: { pos: new THREE.Vector3(-0.125, 0, 0.32), pitch: 0 },
@@ -150,23 +152,33 @@ export function createKinematicsController(THREE, opts = {}) {
     }
 
     const ctrl = {
-        rig, quadRig, state, lFoot, rFoot,
+        rig, quadRig, huntsmanRig, state, lFoot, rFoot,
         setArchetype(arch = 'samurai') {
             state.archetype = arch;
             const isQuad = arch === 'wolf' || arch === 'horse' || arch === 'winged_griffin';
+            const isHuntsman = arch === 'huntsman';
             const isWingedBiped = arch === 'winged_valkyrie';
             const hasWings = isWingedBiped || arch === 'winged_griffin';
-            if (isQuad) state.isMounted = false;
+            if (isQuad || isHuntsman) state.isMounted = false;
             if (!hasWings && !state.glbTarget?.hasWings) { state.isFlying = false; state.flightAltitude = 0; }
             if (!state.glbTarget?.active) {
-                rig.root.visible = !isQuad;
+                rig.root.visible = !isQuad && !isHuntsman;
                 if (quadRig) quadRig.root.visible = isQuad || state.isMounted;
+                if (huntsmanRig) huntsmanRig.setVisible(isHuntsman);
             }
             if (rig.wings) rig.wings.setVisible(!state.glbTarget?.active && isWingedBiped);
             if (quadRig && (isQuad || state.isMounted)) configureQuadrupedSpecies(quadRig, isQuad ? arch : 'horse');
             updateStudioEquipmentVisibility(rig, state);
-            return { archetype: arch, isQuad, hasWings };
+            if (isHuntsman) { rig.twoHandWeaponRoot.visible = false; rig.oneHandWeaponRoot.visible = false; rig.offHandRoot.visible = false; }
+            return { archetype: arch, isQuad, isHuntsman, hasWings };
         },
+        setHuntsmanSurfaceMode(mode) { return huntsmanRig ? huntsmanRig.setSurfaceMode(mode) : null; },
+        setHuntsmanPalette(pal) { return huntsmanRig ? huntsmanRig.applyPalette(pal) : null; },
+        setHuntsmanWraithMorph(val) { return huntsmanRig ? huntsmanRig.setWraithMorph(val) : 0; },
+        setHuntsmanCoreSkel(v) { return huntsmanRig ? huntsmanRig.setCoreSkeletonVisible(v) : null; },
+        triggerHuntsmanSlam() { return huntsmanRig ? huntsmanRig.triggerSlam() : false; },
+        triggerHuntsmanSpinJump() { return huntsmanRig ? huntsmanRig.triggerSpinJump() : false; },
+        triggerHuntsmanWraithSprint() { return huntsmanRig ? huntsmanRig.triggerWraithSprint() : false; },
         setMounted(enabled) {
             state.isMounted = Boolean(enabled);
             if (state.isMounted && (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin')) {
@@ -357,6 +369,13 @@ export function createKinematicsController(THREE, opts = {}) {
                 c.phase = c.kind;
                 c.stanceBlend = 1.0; c.stanceTimer = 1.5;
                 c.lungeVel = 0; c.impactTriggered = false; c.impactTimer = 0; c.hitDamage = c.kind === 'griffin_dive' ? 82 : (c.kind === 'horse_stomp' ? 74 : 58);
+                return c.kind;
+            }
+            if (!state.glbTarget?.active && state.archetype === 'huntsman') {
+                c.kind = 'huntsman_flock_slam'; c.duration = 0.90; c.phase = 'flock_slam';
+                c.stanceBlend = 1.0; c.stanceTimer = 1.6;
+                c.lungeVel = 0; c.impactTriggered = false; c.impactTimer = 0; c.hitDamage = 88;
+                huntsmanRig?.triggerSlam?.();
                 return c.kind;
             }
             if (!state.glbTarget?.active && state.archetype === 'winged_valkyrie') {
@@ -1165,7 +1184,19 @@ export function createKinematicsController(THREE, opts = {}) {
         }
 
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput, rightInput, turnInput, cameraYaw, isRunning: runActive });
-        if (!stepQuadrupedAndWings(clampedDt, runActive)) {
+        if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
+            rig.twoHandWeaponRoot.visible = false;
+            rig.oneHandWeaponRoot.visible = false;
+            rig.offHandRoot.visible = false;
+            huntsmanRig.update(clampedDt, {
+                x: state.pos.x, z: state.pos.z,
+                groundY: sampleHeight(state.pos.x, state.pos.z),
+                yaw: state.yaw, speed: state.vel.length(), isRunning: runActive,
+                spinJump: Boolean(state.vault.active || state.dodge.active),
+                strideScale: state.strideScale, bounceScale: state.bounceScale,
+                swingScale: state.swingScale, curveMode: state.curveMode
+            });
+        } else if (!stepQuadrupedAndWings(clampedDt, runActive)) {
             solveArmsAndWeapons(slerpAlpha, res, clampedDt);
         } else {
             rig.twoHandWeaponRoot.visible = false;
@@ -1191,13 +1222,26 @@ export function createKinematicsController(THREE, opts = {}) {
         state.crouchEnabled = Boolean(isCrouched);
         const externalPos = (x !== undefined && z !== undefined) ? { x, z } : null;
         const fwdMag = externalPos ? Math.hypot(externalPos.x - state.pos.x, externalPos.z - state.pos.z) / clampedDt : 0;
+        const extRun = Boolean(isRunning || fwdMag > 11);
         const res = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, {
             fwdInput: fwdMag > 0.1 ? 1 : 0,
-            isRunning: Boolean(isRunning || fwdMag > 11),
+            isRunning: extRun,
             externalPos,
             externalYaw: yaw
         });
-        if (!stepQuadrupedAndWings(clampedDt, Boolean(isRunning || fwdMag > 11))) {
+        if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
+            rig.twoHandWeaponRoot.visible = false;
+            rig.oneHandWeaponRoot.visible = false;
+            rig.offHandRoot.visible = false;
+            huntsmanRig.update(clampedDt, {
+                x: state.pos.x, z: state.pos.z,
+                groundY: sampleHeight(state.pos.x, state.pos.z),
+                yaw: state.yaw, speed: state.vel.length(), isRunning: extRun,
+                spinJump: Boolean(state.vault.active || state.dodge.active),
+                strideScale: state.strideScale, bounceScale: state.bounceScale,
+                swingScale: state.swingScale, curveMode: state.curveMode
+            });
+        } else if (!stepQuadrupedAndWings(clampedDt, extRun)) {
             solveArmsAndWeapons(slerpAlpha, res, clampedDt);
         }
         return ctrl.getTelemetry();
@@ -1214,6 +1258,10 @@ export function createKinematicsController(THREE, opts = {}) {
         else if (state.parry.active) gaitLabel = 'Parry Guard';
         else if (state.isMounted) gaitLabel = speed > 0.15 ? (state.runBlend > 0.45 ? 'Mounted Gallop' : 'Mounted Trot') : 'Mounted Stance';
         else if (state.flightAltitude > 0.15) gaitLabel = speed > 0.15 ? 'Soaring Flight' : 'Wing Hover';
+        else if (state.archetype === 'huntsman' && !state.glbTarget?.active) {
+            const hs = huntsmanRig?.state;
+            gaitLabel = hs?.slamTimer > 0 ? 'Huntsman: Flock Slam' : (hs?.spinBallFactor > 0.4 ? 'Huntsman: Spin-Ball' : (hs?.wraithFactor > 0.4 ? 'Huntsman: Wraith Sprint' : (speed > 0.15 ? 'Huntsman: Smoke-Swarm Run' : 'Huntsman: Smoldering Stance')));
+        }
         else if (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin' || state.glbTarget?.isQuadruped) {
             gaitLabel = speed > 0.15 ? (state.runBlend > 0.45 ? 'Quadruped Gallop' : 'Quadruped Trot') : '4-Leg Stance';
         }

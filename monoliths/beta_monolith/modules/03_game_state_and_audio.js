@@ -11,6 +11,8 @@ const GameState = {
     jumpHeld: false, jumpReleased: false, jumpScaleX: 1, jumpScaleY: 1,
     speedBuffMult: 1.0, speedBuffTimer: 0, wagonsPassed: 0,
     baseBuildingUnlocked: false, buildMode: false, buildType: 'shack', buildRot: 0,
+    tavernUnlocked: false, hasAncientTome: false,
+    weaveState: (typeof WeaveEngine !== 'undefined' ? WeaveEngine.createWeaveState() : null),
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     focusActive: false,
     sensoryVoid: false,

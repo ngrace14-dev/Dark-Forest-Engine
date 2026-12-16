@@ -15,8 +15,8 @@ const LabUI = {
         if (!st) return;
         const arch = st.archetype;
         const isUnarmed = st.weaponType === 'unarmed';
-        if (!st.glbTarget?.active && (arch === 'wolf' || arch === 'horse' || arch === 'winged_griffin' || arch === 'winged_valkyrie')) {
-            const archMap = { wolf: 'Wolf Lunge Bite', horse: 'Rear & Hoof Stomp', winged_griffin: 'Griffin Dive Gust', winged_valkyrie: 'Valkyrie Wing Gust' };
+        if (!st.glbTarget?.active && (arch === 'huntsman' || arch === 'wolf' || arch === 'horse' || arch === 'winged_griffin' || arch === 'winged_valkyrie')) {
+            const archMap = { huntsman: 'Flock Slam Explosion', wolf: 'Wolf Lunge Bite', horse: 'Rear & Hoof Stomp', winged_griffin: 'Griffin Dive Gust', winged_valkyrie: 'Valkyrie Wing Gust' };
             this.hudCache?.setText('btn-combo', `${archMap[arch]} (Space)`);
             this.hudCache?.setText('pad-combo', archMap[arch]);
         } else if (st.combo?.active && (st.combo.kind === 'juicy_batto' || st.combo.kind === 'juicy_sword' || st.combo.kind === 'juicy_unarmed')) {
@@ -196,10 +196,12 @@ const LabUI = {
         this._initFxControls();
         this._initEnvAndWeatherControls();
         this._initUpdate5Controls();
+        this._initHuntsmanSwarmControls?.();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
             if (!ctrl) return;
             const arch = e.target.value;
             ctrl.setArchetype(arch);
+            document.getElementById('huntsman-panel')?.classList.toggle('hidden', arch !== 'huntsman');
             if (arch === 'hunter') {
                 ctrl.setGearSlots({ head: 'hood', chest: 'dustcoat', pack: 'thief', legs: 'cargo' });
                 ctrl.setWeapon('crossbow');
@@ -1170,6 +1172,41 @@ const LabUI = {
             document.getElementById(id)?.addEventListener('click', () => { if (tf) { tf[k] = !tf[k]; LabRig.clearTraversalOverlays?.(); syncTrav(); } });
         });
         syncTrav();
+    },
+
+    _initHuntsmanSwarmControls() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl) return;
+        const syncHm = () => {
+            const hs = ctrl.huntsmanRig?.state;
+            if (!hs) return;
+            this.setActiveGroup('.hm-surf-btn', 'data-hsurf', hs.surfaceMode);
+            this.setActiveGroup('.hm-pal-btn', 'data-hpal', hs.palette);
+            const cb = document.getElementById('hm-core-btn');
+            if (cb) { cb.textContent = hs.showCoreSkel ? 'Core: ON' : 'Core: OFF'; cb.classList?.toggle?.('active', hs.showCoreSkel); }
+            this.hudCache?.setText('hm-val-morph', `${Math.round((hs.wraithMorph || 0) * 100)}%`);
+        };
+        document.querySelectorAll('.hm-surf-btn').forEach(b => b.addEventListener('click', () => {
+            ctrl.setHuntsmanSurfaceMode?.(b.getAttribute('data-hsurf'));
+            syncHm();
+        }));
+        document.querySelectorAll('.hm-pal-btn').forEach(b => b.addEventListener('click', () => {
+            ctrl.setHuntsmanPalette?.(b.getAttribute('data-hpal'));
+            syncHm();
+        }));
+        document.getElementById('hm-core-btn')?.addEventListener('click', () => {
+            const cur = Boolean(ctrl.huntsmanRig?.state?.showCoreSkel);
+            ctrl.setHuntsmanCoreSkel?.(!cur);
+            syncHm();
+        });
+        document.getElementById('hm-btn-spin')?.addEventListener('click', () => ctrl.triggerHuntsmanSpinJump?.());
+        document.getElementById('hm-btn-wraith')?.addEventListener('click', () => ctrl.triggerHuntsmanWraithSprint?.());
+        document.getElementById('hm-btn-slam')?.addEventListener('click', () => ctrl.triggerHuntsmanSlam?.());
+        document.getElementById('hm-sl-morph')?.addEventListener('input', e => {
+            ctrl.setHuntsmanWraithMorph?.(parseFloat(e.target.value));
+            syncHm();
+        });
+        syncHm();
     },
 
     boot() {

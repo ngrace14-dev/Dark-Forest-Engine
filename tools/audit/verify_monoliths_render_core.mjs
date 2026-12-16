@@ -771,7 +771,7 @@ kCtrl.attachProsthetic('L_LEG', 'RESTORE_FLESH');
 kCtrl.attachProsthetic('R_LEG', 'RESTORE_FLESH');
 
 // 6b. Verify Desktop <-> Mobile kinematics/ byte-for-byte parity & kinematics_lab.html VM execution
-for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'maneuvers.js', 'damage.js', 'glb_retargeter.js', 'bridge.js', 'index.js']) {
+for (const kf of ['solver.js', 'presets.js', 'studio_rig_builder.js', 'maneuvers.js', 'damage.js', 'glb_retargeter.js', 'huntsman_swarm_rig.js', 'bridge.js', 'index.js']) {
     const a = fs.readFileSync(path.join('src/render_core/kinematics', kf), 'utf8');
     const b = fs.readFileSync(path.join('ledger-mobile/src/render_core/kinematics', kf), 'utf8');
     assert.equal(a, b, `Desktop/Mobile parity mismatch in kinematics/${kf}`);
@@ -800,6 +800,27 @@ kCtrl.setArchetype('winged_griffin');
 assert.equal(kCtrl.quadRig.wings.left.root.visible, true, 'Winged Griffin must reveal quadruped wings');
 assert.equal(kCtrl.triggerAction(), 'griffin_dive');
 kCtrl.state.combo.active = false;
+kCtrl.setArchetype('samurai');
+
+// 6d2. Verify Huntsman / Leafborn 17-Bone Swarm Rig (Black Smoke & Campfire GLSL Fire + 7-Step Lightning + Leaves + Morphs)
+const hmInfo = kCtrl.setArchetype('huntsman');
+assert.equal(hmInfo.isHuntsman, true, 'Huntsman archetype must activate 17-bone swarm rig');
+assert.equal(kCtrl.huntsmanRig.state.surfaceMode, 'smoke_fire', 'Huntsman default surfaceMode must be Black Smoke & Campfire Fire');
+assert.equal(kCtrl.huntsmanRig.rig.bodyMesh.count, 2400, 'Huntsman body InstancedMesh must allocate 2,400 instances');
+assert.equal(kCtrl.huntsmanRig.rig.wakeMesh.count, 360, 'Huntsman wake InstancedMesh must allocate 360 instances');
+kCtrl.triggerHuntsmanSpinJump();
+const hmSpinTel = kCtrl.stepFromInput(0.05, { fwdInput: 1, isRunning: false });
+assert.equal(hmSpinTel.gaitLabel, 'Huntsman: Spin-Ball', 'Spin jump must engage Huntsman: Spin-Ball morph');
+kCtrl.huntsmanRig.state.testJumpTimer = 0; kCtrl.huntsmanRig.state.spinBallFactor = 0;
+kCtrl.setHuntsmanSurfaceMode('lightning');
+assert.equal(kCtrl.huntsmanRig.state.surfaceMode, 'lightning');
+kCtrl.setHuntsmanSurfaceMode('leaves');
+assert.equal(kCtrl.huntsmanRig.state.surfaceMode, 'leaves');
+kCtrl.setHuntsmanSurfaceMode('smoke_fire');
+assert.equal(kCtrl.triggerAction(), 'huntsman_flock_slam', 'Huntsman triggerAction must launch Flock Slam Explosion');
+const hmSlamTel = kCtrl.stepFromInput(0.05, { fwdInput: 0 });
+assert.equal(hmSlamTel.gaitLabel, 'Huntsman: Flock Slam');
+kCtrl.huntsmanRig.state.slamTimer = 0; kCtrl.state.combo.active = false;
 kCtrl.setArchetype('samurai');
 
 // 6e. Verify Mounted Steed, Parry & Hurdle Vaulting

@@ -336,12 +336,89 @@ export function createPlacementEffectsManager(THREE, scene, opts = {}) {
     };
 }
 
+export function createWeavePortalMesh(THREE, portal = {}) {
+    const isPurple = portal.type === 'PURPLE_POCKET' || portal.color === 'purple';
+    const root = new THREE.Group();
+    root.userData = { portalId: portal.id, portalType: portal.type || 'BLUE_TAVERN', isPurple };
+
+    const frameMat = new THREE.MeshStandardMaterial({
+        color: isPurple ? 0x2e1065 : 0x1e293b,
+        roughness: 0.72,
+        metalness: 0.35
+    });
+    const runeHex = isPurple ? 0xc084fc : 0x38bdf8;
+    const coreHex = isPurple ? 0x9333ea : 0x0ea5e9;
+
+    const pillarGeo = new THREE.BoxGeometry(0.38, 3.6, 0.42);
+    const pL = new THREE.Mesh(pillarGeo, frameMat); pL.position.set(-1.32, 1.8, 0);
+    const pR = new THREE.Mesh(pillarGeo, frameMat); pR.position.set(1.32, 1.8, 0);
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.42, 0.52), frameMat);
+    lintel.position.set(0, 3.65, 0);
+
+    const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.08, 10, 28),
+        new THREE.MeshBasicMaterial({ color: runeHex, transparent: true, opacity: 0.9 })
+    );
+    ring.position.set(0, 1.85, 0);
+
+    // Bi-directional translucent scrying mirror for Purple, swirling vortex for Blue
+    const lensMat = new THREE.MeshBasicMaterial({
+        color: coreHex,
+        transparent: true,
+        opacity: isPurple ? 0.34 : 0.48,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(1.12, 24), lensMat);
+    lens.position.set(0, 1.85, 0);
+
+    const innerOrbs = [];
+    if (isPurple) {
+        // Floating pocket-dimension storage relics visible when scrying through the aperture
+        const orbMat = new THREE.MeshBasicMaterial({ color: 0xe9d5ff });
+        for (let i = 0; i < 3; i++) {
+            const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), orbMat);
+            orb.position.set((i - 1) * 0.44, 1.8 + (i % 2) * 0.25, 0.02);
+            root.add(orb);
+            innerOrbs.push(orb);
+        }
+    }
+
+    root.add(pL, pR, lintel, ring, lens);
+    root.userData.ring = ring;
+    root.userData.lens = lens;
+    root.userData.innerOrbs = innerOrbs;
+    return root;
+}
+
+export function updateWeavePortalMesh(group, portal, timeSec = 0) {
+    if (!group) return;
+    const isPurple = Boolean(group.userData?.isPurple);
+    if (group.userData?.ring) {
+        group.userData.ring.rotation.z = timeSec * (isPurple ? -0.9 : 1.35);
+    }
+    if (group.userData?.lens) {
+        const s = 1.0 + Math.sin(timeSec * 2.8) * 0.04;
+        group.userData.lens.scale.set(s, s, 1);
+    }
+    const orbs = group.userData?.innerOrbs || [];
+    for (let i = 0; i < orbs.length; i++) {
+        orbs[i].rotation.y = timeSec * 1.4 + i;
+        orbs[i].position.y = 1.85 + Math.sin(timeSec * 2.1 + i * 2.0) * 0.22;
+    }
+    if (portal) {
+        group.visible = Boolean(portal.active);
+    }
+}
+
 export const PlacementVfx = {
     getPlacementSharedMaterials,
     buildKenshiStructureMesh,
     createGhostPreview,
     updateGhostPreview,
-    createPlacementEffectsManager
+    createPlacementEffectsManager,
+    createWeavePortalMesh,
+    updateWeavePortalMesh
 };
 
 export default PlacementVfx;

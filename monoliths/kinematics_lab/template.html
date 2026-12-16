@@ -189,6 +189,7 @@
     <div class="stat-card" style="margin-bottom:6px;">
       <select id="archetype-select" style="width:100%;background:transparent;color:#a5f3fc;border:0;font-size:11px;font-weight:700;">
         <option value="samurai" selected>Biped: Armored Samurai</option>
+        <option value="huntsman">Huntsman: Black Smoke &amp; Fire (Leafborn)</option>
         <option value="hunter">Biped: Medieval Hunter</option>
         <option value="villager">Biped: Townsfolk / Villager</option>
         <option value="winged_valkyrie">Biped: Winged Valkyrie</option>
@@ -196,6 +197,28 @@
         <option value="horse">Quadruped: Warhorse</option>
         <option value="winged_griffin">Quadruped: Winged Griffin</option>
       </select>
+    </div>
+    <div id="huntsman-panel" class="hidden" style="margin-bottom:8px;padding:8px;border:1px solid rgba(251,146,60,0.45);border-radius:10px;background:rgba(24,24,27,0.72);">
+      <div class="row" style="margin-bottom:5px;"><strong style="font-size:10px;color:#fb923c;">🔥 HUNTSMAN SWARM (2,400 + 360)</strong><button id="hm-core-btn" class="btn" style="padding:2px 6px;font-size:9px;">Core: OFF</button></div>
+      <div class="grid3" style="margin-bottom:5px;">
+        <button class="btn active hm-surf-btn" data-hsurf="smoke_fire">🔥 Smoke</button>
+        <button class="btn hm-surf-btn" data-hsurf="lightning">⚡ Bolt</button>
+        <button class="btn hm-surf-btn" data-hsurf="leaves">🍃 Leaf</button>
+      </div>
+      <div class="grid5" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:5px;">
+        <button class="btn active hm-pal-btn" data-hpal="ember" style="padding:4px 2px;font-size:9px;">Ember</button>
+        <button class="btn hm-pal-btn" data-hpal="forest" style="padding:4px 2px;font-size:9px;">Forest</button>
+        <button class="btn hm-pal-btn" data-hpal="autumn" style="padding:4px 2px;font-size:9px;">Autm</button>
+        <button class="btn hm-pal-btn" data-hpal="mystic" style="padding:4px 2px;font-size:9px;">Myst</button>
+        <button class="btn hm-pal-btn" data-hpal="ice" style="padding:4px 2px;font-size:9px;">Ice</button>
+      </div>
+      <div class="grid3" style="margin-bottom:5px;">
+        <button id="hm-btn-spin" class="btn emerald" style="padding:4px 4px;font-size:9px;">🌀 Spin-Ball</button>
+        <button id="hm-btn-wraith" class="btn cyan" style="padding:4px 4px;font-size:9px;">💧 Wraith</button>
+        <button id="hm-btn-slam" class="btn amber" style="padding:4px 4px;font-size:9px;">🦅 Flock Slam</button>
+      </div>
+      <div class="row" style="font-size:9px;"><span>Wraith Droplet Morph</span><span id="hm-val-morph" style="color:#c084fc;">0%</span></div>
+      <input id="hm-sl-morph" type="range" min="0" max="1" step="0.02" value="0" class="slider" />
     </div>
     <span class="lbl">Terrain Surface</span>
     <div class="grid3">

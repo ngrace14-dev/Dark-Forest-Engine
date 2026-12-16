@@ -163,10 +163,26 @@ function handleBetaInteract() {
         return;
     }
     const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
+    const nearPortal = (typeof World3D !== 'undefined' && World3D.findNearestWeavePortal) ? World3D.findNearestWeavePortal(6.5) : null;
     if (WorldNodesSystem.carriedActorId && nearNode?.kind === 'CAGE') {
         const lockRes = WorldNodesSystem.lockCarriedInCage(nearNode.data.id);
         if (lockRes.ok) { BetaSFX.carve(); BetaUI.toast(`Locked ${lockRes.actor.name} inside ${lockRes.cage.name}! Inspect [G] Inquest Chamber!`); }
         return;
+    }
+    if (nearPortal && typeof WeaveEngine !== 'undefined' && GameState.weaveState) {
+        if (nearPortal.type === 'PURPLE_POCKET') {
+            BetaSFX.blink();
+            BetaUI.openModal('POCKET_SCRY');
+            BetaUI.toast('🟣 Scrying Purple Pocket Dimension (Party-Only · Cannot Enter)');
+            return;
+        }
+        const ent = WeaveEngine.enterTavern(GameState.weaveState, nearPortal, { x: GameState.x, z: GameState.z }, { day: GameState.day, clock: GameState.clock });
+        if (ent.ok) {
+            BetaSFX.blink();
+            BetaUI.openModal('WEAVE_TAVERN');
+            BetaUI.toast('🌀 Entered The Weave Magic Tavern (Origin Spot & Time Anchored)');
+            return;
+        }
     }
     if (nearNode?.kind === 'ACTOR') { DialogueRegistry.openForActor(nearNode.data); BetaUI.renderKenshiDialogue(); return; }
     if (nearNode?.kind === 'BOARD') { BetaUI.openModal('QUEST_BOARD'); return; }
@@ -244,6 +260,16 @@ function bindBetaInputs() {
             .bindAction('KeyU', () => BetaUI.openModal('ASSET_FORGE'))
             .bindAction('KeyL', () => BetaUI.openModal('CODEX', 'POEMS'))
             .bindAction('KeyE', handleBetaInteract)
+            .bindAction('Digit1', () => {
+                const res = typeof World3D !== 'undefined' ? World3D.spawnWeavePortal?.('BLUE_TAVERN') : null;
+                if (res?.ok) { BetaSFX.blink(); BetaUI.toast('🌀 Spawned Blue Weave Tavern Portal ahead! Press [E] to Enter.'); }
+                else BetaUI.toast(res?.reason || 'Locked: Unlock Max Innkeeper Rank (150/200) first.');
+            })
+            .bindAction('Digit2', () => {
+                const res = typeof World3D !== 'undefined' ? World3D.spawnWeavePortal?.('PURPLE_POCKET') : null;
+                if (res?.ok) { BetaSFX.blink(); BetaUI.toast('🟣 Spawned Purple Pocket-Storage Portal (Party-Only · Scry [E])!'); }
+                else BetaUI.toast(res?.reason || 'Requires Max Innkeeper Rank & Ancient Tome.');
+            })
             .bindAction('KeyO', () => {
                 if (typeof TomographicPipeline === 'undefined') return;
                 TomographicPipeline.enabled = !TomographicPipeline.enabled;
@@ -467,7 +493,11 @@ function stepSimulation(dt) {
     if (typeof HostileThreatsSystem !== 'undefined') {
         const thEvts = HostileThreatsSystem.step(dt, GameState.x, GameState.z);
         for (const te of thEvts) {
-            if (te.kind === 'HUNTSMAN_SCORN') { BetaSFX.carve(); BetaUI.toast('THE HUNTSMAN & ORB STRUCK YOU TO 5% HP! 24h SCORN ACTIVE!'); }
+            if (te.kind === 'HUNTSMAN_SCORN') {
+                BetaSFX.carve();
+                if (typeof World3D !== 'undefined' && te.threat?.id) World3D._huntsmanThreatRigs?.[te.threat.id]?.triggerSlam?.();
+                BetaUI.toast('THE HUNTSMAN & ORB STRUCK YOU TO 5% HP! 24h SCORN ACTIVE!');
+            }
             else if (te.kind === 'HUNTER_STOLE_CONTRACT') { BetaSFX.carve(); BetaUI.toast(`${te.threat.name} DROPPED YOU & STOLE YOUR CONTRACT!`); }
             else if (te.kind === 'THREAT_STRIKE') {
                 BetaSFX.carve();
