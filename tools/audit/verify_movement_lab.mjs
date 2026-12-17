@@ -149,6 +149,16 @@ for (const [label, relPath] of [
         }
         assert.ok(out.lr.traversalFx.trails.handL.pts.length > 0 && out.lr.traversalFx.trails.handR.pts.length > 0, 'Hand Arcs must trace both left & right hands');
         assert.ok(out.lr.traversalFx.onionHist.length > 0, '3D Onion Skin must record bone snapshots cleanly');
+
+        // Regression check: beta_monolith stepFromExternal + triggerJump() must NOT stick in jumpPhase='ANTIC'
+        const extJumpCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), weaponType: 'sword_2h', weaponStanceEnabled: true });
+        extJumpCtrl.stepFromExternal(0.016, { x: 0, z: 0.04, yaw: 0, isRunning: false, isJump: false });
+        extJumpCtrl.triggerJump();
+        for (let i = 2; i <= 10; i++) extJumpCtrl.stepFromExternal(0.016, { x: 0, z: 0.07 * i, yaw: 0, isRunning: true, isJump: true });
+        assert.equal(extJumpCtrl.state.jumpPhase, 'AIR', 'External jump must enter AIR phase');
+        for (let i = 11; i <= 25; i++) extJumpCtrl.stepFromExternal(0.016, { x: 0, z: 0.07 * i, yaw: 0, isRunning: true, isJump: false });
+        assert.equal(extJumpCtrl.state.jumpPhase, 'NONE', 'External jump landing must exit ANTIC/AIR to NONE so leg gear resumes');
+        assert.ok(extJumpCtrl.lFoot.worldPos.z > 0.7 && extJumpCtrl.rFoot.worldPos.z > 0.7, 'Feet must advance cleanly after external jump landing');
     }
 }
 

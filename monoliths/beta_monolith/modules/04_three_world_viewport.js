@@ -1498,7 +1498,7 @@ const World3D = {
             this.playerRig.scale.set(GameState.jumpScaleX || 1, GameState.jumpScaleY || 1, GameState.jumpScaleX || 1);
         }
         this.seekerRing.visible = GameState.camMode === 'ISO';
-        if (this.playerKinematics && !this.customBindings?.seeker_player) {
+        if (this.playerKinematics && (!this.customBindings?.seeker_player || this.customBindings.seeker_player.retargeted)) {
             this.playerKinematics.stepFromExternal(dt, {
                 x: GameState.x,
                 z: GameState.z,

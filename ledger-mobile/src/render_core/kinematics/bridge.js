@@ -837,13 +837,14 @@ export function createKinematicsController(THREE, opts = {}) {
         const sp = state.solverParams || STUDIO_SOLVER_DEFAULTS;
         if (foot.settleActive) {
             if (inSwing && stoppingBlend < 0.35) {
-                foot.settleActive = false;
+                foot.settleActive = false; foot.settleGoalXZ = null;
             } else {
                 const SETTLE_DUR = 0.155;
                 foot.settleTimer += dt;
                 const t = kClamp(foot.settleTimer / SETTLE_DUR, 0, 1);
                 const smoothT = t * t * t * (t * (t * 6 - 15) + 10);
-                const liveNeutral = resolveSafeFootTarget(THREE, hipSocketXZ, hipSocketXZ, rootGroundY, sampleHeight);
+                const neutralGoal = foot.settleGoalXZ || hipSocketXZ;
+                const liveNeutral = resolveSafeFootTarget(THREE, hipSocketXZ, neutralGoal, rootGroundY, sampleHeight);
                 foot.targetPos.lerp(liveNeutral, Math.min(1, dt * 24));
                 const pos = new THREE.Vector3().lerpVectors(foot.startPos, foot.targetPos, smoothT);
                 pos.y = Math.max(foot.startPos.y, foot.targetPos.y) + Math.sin(Math.PI * t) * 0.052;
@@ -855,7 +856,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 foot.isStepping = t < 1.0;
                 foot.lastSlipMm = 0;
                 if (t >= 1.0) {
-                    foot.settleActive = false; foot.isStepping = false;
+                    foot.settleActive = false; foot.isStepping = false; foot.settleGoalXZ = null;
                     foot.plantedPos.copy(foot.targetPos);
                     foot.worldPos.copy(foot.targetPos); foot.pos.copy(foot.targetPos);
                     foot.plantedYaw = bodyYaw; foot.currentYaw = bodyYaw; foot.yaw = bodyYaw;
@@ -1148,7 +1149,23 @@ export function createKinematicsController(THREE, opts = {}) {
             wishMag = kClamp(Math.hypot(extVx, extVz) / 2.35, 0, 1);
             if (externalY !== null && externalY !== undefined) state.posY = externalY;
             else state.posY = sampleHeight(state.pos.x, state.pos.z);
+            const wasExtGrounded = state.grounded;
             state.grounded = (externalGrounded !== null && externalGrounded !== undefined) ? Boolean(externalGrounded) : true;
+            if (!state.grounded) {
+                state.jumpPhase = 'AIR';
+                state.extAirTime = (state.extAirTime || 0) + clampedDt;
+            } else {
+                if (state.jumpPhase === 'ANTIC' || state.jumpPhase === 'AIR') state.jumpPhase = 'NONE';
+                if (!wasExtGrounded) {
+                    const landR = new THREE.Vector3(-Math.cos(state.yaw), 0, Math.sin(state.yaw));
+                    const landL = resolveSafeFootTarget(THREE, state.pos, new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(landR, -KINEMATICS_CONSTANTS.HIP_HALF_WIDTH), state.posY, sampleHeight);
+                    const landRt = resolveSafeFootTarget(THREE, state.pos, new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(landR, KINEMATICS_CONSTANTS.HIP_HALF_WIDTH), state.posY, sampleHeight);
+                    snapFootState(lFoot, landL.x, landL.y, landL.z, state.yaw);
+                    snapFootState(rFoot, landRt.x, landRt.y, landRt.z, state.yaw);
+                    state.landSpringVel = -2.2;
+                }
+                state.extAirTime = 0;
+            }
             if (externalYaw !== null && externalYaw !== undefined && !state.dodge.active && !(combo.active && combo.step === 3 && (combo.kind === 'juicy_sword' || combo.kind === 'sword_chain'))) {
                 state.yawVel = THREE.MathUtils.lerp(state.yawVel, shortestAngleDiff(state.yaw, externalYaw) / clampedDt, Math.min(1, clampedDt * 14));
                 state.yaw = externalYaw;
@@ -1381,7 +1398,7 @@ export function createKinematicsController(THREE, opts = {}) {
         }
         const isIdleWeapon = useWeighted && speed < 0.25 && state.jumpPhase === 'NONE' && crouchCurve < 0.2 && !state.vault.active && !wp.active && !mob.crawling && !state.isMounted;
         const useStancePose = isIdleWeapon && activeStance && !wp.guardActive;
-        const stanceWeight = useWeighted ? (1.0 - runBlend) * (state.grounded ? 1.0 : 0.0) * (1.0 - crouchCurve * 0.65) * (state.vault.active ? 0.0 : 1.0) * (mob.crawling ? 0.0 : 1.0) * (state.isMounted ? 0.0 : 1.0) : 0.0;
+        const stanceWeight = useWeighted ? (1.0 - kClamp((speed - 0.15) / 0.55, 0, 1)) * (1.0 - runBlend) * (state.grounded ? 1.0 : 0.0) * (1.0 - crouchCurve * 0.65) * (state.vault.active ? 0.0 : 1.0) * (mob.crawling ? 0.0 : 1.0) * (state.isMounted ? 0.0 : 1.0) : 0.0;
         const exp = wp.idleExperience ?? 0.30;
         const breathFreq = THREE.MathUtils.lerp(0.28, 0.56, exp);
         const breathWave = wp.active ? 0.0 : (Math.sin(wp.idleClock * Math.PI * 2 * breathFreq) * (useStancePose ? sb.breathScale : 1.0));
@@ -1494,8 +1511,13 @@ export function createKinematicsController(THREE, opts = {}) {
                     const f = pickLeft ? lFoot : rFoot, sock = pickLeft ? desFootL : desFootR;
                     f.settleActive = true; f.settleTimer = 0; f.startPos.copy(f.worldPos); f.startPitch = f.footPitch;
                     f.targetYaw = pickLeft ? yawTargetL : yawTargetR;
+                    f.settleGoalXZ = activeStFoot ? sock.clone() : null;
                     f.targetPos.copy(resolveSafeFootTarget(THREE, sock, sock, state.posY, sampleHeight));
                 }
+            }
+            if (wishMag > 0.20 && state.stoppingBlend < 0.35 && !wp.active) {
+                if (lFoot.settleActive) { lFoot.settleActive = false; lFoot.settleGoalXZ = null; }
+                if (rFoot.settleActive) { rFoot.settleActive = false; rFoot.settleGoalXZ = null; }
             }
             updateStudioFoot(lFoot, rFoot, lSocketXZ, lHipW, state.vel, speed, state.yawVel, lFoot.settleActive && lFoot.targetYaw !== undefined ? lFoot.targetYaw : state.yaw, charFwd, charRight, state.stepDuration, runBlend, crouchCurve, state.stoppingBlend, state.posY, { inSwing: inSwingL, swingProgress: progL }, clampedDt);
             updateStudioFoot(rFoot, lFoot, rSocketXZ, rHipW, state.vel, speed, state.yawVel, rFoot.settleActive && rFoot.targetYaw !== undefined ? rFoot.targetYaw : state.yaw, charFwd, charRight, state.stepDuration, runBlend, crouchCurve, state.stoppingBlend, state.posY, { inSwing: inSwingR, swingProgress: progR }, clampedDt);
@@ -1511,7 +1533,7 @@ export function createKinematicsController(THREE, opts = {}) {
             if (state.jumpPhase === 'ANTIC' && state.jumpHeelPeel < -0.01) { lFoot.footPitch = state.jumpHeelPeel; rFoot.footPitch = state.jumpHeelPeel; }
         } else {
             let uAir = 0.5;
-            if (externalPos) uAir = 0.48;
+            if (externalPos) uAir = kClamp((state.extAirTime || 0) / 0.65, 0.10, 0.92);
             else if (state.vy > 1.15) uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, 6.2, 1.15, 0.0, 0.42), 0.0, 0.42);
             else if (state.vy > -0.85) uAir = THREE.MathUtils.mapLinear(state.vy, 1.15, -0.85, 0.42, 0.60);
             else uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, -0.85, -9.0, 0.60, 1.0), 0.60, 1.0);
