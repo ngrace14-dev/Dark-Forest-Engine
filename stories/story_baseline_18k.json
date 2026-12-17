@@ -1,0 +1,1281 @@
+{
+  "schema_version": 1,
+  "story_id": "baseline_18k",
+  "status": "active",
+  "narrate": false,
+  "seed": 421908,
+  "step_count": 297,
+  "cursor": {
+    "day": 6566926,
+    "shift": 469066,
+    "objectiveYear": 35991,
+    "perceivedYear": 29991
+  },
+  "world_facts": {
+    "fact_chain_dependency": {
+      "id": "fact_chain_dependency",
+      "text": "Every chained settlement depends on weekly Runic Barrier Fuel deliveries from House Aethel.",
+      "visibility": "public",
+      "hostOnly": false
+    },
+    "settlement_7_epitaph": {
+      "id": "settlement_7_epitaph",
+      "text": "Settlement #7 (Epitaph) operates fuel-independently inside the Mountain Event Horizon (r=185km).",
+      "visibility": "hidden",
+      "hostOnly": false,
+      "surfaceCover": "Aegis Rest (Outer Ward) registry discrepancy (1/21st ledger variance)"
+    },
+    "fact_beat_6236848_281": {
+      "id": "fact_beat_6236848_281",
+      "text": "Day 6236848 [FACT_DISCOVERED] shifted pressure:blindSpotEntropy (fact_6236848_64, House Shadowfen).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6263000_282": {
+      "id": "fact_beat_6263000_282",
+      "text": "Day 6263000 [WAR_BOARD_MUTATED] shifted pressure:warBoard (House Cull).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6282138_283": {
+      "id": "fact_beat_6282138_283",
+      "text": "Day 6282138 [PRESSURE_BAND_CROSSED] shifted pressure:barrierFuelUnits (pressure:barrierFuelUnits, pressure:chainsIntegrity, pressure:crownScrutiny).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6317152_284": {
+      "id": "fact_beat_6317152_284",
+      "text": "Day 6317152 [WAR_BOARD_MUTATED] shifted pressure:warBoard (House Cull).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_6339958_65": {
+      "id": "fact_6339958_65",
+      "text": "Shift-452854 Ledger Variance",
+      "visibility": "scoped",
+      "scopeHouse": "House Shadowfen",
+      "hostOnly": false
+    },
+    "fact_beat_6339958_285": {
+      "id": "fact_beat_6339958_285",
+      "text": "Day 6339958 [FACT_DISCOVERED] shifted pressure:blindSpotEntropy (fact_6339958_65, House Shadowfen).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6350332_286": {
+      "id": "fact_beat_6350332_286",
+      "text": "Day 6350332 [PRESSURE_BAND_CROSSED] shifted pressure:barrierFuelUnits (pressure:barrierFuelUnits).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6350626_287": {
+      "id": "fact_beat_6350626_287",
+      "text": "Day 6350626 [WAR_BOARD_MUTATED] shifted pressure:warBoard (House Cull).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6365410_288": {
+      "id": "fact_beat_6365410_288",
+      "text": "Day 6365410 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6365410_77, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_6392444_66": {
+      "id": "fact_6392444_66",
+      "text": "Shift-456603 Ledger Variance",
+      "visibility": "scoped",
+      "scopeHouse": "House Shadowfen",
+      "hostOnly": false
+    },
+    "fact_beat_6392444_289": {
+      "id": "fact_beat_6392444_289",
+      "text": "Day 6392444 [FACT_DISCOVERED] shifted pressure:blindSpotEntropy (fact_6392444_66, House Shadowfen).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6414200_290": {
+      "id": "fact_beat_6414200_290",
+      "text": "Day 6414200 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6414200_78, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6419688_291": {
+      "id": "fact_beat_6419688_291",
+      "text": "Day 6419688 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6419688_79, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6426324_292": {
+      "id": "fact_beat_6426324_292",
+      "text": "Day 6426324 [PRESSURE_BAND_CROSSED] shifted pressure:barrierFuelUnits (pressure:barrierFuelUnits, pressure:chainsIntegrity, pressure:crownScrutiny, pressure:volatilityIndex).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_6506516_67": {
+      "id": "fact_6506516_67",
+      "text": "Shift-464751 Ledger Variance",
+      "visibility": "scoped",
+      "scopeHouse": "House Shadowfen",
+      "hostOnly": false
+    },
+    "fact_beat_6506516_293": {
+      "id": "fact_beat_6506516_293",
+      "text": "Day 6506516 [FACT_DISCOVERED] shifted pressure:blindSpotEntropy (fact_6506516_67, House Shadowfen).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6510464_294": {
+      "id": "fact_beat_6510464_294",
+      "text": "Day 6510464 [WAR_BOARD_MUTATED] shifted pressure:warBoard (House Cull).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6538114_295": {
+      "id": "fact_beat_6538114_295",
+      "text": "Day 6538114 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6538114_80, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6542524_296": {
+      "id": "fact_beat_6542524_296",
+      "text": "Day 6542524 [WAR_BOARD_MUTATED] shifted pressure:warBoard (House Cull).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_beat_6566366_297": {
+      "id": "fact_beat_6566366_297",
+      "text": "Day 6566366 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6566366_81, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    },
+    "fact_6566926_68": {
+      "id": "fact_6566926_68",
+      "text": "Shift-469066 Ledger Variance",
+      "visibility": "scoped",
+      "scopeHouse": "House Shadowfen",
+      "hostOnly": false
+    },
+    "fact_beat_6566926_298": {
+      "id": "fact_beat_6566926_298",
+      "text": "Day 6566926 [FACT_DISCOVERED] shifted pressure:blindSpotEntropy (fact_6566926_68, House Shadowfen).",
+      "visibility": "public",
+      "scopeHouse": null,
+      "hostOnly": false
+    }
+  },
+  "epistemic_belief_overlay": {
+    "audience_surface": {
+      "fact_chain_dependency": {
+        "factId": "fact_chain_dependency",
+        "visibleToObserver": true,
+        "beliefText": "Every chained settlement depends on weekly Runic Barrier Fuel deliveries from House Aethel.",
+        "discoveredAtDay": 1,
+        "sourceEvent": "INIT"
+      },
+      "settlement_7_epitaph": {
+        "factId": "settlement_7_epitaph",
+        "visibleToObserver": true,
+        "beliefText": "Settlement #7 (Epitaph) operates fuel-independently inside the Mountain Event Horizon (r=185km).",
+        "discoveredAtDay": 220726,
+        "sourceEvent": "evt_epi_220726_194"
+      },
+      "fact_beat_6339958_285": {
+        "factId": "fact_beat_6339958_285",
+        "visibleToObserver": true,
+        "beliefText": "Day 6339958 [FACT_DISCOVERED] shifted pressure:blindSpotEntropy (fact_6339958_65, House Shadowfen).",
+        "discoveredAtDay": 6339958,
+        "sourceEvent": "beat_285"
+      },
+      "fact_beat_6350332_286": {
+        "factId": "fact_beat_6350332_286",
+        "visibleToObserver": true,
+        "beliefText": "Day 6350332 [PRESSURE_BAND_CROSSED] shifted pressure:barrierFuelUnits (pressure:barrierFuelUnits).",
+        "discoveredAtDay": 6350332,
+        "sourceEvent": "beat_286"
+      },
+      "fact_beat_6350626_287": {
+        "factId": "fact_beat_6350626_287",
+        "visibleToObserver": true,
+        "beliefText": "Day 6350626 [WAR_BOARD_MUTATED] shifted pressure:warBoard (House Cull).",
+        "discoveredAtDay": 6350626,
+        "sourceEvent": "beat_287"
+      },
+      "fact_beat_6365410_288": {
+        "factId": "fact_beat_6365410_288",
+        "visibleToObserver": true,
+        "beliefText": "Day 6365410 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6365410_77, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+        "discoveredAtDay": 6365410,
+        "sourceEvent": "beat_288"
+      },
+      "fact_beat_6392444_289": {
+        "factId": "fact_beat_6392444_289",
+        "visibleToObserver": true,
+        "beliefText": "Day 6392444 [FACT_DISCOVERED] shifted pressure:blindSpotEntropy (fact_6392444_66, House Shadowfen).",
+        "discoveredAtDay": 6392444,
+        "sourceEvent": "beat_289"
+      },
+      "fact_beat_6414200_290": {
+        "factId": "fact_beat_6414200_290",
+        "visibleToObserver": true,
+        "beliefText": "Day 6414200 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6414200_78, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+        "discoveredAtDay": 6414200,
+        "sourceEvent": "beat_290"
+      },
+      "fact_beat_6419688_291": {
+        "factId": "fact_beat_6419688_291",
+        "visibleToObserver": true,
+        "beliefText": "Day 6419688 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6419688_79, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+        "discoveredAtDay": 6419688,
+        "sourceEvent": "beat_291"
+      },
+      "fact_beat_6426324_292": {
+        "factId": "fact_beat_6426324_292",
+        "visibleToObserver": true,
+        "beliefText": "Day 6426324 [PRESSURE_BAND_CROSSED] shifted pressure:barrierFuelUnits (pressure:barrierFuelUnits, pressure:chainsIntegrity, pressure:crownScrutiny, pressure:volatilityIndex).",
+        "discoveredAtDay": 6426324,
+        "sourceEvent": "beat_292"
+      },
+      "fact_beat_6506516_293": {
+        "factId": "fact_beat_6506516_293",
+        "visibleToObserver": true,
+        "beliefText": "Day 6506516 [FACT_DISCOVERED] shifted pressure:blindSpotEntropy (fact_6506516_67, House Shadowfen).",
+        "discoveredAtDay": 6506516,
+        "sourceEvent": "beat_293"
+      },
+      "fact_beat_6510464_294": {
+        "factId": "fact_beat_6510464_294",
+        "visibleToObserver": true,
+        "beliefText": "Day 6510464 [WAR_BOARD_MUTATED] shifted pressure:warBoard (House Cull).",
+        "discoveredAtDay": 6510464,
+        "sourceEvent": "beat_294"
+      },
+      "fact_beat_6538114_295": {
+        "factId": "fact_beat_6538114_295",
+        "visibleToObserver": true,
+        "beliefText": "Day 6538114 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6538114_80, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+        "discoveredAtDay": 6538114,
+        "sourceEvent": "beat_295"
+      },
+      "fact_beat_6542524_296": {
+        "factId": "fact_beat_6542524_296",
+        "visibleToObserver": true,
+        "beliefText": "Day 6542524 [WAR_BOARD_MUTATED] shifted pressure:warBoard (House Cull).",
+        "discoveredAtDay": 6542524,
+        "sourceEvent": "beat_296"
+      },
+      "fact_beat_6566366_297": {
+        "factId": "fact_beat_6566366_297",
+        "visibleToObserver": true,
+        "beliefText": "Day 6566366 [PROCEDURAL_COLLISION_EXECUTED] shifted FORCE_CROW_SIGNIFICANCE (collision_6566366_81, FORCE_CROW_SIGNIFICANCE, IRON_RUST_CONSTANT, TETHER_TENSION_LIMIT).",
+        "discoveredAtDay": 6566366,
+        "sourceEvent": "beat_297"
+      },
+      "fact_beat_6566926_298": {
+        "factId": "fact_beat_6566926_298",
+        "visibleToObserver": true,
+        "beliefText": "Day 6566926 [FACT_DISCOVERED] shifted pressure:blindSpotEntropy (fact_6566926_68, House Shadowfen).",
+        "discoveredAtDay": 6566926,
+        "sourceEvent": "beat_298"
+      }
+    },
+    "node_6": {
+      "pkt_guild_dispatch_218_673": {
+        "factId": "pkt_guild_dispatch_218_673",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.328,
+        "discoveredAtDay": 225,
+        "sourceEvent": "evt_pkt_223_110"
+      },
+      "pkt_trade_intelligence_230_708": {
+        "factId": "pkt_trade_intelligence_230_708",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.271,
+        "discoveredAtDay": 239,
+        "sourceEvent": "evt_pkt_237_115"
+      },
+      "pkt_trade_intelligence_244_751": {
+        "factId": "pkt_trade_intelligence_244_751",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.326,
+        "discoveredAtDay": 253,
+        "sourceEvent": "evt_pkt_251_120"
+      },
+      "pkt_guild_dispatch_248_764": {
+        "factId": "pkt_guild_dispatch_248_764",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.258,
+        "discoveredAtDay": 253,
+        "sourceEvent": "evt_pkt_253_122"
+      },
+      "pkt_trade_intelligence_258_793": {
+        "factId": "pkt_trade_intelligence_258_793",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.3,
+        "discoveredAtDay": 267,
+        "sourceEvent": "evt_pkt_265_126"
+      },
+      "pkt_trade_intelligence_286_878": {
+        "factId": "pkt_trade_intelligence_286_878",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.271,
+        "discoveredAtDay": 295,
+        "sourceEvent": "evt_pkt_293_136"
+      },
+      "pkt_guild_dispatch_288_886": {
+        "factId": "pkt_guild_dispatch_288_886",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.333,
+        "discoveredAtDay": 295,
+        "sourceEvent": "evt_pkt_293_137"
+      },
+      "pkt_trade_intelligence_300_921": {
+        "factId": "pkt_trade_intelligence_300_921",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.255,
+        "discoveredAtDay": 309,
+        "sourceEvent": "evt_pkt_307_141"
+      },
+      "pkt_guild_dispatch_308_947": {
+        "factId": "pkt_guild_dispatch_308_947",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.279,
+        "discoveredAtDay": 323,
+        "sourceEvent": "evt_pkt_313_145"
+      },
+      "pkt_trade_intelligence_314_964": {
+        "factId": "pkt_trade_intelligence_314_964",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.343,
+        "discoveredAtDay": 323,
+        "sourceEvent": "evt_pkt_321_149"
+      },
+      "pkt_guild_dispatch_318_977": {
+        "factId": "pkt_guild_dispatch_318_977",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.27,
+        "discoveredAtDay": 323,
+        "sourceEvent": "evt_pkt_323_151"
+      },
+      "pkt_trade_intelligence_328_1006": {
+        "factId": "pkt_trade_intelligence_328_1006",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.334,
+        "discoveredAtDay": 337,
+        "sourceEvent": "evt_pkt_335_156"
+      },
+      "pkt_guild_dispatch_338_1038": {
+        "factId": "pkt_guild_dispatch_338_1038",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.355,
+        "discoveredAtDay": 351,
+        "sourceEvent": "evt_pkt_343_161"
+      },
+      "pkt_trade_intelligence_342_1048": {
+        "factId": "pkt_trade_intelligence_342_1048",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.308,
+        "discoveredAtDay": 351,
+        "sourceEvent": "evt_pkt_349_163"
+      },
+      "pkt_guild_dispatch_348_1068": {
+        "factId": "pkt_guild_dispatch_348_1068",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.323,
+        "discoveredAtDay": 365,
+        "sourceEvent": "evt_pkt_353_165"
+      },
+      "pkt_guild_dispatch_358_1099": {
+        "factId": "pkt_guild_dispatch_358_1099",
+        "visibleToObserver": true,
+        "beliefText": "containment_defense Return Ledger (Terminus -> Ashen Hold) [DISPUTED]",
+        "distortionScore": 0.343,
+        "discoveredAtDay": 365,
+        "sourceEvent": "evt_pkt_363_170"
+      }
+    },
+    "node_11": {
+      "pkt_guild_dispatch_1_10": {
+        "factId": "pkt_guild_dispatch_1_10",
+        "visibleToObserver": true,
+        "beliefText": "Gloom-Glass Relic Seekers Field Reconnaissance Seal [CORRUPTED]",
+        "distortionScore": 0.678,
+        "discoveredAtDay": 15,
+        "sourceEvent": "evt_pkt_4_3"
+      }
+    },
+    "node_19": {
+      "pkt_guild_dispatch_253_779": {
+        "factId": "pkt_guild_dispatch_253_779",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.326,
+        "discoveredAtDay": 267,
+        "sourceEvent": "evt_pkt_258_124"
+      },
+      "pkt_trade_intelligence_265_815": {
+        "factId": "pkt_trade_intelligence_265_815",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.309,
+        "discoveredAtDay": 281,
+        "sourceEvent": "evt_pkt_272_128"
+      },
+      "pkt_guild_dispatch_273_841": {
+        "factId": "pkt_guild_dispatch_273_841",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.25,
+        "discoveredAtDay": 281,
+        "sourceEvent": "evt_pkt_278_131"
+      },
+      "pkt_trade_intelligence_279_859": {
+        "factId": "pkt_trade_intelligence_279_859",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.317,
+        "discoveredAtDay": 295,
+        "sourceEvent": "evt_pkt_286_133"
+      },
+      "pkt_guild_dispatch_283_871": {
+        "factId": "pkt_guild_dispatch_283_871",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.319,
+        "discoveredAtDay": 295,
+        "sourceEvent": "evt_pkt_288_134"
+      },
+      "pkt_guild_dispatch_293_901": {
+        "factId": "pkt_guild_dispatch_293_901",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.292,
+        "discoveredAtDay": 309,
+        "sourceEvent": "evt_pkt_298_138"
+      },
+      "pkt_trade_intelligence_293_900": {
+        "factId": "pkt_trade_intelligence_293_900",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.349,
+        "discoveredAtDay": 309,
+        "sourceEvent": "evt_pkt_300_139"
+      },
+      "pkt_guild_dispatch_303_933": {
+        "factId": "pkt_guild_dispatch_303_933",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.33,
+        "discoveredAtDay": 309,
+        "sourceEvent": "evt_pkt_308_143"
+      },
+      "pkt_trade_intelligence_307_942": {
+        "factId": "pkt_trade_intelligence_307_942",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.346,
+        "discoveredAtDay": 323,
+        "sourceEvent": "evt_pkt_314_146"
+      },
+      "pkt_guild_dispatch_313_961": {
+        "factId": "pkt_guild_dispatch_313_961",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.285,
+        "discoveredAtDay": 323,
+        "sourceEvent": "evt_pkt_318_148"
+      },
+      "pkt_trade_intelligence_321_986": {
+        "factId": "pkt_trade_intelligence_321_986",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.296,
+        "discoveredAtDay": 337,
+        "sourceEvent": "evt_pkt_328_153"
+      },
+      "pkt_guild_dispatch_323_993": {
+        "factId": "pkt_guild_dispatch_323_993",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.32,
+        "discoveredAtDay": 337,
+        "sourceEvent": "evt_pkt_328_154"
+      },
+      "pkt_guild_dispatch_333_1023": {
+        "factId": "pkt_guild_dispatch_333_1023",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.286,
+        "discoveredAtDay": 351,
+        "sourceEvent": "evt_pkt_338_158"
+      },
+      "pkt_trade_intelligence_335_1028": {
+        "factId": "pkt_trade_intelligence_335_1028",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.302,
+        "discoveredAtDay": 351,
+        "sourceEvent": "evt_pkt_342_159"
+      },
+      "pkt_trade_intelligence_349_1071": {
+        "factId": "pkt_trade_intelligence_349_1071",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.301,
+        "discoveredAtDay": 365,
+        "sourceEvent": "evt_pkt_356_166"
+      },
+      "pkt_guild_dispatch_353_1083": {
+        "factId": "pkt_guild_dispatch_353_1083",
+        "visibleToObserver": true,
+        "beliefText": "basalt_tablets Return Ledger (Ashen Hold -> Terminus) [DISPUTED]",
+        "distortionScore": 0.294,
+        "discoveredAtDay": 365,
+        "sourceEvent": "evt_pkt_358_168"
+      }
+    },
+    "node_0": {
+      "pkt_trade_intelligence_183_564": {
+        "factId": "pkt_trade_intelligence_183_564",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.332,
+        "discoveredAtDay": 197,
+        "sourceEvent": "evt_pkt_188_92"
+      },
+      "pkt_trade_intelligence_193_594": {
+        "factId": "pkt_trade_intelligence_193_594",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.265,
+        "discoveredAtDay": 211,
+        "sourceEvent": "evt_pkt_198_97"
+      },
+      "pkt_trade_intelligence_203_625": {
+        "factId": "pkt_trade_intelligence_203_625",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.307,
+        "discoveredAtDay": 211,
+        "sourceEvent": "evt_pkt_208_101"
+      },
+      "pkt_trade_intelligence_213_655": {
+        "factId": "pkt_trade_intelligence_213_655",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.289,
+        "discoveredAtDay": 225,
+        "sourceEvent": "evt_pkt_218_106"
+      },
+      "pkt_trade_intelligence_223_685": {
+        "factId": "pkt_trade_intelligence_223_685",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.271,
+        "discoveredAtDay": 239,
+        "sourceEvent": "evt_pkt_228_111"
+      },
+      "pkt_trade_intelligence_233_716": {
+        "factId": "pkt_trade_intelligence_233_716",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.268,
+        "discoveredAtDay": 239,
+        "sourceEvent": "evt_pkt_238_116"
+      },
+      "pkt_trade_intelligence_243_746": {
+        "factId": "pkt_trade_intelligence_243_746",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.32,
+        "discoveredAtDay": 253,
+        "sourceEvent": "evt_pkt_248_119"
+      },
+      "pkt_trade_intelligence_253_777": {
+        "factId": "pkt_trade_intelligence_253_777",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.305,
+        "discoveredAtDay": 267,
+        "sourceEvent": "evt_pkt_258_123"
+      },
+      "pkt_trade_intelligence_263_807": {
+        "factId": "pkt_trade_intelligence_263_807",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.317,
+        "discoveredAtDay": 281,
+        "sourceEvent": "evt_pkt_268_127"
+      },
+      "pkt_trade_intelligence_273_838": {
+        "factId": "pkt_trade_intelligence_273_838",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.273,
+        "discoveredAtDay": 281,
+        "sourceEvent": "evt_pkt_278_130"
+      },
+      "pkt_trade_intelligence_303_929": {
+        "factId": "pkt_trade_intelligence_303_929",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.273,
+        "discoveredAtDay": 309,
+        "sourceEvent": "evt_pkt_308_142"
+      },
+      "pkt_trade_intelligence_313_959": {
+        "factId": "pkt_trade_intelligence_313_959",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.305,
+        "discoveredAtDay": 323,
+        "sourceEvent": "evt_pkt_318_147"
+      },
+      "pkt_trade_intelligence_323_990": {
+        "factId": "pkt_trade_intelligence_323_990",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.307,
+        "discoveredAtDay": 337,
+        "sourceEvent": "evt_pkt_328_152"
+      },
+      "pkt_trade_intelligence_333_1020": {
+        "factId": "pkt_trade_intelligence_333_1020",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.262,
+        "discoveredAtDay": 351,
+        "sourceEvent": "evt_pkt_338_157"
+      },
+      "pkt_trade_intelligence_343_1051": {
+        "factId": "pkt_trade_intelligence_343_1051",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.338,
+        "discoveredAtDay": 351,
+        "sourceEvent": "evt_pkt_348_162"
+      },
+      "pkt_trade_intelligence_353_1081": {
+        "factId": "pkt_trade_intelligence_353_1081",
+        "visibleToObserver": true,
+        "beliefText": "pre_fuel_matrix Return Ledger (Shadowfen -> The Capital) [DISPUTED]",
+        "distortionScore": 0.273,
+        "discoveredAtDay": 365,
+        "sourceEvent": "evt_pkt_358_167"
+      }
+    },
+    "node_14": {
+      "pkt_trade_intelligence_208_640": {
+        "factId": "pkt_trade_intelligence_208_640",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.308,
+        "discoveredAtDay": 225,
+        "sourceEvent": "evt_pkt_213_103"
+      },
+      "pkt_trade_intelligence_218_669": {
+        "factId": "pkt_trade_intelligence_218_669",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.273,
+        "discoveredAtDay": 225,
+        "sourceEvent": "evt_pkt_223_108"
+      },
+      "pkt_trade_intelligence_228_700": {
+        "factId": "pkt_trade_intelligence_228_700",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.268,
+        "discoveredAtDay": 239,
+        "sourceEvent": "evt_pkt_233_114"
+      },
+      "pkt_trade_intelligence_238_731": {
+        "factId": "pkt_trade_intelligence_238_731",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.338,
+        "discoveredAtDay": 253,
+        "sourceEvent": "evt_pkt_243_118"
+      },
+      "pkt_trade_intelligence_248_761": {
+        "factId": "pkt_trade_intelligence_248_761",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.26,
+        "discoveredAtDay": 253,
+        "sourceEvent": "evt_pkt_253_121"
+      },
+      "pkt_trade_intelligence_258_790": {
+        "factId": "pkt_trade_intelligence_258_790",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.272,
+        "discoveredAtDay": 267,
+        "sourceEvent": "evt_pkt_263_125"
+      },
+      "pkt_trade_intelligence_268_823": {
+        "factId": "pkt_trade_intelligence_268_823",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.335,
+        "discoveredAtDay": 281,
+        "sourceEvent": "evt_pkt_273_129"
+      },
+      "pkt_trade_intelligence_278_851": {
+        "factId": "pkt_trade_intelligence_278_851",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.267,
+        "discoveredAtDay": 295,
+        "sourceEvent": "evt_pkt_283_132"
+      },
+      "pkt_trade_intelligence_288_883": {
+        "factId": "pkt_trade_intelligence_288_883",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.285,
+        "discoveredAtDay": 295,
+        "sourceEvent": "evt_pkt_293_135"
+      },
+      "pkt_trade_intelligence_298_913": {
+        "factId": "pkt_trade_intelligence_298_913",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.282,
+        "discoveredAtDay": 309,
+        "sourceEvent": "evt_pkt_303_140"
+      },
+      "pkt_trade_intelligence_308_944": {
+        "factId": "pkt_trade_intelligence_308_944",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.351,
+        "discoveredAtDay": 323,
+        "sourceEvent": "evt_pkt_313_144"
+      },
+      "pkt_trade_intelligence_318_973": {
+        "factId": "pkt_trade_intelligence_318_973",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.267,
+        "discoveredAtDay": 323,
+        "sourceEvent": "evt_pkt_323_150"
+      },
+      "pkt_trade_intelligence_328_1005": {
+        "factId": "pkt_trade_intelligence_328_1005",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.264,
+        "discoveredAtDay": 337,
+        "sourceEvent": "evt_pkt_333_155"
+      },
+      "pkt_trade_intelligence_338_1034": {
+        "factId": "pkt_trade_intelligence_338_1034",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.285,
+        "discoveredAtDay": 351,
+        "sourceEvent": "evt_pkt_343_160"
+      },
+      "pkt_trade_intelligence_348_1065": {
+        "factId": "pkt_trade_intelligence_348_1065",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.262,
+        "discoveredAtDay": 365,
+        "sourceEvent": "evt_pkt_353_164"
+      },
+      "pkt_trade_intelligence_358_1096": {
+        "factId": "pkt_trade_intelligence_358_1096",
+        "visibleToObserver": true,
+        "beliefText": "barrier_fuel Return Ledger (The Capital -> Shadowfen) [DISPUTED]",
+        "distortionScore": 0.343,
+        "discoveredAtDay": 365,
+        "sourceEvent": "evt_pkt_363_169"
+      }
+    },
+    "house:House Terminus": {
+      "fact_5181206_53": {
+        "factId": "fact_5181206_53",
+        "visibleToObserver": true,
+        "beliefText": "Shift-370086 Ledger Variance",
+        "discoveredAtDay": 5181206,
+        "sourceEvent": "evt_fact_5181206_550"
+      },
+      "fact_5190614_54": {
+        "factId": "fact_5190614_54",
+        "visibleToObserver": true,
+        "beliefText": "Shift-370758 Ledger Variance",
+        "discoveredAtDay": 5190614,
+        "sourceEvent": "evt_fact_5190614_552"
+      },
+      "fact_5381042_55": {
+        "factId": "fact_5381042_55",
+        "visibleToObserver": true,
+        "beliefText": "Shift-384360 Ledger Variance",
+        "discoveredAtDay": 5381042,
+        "sourceEvent": "evt_fact_5381042_562"
+      },
+      "fact_5485398_56": {
+        "factId": "fact_5485398_56",
+        "visibleToObserver": true,
+        "beliefText": "Shift-391814 Ledger Variance",
+        "discoveredAtDay": 5485398,
+        "sourceEvent": "evt_fact_5485398_566"
+      },
+      "fact_5575460_57": {
+        "factId": "fact_5575460_57",
+        "visibleToObserver": true,
+        "beliefText": "Shift-398247 Ledger Variance",
+        "discoveredAtDay": 5575460,
+        "sourceEvent": "evt_fact_5575460_574"
+      },
+      "fact_5622122_58": {
+        "factId": "fact_5622122_58",
+        "visibleToObserver": true,
+        "beliefText": "Shift-401580 Ledger Variance",
+        "discoveredAtDay": 5622122,
+        "sourceEvent": "evt_fact_5622122_578"
+      },
+      "fact_5637732_59": {
+        "factId": "fact_5637732_59",
+        "visibleToObserver": true,
+        "beliefText": "Shift-402695 Ledger Variance",
+        "discoveredAtDay": 5637732,
+        "sourceEvent": "evt_fact_5637732_582"
+      },
+      "fact_5661336_60": {
+        "factId": "fact_5661336_60",
+        "visibleToObserver": true,
+        "beliefText": "Shift-404381 Ledger Variance",
+        "discoveredAtDay": 5661336,
+        "sourceEvent": "evt_fact_5661336_583"
+      },
+      "fact_5792012_61": {
+        "factId": "fact_5792012_61",
+        "visibleToObserver": true,
+        "beliefText": "Shift-413715 Ledger Variance",
+        "discoveredAtDay": 5792012,
+        "sourceEvent": "evt_fact_5792012_591"
+      },
+      "fact_5895598_62": {
+        "factId": "fact_5895598_62",
+        "visibleToObserver": true,
+        "beliefText": "Shift-421114 Ledger Variance",
+        "discoveredAtDay": 5895598,
+        "sourceEvent": "evt_fact_5895598_604"
+      },
+      "fact_6200784_63": {
+        "factId": "fact_6200784_63",
+        "visibleToObserver": true,
+        "beliefText": "Shift-442913 Ledger Variance",
+        "discoveredAtDay": 6200784,
+        "sourceEvent": "evt_fact_6200784_629"
+      },
+      "fact_6236848_64": {
+        "factId": "fact_6236848_64",
+        "visibleToObserver": true,
+        "beliefText": "Shift-445489 Ledger Variance",
+        "discoveredAtDay": 6236848,
+        "sourceEvent": "evt_fact_6236848_630"
+      },
+      "fact_6339958_65": {
+        "factId": "fact_6339958_65",
+        "visibleToObserver": true,
+        "beliefText": "Shift-452854 Ledger Variance",
+        "discoveredAtDay": 6339958,
+        "sourceEvent": "evt_fact_6339958_637"
+      },
+      "fact_6392444_66": {
+        "factId": "fact_6392444_66",
+        "visibleToObserver": true,
+        "beliefText": "Shift-456603 Ledger Variance",
+        "discoveredAtDay": 6392444,
+        "sourceEvent": "evt_fact_6392444_646"
+      },
+      "fact_6506516_67": {
+        "factId": "fact_6506516_67",
+        "visibleToObserver": true,
+        "beliefText": "Shift-464751 Ledger Variance",
+        "discoveredAtDay": 6506516,
+        "sourceEvent": "evt_fact_6506516_652"
+      },
+      "fact_6566926_68": {
+        "factId": "fact_6566926_68",
+        "visibleToObserver": true,
+        "beliefText": "Shift-469066 Ledger Variance",
+        "discoveredAtDay": 6566926,
+        "sourceEvent": "evt_fact_6566926_662"
+      }
+    }
+  },
+  "clocks": {
+    "clk_shift_cycle": {
+      "label": "14-Day Shift Reconfiguration",
+      "value": 13,
+      "threshold": 0,
+      "delta_per_step": -1
+    },
+    "clk_fuel_runway": {
+      "label": "Barrier Fuel Runway",
+      "value": 28,
+      "threshold": 12,
+      "delta_per_step": 0
+    }
+  },
+  "threads": {
+    "thr_primary_watch": {
+      "id": "thr_primary_watch",
+      "parent_id": null,
+      "status": "open",
+      "urgency": 1,
+      "focal_pressure_id": "pressure:barrierFuelUnits",
+      "observer_id": "audience_surface",
+      "stakes": "Runic barrier reserves govern whether the 50-ton bedrock chains hold through the next Shift.",
+      "big_question": "Which pressure fractures first before the 14-day Shift arrives?",
+      "expected_path": "Routine Crown quota fulfillment.",
+      "last_axis": "causal_rebound",
+      "last_expected_path": "Routine Crown quota fulfillment. [axis:causal_rebound]",
+      "age_steps": 240
+    },
+    "thr_child_71_6": {
+      "id": "thr_child_71_6",
+      "parent_id": "thr_primary_watch",
+      "status": "open",
+      "urgency": 0.95,
+      "focal_pressure_id": "pressure:volatilityIndex",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from CRISIS_TRIGGERED alters pressure:volatilityIndex pressure.",
+      "big_question": "How does pressure:volatilityIndex absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize pressure:volatilityIndex.",
+      "last_axis": "layer_of_truth",
+      "last_expected_path": "Containment crews stabilize pressure:volatilityIndex. [axis:layer_of_truth]",
+      "age_steps": 76
+    },
+    "thr_child_25398_29": {
+      "id": "thr_child_25398_29",
+      "parent_id": "thr_child_71_6",
+      "status": "open",
+      "urgency": 1,
+      "focal_pressure_id": "pressure:blindSpotEntropy",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from FACT_DISCOVERED alters fact_25398_2 pressure.",
+      "big_question": "How does fact_25398_2 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize fact_25398_2.",
+      "last_axis": "layer_of_truth",
+      "last_expected_path": "Containment crews stabilize fact_25398_2. [axis:layer_of_truth]",
+      "age_steps": 176
+    },
+    "thr_child_40644_30": {
+      "id": "thr_child_40644_30",
+      "parent_id": "thr_primary_watch",
+      "status": "open",
+      "urgency": 0.95,
+      "focal_pressure_id": "FORCE_CROWN_ORDER",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from PROCEDURAL_COLLISION_EXECUTED alters collision_40644_1 pressure.",
+      "big_question": "How does collision_40644_1 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize collision_40644_1.",
+      "last_axis": "stakes_severity",
+      "last_expected_path": "Containment crews stabilize collision_40644_1. [axis:stakes_severity]",
+      "age_steps": 2
+    },
+    "thr_child_71108_31": {
+      "id": "thr_child_71108_31",
+      "parent_id": "thr_child_71_6",
+      "status": "open",
+      "urgency": 0.95,
+      "focal_pressure_id": "FORCE_WENDIGO_CONSUMPTION",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from PROCEDURAL_COLLISION_EXECUTED alters collision_71108_2 pressure.",
+      "big_question": "How does collision_71108_2 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize collision_71108_2.",
+      "last_axis": "stakes_severity",
+      "last_expected_path": "Containment crews stabilize collision_71108_2. [axis:stakes_severity]",
+      "age_steps": 2
+    },
+    "thr_child_109874_34": {
+      "id": "thr_child_109874_34",
+      "parent_id": "thr_child_25398_29",
+      "status": "open",
+      "urgency": 0.95,
+      "focal_pressure_id": "pressure:blindSpotEntropy",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from FACT_DISCOVERED alters fact_109874_3 pressure.",
+      "big_question": "How does fact_109874_3 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize fact_109874_3.",
+      "last_axis": "specificity",
+      "last_expected_path": "Containment crews stabilize fact_109874_3. [axis:specificity]",
+      "age_steps": 94
+    },
+    "thr_child_6414200_290": {
+      "id": "thr_child_6414200_290",
+      "parent_id": "thr_child_71_6",
+      "status": "expired",
+      "urgency": 0.85,
+      "focal_pressure_id": "FORCE_CROW_SIGNIFICANCE",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from PROCEDURAL_COLLISION_EXECUTED alters collision_6414200_78 pressure.",
+      "big_question": "How does collision_6414200_78 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize collision_6414200_78.",
+      "last_axis": null,
+      "last_expected_path": null,
+      "age_steps": 0,
+      "expired_reason": "SOFT_THREAD_CAP_PRUNED"
+    },
+    "thr_child_6419688_291": {
+      "id": "thr_child_6419688_291",
+      "parent_id": "thr_child_25398_29",
+      "status": "expired",
+      "urgency": 0.85,
+      "focal_pressure_id": "FORCE_CROW_SIGNIFICANCE",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from PROCEDURAL_COLLISION_EXECUTED alters collision_6419688_79 pressure.",
+      "big_question": "How does collision_6419688_79 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize collision_6419688_79.",
+      "last_axis": null,
+      "last_expected_path": null,
+      "age_steps": 0,
+      "expired_reason": "SOFT_THREAD_CAP_PRUNED"
+    },
+    "thr_child_6506516_293": {
+      "id": "thr_child_6506516_293",
+      "parent_id": "thr_child_109874_34",
+      "status": "expired",
+      "urgency": 0.9,
+      "focal_pressure_id": "pressure:blindSpotEntropy",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from FACT_DISCOVERED alters fact_6506516_67 pressure.",
+      "big_question": "How does fact_6506516_67 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize fact_6506516_67.",
+      "last_axis": null,
+      "last_expected_path": null,
+      "age_steps": 0,
+      "expired_reason": "SOFT_THREAD_CAP_PRUNED"
+    },
+    "thr_child_6538114_295": {
+      "id": "thr_child_6538114_295",
+      "parent_id": "thr_child_109874_34",
+      "status": "expired",
+      "urgency": 0.85,
+      "focal_pressure_id": "FORCE_CROW_SIGNIFICANCE",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from PROCEDURAL_COLLISION_EXECUTED alters collision_6538114_80 pressure.",
+      "big_question": "How does collision_6538114_80 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize collision_6538114_80.",
+      "last_axis": null,
+      "last_expected_path": null,
+      "age_steps": 0,
+      "expired_reason": "SOFT_THREAD_CAP_PRUNED"
+    },
+    "thr_child_6566366_297": {
+      "id": "thr_child_6566366_297",
+      "parent_id": "thr_child_71_6",
+      "status": "expired",
+      "urgency": 0.85,
+      "focal_pressure_id": "FORCE_CROW_SIGNIFICANCE",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from PROCEDURAL_COLLISION_EXECUTED alters collision_6566366_81 pressure.",
+      "big_question": "How does collision_6566366_81 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize collision_6566366_81.",
+      "last_axis": null,
+      "last_expected_path": null,
+      "age_steps": 0,
+      "expired_reason": "SOFT_THREAD_CAP_PRUNED"
+    },
+    "thr_child_6566926_298": {
+      "id": "thr_child_6566926_298",
+      "parent_id": "thr_child_25398_29",
+      "status": "expired",
+      "urgency": 0.9,
+      "focal_pressure_id": "pressure:blindSpotEntropy",
+      "observer_id": "audience_surface",
+      "stakes": "Aftershock from FACT_DISCOVERED alters fact_6566926_68 pressure.",
+      "big_question": "How does fact_6566926_68 absorb the secondary shock before the Shift?",
+      "expected_path": "Containment crews stabilize fact_6566926_68.",
+      "last_axis": null,
+      "last_expected_path": null,
+      "age_steps": 0,
+      "expired_reason": "SOFT_THREAD_CAP_PRUNED"
+    }
+  },
+  "pressure_cooldowns": {
+    "pressure:barrierFuelUnits": 6542524,
+    "pressure:crownScrutiny": 57,
+    "pressure:volatilityIndex": 6566366,
+    "FORCE_WENDIGO_CONSUMPTION": 105282,
+    "FORCE_CROWN_ORDER": 107606,
+    "pressure:blindSpotEntropy": 6566926
+  },
+  "tempo_state": {
+    "current": "pivot",
+    "hold_steps": 1,
+    "last_heat": 1
+  },
+  "last_band_snapshot": {
+    "barrierFuelUnits": 34,
+    "chainsIntegrity": 96,
+    "crownScrutiny": 20,
+    "blindSpotEntropy": 92,
+    "volatilityIndex": 25,
+    "geologicalDissonance": 0.05,
+    "voidTaint": 0
+  },
+  "recent_summaries": [
+    {
+      "event_id": "evt_000290",
+      "step": 290,
+      "day": 6419688,
+      "shift": 458549,
+      "thread_id": "thr_child_25398_29",
+      "tempo": "cascade",
+      "axis": "specificity",
+      "head_fake": "Surface assumption held on Containment crews stabilize fact_25398_2. [axis:specificity], but PROCEDURAL_COLLISION_EXECUTED altered collision_6419688_79 directly.",
+      "grounded_in_ids": [
+        "collision_6419688_79",
+        "FORCE_CROW_SIGNIFICANCE",
+        "IRON_RUST_CONSTANT",
+        "TETHER_TENSION_LIMIT"
+      ]
+    },
+    {
+      "event_id": "evt_000291",
+      "step": 291,
+      "day": 6426324,
+      "shift": 459023,
+      "thread_id": "thr_primary_watch",
+      "tempo": "cascade",
+      "axis": "layer_of_truth",
+      "head_fake": "Surface assumption held on Routine Crown quota fulfillment. [axis:layer_of_truth], but PRESSURE_BAND_CROSSED altered pressure:barrierFuelUnits directly.",
+      "grounded_in_ids": [
+        "pressure:barrierFuelUnits",
+        "pressure:chainsIntegrity",
+        "pressure:crownScrutiny",
+        "pressure:volatilityIndex"
+      ]
+    },
+    {
+      "event_id": "evt_000292",
+      "step": 292,
+      "day": 6506516,
+      "shift": 464751,
+      "thread_id": "thr_child_109874_34",
+      "tempo": "pivot",
+      "axis": "stakes_severity",
+      "head_fake": "Surface assumption held on Containment crews stabilize fact_109874_3. [axis:stakes_severity], but FACT_DISCOVERED altered fact_6506516_67 directly.",
+      "grounded_in_ids": [
+        "fact_6506516_67",
+        "House Shadowfen"
+      ]
+    },
+    {
+      "event_id": "evt_000293",
+      "step": 293,
+      "day": 6510464,
+      "shift": 465033,
+      "thread_id": "thr_primary_watch",
+      "tempo": "pivot",
+      "axis": "belief_gap",
+      "head_fake": "Surface assumption held on Routine Crown quota fulfillment. [axis:belief_gap], but WAR_BOARD_MUTATED altered House Cull directly.",
+      "grounded_in_ids": [
+        "House Cull"
+      ]
+    },
+    {
+      "event_id": "evt_000294",
+      "step": 294,
+      "day": 6538114,
+      "shift": 467008,
+      "thread_id": "thr_child_109874_34",
+      "tempo": "cascade",
+      "axis": "specificity",
+      "head_fake": "Surface assumption held on Containment crews stabilize fact_109874_3. [axis:specificity], but PROCEDURAL_COLLISION_EXECUTED altered collision_6538114_80 directly.",
+      "grounded_in_ids": [
+        "collision_6538114_80",
+        "FORCE_CROW_SIGNIFICANCE",
+        "IRON_RUST_CONSTANT",
+        "TETHER_TENSION_LIMIT"
+      ]
+    },
+    {
+      "event_id": "evt_000295",
+      "step": 295,
+      "day": 6542524,
+      "shift": 467323,
+      "thread_id": "thr_primary_watch",
+      "tempo": "cascade",
+      "axis": "causal_rebound",
+      "head_fake": "Surface assumption held on Routine Crown quota fulfillment. [axis:causal_rebound], but WAR_BOARD_MUTATED altered House Cull directly.",
+      "grounded_in_ids": [
+        "House Cull"
+      ]
+    },
+    {
+      "event_id": "evt_000296",
+      "step": 296,
+      "day": 6566366,
+      "shift": 469026,
+      "thread_id": "thr_child_71_6",
+      "tempo": "cascade",
+      "axis": "layer_of_truth",
+      "head_fake": "Surface assumption held on Containment crews stabilize pressure:volatilityIndex. [axis:layer_of_truth], but PROCEDURAL_COLLISION_EXECUTED altered collision_6566366_81 directly.",
+      "grounded_in_ids": [
+        "collision_6566366_81",
+        "FORCE_CROW_SIGNIFICANCE",
+        "IRON_RUST_CONSTANT",
+        "TETHER_TENSION_LIMIT"
+      ]
+    },
+    {
+      "event_id": "evt_000297",
+      "step": 297,
+      "day": 6566926,
+      "shift": 469066,
+      "thread_id": "thr_child_25398_29",
+      "tempo": "pivot",
+      "axis": "layer_of_truth",
+      "head_fake": "Surface assumption held on Containment crews stabilize fact_25398_2. [axis:layer_of_truth], but FACT_DISCOVERED altered fact_6566926_68 directly.",
+      "grounded_in_ids": [
+        "fact_6566926_68",
+        "House Shadowfen"
+      ]
+    }
+  ],
+  "last_checkpoint": {
+    "event_id": "evt_000297",
+    "step": 297,
+    "step_status": "committed",
+    "narration_error": null
+  }
+}

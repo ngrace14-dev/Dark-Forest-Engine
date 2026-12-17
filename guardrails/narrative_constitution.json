@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "constitution_id": "dark_forest_narrative_constitution_v1",
+  "description": "Machine-checkable epistemic, causal, and pacing filter governing emergent narrative beats over live Dark Forest simulation state.",
+  "deterministic_rules": {
+    "story_id_pattern": "^[a-z0-9_-]{1,64}$",
+    "require_grounded_ids": true,
+    "max_retries": 3,
+    "max_open_threads": 6,
+    "max_recent_summaries": 8,
+    "max_buffer_size": 256,
+    "pressure_cooldown_ticks": 14,
+    "novelty_axis_rotation": true,
+    "allowed_axes": [
+      "stakes_severity",
+      "specificity",
+      "layer_of_truth",
+      "belief_gap",
+      "causal_rebound"
+    ],
+    "allowed_mutation_ops": [
+      "add_fact",
+      "reveal_fact",
+      "promote_belief",
+      "update_clock",
+      "spawn_thread",
+      "update_thread",
+      "close_thread",
+      "expire_thread"
+    ],
+    "scoped_banned_rehook_phrases": [
+      "\\band then\\b",
+      "\\bso basically\\b",
+      "\\bin the end\\b",
+      "\\bto wrap up\\b",
+      "\\ball in all\\b",
+      "\\bin conclusion\\b",
+      "^\\s*(next,|also,|meanwhile,)\\b"
+    ],
+    "global_banned_hype_words": [
+      "\\bwait until you hear\\b",
+      "\\bcrazy twist\\b",
+      "\\byou won't believe\\b",
+      "\\bplot twist\\b",
+      "\\bjust kidding\\b",
+      "\\beverything was on the line\\b",
+      "\\blife-changing\\b",
+      "\\bthe secret nobody wants you to know\\b"
+    ],
+    "tempo_modes": ["simmer", "spike", "pivot", "cascade", "aftermath"],
+    "tempo_hysteresis_bands": {
+      "min_hold_steps": 2,
+      "aftermath_exit_urgency": 0.25,
+      "aftermath_enter_urgency": 0.18,
+      "simmer_max_urgency": 0.48,
+      "spike_enter_urgency": 0.72,
+      "spike_exit_urgency": 0.58,
+      "cascade_min_linked_threads": 2,
+      "pivot_requires_belief_gap": true
+    },
+    "threshold_bands": {
+      "voidTaint": [0.0, 0.35, 0.50, 0.80, 1.0],
+      "blindSpotEntropy": [0, 35, 65, 85],
+      "barrierFuelUnits": [0, 12, 24, 40],
+      "chainsIntegrity": [0, 40, 75, 100],
+      "crownScrutiny": [0, 45, 65, 100],
+      "volatilityIndex": [0, 35, 65, 90],
+      "geologicalDissonance": [0.0, 0.25, 0.50, 0.65, 0.75]
+    },
+    "epistemic_firewall": {
+      "strict_observer_isolation": true,
+      "host_only_observer_id": "host_only",
+      "default_observer_id": "audience_surface",
+      "host_only_ids": [
+        "FORCE_THE_GEOMETER",
+        "THE_GEOMETER",
+        "GEOLOGICAL_DISSONANCE_SHEAR",
+        "pressure:GEOLOGICAL_DISSONANCE"
+      ],
+      "epitaph_id": "settlement_7_epitaph",
+      "epitaph_reveal_entropy_threshold": 85,
+      "promotion_rules": {
+        "CARRIER_INTEL_ARRIVED": {
+          "target_scope": "settlement_receiver",
+          "promotes": "packet_fact",
+          "preserves_distortion": true,
+          "reveals_hidden_root_cause": false
+        },
+        "FACT_DISCOVERED": {
+          "target_scope": "discoverer_observer",
+          "promotes": "dossier_fact",
+          "preserves_distortion": false,
+          "reveals_hidden_root_cause": true
+        },
+        "PACKET_CALIBRATED": {
+          "target_scope": "calibrating_observer",
+          "promotes": "calibrated_fact",
+          "preserves_distortion": false,
+          "reveals_hidden_root_cause": true
+        },
+        "FACT_RESOLVED": {
+          "publish_target": "audience_surface",
+          "leak_target": "target_house_observer",
+          "suppress_target": "sealed_archive",
+          "reveals_hidden_root_cause": true
+        },
+        "REVEAL_EPITAPH_COORDINATES": {
+          "target_scope": "audience_surface",
+          "promotes": "settlement_7_epitaph",
+          "requires_entropy_min": 85,
+          "reveals_hidden_root_cause": true
+        },
+        "FERAL_WENDIGO_RISEN": {
+          "target_scope": "affected_house_and_surface",
+          "promotes": "aftermath_manifestation",
+          "reveals_hidden_root_cause": false
+        },
+        "VOID_SHATTER_EVENT": {
+          "target_scope": "affected_house_and_surface",
+          "promotes": "aftermath_manifestation",
+          "reveals_hidden_root_cause": false
+        },
+        "CATASTROPHIC_HYDROLOGICAL_BREACH": {
+          "target_scope": "basin_pair_observers",
+          "promotes": "aftermath_manifestation",
+          "reveals_hidden_root_cause": false
+        },
+        "CRISIS_TRIGGERED": {
+          "target_scope": "active_faction_observer",
+          "promotes": "crisis_symptom",
+          "reveals_hidden_root_cause": false
+        },
+        "INQUEST_VERDICT_RENDERED": {
+          "target_scope": "active_faction_observer",
+          "promotes": "inquest_record",
+          "reveals_hidden_root_cause": true
+        },
+        "PROCEDURAL_COLLISION_EXECUTED": {
+          "target_scope": "active_faction_observer",
+          "promotes": "collision_aftermath",
+          "reveals_hidden_root_cause": false
+        }
+      }
+    }
+  },
+  "llm_rubric": {
+    "causal_plausibility": "Head fake must follow plausibly from the cited grounded_in_ids without external deus-ex-machina causes.",
+    "no_telegraphing": "Never announce upcoming reversals with meta-language or hype telegraphing.",
+    "partial_payoff_present": "Every head fake must resolve or narrow at least one live question before re-hooking.",
+    "novelty_rotation": "Advance along a distinct escalation axis relative to the active thread's previous beat.",
+    "epistemic_perspective_check": "Prose must only reflect facts present in the active observer's epistemic_belief_overlay."
+  }
+}
