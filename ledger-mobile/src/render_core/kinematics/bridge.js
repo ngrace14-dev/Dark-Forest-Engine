@@ -763,7 +763,9 @@ export function createKinematicsController(THREE, opts = {}) {
             dg.time = 0; dg.duration = isBack ? 1.12 : 1.15;
             dg.baseYaw = state.yaw; dg.swirlAlpha = 0;
             dg.startPos.set(state.pos.x, 0, state.pos.z);
-            dg.anchorFootStart.copy(lFoot.pos); dg.leadFootStart.copy(rFoot.pos);
+            dg.anchorFootStart.copy(lFoot.worldPos || lFoot.pos); dg.leadFootStart.copy(rFoot.worldPos || rFoot.pos);
+            lFoot.settleActive = false; rFoot.settleActive = false;
+            lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
             return dg.kind;
         },
         triggerParkour(fromSprintAuto = false) {
@@ -830,7 +832,7 @@ export function createKinematicsController(THREE, opts = {}) {
             return computeMobilityModifiers(state.damage);
         }
     };
-    ctrl._internals = { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD };
+    ctrl._internals = { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD, solveAndApplyStudioLeg };
 
     function updateStudioFoot(foot, otherFoot, hipSocketXZ, hipWorld, velXZ, speed, yawVel, bodyYaw, charFwd, charRight, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, gearInfo, dt) {
         const { inSwing, swingProgress } = gearInfo;
@@ -857,8 +859,10 @@ export function createKinematicsController(THREE, opts = {}) {
                 foot.lastSlipMm = 0;
                 if (t >= 1.0) {
                     foot.settleActive = false; foot.isStepping = false; foot.settleGoalXZ = null;
-                    foot.plantedPos.copy(foot.targetPos);
-                    foot.worldPos.copy(foot.targetPos); foot.pos.copy(foot.targetPos);
+                    foot.settleCooldown = 0.14;
+                    foot.plantedPos.copy(liveNeutral);
+                    foot.worldPos.copy(liveNeutral); foot.pos.copy(liveNeutral);
+                    foot.targetPos.copy(liveNeutral);
                     foot.plantedYaw = bodyYaw; foot.currentYaw = bodyYaw; foot.yaw = bodyYaw;
                     foot.footPitch = 0;
                 }
@@ -895,8 +899,9 @@ export function createKinematicsController(THREE, opts = {}) {
                 foot.pos.copy(foot.worldPos);
                 foot.lastSlipMm = Math.hypot(foot.worldPos.x - prevX, foot.worldPos.z - prevZ) * 1000;
             }
+            const gaitTrailWeight = kClamp((speed - 0.15) / 0.45, 0, 1);
             const relFwd = (foot.worldPos.x - hipWorld.x) * charFwd.x + (foot.worldPos.z - hipWorld.z) * charFwd.z;
-            const trailFrac = kClamp(-relFwd / 0.28, 0, 1);
+            const trailFrac = kClamp(-relFwd / 0.28, 0, 1) * gaitTrailWeight;
             foot.footPitch = THREE.MathUtils.lerp(foot.footPitch || 0, -trailFrac * THREE.MathUtils.lerp(0.18, 0.22, runBlend), Math.min(1, dt * 20));
         }
     }
@@ -1489,7 +1494,9 @@ export function createKinematicsController(THREE, opts = {}) {
             rFoot.worldPos.copy(pelvisPos).addScaledVector(charRight, 0.10 - sweep).addScaledVector(charFwd, 0.18 * vaultBell).add(new THREE.Vector3(0, -0.88 + tuck, 0));
             lFoot.pos.copy(lFoot.worldPos); rFoot.pos.copy(rFoot.worldPos);
         } else if (state.grounded) {
-            if (wishMag < 0.08 && speed < 0.65 && state.jumpPhase === 'NONE' && !mob.crawling) {
+            if (lFoot.settleCooldown > 0) lFoot.settleCooldown = Math.max(0, lFoot.settleCooldown - clampedDt);
+            if (rFoot.settleCooldown > 0) rFoot.settleCooldown = Math.max(0, rFoot.settleCooldown - clampedDt);
+            if (wishMag < 0.06 && speed < 0.35 && state.jumpPhase === 'NONE' && !mob.crawling) {
                 const stSet = state.weaponStanceScratch;
                 const activeStFoot = (stSet.useWeighted && !wp.active && !wp.guardActive) ? stSet.activeStance : null;
                 const latW = activeStFoot ? (activeStFoot.latW ?? KINEMATICS_CONSTANTS.HIP_HALF_WIDTH) : KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
@@ -1497,22 +1504,28 @@ export function createKinematicsController(THREE, opts = {}) {
                 const stagR = activeStFoot ? (activeStFoot.staggerR || 0) : 0;
                 const yawTargetL = state.yaw + (activeStFoot ? (activeStFoot.yawL || 0) : 0);
                 const yawTargetR = state.yaw + (activeStFoot ? (activeStFoot.yawR || 0) : 0);
-                const desFootL = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, -latW).addScaledVector(charFwd, stagL) : lSocketXZ;
-                const desFootR = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, latW).addScaledVector(charFwd, stagR) : rSocketXZ;
+                const rawFootL = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, -latW).addScaledVector(charFwd, stagL) : lSocketXZ;
+                const rawFootR = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, latW).addScaledVector(charFwd, stagR) : rSocketXZ;
+                const desFootL = resolveSafeFootTarget(THREE, lSocketXZ, rawFootL, state.posY, sampleHeight);
+                const desFootR = resolveSafeFootTarget(THREE, rSocketXZ, rawFootR, state.posY, sampleHeight);
                 const lDist = Math.hypot(lFoot.worldPos.x - desFootL.x, lFoot.worldPos.z - desFootL.z);
                 const rDist = Math.hypot(rFoot.worldPos.x - desFootR.x, rFoot.worldPos.z - desFootR.z);
                 const lYawDiff = Math.abs(shortestAngleDiff(lFoot.currentYaw, yawTargetL));
                 const rYawDiff = Math.abs(shortestAngleDiff(rFoot.currentYaw, yawTargetR));
-                const lNeed = (lDist > 0.045 || lYawDiff > 0.09) && !lFoot.settleActive && !inSwingL;
-                const rNeed = (rDist > 0.045 || rYawDiff > 0.09) && !rFoot.settleActive && !inSwingR;
-                const canStartSettle = (!lFoot.settleActive && !rFoot.settleActive) || (lFoot.settleActive && lFoot.settleTimer > 0.085 && rNeed) || (rFoot.settleActive && rFoot.settleTimer > 0.085 && lNeed);
+                const lDistThr = (lFoot.settleCooldown || 0) > 0 ? 0.11 : 0.05;
+                const rDistThr = (rFoot.settleCooldown || 0) > 0 ? 0.11 : 0.05;
+                const lYawThr = (lFoot.settleCooldown || 0) > 0 ? 0.22 : 0.10;
+                const rYawThr = (rFoot.settleCooldown || 0) > 0 ? 0.22 : 0.10;
+                const lNeed = (lDist > lDistThr || lYawDiff > lYawThr) && !lFoot.settleActive && !inSwingL;
+                const rNeed = (rDist > rDistThr || rYawDiff > rYawThr) && !rFoot.settleActive && !inSwingR;
+                const canStartSettle = !lFoot.settleActive && !rFoot.settleActive;
                 if (canStartSettle && (lNeed || rNeed)) {
                     const pickLeft = lNeed && (!rNeed || (lDist + lYawDiff * 0.15) >= (rDist + rYawDiff * 0.15));
                     const f = pickLeft ? lFoot : rFoot, sock = pickLeft ? desFootL : desFootR;
                     f.settleActive = true; f.settleTimer = 0; f.startPos.copy(f.worldPos); f.startPitch = f.footPitch;
                     f.targetYaw = pickLeft ? yawTargetL : yawTargetR;
                     f.settleGoalXZ = activeStFoot ? sock.clone() : null;
-                    f.targetPos.copy(resolveSafeFootTarget(THREE, sock, sock, state.posY, sampleHeight));
+                    f.targetPos.copy(sock);
                 }
             }
             if (wishMag > 0.20 && state.stoppingBlend < 0.35 && !wp.active) {
@@ -1523,11 +1536,11 @@ export function createKinematicsController(THREE, opts = {}) {
             updateStudioFoot(rFoot, lFoot, rSocketXZ, rHipW, state.vel, speed, state.yawVel, rFoot.settleActive && rFoot.targetYaw !== undefined ? rFoot.targetYaw : state.yaw, charFwd, charRight, state.stepDuration, runBlend, crouchCurve, state.stoppingBlend, state.posY, { inSwing: inSwingR, swingProgress: progR }, clampedDt);
             if (state.weaponStanceScratch?.useStancePose) {
                 const sbFoot = state.weaponStanceScratch.sb;
-                if (!lFoot.settleActive && !lFoot.isStepping && Math.abs(sbFoot.footPitchL) > 0.01) {
-                    lFoot.footPitch = THREE.MathUtils.lerp(lFoot.footPitch, sbFoot.footPitchL, Math.min(1, clampedDt * 10));
+                if (!lFoot.settleActive && !lFoot.isStepping) {
+                    lFoot.footPitch = THREE.MathUtils.lerp(lFoot.footPitch, sbFoot.footPitchL || 0, Math.min(1, clampedDt * 10));
                 }
-                if (!rFoot.settleActive && !rFoot.isStepping && Math.abs(sbFoot.footPitchR) > 0.01) {
-                    rFoot.footPitch = THREE.MathUtils.lerp(rFoot.footPitch, sbFoot.footPitchR, Math.min(1, clampedDt * 10));
+                if (!rFoot.settleActive && !rFoot.isStepping) {
+                    rFoot.footPitch = THREE.MathUtils.lerp(rFoot.footPitch, sbFoot.footPitchR || 0, Math.min(1, clampedDt * 10));
                 }
             }
             if (state.jumpPhase === 'ANTIC' && state.jumpHeelPeel < -0.01) { lFoot.footPitch = state.jumpHeelPeel; rFoot.footPitch = state.jumpHeelPeel; }
@@ -1559,6 +1572,7 @@ export function createKinematicsController(THREE, opts = {}) {
         const cupSwayLim = [4.5, 5.0, 4.5, 3.5], cupTwistShare = [0.20, 0.25, 0.30, 0.25], cupPitchShare = [0.24, 0.26, 0.26, 0.24];
         let accumPitch = tailAngle, accumRoll = rig.pelvis.rotation.z;
         const nestCompress = kClamp(-state.landSpringY * 0.03, 0, 0.008) + state.jumpSpineWave * 0.004;
+        if (rig.chest) rig.chest.rotation.set(0, 0, 0);
         if (Array.isArray(rig.spineSegs) && rig.spineSegs.length === 4) {
             for (let k = 0; k < 4; k++) {
                 const seg = rig.spineSegs[k];
@@ -2298,8 +2312,7 @@ export function createKinematicsController(THREE, opts = {}) {
         const runActive = Boolean(isRunning || state.forceRun);
         stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
 
-        if (state.dodge.active) {
-            stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+        if (state.dodge.active && stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();
         }
         if (state.dodge.counterTimer > 0) {
@@ -2313,8 +2326,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 ctrl.triggerParkour(true);
             }
         }
-        if (state.parkour.active) {
-            stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+        if (state.parkour.active && stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();
         }
 
@@ -2359,12 +2371,10 @@ export function createKinematicsController(THREE, opts = {}) {
             if (state.jumpTimer <= 0) state.isJump = false;
         }
         if (state.dashTimer > 0) state.dashTimer = Math.max(0, state.dashTimer - clampedDt);
-        if (state.dodge.active) {
-            stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+        if (state.dodge.active && stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();
         }
-        if (state.parkour.active) {
-            stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+        if (state.parkour.active && stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();
         }
         state.crouchEnabled = Boolean(isCrouched);

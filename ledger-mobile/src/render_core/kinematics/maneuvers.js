@@ -5,6 +5,7 @@
 
 import { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kLerpAngle, solveAndApplyLeg, solveAndApplyArm } from './solver.js';
 import { WEAPON_CONFIGS } from './presets.js';
+import { computeMobilityModifiers } from './damage.js';
 
 export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const { rig, state, lFoot, rFoot } = ctrl;
@@ -60,10 +61,22 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             lTarget.y = sampleHeight(lTarget.x, lTarget.z); rTarget.y = sampleHeight(rTarget.x, rTarget.z);
         } else {
             dg.active = false; dg.phase = 'counter'; dg.counterTimer = 2.6; dg.counterBlend = 1.0; dg.swirlAlpha = 0;
-            state.yaw = dg.baseYaw; lFoot.isStepping = false; rFoot.isStepping = false;
+            state.yaw = dg.baseYaw;
+            state.posY = sampleHeight(state.pos.x, state.pos.z);
+            lFoot.isStepping = false; rFoot.isStepping = false;
+            lFoot.settleActive = false; rFoot.settleActive = false;
+            lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
+            lFoot.footPitch = 0; rFoot.footPitch = 0;
             lFoot.plantedPos.copy(lFoot.pos); rFoot.plantedPos.copy(rFoot.pos);
+            lFoot.worldPos.copy(lFoot.pos); rFoot.worldPos.copy(rFoot.pos);
+            lFoot.targetPos.copy(lFoot.pos); rFoot.targetPos.copy(rFoot.pos);
             lFoot.plantedYaw = dg.baseYaw; rFoot.plantedYaw = dg.baseYaw;
-            return true;
+            lFoot.currentYaw = dg.baseYaw; rFoot.currentYaw = dg.baseYaw;
+            lFoot.yaw = dg.baseYaw; rFoot.yaw = dg.baseYaw;
+            rig.pelvis.rotation.order = 'YXZ';
+            if (rig.chest) rig.chest.rotation.set(0, 0, 0);
+            if (rig.spine) rig.spine.rotation.set(0, 0, 0);
+            return false;
         }
     } else {
         const slipDir = dRight.clone().multiplyScalar(dg.dir);
@@ -120,10 +133,22 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             else { rTarget.copy(dg.leadFootStart).addScaledVector(slipDir, 0.74); lTarget.copy(dg.anchorFootStart).addScaledVector(slipDir, 1.04); }
         } else {
             dg.active = false; dg.phase = 'counter'; dg.counterTimer = 2.6; dg.counterBlend = 1.0; dg.swirlAlpha = 0;
-            state.yaw = dg.baseYaw; lFoot.isStepping = false; rFoot.isStepping = false;
+            state.yaw = dg.baseYaw;
+            state.posY = sampleHeight(state.pos.x, state.pos.z);
+            lFoot.isStepping = false; rFoot.isStepping = false;
+            lFoot.settleActive = false; rFoot.settleActive = false;
+            lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
+            lFoot.footPitch = 0; rFoot.footPitch = 0;
             lFoot.plantedPos.copy(lFoot.pos); rFoot.plantedPos.copy(rFoot.pos);
+            lFoot.worldPos.copy(lFoot.pos); rFoot.worldPos.copy(rFoot.pos);
+            lFoot.targetPos.copy(lFoot.pos); rFoot.targetPos.copy(rFoot.pos);
             lFoot.plantedYaw = dg.baseYaw; rFoot.plantedYaw = dg.baseYaw;
-            return true;
+            lFoot.currentYaw = dg.baseYaw; rFoot.currentYaw = dg.baseYaw;
+            lFoot.yaw = dg.baseYaw; rFoot.yaw = dg.baseYaw;
+            rig.pelvis.rotation.order = 'YXZ';
+            if (rig.chest) rig.chest.rotation.set(0, 0, 0);
+            if (rig.spine) rig.spine.rotation.set(0, 0, 0);
+            return false;
         }
     }
     if (!lStep) lTarget.y = sampleHeight(lTarget.x, lTarget.z);
@@ -132,25 +157,52 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const groundY = (dg.kind === 'back' && dg.phase === 'airborne') ? sampleHeight(curXZ.x, curXZ.z) : Math.min(lTarget.y, rTarget.y);
     const pelvisWorldPos = new THREE.Vector3(curXZ.x, groundY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT + dgHipDrop, curXZ.z);
     state.pelvisWorldPos.copy(pelvisWorldPos);
-    state.pos.set(curXZ.x, 0, curXZ.z); state.yaw = dgYaw; state.vel.set(0, 0, 0);
+    state.pos.set(curXZ.x, 0, curXZ.z); state.posY = sampleHeight(curXZ.x, curXZ.z); state.yaw = dgYaw; state.vel.set(0, 0, 0);
     state.currentTorsoPitch = dgTorsoPitch; state.currentTorsoRoll = dgTorsoRoll;
     state.effectiveHipRest = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT + dgHipDrop;
 
     const curFwd = new THREE.Vector3(Math.sin(dgYaw), 0, Math.cos(dgYaw)), curRight = new THREE.Vector3(Math.cos(dgYaw), 0, -Math.sin(dgYaw));
+    const studioRight = new THREE.Vector3(-Math.cos(dgYaw), 0, Math.sin(dgYaw));
     const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgYaw).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.35));
     state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
     rig.pelvis.position.copy(pelvisWorldPos); rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
 
-    lFoot.pos.copy(lTarget); rFoot.pos.copy(rTarget); lFoot.plantedPos.copy(lTarget); rFoot.plantedPos.copy(rTarget);
+    lFoot.pos.copy(lTarget); rFoot.pos.copy(rTarget);
+    lFoot.plantedPos.copy(lTarget); rFoot.plantedPos.copy(rTarget);
+    lFoot.worldPos.copy(lTarget); rFoot.worldPos.copy(rTarget);
+    lFoot.targetPos.copy(lTarget); rFoot.targetPos.copy(rTarget);
+    lFoot.settleActive = false; rFoot.settleActive = false;
     lFoot.yaw = dg.phase === 'spin' ? kLerpAngle(dg.baseYaw, dgYaw, 0.5) : dg.baseYaw;
     rFoot.yaw = dg.phase === 'spin' ? kLerpAngle(dg.baseYaw, dgYaw, 0.5) : dg.baseYaw;
+    lFoot.currentYaw = lFoot.yaw; rFoot.currentYaw = rFoot.yaw;
+    lFoot.plantedYaw = lFoot.yaw; rFoot.plantedYaw = rFoot.yaw;
+    lFoot.footPitch = -lPitchOv; rFoot.footPitch = -rPitchOv;
     lFoot.isStepping = lStep; rFoot.isStepping = rStep;
-    const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
-    const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
-    solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, curFwd, curRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
-    solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, curFwd, curRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
-    if (Math.abs(lPitchOv) > 0.01) rig.lFoot.rotateX(lPitchOv);
-    if (Math.abs(rPitchOv) > 0.01) rig.rFoot.rotateX(rPitchOv);
+
+    if (rig.tailbone) rig.tailbone.rotation.set(0, 0, 0);
+    if (Array.isArray(rig.spineSegs)) {
+        for (let k = 0; k < rig.spineSegs.length; k++) rig.spineSegs[k].rotation.set(0, 0, 0);
+    }
+    if (rig.neckPitchGroup) rig.neckPitchGroup.rotation.set(0, 0, 0);
+    if (rig.neckRollGroup) rig.neckRollGroup.rotation.set(0, 0, 0);
+    rig.root.updateMatrixWorld(true);
+
+    const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+    const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+    rig.pelvis.localToWorld(lHipW);
+    rig.pelvis.localToWorld(rHipW);
+    const pelvisPosXZ = new THREE.Vector3(pelvisWorldPos.x, state.posY, pelvisWorldPos.z);
+    const solveStudioLeg = ctrl._internals?.solveAndApplyStudioLeg;
+    const dmgL = state.damage?.limbs;
+    if (solveStudioLeg && rig.leftLeg && rig.rightLeg) {
+        if (!dmgL?.L_LEG?.severed) solveStudioLeg(rig.leftLeg, lFoot, lHipW, curFwd, studioRight, pelvisPosXZ, 0, 0, clampedDt);
+        if (!dmgL?.R_LEG?.severed) solveStudioLeg(rig.rightLeg, rFoot, rHipW, curFwd, studioRight, pelvisPosXZ, 0, 0, clampedDt);
+    } else {
+        solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, curFwd, curRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
+        solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, curFwd, curRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
+        if (Math.abs(lPitchOv) > 0.01) rig.lFoot.rotateX(lPitchOv);
+        if (Math.abs(rPitchOv) > 0.01) rig.rFoot.rotateX(rPitchOv);
+    }
 
     state.smoothedQuats.spine.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.45)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, dgTorsoRoll * 0.5)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgTorsoTwist * 0.5)), slerpAlpha);
     state.smoothedQuats.chest.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.55)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, dgTorsoRoll * 0.5)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgTorsoTwist * 0.5)), slerpAlpha);
@@ -245,31 +297,65 @@ export function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
         lFootPitch = THREE.MathUtils.lerp(-1.1, 0, kSmoothstep(0.35, 0.85, u)); rFootPitch = THREE.MathUtils.lerp(-1.1, 0, kSmoothstep(0.55, 1.0, u));
     } else {
         pk.active = false;
-        state.pos.set(pk.targetX, pk.ledgeY, pk.wallZ + 0.52); state.yaw = 0; state.vel.set(0, 0, 0.45);
+        state.pos.set(pk.targetX, pk.ledgeY, pk.wallZ + 0.52); state.posY = pk.ledgeY; state.yaw = 0; state.vel.set(0, 0, 0.45);
         lFoot.isStepping = false; rFoot.isStepping = false;
+        lFoot.settleActive = false; rFoot.settleActive = false;
+        lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
+        lFoot.footPitch = 0; rFoot.footPitch = 0;
         lFoot.plantedPos.set(pk.targetX + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, pk.ledgeY, pk.wallZ + 0.46);
         rFoot.plantedPos.set(pk.targetX - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, pk.ledgeY, pk.wallZ + 0.56);
-        lFoot.pos.copy(lFoot.plantedPos); rFoot.pos.copy(rFoot.plantedPos); lFoot.plantedYaw = 0; rFoot.plantedYaw = 0;
-        return true;
+        lFoot.pos.copy(lFoot.plantedPos); rFoot.pos.copy(rFoot.plantedPos);
+        lFoot.worldPos.copy(lFoot.plantedPos); rFoot.worldPos.copy(rFoot.plantedPos);
+        lFoot.targetPos.copy(lFoot.plantedPos); rFoot.targetPos.copy(rFoot.plantedPos);
+        lFoot.plantedYaw = 0; rFoot.plantedYaw = 0; lFoot.currentYaw = 0; rFoot.currentYaw = 0; lFoot.yaw = 0; rFoot.yaw = 0;
+        rig.pelvis.rotation.order = 'YXZ';
+        if (rig.chest) rig.chest.rotation.set(0, 0, 0);
+        if (rig.spine) rig.spine.rotation.set(0, 0, 0);
+        return false;
     }
     state.pelvisWorldPos.copy(pkPelvisPos);
-    state.pos.set(pkPelvisPos.x, 0, pkPelvisPos.z); state.yaw = pkYaw;
+    state.pos.set(pkPelvisPos.x, 0, pkPelvisPos.z); state.posY = sampleHeight(pkPelvisPos.x, pkPelvisPos.z); state.yaw = pkYaw;
     state.currentTorsoPitch = pkTorsoPitch; state.currentTorsoRoll = pkTorsoRoll;
     state.effectiveHipRest = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT;
     const pkFwd = new THREE.Vector3(Math.sin(pkYaw), 0, Math.cos(pkYaw)), pkRight = new THREE.Vector3(Math.cos(pkYaw), 0, -Math.sin(pkYaw));
+    const studioRight = new THREE.Vector3(-Math.cos(pkYaw), 0, Math.sin(pkYaw));
     const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, pkYaw).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, pkTorsoPitch * 0.35));
     state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
     rig.pelvis.position.copy(pkPelvisPos); rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
 
-    lFoot.pos.copy(lFootW); rFoot.pos.copy(rFootW); lFoot.plantedPos.copy(lFootW); rFoot.plantedPos.copy(rFootW);
-    lFoot.yaw = pkYaw; rFoot.yaw = pkYaw;
+    lFoot.pos.copy(lFootW); rFoot.pos.copy(rFootW);
+    lFoot.plantedPos.copy(lFootW); rFoot.plantedPos.copy(rFootW);
+    lFoot.worldPos.copy(lFootW); rFoot.worldPos.copy(rFootW);
+    lFoot.targetPos.copy(lFootW); rFoot.targetPos.copy(rFootW);
+    lFoot.settleActive = false; rFoot.settleActive = false;
+    lFoot.yaw = pkYaw; rFoot.yaw = pkYaw; lFoot.currentYaw = pkYaw; rFoot.currentYaw = pkYaw; lFoot.plantedYaw = pkYaw; rFoot.plantedYaw = pkYaw;
+    lFoot.footPitch = -lFootPitch * 0.65; rFoot.footPitch = -rFootPitch * 0.65;
     lFoot.isStepping = pk.phase !== 'approach'; rFoot.isStepping = pk.phase !== 'approach';
-    const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pkPelvisPos);
-    const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pkPelvisPos);
-    solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, pkFwd, pkRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
-    solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, pkFwd, pkRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
-    if (Math.abs(lFootPitch) > 0.01) rig.lFoot.rotateX(lFootPitch * 0.65);
-    if (Math.abs(rFootPitch) > 0.01) rig.rFoot.rotateX(rFootPitch * 0.65);
+
+    if (rig.tailbone) rig.tailbone.rotation.set(0, 0, 0);
+    if (Array.isArray(rig.spineSegs)) {
+        for (let k = 0; k < rig.spineSegs.length; k++) rig.spineSegs[k].rotation.set(0, 0, 0);
+    }
+    if (rig.neckPitchGroup) rig.neckPitchGroup.rotation.set(0, 0, 0);
+    if (rig.neckRollGroup) rig.neckRollGroup.rotation.set(0, 0, 0);
+    rig.root.updateMatrixWorld(true);
+
+    const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+    const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+    rig.pelvis.localToWorld(lHipW);
+    rig.pelvis.localToWorld(rHipW);
+    const pelvisPosXZ = new THREE.Vector3(pkPelvisPos.x, state.posY, pkPelvisPos.z);
+    const solveStudioLeg = ctrl._internals?.solveAndApplyStudioLeg;
+    const dmgL = state.damage?.limbs;
+    if (solveStudioLeg && rig.leftLeg && rig.rightLeg) {
+        if (!dmgL?.L_LEG?.severed) solveStudioLeg(rig.leftLeg, lFoot, lHipW, pkFwd, studioRight, pelvisPosXZ, 0, 0, clampedDt);
+        if (!dmgL?.R_LEG?.severed) solveStudioLeg(rig.rightLeg, rFoot, rHipW, pkFwd, studioRight, pelvisPosXZ, 0, 0, clampedDt);
+    } else {
+        solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, pkFwd, pkRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
+        solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, pkFwd, pkRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
+        if (Math.abs(lFootPitch) > 0.01) rig.lFoot.rotateX(lFootPitch * 0.65);
+        if (Math.abs(rFootPitch) > 0.01) rig.rFoot.rotateX(rFootPitch * 0.65);
+    }
 
     state.smoothedQuats.spine.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, pkTorsoPitch * 0.45)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, pkTorsoRoll * 0.5)), slerpAlpha);
     state.smoothedQuats.chest.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, pkTorsoPitch * 0.55)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, pkTorsoRoll * 0.5)), slerpAlpha);

@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: c022d9784a59d76f
+STATE_SIGNATURE: 0da2daa4ac2b2dab
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L108013 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L108015..L118959 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L118961..L122368 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L122370..L122595 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L122597..L122822 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L122824..L123159 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L123161..L123589 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L123591..L123838 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L123840..L124185 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L124187..L124672 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L124674..L125049 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L125051..L125208 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L125210..L127412 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L127414..L129218 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L129220..L130068 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L108109 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L108111..L119055 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L119057..L122464 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L122466..L122691 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L122693..L122918 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L122920..L123255 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L123257..L123685 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L123687..L123934 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L123936..L124281 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L124283..L124768 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L124770..L125145 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L125147..L125304 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L125306..L127515 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L127517..L129321 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L129323..L130171 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -102179,6 +102179,7 @@ function buildQuadrupedRig(THREE, baseMats = null, opts = {}) {
 
 
 
+
 function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const { rig, state, lFoot, rFoot } = ctrl;
     const { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD } = ctrl._internals;
@@ -102233,10 +102234,22 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             lTarget.y = sampleHeight(lTarget.x, lTarget.z); rTarget.y = sampleHeight(rTarget.x, rTarget.z);
         } else {
             dg.active = false; dg.phase = 'counter'; dg.counterTimer = 2.6; dg.counterBlend = 1.0; dg.swirlAlpha = 0;
-            state.yaw = dg.baseYaw; lFoot.isStepping = false; rFoot.isStepping = false;
+            state.yaw = dg.baseYaw;
+            state.posY = sampleHeight(state.pos.x, state.pos.z);
+            lFoot.isStepping = false; rFoot.isStepping = false;
+            lFoot.settleActive = false; rFoot.settleActive = false;
+            lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
+            lFoot.footPitch = 0; rFoot.footPitch = 0;
             lFoot.plantedPos.copy(lFoot.pos); rFoot.plantedPos.copy(rFoot.pos);
+            lFoot.worldPos.copy(lFoot.pos); rFoot.worldPos.copy(rFoot.pos);
+            lFoot.targetPos.copy(lFoot.pos); rFoot.targetPos.copy(rFoot.pos);
             lFoot.plantedYaw = dg.baseYaw; rFoot.plantedYaw = dg.baseYaw;
-            return true;
+            lFoot.currentYaw = dg.baseYaw; rFoot.currentYaw = dg.baseYaw;
+            lFoot.yaw = dg.baseYaw; rFoot.yaw = dg.baseYaw;
+            rig.pelvis.rotation.order = 'YXZ';
+            if (rig.chest) rig.chest.rotation.set(0, 0, 0);
+            if (rig.spine) rig.spine.rotation.set(0, 0, 0);
+            return false;
         }
     } else {
         const slipDir = dRight.clone().multiplyScalar(dg.dir);
@@ -102293,10 +102306,22 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             else { rTarget.copy(dg.leadFootStart).addScaledVector(slipDir, 0.74); lTarget.copy(dg.anchorFootStart).addScaledVector(slipDir, 1.04); }
         } else {
             dg.active = false; dg.phase = 'counter'; dg.counterTimer = 2.6; dg.counterBlend = 1.0; dg.swirlAlpha = 0;
-            state.yaw = dg.baseYaw; lFoot.isStepping = false; rFoot.isStepping = false;
+            state.yaw = dg.baseYaw;
+            state.posY = sampleHeight(state.pos.x, state.pos.z);
+            lFoot.isStepping = false; rFoot.isStepping = false;
+            lFoot.settleActive = false; rFoot.settleActive = false;
+            lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
+            lFoot.footPitch = 0; rFoot.footPitch = 0;
             lFoot.plantedPos.copy(lFoot.pos); rFoot.plantedPos.copy(rFoot.pos);
+            lFoot.worldPos.copy(lFoot.pos); rFoot.worldPos.copy(rFoot.pos);
+            lFoot.targetPos.copy(lFoot.pos); rFoot.targetPos.copy(rFoot.pos);
             lFoot.plantedYaw = dg.baseYaw; rFoot.plantedYaw = dg.baseYaw;
-            return true;
+            lFoot.currentYaw = dg.baseYaw; rFoot.currentYaw = dg.baseYaw;
+            lFoot.yaw = dg.baseYaw; rFoot.yaw = dg.baseYaw;
+            rig.pelvis.rotation.order = 'YXZ';
+            if (rig.chest) rig.chest.rotation.set(0, 0, 0);
+            if (rig.spine) rig.spine.rotation.set(0, 0, 0);
+            return false;
         }
     }
     if (!lStep) lTarget.y = sampleHeight(lTarget.x, lTarget.z);
@@ -102305,25 +102330,52 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const groundY = (dg.kind === 'back' && dg.phase === 'airborne') ? sampleHeight(curXZ.x, curXZ.z) : Math.min(lTarget.y, rTarget.y);
     const pelvisWorldPos = new THREE.Vector3(curXZ.x, groundY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT + dgHipDrop, curXZ.z);
     state.pelvisWorldPos.copy(pelvisWorldPos);
-    state.pos.set(curXZ.x, 0, curXZ.z); state.yaw = dgYaw; state.vel.set(0, 0, 0);
+    state.pos.set(curXZ.x, 0, curXZ.z); state.posY = sampleHeight(curXZ.x, curXZ.z); state.yaw = dgYaw; state.vel.set(0, 0, 0);
     state.currentTorsoPitch = dgTorsoPitch; state.currentTorsoRoll = dgTorsoRoll;
     state.effectiveHipRest = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT + dgHipDrop;
 
     const curFwd = new THREE.Vector3(Math.sin(dgYaw), 0, Math.cos(dgYaw)), curRight = new THREE.Vector3(Math.cos(dgYaw), 0, -Math.sin(dgYaw));
+    const studioRight = new THREE.Vector3(-Math.cos(dgYaw), 0, Math.sin(dgYaw));
     const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgYaw).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.35));
     state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
     rig.pelvis.position.copy(pelvisWorldPos); rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
 
-    lFoot.pos.copy(lTarget); rFoot.pos.copy(rTarget); lFoot.plantedPos.copy(lTarget); rFoot.plantedPos.copy(rTarget);
+    lFoot.pos.copy(lTarget); rFoot.pos.copy(rTarget);
+    lFoot.plantedPos.copy(lTarget); rFoot.plantedPos.copy(rTarget);
+    lFoot.worldPos.copy(lTarget); rFoot.worldPos.copy(rTarget);
+    lFoot.targetPos.copy(lTarget); rFoot.targetPos.copy(rTarget);
+    lFoot.settleActive = false; rFoot.settleActive = false;
     lFoot.yaw = dg.phase === 'spin' ? kLerpAngle(dg.baseYaw, dgYaw, 0.5) : dg.baseYaw;
     rFoot.yaw = dg.phase === 'spin' ? kLerpAngle(dg.baseYaw, dgYaw, 0.5) : dg.baseYaw;
+    lFoot.currentYaw = lFoot.yaw; rFoot.currentYaw = rFoot.yaw;
+    lFoot.plantedYaw = lFoot.yaw; rFoot.plantedYaw = rFoot.yaw;
+    lFoot.footPitch = -lPitchOv; rFoot.footPitch = -rPitchOv;
     lFoot.isStepping = lStep; rFoot.isStepping = rStep;
-    const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
-    const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pelvisWorldPos);
-    solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, curFwd, curRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
-    solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, curFwd, curRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
-    if (Math.abs(lPitchOv) > 0.01) rig.lFoot.rotateX(lPitchOv);
-    if (Math.abs(rPitchOv) > 0.01) rig.rFoot.rotateX(rPitchOv);
+
+    if (rig.tailbone) rig.tailbone.rotation.set(0, 0, 0);
+    if (Array.isArray(rig.spineSegs)) {
+        for (let k = 0; k < rig.spineSegs.length; k++) rig.spineSegs[k].rotation.set(0, 0, 0);
+    }
+    if (rig.neckPitchGroup) rig.neckPitchGroup.rotation.set(0, 0, 0);
+    if (rig.neckRollGroup) rig.neckRollGroup.rotation.set(0, 0, 0);
+    rig.root.updateMatrixWorld(true);
+
+    const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+    const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+    rig.pelvis.localToWorld(lHipW);
+    rig.pelvis.localToWorld(rHipW);
+    const pelvisPosXZ = new THREE.Vector3(pelvisWorldPos.x, state.posY, pelvisWorldPos.z);
+    const solveStudioLeg = ctrl._internals?.solveAndApplyStudioLeg;
+    const dmgL = state.damage?.limbs;
+    if (solveStudioLeg && rig.leftLeg && rig.rightLeg) {
+        if (!dmgL?.L_LEG?.severed) solveStudioLeg(rig.leftLeg, lFoot, lHipW, curFwd, studioRight, pelvisPosXZ, 0, 0, clampedDt);
+        if (!dmgL?.R_LEG?.severed) solveStudioLeg(rig.rightLeg, rFoot, rHipW, curFwd, studioRight, pelvisPosXZ, 0, 0, clampedDt);
+    } else {
+        solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, curFwd, curRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
+        solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, curFwd, curRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
+        if (Math.abs(lPitchOv) > 0.01) rig.lFoot.rotateX(lPitchOv);
+        if (Math.abs(rPitchOv) > 0.01) rig.rFoot.rotateX(rPitchOv);
+    }
 
     state.smoothedQuats.spine.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.45)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, dgTorsoRoll * 0.5)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgTorsoTwist * 0.5)), slerpAlpha);
     state.smoothedQuats.chest.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.55)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, dgTorsoRoll * 0.5)).multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgTorsoTwist * 0.5)), slerpAlpha);
@@ -102418,31 +102470,65 @@ function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
         lFootPitch = THREE.MathUtils.lerp(-1.1, 0, kSmoothstep(0.35, 0.85, u)); rFootPitch = THREE.MathUtils.lerp(-1.1, 0, kSmoothstep(0.55, 1.0, u));
     } else {
         pk.active = false;
-        state.pos.set(pk.targetX, pk.ledgeY, pk.wallZ + 0.52); state.yaw = 0; state.vel.set(0, 0, 0.45);
+        state.pos.set(pk.targetX, pk.ledgeY, pk.wallZ + 0.52); state.posY = pk.ledgeY; state.yaw = 0; state.vel.set(0, 0, 0.45);
         lFoot.isStepping = false; rFoot.isStepping = false;
+        lFoot.settleActive = false; rFoot.settleActive = false;
+        lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
+        lFoot.footPitch = 0; rFoot.footPitch = 0;
         lFoot.plantedPos.set(pk.targetX + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, pk.ledgeY, pk.wallZ + 0.46);
         rFoot.plantedPos.set(pk.targetX - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, pk.ledgeY, pk.wallZ + 0.56);
-        lFoot.pos.copy(lFoot.plantedPos); rFoot.pos.copy(rFoot.plantedPos); lFoot.plantedYaw = 0; rFoot.plantedYaw = 0;
-        return true;
+        lFoot.pos.copy(lFoot.plantedPos); rFoot.pos.copy(rFoot.plantedPos);
+        lFoot.worldPos.copy(lFoot.plantedPos); rFoot.worldPos.copy(rFoot.plantedPos);
+        lFoot.targetPos.copy(lFoot.plantedPos); rFoot.targetPos.copy(rFoot.plantedPos);
+        lFoot.plantedYaw = 0; rFoot.plantedYaw = 0; lFoot.currentYaw = 0; rFoot.currentYaw = 0; lFoot.yaw = 0; rFoot.yaw = 0;
+        rig.pelvis.rotation.order = 'YXZ';
+        if (rig.chest) rig.chest.rotation.set(0, 0, 0);
+        if (rig.spine) rig.spine.rotation.set(0, 0, 0);
+        return false;
     }
     state.pelvisWorldPos.copy(pkPelvisPos);
-    state.pos.set(pkPelvisPos.x, 0, pkPelvisPos.z); state.yaw = pkYaw;
+    state.pos.set(pkPelvisPos.x, 0, pkPelvisPos.z); state.posY = sampleHeight(pkPelvisPos.x, pkPelvisPos.z); state.yaw = pkYaw;
     state.currentTorsoPitch = pkTorsoPitch; state.currentTorsoRoll = pkTorsoRoll;
     state.effectiveHipRest = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT;
     const pkFwd = new THREE.Vector3(Math.sin(pkYaw), 0, Math.cos(pkYaw)), pkRight = new THREE.Vector3(Math.cos(pkYaw), 0, -Math.sin(pkYaw));
+    const studioRight = new THREE.Vector3(-Math.cos(pkYaw), 0, Math.sin(pkYaw));
     const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, pkYaw).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, pkTorsoPitch * 0.35));
     state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
     rig.pelvis.position.copy(pkPelvisPos); rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
 
-    lFoot.pos.copy(lFootW); rFoot.pos.copy(rFootW); lFoot.plantedPos.copy(lFootW); rFoot.plantedPos.copy(rFootW);
-    lFoot.yaw = pkYaw; rFoot.yaw = pkYaw;
+    lFoot.pos.copy(lFootW); rFoot.pos.copy(rFootW);
+    lFoot.plantedPos.copy(lFootW); rFoot.plantedPos.copy(rFootW);
+    lFoot.worldPos.copy(lFootW); rFoot.worldPos.copy(rFootW);
+    lFoot.targetPos.copy(lFootW); rFoot.targetPos.copy(rFootW);
+    lFoot.settleActive = false; rFoot.settleActive = false;
+    lFoot.yaw = pkYaw; rFoot.yaw = pkYaw; lFoot.currentYaw = pkYaw; rFoot.currentYaw = pkYaw; lFoot.plantedYaw = pkYaw; rFoot.plantedYaw = pkYaw;
+    lFoot.footPitch = -lFootPitch * 0.65; rFoot.footPitch = -rFootPitch * 0.65;
     lFoot.isStepping = pk.phase !== 'approach'; rFoot.isStepping = pk.phase !== 'approach';
-    const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pkPelvisPos);
-    const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.03, 0).applyQuaternion(rig.pelvis.quaternion).add(pkPelvisPos);
-    solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, pkFwd, pkRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
-    solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, pkFwd, pkRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
-    if (Math.abs(lFootPitch) > 0.01) rig.lFoot.rotateX(lFootPitch * 0.65);
-    if (Math.abs(rFootPitch) > 0.01) rig.rFoot.rotateX(rFootPitch * 0.65);
+
+    if (rig.tailbone) rig.tailbone.rotation.set(0, 0, 0);
+    if (Array.isArray(rig.spineSegs)) {
+        for (let k = 0; k < rig.spineSegs.length; k++) rig.spineSegs[k].rotation.set(0, 0, 0);
+    }
+    if (rig.neckPitchGroup) rig.neckPitchGroup.rotation.set(0, 0, 0);
+    if (rig.neckRollGroup) rig.neckRollGroup.rotation.set(0, 0, 0);
+    rig.root.updateMatrixWorld(true);
+
+    const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+    const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+    rig.pelvis.localToWorld(lHipW);
+    rig.pelvis.localToWorld(rHipW);
+    const pelvisPosXZ = new THREE.Vector3(pkPelvisPos.x, state.posY, pkPelvisPos.z);
+    const solveStudioLeg = ctrl._internals?.solveAndApplyStudioLeg;
+    const dmgL = state.damage?.limbs;
+    if (solveStudioLeg && rig.leftLeg && rig.rightLeg) {
+        if (!dmgL?.L_LEG?.severed) solveStudioLeg(rig.leftLeg, lFoot, lHipW, pkFwd, studioRight, pelvisPosXZ, 0, 0, clampedDt);
+        if (!dmgL?.R_LEG?.severed) solveStudioLeg(rig.rightLeg, rFoot, rHipW, pkFwd, studioRight, pelvisPosXZ, 0, 0, clampedDt);
+    } else {
+        solveAndApplyLeg(THREE, rig.lHip, rig.lShin, rig.lFoot, lFoot, lHipW, pkFwd, pkRight, rig.pelvis.quaternion, state.smoothedQuats.lLeg, slerpAlpha, true, sampleNormal);
+        solveAndApplyLeg(THREE, rig.rHip, rig.rShin, rig.rFoot, rFoot, rHipW, pkFwd, pkRight, rig.pelvis.quaternion, state.smoothedQuats.rLeg, slerpAlpha, false, sampleNormal);
+        if (Math.abs(lFootPitch) > 0.01) rig.lFoot.rotateX(lFootPitch * 0.65);
+        if (Math.abs(rFootPitch) > 0.01) rig.rFoot.rotateX(rFootPitch * 0.65);
+    }
 
     state.smoothedQuats.spine.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, pkTorsoPitch * 0.45)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, pkTorsoRoll * 0.5)), slerpAlpha);
     state.smoothedQuats.chest.slerp(new THREE.Quaternion().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, pkTorsoPitch * 0.55)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, pkTorsoRoll * 0.5)), slerpAlpha);
@@ -105821,7 +105907,9 @@ function createKinematicsController(THREE, opts = {}) {
             dg.time = 0; dg.duration = isBack ? 1.12 : 1.15;
             dg.baseYaw = state.yaw; dg.swirlAlpha = 0;
             dg.startPos.set(state.pos.x, 0, state.pos.z);
-            dg.anchorFootStart.copy(lFoot.pos); dg.leadFootStart.copy(rFoot.pos);
+            dg.anchorFootStart.copy(lFoot.worldPos || lFoot.pos); dg.leadFootStart.copy(rFoot.worldPos || rFoot.pos);
+            lFoot.settleActive = false; rFoot.settleActive = false;
+            lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
             return dg.kind;
         },
         triggerParkour(fromSprintAuto = false) {
@@ -105888,7 +105976,7 @@ function createKinematicsController(THREE, opts = {}) {
             return computeMobilityModifiers(state.damage);
         }
     };
-    ctrl._internals = { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD };
+    ctrl._internals = { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD, solveAndApplyStudioLeg };
 
     function updateStudioFoot(foot, otherFoot, hipSocketXZ, hipWorld, velXZ, speed, yawVel, bodyYaw, charFwd, charRight, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, gearInfo, dt) {
         const { inSwing, swingProgress } = gearInfo;
@@ -105915,8 +106003,10 @@ function createKinematicsController(THREE, opts = {}) {
                 foot.lastSlipMm = 0;
                 if (t >= 1.0) {
                     foot.settleActive = false; foot.isStepping = false; foot.settleGoalXZ = null;
-                    foot.plantedPos.copy(foot.targetPos);
-                    foot.worldPos.copy(foot.targetPos); foot.pos.copy(foot.targetPos);
+                    foot.settleCooldown = 0.14;
+                    foot.plantedPos.copy(liveNeutral);
+                    foot.worldPos.copy(liveNeutral); foot.pos.copy(liveNeutral);
+                    foot.targetPos.copy(liveNeutral);
                     foot.plantedYaw = bodyYaw; foot.currentYaw = bodyYaw; foot.yaw = bodyYaw;
                     foot.footPitch = 0;
                 }
@@ -105953,8 +106043,9 @@ function createKinematicsController(THREE, opts = {}) {
                 foot.pos.copy(foot.worldPos);
                 foot.lastSlipMm = Math.hypot(foot.worldPos.x - prevX, foot.worldPos.z - prevZ) * 1000;
             }
+            const gaitTrailWeight = kClamp((speed - 0.15) / 0.45, 0, 1);
             const relFwd = (foot.worldPos.x - hipWorld.x) * charFwd.x + (foot.worldPos.z - hipWorld.z) * charFwd.z;
-            const trailFrac = kClamp(-relFwd / 0.28, 0, 1);
+            const trailFrac = kClamp(-relFwd / 0.28, 0, 1) * gaitTrailWeight;
             foot.footPitch = THREE.MathUtils.lerp(foot.footPitch || 0, -trailFrac * THREE.MathUtils.lerp(0.18, 0.22, runBlend), Math.min(1, dt * 20));
         }
     }
@@ -106547,7 +106638,9 @@ function createKinematicsController(THREE, opts = {}) {
             rFoot.worldPos.copy(pelvisPos).addScaledVector(charRight, 0.10 - sweep).addScaledVector(charFwd, 0.18 * vaultBell).add(new THREE.Vector3(0, -0.88 + tuck, 0));
             lFoot.pos.copy(lFoot.worldPos); rFoot.pos.copy(rFoot.worldPos);
         } else if (state.grounded) {
-            if (wishMag < 0.08 && speed < 0.65 && state.jumpPhase === 'NONE' && !mob.crawling) {
+            if (lFoot.settleCooldown > 0) lFoot.settleCooldown = Math.max(0, lFoot.settleCooldown - clampedDt);
+            if (rFoot.settleCooldown > 0) rFoot.settleCooldown = Math.max(0, rFoot.settleCooldown - clampedDt);
+            if (wishMag < 0.06 && speed < 0.35 && state.jumpPhase === 'NONE' && !mob.crawling) {
                 const stSet = state.weaponStanceScratch;
                 const activeStFoot = (stSet.useWeighted && !wp.active && !wp.guardActive) ? stSet.activeStance : null;
                 const latW = activeStFoot ? (activeStFoot.latW ?? KINEMATICS_CONSTANTS.HIP_HALF_WIDTH) : KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
@@ -106555,22 +106648,28 @@ function createKinematicsController(THREE, opts = {}) {
                 const stagR = activeStFoot ? (activeStFoot.staggerR || 0) : 0;
                 const yawTargetL = state.yaw + (activeStFoot ? (activeStFoot.yawL || 0) : 0);
                 const yawTargetR = state.yaw + (activeStFoot ? (activeStFoot.yawR || 0) : 0);
-                const desFootL = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, -latW).addScaledVector(charFwd, stagL) : lSocketXZ;
-                const desFootR = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, latW).addScaledVector(charFwd, stagR) : rSocketXZ;
+                const rawFootL = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, -latW).addScaledVector(charFwd, stagL) : lSocketXZ;
+                const rawFootR = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, latW).addScaledVector(charFwd, stagR) : rSocketXZ;
+                const desFootL = resolveSafeFootTarget(THREE, lSocketXZ, rawFootL, state.posY, sampleHeight);
+                const desFootR = resolveSafeFootTarget(THREE, rSocketXZ, rawFootR, state.posY, sampleHeight);
                 const lDist = Math.hypot(lFoot.worldPos.x - desFootL.x, lFoot.worldPos.z - desFootL.z);
                 const rDist = Math.hypot(rFoot.worldPos.x - desFootR.x, rFoot.worldPos.z - desFootR.z);
                 const lYawDiff = Math.abs(shortestAngleDiff(lFoot.currentYaw, yawTargetL));
                 const rYawDiff = Math.abs(shortestAngleDiff(rFoot.currentYaw, yawTargetR));
-                const lNeed = (lDist > 0.045 || lYawDiff > 0.09) && !lFoot.settleActive && !inSwingL;
-                const rNeed = (rDist > 0.045 || rYawDiff > 0.09) && !rFoot.settleActive && !inSwingR;
-                const canStartSettle = (!lFoot.settleActive && !rFoot.settleActive) || (lFoot.settleActive && lFoot.settleTimer > 0.085 && rNeed) || (rFoot.settleActive && rFoot.settleTimer > 0.085 && lNeed);
+                const lDistThr = (lFoot.settleCooldown || 0) > 0 ? 0.11 : 0.05;
+                const rDistThr = (rFoot.settleCooldown || 0) > 0 ? 0.11 : 0.05;
+                const lYawThr = (lFoot.settleCooldown || 0) > 0 ? 0.22 : 0.10;
+                const rYawThr = (rFoot.settleCooldown || 0) > 0 ? 0.22 : 0.10;
+                const lNeed = (lDist > lDistThr || lYawDiff > lYawThr) && !lFoot.settleActive && !inSwingL;
+                const rNeed = (rDist > rDistThr || rYawDiff > rYawThr) && !rFoot.settleActive && !inSwingR;
+                const canStartSettle = !lFoot.settleActive && !rFoot.settleActive;
                 if (canStartSettle && (lNeed || rNeed)) {
                     const pickLeft = lNeed && (!rNeed || (lDist + lYawDiff * 0.15) >= (rDist + rYawDiff * 0.15));
                     const f = pickLeft ? lFoot : rFoot, sock = pickLeft ? desFootL : desFootR;
                     f.settleActive = true; f.settleTimer = 0; f.startPos.copy(f.worldPos); f.startPitch = f.footPitch;
                     f.targetYaw = pickLeft ? yawTargetL : yawTargetR;
                     f.settleGoalXZ = activeStFoot ? sock.clone() : null;
-                    f.targetPos.copy(resolveSafeFootTarget(THREE, sock, sock, state.posY, sampleHeight));
+                    f.targetPos.copy(sock);
                 }
             }
             if (wishMag > 0.20 && state.stoppingBlend < 0.35 && !wp.active) {
@@ -106581,11 +106680,11 @@ function createKinematicsController(THREE, opts = {}) {
             updateStudioFoot(rFoot, lFoot, rSocketXZ, rHipW, state.vel, speed, state.yawVel, rFoot.settleActive && rFoot.targetYaw !== undefined ? rFoot.targetYaw : state.yaw, charFwd, charRight, state.stepDuration, runBlend, crouchCurve, state.stoppingBlend, state.posY, { inSwing: inSwingR, swingProgress: progR }, clampedDt);
             if (state.weaponStanceScratch?.useStancePose) {
                 const sbFoot = state.weaponStanceScratch.sb;
-                if (!lFoot.settleActive && !lFoot.isStepping && Math.abs(sbFoot.footPitchL) > 0.01) {
-                    lFoot.footPitch = THREE.MathUtils.lerp(lFoot.footPitch, sbFoot.footPitchL, Math.min(1, clampedDt * 10));
+                if (!lFoot.settleActive && !lFoot.isStepping) {
+                    lFoot.footPitch = THREE.MathUtils.lerp(lFoot.footPitch, sbFoot.footPitchL || 0, Math.min(1, clampedDt * 10));
                 }
-                if (!rFoot.settleActive && !rFoot.isStepping && Math.abs(sbFoot.footPitchR) > 0.01) {
-                    rFoot.footPitch = THREE.MathUtils.lerp(rFoot.footPitch, sbFoot.footPitchR, Math.min(1, clampedDt * 10));
+                if (!rFoot.settleActive && !rFoot.isStepping) {
+                    rFoot.footPitch = THREE.MathUtils.lerp(rFoot.footPitch, sbFoot.footPitchR || 0, Math.min(1, clampedDt * 10));
                 }
             }
             if (state.jumpPhase === 'ANTIC' && state.jumpHeelPeel < -0.01) { lFoot.footPitch = state.jumpHeelPeel; rFoot.footPitch = state.jumpHeelPeel; }
@@ -106617,6 +106716,7 @@ function createKinematicsController(THREE, opts = {}) {
         const cupSwayLim = [4.5, 5.0, 4.5, 3.5], cupTwistShare = [0.20, 0.25, 0.30, 0.25], cupPitchShare = [0.24, 0.26, 0.26, 0.24];
         let accumPitch = tailAngle, accumRoll = rig.pelvis.rotation.z;
         const nestCompress = kClamp(-state.landSpringY * 0.03, 0, 0.008) + state.jumpSpineWave * 0.004;
+        if (rig.chest) rig.chest.rotation.set(0, 0, 0);
         if (Array.isArray(rig.spineSegs) && rig.spineSegs.length === 4) {
             for (let k = 0; k < 4; k++) {
                 const seg = rig.spineSegs[k];
@@ -107356,8 +107456,7 @@ function createKinematicsController(THREE, opts = {}) {
         const runActive = Boolean(isRunning || state.forceRun);
         stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
 
-        if (state.dodge.active) {
-            stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+        if (state.dodge.active && stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();
         }
         if (state.dodge.counterTimer > 0) {
@@ -107371,8 +107470,7 @@ function createKinematicsController(THREE, opts = {}) {
                 ctrl.triggerParkour(true);
             }
         }
-        if (state.parkour.active) {
-            stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+        if (state.parkour.active && stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();
         }
 
@@ -107417,12 +107515,10 @@ function createKinematicsController(THREE, opts = {}) {
             if (state.jumpTimer <= 0) state.isJump = false;
         }
         if (state.dashTimer > 0) state.dashTimer = Math.max(0, state.dashTimer - clampedDt);
-        if (state.dodge.active) {
-            stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+        if (state.dodge.active && stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();
         }
-        if (state.parkour.active) {
-            stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha);
+        if (state.parkour.active && stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();
         }
         state.crouchEnabled = Boolean(isCrouched);
@@ -126708,6 +126804,7 @@ const World3D = {
         }
         this.seekerRing.visible = GameState.camMode === 'ISO';
         if (this.playerKinematics && (!this.customBindings?.seeker_player || this.customBindings.seeker_player.retargeted)) {
+            const wasDodging = Boolean(this.playerKinematics.state?.dodge?.active);
             this.playerKinematics.stepFromExternal(dt, {
                 x: GameState.x,
                 z: GameState.z,
@@ -126716,6 +126813,12 @@ const World3D = {
                 isCrouched: Boolean(GameState._crouched),
                 isJump: !GameState.onGround
             });
+            if (wasDodging && this.playerKinematics.state?.pos) {
+                const lim = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.WORLD_ROAM_LIMIT : 2000;
+                GameState.x = Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.x));
+                GameState.z = Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.z));
+                this.playerMesh.position.set(GameState.x, (this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0) + (GameState.y || 0), GameState.z);
+            }
             if (GameState.wallTilt && this.playerKinematics.rig?.pelvis) {
                 this.playerKinematics.rig.pelvis.rotateZ(GameState.wallTilt);
             }

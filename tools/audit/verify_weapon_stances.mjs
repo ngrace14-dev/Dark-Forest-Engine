@@ -119,4 +119,24 @@ for (let i = 0; i < 60; i++) {
 }
 assert.ok(ctrl.state.vel.length() > 4.5, 'Sprint velocity preserved with weapon stance module active');
 
+// Regression check: stationary idle across all 30 stances (flat + curb/slope) must settle cleanly with zero repeated tiptoe stepping
+for (const sampleH of [() => 0, (x) => (x > 0.12 ? 0.50 : 0)]) {
+    const idleCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), weaponType: 'sword_1h', weaponStanceEnabled: true, sampleHeight: sampleH });
+    for (const [wType, cat] of [['sword_1h', 'katana'], ['sword_2h', 'greatsword']]) {
+        idleCtrl.setWeapon(wType);
+        for (const st of WEAPON_IDLE_STANCES[cat]) {
+            idleCtrl.setWeaponStance(st.id);
+            for (let f = 0; f < 18; f++) idleCtrl.stepFromInput(1 / 60, { fwdInput: 1, cameraYaw: 0 });
+            let settleAfterSettle = 0;
+            for (let f = 0; f < 150; f++) {
+                idleCtrl.stepFromInput(1 / 60, { fwdInput: 0, cameraYaw: 0 });
+                if (f >= 60 && (idleCtrl.lFoot.settleActive || idleCtrl.rFoot.settleActive)) settleAfterSettle++;
+            }
+            assert.equal(settleAfterSettle, 0, `${cat}.${st.id} must not loop settle steps while standing still (got ${settleAfterSettle})`);
+            if (!st.footPitchL) assert.ok(Math.abs(idleCtrl.lFoot.footPitch) < 0.02, `${cat}.${st.id} L foot must stay flat when stationary`);
+            if (!st.footPitchR) assert.ok(Math.abs(idleCtrl.rFoot.footPitch) < 0.02, `${cat}.${st.id} R foot must stay flat when stationary`);
+        }
+    }
+}
+
 console.log('✅ All 30 Weapon Stances, 30 Stance Openers, SO(3) Spring & Weighted Swing checks passed!');

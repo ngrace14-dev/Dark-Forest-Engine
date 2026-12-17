@@ -1499,6 +1499,7 @@ const World3D = {
         }
         this.seekerRing.visible = GameState.camMode === 'ISO';
         if (this.playerKinematics && (!this.customBindings?.seeker_player || this.customBindings.seeker_player.retargeted)) {
+            const wasDodging = Boolean(this.playerKinematics.state?.dodge?.active);
             this.playerKinematics.stepFromExternal(dt, {
                 x: GameState.x,
                 z: GameState.z,
@@ -1507,6 +1508,12 @@ const World3D = {
                 isCrouched: Boolean(GameState._crouched),
                 isJump: !GameState.onGround
             });
+            if (wasDodging && this.playerKinematics.state?.pos) {
+                const lim = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.WORLD_ROAM_LIMIT : 2000;
+                GameState.x = Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.x));
+                GameState.z = Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.z));
+                this.playerMesh.position.set(GameState.x, (this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0) + (GameState.y || 0), GameState.z);
+            }
             if (GameState.wallTilt && this.playerKinematics.rig?.pelvis) {
                 this.playerKinematics.rig.pelvis.rotateZ(GameState.wallTilt);
             }

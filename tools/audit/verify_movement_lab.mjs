@@ -159,6 +159,29 @@ for (const [label, relPath] of [
         for (let i = 11; i <= 25; i++) extJumpCtrl.stepFromExternal(0.016, { x: 0, z: 0.07 * i, yaw: 0, isRunning: true, isJump: false });
         assert.equal(extJumpCtrl.state.jumpPhase, 'NONE', 'External jump landing must exit ANTIC/AIR to NONE so leg gear resumes');
         assert.ok(extJumpCtrl.lFoot.worldPos.z > 0.7 && extJumpCtrl.rFoot.worldPos.z > 0.7, 'Feet must advance cleanly after external jump landing');
+
+        // Regression check: back/left/right dodges must keep Studio Rig hips & feet attached (no leg-tearing or post-dodge snap)
+        const maxLegReach = KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2;
+        for (const [label, dgArgs] of [['back', [0, 'back', true]], ['left', [1, 'auto', false]], ['right', [-1, 'auto', false]]]) {
+            const dgCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), weaponType: 'sword_2h', weaponStanceEnabled: true });
+            dgCtrl.triggerDodge(...dgArgs);
+            let maxHipToPelvis = 0, maxStretch = 0, postSnap = 0, prevL = null, prevR = null, wasActive = true;
+            for (let f = 0; f < 90; f++) {
+                dgCtrl.stepFromInput(1 / 60, {});
+                const pv = dgCtrl.rig.pelvis.position;
+                maxHipToPelvis = Math.max(maxHipToPelvis, dgCtrl.rig.lHip.position.distanceTo(pv), dgCtrl.rig.rHip.position.distanceTo(pv));
+                maxStretch = Math.max(maxStretch, dgCtrl.rig.lFoot.position.distanceTo(dgCtrl.rig.lHip.position), dgCtrl.rig.rFoot.position.distanceTo(dgCtrl.rig.rHip.position));
+                if (wasActive && !dgCtrl.state.dodge.active && prevL && prevR) {
+                    postSnap = Math.max(dgCtrl.rig.lFoot.position.distanceTo(prevL), dgCtrl.rig.rFoot.position.distanceTo(prevR));
+                }
+                wasActive = dgCtrl.state.dodge.active;
+                prevL = dgCtrl.rig.lFoot.position.clone();
+                prevR = dgCtrl.rig.rFoot.position.clone();
+            }
+            assert.ok(maxHipToPelvis <= 0.16, `Dodge ${label} hip socket detached from pelvis (${maxHipToPelvis.toFixed(3)}m)`);
+            assert.ok(maxStretch <= maxLegReach + 0.01, `Dodge ${label} leg over-stretched (${maxStretch.toFixed(3)}m)`);
+            assert.ok(postSnap <= 0.08, `Dodge ${label} post-dodge foot snap (${postSnap.toFixed(3)}m)`);
+        }
     }
 }
 
