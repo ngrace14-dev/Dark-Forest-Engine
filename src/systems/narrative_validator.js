@@ -629,7 +629,41 @@ export function validateBeatDeterministic(beat, storyState, constitution, option
         }
     }
 
+    const beatDay = Number(options.day ?? storyState?.cursor?.day ?? NaN);
+    const sigLedger = storyState?.beat_signature_ledger;
+    const dedupeCooldownDays = Number(rules.duplicate_beat_cooldown_days ?? 30);
+    if (sigLedger && Number.isFinite(beatDay)) {
+        const sig = computeBeatSignature(beat);
+        const lastSeenDay = sigLedger[sig];
+        if (lastSeenDay !== undefined && (beatDay - Number(lastSeenDay)) >= 0 && (beatDay - Number(lastSeenDay)) < dedupeCooldownDays) {
+            failedRuleIds.push('DUPLICATE_BEAT_PATTERN');
+        }
+    }
+
     return { valid: failedRuleIds.length === 0, failedRuleIds };
+}
+
+export function computeBeatSignature(beat) {
+    const cleanBasePath = String(beat?.expected_path || '')
+        .replace(/\s*\[axis:[^\]]*\]$/i, '')
+        .replace(/\bShift\s+\d+\b/gi, 'Shift')
+        .replace(/\bevt_\d+\b/gi, 'evt')
+        .replace(/\bthr_child_\d+(?:_\d+)?\b/gi, 'thr_child')
+        .replace(/_\d+(?:_\d+)?\b/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    const normIds = Array.from(new Set(
+        (Array.isArray(beat?.grounded_in_ids) ? beat.grounded_in_ids : [])
+            .map(id => String(id || '')
+                .replace(/\bthr_child_\d+(?:_\d+)?\b/gi, 'thr_child')
+                .replace(/\bevt_\d+\b/gi, 'evt')
+                .replace(/_\d+(?:_\d+)?\b/g, '')
+                .trim()
+                .toLowerCase())
+            .filter(Boolean)
+    )).sort();
+    return `${cleanBasePath}|${normIds.join(',')}`;
 }
 
 export function sliceContextForThread(storyState, threadId, observerId = 'audience_surface') {

@@ -13,10 +13,14 @@ export const KINEMATICS_CONSTANTS = Object.freeze({
     HIP_SOCKET_OFFSET_Y: -0.02,
     SHOULDER_HALF_WIDTH: 0.215,
     REST_HIP_HEIGHT: 0.945,
+    WALK_HIP_DROP: 0.028,
+    STAND_SPRINT_HIP_DROP: 0.092,
     SPRINT_HIP_DROP: 0.168,
     CROUCH_HIP_DROP: 0.28,
+    CROUCH_RUN_HIP_DROP: 0.238,
     WALK_SPEED: 2.35,
     SPRINT_SPEED: 6.15,
+    CROUCH_RUN_SPEED: 4.95,
     MAX_STEP_UP: 0.34,
     MAX_STEP_DOWN: 0.38,
     CAPSULE_RADIUS: 0.22
@@ -116,6 +120,20 @@ export const SPRINT_OVAL_FWD   = Object.freeze([[0.00, -0.25], [0.26, -0.18], [0
 export const SPRINT_OVAL_UP    = Object.freeze([[0.00,  0.00], [0.26,  0.34], [0.50,  0.31], [0.74,  0.21], [0.90,  0.07], [1.00, 0.00]]);
 // Negative pitch = toe points down/outward along the extended shin at forward apex (t=0.74)
 export const SPRINT_FOOT_PITCH = Object.freeze([[0.00, -0.28], [0.30, -0.34], [0.56, -0.36], [0.74, -0.44], [0.92, -0.12], [1.00, 0.03]]);
+
+// Standing sprint oval (taller athletic stride, clean forward knee drive & rear extension)
+export const STAND_SPRINT_OVAL_FWD   = Object.freeze([[0.00, -0.34], [0.16, -0.44], [0.36, -0.14], [0.56, 0.34], [0.72, 0.54], [0.88, 0.45], [1.00, 0.37]]);
+export const STAND_SPRINT_OVAL_UP    = Object.freeze([[0.00,  0.00], [0.18,  0.24], [0.36,  0.37], [0.56, 0.29], [0.72, 0.20], [0.88, 0.08], [1.00, 0.00]]);
+export const STAND_SPRINT_FOOT_PITCH = Object.freeze([[0.00, -0.56], [0.16, -0.34], [0.40, -0.16], [0.58, -0.28], [0.72, -0.38], [0.88, -0.18], [1.00, -0.02]]);
+
+// Low-slung bounding crouch-run oval
+export const CROUCH_OVAL_FWD   = Object.freeze([[0.00, -0.34], [0.16, -0.44], [0.34, -0.14], [0.54, 0.36], [0.72, 0.72], [0.88, 0.58], [1.00, 0.48]]);
+export const CROUCH_OVAL_UP    = Object.freeze([[0.00,  0.00], [0.18,  0.28], [0.36,  0.40], [0.56, 0.34], [0.72, 0.24], [0.88, 0.09], [1.00, 0.00]]);
+export const CROUCH_FOOT_PITCH = Object.freeze([[0.00, -0.62], [0.18, -0.36], [0.42, -0.14], [0.60, -0.44], [0.72, -0.70], [0.88, -0.24], [1.00, -0.02]]);
+
+// Walking swing tracks (front-loaded toe-clearance arc & heel-peel -> flat -> heel-strike pitch)
+export const WALK_SWING_UP    = Object.freeze([[0.00,  0.00], [0.34,  1.00], [0.68,  0.45], [1.00, 0.00]]);
+export const WALK_SWING_PITCH = Object.freeze([[0.00, -0.48], [0.18, -0.28], [0.48,  0.00], [0.82, 0.22], [1.00, 0.22]]);
 
 export function kClamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
@@ -423,23 +441,28 @@ export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, y
     return resolveSafeFootTarget(THREE, hipSocketXZ, ideal, rootGroundY, sampleHeightFn);
 }
 
-export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorld, charFwd, charRight, sideSign, t, runBlend, stoppingBlend, speed, solverParams = STUDIO_SOLVER_DEFAULTS) {
+export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorld, charFwd, charRight, sideSign, t, runBlend, stoppingBlend, speed, solverParams = STUDIO_SOLVER_DEFAULTS, crouchRunBlend = 0) {
     const liftScale = solverParams.kneeDriveLift ?? 1.0;
     const walkT = t * t * (3 - 2 * t);
     const walkPos = new THREE.Vector3().lerpVectors(startPos, targetPos, walkT);
-    const walkLift = Math.sin(Math.PI * Math.pow(t, 0.85)) * THREE.MathUtils.lerp(0.044, 0.088, THREE.MathUtils.clamp(speed / 2.35, 0, 1)) * liftScale;
+    const walkSpeedNorm = THREE.MathUtils.clamp(speed / KINEMATICS_CONSTANTS.WALK_SPEED, 0, 1);
+    const walkLift = sampleHermiteTrack(WALK_SWING_UP, t) * THREE.MathUtils.lerp(0.044, 0.068, walkSpeedNorm) * liftScale;
     walkPos.y = Math.max(startPos.y, targetPos.y) + walkLift;
-    const walkPitch = t < 0.34 ? THREE.MathUtils.lerp(-0.22, -0.04, t / 0.34) : THREE.MathUtils.lerp(-0.04, 0.21, (t - 0.34) / 0.66);
+    const walkPitch = sampleHermiteTrack(WALK_SWING_PITCH, t);
     const effRunBlend = runBlend * (1.0 - stoppingBlend * 0.75);
     if (effRunBlend < 0.02) return { pos: walkPos, pitch: walkPitch };
 
-    // Sprint: Hip-Relative Hermite Running Oval
-    // Glute fold (0.26) -> knee punch (0.48) -> pointed-out forward step apex (+0.64m at t=0.74) -> paw-back touchdown
+    // Sprint: Standing athletic oval vs. low-slung bounding crouch-run oval
+    const crW = THREE.MathUtils.clamp(crouchRunBlend, 0, 1);
     const targetRelFwd = (targetPos.x - hipWorld.x) * charFwd.x + (targetPos.z - hipWorld.z) * charFwd.z;
     const fwdReachScale = THREE.MathUtils.clamp(targetRelFwd / 0.48, 0.35, 1.25);
-    const ovalFwdRaw = sampleHermiteTrack(SPRINT_OVAL_FWD, t);
+    const standFwd = sampleHermiteTrack(STAND_SPRINT_OVAL_FWD, t);
+    const crFwd = sampleHermiteTrack(CROUCH_OVAL_FWD, t);
+    const ovalFwdRaw = THREE.MathUtils.lerp(standFwd, crFwd, crW);
     const ovalFwd = ovalFwdRaw > 0 ? ovalFwdRaw * fwdReachScale : ovalFwdRaw;
-    const ovalUp = sampleHermiteTrack(SPRINT_OVAL_UP, t) * liftScale;
+    const standUp = sampleHermiteTrack(STAND_SPRINT_OVAL_UP, t);
+    const crUp = sampleHermiteTrack(CROUCH_OVAL_UP, t);
+    const ovalUp = THREE.MathUtils.lerp(standUp, crUp, crW) * liftScale;
 
     const hipBaseY = THREE.MathUtils.lerp(startPos.y, targetPos.y, THREE.MathUtils.smoothstep(t, 0.15, 0.85));
     const sprintOvalPos = new THREE.Vector3(hipWorld.x, hipBaseY + ovalUp, hipWorld.z)
@@ -451,7 +474,11 @@ export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorl
     const sprintPos = startPos.clone().lerp(sprintOvalPos, blendIn).lerp(targetPos, blendOut);
     sprintPos.y = Math.max(sprintPos.y, Math.min(startPos.y, targetPos.y));
 
-    const sprintPitch = sampleHermiteTrack(SPRINT_FOOT_PITCH, t);
+    const sprintPitch = THREE.MathUtils.lerp(
+        sampleHermiteTrack(STAND_SPRINT_FOOT_PITCH, t),
+        sampleHermiteTrack(CROUCH_FOOT_PITCH, t),
+        crW
+    );
     return { pos: walkPos.lerp(sprintPos, effRunBlend), pitch: THREE.MathUtils.lerp(walkPitch, sprintPitch, effRunBlend) };
 }
 

@@ -787,7 +787,7 @@ const AgentRosterManager = rootScope.AgentRosterManager || {
         });
 
         if (newlyRisen.length > 0 && rootScope.CrisisEngine) {
-            rootScope.CrisisEngine.volatilityIndex = Math.min(100, (rootScope.CrisisEngine.volatilityIndex || 0) + newlyRisen.length * 15);
+            rootScope.CrisisEngine.volatilityIndex = Math.min(100, (rootScope.CrisisEngine.volatilityIndex || 0) + Math.min(15, newlyRisen.length * 8));
         }
         return newlyRisen;
     },
@@ -2199,19 +2199,20 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
         const day = rootScope.EngineParams?.worldDay || 1;
         const shiftProximity = 14 - (day % 14);
 
+        const sc = globalThis.CivilizationState?.scalars || {};
         const scores = {
-            FORCE_WENDIGO_CONSUMPTION: sectorState.FORCE_WENDIGO_CONSUMPTION ?? (h.barrierFuelUnits <= 10 ? 0.90 : 0.45),
-            FORCE_CROW_SIGNIFICANCE: sectorState.FORCE_CROW_SIGNIFICANCE ?? ((CampaignManager?.state?.patron?.candidateSignificance || 25) / 80),
-            FORCE_CROWN_ORDER: sectorState.FORCE_CROWN_ORDER ?? ((h.crownScrutiny || 10) / 70),
-            FORCE_FOREST_POSSIBILITY: sectorState.FORCE_FOREST_POSSIBILITY ?? ((o.blindSpotEntropy || 12) / 60),
-            FORCE_THE_GEOMETER: sectorState.FORCE_THE_GEOMETER ?? (rootScope.GeometerRegistry?.geologicalDissonance || 0.05),
-            GEOLOGICAL_DISSONANCE_SHEAR: sectorState.GEOLOGICAL_DISSONANCE_SHEAR ?? (rootScope.GeometerRegistry?.geologicalDissonance || 0.05),
-            IRON_RUST_CONSTANT: sectorState.IRON_RUST_CONSTANT ?? (shiftProximity <= 3 ? 0.88 : 0.40),
-            SHIFT_DRIFT_PROXIMITY: sectorState.SHIFT_DRIFT_PROXIMITY ?? ((14 - shiftProximity) / 14),
-            MIST_DEPTH_DENSITY: sectorState.MIST_DEPTH_DENSITY ?? 0.50,
-            SQUAD_POISE_DECAY: sectorState.SQUAD_POISE_DECAY ?? ((100 - sq.avgPoise) / 65),
-            TETHER_TENSION_LIMIT: sectorState.TETHER_TENSION_LIMIT ?? ((100 - (h.chainsIntegrity || 100)) / 35),
-            ANOMALY_CONTAINMENT_ENTROPY: sectorState.ANOMALY_CONTAINMENT_ENTROPY ?? ((o.blindSpotEntropy || 12) / 50)
+            FORCE_WENDIGO_CONSUMPTION: sectorState.FORCE_WENDIGO_CONSUMPTION ?? ((h.barrierFuelUnits <= 10 ? 0.90 : 0.45) + (sc.MATERIAL_STRESS ?? 0.2) * 0.20),
+            FORCE_CROW_SIGNIFICANCE: sectorState.FORCE_CROW_SIGNIFICANCE ?? (((CampaignManager?.state?.patron?.candidateSignificance || 25) / 80) + (sc.SIGNIFICANCE_DENSITY ?? 0.1) * 0.25),
+            FORCE_CROWN_ORDER: sectorState.FORCE_CROWN_ORDER ?? (((h.crownScrutiny || 10) / 70) + (1 - (sc.LEGITIMACY_INDEX ?? 0.7)) * 0.25),
+            FORCE_FOREST_POSSIBILITY: sectorState.FORCE_FOREST_POSSIBILITY ?? (((o.blindSpotEntropy || 12) / 60) + (sc.DISCOVERY_PRESSURE ?? 0.1) * 0.25),
+            FORCE_THE_GEOMETER: sectorState.FORCE_THE_GEOMETER ?? ((rootScope.GeometerRegistry?.geologicalDissonance || 0.05) + (sc.GEOLOGICAL_DISSONANCE ?? 0.05) * 0.30),
+            GEOLOGICAL_DISSONANCE_SHEAR: sectorState.GEOLOGICAL_DISSONANCE_SHEAR ?? ((rootScope.GeometerRegistry?.geologicalDissonance || 0.05) + (sc.GEOLOGICAL_DISSONANCE ?? 0.05) * 0.30),
+            IRON_RUST_CONSTANT: sectorState.IRON_RUST_CONSTANT ?? ((shiftProximity <= 3 ? 0.88 : 0.40) + (sc.WORLD_ENTROPY ?? 0.1) * 0.20),
+            SHIFT_DRIFT_PROXIMITY: sectorState.SHIFT_DRIFT_PROXIMITY ?? (((14 - shiftProximity) / 14) + (sc.VIOLENCE_POTENTIAL ?? 0.05) * 0.15),
+            MIST_DEPTH_DENSITY: sectorState.MIST_DEPTH_DENSITY ?? (0.50 + (sc.TRUTH_DECAY ?? 0.1) * 0.20 + (sc.FEAR_LOAD ?? 0.1) * 0.15),
+            SQUAD_POISE_DECAY: sectorState.SQUAD_POISE_DECAY ?? (((100 - sq.avgPoise) / 65) + (sc.BIOLOGICAL_LOAD ?? 0.1) * 0.20 + (1 - (sc.COHESION_INDEX ?? 0.8)) * 0.15),
+            TETHER_TENSION_LIMIT: sectorState.TETHER_TENSION_LIMIT ?? (((100 - (h.chainsIntegrity ?? 100)) / 35) + (1 - (sc.TRUST_DENSITY ?? 0.7)) * 0.20),
+            ANOMALY_CONTAINMENT_ENTROPY: sectorState.ANOMALY_CONTAINMENT_ENTROPY ?? (((o.blindSpotEntropy || 12) / 50) + (sc.WORLD_ENTROPY ?? 0.1) * 0.20)
         };
 
         const active = [];
@@ -2305,8 +2306,16 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
         const keys = Object.keys(this.registry);
         const idx = this.collisionHistory.length % keys.length;
         const pickedKey = keys[idx];
-        this.reboundOffsets[pickedKey] = Number(((this.reboundOffsets[pickedKey] || 0) + delta).toFixed(2));
+        this.reboundOffsets[pickedKey] = Math.min(0.50, Number(((this.reboundOffsets[pickedKey] || 0) + delta).toFixed(2)));
         return { pressureId: pickedKey, newOffset: this.reboundOffsets[pickedKey] };
+    },
+
+    decayReboundOffsets(step = 0.02) {
+        for (const k of Object.keys(this.reboundOffsets)) {
+            const next = Math.max(0, Number(((this.reboundOffsets[k] || 0) - step).toFixed(2)));
+            if (next === 0) delete this.reboundOffsets[k];
+            else this.reboundOffsets[k] = next;
+        }
     },
 
     evaluateSector(sectorState = {}, threshold = 0.85) {
@@ -2318,10 +2327,14 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
     },
 
     generateEmergentCrisis(sectorState = {}, pressures = []) {
-        const anchor = pressures.find(p => p.tier === 1);
-        const catalyst = pressures.find(p => p.tier === 2);
-        const target = pressures.find(p => p.tier === 3 || p.tier === 4);
-        if (!anchor || !catalyst || !target) return null;
+        const tier1 = pressures.filter(p => p.tier === 1);
+        const tier2 = pressures.filter(p => p.tier === 2);
+        const tier34 = pressures.filter(p => p.tier === 3 || p.tier === 4);
+        if (tier1.length === 0 || tier2.length === 0 || tier34.length === 0) return null;
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const anchor = pick(tier1);
+        const catalyst = pick(tier2);
+        const target = pick(tier34);
 
         const eventName = `${anchor.prefixDescriptor || 'Anomalous'} ${catalyst.nounDescriptor || 'Surge'} of ${target.failureNoun || 'Collapse'}`;
         const payloadTags = this.synthesizeTags(anchor, catalyst, target);
@@ -2696,7 +2709,13 @@ const CampaignManager = rootScope.CampaignManager || {
         return true;
     },
 
+    canPlayerManageSettlement(settlementName) {
+        if (!settlementName) return false;
+        return Boolean(this.state.ownedSettlements?.[settlementName]);
+    },
+
     state: {
+        ownedSettlements: {},
         house: {
             houseId: 'House Terminus',
             settlementName: "World's End Gate",
@@ -3034,11 +3053,12 @@ const CampaignManager = rootScope.CampaignManager || {
 
         if (day % 14 === 0) {
             AgentRosterManager.processShiftWendigoRebirths(day);
+            ProceduralCollisionEngine.decayReboundOffsets?.(0.05);
         }
 
         const activeFeralCount = AgentRosterManager.spawnedFeralWendigos?.length || 0;
         if (activeFeralCount > 0 && rootScope.CrisisEngine) {
-            rootScope.CrisisEngine.volatilityIndex = Math.min(100, (rootScope.CrisisEngine.volatilityIndex || 0) + activeFeralCount * 3);
+            rootScope.CrisisEngine.volatilityIndex = Math.min(100, (rootScope.CrisisEngine.volatilityIndex || 0) + Math.min(4, Number((activeFeralCount * 0.5).toFixed(1))));
         }
 
         if (day % 3 === 0 && !RealityEditorVault.activeEmissaryPetition) {
@@ -3051,8 +3071,9 @@ const CampaignManager = rootScope.CampaignManager || {
         const caravanTick = CaravanLogisticsEngine.advanceNetworkTick(1.0);
         ShadowInfluenceEngine.tickDailyShadowOps(day, this.state);
         CrisisEngine.tickDailyVolatility(daysActive, this.activeRole || this.campaignMode, this.state.house);
-        if (CrisisEngine.isGracePeriodComplete(daysActive) && !CrisisEngine.activeCrisis) {
-            ProceduralCollisionEngine.evaluateSector({}, 0.85);
+        if (CrisisEngine.isGracePeriodComplete(daysActive) && !CrisisEngine.activeCrisis && (day - (ProceduralCollisionEngine.lastCollisionDay ?? -999)) >= 28) {
+            const _coll = ProceduralCollisionEngine.evaluateSector({}, 0.85);
+            if (_coll) ProceduralCollisionEngine.lastCollisionDay = day;
         }
         CrisisEngine.compileDailyReconciliation(day, this.activeRole || this.campaignMode);
         RoleStateMachine.transitionTo(CrisisEngine.activeCrisis ? 'CRISIS_TRIAGE' : 'EVENING_RECONCILIATION');
@@ -3795,6 +3816,7 @@ const CrisisEngine = rootScope.CrisisEngine || {
     pendingDreamIntervention: false, // Pre-emptive or active Dream Siphon ward against Crisis catastrophe
     nextDayGoal: 'MAINTAIN_WARDS',   // Decisive end-of-day strategic posture chosen by player
     crisisHistory: [],
+    lastCrisisResolvedDay: -999,
 
     DAILY_GOALS: {
         MAINTAIN_WARDS: { id: 'MAINTAIN_WARDS', label: 'ðŸ›¡ï¸ Fortify Wards & Conserve Fuel', desc: '-1 Daily Fuel Burn; -3 Volatility buildup tomorrow.' },
@@ -4078,6 +4100,12 @@ const CrisisEngine = rootScope.CrisisEngine || {
     },
 
     tickDailyVolatility(daysActive = 0, activeRole = 'NOBLE_HOUSE', houseState = {}) {
+        const day = rootScope.EngineParams?.worldDay || 1;
+        if (this.activeCrisis && this.activeCrisis.playerChoiceUnlocked === false && day >= (this.activeCrisis.autoResolveDay ?? Infinity)) {
+            const autoChoiceId = this.pickAutonomousChoice(this.activeCrisis);
+            this.resolveActiveCrisis(autoChoiceId, 'AUTONOMOUS_GARRISON');
+            return;
+        }
         const goal = this.nextDayGoal || 'MAINTAIN_WARDS';
         let deltaVol = 2.5;
         if (goal === 'MAINTAIN_WARDS') {
@@ -4095,10 +4123,23 @@ const CrisisEngine = rootScope.CrisisEngine || {
 
         this.volatilityIndex = Math.min(100, Number((this.volatilityIndex + deltaVol).toFixed(1)));
 
-        // Enforce 4-day grace period before any crisis event can interrupt
-        if (!this.activeCrisis && this.isGracePeriodComplete(daysActive) && this.volatilityIndex >= 65) {
+        // Enforce 4-day grace period and 14-day post-crisis cooldown before any crisis event can interrupt
+        if (!this.activeCrisis && this.isGracePeriodComplete(daysActive) && (day - (this.lastCrisisResolvedDay ?? -999)) >= 28 && this.volatilityIndex >= 65) {
             this.triggerContextualCrisis(activeRole, houseState?.houseId);
         }
+    },
+
+    pickAutonomousChoice(crisis) {
+        const choices = Array.isArray(crisis?.choices) ? crisis.choices : [];
+        if (choices.length === 0) return null;
+        const weights = { CONTAINED: 55, MITIGATED: 55, PARTIAL_LOSS: 30, CATASTROPHIC_FLARE: 15 };
+        const total = choices.reduce((sum, c) => sum + (weights[c.outcomeType] ?? 20), 0);
+        let roll = Math.random() * total;
+        for (const c of choices) {
+            roll -= (weights[c.outcomeType] ?? 20);
+            if (roll <= 0) return c.id;
+        }
+        return choices[choices.length - 1].id;
     },
 
     synthesizeEmergentCrisis(activeRole = 'NOBLE_HOUSE', activeHouseId = null) {
@@ -4107,13 +4148,19 @@ const CrisisEngine = rootScope.CrisisEngine || {
         const o = CampaignManager.state.order || {};
         const syn = CampaignManager.state.syndicate || {};
         const warBoard = CampaignManager.getWarBoard();
-        const hostileRival = warBoard.find(w => w.name !== activeHouseId && (w.status === 'WAR_PREP' || w.status === 'SKIRMISH')) || { name: 'House Cull', power: 62, status: 'WAR_PREP' };
+        const activeLower = String(activeHouseId || '').toLowerCase();
+        const eligibleRivals = warBoard.filter(w => String(w.name || '').toLowerCase() !== activeLower && w.name !== 'House Aethel');
+        const activeRivals = eligibleRivals.filter(w => w.status === 'WAR_PREP' || w.status === 'SKIRMISH');
+        const rivalPool = activeRivals.length > 0 ? activeRivals : eligibleRivals;
+        const hostileRival = rivalPool.length > 0
+            ? rivalPool[Math.floor(Math.random() * rivalPool.length)]
+            : { name: 'House Cull', power: 62, status: 'WAR_PREP' };
         const settlement = h.settlementName || syn.baseSettlement || "World's End Gate";
 
         if (activeHouseId === 'House Wraith') return this.CRISIS_CATALOG.find(c => c.id === 'wraith_deep_oil_fire');
         if (r === 'SYNDICATE' && (syn.contrabandResin || 0) >= 35) return this.CRISIS_CATALOG.find(c => c.id === 'gallows_sluice_ambush');
 
-        if ((r === 'NOBLE_HOUSE' || r === 'TERMINUS') && (h.barrierFuelUnits <= 12 || h.chainsIntegrity < 75)) {
+        if ((r === 'NOBLE_HOUSE' || r === 'HOUSE' || r === 'TERMINUS') && (h.barrierFuelUnits <= 12 || h.chainsIntegrity < 75) && Math.random() < 0.35) {
             return {
                 id: `emergent_ward_starvation_${rootScope.EngineParams?.worldDay || 1}`,
                 title: `🚨 EMERGENT WARD CRISIS AT ${settlement.toUpperCase()}: TETHER-CHAIN FRACTURE`,
@@ -4153,13 +4200,18 @@ const CrisisEngine = rootScope.CrisisEngine || {
             candidate = this.synthesizeEmergentCrisis(activeRole, activeHouseId);
         }
         if (candidate) {
+            const trigDay = rootScope.EngineParams?.worldDay || 1;
+            const playerChoiceUnlocked = Boolean(CampaignManager.canPlayerManageSettlement?.(candidate.boundSettlement));
             this.activeCrisis = {
                 ...candidate,
-                triggeredDay: rootScope.EngineParams?.worldDay || 1,
+                triggeredDay: trigDay,
+                playerChoiceUnlocked,
+                autoResolveDay: playerChoiceUnlocked ? null : trigDay + 14,
                 isMitigationActive: Boolean(this.pendingDreamIntervention)
             };
             RoleStateMachine.transitionTo('CRISIS_TRIAGE');
-            rootScope.EventBus?.emit('CRISIS_TRIGGERED', this.activeCrisis);
+            const emittedCrisis = playerChoiceUnlocked ? this.activeCrisis : { ...this.activeCrisis, choices: [] };
+            rootScope.EventBus?.emit('CRISIS_TRIGGERED', emittedCrisis);
         }
         return this.activeCrisis;
     },
@@ -4207,7 +4259,7 @@ const CrisisEngine = rootScope.CrisisEngine || {
         };
     },
 
-    resolveActiveCrisis(choiceId) {
+    resolveActiveCrisis(choiceId, resolutionActor = 'PLAYER') {
         if (!this.activeCrisis) return { success: false, message: "No active crisis to resolve." };
         const crisis = this.activeCrisis;
         let choice = crisis.choices.find(c => c.id === choiceId) || crisis.choices[0];
@@ -4293,13 +4345,15 @@ const CrisisEngine = rootScope.CrisisEngine || {
             sender: `${crisis.boundSettlement} Emergency Watch`,
             title: crisis.title,
             body: effectiveResolution,
+            resolutionActor,
             read: false
         });
 
-        this.crisisHistory.push({ crisisId: crisis.id, choiceId: choice.id, outcomeType: effectiveOutcomeType, day });
+        this.crisisHistory.push({ crisisId: crisis.id, choiceId: choice.id, outcomeType: effectiveOutcomeType, day, resolutionActor });
         this.activeCrisis = null;
-        this.volatilityIndex = 20;
-        return { success: true, outcomeType: effectiveOutcomeType, message: effectiveResolution };
+        this.volatilityIndex = effectiveOutcomeType === 'CONTAINED' ? 10 : 20;
+        this.lastCrisisResolvedDay = day;
+        return { success: true, outcomeType: effectiveOutcomeType, resolutionActor, message: effectiveResolution };
     },
 
     getDirectivesForRole(roleKey = 'NOBLE_HOUSE') {

@@ -623,7 +623,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'waki', label: 'WAKI', twoHandW: 0.0,
             handR: [0.26, -0.34, -0.04], blade: [0.46, -0.28, -0.84], edge: [-0.42, -0.86, 0.18],
-            freeLeft: [-0.22, -0.16, 0.28], elPoleL: [-0.66, -0.48, -0.24], elLift: -0.12, elOutR: 0.04,
+            freeLeft: [-0.24, -0.38, 0.14], elPoleL: [-0.18, -0.73, -0.65], elLift: -0.12, elOutR: 0.04,
             pelvisDrop: 0.056, shiftR: 0.048, backZ: -0.02, pelvisObliq: -0.055, pelvisTwist: -0.58,
             torsoPitch: 0.08, spineTwist: -0.18, spineRoll: 0.06, headPitch: -0.04, headRoll: 0.03,
             latW: 0.19, staggerL: 0.22, staggerR: -0.22, yawL: 0.14, yawR: -0.66,
@@ -632,7 +632,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'iaijutsu', label: 'IAIJUTSU', twoHandW: 0.0,
             handR: [-0.18, -0.26, 0.22], blade: [-0.32, -0.14, -0.94], edge: [0.04, 0.99, -0.16],
-            freeLeft: [-0.24, -0.24, 0.18], elPoleL: [-0.72, -0.36, -0.42], elLift: -0.18, elOutR: -0.12,
+            freeLeft: [-0.22, -0.28, 0.12], elPoleL: [-0.64, -0.62, -0.44], elLift: -0.18, elOutR: -0.12,
             pelvisDrop: 0.172, shiftR: 0.026, backZ: -0.02, pelvisObliq: -0.032, pelvisTwist: -0.68,
             torsoPitch: 0.25, spineTwist: -0.22, spineRoll: 0.04, headPitch: -0.16, headRoll: -0.04,
             latW: 0.20, staggerL: 0.28, staggerR: -0.24, yawL: 0.06, yawR: -0.64,
@@ -641,7 +641,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'rev_grip', label: 'REV GRIP', twoHandW: 0.0,
             handR: [0.30, -0.18, 0.18], blade: [0.22, 0.10, -0.97], edge: [0.96, -0.14, 0.20],
-            freeLeft: [-0.30, -0.12, 0.36], elPoleL: [-0.62, -0.52, -0.20], elLift: 0.14, elOutR: 0.10,
+            freeLeft: [-0.25, -0.40, 0.08], elPoleL: [-0.14, -0.74, -0.66], elLift: 0.14, elOutR: 0.10,
             pelvisDrop: 0.094, shiftR: 0.018, backZ: 0.01, pelvisObliq: -0.024, pelvisTwist: -0.44,
             torsoPitch: 0.24, spineTwist: -0.18, spineRoll: 0.05, headPitch: -0.14, headRoll: 0.05,
             latW: 0.19, staggerL: 0.24, staggerR: -0.20, yawL: 0.08, yawR: -0.48,
@@ -650,7 +650,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'bankai', label: 'BANKAI', twoHandW: 0.0,
             handR: [0.44, -0.26, 0.20], blade: [0.68, 0.44, -0.59], edge: [-0.48, 0.86, 0.16],
-            freeLeft: [-0.24, -0.34, 0.08], elPoleL: [-0.74, -0.28, -0.34], elLift: -0.04, elOutR: 0.14,
+            freeLeft: [-0.24, -0.52, 0.02], elPoleL: [-0.08, -0.74, -0.67], elLift: -0.04, elOutR: 0.14,
             pelvisDrop: 0.022, shiftR: 0.044, backZ: -0.01, pelvisObliq: -0.045, pelvisTwist: -0.52,
             torsoPitch: 0.02, spineTwist: -0.22, spineRoll: 0.04, headPitch: -0.04, headRoll: 0.04,
             latW: 0.20, staggerL: 0.16, staggerR: -0.18, yawL: 0.12, yawR: -0.62,
@@ -668,7 +668,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'shinobi', label: 'SHINOBI', twoHandW: 0.0,
             handR: [0.36, -0.28, -0.14], blade: [0.38, -0.12, -0.92], edge: [0.04, -0.99, 0.12],
-            freeLeft: [-0.14, 0.04, 0.40], elPoleL: [-0.58, -0.66, -0.18], elLift: -0.18, elOutR: 0.12,
+            freeLeft: [-0.20, -0.24, 0.24], elPoleL: [-0.65, -0.73, -0.21], elLift: -0.18, elOutR: 0.12,
             pelvisDrop: 0.168, shiftR: -0.020, backZ: 0.02, pelvisObliq: 0.022, pelvisTwist: -0.40,
             torsoPitch: 0.36, spineTwist: -0.16, spineRoll: 0.02, headPitch: -0.22, headRoll: -0.03,
             latW: 0.18, staggerL: 0.32, staggerR: -0.28, yawL: 0.04, yawR: -0.52,
@@ -677,7 +677,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'malenia', label: 'MALENIA', twoHandW: 0.0,
             handR: [0.42, -0.38, 0.08], blade: [0.30, -0.68, -0.67], edge: [-0.10, -0.76, 0.64],
-            freeLeft: [-0.34, -0.38, 0.02], elPoleL: [-0.72, -0.28, -0.38], elLift: -0.20, elOutR: 0.08,
+            freeLeft: [-0.24, -0.52, 0.01], elPoleL: [-0.08, -0.74, -0.67], elLift: -0.20, elOutR: 0.08,
             pelvisDrop: 0.018, shiftR: 0.044, backZ: -0.01, pelvisObliq: -0.048, pelvisTwist: -0.44,
             torsoPitch: 0.01, spineTwist: -0.22, spineRoll: 0.04, headPitch: 0.08, headRoll: -0.06,
             latW: 0.17, staggerL: 0.16, staggerR: -0.18, yawL: 0.06, yawR: -0.52,
@@ -686,7 +686,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'waterfowl', label: 'WATERFOWL', twoHandW: 0.0,
             handR: [0.38, 0.36, -0.06], blade: [-0.64, 0.56, -0.52], edge: [0.20, 0.72, 0.66],
-            freeLeft: [-0.46, -0.14, -0.20], elPoleL: [-0.82, 0.28, -0.36], elLift: 0.58, elOutR: 0.24,
+            freeLeft: [-0.36, 0.08, -0.10], elPoleL: [-0.71, 0.07, -0.70], elLift: 0.58, elOutR: 0.24,
             pelvisDrop: 0.128, shiftR: -0.018, backZ: 0.01, pelvisObliq: 0.028, pelvisTwist: -0.58,
             torsoPitch: 0.22, spineTwist: -0.26, spineRoll: -0.04, headPitch: -0.14, headRoll: 0.10,
             latW: 0.19, staggerL: 0.30, staggerR: -0.26, yawL: 0.04, yawR: -0.60,
@@ -695,7 +695,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'morgott', label: 'MORGOTT', twoHandW: 0.0,
             handR: [0.40, -0.20, 0.04], blade: [-0.12, -0.44, 0.89], edge: [0.06, -0.90, -0.43],
-            freeLeft: [-0.26, -0.08, 0.36], elPoleL: [-0.62, -0.58, -0.14], elLift: -0.12, elOutR: 0.16,
+            freeLeft: [-0.28, -0.18, 0.18], elPoleL: [-0.90, -0.39, -0.19], elLift: -0.12, elOutR: 0.16,
             pelvisDrop: 0.155, shiftR: 0.026, backZ: 0.02, pelvisObliq: -0.032, pelvisTwist: -0.48,
             torsoPitch: 0.34, spineTwist: -0.18, spineRoll: 0.04, headPitch: -0.20, headRoll: -0.06,
             latW: 0.21, staggerL: 0.28, staggerR: -0.24, yawL: 0.06, yawR: -0.48,
@@ -704,7 +704,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'rellana', label: 'RELLANA', twoHandW: 0.0,
             handR: [0.16, 0.02, 0.42], blade: [-0.18, 0.26, 0.95], edge: [-0.22, 0.94, -0.26],
-            freeLeft: [-0.42, -0.06, 0.14], elPoleL: [-0.84, 0.18, -0.34], elLift: 0.08, elOutR: -0.08,
+            freeLeft: [-0.24, -0.44, 0.04], elPoleL: [-0.17, -0.70, -0.70], elLift: 0.08, elOutR: -0.08,
             pelvisDrop: 0.054, shiftR: -0.018, backZ: -0.01, pelvisObliq: 0.026, pelvisTwist: 0.26,
             torsoPitch: 0.05, spineTwist: 0.16, spineRoll: -0.03, headPitch: 0.04, headRoll: -0.06,
             latW: 0.18, staggerL: -0.18, staggerR: 0.28, yawL: 0.56, yawR: -0.04,
@@ -724,7 +724,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'shoulder', label: 'SHOULDER', twoHandW: 0.0,
             handR: [0.26, 0.06, 0.24], blade: [0.20, 0.44, -0.88], edge: [0.97, -0.05, 0.22],
-            freeLeft: [-0.24, -0.28, 0.04], elPoleL: [-0.88, 0.06, -0.22], elLift: 0.22, elOutR: 0.16,
+            freeLeft: [-0.24, -0.52, 0.01], elPoleL: [-0.08, -0.74, -0.67], elLift: 0.22, elOutR: 0.16,
             pelvisDrop: 0.036, shiftR: 0.052, backZ: -0.03, pelvisObliq: -0.06, pelvisTwist: -0.32,
             torsoPitch: 0.02, spineTwist: -0.12, spineRoll: 0.04, headPitch: 0.02, headRoll: 0.0,
             latW: 0.21, staggerL: 0.16, staggerR: -0.14, yawL: 0.14, yawR: -0.44,
@@ -751,7 +751,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'low_drag', label: 'LOW DRAG', twoHandW: 0.0,
             handR: [0.30, -0.34, -0.02], blade: [0.38, -0.66, -0.65], edge: [-0.30, -0.82, 0.48],
-            freeLeft: [-0.28, -0.26, 0.24], elPoleL: [-0.72, -0.36, -0.28], elLift: -0.16, elOutR: 0.06,
+            freeLeft: [-0.24, -0.52, 0.02], elPoleL: [-0.08, -0.74, -0.67], elLift: -0.16, elOutR: 0.06,
             pelvisDrop: 0.118, shiftR: 0.036, backZ: 0.01, pelvisObliq: -0.045, pelvisTwist: -0.36,
             torsoPitch: 0.20, spineTwist: -0.12, spineRoll: 0.06, headPitch: -0.10, headRoll: 0.0,
             latW: 0.23, staggerL: 0.22, staggerR: -0.18, yawL: 0.10, yawR: -0.46,
@@ -769,7 +769,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'berserk', label: 'BERSERK', twoHandW: 0.0,
             handR: [0.22, -0.26, 0.18], blade: [0.28, 0.68, -0.68], edge: [0.93, -0.06, 0.33],
-            freeLeft: [-0.30, -0.24, 0.26], elPoleL: [-0.70, -0.38, -0.24], elLift: -0.10, elOutR: 0.10,
+            freeLeft: [-0.24, -0.50, 0.02], elPoleL: [-0.08, -0.74, -0.67], elLift: -0.10, elOutR: 0.10,
             pelvisDrop: 0.096, shiftR: 0.056, backZ: -0.02, pelvisObliq: -0.05, pelvisTwist: -0.44,
             torsoPitch: 0.18, spineTwist: -0.18, spineRoll: 0.05, headPitch: -0.10, headRoll: -0.04,
             latW: 0.25, staggerL: 0.26, staggerR: -0.24, yawL: 0.10, yawR: -0.54,
@@ -778,7 +778,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'soldier', label: 'SOLDIER', twoHandW: 0.0,
             handR: [0.28, 0.14, 0.16], blade: [-0.14, 0.26, -0.96], edge: [0.98, 0.04, -0.14],
-            freeLeft: [-0.26, -0.34, 0.06], elPoleL: [-0.74, -0.30, -0.34], elLift: 0.28, elOutR: 0.16,
+            freeLeft: [-0.24, -0.52, 0.02], elPoleL: [-0.08, -0.74, -0.67], elLift: 0.28, elOutR: 0.16,
             pelvisDrop: 0.022, shiftR: 0.036, backZ: -0.02, pelvisObliq: -0.038, pelvisTwist: -0.30,
             torsoPitch: 0.02, spineTwist: -0.14, spineRoll: 0.03, headPitch: 0.02, headRoll: 0.0,
             latW: 0.21, staggerL: 0.14, staggerR: -0.16, yawL: 0.14, yawR: -0.42,
@@ -796,7 +796,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'valkyrie', label: 'VALKYRIE', twoHandW: 0.0,
             handR: [0.34, -0.28, -0.10], blade: [0.76, -0.34, -0.55], edge: [-0.26, -0.90, 0.34],
-            freeLeft: [-0.18, 0.04, 0.36], elPoleL: [-0.62, -0.52, -0.16], elLift: -0.14, elOutR: 0.10,
+            freeLeft: [-0.28, -0.16, 0.20], elPoleL: [-0.82, -0.45, -0.34], elLift: -0.14, elOutR: 0.10,
             pelvisDrop: 0.060, shiftR: -0.026, backZ: 0.0, pelvisObliq: 0.032, pelvisTwist: 0.32,
             torsoPitch: 0.12, spineTwist: 0.18, spineRoll: -0.04, headPitch: -0.06, headRoll: -0.05,
             latW: 0.21, staggerL: -0.18, staggerR: 0.26, yawL: 0.48, yawR: -0.04,
@@ -814,7 +814,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'maliketh', label: 'MALIKETH', twoHandW: 0.0,
             handR: [0.42, -0.36, 0.04], blade: [0.48, -0.60, -0.64], edge: [-0.22, -0.88, 0.42],
-            freeLeft: [-0.22, -0.44, 0.34], elPoleL: [-0.66, 0.32, -0.44], elLift: -0.22, elOutR: 0.10,
+            freeLeft: [-0.28, -0.22, 0.22], elPoleL: [-0.88, -0.43, -0.21], elLift: -0.22, elOutR: 0.10,
             pelvisDrop: 0.245, shiftR: 0.032, backZ: 0.01, pelvisObliq: -0.034, pelvisTwist: -0.46,
             torsoPitch: 0.42, spineTwist: -0.18, spineRoll: 0.04, headPitch: -0.24, headRoll: -0.06,
             latW: 0.27, staggerL: 0.34, staggerR: -0.28, yawL: 0.06, yawR: -0.54,
@@ -823,7 +823,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'radahn', label: 'RADAHN', twoHandW: 0.0,
             handR: [0.46, 0.26, 0.06], blade: [0.64, 0.68, -0.36], edge: [0.42, -0.02, 0.91],
-            freeLeft: [-0.48, -0.04, 0.14], elPoleL: [-0.86, -0.16, -0.38], elLift: 0.52, elOutR: 0.24,
+            freeLeft: [-0.24, -0.48, 0.04], elPoleL: [-0.18, -0.73, -0.65], elLift: 0.52, elOutR: 0.24,
             pelvisDrop: 0.128, shiftR: 0.015, backZ: 0.01, pelvisObliq: -0.018, pelvisTwist: -0.28,
             torsoPitch: 0.02, spineTwist: -0.18, spineRoll: 0.02, headPitch: -0.04, headRoll: 0.0,
             latW: 0.30, staggerL: 0.18, staggerR: -0.22, yawL: 0.26, yawR: -0.48,
@@ -832,7 +832,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'crucible', label: 'CRUCIBLE', twoHandW: 0.0,
             handR: [0.38, -0.12, 0.14], blade: [0.04, 0.97, -0.24], edge: [0.0, 0.24, 0.97],
-            freeLeft: [-0.18, -0.04, 0.38], elPoleL: [-0.68, -0.64, -0.18], elLift: -0.06, elOutR: 0.08,
+            freeLeft: [-0.26, -0.08, 0.24], elPoleL: [-0.74, -0.48, -0.48], elLift: -0.06, elOutR: 0.08,
             pelvisDrop: 0.018, shiftR: 0.0, backZ: 0.0, pelvisObliq: 0.0, pelvisTwist: -0.06,
             torsoPitch: 0.0, spineTwist: 0.0, spineRoll: 0.0, headPitch: 0.02, headRoll: 0.0,
             latW: 0.22, staggerL: 0.14, staggerR: -0.14, yawL: 0.12, yawR: -0.18,
@@ -841,7 +841,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'elemer', label: 'ELEMER', twoHandW: 0.0,
             handR: [0.38, -0.22, 0.24], blade: [0.04, -0.02, 1.00], edge: [1.00, 0.0, -0.04],
-            freeLeft: [-0.30, -0.38, 0.04], elPoleL: [-0.78, -0.20, -0.30], elLift: -0.14, elOutR: 0.10,
+            freeLeft: [-0.24, -0.52, 0.01], elPoleL: [-0.08, -0.74, -0.67], elLift: -0.14, elOutR: 0.10,
             pelvisDrop: 0.042, shiftR: 0.018, backZ: 0.0, pelvisObliq: -0.018, pelvisTwist: -0.20,
             torsoPitch: 0.06, spineTwist: -0.08, spineRoll: 0.02, headPitch: 0.02, headRoll: 0.04,
             latW: 0.23, staggerL: 0.18, staggerR: -0.18, yawL: 0.10, yawR: -0.34,
@@ -850,7 +850,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'blaidd', label: 'BLAIDD', twoHandW: 0.0,
             handR: [-0.04, 0.10, 0.32], blade: [-0.62, 0.44, -0.65], edge: [0.72, 0.06, -0.69],
-            freeLeft: [-0.40, -0.26, 0.22], elPoleL: [-0.82, 0.12, -0.36], elLift: 0.22, elOutR: 0.14,
+            freeLeft: [-0.24, -0.52, 0.01], elPoleL: [-0.08, -0.74, -0.67], elLift: 0.22, elOutR: 0.14,
             pelvisDrop: 0.142, shiftR: -0.024, backZ: -0.01, pelvisObliq: 0.028, pelvisTwist: 0.28,
             torsoPitch: 0.26, spineTwist: 0.16, spineRoll: -0.03, headPitch: -0.18, headRoll: -0.04,
             latW: 0.25, staggerL: -0.18, staggerR: 0.28, yawL: 0.44, yawR: -0.06,

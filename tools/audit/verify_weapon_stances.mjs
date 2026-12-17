@@ -139,4 +139,42 @@ for (const sampleH of [() => 0, (x) => (x > 0.12 ? 0.50 : 0)]) {
     }
 }
 
+// 5. Regression check: Updated Walking, Standing Sprint, Crouch-Run & Arm/Off-hand Postures (Studio & Beta external)
+{
+    const pCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), weaponType: 'unarmed', weaponStanceEnabled: true });
+    for (let f = 0; f < 25; f++) pCtrl.stepFromInput(1 / 60, {});
+    const idleTel = pCtrl.getTelemetry();
+    assert.ok(idleTel.pelvisY >= 0.935 && Math.abs(Number(idleTel.leanDeg)) < 1.5, `Unarmed idle must stand proud & upright (pelvisY=${idleTel.pelvisY.toFixed(3)}, lean=${idleTel.leanDeg})`);
+
+    for (let f = 0; f < 50; f++) pCtrl.stepFromInput(1 / 60, { fwdInput: 1, cameraYaw: 0, isRunning: false });
+    const walkTel = pCtrl.getTelemetry();
+    assert.ok(walkTel.pelvisY >= 0.895 && walkTel.pelvisY <= 0.955, `Walk pelvis height must stay upright (got ${walkTel.pelvisY.toFixed(3)}m)`);
+    assert.ok(Number(walkTel.leanDeg) >= 1.5 && Number(walkTel.leanDeg) <= 5.5, `Walk torso lean must maintain crisp poise (~2.6deg, got ${walkTel.leanDeg}deg)`);
+
+    for (let f = 0; f < 60; f++) pCtrl.stepFromInput(1 / 60, { fwdInput: 1, cameraYaw: 0, isRunning: true });
+    const sprintTel = pCtrl.getTelemetry();
+    assert.ok(sprintTel.pelvisY >= 0.81 && sprintTel.pelvisY <= 0.91, `Standing sprint must use taller athletic hip height (got ${sprintTel.pelvisY.toFixed(3)}m)`);
+    assert.ok(Number(sprintTel.leanDeg) >= 9.0 && Number(sprintTel.leanDeg) <= 16.0, `Standing sprint lean must stay ~12deg (got ${sprintTel.leanDeg}deg)`);
+
+    pCtrl.state.crouchEnabled = true;
+    for (let f = 0; f < 60; f++) pCtrl.stepFromInput(1 / 60, { fwdInput: 1, cameraYaw: 0, isRunning: true });
+    const crTel = pCtrl.getTelemetry();
+    assert.ok(crTel.pelvisY < 0.76, `Crouch-run must engage low-slung bounding drop (got ${crTel.pelvisY.toFixed(3)}m)`);
+
+    pCtrl.state.crouchEnabled = false;
+    pCtrl.setWeapon('sword_1h');
+    pCtrl.setWeaponStance('bankai');
+    for (let f = 0; f < 30; f++) pCtrl.stepFromInput(1 / 60, {});
+    const lHandWorld = pCtrl.rig.leftArm.hand.getWorldPosition(new THREE.Vector3());
+    const lHandLocal = pCtrl.rig.chest.worldToLocal(lHandWorld.clone());
+    assert.ok(lHandLocal.x > 0.18 && lHandWorld.y < 1.05, `1H hanging off-hand arm must relax cleanly beside left torso (got local x=${lHandLocal.x.toFixed(3)}, world y=${lHandWorld.y.toFixed(3)})`);
+
+    // Beta external walk -> sprint parity
+    const bCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), weaponType: 'sword_2h', weaponStanceEnabled: true });
+    bCtrl.setWeaponStance('shoulder');
+    for (let f = 1; f <= 35; f++) bCtrl.stepFromExternal(1 / 60, { x: 0, z: 0.038 * f, yaw: 0, isRunning: false });
+    const bWalk = bCtrl.getTelemetry();
+    assert.ok(bWalk.runBlend < 0.25 && bWalk.pelvisY >= 0.87, `Beta external walk must preserve upright walk posture (runBlend=${bWalk.runBlend.toFixed(2)}, pelvisY=${bWalk.pelvisY.toFixed(3)})`);
+}
+
 console.log('✅ All 30 Weapon Stances, 30 Stance Openers, SO(3) Spring & Weighted Swing checks passed!');

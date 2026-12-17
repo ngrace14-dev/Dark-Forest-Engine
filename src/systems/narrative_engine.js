@@ -18,8 +18,7 @@ import {
     NarrativeEventBuffer,
     collectValidSimAndOverlayIds,
     validateBeatDeterministic,
-    sliceContextForThread
-} from './narrative_validator.js';
+    sliceContextForThread, computeBeatSignature } from './narrative_validator.js';
 
 export {
     sanitizeStoryId,
@@ -187,6 +186,7 @@ export class NarrativeEngine {
                     }
                 },
                 pressure_cooldowns: {},
+                beat_signature_ledger: {},
                 tempo_state: { current: 'simmer', hold_steps: 0, last_heat: 0.55 },
                 last_band_snapshot: bandSnap,
                 recent_summaries: [],
@@ -592,6 +592,17 @@ export class NarrativeEngine {
             if (focalThr.focal_pressure_id) {
                 candidateState.pressure_cooldowns[focalThr.focal_pressure_id] = day;
             }
+        }
+        if (!candidateState.beat_signature_ledger || typeof candidateState.beat_signature_ledger !== 'object') {
+            candidateState.beat_signature_ledger = {};
+        }
+        const beatSig = computeBeatSignature(beat);
+        candidateState.beat_signature_ledger[beatSig] = day;
+        const sigEntries = Object.entries(candidateState.beat_signature_ledger);
+        if (sigEntries.length > 500) {
+            sigEntries.sort((a, b) => Number(a[1]) - Number(b[1]));
+            const toDrop = sigEntries.length - 500;
+            for (let i = 0; i < toDrop; i++) delete candidateState.beat_signature_ledger[sigEntries[i][0]];
         }
 
         const prunedThreadEvents = [];
