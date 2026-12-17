@@ -33,6 +33,7 @@ import {
     WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine,
     JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine,
     HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController,
+    COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, slerpDir3, blendBladeDirSafe, blendRecoverBladeDir,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
@@ -211,6 +212,17 @@ export {
     createLightningBoltFrames,
     buildHuntsmanSwarmRig,
     createHuntsmanSwarmController,
+    COMBAT_STYLE_DEFAULTS,
+    WEAPON_IDLE_STANCES,
+    COMBAT_SETS,
+    STANCE_OPENERS,
+    WeaponStancesEngine,
+    getWeaponCategoryForType,
+    getMoveDef,
+    makeDefaultPoseSnapshot,
+    slerpDir3,
+    blendBladeDirSafe,
+    blendRecoverBladeDir,
     createKinematicsController,
     KinematicsBridge,
     AssetRegistry,

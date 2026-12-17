@@ -23,6 +23,7 @@ const files = [
     'render_core/kinematics/wall_run.js',
     'render_core/kinematics/jump_physics.js',
     'render_core/kinematics/huntsman_swarm_rig.js',
+    'render_core/kinematics/weapon_stances.js',
     'systems/spline_pathing_engine.js',
     'systems/resource_gathering_and_hitbox.js',
     'systems/speed_sense.js',

@@ -154,10 +154,15 @@
         <div class="stat-card xs-hide"><div class="stat-lbl">Foot Contact</div><div id="hud-contact" style="font-weight:600;color:#c4b5fd;">L: Plant · R: Plant</div></div>
         <div class="stat-card xs-hide"><div class="stat-lbl">Slip (L / R)</div><div id="tel-slip" style="font-weight:600;color:#34d399;font-family:monospace;">0.0 / 0.0 mm</div></div>
         <div class="stat-card xs-hide"><div class="stat-lbl">Hip Gear φ · Neck</div><div id="tel-gear" style="font-weight:600;color:#c084fc;font-family:monospace;">0° · 0°/0°</div></div>
+        <div class="stat-card xs-hide"><div class="stat-lbl">Tip Speed · FOV</div><div id="tel-tip-fov" style="font-weight:600;color:#fbbf24;font-family:monospace;">0.0 m/s · STRAT</div></div>
+        <div class="stat-card xs-hide"><div class="stat-lbl">Weapon Stance</div><div id="tel-weapon-stance" style="font-weight:600;color:#67e8f9;font-family:monospace;">CHŪDAN</div></div>
       </div>
       <div class="xs-hide" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">
         <button id="btn-jump-feel" class="btn emerald">Jump (Space/V)</button>
         <button id="btn-combo" class="btn cyan" style="flex:1;min-width:110px;">Attack (J)</button>
+        <button id="btn-slam" class="btn rose">Slam (K)</button>
+        <button id="btn-stance-cycle" class="btn cyan">Stance ↻ (N)</button>
+        <button id="btn-guard-stance" class="btn">Guard (U)</button>
         <button id="btn-parry" class="btn cyan">Parry (P)</button>
         <button id="btn-crouch" class="btn">Crouch (C)</button>
         <button id="btn-run" class="btn">Run (Shift)</button>
@@ -275,6 +280,22 @@
       <button class="btn carry-btn" data-carry="ready">Tip-Down Guard</button>
       <button class="btn carry-btn" data-carry="stone_stance">Stone Stance</button>
       <button class="btn carry-btn" data-carry="back_stowed">Back Stowed</button>
+    </div>
+    <div id="weapon-stance-section" style="margin-top:8px;padding:8px;border:1px solid rgba(56,189,248,0.32);border-radius:10px;background:rgba(15,23,42,0.55);">
+      <div class="row" style="margin-bottom:5px;">
+        <span style="font-size:10px;font-weight:700;color:#67e8f9;">⚔ Weapon Posture &amp; Weight (30 Stances)</span>
+        <button id="btn-drawer-guard" class="btn" style="padding:2px 7px;font-size:9px;">Guard: OFF</button>
+      </div>
+      <div class="row" style="gap:5px;margin-bottom:6px;">
+        <select id="weapon-stance-select" style="flex:1;background:#0f172a;color:#67e8f9;border:1px solid #334155;border-radius:6px;padding:4px 6px;font-size:11px;font-weight:600;"></select>
+        <button id="btn-drawer-cycle-stance" class="btn cyan" style="padding:4px 8px;font-size:10px;">↻ Next</button>
+      </div>
+      <div style="font-size:10px;display:flex;flex-direction:column;gap:4px;">
+        <div><div class="row"><span>Style (Drag ↔ Inline)</span><span id="val-combat-style" style="color:#67e8f9;">0.35</span></div><input id="sl-combat-style" type="range" min="0" max="1" step="0.02" value="0.35" class="slider" /></div>
+        <div><div class="row"><span>Intent (Strat ↔ Emot)</span><span id="val-combat-intent" style="color:#fbbf24;">0.25</span></div><input id="sl-combat-intent" type="range" min="0" max="1" step="0.02" value="0.25" class="slider" /></div>
+        <div><div class="row"><span>Idle Experience / Fidget</span><span id="val-idle-exp" style="color:#6ee7b7;">0.30</span></div><input id="sl-idle-exp" type="range" min="0" max="1" step="0.02" value="0.30" class="slider" /></div>
+        <div><div class="row"><span>Combat Glide Stab</span><span id="val-glide-stab" style="color:#c4b5fd;">0.85</span></div><input id="sl-glide-stab" type="range" min="0" max="1" step="0.02" value="0.85" class="slider" /></div>
+      </div>
     </div>
     <div id="offhand-section">
       <span class="lbl">Off-Hand Equip (1H Weapons)</span>

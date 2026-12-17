@@ -1068,6 +1068,47 @@ const BetaUI = {
             });
         }
 
+        const pkRef = (typeof World3D !== 'undefined') ? World3D.playerKinematics : null;
+        if (pkRef) {
+            const stRow = document.createElement('div');
+            stRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:7px; font-size:11px; color:#cbd5e1; flex-wrap:wrap;';
+            stRow.innerHTML = `<span>Weapon &amp; Stance (30)</span><div style="display:flex;gap:4px;flex-wrap:wrap;"><select id="set-weapon-type" style="background:#0a0f18; color:#fde68a; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+                <option value="sword_2h">Greatsword (2H)</option><option value="sword_1h">Katana (1H)</option><option value="spear">Spear</option><option value="axe_2h">Greataxe</option><option value="unarmed">Unarmed</option>
+            </select><select id="set-weapon-stance" style="background:#0a0f18; color:#67e8f9; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;"></select></div>`;
+            fxCard.appendChild(stRow);
+            const wtSel = stRow.querySelector('#set-weapon-type');
+            const wsSel = stRow.querySelector('#set-weapon-stance');
+            const populateStances = () => {
+                if (!wsSel) return;
+                const list = pkRef.getWeaponStances?.() || [];
+                const activeSt = pkRef.getActiveWeaponStance?.();
+                wsSel.innerHTML = '';
+                wsSel.style.display = list.length ? 'inline-block' : 'none';
+                list.forEach((s, i) => {
+                    const o = document.createElement('option');
+                    o.value = s.id;
+                    o.textContent = `${i + 1}. ${s.label}`;
+                    wsSel.appendChild(o);
+                });
+                if (activeSt) wsSel.value = activeSt.id;
+            };
+            if (wtSel) {
+                wtSel.value = pkRef.state?.weaponType || 'sword_2h';
+                populateStances();
+                wtSel.addEventListener('change', (e) => {
+                    pkRef.setWeapon?.(e.target.value);
+                    populateStances();
+                    this.toast(`Weapon -> ${e.target.value}`);
+                });
+            }
+            if (wsSel) {
+                wsSel.addEventListener('change', (e) => {
+                    const res = pkRef.setWeaponStance?.(e.target.value);
+                    if (res) this.toast(`Stance -> ${res.label}`);
+                });
+            }
+        }
+
         const footRow = document.createElement('div');
         footRow.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;';
         const testBtn = document.createElement('button');

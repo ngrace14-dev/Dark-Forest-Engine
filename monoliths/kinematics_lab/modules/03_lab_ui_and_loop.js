@@ -48,6 +48,36 @@ const LabUI = {
         this.setActiveGroup('.carry-btn', 'data-carry', wCfg.isTwoHand ? st.twoHandCarryStyle : st.oneHandCarryStyle);
         const enc = LabRig.ctrl?.getEncumbrance?.();
         if (enc) this.hudCache?.setText('encumbrance-val', `Load: ${enc.totalKg.toFixed(1)} kg (${enc.speedPct}%)`);
+        this.syncWeaponStanceUI?.();
+    },
+
+    syncWeaponStanceUI() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl) return;
+        const stances = ctrl.getWeaponStances?.() || [];
+        const activeSt = ctrl.getActiveWeaponStance?.();
+        const sec = document.getElementById('weapon-stance-section');
+        if (sec) sec.classList.toggle('hidden', stances.length === 0);
+        const sel = document.getElementById('weapon-stance-select');
+        if (sel && stances.length > 0) {
+            const key = `${ctrl.state.weaponType}:${stances.length}`;
+            if (sel._stanceKey !== key) {
+                sel._stanceKey = key;
+                sel.innerHTML = '';
+                stances.forEach((s, i) => {
+                    const o = document.createElement('option');
+                    o.value = s.id;
+                    o.textContent = `${i + 1}. ${s.label}`;
+                    sel.appendChild?.(o);
+                });
+            }
+            if (activeSt) sel.value = activeSt.id;
+        }
+        const gOn = Boolean(ctrl.state.weaponPhysics?.guardActive);
+        const bg1 = document.getElementById('btn-guard-stance');
+        const bg2 = document.getElementById('btn-drawer-guard');
+        if (bg1) bg1.classList.toggle('active', gOn);
+        if (bg2) { bg2.classList.toggle('active', gOn); bg2.textContent = gOn ? 'Guard: ON' : 'Guard: OFF'; }
     },
 
     syncHud() {
@@ -61,6 +91,8 @@ const LabUI = {
         this.hudCache.setText('hud-contact', `L: ${tel.lFootLabel} · R: ${tel.rFootLabel}`);
         this.hudCache.setText('tel-slip', `${(tel.lSlipMm || 0).toFixed(1)} / ${(tel.rSlipMm || 0).toFixed(1)} mm`);
         this.hudCache.setText('tel-gear', `${Math.round((tel.gearAngle || 0) * (180 / Math.PI))}° · ${(tel.neckPitchDeg || 0).toFixed(0)}°/${(tel.neckRollDeg || 0).toFixed(0)}°`);
+        this.hudCache.setText('tel-tip-fov', `${(tel.tipSpeed || 0).toFixed(1)} m/s · ${tel.fovAlignLabel || 'STRAT'}`);
+        this.hudCache.setText('tel-weapon-stance', tel.weaponStanceLabel || '—');
     },
 
     syncCrouchRunButtons() {
@@ -117,6 +149,9 @@ const LabUI = {
         })
             .bindAction('Space', () => { LabRig.triggerMovementJump?.(true); })
             .bindAction('KeyJ', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); })
+            .bindAction('KeyK', () => { LabRig.trailHistory = []; ctrl?.triggerAction('diving_slam'); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); })
+            .bindAction('KeyN', () => { ctrl?.cycleWeaponStance?.(1); this.syncWeaponStanceUI?.(); })
+            .bindAction('KeyU', () => { ctrl?.setWeaponGuard?.(!ctrl.state.weaponPhysics?.guardActive); this.syncWeaponStanceUI?.(); })
             .bindAction('KeyE', () => { ctrl?.triggerDodge(-1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyQ', () => { ctrl?.triggerDodge(1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
@@ -169,6 +204,24 @@ const LabUI = {
         });
 
         document.getElementById('btn-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-slam')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction('diving_slam'); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-stance-cycle')?.addEventListener('click', () => { ctrl?.cycleWeaponStance?.(1); this.syncWeaponStanceUI?.(); });
+        document.getElementById('btn-drawer-cycle-stance')?.addEventListener('click', () => { ctrl?.cycleWeaponStance?.(1); this.syncWeaponStanceUI?.(); });
+        document.getElementById('weapon-stance-select')?.addEventListener('change', (e) => { ctrl?.setWeaponStance?.(e.target.value); this.syncWeaponStanceUI?.(); });
+        const toggleGuard = () => { if (ctrl) { ctrl.setWeaponGuard?.(!ctrl.state.weaponPhysics?.guardActive); this.syncWeaponStanceUI?.(); } };
+        document.getElementById('btn-guard-stance')?.addEventListener('click', toggleGuard);
+        document.getElementById('btn-drawer-guard')?.addEventListener('click', toggleGuard);
+        const bindCombatSl = (id, valId, key) => {
+            document.getElementById(id)?.addEventListener('input', (e) => {
+                const v = parseFloat(e.target.value);
+                ctrl?.setCombatStyleParams?.({ [key]: v });
+                this.hudCache?.setText(valId, v.toFixed(2));
+            });
+        };
+        bindCombatSl('sl-combat-style', 'val-combat-style', 'combatStyle');
+        bindCombatSl('sl-combat-intent', 'val-combat-intent', 'intent');
+        bindCombatSl('sl-idle-exp', 'val-idle-exp', 'idleExperience');
+        bindCombatSl('sl-glide-stab', 'val-glide-stab', 'combatGlideStab');
         document.getElementById('pad-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
         document.getElementById('btn-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });
         document.getElementById('pad-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });

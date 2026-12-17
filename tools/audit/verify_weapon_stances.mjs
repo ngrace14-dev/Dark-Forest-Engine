@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {
+    KinematicsBridge,
+    WEAPON_IDLE_STANCES,
+    STANCE_OPENERS,
+    COMBAT_SETS,
+    getWeaponCategoryForType,
+    getMoveDef,
+    slerpDir3,
+    blendBladeDirSafe,
+    blendRecoverBladeDir
+} from '../../src/render_core/index.js';
+
+console.log('='.repeat(80));
+console.log('VERIFYING WEAPON POSTURE, 30 STANCES & SO(3) WEIGHTED SWING MODULE');
+console.log('='.repeat(80));
+
+// 1. Validate 30 Stances + 30 Openers + Combo Chains
+assert.equal(WEAPON_IDLE_STANCES.katana.length, 15, 'Expected 15 Katana stances');
+assert.equal(WEAPON_IDLE_STANCES.greatsword.length, 15, 'Expected 15 Greatsword stances');
+assert.equal(getWeaponCategoryForType('sword_1h'), 'katana');
+assert.equal(getWeaponCategoryForType('sword_2h'), 'greatsword');
+assert.equal(getWeaponCategoryForType('unarmed'), null);
+
+for (const cat of ['katana', 'greatsword']) {
+    for (const st of WEAPON_IDLE_STANCES[cat]) {
+        const op = STANCE_OPENERS[cat][st.id];
+        assert.ok(op, `Missing STANCE_OPENERS.${cat}.${st.id}`);
+        assert.ok(op.duration >= 0.40, `${cat}.${st.id} opener duration too short`);
+        assert.ok(Array.isArray(op.chain) && op.chain.length >= 2, `${cat}.${st.id} missing combo chain`);
+        for (const nextKey of op.chain) {
+            const mv = getMoveDef(cat, nextKey);
+            assert.ok(mv && mv.hand && mv.blade && mv.edge, `Invalid chained move ${cat}.${nextKey}`);
+        }
+    }
+    for (const moveKey of ['slash1', 'slash2', 'slash3', 'diving_slam']) {
+        const mv = COMBAT_SETS[cat][moveKey];
+        assert.ok(mv && mv.duration > 0.4, `Missing COMBAT_SETS.${cat}.${moveKey}`);
+    }
+}
+
+// 2. Validate SO(3) Spherical Direction Helpers (arc-safe & NaN-free)
+const backL = new THREE.Vector3(0.4, 0.0, -0.9).normalize();
+const backR = new THREE.Vector3(-0.4, 0.0, -0.9).normalize();
+const safeMid = blendBladeDirSafe(THREE, backL, backR, 0.5, new THREE.Vector3());
+assert.ok(Math.abs(safeMid.length() - 1) < 1e-4 && safeMid.y > 0.3, 'blendBladeDirSafe should lift over crown when crossing behind torso');
+const recMid = blendRecoverBladeDir(THREE, new THREE.Vector3(0, -0.6, 0.8), new THREE.Vector3(0.3, 0.4, -0.8), 0.5, new THREE.Vector3());
+assert.ok(Math.abs(recMid.length() - 1) < 1e-4 && !Number.isNaN(recMid.y), 'blendRecoverBladeDir must return unit vector');
+const slMid = slerpDir3(THREE, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, 0), 0.5, new THREE.Vector3());
+assert.ok(Math.abs(slMid.length() - 1) < 1e-4, 'slerpDir3 antiparallel fallback must produce unit vector');
+
+// 3. Live Controller Simulation across Katana & Greatsword Stances + Weighted Combos + Sprint
+const ctrl = KinematicsBridge.createController(THREE, {
+    scene: new THREE.Scene(),
+    weaponType: 'sword_2h',
+    weaponStanceEnabled: true,
+    sampleHeight: () => 0
+});
+assert.equal(ctrl.getWeaponStances().length, 15);
+assert.equal(ctrl.getActiveWeaponStance().id, 'shoulder');
+
+// Switch across several Greatsword & Katana stances and verify zero-NaN & tip ground clamp
+for (const sid of ['planted', 'low_drag', 'maliketh', 'vom_tag', 'blaidd']) {
+    const res = ctrl.setWeaponStance(sid);
+    assert.equal(res.id, sid);
+    for (let i = 0; i < 20; i++) {
+        const tel = ctrl.stepFromInput(1 / 60, { fwdInput: 0, rightInput: 0 });
+        assert.ok(Number.isFinite(tel.pelvisY) && Number.isFinite(tel.tipSpeed));
+    }
+    const tipY = ctrl.state.weaponPhysics.tipWorld.y;
+    assert.ok(tipY >= 0.02, `Greatsword stance ${sid} tipWorld.y (${tipY.toFixed(3)}) dipped under floor!`);
+}
+
+// Launch stance opener -> buffer follow-up -> step through full swing & verify tipSpeed + hitStop
+ctrl.setWeaponStance('vom_tag');
+const kind = ctrl.triggerAction();
+assert.equal(kind, 'weighted_greatsword');
+assert.ok(ctrl.state.combo.duration >= 0.55, 'Greatsword weighted combo duration >= 0.55s');
+
+let maxTipSpeed = 0;
+let sawHitStop = false;
+let sawTrail = false;
+let queuedOk = false;
+for (let i = 0; i < 80; i++) {
+    const tel = ctrl.stepFromInput(1 / 60, { fwdInput: 0, rightInput: 0 });
+    maxTipSpeed = Math.max(maxTipSpeed, tel.tipSpeed || 0);
+    if (tel.hitStopDurPending > 0) sawHitStop = true;
+    if (ctrl.state.combo.trailActive) sawTrail = true;
+    if (!queuedOk && ctrl.state.weaponPhysics.uCur > 0.30) {
+        const q = ctrl.triggerAction();
+        if (q) queuedOk = true;
+    }
+}
+assert.ok(maxTipSpeed > 4.0, `Expected weighted swing tipSpeed > 4.0 m/s, got ${maxTipSpeed.toFixed(2)}`);
+assert.ok(sawHitStop, 'Expected Greatsword weighted swing to emit hitStopDurPending');
+assert.ok(sawTrail, 'Expected Greatsword weighted swing to activate ribbon trail');
+assert.ok(queuedOk, 'Expected mid-swing combo buffer to queue follow-up strike');
+
+// Test Katana 1H + Diving Slam + Guard + Style Params
+ctrl.setWeapon('sword_1h');
+assert.equal(ctrl.getWeaponStances().length, 15);
+ctrl.setWeaponStance('iaijutsu');
+ctrl.setCombatStyleParams({ combatStyle: 0.75, intent: 0.65, idleExperience: 0.50 });
+ctrl.setWeaponGuard(true);
+ctrl.stepFromInput(1 / 60, {});
+assert.equal(ctrl.state.weaponPhysics.guardActive, true);
+ctrl.triggerAction('diving_slam');
+for (let i = 0; i < 55; i++) {
+    ctrl.stepFromInput(1 / 60, {});
+    assert.ok(ctrl.state.weaponPhysics.tipWorld.y >= 0.02, 'Diving slam tip clamped cleanly above floor');
+}
+
+// 4. Regression check: Full Sprint locomotion remains clean & untouched
+ctrl.setWeaponStance('chudan');
+for (let i = 0; i < 60; i++) {
+    const tel = ctrl.stepFromInput(1 / 60, { fwdInput: 1, rightInput: 0, cameraYaw: 0, isRunning: true });
+    assert.ok(Number.isFinite(tel.speed) && Number.isFinite(tel.pelvisY));
+}
+assert.ok(ctrl.state.vel.length() > 4.5, 'Sprint velocity preserved with weapon stance module active');
+
+console.log('✅ All 30 Weapon Stances, 30 Stance Openers, SO(3) Spring & Weighted Swing checks passed!');

@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 1d80e71610c34aaf
+STATE_SIGNATURE: 361cb856f8d104fc
 MODULES:
-  - 00_three_offline_bundle.js   | L0728..L81437 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81439..L94115 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L94117..L97524 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L97526..L98147 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L98149..L99699 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L99701..L101122 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0749..L81458 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81460..L95713 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L95715..L99122 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L99124..L99745 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L99747..L101309 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L101311..L102785 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -170,10 +170,15 @@ MODULES:
         <div class="stat-card xs-hide"><div class="stat-lbl">Foot Contact</div><div id="hud-contact" style="font-weight:600;color:#c4b5fd;">L: Plant · R: Plant</div></div>
         <div class="stat-card xs-hide"><div class="stat-lbl">Slip (L / R)</div><div id="tel-slip" style="font-weight:600;color:#34d399;font-family:monospace;">0.0 / 0.0 mm</div></div>
         <div class="stat-card xs-hide"><div class="stat-lbl">Hip Gear φ · Neck</div><div id="tel-gear" style="font-weight:600;color:#c084fc;font-family:monospace;">0° · 0°/0°</div></div>
+        <div class="stat-card xs-hide"><div class="stat-lbl">Tip Speed · FOV</div><div id="tel-tip-fov" style="font-weight:600;color:#fbbf24;font-family:monospace;">0.0 m/s · STRAT</div></div>
+        <div class="stat-card xs-hide"><div class="stat-lbl">Weapon Stance</div><div id="tel-weapon-stance" style="font-weight:600;color:#67e8f9;font-family:monospace;">CHŪDAN</div></div>
       </div>
       <div class="xs-hide" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">
         <button id="btn-jump-feel" class="btn emerald">Jump (Space/V)</button>
         <button id="btn-combo" class="btn cyan" style="flex:1;min-width:110px;">Attack (J)</button>
+        <button id="btn-slam" class="btn rose">Slam (K)</button>
+        <button id="btn-stance-cycle" class="btn cyan">Stance ↻ (N)</button>
+        <button id="btn-guard-stance" class="btn">Guard (U)</button>
         <button id="btn-parry" class="btn cyan">Parry (P)</button>
         <button id="btn-crouch" class="btn">Crouch (C)</button>
         <button id="btn-run" class="btn">Run (Shift)</button>
@@ -291,6 +296,22 @@ MODULES:
       <button class="btn carry-btn" data-carry="ready">Tip-Down Guard</button>
       <button class="btn carry-btn" data-carry="stone_stance">Stone Stance</button>
       <button class="btn carry-btn" data-carry="back_stowed">Back Stowed</button>
+    </div>
+    <div id="weapon-stance-section" style="margin-top:8px;padding:8px;border:1px solid rgba(56,189,248,0.32);border-radius:10px;background:rgba(15,23,42,0.55);">
+      <div class="row" style="margin-bottom:5px;">
+        <span style="font-size:10px;font-weight:700;color:#67e8f9;">⚔ Weapon Posture &amp; Weight (30 Stances)</span>
+        <button id="btn-drawer-guard" class="btn" style="padding:2px 7px;font-size:9px;">Guard: OFF</button>
+      </div>
+      <div class="row" style="gap:5px;margin-bottom:6px;">
+        <select id="weapon-stance-select" style="flex:1;background:#0f172a;color:#67e8f9;border:1px solid #334155;border-radius:6px;padding:4px 6px;font-size:11px;font-weight:600;"></select>
+        <button id="btn-drawer-cycle-stance" class="btn cyan" style="padding:4px 8px;font-size:10px;">↻ Next</button>
+      </div>
+      <div style="font-size:10px;display:flex;flex-direction:column;gap:4px;">
+        <div><div class="row"><span>Style (Drag ↔ Inline)</span><span id="val-combat-style" style="color:#67e8f9;">0.35</span></div><input id="sl-combat-style" type="range" min="0" max="1" step="0.02" value="0.35" class="slider" /></div>
+        <div><div class="row"><span>Intent (Strat ↔ Emot)</span><span id="val-combat-intent" style="color:#fbbf24;">0.25</span></div><input id="sl-combat-intent" type="range" min="0" max="1" step="0.02" value="0.25" class="slider" /></div>
+        <div><div class="row"><span>Idle Experience / Fidget</span><span id="val-idle-exp" style="color:#6ee7b7;">0.30</span></div><input id="sl-idle-exp" type="range" min="0" max="1" step="0.02" value="0.30" class="slider" /></div>
+        <div><div class="row"><span>Combat Glide Stab</span><span id="val-glide-stab" style="color:#c4b5fd;">0.85</span></div><input id="sl-glide-stab" type="range" min="0" max="1" step="0.02" value="0.85" class="slider" /></div>
+      </div>
     </div>
     <div id="offhand-section">
       <span class="lbl">Off-Hand Equip (1H Weapons)</span>
@@ -88917,13 +88938,13 @@ const STANCE_CONFIGS = Object.freeze({
 
 const WEAPON_CONFIGS = Object.freeze({
     unarmed:      { isTwoHand: false, isUnarmed: true, leanBias: 0.02, bladeLen: 0 },
-    sword_2h:     { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, 0.01],     lGrip: [0, 0, -0.17],    bladeLen: 0.98 },
+    sword_2h:     { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, 0.01],     lGrip: [0, 0, -0.17],    bladeLen: 1.24 },
     axe_2h:       { isTwoHand: true,  leanBias: 0.06, rGrip: [0, 0, 0.28],     lGrip: [0, 0, -0.18],    bladeLen: 0.82 },
     warhammer_2h: { isTwoHand: true,  leanBias: 0.07, rGrip: [0, 0, 0.26],     lGrip: [0, 0, -0.16],    bladeLen: 0.92 },
     crossbow:     { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.02, -0.05], lGrip: [0, -0.01, 0.28], bladeLen: 0.55 },
     spear:        { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, -0.18],    lGrip: [0, 0, 0.34],     bladeLen: 1.25 },
     rifle:        { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.03, 0.04], lGrip: [0, -0.01, 0.34], bladeLen: 0.72 },
-    sword_1h:     { isTwoHand: false, leanBias: 0.03, bladeLen: 0.76 },
+    sword_1h:     { isTwoHand: false, leanBias: 0.03, bladeLen: 0.98 },
     dagger_1h:    { isTwoHand: false, leanBias: 0.03, bladeLen: 0.38 },
     axe_1h:       { isTwoHand: false, leanBias: 0.05, bladeLen: 0.52 },
     mace_1h:      { isTwoHand: false, leanBias: 0.04, bladeLen: 0.56 }
@@ -89473,15 +89494,33 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     parent.add(rig.twoHandWeaponRoot, rig.oneHandWeaponRoot, rig.offHandRoot);
 
     const sword2h = new THREE.Group();
-    const s2Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.30, 8), mats.wood);
-    s2Hilt.rotation.x = Math.PI / 2; s2Hilt.position.z = -0.10;
-    const s2Guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.03), mats.gold);
-    s2Guard.position.z = 0.05;
-    const s2Blade = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.012, 0.96), mats.steel);
-    s2Blade.position.z = 0.54;
-    sword2h.add(s2Hilt, s2Guard, s2Blade);
+    const s2Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.020, 0.34, 8), mats.wood);
+    s2Hilt.rotation.x = Math.PI / 2; s2Hilt.position.z = -0.09;
+    const s2Pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.032), mats.gold);
+    s2Pommel.position.z = -0.26;
+    const s2Guard = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.25, 0.032), mats.trim);
+    s2Guard.position.z = 0.08;
+    const s2Blade = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.112, 1.06), mats.steel);
+    s2Blade.position.z = 0.62;
+    const s2Fuller = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.030, 0.84), mats.boot);
+    s2Fuller.position.z = 0.54;
+    const s2Edge = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.022, 1.08), mats.hamon || mats.gold);
+    s2Edge.position.set(0, -0.056, 0.63);
+    const s2Tip = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.13, 4), mats.steel);
+    s2Tip.rotation.x = Math.PI / 2; s2Tip.scale.set(0.26, 1.0, 1.0); s2Tip.position.z = 1.21;
+    sword2h.add(s2Hilt, s2Pommel, s2Guard, s2Blade, s2Fuller, s2Edge, s2Tip);
     rig.twoHandWeaponRoot.add(sword2h);
     rig.twoHandMeshes.sword_2h = sword2h;
+
+    const pommelGrip2H = new THREE.Object3D();
+    pommelGrip2H.position.set(0, 0, -0.175);
+    rig.twoHandWeaponRoot.add(pommelGrip2H);
+    rig.pommelGrip2H = pommelGrip2H;
+
+    const pommelGrip1H = new THREE.Object3D();
+    pommelGrip1H.position.set(0, 0, -0.140);
+    rig.oneHandWeaponRoot.add(pommelGrip1H);
+    rig.pommelGrip1H = pommelGrip1H;
 
     const axe2h = new THREE.Group();
     const a2Haft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 1.15, 8), mats.wood);
@@ -91882,11 +91921,888 @@ function createHuntsmanSwarmController(THREE, opts = {}) {
         update
     };
 }
+// -- kinematics/weapon_stances.js --
+// ============================================================================
+// Dark Forest Engine - Weapon Posture, Weight, Positioning & Weighted Combos
+// File: src/render_core/kinematics/weapon_stances.js
+// 30 Bespoke Idle Stances (15 Katana + 15 Greatsword), 30 Stance Openers,
+// Grounded Weighted Combo Sets & SO(3) Spherical Blade Interpolation Helpers.
+// ============================================================================
+
+const COMBAT_STYLE_DEFAULTS = Object.freeze({
+    combatStyle: 0.35,      // 0 = Heavy Drag / Offensive, 1 = Inline / Shock Absorbing
+    intent: 0.25,           // 0 = Strategic FOV lock, 1 = Emotional wide windup
+    idleExperience: 0.30,   // 0 = Calm veteran, 1 = Restless eager fidget
+    combatGlideStab: 0.85   // 0..1 upper-body/pelvis bob stabilization during combat glide
+});
+
+function getWeaponCategoryForType(weaponType) {
+    if (weaponType === 'sword_1h' || weaponType === 'dagger_1h' || weaponType === 'mace_1h' || weaponType === 'axe_1h') {
+        return 'katana';
+    }
+    if (weaponType === 'sword_2h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h') {
+        return 'greatsword';
+    }
+    return null;
+}
+
+function makeDefaultPoseSnapshot() {
+    return {
+        handR: 0.05, handU: -0.13, handF: 0.34,
+        bladeR: -0.04, bladeU: 0.34, bladeF: 0.94,
+        edgeR: 0.0, edgeU: -0.92, edgeF: 0.36,
+        freeLR: -0.28, freeLU: -0.34, freeLF: 0.10,
+        elPoleLR: -0.64, elPoleLU: -0.35, elPoleLF: -0.45,
+        twoHandW: 1.0, elLift: 0.0, elOutR: 0.0,
+        pelvisDrop: 0.042, shiftR: 0.014, backZ: 0.0,
+        pelvisObliq: -0.015, pelvisTwist: -0.14,
+        torsoPitch: 0.10, spineTwist: 0.06, spineRoll: 0.0,
+        headPitch: 0.0, headRoll: 0.0,
+        footPitchL: 0.0, footPitchR: 0.0,
+        clampTip: 0.0
+    };
+}
+
+function clamp01(x) {
+    return x < 0 ? 0 : (x > 1 ? 1 : x);
+}
+
+function smoothstep01(x) {
+    const t = clamp01(x);
+    return t * t * (3 - 2 * t);
+}
+
+function slerpDir3(THREE, a, b, t, out) {
+    const target = out || new THREE.Vector3();
+    const aN = new THREE.Vector3().copy(a);
+    if (aN.lengthSq() < 1e-8) aN.set(0, 0, 1); else aN.normalize();
+    const bN = new THREE.Vector3().copy(b);
+    if (bN.lengthSq() < 1e-8) bN.set(0, 0, 1); else bN.normalize();
+    const dot = THREE.MathUtils.clamp(aN.dot(bN), -1, 1);
+    if (dot > 0.9995) {
+        return target.copy(aN).lerp(bN, t).normalize();
+    }
+    if (dot < -0.9995) {
+        const ortho = new THREE.Vector3(Math.abs(aN.y) < 0.85 ? 0 : 1, Math.abs(aN.y) < 0.85 ? 1 : 0, 0);
+        ortho.cross(aN).normalize();
+        const theta = Math.PI * t;
+        return target.copy(aN).multiplyScalar(Math.cos(theta)).addScaledVector(ortho, Math.sin(theta)).normalize();
+    }
+    const theta = Math.acos(dot);
+    const sinTheta = Math.sin(theta);
+    const wA = Math.sin((1 - t) * theta) / sinTheta;
+    const wB = Math.sin(t * theta) / sinTheta;
+    return target.copy(aN).multiplyScalar(wA).addScaledVector(bN, wB).normalize();
+}
+
+// Arc-safe blade blend from idle stance to swing windup: lifts cleanly over head when crossing behind torso
+function blendBladeDirSafe(THREE, a, b, t, out) {
+    const crossesBack = a.z < -0.10 && b.z < -0.10 && a.x * b.x < -0.04;
+    const res = slerpDir3(THREE, a, b, t, out);
+    if (crossesBack) {
+        res.y += Math.sin(t * Math.PI) * 0.85;
+        res.normalize();
+    }
+    return res;
+}
+
+// Arc-safe blade blend when returning from low ground follow-through back up to a rear-slung stance
+function blendRecoverBladeDir(THREE, a, b, t, out) {
+    const liftArc = a.y < -0.20 && b.z < -0.20 && b.y > 0.10;
+    const res = slerpDir3(THREE, a, b, t, out);
+    if (liftArc) {
+        res.y += Math.sin(t * Math.PI) * 0.45;
+        res.normalize();
+    }
+    return res;
+}
+
+function sampleVecTrack(THREE, keys, u, out) {
+    const n = keys.length;
+    if (u <= keys[0][0]) return out.set(keys[0][1], keys[0][2], keys[0][3]);
+    if (u >= keys[n - 1][0]) return out.set(keys[n - 1][1], keys[n - 1][2], keys[n - 1][3]);
+    let i = 0;
+    while (i < n - 2 && u > keys[i + 1][0]) i++;
+    const u0 = keys[i][0], u1 = keys[i + 1][0];
+    const t = smoothstep01((u - u0) / Math.max(1e-5, u1 - u0));
+    return out.set(
+        THREE.MathUtils.lerp(keys[i][1], keys[i + 1][1], t),
+        THREE.MathUtils.lerp(keys[i][2], keys[i + 1][2], t),
+        THREE.MathUtils.lerp(keys[i][3], keys[i + 1][3], t)
+    );
+}
+
+function sampleDirTrack(THREE, keys, u, out) {
+    const target = out || new THREE.Vector3();
+    const n = keys.length;
+    if (u <= keys[0][0]) return target.set(keys[0][1], keys[0][2], keys[0][3]).normalize();
+    if (u >= keys[n - 1][0]) return target.set(keys[n - 1][1], keys[n - 1][2], keys[n - 1][3]).normalize();
+    let i = 0;
+    while (i < n - 2 && u > keys[i + 1][0]) i++;
+    const u0 = keys[i][0], u1 = keys[i + 1][0];
+    const t = smoothstep01((u - u0) / Math.max(1e-5, u1 - u0));
+    const a = new THREE.Vector3(keys[i][1], keys[i][2], keys[i][3]);
+    const b = new THREE.Vector3(keys[i + 1][1], keys[i + 1][2], keys[i + 1][3]);
+    return slerpDir3(THREE, a, b, t, target);
+}
+
+// Grounded 3-Hit + Diving Slam Weighted Combat Sets (NO air spin)
+// Consecutive blade vectors kept <78 deg apart with explicit crown (+Y) & forward (+Z)
+// waypoints on overhead cleaves so swings never invert down and backward behind the spine.
+const COMBAT_SETS = Object.freeze({
+    katana: {
+        slash1: {
+            label: 'SLASH 1', duration: 0.48, cancelAt: 0.56, windupU: 0.26, recoverStartU: 0.84, trailRange: [0.20, 0.80],
+            stepFoot: 'L', stepDist: 0.36, hitStopAt: -1, hitStopDur: 0.0, damage: 34,
+            hand:  [[0.00, 0.24, 0.24, 0.18], [0.26, 0.34, 0.34, 0.12], [0.46, 0.06, 0.04, 0.44], [0.64, -0.24, -0.22, 0.18], [0.84, -0.32, -0.24, -0.06], [1.00, 0.05, -0.13, 0.34]],
+            blade: [[0.00, 0.16, 0.82, -0.55],[0.26, 0.52, 0.78, -0.35],[0.46, -0.28, 0.22, 0.93], [0.64, -0.84, -0.36, -0.34],[0.84, -0.78, -0.38, -0.42],[1.00, -0.04, 0.34, 0.94]],
+            edge:  [[0.00, -0.5, 0.4, 0.7],   [0.26, -0.7, 0.3, 0.6],   [0.46, -0.80, -0.55, 0.15],[0.64, -0.38, -0.52, 0.76], [0.84, -0.32, -0.55, 0.76], [1.00, 0.0, -0.92, 0.36]],
+            twist: [[0.00, -0.16], [0.26, -0.52], [0.46, 0.18], [0.64, 0.44], [0.84, 0.38], [1.00, -0.10]],
+            pitch: [[0.00, 0.08],  [0.26, 0.02],  [0.46, 0.22], [0.64, 0.28], [0.84, 0.20], [1.00, 0.10]],
+            elLift:[[0.00, 0.25],  [0.26, 0.52],  [0.46, 0.16], [0.64, -0.10],[1.00, 0.0]],
+            twoHand: 1.0, drop: 0.10
+        },
+        slash2: {
+            label: 'SLASH 2', duration: 0.49, cancelAt: 0.56, windupU: 0.24, recoverStartU: 0.84, trailRange: [0.18, 0.80],
+            stepFoot: 'R', stepDist: 0.40, hitStopAt: -1, hitStopDur: 0.0, damage: 38,
+            hand:  [[0.00, -0.26, -0.22, 0.16], [0.24, -0.36, -0.26, 0.14], [0.45, 0.04, 0.04, 0.46], [0.64, 0.36, 0.28, 0.16], [0.84, 0.40, 0.26, -0.10], [1.00, 0.05, -0.13, 0.34]],
+            blade: [[0.00, -0.82, -0.36, -0.30],[0.24, -0.86, -0.42, -0.28],[0.45, 0.34, 0.28, 0.89], [0.64, 0.84, 0.44, -0.34],[0.84, 0.78, 0.42, -0.40], [1.00, -0.04, 0.34, 0.94]],
+            edge:  [[0.00, -0.3, 0.6, 0.7],     [0.24, -0.2, 0.65, 0.72],   [0.45, 0.78, 0.52, -0.32],[0.64, 0.38, 0.42, 0.82], [0.84, 0.35, 0.40, 0.84],  [1.00, 0.0, -0.92, 0.36]],
+            twist: [[0.00, 0.36], [0.24, 0.54], [0.45, -0.16], [0.64, -0.48], [0.84, -0.40], [1.00, -0.10]],
+            pitch: [[0.00, 0.18], [0.24, 0.22], [0.45, 0.14],  [0.64, 0.06],  [0.84, 0.08],  [1.00, 0.10]],
+            elLift:[[0.00, -0.10],[0.24, -0.12],[0.45, 0.14],  [0.64, 0.44],  [1.00, 0.0]],
+            twoHand: 1.0, drop: 0.11
+        },
+        slash3: {
+            label: 'SLASH 3', duration: 0.56, cancelAt: 0.66, windupU: 0.26, recoverStartU: 0.86, trailRange: [0.22, 0.84],
+            stepFoot: 'L', stepDist: 0.44, hitStopAt: 0.48, hitStopDur: 0.032, damage: 48,
+            hand:  [[0.00, 0.34, 0.16, 0.12],  [0.26, 0.42, 0.10, -0.02], [0.48, 0.02, 0.02, 0.48], [0.68, -0.34, -0.02, 0.14], [0.86, -0.38, -0.04, -0.12], [1.00, 0.05, -0.13, 0.34]],
+            blade: [[0.00, 0.80, 0.18, -0.56], [0.26, 0.84, 0.06, -0.54], [0.48, -0.18, 0.04, 0.98],[0.68, -0.88, -0.06, -0.46],[0.86, -0.84, -0.08, -0.48],[1.00, -0.04, 0.34, 0.94]],
+            edge:  [[0.00, -0.56, 0.0, -0.82], [0.26, -0.54, 0.0, -0.84], [0.48, -0.98, 0.0, -0.18],[0.68, -0.46, 0.0, 0.88],  [0.86, -0.48, 0.0, 0.84],  [1.00, 0.0, -0.92, 0.36]],
+            twist: [[0.00, -0.40],[0.26, -0.68],[0.48, 0.24], [0.68, 0.58], [0.86, 0.48], [1.00, -0.10]],
+            pitch: [[0.00, 0.12], [0.26, 0.18], [0.48, 0.28], [0.68, 0.24], [0.86, 0.16], [1.00, 0.10]],
+            elLift:[[0.00, 0.22], [0.26, 0.20], [0.48, 0.12], [0.68, 0.16], [1.00, 0.0]],
+            twoHand: 1.0, drop: 0.15
+        },
+        diving_slam: {
+            label: 'SLAM', duration: 0.92, cancelAt: 0.88, windupU: 0.24, recoverStartU: 0.80, trailRange: [0.18, 0.56],
+            stepFoot: 'L', stepDist: 0.40, hitStopAt: 0.48, hitStopDur: 0.055, damage: 64,
+            hand:  [[0.00, 0.12, 0.38, 0.18], [0.24, 0.14, 0.46, 0.08], [0.32, 0.10, 0.42, 0.24], [0.39, 0.08, 0.10, 0.44], [0.46, 0.06, -0.18, 0.48], [0.76, 0.06, -0.18, 0.48], [1.00, 0.05, -0.13, 0.34]],
+            blade: [[0.00, 0.04, 0.92, -0.38],[0.24, 0.02, 0.76, -0.65],[0.32, 0.02, 0.98, 0.18], [0.39, 0.02, 0.24, 0.97], [0.46, 0.02, -0.68, 0.73], [0.76, 0.02, -0.66, 0.75], [1.00, -0.04, 0.34, 0.94]],
+            edge:  [[0.00, 0.0, 0.38, 0.92],  [0.24, 0.0, 0.65, 0.76],  [0.32, 0.0, -0.18, 0.98], [0.39, 0.0, -0.97, 0.24], [0.46, 0.0, -0.73, -0.68], [0.76, 0.0, -0.75, -0.66], [1.00, 0.0, -0.92, 0.36]],
+            twist: [[0.00, -0.14],[0.24, -0.22],[0.32, -0.08],[0.39, 0.04],[0.46, 0.14], [0.76, 0.14], [1.00, -0.10]],
+            pitch: [[0.00, -0.10],[0.24, -0.18],[0.32, -0.04],[0.39, 0.28],[0.46, 0.62], [0.76, 0.56], [1.00, 0.10]],
+            elLift:[[0.00, 0.42], [0.24, 0.64], [0.32, 0.54], [0.39, 0.18],[0.46, -0.12],[1.00, 0.0]],
+            twoHand: 0.0, drop: 0.38, isSlam: true
+        }
+    },
+    greatsword: {
+        slash1: {
+            label: 'HEAVY 1', duration: 0.70, cancelAt: 0.64, windupU: 0.30, recoverStartU: 0.84, trailRange: [0.28, 0.80],
+            stepFoot: 'L', stepDist: 0.38, hitStopAt: 0.54, hitStopDur: 0.045, damage: 46,
+            hand:  [[0.00, 0.32, 0.08, 0.14], [0.30, 0.44, 0.06, -0.14], [0.54, 0.06, 0.00, 0.54], [0.76, -0.36, -0.06, 0.10], [0.90, -0.34, -0.08, -0.08], [1.00, 0.24, 0.06, 0.22]],
+            blade: [[0.00, 0.64, 0.24, -0.72],[0.30, 0.86, 0.14, -0.49], [0.54, -0.14, 0.02, 0.99],[0.76, -0.88, -0.10, -0.46],[0.90, -0.84, -0.12, -0.52],[1.00, 0.20, 0.44, -0.88]],
+            edge:  [[0.00, -0.72, 0.0, -0.64],[0.30, -0.49, 0.0, -0.86], [0.54, -0.99, 0.0, -0.14],[0.76, -0.46, 0.0, 0.88],  [0.90, -0.52, 0.0, 0.84],  [1.00, 0.97, -0.05, 0.22]],
+            twist: [[0.00, -0.26],[0.30, -0.72],[0.54, 0.26], [0.76, 0.62], [0.90, 0.48], [1.00, -0.22]],
+            pitch: [[0.00, 0.08], [0.30, 0.16], [0.54, 0.28], [0.76, 0.24], [0.90, 0.16], [1.00, 0.04]],
+            elLift:[[0.00, 0.14], [0.30, 0.22], [0.54, 0.08], [0.76, 0.06], [1.00, 0.16]],
+            twoHand: 1.0, drop: 0.14
+        },
+        slash2: {
+            label: 'HEAVY 2', duration: 0.72, cancelAt: 0.64, windupU: 0.28, recoverStartU: 0.84, trailRange: [0.28, 0.80],
+            stepFoot: 'R', stepDist: 0.40, hitStopAt: 0.56, hitStopDur: 0.045, damage: 52,
+            hand:  [[0.00, -0.34, -0.18, 0.10], [0.28, -0.42, -0.26, -0.02], [0.55, 0.06, 0.10, 0.52], [0.78, 0.42, 0.34, 0.10], [0.92, 0.38, 0.28, -0.08], [1.00, 0.24, 0.06, 0.22]],
+            blade: [[0.00, -0.84, -0.36, -0.38],[0.28, -0.82, -0.48, -0.32],[0.55, 0.30, 0.32, 0.90],[0.78, 0.78, 0.58, -0.22],[0.92, 0.74, 0.54, -0.36],[1.00, 0.20, 0.44, -0.88]],
+            edge:  [[0.00, -0.3, 0.65, 0.68],   [0.28, -0.2, 0.56, 0.80],   [0.55, 0.72, 0.60, -0.34],[0.78, 0.32, 0.32, 0.89],[0.92, 0.30, 0.32, 0.90], [1.00, 0.97, -0.05, 0.22]],
+            twist: [[0.00, 0.42], [0.28, 0.66], [0.55, -0.24],[0.78, -0.58],[0.92, -0.44],[1.00, -0.22]],
+            pitch: [[0.00, 0.24], [0.28, 0.28], [0.55, 0.10], [0.78, -0.06],[0.92, 0.0],  [1.00, 0.04]],
+            elLift:[[0.00, -0.10],[0.28, -0.16],[0.55, 0.22], [0.78, 0.48], [1.00, 0.16]],
+            twoHand: 1.0, drop: 0.15
+        },
+        slash3: {
+            label: 'CLEAVE 3', duration: 0.84, cancelAt: 0.74, windupU: 0.28, recoverStartU: 0.82, trailRange: [0.28, 0.70],
+            stepFoot: 'L', stepDist: 0.44, hitStopAt: 0.58, hitStopDur: 0.062, damage: 68,
+            hand:  [[0.00, 0.14, 0.36, 0.12], [0.28, 0.06, 0.44, 0.04], [0.39, 0.05, 0.38, 0.22], [0.48, 0.04, 0.08, 0.46], [0.58, 0.04, -0.22, 0.48], [0.78, 0.04, -0.20, 0.44], [1.00, 0.24, 0.06, 0.22]],
+            blade: [[0.00, 0.08, 0.92, -0.38],[0.28, 0.04, 0.72, -0.69],[0.39, 0.03, 0.99, 0.14], [0.48, 0.02, 0.28, 0.96], [0.58, 0.02, -0.66, 0.75], [0.78, 0.02, -0.64, 0.77], [1.00, 0.20, 0.44, -0.88]],
+            edge:  [[0.00, 0.0, 0.38, 0.92],  [0.28, 0.0, 0.69, 0.72],  [0.39, 0.0, -0.14, 0.99], [0.48, 0.0, -0.96, 0.28], [0.58, 0.0, -0.75, -0.66], [0.78, 0.0, -0.77, -0.64], [1.00, 0.97, -0.05, 0.22]],
+            twist: [[0.00, -0.18],[0.28, -0.12],[0.39, -0.04],[0.48, 0.04],[0.58, 0.10], [0.78, 0.08], [1.00, -0.22]],
+            pitch: [[0.00, -0.12],[0.28, -0.22],[0.39, -0.02],[0.48, 0.26],[0.58, 0.44], [0.78, 0.36], [1.00, 0.04]],
+            elLift:[[0.00, 0.48], [0.28, 0.66], [0.39, 0.52], [0.48, 0.18],[0.58, -0.14],[1.00, 0.16]],
+            twoHand: 1.0, drop: 0.20, clampTip: true
+        },
+        diving_slam: {
+            label: 'SLAM', duration: 1.06, cancelAt: 0.90, windupU: 0.26, recoverStartU: 0.80, trailRange: [0.22, 0.60],
+            stepFoot: 'L', stepDist: 0.42, hitStopAt: 0.52, hitStopDur: 0.072, damage: 85,
+            hand:  [[0.00, 0.16, 0.42, 0.14], [0.26, 0.14, 0.48, 0.04], [0.34, 0.10, 0.42, 0.24], [0.42, 0.08, 0.10, 0.46], [0.50, 0.06, -0.20, 0.48], [0.78, 0.06, -0.20, 0.48], [1.00, 0.24, 0.06, 0.22]],
+            blade: [[0.00, 0.06, 0.90, -0.44],[0.26, 0.02, 0.74, -0.67],[0.34, 0.02, 0.98, 0.18], [0.42, 0.02, 0.26, 0.96], [0.50, 0.02, -0.66, 0.75], [0.78, 0.02, -0.64, 0.77], [1.00, 0.20, 0.44, -0.88]],
+            edge:  [[0.00, 0.0, 0.44, 0.90],  [0.26, 0.0, 0.67, 0.74],  [0.34, 0.0, -0.18, 0.98], [0.42, 0.0, -0.96, 0.26], [0.50, 0.0, -0.75, -0.66], [0.78, 0.0, -0.77, -0.64], [1.00, 0.97, -0.05, 0.22]],
+            twist: [[0.00, -0.22],[0.26, -0.18],[0.34, -0.06],[0.42, 0.06],[0.50, 0.16], [0.78, 0.16], [1.00, -0.22]],
+            pitch: [[0.00, -0.16],[0.26, -0.24],[0.34, -0.04],[0.42, 0.30],[0.50, 0.64], [0.78, 0.56], [1.00, 0.04]],
+            elLift:[[0.00, 0.48], [0.26, 0.68], [0.34, 0.56], [0.42, 0.20],[0.50, -0.16],[1.00, 0.16]],
+            twoHand: 0.0, drop: 0.40, isSlam: true
+        }
+    }
+});
+
+// 30 Bespoke Stance-Specific Starting Attacks (15 Katana + 15 Greatsword)
+const STANCE_OPENERS = Object.freeze({
+    katana: {
+        chudan: {
+            label: 'TSUKI', duration: 0.44, cancelAt: 0.54, windupU: 0.24, recoverStartU: 0.82, trailRange: [0.22, 0.72],
+            stepFoot: 'L', stepDist: 0.46, hitStopAt: 0.46, hitStopDur: 0.028, damage: 34,
+            hand:  [[0.00, 0.05, -0.13, 0.34], [0.24, 0.12, -0.16, 0.06], [0.46, 0.02, -0.02, 0.56], [0.68, -0.12, -0.10, 0.36], [0.88, -0.22, -0.16, 0.18], [1.00, 0.05, -0.13, 0.34]],
+            blade: [[0.00, -0.04, 0.34, 0.94], [0.24, 0.00, 0.04, 1.00],  [0.46, 0.00, 0.02, 1.00],  [0.68, -0.36, -0.10, 0.93], [0.88, -0.78, -0.26, 0.56], [1.00, -0.04, 0.34, 0.94]],
+            edge:  [[0.00, 0.00, -0.92, 0.36], [0.24, 0.00, -1.00, 0.04], [0.46, 0.00, -1.00, 0.02], [0.68, -0.52, -0.84, -0.12],[0.88, -0.38, -0.74, 0.55], [1.00, 0.00, -0.92, 0.36]],
+            twist: [[0.00, -0.14], [0.24, -0.32], [0.46, 0.24], [0.68, 0.36], [0.88, 0.32], [1.00, -0.14]],
+            pitch: [[0.00, 0.10],  [0.24, 0.08],  [0.46, 0.32], [0.68, 0.24], [0.88, 0.16], [1.00, 0.10]],
+            elLift:[[0.00, 0.00],  [0.24, -0.08], [0.46, 0.08], [0.68, -0.08],[1.00, 0.00]],
+            twoHand: 1.0, drop: 0.14, chain: ['slash2', 'slash3', 'diving_slam']
+        },
+        jodan: {
+            label: 'KAZE SPLIT', duration: 0.50, cancelAt: 0.58, windupU: 0.22, recoverStartU: 0.84, trailRange: [0.22, 0.72],
+            stepFoot: 'L', stepDist: 0.42, hitStopAt: 0.52, hitStopDur: 0.036, damage: 44, clampTip: true, clampStart: 0.50, clampEnd: 0.86,
+            hand:  [[0.00, 0.05, 0.38, 0.19], [0.22, 0.06, 0.44, 0.08], [0.34, 0.04, 0.40, 0.24], [0.43, 0.02, 0.08, 0.46], [0.58, -0.14, -0.22, 0.42], [0.84, -0.28, -0.24, 0.16], [1.00, 0.05, 0.38, 0.19]],
+            blade: [[0.00, -0.16, 0.58, -0.80],[0.22, -0.08, 0.78, -0.62],[0.34, -0.04, 0.98, 0.18], [0.43, -0.04, 0.24, 0.97], [0.58, -0.34, -0.62, 0.71], [0.84, -0.74, -0.44, 0.51], [1.00, -0.16, 0.58, -0.80]],
+            edge:  [[0.00, 0.00, 0.80, 0.58], [0.22, 0.00, 0.62, 0.78], [0.34, 0.00, -0.18, 0.98],[0.43, 0.00, -0.97, 0.24],[0.58, -0.20, -0.71, -0.67],[0.84, -0.34, -0.44, -0.83],[1.00, 0.00, 0.80, 0.58]],
+            twist: [[0.00, -0.22], [0.22, -0.28], [0.34, -0.10], [0.43, 0.08], [0.58, 0.32], [0.84, 0.36], [1.00, -0.22]],
+            pitch: [[0.00, -0.05], [0.22, -0.14], [0.34, 0.02],  [0.43, 0.28], [0.58, 0.42], [0.84, 0.24], [1.00, -0.05]],
+            elLift:[[0.00, 0.50],  [0.22, 0.64],  [0.34, 0.52],  [0.43, 0.20], [0.58, -0.12],[1.00, 0.50]],
+            twoHand: 1.0, drop: 0.16, chain: ['slash2', 'slash3']
+        },
+        hasso: {
+            label: 'HASSŌ CUT', duration: 0.46, cancelAt: 0.56, windupU: 0.22, recoverStartU: 0.84, trailRange: [0.20, 0.78],
+            stepFoot: 'L', stepDist: 0.40, hitStopAt: -1, hitStopDur: 0.0, damage: 36,
+            hand:  [[0.00, 0.22, 0.16, 0.22], [0.22, 0.34, 0.26, 0.12], [0.36, 0.22, 0.16, 0.36], [0.48, 0.08, 0.02, 0.48], [0.64, -0.18, -0.16, 0.32], [0.84, -0.28, -0.24, 0.14], [1.00, 0.22, 0.16, 0.22]],
+            blade: [[0.00, 0.10, 0.94, -0.32],[0.22, 0.46, 0.84, -0.28],[0.36, 0.24, 0.54, 0.81], [0.48, -0.26, 0.18, 0.95], [0.64, -0.68, -0.24, 0.40], [0.84, -0.82, -0.38, -0.28], [1.00, 0.10, 0.94, -0.32]],
+            edge:  [[0.00, 0.00, 0.32, 0.94], [0.22, -0.42, 0.40, 0.81],[0.36, -0.48, -0.58, 0.66],[0.48, -0.78, -0.56, -0.26],[0.64, -0.42, -0.62, 0.66], [0.84, -0.30, -0.60, 0.74], [1.00, 0.00, 0.32, 0.94]],
+            twist: [[0.00, -0.44], [0.22, -0.56], [0.36, -0.22], [0.48, 0.18], [0.64, 0.38], [0.84, 0.42], [1.00, -0.44]],
+            pitch: [[0.00, 0.04],  [0.22, 0.02],  [0.36, 0.14],  [0.48, 0.24], [0.64, 0.26], [0.84, 0.18], [1.00, 0.04]],
+            elLift:[[0.00, 0.36],  [0.22, 0.50],  [0.36, 0.30],  [0.48, 0.14], [0.64, -0.08],[1.00, 0.36]],
+            twoHand: 1.0, drop: 0.12, chain: ['slash2', 'slash3', 'diving_slam']
+        },
+        gedan: {
+            label: 'RISING FANG', duration: 0.45, cancelAt: 0.56, windupU: 0.24, recoverStartU: 0.84, trailRange: [0.20, 0.78],
+            stepFoot: 'R', stepDist: 0.38, hitStopAt: -1, hitStopDur: 0.0, damage: 35,
+            hand:  [[0.00, 0.06, -0.26, 0.34], [0.24, -0.18, -0.30, 0.22], [0.46, 0.06, 0.08, 0.48], [0.68, 0.28, 0.30, 0.18], [0.84, 0.30, 0.28, 0.08], [1.00, 0.06, -0.26, 0.34]],
+            blade: [[0.00, -0.04, -0.46, 0.89],[0.24, -0.42, -0.58, 0.70],[0.46, 0.16, 0.32, 0.93], [0.68, 0.36, 0.86, 0.36], [0.84, 0.32, 0.84, -0.44],[1.00, -0.04, -0.46, 0.89]],
+            edge:  [[0.00, 0.00, -0.89, -0.46],[0.24, 0.36, 0.62, 0.70],  [0.46, 0.42, 0.82, -0.38],[0.68, 0.28, 0.24, 0.93], [0.84, 0.22, 0.38, 0.90], [1.00, 0.00, -0.89, -0.46]],
+            twist: [[0.00, -0.12], [0.24, 0.38], [0.46, -0.14], [0.68, -0.46], [0.84, -0.44], [1.00, -0.12]],
+            pitch: [[0.00, 0.15],  [0.24, 0.24], [0.46, 0.12],  [0.68, 0.02],  [0.84, 0.04],  [1.00, 0.15]],
+            elLift:[[0.00, -0.10], [0.24, -0.16],[0.46, 0.18],  [0.68, 0.44],  [1.00, -0.10]],
+            twoHand: 1.0, drop: 0.13, chain: ['slash1', 'slash2', 'slash3']
+        },
+        waki: {
+            label: 'HIDE SNAP', duration: 0.48, cancelAt: 0.56, windupU: 0.26, recoverStartU: 0.84, trailRange: [0.22, 0.80],
+            stepFoot: 'L', stepDist: 0.42, hitStopAt: -1, hitStopDur: 0.0, damage: 38,
+            freeLeft: [-0.28, -0.16, 0.28],
+            hand:  [[0.00, 0.26, -0.34, -0.04],[0.26, 0.42, -0.18, 0.06], [0.46, 0.24, -0.02, 0.44], [0.60, -0.10, -0.04, 0.42], [0.82, -0.32, -0.20, 0.12], [1.00, 0.26, -0.34, -0.04]],
+            blade: [[0.00, 0.46, -0.28, -0.84],[0.26, 0.96, -0.12, -0.25],[0.46, 0.64, 0.04, 0.77],  [0.60, -0.42, -0.10, 0.90], [0.82, -0.88, -0.30, 0.36], [1.00, 0.46, -0.28, -0.84]],
+            edge:  [[0.00, -0.42, -0.86, 0.18],[0.26, -0.26, -0.04, 0.97],[0.46, -0.77, 0.04, 0.64], [0.60, -0.90, 0.08, -0.42], [0.82, -0.36, -0.14, 0.92], [1.00, -0.42, -0.86, 0.18]],
+            twist: [[0.00, -0.58], [0.26, -0.68], [0.46, -0.18], [0.60, 0.28], [0.82, 0.44], [1.00, -0.58]],
+            pitch: [[0.00, 0.08],  [0.26, 0.12],  [0.46, 0.22],  [0.60, 0.24], [0.82, 0.16], [1.00, 0.08]],
+            elLift:[[0.00, -0.12], [0.26, -0.02], [0.46, 0.10],  [0.60, 0.04], [1.00, -0.12]],
+            twoHand: 0.0, drop: 0.12, chain: ['slash2', 'slash3', 'diving_slam']
+        },
+        iaijutsu: {
+            label: 'BATTŌ DRAW', duration: 0.42, cancelAt: 0.58, windupU: 0.28, recoverStartU: 0.86, trailRange: [0.30, 0.82],
+            stepFoot: 'L', stepDist: 0.52, hitStopAt: 0.46, hitStopDur: 0.044, damage: 46,
+            freeLeft: [-0.30, -0.24, -0.36],
+            hand:  [[0.00, -0.18, -0.26, 0.22], [0.28, -0.22, -0.26, 0.18], [0.34, -0.14, -0.18, 0.28], [0.38, -0.10, -0.10, 0.42], [0.41, 0.02, -0.02, 0.48], [0.46, 0.18, 0.02, 0.46], [0.58, 0.42, 0.10, 0.16], [0.84, 0.38, 0.12, 0.02], [1.00, -0.18, -0.26, 0.22]],
+            blade: [[0.00, -0.32, -0.14, -0.94],[0.28, -0.62, -0.12, -0.77],[0.34, -0.96, -0.04, -0.27],[0.38, -0.84, 0.02, 0.54],  [0.41, -0.28, 0.04, 0.96], [0.46, 0.36, 0.04, 0.93],  [0.58, 0.96, 0.10, 0.26], [0.84, 0.84, 0.14, -0.52],[1.00, -0.32, -0.14, -0.94]],
+            edge:  [[0.00, 0.04, 0.99, -0.16],  [0.28, 0.77, 0.00, -0.62],  [0.34, 0.27, 0.02, -0.96],  [0.38, 0.54, 0.02, 0.84],   [0.41, 0.96, 0.02, 0.28],  [0.46, 0.93, 0.02, -0.36], [0.58, 0.26, 0.00, -0.96],[0.84, -0.52, 0.00, -0.84],[1.00, 0.04, 0.99, -0.16]],
+            twist: [[0.00, -0.68], [0.28, -0.74], [0.34, -0.44], [0.38, -0.16], [0.41, 0.08], [0.46, 0.28], [0.58, 0.56], [0.84, 0.44], [1.00, -0.68]],
+            pitch: [[0.00, 0.25],  [0.28, 0.30],  [0.34, 0.26],  [0.38, 0.24],  [0.41, 0.22], [0.46, 0.22], [0.58, 0.16], [0.84, 0.12], [1.00, 0.25]],
+            elLift:[[0.00, -0.18], [0.28, -0.22], [0.38, -0.06], [0.46, 0.12],  [0.58, 0.20], [1.00, -0.18]],
+            twoHand: 0.0, drop: 0.22, chain: ['slash3', 'slash2', 'diving_slam']
+        },
+        rev_grip: {
+            label: 'BACKHAND', duration: 0.44, cancelAt: 0.54, windupU: 0.24, recoverStartU: 0.82, trailRange: [0.18, 0.78],
+            stepFoot: 'R', stepDist: 0.38, hitStopAt: -1, hitStopDur: 0.0, damage: 34,
+            freeLeft: [-0.32, -0.08, 0.36],
+            hand:  [[0.00, 0.30, -0.18, 0.18], [0.16, 0.40, -0.14, 0.06], [0.32, 0.36, -0.06, 0.32], [0.48, 0.24, 0.06, 0.46], [0.74, 0.42, 0.26, 0.14], [1.00, 0.30, -0.18, 0.18]],
+            blade: [[0.00, 0.22, 0.10, -0.97], [0.16, 0.78, -0.04, -0.62],[0.32, 0.94, 0.04, 0.34],  [0.48, 0.46, 0.24, 0.85], [0.74, 0.82, 0.50, -0.28],[1.00, 0.22, 0.10, -0.97]],
+            edge:  [[0.00, 0.96, -0.14, 0.20], [0.16, 0.62, 0.02, 0.78],  [0.32, -0.34, 0.02, 0.94], [0.48, -0.82, 0.36, 0.44],[0.74, -0.26, 0.72, 0.64],[1.00, 0.96, -0.14, 0.20]],
+            twist: [[0.00, -0.44], [0.16, -0.58], [0.32, -0.28], [0.48, 0.18], [0.74, -0.46], [1.00, -0.44]],
+            pitch: [[0.00, 0.24],  [0.16, 0.22],  [0.32, 0.18],  [0.48, 0.14], [0.74, 0.08],  [1.00, 0.24]],
+            elLift:[[0.00, 0.14],  [0.32, 0.06],  [0.48, 0.22],  [0.74, 0.46], [1.00, 0.14]],
+            twoHand: 0.0, drop: 0.12, chain: ['slash1', 'slash2', 'slash3']
+        },
+        bankai: {
+            label: 'GETSUGA', duration: 0.52, cancelAt: 0.58, windupU: 0.26, recoverStartU: 0.84, trailRange: [0.22, 0.82],
+            stepFoot: 'L', stepDist: 0.46, hitStopAt: 0.48, hitStopDur: 0.036, damage: 45,
+            freeLeft: [-0.36, -0.20, -0.30],
+            hand:  [[0.00, 0.44, -0.26, 0.20], [0.26, 0.48, 0.08, 0.08], [0.38, 0.28, 0.06, 0.42], [0.48, 0.06, 0.02, 0.52], [0.64, -0.28, -0.16, 0.24], [0.84, -0.36, -0.22, -0.02],[1.00, 0.44, -0.26, 0.20]],
+            blade: [[0.00, 0.68, 0.44, -0.59], [0.26, 0.86, 0.48, -0.16],[0.38, 0.56, 0.24, 0.79], [0.48, -0.14, 0.16, 0.98], [0.64, -0.82, -0.20, 0.54], [0.84, -0.88, -0.26, -0.39],[1.00, 0.68, 0.44, -0.59]],
+            edge:  [[0.00, -0.48, 0.86, 0.16], [0.26, -0.22, 0.12, 0.97],[0.38, -0.78, -0.22, 0.58],[0.48, -0.96, -0.24, -0.10],[0.64, -0.54, -0.18, 0.82], [0.84, -0.39, -0.14, 0.91], [1.00, -0.48, 0.86, 0.16]],
+            twist: [[0.00, -0.52], [0.26, -0.72], [0.38, -0.28], [0.48, 0.20], [0.64, 0.52], [0.84, 0.48], [1.00, -0.52]],
+            pitch: [[0.00, 0.02],  [0.26, 0.06],  [0.38, 0.18],  [0.48, 0.28], [0.64, 0.24], [0.84, 0.14], [1.00, 0.02]],
+            elLift:[[0.00, -0.04], [0.26, 0.26],  [0.38, 0.18],  [0.48, 0.12], [0.64, -0.06],[1.00, -0.04]],
+            twoHand: 0.0, drop: 0.14, chain: ['slash2', 'slash3', 'diving_slam']
+        },
+        cross_fang: {
+            label: 'TWIN FANG', duration: 0.44, cancelAt: 0.56, windupU: 0.22, recoverStartU: 0.84, trailRange: [0.20, 0.78],
+            stepFoot: 'L', stepDist: 0.40, hitStopAt: -1, hitStopDur: 0.0, damage: 35,
+            hand:  [[0.00, -0.04, 0.20, 0.30], [0.22, 0.16, 0.32, 0.22], [0.33, 0.12, 0.20, 0.42], [0.44, 0.04, 0.04, 0.48], [0.66, -0.28, -0.26, 0.18], [1.00, -0.04, 0.20, 0.30]],
+            blade: [[0.00, 0.72, 0.56, 0.41],  [0.22, 0.66, 0.72, 0.20], [0.33, 0.28, 0.48, 0.83], [0.44, -0.24, 0.12, 0.96], [0.66, -0.84, -0.42, 0.34], [1.00, 0.72, 0.56, 0.41]],
+            edge:  [[0.00, 0.34, -0.78, 0.52], [0.22, -0.48, -0.60, 0.64],[0.33, -0.68, -0.54, 0.49],[0.44, -0.76, -0.62, -0.14],[0.66, -0.40, -0.46, 0.79], [1.00, 0.34, -0.78, 0.52]],
+            twist: [[0.00, -0.36], [0.22, -0.46], [0.33, -0.18], [0.44, 0.18], [0.66, 0.44], [1.00, -0.36]],
+            pitch: [[0.00, 0.16],  [0.22, 0.08],  [0.33, 0.16],  [0.44, 0.24], [0.66, 0.26], [1.00, 0.16]],
+            elLift:[[0.00, 0.36],  [0.22, 0.52],  [0.33, 0.34],  [0.44, 0.14], [0.66, -0.10],[1.00, 0.36]],
+            twoHand: 1.0, drop: 0.13, chain: ['slash2', 'slash3']
+        },
+        shinobi: {
+            label: 'SHADOW CUT', duration: 0.43, cancelAt: 0.54, windupU: 0.24, recoverStartU: 0.84, trailRange: [0.20, 0.78],
+            stepFoot: 'R', stepDist: 0.48, hitStopAt: -1, hitStopDur: 0.0, damage: 34,
+            freeLeft: [-0.14, 0.08, 0.44],
+            hand:  [[0.00, 0.36, -0.28, -0.14],[0.24, 0.44, -0.16, 0.14], [0.36, 0.32, -0.04, 0.40], [0.46, 0.14, 0.06, 0.48], [0.58, 0.24, 0.22, 0.36], [0.74, 0.34, 0.30, 0.16], [1.00, 0.36, -0.28, -0.14]],
+            blade: [[0.00, 0.38, -0.12, -0.92],[0.24, 0.92, -0.06, -0.38],[0.36, 0.76, 0.08, 0.64],  [0.46, 0.46, 0.26, 0.85], [0.58, 0.52, 0.60, 0.61], [0.74, 0.58, 0.76, -0.28],[1.00, 0.38, -0.12, -0.92]],
+            edge:  [[0.00, 0.04, -0.99, 0.12], [0.24, -0.38, 0.12, 0.92], [0.36, -0.64, 0.20, 0.74], [0.46, -0.80, 0.44, 0.41],[0.58, -0.44, 0.70, -0.56],[0.74, 0.30, 0.22, 0.93], [1.00, 0.04, -0.99, 0.12]],
+            twist: [[0.00, -0.40], [0.24, -0.54], [0.36, -0.18], [0.46, 0.16], [0.58, -0.20], [0.74, -0.42], [1.00, -0.40]],
+            pitch: [[0.00, 0.36],  [0.24, 0.34],  [0.36, 0.28],  [0.46, 0.24], [0.58, 0.14],  [0.74, 0.10],  [1.00, 0.36]],
+            elLift:[[0.00, -0.18], [0.24, -0.08], [0.46, 0.14],  [0.74, 0.44], [1.00, -0.18]],
+            twoHand: 0.0, drop: 0.20, chain: ['slash1', 'slash2', 'slash3', 'diving_slam']
+        },
+        malenia: {
+            label: 'SCARLET', duration: 0.54, cancelAt: 0.60, windupU: 0.24, recoverStartU: 0.84, trailRange: [0.26, 0.76],
+            stepFoot: 'L', stepDist: 0.52, hitStopAt: 0.50, hitStopDur: 0.040, damage: 46,
+            freeLeft: [-0.42, -0.18, -0.26],
+            hand:  [[0.00, 0.42, -0.38, 0.08], [0.22, 0.40, -0.08, 0.02], [0.34, 0.34, 0.04, 0.24], [0.48, 0.14, 0.08, 0.58], [0.74, 0.22, 0.24, 0.26], [1.00, 0.42, -0.38, 0.08]],
+            blade: [[0.00, 0.30, -0.68, -0.67],[0.22, 0.84, 0.04, -0.54], [0.34, 0.82, 0.06, 0.57], [0.48, 0.06, 0.04, 1.00], [0.74, 0.22, 0.68, 0.70], [1.00, 0.30, -0.68, -0.67]],
+            edge:  [[0.00, -0.10, -0.76, 0.64],[0.22, 0.00, -1.00, -0.04],[0.34, -0.57, 0.04, 0.82],[0.48, 0.00, -1.00, 0.04], [0.74, -0.24, 0.74, -0.63],[1.00, -0.10, -0.76, 0.64]],
+            twist: [[0.00, -0.44], [0.22, -0.58], [0.34, -0.22], [0.48, 0.24], [0.74, -0.22], [1.00, -0.44]],
+            pitch: [[0.00, 0.01],  [0.22, 0.06],  [0.34, 0.14],  [0.48, 0.30], [0.74, 0.08],  [1.00, 0.01]],
+            elLift:[[0.00, -0.20], [0.22, 0.06],  [0.34, 0.16],  [0.48, 0.18], [0.74, 0.38],  [1.00, -0.20]],
+            twoHand: 0.0, drop: 0.15, chain: ['slash1', 'slash3', 'diving_slam']
+        },
+        waterfowl: {
+            label: 'FLURRY ARC', duration: 0.49, cancelAt: 0.56, windupU: 0.22, recoverStartU: 0.84, trailRange: [0.20, 0.80],
+            stepFoot: 'L', stepDist: 0.46, hitStopAt: 0.48, hitStopDur: 0.030, damage: 42,
+            freeLeft: [-0.46, -0.08, -0.28],
+            hand:  [[0.00, 0.38, 0.36, -0.06], [0.22, 0.26, 0.42, 0.14], [0.42, 0.04, 0.08, 0.50], [0.62, -0.28, -0.20, 0.26], [0.82, -0.34, -0.22, -0.02],[1.00, 0.38, 0.36, -0.06]],
+            blade: [[0.00, -0.64, 0.56, -0.52],[0.22, -0.22, 0.94, 0.26],[0.42, -0.28, 0.24, 0.93],[0.62, -0.82, -0.34, 0.46], [0.82, -0.86, -0.38, -0.34],[1.00, -0.64, 0.56, -0.52]],
+            edge:  [[0.00, 0.20, 0.72, 0.66],  [0.22, 0.08, -0.26, 0.96],[0.42, -0.68, -0.68, -0.28],[0.62, -0.44, -0.56, 0.70],[0.82, -0.34, -0.54, 0.77], [1.00, 0.20, 0.72, 0.66]],
+            twist: [[0.00, -0.58], [0.22, -0.42], [0.42, 0.16], [0.62, 0.52], [0.82, 0.48], [1.00, -0.58]],
+            pitch: [[0.00, 0.22],  [0.22, 0.10],  [0.42, 0.26], [0.62, 0.28], [0.82, 0.18], [1.00, 0.22]],
+            elLift:[[0.00, 0.58],  [0.22, 0.62],  [0.42, 0.22], [0.62, -0.10],[1.00, 0.58]],
+            twoHand: 0.0, drop: 0.17, chain: ['slash2', 'slash3', 'slash1', 'diving_slam']
+        },
+        morgott: {
+            label: 'OMEN CLEAVE', duration: 0.50, cancelAt: 0.56, windupU: 0.24, recoverStartU: 0.84, trailRange: [0.22, 0.78],
+            stepFoot: 'L', stepDist: 0.44, hitStopAt: 0.48, hitStopDur: 0.036, damage: 44, clampTip: true, clampStart: 0.00, clampEnd: 0.34,
+            freeLeft: [-0.26, -0.12, 0.38],
+            hand:  [[0.00, 0.40, -0.20, 0.04], [0.24, 0.38, -0.18, 0.16], [0.46, 0.04, -0.04, 0.50], [0.68, -0.30, -0.22, 0.18], [1.00, 0.40, -0.20, 0.04]],
+            blade: [[0.00, -0.12, -0.44, 0.89],[0.24, 0.58, -0.26, 0.77], [0.46, -0.22, 0.06, 0.97], [0.68, -0.86, -0.26, 0.44], [1.00, -0.12, -0.44, 0.89]],
+            edge:  [[0.00, 0.06, -0.90, -0.43],[0.24, -0.76, -0.20, 0.62],[0.46, -0.96, -0.14, -0.24],[0.68, -0.44, -0.18, 0.88], [1.00, 0.06, -0.90, -0.43]],
+            twist: [[0.00, -0.48], [0.24, -0.62], [0.46, 0.24], [0.68, 0.52], [1.00, -0.48]],
+            pitch: [[0.00, 0.34],  [0.24, 0.38],  [0.46, 0.36], [0.68, 0.28], [1.00, 0.34]],
+            elLift:[[0.00, -0.12], [0.24, -0.06], [0.46, 0.08], [0.68, -0.08],[1.00, -0.12]],
+            twoHand: 0.0, drop: 0.19, chain: ['slash2', 'slash3']
+        },
+        rellana: {
+            label: 'MOON FENCE', duration: 0.44, cancelAt: 0.54, windupU: 0.22, recoverStartU: 0.84, trailRange: [0.20, 0.76],
+            stepFoot: 'R', stepDist: 0.44, hitStopAt: 0.44, hitStopDur: 0.024, damage: 35,
+            freeLeft: [-0.44, 0.02, 0.08],
+            hand:  [[0.00, 0.16, 0.02, 0.42], [0.22, 0.20, 0.02, 0.16], [0.42, 0.12, 0.06, 0.58], [0.68, 0.36, 0.14, 0.26], [1.00, 0.16, 0.02, 0.42]],
+            blade: [[0.00, -0.18, 0.26, 0.95],[0.22, -0.04, 0.10, 0.99],[0.42, 0.04, 0.04, 1.00], [0.68, 0.78, 0.18, 0.60], [1.00, -0.18, 0.26, 0.95]],
+            edge:  [[0.00, -0.22, 0.94, -0.26],[0.22, 0.00, 0.99, -0.10],[0.42, 0.00, 1.00, -0.04],[0.68, -0.60, 0.14, 0.78],[1.00, -0.22, 0.94, -0.26]],
+            twist: [[0.00, 0.26], [0.22, -0.24], [0.42, 0.28], [0.68, -0.36], [1.00, 0.26]],
+            pitch: [[0.00, 0.05], [0.22, 0.04],  [0.42, 0.22], [0.68, 0.08],  [1.00, 0.05]],
+            elLift:[[0.00, 0.08], [0.22, 0.02],  [0.42, 0.10], [0.68, 0.22],  [1.00, 0.08]],
+            twoHand: 0.0, drop: 0.11, chain: ['slash3', 'slash2', 'slash1']
+        },
+        onze: {
+            label: 'BLINK DRAW', duration: 0.44, cancelAt: 0.56, windupU: 0.22, recoverStartU: 0.84, trailRange: [0.22, 0.80],
+            stepFoot: 'L', stepDist: 0.52, hitStopAt: 0.46, hitStopDur: 0.042, damage: 45,
+            hand:  [[0.00, 0.10, -0.26, 0.26], [0.22, 0.34, -0.18, 0.08], [0.38, 0.22, -0.04, 0.46], [0.48, -0.08, 0.00, 0.50], [0.72, -0.36, -0.18, 0.14], [1.00, 0.10, -0.26, 0.26]],
+            blade: [[0.00, 0.86, -0.06, -0.51],[0.22, 0.96, -0.04, -0.28],[0.38, 0.58, 0.04, 0.81],  [0.48, -0.34, 0.06, 0.94], [0.72, -0.90, -0.22, 0.38], [1.00, 0.86, -0.06, -0.51]],
+            edge:  [[0.00, -0.04, -0.99, 0.10],[0.22, -0.28, 0.02, -0.96],[0.38, -0.81, 0.04, 0.58], [0.48, -0.94, 0.04, -0.34],[0.72, -0.38, -0.14, 0.91], [1.00, -0.04, -0.99, 0.10]],
+            twist: [[0.00, -0.54], [0.22, -0.72], [0.38, -0.16], [0.48, 0.34], [0.72, 0.56], [1.00, -0.54]],
+            pitch: [[0.00, 0.40],  [0.22, 0.42],  [0.38, 0.34],  [0.48, 0.30], [0.72, 0.24], [1.00, 0.40]],
+            elLift:[[0.00, -0.18], [0.22, -0.12], [0.38, 0.08],  [0.48, 0.10], [0.72, -0.08],[1.00, -0.18]],
+            twoHand: 1.0, drop: 0.24, chain: ['slash2', 'slash3', 'diving_slam']
+        }
+    },
+    greatsword: {
+        shoulder: {
+            label: 'HEFT SWEEP', duration: 0.68, cancelAt: 0.62, windupU: 0.26, recoverStartU: 0.84, trailRange: [0.26, 0.78],
+            stepFoot: 'L', stepDist: 0.40, hitStopAt: 0.50, hitStopDur: 0.046, damage: 48,
+            hand:  [[0.00, 0.26, 0.06, 0.24], [0.26, 0.36, 0.24, 0.12], [0.38, 0.28, 0.14, 0.38], [0.48, 0.12, 0.04, 0.52], [0.70, -0.34, -0.14, 0.18], [1.00, 0.26, 0.06, 0.24]],
+            blade: [[0.00, 0.20, 0.44, -0.88],[0.26, 0.68, 0.64, -0.36],[0.38, 0.76, 0.28, 0.59], [0.48, 0.06, 0.10, 0.99], [0.70, -0.84, -0.24, 0.48], [1.00, 0.20, 0.44, -0.88]],
+            edge:  [[0.00, 0.97, -0.05, 0.22],[0.26, -0.36, 0.24, 0.90],[0.38, -0.58, -0.26, 0.77],[0.48, -0.96, -0.24, 0.08],[0.70, -0.48, -0.18, 0.86], [1.00, 0.97, -0.05, 0.22]],
+            twist: [[0.00, -0.32], [0.26, -0.66], [0.38, -0.32], [0.48, 0.20], [0.70, 0.58], [1.00, -0.32]],
+            pitch: [[0.00, 0.02],  [0.26, 0.10],  [0.38, 0.20],  [0.48, 0.28], [0.70, 0.24], [1.00, 0.02]],
+            elLift:[[0.00, 0.22],  [0.26, 0.36],  [0.38, 0.20],  [0.48, 0.10], [0.70, 0.02], [1.00, 0.22]],
+            twoHand: 1.0, drop: 0.14, chain: ['slash2', 'slash3', 'diving_slam']
+        },
+        vom_tag: {
+            label: 'ZORNHAU', duration: 0.72, cancelAt: 0.64, windupU: 0.24, recoverStartU: 0.82, trailRange: [0.24, 0.74],
+            stepFoot: 'L', stepDist: 0.42, hitStopAt: 0.52, hitStopDur: 0.052, damage: 58, clampTip: true, clampStart: 0.52, clampEnd: 0.84,
+            hand:  [[0.00, 0.18, 0.18, 0.22], [0.30, 0.14, 0.40, 0.20], [0.42, 0.06, 0.10, 0.48], [0.58, -0.22, -0.22, 0.40], [0.80, -0.34, -0.22, 0.14], [1.00, 0.18, 0.18, 0.22]],
+            blade: [[0.00, 0.22, 0.82, -0.52],[0.30, 0.10, 0.98, 0.18], [0.42, -0.14, 0.24, 0.96], [0.58, -0.52, -0.56, 0.65], [0.80, -0.82, -0.40, 0.41], [1.00, 0.22, 0.82, -0.52]],
+            edge:  [[0.00, 0.00, 0.52, 0.85], [0.30, 0.00, -0.18, 0.98],[0.42, -0.36, -0.90, 0.22],[0.58, -0.44, -0.60, -0.66],[0.80, -0.36, -0.44, 0.82], [1.00, 0.00, 0.52, 0.85]],
+            twist: [[0.00, -0.48], [0.30, -0.36], [0.42, 0.12], [0.58, 0.38], [0.80, 0.44], [1.00, -0.48]],
+            pitch: [[0.00, 0.10],  [0.30, 0.00],  [0.42, 0.28], [0.58, 0.44], [0.80, 0.26], [1.00, 0.10]],
+            elLift:[[0.00, 0.40],  [0.30, 0.58],  [0.42, 0.22], [0.58, -0.14],[1.00, 0.40]],
+            twoHand: 1.0, drop: 0.19, chain: ['slash2', 'slash3']
+        },
+        ox_guard: {
+            label: 'OX THRUST', duration: 0.66, cancelAt: 0.60, windupU: 0.26, recoverStartU: 0.82, trailRange: [0.24, 0.72],
+            stepFoot: 'R', stepDist: 0.42, hitStopAt: 0.48, hitStopDur: 0.044, damage: 46,
+            hand:  [[0.00, 0.08, 0.26, 0.32], [0.26, 0.18, 0.22, 0.10], [0.48, 0.06, 0.10, 0.56], [0.76, 0.32, 0.10, 0.20], [1.00, 0.08, 0.26, 0.32]],
+            blade: [[0.00, -0.34, -0.22, 0.91],[0.26, -0.12, -0.06, 0.99],[0.48, 0.04, 0.04, 1.00], [0.76, 0.68, 0.18, 0.71], [1.00, -0.34, -0.22, 0.91]],
+            edge:  [[0.00, 0.08, 0.96, 0.22], [0.26, 0.02, 0.99, 0.06], [0.48, 0.00, 1.00, -0.04],[0.76, -0.68, 0.16, 0.71],[1.00, 0.08, 0.96, 0.22]],
+            twist: [[0.00, 0.24], [0.26, -0.38], [0.48, 0.24], [0.76, -0.44], [1.00, 0.24]],
+            pitch: [[0.00, 0.12], [0.26, 0.08],  [0.48, 0.28], [0.76, 0.12],  [1.00, 0.12]],
+            elLift:[[0.00, 0.44], [0.26, 0.38],  [0.48, 0.16], [0.76, 0.22],  [1.00, 0.44]],
+            twoHand: 1.0, drop: 0.16, chain: ['slash1', 'slash2', 'slash3']
+        },
+        low_drag: {
+            label: 'EARTH RIP', duration: 0.74, cancelAt: 0.62, windupU: 0.24, recoverStartU: 0.84, trailRange: [0.22, 0.78],
+            stepFoot: 'L', stepDist: 0.42, hitStopAt: 0.50, hitStopDur: 0.052, damage: 58, clampTip: true, clampStart: 0.00, clampEnd: 0.36,
+            hand:  [[0.00, 0.30, -0.34, -0.02],[0.24, 0.42, -0.26, 0.12], [0.36, 0.34, -0.14, 0.36], [0.48, 0.18, 0.08, 0.50], [0.60, 0.26, 0.24, 0.36], [0.74, 0.30, 0.34, 0.16], [1.00, 0.30, -0.34, -0.02]],
+            blade: [[0.00, 0.38, -0.66, -0.65],[0.24, 0.82, -0.44, -0.36],[0.36, 0.84, -0.18, 0.51], [0.48, 0.36, 0.24, 0.90], [0.60, 0.30, 0.68, 0.66], [0.74, 0.34, 0.88, -0.33],[1.00, 0.38, -0.66, -0.65]],
+            edge:  [[0.00, -0.30, -0.82, 0.48],[0.24, -0.34, -0.16, 0.92],[0.36, -0.50, 0.16, 0.85], [0.48, -0.42, 0.84, -0.33],[0.60, -0.32, 0.72, -0.62],[0.74, -0.20, 0.38, 0.90], [1.00, -0.30, -0.82, 0.48]],
+            twist: [[0.00, -0.36], [0.24, -0.62], [0.36, -0.26], [0.48, 0.22], [0.60, -0.16], [0.74, -0.42], [1.00, -0.36]],
+            pitch: [[0.00, 0.20],  [0.24, 0.30],  [0.36, 0.24],  [0.48, 0.18], [0.60, 0.04],  [0.74, -0.04], [1.00, 0.20]],
+            elLift:[[0.00, -0.16], [0.24, -0.18], [0.36, -0.02], [0.48, 0.22], [0.74, 0.48],  [1.00, -0.16]],
+            twoHand: 1.0, drop: 0.21, chain: ['slash1', 'slash3', 'diving_slam']
+        },
+        planted: {
+            label: 'UPROOT', duration: 0.78, cancelAt: 0.64, windupU: 0.26, recoverStartU: 0.84, trailRange: [0.28, 0.76],
+            stepFoot: 'L', stepDist: 0.38, hitStopAt: 0.54, hitStopDur: 0.056, damage: 60, clampTip: true, clampStart: 0.00, clampEnd: 0.28,
+            hand:  [[0.00, 0.03, 0.01, 0.35], [0.26, 0.06, -0.22, 0.32], [0.48, 0.12, 0.08, 0.52], [0.72, 0.28, 0.30, 0.24], [0.86, 0.32, 0.28, 0.12], [1.00, 0.03, 0.01, 0.35]],
+            blade: [[0.00, 0.01, -0.97, 0.24],[0.26, 0.06, -0.58, 0.81],[0.48, 0.22, 0.22, 0.95], [0.72, 0.38, 0.86, 0.34], [0.86, 0.46, 0.82, -0.34],[1.00, 0.01, -0.97, 0.24]],
+            edge:  [[0.00, 0.96, 0.00, -0.04],[0.26, 0.00, 0.81, 0.58], [0.48, -0.22, 0.95, -0.22],[0.72, -0.26, 0.36, 0.89],[0.86, -0.28, 0.42, 0.86], [1.00, 0.96, 0.00, -0.04]],
+            twist: [[0.00, 0.00], [0.26, -0.24], [0.48, 0.18], [0.72, -0.38], [0.86, -0.44], [1.00, 0.00]],
+            pitch: [[0.00, 0.05], [0.26, 0.34],  [0.48, 0.16], [0.72, -0.04], [0.86, 0.00],  [1.00, 0.05]],
+            elLift:[[0.00, -0.04],[0.26, -0.18], [0.48, 0.22], [0.72, 0.48],  [1.00, -0.04]],
+            twoHand: 1.0, drop: 0.20, chain: ['slash1', 'slash2', 'diving_slam']
+        },
+        berserk: {
+            label: 'LION ARC', duration: 0.76, cancelAt: 0.64, windupU: 0.28, recoverStartU: 0.84, trailRange: [0.28, 0.80],
+            stepFoot: 'L', stepDist: 0.42, hitStopAt: 0.54, hitStopDur: 0.060, damage: 64,
+            hand:  [[0.00, 0.22, -0.26, 0.18], [0.28, 0.46, 0.14, -0.06],[0.40, 0.36, 0.08, 0.36], [0.50, 0.16, 0.02, 0.52], [0.64, -0.24, -0.08, 0.32], [0.82, -0.38, -0.16, 0.06], [1.00, 0.22, -0.26, 0.18]],
+            blade: [[0.00, 0.28, 0.68, -0.68], [0.28, 0.84, 0.32, -0.44],[0.40, 0.88, 0.14, 0.45], [0.50, 0.28, 0.04, 0.96], [0.64, -0.62, -0.10, 0.78], [0.82, -0.90, -0.20, 0.38], [1.00, 0.28, 0.68, -0.68]],
+            edge:  [[0.00, 0.93, -0.06, 0.33], [0.28, -0.44, -0.10, 0.89],[0.40, -0.45, -0.08, 0.89],[0.50, -0.96, -0.06, 0.28],[0.64, -0.78, -0.06, -0.62],[0.82, -0.38, -0.08, 0.92], [1.00, 0.93, -0.06, 0.33]],
+            twist: [[0.00, -0.44], [0.28, -0.76], [0.40, -0.38], [0.50, 0.18], [0.64, 0.56], [0.82, 0.64], [1.00, -0.44]],
+            pitch: [[0.00, 0.18],  [0.28, 0.16],  [0.40, 0.24],  [0.50, 0.30], [0.64, 0.28], [0.82, 0.20], [1.00, 0.18]],
+            elLift:[[0.00, -0.10], [0.28, 0.26],  [0.40, 0.14],  [0.50, 0.08], [0.64, 0.04], [1.00, -0.10]],
+            twoHand: 1.0, drop: 0.18, chain: ['slash2', 'slash3', 'diving_slam']
+        },
+        soldier: {
+            label: 'BRIGADE CUT', duration: 0.66, cancelAt: 0.62, windupU: 0.26, recoverStartU: 0.84, trailRange: [0.26, 0.78],
+            stepFoot: 'L', stepDist: 0.38, hitStopAt: 0.50, hitStopDur: 0.044, damage: 50,
+            hand:  [[0.00, 0.28, 0.14, 0.16], [0.14, 0.34, 0.24, 0.12], [0.26, 0.38, 0.18, 0.08], [0.38, 0.30, 0.08, 0.38], [0.50, 0.06, 0.02, 0.52], [0.74, -0.34, -0.10, 0.18], [1.00, 0.28, 0.14, 0.16]],
+            blade: [[0.00, -0.14, 0.26, -0.96],[0.14, 0.38, 0.76, -0.53],[0.26, 0.76, 0.38, -0.52],[0.38, 0.86, 0.14, 0.49], [0.50, -0.12, 0.04, 0.99], [0.74, -0.84, -0.14, 0.52], [1.00, -0.14, 0.26, -0.96]],
+            edge:  [[0.00, 0.98, 0.04, -0.14], [0.14, -0.44, 0.42, 0.79],[0.26, -0.52, -0.06, 0.85],[0.38, -0.49, -0.04, 0.87],[0.50, -0.99, -0.04, -0.12],[0.74, -0.52, -0.06, 0.85], [1.00, 0.98, 0.04, -0.14]],
+            twist: [[0.00, -0.30], [0.14, -0.44], [0.26, -0.68], [0.38, -0.28], [0.50, 0.24], [0.74, 0.58], [1.00, -0.30]],
+            pitch: [[0.00, 0.02],  [0.26, 0.12],  [0.38, 0.20],  [0.50, 0.26],  [0.74, 0.20], [1.00, 0.02]],
+            elLift:[[0.00, 0.28],  [0.26, 0.26],  [0.50, 0.08],  [0.74, 0.02],  [1.00, 0.28]],
+            twoHand: 1.0, drop: 0.14, chain: ['slash2', 'slash3']
+        },
+        execution: {
+            label: 'GUILLOTINE', duration: 0.82, cancelAt: 0.72, windupU: 0.26, recoverStartU: 0.82, trailRange: [0.26, 0.68],
+            stepFoot: 'L', stepDist: 0.42, hitStopAt: 0.54, hitStopDur: 0.068, damage: 72, clampTip: true, clampStart: 0.48, clampEnd: 0.86,
+            hand:  [[0.00, 0.16, 0.34, 0.18], [0.26, 0.08, 0.46, 0.08], [0.38, 0.06, 0.40, 0.24], [0.46, 0.04, 0.08, 0.48], [0.56, 0.04, -0.22, 0.48], [0.78, 0.04, -0.20, 0.44], [1.00, 0.16, 0.34, 0.18]],
+            blade: [[0.00, 0.06, 0.96, -0.28],[0.26, 0.02, 0.84, -0.54],[0.38, 0.02, 0.98, 0.20], [0.46, 0.02, 0.26, 0.96], [0.56, 0.02, -0.68, 0.73], [0.78, 0.02, -0.66, 0.75], [1.00, 0.06, 0.96, -0.28]],
+            edge:  [[0.00, 0.00, 0.28, 0.96], [0.26, 0.00, 0.54, 0.84], [0.38, 0.00, -0.20, 0.98],[0.46, 0.00, -0.96, 0.26],[0.56, 0.00, -0.73, -0.68],[0.78, 0.00, -0.75, -0.66],[1.00, 0.00, 0.28, 0.96]],
+            twist: [[0.00, -0.26], [0.26, -0.14], [0.38, -0.04], [0.46, 0.06], [0.56, 0.14], [0.78, 0.10], [1.00, -0.26]],
+            pitch: [[0.00, -0.06], [0.26, -0.22], [0.38, -0.02], [0.46, 0.28], [0.56, 0.52], [0.78, 0.44], [1.00, -0.06]],
+            elLift:[[0.00, 0.56],  [0.26, 0.68],  [0.38, 0.54],  [0.46, 0.18], [0.56, -0.16],[1.00, 0.56]],
+            twoHand: 1.0, drop: 0.24, chain: ['slash2', 'slash3']
+        },
+        valkyrie: {
+            label: 'WING CLEAVE', duration: 0.70, cancelAt: 0.62, windupU: 0.24, recoverStartU: 0.84, trailRange: [0.24, 0.78],
+            stepFoot: 'R', stepDist: 0.42, hitStopAt: 0.50, hitStopDur: 0.046, damage: 52,
+            freeLeft: [-0.42, 0.08, -0.26],
+            hand:  [[0.00, 0.34, -0.28, -0.10],[0.24, 0.46, -0.06, 0.08], [0.36, 0.36, 0.04, 0.36], [0.48, 0.12, 0.06, 0.50], [0.72, -0.32, 0.14, 0.20], [1.00, 0.34, -0.28, -0.10]],
+            blade: [[0.00, 0.76, -0.34, -0.55],[0.24, 0.96, 0.02, -0.26], [0.36, 0.76, 0.14, 0.63], [0.48, -0.08, 0.20, 0.98],[0.72, -0.78, 0.28, 0.56], [1.00, 0.76, -0.34, -0.55]],
+            edge:  [[0.00, -0.26, -0.90, 0.34],[0.24, -0.26, 0.04, 0.97], [0.36, -0.62, 0.18, 0.76], [0.48, -0.94, 0.28, -0.14],[0.72, -0.56, 0.18, 0.81], [1.00, -0.26, -0.90, 0.34]],
+            twist: [[0.00, 0.32], [0.24, -0.66], [0.36, -0.28], [0.48, 0.18], [0.72, 0.54], [1.00, 0.32]],
+            pitch: [[0.00, 0.12], [0.24, 0.18],  [0.36, 0.20],  [0.48, 0.24], [0.72, 0.12], [1.00, 0.12]],
+            elLift:[[0.00, -0.14],[0.24, 0.08],  [0.48, 0.18],  [0.72, 0.24], [1.00, -0.14]],
+            twoHand: 0.0, drop: 0.15, chain: ['slash2', 'slash3', 'diving_slam']
+        },
+        titan_wall: {
+            label: 'SHIELD BASH', duration: 0.64, cancelAt: 0.58, windupU: 0.24, recoverStartU: 0.82, trailRange: [0.26, 0.74],
+            stepFoot: 'L', stepDist: 0.36, hitStopAt: 0.44, hitStopDur: 0.056, damage: 48,
+            hand:  [[0.00, -0.04, -0.10, 0.34],[0.24, -0.02, -0.10, 0.18],[0.44, 0.10, -0.02, 0.56], [0.74, 0.32, 0.12, 0.18], [1.00, -0.04, -0.10, 0.34]],
+            blade: [[0.00, 0.58, 0.78, 0.23],  [0.24, 0.54, 0.78, 0.31],  [0.44, 0.56, 0.68, 0.47],  [0.74, 0.70, 0.62, -0.35],[1.00, 0.58, 0.78, 0.23]],
+            edge:  [[0.00, 0.80, -0.56, -0.22],[0.24, 0.78, -0.52, -0.34],[0.44, 0.68, -0.62, -0.39],[0.74, 0.44, -0.26, 0.86],[1.00, 0.80, -0.56, -0.22]],
+            twist: [[0.00, 0.18], [0.24, 0.26], [0.44, -0.22], [0.74, -0.54], [1.00, 0.18]],
+            pitch: [[0.00, 0.22], [0.24, 0.18], [0.44, 0.36],  [0.74, 0.14],  [1.00, 0.22]],
+            elLift:[[0.00, -0.06],[0.24, -0.12],[0.44, 0.14],  [0.74, 0.24],  [1.00, -0.06]],
+            twoHand: 1.0, drop: 0.18, chain: ['slash1', 'slash2', 'slash3']
+        },
+        maliketh: {
+            label: 'BLACK BLADE', duration: 0.72, cancelAt: 0.62, windupU: 0.24, recoverStartU: 0.84, trailRange: [0.22, 0.78],
+            stepFoot: 'L', stepDist: 0.48, hitStopAt: 0.52, hitStopDur: 0.056, damage: 64, clampTip: true, clampStart: 0.00, clampEnd: 0.32,
+            freeLeft: [-0.28, -0.26, -0.36],
+            hand:  [[0.00, 0.42, -0.36, 0.04], [0.24, 0.44, -0.22, 0.14], [0.36, 0.34, -0.10, 0.38], [0.48, 0.16, 0.12, 0.52], [0.60, 0.24, 0.26, 0.34], [0.74, 0.28, 0.34, 0.18], [1.00, 0.42, -0.36, 0.04]],
+            blade: [[0.00, 0.48, -0.60, -0.64],[0.24, 0.84, -0.40, -0.36],[0.36, 0.82, -0.10, 0.56], [0.48, 0.34, 0.32, 0.88], [0.60, 0.28, 0.74, 0.61], [0.74, 0.40, 0.88, -0.26],[1.00, 0.48, -0.60, -0.64]],
+            edge:  [[0.00, -0.22, -0.88, 0.42],[0.24, -0.36, -0.14, 0.92],[0.36, -0.56, 0.16, 0.81], [0.48, -0.44, 0.86, -0.26],[0.60, -0.30, 0.66, -0.69],[0.74, -0.20, 0.32, 0.92], [1.00, -0.22, -0.88, 0.42]],
+            twist: [[0.00, -0.46], [0.24, -0.66], [0.36, -0.28], [0.48, 0.22], [0.60, -0.14], [0.74, -0.44], [1.00, -0.46]],
+            pitch: [[0.00, 0.42],  [0.24, 0.44],  [0.36, 0.34],  [0.48, 0.20], [0.60, 0.06],  [0.74, -0.02], [1.00, 0.42]],
+            elLift:[[0.00, -0.22], [0.24, -0.16], [0.36, 0.02],  [0.48, 0.24], [0.74, 0.50],  [1.00, -0.22]],
+            twoHand: 0.0, drop: 0.27, chain: ['slash1', 'slash3', 'diving_slam']
+        },
+        radahn: {
+            label: 'STAR SCOURGE', duration: 0.78, cancelAt: 0.64, windupU: 0.24, recoverStartU: 0.84, trailRange: [0.24, 0.78],
+            stepFoot: 'L', stepDist: 0.46, hitStopAt: 0.54, hitStopDur: 0.062, damage: 68, clampTip: true, clampStart: 0.54, clampEnd: 0.84,
+            freeLeft: [-0.46, -0.04, -0.28],
+            hand:  [[0.00, 0.46, 0.26, 0.06], [0.24, 0.38, 0.42, 0.10], [0.46, 0.06, 0.06, 0.50], [0.66, -0.28, -0.22, 0.26], [1.00, 0.46, 0.26, 0.06]],
+            blade: [[0.00, 0.64, 0.68, -0.36],[0.24, 0.36, 0.90, 0.24], [0.46, -0.18, 0.20, 0.96],[0.66, -0.74, -0.44, 0.51], [1.00, 0.64, 0.68, -0.36]],
+            edge:  [[0.00, 0.42, -0.02, 0.91],[0.24, -0.22, -0.24, 0.95],[0.46, -0.96, -0.20, -0.18],[0.66, -0.48, -0.44, 0.76],[1.00, 0.42, -0.02, 0.91]],
+            twist: [[0.00, -0.28], [0.24, -0.58], [0.46, 0.18], [0.66, 0.56], [1.00, -0.28]],
+            pitch: [[0.00, 0.02],  [0.24, -0.08], [0.46, 0.28], [0.66, 0.34], [1.00, 0.02]],
+            elLift:[[0.00, 0.52],  [0.24, 0.64],  [0.46, 0.18], [0.66, -0.10],[1.00, 0.52]],
+            twoHand: 0.0, drop: 0.22, chain: ['slash2', 'slash3', 'slash1', 'diving_slam']
+        },
+        crucible: {
+            label: 'ORDNANCE', duration: 0.76, cancelAt: 0.68, windupU: 0.28, recoverStartU: 0.82, trailRange: [0.28, 0.68],
+            stepFoot: 'L', stepDist: 0.40, hitStopAt: 0.52, hitStopDur: 0.060, damage: 62, clampTip: true, clampStart: 0.48, clampEnd: 0.86,
+            hand:  [[0.00, 0.38, -0.12, 0.14], [0.28, 0.16, 0.38, 0.18], [0.44, 0.06, 0.08, 0.48], [0.58, 0.04, -0.20, 0.48], [0.78, 0.04, -0.18, 0.44], [1.00, 0.38, -0.12, 0.14]],
+            blade: [[0.00, 0.04, 0.97, -0.24], [0.28, 0.04, 0.98, 0.20], [0.44, 0.02, 0.26, 0.96], [0.58, 0.02, -0.66, 0.75], [0.78, 0.02, -0.64, 0.77], [1.00, 0.04, 0.97, -0.24]],
+            edge:  [[0.00, 0.00, 0.24, 0.97],  [0.28, 0.00, -0.20, 0.98],[0.44, 0.00, -0.96, 0.26],[0.58, 0.00, -0.75, -0.66],[0.78, 0.00, -0.77, -0.64],[1.00, 0.00, 0.24, 0.97]],
+            twist: [[0.00, -0.06], [0.28, -0.18], [0.44, 0.08], [0.58, 0.14], [0.78, 0.10], [1.00, -0.06]],
+            pitch: [[0.00, 0.00],  [0.28, -0.06], [0.44, 0.26], [0.58, 0.46], [0.78, 0.38], [1.00, 0.00]],
+            elLift:[[0.00, -0.06], [0.28, 0.56],  [0.44, 0.20], [0.58, -0.14],[1.00, -0.06]],
+            twoHand: 1.0, drop: 0.20, chain: ['slash2', 'slash3']
+        },
+        elemer: {
+            label: 'BRIAR DRILL', duration: 0.62, cancelAt: 0.58, windupU: 0.24, recoverStartU: 0.82, trailRange: [0.24, 0.72],
+            stepFoot: 'L', stepDist: 0.46, hitStopAt: 0.46, hitStopDur: 0.048, damage: 50,
+            freeLeft: [-0.36, -0.28, -0.18],
+            hand:  [[0.00, 0.38, -0.22, 0.24], [0.24, 0.38, -0.12, 0.04], [0.46, 0.14, 0.02, 0.58], [0.72, 0.40, 0.06, 0.22], [1.00, 0.38, -0.22, 0.24]],
+            blade: [[0.00, 0.04, -0.02, 1.00], [0.24, 0.08, 0.04, 1.00],  [0.46, 0.02, 0.02, 1.00], [0.72, 0.78, 0.06, 0.62], [1.00, 0.04, -0.02, 1.00]],
+            edge:  [[0.00, 1.00, 0.00, -0.04], [0.24, 0.00, 1.00, -0.04], [0.46, 0.00, -1.00, 0.02],[0.72, -0.62, 0.04, 0.78],[1.00, 1.00, 0.00, -0.04]],
+            twist: [[0.00, -0.20], [0.24, -0.44], [0.46, 0.28], [0.72, -0.46], [1.00, -0.20]],
+            pitch: [[0.00, 0.06],  [0.24, 0.08],  [0.46, 0.32], [0.72, 0.12],  [1.00, 0.06]],
+            elLift:[[0.00, -0.14], [0.24, -0.08], [0.46, 0.06], [0.72, 0.18],  [1.00, -0.14]],
+            twoHand: 0.0, drop: 0.16, chain: ['slash1', 'slash2', 'slash3']
+        },
+        blaidd: {
+            label: 'WOLF FANG', duration: 0.78, cancelAt: 0.64, windupU: 0.26, recoverStartU: 0.84, trailRange: [0.24, 0.76],
+            stepFoot: 'R', stepDist: 0.46, hitStopAt: 0.54, hitStopDur: 0.060, damage: 64, clampTip: true, clampStart: 0.50, clampEnd: 0.84,
+            hand:  [[0.00, -0.04, 0.10, 0.32], [0.26, 0.04, 0.38, 0.18], [0.42, 0.06, 0.08, 0.48], [0.58, -0.14, -0.22, 0.42], [0.80, -0.32, -0.20, 0.14], [1.00, -0.04, 0.10, 0.32]],
+            blade: [[0.00, -0.62, 0.44, -0.65],[0.26, -0.14, 0.96, 0.24],[0.42, 0.06, 0.26, 0.96], [0.58, -0.34, -0.60, 0.72], [0.80, -0.82, -0.34, 0.46], [1.00, -0.62, 0.44, -0.65]],
+            edge:  [[0.00, 0.72, 0.06, -0.69], [0.26, -0.06, -0.24, 0.97],[0.42, -0.18, -0.94, 0.28],[0.58, -0.36, -0.62, -0.69],[0.80, -0.36, -0.44, 0.82], [1.00, 0.72, 0.06, -0.69]],
+            twist: [[0.00, 0.28], [0.26, -0.22], [0.42, 0.08], [0.58, 0.34], [0.80, 0.48], [1.00, 0.28]],
+            pitch: [[0.00, 0.26], [0.26, -0.04], [0.42, 0.28], [0.58, 0.46], [0.80, 0.26], [1.00, 0.26]],
+            elLift:[[0.00, 0.22], [0.26, 0.54],  [0.42, 0.20], [0.58, -0.14],[1.00, 0.22]],
+            twoHand: 1.0, drop: 0.22, chain: ['slash2', 'slash3', 'diving_slam']
+        }
+    }
+});
+
+function getMoveDef(weaponCat, moveKey) {
+    if (moveKey && moveKey.indexOf('opener:') === 0) {
+        const id = moveKey.slice(7);
+        const openers = STANCE_OPENERS[weaponCat];
+        if (openers && openers[id]) return openers[id];
+    }
+    const set = COMBAT_SETS[weaponCat] || COMBAT_SETS.greatsword;
+    return (set && set[moveKey]) || set.slash1;
+}
+
+// 30 Distinct Full-Body Martial & Resting Idle Stance Postures (15 Katana + 15 Greatsword)
+const WEAPON_IDLE_STANCES = Object.freeze({
+    katana: [
+        {
+            id: 'chudan', label: 'CHŪDAN', twoHandW: 1.0,
+            handR: [0.05, -0.13, 0.34], blade: [-0.04, 0.34, 0.94], edge: [0.0, -0.92, 0.36],
+            freeLeft: [-0.28, -0.34, 0.10], elLift: 0.0, elOutR: -0.06,
+            pelvisDrop: 0.044, shiftR: 0.014, backZ: 0.0, pelvisObliq: -0.015, pelvisTwist: -0.14,
+            torsoPitch: 0.10, spineTwist: 0.06, spineRoll: 0.0, headPitch: -0.04, headRoll: 0.0,
+            latW: 0.16, staggerL: 0.16, staggerR: -0.14, yawL: 0.06, yawR: -0.28,
+            clampTip: 0.0, carryScale: 0.95, breathScale: 0.65, fidgetScale: 0.35
+        },
+        {
+            id: 'jodan', label: 'JŌDAN', twoHandW: 1.0,
+            handR: [0.05, 0.38, 0.19], blade: [-0.16, 0.58, -0.80], edge: [0.0, 0.80, 0.58],
+            freeLeft: [-0.28, -0.32, 0.10], elLift: 0.50, elOutR: 0.14,
+            pelvisDrop: 0.030, shiftR: 0.012, backZ: -0.02, pelvisObliq: -0.02, pelvisTwist: -0.22,
+            torsoPitch: -0.05, spineTwist: -0.08, spineRoll: 0.02, headPitch: -0.06, headRoll: 0.0,
+            latW: 0.18, staggerL: 0.24, staggerR: -0.20, yawL: 0.04, yawR: -0.38,
+            clampTip: 0.0, carryScale: 0.72, breathScale: 0.50, fidgetScale: 0.20
+        },
+        {
+            id: 'hasso', label: 'HASSŌ', twoHandW: 1.0,
+            handR: [0.22, 0.16, 0.22], blade: [0.10, 0.94, -0.32], edge: [0.0, 0.32, 0.94],
+            freeLeft: [-0.28, -0.34, 0.10], elLift: 0.36, elOutR: 0.18,
+            pelvisDrop: 0.058, shiftR: 0.036, backZ: -0.01, pelvisObliq: -0.04, pelvisTwist: -0.44,
+            torsoPitch: 0.04, spineTwist: -0.20, spineRoll: 0.04, headPitch: -0.02, headRoll: 0.0,
+            latW: 0.19, staggerL: 0.26, staggerR: -0.22, yawL: 0.08, yawR: -0.58,
+            clampTip: 0.0, carryScale: 0.78, breathScale: 0.65, fidgetScale: 0.30
+        },
+        {
+            id: 'gedan', label: 'GEDAN', twoHandW: 1.0,
+            handR: [0.06, -0.26, 0.34], blade: [-0.04, -0.46, 0.89], edge: [0.0, -0.89, -0.46],
+            freeLeft: [-0.28, -0.34, 0.10], elLift: -0.10, elOutR: -0.06,
+            pelvisDrop: 0.082, shiftR: 0.010, backZ: 0.02, pelvisObliq: -0.01, pelvisTwist: -0.12,
+            torsoPitch: 0.15, spineTwist: 0.04, spineRoll: 0.0, headPitch: -0.08, headRoll: 0.0,
+            latW: 0.18, staggerL: 0.18, staggerR: -0.18, yawL: 0.06, yawR: -0.32,
+            clampTip: 1.0, carryScale: 0.90, breathScale: 0.60, fidgetScale: 0.30
+        },
+        {
+            id: 'waki', label: 'WAKI', twoHandW: 0.0,
+            handR: [0.26, -0.34, -0.04], blade: [0.46, -0.28, -0.84], edge: [-0.42, -0.86, 0.18],
+            freeLeft: [-0.22, -0.16, 0.28], elPoleL: [-0.66, -0.48, -0.24], elLift: -0.12, elOutR: 0.04,
+            pelvisDrop: 0.056, shiftR: 0.048, backZ: -0.02, pelvisObliq: -0.055, pelvisTwist: -0.58,
+            torsoPitch: 0.08, spineTwist: -0.18, spineRoll: 0.06, headPitch: -0.04, headRoll: 0.03,
+            latW: 0.19, staggerL: 0.22, staggerR: -0.22, yawL: 0.14, yawR: -0.66,
+            clampTip: 1.0, carryScale: 1.0, breathScale: 0.60, fidgetScale: 0.35
+        },
+        {
+            id: 'iaijutsu', label: 'IAIJUTSU', twoHandW: 0.0,
+            handR: [-0.18, -0.26, 0.22], blade: [-0.32, -0.14, -0.94], edge: [0.04, 0.99, -0.16],
+            freeLeft: [-0.24, -0.24, 0.18], elPoleL: [-0.72, -0.36, -0.42], elLift: -0.18, elOutR: -0.12,
+            pelvisDrop: 0.172, shiftR: 0.026, backZ: -0.02, pelvisObliq: -0.032, pelvisTwist: -0.68,
+            torsoPitch: 0.25, spineTwist: -0.22, spineRoll: 0.04, headPitch: -0.16, headRoll: -0.04,
+            latW: 0.20, staggerL: 0.28, staggerR: -0.24, yawL: 0.06, yawR: -0.64,
+            footPitchR: -0.22, clampTip: 1.0, carryScale: 0.92, breathScale: 0.38, fidgetScale: 0.08
+        },
+        {
+            id: 'rev_grip', label: 'REV GRIP', twoHandW: 0.0,
+            handR: [0.30, -0.18, 0.18], blade: [0.22, 0.10, -0.97], edge: [0.96, -0.14, 0.20],
+            freeLeft: [-0.30, -0.12, 0.36], elPoleL: [-0.62, -0.52, -0.20], elLift: 0.14, elOutR: 0.10,
+            pelvisDrop: 0.094, shiftR: 0.018, backZ: 0.01, pelvisObliq: -0.024, pelvisTwist: -0.44,
+            torsoPitch: 0.24, spineTwist: -0.18, spineRoll: 0.05, headPitch: -0.14, headRoll: 0.05,
+            latW: 0.19, staggerL: 0.24, staggerR: -0.20, yawL: 0.08, yawR: -0.48,
+            footPitchR: -0.14, clampTip: 0.0, carryScale: 1.0, breathScale: 0.85, fidgetScale: 0.70
+        },
+        {
+            id: 'bankai', label: 'BANKAI', twoHandW: 0.0,
+            handR: [0.44, -0.26, 0.20], blade: [0.68, 0.44, -0.59], edge: [-0.48, 0.86, 0.16],
+            freeLeft: [-0.24, -0.34, 0.08], elPoleL: [-0.74, -0.28, -0.34], elLift: -0.04, elOutR: 0.14,
+            pelvisDrop: 0.022, shiftR: 0.044, backZ: -0.01, pelvisObliq: -0.045, pelvisTwist: -0.52,
+            torsoPitch: 0.02, spineTwist: -0.22, spineRoll: 0.04, headPitch: -0.04, headRoll: 0.04,
+            latW: 0.20, staggerL: 0.16, staggerR: -0.18, yawL: 0.12, yawR: -0.62,
+            clampTip: 0.0, carryScale: 0.96, breathScale: 0.42, fidgetScale: 0.12
+        },
+        {
+            id: 'cross_fang', label: 'CROSS FANG', twoHandW: 1.0,
+            handR: [-0.04, 0.20, 0.30], blade: [0.72, 0.56, 0.41], edge: [0.34, -0.78, 0.52],
+            freeLeft: [-0.28, -0.32, 0.10], elLift: 0.36, elOutR: 0.10,
+            pelvisDrop: 0.098, shiftR: 0.016, backZ: 0.01, pelvisObliq: -0.02, pelvisTwist: -0.36,
+            torsoPitch: 0.16, spineTwist: -0.18, spineRoll: 0.03, headPitch: -0.10, headRoll: -0.03,
+            latW: 0.19, staggerL: 0.24, staggerR: -0.22, yawL: 0.08, yawR: -0.48,
+            footPitchR: -0.12, clampTip: 0.0, carryScale: 0.78, breathScale: 0.75, fidgetScale: 0.45
+        },
+        {
+            id: 'shinobi', label: 'SHINOBI', twoHandW: 0.0,
+            handR: [0.36, -0.28, -0.14], blade: [0.38, -0.12, -0.92], edge: [0.04, -0.99, 0.12],
+            freeLeft: [-0.14, 0.04, 0.40], elPoleL: [-0.58, -0.66, -0.18], elLift: -0.18, elOutR: 0.12,
+            pelvisDrop: 0.168, shiftR: -0.020, backZ: 0.02, pelvisObliq: 0.022, pelvisTwist: -0.40,
+            torsoPitch: 0.36, spineTwist: -0.16, spineRoll: 0.02, headPitch: -0.22, headRoll: -0.03,
+            latW: 0.18, staggerL: 0.32, staggerR: -0.28, yawL: 0.04, yawR: -0.52,
+            footPitchR: -0.26, clampTip: 1.0, carryScale: 1.0, breathScale: 1.05, fidgetScale: 0.85
+        },
+        {
+            id: 'malenia', label: 'MALENIA', twoHandW: 0.0,
+            handR: [0.42, -0.38, 0.08], blade: [0.30, -0.68, -0.67], edge: [-0.10, -0.76, 0.64],
+            freeLeft: [-0.34, -0.38, 0.02], elPoleL: [-0.72, -0.28, -0.38], elLift: -0.20, elOutR: 0.08,
+            pelvisDrop: 0.018, shiftR: 0.044, backZ: -0.01, pelvisObliq: -0.048, pelvisTwist: -0.44,
+            torsoPitch: 0.01, spineTwist: -0.22, spineRoll: 0.04, headPitch: 0.08, headRoll: -0.06,
+            latW: 0.17, staggerL: 0.16, staggerR: -0.18, yawL: 0.06, yawR: -0.52,
+            clampTip: 1.0, carryScale: 0.96, breathScale: 0.32, fidgetScale: 0.05
+        },
+        {
+            id: 'waterfowl', label: 'WATERFOWL', twoHandW: 0.0,
+            handR: [0.38, 0.36, -0.06], blade: [-0.64, 0.56, -0.52], edge: [0.20, 0.72, 0.66],
+            freeLeft: [-0.46, -0.14, -0.20], elPoleL: [-0.82, 0.28, -0.36], elLift: 0.58, elOutR: 0.24,
+            pelvisDrop: 0.128, shiftR: -0.018, backZ: 0.01, pelvisObliq: 0.028, pelvisTwist: -0.58,
+            torsoPitch: 0.22, spineTwist: -0.26, spineRoll: -0.04, headPitch: -0.14, headRoll: 0.10,
+            latW: 0.19, staggerL: 0.30, staggerR: -0.26, yawL: 0.04, yawR: -0.60,
+            footPitchR: -0.26, clampTip: 0.0, carryScale: 0.82, breathScale: 0.55, fidgetScale: 0.18
+        },
+        {
+            id: 'morgott', label: 'MORGOTT', twoHandW: 0.0,
+            handR: [0.40, -0.20, 0.04], blade: [-0.12, -0.44, 0.89], edge: [0.06, -0.90, -0.43],
+            freeLeft: [-0.26, -0.08, 0.36], elPoleL: [-0.62, -0.58, -0.14], elLift: -0.12, elOutR: 0.16,
+            pelvisDrop: 0.155, shiftR: 0.026, backZ: 0.02, pelvisObliq: -0.032, pelvisTwist: -0.48,
+            torsoPitch: 0.34, spineTwist: -0.18, spineRoll: 0.04, headPitch: -0.20, headRoll: -0.06,
+            latW: 0.21, staggerL: 0.28, staggerR: -0.24, yawL: 0.06, yawR: -0.48,
+            footPitchR: -0.18, clampTip: 1.0, carryScale: 0.96, breathScale: 1.10, fidgetScale: 0.85
+        },
+        {
+            id: 'rellana', label: 'RELLANA', twoHandW: 0.0,
+            handR: [0.16, 0.02, 0.42], blade: [-0.18, 0.26, 0.95], edge: [-0.22, 0.94, -0.26],
+            freeLeft: [-0.42, -0.06, 0.14], elPoleL: [-0.84, 0.18, -0.34], elLift: 0.08, elOutR: -0.08,
+            pelvisDrop: 0.054, shiftR: -0.018, backZ: -0.01, pelvisObliq: 0.026, pelvisTwist: 0.26,
+            torsoPitch: 0.05, spineTwist: 0.16, spineRoll: -0.03, headPitch: 0.04, headRoll: -0.06,
+            latW: 0.18, staggerL: -0.18, staggerR: 0.28, yawL: 0.56, yawR: -0.04,
+            footPitchL: -0.14, clampTip: 0.0, carryScale: 0.98, breathScale: 0.45, fidgetScale: 0.12
+        },
+        {
+            id: 'onze', label: 'ONZE', twoHandW: 1.0,
+            handR: [0.10, -0.26, 0.26], blade: [0.86, -0.06, -0.51], edge: [-0.04, -0.99, 0.10],
+            freeLeft: [-0.28, -0.34, 0.10], elLift: -0.18, elOutR: 0.12,
+            pelvisDrop: 0.205, shiftR: 0.022, backZ: -0.01, pelvisObliq: -0.028, pelvisTwist: -0.54,
+            torsoPitch: 0.40, spineTwist: -0.28, spineRoll: 0.04, headPitch: -0.22, headRoll: 0.04,
+            latW: 0.22, staggerL: 0.30, staggerR: -0.30, yawL: 0.04, yawR: -0.58,
+            footPitchR: -0.24, clampTip: 1.0, carryScale: 0.90, breathScale: 0.95, fidgetScale: 0.65
+        }
+    ],
+    greatsword: [
+        {
+            id: 'shoulder', label: 'SHOULDER', twoHandW: 0.0,
+            handR: [0.26, 0.06, 0.24], blade: [0.20, 0.44, -0.88], edge: [0.97, -0.05, 0.22],
+            freeLeft: [-0.24, -0.28, 0.04], elPoleL: [-0.88, 0.06, -0.22], elLift: 0.22, elOutR: 0.16,
+            pelvisDrop: 0.036, shiftR: 0.052, backZ: -0.03, pelvisObliq: -0.06, pelvisTwist: -0.32,
+            torsoPitch: 0.02, spineTwist: -0.12, spineRoll: 0.04, headPitch: 0.02, headRoll: 0.0,
+            latW: 0.21, staggerL: 0.16, staggerR: -0.14, yawL: 0.14, yawR: -0.44,
+            clampTip: 0.0, carryScale: 1.0, breathScale: 0.65, fidgetScale: 0.40
+        },
+        {
+            id: 'vom_tag', label: 'VOM TAG', twoHandW: 1.0,
+            handR: [0.18, 0.18, 0.22], blade: [0.22, 0.82, -0.52], edge: [0.0, 0.52, 0.85],
+            freeLeft: [-0.30, -0.38, 0.08], elLift: 0.40, elOutR: 0.16,
+            pelvisDrop: 0.084, shiftR: 0.042, backZ: -0.02, pelvisObliq: -0.035, pelvisTwist: -0.48,
+            torsoPitch: 0.10, spineTwist: -0.22, spineRoll: 0.04, headPitch: -0.06, headRoll: 0.0,
+            latW: 0.22, staggerL: 0.28, staggerR: -0.22, yawL: 0.08, yawR: -0.58,
+            clampTip: 0.0, carryScale: 0.74, breathScale: 0.70, fidgetScale: 0.35
+        },
+        {
+            id: 'ox_guard', label: 'OX GUARD', twoHandW: 1.0,
+            handR: [0.08, 0.26, 0.32], blade: [-0.34, -0.22, 0.91], edge: [0.08, 0.96, 0.22],
+            freeLeft: [-0.30, -0.38, 0.08], elLift: 0.44, elOutR: 0.12,
+            pelvisDrop: 0.072, shiftR: -0.024, backZ: 0.02, pelvisObliq: 0.03, pelvisTwist: 0.24,
+            torsoPitch: 0.12, spineTwist: 0.14, spineRoll: -0.03, headPitch: -0.08, headRoll: 0.0,
+            latW: 0.22, staggerL: -0.14, staggerR: 0.26, yawL: 0.38, yawR: -0.06,
+            clampTip: 0.0, carryScale: 0.72, breathScale: 0.65, fidgetScale: 0.25
+        },
+        {
+            id: 'low_drag', label: 'LOW DRAG', twoHandW: 0.0,
+            handR: [0.30, -0.34, -0.02], blade: [0.38, -0.66, -0.65], edge: [-0.30, -0.82, 0.48],
+            freeLeft: [-0.28, -0.26, 0.24], elPoleL: [-0.72, -0.36, -0.28], elLift: -0.16, elOutR: 0.06,
+            pelvisDrop: 0.118, shiftR: 0.036, backZ: 0.01, pelvisObliq: -0.045, pelvisTwist: -0.36,
+            torsoPitch: 0.20, spineTwist: -0.12, spineRoll: 0.06, headPitch: -0.10, headRoll: 0.0,
+            latW: 0.23, staggerL: 0.22, staggerR: -0.18, yawL: 0.10, yawR: -0.46,
+            clampTip: 1.0, carryScale: 0.98, breathScale: 0.70, fidgetScale: 0.35
+        },
+        {
+            id: 'planted', label: 'PLANTED', twoHandW: 1.0,
+            handR: [0.03, 0.01, 0.35], blade: [0.01, -0.97, 0.24], edge: [0.96, 0.0, -0.04],
+            freeLeft: [-0.28, -0.34, 0.10], elLift: -0.04, elOutR: 0.04,
+            pelvisDrop: 0.018, shiftR: 0.0, backZ: 0.0, pelvisObliq: 0.0, pelvisTwist: 0.0,
+            torsoPitch: 0.05, spineTwist: 0.0, spineRoll: 0.0, headPitch: 0.06, headRoll: 0.0,
+            latW: 0.22, staggerL: 0.04, staggerR: -0.04, yawL: 0.22, yawR: -0.22,
+            clampTip: 1.0, carryScale: 0.0, breathScale: 0.30, fidgetScale: 0.02
+        },
+        {
+            id: 'berserk', label: 'BERSERK', twoHandW: 0.0,
+            handR: [0.22, -0.26, 0.18], blade: [0.28, 0.68, -0.68], edge: [0.93, -0.06, 0.33],
+            freeLeft: [-0.30, -0.24, 0.26], elPoleL: [-0.70, -0.38, -0.24], elLift: -0.10, elOutR: 0.10,
+            pelvisDrop: 0.096, shiftR: 0.056, backZ: -0.02, pelvisObliq: -0.05, pelvisTwist: -0.44,
+            torsoPitch: 0.18, spineTwist: -0.18, spineRoll: 0.05, headPitch: -0.10, headRoll: -0.04,
+            latW: 0.25, staggerL: 0.26, staggerR: -0.24, yawL: 0.10, yawR: -0.54,
+            clampTip: 0.0, carryScale: 0.96, breathScale: 0.55, fidgetScale: 0.25
+        },
+        {
+            id: 'soldier', label: 'SOLDIER', twoHandW: 0.0,
+            handR: [0.28, 0.14, 0.16], blade: [-0.14, 0.26, -0.96], edge: [0.98, 0.04, -0.14],
+            freeLeft: [-0.26, -0.34, 0.06], elPoleL: [-0.74, -0.30, -0.34], elLift: 0.28, elOutR: 0.16,
+            pelvisDrop: 0.022, shiftR: 0.036, backZ: -0.02, pelvisObliq: -0.038, pelvisTwist: -0.30,
+            torsoPitch: 0.02, spineTwist: -0.14, spineRoll: 0.03, headPitch: 0.02, headRoll: 0.0,
+            latW: 0.21, staggerL: 0.14, staggerR: -0.16, yawL: 0.14, yawR: -0.42,
+            clampTip: 0.0, carryScale: 1.0, breathScale: 0.50, fidgetScale: 0.20
+        },
+        {
+            id: 'execution', label: 'EXECUTION', twoHandW: 1.0,
+            handR: [0.16, 0.34, 0.18], blade: [0.06, 0.96, -0.28], edge: [0.0, 0.28, 0.96],
+            freeLeft: [-0.28, -0.34, 0.10], elLift: 0.56, elOutR: 0.18,
+            pelvisDrop: 0.048, shiftR: 0.010, backZ: -0.01, pelvisObliq: -0.015, pelvisTwist: -0.26,
+            torsoPitch: -0.06, spineTwist: -0.14, spineRoll: 0.02, headPitch: 0.04, headRoll: 0.0,
+            latW: 0.23, staggerL: 0.20, staggerR: -0.22, yawL: 0.08, yawR: -0.44,
+            clampTip: 0.0, carryScale: 0.72, breathScale: 0.35, fidgetScale: 0.05
+        },
+        {
+            id: 'valkyrie', label: 'VALKYRIE', twoHandW: 0.0,
+            handR: [0.34, -0.28, -0.10], blade: [0.76, -0.34, -0.55], edge: [-0.26, -0.90, 0.34],
+            freeLeft: [-0.18, 0.04, 0.36], elPoleL: [-0.62, -0.52, -0.16], elLift: -0.14, elOutR: 0.10,
+            pelvisDrop: 0.060, shiftR: -0.026, backZ: 0.0, pelvisObliq: 0.032, pelvisTwist: 0.32,
+            torsoPitch: 0.12, spineTwist: 0.18, spineRoll: -0.04, headPitch: -0.06, headRoll: -0.05,
+            latW: 0.21, staggerL: -0.18, staggerR: 0.26, yawL: 0.48, yawR: -0.04,
+            footPitchL: -0.16, clampTip: 1.0, carryScale: 0.96, breathScale: 0.60, fidgetScale: 0.25
+        },
+        {
+            id: 'titan_wall', label: 'TITAN WALL', twoHandW: 1.0,
+            handR: [-0.04, -0.10, 0.34], blade: [0.58, 0.78, 0.23], edge: [0.80, -0.56, -0.22],
+            freeLeft: [-0.28, -0.34, 0.10], elLift: -0.06, elOutR: 0.04,
+            pelvisDrop: 0.135, shiftR: -0.010, backZ: 0.02, pelvisObliq: 0.01, pelvisTwist: 0.18,
+            torsoPitch: 0.22, spineTwist: 0.10, spineRoll: -0.02, headPitch: -0.12, headRoll: 0.0,
+            latW: 0.25, staggerL: 0.22, staggerR: -0.22, yawL: 0.14, yawR: -0.44,
+            clampTip: 0.0, carryScale: 0.68, breathScale: 0.55, fidgetScale: 0.12
+        },
+        {
+            id: 'maliketh', label: 'MALIKETH', twoHandW: 0.0,
+            handR: [0.42, -0.36, 0.04], blade: [0.48, -0.60, -0.64], edge: [-0.22, -0.88, 0.42],
+            freeLeft: [-0.22, -0.44, 0.34], elPoleL: [-0.66, 0.32, -0.44], elLift: -0.22, elOutR: 0.10,
+            pelvisDrop: 0.245, shiftR: 0.032, backZ: 0.01, pelvisObliq: -0.034, pelvisTwist: -0.46,
+            torsoPitch: 0.42, spineTwist: -0.18, spineRoll: 0.04, headPitch: -0.24, headRoll: -0.06,
+            latW: 0.27, staggerL: 0.34, staggerR: -0.28, yawL: 0.06, yawR: -0.54,
+            footPitchR: -0.28, clampTip: 1.0, carryScale: 0.95, breathScale: 1.15, fidgetScale: 0.90
+        },
+        {
+            id: 'radahn', label: 'RADAHN', twoHandW: 0.0,
+            handR: [0.46, 0.26, 0.06], blade: [0.64, 0.68, -0.36], edge: [0.42, -0.02, 0.91],
+            freeLeft: [-0.48, -0.04, 0.14], elPoleL: [-0.86, -0.16, -0.38], elLift: 0.52, elOutR: 0.24,
+            pelvisDrop: 0.128, shiftR: 0.015, backZ: 0.01, pelvisObliq: -0.018, pelvisTwist: -0.28,
+            torsoPitch: 0.02, spineTwist: -0.18, spineRoll: 0.02, headPitch: -0.04, headRoll: 0.0,
+            latW: 0.30, staggerL: 0.18, staggerR: -0.22, yawL: 0.26, yawR: -0.48,
+            clampTip: 0.0, carryScale: 0.90, breathScale: 0.85, fidgetScale: 0.35
+        },
+        {
+            id: 'crucible', label: 'CRUCIBLE', twoHandW: 0.0,
+            handR: [0.38, -0.12, 0.14], blade: [0.04, 0.97, -0.24], edge: [0.0, 0.24, 0.97],
+            freeLeft: [-0.18, -0.04, 0.38], elPoleL: [-0.68, -0.64, -0.18], elLift: -0.06, elOutR: 0.08,
+            pelvisDrop: 0.018, shiftR: 0.0, backZ: 0.0, pelvisObliq: 0.0, pelvisTwist: -0.06,
+            torsoPitch: 0.0, spineTwist: 0.0, spineRoll: 0.0, headPitch: 0.02, headRoll: 0.0,
+            latW: 0.22, staggerL: 0.14, staggerR: -0.14, yawL: 0.12, yawR: -0.18,
+            clampTip: 0.0, carryScale: 0.98, breathScale: 0.28, fidgetScale: 0.0
+        },
+        {
+            id: 'elemer', label: 'ELEMER', twoHandW: 0.0,
+            handR: [0.38, -0.22, 0.24], blade: [0.04, -0.02, 1.00], edge: [1.00, 0.0, -0.04],
+            freeLeft: [-0.30, -0.38, 0.04], elPoleL: [-0.78, -0.20, -0.30], elLift: -0.14, elOutR: 0.10,
+            pelvisDrop: 0.042, shiftR: 0.018, backZ: 0.0, pelvisObliq: -0.018, pelvisTwist: -0.20,
+            torsoPitch: 0.06, spineTwist: -0.08, spineRoll: 0.02, headPitch: 0.02, headRoll: 0.04,
+            latW: 0.23, staggerL: 0.18, staggerR: -0.18, yawL: 0.10, yawR: -0.34,
+            clampTip: 1.0, carryScale: 1.0, breathScale: 0.35, fidgetScale: 0.05
+        },
+        {
+            id: 'blaidd', label: 'BLAIDD', twoHandW: 0.0,
+            handR: [-0.04, 0.10, 0.32], blade: [-0.62, 0.44, -0.65], edge: [0.72, 0.06, -0.69],
+            freeLeft: [-0.40, -0.26, 0.22], elPoleL: [-0.82, 0.12, -0.36], elLift: 0.22, elOutR: 0.14,
+            pelvisDrop: 0.142, shiftR: -0.024, backZ: -0.01, pelvisObliq: 0.028, pelvisTwist: 0.28,
+            torsoPitch: 0.26, spineTwist: 0.16, spineRoll: -0.03, headPitch: -0.18, headRoll: -0.04,
+            latW: 0.25, staggerL: -0.18, staggerR: 0.28, yawL: 0.44, yawR: -0.06,
+            footPitchL: -0.16, clampTip: 0.0, carryScale: 0.92, breathScale: 0.72, fidgetScale: 0.30
+        }
+    ]
+});
+
+const WeaponStancesEngine = {
+    COMBAT_STYLE_DEFAULTS,
+    WEAPON_IDLE_STANCES,
+    COMBAT_SETS,
+    STANCE_OPENERS,
+    getWeaponCategoryForType,
+    getMoveDef,
+    makeDefaultPoseSnapshot,
+    slerpDir3,
+    blendBladeDirSafe,
+    blendRecoverBladeDir,
+    sampleVecTrack,
+    sampleDirTrack
+};
 // -- kinematics/bridge.js --
 // ============================================================================
 // Dark Forest Engine - Modular Kinematics Bridge & MotionRegistry Binding
 // File: src/render_core/kinematics/bridge.js
 // ============================================================================
+
 
 
 
@@ -92044,6 +92960,46 @@ function createKinematicsController(THREE, opts = {}) {
             impactTriggered: false, impactTimer: 0, trailActive: false,
             lastImpactPos: null, justFiredBolt: false, boltOrigin: null, boltVel: null
         },
+        weaponPhysics: {
+            enabled: Boolean(opts.weaponStanceEnabled),
+            stanceIdx: { katana: 0, greatsword: 0 },
+            guardActive: false,
+            guardBlend: 0,
+            idleElLiftCur: 0,
+            bladeDir: new THREE.Vector3(0, 0.34, 0.94).normalize(),
+            bladeAngVel: new THREE.Vector3(),
+            edgeDir: new THREE.Vector3(0, -0.92, 0.36).normalize(),
+            tipWorld: new THREE.Vector3(initX, 1.15, initZ + 1.0),
+            prevTipWorld: new THREE.Vector3(initX, 1.15, initZ + 1.0),
+            baseWorld: new THREE.Vector3(initX, 1.0, initZ + 0.1),
+            tipSpeed: 0,
+            fovAlignLabel: 'STRATEGIC',
+            idleClock: 0,
+            stanceBlend: Object.assign(makeDefaultPoseSnapshot(), { breathScale: 1.0, fidgetScale: 1.0 }),
+            lastPose: makeDefaultPoseSnapshot(),
+            active: false,
+            moveKey: 'slash1',
+            comboChain: null,
+            comboIdx: 0,
+            bufferedMove: null,
+            bufferedIdx: null,
+            t: 0,
+            dur: 0.68,
+            fromIdle: false,
+            entry: null,
+            wEntry: 0,
+            wRec: 0,
+            uCur: 0,
+            hitStopFired: false,
+            hitStopDurPending: 0,
+            slamImpactFired: false,
+            elbowLiftR: 0,
+            stepFired: false,
+            combatStyle: COMBAT_STYLE_DEFAULTS.combatStyle,
+            intent: COMBAT_STYLE_DEFAULTS.intent,
+            idleExperience: COMBAT_STYLE_DEFAULTS.idleExperience,
+            combatGlideStab: COMBAT_STYLE_DEFAULTS.combatGlideStab
+        },
         smoothedQuats: {
             pelvis: new THREE.Quaternion(),
             spine: new THREE.Quaternion(),
@@ -92057,6 +93013,102 @@ function createKinematicsController(THREE, opts = {}) {
     };
     updateStudioEquipmentVisibility(rig, state);
     applyArmorPalette(rig, state.paletteId);
+
+    function getActiveStanceDef() {
+        const cat = getWeaponCategoryForType(state.weaponType);
+        if (!cat) return null;
+        const list = WEAPON_IDLE_STANCES[cat];
+        if (!list || !list.length) return null;
+        const idx = state.weaponPhysics.stanceIdx[cat] || 0;
+        return list[idx % list.length];
+    }
+
+    function snapWeaponStanceBlend(def) {
+        if (!def) return;
+        const wp = state.weaponPhysics;
+        const sb = wp.stanceBlend;
+        const lp = wp.lastPose;
+        sb.handR = def.handR[0]; sb.handU = def.handR[1]; sb.handF = def.handR[2];
+        sb.bladeR = def.blade[0]; sb.bladeU = def.blade[1]; sb.bladeF = def.blade[2];
+        sb.edgeR = def.edge[0]; sb.edgeU = def.edge[1]; sb.edgeF = def.edge[2];
+        sb.freeLR = def.freeLeft[0]; sb.freeLU = def.freeLeft[1]; sb.freeLF = def.freeLeft[2];
+        const epL = def.elPoleL || [-0.64, -0.35, -0.45];
+        sb.elPoleLR = epL[0]; sb.elPoleLU = epL[1]; sb.elPoleLF = epL[2];
+        sb.twoHandW = def.twoHandW; sb.elLift = def.elLift; sb.elOutR = def.elOutR || 0.0;
+        sb.pelvisDrop = def.pelvisDrop; sb.shiftR = def.shiftR; sb.backZ = def.backZ;
+        sb.pelvisObliq = def.pelvisObliq; sb.pelvisTwist = def.pelvisTwist;
+        sb.torsoPitch = def.torsoPitch; sb.spineTwist = def.spineTwist; sb.spineRoll = def.spineRoll;
+        sb.headPitch = def.headPitch || 0.0; sb.headRoll = def.headRoll || 0.0;
+        sb.footPitchL = def.footPitchL || 0.0; sb.footPitchR = def.footPitchR || 0.0;
+        sb.clampTip = def.clampTip;
+        sb.breathScale = def.breathScale !== undefined ? def.breathScale : 1.0;
+        sb.fidgetScale = def.fidgetScale !== undefined ? def.fidgetScale : 1.0;
+        wp.idleElLiftCur = def.elLift;
+        Object.assign(lp, {
+            handR: sb.handR, handU: sb.handU, handF: sb.handF,
+            bladeR: sb.bladeR, bladeU: sb.bladeU, bladeF: sb.bladeF,
+            edgeR: sb.edgeR, edgeU: sb.edgeU, edgeF: sb.edgeF,
+            freeLR: sb.freeLR, freeLU: sb.freeLU, freeLF: sb.freeLF,
+            elPoleLR: sb.elPoleLR, elPoleLU: sb.elPoleLU, elPoleLF: sb.elPoleLF,
+            twoHandW: sb.twoHandW, elLift: sb.elLift, elOutR: sb.elOutR,
+            pelvisDrop: sb.pelvisDrop, shiftR: sb.shiftR, backZ: sb.backZ,
+            pelvisObliq: sb.pelvisObliq, pelvisTwist: sb.pelvisTwist,
+            torsoPitch: sb.torsoPitch, spineTwist: sb.spineTwist, spineRoll: sb.spineRoll,
+            headPitch: sb.headPitch, headRoll: sb.headRoll,
+            footPitchL: sb.footPitchL, footPitchR: sb.footPitchR,
+            clampTip: sb.clampTip
+        });
+        const cf = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+        const cr = new THREE.Vector3(-Math.cos(state.yaw), 0, Math.sin(state.yaw));
+        wp.bladeDir.set(0, 0, 0).addScaledVector(cr, sb.bladeR).addScaledVector(WORLD_UP, sb.bladeU).addScaledVector(cf, sb.bladeF).normalize();
+        wp.edgeDir.set(0, 0, 0).addScaledVector(cr, sb.edgeR).addScaledVector(WORLD_UP, sb.edgeU).addScaledVector(cf, sb.edgeF).normalize();
+    }
+
+    function isWeightedWeaponActive() {
+        const wp = state.weaponPhysics;
+        if (!wp || !wp.enabled) return false;
+        const cat = getWeaponCategoryForType(state.weaponType);
+        if (!cat) return false;
+        const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
+        const style = wCfg.isTwoHand ? state.twoHandCarryStyle : state.oneHandCarryStyle;
+        if (style === 'back_stowed' && !wp.active && !state.combo.active) return false;
+        if (state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && state.oneHandCarryStyle === 'low_carry' && !wp.active) return false;
+        const isQuad = !state.glbTarget?.active && (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin');
+        const isSpecialArch = !state.glbTarget?.active && (state.archetype === 'huntsman' || state.archetype === 'winged_valkyrie');
+        return !isQuad && !isSpecialArch && !state.isMounted;
+    }
+
+    function launchWeightedCombatMove(moveKey, keepChain) {
+        const wp = state.weaponPhysics;
+        const cat = getWeaponCategoryForType(state.weaponType) || 'greatsword';
+        const mv = getMoveDef(cat, moveKey);
+        const wasActive = wp.active;
+        if (!keepChain) { wp.comboChain = null; wp.comboIdx = 0; }
+        const entry = Object.assign({}, wp.lastPose);
+        let dur = mv.duration;
+        if (!wasActive) {
+            const bEntry = new THREE.Vector3(entry.bladeR, entry.bladeU, entry.bladeF).normalize();
+            const bWind = new THREE.Vector3(mv.blade[1][1], mv.blade[1][2], mv.blade[1][3]).normalize();
+            if (bEntry.dot(bWind) < 0.25) dur += (cat === 'greatsword' ? 0.12 : 0.08);
+            wp.bladeAngVel.multiplyScalar(0.25);
+        } else {
+            wp.bladeAngVel.multiplyScalar(0.50);
+        }
+        wp.active = true; wp.moveKey = moveKey; wp.t = 0; wp.dur = dur;
+        wp.fromIdle = !wasActive; wp.entry = entry; wp.wEntry = 1.0; wp.wRec = 0.0; wp.uCur = 0.0;
+        wp.bufferedMove = null; wp.bufferedIdx = null;
+        wp.hitStopFired = false; wp.hitStopDurPending = 0; wp.slamImpactFired = false; wp.stepFired = false;
+        wp.guardActive = false;
+        const c = state.combo;
+        c.active = true; c.kind = 'weighted_' + cat; c.time = 0; c.duration = dur;
+        c.step = Math.min(3, (wp.comboIdx || 0) + 1);
+        c.swingDir = -(c.swingDir || 1); c.queuedNext = false; c.baseYaw = state.yaw;
+        c.hitDamage = mv.damage || (cat === 'greatsword' ? 56 : 40);
+        c.phase = mv.label || 'SLASH'; c.stanceBlend = 1.0; c.stanceTimer = 1.6;
+        c.impactTriggered = false; c.impactTimer = 0; c.trailActive = false;
+        return mv;
+    }
+    snapWeaponStanceBlend(getActiveStanceDef());
     {
         const initEnc = applyKenshiGearSlots(rig, state);
         state.encumbranceMult = initEnc.encumbranceMult;
@@ -92196,8 +93248,79 @@ function createKinematicsController(THREE, opts = {}) {
             state.weaponType = w;
             if (w !== 'sword_1h' && state.offHandType === 'scabbard') state.offHandType = 'none';
             if (!state.combo.active) { state.combo.stanceTimer = 0; state.combo.stanceBlend = 0; }
+            const wp = state.weaponPhysics;
+            if (wp) {
+                wp.active = false; wp.entry = null; wp.wEntry = 0; wp.wRec = 0; wp.uCur = 0;
+                wp.comboChain = null; wp.comboIdx = 0; wp.bufferedMove = null; wp.bufferedIdx = null;
+                wp.bladeAngVel.set(0, 0, 0); wp.tipSpeed = 0;
+                const stDef = getActiveStanceDef();
+                if (stDef) snapWeaponStanceBlend(stDef);
+            }
             updateStudioEquipmentVisibility(rig, state);
             ctrl.setGearSlots({});
+        },
+        getWeaponStances(wType = state.weaponType) {
+            const cat = getWeaponCategoryForType(wType);
+            return cat ? (WEAPON_IDLE_STANCES[cat] || []) : [];
+        },
+        getActiveWeaponStance() {
+            return getActiveStanceDef();
+        },
+        setWeaponStance(stanceIdOrIdx) {
+            const cat = getWeaponCategoryForType(state.weaponType);
+            if (!cat) return null;
+            const list = WEAPON_IDLE_STANCES[cat] || [];
+            if (!list.length) return null;
+            let idx = 0;
+            if (typeof stanceIdOrIdx === 'number') {
+                idx = ((stanceIdOrIdx % list.length) + list.length) % list.length;
+            } else {
+                const found = list.findIndex((s) => s.id === stanceIdOrIdx);
+                idx = found >= 0 ? found : 0;
+            }
+            const wp = state.weaponPhysics;
+            wp.enabled = true;
+            wp.stanceIdx[cat] = idx;
+            wp.guardActive = false;
+            if (cat === 'katana' && (state.oneHandCarryStyle === 'low_carry' || state.oneHandCarryStyle === 'back_stowed')) {
+                state.oneHandCarryStyle = 'ready';
+            }
+            if (cat === 'greatsword' && state.twoHandCarryStyle === 'back_stowed') {
+                state.twoHandCarryStyle = 'low_carry';
+            }
+            if (wp.active) {
+                wp.active = false; wp.entry = null; wp.wEntry = 0; wp.wRec = 0;
+                wp.comboChain = null; wp.comboIdx = 0; wp.bufferedMove = null; wp.bufferedIdx = null;
+                state.combo.active = false; state.combo.trailActive = false;
+            }
+            return list[idx];
+        },
+        cycleWeaponStance(dir = 1) {
+            const cat = getWeaponCategoryForType(state.weaponType);
+            if (!cat) return null;
+            const list = WEAPON_IDLE_STANCES[cat] || [];
+            if (!list.length) return null;
+            const cur = state.weaponPhysics.stanceIdx[cat] || 0;
+            return ctrl.setWeaponStance((cur + dir + list.length) % list.length);
+        },
+        setWeaponGuard(enabled) {
+            state.weaponPhysics.enabled = true;
+            state.weaponPhysics.guardActive = Boolean(enabled);
+            return state.weaponPhysics.guardActive;
+        },
+        setCombatStyleParams(p = {}) {
+            const wp = state.weaponPhysics;
+            wp.enabled = true;
+            if (p.combatStyle !== undefined) wp.combatStyle = kClamp(Number(p.combatStyle), 0, 1);
+            if (p.intent !== undefined) wp.intent = kClamp(Number(p.intent), 0, 1);
+            if (p.idleExperience !== undefined) wp.idleExperience = kClamp(Number(p.idleExperience), 0, 1);
+            if (p.combatGlideStab !== undefined) wp.combatGlideStab = kClamp(Number(p.combatGlideStab), 0, 1);
+            return {
+                combatStyle: wp.combatStyle,
+                intent: wp.intent,
+                idleExperience: wp.idleExperience,
+                combatGlideStab: wp.combatGlideStab
+            };
         },
         setOffHand(o) {
             if (o === 'scabbard' && state.weaponType !== 'sword_1h') return;
@@ -92304,7 +93427,7 @@ function createKinematicsController(THREE, opts = {}) {
             snapFootState(lFoot, x + r.x * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, y, z + r.z * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, yaw);
             snapFootState(rFoot, x - r.x * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, y, z - r.z * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, yaw);
         },
-        triggerAction() {
+        triggerAction(forceMove = null) {
             const isUnarmed = state.weaponType === 'unarmed';
             const isBatto = state.weaponType === 'sword_1h' && state.offHandType === 'scabbard' && state.oneHandCarryStyle === 'low_carry';
             const isSpear = state.weaponType === 'spear';
@@ -92318,6 +93441,48 @@ function createKinematicsController(THREE, opts = {}) {
             }
             const c = state.combo;
             const isQuad = !state.glbTarget?.active && (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin');
+
+            if (isWeightedWeaponActive() || forceMove) {
+                const wp = state.weaponPhysics;
+                if (forceMove) wp.enabled = true;
+                if (!c.active && wp.active) {
+                    wp.active = false; wp.entry = null; wp.wEntry = 0; wp.wRec = 0;
+                    wp.comboChain = null; wp.comboIdx = 0; wp.bufferedMove = null; wp.bufferedIdx = null;
+                }
+                const cat = getWeaponCategoryForType(state.weaponType);
+                if (forceMove) {
+                    state.crouchEnabled = false;
+                    launchWeightedCombatMove(forceMove, false);
+                    return state.combo.kind;
+                }
+                if (wp.active) {
+                    const mv = getMoveDef(cat, wp.moveKey);
+                    if (wp.comboChain && wp.comboChain.length > 0 && !wp.bufferedMove && wp.t >= Math.max(0.12, wp.dur * 0.25)) {
+                        const nextIdx = (wp.comboIdx + 1) % wp.comboChain.length;
+                        wp.bufferedMove = wp.comboChain[nextIdx];
+                        wp.bufferedIdx = nextIdx;
+                        c.queuedNext = true;
+                        return c.kind;
+                    }
+                    return false;
+                }
+                if ((c.recoveryTimer || 0) > 0) return false;
+                state.crouchEnabled = false;
+                const activeSt = getActiveStanceDef();
+                const openers = STANCE_OPENERS[cat];
+                if (activeSt && openers && openers[activeSt.id]) {
+                    const openerKey = 'opener:' + activeSt.id;
+                    wp.comboChain = [openerKey, ...openers[activeSt.id].chain];
+                    wp.comboIdx = 0;
+                    launchWeightedCombatMove(openerKey, true);
+                } else {
+                    wp.comboChain = ['slash1', 'slash2', 'slash3', 'diving_slam'];
+                    wp.comboIdx = 0;
+                    launchWeightedCombatMove('slash1', true);
+                }
+                return c.kind;
+            }
+
             if (c.active) {
                 if (!isQuad && (c.kind === 'juicy_batto' || c.kind === 'juicy_sword' || c.kind === 'juicy_unarmed') && c.step < 3 && !c.queuedNext && c.time >= Math.max(0.14, c.duration * 0.26)) {
                     c.queuedNext = true;
@@ -92567,7 +93732,93 @@ function createKinematicsController(THREE, opts = {}) {
         combo.trailActive = false; combo.justFiredBolt = false; combo.lastImpactPos = null; combo.lungeVel = 0;
         let comboYawTorque = 0, comboHipDrop = 0, comboTorsoPitch = 0, comboTorsoRoll = 0;
 
-        if (combo.active) {
+        const wp = state.weaponPhysics;
+        const useWeighted = isWeightedWeaponActive();
+        wp.idleClock += clampedDt;
+        wp.hitStopDurPending = 0;
+
+        if (useWeighted && wp.active) {
+            const cat = getWeaponCategoryForType(state.weaponType) || 'greatsword';
+            let mv = getMoveDef(cat, wp.moveKey);
+            wp.t += clampedDt;
+            let u = kClamp(wp.t / Math.max(0.05, wp.dur), 0, 1);
+
+            if (wp.bufferedMove && u >= mv.cancelAt) {
+                const next = wp.bufferedMove;
+                const nextIdx = wp.bufferedIdx;
+                wp.bufferedMove = null;
+                wp.bufferedIdx = null;
+                if (wp.comboChain && typeof nextIdx === 'number') wp.comboIdx = nextIdx;
+                mv = launchWeightedCombatMove(next, true);
+                u = 0.0;
+            }
+
+            const activeSt = getActiveStanceDef();
+            combo.time = wp.t;
+            combo.duration = wp.dur;
+            combo.phase = (wp.comboChain && wp.comboChain.length > 0)
+                ? (mv.label + ' ' + ((wp.comboIdx || 0) + 1) + '/' + wp.comboChain.length)
+                : mv.label;
+            combo.hitDamage = mv.damage || combo.hitDamage;
+            wp.uCur = u;
+            const windupU = mv.windupU !== undefined ? mv.windupU : 0.26;
+            const recoverStartU = mv.recoverStartU !== undefined ? mv.recoverStartU : 0.82;
+            const entryEndU = wp.fromIdle ? Math.max(0.14, windupU * 0.88) : 0.16;
+            wp.wEntry = 1.0 - THREE.MathUtils.smoothstep(u / Math.max(0.05, entryEndU), 0, 1);
+            wp.wRec = activeSt ? THREE.MathUtils.smoothstep((u - recoverStartU) / Math.max(0.05, 1.0 - recoverStartU), 0, 1) : 0.0;
+            wp.elbowLiftR = sampleHermiteTrack(mv.elLift, u);
+            combo.trailActive = Boolean(mv.trailRange && u >= mv.trailRange[0] && u <= mv.trailRange[1]);
+
+            comboYawTorque = sampleHermiteTrack(mv.twist, u);
+            comboTorsoPitch = sampleHermiteTrack(mv.pitch, u);
+            comboHipDrop = -mv.drop * Math.sin(u * Math.PI);
+
+            const stepTriggerU = wp.fromIdle ? (windupU * 0.62) : 0.08;
+            if (!wp.stepFired && u > stepTriggerU && mv.stepDist > 0.05 && state.grounded && !externalPos) {
+                wp.stepFired = true;
+                const stepFoot = mv.stepFoot === 'R' ? rFoot : lFoot;
+                const charRightPre = new THREE.Vector3(-Math.cos(state.yaw), 0, Math.sin(state.yaw));
+                const rootAdv = mv.stepDist * 0.34;
+                const nextPosX = state.pos.x + preFwd.x * rootAdv;
+                const nextPosZ = state.pos.z + preFwd.z * rootAdv;
+                if (state.resolveMoveXZ) {
+                    const movedStep = state.resolveMoveXZ(state.pos.x, state.pos.z, nextPosX, nextPosZ, state.posY);
+                    state.pos.x = movedStep.x; state.pos.z = movedStep.z;
+                } else {
+                    state.pos.x = nextPosX; state.pos.z = nextPosZ;
+                }
+                state.posY = sampleHeight(state.pos.x, state.pos.z);
+                stepFoot.settleActive = true;
+                stepFoot.settleTimer = 0;
+                stepFoot.startPos.copy(stepFoot.worldPos);
+                stepFoot.startPitch = stepFoot.footPitch || 0;
+                const tgt = state.pos.clone()
+                    .addScaledVector(charRightPre, stepFoot.sideSign * 0.16)
+                    .addScaledVector(preFwd, mv.stepDist * 0.48);
+                tgt.y = sampleHeight(tgt.x, tgt.z);
+                stepFoot.targetPos.copy(tgt);
+                stepFoot.plantedYaw = state.yaw;
+            }
+
+            const impactCheckU = mv.hitStopAt > 0 ? mv.hitStopAt : 0.48;
+            if (!wp.hitStopFired && u >= impactCheckU) {
+                wp.hitStopFired = true;
+                if (mv.hitStopAt > 0 && mv.hitStopDur > 0) wp.hitStopDurPending = mv.hitStopDur;
+                combo.impactTriggered = true;
+                combo.impactTimer = 0.42;
+                combo.lastImpactPos = wp.tipWorld.clone();
+            }
+            if (mv.isSlam && !wp.slamImpactFired && u >= 0.46) {
+                wp.slamImpactFired = true;
+            }
+
+            if (u >= 1.0) {
+                wp.active = false; wp.entry = null; wp.wEntry = 0; wp.wRec = 0;
+                wp.comboChain = null; wp.comboIdx = 0; wp.bufferedMove = null; wp.bufferedIdx = null;
+                combo.active = false; combo.phase = 'stance'; combo.step = 1; combo.queuedNext = false;
+                combo.trailActive = false; combo.recoveryTimer = 0.12;
+            }
+        } else if (combo.active) {
             combo.time += clampedDt;
             const tNorm = kClamp(combo.time / Math.max(0.05, combo.duration), 0, 1);
             const jPose = evaluateJuicyWeaponSwing(combo.kind, tNorm, combo.swingDir, combo.step);
@@ -92866,6 +94117,79 @@ function createKinematicsController(THREE, opts = {}) {
         const vaultBell = state.vault.active ? Math.sin(vaultNorm * Math.PI) : 0;
         const vaultLandDip = (state.vault.active && vaultNorm > 0.80) ? -Math.sin(((vaultNorm - 0.80) / 0.20) * Math.PI) * 0.14 : 0;
         const vaultArc = state.vault.active ? (vaultBell * state.vault.peakY + vaultLandDip) : 0;
+
+        // Weighted Weapon Posture Cross-Fade & Full-Body Weight Coupling
+        const activeStance = useWeighted ? getActiveStanceDef() : null;
+        const sb = wp.stanceBlend;
+        wp.guardBlend = THREE.MathUtils.lerp(wp.guardBlend, (useWeighted && wp.guardActive && !wp.active) ? 1 : 0, Math.min(1, clampedDt * 12));
+        if (activeStance && !wp.guardActive && !wp.active) {
+            const sA = Math.min(1, clampedDt * 8.5);
+            sb.handR = THREE.MathUtils.lerp(sb.handR, activeStance.handR[0], sA);
+            sb.handU = THREE.MathUtils.lerp(sb.handU, activeStance.handR[1], sA);
+            sb.handF = THREE.MathUtils.lerp(sb.handF, activeStance.handR[2], sA);
+            sb.bladeR = THREE.MathUtils.lerp(sb.bladeR, activeStance.blade[0], sA);
+            sb.bladeU = THREE.MathUtils.lerp(sb.bladeU, activeStance.blade[1], sA);
+            sb.bladeF = THREE.MathUtils.lerp(sb.bladeF, activeStance.blade[2], sA);
+            sb.edgeR = THREE.MathUtils.lerp(sb.edgeR, activeStance.edge[0], sA);
+            sb.edgeU = THREE.MathUtils.lerp(sb.edgeU, activeStance.edge[1], sA);
+            sb.edgeF = THREE.MathUtils.lerp(sb.edgeF, activeStance.edge[2], sA);
+            sb.freeLR = THREE.MathUtils.lerp(sb.freeLR, activeStance.freeLeft[0], sA);
+            sb.freeLU = THREE.MathUtils.lerp(sb.freeLU, activeStance.freeLeft[1], sA);
+            sb.freeLF = THREE.MathUtils.lerp(sb.freeLF, activeStance.freeLeft[2], sA);
+            const epL = activeStance.elPoleL || [-0.64, -0.35, -0.45];
+            sb.elPoleLR = THREE.MathUtils.lerp(sb.elPoleLR, epL[0], sA);
+            sb.elPoleLU = THREE.MathUtils.lerp(sb.elPoleLU, epL[1], sA);
+            sb.elPoleLF = THREE.MathUtils.lerp(sb.elPoleLF, epL[2], sA);
+            sb.twoHandW = THREE.MathUtils.lerp(sb.twoHandW, activeStance.twoHandW, sA);
+            sb.elLift = THREE.MathUtils.lerp(sb.elLift, activeStance.elLift, sA);
+            sb.elOutR = THREE.MathUtils.lerp(sb.elOutR, activeStance.elOutR || 0.0, sA);
+            sb.pelvisDrop = THREE.MathUtils.lerp(sb.pelvisDrop, activeStance.pelvisDrop, sA);
+            sb.shiftR = THREE.MathUtils.lerp(sb.shiftR, activeStance.shiftR, sA);
+            sb.backZ = THREE.MathUtils.lerp(sb.backZ, activeStance.backZ, sA);
+            sb.pelvisObliq = THREE.MathUtils.lerp(sb.pelvisObliq, activeStance.pelvisObliq, sA);
+            sb.pelvisTwist = THREE.MathUtils.lerp(sb.pelvisTwist, activeStance.pelvisTwist, sA);
+            sb.torsoPitch = THREE.MathUtils.lerp(sb.torsoPitch, activeStance.torsoPitch, sA);
+            sb.spineTwist = THREE.MathUtils.lerp(sb.spineTwist, activeStance.spineTwist, sA);
+            sb.spineRoll = THREE.MathUtils.lerp(sb.spineRoll, activeStance.spineRoll, sA);
+            sb.headPitch = THREE.MathUtils.lerp(sb.headPitch, activeStance.headPitch || 0.0, sA);
+            sb.headRoll = THREE.MathUtils.lerp(sb.headRoll, activeStance.headRoll || 0.0, sA);
+            sb.footPitchL = THREE.MathUtils.lerp(sb.footPitchL, activeStance.footPitchL || 0.0, sA);
+            sb.footPitchR = THREE.MathUtils.lerp(sb.footPitchR, activeStance.footPitchR || 0.0, sA);
+            sb.clampTip = THREE.MathUtils.lerp(sb.clampTip, activeStance.clampTip, sA);
+            sb.breathScale = THREE.MathUtils.lerp(sb.breathScale, activeStance.breathScale !== undefined ? activeStance.breathScale : 1.0, sA);
+            sb.fidgetScale = THREE.MathUtils.lerp(sb.fidgetScale, activeStance.fidgetScale !== undefined ? activeStance.fidgetScale : 1.0, sA);
+        }
+        const isIdleWeapon = useWeighted && speed < 0.25 && state.jumpPhase === 'NONE' && crouchCurve < 0.2 && !state.vault.active && !wp.active && !mob.crawling && !state.isMounted;
+        const useStancePose = isIdleWeapon && activeStance && !wp.guardActive;
+        const stanceWeight = useWeighted ? (1.0 - runBlend) * (state.grounded ? 1.0 : 0.0) * (1.0 - crouchCurve * 0.65) * (state.vault.active ? 0.0 : 1.0) * (mob.crawling ? 0.0 : 1.0) * (state.isMounted ? 0.0 : 1.0) : 0.0;
+        const exp = wp.idleExperience ?? 0.30;
+        const breathFreq = THREE.MathUtils.lerp(0.28, 0.56, exp);
+        const breathWave = wp.active ? 0.0 : (Math.sin(wp.idleClock * Math.PI * 2 * breathFreq) * (useStancePose ? sb.breathScale : 1.0));
+        const fidgetShift = (isIdleWeapon && !wp.active) ? (Math.sin(wp.idleClock * (0.55 + exp * 1.15)) * (0.008 + exp * 0.032) * (useStancePose ? sb.fidgetScale : 1.0)) : 0.0;
+        const cEntry = (wp.active && wp.entry) ? wp.entry : null;
+        const cWE = cEntry ? wp.wEntry : 0.0;
+        const cWR = (wp.active && activeStance) ? wp.wRec : 0.0;
+        const blendCombatScalar = (moveVal, entryVal, stanceVal) => {
+            let v = moveVal;
+            if (cEntry && cWE > 0.001) v = THREE.MathUtils.lerp(v, entryVal, cWE);
+            if (cWR > 0.001 && activeStance) v = THREE.MathUtils.lerp(v, stanceVal, cWR);
+            return v;
+        };
+        const stPelvisDrop = useWeighted ? (wp.active ? blendCombatScalar(-comboHipDrop, cEntry ? cEntry.pelvisDrop : 0, sb.pelvisDrop) : sb.pelvisDrop * stanceWeight) : 0;
+        const stShiftR = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.shiftR : 0, sb.shiftR) : (sb.shiftR * stanceWeight + fidgetShift)) : 0;
+        const stBackZ = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.backZ : 0, sb.backZ) : sb.backZ * stanceWeight) : 0;
+        const stObliq = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.pelvisObliq : 0, sb.pelvisObliq) : sb.pelvisObliq * stanceWeight) : 0;
+        const stPelvisTwist = useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.38, cEntry ? cEntry.pelvisTwist : 0, sb.pelvisTwist) : sb.pelvisTwist * stanceWeight) : 0;
+        const stTorsoPitch = useWeighted ? (wp.active ? blendCombatScalar(comboTorsoPitch, cEntry ? cEntry.torsoPitch : 0, sb.torsoPitch) : sb.torsoPitch * stanceWeight) : 0;
+        const stSpineTwist = useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.65, cEntry ? cEntry.spineTwist : 0, sb.spineTwist) : sb.spineTwist * stanceWeight) : 0;
+        const stSpineRoll = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.spineRoll : 0, sb.spineRoll) : sb.spineRoll * stanceWeight) : 0;
+        const stHeadPitch = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headPitch : 0, sb.headPitch) : sb.headPitch * stanceWeight) : 0;
+        const stHeadRoll = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headRoll : 0, sb.headRoll) : sb.headRoll * stanceWeight) : 0;
+        state.weaponStanceScratch = {
+            useWeighted, activeStance, sb, isIdleWeapon, useStancePose, stanceWeight, breathWave, fidgetShift,
+            cEntry, cWE, cWR, stPelvisDrop, stShiftR, stBackZ, stObliq, stPelvisTwist,
+            stTorsoPitch, stSpineTwist, stSpineRoll, stHeadPitch, stHeadRoll
+        };
         let pelvisPos, pelvisTwist = 0, pelvisObliquity = 0;
         if (state.isMounted || mob.crawling) {
             const effHipRest = mob.crawling ? (0.25 + Math.sin(animPhase) * 0.025) : 1.18;
@@ -92884,21 +94208,24 @@ function createKinematicsController(THREE, opts = {}) {
             const runBounce = Math.cos(state.gearAngle * 2) * 0.045 * moveWeight * fig8Mult * bScale;
             const pelvisBob = THREE.MathUtils.lerp(walkVault, runBounce, runBlend);
             const limpDrop = (mob.limpSide !== 0 || inj > 0.01) ? -0.075 * Math.max(0, (mob.limpSide || -1) * Math.sin(state.gearAngle)) * Math.max(inj, mob.limpSide !== 0 ? 1 : 0) * kClamp(speed / 0.8, 0.2, 1) : 0;
-            const baseHipY = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - runBlend * KINEMATICS_CONSTANTS.SPRINT_HIP_DROP - crouchCurve * KINEMATICS_CONSTANTS.CROUCH_HIP_DROP - state.accelDrive * 0.045 - stanceCfg.hipDrop + limpDrop;
+            const st = state.weaponStanceScratch;
+            const stEffDrop = st.useWeighted ? (wp.active ? st.stPelvisDrop : st.stPelvisDrop) : (-comboHipDrop);
+            const baseHipY = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - runBlend * KINEMATICS_CONSTANTS.SPRINT_HIP_DROP - crouchCurve * KINEMATICS_CONSTANTS.CROUCH_HIP_DROP - state.accelDrive * 0.045 - stanceCfg.hipDrop + limpDrop - stEffDrop;
             state.effectiveHipRest = baseHipY;
             pelvisPos = new THREE.Vector3(
-                state.pos.x + charRight.x * latSway + charFwd.x * state.jumpPelvisOffsetZ,
-                state.posY + baseHipY + pelvisBob + state.landSpringY + state.jumpPelvisOffsetY + comboHipDrop + vaultArc - (state.stopCompress || 0),
-                state.pos.z + charRight.z * latSway + charFwd.z * state.jumpPelvisOffsetZ
+                state.pos.x + charRight.x * (latSway + st.stShiftR) + charFwd.x * (state.jumpPelvisOffsetZ + st.stBackZ),
+                state.posY + baseHipY + pelvisBob + state.landSpringY + state.jumpPelvisOffsetY + (st.useWeighted ? 0 : comboHipDrop) + vaultArc - (state.stopCompress || 0),
+                state.pos.z + charRight.z * (latSway + st.stShiftR) + charFwd.z * (state.jumpPelvisOffsetZ + st.stBackZ)
             );
             state.pelvisWorldPos.copy(pelvisPos);
             const centrip = kClamp(-state.yawVel * speed * 0.018 * (sp.turnBankGrip ?? 1.0), -0.24, 0.24);
             state.bankRoll = THREE.MathUtils.lerp(state.bankRoll, centrip, Math.min(1, clampedDt * 10));
-            pelvisObliquity = Math.cos(state.gearAngle) * THREE.MathUtils.lerp(0.052, 0.045, runBlend) * moveWeight + (state.vault.active ? -0.44 * vaultBell : 0);
-            pelvisTwist = Math.cos(state.gearAngle) * THREE.MathUtils.lerp(0.085, 0.145, runBlend) * moveWeight;
+            pelvisObliquity = Math.cos(state.gearAngle) * THREE.MathUtils.lerp(0.052, 0.045, runBlend) * moveWeight + (state.vault.active ? -0.44 * vaultBell : 0) + st.stObliq;
+            pelvisTwist = Math.cos(state.gearAngle) * THREE.MathUtils.lerp(0.085, 0.145, runBlend) * moveWeight * (wp.active ? 0 : 1);
+            const pelvisYRot = state.yaw + pelvisTwist + (st.useWeighted ? st.stPelvisTwist : comboYawTorque * 0.45) + (state.vault.active ? 0.24 * vaultBell : 0);
             rig.pelvis.position.copy(pelvisPos);
             rig.pelvis.rotation.order = 'YXZ';
-            rig.pelvis.rotation.set(state.jumpTorsoPitch * 0.14 + state.accelDrive * 0.08 + crouchCurve * 0.14 + (state.vault.active ? 0.28 * vaultBell : 0), state.yaw + pelvisTwist + comboYawTorque * 0.45 + (state.vault.active ? 0.24 * vaultBell : 0), state.bankRoll + pelvisObliquity);
+            rig.pelvis.rotation.set(state.jumpTorsoPitch * 0.14 + state.accelDrive * 0.08 + crouchCurve * 0.14 + (state.vault.active ? 0.28 * vaultBell : 0), pelvisYRot, state.bankRoll + pelvisObliquity);
             if (rig.hipGearL) rig.hipGearL.rotation.y = phiL;
             if (rig.hipGearR) rig.hipGearR.rotation.y = -phiR;
         }
@@ -92926,22 +94253,41 @@ function createKinematicsController(THREE, opts = {}) {
             lFoot.pos.copy(lFoot.worldPos); rFoot.pos.copy(rFoot.worldPos);
         } else if (state.grounded) {
             if (wishMag < 0.08 && speed < 0.65 && state.jumpPhase === 'NONE' && !mob.crawling) {
-                const lDist = Math.hypot(lFoot.worldPos.x - lSocketXZ.x, lFoot.worldPos.z - lSocketXZ.z);
-                const rDist = Math.hypot(rFoot.worldPos.x - rSocketXZ.x, rFoot.worldPos.z - rSocketXZ.z);
-                const lYawDiff = Math.abs(shortestAngleDiff(lFoot.currentYaw, state.yaw));
-                const rYawDiff = Math.abs(shortestAngleDiff(rFoot.currentYaw, state.yaw));
+                const stSet = state.weaponStanceScratch;
+                const activeStFoot = (stSet.useWeighted && !wp.active && !wp.guardActive) ? stSet.activeStance : null;
+                const latW = activeStFoot ? (activeStFoot.latW ?? KINEMATICS_CONSTANTS.HIP_HALF_WIDTH) : KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
+                const stagL = activeStFoot ? (activeStFoot.staggerL || 0) : 0;
+                const stagR = activeStFoot ? (activeStFoot.staggerR || 0) : 0;
+                const yawTargetL = state.yaw + (activeStFoot ? (activeStFoot.yawL || 0) : 0);
+                const yawTargetR = state.yaw + (activeStFoot ? (activeStFoot.yawR || 0) : 0);
+                const desFootL = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, -latW).addScaledVector(charFwd, stagL) : lSocketXZ;
+                const desFootR = activeStFoot ? new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(charRight, latW).addScaledVector(charFwd, stagR) : rSocketXZ;
+                const lDist = Math.hypot(lFoot.worldPos.x - desFootL.x, lFoot.worldPos.z - desFootL.z);
+                const rDist = Math.hypot(rFoot.worldPos.x - desFootR.x, rFoot.worldPos.z - desFootR.z);
+                const lYawDiff = Math.abs(shortestAngleDiff(lFoot.currentYaw, yawTargetL));
+                const rYawDiff = Math.abs(shortestAngleDiff(rFoot.currentYaw, yawTargetR));
                 const lNeed = (lDist > 0.045 || lYawDiff > 0.09) && !lFoot.settleActive && !inSwingL;
                 const rNeed = (rDist > 0.045 || rYawDiff > 0.09) && !rFoot.settleActive && !inSwingR;
                 const canStartSettle = (!lFoot.settleActive && !rFoot.settleActive) || (lFoot.settleActive && lFoot.settleTimer > 0.085 && rNeed) || (rFoot.settleActive && rFoot.settleTimer > 0.085 && lNeed);
                 if (canStartSettle && (lNeed || rNeed)) {
                     const pickLeft = lNeed && (!rNeed || (lDist + lYawDiff * 0.15) >= (rDist + rYawDiff * 0.15));
-                    const f = pickLeft ? lFoot : rFoot, sock = pickLeft ? lSocketXZ : rSocketXZ;
+                    const f = pickLeft ? lFoot : rFoot, sock = pickLeft ? desFootL : desFootR;
                     f.settleActive = true; f.settleTimer = 0; f.startPos.copy(f.worldPos); f.startPitch = f.footPitch;
+                    f.targetYaw = pickLeft ? yawTargetL : yawTargetR;
                     f.targetPos.copy(resolveSafeFootTarget(THREE, sock, sock, state.posY, sampleHeight));
                 }
             }
-            updateStudioFoot(lFoot, rFoot, lSocketXZ, lHipW, state.vel, speed, state.yawVel, state.yaw, charFwd, charRight, state.stepDuration, runBlend, crouchCurve, state.stoppingBlend, state.posY, { inSwing: inSwingL, swingProgress: progL }, clampedDt);
-            updateStudioFoot(rFoot, lFoot, rSocketXZ, rHipW, state.vel, speed, state.yawVel, state.yaw, charFwd, charRight, state.stepDuration, runBlend, crouchCurve, state.stoppingBlend, state.posY, { inSwing: inSwingR, swingProgress: progR }, clampedDt);
+            updateStudioFoot(lFoot, rFoot, lSocketXZ, lHipW, state.vel, speed, state.yawVel, lFoot.settleActive && lFoot.targetYaw !== undefined ? lFoot.targetYaw : state.yaw, charFwd, charRight, state.stepDuration, runBlend, crouchCurve, state.stoppingBlend, state.posY, { inSwing: inSwingL, swingProgress: progL }, clampedDt);
+            updateStudioFoot(rFoot, lFoot, rSocketXZ, rHipW, state.vel, speed, state.yawVel, rFoot.settleActive && rFoot.targetYaw !== undefined ? rFoot.targetYaw : state.yaw, charFwd, charRight, state.stepDuration, runBlend, crouchCurve, state.stoppingBlend, state.posY, { inSwing: inSwingR, swingProgress: progR }, clampedDt);
+            if (state.weaponStanceScratch?.useStancePose) {
+                const sbFoot = state.weaponStanceScratch.sb;
+                if (!lFoot.settleActive && !lFoot.isStepping && Math.abs(sbFoot.footPitchL) > 0.01) {
+                    lFoot.footPitch = THREE.MathUtils.lerp(lFoot.footPitch, sbFoot.footPitchL, Math.min(1, clampedDt * 10));
+                }
+                if (!rFoot.settleActive && !rFoot.isStepping && Math.abs(sbFoot.footPitchR) > 0.01) {
+                    rFoot.footPitch = THREE.MathUtils.lerp(rFoot.footPitch, sbFoot.footPitchR, Math.min(1, clampedDt * 10));
+                }
+            }
             if (state.jumpPhase === 'ANTIC' && state.jumpHeelPeel < -0.01) { lFoot.footPitch = state.jumpHeelPeel; rFoot.footPitch = state.jumpHeelPeel; }
         } else {
             let uAir = 0.5;
@@ -92960,7 +94306,9 @@ function createKinematicsController(THREE, opts = {}) {
         if (!dmgL.L_LEG.severed && rig.leftLeg) solveAndApplyStudioLeg(rig.leftLeg, lFoot, lHipW, charFwd, charRight, pelvisPosXZ, state.yawVel, phiL, clampedDt);
         if (!dmgL.R_LEG.severed && rig.rightLeg) solveAndApplyStudioLeg(rig.rightLeg, rFoot, rHipW, charFwd, charRight, pelvisPosXZ, state.yawVel, phiR, clampedDt);
 
-        const baseFwdLean = (THREE.MathUtils.lerp(0.015, 0.16, runBlend) * moveWeight + state.accelDrive * 0.24 + crouchCurve * 0.28 + stanceCfg.baseLean * 0.2 + inj * 0.14) * state.leanScale + comboTorsoPitch;
+        const stS = state.weaponStanceScratch;
+        const stBreathPitch = stS.useWeighted ? stS.breathWave * 0.015 * stS.stanceWeight : 0;
+        const baseFwdLean = (THREE.MathUtils.lerp(0.015, 0.16, runBlend) * moveWeight + state.accelDrive * 0.24 + crouchCurve * 0.28 + stanceCfg.baseLean * 0.2 + inj * 0.14) * state.leanScale + (stS.useWeighted ? stS.stTorsoPitch : comboTorsoPitch) + stBreathPitch;
         const totalSpinePitchCmd = (state.jumpPhase !== 'NONE' && !state.isMounted && !mob.crawling) ? (state.jumpTorsoPitch + comboTorsoPitch) : baseFwdLean;
         const tailAngle = softStopAsym(totalSpinePitchCmd * 0.22, -5 * Math.PI / 180, 18 * Math.PI / 180);
         if (rig.tailbone) rig.tailbone.rotation.x = tailAngle;
@@ -92973,12 +94321,13 @@ function createKinematicsController(THREE, opts = {}) {
             for (let k = 0; k < 4; k++) {
                 const seg = rig.spineSegs[k];
                 const lagPhi = state.gearAngle - (k + 1) * 0.22;
-                const swayCmd = (-Math.cos(lagPhi) * THREE.MathUtils.lerp(0.04, 0.06, runBlend) * moveWeight - state.bankRoll * 0.22 + comboTorsoRoll * 0.5) * (sp.spineCupSway ?? 1.0);
+                const swayCmd = (-Math.cos(lagPhi) * THREE.MathUtils.lerp(0.04, 0.06, runBlend) * moveWeight - state.bankRoll * 0.22 + comboTorsoRoll * 0.5) * (sp.spineCupSway ?? 1.0) + (stS.useWeighted ? stS.stSpineRoll * cupTwistShare[k] * 1.15 : 0);
                 const swayLimRad = (cupSwayLim[k] * Math.PI) / 180;
                 const cupRoll = softStopAsym(swayCmd, -swayLimRad, swayLimRad);
                 const cupPitchRaw = (totalSpinePitchCmd - tailAngle) * cupPitchShare[k] * (1 + state.jumpSpineWave * 0.16 * (3 - k) / 3);
                 const cupPitch = softStopAsym(cupPitchRaw, -0.10, 0.30);
-                const cupYaw = (-pelvisTwist * 1.9 + comboYawTorque * 0.75) * cupTwistShare[k] * (0.6 + 0.4 * (sp.spineCupSway ?? 1.0));
+                const yawBase = stS.useWeighted ? (-pelvisTwist * 1.9 * (wp.active ? 0 : 1) + stS.stSpineTwist) : (-pelvisTwist * 1.9 + comboYawTorque * 0.75);
+                const cupYaw = yawBase * cupTwistShare[k] * (0.6 + 0.4 * (sp.spineCupSway ?? 1.0));
                 seg.rotation.order = 'YXZ';
                 seg.rotation.set(cupPitch, cupYaw, cupRoll);
                 if (k > 0) seg.position.y = [0.068, 0.072, 0.078][k - 1] - 0.006 - nestCompress;
@@ -92996,18 +94345,19 @@ function createKinematicsController(THREE, opts = {}) {
         state.neckRollSpring += state.neckRollVel * clampedDt;
 
         const stab = sp.neckStab ?? 1.0;
-        const neckPitch = softStopAsym((-accumPitch * 0.72 + state.neckPitchSpring * 0.15) * stab, -22 * Math.PI / 180, 28 * Math.PI / 180);
-        const neckRoll = softStopAsym((-accumRoll * 0.72 + state.neckRollSpring * 0.12) * stab, -18 * Math.PI / 180, 18 * Math.PI / 180);
+        const neckPitch = softStopAsym((-accumPitch * 0.72 + state.neckPitchSpring * 0.15 + stS.stHeadPitch * 0.45) * stab, -22 * Math.PI / 180, 28 * Math.PI / 180);
+        const neckRoll = softStopAsym((-accumRoll * 0.72 + state.neckRollSpring * 0.12 + stS.stHeadRoll * 0.35) * stab, -18 * Math.PI / 180, 18 * Math.PI / 180);
         if (rig.neckPitchGroup) rig.neckPitchGroup.rotation.x = neckPitch;
         if (rig.neckRollGroup) rig.neckRollGroup.rotation.z = neckRoll;
         if (rig.neckPitchWheel) rig.neckPitchWheel.rotation.x = neckPitch * 1.4;
         if (rig.neckRollWheel) rig.neckRollWheel.rotation.y = neckRoll * 1.4;
 
-        const headPitch = softStopAsym(-(accumPitch + neckPitch) * 0.65 * stab + (isMenacingWalk ? 0.12 : 0), -12 * Math.PI / 180, 12 * Math.PI / 180);
-        const headRoll = softStopAsym(-(accumRoll + neckRoll) * 0.65 * stab, -10 * Math.PI / 180, 10 * Math.PI / 180);
+        const headPitch = softStopAsym(-(accumPitch + neckPitch) * 0.65 * stab + (isMenacingWalk ? 0.12 : 0) + stS.stHeadPitch * 0.55, -12 * Math.PI / 180, 12 * Math.PI / 180);
+        const headRoll = softStopAsym(-(accumRoll + neckRoll) * 0.65 * stab + stS.stHeadRoll * 0.55, -10 * Math.PI / 180, 10 * Math.PI / 180);
         const autoLookYaw = kClamp(state.yawVel * 0.085, -0.55, 0.55);
+        const gazeLockYaw = (stS.useWeighted && (stS.isIdleWeapon || wp.active) && !wp.guardActive) ? -(stS.stPelvisTwist + stS.stSpineTwist * 0.65) * 0.85 : 0;
         const manualLookYaw = THREE.MathUtils.degToRad(sp.headYawDeg ?? 0);
-        const headYaw = kClamp(Math.abs(sp.headYawDeg ?? 0) > 0.5 ? manualLookYaw : autoLookYaw, -98 * Math.PI / 180, 98 * Math.PI / 180);
+        const headYaw = kClamp(Math.abs(sp.headYawDeg ?? 0) > 0.5 ? manualLookYaw : (autoLookYaw + gazeLockYaw), -98 * Math.PI / 180, 98 * Math.PI / 180);
         rig.head.rotation.set(headPitch, headYaw, headRoll);
         state.telNeckPitchDeg = THREE.MathUtils.radToDeg(neckPitch);
         state.telNeckRollDeg = THREE.MathUtils.radToDeg(neckRoll);
@@ -93033,6 +94383,229 @@ function createKinematicsController(THREE, opts = {}) {
         }
         return { crouchCurve, charFwd, charRight: charRight.clone().negate(), speed, weaponCfg, inj, animPhase, accumPitch, moveWeight, runBlend };
     }
+
+    function solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, runBlend, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL }) {
+        const trueCharRight = charRight.clone().negate();
+        const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, 0.135, 0).applyQuaternion(chestWorldQuat));
+        const shRel = (r, u, f) => shMid.clone().addScaledVector(trueCharRight, r).addScaledVector(WORLD_UP, u).addScaledVector(charFwd, f);
+        const toWDir = (r, u, f) => new THREE.Vector3().addScaledVector(trueCharRight, r).addScaledVector(WORLD_UP, u).addScaledVector(charFwd, f).normalize();
+
+        const wp = state.weaponPhysics;
+        const cat = getWeaponCategoryForType(state.weaponType) || 'greatsword';
+        const isGs = cat === 'greatsword';
+        const stS = state.weaponStanceScratch || {};
+        const activeSt = getActiveStanceDef();
+        const sb = wp.stanceBlend;
+        const effStyle = wp.combatStyle ?? 0.35;
+        const effIntent = wp.intent ?? 0.25;
+        const bob = stS.isIdleWeapon ? (stS.breathWave || 0) * 0.012 : Math.sin(animPhase * 2) * 0.022 * moveAmp;
+        const swayX = stS.isIdleWeapon ? (stS.fidgetShift || 0) * 0.65 : Math.sin(animPhase) * 0.032 * moveAmp;
+
+        const handRelDes = new THREE.Vector3(0.05, -0.13, 0.34);
+        const bladeRelDes = new THREE.Vector3(-0.04, 0.34, 0.94);
+        const edgeRelDes = new THREE.Vector3(0.0, -0.92, 0.36);
+        const freeLeftRel = new THREE.Vector3(-0.28, -0.34, 0.10);
+        const elPoleLRel = new THREE.Vector3(-0.64, -0.35, -0.45);
+        let twoHandW = 1.0, clampTipNow = false, targetElLift = 0.0, stanceElOutR = 0.0, allowTrail = false;
+
+        if (wp.active) {
+            const mv = getMoveDef(cat, wp.moveKey);
+            const u = wp.uCur;
+            sampleVecTrack(THREE, mv.hand, u, handRelDes);
+            sampleDirTrack(THREE, mv.blade, u, bladeRelDes);
+            sampleDirTrack(THREE, mv.edge, u, edgeRelDes);
+            twoHandW = mv.twoHand;
+            if (mv.isSlam) { freeLeftRel.set(-0.34, 0.06, -0.44); clampTipNow = u > 0.38 && u < 0.86; }
+            else {
+                if (mv.freeLeft) freeLeftRel.set(mv.freeLeft[0], mv.freeLeft[1], mv.freeLeft[2]);
+                else freeLeftRel.set(-0.26, -0.32, 0.12);
+                clampTipNow = Boolean(mv.clampTip && u > (mv.clampStart ?? 0.45) && u < (mv.clampEnd ?? 0.88));
+            }
+            targetElLift = wp.elbowLiftR;
+            allowTrail = Boolean(mv.trailRange && u >= mv.trailRange[0] && u <= mv.trailRange[1]);
+            const cE = wp.entry;
+            if (cE && wp.wEntry > 0.001) {
+                const tIn = 1.0 - wp.wEntry;
+                handRelDes.copy(new THREE.Vector3(cE.handR, cE.handU, cE.handF)).lerp(handRelDes, tIn);
+                blendBladeDirSafe(THREE, new THREE.Vector3(cE.bladeR, cE.bladeU, cE.bladeF), bladeRelDes, tIn, bladeRelDes);
+                slerpDir3(THREE, new THREE.Vector3(cE.edgeR, cE.edgeU, cE.edgeF), edgeRelDes, tIn, edgeRelDes);
+                freeLeftRel.copy(new THREE.Vector3(cE.freeLR, cE.freeLU, cE.freeLF)).lerp(freeLeftRel, tIn);
+                elPoleLRel.copy(new THREE.Vector3(cE.elPoleLR, cE.elPoleLU, cE.elPoleLF)).lerp(elPoleLRel, tIn).normalize();
+                twoHandW = THREE.MathUtils.lerp(cE.twoHandW, twoHandW, tIn);
+                targetElLift = THREE.MathUtils.lerp(cE.elLift, targetElLift, tIn);
+                stanceElOutR = THREE.MathUtils.lerp(cE.elOutR, stanceElOutR, tIn);
+                if (cE.bladeU < -0.35 && u < 0.16) clampTipNow = true;
+            }
+            if (activeSt && wp.wRec > 0.001) {
+                handRelDes.lerp(new THREE.Vector3(sb.handR, sb.handU, sb.handF), wp.wRec);
+                blendRecoverBladeDir(THREE, bladeRelDes, new THREE.Vector3(sb.bladeR, sb.bladeU, sb.bladeF), wp.wRec, bladeRelDes);
+                slerpDir3(THREE, edgeRelDes, new THREE.Vector3(sb.edgeR, sb.edgeU, sb.edgeF), wp.wRec, edgeRelDes);
+                freeLeftRel.lerp(new THREE.Vector3(sb.freeLR, sb.freeLU, sb.freeLF), wp.wRec);
+                elPoleLRel.lerp(new THREE.Vector3(sb.elPoleLR, sb.elPoleLU, sb.elPoleLF), wp.wRec).normalize();
+                twoHandW = THREE.MathUtils.lerp(twoHandW, sb.twoHandW, wp.wRec);
+                targetElLift = THREE.MathUtils.lerp(targetElLift, sb.elLift, wp.wRec);
+                stanceElOutR = THREE.MathUtils.lerp(stanceElOutR, sb.elOutR, wp.wRec);
+                if (sb.clampTip > 0.45 && wp.wRec > 0.5) clampTipNow = true;
+            }
+        } else if (wp.guardBlend > 0.25) {
+            handRelDes.set(0.06, 0.34 + bob * 0.4, 0.28);
+            bladeRelDes.set(-0.74, 0.56, THREE.MathUtils.lerp(0.38, 0.16, effIntent)).normalize();
+            edgeRelDes.set(-0.12, 0.36, 0.92).normalize();
+            twoHandW = 1.0; targetElLift = 0.38; freeLeftRel.set(-0.18, 0.22, 0.26);
+        } else if (activeSt) {
+            const moveCarryMix = kClamp((speed - 0.35) / 1.4, 0, 1) * (1.0 - activeSt.carryScale);
+            const carryH = isGs ? [0.08, -0.10, 0.34] : [0.06, -0.11, 0.34];
+            const carryB = isGs ? [-0.22, 0.38, 0.90] : [-0.08, 0.34, 0.92];
+            const carryE = isGs ? [0.0, 0.72, 0.68] : [0.0, -0.90, 0.36];
+            handRelDes.set(THREE.MathUtils.lerp(sb.handR, carryH[0], moveCarryMix) + swayX * 0.4, THREE.MathUtils.lerp(sb.handU, carryH[1], moveCarryMix) + bob, THREE.MathUtils.lerp(sb.handF, carryH[2], moveCarryMix));
+            bladeRelDes.set(THREE.MathUtils.lerp(sb.bladeR, carryB[0], moveCarryMix), THREE.MathUtils.lerp(sb.bladeU, carryB[1], moveCarryMix), THREE.MathUtils.lerp(sb.bladeF, carryB[2], moveCarryMix)).normalize();
+            edgeRelDes.set(THREE.MathUtils.lerp(sb.edgeR, carryE[0], moveCarryMix), THREE.MathUtils.lerp(sb.edgeU, carryE[1], moveCarryMix), THREE.MathUtils.lerp(sb.edgeF, carryE[2], moveCarryMix)).normalize();
+            twoHandW = THREE.MathUtils.lerp(sb.twoHandW, 1.0, moveCarryMix);
+            freeLeftRel.set(sb.freeLR, sb.freeLU + bob * 0.35, sb.freeLF);
+            elPoleLRel.set(sb.elPoleLR, sb.elPoleLU, sb.elPoleLF).normalize();
+            targetElLift = THREE.MathUtils.lerp(sb.elLift, 0.0, moveCarryMix);
+            stanceElOutR = THREE.MathUtils.lerp(sb.elOutR, 0.0, moveCarryMix);
+            clampTipNow = sb.clampTip > 0.45 && speed < 0.85;
+        }
+        wp.idleElLiftCur = THREE.MathUtils.lerp(wp.idleElLiftCur, targetElLift, Math.min(1, dtStep * 10));
+        const rHandDesW = shRel(handRelDes.x, handRelDes.y, handRelDes.z);
+        const bladeDesW = toWDir(bladeRelDes.x, bladeRelDes.y, bladeRelDes.z);
+        const edgeDesW = toWDir(edgeRelDes.x, edgeRelDes.y, edgeRelDes.z);
+        const elLiftUse = wp.active ? targetElLift : wp.idleElLiftCur;
+        const poleElbR = trueCharRight.clone().multiplyScalar(0.76 + stanceElOutR)
+            .addScaledVector(WORLD_UP, -0.58 + elLiftUse * 0.92)
+            .addScaledVector(charFwd, -0.20 + Math.max(0, -elLiftUse) * 0.45).normalize();
+
+        keepHandOutsideTorso(rHandDesW, rig.pelvis.position, 0.24);
+        if (!dmgL.R_ARM.severed) {
+            solveAndApplyArm(THREE, rig.rightArm, rShW, rHandDesW, poleElbR, chestWorldQuat, state.smoothedQuats.rArm, Math.min(1, Math.max(0.68, dtStep * 38)));
+        }
+        rig.rightArm.shoulder.updateMatrixWorld(true);
+        const handWorldPos = new THREE.Vector3();
+        rig.rightArm.hand.getWorldPosition(handWorldPos);
+
+        const activeRoot = weaponCfg.isTwoHand ? rig.twoHandWeaponRoot : rig.oneHandWeaponRoot;
+        activeRoot.position.copy(handWorldPos);
+        const bladeLen = weaponCfg.bladeLen || (isGs ? 1.24 : 0.98);
+        const clampDirAboveFloor = (dirVec) => {
+            const probeTip = handWorldPos.clone().addScaledVector(dirVec, bladeLen);
+            const floorY = sampleHeight(probeTip.x, probeTip.z) + 0.032;
+            if (probeTip.y < floorY) {
+                const minDirY = kClamp((floorY - handWorldPos.y) / Math.max(0.1, bladeLen), -0.98, 0.98);
+                const horizLen = Math.hypot(dirVec.x, dirVec.z);
+                const targetHoriz = Math.sqrt(Math.max(1e-6, 1 - minDirY * minDirY));
+                if (horizLen > 1e-5) {
+                    const sH = targetHoriz / horizLen;
+                    dirVec.set(dirVec.x * sH, minDirY, dirVec.z * sH);
+                } else {
+                    dirVec.set(0, minDirY, targetHoriz);
+                }
+                return true;
+            }
+            return false;
+        };
+
+        const desDir = bladeDesW.clone().normalize();
+        if (clampTipNow) clampDirAboveFloor(desDir);
+
+        const mass = isGs ? 1.0 : 0.44;
+        const baseStiff = THREE.MathUtils.lerp(isGs ? 62 : 175, isGs ? 210 : 340, effStyle);
+        const baseDamp = THREE.MathUtils.lerp(isGs ? 8.5 : 13.0, isGs ? 19.0 : 25.0, effStyle);
+        const stiff = wp.active ? (isGs ? baseStiff * 1.85 : baseStiff * 1.45) : baseStiff;
+        const damp = wp.active ? (isGs ? baseDamp * 0.92 : baseDamp * 0.68) : baseDamp;
+        const maxAngSpd = isGs ? (wp.active ? 34 : 24) : 46;
+
+        const torqueAxis = new THREE.Vector3().crossVectors(wp.bladeDir, desDir);
+        const angErr = Math.asin(kClamp(torqueAxis.length(), 0, 1));
+        const dotErr = wp.bladeDir.dot(desDir);
+        if (torqueAxis.lengthSq() > 1e-8) {
+            torqueAxis.normalize();
+            const signedErr = dotErr < 0 ? (Math.PI - angErr) : angErr;
+            wp.bladeAngVel.addScaledVector(torqueAxis.multiplyScalar(signedErr * stiff / (0.6 + mass * 0.4)), dtStep);
+        }
+        wp.bladeAngVel.multiplyScalar(Math.max(0, 1 - damp * dtStep));
+        if (wp.bladeAngVel.length() > maxAngSpd) wp.bladeAngVel.setLength(maxAngSpd);
+        const dAng = wp.bladeAngVel.length() * dtStep;
+        if (dAng > 1e-5) wp.bladeDir.applyAxisAngle(wp.bladeAngVel.clone().divideScalar(wp.bladeAngVel.length()), dAng).normalize();
+        if (clampTipNow && clampDirAboveFloor(wp.bladeDir)) {
+            wp.bladeAngVel.multiplyScalar(0.35);
+        }
+        let targetEdge = edgeDesW.clone().normalize();
+        const tipNow = handWorldPos.clone().addScaledVector(wp.bladeDir, bladeLen);
+        const tipVel = dtStep > 1e-5 ? tipNow.clone().sub(wp.prevTipWorld).divideScalar(dtStep) : new THREE.Vector3();
+        wp.tipSpeed = tipVel.length();
+        if (allowTrail && wp.tipSpeed > 2.2) targetEdge.lerp(tipVel.clone().normalize(), 0.50).normalize();
+        wp.edgeDir.lerp(targetEdge, Math.min(1, dtStep * (wp.active ? 26 : 14))).normalize();
+
+        const flatN = new THREE.Vector3().crossVectors(wp.bladeDir, wp.edgeDir);
+        if (flatN.lengthSq() < 1e-6) { flatN.crossVectors(wp.bladeDir, WORLD_UP); if (flatN.lengthSq() < 1e-6) flatN.set(1, 0, 0); }
+        flatN.normalize();
+        const orthoEdge = new THREE.Vector3().crossVectors(flatN, wp.bladeDir).normalize();
+        const mW = new THREE.Matrix4().makeBasis(flatN, orthoEdge.clone().negate(), wp.bladeDir);
+        activeRoot.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(mW), wp.active ? 0.94 : Math.min(1, dtStep * 24));
+        activeRoot.updateMatrixWorld(true);
+
+        wp.prevTipWorld.copy(wp.tipWorld);
+        wp.tipWorld.copy(tipNow);
+        wp.baseWorld.copy(handWorldPos).addScaledVector(wp.bladeDir, 0.09);
+
+        const bFlat = new THREE.Vector3(wp.bladeDir.x, 0, wp.bladeDir.z);
+        if (bFlat.lengthSq() > 0.02) {
+            bFlat.normalize();
+            const angDeg = THREE.MathUtils.radToDeg(Math.acos(kClamp(bFlat.dot(charFwd), -1, 1)));
+            wp.fovAlignLabel = angDeg < 34 ? 'STRATEGIC' : (angDeg < 68 ? 'WIDE' : 'EMOTIONAL');
+        }
+
+        const freeLeftW = shRel(freeLeftRel.x, freeLeftRel.y, freeLeftRel.z);
+        const effTwoHand = mob.canUseOffHand ? twoHandW : 0.0;
+        const pomNode = weaponCfg.isTwoHand ? rig.pommelGrip2H : rig.pommelGrip1H;
+        if (effTwoHand > 0.05 && pomNode) {
+            const pomW = new THREE.Vector3();
+            pomNode.getWorldPosition(pomW);
+            lHandTarget.copy(freeLeftW).lerp(pomW, effTwoHand);
+        } else {
+            lHandTarget.copy(freeLeftW);
+        }
+        const poleElbL = toWDir(elPoleLRel.x, elPoleLRel.y, elPoleLRel.z);
+        keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.24);
+        if (!dmgL.L_ARM.severed) {
+            solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, poleElbL, chestWorldQuat, state.smoothedQuats.lArm, effTwoHand > 0.05 ? 0.96 : Math.min(1, Math.max(0.60, dtStep * 28)));
+        }
+
+        if (rig.offHandRoot.visible) {
+            if (state.weaponType === 'sword_1h' && state.offHandType === 'scabbard') {
+                const scabPosW = new THREE.Vector3(0.22, -0.22, 0.16).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                const sq = chestWorldQuat.clone()
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, Math.PI + 0.26))
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -0.34))
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, -0.12));
+                rig.offHandRoot.position.copy(scabPosW);
+                rig.offHandRoot.quaternion.copy(sq);
+            } else {
+                rig.offHandRoot.position.copy(lHandTarget);
+                const oQ = chestWorldQuat.clone();
+                if (state.offHandType === 'shield') oQ.multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, -0.35));
+                else if (state.offHandType === 'dagger') oQ.multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, 0.25));
+                rig.offHandRoot.quaternion.copy(oQ);
+            }
+        }
+
+        const lp = wp.lastPose;
+        lp.handR = handRelDes.x; lp.handU = handRelDes.y; lp.handF = handRelDes.z;
+        lp.bladeR = wp.bladeDir.dot(trueCharRight); lp.bladeU = wp.bladeDir.dot(WORLD_UP); lp.bladeF = wp.bladeDir.dot(charFwd);
+        lp.edgeR = wp.edgeDir.dot(trueCharRight); lp.edgeU = wp.edgeDir.dot(WORLD_UP); lp.edgeF = wp.edgeDir.dot(charFwd);
+        lp.freeLR = freeLeftRel.x; lp.freeLU = freeLeftRel.y; lp.freeLF = freeLeftRel.z;
+        lp.elPoleLR = elPoleLRel.x; lp.elPoleLU = elPoleLRel.y; lp.elPoleLF = elPoleLRel.z;
+        lp.twoHandW = twoHandW; lp.elLift = elLiftUse; lp.elOutR = stanceElOutR;
+        lp.pelvisDrop = stS.stPelvisDrop || 0; lp.shiftR = stS.stShiftR || 0; lp.backZ = stS.stBackZ || 0;
+        lp.pelvisObliq = stS.stObliq || 0; lp.pelvisTwist = stS.stPelvisTwist || 0;
+        lp.torsoPitch = stS.stTorsoPitch || 0; lp.spineTwist = stS.stSpineTwist || 0; lp.spineRoll = stS.stSpineRoll || 0;
+        lp.headPitch = stS.stHeadPitch || 0; lp.headRoll = stS.stHeadRoll || 0;
+        lp.footPitchL = lFoot.footPitch || 0; lp.footPitchR = rFoot.footPitch || 0;
+        lp.clampTip = clampTipNow ? 1.0 : 0.0;
+        return { activeRoot, lHandTarget };
+    }
+
     function solveArmsAndWeapons(slerpAlpha, { crouchCurve, charFwd, charRight, speed, weaponCfg, inj = 0, animPhase = state.stridePhase, accumPitch = 0, moveWeight = 0, runBlend = state.runBlend }, dtStep = 0.016) {
         const mob = computeMobilityModifiers(state.damage);
         const dmgL = state.damage.limbs;
@@ -93088,6 +94661,26 @@ function createKinematicsController(THREE, opts = {}) {
             lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
+        } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
+            solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, runBlend, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL });
+            const wOff = state.weaponOffset;
+            const oOff = state.offhandOffset;
+            const wOffWorld = new THREE.Vector3(wOff.x, wOff.y, wOff.z).applyQuaternion(chestWorldQuat);
+            const oOffWorld = new THREE.Vector3(oOff.x, oOff.y, oOff.z).applyQuaternion(chestWorldQuat);
+            const wOffQ = new THREE.Quaternion()
+                .multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, wOff.yaw))
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, wOff.pitch))
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, wOff.roll));
+            const oOffQ = new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, oOff.pitch);
+            if (state.glbTarget?.active) {
+                const retRes = retargetProceduralPoseToGlb(THREE, state.glbTarget, rig, state, { dt: dtStep, isMoving: speed > 0.12, isRunning: runBlend > 0.5 });
+                if (retRes?.activeRHandWorld && !weaponCfg.isTwoHand) rig.oneHandWeaponRoot.position.copy(retRes.activeRHandWorld);
+                if (retRes?.activeLHandWorld && rig.offHandRoot.visible) rig.offHandRoot.position.copy(retRes.activeLHandWorld);
+            }
+            if (rig.twoHandWeaponRoot.visible) { rig.twoHandWeaponRoot.position.add(wOffWorld); rig.twoHandWeaponRoot.quaternion.multiply(wOffQ); }
+            if (rig.oneHandWeaponRoot.visible) { rig.oneHandWeaponRoot.position.add(wOffWorld); rig.oneHandWeaponRoot.quaternion.multiply(wOffQ); }
+            if (rig.offHandRoot.visible) { rig.offHandRoot.position.add(oOffWorld); rig.offHandRoot.quaternion.multiply(oOffQ); }
+            return;
         } else if (state.weaponType === 'unarmed' || weaponCfg.isUnarmed) {
             const swMult = state.swingScale ?? 1.0;
             const armSwing = speed > 0.12 && !combo.active ? Math.sin(animPhase) * (0.14 + 0.16 * state.runBlend) * swMult * (1 - 0.45 * inj) : 0;
@@ -93632,7 +95225,12 @@ function createKinematicsController(THREE, opts = {}) {
             neckRollDeg: state.telNeckRollDeg || 0,
             headYawDeg: state.telHeadYawDeg || 0,
             gearAngle: state.gearAngle || 0,
-            grounded: state.grounded
+            grounded: state.grounded,
+            tipSpeed: state.weaponPhysics?.tipSpeed || 0,
+            fovAlignLabel: state.weaponPhysics?.fovAlignLabel || 'STRATEGIC',
+            weaponStanceId: getActiveStanceDef()?.id || null,
+            weaponStanceLabel: getActiveStanceDef()?.label || '—',
+            hitStopDurPending: state.weaponPhysics?.hitStopDurPending || 0
         };
     };
 
@@ -94080,7 +95678,7 @@ class CoopNetworkManager {
         this.remotePlayers.clear();
     }
 }
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -94103,7 +95701,7 @@ const { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWea
 const { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } = DarkForestRenderCore;
 const { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh } = DarkForestRenderCore;
 const { CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
@@ -98192,6 +99790,7 @@ const LabRig = {
             resolveMoveXZ: (cx, cz, nx, nz, cy) => LabScene.resolveMoveXZ(cx, cz, nx, nz, cy),
             weaponType: 'sword_1h',
             offHandType: 'scabbard',
+            weaponStanceEnabled: true,
             stance: 'athletic',
             paletteId: 'studio',
             palette: 'studio',
@@ -98347,10 +99946,21 @@ const LabRig = {
             }
         }
 
+        const wp = this.ctrl.state.weaponPhysics;
+        if (wp?.hitStopDurPending > 0 && this.fxSettings.enabled && this.fxSettings.hitStopEnabled) {
+            this.hitStopTimer = Math.max(this.hitStopTimer || 0, wp.hitStopDurPending);
+            wp.hitStopDurPending = 0;
+        }
         if (c.trailActive && this.fxSettings.enabled && this.fxSettings.trailsEnabled) {
-            const activeRoot = wCfg.isTwoHand ? this.ctrl.rig.twoHandWeaponRoot : this.ctrl.rig.oneHandWeaponRoot;
-            const basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
-            const tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+            let basePt, tipPt;
+            if (wp && wp.tipWorld && wp.baseWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(this.ctrl.state.weaponType)) {
+                basePt = wp.baseWorld.clone();
+                tipPt = wp.tipWorld.clone();
+            } else {
+                const activeRoot = wCfg.isTwoHand ? this.ctrl.rig.twoHandWeaponRoot : this.ctrl.rig.oneHandWeaponRoot;
+                basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+                tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+            }
             this.trailHistory.unshift({ base: basePt, tip: tipPt });
             if (this.trailHistory.length > this.maxSegments + 1) this.trailHistory.pop();
         } else if (this.trailHistory.length > 0) {
@@ -99748,6 +101358,36 @@ const LabUI = {
         this.setActiveGroup('.carry-btn', 'data-carry', wCfg.isTwoHand ? st.twoHandCarryStyle : st.oneHandCarryStyle);
         const enc = LabRig.ctrl?.getEncumbrance?.();
         if (enc) this.hudCache?.setText('encumbrance-val', `Load: ${enc.totalKg.toFixed(1)} kg (${enc.speedPct}%)`);
+        this.syncWeaponStanceUI?.();
+    },
+
+    syncWeaponStanceUI() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl) return;
+        const stances = ctrl.getWeaponStances?.() || [];
+        const activeSt = ctrl.getActiveWeaponStance?.();
+        const sec = document.getElementById('weapon-stance-section');
+        if (sec) sec.classList.toggle('hidden', stances.length === 0);
+        const sel = document.getElementById('weapon-stance-select');
+        if (sel && stances.length > 0) {
+            const key = `${ctrl.state.weaponType}:${stances.length}`;
+            if (sel._stanceKey !== key) {
+                sel._stanceKey = key;
+                sel.innerHTML = '';
+                stances.forEach((s, i) => {
+                    const o = document.createElement('option');
+                    o.value = s.id;
+                    o.textContent = `${i + 1}. ${s.label}`;
+                    sel.appendChild?.(o);
+                });
+            }
+            if (activeSt) sel.value = activeSt.id;
+        }
+        const gOn = Boolean(ctrl.state.weaponPhysics?.guardActive);
+        const bg1 = document.getElementById('btn-guard-stance');
+        const bg2 = document.getElementById('btn-drawer-guard');
+        if (bg1) bg1.classList.toggle('active', gOn);
+        if (bg2) { bg2.classList.toggle('active', gOn); bg2.textContent = gOn ? 'Guard: ON' : 'Guard: OFF'; }
     },
 
     syncHud() {
@@ -99761,6 +101401,8 @@ const LabUI = {
         this.hudCache.setText('hud-contact', `L: ${tel.lFootLabel} · R: ${tel.rFootLabel}`);
         this.hudCache.setText('tel-slip', `${(tel.lSlipMm || 0).toFixed(1)} / ${(tel.rSlipMm || 0).toFixed(1)} mm`);
         this.hudCache.setText('tel-gear', `${Math.round((tel.gearAngle || 0) * (180 / Math.PI))}° · ${(tel.neckPitchDeg || 0).toFixed(0)}°/${(tel.neckRollDeg || 0).toFixed(0)}°`);
+        this.hudCache.setText('tel-tip-fov', `${(tel.tipSpeed || 0).toFixed(1)} m/s · ${tel.fovAlignLabel || 'STRAT'}`);
+        this.hudCache.setText('tel-weapon-stance', tel.weaponStanceLabel || '—');
     },
 
     syncCrouchRunButtons() {
@@ -99817,6 +101459,9 @@ const LabUI = {
         })
             .bindAction('Space', () => { LabRig.triggerMovementJump?.(true); })
             .bindAction('KeyJ', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); })
+            .bindAction('KeyK', () => { LabRig.trailHistory = []; ctrl?.triggerAction('diving_slam'); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); })
+            .bindAction('KeyN', () => { ctrl?.cycleWeaponStance?.(1); this.syncWeaponStanceUI?.(); })
+            .bindAction('KeyU', () => { ctrl?.setWeaponGuard?.(!ctrl.state.weaponPhysics?.guardActive); this.syncWeaponStanceUI?.(); })
             .bindAction('KeyE', () => { ctrl?.triggerDodge(-1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyQ', () => { ctrl?.triggerDodge(1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
@@ -99869,6 +101514,24 @@ const LabUI = {
         });
 
         document.getElementById('btn-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-slam')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction('diving_slam'); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-stance-cycle')?.addEventListener('click', () => { ctrl?.cycleWeaponStance?.(1); this.syncWeaponStanceUI?.(); });
+        document.getElementById('btn-drawer-cycle-stance')?.addEventListener('click', () => { ctrl?.cycleWeaponStance?.(1); this.syncWeaponStanceUI?.(); });
+        document.getElementById('weapon-stance-select')?.addEventListener('change', (e) => { ctrl?.setWeaponStance?.(e.target.value); this.syncWeaponStanceUI?.(); });
+        const toggleGuard = () => { if (ctrl) { ctrl.setWeaponGuard?.(!ctrl.state.weaponPhysics?.guardActive); this.syncWeaponStanceUI?.(); } };
+        document.getElementById('btn-guard-stance')?.addEventListener('click', toggleGuard);
+        document.getElementById('btn-drawer-guard')?.addEventListener('click', toggleGuard);
+        const bindCombatSl = (id, valId, key) => {
+            document.getElementById(id)?.addEventListener('input', (e) => {
+                const v = parseFloat(e.target.value);
+                ctrl?.setCombatStyleParams?.({ [key]: v });
+                this.hudCache?.setText(valId, v.toFixed(2));
+            });
+        };
+        bindCombatSl('sl-combat-style', 'val-combat-style', 'combatStyle');
+        bindCombatSl('sl-combat-intent', 'val-combat-intent', 'intent');
+        bindCombatSl('sl-idle-exp', 'val-idle-exp', 'idleExperience');
+        bindCombatSl('sl-glide-stab', 'val-glide-stab', 'combatGlideStab');
         document.getElementById('pad-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
         document.getElementById('btn-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });
         document.getElementById('pad-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });

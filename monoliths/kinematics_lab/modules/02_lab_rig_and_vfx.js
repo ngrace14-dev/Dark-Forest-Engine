@@ -44,6 +44,7 @@ const LabRig = {
             resolveMoveXZ: (cx, cz, nx, nz, cy) => LabScene.resolveMoveXZ(cx, cz, nx, nz, cy),
             weaponType: 'sword_1h',
             offHandType: 'scabbard',
+            weaponStanceEnabled: true,
             stance: 'athletic',
             paletteId: 'studio',
             palette: 'studio',
@@ -199,10 +200,21 @@ const LabRig = {
             }
         }
 
+        const wp = this.ctrl.state.weaponPhysics;
+        if (wp?.hitStopDurPending > 0 && this.fxSettings.enabled && this.fxSettings.hitStopEnabled) {
+            this.hitStopTimer = Math.max(this.hitStopTimer || 0, wp.hitStopDurPending);
+            wp.hitStopDurPending = 0;
+        }
         if (c.trailActive && this.fxSettings.enabled && this.fxSettings.trailsEnabled) {
-            const activeRoot = wCfg.isTwoHand ? this.ctrl.rig.twoHandWeaponRoot : this.ctrl.rig.oneHandWeaponRoot;
-            const basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
-            const tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+            let basePt, tipPt;
+            if (wp && wp.tipWorld && wp.baseWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(this.ctrl.state.weaponType)) {
+                basePt = wp.baseWorld.clone();
+                tipPt = wp.tipWorld.clone();
+            } else {
+                const activeRoot = wCfg.isTwoHand ? this.ctrl.rig.twoHandWeaponRoot : this.ctrl.rig.oneHandWeaponRoot;
+                basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+                tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+            }
             this.trailHistory.unshift({ base: basePt, tip: tipPt });
             if (this.trailHistory.length > this.maxSegments + 1) this.trailHistory.pop();
         } else if (this.trailHistory.length > 0) {

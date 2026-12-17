@@ -471,15 +471,33 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     parent.add(rig.twoHandWeaponRoot, rig.oneHandWeaponRoot, rig.offHandRoot);
 
     const sword2h = new THREE.Group();
-    const s2Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.30, 8), mats.wood);
-    s2Hilt.rotation.x = Math.PI / 2; s2Hilt.position.z = -0.10;
-    const s2Guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.03), mats.gold);
-    s2Guard.position.z = 0.05;
-    const s2Blade = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.012, 0.96), mats.steel);
-    s2Blade.position.z = 0.54;
-    sword2h.add(s2Hilt, s2Guard, s2Blade);
+    const s2Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.020, 0.34, 8), mats.wood);
+    s2Hilt.rotation.x = Math.PI / 2; s2Hilt.position.z = -0.09;
+    const s2Pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.032), mats.gold);
+    s2Pommel.position.z = -0.26;
+    const s2Guard = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.25, 0.032), mats.trim);
+    s2Guard.position.z = 0.08;
+    const s2Blade = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.112, 1.06), mats.steel);
+    s2Blade.position.z = 0.62;
+    const s2Fuller = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.030, 0.84), mats.boot);
+    s2Fuller.position.z = 0.54;
+    const s2Edge = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.022, 1.08), mats.hamon || mats.gold);
+    s2Edge.position.set(0, -0.056, 0.63);
+    const s2Tip = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.13, 4), mats.steel);
+    s2Tip.rotation.x = Math.PI / 2; s2Tip.scale.set(0.26, 1.0, 1.0); s2Tip.position.z = 1.21;
+    sword2h.add(s2Hilt, s2Pommel, s2Guard, s2Blade, s2Fuller, s2Edge, s2Tip);
     rig.twoHandWeaponRoot.add(sword2h);
     rig.twoHandMeshes.sword_2h = sword2h;
+
+    const pommelGrip2H = new THREE.Object3D();
+    pommelGrip2H.position.set(0, 0, -0.175);
+    rig.twoHandWeaponRoot.add(pommelGrip2H);
+    rig.pommelGrip2H = pommelGrip2H;
+
+    const pommelGrip1H = new THREE.Object3D();
+    pommelGrip1H.position.set(0, 0, -0.140);
+    rig.oneHandWeaponRoot.add(pommelGrip1H);
+    rig.pommelGrip1H = pommelGrip1H;
 
     const axe2h = new THREE.Group();
     const a2Haft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 1.15, 8), mats.wood);

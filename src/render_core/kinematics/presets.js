@@ -11,13 +11,13 @@ export const STANCE_CONFIGS = Object.freeze({
 
 export const WEAPON_CONFIGS = Object.freeze({
     unarmed:      { isTwoHand: false, isUnarmed: true, leanBias: 0.02, bladeLen: 0 },
-    sword_2h:     { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, 0.01],     lGrip: [0, 0, -0.17],    bladeLen: 0.98 },
+    sword_2h:     { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, 0.01],     lGrip: [0, 0, -0.17],    bladeLen: 1.24 },
     axe_2h:       { isTwoHand: true,  leanBias: 0.06, rGrip: [0, 0, 0.28],     lGrip: [0, 0, -0.18],    bladeLen: 0.82 },
     warhammer_2h: { isTwoHand: true,  leanBias: 0.07, rGrip: [0, 0, 0.26],     lGrip: [0, 0, -0.16],    bladeLen: 0.92 },
     crossbow:     { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.02, -0.05], lGrip: [0, -0.01, 0.28], bladeLen: 0.55 },
     spear:        { isTwoHand: true,  leanBias: 0.04, rGrip: [0, 0, -0.18],    lGrip: [0, 0, 0.34],     bladeLen: 1.25 },
     rifle:        { isTwoHand: true,  leanBias: 0.05, rGrip: [0, -0.03, 0.04], lGrip: [0, -0.01, 0.34], bladeLen: 0.72 },
-    sword_1h:     { isTwoHand: false, leanBias: 0.03, bladeLen: 0.76 },
+    sword_1h:     { isTwoHand: false, leanBias: 0.03, bladeLen: 0.98 },
     dagger_1h:    { isTwoHand: false, leanBias: 0.03, bladeLen: 0.38 },
     axe_1h:       { isTwoHand: false, leanBias: 0.05, bladeLen: 0.52 },
     mace_1h:      { isTwoHand: false, leanBias: 0.04, bladeLen: 0.56 }

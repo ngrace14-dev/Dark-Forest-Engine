@@ -551,6 +551,7 @@ const World3D = {
                 z: GameState.z,
                 yaw: GameState.heading,
                 weaponType: 'sword_2h',
+                weaponStanceEnabled: true,
                 stance: 'athletic',
                 paletteId: 'studio',
                 palette: 'studio',
@@ -1021,11 +1022,11 @@ const World3D = {
         return false;
     },
 
-    triggerPlayerAttack() {
+    triggerPlayerAttack(forceMove = null) {
         let comboStep = 1;
         let swingDur = 0.62;
         if (this.playerKinematics) {
-            const kind = this.playerKinematics.triggerAction();
+            const kind = this.playerKinematics.triggerAction(forceMove);
             if (!kind) return null;
             const cb = this.playerKinematics.state?.combo;
             comboStep = cb?.step || 1;
@@ -1305,15 +1306,25 @@ const World3D = {
             c.lastImpactPos = null;
         }
 
+        const wp = this.playerKinematics?.state?.weaponPhysics;
+        if (wp?.hitStopDurPending > 0 && active && fx.hitStopEnabled) {
+            this._hitStopTimer = Math.max(this._hitStopTimer || 0, wp.hitStopDurPending);
+            wp.hitStopDurPending = 0;
+        }
         if (this._fxTrailMesh && this._fxTrailGeo) {
             if (active && fx.trailsEnabled && c?.trailActive && this.playerKinematics?.rig) {
-                const wCfg = (typeof WEAPON_CONFIGS !== 'undefined' ? WEAPON_CONFIGS[this.playerKinematics.state.weaponType] : null) || { isTwoHand: true, bladeLen: 1.15 };
-                const activeRoot = wCfg.isTwoHand ? this.playerKinematics.rig.twoHandWeaponRoot : this.playerKinematics.rig.oneHandWeaponRoot;
-                if (activeRoot) {
-                    const basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
-                    const tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen || 1.15).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
-                    this._fxTrailHistory.unshift({ base: basePt, tip: tipPt });
+                if (wp && wp.baseWorld && wp.tipWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(this.playerKinematics.state.weaponType)) {
+                    this._fxTrailHistory.unshift({ base: wp.baseWorld.clone(), tip: wp.tipWorld.clone() });
                     if (this._fxTrailHistory.length > this._fxMaxSegs + 1) this._fxTrailHistory.pop();
+                } else {
+                    const wCfg = (typeof WEAPON_CONFIGS !== 'undefined' ? WEAPON_CONFIGS[this.playerKinematics.state.weaponType] : null) || { isTwoHand: true, bladeLen: 1.15 };
+                    const activeRoot = wCfg.isTwoHand ? this.playerKinematics.rig.twoHandWeaponRoot : this.playerKinematics.rig.oneHandWeaponRoot;
+                    if (activeRoot) {
+                        const basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+                        const tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen || 1.15).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+                        this._fxTrailHistory.unshift({ base: basePt, tip: tipPt });
+                        if (this._fxTrailHistory.length > this._fxMaxSegs + 1) this._fxTrailHistory.pop();
+                    }
                 }
             } else if (this._fxTrailHistory?.length > 0) {
                 this._fxTrailHistory.pop();
