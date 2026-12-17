@@ -10,6 +10,7 @@
     "max_recent_summaries": 8,
     "max_buffer_size": 256,
     "pressure_cooldown_ticks": 14,
+    "thread_idle_expire_days": 730,
     "novelty_axis_rotation": true,
     "allowed_axes": [
       "stakes_severity",
@@ -35,7 +36,9 @@
       "\\bto wrap up\\b",
       "\\ball in all\\b",
       "\\bin conclusion\\b",
-      "^\\s*(next,|also,|meanwhile,)\\b"
+      "^\\s*(next,|also,|meanwhile,)\\b",
+      "\\bthe untold story\\b",
+      "\\bwhat they don't tell you\\b"
     ],
     "global_banned_hype_words": [
       "\\bwait until you hear\\b",
@@ -45,7 +48,9 @@
       "\\bjust kidding\\b",
       "\\beverything was on the line\\b",
       "\\blife-changing\\b",
-      "\\bthe secret nobody wants you to know\\b"
+      "\\bthe secret nobody wants you to know\\b",
+      "\\bunbelievable\\b",
+      "\\bshocking\\b"
     ],
     "tempo_modes": ["simmer", "spike", "pivot", "cascade", "aftermath"],
     "tempo_hysteresis_bands": {

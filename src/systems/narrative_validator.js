@@ -95,9 +95,12 @@ export class NarrativeEventBuffer {
         this.maxBufferSize = Math.max(16, Number(options.maxBufferSize) || 256);
         this.thresholdBands = options.thresholdBands || {};
         this.buffer = [];
+        this.passiveCarrierContext = [];
+        this.maxPassiveContextSize = Math.max(16, Number(options.maxPassiveContextSize) || 64);
         this.lastBands = null;
         this.totalEventsSeen = 0;
         this.totalSilentTicksSkipped = 0;
+        this.totalPassiveCarrierBuffered = 0;
         this.totalBuffered = 0;
         this._seq = 0;
         this._subscriptions = [];
@@ -248,11 +251,42 @@ export class NarrativeEventBuffer {
             });
         }
         if (type === 'CARRIER_INTEL_ARRIVED') {
+            const packetType = String(payload?.packetType || 'TRADE_INTELLIGENCE').toUpperCase();
             const alignment = String(payload?.alignment || 'ORDERLY').toUpperCase();
             const claimState = String(payload?.claimState || 'DISPUTED').toUpperCase();
             const distortionScore = Number(payload?.distortionScore ?? 0);
-            const isSignificant = alignment === 'HERESY' || distortionScore >= 0.25 || claimState === 'CORRUPTED' || claimState === 'MYTH_MUTATED';
-            if (!isSignificant) {
+            const mutationScore = Number(payload?.mutationScore ?? 0);
+            const mutationsCount = Array.isArray(payload?.mutations) ? payload.mutations.length : 0;
+            const isRoutineCourier = (packetType === 'TRADE_INTELLIGENCE' || packetType === 'GUILD_DISPATCH')
+                && alignment !== 'HERESY'
+                && mutationsCount === 0
+                && claimState !== 'MYTH_MUTATED';
+            const isFactOrSecretReveal = packetType === 'FACT_DOSSIER'
+                || packetType === 'CORRUPTION_REPORT'
+                || packetType === 'RUMOR_TALK'
+                || packetType === 'OMEN_HERESY'
+                || alignment === 'HERESY'
+                || mutationsCount > 0
+                || claimState === 'MYTH_MUTATED';
+
+            if (isRoutineCourier || !isFactOrSecretReveal) {
+                this.passiveCarrierContext.push(Object.freeze({
+                    day: d,
+                    packetId: String(payload?.id || ''),
+                    packetType,
+                    alignment,
+                    claimState,
+                    originNodeId: Number(payload?.originNodeId ?? 0),
+                    currentNodeId: Number(payload?.currentNodeId ?? 0),
+                    targetHouse: String(payload?.payload?.targetHouse || ''),
+                    distortionScore,
+                    mutationScore,
+                    title: String(payload?.payload?.title || '')
+                }));
+                if (this.passiveCarrierContext.length > this.maxPassiveContextSize) {
+                    this.passiveCarrierContext.shift();
+                }
+                this.totalPassiveCarrierBuffered++;
                 this.totalSilentTicksSkipped++;
                 return null;
             }
@@ -260,18 +294,19 @@ export class NarrativeEventBuffer {
                 eventId: `evt_pkt_${d}_${this._seq + 1}`,
                 eventType: type,
                 day: d,
-                priority: alignment === 'HERESY' ? 4 : 3,
+                priority: alignment === 'HERESY' || mutationsCount > 0 ? 4 : 3,
                 pressureId: 'pressure:blindSpotEntropy',
                 groundedIds: [String(payload?.id || 'pkt'), `node_${Number(payload?.currentNodeId ?? 0)}`],
                 meta: {
                     packetId: String(payload?.id || ''),
-                    packetType: String(payload?.packetType || ''),
+                    packetType,
                     alignment,
                     originNodeId: Number(payload?.originNodeId ?? 0),
                     currentNodeId: Number(payload?.currentNodeId ?? 0),
                     targetHouse: String(payload?.payload?.targetHouse || ''),
                     claimState,
                     distortionScore,
+                    mutationScore,
                     title: String(payload?.payload?.title || '')
                 }
             });
@@ -406,6 +441,10 @@ export class NarrativeEventBuffer {
 
     peekCount() {
         return this.buffer.length;
+    }
+
+    getPassiveCarrierContext(limit = 8) {
+        return this.passiveCarrierContext.slice(-Math.max(1, Number(limit) || 8));
     }
 }
 
@@ -581,8 +620,10 @@ export function validateBeatDeterministic(beat, storyState, constitution, option
 
     const activeThread = storyState?.threads?.[beat.thread_id];
     if (rules.novelty_axis_rotation !== false && activeThread && activeThread.last_axis) {
+        const cleanExpectedPath = String(beat.expected_path || '').replace(/\s*\[axis:[^\]]*\]$/i, '').trim().toLowerCase();
+        const cleanLastPath = String(activeThread.last_expected_path || '').replace(/\s*\[axis:[^\]]*\]$/i, '').trim().toLowerCase();
         const sameAxis = beat.axis === activeThread.last_axis;
-        const samePath = String(beat.expected_path || '').trim().toLowerCase() === String(activeThread.last_expected_path || '').trim().toLowerCase();
+        const samePath = cleanExpectedPath === cleanLastPath;
         if (sameAxis && samePath) {
             failedRuleIds.push('NOVELTY_AXIS_REPEAT');
         }

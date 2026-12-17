@@ -181,7 +181,9 @@ export class NarrativeEngine {
                         expected_path: 'Routine Crown quota fulfillment.',
                         last_axis: null,
                         last_expected_path: null,
-                        age_steps: 0
+                        age_steps: 0,
+                        createdDay: day,
+                        lastActivityDay: day
                     }
                 },
                 pressure_cooldowns: {},
@@ -333,6 +335,40 @@ export class NarrativeEngine {
         };
     }
 
+    _deriveExpectedPath(primaryEvent, targetThread, groundedIds, shift) {
+        const subject = groundedIds[0] || targetThread.focal_pressure_id || 'perimeter';
+        if (!primaryEvent) {
+            return `Watch holds ${subject} within nominal band through Shift ${shift + 1}.`;
+        }
+        const m = primaryEvent.meta || {};
+        switch (primaryEvent.eventType) {
+            case 'PRESSURE_BAND_CROSSED':
+                return `Ward crews stabilize ${m.metric || subject} after band shift (${m.fromBand ?? '?'}->${m.toBand ?? '?'}) before Shift ${shift + 1}.`;
+            case 'PROCEDURAL_COLLISION_EXECUTED':
+                return `Garrison contains ${m.eventName || m.anchor || subject} collision before secondary rebound escalates.`;
+            case 'CRISIS_TRIGGERED':
+                return `Command resolves ${m.title || subject} in ${m.boundSettlement || m.boundHouseId || 'active ward'} within Shift ${shift + 1}.`;
+            case 'WAR_BOARD_MUTATED':
+                return `Chancery holds ${m.house || subject} posture (${m.status || 'SHIFT'}, power ${m.power ?? '?'}) without wider escalation.`;
+            case 'CARRIER_INTEL_ARRIVED':
+                return `Archive verifies ${m.packetType || 'dispatch'} (${m.title || subject}) at ${m.targetHouse || 'receiving ward'} before rumor spreads.`;
+            case 'FACT_DISCOVERED':
+            case 'FACT_RESOLVED':
+            case 'PACKET_CALIBRATED':
+                return `Directorate contains dossier ${m.factId || subject} (${m.verb || primaryEvent.eventType}) without public leak.`;
+            case 'EMISSARY_ARRIVED':
+            case 'INQUEST_VERDICT_RENDERED':
+                return `Chancery settles ${m.senderHouse || m.suspectName || subject} petition before Shift ${shift + 1}.`;
+            case 'FERAL_WENDIGO_CANDIDATE_QUEUED':
+            case 'FERAL_WENDIGO_RISEN':
+                return `Wardens isolate ${m.name || subject} breach outside settlement perimeter.`;
+            case 'REVEAL_EPITAPH_COORDINATES':
+                return `Illusion wards keep Settlement #7 anomaly at r=185km concealed below entropy threshold.`;
+            default:
+                return `Watch stabilizes ${primaryEvent.eventType} impact on ${subject} before Shift ${shift + 1}.`;
+        }
+    }
+
     _buildStructuralBeat(candidateState, events, options = {}) {
         const rules = this.constitution.deterministic_rules || {};
         const day = Number(options.day ?? candidateState.cursor.day ?? 1);
@@ -349,7 +385,8 @@ export class NarrativeEngine {
                 const onCooldown = (day - lastUsedDay) < cooldownTicks;
                 const repeatPenalty = lastBeat && t.id === lastBeat.thread_id ? 0.30 : 0;
                 const matchBoost = incomingPressure && t.focal_pressure_id === incomingPressure ? 0.25 : 0;
-                const score = Number(t.urgency || 0.5) + matchBoost - (onCooldown ? 0.35 : 0) - repeatPenalty;
+                const freshChildBoost = (t.age_steps || 0) === 0 && t.parent_id ? 0.15 : 0;
+                const score = Number(t.urgency || 0.5) + matchBoost + freshChildBoost - (onCooldown ? 0.35 : 0) - repeatPenalty;
                 return { thread: t, score };
             }).sort((a, b) => b.score - a.score);
             targetThread = scored[0]?.thread || openThreads[0];
@@ -367,7 +404,9 @@ export class NarrativeEngine {
                 expected_path: 'Standard perimeter watch.',
                 last_axis: null,
                 last_expected_path: null,
-                age_steps: 0
+                age_steps: 0,
+                createdDay: day,
+                lastActivityDay: day
             };
             candidateState.threads[targetThread.id] = targetThread;
         }
@@ -435,7 +474,7 @@ export class NarrativeEngine {
                 op: 'spawn_thread',
                 id: childThreadId,
                 parent_id: targetThread.id,
-                urgency: clamp01(nextUrgency - 0.1),
+                urgency: Math.max(0.62, clamp01(nextUrgency - 0.05)),
                 focal_pressure_id: primaryEvent.pressureId || targetThread.focal_pressure_id,
                 observer_id: observerId,
                 stakes: `Aftershock from ${primaryEvent.eventType} alters ${groundedIds[0]} pressure.`,
@@ -444,7 +483,7 @@ export class NarrativeEngine {
             });
         }
 
-        const expectedPath = `${targetThread.expected_path || 'Standard watch'} [axis:${nextAxis}]`;
+        const expectedPath = this._deriveExpectedPath(primaryEvent, targetThread, groundedIds, candidateState.cursor.shift);
         const headFake = primaryEvent
             ? `Surface assumption held on ${expectedPath}, but ${primaryEvent.eventType} altered ${groundedIds[0]} directly.`
             : `Expected routine drift on ${groundedIds[0]}, but structural pressure settled without rupture.`;
@@ -527,7 +566,9 @@ export class NarrativeEngine {
                     expected_path: String(m.expected_path || ''),
                     last_axis: null,
                     last_expected_path: null,
-                    age_steps: 0
+                    age_steps: 0,
+                    createdDay: day,
+                    lastActivityDay: day
                 };
             } else if (m.op === 'update_thread') {
                 const thr = candidateState.threads[m.id];
@@ -547,22 +588,40 @@ export class NarrativeEngine {
             focalThr.last_axis = beat.axis;
             focalThr.last_expected_path = beat.expected_path;
             focalThr.age_steps = (focalThr.age_steps || 0) + 1;
+            focalThr.lastActivityDay = day;
             if (focalThr.focal_pressure_id) {
                 candidateState.pressure_cooldowns[focalThr.focal_pressure_id] = day;
+            }
+        }
+
+        const prunedThreadEvents = [];
+        const idleExpireDays = Number(this.constitution.deterministic_rules?.thread_idle_expire_days ?? 730);
+        for (const t of Object.values(candidateState.threads)) {
+            if (t.status !== 'open' || t.id === beat.thread_id || t.id === 'thr_primary_watch') continue;
+            const lastDay = Number(t.lastActivityDay ?? t.createdDay ?? day);
+            const idleDays = day - lastDay;
+            if (idleDays >= idleExpireDays) {
+                t.status = 'expired';
+                t.expired_reason = 'IDLE_2Y_EXPIRED';
+                t.expiredDay = day;
+                prunedThreads.push(t.id);
+                prunedThreadEvents.push({ id: t.id, reason: 'IDLE_2Y_EXPIRED', day, idleDays });
             }
         }
 
         const maxOpen = Number(this.constitution.deterministic_rules?.max_open_threads || 6);
         const openOthers = Object.values(candidateState.threads)
             .filter(t => t.status === 'open' && t.id !== beat.thread_id)
-            .sort((a, b) => (a.urgency - b.urgency) || (b.age_steps - a.age_steps));
+            .sort((a, b) => ((a.age_steps === 0 ? 1 : 0) - (b.age_steps === 0 ? 1 : 0)) || (a.urgency - b.urgency) || (b.age_steps - a.age_steps));
         const totalOpen = openOthers.length + (focalThr?.status === 'open' ? 1 : 0);
         if (totalOpen > maxOpen) {
             const excess = totalOpen - maxOpen;
             for (let i = 0; i < excess && i < openOthers.length; i++) {
                 openOthers[i].status = 'expired';
                 openOthers[i].expired_reason = 'SOFT_THREAD_CAP_PRUNED';
+                openOthers[i].expiredDay = day;
                 prunedThreads.push(openOthers[i].id);
+                prunedThreadEvents.push({ id: openOthers[i].id, reason: 'SOFT_THREAD_CAP_PRUNED', day, idleDays: day - Number(openOthers[i].lastActivityDay ?? openOthers[i].createdDay ?? day) });
             }
         }
 
@@ -617,7 +676,7 @@ export class NarrativeEngine {
             open_threads: Object.values(candidateState.threads).filter(t => t.status === 'open').length,
             fact_count: Object.keys(candidateState.world_facts).length
         };
-        return { before, after, prunedThreads };
+        return { before, after, prunedThreads, prunedThreadEvents };
     }
 
     async _commitValidatedBeat(hotPath, ledgerPath, candidate, chosenBeat, meta) {
@@ -663,6 +722,7 @@ export class NarrativeEngine {
             state_mutations: chosenBeat.state_mutations,
             before_after_deltas: { before: deltaInfo.before, after: deltaInfo.after },
             pruned_threads: deltaInfo.prunedThreads,
+            pruned_thread_events: deltaInfo.prunedThreadEvents || [],
             beat: {
                 expected_path: chosenBeat.expected_path,
                 head_fake: chosenBeat.head_fake,
@@ -672,6 +732,16 @@ export class NarrativeEngine {
         };
         await this._atomicWriteHot(hotPath, candidate);
         await this._appendColdLedger(ledgerPath, checkpoint1Record);
+        for (const pt of (deltaInfo.prunedThreadEvents || [])) {
+            await this._appendColdLedger(ledgerPath, {
+                record_type: 'THREAD_EXPIRED',
+                event_id: `${eventId}_exp_${pt.id}`,
+                day: pt.day,
+                thread_id: pt.id,
+                reason: pt.reason,
+                idle_days: pt.idleDays
+            });
+        }
 
         let prose = null;
         let narrationError = null;
