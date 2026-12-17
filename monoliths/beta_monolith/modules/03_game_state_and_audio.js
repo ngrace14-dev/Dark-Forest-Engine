@@ -13,6 +13,8 @@ const GameState = {
     baseBuildingUnlocked: false, buildMode: false, buildType: 'shack', buildRot: 0,
     tavernUnlocked: false, hasAncientTome: false,
     weaveState: (typeof WeaveEngine !== 'undefined' ? WeaveEngine.createWeaveState() : null),
+    storyCascade: null,
+    storyCascadeHistory: [],
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     camYaw: Math.PI,
     camPitch: 0.08,

@@ -2334,6 +2334,17 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
 
         const narrativeSummary = `At the stroke of the watch in ${settlementName}, ${leadSurvivor} watched the iron wards buckle as [${anchor.prefixDescriptor} ${catalyst.nounDescriptor}] tore through the bailey—forcing the garrison to ${effectsApplied[0]?.toLowerCase() || 'fall back'} while ${houseName}'s reserves bled into the mist.`;
 
+        const storyCascade = (rootScope.StoryLoopEngine && typeof rootScope.StoryLoopEngine.synthesizeCanonicalCascade === 'function')
+            ? rootScope.StoryLoopEngine.synthesizeCanonicalCascade({
+                archetype: 'COLLISION_CASCADE',
+                day,
+                houseName,
+                settlementName,
+                fuel: Math.max(1, Math.round(CampaignManager?.state?.resources?.fuel ?? 4)),
+                collision: { anchor: anchor.id, catalyst: catalyst.id, target: target.id, eventName, rebound }
+            })
+            : null;
+
         const narrativeManifest = {
             narrativeKernel: {
                 cause: `${anchor.id} (${anchor.currentPressure ?? 0.9}) × ${catalyst.id} (${catalyst.currentPressure ?? 0.9})`,
@@ -2342,7 +2353,8 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
                 affectedEntities: [houseName, settlementName, leadSurvivor]
             },
             narrativeSummary,
-            proceduralDescription: `Because [${anchor.id}] collided with [${catalyst.id}] while [${target.id}] was strained at ${settlementName}, the ${eventName} erupted (${effectsApplied.join('; ')}).`
+            proceduralDescription: `Because [${anchor.id}] collided with [${catalyst.id}] while [${target.id}] was strained at ${settlementName}, the ${eventName} erupted (${effectsApplied.join('; ')}).`,
+            storyCascade
         };
 
         const record = {

@@ -465,7 +465,7 @@ const BetaUI = {
     renderCodexModal(titleEl, subEl, tabsEl, bodyEl) {
         titleEl.textContent = 'MASTER CODEX & GENERAL LEDGER [L] // PHASES 1–6 + 2.1–2.5';
         subEl.textContent = `Day ${GameState.day}/14 • Shift #${GameState.shiftCount} • Decay Mode: ${CompactedHistoryEngine.decayMode}`;
-        const tabs = [['POEMS', '1. 11 Poems & History'], ['TALLIES', '2. Rúnakefli Stock/Foil'], ['SKILLS', '3. 56-Skill Matrix'], ['ENDGAME', '4. Quarry & Endgame Trinity'], ['KORVAN', '5. Korvan, Huntsman & Parity'], ['INTEL', '6. Info Economy & Intel']];
+        const tabs = [['POEMS', '1. 11 Poems & History'], ['TALLIES', '2. Rúnakefli Stock/Foil'], ['SKILLS', '3. 56-Skill Matrix'], ['ENDGAME', '4. Quarry & Endgame Trinity'], ['KORVAN', '5. Korvan, Huntsman & Parity'], ['INTEL', '6. Info Economy & Intel'], ['STORY_LOOPS', '7. Story Loops']];
         if (!tabs.some(t => t[0] === GameState.activeTab)) GameState.activeTab = 'POEMS';
         tabs.forEach(([id, lbl]) => {
             const b = document.createElement('button');
@@ -530,8 +530,92 @@ const BetaUI = {
             this.renderKorvanTab(bodyEl);
         } else if (GameState.activeTab === 'INTEL') {
             this.renderInfoEconomyTab(bodyEl);
+        } else if (GameState.activeTab === 'STORY_LOOPS') {
+            this.renderStoryLoopsTab(bodyEl);
         } else {
             this.renderCodexSkillsAndEndgame(bodyEl);
+        }
+    },
+
+    renderStoryLoopsTab(bodyEl) {
+        if (typeof StoryLoopEngine === 'undefined') { bodyEl.innerHTML = `<div class="sub-card">StoryLoopEngine unavailable.</div>`; return; }
+        const near = this.nearestSite?.();
+        const houseName = near?.kind === 'HOUSE' ? near.data.name : 'House Terminus';
+        const houseId = near?.kind === 'HOUSE' ? near.data.id : 'terminus';
+        const settlementName = near?.data?.seat || near?.data?.name || "World's End Gate";
+        if (!GameState.storyCascade) {
+            GameState.storyCascade = StoryLoopEngine.synthesizeCanonicalCascade({
+                archetype: 'FUEL_LEDGER_PARADOX', day: GameState.day, shiftCount: GameState.shiftCount,
+                houseId, houseName, settlementName, fuel: Math.max(1, GameState.fuel || 4), blindSpotEntropy: 42
+            });
+        }
+        const cas = GameState.storyCascade;
+        const beat = StoryLoopEngine.getCurrentBeat(cas);
+        const aud = cas.audit || StoryLoopEngine.auditCascade(cas);
+
+        const bar = document.createElement('div');
+        bar.className = 'sub-card';
+        bar.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;"><div style="color:#fde68a;font-weight:700;">CASCADING STORY LOOPS // MACRO → MICRO</div><span class="badge" style="color:${aud.valid ? '#34d399' : '#f87171'};">AUDIT ${aud.valid ? 'PASS' : 'FAIL'} (${aud.score}/100)</span></div>`;
+        const archRow = document.createElement('div');
+        archRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+        [['FUEL_LEDGER_PARADOX', 'Fuel Paradox'], ['AQUIFER_MIRAGE_COLLAPSE', 'Dry Siphon'], ['SIX_THOUSAND_YEAR_BOLT', 'Link #14 (6k Gap)'], ['PALE_CAP_CULTIVATION_TRAP', '5% Huntsman Trap']].forEach(([arch, lbl]) => {
+            const b = document.createElement('button');
+            b.className = `btn-ui ${cas.archetype === arch ? 'active' : ''}`;
+            b.textContent = lbl;
+            b.onclick = () => {
+                GameState.storyCascade = StoryLoopEngine.synthesizeCanonicalCascade({
+                    archetype: arch, day: GameState.day, shiftCount: GameState.shiftCount,
+                    houseId, houseName, settlementName, fuel: Math.max(1, GameState.fuel || 4), blindSpotEntropy: 42
+                });
+                this.renderModal();
+            };
+            archRow.appendChild(b);
+        });
+        bar.appendChild(archRow);
+        bodyEl.appendChild(bar);
+        this.renderStoryLoopStageCard(bodyEl, cas, beat, aud, { houseId, houseName, settlementName });
+    },
+
+    renderStoryLoopStageCard(bodyEl, cas, beat, aud, ctx) {
+        const card = document.createElement('div');
+        card.className = 'sub-card';
+        card.style.borderColor = beat?.quadrant === 'HEAD_FAKE' ? '#f87171' : (beat?.quadrant === 'REHOOK' ? '#c084fc' : '#22d3ee');
+        const meta = beat?.concreteLever ? `<div style="font-size:10px;color:#fbbf24;">Specificity: <b>${beat.concreteLever}</b></div>`
+            : beat?.frame ? `<div style="font-size:10px;color:#38bdf8;">Question Frame: <b>${beat.frame}</b></div>`
+            : beat?.headFakeType ? `<div style="font-size:10px;color:#fca5a5;">Head Fake (${beat.headFakeType}) breaks: <i>"${beat.defaultPrediction}"</i><br><span style="color:#34d399;">Partial Payoff: ${beat.partialPayoff}</span></div>`
+            : beat?.connector ? `<div style="font-size:10px;color:#d8b4fe;">Rehook (${beat.connector}) • Pattern Interrupt: <b>${beat.patternInterrupt?.visualCue}</b></div>`
+            : (beat?.nextArcHook ? `<div style="font-size:10px;color:#fde68a;">Next Seed: <i>${beat.nextArcHook}</i></div>` : '');
+        card.innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;"><div style="font-weight:700;color:#67e8f9;">${cas.title}</div><span class="badge">L${(beat?.loopIndex ?? 0) + 1}/${cas.loops.length} • ${beat?.quadrant} ${beat?.cadenceSec ? `(${beat.cadenceSec}s)` : ''}</span></div><div style="font-size:12px;color:#f8fafc;line-height:1.4;margin-bottom:6px;">${beat?.text || ''}</div>${meta}`;
+        const btn = document.createElement('button');
+        btn.className = beat?.resolved ? 'btn-ui active' : 'btn-ui amber';
+        btn.style.marginTop = '8px';
+        btn.textContent = beat?.resolved ? 'SYNTHESIZE NEXT CASCADE' : 'ADVANCE LOOP BEAT →';
+        btn.onclick = () => {
+            if (beat?.resolved) {
+                GameState.storyCascade = StoryLoopEngine.synthesizeCanonicalCascade({ ...ctx, day: GameState.day, shiftCount: GameState.shiftCount, fuel: Math.max(1, GameState.fuel || 4), seed: Date.now() & 0xfffffff });
+            } else {
+                const res = StoryLoopEngine.advanceLoopBeat(cas);
+                if (res.patternInterrupt) { BetaSFX?.carve?.(); this.toast(`⚡ PATTERN INTERRUPT [${res.patternInterrupt.visualCue}]`); }
+                else if (res.nudgeApplied) { GameState.storyDensity = Number((GameState.storyDensity + res.nudgeApplied.scalarFlux).toFixed(1)); BetaSFX?.coin?.(); }
+                if (res.resolved) {
+                    const out = cas.macroPayoff?.mechanicalOutcome || {};
+                    GameState.tallies += (out.talliesDelta || 25);
+                    GameState.storyDensity += (out.storyDensityDelta || 6);
+                    GameState.fuel += (out.fuelDelta || 2);
+                    GameState.storyCascadeHistory.unshift({ id: cas.id, title: cas.title, day: GameState.day, score: aud.score });
+                    CompactedHistoryEngine?.mintFactPacket?.('STORY_CASCADE', cas.title, cas.macroPayoff.text, ctx.houseName, 'VERBATIM');
+                    this.toast(`MACRO LOOP 1 RESOLVED! +${out.talliesDelta || 25}T, +${out.fuelDelta || 2} Fuel`);
+                }
+            }
+            this.renderModal(); this.syncHud();
+        };
+        card.appendChild(btn);
+        bodyEl.appendChild(card);
+        if (cas.runtime.historyLog.length) {
+            const log = document.createElement('div');
+            log.className = 'sub-card';
+            log.innerHTML = `<div style="color:#94a3b8;font-weight:700;margin-bottom:4px;">SEAM LOG (${cas.runtime.beatsRevealed} beats • ${cas.runtime.partialPayoffsDelivered} payoffs • ${cas.runtime.patternInterruptsFired} interrupts)</div>` + cas.runtime.historyLog.slice(-6).map(e => `<div style="font-size:10px;color:#cbd5e1;margin-top:3px;"><b>[L${e.loopIndex + 1} ${e.quadrant}]</b> ${e.text}</div>`).join('');
+            bodyEl.appendChild(log);
         }
     },
 

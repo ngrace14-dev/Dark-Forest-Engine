@@ -29,7 +29,8 @@ const files = [
     'systems/speed_sense.js',
     'systems/procedural_placement.js',
     'systems/dialogue_juice.js',
-    'systems/weave_engine.js'
+    'systems/weave_engine.js',
+    'systems/story_loop_engine.js'
 ];
 
 for (const rel of files) {
