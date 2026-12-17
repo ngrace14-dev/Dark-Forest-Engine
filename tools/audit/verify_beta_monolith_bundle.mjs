@@ -164,6 +164,26 @@ try {
             throw new Error('Expected sprinting to bind to and drain stamina (ward)');
         }
         keys['KeyW'] = false; keys['ShiftLeft'] = false;
+
+        // Verify camera-relative movement in both ISO (NE look) and OTS (camYaw look)
+        GameState.camMode = 'ISO';
+        GameState.vx = 0; GameState.vz = 0;
+        keys['KeyW'] = true;
+        stepSimulation(0.05);
+        if (!(GameState.vx < -0.5 && GameState.vz < -0.5)) {
+            throw new Error('Expected ISO KeyW to move along NE camera look (-X, -Z), got vx=' + GameState.vx + ' vz=' + GameState.vz);
+        }
+        keys['KeyW'] = false;
+        toggleCamMode();
+        GameState.camYaw = Math.PI * 0.5; // Looking +X
+        GameState.vx = 0; GameState.vz = 0;
+        keys['KeyW'] = true;
+        stepSimulation(0.05);
+        if (!(GameState.vx > 1.5 && Math.abs(GameState.vz) < 0.2)) {
+            throw new Error('Expected OTS KeyW with camYaw=PI/2 to move +X, got vx=' + GameState.vx + ' vz=' + GameState.vz);
+        }
+        keys['KeyW'] = false;
+        toggleCamMode();
     `, vmCtx);
 } catch (err) {
     console.error('WORLD3D VM ERROR:', err?.stack || err);

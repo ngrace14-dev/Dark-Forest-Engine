@@ -1488,6 +1488,24 @@ const World3D = {
         return { hit: false, dist: Infinity, nx: 0, nz: 0 };
     },
 
+    getCameraMoveBasis() {
+        const mode = (typeof GameState !== 'undefined' && GameState.camMode === 'OTS') ? 'OTS' : 'ISO';
+        let yaw = mode === 'ISO'
+            ? (-Math.PI * 0.75)
+            : (typeof GameState?.camYaw === 'number' ? GameState.camYaw : (GameState?.heading || 0));
+        if (this.camera && typeof this.camera.getWorldDirection === 'function') {
+            const dir = new THREE.Vector3();
+            this.camera.getWorldDirection(dir);
+            const len = Math.hypot(dir.x, dir.z);
+            if (len > 1e-4) {
+                const fwdX = dir.x / len, fwdZ = dir.z / len;
+                return { mode, yaw: Math.atan2(fwdX, fwdZ), fwdX, fwdZ, rightX: -fwdZ, rightZ: fwdX };
+            }
+        }
+        const fwdX = Math.sin(yaw), fwdZ = Math.cos(yaw);
+        return { mode, yaw, fwdX, fwdZ, rightX: -fwdZ, rightZ: fwdX };
+    },
+
     updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
         const groundY = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
@@ -1880,16 +1898,21 @@ const World3D = {
         }
         this.stepWeavePortals?.(t);
         if (typeof CameraRig3D !== 'undefined') {
+            const isIso = GameState.camMode === 'ISO';
+            const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;
             CameraRig3D.applyFollowCamera(this.camera, {
-                mode: GameState.camMode === 'ISO' ? 'ISO' : 'OTS',
+                mode: isIso ? 'ISO' : 'OTS',
                 targetX: GameState.x,
                 targetY: groundY + (GameState.y || 0) * 0.65,
                 targetZ: GameState.z,
-                heading: GameState.heading,
+                heading: isIso ? GameState.heading : otsYaw,
+                zoom: GameState.camZoom || 1.0,
+                pitchOffset: isIso ? 0 : (GameState.camPitch || 0),
+                shoulderOffset: isIso ? 0 : 0.36,
                 dt,
-                lerpRate: GameState.camMode === 'ISO' ? 10.0 : 8.5,
-                yawLerpRate: GameState.camMode === 'ISO' ? 0 : 6.0,
-                lookLerpRate: GameState.camMode === 'ISO' ? 14.0 : 12.0
+                lerpRate: isIso ? 10.0 : 12.0,
+                yawLerpRate: isIso ? 0 : 18.0,
+                lookLerpRate: isIso ? 14.0 : 16.0
             });
             if (GameState.camMode === 'OTS' && typeof GameState.speedFov === 'number' && Math.abs(this.camera.fov - GameState.speedFov) > 0.1) {
                 this.camera.fov = GameState.speedFov;
@@ -1897,18 +1920,20 @@ const World3D = {
             }
         } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
-            this.camera.position.set(GameState.x + 22, groundY + 24, GameState.z + 22);
+            const z = GameState.camZoom || 1.0;
+            this.camera.position.set(GameState.x + 22 * z, groundY + 24 * z, GameState.z + 22 * z);
             this.camera.lookAt(GameState.x, groundY + 0.7, GameState.z);
         } else {
             if (this.camera.fov !== 60) { this.camera.fov = 60; this.camera.updateProjectionMatrix(); }
-            if (typeof this._otsYaw !== 'number') this._otsYaw = GameState.heading;
-            let diff = GameState.heading - this._otsYaw;
+            const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;
+            if (typeof this._otsYaw !== 'number') this._otsYaw = otsYaw;
+            let diff = otsYaw - this._otsYaw;
             while (diff > Math.PI) diff -= Math.PI * 2;
             while (diff < -Math.PI) diff += Math.PI * 2;
-            this._otsYaw += diff * (1 - Math.exp(-6.0 * Math.max(0.001, dt)));
-            const bx = GameState.x - Math.sin(this._otsYaw) * 4.2;
-            const bz = GameState.z - Math.cos(this._otsYaw) * 4.2;
-            this.camera.position.lerp(new THREE.Vector3(bx, groundY + 2.1, bz), 1 - Math.exp(-8.5 * Math.max(0.001, dt)));
+            this._otsYaw += diff * (1 - Math.exp(-18.0 * Math.max(0.001, dt)));
+            const bx = GameState.x - Math.sin(this._otsYaw) * 4.2 - Math.cos(this._otsYaw) * 0.36;
+            const bz = GameState.z - Math.cos(this._otsYaw) * 4.2 + Math.sin(this._otsYaw) * 0.36;
+            this.camera.position.lerp(new THREE.Vector3(bx, groundY + 2.1, bz), 1 - Math.exp(-12.0 * Math.max(0.001, dt)));
             this.camera.lookAt(GameState.x + Math.sin(this._otsYaw) * 3.5, groundY + 1.0, GameState.z + Math.cos(this._otsYaw) * 3.5);
         }
         if (this._shakeIntensity > 0.002 && GameState.fxSettings?.enabled && GameState.fxSettings?.shakeEnabled) {

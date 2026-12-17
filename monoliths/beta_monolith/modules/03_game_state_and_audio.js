@@ -14,6 +14,10 @@ const GameState = {
     tavernUnlocked: false, hasAncientTome: false,
     weaveState: (typeof WeaveEngine !== 'undefined' ? WeaveEngine.createWeaveState() : null),
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
+    camYaw: Math.PI,
+    camPitch: 0.08,
+    camZoom: 1.0,
+    _camDragging: false,
     focusActive: false,
     sensoryVoid: false,
     classicCinema: false,

@@ -4,7 +4,15 @@ const keys = {};
 
 function toggleCamMode() {
     GameState.camMode = GameState.camMode === 'ISO' ? 'OTS' : 'ISO';
-    BetaUI.toast(GameState.camMode === 'ISO' ? 'Classic Isometric 25° NE Projection' : 'Over-the-Shoulder 60° Camera');
+    if (GameState.camMode === 'OTS') {
+        GameState.camYaw = typeof GameState.heading === 'number' ? GameState.heading : Math.PI;
+        GameState.camPitch = 0.08;
+        if (typeof World3D !== 'undefined') {
+            World3D._otsYaw = GameState.camYaw;
+            if (World3D.camera?.userData) World3D.camera.userData._rigYaw = GameState.camYaw;
+        }
+    }
+    BetaUI.toast(GameState.camMode === 'ISO' ? 'Classic Isometric 25° NE Projection' : 'Over-the-Shoulder 60° Camera (Drag mouse to look)');
     BetaUI.syncHud();
 }
 
@@ -149,7 +157,7 @@ function triggerDawnShift0600() {
 let betaInput = null;
 const betaGamepadState = { x: 0, z: 0, sprint: false, prevA: false, prevB: false, prevX: false, prevY: false, prevLB: false };
 
-function pollBetaGamepad() {
+function pollBetaGamepad(dt = 0.016) {
     if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
     const pads = navigator.getGamepads();
     let active = null;
@@ -158,6 +166,17 @@ function pollBetaGamepad() {
     const ax0 = active.axes?.[0] || 0, ax1 = active.axes?.[1] || 0;
     betaGamepadState.x = Math.abs(ax0) > 0.15 ? ax0 : 0;
     betaGamepadState.z = Math.abs(ax1) > 0.15 ? ax1 : 0;
+    const ax2 = active.axes?.[2] || 0, ax3 = active.axes?.[3] || 0;
+    if (!GameState.activeModal && GameState.camMode === 'OTS') {
+        if (Math.abs(ax2) > 0.18) {
+            GameState.camYaw = (GameState.camYaw ?? GameState.heading ?? Math.PI) - ax2 * 2.4 * dt;
+            while (GameState.camYaw > Math.PI) GameState.camYaw -= Math.PI * 2;
+            while (GameState.camYaw < -Math.PI) GameState.camYaw += Math.PI * 2;
+        }
+        if (Math.abs(ax3) > 0.18) {
+            GameState.camPitch = Math.max(-0.30, Math.min(0.58, (GameState.camPitch ?? 0.08) + ax3 * 1.6 * dt));
+        }
+    }
     const btns = active.buttons || [];
     betaGamepadState.sprint = Boolean(btns[7]?.pressed || btns[10]?.pressed);
     const bA = Boolean(btns[0]?.pressed), bB = Boolean(btns[1]?.pressed), bX = Boolean(btns[2]?.pressed), bY = Boolean(btns[3]?.pressed), bLB = Boolean(btns[4]?.pressed || btns[6]?.pressed);
@@ -326,8 +345,40 @@ function handleBetaInteract() {
 function bindBetaInputs() {
     if (typeof window === 'undefined') return;
     if (betaInput) betaInput.dispose();
+    const canvasEl = (typeof World3D !== 'undefined' && typeof World3D.renderer?.domElement?.addEventListener === 'function')
+        ? World3D.renderer.domElement
+        : null;
     if (typeof createInputManager === 'function') {
-        betaInput = createInputManager({ keysTarget: keys, isBlocked: () => Boolean(GameState.activeModal) })
+        betaInput = createInputManager({
+            keysTarget: keys,
+            pointerTarget: canvasEl,
+            isBlocked: () => Boolean(GameState.activeModal),
+            onPointerDown: (e, ptr) => {
+                ptr.dragging = true;
+                ptr.lastX = e.clientX;
+                ptr.lastY = e.clientY;
+                GameState._camDragging = true;
+            },
+            onPointerMove: (e, ptr) => {
+                if (!ptr.dragging || GameState.activeModal || GameState.camMode !== 'OTS') return;
+                const dx = e.clientX - ptr.lastX;
+                const dy = e.clientY - ptr.lastY;
+                ptr.lastX = e.clientX;
+                ptr.lastY = e.clientY;
+                GameState.camYaw = (GameState.camYaw ?? GameState.heading ?? Math.PI) - dx * 0.0065;
+                while (GameState.camYaw > Math.PI) GameState.camYaw -= Math.PI * 2;
+                while (GameState.camYaw < -Math.PI) GameState.camYaw += Math.PI * 2;
+                GameState.camPitch = Math.max(-0.30, Math.min(0.58, (GameState.camPitch ?? 0.08) + dy * 0.005));
+            },
+            onPointerUp: () => {
+                GameState._camDragging = false;
+            },
+            onWheel: (e) => {
+                if (GameState.activeModal) return;
+                const step = (e?.deltaY || 0) * 0.0008;
+                GameState.camZoom = Math.max(0.65, Math.min(1.80, (GameState.camZoom ?? 1.0) + step));
+            }
+        })
             .bindAction('Escape', () => {
                 if (GameState.activeModal) BetaUI.closeModal();
                 else if (DialogueRegistry.activeActorId) DialogueRegistry.close();
@@ -493,16 +544,27 @@ function stepSimulation(dt) {
     }
 
     if (!GameState.activeModal) {
-        pollBetaGamepad();
-        let ix = 0, iz = 0;
-        if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
-        if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
-        if (ix === 0 && iz === 0 && (betaGamepadState.x !== 0 || betaGamepadState.z !== 0)) {
-            ix = betaGamepadState.x;
-            iz = betaGamepadState.z;
+        pollBetaGamepad(dt);
+        let fwdIn = 0, rightIn = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) fwdIn += 1;
+        if (keys['KeyS'] || keys['ArrowDown']) fwdIn -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) rightIn += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) rightIn -= 1;
+        if (fwdIn === 0 && rightIn === 0 && (betaGamepadState.x !== 0 || betaGamepadState.z !== 0)) {
+            rightIn = betaGamepadState.x;
+            fwdIn = -betaGamepadState.z;
         }
+        const basis = (typeof World3D !== 'undefined' && World3D.getCameraMoveBasis)
+            ? World3D.getCameraMoveBasis()
+            : (() => {
+                const y = GameState.camMode === 'OTS'
+                    ? (typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading)
+                    : (-Math.PI * 0.75);
+                const fx = Math.sin(y), fz = Math.cos(y);
+                return { fwdX: fx, fwdZ: fz, rightX: -fz, rightZ: fx };
+            })();
+        const ix = basis.fwdX * fwdIn + basis.rightX * rightIn;
+        const iz = basis.fwdZ * fwdIn + basis.rightZ * rightIn;
         const mag = Math.hypot(ix, iz);
         GameState._moving = mag > 0;
         const wantSprint = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || betaGamepadState.sprint);

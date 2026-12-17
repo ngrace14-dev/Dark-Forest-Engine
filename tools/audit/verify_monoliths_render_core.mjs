@@ -643,7 +643,10 @@ assert.ok(Math.abs(aliasRig.thigh_L.rotation.x - 0.4) < 0.01, 'AnimationClipRegi
 const mockCam = { fov: 60, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, updateProjectionMatrix() {}, lookAt() {} };
 CameraRig3D.applyFollowCamera(mockCam, { mode: 'ISO', targetX: 10, targetZ: 20 });
 assert.equal(mockCam.fov, 25, 'CameraRig3D ISO mode must enforce 25deg FOV');
-assert.equal(mockCam.position.x, 32, 'CameraRig3D ISO mode must offset camera symmetrically');
+assert.ok(Math.abs(mockCam.position.x - 32) < 1e-4 && Math.abs(mockCam.position.z - 42) < 1e-4, 'CameraRig3D ISO mode must offset camera symmetrically');
+CameraRig3D.applyFollowCamera(mockCam, { mode: 'OTS', targetX: 0, targetZ: 0, heading: Math.PI, shoulderOffset: 0.36, pitchOffset: 0.1 });
+assert.equal(mockCam.fov, 60, 'CameraRig3D OTS mode must enforce 60deg FOV');
+assert.ok(mockCam.position.x > 0.3 && mockCam.position.z > 3.5, 'CameraRig3D OTS mode must position behind character and right shoulder');
 
 // 6. Verify Modular KinematicsBridge, MotionRegistry & Studio Character Rig in Headless Three.js
 assert.ok(MotionRegistry.list().includes('studio_ik_v1'), 'MotionRegistry must register studio_ik_v1 default');
@@ -910,6 +913,32 @@ assert.equal(klOut.rigName, 'studio_seeker_rig', 'kinematics_lab.html must insta
 assert.ok(klOut.t1.speed > 0 && klOut.t2.gaitLabel.includes('Sequence:') && klOut.t2.actionLabel === 'juicy_batto', 'kinematics_lab.html VM loop must step gait & Juicy Batto Draw combo cleanly');
 const cjsHtml = fs.readFileSync(path.join(exportsDir, 'combat_juice_studio.html'), 'utf8');
 assert.ok(cjsHtml.includes('evaluateJuicyWeaponSwing') && cjsHtml.includes('JUICY_WEAPON_ANIMS'), 'combat_juice_studio.html must use shared JUICY_WEAPON_ANIMS single source of truth');
+
+// Verify beta_monolith.html camera-relative movement (ISO NE top-down + OTS camera look direction) in Node VM
+const bmHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'utf8');
+const bmMatch = bmHtml.match(/<script>([\s\S]*)<\/script>/);
+assert.ok(bmMatch, 'beta_monolith.html missing <script> payload');
+const bmCtx = {
+    console, Math, Date, Set, Map, Float32Array, Uint32Array, Uint8Array, Uint16Array, Int32Array,
+    ArrayBuffer, DataView, JSON, Object, Array, String, Number, Boolean, Error, RangeError, RegExp, URL,
+    performance: { now: () => 0 }, localStorage: { getItem: () => null, setItem: () => {} }, setTimeout, clearTimeout
+};
+bmCtx.globalThis = bmCtx; bmCtx.window = bmCtx;
+const bmVm = vm.createContext(bmCtx);
+vm.runInContext(bmMatch[1], bmVm);
+vm.runInContext(`
+    GameState.camMode = 'ISO'; keys.KeyW = true; stepSimulation(0.05);
+    if (!(GameState.vx < -0.5 && GameState.vz < -0.5)) throw new Error('ISO KeyW must move along NE camera look (-X,-Z)');
+    keys.KeyW = false; keys.KeyD = true; stepSimulation(0.05);
+    if (!(GameState.vx > 0.5 && GameState.vz < -0.5)) throw new Error('ISO KeyD must move screen-right (+X,-Z)');
+    keys.KeyD = false; toggleCamMode();
+    GameState.camYaw = Math.PI * 0.5;
+    keys.KeyW = true; stepSimulation(0.05);
+    if (!(GameState.vx > 1.5 && Math.abs(GameState.vz) < 0.2)) throw new Error('OTS KeyW must move along camYaw (+X)');
+    keys.KeyW = false; keys.KeyS = true; stepSimulation(0.05);
+    if (!(GameState.vx < -1.5 && Math.abs(GameState.vz) < 0.2)) throw new Error('OTS KeyS must move opposite camYaw (-X)');
+    keys.KeyS = false;
+`, bmVm);
 
 assert.equal(ctxObj.THREE.GLSL3 !== undefined && ProceduralSurfaceManager.version === '1.0.0', true, 'ProceduralSurfaceManager must be exported');
 const cobbleMat1 = ProceduralSurfaceManager.createWetCobbleMaterial(ctxObj.THREE, { tileScale: 9.5 });

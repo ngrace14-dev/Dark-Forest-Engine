@@ -64,7 +64,7 @@ export const CameraRig3D = {
         while (a < -Math.PI) a += Math.PI * 2;
         return a;
     },
-    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, dt = 0.016, lerpRate = 0, yawLerpRate = 0, lookLerpRate = 0, minY = 0 } = {}) {
+    applyFollowCamera(camera, { mode = 'ISO', targetX = 0, targetY = 0, targetZ = 0, heading = 0, zoom = 1.0, yawOffset = 0, pitchOffset = 0, shoulderOffset = 0, dt = 0.016, lerpRate = 0, yawLerpRate = 0, lookLerpRate = 0, minY = 0 } = {}) {
         if (!camera) return;
         let effHeading = heading;
         const st = camera.userData || (camera.userData = {});
@@ -84,11 +84,24 @@ export const CameraRig3D = {
         let desiredFov = 25, px = targetX + 22, py = 24, pz = targetZ + 22, lx = targetX, ly = targetY + 0.7, lz = targetZ;
         if (mode === 'ISO') {
             desiredFov = 25;
-            px = targetX + 22 * zoom; py = targetY + 24 * zoom; pz = targetZ + 22 * zoom;
+            const isoYaw = -Math.PI * 0.75 + yawOffset;
+            const isoDist = 31.112698 * zoom;
+            px = targetX - Math.sin(isoYaw) * isoDist;
+            py = targetY + 24 * zoom;
+            pz = targetZ - Math.cos(isoYaw) * isoDist;
         } else if (mode === 'OTS') {
             desiredFov = 60;
-            px = targetX - Math.sin(effHeading) * 4.2 * zoom; py = targetY + 2.1; pz = targetZ - Math.cos(effHeading) * 4.2 * zoom;
-            lx = targetX + Math.sin(effHeading) * 3.5; ly = targetY + 1.0; lz = targetZ + Math.cos(effHeading) * 3.5;
+            const fwdX = Math.sin(effHeading), fwdZ = Math.cos(effHeading);
+            const rightX = -Math.cos(effHeading), rightZ = Math.sin(effHeading);
+            const pSin = Math.sin(pitchOffset);
+            const pCos = Math.max(0.45, Math.cos(pitchOffset));
+            const dist = 4.2 * zoom * pCos;
+            px = targetX - fwdX * dist + rightX * shoulderOffset;
+            py = Math.max(targetY + 0.55, targetY + 2.1 + pSin * 2.6);
+            pz = targetZ - fwdZ * dist + rightZ * shoulderOffset;
+            lx = targetX + fwdX * 3.5 + rightX * (shoulderOffset * 0.65);
+            ly = targetY + 1.05 - pSin * 1.4;
+            lz = targetZ + fwdZ * 3.5 + rightZ * (shoulderOffset * 0.65);
         } else if (mode === 'CHASE') {
             desiredFov = 52;
             const yaw = effHeading + yawOffset;
