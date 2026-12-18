@@ -9,15 +9,20 @@ window.setCampaign = function(m) {
 };
 
 window.advanceDays = function(n) {
-    for (let i = 0; i < n; i++) {
-        window.EngineParams.worldDay = (window.EngineParams.worldDay || 0) + 1;
-        window.EventBus?.emit('DAY_TICK', { day: window.EngineParams.worldDay });
-        window.BarrierPipeline?.tickDailyProduction?.();
-        window.DuneDriftSystem?.tickDailyDrift?.();
-        window.ShiftDirector?.checkCycle?.();
-        window.CampaignManager?.processDailyLogistics?.();
+    if (window.CommanderEngine?.advanceDays) {
+        window.CommanderEngine.advanceDays(n);
+    } else {
+        const count = Math.max(1, parseInt(n, 10) || 1);
+        for (let i = 0; i < count; i++) {
+            window.EngineParams.worldDay = (window.EngineParams.worldDay ?? 0) + 1;
+            window.EventBus?.emit('DAY_TICK', { day: window.EngineParams.worldDay });
+            window.BarrierPipeline?.tickDailyProduction?.();
+            window.DuneDriftSystem?.tickDailyDrift?.();
+            window.ShiftDirector?.checkCycle?.();
+            window.CampaignManager?.processDailyLogistics?.();
+        }
     }
-    window.refreshUI();
+    window.refreshUI?.();
 };
 
 window.dispatchCmd = function(a, arg = null) {

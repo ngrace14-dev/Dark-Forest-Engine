@@ -29,8 +29,8 @@ class FeudManagerSystem {
     recordOffense(victimId, offenderId, type, severity = 10) {
         if (victimId === offenderId) return;
 
-        const victim = window.PersonhoodManager?.getProfile(victimId);
-        const offender = window.PersonhoodManager?.getProfile(offenderId);
+        const victim = window.PersonhoodManager?.profiles?.get(victimId);
+        const offender = window.PersonhoodManager?.profiles?.get(offenderId);
         if (!victim || !offender) return;
 
         // Create or update personal grudge
@@ -50,7 +50,7 @@ class FeudManagerSystem {
         }
 
         grudge.severity += severity;
-        grudge.stain += severity * (victim.traits.cynicism > 0.5 ? 0.5 : 1.5); // Sensitive individuals feel more "stain"
+        grudge.stain += severity * ((victim.traits?.cynicism ?? 0.5) > 0.5 ? 0.5 : 1.5); // Sensitive individuals feel more "stain"
         grudge.events.push({ type, day: window.EngineParams?.worldDay || 0, severity });
         grudge.lastOffenseDay = window.EngineParams?.worldDay || 0;
 
@@ -62,7 +62,7 @@ class FeudManagerSystem {
         window.EventBus.emit('UI_LOG_DEBUG', `[GRUDGE] ${victimId} now holds a ${severity} severity grudge against ${offenderId} for ${type}.`);
         
         // Retaliation Logic (55.1)
-        if (grudge.severity > 20 && Math.random() < victim.traits.ambition) {
+        if (grudge.severity > 20 && Math.random() < (victim.traits?.ambition ?? 0.5)) {
             this.planRetaliation(victimId, offenderId);
         }
     }
@@ -91,7 +91,7 @@ class FeudManagerSystem {
         this.houseFeuds.set(key, feud);
         
         // Sync with DynastyManager for legacy tracking
-        window.DynastyManager?.recordFeudEvent(houseA, houseB, 'ESCALATION_TO_BLOOD_FEUD');
+        window.DynastyManager?.recordFeudEvent?.(houseA, houseB, 'ESCALATION_TO_BLOOD_FEUD');
 
         window.EventBus.emit('UI_LOG', `[FEUD] A BLOOD-FEUD has erupted between ${houseA} and ${houseB}!`);
         window.EventBus.emit('SPAWN_FLOATING_TEXT', { text: "⚔️ BLOOD FEUD DECLARED", pos: { x: 0, y: 40, z: 0 }, color: '#ef4444' });
@@ -106,10 +106,11 @@ class FeudManagerSystem {
         if (!victimGrudges || !victimGrudges.has(offenderId)) return false;
 
         const grudge = victimGrudges.get(offenderId);
-        const victim = window.PersonhoodManager.getProfile(victimId);
+        const victim = window.PersonhoodManager?.profiles?.get(victimId);
+        if (!victim) return false;
         
         // Evaluation logic: Does the victim value money over honor?
-        const greed = victim.traits.cynicism; // Using cynicism as a proxy for pragmatic greed
+        const greed = victim.traits?.cynicism ?? 0.5; // Using cynicism as a proxy for pragmatic greed
         const acceptanceThreshold = grudge.severity * 10;
         
         if (amount >= acceptanceThreshold * (1.0 - greed)) {
@@ -133,12 +134,13 @@ class FeudManagerSystem {
      * Initiates a structured combat to resolve an honor stain.
      */
     challengeToDuel(challengerId, targetId, rules = 'FIRST_BLOOD') {
-        const challenger = window.PersonhoodManager.getProfile(challengerId);
-        const target = window.PersonhoodManager.getProfile(targetId);
+        const challenger = window.PersonhoodManager?.profiles?.get(challengerId);
+        const target = window.PersonhoodManager?.profiles?.get(targetId);
 
         if (!challenger || !target) return;
 
-        const duelId = `duel_${Date.now()}_${challengerId}`;
+        this._duelSeq = (this._duelSeq || 0) + 1;
+        const duelId = `duel_${Date.now()}_${this._duelSeq}_${challengerId}`;
         const duel = {
             id: duelId,
             participants: [challengerId, targetId],
@@ -151,7 +153,7 @@ class FeudManagerSystem {
         window.EventBus.emit('UI_LOG', `[HONOR] ${challengerId} has challenged ${targetId} to a duel (${rules})!`);
         
         // Target AI evaluation
-        if (target.traits.riskTolerance > 0.3 || target.traits.ambition > 0.6) {
+        if ((target.traits?.riskTolerance ?? 0.5) > 0.3 || (target.traits?.ambition ?? 0.5) > 0.6) {
             this.acceptDuel(duelId);
         } else {
             this.declineDuel(duelId);
@@ -184,6 +186,7 @@ class FeudManagerSystem {
      * Transfers feuds from a deceased NPC to their heirs.
      */
     transferFeudsToHeirs(deceasedId, heirId) {
+        if (!heirId || heirId === deceasedId) return;
         const victimGrudges = this.grudges.get(deceasedId);
         if (!victimGrudges) return;
 
@@ -201,25 +204,27 @@ class FeudManagerSystem {
             heirGrudges.set(offenderId, inheritedGrudge);
         });
 
+        this.grudges.delete(deceasedId);
         window.EventBus.emit('UI_LOG_DEBUG', `[FEUD] Heirs of ${deceasedId} have inherited their grievances.`);
     }
 
     handleHarm(data) {
-        if (data.attackerId && data.victimId) {
+        if (data?.attackerId && data?.victimId) {
             this.recordOffense(data.victimId, data.attackerId, 'PHYSICAL_HARM', data.damage || 5);
         }
     }
 
     handleDeath(data) {
-        const deceasedId = data.id;
-        const killerId = data.lastAttacker?.id;
+        const deceasedId = data?.id;
+        if (!deceasedId) return;
+        const killerId = data?.lastAttacker?.id;
+        const deceasedProfile = window.PersonhoodManager?.profiles?.get(deceasedId) || null;
 
         if (killerId) {
             this.recordOffense(deceasedId, killerId, 'MURDER', 100);
             
             // If the deceased has a house, check for house-level escalation
-            const deceasedProfile = window.PersonhoodManager.getProfile(deceasedId);
-            const killerProfile = window.PersonhoodManager.getProfile(killerId);
+            const killerProfile = window.PersonhoodManager?.profiles?.get(killerId) || null;
             
             if (deceasedProfile?.houseId && killerProfile?.houseId) {
                 this.escalateToBloodFeud(deceasedProfile.houseId, killerProfile.houseId, deceasedId, killerId);
@@ -240,8 +245,8 @@ class FeudManagerSystem {
         });
 
         // Handle inheritance of feuds
-        const heirId = window.PersonhoodManager.findSuccessor(deceasedProfile);
-        if (heirId) {
+        const heirId = deceasedProfile && window.PersonhoodManager?.findSuccessor ? window.PersonhoodManager.findSuccessor(deceasedProfile) : null;
+        if (heirId && heirId !== deceasedId) {
             this.transferFeudsToHeirs(deceasedId, heirId);
         }
     }

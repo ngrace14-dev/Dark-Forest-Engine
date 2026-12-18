@@ -36,7 +36,7 @@ export class DemographicDirectorate {
                 // Natural maturation (takes ~18 years without help)
                 // In this engine, 18 years = 18 * 14 = 252 days.
                 // We'll use a progress scalar.
-                profile.maturationProgress = (profile.maturationProgress || 0) + (1 / 252);
+                profile.maturationProgress = (profile.maturationProgress || 0) + (30 / 252);
                 
                 // Maturation Career (Scholar) bonus
                 const village = window.VillageManager?.villages.find(v => v.id === profile.property?.homeVillageId);
@@ -50,7 +50,7 @@ export class DemographicDirectorate {
                         // Bonus scales with scholar density relative to population
                         const scholarRatio = scholars / Math.max(1, village.population.current / 100);
                         const educationBonus = Math.min(2.0, 1.0 + scholarRatio); // Up to 2x speed
-                        profile.maturationProgress += (1 / 252) * (educationBonus - 1.0);
+                        profile.maturationProgress += (30 / 252) * (educationBonus - 1.0);
                     }
                 }
 
@@ -65,21 +65,49 @@ export class DemographicDirectorate {
     }
 
     processImmigration() {
-        if (!window.VillageManager) return;
+        if (!window.VillageManager?.villages) return;
+
+        // Index living named residents and unmarried adults (18-45) per village in O(N)
+        const aliveByVillage = new Map();
+        const youngSingleByVillage = new Map();
+        const profiles = window.PersonhoodManager?.profiles;
+        const deadIds = window.PersonhoodManager?.deadIds;
+        if (profiles) {
+            profiles.forEach(p => {
+                if (!p || p.isDead || deadIds?.has?.(p.id)) return;
+                const vId = p.property?.homeVillageId;
+                if (vId === undefined || vId === null) return;
+                aliveByVillage.set(vId, (aliveByVillage.get(vId) || 0) + 1);
+                if (
+                    typeof p.age === 'number' &&
+                    p.age >= 18 &&
+                    p.age <= 45 &&
+                    !window.KinshipManager?.hasRelation?.(p.id, 'SPOUSE')
+                ) {
+                    youngSingleByVillage.set(vId, (youngSingleByVillage.get(vId) || 0) + 1);
+                }
+            });
+        }
 
         window.VillageManager.villages.forEach(village => {
-            if (village.isCollapsed) return;
+            if (!village || village.isCollapsed) return;
 
-            // High Prestige and Runic Barrier Strength, but low Population
-            const prestige = village.stats.prosperity; // Proxy for prestige for now
-            const barrier = village.barrierIntegrity;
-            
-            const currentPop = village.population.current || 0;
-            const capacity = village.population.capacity || 100;
+            const prestige = village.stats?.prosperity ?? 50;
+            const barrier = village.barrierIntegrity ?? 50;
+            const currentPop = village.population?.current || 0;
+            const capacity = village.population?.capacity || 100;
             const popRatio = currentPop / capacity;
+
+            const aliveResidents = aliveByVillage.get(village.id) || 0;
+            const youngSingles = youngSingleByVillage.get(village.id) || 0;
 
             if (prestige > 70 && barrier > 80 && popRatio < 0.6) {
                 if (Math.random() < 0.15 * this.worldVitality) {
+                    this.spawnDrifter(village.id);
+                }
+            } else if (prestige > 50 && barrier > 70 && (aliveResidents < 4 || youngSingles < 2)) {
+                // Keep named-NPC & noble marriage pool alive even when prosperous towns sit at macro cap
+                if (Math.random() < 0.08 * this.worldVitality) {
                     this.spawnDrifter(village.id);
                 }
             }
@@ -90,12 +118,13 @@ export class DemographicDirectorate {
         const village = window.VillageManager.villages.find(v => v.id === villageId);
         if (!village) return;
 
-        const drifterId = `drifter_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        this._drifterSeq = (this._drifterSeq || 0) + 1;
+        const drifterId = `drifter_${Date.now()}_${this._drifterSeq}_${Math.floor(Math.random() * 1000)}`;
         const profile = window.PersonhoodManager.getProfile(drifterId);
         
         // Drifters are typically adults looking for work
         profile.age = 18 + Math.floor(Math.random() * 12);
-        profile.lifeStage = 'ADOLESCENT';
+        profile.lifeStage = window.PersonhoodManager?.getLifeStage ? window.PersonhoodManager.getLifeStage(profile.age) : 'ADULT';
         profile.property.homeVillageId = villageId;
         profile.statusTags = profile.statusTags || {};
         profile.statusTags.DRIFTER = true;
@@ -112,7 +141,9 @@ export class DemographicDirectorate {
             profile.role = 'hunter';
         }
 
-        village.population.current++;
+        if (village.population.current < (village.population.capacity || 100)) {
+            village.population.current++;
+        }
         village.residents.push({ id: drifterId, prefab: 'Commoner', ox: 0, oz: 0 });
 
         window.EventBus.emit('UI_LOG', `🚶 [IMMIGRATION] A drifter has arrived at ${village.name} seeking a new life as a ${profile.role}.`);
@@ -239,11 +270,24 @@ export class DemographicDirectorate {
     }
 
     executeConception(parentA_Id, parentB_Id) {
-        const parentA = window.PersonhoodManager.profiles.get(parentA_Id);
+        const profiles = window.PersonhoodManager?.profiles;
+        const parentA = profiles?.get(parentA_Id);
+        const parentB = profiles?.get(parentB_Id);
+        if (!parentA || parentA.isDead) return;
         const villageId = parentA.property?.homeVillageId;
 
-        // Defensive Boundary: Malthusian Gate
-        if (!this.canVillageSupportBirth(villageId)) {
+        const isNobleLine =
+            (typeof parentA.houseId === 'string' && parentA.houseId.startsWith('house_')) ||
+            (typeof parentB?.houseId === 'string' && parentB.houseId.startsWith('house_'));
+        const livingChildren = isNobleLine
+            ? (parentA.ancestry?.children || []).filter(cid => {
+                const cp = profiles?.get(cid);
+                return cp && !cp.isDead;
+            }).length
+            : 0;
+
+        // Defensive Boundary: Malthusian Gate (noble lines bypass macro cap up to 3 living heirs)
+        if (!(isNobleLine && livingChildren < 3) && !this.canVillageSupportBirth(villageId)) {
             window.EventBus.emit('UI_LOG_DEBUG', `[DEMOGRAPHICS] Conception failed in Village ${villageId}: Malthusian Gate Active (Full Capacity).`);
             return;
         }

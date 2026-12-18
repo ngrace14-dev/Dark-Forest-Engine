@@ -11,8 +11,8 @@ window.EngineConfig = {
         courtship: {
             minAge: 18,
             maxAge: 45,
-            attractionChance: 0.05, // 5% per month
-            progressionBase: 10,
+            attractionChance: 0.35, // 35% per month (14d=1yr -> ~12.6 ticks across 18-45)
+            progressionBase: 45, // ~3 monthly ticks to reach marriageThreshold 100
             marriageThreshold: 100
         },
         procreation: {

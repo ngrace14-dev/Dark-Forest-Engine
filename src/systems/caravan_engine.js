@@ -235,7 +235,7 @@ export class CaravanLogisticsEngine {
         const unitsDelivered = Number(m.commodityUnits || 0);
         const saleCoin = Math.max(10, Number(m.coin || 25));
 
-        receiver.barrierFuel += fuelDelivered;
+        receiver.barrierFuel = Math.min(999, Math.max(0, Number(receiver.barrierFuel || 0)) + Math.max(0, fuelDelivered));
         receiver.resources += unitsDelivered;
         receiver.coin = Math.max(0, receiver.coin - saleCoin);
         if (sender) {
@@ -267,10 +267,12 @@ export class CaravanLogisticsEngine {
 
         const nextUnits = Math.min(18, Math.max(6, Math.floor((receiver.stockUnits || 24) * 0.35)));
         receiver.stockUnits = Math.max(0, (receiver.stockUnits || 24) - nextUnits);
+        const nextFuel = Math.min(40, Math.floor(Math.max(0, Number(receiver.barrierFuel || 0)) * 0.08));
+        receiver.barrierFuel = Math.max(0, Number(receiver.barrierFuel || 0) - nextFuel);
         caravan.cargoManifest = {
             commodity: receiver.commodity || 'ironbark_dust',
             commodityUnits: nextUnits,
-            barrierFuel: Math.max(4, Math.floor(receiver.barrierFuel * 0.08)),
+            barrierFuel: nextFuel,
             coin: 30 + nextUnits
         };
         return record;
@@ -570,7 +572,7 @@ export class CaravanLogisticsEngine {
                 title: `${receiver.commodity || 'supply'} Return Ledger (${receiver.name} -> ${sender.name})`,
                 source: `${receiver.name} Weighhouse`,
                 owner: receiver.house,
-                valueFuel: Math.max(4, Math.floor((receiver.barrierFuel || 20) * 0.1)),
+                valueFuel: Math.min(40, Math.max(0, Math.floor((receiver.barrierFuel ?? 20) * 0.1))),
                 valueRes: Math.max(6, Math.floor((receiver.resources || 20) * 0.25)),
                 commodity: receiver.commodity || 'ironbark_dust',
                 createdDay: day

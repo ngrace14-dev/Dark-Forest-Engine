@@ -49,6 +49,13 @@ class KinshipSystem {
                 this.evaluateCourtship(profile, profiles, relations);
             } else if (this.hasRelation(profile.id, 'SPOUSE') && profile.age <= config.procreation.maxAge) {
                 // Defer to DemographicDirectorate for actual conception
+            } else if (profile.age > config.courtship.maxAge && !this.hasRelation(profile.id, 'SPOUSE')) {
+                for (const [targetId, data] of Array.from(relations.entries())) {
+                    if (data.type === 'COURTING') {
+                        relations.delete(targetId);
+                        this.socialGraph.get(targetId)?.delete(profile.id);
+                    }
+                }
             }
 
             // Emotional Decay/Recovery
@@ -67,15 +74,21 @@ class KinshipSystem {
     }
 
     evaluateCourtship(profile, allProfiles, relations) {
-        const config = window.EngineConfig.kinship.courtship;
+        const config = window.EngineConfig?.kinship?.courtship;
+        if (!config) return;
         
         // Find existing courting targets
         let courtingId = null;
-        for (let [targetId, data] of relations.entries()) {
+        for (let [targetId, data] of Array.from(relations.entries())) {
             if (data.type === 'COURTING') {
+                if (!allProfiles.has(targetId) || window.PersonhoodManager?.deadIds?.has(targetId) || this.hasRelation(targetId, 'SPOUSE')) {
+                    relations.delete(targetId);
+                    this.socialGraph.get(targetId)?.delete(profile.id);
+                    continue;
+                }
                 courtingId = targetId;
                 data.value += Math.random() * config.progressionBase; // Courtship progression
-                if (data.value > config.marriageThreshold) {
+                if (data.value >= config.marriageThreshold) {
                     this.executeMarriage(profile.id, targetId);
                 }
                 return; // Currently only courting one person at a time
@@ -86,8 +99,11 @@ class KinshipSystem {
         if (Math.random() < config.attractionChance) {
             // OPTIMIZATION: Filter by village first to avoid O(N^2) global scan
             const villageId = profile.property?.homeVillageId;
+            if (villageId === undefined || villageId === null) return;
             const candidates = Array.from(allProfiles.values()).filter(p => 
                 p.property?.homeVillageId === villageId &&
+                !p.isDead &&
+                !window.PersonhoodManager?.deadIds?.has(p.id) &&
                 p.id !== profile.id && 
                 p.age >= config.minAge && 
                 p.age <= config.maxAge &&
@@ -105,6 +121,21 @@ class KinshipSystem {
 
     executeMarriage(npcA_id, npcB_id) {
         this.addRelation(npcA_id, npcB_id, 'SPOUSE', 100);
+
+        // Anchor an un-housed spouse into a noble partner's Dynasty House
+        const pA = window.PersonhoodManager?.profiles?.get(npcA_id);
+        const pB = window.PersonhoodManager?.profiles?.get(npcB_id);
+        if (pA && pB && !!pA.houseId !== !!pB.houseId) {
+            const houseId = pA.houseId || pB.houseId;
+            const spouse = pA.houseId ? pB : pA;
+            spouse.houseId = houseId;
+            const dHouse = window.DynastyManager?.getHouse?.(houseId);
+            if (dHouse) {
+                dHouse.members ||= [];
+                if (!dHouse.members.includes(spouse.id)) dHouse.members.push(spouse.id);
+            }
+        }
+        window.EventBus?.emit('UI_LOG_DEBUG', `[KINSHIP] ${npcA_id} and ${npcB_id} have wed.`);
         
         // Merge into a single Household Alliance if HouseholdManager exists
         if (window.HouseholdManager) {
@@ -112,31 +143,40 @@ class KinshipSystem {
             const houseB = this.getHouseholdOf(npcB_id);
 
             if (houseA && houseB && houseA.id !== houseB.id) {
-                // Transfer wealth and significance
-                houseA.assets.wealth += houseB.assets.wealth;
-                houseA.members.push(...houseB.members);
-                
-                // Update profile houseId for all members of the absorbed house
-                houseB.members.forEach(memberId => {
-                    const p = window.PersonhoodManager?.profiles.get(memberId);
-                    if (p) p.houseId = houseA.id;
+                // Transfer wealth, pantry reserves, tools, and deduplicated members
+                houseA.assets.wealth = (houseA.assets.wealth || 0) + (houseB.assets.wealth || 0);
+                houseA.assets.food = (houseA.assets.food || 0) + (houseB.assets.food || 0);
+                houseA.assets.tools = (houseA.assets.tools || 0) + (houseB.assets.tools || 0);
+                houseA.members = Array.from(new Set([...(houseA.members || []), ...(houseB.members || [])]));
+
+                // Track micro-household on householdId without clobbering Dynasty house_* membership
+                (houseB.members || []).forEach(memberId => {
+                    const p = window.PersonhoodManager?.profiles?.get(memberId);
+                    if (p) {
+                        p.householdId = houseA.id;
+                        if (!p.houseId || !String(p.houseId).startsWith('house_')) {
+                            p.houseId = houseA.id;
+                        }
+                    }
                 });
 
                 // Dissolve House B into House A
                 window.HouseholdManager.households.delete(houseB.id);
-                
+
                 window.EventBus.emit('UI_LOG', `💍 [ALLIANCE] A marriage has unified two households. Combined wealth: ${houseA.assets.wealth}.`);
             }
         }
     }
 
     evaluateProcreation(profile, relations) {
-        const config = window.EngineConfig.kinship.procreation;
+        const config = window.EngineConfig?.kinship?.procreation;
+        if (!config) return;
         if (Math.random() < config.birthChance) {
             const spouseId = Array.from(relations.entries()).find(([id, data]) => data.type === 'SPOUSE')?.[0];
             if (!spouseId) return;
 
-            const childId = `npc_child_${profile.id}_${Date.now()}`;
+            this._kinChildSeq = (this._kinChildSeq || 0) + 1;
+            const childId = `npc_child_${profile.id}_${Date.now()}_${this._kinChildSeq}`;
             const childProfile = window.PersonhoodManager.getProfile(childId);
             const spouseProfile = window.PersonhoodManager.profiles.get(spouseId);
             
@@ -146,8 +186,9 @@ class KinshipSystem {
             
             // --- TRAIT INHERITANCE (Gaussian Mix) ---
             if (spouseProfile && window.PersonhoodManager._gaussianRandom) {
-                Object.keys(childProfile.traits).forEach(trait => {
+                Object.keys(childProfile.traits || {}).forEach(trait => {
                     if (trait === 'credibility') return;
+                    if (typeof profile.traits?.[trait] !== 'number' || typeof spouseProfile.traits?.[trait] !== 'number') return;
                     const parentAvg = (profile.traits[trait] + spouseProfile.traits[trait]) / 2;
                     const noise = window.PersonhoodManager._gaussianRandom(0, 0.05);
                     childProfile.traits[trait] = Math.max(0, Math.min(1, parentAvg + noise));
@@ -158,11 +199,25 @@ class KinshipSystem {
             this.addRelation(profile.id, childId, 'CHILD', 100);
             this.addRelation(spouseId, childId, 'CHILD', 100);
             
-            // Add to household
+            // Inherit Dynasty house_* membership from either parent when present
+            const dynHouseId = [profile.houseId, spouseProfile?.houseId].find(
+                hid => typeof hid === 'string' && hid.startsWith('house_')
+            );
+            if (dynHouseId) {
+                childProfile.houseId = dynHouseId;
+                const dHouse = window.DynastyManager?.getHouse?.(dynHouseId);
+                if (dHouse) {
+                    dHouse.members ||= [];
+                    if (!dHouse.members.includes(childId)) dHouse.members.push(childId);
+                }
+            }
+
+            // Add to household without clobbering Dynasty house_* membership
             const house = this.getHouseholdOf(profile.id);
             if (house) {
                 if (!house.members.includes(childId)) house.members.push(childId);
-                childProfile.houseId = house.id;
+                childProfile.householdId = house.id;
+                if (!childProfile.houseId) childProfile.houseId = house.id;
             }
 
             window.EventBus.emit('UI_LOG', `👶 [KINSHIP] ${profile.id} and ${spouseId} have welcomed a new child: ${childId}.`);
@@ -218,7 +273,7 @@ class KinshipSystem {
 
         const profile = window.PersonhoodManager?.profiles.get(victimId);
         const relations = this.socialGraph.get(victimId);
-        const config = window.EngineConfig.kinship;
+        const config = window.EngineConfig?.kinship || { grief: { durationMonths: 3, productivityModifier: 0.5 } };
 
         if (!profile) return;
         
@@ -246,7 +301,7 @@ class KinshipSystem {
                         }
                         
                         // Village-level impact
-                        if (survivor.property?.homeVillageId) {
+                        if (survivor.property?.homeVillageId !== undefined && survivor.property?.homeVillageId !== null) {
                             const village = window.VillageManager?.villages?.find(v => v.id === survivor.property.homeVillageId);
                             if (village) {
                                 village.stats.prosperity = Math.max(0, village.stats.prosperity - 1); // Small immediate dip per grieving member
@@ -261,7 +316,7 @@ class KinshipSystem {
 
 
         // 3. Village Economy Shift
-        if (profile.property?.homeVillageId) {
+        if (profile.property?.homeVillageId !== undefined && profile.property?.homeVillageId !== null) {
             window.EventBus.emit('VILLAGE_ECONOMY_UPDATE', { 
                 villageId: profile.property.homeVillageId, 
                 reason: 'GRIEF_CASCADE' 
@@ -278,12 +333,19 @@ class KinshipSystem {
             }
         }
 
-        // Cleanup victim's outbound social graph to save memory
+        // Cleanup victim's outbound social graph and reverse romantic edges so widows/widowers can remarry
+        if (relations) {
+            relations.forEach((relData, targetId) => {
+                if (relData.type === 'SPOUSE' || relData.type === 'COURTING') {
+                    this.socialGraph.get(targetId)?.delete(victimId);
+                }
+            });
+        }
         this.socialGraph.delete(victimId);
     }
 
     executeInheritance(household, deceasedId) {
-        const config = window.EngineConfig.kinship.economy;
+        const config = window.EngineConfig?.kinship?.economy || { successionLossEntropy: 0.5 };
         // Corrected: eligibleHeirs are those who have the deceased as a PARENT
         const eligibleHeirs = household.members.filter(id => id !== deceasedId && this.hasRelation(id, 'PARENT', deceasedId));
         
@@ -330,6 +392,12 @@ class KinshipSystem {
         const profileB = window.PersonhoodManager?.profiles.get(npcB);
 
         if (profileA && profileB) {
+            profileA.ancestry ||= { parents: [], children: [] };
+            profileA.ancestry.parents ||= [];
+            profileA.ancestry.children ||= [];
+            profileB.ancestry ||= { parents: [], children: [] };
+            profileB.ancestry.parents ||= [];
+            profileB.ancestry.children ||= [];
             if (type === 'CHILD') {
                 if (!profileA.ancestry.children.includes(npcB)) profileA.ancestry.children.push(npcB);
                 if (!profileB.ancestry.parents.includes(npcA)) profileB.ancestry.parents.push(npcA);

@@ -1,3 +1,8 @@
+import './system_definitions.js';
+import '../consequence/interceptor.js';
+import '../consequence/epistemic_filter.js';
+import '../consequence/chronicle_engine.js';
+import '../systems/civilization_profiler.js';
 /**
  * DARK FOREST ENGINE - CIVILIZATION LAYER
  * 
@@ -102,8 +107,9 @@ _civRoot.ScalarFlux = {
     init: function() {
         console.log("%c🟢 Framework 1: Scalar Flux Initialized", "color: #60a5fa; font-weight: bold;");
         
-        // Register for heartbeat to process flux
-        if (_civRoot.EventBus) {
+        // Register for heartbeat to process flux (once per EventBus instance)
+        if (_civRoot.EventBus && this._heartbeatBoundBus !== _civRoot.EventBus && typeof _civRoot.EventBus.on === 'function') {
+            this._heartbeatBoundBus = _civRoot.EventBus;
             _civRoot.EventBus.on('HEARTBEAT_TICK', () => this.update());
         }
     },
@@ -125,7 +131,11 @@ _civRoot.ScalarFlux = {
         }
         if (Array.isArray(sys.framework_modifiers)) {
             sys.framework_modifiers.forEach(([mod, val]) => {
-                if (Number.isFinite(Number(val))) scalar_to_framework[mod] = (scalar_to_framework[mod] || 0) + Number(val);
+                if (typeof val === 'number' && Number.isFinite(val)) {
+                    scalar_to_framework[mod] = (scalar_to_framework[mod] || 0) + val;
+                } else if (val !== undefined && val !== null) {
+                    scalar_to_framework[mod] = val;
+                }
             });
         }
         return { scalar_to_scalar, scalar_to_framework };
@@ -186,7 +196,9 @@ _civRoot.ScalarFlux = {
                     scalar_to_framework: Object.fromEntries(
                         Object.entries(normalizedVectors.scalar_to_framework).map(([k, v]) => [
                             k,
-                            v * _civRoot.CivilizationState.systemInfluence.scalarToFramework
+                            (typeof v === 'number' && Number.isFinite(v))
+                                ? v * _civRoot.CivilizationState.systemInfluence.scalarToFramework
+                                : v
                         ])
                     )
                 }

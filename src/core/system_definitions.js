@@ -5,7 +5,9 @@
  * Enforces Engine Law #5 (70/30).
  */
 
-window.SystemDefinitions = [
+var _sdRoot = typeof window !== 'undefined' ? window : globalThis;
+
+_sdRoot.SystemDefinitions = [
     // --- PHASE 1: THE MATERIAL BEDROCK ---
     {
         id: 11,
@@ -1264,39 +1266,46 @@ window.SystemDefinitions = [
     }
 ];
 
-window.SystemLoader = {
+_sdRoot.SystemLoader = {
     init: function() {
         console.log("%c🟢 Tier C: System Definition Loader Initialized", "color: #fbbf24; font-weight: bold;");
         this.activeSystems = [];
-        
-        window.EventBus.on('CIV_SCALARS_UPDATED', (scalars) => this.processTriggers(scalars));
+
+        if (_sdRoot.EventBus && typeof _sdRoot.EventBus.on === 'function') {
+            _sdRoot.EventBus.on('CIV_SCALARS_UPDATED', (scalars) => this.processTriggers(scalars));
+        }
     },
 
     processTriggers: function(scalars) {
-        this.activeSystems = window.SystemDefinitions.filter(system => {
+        if (_sdRoot.ScalarFlux && typeof _sdRoot.ScalarFlux.evaluateSystemDefinitions === 'function') {
+            return this.activeSystems;
+        }
+
+        this.activeSystems = _sdRoot.SystemDefinitions.filter(system => {
             if (!system.triggers) return true; // Constant systems
-            
+
             return Object.entries(system.triggers).every(([scalar, condition]) => {
                 const val = scalars[scalar];
+                if (typeof condition !== 'string') return true;
                 if (condition.startsWith('<')) return val < parseFloat(condition.slice(1));
                 if (condition.startsWith('>')) return val > parseFloat(condition.slice(1));
                 return true;
             });
         });
 
-        // For each active system, apply scalar nudges
+        // For each active system, apply scalar nudges (legacy fallback only)
         this.activeSystems.forEach(sys => {
             if (sys.vectors && sys.vectors.scalar_to_scalar) {
-                window.ScalarFlux.applySystemNudge(sys.id, sys.vectors);
+                _sdRoot.ScalarFlux?.applySystemNudge?.(sys.id, sys.vectors, 0.01);
             }
         });
 
         // Emit active systems for Profiler and other Frameworks
-        window.EventBus.emit('ACTIVE_SYSTEMS_UPDATED', this.activeSystems);
+        _sdRoot.EventBus?.emit?.('ACTIVE_SYSTEMS_UPDATED', this.activeSystems);
     }
 };
 
 // Auto-initialize Loader
-window.SystemLoader.init();
+_sdRoot.SystemLoader.init();
 
 

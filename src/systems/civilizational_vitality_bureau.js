@@ -33,10 +33,10 @@ class CivilizationalVitalityBureau {
         window.EventBus.on('HEARTBEAT_T1', () => this.performAudit()); // Audit every real-second for responsiveness in dev
         
         // Listen for vitality-defining events
-        window.EventBus.on('LEGEND_CREATED', () => this.metrics.legendGeneration++);
+        window.EventBus.on('LEGEND_CREATED', () => { this.metrics.legendGeneration++; this.lastEventDay = window.EngineParams?.worldDay || 0; });
         window.EventBus.on('MYSTERY_GENERATED', () => this.metrics.mysteryGeneration++);
         window.EventBus.on('CHRONICLE_EVENT_RECORDED', (event) => {
-            this.lastEventDay = event.timestamp.day;
+            this.lastEventDay = event?.timestamp?.day ?? (window.EngineParams?.worldDay || 0);
         });
         window.EventBus.on('POLITICAL_AUDIT_COMPLETE', (data) => {
             this.metrics.politicalTurnover += Math.abs(data.politicalFragmentation - (this.lastFrag || 0));
@@ -107,7 +107,7 @@ class CivilizationalVitalityBureau {
     detectAnomalies() {
         if (this.history.length < 10) return;
 
-        const recent = this.history.slice(-10);
+        const recent = this.history.slice(-this.windowSize);
         const totalActivity = recent.reduce((sum, h) => 
             sum + h.discoveryRate + h.culturalMutation + h.politicalTurnover + h.mysteryGeneration + h.legendGeneration, 0);
 
@@ -135,6 +135,7 @@ class CivilizationalVitalityBureau {
             this.reportAnomaly('STAGNATION_LOOP', 'High activity detected with high periodicity. Simulation may be caught in a feedback loop.');
         } else {
             this.simulationState = 'VIBRANT';
+            this._lastAnomalyType = null;
         }
     }
 
@@ -155,6 +156,8 @@ class CivilizationalVitalityBureau {
     }
 
     reportAnomaly(type, message) {
+        if (this._lastAnomalyType === type) return;
+        this._lastAnomalyType = type;
         window.EventBus.emit('UI_LOG', `⚠️ [CVB] ANOMALY DETECTED: ${type}`);
         window.EventBus.emit('UI_LOG_DEBUG', `[CVB] ${message}`);
         

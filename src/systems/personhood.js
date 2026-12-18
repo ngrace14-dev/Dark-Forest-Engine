@@ -49,6 +49,17 @@ class PersonhoodSystem {
         return z * stdev + mean;
     }
 
+    getLifeStage(age) {
+        const a = Number(age) || 0;
+        if (a < 12) return 'CHILD';
+        if (a < 16) return 'YOUTH';
+        if (a < 20) return 'ADOLESCENT';
+        if (a < 50) return 'ADULT';
+        if (a < 65) return 'ELDER';
+        if (a < 80) return 'PRIME_ELDER';
+        return 'VENERABLE';
+    }
+
     init() {
 
         // --- PLAYER INTEGRATION (Node 0) ---
@@ -179,6 +190,7 @@ class PersonhoodSystem {
     }
 
         getProfile(nodeId) {
+            if (this.deadIds?.has(nodeId)) return null;
         if (!this.profiles.has(nodeId)) {
                         const traits = {
                             loyalty: Math.random(),
@@ -520,34 +532,46 @@ class PersonhoodSystem {
     updateSkill(nodeId, skillName, amount) {
     }
     simulateAging() {
-            const currentDay = window.EngineParams?.worldDay || 0;
-        
-            // ... (Institutional and demographic updates) ...
+        const currentDay = window.EngineParams?.worldDay || 0;
+        const toDie = [];
 
-            this.profiles.forEach(profile => {
-                // One year passes every 14 days
-                if (currentDay % 14 === 0 && currentDay !== profile._lastAgeUpdate) {
-                    profile.age += 1;
-                    profile.lifeStage = this.getLifeStage(profile.age);
-                    profile._lastAgeUpdate = currentDay;
+        this.profiles.forEach(profile => {
+            const lastDay = profile._lastAgeUpdate ?? profile.birthDay ?? currentDay;
+            const elapsed = currentDay - lastDay;
+            if (elapsed < 14) {
+                if (profile._lastAgeUpdate === undefined) profile._lastAgeUpdate = lastDay;
+                return;
+            }
+            // One Shift-year every 14 days; step elapsed years so HEARTBEAT_T30D parity never stalls aging
+            const yearsElapsed = Math.floor(elapsed / 14);
+            profile._lastAgeUpdate = lastDay + (yearsElapsed * 14);
 
-                    // --- AMBITION GENERATION ---
-                    if (profile.lifeStage === 'ADOLESCENT' && profile.ambition.lifeGoal === 'NONE') {
-                        this.generateAmbition(profile);
-                    }
+            for (let y = 0; y < yearsElapsed; y++) {
+                profile.age += 1;
+                profile.lifeStage = this.getLifeStage(profile.age);
 
-                    // --- LINEAR MORTALITY CURVE (Ages 300 to 311) ---
-                    if (profile.age >= 300) {
-                        const yearsOver = profile.age - 299;
-                        const mortalityRisk = yearsOver / 12; // 1/12 at 300, 12/12 at 311
+                if (profile.lifeStage === 'ADOLESCENT' && profile.ambition && profile.ambition.lifeGoal === 'NONE') {
+                    this.generateAmbition(profile);
+                }
 
-                        if (Math.random() < mortalityRisk || profile.age >= 311) {
-                            this.triggerNaturalDeath(profile);
-                        }
+                // Linear mortality curve (Ages 300 to 311 Shift-years)
+                if (profile.age >= 300) {
+                    const yearsOver = profile.age - 299;
+                    const mortalityRisk = yearsOver / 12;
+                    if (Math.random() < mortalityRisk || profile.age >= 311) {
+                        toDie.push(profile);
+                        break;
                     }
                 }
-            });
+            }
+        });
+
+        for (const profile of toDie) {
+            if (this.profiles.has(profile.id)) {
+                this.triggerNaturalDeath(profile);
+            }
         }
+    }
 
 
         triggerNaturalDeath(profile) {
@@ -576,25 +600,47 @@ class PersonhoodSystem {
                 });
             }
 
-            // Remove from simulation
-            this.profiles.delete(profile.id);
-        
-            window.EventBus.emit('ENTITY_DIED', { id: profile.id, cause: 'NATURAL_CAUSES', houseId: profile.houseId });
+        // Emit before deleting so listeners read live fields without resurrecting via getProfile()
+        window.EventBus.emit('ENTITY_DIED', {
+            id: profile.id,
+            cause: 'NATURAL_CAUSES',
+            houseId: profile.houseId,
+            villageId: profile.property?.homeVillageId
+        });
+
+        // Tombstone dead ID and prune from living rosters before deleting profile
+        this.deadIds ||= new Set();
+        this.deadIds.add(profile.id);
+        const homeVid = profile.property?.homeVillageId;
+        if (homeVid !== undefined && homeVid !== null && window.VillageManager?.villages) {
+            const homeVillage = window.VillageManager.villages.find(v => v.id === homeVid);
+            if (homeVillage && Array.isArray(homeVillage.residents)) {
+                homeVillage.residents = homeVillage.residents.filter(r => r.id !== profile.id);
+            }
+        }
+        if (profile.houseId && window.DynastyManager?.getHouse) {
+            const dHouse = window.DynastyManager.getHouse(profile.houseId);
+            if (dHouse && Array.isArray(dHouse.members)) {
+                dHouse.members = dHouse.members.filter(id => id !== profile.id);
+            }
+        }
+        // Remove from simulation
+        this.profiles.delete(profile.id);
     }
 
         findSuccessor(profile) {
             // Priority 1: Apprentice
-            if (profile.apprentices.length > 0) {
+            if (profile.apprentices?.length > 0) {
                 return profile.apprentices[0];
             }
             // Priority 2: Eldest Child
-            if (profile.ancestry.children.length > 0) {
+            if (profile.ancestry?.children?.length > 0) {
                 return profile.ancestry.children[0];
             }
             // Priority 3: House Leader (Property goes to the state)
             if (profile.houseId) {
                 const house = window.DynastyManager?.getHouse(profile.houseId);
-                return house?.currentLeader;
+                return (house?.currentLeader && house.currentLeader !== profile.id) ? house.currentLeader : null;
             }
             return null;
         }
@@ -605,13 +651,14 @@ class PersonhoodSystem {
         transferLegacy(sourceId, successorId) {
             const source = this.profiles.get(sourceId);
             const successor = this.profiles.get(successorId);
-            if (!source || !successor) return;
+            if (!source || !successor || sourceId === successorId) return;
 
             window.EventBus.emit('UI_LOG', `[SUCCESSION] ${successorId} has inherited the legacy of ${sourceId}.`);
 
             // 1. Property Succession (Node 9)
+            let inheritedIntel = [];
             if (window.IntelManager) {
-                const inheritedIntel = window.IntelManager.getIntelForNode(sourceId);
+                inheritedIntel = window.IntelManager.getIntelForNode(sourceId) || [];
                 inheritedIntel.forEach(intel => {
                     window.IntelManager.grantOwnership(intel.intel_id, successorId);
                     successor.property.archives.push(intel.intel_id);
@@ -675,7 +722,7 @@ class PersonhoodSystem {
 
             // --- DYNASTIC AMBITION (Node 4) ---
             // If the successor was an apprentice, they inherit the master's unfulfilled goal
-            if (source.apprentices.includes(successorId) && source.ambition.satisfaction !== 'FULFILLED') {
+            if (source.apprentices?.includes(successorId) && source.ambition && successor.ambition && source.ambition.satisfaction !== 'FULFILLED') {
                 successor.ambition.lifeGoal = source.ambition.lifeGoal;
                 successor.ambition.goalProgress = source.ambition.goalProgress * 0.5; // Some progress is lost
                 successor.ambition.goalImportance = source.ambition.goalImportance;

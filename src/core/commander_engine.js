@@ -142,6 +142,12 @@ if (!rootScope.EventBus) {
             });
         }
     };
+    rootScope.ScalarFlux?.init?.();
+    rootScope.SystemLoader?.init?.();
+    rootScope.ConsequenceInterceptor?.init?.();
+    rootScope.EpistemicFilter?.init?.();
+    rootScope.ChronicleEngine?.init?.();
+    rootScope.CivProfiler?.init?.();
 }
 
 export const BIRTHRIGHTS = {
@@ -2200,19 +2206,40 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
         const shiftProximity = 14 - (day % 14);
 
         const sc = globalThis.CivilizationState?.scalars || {};
+        const mode = CampaignManager?.campaignMode || 'HOUSE';
+        const pat = CampaignManager?.state?.patron || {};
+        const syn = CampaignManager?.state?.syndicate || {};
+        const dune = CampaignManager?.state?.dune || {};
+        const sov = CampaignManager?.state?.sovereign || {};
+        const geoDissonance = Math.max(
+            rootScope.GeometerRegistry?.geologicalDissonance ?? 0.05,
+            sc.GEOLOGICAL_DISSONANCE ?? 0.05
+        );
+        const resinOrderPressure = mode === 'SYNDICATE'
+            ? Math.min(0.70, Math.log10(1 + Math.max(0, syn.contrabandResin ?? 0)) * 0.16) + ((syn.gallowsTollCollected ?? 80) <= 10 ? 0.15 : 0)
+            : 0;
+        const sovSigPressure = mode === 'SOVEREIGN'
+            ? Math.min(0.65, Math.log10(1 + Math.max(0, sov.significanceHarvested ?? 0)) * 0.12)
+            : 0;
+        const tetherLoss = mode === 'DUNE'
+            ? (100 - (dune.mooringTetherIntegrity ?? 100))
+            : (100 - (h.chainsIntegrity ?? 100));
+        const wendigoBase = mode === 'DUNE'
+            ? ((dune.cleanedWaterStock ?? 80) <= 15 ? 0.88 : 0.40) + (sc.MATERIAL_STRESS ?? 0.2) * 0.20
+            : ((h.barrierFuelUnits ?? 25) <= 10 ? 0.90 : 0.45) + (sc.MATERIAL_STRESS ?? 0.2) * 0.20;
         const scores = {
-            FORCE_WENDIGO_CONSUMPTION: sectorState.FORCE_WENDIGO_CONSUMPTION ?? ((h.barrierFuelUnits <= 10 ? 0.90 : 0.45) + (sc.MATERIAL_STRESS ?? 0.2) * 0.20),
-            FORCE_CROW_SIGNIFICANCE: sectorState.FORCE_CROW_SIGNIFICANCE ?? (((CampaignManager?.state?.patron?.candidateSignificance || 25) / 80) + (sc.SIGNIFICANCE_DENSITY ?? 0.1) * 0.25),
-            FORCE_CROWN_ORDER: sectorState.FORCE_CROWN_ORDER ?? (((h.crownScrutiny || 10) / 70) + (1 - (sc.LEGITIMACY_INDEX ?? 0.7)) * 0.25),
-            FORCE_FOREST_POSSIBILITY: sectorState.FORCE_FOREST_POSSIBILITY ?? (((o.blindSpotEntropy || 12) / 60) + (sc.DISCOVERY_PRESSURE ?? 0.1) * 0.25),
-            FORCE_THE_GEOMETER: sectorState.FORCE_THE_GEOMETER ?? ((rootScope.GeometerRegistry?.geologicalDissonance || 0.05) + (sc.GEOLOGICAL_DISSONANCE ?? 0.05) * 0.30),
-            GEOLOGICAL_DISSONANCE_SHEAR: sectorState.GEOLOGICAL_DISSONANCE_SHEAR ?? ((rootScope.GeometerRegistry?.geologicalDissonance || 0.05) + (sc.GEOLOGICAL_DISSONANCE ?? 0.05) * 0.30),
+            FORCE_WENDIGO_CONSUMPTION: sectorState.FORCE_WENDIGO_CONSUMPTION ?? wendigoBase,
+            FORCE_CROW_SIGNIFICANCE: sectorState.FORCE_CROW_SIGNIFICANCE ?? Math.min(1.15, ((pat.candidateSignificance ?? 25) / 80) + (sc.SIGNIFICANCE_DENSITY ?? 0.1) * 0.25 + sovSigPressure),
+            FORCE_CROWN_ORDER: sectorState.FORCE_CROWN_ORDER ?? Math.min(1.15, ((h.crownScrutiny ?? 10) / 70) + (1 - (sc.LEGITIMACY_INDEX ?? 0.7)) * 0.25 + resinOrderPressure),
+            FORCE_FOREST_POSSIBILITY: sectorState.FORCE_FOREST_POSSIBILITY ?? Math.min(1.15, ((o.blindSpotEntropy ?? 12) / 60) + (sc.DISCOVERY_PRESSURE ?? 0.1) * 0.25),
+            FORCE_THE_GEOMETER: sectorState.FORCE_THE_GEOMETER ?? Math.min(1.15, geoDissonance + (sc.GEOLOGICAL_DISSONANCE ?? 0.05) * 0.30),
+            GEOLOGICAL_DISSONANCE_SHEAR: sectorState.GEOLOGICAL_DISSONANCE_SHEAR ?? Math.min(1.15, geoDissonance + (sc.WORLD_ENTROPY ?? 0.1) * 0.25),
             IRON_RUST_CONSTANT: sectorState.IRON_RUST_CONSTANT ?? ((shiftProximity <= 3 ? 0.88 : 0.40) + (sc.WORLD_ENTROPY ?? 0.1) * 0.20),
             SHIFT_DRIFT_PROXIMITY: sectorState.SHIFT_DRIFT_PROXIMITY ?? (((14 - shiftProximity) / 14) + (sc.VIOLENCE_POTENTIAL ?? 0.05) * 0.15),
-            MIST_DEPTH_DENSITY: sectorState.MIST_DEPTH_DENSITY ?? (0.50 + (sc.TRUTH_DECAY ?? 0.1) * 0.20 + (sc.FEAR_LOAD ?? 0.1) * 0.15),
-            SQUAD_POISE_DECAY: sectorState.SQUAD_POISE_DECAY ?? (((100 - sq.avgPoise) / 65) + (sc.BIOLOGICAL_LOAD ?? 0.1) * 0.20 + (1 - (sc.COHESION_INDEX ?? 0.8)) * 0.15),
-            TETHER_TENSION_LIMIT: sectorState.TETHER_TENSION_LIMIT ?? (((100 - (h.chainsIntegrity ?? 100)) / 35) + (1 - (sc.TRUST_DENSITY ?? 0.7)) * 0.20),
-            ANOMALY_CONTAINMENT_ENTROPY: sectorState.ANOMALY_CONTAINMENT_ENTROPY ?? (((o.blindSpotEntropy || 12) / 50) + (sc.WORLD_ENTROPY ?? 0.1) * 0.20)
+            MIST_DEPTH_DENSITY: sectorState.MIST_DEPTH_DENSITY ?? Math.min(1.15, 0.45 + (sc.TRUTH_DECAY ?? 0.1) * 0.35 + (sc.FEAR_LOAD ?? 0.1) * 0.30 + (shiftProximity <= 4 ? 0.12 : 0)),
+            SQUAD_POISE_DECAY: sectorState.SQUAD_POISE_DECAY ?? Math.min(1.15, ((100 - sq.avgPoise) / 65) + (sc.BIOLOGICAL_LOAD ?? 0.1) * 0.20 + (1 - (sc.COHESION_INDEX ?? 0.8)) * 0.15),
+            TETHER_TENSION_LIMIT: sectorState.TETHER_TENSION_LIMIT ?? Math.min(1.15, (tetherLoss / 80) + (1 - (sc.TRUST_DENSITY ?? 0.7)) * 0.20),
+            ANOMALY_CONTAINMENT_ENTROPY: sectorState.ANOMALY_CONTAINMENT_ENTROPY ?? Math.min(1.15, ((o.blindSpotEntropy ?? 12) / 50) + (sc.WORLD_ENTROPY ?? 0.1) * 0.20)
         };
 
         const active = [];
@@ -2238,6 +2265,18 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
         const h = CampaignManager?.state?.house || {};
         const o = CampaignManager?.state?.order || {};
         const day = rootScope.EngineParams?.worldDay || 1;
+        const _cd = globalThis.CivilizationState?.deltas;
+        if (_cd) {
+            const _pd = (k, v) => { if (_cd[k] !== undefined && Number.isFinite(v)) _cd[k] = Math.max(-0.25, Math.min(0.25, _cd[k] + v)); };
+            _pd('WORLD_ENTROPY', 0.04);
+            _pd('SIGNIFICANCE_DENSITY', 0.05);
+            if (payloadTags.includes('TARGET_ALL_FERROUS') || payloadTags.includes('DEGRADE_TIER_MAX')) _pd('MATERIAL_STRESS', 0.05);
+            if (payloadTags.includes('APPLY_MUTATION_FERAL') || payloadTags.includes('SPAWN_PREDATOR_CLASS')) { _pd('BIOLOGICAL_LOAD', 0.04); _pd('FEAR_LOAD', 0.05); }
+            if (payloadTags.includes('BREAK_COHESION') || payloadTags.includes('TRIGGER_ROUT')) { _pd('COHESION_INDEX', -0.05); _pd('VIOLENCE_POTENTIAL', 0.04); }
+            if (payloadTags.includes('FRACTURE_ANCHOR_CHAINS')) { _pd('TRUST_DENSITY', -0.04); _pd('LEGITIMACY_INDEX', -0.04); }
+            if (payloadTags.includes('OBSCURE_LOS_MIST') || payloadTags.includes('INFECT_WOUNDS')) { _pd('TRUTH_DECAY', 0.05); _pd('BIOLOGICAL_LOAD', 0.03); }
+            if (payloadTags.includes('SCATTER_COORDINATES') || payloadTags.includes('PERMUTE_SECTOR_GEOMETRY') || payloadTags.includes('SPIKE_BLIND_SPOT_ENTROPY')) { _pd('DISCOVERY_PRESSURE', 0.05); _pd('GEOLOGICAL_DISSONANCE', 0.04); }
+        }
 
         if (payloadTags.includes('TARGET_ALL_FERROUS') && payloadTags.includes('DEGRADE_TIER_MAX')) {
             AgentRosterManager.agents.forEach(agt => {
@@ -3044,6 +3083,11 @@ const CampaignManager = rootScope.CampaignManager || {
         } else if (this.campaignMode === 'SOVEREIGN') {
             const sov = this.state.sovereign;
             sov.yearsEndured = Number((sov.yearsEndured + 1 / 365).toFixed(2));
+        } else if (this.campaignMode === 'PATRON' && this.state.patron) {
+            if (day % 14 === 0) {
+                const p = this.state.patron;
+                p.candidateSignificance = Math.max(10, Math.min(95, (p.candidateSignificance ?? 25) + (Math.random() < 0.5 ? 8 : -7)));
+            }
         }
 
         const currentRoleState = this.state[this.campaignMode.toLowerCase()];
@@ -3073,9 +3117,53 @@ const CampaignManager = rootScope.CampaignManager || {
         CrisisEngine.tickDailyVolatility(daysActive, this.activeRole || this.campaignMode, this.state.house);
         if (CrisisEngine.isGracePeriodComplete(daysActive) && !CrisisEngine.activeCrisis && (day - (ProceduralCollisionEngine.lastCollisionDay ?? -999)) >= 28) {
             const _coll = ProceduralCollisionEngine.evaluateSector({}, 0.85);
-            if (_coll) ProceduralCollisionEngine.lastCollisionDay = day;
+            if (_coll) {
+                ProceduralCollisionEngine.lastCollisionDay = day;
+                const _ct = _coll.payload_tags || [];
+                const _cSig = (_ct.includes('FRACTURE_ANCHOR_CHAINS') || _ct.includes('MANIFEST_THE_GEOMETER') || _ct.includes('TARGET_ALL_FERROUS')) ? 0.65 : 0.45;
+                rootScope.EventBus?.emit('WORLD_STATE_CHANGE', { name: _coll.eventName || _coll.id || 'Procedural Collision', baseSignificance: _cSig, day });
+            }
         }
         CrisisEngine.compileDailyReconciliation(day, this.activeRole || this.campaignMode);
+        const _civDeltas = globalThis.CivilizationState?.deltas;
+        if (_civDeltas) {
+            const _pushD = (k, v) => { if (_civDeltas[k] !== undefined && Number.isFinite(v)) _civDeltas[k] = Math.max(-0.25, Math.min(0.25, _civDeltas[k] + v)); };
+            if (this.campaignMode === 'HOUSE') {
+                const _h = this.state.house || {};
+                if ((_h.barrierFuelUnits ?? 20) <= 0) {
+                    _pushD('MATERIAL_STRESS', 0.024); _pushD('BIOLOGICAL_LOAD', 0.018); _pushD('FEAR_LOAD', 0.016); _pushD('WORLD_ENTROPY', 0.012);
+                } else if ((_h.barrierFuelUnits ?? 20) <= 10) {
+                    _pushD('MATERIAL_STRESS', 0.010); _pushD('FEAR_LOAD', 0.008);
+                }
+                if ((_h.chainsIntegrity ?? 100) <= 30) { _pushD('TRUST_DENSITY', -0.016); _pushD('COHESION_INDEX', -0.014); _pushD('LEGITIMACY_INDEX', -0.012); }
+                if ((_h.unrest ?? 0) >= 40) { _pushD('VIOLENCE_POTENTIAL', 0.015); _pushD('LEGITIMACY_INDEX', -0.010); }
+                if ((_h.crownScrutiny ?? 0) >= 50) { _pushD('FEAR_LOAD', 0.010); _pushD('TRUTH_DECAY', 0.008); }
+            } else if (this.campaignMode === 'ORDER') {
+                const _ent = Math.max(0, Math.min(1, (this.state.order?.blindSpotEntropy ?? 0) / 100));
+                _pushD('TRUTH_DECAY', _ent * 0.032); _pushD('DISCOVERY_PRESSURE', _ent * 0.028); _pushD('WORLD_ENTROPY', _ent * 0.020); _pushD('GEOLOGICAL_DISSONANCE', _ent * 0.056);
+            } else if (this.campaignMode === 'SYNDICATE') {
+                const _r = Math.min(1, Math.log10(1 + Math.max(0, this.state.syndicate?.contrabandResin ?? 0)) / 5);
+                _pushD('TRUST_DENSITY', -_r * 0.026); _pushD('LEGITIMACY_INDEX', -_r * 0.024); _pushD('VIOLENCE_POTENTIAL', _r * 0.022); _pushD('TRUTH_DECAY', _r * 0.018);
+            } else if (this.campaignMode === 'DUNE') {
+                const _d = this.state.dune || {};
+                if ((_d.cleanedWaterStock ?? 80) <= 10) { _pushD('MATERIAL_STRESS', 0.028); _pushD('BIOLOGICAL_LOAD', 0.022); _pushD('VIOLENCE_POTENTIAL', 0.018); }
+                if ((_d.mooringTetherIntegrity ?? 100) <= 30) { _pushD('FEAR_LOAD', 0.020); _pushD('COHESION_INDEX', -0.016); }
+                _pushD('GEOLOGICAL_DISSONANCE', Math.min(1, Math.max(0, _d.driftDistanceKm ?? 0) / 500) * 0.058);
+            } else if (this.campaignMode === 'PATRON') {
+                const _sig = Math.min(1, Math.max(0, this.state.patron?.candidateSignificance ?? 25) / 100);
+                _pushD('SIGNIFICANCE_DENSITY', _sig * 0.026); _pushD('DISCOVERY_PRESSURE', _sig * 0.020);
+            } else if (this.campaignMode === 'SOVEREIGN') {
+                const _hr = Math.min(1, Math.log10(1 + Math.max(0, this.state.sovereign?.significanceHarvested ?? 0)) / 6);
+                _pushD('SIGNIFICANCE_DENSITY', _hr * 0.030); _pushD('WORLD_ENTROPY', _hr * 0.018); _pushD('LEGITIMACY_INDEX', -_hr * 0.012);
+            }
+            if (activeFeralCount > 0) {
+                const _fs = Math.min(1, activeFeralCount / 10);
+                _pushD('FEAR_LOAD', _fs * 0.015); _pushD('VIOLENCE_POTENTIAL', _fs * 0.014); _pushD('BIOLOGICAL_LOAD', _fs * 0.010);
+            }
+            if (CrisisEngine.activeCrisis) {
+                _pushD('WORLD_ENTROPY', 0.012); _pushD('TRUTH_DECAY', 0.010); _pushD('VIOLENCE_POTENTIAL', 0.010); _pushD('TRUST_DENSITY', -0.012);
+            }
+        }
         RoleStateMachine.transitionTo(CrisisEngine.activeCrisis ? 'CRISIS_TRIAGE' : 'EVENING_RECONCILIATION');
         LogDispatchManager.generateDailyDispatches(day, this.campaignMode, this.state);
     },
@@ -12054,7 +12142,7 @@ export const CommanderEngine = {
         for (let i = 0; i < count; i++) {
             ExpeditionEngine.tickExpeditionHours(24);
             FacilityEngine.tickDailyGuardGeneration();
-            rootScope.EngineParams.worldDay = (rootScope.EngineParams.worldDay || 1) + 1;
+            rootScope.EngineParams.worldDay = (rootScope.EngineParams.worldDay ?? 0) + 1;
             const d = rootScope.EngineParams.worldDay;
             rootScope.EventBus?.emit('DAY_TICK', { day: d });
             rootScope.BarrierPipeline?.tickDailyProduction?.();

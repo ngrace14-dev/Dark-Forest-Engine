@@ -7,6 +7,8 @@
 
 window.VillageInstitutions = {
     init: function() {
+        if (this._initialized) return;
+        this._initialized = true;
         console.log("%c🟢 Village Institutions System Initialized", "color: #60a5fa; font-weight: bold;");
         
         // Tier 6H: Institutional Review (Every 6 hours)

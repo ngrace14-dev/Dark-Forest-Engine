@@ -46,6 +46,20 @@ class SignificanceEconomyAuditSystem {
         window.EventBus.emit('UI_LOG', '👁️ [Crow Economic Office] Monitoring Narrative Scarcity');
     }
 
+    recordBirth(data) {
+        const day = window.EngineParams?.worldDay || 0;
+        this.history.legendBirths.push({ day, id: data?.id || data?.actorId || null, title: data?.title || data?.name || null });
+        if (this.history.legendBirths.length > 500) this.history.legendBirths.shift();
+        this.metrics.legendBirthRate = this.history.legendBirths.filter(e => day - e.day <= 365).length;
+    }
+
+    recordDeath(data) {
+        const day = window.EngineParams?.worldDay || 0;
+        this.history.legendDeaths.push({ day, id: data?.id || data?.entityId || null });
+        if (this.history.legendDeaths.length > 500) this.history.legendDeaths.shift();
+        this.metrics.legendDeathRate = this.history.legendDeaths.filter(e => day - e.day <= 365).length;
+    }
+
     /**
      * Performs a full audit of all active legacies and calculates supply thermodynamics.
      */
@@ -94,8 +108,10 @@ class SignificanceEconomyAuditSystem {
         const anomalies = this._detectAnomalies();
         
         // FORCED SCARCITY: If supply exceeds cap, accelerate decay
-        if (currentTotal > this.SUPPLY_CAP || this.metrics.narrativeConcentration > 0.8) {
-            this._applyAggressiveSignificanceDecay();
+        if (currentTotal > this.SUPPLY_CAP) {
+            this._applyAggressiveSignificanceDecay('CAPACITY');
+        } else if (this.metrics.narrativeConcentration > 0.8 && legacies.length >= 5) {
+            this._applyAggressiveSignificanceDecay('MONOPOLY');
         } else {
             this._applySignificanceDecay(); // Standard maintenance
         }
@@ -151,7 +167,7 @@ class SignificanceEconomyAuditSystem {
         this.metrics.totalDecayApplied += totalDecayed;
     }
 
-    _applyAggressiveSignificanceDecay() {
+    _applyAggressiveSignificanceDecay(reason = 'CAPACITY') {
         if (!window.LegacyManager) return;
         
         let totalDecayed = 0;
@@ -162,7 +178,10 @@ class SignificanceEconomyAuditSystem {
             totalDecayed += decay;
         });
         this.metrics.totalDecayApplied += totalDecayed;
-        window.EventBus.emit('UI_LOG', '📉 [SCARCITY] Global Significance Supply exceeded capacity. Purging redundant history.');
+        const msg = reason === 'MONOPOLY'
+            ? '📉 [SCARCITY] Narrative concentration exceeded 80%. Applying monopoly decay.'
+            : '📉 [SCARCITY] Global Significance Supply exceeded capacity. Purging redundant history.';
+        window.EventBus.emit('UI_LOG', msg);
     }
 
     _emitAuditLog(anomalies) {

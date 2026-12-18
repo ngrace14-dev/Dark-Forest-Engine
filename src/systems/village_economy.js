@@ -7,6 +7,8 @@
 
 window.VillageEconomy = {
     init: function() {
+        if (this._initialized) return;
+        this._initialized = true;
         console.log("%c🟢 Village Economy System Initialized", "color: #fbbf24; font-weight: bold;");
         
         // Tier 30D: Monthly Economic Cycle
@@ -47,7 +49,8 @@ window.VillageEconomy = {
         
         // Industry Multiplier
         let outputMultiplier = 1.0;
-        const houseId = `house_${village.nobleHouse.toLowerCase().replace('house ', '')}`;
+        const rawHouseSlug = (village.nobleHouse || '').toLowerCase().replace(/^house\s+(?:of\s+)?/, '').trim().replace(/[^a-z0-9]+/g, '_');
+        const houseId = rawHouseSlug ? `house_${rawHouseSlug}` : '';
         if (window.TotalWar) {
             outputMultiplier = window.TotalWar.getLaborEfficiency(houseId) || 1.0;
         }
@@ -67,7 +70,7 @@ window.VillageEconomy = {
             const materialYield = Math.floor(village.population.current / 5000);
             if (materialYield > 0) {
                 const materialType = village.industry.produces === 'wood' ? 'siphon_vine_resin' : 'slag_weevil_fluid';
-                village.stats.refinementStock[materialType] += materialYield;
+                village.stats.refinementStock[materialType] = (village.stats.refinementStock[materialType] || 0) + materialYield;
             }
         }
     },
@@ -93,7 +96,7 @@ window.VillageEconomy = {
     updateProsperity: function(village) {
         // Prosperity logic: Influenced by food security and trade connectivity
         const foodSecurity = village.stats.food > village.population.current * 10 ? 10 : 0;
-        const tradeDisruption = village.tradeDisruptionUntil > window.EngineParams.worldDay ? -20 : 0;
+        const tradeDisruption = village.tradeDisruptionUntil > (window.EngineParams?.worldDay || 0) ? -20 : 0;
         
         village.stats.prosperity = Math.max(0, Math.min(100, village.stats.prosperity + foodSecurity + tradeDisruption));
     },

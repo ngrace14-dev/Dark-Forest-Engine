@@ -122,11 +122,12 @@ class DynastyManagerSystem {
 
     init() {
         // Initialize the 19 Noble Houses (Bible §19)
+        // Canonical Forest & Mountain houses synced with src/systems/villages.js settlementProfiles
         const houseNames = [
-            'Terminus', 'Oakhaven', 'Ironspire', 'Silverrun', 'Blackwood',
-            'Stonehelm', 'Goldleaf', 'Ravenwatch', 'Deepdell', 'Highcrag',
-            'Windward', 'Stormfront', 'Mistmantle', 'Thornrose', 'Brightvale',
-            'Duskmoor', 'Frostpeak', 'Shadowfell', 'Sunstride'
+            'Terminus', 'Oakheart', 'Gallows', 'Mire', 'Blackwood',
+            'Hollow', 'Ashen', 'Epitaph', 'Crow', 'Widow',
+            'Thorn', 'Gloom', 'Dusken', 'Grim', 'Shadowfen',
+            'Blightwatch', 'Bleak', 'Wraith', 'Cull', 'Aethel'
         ];
 
                 houseNames.forEach((name, index) => {
@@ -145,6 +146,7 @@ class DynastyManagerSystem {
                 founder: `Founder ${name}`,
                 currentLeader: `lord_${name.toLowerCase()}_0`,
                 lineage: [],
+                members: [],
                 claims: [],
                 monopolies: [], // "Blessed Spots"
                 prestige: 100,
@@ -172,7 +174,6 @@ class DynastyManagerSystem {
 
                 
                                 // --- PHASE 2B: INSTITUTIONAL ANXIETY ---
-                                internalConflictLevel: 0.1,
                                 narrativeGap: 0.0,          // Distance between Official History and Truth
                                 exposureAnxiety: 0.1,       // Danger of truth becoming public
                                 suppressionBurden: 0.0,     // Resource cost of hiding truth
@@ -559,7 +560,7 @@ class DynastyManagerSystem {
     processPropertyInheritance(entity) {
         if (!window.VillageManager || !window.PersonhoodManager) return;
 
-        const profile = window.PersonhoodManager.getProfile(entity.id);
+        const profile = window.PersonhoodManager.profiles?.get(entity.id);
         if (!profile) return;
 
         const village = window.VillageManager.villages.find(v => v.id === entity.villageId);
@@ -603,15 +604,16 @@ class DynastyManagerSystem {
         
         // 1. Check family members (Kinship)
         if (window.PersonhoodManager) {
-            const oldLeader = window.PersonhoodManager.getProfile(oldLeaderId);
+            const oldLeader = window.PersonhoodManager.profiles?.get(oldLeaderId);
             if (oldLeader && oldLeader.ancestry?.children?.length > 0) {
                 potentialHeirs = oldLeader.ancestry.children.map(id => {
-                    const profile = window.PersonhoodManager.getProfile(id);
+                    const profile = window.PersonhoodManager.profiles?.get(id);
+                    if (!profile) return null;
                     return {
                         id,
-                        score: (profile ? (profile.traits.ambition * 50) + (profile.traits.credibility * 30) : 0) + 100 // Kinship bonus
+                        score: ((profile.traits?.ambition || 0) * 50) + ((profile.traits?.credibility || 0) * 30) + 100 // Kinship bonus
                     };
-                });
+                }).filter(Boolean);
             }
         }
 
@@ -620,7 +622,7 @@ class DynastyManagerSystem {
         const houseEntities = (window.GameCore?.activeEntities || []).filter(e => e.houseId === house.id && e.id !== oldLeaderId);
         houseEntities.forEach(e => {
             if (!potentialHeirs.find(h => h.id === e.id)) {
-                const profile = window.PersonhoodManager?.getProfile(e.id);
+                const profile = window.PersonhoodManager?.profiles?.get(e.id);
                 potentialHeirs.push({
                     id: e.id,
                     score: (profile ? (profile.traits.ambition * 60) + (profile.traits.credibility * 20) : 0) + (e.level || 0)
@@ -642,9 +644,41 @@ class DynastyManagerSystem {
                 triggerIntelId = 'FABRICATION_FALLBACK'; // Placeholder or actual fabrication ID
             }
         } else {
-            // Generate new heir if none found
-            newLeaderId = `lord_${house.id.split('_')[1]}_${house.lineage.length + 1}`;
+            // Generate new heir with full Personhood profile & house anchoring
+            const slug = house.id.split('_')[1] || house.id;
+            let gen = (house.lineage?.length || 0) + 1;
+            newLeaderId = `lord_${slug}_${gen}`;
+            const pm = window.PersonhoodManager;
+            while (pm?.profiles?.has(newLeaderId) || pm?.deadIds?.has(newLeaderId)) {
+                gen += 1;
+                newLeaderId = `lord_${slug}_${gen}`;
+            }
+            if (pm?.getProfile) {
+                const prevProfile = oldLeaderId ? pm.profiles?.get(oldLeaderId) : null;
+                const heirProfile = pm.getProfile(newLeaderId);
+                if (heirProfile) {
+                    const startAge = 20 + Math.floor(Math.random() * 15);
+                    const nowDay = window.EngineParams?.worldDay || 0;
+                    heirProfile.age = startAge;
+                    heirProfile.birthDay = nowDay;
+                    heirProfile._lastAgeUpdate = nowDay;
+                    heirProfile.lifeStage = pm.getLifeStage ? pm.getLifeStage(startAge) : 'ADULT';
+                    heirProfile.houseId = house.id;
+                    heirProfile.role = 'NOBLE';
+                    const seatVid = prevProfile?.property?.homeVillageId;
+                    if (seatVid !== undefined && seatVid !== null) {
+                        heirProfile.property ||= {};
+                        heirProfile.property.homeVillageId = seatVid;
+                        const seatVillage = window.VillageManager?.villages?.find(v => v.id === seatVid);
+                        if (seatVillage && Array.isArray(seatVillage.residents) && !seatVillage.residents.some(r => r.id === newLeaderId)) {
+                            seatVillage.residents.push({ id: newLeaderId });
+                        }
+                    }
+                }
+            }
         }
+        house.members ||= [];
+        if (!house.members.includes(newLeaderId)) house.members.push(newLeaderId);
         
         // --- LEGACY TRANSFER PIVOT (Bible §36) ---
         if (oldLeaderId) {
@@ -676,7 +710,7 @@ class DynastyManagerSystem {
      * Plan A: "Ancestral Provenance"
      */
     applyAncestralProvenance(house, leaderId) {
-        const profile = window.PersonhoodManager?.getProfile(leaderId);
+        const profile = window.PersonhoodManager?.profiles?.get(leaderId);
         if (!profile) return;
 
         // Artifacts (Steel) grant Ambition and Combat bonuses
@@ -702,15 +736,22 @@ class DynastyManagerSystem {
     transferGenerationalLegacy(parentID, childId) {
         if (!window.PersonhoodManager) return;
 
-        const parent = window.PersonhoodManager.getProfile(parentID);
-        const child = window.PersonhoodManager.getProfile(childId);
+        const parent = window.PersonhoodManager.profiles?.get(parentID);
+        const child = window.PersonhoodManager.profiles?.get(childId);
+        if (!parent || !child) return;
+        if (!child.houseId && parent.houseId) child.houseId = parent.houseId;
 
         // 1. ANCESTRY LINK
-        child.ancestry.parents.push(parentID);
-        parent.ancestry.children.push(childId);
+        child.ancestry ||= { parents: [], children: [] };
+        child.ancestry.parents ||= [];
+        parent.ancestry ||= { parents: [], children: [] };
+        parent.ancestry.children ||= [];
+        if (!child.ancestry.parents.includes(parentID)) child.ancestry.parents.push(parentID);
+        if (!parent.ancestry.children.includes(childId)) parent.ancestry.children.push(childId);
 
                 // 2. BELIEF INHERITANCE WITH DRIFT (Bible §17)
-        Object.keys(parent.traits).forEach(t => {
+        Object.keys(parent.traits || {}).forEach(t => {
+            if (typeof parent.traits[t] !== 'number') return;
             const drift = (Math.random() * 0.2 - 0.1); // +/- 10% drift
             child.traits[t] = Math.max(0, Math.min(1.0, parent.traits[t] + drift));
         });
@@ -727,13 +768,13 @@ class DynastyManagerSystem {
 
         // 3. REPUTATION & FEUD INHERITANCE
 
-        parent.relationships.forEach((rel, targetId) => {
+        parent.relationships?.forEach((rel, targetId) => {
             if (rel.type === 'RIVALRY' || rel.type === 'DISTRUST') {
                 // Feuds pass down but slightly diluted
-                window.PersonhoodManager.setRelationship(childId, targetId, rel.type, rel.weight * 0.7);
+                window.PersonhoodManager.setRelationship(childId, targetId, rel.type, { weight: (rel.weight || 0) * 0.7 });
             } else if (rel.type === 'LOYALTY' || rel.type === 'FRIENDSHIP') {
                 // Alliances pass down
-                window.PersonhoodManager.setRelationship(childId, targetId, rel.type, rel.weight * 0.6);
+                window.PersonhoodManager.setRelationship(childId, targetId, rel.type, { weight: (rel.weight || 0) * 0.6 });
             }
         });
 
@@ -770,7 +811,7 @@ class DynastyManagerSystem {
          */
         submitReport(houseId, reporterId, intelId) {
             const house = this.houses.get(houseId);
-            const profile = window.PersonhoodManager?.getProfile(reporterId);
+            const profile = window.PersonhoodManager?.profiles?.get(reporterId);
             const intel = window.IntelManager?.lookup(intelId);
         
             if (!house || !profile || !intel) return;

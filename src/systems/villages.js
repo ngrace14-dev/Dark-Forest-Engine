@@ -404,17 +404,20 @@ window.VillageManager = {
             });
         }
         
-                window.EventBus.on('NPC_BORN', (data) => this.handleBirthEvent(data));
-                window.EventBus.on('VILLAGE_COLLAPSED', (data) => {
-                    if (window.ChronicleManager) {
-                        window.ChronicleManager.recordEvent({
-                            actorId: `village_${data.villageId}`,
-                            type: 'VILLAGE_COLLAPSED',
-                            detail: `The settlement has succumbed to entropy and the forest.`,
-                            significance: 100
-                        });
-                    }
-                });
+                if (!this._lifecycleListenersBound) {
+                    this._lifecycleListenersBound = true;
+                    window.EventBus.on('NPC_BORN', (data) => this.handleBirthEvent(data));
+                    window.EventBus.on('VILLAGE_COLLAPSED', (data) => {
+                        if (window.ChronicleManager) {
+                            window.ChronicleManager.recordEvent({
+                                actorId: `village_${data.villageId}`,
+                                type: 'VILLAGE_COLLAPSED',
+                                detail: `The settlement has succumbed to entropy and the forest.`,
+                                significance: 100
+                            });
+                        }
+                    });
+                }
         
                 window.EventBus.emit('UI_LOG', "🌲 The Village Chain has repositioned.");
 
@@ -424,7 +427,8 @@ window.VillageManager = {
         const village = this.villages.find(v => v.id === data.villageId);
         if (!village) return;
 
-        const childId = `npc_child_${data.parentA}_${Date.now()}`;
+        this._birthSeq = (this._birthSeq || 0) + 1;
+        const childId = `npc_child_${data.parentA}_${Date.now()}_${this._birthSeq}`;
         
         // 1. Register in Personhood (handled via getProfile side-effect)
         const profile = window.PersonhoodManager.getProfile(childId);
@@ -446,17 +450,19 @@ window.VillageManager = {
 
             // House Inheritance
 
-            profile.houseId = parentA.houseId;
-            
+            const inheritedHouseId = parentA.houseId || parentB.houseId || null;
+            profile.houseId = inheritedHouseId;
+
             // Significance Inheritance (Bible §22)
             // Children start with a fraction of parents' significance
             profile.significance = ( (parentA.significance || 0) + (parentB.significance || 0) ) * 0.1;
             
             // --- LEGACY HOUSE ANCHORING (PHASE 2) ---
-            if (parentA.houseId) {
-                const house = window.DynastyManager?.getHouse(parentA.houseId);
+            if (inheritedHouseId) {
+                const house = window.DynastyManager?.getHouse(inheritedHouseId);
                 if (house) {
                     // Register child in House members
+                    house.members ||= [];
                     if (!house.members.includes(childId)) house.members.push(childId);
                 }
             }
@@ -483,6 +489,7 @@ window.VillageManager = {
                 // Household sync
                 const house = window.KinshipManager.getHouseholdOf(data.parentA);
                 if (house) {
+                    house.members ||= [];
                     if (!house.members.includes(childId)) house.members.push(childId);
                 }
             }

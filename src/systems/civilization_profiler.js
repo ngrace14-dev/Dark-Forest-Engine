@@ -1,23 +1,30 @@
+var _cpRoot = typeof window !== 'undefined' ? window : globalThis;
+
 /**
  * DARK FOREST ENGINE - SIMULATION PROFILER (FRAMEWORK 5)
  * 
  * Role: Real-time visibility and flux monitoring.
  */
 
-window.CivProfiler = {
+_cpRoot.CivProfiler = {
+    highFluxCount: 0,
     init: function() {
         console.log("%c🟢 Framework 5: Simulation Profiler Initialized", "color: #a78bfa; font-weight: bold;");
         this.fluxHistory = [];
         this.interceptionLog = [];
         this.activeSystemSnapshot = [];
         
-        window.EventBus.on('CIV_SCALARS_UPDATED', (scalars) => this.recordSnapshot(scalars));
-        window.EventBus.on('ACTIVE_SYSTEMS_UPDATED', (systems) => this.activeSystemSnapshot = systems);
+        this.highFluxCount = 0;
+        if (_cpRoot.EventBus && this._boundBus !== _cpRoot.EventBus && typeof _cpRoot.EventBus.on === 'function') {
+            this._boundBus = _cpRoot.EventBus;
+            _cpRoot.EventBus.on('CIV_SCALARS_UPDATED', (scalars) => this.recordSnapshot(scalars));
+            _cpRoot.EventBus.on('ACTIVE_SYSTEMS_UPDATED', (systems) => this.activeSystemSnapshot = systems);
+        }
     },
 
     recordSnapshot: function(scalars) {
         this.fluxHistory.push({
-            tick: window.EngineParams.worldTimer || 0,
+            tick: _cpRoot.EngineParams?.worldTimer ?? 0,
             scalars: { ...scalars },
             activeCount: this.activeSystemSnapshot.length
         });
@@ -28,8 +35,11 @@ window.CivProfiler = {
 
     logFlux: function(systemId, vectors) {
         // Console output for high-priority flux monitoring
-        if (Math.abs(Object.values(vectors.scalar_to_scalar || {}).reduce((a, b) => a + b, 0)) > 0.05) {
-            console.warn(`[PROFILER] High Flux Event from System ${systemId}`, vectors);
+        if (Math.abs(Object.values(vectors?.scalar_to_scalar || {}).reduce((a, b) => a + b, 0)) > 0.05) {
+            this.highFluxCount++;
+            if (typeof window !== 'undefined' && !_cpRoot.isHeadless) {
+                console.warn(`[PROFILER] High Flux Event from System ${systemId}`, vectors);
+            }
         }
     },
 
@@ -43,10 +53,11 @@ window.CivProfiler = {
      */
     getDriversFor: function(scalarName) {
         return this.activeSystemSnapshot
-            .filter(sys => sys.vectors.scalar_to_scalar[scalarName])
-            .map(sys => ({ name: sys.name, magnitude: sys.vectors.scalar_to_scalar[scalarName] }));
+            .filter(sys => sys.vectors?.scalar_to_scalar?.[scalarName])
+            .map(sys => ({ name: sys.name, magnitude: sys.vectors?.scalar_to_scalar?.[scalarName] }));
     }
 };
 
 // Auto-initialize Profiler
-window.CivProfiler.init();
+_cpRoot.Profiler = _cpRoot.Profiler || _cpRoot.CivProfiler;
+_cpRoot.CivProfiler.init();

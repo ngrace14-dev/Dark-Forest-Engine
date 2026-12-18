@@ -14,6 +14,8 @@ class HouseholdSystem {
     }
 
     init() {
+        if (this._initialized) return;
+        this._initialized = true;
         window.EventBus.emit('UI_LOG', '[Household] Micro-Sociology & Family Units Active');
         window.EventBus.on('HEARTBEAT_T1', () => this.processDailySurvival());
     }
@@ -29,6 +31,7 @@ class HouseholdSystem {
         this.lastProcessDay = day;
 
         this.households.forEach(household => {
+            if (!Array.isArray(household.members) || household.members.length === 0) return;
             // 1. Calculate Caloric Need
             const consumptionPerMember = 5.0; // Configurable
             const totalNeed = household.members.length * consumptionPerMember;
@@ -95,7 +98,8 @@ class HouseholdSystem {
      * 52.2 Family Food Reserve Allocation
      */
     createHousehold(villageId, members = []) {
-        const id = `household_${villageId}_${Date.now()}`;
+        this._hhSeq = (this._hhSeq || 0) + 1;
+        const id = `household_${villageId}_${Date.now()}_${this._hhSeq}`;
         const household = {
             id,
             villageId,
@@ -120,8 +124,8 @@ class HouseholdSystem {
         const household = this.households.get(householdId);
         if (!household || !household.members.includes(entityId)) return;
 
-        const profile = window.PersonhoodManager?.getProfile(entityId);
-        if (profile.age < 12) {
+        const profile = window.PersonhoodManager?.profiles?.get(entityId);
+        if (profile && profile.age < 12) {
             // Child labor logic (limited tasks)
             window.EventBus.emit('UI_LOG_DEBUG', `[HOUSEHOLD] Child ${entityId} assigned to light labor: ${task}.`);
         }
@@ -135,18 +139,18 @@ class HouseholdSystem {
         if (!household) return;
 
         // Elder members (Venerable) pass skills to children in the household
-        const elders = household.members.map(id => window.PersonhoodManager?.getProfile(id))
+        const elders = household.members.map(id => window.PersonhoodManager?.profiles?.get(id))
             .filter(p => p && p.lifeStage === 'VENERABLE');
         
-        const children = household.members.map(id => window.PersonhoodManager?.getProfile(id))
+        const children = household.members.map(id => window.PersonhoodManager?.profiles?.get(id))
             .filter(p => p && (p.lifeStage === 'CHILD' || p.lifeStage === 'ADOLESCENT'));
 
         elders.forEach(elder => {
             children.forEach(child => {
                 // Pass a portion of skills (52.5)
-                Object.keys(elder.skills).forEach(skillName => {
+                Object.keys(elder.skills || {}).forEach(skillName => {
                     const elderSkill = elder.skills[skillName];
-                    const gain = (elderSkill.level || 0) * 0.05;
+                    const gain = (typeof elderSkill === 'number' ? elderSkill : (elderSkill?.level || 0)) * 0.05;
                     window.PersonhoodManager?.updateSkill(child.id, skillName, gain);
                 });
             });

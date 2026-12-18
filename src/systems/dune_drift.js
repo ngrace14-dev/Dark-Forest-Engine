@@ -37,6 +37,8 @@ class DuneDriftSystem {
     }
 
     init() {
+        if (this._initialized) return;
+        this._initialized = true;
         if (typeof window !== 'undefined' && window.EventBus) {
             window.EventBus.emit('UI_LOG', '🌊 [DuneDrift] Laniakea Subterranean River Drift & Cleaned Water Pipeline Engaged');
         }
@@ -55,14 +57,17 @@ class DuneDriftSystem {
     tickDailyDrift() {
         if (typeof window === 'undefined' || !window.VillageManager?.villages) return;
 
+        // Deduplicate multiple daily callers (HEARTBEAT_T1, commander_engine, browser_bridge)
+        const worldDay = window.EngineParams?.worldDay;
+        if (typeof worldDay === 'number') {
+            if (this._lastDriftDay === worldDay) return;
+            this._lastDriftDay = worldDay;
+        }
+
         const duneSettlements = window.VillageManager.villages.filter(v => v.region === 'dunes');
         if (duneSettlements.length === 0) return;
 
-        // Weekly Cleaned Water Deliveries along Subterranean River Streamlines (Parody of King's Chain Fuel Quota)
-        const day = window.EngineParams?.worldDay || 0;
-        if (day % 7 === 0) {
-            this.auditWaterQuotas(duneSettlements);
-        }
+        // Weekly quota audit runs via HEARTBEAT_T7D -> tickWeeklyEconomy()
 
         // 1. ADVANCE STREAMLINE DRIFT TOWARD THE FOREST ATTRACTOR
         duneSettlements.forEach(v => {
@@ -149,9 +154,9 @@ class DuneDriftSystem {
         v2.stats.prosperity = Math.min(100, (v2.stats.prosperity || 50) + 0.1);
 
         // Water balancing between wet and dry flotillas
-        const totalWater = (v1.stats.water || 0) + (v2.stats.water || 0);
-        v1.stats.water = Math.floor(totalWater * 0.5);
-        v2.stats.water = Math.floor(totalWater * 0.5);
+        const totalWater = (v1.stats.cleanedWater || 0) + (v2.stats.cleanedWater || 0);
+        v1.stats.cleanedWater = Math.floor(totalWater * 0.5);
+        v2.stats.cleanedWater = Math.floor(totalWater * 0.5);
 
         // Relic and vellum exchange
         if (Math.random() < 0.05 && typeof window !== 'undefined' && window.EventBus) {
@@ -244,12 +249,17 @@ class DuneDriftSystem {
      */
     processWaterConsumptionAndTethers(duneSettlements) {
         let globalCleanedWater = 0;
+        const seedInitial = !this._initialWaterSeeded && duneSettlements.length > 0;
+        if (seedInitial) this._initialWaterSeeded = true;
 
         duneSettlements.forEach(v => {
             if (v.isLostInChurn) return;
 
             const pop = v.population?.current || 6000;
             const dailyBurn = Math.max(1, Math.ceil(pop / 7000));
+            if (seedInitial && v.stats && !(v.stats.cleanedWater > 0)) {
+                v.stats.cleanedWater = dailyBurn * 10;
+            }
             const currentWater = v.stats.cleanedWater || 0;
 
             if (currentWater >= dailyBurn) {

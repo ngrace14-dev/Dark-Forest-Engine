@@ -18,7 +18,7 @@ class FolkloreEngineSystem {
             'OBSERVATIONAL': [
                 "Forest dark and ever cold. / Paths shifting never known.",
                 "14 days and 14 nights. / Then a shift when dawn breaks light.",
-                "Roads are traveled are safe alone / but a Denary bit farther you will roam"
+                "Roads well traveled are safe alone / but a Denary bit farther you will roam"
             ],
             'INSTITUTIONAL': [
                 "A score of places teeming with life. / Linked together, bound so tight",
@@ -409,9 +409,9 @@ class FolkloreEngineSystem {
         generateContextualVerse(legend) {
         const templates = [
             `When ${legend.title} came to pass, the world did sigh.`,
-            `The story of ${legend.title} shall never die.`,
+            `The story of ${String(legend.title || '').replace(/^The\s+/i, 'the ')} shall never die.`,
             `Under the gaze of the Crow, ${legend.title} was born.`,
-            `Behold the ${legend.title}, and the oath that was sworn.`
+            `Behold the ${String(legend.title || '').replace(/^The\s+/i, '')}, and the oath that was sworn.`
         ];
         return templates[Math.floor(Math.random() * templates.length)];
     }

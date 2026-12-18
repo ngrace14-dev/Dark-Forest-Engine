@@ -7,6 +7,8 @@
 
 window.VillageDemographics = {
     init: function() {
+        if (this._initialized) return;
+        this._initialized = true;
         console.log("%c🟢 Village Demographics System Initialized", "color: #34d399; font-weight: bold;");
         
         // Tier 12H: Daily Demographic Cycle
@@ -87,7 +89,7 @@ window.VillageDemographics = {
         // this loop handles the statistical bulk.
         village.residents.forEach(res => {
             if (res.id && window.PersonhoodManager) {
-                const profile = window.PersonhoodManager.getProfile(res.id);
+                const profile = window.PersonhoodManager.profiles?.get(res.id);
                 if (profile && !profile.isPlayer) {
                     // Daily aging logic handled here or in Personhood
                 }

@@ -25,6 +25,8 @@ window.ChronicleManager = {
     officialRecords: new Map(), // eventId -> Array<{ id, bias, truthId, publishedDay, detail, authority }>
     
     init: function() {
+        if (this._initialized) return;
+        this._initialized = true;
 
         // Hydrate from existing worldEvents if they exist
         if (window.GameState?.worldEvents) {
@@ -100,7 +102,7 @@ window.ChronicleManager = {
         event.timestamp ??= {
             day: window.EngineParams?.worldDay || 0,
             epoch: window.EngineParams?.worldEpoch || 0,
-            year: (window.EngineParams?.worldEpoch || 0) * 1000 + (window.EngineParams?.worldDay || 0)
+            year: (window.EngineParams?.worldEpoch || 0) * 1000 + Math.floor((window.EngineParams?.worldDay || 0) / 365) + 1
         };
         event.significance ??= 10;
         event.historicalWeight ??= 5;
@@ -285,7 +287,9 @@ window.ChronicleManager = {
     },
 
     checkLegendThreshold: function(nodeId, weight) {
-        const ent = window.GameCore?.activeEntities.find(e => e.id === nodeId);
+        const prof = window.PersonhoodManager?.profiles?.get(nodeId);
+        const ent = window.GameCore?.activeEntities?.find(e => e.id === nodeId) ||
+            (prof ? { id: nodeId, name: prof.name || nodeId, identity: prof.identity, traits: prof.traits } : null);
         if (!ent) return;
 
         const legend = {
@@ -554,7 +558,9 @@ window.ChronicleManager = {
             window.GameState.legends.push(legend);
 
                         // --- PHASE 6: FOLKLORE HOOK ---
-            if (window.FolkloreEngine) {
+            const hasLegendListeners = Boolean(window.EventBus?.events?.LEGEND_CREATED?.length);
+            window.EventBus?.emit('LEGEND_CREATED', legend);
+            if (!hasLegendListeners && window.FolkloreEngine) {
                 window.FolkloreEngine.generatePoem(legend);
             }
             
@@ -570,7 +576,7 @@ window.ChronicleManager = {
     },
 
     generateMythicNarrative: function(event) {
-        return `It is said that in the days of ${event.timestamp.year}, a great ${event.type} occurred near ${event.detail}. The world remembers.`;
+        return `It is said that in the days of Year ${event.timestamp.year}, a great ${event.type} occurred near ${event.detail}. The world remembers.`;
     },
 
     identifyInvolvedForces: function(event) {
