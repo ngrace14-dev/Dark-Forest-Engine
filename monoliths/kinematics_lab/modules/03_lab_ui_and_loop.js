@@ -166,6 +166,8 @@ const LabUI = {
             .bindAction('KeyO', () => { LabRig.toggleGrimoireOpen?.(); })
             .bindAction('Digit1', () => { LabRig.spawnWeavePortalInLab?.('BLUE_TAVERN'); })
             .bindAction('Digit2', () => { LabRig.spawnWeavePortalInLab?.('PURPLE_POCKET'); })
+            .bindAction('Digit0', () => { LabRig.toggleOrCycleLockOn?.(); this.syncMobRushUI?.(); })
+            .bindAction('Numpad0', () => { LabRig.toggleOrCycleLockOn?.(); this.syncMobRushUI?.(); })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
         if (typeof window !== 'undefined') {
@@ -1354,6 +1356,86 @@ const LabUI = {
         document.getElementById('sm-btn-shrine')?.addEventListener('click', () => LabScene.smallMagic?.castShrine(LabRig.ctrl?.state?.pos || { x: 0, y: 0, z: 0 }, 13));
         syncPs();
         syncSm();
+        this._initMobRushAddonControls();
+    },
+
+    syncMobRushUI() {
+        const mr = LabRig.mobRush;
+        if (!mr) return;
+        const st = mr.state;
+        const alive = st.mobs.filter(m => !m.dead).length;
+        const wb = document.getElementById('mr-wave-badge');
+        if (wb) wb.textContent = `${st.active ? 'LIVE' : 'IDLE'} · W${st.wave} · ${alive} Alive · ${st.kills} Kills`;
+        const hpPct = Math.max(0, Math.min(100, (st.playerHp / Math.max(1, st.playerMaxHp)) * 100));
+        const hpF = document.getElementById('mr-hp-fill');
+        if (hpF?.style) hpF.style.width = `${hpPct.toFixed(0)}%`;
+        const hpV = document.getElementById('mr-hp-val');
+        if (hpV) hpV.textContent = `${Math.round(st.playerHp)}/${st.playerMaxHp}`;
+        const lk = LabRig._lastLockedTarget;
+        const lb = document.getElementById('mr-lock-badge');
+        if (lb) {
+            lb.textContent = lk?.target
+                ? `🎯 [0] LOCK: ${lk.target.name || lk.target.id} · ${Math.round(lk.target.hp)}/${lk.target.maxHp} HP · ${lk.dist.toFixed(1)}m`
+                : '🎯 [0] LOCK: NONE';
+        }
+        const wType = LabRig.ctrl?.state?.weaponType || 'sword_1h';
+        const rCfg = typeof MobRushEngine !== 'undefined' ? MobRushEngine.getWeaponCombatRange(wType, LabRig.ctrl?.state?.combo?.step || 1) : null;
+        const rb = document.getElementById('mr-range-badge');
+        if (rb && rCfg) rb.textContent = `${rCfg.label} · W ${(rCfg.halfWidth * 2).toFixed(1)}m · ${rCfg.damage} DMG`;
+        const hBtn = document.getElementById('mr-btn-hitbox');
+        if (hBtn) { const on = mr.getShowHitboxes(); hBtn.textContent = on ? '📦 Hitbox: ON' : '📦 Hitbox: OFF'; hBtn.classList?.toggle?.('active', on); }
+        const cBtn = document.getElementById('mr-btn-cap');
+        if (cBtn) cBtn.textContent = `Cap: ${st.maxSimultaneous}`;
+        const mBtn = document.getElementById('mr-btn-mix');
+        if (mBtn) mBtn.textContent = `Mix: ${st.mixMode}`;
+    },
+
+    _initMobRushAddonControls() {
+        const panel = document.getElementById('mob-rush-addon');
+        const toggleBtn = document.getElementById('btn-mob-rush-menu');
+        toggleBtn?.addEventListener('click', () => {
+            panel?.classList?.toggle('hidden');
+            toggleBtn.classList?.toggle('active', !panel?.classList?.contains('hidden'));
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-start')?.addEventListener('click', () => {
+            panel?.classList?.remove('hidden');
+            LabRig.mobRush?.start(1);
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-next')?.addEventListener('click', () => {
+            LabRig.mobRush?.nextWave();
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-stop')?.addEventListener('click', () => {
+            LabRig.mobRush?.stop();
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-heal')?.addEventListener('click', () => {
+            LabRig.mobRush?.healPlayer();
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-lock')?.addEventListener('click', () => {
+            LabRig.toggleOrCycleLockOn?.();
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-hitbox')?.addEventListener('click', () => {
+            if (LabRig.mobRush) LabRig.mobRush.setShowHitboxes(!LabRig.mobRush.getShowHitboxes());
+            this.syncMobRushUI();
+        });
+        const caps = [3, 5, 8];
+        document.getElementById('mr-btn-cap')?.addEventListener('click', () => {
+            const st = LabRig.mobRush?.state; if (!st) return;
+            st.maxSimultaneous = caps[(caps.indexOf(st.maxSimultaneous) + 1) % caps.length];
+            this.syncMobRushUI();
+        });
+        const mixes = ['mixed', 'ronin', 'heavy'];
+        document.getElementById('mr-btn-mix')?.addEventListener('click', () => {
+            const st = LabRig.mobRush?.state; if (!st) return;
+            st.mixMode = mixes[(mixes.indexOf(st.mixMode) + 1) % mixes.length];
+            this.syncMobRushUI();
+        });
+        this.syncMobRushUI();
     },
 
     _initLocomotionStudioControls() {
@@ -1536,7 +1618,7 @@ const LabUI = {
                 LabRig.updateVfxAndDebug(dt);
             },
             onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },
-            onHudSync: () => this.syncHud(),
+            onHudSync: () => { this.syncHud(); this.syncMobRushUI?.(); },
             hudHz: 15
         }).start();
     }

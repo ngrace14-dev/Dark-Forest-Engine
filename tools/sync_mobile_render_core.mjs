@@ -15,6 +15,7 @@ const files = [
     'render_core/ground_effect_vfx.js',
     'render_core/small_magic_perf.js',
     'render_core/small_magic_vfx.js',
+    'render_core/mob_rush_vfx.js',
     'render_core/campground_vfx.js',
     'render_core/procedural_forest.js',
     'render_core/env_master_shaders.js',
@@ -37,7 +38,8 @@ const files = [
     'systems/dialogue_juice.js',
     'systems/weave_engine.js',
     'systems/story_loop_engine.js',
-    'systems/ground_effect_subsystem.js'
+    'systems/ground_effect_subsystem.js',
+    'systems/mob_rush_arena.js'
 ];
 
 for (const rel of files) {

@@ -1,0 +1,378 @@
+// ============================================================================
+// Dark Forest Engine - Kinematics Mob Rush Arena, Hitboxes, Ranges & Lock-On
+// Pure-JS Headless Kernel (Zero DOM / Zero Three.js)
+// File: src/systems/mob_rush_arena.js
+// ============================================================================
+
+export const WEAPON_COMBAT_RANGES = Object.freeze({
+    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
+    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
+    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
+    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
+    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
+    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
+    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
+    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
+    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
+    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
+    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
+});
+
+export const MOB_ARCHETYPES = Object.freeze({
+    crimson_ronin: Object.freeze({
+        id: 'crimson_ronin', name: 'Crimson Ronin', weaponType: 'sword_1h', offHandType: 'scabbard',
+        palette: 'crimson', gear: { head: 'strawhat', body: 'gi', pack: 'none', legs: 'hakama' },
+        maxHp: 80, maxPoise: 45, speed: 3.05, attackRange: 1.85, attackCooldown: 1.55, windupDur: 0.44,
+        damage: 14, radius: 0.48, height: 1.78
+    }),
+    obsidian_vanguard: Object.freeze({
+        id: 'obsidian_vanguard', name: 'Obsidian Vanguard', weaponType: 'sword_2h', offHandType: 'none',
+        palette: 'obsidian', gear: { head: 'kabuto', body: 'plate', pack: 'none', legs: 'plated' },
+        maxHp: 130, maxPoise: 85, speed: 2.35, attackRange: 2.35, attackCooldown: 2.05, windupDur: 0.62,
+        damage: 22, radius: 0.56, height: 1.88
+    }),
+    cobalt_lancer: Object.freeze({
+        id: 'cobalt_lancer', name: 'Cobalt Lancer', weaponType: 'spear', offHandType: 'none',
+        palette: 'cobalt', gear: { head: 'hood', body: 'dustcoat', pack: 'none', legs: 'cargo' },
+        maxHp: 90, maxPoise: 50, speed: 3.25, attackRange: 2.80, attackCooldown: 1.70, windupDur: 0.48,
+        damage: 16, radius: 0.48, height: 1.80
+    }),
+    iron_breaker: Object.freeze({
+        id: 'iron_breaker', name: 'Ironbark Breaker', weaponType: 'warhammer_2h', offHandType: 'none',
+        palette: 'teal', gear: { head: 'kabuto', body: 'plate', pack: 'none', legs: 'plated' },
+        maxHp: 150, maxPoise: 100, speed: 2.10, attackRange: 2.15, attackCooldown: 2.30, windupDur: 0.72,
+        damage: 26, radius: 0.60, height: 1.90
+    })
+});
+
+export function getWeaponCombatRange(weaponType = 'sword_1h', comboStep = 1) {
+    const base = WEAPON_COMBAT_RANGES[weaponType] || WEAPON_COMBAT_RANGES.sword_1h;
+    const isFinisher = comboStep >= 3 && !base.ranged;
+    return {
+        ...base,
+        reach: isFinisher ? Number((base.reach * 1.18).toFixed(2)) : base.reach,
+        halfWidth: isFinisher ? Number((base.halfWidth * 1.25).toFixed(2)) : base.halfWidth,
+        arcCos: isFinisher ? -1.0 : base.arcCos,
+        damage: isFinisher ? Math.round(base.damage * 1.35) : base.damage
+    };
+}
+
+export function computeOrientedHitbox(originPos, heading, rangeCfg) {
+    const ox = originPos?.x ?? 0, oy = originPos?.y ?? 0, oz = originPos?.z ?? 0;
+    const fwdX = Math.sin(heading), fwdZ = Math.cos(heading);
+    const rightX = Math.cos(heading), rightZ = -Math.sin(heading);
+    const reach = rangeCfg?.reach ?? 1.9, halfWidth = rangeCfg?.halfWidth ?? 1.1, halfHeight = rangeCfg?.halfHeight ?? 1.15;
+    return {
+        originX: ox, originY: oy + 0.95, originZ: oz,
+        centerX: ox + fwdX * (reach * 0.5), centerY: oy + 0.95, centerZ: oz + fwdZ * (reach * 0.5),
+        fwdX, fwdZ, rightX, rightZ, reach, halfWidth, halfHeight, arcCos: rangeCfg?.arcCos ?? 0.1
+    };
+}
+export function evaluateArenaStrike(attackerOpts = {}, targets = []) {
+    const pos = attackerOpts.pos || { x: 0, y: 0, z: 0 };
+    const heading = attackerOpts.heading ?? 0;
+    const rangeCfg = attackerOpts.rangeCfg || getWeaponCombatRange(attackerOpts.weaponType || 'sword_1h', attackerOpts.comboStep || 1);
+    const hb = computeOrientedHitbox(pos, heading, rangeCfg);
+    const hits = [];
+
+    for (const t of targets) {
+        if (!t || t.dead || t.hp <= 0) continue;
+        const tx = t.x ?? t.pos?.x ?? 0, ty = t.y ?? t.pos?.y ?? 0, tz = t.z ?? t.pos?.z ?? 0;
+        const tRad = t.radius ?? 0.5, tH = t.height ?? 1.8;
+        const dx = tx - hb.originX, dz = tz - hb.originZ, dist = Math.hypot(dx, dz);
+        const localZ = dx * hb.fwdX + dz * hb.fwdZ;
+        const localX = dx * hb.rightX + dz * hb.rightZ;
+        const dy = Math.abs((ty + tH * 0.5) - hb.centerY);
+
+        let hit = false;
+        if (dy <= (hb.halfHeight + tH * 0.5)) {
+            if (hb.arcCos <= -0.95) {
+                hit = dist <= (hb.reach + tRad);
+            } else {
+                const inBox = (localZ >= -tRad * 0.65 && localZ <= hb.reach + tRad && Math.abs(localX) <= hb.halfWidth + tRad);
+                const dirDot = dist > 1e-4 ? (localZ / dist) : 1.0;
+                hit = inBox && ((dist <= hb.reach + tRad && dirDot >= hb.arcCos) || dist <= 0.95 + tRad);
+            }
+        }
+        if (hit) {
+            const nx = dist > 1e-4 ? dx / dist : hb.fwdX, nz = dist > 1e-4 ? dz / dist : hb.fwdZ;
+            hits.push({
+                target: t, dist, dirX: nx, dirZ: nz,
+                contactPos: { x: tx - nx * tRad * 0.4, y: ty + tH * 0.58, z: tz - nz * tRad * 0.4 },
+                damage: attackerOpts.damage ?? rangeCfg.damage,
+                poiseDmg: attackerOpts.poiseDmg ?? rangeCfg.poiseDmg,
+                knockback: attackerOpts.knockback ?? rangeCfg.knockback
+            });
+        }
+    }
+    hits.sort((a, b) => a.dist - b.dist);
+    return { hitbox: hb, rangeCfg, hits, primaryHit: hits[0] || null };
+}
+
+export function createMobRushState(opts = {}) {
+    return {
+        active: false,
+        wave: 0,
+        kills: 0,
+        comboHits: 0,
+        comboTimer: 0,
+        arenaRadius: opts.arenaRadius ?? 15.0,
+        maxSimultaneous: opts.maxSimultaneous ?? 5,
+        mixMode: opts.mixMode || 'mixed', // 'mixed' | 'ronin' | 'heavy'
+        playerHp: 100,
+        playerMaxHp: 100,
+        waveCooldown: 0,
+        lockTargetId: null,
+        maxLockRange: opts.maxLockRange ?? 18.0,
+        breakLockRange: opts.breakLockRange ?? 22.0,
+        mobs: [],
+        _nextMobSeq: 1
+    };
+}
+
+export function getSortedLockCandidates(playerPos, candidates = [], maxRange = 18.0, viewFwd = null) {
+    const px = playerPos?.x ?? 0, pz = playerPos?.z ?? 0;
+    const valid = [];
+    for (const c of candidates) {
+        if (!c || c.dead || (typeof c.hp === 'number' && c.hp <= 0)) continue;
+        const cx = c.x ?? c.pos?.x ?? 0, cz = c.z ?? c.pos?.z ?? 0;
+        const dist = Math.hypot(cx - px, cz - pz);
+        if (dist > maxRange) continue;
+        let score = dist;
+        if (viewFwd && dist > 1e-4) {
+            const dot = ((cx - px) / dist) * viewFwd.x + ((cz - pz) / dist) * viewFwd.z;
+            score -= dot * 4.5; // Favor targets in front of the camera
+        }
+        valid.push({ target: c, dist, score });
+    }
+    valid.sort((a, b) => a.score - b.score);
+    return valid;
+}
+
+/**
+ * [0] Key Lock-On / Toggle / Cycle handler.
+ * - Unlocked -> locks onto best target in range.
+ * - Locked -> cycles to next target; cycling past last target unlocks cleanly.
+ */
+export function cycleLockTarget(state, playerPos, candidates = [], viewFwd = null) {
+    if (!state) return null;
+    const list = getSortedLockCandidates(playerPos, candidates, state.maxLockRange, viewFwd);
+    if (!list.length) { state.lockTargetId = null; return null; }
+
+    if (!state.lockTargetId) {
+        state.lockTargetId = list[0].target.id;
+        return list[0].target;
+    }
+    const idx = list.findIndex((item) => item.target.id === state.lockTargetId);
+    if (idx < 0) {
+        state.lockTargetId = list[0].target.id;
+        return list[0].target;
+    }
+    if (idx + 1 < list.length) {
+        state.lockTargetId = list[idx + 1].target.id;
+        return list[idx + 1].target;
+    }
+    // Past last target -> toggle lock-on OFF
+    state.lockTargetId = null;
+    return null;
+}
+
+export function resolveLockedTarget(state, playerPos, candidates = []) {
+    if (!state || !state.lockTargetId) return null;
+    const px = playerPos?.x ?? 0, pz = playerPos?.z ?? 0;
+    const found = candidates.find((c) => c && c.id === state.lockTargetId && !c.dead && (typeof c.hp !== 'number' || c.hp > 0));
+    if (found) {
+        const dist = Math.hypot((found.x ?? 0) - px, (found.z ?? 0) - pz);
+        if (dist <= state.breakLockRange) {
+            const dx = (found.x ?? 0) - px, dz = (found.z ?? 0) - pz;
+            return {
+                target: found, dist,
+                facingYaw: Math.atan2(dx, dz),
+                cameraYaw: Math.atan2(-dx, -dz)
+            };
+        }
+        state.lockTargetId = null;
+        return null;
+    }
+    // Locked target died -> auto-acquire next closest alive target within 14m
+    const next = getSortedLockCandidates(playerPos, candidates, 14.0)[0];
+    if (next) {
+        state.lockTargetId = next.target.id;
+        const dx = (next.target.x ?? 0) - px, dz = (next.target.z ?? 0) - pz;
+        return { target: next.target, dist: next.dist, facingYaw: Math.atan2(dx, dz), cameraYaw: Math.atan2(-dx, -dz) };
+    }
+    state.lockTargetId = null;
+    return null;
+}
+export function spawnMobWave(state, waveNum = 1, sampleHeight = null) {
+    if (!state) return [];
+    state.wave = Math.max(1, Math.floor(waveNum));
+    state.waveCooldown = 0;
+    const pool = state.mixMode === 'ronin'
+        ? ['crimson_ronin', 'cobalt_lancer']
+        : (state.mixMode === 'heavy' ? ['obsidian_vanguard', 'iron_breaker'] : ['crimson_ronin', 'obsidian_vanguard', 'cobalt_lancer', 'iron_breaker']);
+
+    const targetCount = Math.min(state.maxSimultaneous || 5, 2 + state.wave);
+    const spawned = [];
+    for (let i = 0; i < targetCount; i++) {
+        const arch = MOB_ARCHETYPES[pool[(state.wave + i) % pool.length]] || MOB_ARCHETYPES.crimson_ronin;
+        const ang = (i / targetCount) * Math.PI * 2 + (state.wave * 0.45);
+        const rad = Math.min(state.arenaRadius - 2.2, 8.2 + (i % 3) * 1.8);
+        const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+        const y = sampleHeight ? sampleHeight(x, z) : 0;
+        const hpScale = 1 + (state.wave - 1) * 0.14;
+        const mob = {
+            id: `mob_w${state.wave}_${state._nextMobSeq++}`,
+            archetypeId: arch.id, name: arch.name,
+            weaponType: arch.weaponType, offHandType: arch.offHandType,
+            palette: arch.palette, gear: arch.gear,
+            x, y, z, vx: 0, vz: 0, kbX: 0, kbZ: 0,
+            yaw: Math.atan2(-x, -z),
+            hp: Math.round(arch.maxHp * hpScale), maxHp: Math.round(arch.maxHp * hpScale),
+            poise: arch.maxPoise, maxPoise: arch.maxPoise,
+            speed: arch.speed * Math.min(1.3, 1 + (state.wave - 1) * 0.04),
+            attackRange: arch.attackRange, attackCooldown: arch.attackCooldown,
+            windupDur: arch.windupDur, damage: arch.damage,
+            radius: arch.radius, height: arch.height,
+            aiState: 'APPROACH', aiTimer: 0.4 + i * 0.25,
+            strafeSign: (i % 2 === 0 ? 1 : -1),
+            hitFlash: 0, dead: false, _justTriggeredAttack: false
+        };
+        state.mobs.push(mob);
+        spawned.push(mob);
+    }
+    return spawned;
+}
+
+export function applyPlayerStrikeToArena(state, strikeOpts = {}) {
+    if (!state) return { hits: [], hitbox: null, rangeCfg: null };
+    const alive = state.mobs.filter((m) => !m.dead && m.hp > 0);
+    const res = evaluateArenaStrike(strikeOpts, alive);
+    const outHits = [];
+
+    for (const h of res.hits) {
+        const mob = h.target;
+        mob.hp = Math.max(0, mob.hp - h.damage);
+        mob.poise -= h.poiseDmg;
+        mob.hitFlash = 0.22;
+        mob.kbX += h.dirX * h.knockback;
+        mob.kbZ += h.dirZ * h.knockback;
+        let staggered = false;
+        if (mob.poise <= 0) {
+            staggered = true; mob.poise = mob.maxPoise; mob.aiState = 'STAGGERED'; mob.aiTimer = 0.72;
+        }
+        let killed = false;
+        if (mob.hp <= 0) { mob.dead = true; killed = true; state.kills++; }
+        state.comboHits++; state.comboTimer = 3.2;
+        outHits.push({ ...h, staggered, killed });
+    }
+    return { ...res, hits: outHits };
+}
+export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
+    if (!state || !state.active) return { playerHits: [], waveAdvanced: false };
+    const clampedDt = Math.min(0.05, Math.max(0.001, dt));
+    if (state.comboTimer > 0) {
+        state.comboTimer -= clampedDt;
+        if (state.comboTimer <= 0) state.comboHits = 0;
+    }
+    const px = playerCtx.pos?.x ?? 0, pz = playerCtx.pos?.z ?? 0;
+    const isDodging = Boolean(playerCtx.isDodging);
+    const isParrying = Boolean(playerCtx.isParrying);
+    const alive = state.mobs.filter((m) => !m.dead && m.hp > 0);
+    const playerHits = [];
+
+    for (let i = 0; i < alive.length; i++) {
+        const m = alive[i];
+        if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - clampedDt);
+        const dx = px - m.x, dz = pz - m.z;
+        const dist = Math.hypot(dx, dz) || 1e-4;
+        const nx = dx / dist, nz = dz / dist;
+
+        let sepX = 0, sepZ = 0;
+        for (let j = 0; j < alive.length; j++) {
+            if (i === j) continue;
+            const o = alive[j], sdx = m.x - o.x, sdz = m.z - o.z, sd = Math.hypot(sdx, sdz);
+            const minD = m.radius + o.radius + 0.55;
+            if (sd > 1e-4 && sd < minD) {
+                const push = ((minD - sd) / minD) * 2.8;
+                sepX += (sdx / sd) * push; sepZ += (sdz / sd) * push;
+            }
+        }
+
+        let wantVx = 0, wantVz = 0;
+        m.aiTimer -= clampedDt;
+        if (m.aiState === 'STAGGERED') {
+            if (m.aiTimer <= 0) { m.aiState = 'APPROACH'; m.aiTimer = 0.4; }
+        } else if (m.aiState === 'WINDUP') {
+            m.yaw = Math.atan2(nx, nz);
+            if (m.aiTimer <= 0) {
+                m.aiState = 'RECOVER'; m.aiTimer = m.attackCooldown;
+                const res = evaluateArenaStrike(
+                    { pos: { x: m.x, y: m.y, z: m.z }, heading: m.yaw, weaponType: m.weaponType, damage: m.damage },
+                    [{ id: 'player', x: px, y: playerCtx.pos?.y ?? 0, z: pz, radius: 0.42, height: 1.75, hp: state.playerHp }]
+                );
+                if (res.primaryHit) {
+                    if (isParrying) {
+                        m.aiState = 'STAGGERED'; m.aiTimer = 1.1; m.kbX -= nx * 3.5; m.kbZ -= nz * 3.5;
+                        playerHits.push({ mob: m, damage: 0, parried: true, dodged: false });
+                    } else if (isDodging) {
+                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: true });
+                    } else {
+                        state.playerHp = Math.max(0, state.playerHp - m.damage);
+                        playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false });
+                    }
+                }
+            }
+        } else if (m.aiState === 'RECOVER') {
+            wantVx = -nz * m.strafeSign * 0.9 + sepX; wantVz = nx * m.strafeSign * 0.9 + sepZ;
+            m.yaw = Math.atan2(nx, nz);
+            if (m.aiTimer <= 0) m.aiState = 'APPROACH';
+        } else {
+            if (dist <= m.attackRange * 0.92 && m.aiTimer <= 0) {
+                m.aiState = 'WINDUP'; m.aiTimer = m.windupDur; m._justTriggeredAttack = true;
+            } else {
+                const strafeW = dist < m.attackRange * 1.8 ? 0.55 : 0.15;
+                wantVx = nx * m.speed - nz * m.strafeSign * m.speed * strafeW + sepX;
+                wantVz = nz * m.speed + nx * m.strafeSign * m.speed * strafeW + sepZ;
+                m.yaw = Math.atan2(nx, nz);
+            }
+        }
+
+        m.kbX *= Math.exp(-8.5 * clampedDt); m.kbZ *= Math.exp(-8.5 * clampedDt);
+        m.vx = wantVx + m.kbX; m.vz = wantVz + m.kbZ;
+        m.x += m.vx * clampedDt; m.z += m.vz * clampedDt;
+        const rNow = Math.hypot(m.x, m.z);
+        if (rNow > state.arenaRadius - 0.6) {
+            const sc = (state.arenaRadius - 0.6) / rNow; m.x *= sc; m.z *= sc;
+        }
+        m.y = sampleHeight ? sampleHeight(m.x, m.z) : 0;
+    }
+
+    let waveAdvanced = false;
+    if (alive.length === 0) {
+        state.waveCooldown += clampedDt;
+        if (state.waveCooldown >= 1.6) {
+            state.mobs.length = 0;
+            spawnMobWave(state, state.wave + 1, sampleHeight);
+            waveAdvanced = true;
+        }
+    }
+    return { playerHits, waveAdvanced };
+}
+
+export const MobRushEngine = {
+    WEAPON_COMBAT_RANGES,
+    MOB_ARCHETYPES,
+    getWeaponCombatRange,
+    computeOrientedHitbox,
+    evaluateArenaStrike,
+    createMobRushState,
+    getSortedLockCandidates,
+    cycleLockTarget,
+    resolveLockedTarget,
+    spawnMobWave,
+    applyPlayerStrikeToArena,
+    stepMobRushArena
+};
+
+export default MobRushEngine;

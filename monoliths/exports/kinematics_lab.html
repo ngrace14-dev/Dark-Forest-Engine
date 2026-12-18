@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 4d8f50791cd8520e
+STATE_SIGNATURE: 496d23d08b25f0c8
 MODULES:
-  - 00_three_offline_bundle.js   | L0773..L81482 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81484..L98369 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L98371..L102545 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L102547..L103304 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L103306..L104885 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L104887..L106435 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0799..L81508 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81510..L99007 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L99009..L103183 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L103185..L103942 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L103944..L105603 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L105605..L107235 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -157,8 +157,34 @@ MODULES:
           <a href="./beta_monolith.html" class="btn emerald" style="padding:4px 9px;text-decoration:none;">⚔️ Main Engine</a>
           <a href="./combat_juice_studio.html" class="btn amber" style="padding:4px 9px;text-decoration:none;">✨ Juice Lab</a>
           <a href="./motion_studio.html" class="btn cyan" style="padding:4px 9px;text-decoration:none;">🏃 Motion</a>
+          <button id="btn-mob-rush-menu" class="btn rose" style="padding:4px 9px;">🏟️ Mob Rush</button>
           <button id="btn-toggle-panel" class="btn" style="padding:4px 9px;">Settings</button>
           <button id="btn-hide-all-ui" title="Hide Menus (H)" class="btn" style="padding:4px 9px;">Hide</button>
+        </div>
+      </div>
+      <div id="mob-rush-addon" class="panel hidden" style="margin-bottom:8px;padding:8px 10px;border-color:rgba(244,63,94,0.65);background:rgba(15,23,42,0.92);">
+        <div class="row" style="margin-bottom:5px;">
+          <strong style="font-size:11px;color:#fda4af;letter-spacing:0.05em;">🏟️ MOB RUSH ARENA · STUDIO KINEMATICS</strong>
+          <span id="mr-wave-badge" style="font-size:10px;color:#fcd34d;font-family:monospace;">IDLE · W0 · 0 Alive · 0 Kills</span>
+        </div>
+        <div class="row" style="font-size:10px;margin-bottom:4px;">
+          <span style="color:#6ee7b7;font-weight:700;">HERO HP</span>
+          <div style="flex:1;height:6px;border-radius:99px;background:#020617;border:1px solid #334155;overflow:hidden;margin:0 8px;"><div id="mr-hp-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+          <span id="mr-hp-val" style="font-family:monospace;color:#a7f3d0;">100/100</span>
+        </div>
+        <div class="row" style="font-size:10px;margin-bottom:5px;gap:6px;">
+          <span id="mr-lock-badge" style="color:#facc15;font-family:monospace;font-weight:700;">🎯 [0] LOCK: NONE</span>
+          <span id="mr-range-badge" style="color:#7dd3fc;font-family:monospace;">Katana (1.90m) · 44 DMG</span>
+        </div>
+        <div class="grid4" style="gap:4px;">
+          <button id="mr-btn-start" class="btn rose">▶ Start Rush</button>
+          <button id="mr-btn-next" class="btn amber">⏭ Next Wave</button>
+          <button id="mr-btn-stop" class="btn">⏹ Stop</button>
+          <button id="mr-btn-heal" class="btn emerald">❤️ Heal</button>
+          <button id="mr-btn-lock" class="btn amber">🎯 Lock [0]</button>
+          <button id="mr-btn-hitbox" class="btn cyan">📦 Hitbox: OFF</button>
+          <button id="mr-btn-cap" class="btn">Cap: 5</button>
+          <button id="mr-btn-mix" class="btn violet">Mix: Mixed</button>
         </div>
       </div>
       <div class="grid2">
@@ -90472,6 +90498,240 @@ const SmallMagicVfx = {
     createProceduralWildflowers,
     createSmallMagicSpells
 };
+// -- mob_rush_vfx.js --
+// ============================================================================
+// Dark Forest Engine - 3D Studio-Kinematic Mob Rush Arena, Lock-On Reticle & Hitbox Viz
+// File: src/render_core/mob_rush_vfx.js
+// ============================================================================
+
+
+function createMobRushArena3D(THREE, scene, opts = {}) {
+    if (!THREE || !scene || typeof MobRushEngine === 'undefined') return null;
+
+    const sampleHeight = opts.sampleHeight || (() => 0);
+    const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
+    const planarShadows = opts.planarShadows || null;
+    const onMobDamaged = opts.onMobDamaged || null;
+    const onMobKilled = opts.onMobKilled || null;
+    const onPlayerDamaged = opts.onPlayerDamaged || null;
+    const onWaveStarted = opts.onWaveStarted || null;
+
+    const state = MobRushEngine.createMobRushState({
+        arenaRadius: opts.arenaRadius ?? 15.0,
+        maxSimultaneous: opts.maxSimultaneous ?? 5,
+        mixMode: opts.mixMode || 'mixed'
+    });
+
+    const arenaGroup = new THREE.Group();
+    arenaGroup.name = 'kinematics_mob_rush_arena';
+    scene.add(arenaGroup);
+
+    const perimGeo = new THREE.RingGeometry(state.arenaRadius - 0.14, state.arenaRadius + 0.14, 72);
+    perimGeo.rotateX(-Math.PI * 0.5);
+    const perimRing = new THREE.Mesh(perimGeo, new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
+    perimRing.position.y = 0.025; perimRing.visible = false; arenaGroup.add(perimRing);
+
+    const lockGroup = new THREE.Group();
+    lockGroup.name = 'mob_rush_lock_reticle';
+    const lockDiamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.94 }));
+    const lockHalo = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.30, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false }));
+    const lockFloorRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI * 0.5), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }));
+    lockGroup.add(lockDiamond, lockHalo, lockFloorRing);
+    lockGroup.visible = false; lockGroup.renderOrder = 14; arenaGroup.add(lockGroup);
+
+    const vizGroup = new THREE.Group();
+    vizGroup.name = 'mob_rush_hitbox_viz'; vizGroup.visible = false; arenaGroup.add(vizGroup);
+    const strikeBoxMat = new THREE.MeshBasicMaterial({ color: 0xef4444, wireframe: true, transparent: true, opacity: 0.85 });
+    const strikeBoxMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), strikeBoxMat);
+    vizGroup.add(strikeBoxMesh);
+    const rangeArcGeo = new THREE.BufferGeometry();
+    const rangeArcPts = new Float32Array(26 * 3);
+    rangeArcGeo.setAttribute('position', new THREE.BufferAttribute(rangeArcPts, 3));
+    const rangeArcLine = new THREE.Line(rangeArcGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88 }));
+    vizGroup.add(rangeArcLine);
+
+    const mobControllers = new Map();
+    const mobHurtboxes = new Map();
+    const hurtGeo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true);
+    let showHitboxes = false, strikeFlashTimer = 0, elapsed = 0;
+
+    function spawnControllerForMob(mob) {
+        if (mobControllers.has(mob.id)) return mobControllers.get(mob.id);
+        let ctrl = null;
+        if (typeof KinematicsBridge !== 'undefined' && typeof KinematicsBridge.createController === 'function') {
+            ctrl = KinematicsBridge.createController(THREE, {
+                scene: arenaGroup, sampleHeight, sampleNormal,
+                weaponType: mob.weaponType || 'sword_1h', offHandType: mob.offHandType || 'none',
+                weaponStanceEnabled: true, stance: 'athletic', palette: mob.palette || 'crimson',
+                showGizmos: false, withQuadruped: false, withHuntsmanSwarm: false, enableAutoParkour: false
+            });
+            if (ctrl) {
+                ctrl.setArmorPalette?.(mob.palette || 'crimson');
+                if (mob.gear && ctrl.setKenshiGearSlots) ctrl.setKenshiGearSlots(mob.gear);
+                ctrl.state.pos.set(mob.x, sampleHeight(mob.x, mob.z), mob.z);
+                ctrl.state.yaw = mob.yaw || 0;
+                if (planarShadows && ctrl.rig?.root) {
+                    planarShadows.registerActor(`mr_${mob.id}`, ctrl.rig.root, {
+                        maxMeshes: 40, getFloorOrigin: () => ({ x: mob.x, y: sampleHeight(mob.x, mob.z), z: mob.z })
+                    });
+                }
+            }
+        }
+        const hbMesh = new THREE.Mesh(hurtGeo, new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.65 }));
+        hbMesh.scale.set(mob.radius, mob.height, mob.radius);
+        vizGroup.add(hbMesh);
+        mobHurtboxes.set(mob.id, hbMesh);
+        mobControllers.set(mob.id, ctrl);
+        return ctrl;
+    }
+
+    function cleanupMobVisual(mobId) {
+        const ctrl = mobControllers.get(mobId);
+        if (ctrl?.rig?.root) {
+            arenaGroup.remove(ctrl.rig.root);
+            if (ctrl.rig.twoHandWeaponRoot) arenaGroup.remove(ctrl.rig.twoHandWeaponRoot);
+            if (ctrl.rig.oneHandWeaponRoot) arenaGroup.remove(ctrl.rig.oneHandWeaponRoot);
+            if (ctrl.rig.offHandRoot) arenaGroup.remove(ctrl.rig.offHandRoot);
+        }
+        planarShadows?.unregister?.(`mr_${mobId}`);
+        mobControllers.delete(mobId);
+        const hb = mobHurtboxes.get(mobId);
+        if (hb) { vizGroup.remove(hb); hb.material?.dispose?.(); mobHurtboxes.delete(mobId); }
+    }
+    function updateHitboxVisualizer(playerPos, playerYaw, weaponType, comboStep) {
+        vizGroup.visible = showHitboxes;
+        if (!showHitboxes) return;
+        const rangeCfg = MobRushEngine.getWeaponCombatRange(weaponType, comboStep);
+        const hb = MobRushEngine.computeOrientedHitbox(playerPos, playerYaw, rangeCfg);
+        strikeBoxMesh.position.set(hb.centerX, hb.centerY, hb.centerZ);
+        strikeBoxMesh.rotation.set(0, playerYaw, 0);
+        strikeBoxMesh.scale.set(hb.halfWidth * 2, hb.halfHeight * 2, hb.reach);
+        strikeBoxMat.color.setHex(strikeFlashTimer > 0 ? 0xff2244 : 0xf59e0b);
+        strikeBoxMat.opacity = strikeFlashTimer > 0 ? 0.95 : 0.48;
+
+        const halfAng = rangeCfg.arcCos <= -0.95 ? Math.PI : Math.acos(Math.max(-1, Math.min(1, rangeCfg.arcCos)));
+        const yFloor = sampleHeight(playerPos.x, playerPos.z) + 0.08;
+        rangeArcPts[0] = playerPos.x; rangeArcPts[1] = yFloor; rangeArcPts[2] = playerPos.z;
+        for (let i = 0; i <= 23; i++) {
+            const ang = playerYaw - halfAng + (halfAng * 2 * i) / 23;
+            const idx = (i + 1) * 3;
+            rangeArcPts[idx] = playerPos.x + Math.sin(ang) * rangeCfg.reach;
+            rangeArcPts[idx + 1] = yFloor;
+            rangeArcPts[idx + 2] = playerPos.z + Math.cos(ang) * rangeCfg.reach;
+        }
+        rangeArcPts[25 * 3] = playerPos.x; rangeArcPts[25 * 3 + 1] = yFloor; rangeArcPts[25 * 3 + 2] = playerPos.z;
+        rangeArcGeo.attributes.position.needsUpdate = true;
+    }
+
+    function syncMobRigs(dt) {
+        const aliveIds = new Set();
+        for (const m of state.mobs) {
+            if (m.dead) continue;
+            aliveIds.add(m.id);
+            const ctrl = spawnControllerForMob(m);
+            if (ctrl) {
+                const spd = Math.hypot(m.vx || 0, m.vz || 0);
+                ctrl.stepFromExternal(dt, { x: m.x, z: m.z, yaw: m.yaw, isRunning: spd > 2.35, speedOverride: spd });
+                if (m._justTriggeredAttack) { m._justTriggeredAttack = false; ctrl.triggerAction?.(); }
+            }
+            const hb = mobHurtboxes.get(m.id);
+            if (hb) {
+                hb.position.set(m.x, m.y + m.height * 0.5, m.z);
+                hb.material.color.setHex(m.id === state.lockTargetId ? 0xfacc15 : (m.hitFlash > 0 ? 0xef4444 : 0x22d3ee));
+            }
+        }
+        for (const existingId of Array.from(mobControllers.keys())) {
+            if (!aliveIds.has(existingId)) cleanupMobVisual(existingId);
+        }
+    }
+    return {
+        state, arenaGroup, lockGroup, vizGroup, mobControllers,
+        setShowHitboxes(flag) { showHitboxes = Boolean(flag); vizGroup.visible = showHitboxes; return showHitboxes; },
+        getShowHitboxes() { return showHitboxes; },
+        start(waveNum = 1) {
+            this.stop();
+            state.active = true;
+            state.playerHp = state.playerMaxHp;
+            perimRing.visible = true;
+            const spawned = MobRushEngine.spawnMobWave(state, waveNum, sampleHeight);
+            syncMobRigs(0.016);
+            onWaveStarted?.(state.wave, spawned.length);
+            return spawned.length;
+        },
+        nextWave() {
+            if (!state.active) return this.start(1);
+            for (const id of Array.from(mobControllers.keys())) cleanupMobVisual(id);
+            state.mobs.length = 0;
+            const spawned = MobRushEngine.spawnMobWave(state, state.wave + 1, sampleHeight);
+            syncMobRigs(0.016);
+            onWaveStarted?.(state.wave, spawned.length);
+            return spawned.length;
+        },
+        stop() {
+            state.active = false;
+            state.lockTargetId = null;
+            for (const id of Array.from(mobControllers.keys())) cleanupMobVisual(id);
+            state.mobs.length = 0;
+            perimRing.visible = false;
+            lockGroup.visible = false;
+        },
+        healPlayer() { state.playerHp = state.playerMaxHp; },
+        cycleLockOn(playerPos, extraTargets = [], viewFwd = null) {
+            const allTargets = [...state.mobs.filter(m => !m.dead), ...extraTargets];
+            return MobRushEngine.cycleLockTarget(state, playerPos, allTargets, viewFwd);
+        },
+        applyPlayerStrike(strikeOpts) {
+            strikeFlashTimer = 0.22;
+            const res = MobRushEngine.applyPlayerStrikeToArena(state, strikeOpts);
+            for (const h of res.hits) {
+                onMobDamaged?.(h);
+                if (h.killed) {
+                    cleanupMobVisual(h.target.id);
+                    onMobKilled?.(h.target, state);
+                }
+            }
+            return res;
+        },
+        step(dt, playerCtx = {}, extraTargets = []) {
+            elapsed += dt;
+            if (strikeFlashTimer > 0) strikeFlashTimer = Math.max(0, strikeFlashTimer - dt);
+            const pPos = playerCtx.pos || { x: 0, y: 0, z: 0 };
+            const pYaw = playerCtx.yaw ?? 0;
+
+            let stepEvents = { playerHits: [], waveAdvanced: false };
+            if (state.active) {
+                stepEvents = MobRushEngine.stepMobRushArena(state, dt, playerCtx, sampleHeight);
+                if (stepEvents.waveAdvanced) onWaveStarted?.(state.wave, state.mobs.filter(m => !m.dead).length);
+                for (const ph of stepEvents.playerHits) onPlayerDamaged?.(ph, state);
+                syncMobRigs(dt);
+            }
+
+            const allTargets = [...state.mobs.filter(m => !m.dead), ...extraTargets];
+            const locked = MobRushEngine.resolveLockedTarget(state, pPos, allTargets);
+            if (locked?.target) {
+                const t = locked.target;
+                const ty = t.y ?? sampleHeight(t.x ?? 0, t.z ?? 0);
+                lockGroup.visible = true;
+                lockGroup.position.set(t.x ?? 0, ty, t.z ?? 0);
+                lockDiamond.position.y = (t.height ?? 1.8) + 0.35 + Math.sin(elapsed * 6.5) * 0.08;
+                lockDiamond.rotation.y = elapsed * 3.4;
+                lockHalo.position.y = (t.height ?? 1.8) * 0.62;
+                lockHalo.rotation.z = -elapsed * 2.4;
+                lockFloorRing.position.y = 0.04;
+                lockFloorRing.scale.setScalar(0.95 + Math.sin(elapsed * 5.0) * 0.08);
+            } else {
+                lockGroup.visible = false;
+            }
+
+            updateHitboxVisualizer(pPos, pYaw, playerCtx.weaponType || 'sword_1h', playerCtx.comboStep || 1);
+            return { locked, stepEvents };
+        }
+    };
+}
+
+const MobRushVfx = {
+    createMobRushArena3D
+};
 // -- kinematics/solver.js --
 // ============================================================================
 // Dark Forest Engine - Modular Procedural Kinematics: 2-Bone IK & Foot Solver
@@ -98328,7 +98588,384 @@ const GroundEffectEngine = {
     GroundEffectSubsystem,
     createGroundEffectSubsystem
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+// -- mob_rush_arena.js --
+// ============================================================================
+// Dark Forest Engine - Kinematics Mob Rush Arena, Hitboxes, Ranges & Lock-On
+// Pure-JS Headless Kernel (Zero DOM / Zero Three.js)
+// File: src/systems/mob_rush_arena.js
+// ============================================================================
+
+const WEAPON_COMBAT_RANGES = Object.freeze({
+    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
+    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
+    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
+    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
+    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
+    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
+    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
+    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
+    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
+    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
+    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
+});
+
+const MOB_ARCHETYPES = Object.freeze({
+    crimson_ronin: Object.freeze({
+        id: 'crimson_ronin', name: 'Crimson Ronin', weaponType: 'sword_1h', offHandType: 'scabbard',
+        palette: 'crimson', gear: { head: 'strawhat', body: 'gi', pack: 'none', legs: 'hakama' },
+        maxHp: 80, maxPoise: 45, speed: 3.05, attackRange: 1.85, attackCooldown: 1.55, windupDur: 0.44,
+        damage: 14, radius: 0.48, height: 1.78
+    }),
+    obsidian_vanguard: Object.freeze({
+        id: 'obsidian_vanguard', name: 'Obsidian Vanguard', weaponType: 'sword_2h', offHandType: 'none',
+        palette: 'obsidian', gear: { head: 'kabuto', body: 'plate', pack: 'none', legs: 'plated' },
+        maxHp: 130, maxPoise: 85, speed: 2.35, attackRange: 2.35, attackCooldown: 2.05, windupDur: 0.62,
+        damage: 22, radius: 0.56, height: 1.88
+    }),
+    cobalt_lancer: Object.freeze({
+        id: 'cobalt_lancer', name: 'Cobalt Lancer', weaponType: 'spear', offHandType: 'none',
+        palette: 'cobalt', gear: { head: 'hood', body: 'dustcoat', pack: 'none', legs: 'cargo' },
+        maxHp: 90, maxPoise: 50, speed: 3.25, attackRange: 2.80, attackCooldown: 1.70, windupDur: 0.48,
+        damage: 16, radius: 0.48, height: 1.80
+    }),
+    iron_breaker: Object.freeze({
+        id: 'iron_breaker', name: 'Ironbark Breaker', weaponType: 'warhammer_2h', offHandType: 'none',
+        palette: 'teal', gear: { head: 'kabuto', body: 'plate', pack: 'none', legs: 'plated' },
+        maxHp: 150, maxPoise: 100, speed: 2.10, attackRange: 2.15, attackCooldown: 2.30, windupDur: 0.72,
+        damage: 26, radius: 0.60, height: 1.90
+    })
+});
+
+function getWeaponCombatRange(weaponType = 'sword_1h', comboStep = 1) {
+    const base = WEAPON_COMBAT_RANGES[weaponType] || WEAPON_COMBAT_RANGES.sword_1h;
+    const isFinisher = comboStep >= 3 && !base.ranged;
+    return {
+        ...base,
+        reach: isFinisher ? Number((base.reach * 1.18).toFixed(2)) : base.reach,
+        halfWidth: isFinisher ? Number((base.halfWidth * 1.25).toFixed(2)) : base.halfWidth,
+        arcCos: isFinisher ? -1.0 : base.arcCos,
+        damage: isFinisher ? Math.round(base.damage * 1.35) : base.damage
+    };
+}
+
+function computeOrientedHitbox(originPos, heading, rangeCfg) {
+    const ox = originPos?.x ?? 0, oy = originPos?.y ?? 0, oz = originPos?.z ?? 0;
+    const fwdX = Math.sin(heading), fwdZ = Math.cos(heading);
+    const rightX = Math.cos(heading), rightZ = -Math.sin(heading);
+    const reach = rangeCfg?.reach ?? 1.9, halfWidth = rangeCfg?.halfWidth ?? 1.1, halfHeight = rangeCfg?.halfHeight ?? 1.15;
+    return {
+        originX: ox, originY: oy + 0.95, originZ: oz,
+        centerX: ox + fwdX * (reach * 0.5), centerY: oy + 0.95, centerZ: oz + fwdZ * (reach * 0.5),
+        fwdX, fwdZ, rightX, rightZ, reach, halfWidth, halfHeight, arcCos: rangeCfg?.arcCos ?? 0.1
+    };
+}
+function evaluateArenaStrike(attackerOpts = {}, targets = []) {
+    const pos = attackerOpts.pos || { x: 0, y: 0, z: 0 };
+    const heading = attackerOpts.heading ?? 0;
+    const rangeCfg = attackerOpts.rangeCfg || getWeaponCombatRange(attackerOpts.weaponType || 'sword_1h', attackerOpts.comboStep || 1);
+    const hb = computeOrientedHitbox(pos, heading, rangeCfg);
+    const hits = [];
+
+    for (const t of targets) {
+        if (!t || t.dead || t.hp <= 0) continue;
+        const tx = t.x ?? t.pos?.x ?? 0, ty = t.y ?? t.pos?.y ?? 0, tz = t.z ?? t.pos?.z ?? 0;
+        const tRad = t.radius ?? 0.5, tH = t.height ?? 1.8;
+        const dx = tx - hb.originX, dz = tz - hb.originZ, dist = Math.hypot(dx, dz);
+        const localZ = dx * hb.fwdX + dz * hb.fwdZ;
+        const localX = dx * hb.rightX + dz * hb.rightZ;
+        const dy = Math.abs((ty + tH * 0.5) - hb.centerY);
+
+        let hit = false;
+        if (dy <= (hb.halfHeight + tH * 0.5)) {
+            if (hb.arcCos <= -0.95) {
+                hit = dist <= (hb.reach + tRad);
+            } else {
+                const inBox = (localZ >= -tRad * 0.65 && localZ <= hb.reach + tRad && Math.abs(localX) <= hb.halfWidth + tRad);
+                const dirDot = dist > 1e-4 ? (localZ / dist) : 1.0;
+                hit = inBox && ((dist <= hb.reach + tRad && dirDot >= hb.arcCos) || dist <= 0.95 + tRad);
+            }
+        }
+        if (hit) {
+            const nx = dist > 1e-4 ? dx / dist : hb.fwdX, nz = dist > 1e-4 ? dz / dist : hb.fwdZ;
+            hits.push({
+                target: t, dist, dirX: nx, dirZ: nz,
+                contactPos: { x: tx - nx * tRad * 0.4, y: ty + tH * 0.58, z: tz - nz * tRad * 0.4 },
+                damage: attackerOpts.damage ?? rangeCfg.damage,
+                poiseDmg: attackerOpts.poiseDmg ?? rangeCfg.poiseDmg,
+                knockback: attackerOpts.knockback ?? rangeCfg.knockback
+            });
+        }
+    }
+    hits.sort((a, b) => a.dist - b.dist);
+    return { hitbox: hb, rangeCfg, hits, primaryHit: hits[0] || null };
+}
+
+function createMobRushState(opts = {}) {
+    return {
+        active: false,
+        wave: 0,
+        kills: 0,
+        comboHits: 0,
+        comboTimer: 0,
+        arenaRadius: opts.arenaRadius ?? 15.0,
+        maxSimultaneous: opts.maxSimultaneous ?? 5,
+        mixMode: opts.mixMode || 'mixed', // 'mixed' | 'ronin' | 'heavy'
+        playerHp: 100,
+        playerMaxHp: 100,
+        waveCooldown: 0,
+        lockTargetId: null,
+        maxLockRange: opts.maxLockRange ?? 18.0,
+        breakLockRange: opts.breakLockRange ?? 22.0,
+        mobs: [],
+        _nextMobSeq: 1
+    };
+}
+
+function getSortedLockCandidates(playerPos, candidates = [], maxRange = 18.0, viewFwd = null) {
+    const px = playerPos?.x ?? 0, pz = playerPos?.z ?? 0;
+    const valid = [];
+    for (const c of candidates) {
+        if (!c || c.dead || (typeof c.hp === 'number' && c.hp <= 0)) continue;
+        const cx = c.x ?? c.pos?.x ?? 0, cz = c.z ?? c.pos?.z ?? 0;
+        const dist = Math.hypot(cx - px, cz - pz);
+        if (dist > maxRange) continue;
+        let score = dist;
+        if (viewFwd && dist > 1e-4) {
+            const dot = ((cx - px) / dist) * viewFwd.x + ((cz - pz) / dist) * viewFwd.z;
+            score -= dot * 4.5; // Favor targets in front of the camera
+        }
+        valid.push({ target: c, dist, score });
+    }
+    valid.sort((a, b) => a.score - b.score);
+    return valid;
+}
+
+/**
+ * [0] Key Lock-On / Toggle / Cycle handler.
+ * - Unlocked -> locks onto best target in range.
+ * - Locked -> cycles to next target; cycling past last target unlocks cleanly.
+ */
+function cycleLockTarget(state, playerPos, candidates = [], viewFwd = null) {
+    if (!state) return null;
+    const list = getSortedLockCandidates(playerPos, candidates, state.maxLockRange, viewFwd);
+    if (!list.length) { state.lockTargetId = null; return null; }
+
+    if (!state.lockTargetId) {
+        state.lockTargetId = list[0].target.id;
+        return list[0].target;
+    }
+    const idx = list.findIndex((item) => item.target.id === state.lockTargetId);
+    if (idx < 0) {
+        state.lockTargetId = list[0].target.id;
+        return list[0].target;
+    }
+    if (idx + 1 < list.length) {
+        state.lockTargetId = list[idx + 1].target.id;
+        return list[idx + 1].target;
+    }
+    // Past last target -> toggle lock-on OFF
+    state.lockTargetId = null;
+    return null;
+}
+
+function resolveLockedTarget(state, playerPos, candidates = []) {
+    if (!state || !state.lockTargetId) return null;
+    const px = playerPos?.x ?? 0, pz = playerPos?.z ?? 0;
+    const found = candidates.find((c) => c && c.id === state.lockTargetId && !c.dead && (typeof c.hp !== 'number' || c.hp > 0));
+    if (found) {
+        const dist = Math.hypot((found.x ?? 0) - px, (found.z ?? 0) - pz);
+        if (dist <= state.breakLockRange) {
+            const dx = (found.x ?? 0) - px, dz = (found.z ?? 0) - pz;
+            return {
+                target: found, dist,
+                facingYaw: Math.atan2(dx, dz),
+                cameraYaw: Math.atan2(-dx, -dz)
+            };
+        }
+        state.lockTargetId = null;
+        return null;
+    }
+    // Locked target died -> auto-acquire next closest alive target within 14m
+    const next = getSortedLockCandidates(playerPos, candidates, 14.0)[0];
+    if (next) {
+        state.lockTargetId = next.target.id;
+        const dx = (next.target.x ?? 0) - px, dz = (next.target.z ?? 0) - pz;
+        return { target: next.target, dist: next.dist, facingYaw: Math.atan2(dx, dz), cameraYaw: Math.atan2(-dx, -dz) };
+    }
+    state.lockTargetId = null;
+    return null;
+}
+function spawnMobWave(state, waveNum = 1, sampleHeight = null) {
+    if (!state) return [];
+    state.wave = Math.max(1, Math.floor(waveNum));
+    state.waveCooldown = 0;
+    const pool = state.mixMode === 'ronin'
+        ? ['crimson_ronin', 'cobalt_lancer']
+        : (state.mixMode === 'heavy' ? ['obsidian_vanguard', 'iron_breaker'] : ['crimson_ronin', 'obsidian_vanguard', 'cobalt_lancer', 'iron_breaker']);
+
+    const targetCount = Math.min(state.maxSimultaneous || 5, 2 + state.wave);
+    const spawned = [];
+    for (let i = 0; i < targetCount; i++) {
+        const arch = MOB_ARCHETYPES[pool[(state.wave + i) % pool.length]] || MOB_ARCHETYPES.crimson_ronin;
+        const ang = (i / targetCount) * Math.PI * 2 + (state.wave * 0.45);
+        const rad = Math.min(state.arenaRadius - 2.2, 8.2 + (i % 3) * 1.8);
+        const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+        const y = sampleHeight ? sampleHeight(x, z) : 0;
+        const hpScale = 1 + (state.wave - 1) * 0.14;
+        const mob = {
+            id: `mob_w${state.wave}_${state._nextMobSeq++}`,
+            archetypeId: arch.id, name: arch.name,
+            weaponType: arch.weaponType, offHandType: arch.offHandType,
+            palette: arch.palette, gear: arch.gear,
+            x, y, z, vx: 0, vz: 0, kbX: 0, kbZ: 0,
+            yaw: Math.atan2(-x, -z),
+            hp: Math.round(arch.maxHp * hpScale), maxHp: Math.round(arch.maxHp * hpScale),
+            poise: arch.maxPoise, maxPoise: arch.maxPoise,
+            speed: arch.speed * Math.min(1.3, 1 + (state.wave - 1) * 0.04),
+            attackRange: arch.attackRange, attackCooldown: arch.attackCooldown,
+            windupDur: arch.windupDur, damage: arch.damage,
+            radius: arch.radius, height: arch.height,
+            aiState: 'APPROACH', aiTimer: 0.4 + i * 0.25,
+            strafeSign: (i % 2 === 0 ? 1 : -1),
+            hitFlash: 0, dead: false, _justTriggeredAttack: false
+        };
+        state.mobs.push(mob);
+        spawned.push(mob);
+    }
+    return spawned;
+}
+
+function applyPlayerStrikeToArena(state, strikeOpts = {}) {
+    if (!state) return { hits: [], hitbox: null, rangeCfg: null };
+    const alive = state.mobs.filter((m) => !m.dead && m.hp > 0);
+    const res = evaluateArenaStrike(strikeOpts, alive);
+    const outHits = [];
+
+    for (const h of res.hits) {
+        const mob = h.target;
+        mob.hp = Math.max(0, mob.hp - h.damage);
+        mob.poise -= h.poiseDmg;
+        mob.hitFlash = 0.22;
+        mob.kbX += h.dirX * h.knockback;
+        mob.kbZ += h.dirZ * h.knockback;
+        let staggered = false;
+        if (mob.poise <= 0) {
+            staggered = true; mob.poise = mob.maxPoise; mob.aiState = 'STAGGERED'; mob.aiTimer = 0.72;
+        }
+        let killed = false;
+        if (mob.hp <= 0) { mob.dead = true; killed = true; state.kills++; }
+        state.comboHits++; state.comboTimer = 3.2;
+        outHits.push({ ...h, staggered, killed });
+    }
+    return { ...res, hits: outHits };
+}
+function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
+    if (!state || !state.active) return { playerHits: [], waveAdvanced: false };
+    const clampedDt = Math.min(0.05, Math.max(0.001, dt));
+    if (state.comboTimer > 0) {
+        state.comboTimer -= clampedDt;
+        if (state.comboTimer <= 0) state.comboHits = 0;
+    }
+    const px = playerCtx.pos?.x ?? 0, pz = playerCtx.pos?.z ?? 0;
+    const isDodging = Boolean(playerCtx.isDodging);
+    const isParrying = Boolean(playerCtx.isParrying);
+    const alive = state.mobs.filter((m) => !m.dead && m.hp > 0);
+    const playerHits = [];
+
+    for (let i = 0; i < alive.length; i++) {
+        const m = alive[i];
+        if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - clampedDt);
+        const dx = px - m.x, dz = pz - m.z;
+        const dist = Math.hypot(dx, dz) || 1e-4;
+        const nx = dx / dist, nz = dz / dist;
+
+        let sepX = 0, sepZ = 0;
+        for (let j = 0; j < alive.length; j++) {
+            if (i === j) continue;
+            const o = alive[j], sdx = m.x - o.x, sdz = m.z - o.z, sd = Math.hypot(sdx, sdz);
+            const minD = m.radius + o.radius + 0.55;
+            if (sd > 1e-4 && sd < minD) {
+                const push = ((minD - sd) / minD) * 2.8;
+                sepX += (sdx / sd) * push; sepZ += (sdz / sd) * push;
+            }
+        }
+
+        let wantVx = 0, wantVz = 0;
+        m.aiTimer -= clampedDt;
+        if (m.aiState === 'STAGGERED') {
+            if (m.aiTimer <= 0) { m.aiState = 'APPROACH'; m.aiTimer = 0.4; }
+        } else if (m.aiState === 'WINDUP') {
+            m.yaw = Math.atan2(nx, nz);
+            if (m.aiTimer <= 0) {
+                m.aiState = 'RECOVER'; m.aiTimer = m.attackCooldown;
+                const res = evaluateArenaStrike(
+                    { pos: { x: m.x, y: m.y, z: m.z }, heading: m.yaw, weaponType: m.weaponType, damage: m.damage },
+                    [{ id: 'player', x: px, y: playerCtx.pos?.y ?? 0, z: pz, radius: 0.42, height: 1.75, hp: state.playerHp }]
+                );
+                if (res.primaryHit) {
+                    if (isParrying) {
+                        m.aiState = 'STAGGERED'; m.aiTimer = 1.1; m.kbX -= nx * 3.5; m.kbZ -= nz * 3.5;
+                        playerHits.push({ mob: m, damage: 0, parried: true, dodged: false });
+                    } else if (isDodging) {
+                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: true });
+                    } else {
+                        state.playerHp = Math.max(0, state.playerHp - m.damage);
+                        playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false });
+                    }
+                }
+            }
+        } else if (m.aiState === 'RECOVER') {
+            wantVx = -nz * m.strafeSign * 0.9 + sepX; wantVz = nx * m.strafeSign * 0.9 + sepZ;
+            m.yaw = Math.atan2(nx, nz);
+            if (m.aiTimer <= 0) m.aiState = 'APPROACH';
+        } else {
+            if (dist <= m.attackRange * 0.92 && m.aiTimer <= 0) {
+                m.aiState = 'WINDUP'; m.aiTimer = m.windupDur; m._justTriggeredAttack = true;
+            } else {
+                const strafeW = dist < m.attackRange * 1.8 ? 0.55 : 0.15;
+                wantVx = nx * m.speed - nz * m.strafeSign * m.speed * strafeW + sepX;
+                wantVz = nz * m.speed + nx * m.strafeSign * m.speed * strafeW + sepZ;
+                m.yaw = Math.atan2(nx, nz);
+            }
+        }
+
+        m.kbX *= Math.exp(-8.5 * clampedDt); m.kbZ *= Math.exp(-8.5 * clampedDt);
+        m.vx = wantVx + m.kbX; m.vz = wantVz + m.kbZ;
+        m.x += m.vx * clampedDt; m.z += m.vz * clampedDt;
+        const rNow = Math.hypot(m.x, m.z);
+        if (rNow > state.arenaRadius - 0.6) {
+            const sc = (state.arenaRadius - 0.6) / rNow; m.x *= sc; m.z *= sc;
+        }
+        m.y = sampleHeight ? sampleHeight(m.x, m.z) : 0;
+    }
+
+    let waveAdvanced = false;
+    if (alive.length === 0) {
+        state.waveCooldown += clampedDt;
+        if (state.waveCooldown >= 1.6) {
+            state.mobs.length = 0;
+            spawnMobWave(state, state.wave + 1, sampleHeight);
+            waveAdvanced = true;
+        }
+    }
+    return { playerHits, waveAdvanced };
+}
+
+const MobRushEngine = {
+    WEAPON_COMBAT_RANGES,
+    MOB_ARCHETYPES,
+    getWeaponCombatRange,
+    computeOrientedHitbox,
+    evaluateArenaStrike,
+    createMobRushState,
+    getSortedLockCandidates,
+    cycleLockTarget,
+    resolveLockedTarget,
+    spawnMobWave,
+    applyPlayerStrikeToArena,
+    stepMobRushArena
+};
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -98357,6 +98994,7 @@ const { GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffe
 const { GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem } = DarkForestRenderCore;
 const { SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget } = DarkForestRenderCore;
 const { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells } = DarkForestRenderCore;
+const { MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena } = DarkForestRenderCore;
 const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
@@ -98365,7 +99003,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.MobRushVfx = MobRushVfx; window.MobRushEngine = MobRushEngine; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_info_economy_bundle.js] — Headless GraphEngine, NarrativeManifestEngine & CaravanLogisticsEngine ===
 const DarkForestInfoEconomy = (() => {
@@ -103459,7 +104097,58 @@ const LabRig = {
                 onSurfaceExited: (def) => this.u5ShowCallout?.(`Exited ${def.surfaceTag}`, 'rgba(51,65,85,0.88)')
             });
         }
+        if (typeof MobRushVfx !== 'undefined') {
+            this.mobRush = MobRushVfx.createMobRushArena3D(THREE, scene, {
+                sampleHeight: LabScene.sampleTerrainHeight,
+                sampleNormal: LabScene.sampleTerrainNormal,
+                planarShadows: LabScene.planarShadows,
+                arenaRadius: 15.0,
+                maxSimultaneous: 5,
+                onMobDamaged: (hit) => {
+                    this.u5ShowCallout?.(`${hit.target.name}: -${hit.damage}${hit.staggered ? ' STAGGER!' : ''}`, hit.staggered ? 'rgba(180,83,9,0.94)' : 'rgba(15,23,42,0.9)');
+                },
+                onMobKilled: (mob, st) => {
+                    this.u5ShowCallout?.(`⚔️ ${mob.name} SLAIN! (${st.kills} Kills)`, 'rgba(6,78,59,0.94)');
+                },
+                onPlayerDamaged: (ph) => {
+                    if (ph.parried) this.u5ShowCallout?.('🛡️ PARRIED MOB!', 'rgba(14,116,144,0.95)');
+                    else if (ph.dodged) this.u5ShowCallout?.('💨 DODGED!', 'rgba(6,78,59,0.92)');
+                    else { this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.22); this.u5ShowCallout?.(`🩸 -${ph.damage} HP`, 'rgba(153,27,27,0.94)'); }
+                },
+                onWaveStarted: (wave, cnt) => {
+                    this.u5ShowCallout?.(`🏟️ WAVE ${wave} — ${cnt} KINEMATIC MOBS!`, 'rgba(153,27,27,0.94)');
+                }
+            });
+        }
         this._initTraversalOverlays(scene);
+    },
+
+    getLockExtraTargets() {
+        const list = [];
+        if (this.dummy?.enabled && this.dummy.group?.visible) {
+            const dp = this.dummy.group.position;
+            list.push({ id: 'lab_dummy', name: 'Training Dummy', x: dp.x, y: dp.y, z: dp.z, radius: 0.55, height: 1.75, hp: 999, maxHp: 999, dead: false });
+        }
+        if (LabScene.u5GolemRig?.root?.visible) {
+            const gp = LabScene.u5GolemRig.root.position;
+            list.push({ id: 'lab_golem', name: 'Lava Core Golem', x: gp.x, y: gp.y, z: gp.z, radius: 1.05, height: 2.6, hp: this.u5State?.bossState?.hp ?? 500, maxHp: this.u5State?.bossState?.maxHp ?? 500, dead: false });
+        }
+        return list;
+    },
+
+    toggleOrCycleLockOn() {
+        if (!this.mobRush || !this.ctrl) return null;
+        let viewFwd = null;
+        if (LabScene.camera && typeof LabScene.camera.getWorldDirection === 'function') {
+            const d = new THREE.Vector3();
+            LabScene.camera.getWorldDirection(d);
+            const l = Math.hypot(d.x, d.z);
+            if (l > 1e-4) viewFwd = { x: d.x / l, z: d.z / l };
+        }
+        const t = this.mobRush.cycleLockOn(this.ctrl.state.pos, this.getLockExtraTargets(), viewFwd);
+        if (t) this.u5ShowCallout?.(`🎯 LOCKED: ${t.name || t.id}`, 'rgba(180,83,9,0.94)');
+        else this.u5ShowCallout?.('🎯 LOCK-ON DISENGAGED', 'rgba(51,65,85,0.9)');
+        return t;
     },
 
     triggerSwipeEffect() {
@@ -103626,6 +104315,15 @@ const LabRig = {
                 }
             }
             this.u5HandleImpact?.(c.lastImpactPos, c.hitDamage || 48);
+            if (this.mobRush && this.mobRush.state.active) {
+                this.mobRush.applyPlayerStrike({
+                    pos: this.ctrl.state.pos,
+                    heading: this.ctrl.state.yaw,
+                    weaponType: this.ctrl.state.weaponType,
+                    comboStep: c.step || 1,
+                    damage: c.hitDamage || undefined
+                });
+            }
             c.lastImpactPos = null;
         }
         if (this.dummy?.enabled) {
@@ -103728,6 +104426,26 @@ const LabRig = {
 
         this.shakeIntensity = Math.max(0, (this.shakeIntensity || 0) - dt * 0.9);
         const orb = LabScene.camOrbit, pPos = this.ctrl.state.pelvisWorldPos;
+        if (this.mobRush) {
+            const st = this.ctrl.state;
+            const mrOut = this.mobRush.step(dt, {
+                pos: st.pos,
+                yaw: st.yaw,
+                weaponType: st.weaponType,
+                comboStep: st.combo?.step || 1,
+                isDodging: Boolean(st.dodge?.active),
+                isParrying: Boolean(st.parryTimer > 0 || st.weaponPhysics?.guardActive)
+            }, this.getLockExtraTargets());
+            this._lastLockedTarget = mrOut?.locked || null;
+            if (mrOut?.locked) {
+                if (!orb.dragging && this.camPreset === 'orbit') {
+                    orb.yaw = kLerpAngle(orb.yaw, mrOut.locked.cameraYaw, 1 - Math.exp(-7.5 * dt));
+                }
+                if (st.combo?.active || st.vel.length() < 3.6) {
+                    st.yaw = kLerpAngle(st.yaw, mrOut.locked.facingYaw, 1 - Math.exp(-12.0 * dt));
+                }
+            }
+        }
         if (this.camPreset === 'side') orb.yaw = this.ctrl.state.yaw + Math.PI * 0.5;
         else if (this.camPreset === 'rear') orb.yaw = this.ctrl.state.yaw + Math.PI;
         orb.target.lerp(new THREE.Vector3(pPos.x, pPos.y + 0.15, pPos.z), 1 - Math.exp(-10 * dt));
@@ -105052,6 +105770,8 @@ const LabUI = {
             .bindAction('KeyO', () => { LabRig.toggleGrimoireOpen?.(); })
             .bindAction('Digit1', () => { LabRig.spawnWeavePortalInLab?.('BLUE_TAVERN'); })
             .bindAction('Digit2', () => { LabRig.spawnWeavePortalInLab?.('PURPLE_POCKET'); })
+            .bindAction('Digit0', () => { LabRig.toggleOrCycleLockOn?.(); this.syncMobRushUI?.(); })
+            .bindAction('Numpad0', () => { LabRig.toggleOrCycleLockOn?.(); this.syncMobRushUI?.(); })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
             .attachWindowListeners();
         if (typeof window !== 'undefined') {
@@ -106240,6 +106960,86 @@ const LabUI = {
         document.getElementById('sm-btn-shrine')?.addEventListener('click', () => LabScene.smallMagic?.castShrine(LabRig.ctrl?.state?.pos || { x: 0, y: 0, z: 0 }, 13));
         syncPs();
         syncSm();
+        this._initMobRushAddonControls();
+    },
+
+    syncMobRushUI() {
+        const mr = LabRig.mobRush;
+        if (!mr) return;
+        const st = mr.state;
+        const alive = st.mobs.filter(m => !m.dead).length;
+        const wb = document.getElementById('mr-wave-badge');
+        if (wb) wb.textContent = `${st.active ? 'LIVE' : 'IDLE'} · W${st.wave} · ${alive} Alive · ${st.kills} Kills`;
+        const hpPct = Math.max(0, Math.min(100, (st.playerHp / Math.max(1, st.playerMaxHp)) * 100));
+        const hpF = document.getElementById('mr-hp-fill');
+        if (hpF?.style) hpF.style.width = `${hpPct.toFixed(0)}%`;
+        const hpV = document.getElementById('mr-hp-val');
+        if (hpV) hpV.textContent = `${Math.round(st.playerHp)}/${st.playerMaxHp}`;
+        const lk = LabRig._lastLockedTarget;
+        const lb = document.getElementById('mr-lock-badge');
+        if (lb) {
+            lb.textContent = lk?.target
+                ? `🎯 [0] LOCK: ${lk.target.name || lk.target.id} · ${Math.round(lk.target.hp)}/${lk.target.maxHp} HP · ${lk.dist.toFixed(1)}m`
+                : '🎯 [0] LOCK: NONE';
+        }
+        const wType = LabRig.ctrl?.state?.weaponType || 'sword_1h';
+        const rCfg = typeof MobRushEngine !== 'undefined' ? MobRushEngine.getWeaponCombatRange(wType, LabRig.ctrl?.state?.combo?.step || 1) : null;
+        const rb = document.getElementById('mr-range-badge');
+        if (rb && rCfg) rb.textContent = `${rCfg.label} · W ${(rCfg.halfWidth * 2).toFixed(1)}m · ${rCfg.damage} DMG`;
+        const hBtn = document.getElementById('mr-btn-hitbox');
+        if (hBtn) { const on = mr.getShowHitboxes(); hBtn.textContent = on ? '📦 Hitbox: ON' : '📦 Hitbox: OFF'; hBtn.classList?.toggle?.('active', on); }
+        const cBtn = document.getElementById('mr-btn-cap');
+        if (cBtn) cBtn.textContent = `Cap: ${st.maxSimultaneous}`;
+        const mBtn = document.getElementById('mr-btn-mix');
+        if (mBtn) mBtn.textContent = `Mix: ${st.mixMode}`;
+    },
+
+    _initMobRushAddonControls() {
+        const panel = document.getElementById('mob-rush-addon');
+        const toggleBtn = document.getElementById('btn-mob-rush-menu');
+        toggleBtn?.addEventListener('click', () => {
+            panel?.classList?.toggle('hidden');
+            toggleBtn.classList?.toggle('active', !panel?.classList?.contains('hidden'));
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-start')?.addEventListener('click', () => {
+            panel?.classList?.remove('hidden');
+            LabRig.mobRush?.start(1);
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-next')?.addEventListener('click', () => {
+            LabRig.mobRush?.nextWave();
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-stop')?.addEventListener('click', () => {
+            LabRig.mobRush?.stop();
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-heal')?.addEventListener('click', () => {
+            LabRig.mobRush?.healPlayer();
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-lock')?.addEventListener('click', () => {
+            LabRig.toggleOrCycleLockOn?.();
+            this.syncMobRushUI();
+        });
+        document.getElementById('mr-btn-hitbox')?.addEventListener('click', () => {
+            if (LabRig.mobRush) LabRig.mobRush.setShowHitboxes(!LabRig.mobRush.getShowHitboxes());
+            this.syncMobRushUI();
+        });
+        const caps = [3, 5, 8];
+        document.getElementById('mr-btn-cap')?.addEventListener('click', () => {
+            const st = LabRig.mobRush?.state; if (!st) return;
+            st.maxSimultaneous = caps[(caps.indexOf(st.maxSimultaneous) + 1) % caps.length];
+            this.syncMobRushUI();
+        });
+        const mixes = ['mixed', 'ronin', 'heavy'];
+        document.getElementById('mr-btn-mix')?.addEventListener('click', () => {
+            const st = LabRig.mobRush?.state; if (!st) return;
+            st.mixMode = mixes[(mixes.indexOf(st.mixMode) + 1) % mixes.length];
+            this.syncMobRushUI();
+        });
+        this.syncMobRushUI();
     },
 
     _initLocomotionStudioControls() {
@@ -106422,7 +107222,7 @@ const LabUI = {
                 LabRig.updateVfxAndDebug(dt);
             },
             onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },
-            onHudSync: () => this.syncHud(),
+            onHudSync: () => { this.syncHud(); this.syncMobRushUI?.(); },
             hudHz: 15
         }).start();
     }

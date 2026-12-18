@@ -141,8 +141,34 @@
           <a href="./beta_monolith.html" class="btn emerald" style="padding:4px 9px;text-decoration:none;">⚔️ Main Engine</a>
           <a href="./combat_juice_studio.html" class="btn amber" style="padding:4px 9px;text-decoration:none;">✨ Juice Lab</a>
           <a href="./motion_studio.html" class="btn cyan" style="padding:4px 9px;text-decoration:none;">🏃 Motion</a>
+          <button id="btn-mob-rush-menu" class="btn rose" style="padding:4px 9px;">🏟️ Mob Rush</button>
           <button id="btn-toggle-panel" class="btn" style="padding:4px 9px;">Settings</button>
           <button id="btn-hide-all-ui" title="Hide Menus (H)" class="btn" style="padding:4px 9px;">Hide</button>
+        </div>
+      </div>
+      <div id="mob-rush-addon" class="panel hidden" style="margin-bottom:8px;padding:8px 10px;border-color:rgba(244,63,94,0.65);background:rgba(15,23,42,0.92);">
+        <div class="row" style="margin-bottom:5px;">
+          <strong style="font-size:11px;color:#fda4af;letter-spacing:0.05em;">🏟️ MOB RUSH ARENA · STUDIO KINEMATICS</strong>
+          <span id="mr-wave-badge" style="font-size:10px;color:#fcd34d;font-family:monospace;">IDLE · W0 · 0 Alive · 0 Kills</span>
+        </div>
+        <div class="row" style="font-size:10px;margin-bottom:4px;">
+          <span style="color:#6ee7b7;font-weight:700;">HERO HP</span>
+          <div style="flex:1;height:6px;border-radius:99px;background:#020617;border:1px solid #334155;overflow:hidden;margin:0 8px;"><div id="mr-hp-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+          <span id="mr-hp-val" style="font-family:monospace;color:#a7f3d0;">100/100</span>
+        </div>
+        <div class="row" style="font-size:10px;margin-bottom:5px;gap:6px;">
+          <span id="mr-lock-badge" style="color:#facc15;font-family:monospace;font-weight:700;">🎯 [0] LOCK: NONE</span>
+          <span id="mr-range-badge" style="color:#7dd3fc;font-family:monospace;">Katana (1.90m) · 44 DMG</span>
+        </div>
+        <div class="grid4" style="gap:4px;">
+          <button id="mr-btn-start" class="btn rose">▶ Start Rush</button>
+          <button id="mr-btn-next" class="btn amber">⏭ Next Wave</button>
+          <button id="mr-btn-stop" class="btn">⏹ Stop</button>
+          <button id="mr-btn-heal" class="btn emerald">❤️ Heal</button>
+          <button id="mr-btn-lock" class="btn amber">🎯 Lock [0]</button>
+          <button id="mr-btn-hitbox" class="btn cyan">📦 Hitbox: OFF</button>
+          <button id="mr-btn-cap" class="btn">Cap: 5</button>
+          <button id="mr-btn-mix" class="btn violet">Mix: Mixed</button>
         </div>
       </div>
       <div class="grid2">

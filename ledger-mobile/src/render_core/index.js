@@ -27,6 +27,7 @@ import { PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, comput
 import { GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer } from './ground_effect_vfx.js';
 import { SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget } from './small_magic_perf.js';
 import { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells } from './small_magic_vfx.js';
+import { MobRushVfx, createMobRushArena3D } from './mob_rush_vfx.js';
 import {
     KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
@@ -74,6 +75,7 @@ rootScope.PlanarShadowVfx = PlanarShadowVfx;
 rootScope.GroundEffectVfx = GroundEffectVfx;
 rootScope.SmallMagicPerf = SmallMagicPerf;
 rootScope.SmallMagicVfx = SmallMagicVfx;
+rootScope.MobRushVfx = MobRushVfx;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
@@ -188,6 +190,8 @@ export {
     createSmallMagicStrokes,
     createProceduralWildflowers,
     createSmallMagicSpells,
+    MobRushVfx,
+    createMobRushArena3D,
     KINEMATICS_CONSTANTS,
     STUDIO_SOLVER_DEFAULTS,
     kClamp,

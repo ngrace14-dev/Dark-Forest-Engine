@@ -154,7 +154,58 @@ const LabRig = {
                 onSurfaceExited: (def) => this.u5ShowCallout?.(`Exited ${def.surfaceTag}`, 'rgba(51,65,85,0.88)')
             });
         }
+        if (typeof MobRushVfx !== 'undefined') {
+            this.mobRush = MobRushVfx.createMobRushArena3D(THREE, scene, {
+                sampleHeight: LabScene.sampleTerrainHeight,
+                sampleNormal: LabScene.sampleTerrainNormal,
+                planarShadows: LabScene.planarShadows,
+                arenaRadius: 15.0,
+                maxSimultaneous: 5,
+                onMobDamaged: (hit) => {
+                    this.u5ShowCallout?.(`${hit.target.name}: -${hit.damage}${hit.staggered ? ' STAGGER!' : ''}`, hit.staggered ? 'rgba(180,83,9,0.94)' : 'rgba(15,23,42,0.9)');
+                },
+                onMobKilled: (mob, st) => {
+                    this.u5ShowCallout?.(`⚔️ ${mob.name} SLAIN! (${st.kills} Kills)`, 'rgba(6,78,59,0.94)');
+                },
+                onPlayerDamaged: (ph) => {
+                    if (ph.parried) this.u5ShowCallout?.('🛡️ PARRIED MOB!', 'rgba(14,116,144,0.95)');
+                    else if (ph.dodged) this.u5ShowCallout?.('💨 DODGED!', 'rgba(6,78,59,0.92)');
+                    else { this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.22); this.u5ShowCallout?.(`🩸 -${ph.damage} HP`, 'rgba(153,27,27,0.94)'); }
+                },
+                onWaveStarted: (wave, cnt) => {
+                    this.u5ShowCallout?.(`🏟️ WAVE ${wave} — ${cnt} KINEMATIC MOBS!`, 'rgba(153,27,27,0.94)');
+                }
+            });
+        }
         this._initTraversalOverlays(scene);
+    },
+
+    getLockExtraTargets() {
+        const list = [];
+        if (this.dummy?.enabled && this.dummy.group?.visible) {
+            const dp = this.dummy.group.position;
+            list.push({ id: 'lab_dummy', name: 'Training Dummy', x: dp.x, y: dp.y, z: dp.z, radius: 0.55, height: 1.75, hp: 999, maxHp: 999, dead: false });
+        }
+        if (LabScene.u5GolemRig?.root?.visible) {
+            const gp = LabScene.u5GolemRig.root.position;
+            list.push({ id: 'lab_golem', name: 'Lava Core Golem', x: gp.x, y: gp.y, z: gp.z, radius: 1.05, height: 2.6, hp: this.u5State?.bossState?.hp ?? 500, maxHp: this.u5State?.bossState?.maxHp ?? 500, dead: false });
+        }
+        return list;
+    },
+
+    toggleOrCycleLockOn() {
+        if (!this.mobRush || !this.ctrl) return null;
+        let viewFwd = null;
+        if (LabScene.camera && typeof LabScene.camera.getWorldDirection === 'function') {
+            const d = new THREE.Vector3();
+            LabScene.camera.getWorldDirection(d);
+            const l = Math.hypot(d.x, d.z);
+            if (l > 1e-4) viewFwd = { x: d.x / l, z: d.z / l };
+        }
+        const t = this.mobRush.cycleLockOn(this.ctrl.state.pos, this.getLockExtraTargets(), viewFwd);
+        if (t) this.u5ShowCallout?.(`🎯 LOCKED: ${t.name || t.id}`, 'rgba(180,83,9,0.94)');
+        else this.u5ShowCallout?.('🎯 LOCK-ON DISENGAGED', 'rgba(51,65,85,0.9)');
+        return t;
     },
 
     triggerSwipeEffect() {
@@ -321,6 +372,15 @@ const LabRig = {
                 }
             }
             this.u5HandleImpact?.(c.lastImpactPos, c.hitDamage || 48);
+            if (this.mobRush && this.mobRush.state.active) {
+                this.mobRush.applyPlayerStrike({
+                    pos: this.ctrl.state.pos,
+                    heading: this.ctrl.state.yaw,
+                    weaponType: this.ctrl.state.weaponType,
+                    comboStep: c.step || 1,
+                    damage: c.hitDamage || undefined
+                });
+            }
             c.lastImpactPos = null;
         }
         if (this.dummy?.enabled) {
@@ -423,6 +483,26 @@ const LabRig = {
 
         this.shakeIntensity = Math.max(0, (this.shakeIntensity || 0) - dt * 0.9);
         const orb = LabScene.camOrbit, pPos = this.ctrl.state.pelvisWorldPos;
+        if (this.mobRush) {
+            const st = this.ctrl.state;
+            const mrOut = this.mobRush.step(dt, {
+                pos: st.pos,
+                yaw: st.yaw,
+                weaponType: st.weaponType,
+                comboStep: st.combo?.step || 1,
+                isDodging: Boolean(st.dodge?.active),
+                isParrying: Boolean(st.parryTimer > 0 || st.weaponPhysics?.guardActive)
+            }, this.getLockExtraTargets());
+            this._lastLockedTarget = mrOut?.locked || null;
+            if (mrOut?.locked) {
+                if (!orb.dragging && this.camPreset === 'orbit') {
+                    orb.yaw = kLerpAngle(orb.yaw, mrOut.locked.cameraYaw, 1 - Math.exp(-7.5 * dt));
+                }
+                if (st.combo?.active || st.vel.length() < 3.6) {
+                    st.yaw = kLerpAngle(st.yaw, mrOut.locked.facingYaw, 1 - Math.exp(-12.0 * dt));
+                }
+            }
+        }
         if (this.camPreset === 'side') orb.yaw = this.ctrl.state.yaw + Math.PI * 0.5;
         else if (this.camPreset === 'rear') orb.yaw = this.ctrl.state.yaw + Math.PI;
         orb.target.lerp(new THREE.Vector3(pPos.x, pPos.y + 0.15, pPos.z), 1 - Math.exp(-10 * dt));
