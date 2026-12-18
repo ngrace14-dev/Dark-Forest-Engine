@@ -905,9 +905,66 @@ const World3D = {
             });
         }
 
+        // Small Magic 1:1 Performance (quality.js + cull.js + budget.js), Procedural Wildflowers & Spell Suite
+        if (typeof SmallMagicPerf !== 'undefined') {
+            this._smView = SmallMagicPerf.createCullView(THREE);
+            if (this._isoProxyWaystone) SmallMagicPerf.freezeStaticObject(this._isoProxyWaystone);
+            if (this.jobBoardMeshes) this.jobBoardMeshes.forEach(bm => SmallMagicPerf.freezeStaticObject(bm));
+            if (this.geometerMesh) SmallMagicPerf.onlyShownObject(this.geometerMesh);
+            const wantedQ = GameState.fxSettings?.qualityTier || 'auto';
+            const initQ = SmallMagicPerf.qualityOf(null, wantedQ);
+            this._smBudget = SmallMagicPerf.createFrameBudget({
+                initialGrade: initQ.name,
+                auto: initQ.auto,
+                onLeafFiner: (f) => this._redwoodGrove?.setLeafFiner?.(f),
+                onGradeStepDown: (q) => this.applyQualityTier(q.name, true)
+            });
+        }
+        if (typeof SmallMagicVfx !== 'undefined') {
+            this._wildflowers = SmallMagicVfx.createProceduralWildflowers(THREE, this.scene, {
+                count: 420, minRadius: 12, radius: 54, cx: 0, cz: 0,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                isBlocked: (wx, wz) => this.isPointInSettlementPlaza(wx, wz) || (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz))
+            });
+            this._smallMagic = SmallMagicVfx.createSmallMagicSpells(THREE, this.scene, {
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                groundEffectSub: this._groundEffectSub,
+                onShake: (s) => { this._shakeIntensity = Math.max(this._shakeIntensity || 0, s * 0.45); }
+            });
+        }
+
         if (typeof AssetRegistry !== 'undefined') {
             this.hydrateAllRegistrySlots?.().catch(() => {});
         }
+    },
+
+    applyQualityTier(mode = 'auto', isAutoStep = false) {
+        if (typeof SmallMagicPerf === 'undefined') return null;
+        if (!isAutoStep && typeof GameState !== 'undefined' && GameState.fxSettings) GameState.fxSettings.qualityTier = mode;
+        const q = mode === 'auto'
+            ? (this._smBudget?.setGrade('high', true) || SmallMagicPerf.gradeNamed('high'))
+            : (this._smBudget?.setGrade(mode, isAutoStep) || SmallMagicPerf.gradeNamed(mode));
+        if (!q) return null;
+        this.grassField?.applyQuality?.(q);
+        this._wildflowers?.applyQuality?.(q);
+        this._redwoodGrove?.applyQuality?.(q);
+        if (this.renderer?.setPixelRatio && typeof window !== 'undefined') {
+            this.renderer.setPixelRatio(Math.min(q.ratio || 1.5, window.devicePixelRatio || 1) * (q.scale || 1));
+        }
+        return q;
+    },
+
+    castSmallMagicSpell(kind = 'stroke') {
+        if (!this._smallMagic) return null;
+        const yaw = GameState.heading || 0;
+        const origin = { x: GameState.x, y: (this.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + (GameState.y || 0), z: GameState.z };
+        const ahead = { x: GameState.x + Math.sin(yaw) * 7.5, y: origin.y, z: GameState.z + Math.cos(yaw) * 7.5 };
+        if (kind === 'blast') return this._smallMagic.castBlast(ahead, 0.55);
+        if (kind === 'singularity') return this._smallMagic.castSingularity(ahead);
+        if (kind === 'cleave') return this._smallMagic.castCleave(origin, yaw, false);
+        if (kind === 'shrine') return this._smallMagic.castShrine(origin, 16);
+        if (kind === 'frost') return this._smallMagic.castFrost(ahead, 3.0);
+        return this._smallMagic.castStroke(origin, ahead);
     },
 
     setPlanarShadowsEnabled(flag) {
@@ -2015,6 +2072,10 @@ const World3D = {
             if (this._groundEffectVfx.isDebugGridEnabled() !== wantDbg) this._groundEffectVfx.setDebugGrid(wantDbg);
             this._groundEffectVfx.step(dt, this.camera);
         }
+        if (this._smBudget) this._smBudget.frame(dt * 1000);
+        if (this._smView && this.camera) this._smView.take(this.camera);
+        if (this._wildflowers) this._wildflowers.update(t);
+        if (this._smallMagic) this._smallMagic.update(dt);
         if (typeof CameraRig3D !== 'undefined') {
             const isIso = GameState.camMode === 'ISO';
             const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;

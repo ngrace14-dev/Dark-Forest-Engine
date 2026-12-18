@@ -60,6 +60,12 @@ if (planarShadows) {
 const groundEffectSub = (typeof GroundEffectEngine !== 'undefined') ? GroundEffectEngine.createGroundEffectSubsystem({ cellSize: 0.6, gridWidth: 64, gridHeight: 64 }) : null;
 const groundEffectVfx = (groundEffectSub && typeof GroundEffectVfx !== 'undefined') ? GroundEffectVfx.createGroundEffectRenderer(THREE, scene, groundEffectSub, { texSize: 256, sampleHeight: () => 0 }) : null;
 if (groundEffectSub) groundEffectSub.registerTracker('cjs_player', { getPosition: () => player.group.position });
+const smBudget = (typeof SmallMagicPerf !== 'undefined') ? SmallMagicPerf.createFrameBudget({ initialGrade: 'high', auto: true }) : null;
+const smallMagic = (typeof SmallMagicVfx !== 'undefined') ? SmallMagicVfx.createSmallMagicSpells(THREE, scene, {
+    sampleHeight: () => 0,
+    groundEffectSub,
+    onShake: (s) => { if (typeof screenShake === 'number') screenShake = Math.max(screenShake, s * 0.45); }
+}) : null;
 const weaponPivot = new THREE.Group(); weaponPivot.position.set(0, 0.9, 0); player.group.add(weaponPivot);
 const weaponSharedMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.7 });
 const swordGroup = new THREE.Group();

@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "1bfbd5a34dd570ac",
+    "stateSignature": "cca756070baabad0",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -29,7 +29,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Standalone Combat & Juice Studio (launched from Asset & Rig Editor / Beta FX Settings).",
-    "stateSignature": "56edebc49cafe6b5",
+    "stateSignature": "1252e513897e6998",
     "exportFile": "combat_juice_studio.html",
     "rosterHidden": true
   },
@@ -102,7 +102,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "c7897ae5a943c580",
+    "stateSignature": "4d8f50791cd8520e",
     "exportFile": "kinematics_lab.html"
   },
   {

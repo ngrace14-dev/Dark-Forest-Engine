@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 1bfbd5a34dd570ac
+STATE_SIGNATURE: cca756070baabad0
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L109688 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L109690..L120634 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L120636..L124810 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L124812..L125037 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L125039..L125264 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L125266..L125610 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L125612..L126040 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L126042..L126289 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L126291..L126636 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L126638..L127123 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L127125..L127500 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L127502..L127659 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L127661..L130013 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L130015..L131935 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L131937..L132847 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L110623 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L110625..L121569 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L121571..L125745 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L125747..L125972 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L125974..L126199 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L126201..L126546 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L126548..L126976 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L126978..L127225 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L127227..L127572 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L127574..L128059 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L128061..L128436 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L128438..L128595 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L128597..L131010 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L131012..L132966 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L132968..L133878 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95009,7 +95009,9 @@ const ProceduralForestSystem = {
 
         const grassUniforms = {
             uTime: { value: 0 },
-            uWindStrength: { value: opts.windStrength ?? 0.45 }
+            uWindStrength: { value: opts.windStrength ?? 0.45 },
+            uFade: { value: new THREE.Vector3(opts.fadeStart ?? 38.0, opts.fadeEnd ?? 68.0, opts.fadeSpread ?? 14.0) },
+            uGrassWide: { value: opts.grassWide ?? 1.0 }
         };
         const grassMat = new THREE.MeshStandardMaterial({
             color: 0xffffff,
@@ -95020,13 +95022,15 @@ const ProceduralForestSystem = {
         grassMat.onBeforeCompile = (shader) => {
             shader.uniforms.uTime = grassUniforms.uTime;
             shader.uniforms.uWindStrength = grassUniforms.uWindStrength;
+            shader.uniforms.uFade = grassUniforms.uFade;
+            shader.uniforms.uGrassWide = grassUniforms.uGrassWide;
             shader.vertexShader = shader.vertexShader.replace(
                 '#include <common>',
-                `#include <common>\n attribute float aHeightNorm;\n uniform float uTime;\n uniform float uWindStrength;`
+                `#include <common>\n attribute float aHeightNorm;\n uniform float uTime;\n uniform float uWindStrength;\n uniform vec3 uFade;\n uniform float uGrassWide;`
             );
             shader.vertexShader = shader.vertexShader.replace(
                 '#include <begin_vertex>',
-                `#include <begin_vertex>\n vec4 instWorld = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);\n float gust = sin(instWorld.x * 0.45 + instWorld.z * 0.35 + uTime * 1.8) * 0.5 + 0.5;\n float flutter = cos(instWorld.x * 1.9 - instWorld.z * 1.4 + uTime * 4.2) * 0.25;\n float bend = pow(aHeightNorm, 1.65) * uWindStrength * (0.14 + gust * 0.24 + flutter * 0.08);\n transformed.x += bend;\n transformed.z += bend * 0.45;`
+                `#include <begin_vertex>\n vec4 instWorld = modelMatrix * (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0));\n float gRand = fract(sin(dot(instWorld.xz, vec2(12.9898, 78.233))) * 43758.5453);\n float gKeep = 1.0 - smoothstep(uFade.x, uFade.y, distance(instWorld.xz, cameraPosition.xz) + (gRand - 0.5) * uFade.z);\n transformed.x *= uGrassWide * step(0.01, gKeep);\n transformed.y *= gKeep;\n float gust = sin(instWorld.x * 0.45 + instWorld.z * 0.35 + uTime * 1.8) * 0.5 + 0.5;\n float flutter = cos(instWorld.x * 1.9 - instWorld.z * 1.4 + uTime * 4.2) * 0.25;\n float bend = pow(aHeightNorm, 1.65) * uWindStrength * (0.14 + gust * 0.24 + flutter * 0.08) * gKeep;\n transformed.x += bend;\n transformed.z += bend * 0.45;`
             );
         };
 
@@ -95051,6 +95055,8 @@ const ProceduralForestSystem = {
                 uniforms: {
                     uTime: grassUniforms.uTime,
                     uWindStrength: grassUniforms.uWindStrength,
+                    uFade: grassUniforms.uFade,
+                    uGrassWide: grassUniforms.uGrassWide,
                     uLightDir: { value: new THREE.Vector3(-0.46, -0.78, -0.42).normalize() },
                     uShadowColor: { value: new THREE.Color(0x050811) },
                     uShadowOpacity: { value: 0.34 },
@@ -95058,17 +95064,22 @@ const ProceduralForestSystem = {
                 },
                 vertexShader: `
                     attribute float aHeightNorm;
-                    uniform float uTime, uWindStrength, uZBias;
-                    uniform vec3 uLightDir;
+                    uniform float uTime, uWindStrength, uGrassWide, uZBias;
+                    uniform vec3 uLightDir, uFade;
                     void main() {
                         vec3 transformed = position;
                         vec4 instRoot = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-                        float gust = sin(instRoot.x * 0.45 + instRoot.z * 0.35 + uTime * 1.8) * 0.5 + 0.5;
-                        float flutter = cos(instRoot.x * 1.9 - instRoot.z * 1.4 + uTime * 4.2) * 0.25;
-                        float bend = pow(aHeightNorm, 1.65) * uWindStrength * (0.14 + gust * 0.24 + flutter * 0.08);
+                        vec4 worldRoot = modelMatrix * instRoot;
+                        float gRand = fract(sin(dot(worldRoot.xz, vec2(12.9898, 78.233))) * 43758.5453);
+                        float gKeep = 1.0 - smoothstep(uFade.x, uFade.y, distance(worldRoot.xz, cameraPosition.xz) + (gRand - 0.5) * uFade.z);
+                        if (gKeep <= 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+                        transformed.x *= uGrassWide;
+                        transformed.y *= gKeep;
+                        float gust = sin(worldRoot.x * 0.45 + worldRoot.z * 0.35 + uTime * 1.8) * 0.5 + 0.5;
+                        float flutter = cos(worldRoot.x * 1.9 - worldRoot.z * 1.4 + uTime * 4.2) * 0.25;
+                        float bend = pow(aHeightNorm, 1.65) * uWindStrength * (0.14 + gust * 0.24 + flutter * 0.08) * gKeep;
                         transformed.x += bend;
                         transformed.z += bend * 0.45;
-                        vec4 worldRoot = modelMatrix * instRoot;
                         vec4 worldPos = modelMatrix * (instanceMatrix * vec4(transformed, 1.0));
                         vec3 N = vec3(0.0, 1.0, 0.0);
                         vec3 L = normalize(uLightDir);
@@ -95166,8 +95177,26 @@ const ProceduralForestSystem = {
             return placed;
         };
 
-        populateChunk(opts.cx || 0, opts.cz || 0, opts.sampleHeightFn || null, opts.isBlockedFn || null);
-        return { mesh, shadowMesh, uniforms: grassUniforms, populateChunk };
+        let qualityShare = 1.0, lastPlaced = 0;
+        const applyQuality = (q) => {
+            if (!q) return;
+            qualityShare = Math.max(0.2, Math.min(1.0, q.grass ?? 1.0));
+            if (grassUniforms.uGrassWide) grassUniforms.uGrassWide.value = q.grassWide ?? 1.0;
+            const c = Math.max(32, Math.round((lastPlaced || grassCount) * qualityShare));
+            mesh.count = Math.min(lastPlaced || grassCount, c);
+            if (shadowMesh) shadowMesh.count = mesh.count;
+        };
+
+        lastPlaced = populateChunk(opts.cx || 0, opts.cz || 0, opts.sampleHeightFn || null, opts.isBlockedFn || null);
+        const origPopulate = populateChunk;
+        const wrappedPopulate = (...args) => {
+            lastPlaced = origPopulate(...args);
+            const c = Math.max(32, Math.round(lastPlaced * qualityShare));
+            mesh.count = Math.min(lastPlaced, c);
+            if (shadowMesh) shadowMesh.count = mesh.count;
+            return mesh.count;
+        };
+        return { mesh, shadowMesh, uniforms: grassUniforms, populateChunk: wrappedPopulate, applyQuality };
     },
 
     createRedwoodBarkTextures(THREE, opts = {}) {
@@ -95798,9 +95827,24 @@ const ProceduralForestSystem = {
         }
         const dummyM = new THREE.Matrix4(), dPos = new THREE.Vector3(), dQuat = new THREE.Quaternion(), dScale = new THREE.Vector3(), dEuler = new THREE.Euler();
         const frustum = THREE.Frustum ? new THREE.Frustum() : null, projM = new THREE.Matrix4(), sph = new THREE.Sphere();
+        let leafFinerScale = 1.0, qualityLeafDensity = 1.0, qualityLeafSize = 1.0, usePlanarBypass = false;
 
         return {
             group, tiles,
+            setLeafFiner(f) { leafFinerScale = Math.max(0.45, Math.min(1.2, Number(f) || 1.0)); },
+            applyQuality(q) {
+                if (!q) return;
+                qualityLeafDensity = Math.max(0.25, Math.min(1.0, q.leaves ?? 1.0));
+                qualityLeafSize = Math.max(0.85, Math.min(1.8, q.leafSize ?? 1.0));
+            },
+            setShadowCasting(cast) {
+                usePlanarBypass = !cast;
+                for (const tile of tiles) {
+                    if (tile.trunkHigh) tile.trunkHigh.castShadow = Boolean(cast);
+                    if (tile.rootsHigh) tile.rootsHigh.castShadow = Boolean(cast);
+                    if (tile.foliageHigh) tile.foliageHigh.castShadow = Boolean(cast);
+                }
+            },
             dispose() {
                 scene.remove(group);
                 [trunkGeoHigh, trunkGeoLow, rootsGeoHigh, rootsGeoLow, foliageGeoHigh, foliageGeoLow].forEach(g => g?.dispose?.());
@@ -95808,6 +95852,7 @@ const ProceduralForestSystem = {
             },
             update(elapsedTime, camera, cfg = {}) {
                 const windSpd = cfg.windSpeed ?? 1.2, gustStr = cfg.gustStrength ?? 0.65, useCull = cfg.frustumAndLod !== false;
+                const effLodDist = lodDist * leafFinerScale;
                 const waveSpd = elapsedTime * (1.8 + windSpd * 2.2);
                 if (frustum && camera?.projectionMatrix && camera?.matrixWorldInverse) {
                     camera.updateMatrixWorld?.(); projM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projM);
@@ -95828,7 +95873,7 @@ const ProceduralForestSystem = {
                     for (let i = 0; i < cnt; i++) {
                         const tr = tile.trees[i], d2 = (tr.x - camX) ** 2 + (tr.z - camZ) ** 2;
                         if (useCull && d2 > cullDist * cullDist) { culled++; continue; }
-                        const isLow = useCull && d2 > lodDist * lodDist;
+                        const isLow = useCull && d2 > effLodDist * effLodDist;
                         const gust = Math.sin(tr.x * 0.045 + tr.z * 0.065 - waveSpd) * 0.65 + Math.cos(tr.z * 0.11 - waveSpd * 0.7 + (tr.phase || 0)) * 0.35;
                         const bob = Math.sin(elapsedTime * 2.4 * Math.max(0.2, windSpd) + (tr.phase || 0)) * 0.14;
                         const bend = (gust * gustStr * 0.055 + bob * gustStr * 0.035) * Math.min(2.2, 0.35 + windSpd * 0.75);
@@ -95836,6 +95881,7 @@ const ProceduralForestSystem = {
                         dEuler.set(bend * 0.18, tr.rotY ?? 0, bend * 0.22); dQuat.setFromEuler(dEuler); dummyM.compose(dPos, dQuat, dScale);
                         if (isLow) { tile.trunkLow.setMatrixAt(iL, dummyM); tile.rootsLow.setMatrixAt(iL, dummyM); iL++; }
                         else { tile.trunkHigh.setMatrixAt(iH, dummyM); tile.rootsHigh.setMatrixAt(iH, dummyM); iH++; }
+                        dScale.set((tr.scaleXZ ?? tr.s ?? 1) * qualityLeafSize, (tr.scaleY ?? tr.s ?? 1) * (0.85 + 0.15 * qualityLeafSize), (tr.scaleXZ ?? tr.s ?? 1) * qualityLeafSize);
                         dEuler.set(bend * 0.72, tr.rotY ?? 0, bend * 0.85); dQuat.setFromEuler(dEuler); dummyM.compose(dPos, dQuat, dScale);
                         if (isLow) { tile.foliageLow.setMatrixAt(iL - 1, dummyM); loCount++; }
                         else { tile.foliageHigh.setMatrixAt(iH - 1, dummyM); hiCount++; }
@@ -95846,7 +95892,7 @@ const ProceduralForestSystem = {
                     if (iH > 0) { tile.trunkHigh.instanceMatrix.needsUpdate = true; tile.rootsHigh.instanceMatrix.needsUpdate = true; tile.foliageHigh.instanceMatrix.needsUpdate = true; }
                     if (iL > 0) { tile.trunkLow.instanceMatrix.needsUpdate = true; tile.rootsLow.instanceMatrix.needsUpdate = true; tile.foliageLow.instanceMatrix.needsUpdate = true; }
                 }
-                return { active, culled, hiCount, loCount };
+                return { active, culled, hiCount, loCount, leafFinerScale, qualityLeafDensity, usePlanarBypass };
             }
         };
     }
@@ -98391,10 +98437,12 @@ vec2 randProps = hash22(seed + vec2(43.17, 19.83));
 float randYaw = hash12(seed + vec2(91.4, 7.2)) * 6.2831853;
 vec2 localOffset = (randPos - 0.5) * uTileSize;
 vec2 bladeWorldXZ = tileWorldCenter + localOffset;
-float bladeHeight = uGrassLength * (0.62 + 0.72 * randProps.x);
 float distToCam = length(cameraPosition.xz - bladeWorldXZ);
-float lodWiden = 1.0 + smoothstep(25.0, 65.0, distToCam) * 0.95;
-float bladeWidth = uGrassWidth * (0.75 + 0.5 * randProps.y) * lodWiden;
+// Small Magic grass.js stochastic per-blade distance thinning (zero pop-in seam)
+float gKeep = 1.0 - smoothstep(uFade.x, uFade.y, distToCam + (randProps.x - 0.5) * uFade.z);
+float bladeHeight = uGrassLength * (0.62 + 0.72 * randProps.x) * gKeep;
+float lodWiden = (1.0 + smoothstep(25.0, 65.0, distToCam) * 0.95) * uGrassWide;
+float bladeWidth = uGrassWidth * (0.75 + 0.5 * randProps.y) * lodWiden * step(0.005, gKeep);
 float h = uv.y;
 float taper = pow(max(0.0, 1.0 - h), 0.72);
 float xStrip = position.x * bladeWidth * taper;
@@ -98411,6 +98459,13 @@ float localFlutter = sin(uTime * (2.6 + uWindSpeed * 1.4) + randYaw * 3.0 + blad
 float windPush = uWindStrength * (0.28 + gustWave * 1.15 + localFlutter * 0.35);
 float totalWindBend = windPush * bladeHeight * (h * h);
 vec2 horizDisp = bladeFacing * curveBend + windDir * totalWindBend;
+// Actor / spell grass parting (Small Magic uPush)
+if (abs(uPushPos.w) > 0.001) {
+    vec2 dvPush = bladeWorldXZ - uPushPos.xy;
+    float dPush = length(dvPush);
+    float pushAmt = (1.0 - smoothstep(0.0, max(0.2, uPushPos.z), dPush)) * uPushPos.w;
+    horizDisp += (dvPush / max(0.05, dPush)) * (pushAmt * bladeHeight * h * h);
+}
 if (uShockwaveStrength > 0.001) {
     vec2 fromBlast = bladeWorldXZ - uExplosionPos.xz;
     float blastDist = length(fromBlast);
@@ -98458,7 +98513,10 @@ function createGpuGrassMaterials(THREE, opts = {}) {
         uExplosionColor: { value: new THREE.Color(WEATHER_AND_GRASS_DEFAULTS.explosionColor) },
         uExplosionLight: { value: 0.0 },
         uShockwaveRadius: { value: 0.0 },
-        uShockwaveStrength: { value: 0.0 }
+        uShockwaveStrength: { value: 0.0 },
+        uFade: { value: new THREE.Vector4(opts.fadeStart ?? 28.0, opts.fadeEnd ?? 56.0, opts.fadeSpread ?? 14.0, 0.0) },
+        uGrassWide: { value: opts.grassWide ?? 1.0 },
+        uPushPos: { value: new THREE.Vector4(0, 0, 1.35, 0.0) }
     };
     const mainUniforms = THREE.UniformsUtils ? THREE.UniformsUtils.merge([THREE.UniformsLib.lights, customUniforms]) : customUniforms;
 
@@ -98466,14 +98524,19 @@ function createGpuGrassMaterials(THREE, opts = {}) {
         #include <common>
         #include <shadowmap_pars_vertex>
         attribute float aBladeId;
-        uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend;
+        uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uGrassWide;
         uniform float uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uHeatShimmer;
         uniform vec3 uExplosionPos; uniform float uShockwaveRadius, uShockwaveStrength;
+        uniform vec4 uFade, uPushPos;
         varying float vHeightFrac, vGust, vColorVar;
         varying vec3 vNormalWorld, vWorldPos;
         ${GLSL_WEATHER_NOISE}
         void main() {
             ${GLSL_BLADE_COMPUTE}
+            if (gKeep <= 0.005) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+            vec4 earlyClip = projectionMatrix * viewMatrix * vec4(bladeWorldXZ.x, tileBaseY + 0.35, bladeWorldXZ.y, 1.0);
+            float clipPad = 1.65 * projectionMatrix[0][0];
+            if (abs(earlyClip.x) > earlyClip.w + clipPad || abs(earlyClip.y) > earlyClip.w + 1.65 * projectionMatrix[1][1]) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
             vec3 tangentUp = normalize(vec3(horizDisp.x * 1.4, max(0.25, bladeHeight), horizDisp.y * 1.4));
             vec3 bladeSide = vec3(bladeRight.x, 0.0, bladeRight.y);
             vec3 baseNormal = normalize(cross(bladeSide, tangentUp));
@@ -98540,15 +98603,16 @@ function createGpuGrassMaterials(THREE, opts = {}) {
     `;
     const mainMat = new THREE.ShaderMaterial({ uniforms: mainUniforms, vertexShader, fragmentShader, side: THREE.DoubleSide, lights: true });
     const depthMat = new THREE.ShaderMaterial({
-        uniforms: { uTime: mainUniforms.uTime, uTileSize: mainUniforms.uTileSize, uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend, uWindStrength: mainUniforms.uWindStrength, uWindSpeed: mainUniforms.uWindSpeed, uWindDir: mainUniforms.uWindDir, uWindTurbulence: mainUniforms.uWindTurbulence, uExplosionPos: mainUniforms.uExplosionPos, uShockwaveRadius: mainUniforms.uShockwaveRadius, uShockwaveStrength: mainUniforms.uShockwaveStrength },
-        vertexShader: `attribute float aBladeId; uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength; uniform vec3 uExplosionPos; ${GLSL_WEATHER_NOISE} void main() { ${GLSL_BLADE_COMPUTE} gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0); }`,
+        uniforms: { uTime: mainUniforms.uTime, uTileSize: mainUniforms.uTileSize, uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend, uGrassWide: mainUniforms.uGrassWide, uFade: mainUniforms.uFade, uPushPos: mainUniforms.uPushPos, uWindStrength: mainUniforms.uWindStrength, uWindSpeed: mainUniforms.uWindSpeed, uWindDir: mainUniforms.uWindDir, uWindTurbulence: mainUniforms.uWindTurbulence, uExplosionPos: mainUniforms.uExplosionPos, uShockwaveRadius: mainUniforms.uShockwaveRadius, uShockwaveStrength: mainUniforms.uShockwaveStrength },
+        vertexShader: `attribute float aBladeId; uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uGrassWide, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength; uniform vec3 uExplosionPos; uniform vec4 uFade, uPushPos; ${GLSL_WEATHER_NOISE} void main() { ${GLSL_BLADE_COMPUTE} if (gKeep <= 0.005) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0); }`,
         fragmentShader: `#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }`,
         side: THREE.DoubleSide
     });
     const planarShadowMat = new THREE.ShaderMaterial({
         uniforms: {
             uTime: mainUniforms.uTime, uTileSize: mainUniforms.uTileSize,
-            uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend,
+            uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend, uGrassWide: mainUniforms.uGrassWide,
+            uFade: mainUniforms.uFade, uPushPos: mainUniforms.uPushPos,
             uWindStrength: mainUniforms.uWindStrength, uWindSpeed: mainUniforms.uWindSpeed, uWindDir: mainUniforms.uWindDir, uWindTurbulence: mainUniforms.uWindTurbulence,
             uExplosionPos: mainUniforms.uExplosionPos, uShockwaveRadius: mainUniforms.uShockwaveRadius, uShockwaveStrength: mainUniforms.uShockwaveStrength,
             uSunDirection: mainUniforms.uSunDirection,
@@ -98558,11 +98622,12 @@ function createGpuGrassMaterials(THREE, opts = {}) {
         },
         vertexShader: `
             attribute float aBladeId;
-            uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength, uZBias;
-            uniform vec3 uExplosionPos, uSunDirection;
+            uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uGrassWide, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength, uZBias;
+            uniform vec3 uExplosionPos, uSunDirection; uniform vec4 uFade, uPushPos;
             ${GLSL_WEATHER_NOISE}
             void main() {
                 ${GLSL_BLADE_COMPUTE}
+                if (gKeep <= 0.005) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                 vec3 N = vec3(0.0, 1.0, 0.0);
                 vec3 L = -normalize(uSunDirection);
                 float signedDist = worldPos.y - tileBaseY;
@@ -98641,6 +98706,17 @@ function createGpuGrassField(THREE, scene, opts = {}) {
     const projMatrix = new THREE.Matrix4();
     return {
         group, tiles, uniforms: mats.mainMat.uniforms, mainMat: mats.mainMat, depthMat: mats.depthMat, planarShadowMat: mats.planarShadowMat,
+        applyQuality(q) {
+            if (!q) return;
+            const share = Math.max(0.15, Math.min(1.0, q.grass ?? 1.0));
+            geoHighLOD.instanceCount = Math.max(64, Math.round(bladesHighLOD * share));
+            geoLowLOD.instanceCount = Math.max(32, Math.round(bladesLowLOD * share));
+            if (geoShadowLOD) geoShadowLOD.instanceCount = Math.max(32, Math.round(bladesLowLOD * share));
+            if (mats.mainMat.uniforms.uGrassWide) mats.mainMat.uniforms.uGrassWide.value = q.grassWide ?? 1.0;
+        },
+        setPush(x, z, radius = 1.35, strength = 1.15) {
+            if (mats.mainMat.uniforms.uPushPos) mats.mainMat.uniforms.uPushPos.value.set(x, z, radius, strength);
+        },
         setPlanarShadows(flag) {
             usePlanarShadows = Boolean(flag);
             for (let i = 0; i < tiles.length; i++) {
@@ -101300,9 +101376,25 @@ function createPlanarShadowManager(THREE, scene, opts = {}) {
         let count = 0;
         if (!rootObj || typeof rootObj.traverse !== 'function') return 0;
         rootObj.traverse((ch) => {
-            if (ch.isMesh && ch.castShadow) { ch.castShadow = false; count++; }
+            if (ch.isMesh && ch.castShadow) {
+                ch.userData._origCastShadow = true;
+                ch.castShadow = false;
+                count++;
+            }
         });
         return count;
+    }
+
+    function restoreDynamicShadowCasting(castEnabled) {
+        for (const entry of entries.values()) {
+            const src = entry.sourceRoot;
+            if (!src || typeof src.traverse !== 'function') continue;
+            src.traverse((ch) => {
+                if (ch.isMesh && ch.userData?._origCastShadow) {
+                    ch.castShadow = Boolean(castEnabled);
+                }
+            });
+        }
     }
 
     function buildProxyBindings(sourceRoot, material, maxMeshes = 44) {
@@ -101347,6 +101439,7 @@ function createPlanarShadowManager(THREE, scene, opts = {}) {
             shadowMapBypassed = Boolean(bypass && enabled);
             if (renderer?.shadowMap) renderer.shadowMap.enabled = !shadowMapBypassed;
             if (dirLight) dirLight.castShadow = !shadowMapBypassed;
+            restoreDynamicShadowCasting(!shadowMapBypassed);
             return shadowMapBypassed;
         },
         registerActor(id, sourceRoot, actorOpts = {}) {
@@ -101792,6 +101885,846 @@ const GroundEffectVfx = {
     DEFAULTS: GROUND_RT_DEFAULTS,
     evaluateTexelMask,
     createGroundEffectRenderer
+};
+// -- small_magic_perf.js --
+// ============================================================================
+// Dark Forest Engine - Small Magic 1:1 Performance, Quality Tiers, Frustum & Budget
+// Replicated from Small Magic (quality.js, cull.js, budget.js)
+// File: src/render_core/small_magic_perf.js
+// ============================================================================
+
+const SMALL_MAGIC_QUALITY_SETS = Object.freeze({
+    high:   Object.freeze({ ratio: 1.5, scale: 1.0,  samples: 4, leaves: 1.0,  leafSize: 1.0, leafShadow: 1, shadow: 4096, shadowEvery: 1, grass: 1.0, grassWide: 1.0 }),
+    medium: Object.freeze({ ratio: 1.0, scale: 1.0,  samples: 4, leaves: 0.45, leafSize: 1.3, leafShadow: 1, shadow: 2048, shadowEvery: 2, grass: 0.5, grassWide: 1.35 }),
+    low:    Object.freeze({ ratio: 1.0, scale: 0.75, samples: 2, leaves: 0.3,  leafSize: 1.5, leafShadow: 1, shadow: 1024, shadowEvery: 3, grass: 0.3, grassWide: 1.6 })
+});
+
+const SMALL_MAGIC_GRADES = Object.freeze(['high', 'medium', 'low']);
+
+const SMALL_MAGIC_BUDGET_MOST = Object.freeze({
+    frame: 18.5,
+    page: 6.0,
+    card: 8.5,
+    physics: 5.0
+});
+
+function gradeNamed(name) {
+    const base = SMALL_MAGIC_QUALITY_SETS[name] || SMALL_MAGIC_QUALITY_SETS.high;
+    return { name: SMALL_MAGIC_QUALITY_SETS[name] ? name : 'high', ...base };
+}
+
+function qualityOf(queryParams = null, wanted = 'auto', found = null) {
+    const qGet = (k) => (queryParams && typeof queryParams.get === 'function') ? queryParams.get(k) : null;
+    const qHas = (k) => (queryParams && typeof queryParams.has === 'function') ? queryParams.has(k) : false;
+
+    const qVal = qGet('q');
+    const asked = SMALL_MAGIC_QUALITY_SETS[qVal] ? qVal : null;
+    const name = asked ?? (SMALL_MAGIC_QUALITY_SETS[wanted] ? wanted : (SMALL_MAGIC_QUALITY_SETS[found] ? found : 'high'));
+    const set = {
+        ...gradeNamed(name),
+        auto: !asked && !qHas('qv') && !SMALL_MAGIC_QUALITY_SETS[wanted],
+        fixed: Boolean(asked) || qHas('qv')
+    };
+
+    const qv = qGet('qv') || '';
+    if (qv) {
+        for (const pair of qv.split(',')) {
+            const [k, v] = pair.split(':');
+            if (k in SMALL_MAGIC_QUALITY_SETS.high && v !== undefined && Number.isFinite(Number(v))) {
+                set[k] = Number(v);
+                set.name = `${name}*`;
+            }
+        }
+    }
+    return set;
+}
+
+function createCullView(THREE) {
+    const frustum = THREE?.Frustum ? new THREE.Frustum() : null;
+    const mat = THREE?.Matrix4 ? new THREE.Matrix4() : null;
+    const eye = THREE?.Vector3 ? new THREE.Vector3() : { x: 0, y: 0, z: 0 };
+    return {
+        eye,
+        everything: false,
+        take(camera) {
+            if (!camera || !frustum || !mat) return;
+            camera.updateMatrixWorld?.();
+            mat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+            frustum.setFromProjectionMatrix(mat);
+            eye.setFromMatrixPosition(camera.matrixWorld);
+        },
+        ball(x, y, z, r) {
+            if (this.everything || !frustum) return true;
+            const P = frustum.planes;
+            for (let i = 0; i < 6; i++) {
+                const p = P[i], n = p.normal;
+                if (n.x * x + n.y * y + n.z * z + p.constant < -r) return false;
+            }
+            return true;
+        },
+        swept(x, y, z, r, dx, dy, dz) {
+            if (this.everything || !frustum) return true;
+            const P = frustum.planes;
+            for (let i = 0; i < 6; i++) {
+                const p = P[i], n = p.normal;
+                const d = n.x * x + n.y * y + n.z * z + p.constant;
+                if (Math.max(d, d + n.x * dx + n.y * dy + n.z * dz) < -r) return false;
+            }
+            return true;
+        }
+    };
+}
+
+function freezeStaticObject(o) {
+    if (!o) return o;
+    o.updateMatrixWorld?.(true);
+    if (typeof o.traverse === 'function') {
+        o.traverse((c) => { c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; });
+    }
+    o.updateMatrixWorld = () => {};
+    return o;
+}
+
+function onlyShownObject(o) {
+    if (!o || typeof o.updateMatrixWorld !== 'function') return o;
+    const orig = o.updateMatrixWorld;
+    o.updateMatrixWorld = function (force) {
+        if (this.visible) orig.call(this, force);
+    };
+    return o;
+}
+function createFrameBudget({ onLeafFiner = null, onGradeStepDown = null, initialGrade = 'high', auto = true, warmupFrames = 120 } = {}) {
+    const took = { frame: 0, page: 0, card: 0, physics: 0 };
+    const ease = (k, v, by = 0.06) => { took[k] = took[k] ? took[k] + (v - took[k]) * by : v; };
+
+    let pressure = 0, told = -1, seen = 0, longFrames = 0, frameCounter = 0;
+    let gradeIdx = Math.max(0, SMALL_MAGIC_GRADES.indexOf(initialGrade));
+    let autoEnabled = Boolean(auto);
+
+    return {
+        took,
+        get pressure() { return pressure; },
+        get gradeName() { return SMALL_MAGIC_GRADES[gradeIdx] || 'high'; },
+        get quality() { return gradeNamed(SMALL_MAGIC_GRADES[gradeIdx] || 'high'); },
+        setGrade(name, isAuto = false) {
+            const idx = SMALL_MAGIC_GRADES.indexOf(name);
+            if (idx >= 0) gradeIdx = idx;
+            autoEnabled = Boolean(isAuto);
+            longFrames = 0;
+            return this.quality;
+        },
+        shouldRedrawShadow() {
+            const every = this.quality.shadowEvery || 1;
+            return (frameCounter % every) === 0;
+        },
+        frame(ms, pageMs = 0, cardMs = 0, physicsMs = 0) {
+            frameCounter++;
+            if (!(ms > 0) || ms > 250) return pressure;
+            if (autoEnabled && seen >= 20 && seen < 360 && gradeIdx < SMALL_MAGIC_GRADES.length - 1) {
+                if (ms > 24.0) longFrames++;
+                else longFrames = Math.max(0, longFrames - 0.5);
+                if (longFrames >= 24) {
+                    longFrames = 0;
+                    gradeIdx = Math.min(SMALL_MAGIC_GRADES.length - 1, gradeIdx + 1);
+                    onGradeStepDown?.(this.quality);
+                }
+            }
+            if (++seen < warmupFrames) return pressure;
+            ease('frame', ms); ease('page', pageMs); ease('card', cardMs); ease('physics', physicsMs);
+
+            const work = Math.max(
+                took.page / SMALL_MAGIC_BUDGET_MOST.page,
+                took.card / SMALL_MAGIC_BUDGET_MOST.card,
+                took.physics / SMALL_MAGIC_BUDGET_MOST.physics
+            );
+            const over = Math.max(work, took.frame / SMALL_MAGIC_BUDGET_MOST.frame);
+            const dt = ms / 1000;
+            if (over > 1) pressure = Math.min(1, pressure + dt * Math.min(1.2, 2 * (over - 1) + 0.1));
+            else if (work < 0.82) pressure = Math.max(0, pressure - dt * 0.12);
+
+            if (Math.abs(pressure - told) > 0.02) {
+                told = pressure;
+                onLeafFiner?.(1 - 0.35 * pressure, pressure);
+            }
+            return pressure;
+        },
+        reset() { pressure = 0; seen = 0; told = -1; longFrames = 0; }
+    };
+}
+
+const SmallMagicPerf = {
+    QUALITY_SETS: SMALL_MAGIC_QUALITY_SETS,
+    GRADES: SMALL_MAGIC_GRADES,
+    MOST: SMALL_MAGIC_BUDGET_MOST,
+    gradeNamed,
+    qualityOf,
+    createCullView,
+    freezeStaticObject,
+    onlyShownObject,
+    createFrameBudget
+};
+// -- small_magic_vfx.js --
+// ============================================================================
+// Dark Forest Engine - Small Magic 1:1 Procedural Spells, Sigils & Wildflowers
+// Replicated from Small Magic (sigil.js, stroke.js, blast.js, hole.js, cleave.js, shrine.js, grass.js)
+// File: src/render_core/small_magic_vfx.js
+// ============================================================================
+
+const SMALL_MAGIC_SIGIL_GLSL = `
+float sgGlyph(float id, vec2 uv) {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 0.0;
+  float g = mod(floor(id), 32.0);
+  return texture2D(tRunes, (vec2(mod(g, 8.0), 3.0 - floor(g / 8.0)) + uv) / vec2(8.0, 4.0)).r;
+}
+float sgLine(float d, float w, float px) {
+  float ww = max(w, px * 0.75);
+  return (1.0 - smoothstep(ww - px * 0.75, ww + px * 0.75, d)) * min(1.0, w / ww);
+}
+float sigil(vec2 c, float sides, float turn, float written, float px) {
+  float r = length(c);
+  if (r > 1.0 || written <= 0.0) return 0.0;
+  float a = atan(c.y, c.x), seg = 6.2832 / sides, I = 0.0;
+  I += sgLine(abs(r - 0.972), 0.02, px) + sgLine(abs(r - 0.9), 0.006, px);
+  float ta = (a + turn * 0.3) / 6.2832 * 96.0;
+  I += sgLine(abs(fract(ta) - 0.5) / 96.0 * 6.2832 * r, 0.004, px) * step(0.908, r) * step(r, 0.927 + 0.022 * step(mod(floor(ta), 8.0), 0.5));
+  float k1 = (a + turn) / 6.2832 * 22.0;
+  I += sgGlyph(floor(k1) * 5.0 + 3.0, vec2(fract(k1) * 1.16 - 0.08, (r - 0.757) / 0.13));
+  I += sgLine(abs(r - 0.742), 0.006, px);
+  I += sgLine(abs(r - 0.705), 0.005, px) * step(0.36, fract((a - turn * 0.6) / 6.2832 * 30.0));
+  float a2 = a - turn * 0.7, f = floor(a2 / seg + 0.5), al = a2 - f * seg, am = a2 + seg * 0.5;
+  am -= floor(am / seg + 0.5) * seg;
+  float dR = length(r * vec2(cos(al), sin(al)) - vec2(0.66, 0.0));
+  float clear = smoothstep(0.088, 0.1, dR) * step(r, 0.672);
+  I += sgLine(abs(r * cos(am) - 0.66 * cos(seg * 0.5)), 0.006, px) * clear;
+  float star = 9.0, rose = 9.0;
+  for (int j = -1; j <= 1; j++) {
+    float aj = al + float(j) * seg; vec2 p = r * vec2(cos(aj), sin(aj));
+    if (sides > 3.5) star = min(star, abs(p.x - 0.66 * cos(seg)) + step(seg, abs(aj)) * 9.0);
+    rose = min(rose, abs(length(p - vec2(0.33, 0.0)) - 0.33));
+  }
+  if (sides < 3.5) star = abs(r * cos(al) - 0.66 * cos(seg * 0.5));
+  I += sgLine(star, 0.005, px) * clear * 0.9 + sgLine(rose, 0.004, px) * clear * step(0.37, r) * 0.55;
+  vec2 q = r * vec2(cos(al), sin(al)) - vec2(0.66, 0.0);
+  I += sgLine(abs(dR - 0.088), 0.006, px) + sgGlyph(f * 7.0 + 11.0, vec2(q.y, q.x) / 0.125 + 0.5) * step(dR, 0.08);
+  I += sgLine(abs(r - 0.36), 0.007, px) + sgLine(abs(r - 0.335), 0.004, px) + sgLine(abs(r - 0.225), 0.005, px);
+  float k2 = (a - turn * 1.3) / 6.2832 * 12.0;
+  I += sgGlyph(floor(k2) * 3.0 + 17.0, vec2(fract(k2) * 1.2 - 0.1, (r - 0.238) / 0.088));
+  float a3 = a + turn * 1.1 + seg * 0.5; a3 -= floor(a3 / seg + 0.5) * seg;
+  I += sgLine(abs(r * cos(a3) - 0.2 * cos(seg * 0.5)), 0.005, px) * step(r, 0.205);
+  I += (1.0 - smoothstep(0.035, 0.05, r)) * 1.5 + sgLine(abs(r - 0.085), 0.004, px);
+  float zone = r > 0.89 ? 0.0 : r > 0.69 ? 1.0 : r > 0.345 ? 2.0 : 3.0;
+  float pz = clamp(written * 4.6 - zone, 0.0, 1.0);
+  float af = fract(a / 6.2832 + 0.27 * zone + 0.5);
+  return I * (step(af, pz) + (1.0 - step(1.0, pz)) * step(0.001, pz) * exp(-(af - pz) * (af - pz) * 1600.0) * 2.5);
+}
+`;
+
+const SMALL_MAGIC_BLAST_HEIGHTS = Object.freeze([3.5, 7.5, 11.5, 16, 21, 27]);
+const SMALL_MAGIC_BLAST_RADII = Object.freeze([9, 4.8, 7.2, 3.8, 11.5, 3]);
+const SMALL_MAGIC_BLAST_SIDES = Object.freeze([3, 4, 6, 5, 8, 3]);
+
+let _cachedRuneAtlas = null;
+
+function createRuneAtlasTexture(THREE) {
+    if (!THREE) return null;
+    if (_cachedRuneAtlas) return _cachedRuneAtlas;
+    const runes = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟᚠᚦᚱᚹᛉᛏᛗᛟ';
+    if (typeof document !== 'undefined' && THREE.CanvasTexture) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext?.('2d');
+        if (ctx && typeof ctx.fillText === 'function' && typeof ctx.fillRect === 'function') {
+            ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 512, 256);
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            for (let i = 0; i < 32; i++) {
+                ctx.fillText(runes[i % runes.length], (i % 8) * 64 + 32, Math.floor(i / 8) * 64 + 34);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+            tex.needsUpdate = true; _cachedRuneAtlas = tex; return tex;
+        }
+    }
+    const data = new Uint8Array(64 * 32 * 4);
+    for (let i = 0; i < 64 * 32; i++) {
+        const lx = (i % 64) % 8, ly = Math.floor(i / 64) % 8;
+        const on = (lx === 3 || lx === 4 || (ly === 2 && lx > 2) || (ly === 5 && lx < 5)) ? 255 : 0;
+        data[i * 4] = on; data[i * 4 + 1] = on; data[i * 4 + 2] = on; data[i * 4 + 3] = 255;
+    }
+    const dt = new THREE.DataTexture(data, 64, 32, THREE.RGBAFormat);
+    dt.needsUpdate = true; _cachedRuneAtlas = dt; return dt;
+}
+function strokeGlare(t) {
+    return t < 0.055 ? 1.7 : t < 0.09 ? 0.3 : t < 0.15 ? 1.15 : t < 0.185 ? 0.25 : t < 0.4 ? 0.75 * Math.pow(1 - (t - 0.185) / 0.215, 1.5) : 0;
+}
+
+function smSeedRng(seed) {
+    let a = (seed * 2654435761) >>> 0;
+    return () => {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function jagPath(out, a, b, levels, amp, coarse, fine, split, flat = 0.8) {
+    const n = (1 << levels) + 1, last = (n - 1) * 3;
+    out[0] = a.x; out[1] = a.y; out[2] = a.z;
+    out[last] = b.x; out[last + 1] = b.y; out[last + 2] = b.z;
+    for (let step = n - 1, level = 0, k = amp; step > 1; step >>= 1, level++, k *= 0.66) {
+        const half = step >> 1, r = level < split ? coarse : fine;
+        for (let i = half; i < n - 1; i += step) {
+            const p = (i - half) * 3, q = (i + half) * 3, m = i * 3;
+            out[m] = (out[p] + out[q]) * 0.5 + (r() * 2 - 1) * k;
+            out[m + 1] = (out[p + 1] + out[q + 1]) * 0.5 + (r() * 2 - 1) * k * flat;
+            out[m + 2] = (out[p + 2] + out[q + 2]) * 0.5 + (r() * 2 - 1) * k;
+        }
+    }
+    return n;
+}
+
+function createSmallMagicStrokes(THREE, scene, sampleHeight = null, { segs = 1024 } = {}) {
+    if (!THREE || !scene || !THREE.ShaderMaterial) return null;
+    const SEGS = segs, V4 = SEGS * 4;
+    const at = new Float32Array(V4 * 3), prev = new Float32Array(V4 * 3), next = new Float32Array(V4 * 3);
+    const look = new Float32Array(V4 * 4), col = new Float32Array(V4 * 4);
+    const index = V4 <= 65535 ? new Uint16Array(SEGS * 6) : new Uint32Array(SEGS * 6);
+    for (let s = 0; s < SEGS; s++) index.set([s * 4, s * 4 + 1, s * 4 + 2, s * 4 + 1, s * 4 + 3, s * 4 + 2], s * 6);
+
+    const g = new THREE.BufferGeometry(), attr = {};
+    for (const [name, array, size] of [['position', at, 3], ['aPrev', prev, 3], ['aNext', next, 3], ['aLook', look, 4], ['aCol', col, 4]]) {
+        attr[name] = new THREE.BufferAttribute(array, size);
+        if (THREE.DynamicDrawUsage !== undefined) attr[name].setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute(name, attr[name]);
+    }
+    g.setIndex(new THREE.BufferAttribute(index, 1));
+    g.setDrawRange(0, 0);
+
+    const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        vertexShader: `
+            attribute vec3 aPrev; attribute vec3 aNext; attribute vec4 aLook; attribute vec4 aCol;
+            varying float vSide; varying float vPow; varying vec3 vCol;
+            void main() {
+                vec3 dir = normalize(aNext - aPrev + vec3(1e-5, 0.0, 0.0));
+                vec3 toEye = normalize(cameraPosition - position + vec3(0.0, 1e-4, 0.0));
+                vec3 side = normalize(cross(dir, toEye) + vec3(0.0, 1e-4, 0.0));
+                float width = max(aLook.y, length(cameraPosition - position) * 0.0045);
+                vSide = aLook.x; vPow = aLook.z; vCol = aCol.rgb;
+                gl_Position = projectionMatrix * viewMatrix * vec4(position + side * (aLook.x * width), 1.0);
+            }`,
+        fragmentShader: `
+            varying float vSide; varying float vPow; varying vec3 vCol;
+            void main() {
+                float d = abs(vSide), core = exp(-d * d * 14.0), halo = exp(-d * d * 2.8) * 0.65;
+                vec3 c = mix(vCol, vec3(1.0, 0.99, 0.96), clamp(core * 1.15, 0.0, 1.0));
+                float a = clamp((core + halo) * vPow, 0.0, 1.0);
+                if (a < 0.01) discard;
+                gl_FragColor = vec4(c * (1.2 + vPow * 0.8), a);
+            }`
+    });
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.name = 'small_magic_strokes'; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 10;
+    scene.add(mesh);
+
+    const all = [], strikeOf = (t) => (t < 0.09 ? 0 : t < 0.185 ? 1 : 2);
+    const buildBolt = (s) => {
+        s.strands = [];
+        const coarse = smSeedRng(s.seed), fine = smSeedRng(s.seed + 97 * (s.struck + 1)), dist = s.a.distanceTo(s.b);
+        const main = new Float32Array(((1 << 4) + 1) * 3);
+        const n = jagPath(main, s.a, s.b, 4, Math.min(2.4, Math.max(0.28, dist * 0.14)) * s.amp, coarse, fine, 2, 0.75);
+        s.strands.push({ pts: main, n, w0: 0.11 * s.wide, w1: 0.06 * s.wide, p0: 1.0, p1: 0.85 });
+        for (let f = 0; f < Math.min(6, Math.max(1, Math.round(3 * s.forks))); f++) {
+            const idx = 2 + Math.floor(coarse() * (n - 4));
+            const st = new THREE.Vector3(main[idx * 3], main[idx * 3 + 1], main[idx * 3 + 2]);
+            const end = st.clone().add(new THREE.Vector3((fine() - 0.5) * dist * 0.42, (fine() - 0.65) * dist * 0.3, (fine() - 0.5) * dist * 0.42));
+            const fp = new Float32Array(((1 << 3) + 1) * 3);
+            s.strands.push({ pts: fp, n: jagPath(fp, st, end, 3, Math.max(0.16, dist * 0.06), fine, fine, 1, 0.8), w0: 0.055 * s.wide, w1: 0.012 * s.wide, p0: 0.78, p1: 0.15 });
+        }
+    };
+    const buildCrawl = (s) => {
+        s.strands = [];
+        const r = smSeedRng(s.seed + 53 * (s.struck + 1));
+        for (let k = 0; k < s.many; k++) {
+            const a0 = r() * Math.PI * 2, a1 = a0 + (r() - 0.5) * 2.4;
+            const y0 = s.low + r() * (s.high - s.low), y1 = s.low + r() * (s.high - s.low);
+            const p0 = new THREE.Vector3(s.body.x + Math.cos(a0) * s.r, (s.body.y || 0) + y0, s.body.z + Math.sin(a0) * s.r);
+            const p1 = new THREE.Vector3(s.body.x + Math.cos(a1) * s.r, (s.body.y || 0) + y1, s.body.z + Math.sin(a1) * s.r);
+            const fp = new Float32Array(((1 << 3) + 1) * 3);
+            s.strands.push({ pts: fp, n: jagPath(fp, p0, p1, 3, s.r * 0.55, r, r, 1, 0.9), w0: 0.032, w1: 0.015, p0: 0.92, p1: 0.4 });
+        }
+    };
+    const buildEarth = (s) => {
+        s.strands = [];
+        const r = smSeedRng(s.seed + 71 * (s.struck + 1));
+        for (let k = 0; k < s.many; k++) {
+            const ang = (k / s.many) * Math.PI * 2 + r() * 0.9, rad = s.far * (0.65 + r() * 0.6);
+            const ex = s.at.x + Math.cos(ang) * rad, ez = s.at.z + Math.sin(ang) * rad;
+            const ey = sampleHeight ? sampleHeight(ex, ez) + 0.08 : (s.at.y || 0) + 0.08;
+            const fp = new Float32Array(((1 << 3) + 1) * 3);
+            s.strands.push({ pts: fp, n: jagPath(fp, s.at, new THREE.Vector3(ex, ey, ez), 3, rad * 0.16, r, r, 1, 0.18), w0: 0.055 * s.wide, w1: 0.012 * s.wide, p0: 0.95, p1: 0.12 });
+        }
+    };
+    const write = () => {
+        let seg = 0;
+        for (const s of all) {
+            const power = s.kind === 'bolt' ? strokeGlare(Math.min(0.4, s.t * 0.4 / s.lasts)) : Math.max(0, 1 - s.t / s.lasts);
+            if (power <= 0) continue;
+            for (const st of s.strands) {
+                const pts = st.pts, n = st.n;
+                for (let i = 0; i < n - 1 && seg < SEGS; i++, seg++) {
+                    for (let v = 0; v < 4; v++) {
+                        const end = v >> 1, j = i + end, f = j / (n - 1), o = (seg * 4 + v) * 3, q = (seg * 4 + v) * 4;
+                        const pj = Math.max(0, j - 1), nj = Math.min(n - 1, j + 1);
+                        at[o] = pts[j * 3]; at[o + 1] = pts[j * 3 + 1]; at[o + 2] = pts[j * 3 + 2];
+                        prev[o] = pts[pj * 3]; prev[o + 1] = pts[pj * 3 + 1]; prev[o + 2] = pts[pj * 3 + 2];
+                        next[o] = pts[nj * 3]; next[o + 1] = pts[nj * 3 + 1]; next[o + 2] = pts[nj * 3 + 2];
+                        look[q] = (v & 1) ? 1 : -1; look[q + 1] = st.w0 + (st.w1 - st.w0) * f;
+                        look[q + 2] = power * (st.p0 + (st.p1 - st.p0) * f); look[q + 3] = 0;
+                        col[q] = s.colour[0]; col[q + 1] = s.colour[1]; col[q + 2] = s.colour[2]; col[q + 3] = end;
+                    }
+                }
+            }
+        }
+        g.setDrawRange(0, seg * 6);
+        for (const k of Object.keys(attr)) {
+            if (typeof attr[k].clearUpdateRanges === 'function') { attr[k].clearUpdateRanges(); attr[k].addUpdateRange(0, seg * 4 * attr[k].itemSize); }
+            attr[k].needsUpdate = true;
+        }
+        mesh.visible = seg > 0;
+        return seg;
+    };
+    let count = 0;
+    return {
+        mesh, glare: strokeGlare,
+        get count() { return count; },
+        bolt(a, b, colour = [0.45, 0.78, 1.0], opts = {}) {
+            const s = { kind: 'bolt', a: a.clone(), b: b.clone(), colour, seed: opts.seed || (1 + Math.floor(Math.random() * 1e6)), t: 0, lasts: opts.lasts ?? 0.4, struck: 0, strands: [], wide: opts.wide ?? 1, amp: opts.amp ?? 1, forks: opts.forks ?? 1 };
+            buildBolt(s); all.push(s); count = write(); return s;
+        },
+        crawl(body, colour = [0.45, 0.82, 1.0], opts = {}) {
+            const s = { kind: 'crawl', body, colour, r: opts.r ?? 0.48, low: opts.low ?? 0.2, high: opts.high ?? 1.75, lasts: opts.lasts ?? 0.55, many: opts.many ?? 5, seed: 1 + Math.floor(Math.random() * 1e6), t: 0, struck: 0, every: 0.045, strands: [] };
+            buildCrawl(s); all.push(s); count = write(); return s;
+        },
+        earth(atPos, colour = [0.45, 0.82, 1.0], opts = {}) {
+            const s = { kind: 'earth', at: atPos.clone(), colour, far: opts.far ?? 2.4, lasts: opts.lasts ?? 0.35, many: opts.many ?? 6, wide: opts.wide ?? 1, seed: 1 + Math.floor(Math.random() * 1e6), t: 0, struck: 0, every: 0.06, strands: [] };
+            buildEarth(s); all.push(s); count = write(); return s;
+        },
+        update(dt) {
+            if (!all.length) { if (count) count = write(); return 0; }
+            for (let i = all.length - 1; i >= 0; i--) {
+                const s = all[i]; s.t += dt;
+                if (s.t >= s.lasts) { all.splice(i, 1); continue; }
+                const now = s.kind === 'bolt' ? strikeOf(s.t * 0.4 / s.lasts) : Math.floor(s.t / s.every);
+                if (now !== s.struck) { s.struck = now; (s.kind === 'bolt' ? buildBolt : s.kind === 'crawl' ? buildCrawl : buildEarth)(s); }
+            }
+            count = write();
+            return count;
+        }
+    };
+}
+/**
+ * Exact 1:1 Small Magic grass.js procedural multi-species wildflowers (poppy, cornflower, daisy, buttercup, clover).
+ * Zero image textures; crisp procedural petal shapes with fwidth anti-aliasing and distance fade.
+ */
+function createProceduralWildflowers(THREE, scene, opts = {}) {
+    if (!THREE || !scene || !THREE.InstancedMesh || !THREE.ShaderMaterial) return null;
+    const maxCount = opts.count ?? 420;
+    const radius = opts.radius ?? 26;
+    const sampleHeight = opts.sampleHeight || (() => 0);
+    const isBlocked = opts.isBlocked || (() => false);
+
+    const headGeo = new THREE.PlaneGeometry(0.18, 0.18, 1, 1);
+    const uniforms = {
+        uTime: { value: 0 },
+        uFade: { value: new THREE.Vector3(opts.fadeStart ?? 22, opts.fadeEnd ?? 44, 10) }
+    };
+    const mat = new THREE.ShaderMaterial({
+        uniforms,
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `
+            attribute vec4 aFlower;
+            uniform float uTime;
+            uniform vec3 uFade;
+            varying vec2 vC;
+            varying vec4 vFlower;
+            void main() {
+                vec4 instW = modelMatrix * (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0));
+                float d = distance(instW.xz, cameraPosition.xz);
+                float keep = 1.0 - smoothstep(uFade.x, uFade.y, d + (aFlower.y - 0.5) * uFade.z);
+                float sway = sin(uTime * 2.4 + aFlower.y * 19.0 + instW.x * 0.7) * 0.06;
+                instW.x += sway; instW.z += sway * 0.5;
+                vec4 mv = viewMatrix * instW;
+                mv.xy += position.xy * (aFlower.z * keep);
+                vC = position.xy * 11.11;
+                vFlower = aFlower;
+                gl_Position = projectionMatrix * mv;
+            }
+        `,
+        fragmentShader: `
+            varying vec2 vC;
+            varying vec4 vFlower;
+            void main() {
+                float r = length(vC);
+                float ang = atan(vC.y, vC.x) + vFlower.y * 6.2832;
+                float petals = vFlower.x;
+                float lobe = 0.72 + 0.28 * cos(ang * petals);
+                float edge = r / max(0.25, lobe);
+                float aa = fwidth(edge) + 0.02;
+                float alpha = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, edge);
+                if (alpha < 0.05) discard;
+                vec3 col = vec3(0.91, 0.27, 0.18);
+                if (vFlower.w > 0.5 && vFlower.w < 1.5) col = vec3(0.25, 0.44, 0.90);
+                else if (vFlower.w >= 1.5 && vFlower.w < 2.5) col = vec3(1.00, 0.96, 0.89);
+                else if (vFlower.w >= 2.5 && vFlower.w < 3.5) col = vec3(0.97, 0.81, 0.16);
+                else if (vFlower.w >= 3.5) col = vec3(0.94, 0.60, 0.78);
+                float eyeMask = 1.0 - smoothstep(0.22, 0.34, r);
+                vec3 eyeCol = vFlower.w < 0.5 ? vec3(0.05, 0.04, 0.06) : vec3(0.92, 0.54, 0.06);
+                gl_FragColor = vec4(mix(col, eyeCol, eyeMask), alpha);
+            }
+        `
+    });
+
+    const mesh = new THREE.InstancedMesh(headGeo, mat, maxCount);
+    mesh.name = 'small_magic_wildflowers';
+    mesh.frustumCulled = false;
+    const flowerAttr = new Float32Array(maxCount * 4);
+    const petalCounts = [4, 8, 13, 5, 6];
+    const dummy = new THREE.Object3D();
+    const r = smSeedRng(opts.seed ?? 4207);
+    let placed = 0;
+    for (let i = 0; i < maxCount * 2 && placed < maxCount; i++) {
+        const a = r() * Math.PI * 2, rad = (opts.minRadius ?? 2.8) + Math.sqrt(r()) * radius;
+        const wx = (opts.cx ?? 0) + Math.cos(a) * rad, wz = (opts.cz ?? 0) + Math.sin(a) * rad;
+        if (isBlocked(wx, wz)) continue;
+        const wy = sampleHeight(wx, wz) + 0.28 + r() * 0.26;
+        dummy.position.set(wx, wy, wz);
+        dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        mesh.setMatrixAt(placed, dummy.matrix);
+        const kind = Math.floor(r() * 5);
+        flowerAttr[placed * 4] = petalCounts[kind];
+        flowerAttr[placed * 4 + 1] = r();
+        flowerAttr[placed * 4 + 2] = 0.75 + r() * 0.65;
+        flowerAttr[placed * 4 + 3] = kind;
+        placed++;
+    }
+    mesh.count = placed;
+    mesh.instanceMatrix.needsUpdate = true;
+    headGeo.setAttribute('aFlower', new THREE.InstancedBufferAttribute(flowerAttr, 4));
+    scene.add(mesh);
+    const basePlaced = placed;
+    return {
+        mesh, uniforms,
+        applyQuality(q) { if (q) mesh.count = Math.max(16, Math.round(basePlaced * Math.max(0.2, q.grass ?? 1.0))); },
+        update(elapsed) { uniforms.uTime.value = elapsed; },
+        dispose() { scene.remove(mesh); headGeo.dispose?.(); mat.dispose?.(); }
+    };
+}
+function createSigilMesh(THREE, runeTex, sides, turn, colorVec) {
+    const geo = new THREE.PlaneGeometry(2, 2);
+    geo.rotateX(-Math.PI * 0.5);
+    const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        uniforms: {
+            tRunes: { value: runeTex }, uNow: { value: 0 }, uOn: { value: 0 },
+            uSides: { value: sides }, uTurn: { value: turn }, uWhite: { value: 0 }, uWritten: { value: 0 },
+            uHue: { value: new THREE.Vector3(colorVec[0], colorVec[1], colorVec[2]) }
+        },
+        vertexShader: `varying vec2 vC; void main() { vC = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+            varying vec2 vC;
+            uniform sampler2D tRunes; uniform float uNow, uOn, uSides, uTurn, uWhite, uWritten; uniform vec3 uHue;
+            ${SMALL_MAGIC_SIGIL_GLSL}
+            void main() {
+                float r = length(vC); if (r > 1.0) discard;
+                float I = sigil(vC, uSides, uNow * uTurn, uWritten, max(0.008, length(fwidth(vC))));
+                vec3 hue = mix(uHue, vec3(3.4, 3.0, 2.5), uWhite);
+                vec3 col = hue * min(I, 1.6) + vec3(1.6, 1.3, 0.9) * max(I - 0.8, 0.0);
+                col += hue * (0.16 * exp(-(r - 0.94) * (r - 0.94) * 400.0) + 0.045 * (1.0 - r)) * smoothstep(0.0, 0.3, uWritten);
+                float a = clamp(max(I, 0.22) * uOn, 0.0, 1.0);
+                if (a < 0.01) discard;
+                gl_FragColor = vec4(col * uOn, a);
+            }`
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.visible = false; m.frustumCulled = false; m.renderOrder = 9;
+    return m;
+}
+
+function createSmallMagicSpells(THREE, scene, opts = {}) {
+    if (!THREE || !scene || !THREE.ShaderMaterial) return null;
+    const sampleHeight = opts.sampleHeight || (() => 0);
+    const groundSub = opts.groundEffectSub || null;
+    const getGrassUniforms = opts.getGrassUniforms || null;
+    const onShake = opts.onShake || null;
+    const onFlash = opts.onFlash || null;
+    const runeTex = createRuneAtlasTexture(THREE);
+    const strokes = createSmallMagicStrokes(THREE, scene, sampleHeight, { segs: opts.strokeSegs ?? 1024 });
+
+    // 1. BLAST (6 stacked sky sigils + boiling fireball + shock ring)
+    const blastDiscs = SMALL_MAGIC_BLAST_HEIGHTS.map((h, i) => {
+        const m = createSigilMesh(THREE, runeTex, SMALL_MAGIC_BLAST_SIDES[i], (i % 2 ? -1 : 1) * (0.4 + 0.1 * i), [2.8, 0.6, 0.1]);
+        scene.add(m); return m;
+    });
+    const blastCoreMat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        uniforms: { uTime: { value: 0 }, uCool: { value: 0 }, uAlpha: { value: 0 } },
+        vertexShader: `varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+            varying vec3 vP; uniform float uTime, uCool, uAlpha;
+            void main() {
+                float crack = sin(vP.x * 7.0 + uTime * 4.0) * cos(vP.y * 6.5 - uTime * 3.5) * sin(vP.z * 7.0);
+                float hot = smoothstep(-0.35, 0.55, crack + (1.0 - uCool) * 0.9);
+                vec3 fireC = mix(vec3(2.4, 0.52, 0.08), vec3(3.8, 3.2, 2.2), clamp(1.0 - uCool * 1.15, 0.0, 1.0));
+                gl_FragColor = vec4(mix(vec3(0.14, 0.08, 0.08), fireC, hot), uAlpha);
+            }`
+    });
+    const blastCore = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 3), blastCoreMat);
+    blastCore.visible = false; blastCore.renderOrder = 10; scene.add(blastCore);
+    const blastRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.75, 1.0, 64).rotateX(-Math.PI * 0.5),
+        new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    blastRing.visible = false; blastRing.renderOrder = 9; scene.add(blastRing);
+    const blast = { phase: 'idle', age: 0, center: new THREE.Vector3(), scale: 0.45 };
+    // 2. SINGULARITY HOLE (exact hole.js differential-rotation accretion disc + rune rings)
+    const holeGroup = new THREE.Group();
+    holeGroup.visible = false; scene.add(holeGroup);
+    const holeCore = new THREE.Mesh(new THREE.SphereGeometry(1.0, 24, 18), new THREE.MeshBasicMaterial({ color: 0x020206 }));
+    const holeDiscMat = new THREE.ShaderMaterial({
+        side: THREE.DoubleSide, transparent: true, depthWrite: false,
+        uniforms: { uAge: { value: 0 }, uOn: { value: 0 } },
+        vertexShader: `varying vec3 vL; varying vec3 vW; void main() { vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        fragmentShader: `
+            uniform float uAge, uOn; varying vec3 vL; varying vec3 vW;
+            float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float vn(vec2 p) { vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),u.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),u.x),u.y); }
+            void main() {
+                float r = length(vL.xz), u = (r - 1.35) / 3.05;
+                if (u < 0.0 || u > 1.0) discard;
+                float a = atan(vL.z, vL.x) + uAge * 3.2 / pow(max(r, 0.5), 1.5);
+                vec2 ring = vec2(cos(a), sin(a));
+                float n = vn(ring * 2.2 + vec2(r * 2.2)) * 0.55 + vn(ring * 5.2 + vec2(r * 5.0)) * 0.45;
+                float toward = 1.0 + 0.35 * dot(normalize(vec3(-vL.z, 0.0, vL.x)), normalize(cameraPosition - vW));
+                float t = (1.0 - u) * (0.28 + 1.45 * n) * toward;
+                vec3 c = mix(vec3(0.16, 0.05, 0.62), vec3(0.75, 0.22, 1.5), smoothstep(0.2, 0.26, t));
+                c = mix(c, vec3(2.8, 1.5, 0.45), smoothstep(0.36, 0.43, t));
+                c = mix(c, vec3(4.4, 4.0, 3.4), smoothstep(0.62, 0.72, t));
+                float alpha = smoothstep(0.1, 0.17, t) * smoothstep(0.0, 0.04, u) * uOn;
+                if (alpha < 0.03) discard;
+                gl_FragColor = vec4(c, alpha);
+            }`
+    });
+    const holeDisc = new THREE.Mesh(new THREE.RingGeometry(1.22, 4.4, 96, 1).rotateX(-Math.PI * 0.5), holeDiscMat);
+    const holeRuneTop = createSigilMesh(THREE, runeTex, 6, 0.85, [0.95, 0.45, 2.4]);
+    const holeRuneBot = createSigilMesh(THREE, runeTex, 8, -0.65, [0.95, 0.45, 2.4]);
+    holeRuneTop.position.y = 1.35; holeRuneBot.position.y = -1.35;
+    holeGroup.add(holeCore, holeDisc, holeRuneTop, holeRuneBot);
+    const holeWave = new THREE.Mesh(
+        new THREE.RingGeometry(0.82, 1.0, 64).rotateX(-Math.PI * 0.5),
+        new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    holeWave.visible = false; holeWave.renderOrder = 9; scene.add(holeWave);
+    const hole = { phase: 'idle', age: 0, center: new THREE.Vector3(), groundY: 0 };
+
+    // 3. CLEAVE (golden-indigo spatial seam ribbon + expanding cut-plane ring)
+    const cleaveGroup = new THREE.Group(); cleaveGroup.visible = false; scene.add(cleaveGroup);
+    const cleaveSeamMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const cleaveSeam = new THREE.Mesh(new THREE.PlaneGeometry(14, 0.24), cleaveSeamMat);
+    const cleaveRingMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const cleaveRing = new THREE.Mesh(new THREE.RingGeometry(0.84, 1.0, 48), cleaveRingMat);
+    cleaveGroup.add(cleaveSeam, cleaveRing);
+    const cleave = { active: false, age: 0, red: false };
+
+    // 4. CRIMSON SHRINE (exact shrine.js rising swirling crimson dome + slash pool)
+    const shrineDomeMat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.BackSide,
+        uniforms: { uNow: { value: 0 }, uAlpha: { value: 0 }, uFlash: { value: 0 } },
+        vertexShader: `varying vec3 vL; void main() { vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+            varying vec3 vL; uniform float uNow, uAlpha, uFlash;
+            float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float vn(vec2 p) { vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),u.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),u.x),u.y); }
+            void main() {
+                vec3 d = normalize(vL);
+                float cl = vn(d.xz * 4.5 + vec2(uNow * 0.28, -uNow * 0.16)) * 0.65 + vn(d.xz * 11.0 - vec2(uNow * 0.4)) * 0.35;
+                float band = smoothstep(0.02, 0.32, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y));
+                vec3 col = mix(vec3(0.08, 0.01, 0.02), vec3(0.72, 0.06, 0.08), cl * band + 0.22) + vec3(1.2, 0.25, 0.15) * uFlash;
+                gl_FragColor = vec4(col, uAlpha * (0.55 + 0.35 * (1.0 - d.y)));
+            }`
+    });
+    const shrineDome = new THREE.Mesh(new THREE.SphereGeometry(1.0, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), shrineDomeMat);
+    shrineDome.visible = false; shrineDome.renderOrder = 8; scene.add(shrineDome);
+    const shrineRing = createSigilMesh(THREE, runeTex, 8, -0.55, [2.4, 0.12, 0.15]);
+    scene.add(shrineRing);
+    const shrine = { active: false, age: 0, radius: 14, center: new THREE.Vector3(), slashTimer: 0 };
+    let elapsed = 0;
+
+    return {
+        strokes, blastDiscs, holeGroup, cleaveGroup, shrineDome,
+        castStroke(fromPos, toPos, optsIn = {}) {
+            if (!strokes) return null;
+            const a = new THREE.Vector3(fromPos.x ?? 0, (fromPos.y ?? 0) + 1.4, fromPos.z ?? 0);
+            const b = new THREE.Vector3(toPos.x ?? 0, sampleHeight(toPos.x ?? 0, toPos.z ?? 0) + 0.15, toPos.z ?? 0);
+            const col = optsIn.colour || [0.45, 0.82, 1.0];
+            strokes.bolt(a, b, col, { wide: optsIn.wide ?? 1.25, forks: optsIn.forks ?? 1.4 });
+            strokes.earth(b, col, { far: 2.6, many: 6 });
+            if (optsIn.crawlBody) strokes.crawl(optsIn.crawlBody, col);
+            groundSub?.applyGroundSurfaceStamp?.(b, 1.8, 'Surface.ScorchedAsh');
+            onShake?.(0.32);
+            return { ok: true, spell: 'stroke' };
+        },
+        castBlast(targetPos, scale = 0.45) {
+            const x = targetPos?.x ?? 0, z = targetPos?.z ?? 0, y = sampleHeight(x, z);
+            blast.phase = 'windup'; blast.age = 0; blast.center.set(x, y, z); blast.scale = scale;
+            onShake?.(0.18);
+            return { ok: true, spell: 'blast' };
+        },
+        castSingularity(targetPos) {
+            const x = targetPos?.x ?? 0, z = targetPos?.z ?? 0, y = sampleHeight(x, z);
+            hole.phase = 'open'; hole.age = 0; hole.groundY = y; hole.center.set(x, y + 4.8, z);
+            onShake?.(0.22);
+            return { ok: true, spell: 'singularity' };
+        },
+        castCleave(originPos, yaw = 0, red = false) {
+            const fx = Math.sin(yaw), fz = Math.cos(yaw);
+            const cx = (originPos?.x ?? 0) + fx * 3.8, cz = (originPos?.z ?? 0) + fz * 3.8;
+            const cy = sampleHeight(cx, cz) + 1.35;
+            cleave.active = true; cleave.age = 0; cleave.red = Boolean(red);
+            cleaveGroup.visible = true; cleaveGroup.position.set(cx, cy, cz);
+            cleaveGroup.rotation.set(0, yaw, (Math.random() - 0.5) * 0.55);
+            cleaveSeamMat.color.setHex(red ? 0xef4444 : 0xfde047);
+            cleaveRingMat.color.setHex(red ? 0x991b1b : 0xf59e0b);
+            groundSub?.applyGroundSurfaceStamp?.({ x: cx, z: cz }, 2.1, red ? 'Surface.VoidRift' : 'Surface.ScorchedAsh');
+            onShake?.(0.38); onFlash?.(red ? 0.45 : 0.72);
+            return { ok: true, spell: 'cleave' };
+        },
+        castShrine(centerPos, radius = 14) {
+            const x = centerPos?.x ?? 0, z = centerPos?.z ?? 0, y = sampleHeight(x, z);
+            shrine.active = true; shrine.age = 0; shrine.radius = radius; shrine.slashTimer = 0;
+            shrine.center.set(x, y, z);
+            groundSub?.applyGroundSurfaceStamp?.({ x, z }, Math.min(5.0, radius * 0.35), 'Surface.VoidRift');
+            onShake?.(0.35);
+            return { ok: true, spell: 'shrine' };
+        },
+        castFrost(targetPos, radius = 2.6) {
+            groundSub?.applyGroundSurfaceStamp?.({ x: targetPos?.x ?? 0, z: targetPos?.z ?? 0 }, radius, 'Surface.FrozenGround');
+            return { ok: true, spell: 'frost' };
+        },
+        update(dt) {
+            elapsed += dt;
+            strokes?.update(dt);
+            const gU = getGrassUniforms?.();
+
+            if (blast.phase === 'windup') {
+                blast.age += dt;
+                const u = Math.min(1, blast.age / 1.45);
+                for (let i = 0; i < blastDiscs.length; i++) {
+                    const m = blastDiscs[i], delay = i * 0.12;
+                    const lu = Math.max(0, Math.min(1, (u - delay) / Math.max(0.25, 1 - delay)));
+                    m.visible = lu > 0.01;
+                    m.position.set(blast.center.x, blast.center.y + SMALL_MAGIC_BLAST_HEIGHTS[i] * blast.scale, blast.center.z);
+                    const rad = SMALL_MAGIC_BLAST_RADII[i] * blast.scale * (0.45 + 0.55 * lu);
+                    m.scale.set(rad, 1, rad);
+                    m.material.uniforms.uNow.value = elapsed; m.material.uniforms.uOn.value = lu;
+                    m.material.uniforms.uWritten.value = lu; m.material.uniforms.uWhite.value = Math.max(0, (u - 0.8) * 5.0);
+                }
+                if (u >= 1.0) {
+                    blast.phase = 'boom'; blast.age = 0;
+                    groundSub?.applyGroundSurfaceStamp?.(blast.center, 4.2, 'Surface.ScorchedAsh');
+                    strokes?.bolt(new THREE.Vector3(blast.center.x, blast.center.y + 16, blast.center.z), blast.center, [1.0, 0.55, 0.15], { wide: 2.0 });
+                    onShake?.(0.75); onFlash?.(0.9);
+                }
+            } else if (blast.phase === 'boom') {
+                blast.age += dt;
+                const t = blast.age;
+                blastDiscs.forEach((m) => { m.visible = t < 0.35; m.material.uniforms.uOn.value = Math.max(0, 1 - t / 0.35); });
+                blastCore.visible = t < 2.6;
+                const r = 1.2 + Math.pow(Math.min(1, t / 0.55), 0.55) * 4.8;
+                blastCore.position.set(blast.center.x, blast.center.y + r * 0.55 + t * 1.1, blast.center.z);
+                blastCore.scale.setScalar(r);
+                blastCoreMat.uniforms.uTime.value = elapsed; blastCoreMat.uniforms.uCool.value = Math.min(1, t / 2.0); blastCoreMat.uniforms.uAlpha.value = Math.max(0, 1 - t / 2.6);
+                blastRing.visible = t < 1.5;
+                const shockR = 1.0 + t * 16.0;
+                blastRing.position.set(blast.center.x, blast.center.y + 0.14, blast.center.z);
+                blastRing.scale.set(shockR, 1, shockR); blastRing.material.opacity = Math.max(0, 1 - t / 1.5) * 0.85;
+                if (gU?.uExplosionPos && gU?.uShockwaveRadius && gU?.uShockwaveStrength) {
+                    gU.uExplosionPos.value.copy(blast.center); gU.uShockwaveRadius.value = shockR; gU.uShockwaveStrength.value = Math.max(0, 1 - t / 1.5) * 1.4;
+                }
+                if (t >= 2.8) { blast.phase = 'idle'; blastCore.visible = false; blastRing.visible = false; }
+            }
+            if (hole.phase === 'open') {
+                hole.age += dt;
+                const u = Math.min(1, hole.age / 0.55), shutting = hole.age > 3.2;
+                const k = shutting ? Math.min(1, (hole.age - 3.2) / 0.55) : 0;
+                const sc = (0.35 + 0.65 * u) * (1 - k * 0.88);
+                holeGroup.visible = true; holeGroup.position.copy(hole.center); holeGroup.scale.setScalar(sc);
+                holeDiscMat.uniforms.uAge.value = elapsed; holeDiscMat.uniforms.uOn.value = 1 - k * k;
+                [holeRuneTop, holeRuneBot].forEach((rm) => {
+                    rm.visible = true; rm.scale.set(3.4, 1, 3.4);
+                    rm.material.uniforms.uNow.value = elapsed; rm.material.uniforms.uOn.value = 0.85 * (1 - k); rm.material.uniforms.uWritten.value = u;
+                });
+                if (gU?.uPushPos) gU.uPushPos.value.set(hole.center.x, hole.center.z, 12.0, -1.25 * u);
+                if (k >= 1.0) {
+                    hole.phase = 'burst'; hole.age = 0; holeGroup.visible = false;
+                    groundSub?.applyGroundSurfaceStamp?.(hole.center, 3.6, 'Surface.VoidRift');
+                    onShake?.(0.65); onFlash?.(0.75);
+                }
+            } else if (hole.phase === 'burst') {
+                hole.age += dt;
+                const t = hole.age, wr = 2.0 + t * 24.0;
+                holeWave.visible = t < 1.1; holeWave.position.set(hole.center.x, hole.groundY + 0.25, hole.center.z);
+                holeWave.scale.set(wr, 1, wr); holeWave.material.opacity = Math.max(0, 1 - t / 1.1) ** 2;
+                if (t >= 1.15) { hole.phase = 'idle'; holeWave.visible = false; }
+            }
+
+            if (cleave.active) {
+                cleave.age += dt;
+                const t = cleave.age;
+                cleaveSeamMat.opacity = t < 0.85 ? (1 - t / 0.85) : 0;
+                cleaveRing.scale.setScalar(0.6 + t * 14.0);
+                cleaveRingMat.opacity = Math.max(0, 1 - t / 0.65) * 0.9;
+                if (t >= 0.9) { cleave.active = false; cleaveGroup.visible = false; }
+            }
+
+            if (shrine.active) {
+                shrine.age += dt;
+                const t = shrine.age, rise = Math.min(1, t / 0.75), fade = t > 4.2 ? Math.max(0, 1 - (t - 4.2) / 1.1) : 1;
+                shrineDome.visible = fade > 0.01; shrineDome.position.copy(shrine.center);
+                shrineDome.scale.setScalar(shrine.radius * (0.2 + 0.8 * rise));
+                shrineDomeMat.uniforms.uNow.value = elapsed; shrineDomeMat.uniforms.uAlpha.value = rise * fade;
+                shrineDomeMat.uniforms.uFlash.value = Math.max(0, 1 - t * 2.5);
+                shrineRing.visible = fade > 0.01;
+                shrineRing.position.set(shrine.center.x, shrine.center.y + 0.08, shrine.center.z);
+                shrineRing.scale.set(shrine.radius * rise, 1, shrine.radius * rise);
+                shrineRing.material.uniforms.uNow.value = elapsed; shrineRing.material.uniforms.uOn.value = fade * 0.85; shrineRing.material.uniforms.uWritten.value = rise;
+                shrine.slashTimer += dt;
+                if (t > 0.5 && t < 4.2 && shrine.slashTimer >= 0.16 && strokes) {
+                    shrine.slashTimer = 0;
+                    const a = Math.random() * Math.PI * 2, rr = Math.random() * shrine.radius * 0.65;
+                    const p0 = new THREE.Vector3(shrine.center.x + Math.cos(a) * rr, shrine.center.y + 0.4 + Math.random() * 3.2, shrine.center.z + Math.sin(a) * rr);
+                    const p1 = p0.clone().add(new THREE.Vector3((Math.random() - 0.5) * 5.2, (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 5.2));
+                    strokes.bolt(p0, p1, Math.random() < 0.65 ? [1.0, 0.14, 0.12] : [1.0, 0.92, 0.92], { wide: 0.75, lasts: 0.22, forks: 0.5, amp: 0.28 });
+                }
+                if (t >= 5.4) { shrine.active = false; shrineDome.visible = false; shrineRing.visible = false; }
+            }
+        }
+    };
+}
+
+const SmallMagicVfx = {
+    SIGIL_GLSL: SMALL_MAGIC_SIGIL_GLSL,
+    BLAST_HEIGHTS: SMALL_MAGIC_BLAST_HEIGHTS,
+    BLAST_RADII: SMALL_MAGIC_BLAST_RADII,
+    BLAST_SIDES: SMALL_MAGIC_BLAST_SIDES,
+    createRuneAtlasTexture,
+    strokeGlare,
+    createSmallMagicStrokes,
+    createProceduralWildflowers,
+    createSmallMagicSpells
 };
 // -- kinematics/solver.js --
 // ============================================================================
@@ -109649,7 +110582,7 @@ const GroundEffectEngine = {
     GroundEffectSubsystem,
     createGroundEffectSubsystem
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -109676,6 +110609,8 @@ const { IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIll
 const { PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager } = DarkForestRenderCore;
 const { GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer } = DarkForestRenderCore;
 const { GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem } = DarkForestRenderCore;
+const { SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget } = DarkForestRenderCore;
+const { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells } = DarkForestRenderCore;
 const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
@@ -109684,7 +110619,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===
 globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = {
@@ -125357,7 +126292,8 @@ const GameState = {
         dialogueSpeaker: true,
         planarShadowsEnabled: true,
         groundDebugGrid: false,
-        groundTrailMode: 'off'
+        groundTrailMode: 'off',
+        qualityTier: 'auto'
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -128565,9 +129501,66 @@ const World3D = {
             });
         }
 
+        // Small Magic 1:1 Performance (quality.js + cull.js + budget.js), Procedural Wildflowers & Spell Suite
+        if (typeof SmallMagicPerf !== 'undefined') {
+            this._smView = SmallMagicPerf.createCullView(THREE);
+            if (this._isoProxyWaystone) SmallMagicPerf.freezeStaticObject(this._isoProxyWaystone);
+            if (this.jobBoardMeshes) this.jobBoardMeshes.forEach(bm => SmallMagicPerf.freezeStaticObject(bm));
+            if (this.geometerMesh) SmallMagicPerf.onlyShownObject(this.geometerMesh);
+            const wantedQ = GameState.fxSettings?.qualityTier || 'auto';
+            const initQ = SmallMagicPerf.qualityOf(null, wantedQ);
+            this._smBudget = SmallMagicPerf.createFrameBudget({
+                initialGrade: initQ.name,
+                auto: initQ.auto,
+                onLeafFiner: (f) => this._redwoodGrove?.setLeafFiner?.(f),
+                onGradeStepDown: (q) => this.applyQualityTier(q.name, true)
+            });
+        }
+        if (typeof SmallMagicVfx !== 'undefined') {
+            this._wildflowers = SmallMagicVfx.createProceduralWildflowers(THREE, this.scene, {
+                count: 420, minRadius: 12, radius: 54, cx: 0, cz: 0,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                isBlocked: (wx, wz) => this.isPointInSettlementPlaza(wx, wz) || (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz))
+            });
+            this._smallMagic = SmallMagicVfx.createSmallMagicSpells(THREE, this.scene, {
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                groundEffectSub: this._groundEffectSub,
+                onShake: (s) => { this._shakeIntensity = Math.max(this._shakeIntensity || 0, s * 0.45); }
+            });
+        }
+
         if (typeof AssetRegistry !== 'undefined') {
             this.hydrateAllRegistrySlots?.().catch(() => {});
         }
+    },
+
+    applyQualityTier(mode = 'auto', isAutoStep = false) {
+        if (typeof SmallMagicPerf === 'undefined') return null;
+        if (!isAutoStep && typeof GameState !== 'undefined' && GameState.fxSettings) GameState.fxSettings.qualityTier = mode;
+        const q = mode === 'auto'
+            ? (this._smBudget?.setGrade('high', true) || SmallMagicPerf.gradeNamed('high'))
+            : (this._smBudget?.setGrade(mode, isAutoStep) || SmallMagicPerf.gradeNamed(mode));
+        if (!q) return null;
+        this.grassField?.applyQuality?.(q);
+        this._wildflowers?.applyQuality?.(q);
+        this._redwoodGrove?.applyQuality?.(q);
+        if (this.renderer?.setPixelRatio && typeof window !== 'undefined') {
+            this.renderer.setPixelRatio(Math.min(q.ratio || 1.5, window.devicePixelRatio || 1) * (q.scale || 1));
+        }
+        return q;
+    },
+
+    castSmallMagicSpell(kind = 'stroke') {
+        if (!this._smallMagic) return null;
+        const yaw = GameState.heading || 0;
+        const origin = { x: GameState.x, y: (this.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + (GameState.y || 0), z: GameState.z };
+        const ahead = { x: GameState.x + Math.sin(yaw) * 7.5, y: origin.y, z: GameState.z + Math.cos(yaw) * 7.5 };
+        if (kind === 'blast') return this._smallMagic.castBlast(ahead, 0.55);
+        if (kind === 'singularity') return this._smallMagic.castSingularity(ahead);
+        if (kind === 'cleave') return this._smallMagic.castCleave(origin, yaw, false);
+        if (kind === 'shrine') return this._smallMagic.castShrine(origin, 16);
+        if (kind === 'frost') return this._smallMagic.castFrost(ahead, 3.0);
+        return this._smallMagic.castStroke(origin, ahead);
     },
 
     setPlanarShadowsEnabled(flag) {
@@ -129675,6 +130668,10 @@ const World3D = {
             if (this._groundEffectVfx.isDebugGridEnabled() !== wantDbg) this._groundEffectVfx.setDebugGrid(wantDbg);
             this._groundEffectVfx.step(dt, this.camera);
         }
+        if (this._smBudget) this._smBudget.frame(dt * 1000);
+        if (this._smView && this.camera) this._smView.take(this.camera);
+        if (this._wildflowers) this._wildflowers.update(t);
+        if (this._smallMagic) this._smallMagic.update(dt);
         if (typeof CameraRig3D !== 'undefined') {
             const isIso = GameState.camMode === 'ISO';
             const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;
@@ -131425,7 +132422,41 @@ const BetaUI = {
             World3D?.stampGroundSurface?.('Surface.ScorchedAsh', 2.4);
             this.toast('Stamped Ember Wake (Surface.ScorchedAsh) onto Ground RT & Spatial Grid!');
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn, planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        const qualSel = document.createElement('select');
+        qualSel.className = 'btn-ui';
+        ['auto', 'high', 'medium', 'low'].forEach((qt) => {
+            const opt = document.createElement('option');
+            opt.value = qt;
+            opt.textContent = `⚡ Quality: ${qt.toUpperCase()}`;
+            if ((fx.qualityTier || 'auto') === qt) opt.selected = true;
+            qualSel.appendChild(opt);
+        });
+        qualSel.onchange = () => {
+            fx.qualityTier = qualSel.value;
+            World3D?.applyQualityTier?.(qualSel.value);
+            this.toast(`Small Magic Quality Tier -> ${qualSel.value.toUpperCase()}`);
+        };
+        const mkSpellBtn = (label, kind, cls = '') => {
+            const b = document.createElement('button');
+            b.className = `btn-ui ${cls}`;
+            b.textContent = label;
+            b.onclick = () => {
+                World3D?.castSmallMagicSpell?.(kind);
+                this.closeModal();
+                this.toast(`Cast Small Magic: ${label}`);
+            };
+            return b;
+        };
+        footRow.append(
+            testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
+            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, qualSel,
+            mkSpellBtn('⚡ STROKE', 'stroke'),
+            mkSpellBtn('💥 6-SIGIL BLAST', 'blast', 'amber'),
+            mkSpellBtn('🕳️ SINGULARITY', 'singularity'),
+            mkSpellBtn('✂️ CLEAVE', 'cleave', 'amber'),
+            mkSpellBtn('⛩️ SHRINE', 'shrine', 'crimson'),
+            barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn
+        );
         fxCard.appendChild(footRow);
         fxCard.appendChild(buildCard);
 

@@ -118,6 +118,10 @@ function spawn7StepLightning(startPos, endPos) {
     let flashLight = null;
     if (state.bolt.s7) { flashLight = new THREE.PointLight(0x7dd3fc, 3.6, 9); flashLight.position.copy(endPos).add(new THREE.Vector3(0, 0.8, 0)); scene.add(flashLight); }
     lightningBolts.push({ frames, flashLight, timer: 0, frameDuration: 0.05 });
+    if (typeof smallMagic !== 'undefined' && smallMagic?.strokes) {
+        smallMagic.strokes.earth(endPos, [0.45, 0.82, 1.0], { far: 2.0, many: 5 });
+        smallMagic.strokes.crawl(endPos, [0.55, 0.88, 1.0], { r: 0.48, low: 0.1, high: 1.4, lasts: 0.42 });
+    }
 }
 let hitstopTimer = 0, screenShake = 0;
 const animeImpact = { active: false, timer: 0, duration: 0.14, screenX: 0.5, screenY: 0.5, spikes: [] };

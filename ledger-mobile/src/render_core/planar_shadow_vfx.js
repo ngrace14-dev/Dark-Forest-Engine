@@ -199,9 +199,25 @@ export function createPlanarShadowManager(THREE, scene, opts = {}) {
         let count = 0;
         if (!rootObj || typeof rootObj.traverse !== 'function') return 0;
         rootObj.traverse((ch) => {
-            if (ch.isMesh && ch.castShadow) { ch.castShadow = false; count++; }
+            if (ch.isMesh && ch.castShadow) {
+                ch.userData._origCastShadow = true;
+                ch.castShadow = false;
+                count++;
+            }
         });
         return count;
+    }
+
+    function restoreDynamicShadowCasting(castEnabled) {
+        for (const entry of entries.values()) {
+            const src = entry.sourceRoot;
+            if (!src || typeof src.traverse !== 'function') continue;
+            src.traverse((ch) => {
+                if (ch.isMesh && ch.userData?._origCastShadow) {
+                    ch.castShadow = Boolean(castEnabled);
+                }
+            });
+        }
     }
 
     function buildProxyBindings(sourceRoot, material, maxMeshes = 44) {
@@ -246,6 +262,7 @@ export function createPlanarShadowManager(THREE, scene, opts = {}) {
             shadowMapBypassed = Boolean(bypass && enabled);
             if (renderer?.shadowMap) renderer.shadowMap.enabled = !shadowMapBypassed;
             if (dirLight) dirLight.castShadow = !shadowMapBypassed;
+            restoreDynamicShadowCasting(!shadowMapBypassed);
             return shadowMapBypassed;
         },
         registerActor(id, sourceRoot, actorOpts = {}) {

@@ -1328,7 +1328,32 @@ const LabUI = {
             LabScene.groundEffectVfx?.clear?.();
             syncPs();
         });
+        const qOrder = ['auto', 'high', 'medium', 'low'];
+        const syncSm = () => {
+            const mode = LabScene.smQualityMode || 'auto';
+            const grade = LabScene.smBudget?.gradeName || (mode === 'auto' ? 'high' : mode);
+            const qb = document.getElementById('sm-btn-qual');
+            if (qb) qb.textContent = `Qual: ${mode.toUpperCase()}`;
+            const sb = document.getElementById('sm-qual-badge');
+            if (sb) sb.textContent = `${mode.toUpperCase()} · ${grade.toUpperCase()} (${Math.round((LabScene.smBudget?.pressure || 0) * 100)}% P)`;
+        };
+        document.getElementById('sm-btn-qual')?.addEventListener('click', () => {
+            const idx = qOrder.indexOf(LabScene.smQualityMode || 'auto');
+            LabScene.smQualityMode = qOrder[(idx + 1) % qOrder.length];
+            LabScene.applySmallMagicQuality?.(LabScene.smQualityMode);
+            syncSm();
+        });
+        const aheadPos = (dist = 5.2) => {
+            const p = LabRig.ctrl?.state?.pos || { x: 0, y: 0, z: 0 }, yaw = LabRig.ctrl?.state?.yaw || 0;
+            return { x: p.x + Math.sin(yaw) * dist, y: p.y || 0, z: p.z + Math.cos(yaw) * dist };
+        };
+        document.getElementById('sm-btn-stroke')?.addEventListener('click', () => LabScene.smallMagic?.castStroke(LabRig.ctrl?.state?.pos || { x: 0, y: 0, z: 0 }, aheadPos(5.2), { crawlBody: LabRig.dummy?.group?.position }));
+        document.getElementById('sm-btn-blast')?.addEventListener('click', () => LabScene.smallMagic?.castBlast(aheadPos(6.5), 0.45));
+        document.getElementById('sm-btn-hole')?.addEventListener('click', () => LabScene.smallMagic?.castSingularity(aheadPos(6.5)));
+        document.getElementById('sm-btn-cleave')?.addEventListener('click', () => LabScene.smallMagic?.castCleave(LabRig.ctrl?.state?.pos || { x: 0, y: 0, z: 0 }, LabRig.ctrl?.state?.yaw || 0, false));
+        document.getElementById('sm-btn-shrine')?.addEventListener('click', () => LabScene.smallMagic?.castShrine(LabRig.ctrl?.state?.pos || { x: 0, y: 0, z: 0 }, 13));
         syncPs();
+        syncSm();
     },
 
     _initLocomotionStudioControls() {

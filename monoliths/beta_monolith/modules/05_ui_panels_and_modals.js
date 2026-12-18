@@ -1411,7 +1411,41 @@ const BetaUI = {
             World3D?.stampGroundSurface?.('Surface.ScorchedAsh', 2.4);
             this.toast('Stamped Ember Wake (Surface.ScorchedAsh) onto Ground RT & Spatial Grid!');
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn, planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        const qualSel = document.createElement('select');
+        qualSel.className = 'btn-ui';
+        ['auto', 'high', 'medium', 'low'].forEach((qt) => {
+            const opt = document.createElement('option');
+            opt.value = qt;
+            opt.textContent = `⚡ Quality: ${qt.toUpperCase()}`;
+            if ((fx.qualityTier || 'auto') === qt) opt.selected = true;
+            qualSel.appendChild(opt);
+        });
+        qualSel.onchange = () => {
+            fx.qualityTier = qualSel.value;
+            World3D?.applyQualityTier?.(qualSel.value);
+            this.toast(`Small Magic Quality Tier -> ${qualSel.value.toUpperCase()}`);
+        };
+        const mkSpellBtn = (label, kind, cls = '') => {
+            const b = document.createElement('button');
+            b.className = `btn-ui ${cls}`;
+            b.textContent = label;
+            b.onclick = () => {
+                World3D?.castSmallMagicSpell?.(kind);
+                this.closeModal();
+                this.toast(`Cast Small Magic: ${label}`);
+            };
+            return b;
+        };
+        footRow.append(
+            testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
+            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, qualSel,
+            mkSpellBtn('⚡ STROKE', 'stroke'),
+            mkSpellBtn('💥 6-SIGIL BLAST', 'blast', 'amber'),
+            mkSpellBtn('🕳️ SINGULARITY', 'singularity'),
+            mkSpellBtn('✂️ CLEAVE', 'cleave', 'amber'),
+            mkSpellBtn('⛩️ SHRINE', 'shrine', 'crimson'),
+            barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn
+        );
         fxCard.appendChild(footRow);
         fxCard.appendChild(buildCard);
 

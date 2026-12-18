@@ -13,6 +13,8 @@ const files = [
     'render_core/isometric_proxy_vfx.js',
     'render_core/planar_shadow_vfx.js',
     'render_core/ground_effect_vfx.js',
+    'render_core/small_magic_perf.js',
+    'render_core/small_magic_vfx.js',
     'render_core/campground_vfx.js',
     'render_core/procedural_forest.js',
     'render_core/env_master_shaders.js',

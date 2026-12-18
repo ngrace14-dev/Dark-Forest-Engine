@@ -195,10 +195,12 @@ vec2 randProps = hash22(seed + vec2(43.17, 19.83));
 float randYaw = hash12(seed + vec2(91.4, 7.2)) * 6.2831853;
 vec2 localOffset = (randPos - 0.5) * uTileSize;
 vec2 bladeWorldXZ = tileWorldCenter + localOffset;
-float bladeHeight = uGrassLength * (0.62 + 0.72 * randProps.x);
 float distToCam = length(cameraPosition.xz - bladeWorldXZ);
-float lodWiden = 1.0 + smoothstep(25.0, 65.0, distToCam) * 0.95;
-float bladeWidth = uGrassWidth * (0.75 + 0.5 * randProps.y) * lodWiden;
+// Small Magic grass.js stochastic per-blade distance thinning (zero pop-in seam)
+float gKeep = 1.0 - smoothstep(uFade.x, uFade.y, distToCam + (randProps.x - 0.5) * uFade.z);
+float bladeHeight = uGrassLength * (0.62 + 0.72 * randProps.x) * gKeep;
+float lodWiden = (1.0 + smoothstep(25.0, 65.0, distToCam) * 0.95) * uGrassWide;
+float bladeWidth = uGrassWidth * (0.75 + 0.5 * randProps.y) * lodWiden * step(0.005, gKeep);
 float h = uv.y;
 float taper = pow(max(0.0, 1.0 - h), 0.72);
 float xStrip = position.x * bladeWidth * taper;
@@ -215,6 +217,13 @@ float localFlutter = sin(uTime * (2.6 + uWindSpeed * 1.4) + randYaw * 3.0 + blad
 float windPush = uWindStrength * (0.28 + gustWave * 1.15 + localFlutter * 0.35);
 float totalWindBend = windPush * bladeHeight * (h * h);
 vec2 horizDisp = bladeFacing * curveBend + windDir * totalWindBend;
+// Actor / spell grass parting (Small Magic uPush)
+if (abs(uPushPos.w) > 0.001) {
+    vec2 dvPush = bladeWorldXZ - uPushPos.xy;
+    float dPush = length(dvPush);
+    float pushAmt = (1.0 - smoothstep(0.0, max(0.2, uPushPos.z), dPush)) * uPushPos.w;
+    horizDisp += (dvPush / max(0.05, dPush)) * (pushAmt * bladeHeight * h * h);
+}
 if (uShockwaveStrength > 0.001) {
     vec2 fromBlast = bladeWorldXZ - uExplosionPos.xz;
     float blastDist = length(fromBlast);
@@ -262,7 +271,10 @@ export function createGpuGrassMaterials(THREE, opts = {}) {
         uExplosionColor: { value: new THREE.Color(WEATHER_AND_GRASS_DEFAULTS.explosionColor) },
         uExplosionLight: { value: 0.0 },
         uShockwaveRadius: { value: 0.0 },
-        uShockwaveStrength: { value: 0.0 }
+        uShockwaveStrength: { value: 0.0 },
+        uFade: { value: new THREE.Vector4(opts.fadeStart ?? 28.0, opts.fadeEnd ?? 56.0, opts.fadeSpread ?? 14.0, 0.0) },
+        uGrassWide: { value: opts.grassWide ?? 1.0 },
+        uPushPos: { value: new THREE.Vector4(0, 0, 1.35, 0.0) }
     };
     const mainUniforms = THREE.UniformsUtils ? THREE.UniformsUtils.merge([THREE.UniformsLib.lights, customUniforms]) : customUniforms;
 
@@ -270,14 +282,19 @@ export function createGpuGrassMaterials(THREE, opts = {}) {
         #include <common>
         #include <shadowmap_pars_vertex>
         attribute float aBladeId;
-        uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend;
+        uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uGrassWide;
         uniform float uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uHeatShimmer;
         uniform vec3 uExplosionPos; uniform float uShockwaveRadius, uShockwaveStrength;
+        uniform vec4 uFade, uPushPos;
         varying float vHeightFrac, vGust, vColorVar;
         varying vec3 vNormalWorld, vWorldPos;
         ${GLSL_WEATHER_NOISE}
         void main() {
             ${GLSL_BLADE_COMPUTE}
+            if (gKeep <= 0.005) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+            vec4 earlyClip = projectionMatrix * viewMatrix * vec4(bladeWorldXZ.x, tileBaseY + 0.35, bladeWorldXZ.y, 1.0);
+            float clipPad = 1.65 * projectionMatrix[0][0];
+            if (abs(earlyClip.x) > earlyClip.w + clipPad || abs(earlyClip.y) > earlyClip.w + 1.65 * projectionMatrix[1][1]) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
             vec3 tangentUp = normalize(vec3(horizDisp.x * 1.4, max(0.25, bladeHeight), horizDisp.y * 1.4));
             vec3 bladeSide = vec3(bladeRight.x, 0.0, bladeRight.y);
             vec3 baseNormal = normalize(cross(bladeSide, tangentUp));
@@ -344,15 +361,16 @@ export function createGpuGrassMaterials(THREE, opts = {}) {
     `;
     const mainMat = new THREE.ShaderMaterial({ uniforms: mainUniforms, vertexShader, fragmentShader, side: THREE.DoubleSide, lights: true });
     const depthMat = new THREE.ShaderMaterial({
-        uniforms: { uTime: mainUniforms.uTime, uTileSize: mainUniforms.uTileSize, uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend, uWindStrength: mainUniforms.uWindStrength, uWindSpeed: mainUniforms.uWindSpeed, uWindDir: mainUniforms.uWindDir, uWindTurbulence: mainUniforms.uWindTurbulence, uExplosionPos: mainUniforms.uExplosionPos, uShockwaveRadius: mainUniforms.uShockwaveRadius, uShockwaveStrength: mainUniforms.uShockwaveStrength },
-        vertexShader: `attribute float aBladeId; uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength; uniform vec3 uExplosionPos; ${GLSL_WEATHER_NOISE} void main() { ${GLSL_BLADE_COMPUTE} gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0); }`,
+        uniforms: { uTime: mainUniforms.uTime, uTileSize: mainUniforms.uTileSize, uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend, uGrassWide: mainUniforms.uGrassWide, uFade: mainUniforms.uFade, uPushPos: mainUniforms.uPushPos, uWindStrength: mainUniforms.uWindStrength, uWindSpeed: mainUniforms.uWindSpeed, uWindDir: mainUniforms.uWindDir, uWindTurbulence: mainUniforms.uWindTurbulence, uExplosionPos: mainUniforms.uExplosionPos, uShockwaveRadius: mainUniforms.uShockwaveRadius, uShockwaveStrength: mainUniforms.uShockwaveStrength },
+        vertexShader: `attribute float aBladeId; uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uGrassWide, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength; uniform vec3 uExplosionPos; uniform vec4 uFade, uPushPos; ${GLSL_WEATHER_NOISE} void main() { ${GLSL_BLADE_COMPUTE} if (gKeep <= 0.005) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0); }`,
         fragmentShader: `#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }`,
         side: THREE.DoubleSide
     });
     const planarShadowMat = new THREE.ShaderMaterial({
         uniforms: {
             uTime: mainUniforms.uTime, uTileSize: mainUniforms.uTileSize,
-            uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend,
+            uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend, uGrassWide: mainUniforms.uGrassWide,
+            uFade: mainUniforms.uFade, uPushPos: mainUniforms.uPushPos,
             uWindStrength: mainUniforms.uWindStrength, uWindSpeed: mainUniforms.uWindSpeed, uWindDir: mainUniforms.uWindDir, uWindTurbulence: mainUniforms.uWindTurbulence,
             uExplosionPos: mainUniforms.uExplosionPos, uShockwaveRadius: mainUniforms.uShockwaveRadius, uShockwaveStrength: mainUniforms.uShockwaveStrength,
             uSunDirection: mainUniforms.uSunDirection,
@@ -362,11 +380,12 @@ export function createGpuGrassMaterials(THREE, opts = {}) {
         },
         vertexShader: `
             attribute float aBladeId;
-            uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength, uZBias;
-            uniform vec3 uExplosionPos, uSunDirection;
+            uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uGrassWide, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength, uZBias;
+            uniform vec3 uExplosionPos, uSunDirection; uniform vec4 uFade, uPushPos;
             ${GLSL_WEATHER_NOISE}
             void main() {
                 ${GLSL_BLADE_COMPUTE}
+                if (gKeep <= 0.005) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                 vec3 N = vec3(0.0, 1.0, 0.0);
                 vec3 L = -normalize(uSunDirection);
                 float signedDist = worldPos.y - tileBaseY;
@@ -445,6 +464,17 @@ export function createGpuGrassField(THREE, scene, opts = {}) {
     const projMatrix = new THREE.Matrix4();
     return {
         group, tiles, uniforms: mats.mainMat.uniforms, mainMat: mats.mainMat, depthMat: mats.depthMat, planarShadowMat: mats.planarShadowMat,
+        applyQuality(q) {
+            if (!q) return;
+            const share = Math.max(0.15, Math.min(1.0, q.grass ?? 1.0));
+            geoHighLOD.instanceCount = Math.max(64, Math.round(bladesHighLOD * share));
+            geoLowLOD.instanceCount = Math.max(32, Math.round(bladesLowLOD * share));
+            if (geoShadowLOD) geoShadowLOD.instanceCount = Math.max(32, Math.round(bladesLowLOD * share));
+            if (mats.mainMat.uniforms.uGrassWide) mats.mainMat.uniforms.uGrassWide.value = q.grassWide ?? 1.0;
+        },
+        setPush(x, z, radius = 1.35, strength = 1.15) {
+            if (mats.mainMat.uniforms.uPushPos) mats.mainMat.uniforms.uPushPos.value.set(x, z, radius, strength);
+        },
         setPlanarShadows(flag) {
             usePlanarShadows = Boolean(flag);
             for (let i = 0; i < tiles.length; i++) {

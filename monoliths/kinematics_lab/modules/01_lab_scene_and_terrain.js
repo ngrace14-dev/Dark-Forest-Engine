@@ -522,6 +522,49 @@ const LabScene = {
                 sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z)
             });
         }
+
+        // Small Magic 1:1 Performance (quality.js + cull.js + budget.js), Wildflowers & Procedural Spell Suite
+        if (typeof SmallMagicPerf !== 'undefined') {
+            this.smQualityMode = 'auto';
+            this.smView = SmallMagicPerf.createCullView(THREE);
+            if (this.toriiGroup) SmallMagicPerf.freezeStaticObject(this.toriiGroup);
+            if (this.wallGroup) SmallMagicPerf.freezeStaticObject(this.wallGroup);
+            if (this.terraceMesh) SmallMagicPerf.freezeStaticObject(this.terraceMesh);
+            if (this.flankRamp) SmallMagicPerf.freezeStaticObject(this.flankRamp);
+            this.smBudget = SmallMagicPerf.createFrameBudget({
+                initialGrade: 'high', auto: true,
+                onLeafFiner: (f) => this.redwoodGrove?.setLeafFiner?.(f),
+                onGradeStepDown: (q) => this.applySmallMagicQuality(q)
+            });
+        }
+        if (typeof SmallMagicVfx !== 'undefined') {
+            this.wildflowers = SmallMagicVfx.createProceduralWildflowers(THREE, this.scene, {
+                count: 340, minRadius: 8.5, radius: 18,
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z),
+                isBlocked: (x, z) => (Math.abs(x) < 7.5 && Math.abs(z) < 7.5)
+            });
+            this.smallMagic = SmallMagicVfx.createSmallMagicSpells(THREE, this.scene, {
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z),
+                groundEffectSub: this.groundEffectSub,
+                getGrassUniforms: () => this.gpuGrass?.uniforms,
+                onShake: (s) => { if (typeof LabRig !== 'undefined') LabRig.shakeIntensity = Math.max(LabRig.shakeIntensity || 0, s * 0.42); }
+            });
+        }
+    },
+
+    applySmallMagicQuality(qOrName, isAuto = false) {
+        if (typeof SmallMagicPerf === 'undefined') return null;
+        const q = typeof qOrName === 'string'
+            ? (qOrName === 'auto' ? (this.smBudget?.setGrade('high', true) || SmallMagicPerf.gradeNamed('high')) : (this.smBudget?.setGrade(qOrName, isAuto) || SmallMagicPerf.gradeNamed(qOrName)))
+            : qOrName;
+        if (!q) return null;
+        this.gpuGrass?.applyQuality?.(q);
+        this.wildflowers?.applyQuality?.(q);
+        this.redwoodGrove?.applyQuality?.(q);
+        if (this.renderer?.setPixelRatio && typeof window !== 'undefined') {
+            this.renderer.setPixelRatio(Math.min(q.ratio || 1.5, window.devicePixelRatio || 1) * (q.scale || 1));
+        }
+        return q;
     },
 
     setPlanarShadowsEnabled(flag) {
@@ -702,5 +745,13 @@ const LabScene = {
             }
             this.groundEffectVfx.step(dt, this.camera);
         }
+        if (this.smBudget) this.smBudget.frame(dt * 1000);
+        if (this.smView && this.camera) this.smView.take(this.camera);
+        if (this.gpuGrass?.setPush && typeof LabRig !== 'undefined' && LabRig.ctrl?.state?.pos) {
+            const p = LabRig.ctrl.state.pos;
+            this.gpuGrass.setPush(p.x, p.z, 1.35, 1.15);
+        }
+        if (this.wildflowers) this.wildflowers.update(nowSec);
+        if (this.smallMagic) this.smallMagic.update(dt);
     }
 };
