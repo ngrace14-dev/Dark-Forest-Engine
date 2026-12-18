@@ -515,14 +515,24 @@ const World3D = {
                 g.add(mono);
             }
 
+            const barrierRadius = (typeof ActorCategorySystem !== 'undefined')
+                ? ActorCategorySystem.getSettlementBarrierRadius(h, layoutCfgs)
+                : (R + 18);
             const dome = new THREE.Mesh(
-                new THREE.SphereGeometry(isCap ? 26 : 18, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-                new THREE.MeshBasicMaterial({ color: h.col, wireframe: true, transparent: true, opacity: 0.16 })
+                new THREE.SphereGeometry(barrierRadius, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+                new THREE.MeshBasicMaterial({ color: h.col, wireframe: true, transparent: true, opacity: 0.14 })
             );
             g.add(dome);
+            const barrierRing = new THREE.Mesh(
+                new THREE.RingGeometry(Math.max(1, barrierRadius - 0.55), barrierRadius + 0.55, 48),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
+            );
+            barrierRing.rotation.x = -Math.PI * 0.5;
+            barrierRing.position.y = 0.06;
+            g.add(barrierRing);
             g.position.set(h.x, 0, h.z);
             this.scene.add(g);
-            this.houseNodes.push({ house: h, group: g, mono, dome, perimeterRadius: R, wallBoxes });
+            this.houseNodes.push({ house: h, group: g, mono, dome, barrierRing, perimeterRadius: R, barrierRadius, wallBoxes });
         });
 
         this.epitaphMesh = this.makeLandmark(SANCTUARIES.epitaph.x, SANCTUARIES.epitaph.z, 0xfbbf24, 9, 'OCT');
@@ -612,71 +622,115 @@ const World3D = {
             this.scene.add(new THREE.Line(g, riverMat));
         });
 
-        // Physical Living World Nodes: Distinct Lean Civilians, Brigandine Guards, Quest Boards & Cages
+        // Physical Living World Nodes: Studio-Rig Humanoids, Quadruped Wildlife/Predators, Quest Boards & Cages
         this.actorMeshes = {};
-        if (typeof WorldNodesSystem !== 'undefined') {
-            const npcVariants = {
-                MERCHANT: 'npc_villager_merchant',
-                GUARD: 'npc_caravan_guard',
-                CARAVAN: 'npc_traveler_porter',
-                EMISSARY: 'npc_courier_scribe',
-                TAVERN: 'npc_villager_merchant',
-                SPECIALIST: 'npc_courier_scribe',
-                CITIZEN: 'npc_courier_scribe',
-                PORTER: 'npc_traveler_porter'
-            };
-            const npcProtoCache = {};
-            const rebindClonedBones = (grp) => {
-                const bones = {};
-                grp.traverse((ch) => {
-                    if (ch.userData?.isBone && ch.name) bones[ch.name] = ch;
+        this.buildDefaultActorMesh = (a, aIdx = 0) => {
+            if (a.role === 'CARAVAN' && typeof GatheringAndHitboxVfx !== 'undefined' && GatheringAndHitboxVfx.createRuneCargoWagonMesh) {
+                const m = GatheringAndHitboxVfx.createRuneCargoWagonMesh(THREE, {
+                    theme: a.houseId === 'terminus' ? 'ironbark_amber' : 'siphon_cyan',
+                    scale: 0.78
                 });
-                grp.userData.bones = bones;
-                return grp;
-            };
+                m.userData.baseY = 0;
+                m.userData.archetype = 'VEHICLE';
+                m.position.set(a.x, 0, a.z);
+                this._attachContactShadow(m, 2.8, 0x38bdf8);
+                return m;
+            }
+            const cls = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.classifyActor(a) : null;
+            const preset = cls?.preset || null;
+
+            if (preset?.modelKind === 'QUADRUPED_RIG' && typeof buildQuadrupedRig === 'function') {
+                const qc = preset.quadConfig || {};
+                const qRig = buildQuadrupedRig(THREE, null, { species: qc.species || 'wolf', name: `actor_quad_${a.id}` });
+                if (qRig?.root) {
+                    if (qc.coatHex && qRig.materials) {
+                        const coatTarget = qc.species === 'horse' ? qRig.materials.horseCoat : qRig.materials.wolfFur;
+                        coatTarget?.color?.setHex?.(qc.coatHex);
+                    }
+                    if (qc.eyeHex && qRig.materials?.wolfEyes) qRig.materials.wolfEyes.color.setHex(qc.eyeHex);
+                    const sc = qc.scale || 0.85;
+                    qRig.root.visible = true;
+                    qRig.root.scale.setScalar(sc);
+                    qRig.root.userData.quadRig = qRig;
+                    qRig.root.userData.baseY = (qc.species === 'horse' ? 0.82 : 0.56) * sc;
+                    qRig.root.userData.phaseOffset = aIdx * 0.9;
+                    qRig.root.position.set(a.x, qRig.root.userData.baseY, a.z);
+                    const rim = cls?.categoryId === 'HOSTILE_PREDATOR' ? 0xef4444 : 0x4ade80;
+                    this._attachContactShadow(qRig.root, 1.35 * sc, rim);
+                    return qRig.root;
+                }
+            }
+            if (typeof buildStudioCharacterRig === 'function') {
+                const sc = preset?.studioConfig || { paletteId: 'studio', gearHead: 'none', gearChest: 'gi', gearPack: 'none', gearLegs: 'cargo', weaponType: 'unarmed' };
+                const rig = buildStudioCharacterRig(THREE, { withArsenal: false, showGizmos: false, name: `actor_studio_${a.id}` });
+                if (rig?.root) {
+                    if (typeof applyArmorPalette === 'function') applyArmorPalette(rig, sc.paletteId || 'studio');
+                    if (typeof applyKenshiGearSlots === 'function') applyKenshiGearSlots(rig, sc);
+                    if (sc.weaponType && sc.weaponType !== 'unarmed' && rig.rightArm?.hand) {
+                        const isAxe = sc.weaponType.includes('axe') || sc.weaponType === 'sword_2h';
+                        const isSpear = sc.weaponType === 'spear';
+                        const bladeLen = isSpear ? 1.35 : (isAxe ? 0.92 : 0.68);
+                        const wGeo = new THREE.BoxGeometry(isAxe ? 0.09 : 0.045, isAxe ? 0.14 : 0.055, bladeLen);
+                        const wMat = new THREE.MeshStandardMaterial({ color: cls?.categoryId === 'HOSTILE_BANDIT' ? 0x991b1b : 0xcbd5e1, roughness: 0.25, metalness: 0.72 });
+                        const wMesh = new THREE.Mesh(wGeo, wMat);
+                        wMesh.position.set(0, -0.02, bladeLen * 0.42);
+                        rig.rightArm.hand.add(wMesh);
+                        rig.userData = rig.userData || {};
+                        rig.userData.handWeaponMesh = wMesh;
+                    }
+                    const rigScale = cls?.categoryId === 'MAIN_KEY_ACTOR' ? 1.0 : 0.93;
+                    rig.root.scale.setScalar(rigScale);
+                    rig.root.userData.studioRig = rig;
+                    rig.root.userData.baseY = 0;
+                    rig.root.userData.phaseOffset = aIdx * 0.85;
+                    rig.root.userData.archetype = cls?.categoryId || 'VILLAGER';
+                    rig.root.position.set(a.x, 0, a.z);
+                    const rimCol = cls?.categoryId === 'HOSTILE_BANDIT' ? 0xdc2626
+                        : (cls?.categoryId === 'MERCHANT_QUEST_CAREER' ? 0xfbbf24
+                            : (cls?.categoryId === 'MAIN_KEY_ACTOR' ? 0x38bdf8 : (a.role === 'GUARD' ? 0x64748b : null)));
+                    this._attachContactShadow(rig.root, 1.05, rimCol);
+                    return rig.root;
+                }
+            }
+            const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'BANDIT' || a.role === 'RAIDER' ? 0xdc2626 : 0xc084fc));
+            const fallback = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.30, 1.35, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
+            fallback.userData.baseY = 0.68;
+            fallback.position.set(a.x, 0.68, a.z);
+            return fallback;
+        };
+
+        if (typeof WorldNodesSystem !== 'undefined') {
             this.poiMarkers = [];
             this.jobBoardMeshes = [];
-            WorldNodesSystem.actors.forEach((a, aIdx) => {
+            this.ensureActorMesh = (a, aIdx = 0) => {
+                if (!a) return null;
+                if (this.actorMeshes[a.id]) return this.actorMeshes[a.id];
+                const cls = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.classifyActor(a) : null;
+                const ovMap = this._actorFrameOverrides || {};
+                const ovHit = (cls && ovMap[cls.modelSlotId]) || (cls && ovMap[cls.categorySlotId]) || null;
                 let m = null;
-                if (a.role === 'CARAVAN' && typeof GatheringAndHitboxVfx !== 'undefined' && GatheringAndHitboxVfx.createRuneCargoWagonMesh) {
-                    m = GatheringAndHitboxVfx.createRuneCargoWagonMesh(THREE, {
-                        theme: a.houseId === 'terminus' ? 'ironbark_amber' : 'siphon_cyan',
-                        scale: 0.78
-                    });
-                    m.userData.baseY = 0;
-                    m.userData.archetype = 'VEHICLE';
-                    m.position.set(a.x, 0, a.z);
-                    this._attachContactShadow(m, 2.8, 0x38bdf8);
-                } else if (this.procLoader) {
-                    const vId = npcVariants[a.role] || 'npc_courier_scribe';
-                    if (!npcProtoCache[vId]) npcProtoCache[vId] = this.procLoader.instantiate(vId, { lod: 'TACTICAL' });
-                    m = rebindClonedBones(npcProtoCache[vId].clone(true));
-                    const mPreset = typeof MotionBlocksEngine !== 'undefined' ? MotionBlocksEngine.getPresetForRole(a.role, aIdx + 1) : null;
-                    if (mPreset) {
-                        m.userData.motionBlocks = mPreset;
-                        MotionBlocksEngine.applyAutoScale(m, 0.40, mPreset.heightScale, mPreset.massScale);
-                    } else {
-                        m.scale.setScalar(0.40);
-                    }
-                    m.userData.baseY = 0;
-                    m.userData.archetype = npcProtoCache[vId].userData.archetype || 'CIVILIAN';
-                    m.position.set(a.x, 0, a.z);
-                    this._attachContactShadow(m, 2.2, a.role === 'GUARD' ? 0x64748b : null);
+                if (ovHit && ovHit.gltf?.scene) {
+                    m = this._instantiateActorFrameOverride(a, aIdx, ovHit.slotId, ovHit.gltf, ovHit.resolved);
                 } else {
-                    const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'CARAVAN' ? 0x38bdf8 : (a.role === 'EMISSARY' ? 0xf472b6 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc))));
-                    m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.30, 1.35, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
-                    m.userData.baseY = 0.68;
-                    m.position.set(a.x, 0.68, a.z);
+                    m = this.buildDefaultActorMesh(a, aIdx);
                 }
                 this.scene.add(m);
                 this.actorMeshes[a.id] = m;
-                if (a.role === 'TAVERN' || a.role === 'SPECIALIST') {
+                return m;
+            };
+            WorldNodesSystem.actors.forEach((a, aIdx) => {
+                const nearStart = Math.hypot(a.x - GameState.x, a.z - GameState.z) <= 360;
+                if (nearStart) {
+                    this.ensureActorMesh(a, aIdx);
+                }
+                if (a.role === 'TAVERN' || a.role === 'SPECIALIST' || a.role === 'QUEST_GIVER' || a.role === 'CAREER_PATH') {
                     this.registerPoiMarker({
                         name: `poi_actor_${a.id}`,
                         kind: 'ACTOR_KEY',
                         ref: a,
                         x: a.x, z: a.z, baseY: 2.75,
-                        color: 0x38bdf8, scale: 0.78, maxDist: 95
+                        color: a.role === 'QUEST_GIVER' ? 0xfbbf24 : (a.role === 'CAREER_PATH' ? 0x34d399 : 0x38bdf8),
+                        scale: 0.78, maxDist: 95
                     });
                 }
             });
@@ -1606,9 +1660,12 @@ const World3D = {
         }
         if (this.actorMeshes && typeof WorldNodesSystem !== 'undefined') {
             WorldNodesSystem.actors.forEach((a, idx) => {
+                const dP = Math.hypot(a.x - GameState.x, a.z - GameState.z);
+                if (!this.actorMeshes[a.id] && dP <= 320 && this.ensureActorMesh) {
+                    this.ensureActorMesh(a, idx);
+                }
                 const m = this.actorMeshes[a.id];
                 if (!m) return;
-                const dP = Math.hypot(a.x - GameState.x, a.z - GameState.z);
                 if (a.carriedBy === 'player') {
                     m.visible = true;
                     m.position.set(GameState.x + 0.35, 1.05, GameState.z);
@@ -1629,6 +1686,26 @@ const World3D = {
                     if (rw) {
                         if (rw.crystal) { rw.crystal.rotation.y += dt * 1.8; rw.crystal.position.y = 3.45 + Math.sin(t * 3 + idx) * 0.14; }
                         if (a.isMoving && rw.wheels) rw.wheels.forEach(w => { w.rotation.x += dt * 2.2; });
+                    }
+                    if (m.userData?.studioRig && dP < 85 && typeof animateStudioNpcRig === 'function') {
+                        animateStudioNpcRig(m.userData.studioRig, {
+                            isMoving: Boolean(a.isMoving),
+                            isRunning: a.agenda === 'PURSUE_CRIMINAL' || a.agenda === 'EVACUATE_SHIFT' || a.actorCategory === 'HOSTILE_BANDIT',
+                            phaseOffset: m.userData.phaseOffset || idx * 0.75
+                        }, t);
+                    } else if (m.userData?.quadRig && dP < 85) {
+                        const qr = m.userData.quadRig;
+                        const spd = a.isMoving ? (a.actorCategory === 'HOSTILE_PREDATOR' ? 10.5 : 7.0) : 1.8;
+                        const amp = a.isMoving ? 0.45 : 0.03;
+                        const w = t * spd + (m.userData.phaseOffset || idx);
+                        if (qr.frontLeft?.root) qr.frontLeft.root.rotation.x = Math.sin(w) * amp;
+                        if (qr.frontRight?.root) qr.frontRight.root.rotation.x = -Math.sin(w) * amp;
+                        if (qr.backLeft?.root) qr.backLeft.root.rotation.x = -Math.sin(w) * amp;
+                        if (qr.backRight?.root) qr.backRight.root.rotation.x = Math.sin(w) * amp;
+                        if (qr.tailRoot) qr.tailRoot.rotation.y = Math.sin(t * 3.0 + idx) * 0.22;
+                        if (qr.head) qr.head.rotation.y = Math.sin(t * 1.2 + idx) * 0.12;
+                    } else if (m.userData?.customMixer) {
+                        m.userData.customMixer.update(dt);
                     }
                     const nb = m.userData?.bones;
                     if (nb && dP < 85) {
@@ -2168,6 +2245,72 @@ const World3D = {
         Object.keys(this.remoteCoopMeshes).forEach(pid => this.removeRemoteCoopPlayer(pid));
     },
 
+    _instantiateActorFrameOverride(a, idx, slotId, gltf, resolved) {
+        const cls = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.classifyActor(a) : {};
+        const ov = resolved.override || {};
+        const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
+        const corr = ov.modelModeCorrector || {};
+        const rotDeg = Number(corr.orientationDeg ?? ov.rotationYDeg ?? 0);
+        const scaleVal = Number(corr.scaleFactor ?? ov.scale ?? resolved.slot?.defaultScale ?? 1.0);
+        const heightOffset = Number(corr.heightOffset || 0);
+        const clonedGltf = { scene: gltf.scene.clone(true), animations: gltf.animations || [] };
+        const bound = RigController.bindMeshyGlb(THREE, clonedGltf, {
+            chassis: ov.chassis || resolved.slot?.chassis || 'HUMANOID',
+            scale: scaleVal,
+            rotationYDeg: rotDeg,
+            bloodlineTint: tint,
+            titanStage: ov.titanStage || 1
+        });
+        bound.root.userData.baseY = heightOffset;
+        bound.root.userData.frameSlotId = slotId;
+        bound.root.userData.phaseOffset = idx * 0.7;
+        if (bound.mixer) bound.root.userData.customMixer = bound.mixer;
+        bound.root.position.set(a.x, heightOffset, a.z);
+        this._attachContactShadow(bound.root, 1.05, cls.categoryId === 'HOSTILE_BANDIT' ? 0xdc2626 : 0x38bdf8);
+        return bound.root;
+    },
+
+    restoreDefaultActorFrame(slotId) {
+        if (this._actorFrameOverrides) delete this._actorFrameOverrides[slotId];
+        if (!this.scene || typeof WorldNodesSystem === 'undefined' || typeof ActorCategorySystem === 'undefined' || !this.buildDefaultActorMesh) return 0;
+        let restored = 0;
+        WorldNodesSystem.actors.forEach((a, idx) => {
+            const cls = ActorCategorySystem.classifyActor(a);
+            if (cls.modelSlotId !== slotId && cls.categorySlotId !== slotId) return;
+            const old = this.actorMeshes[a.id];
+            if (!old) return;
+            this.scene.remove(old);
+            const m = this.buildDefaultActorMesh(a, idx);
+            this.scene.add(m);
+            this.actorMeshes[a.id] = m;
+            restored++;
+        });
+        return restored;
+    },
+
+    async applyActorFrameOverrideToActors(slotId, gltf, resolved) {
+        if (!this.scene || !gltf?.scene || typeof WorldNodesSystem === 'undefined' || typeof ActorCategorySystem === 'undefined') return 0;
+        this._actorFrameOverrides = this._actorFrameOverrides || {};
+        this._actorFrameOverrides[slotId] = { slotId, gltf, resolved };
+        let swapped = 0;
+
+        WorldNodesSystem.actors.forEach((a, idx) => {
+            const cls = ActorCategorySystem.classifyActor(a);
+            const matches = (cls.modelSlotId === slotId) || (cls.categorySlotId === slotId);
+            if (!matches) return;
+            if (cls.modelSlotId !== slotId && this.actorMeshes[a.id]?.userData?.frameSlotId === cls.modelSlotId) return;
+
+            const oldMesh = this.actorMeshes[a.id];
+            if (!oldMesh && Math.hypot(a.x - GameState.x, a.z - GameState.z) > 360) return;
+            if (oldMesh) this.scene.remove(oldMesh);
+            const root = this._instantiateActorFrameOverride(a, idx, slotId, gltf, resolved);
+            this.scene.add(root);
+            this.actorMeshes[a.id] = root;
+            swapped++;
+        });
+        return swapped;
+    },
+
     async loadSlotFromRegistry(slotId = 'seeker_player') {
         if (typeof AssetRegistry === 'undefined' || typeof GLTFLoader === 'undefined' || !this.scene) {
             return { sourceType: 'PROCEDURAL_FALLBACK' };
@@ -2175,7 +2318,12 @@ const World3D = {
         const resolved = await AssetRegistry.resolveAssetSource(slotId);
         if (resolved.sourceType === 'PROCEDURAL_FALLBACK') return resolved;
 
+        const isActorFrame = slotId.startsWith('actor_cat_') || slotId.startsWith('actor_preset_');
         const applyGltf = (gltf) => {
+            if (isActorFrame) {
+                this.applyActorFrameOverrideToActors(slotId, gltf, resolved);
+                return;
+            }
             const ov = resolved.override || {};
             const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
             if (slotId === 'seeker_player' && this.playerKinematics?.attachGlbModel && gltf?.scene) {
@@ -2228,6 +2376,11 @@ const World3D = {
         const results = [];
         for (const slotId of Object.keys(ASSET_MANIFEST)) {
             results.push(await this.loadSlotFromRegistry(slotId));
+        }
+        if (typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined') {
+            for (const slotId of Object.keys(ACTOR_CATEGORY_FRAME_MANIFEST)) {
+                results.push(await this.loadSlotFromRegistry(slotId));
+            }
         }
         return results;
     }

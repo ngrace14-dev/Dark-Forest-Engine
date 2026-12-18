@@ -870,3 +870,64 @@ export function buildQuadrupedRig(THREE, baseMats = null, opts = {}) {
     if (opts.scene) opts.scene.add(quadRig.root);
     return quadRig;
 }
+
+export function animateStudioNpcRig(rig, opts = {}, time = 0) {
+    if (!rig || !rig.pelvis) return;
+    const isMoving = Boolean(opts.isMoving);
+    const isRunning = Boolean(opts.isRunning);
+    const phaseOff = Number(opts.phaseOffset || 0);
+    const { LEG_L1, LEG_L2, ANKLE_HEIGHT, HIP_HALF_WIDTH } = KINEMATICS_CONSTANTS;
+    const freq = isRunning ? 10.5 : (isMoving ? 6.8 : 1.7);
+    const t = time * freq + phaseOff;
+    const swing = isMoving ? (isRunning ? 0.62 : 0.40) : 0.0;
+    const hipY = (LEG_L1 + LEG_L2 + ANKLE_HEIGHT) - (isMoving ? (isRunning ? 0.075 : 0.028) : 0.008) + Math.abs(Math.sin(t)) * (isMoving ? (isRunning ? 0.042 : 0.022) : 0) + Math.sin(t) * (isMoving ? 0 : 0.008);
+
+    rig.pelvis.position.set(0, hipY, 0);
+    rig.pelvis.rotation.set(isRunning ? 0.14 : (isMoving ? 0.045 : 0.015), Math.sin(t) * (isMoving ? 0.06 : 0.01), 0);
+    rig.chest.rotation.set(isRunning ? 0.10 : (isMoving ? 0.03 : 0), -Math.sin(t) * (isMoving ? 0.08 : 0.015), 0);
+    rig.head.rotation.set(isMoving ? -0.02 : Math.sin(t * 0.5) * 0.03, Math.sin(time * 0.9 + phaseOff) * (isMoving ? 0.06 : 0.18), 0);
+
+    const poseLeg = (leg, sign, phase) => {
+        if (!leg) return;
+        const s = Math.sin(phase);
+        const c = Math.cos(phase);
+        const thighRx = isMoving ? (-s * swing - 0.05) : 0.02;
+        const kneeBend = isMoving ? Math.max(0.06, (c > 0 ? c : 0.12) * (isRunning ? 0.85 : 0.52)) : 0.05;
+        const shinRx = thighRx + kneeBend;
+        const hipX = sign * HIP_HALF_WIDTH;
+        const kneeY = hipY - Math.cos(thighRx) * LEG_L1;
+        const kneeZ = -Math.sin(thighRx) * LEG_L1;
+        const ankleY = kneeY - Math.cos(shinRx) * LEG_L2;
+        const ankleZ = kneeZ - Math.sin(shinRx) * LEG_L2;
+        leg.hipGroup.position.set(hipX, hipY, 0);
+        leg.hipGroup.rotation.set(thighRx, 0, 0);
+        leg.shinGroup.position.set(hipX, kneeY, kneeZ);
+        leg.shinGroup.rotation.set(shinRx, 0, 0);
+        leg.footGroup.position.set(hipX, Math.max(ANKLE_HEIGHT, ankleY), ankleZ);
+        leg.footGroup.rotation.set(isMoving ? s * 0.22 : 0, 0, 0);
+    };
+    poseLeg(rig.leftLeg, 1, t);
+    poseLeg(rig.rightLeg, -1, t + Math.PI);
+
+    const armSwing = isMoving ? Math.sin(t) * (isRunning ? 0.72 : 0.42) : Math.sin(t) * 0.03;
+    const armElb = isMoving ? (isRunning ? -0.95 : -0.35) : -0.18;
+    if (rig.leftArm) {
+        rig.leftArm.shoulder.rotation.set(armSwing, 0, 0.08);
+        rig.leftArm.elbow.rotation.set(armElb, 0, 0);
+    }
+    if (rig.rightArm) {
+        const hasWeapon = Boolean(rig.userData?.handWeaponMesh);
+        rig.rightArm.shoulder.rotation.set(hasWeapon ? -0.25 - armSwing * 0.55 : -armSwing, 0, -0.08);
+        rig.rightArm.elbow.rotation.set(hasWeapon ? -0.45 : armElb, 0, 0);
+    }
+    if (Array.isArray(rig.scarfSegs)) {
+        rig.scarfSegs.forEach((seg, idx) => {
+            seg.rotation.x = 0.16 + (isMoving ? 0.32 : 0.04) + Math.sin(time * 4.2 + phaseOff - idx * 0.7) * (isMoving ? 0.16 : 0.05);
+        });
+    }
+    if (Array.isArray(rig.sashSegs)) {
+        rig.sashSegs.forEach((seg, idx) => {
+            seg.rotation.z = Math.sin(time * 3.6 + phaseOff - idx * 0.6) * (isMoving ? 0.12 : 0.04);
+        });
+    }
+}

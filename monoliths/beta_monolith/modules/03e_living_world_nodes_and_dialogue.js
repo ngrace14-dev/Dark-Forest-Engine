@@ -27,9 +27,20 @@ const WorldNodesSystem = {
             inventory: { coldResin: 3 }, baseTallyReserve: 60
         },
         {
-            id: 'npc_tavern_keep', name: 'The Weave Tavern Keep', role: 'TAVERN', houseId: 'aethel',
+            id: 'npc_tavern_keep', name: 'The Weave Tavern Keep', role: 'TAVERN', actorCategory: 'MAIN_KEY_ACTOR', presetId: 'key_tavern_keep', houseId: 'aethel',
             x: -14, z: -8, hp: 95, maxHp: 95, isKO: false, bound: false, carriedBy: null, containedIn: null,
             inventory: { rations: 10 }, baseTallyReserve: 120
+        },
+        {
+            id: 'npc_quest_citadel', name: 'Guildmaster Kael (Quest Giver)', role: 'QUEST_GIVER', actorCategory: 'MERCHANT_QUEST_CAREER', presetId: 'quest_giver', houseId: 'aethel',
+            x: 8, z: -10, hp: 95, maxHp: 95, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            inventory: { rations: 4 }, baseTallyReserve: 150
+        },
+        {
+            id: 'npc_career_citadel', name: 'Master Forge-Wright Torvald (Career Path)', role: 'CAREER_PATH', actorCategory: 'MERCHANT_QUEST_CAREER', presetId: 'career_path_mentor', houseId: 'aethel',
+            careerId: 'blacksmith', careerName: 'Grimsby Blast-Foundry & Chains',
+            x: -18, z: 6, hp: 105, maxHp: 105, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            inventory: { rations: 3 }, baseTallyReserve: 130
         }
     ],
     questBoards: [
@@ -152,6 +163,8 @@ const WorldNodesSystem = {
                 id: 'npc_epitaph_archivist',
                 name: 'Archivist Soren (Epitaph #21)',
                 role: 'SPECIALIST',
+                actorCategory: 'MAIN_KEY_ACTOR',
+                presetId: 'key_specialist',
                 houseId: 'epitaph',
                 x: SANCTUARIES.epitaph.x + 6, z: SANCTUARIES.epitaph.z + 6,
                 hp: 120, maxHp: 120, isKO: false, bound: false, carriedBy: null, containedIn: null,
@@ -159,6 +172,67 @@ const WorldNodesSystem = {
                 baseTallyReserve: 250
             });
         }
+
+        for (let sIdx = 0; sIdx < CHAINED_SETTLEMENTS_20.length; sIdx++) {
+            const s = CHAINED_SETTLEMENTS_20[sIdx];
+            const R = radiusMap[s.id] || 52;
+            if (!this.actors.some(a => a.houseId === s.id && a.role === 'QUEST_GIVER')) {
+                this.actors.push({
+                    id: `npc_quest_${s.id}`, name: `${s.seat} Quest Liaison`, role: 'QUEST_GIVER',
+                    actorCategory: 'MERCHANT_QUEST_CAREER', presetId: 'quest_giver', houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
+                    x: s.x + 5, z: s.z - 7, hp: 90, maxHp: 90, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 3 }, baseTallyReserve: 110
+                });
+            }
+            if (!this.actors.some(a => a.houseId === s.id && a.role === 'CAREER_PATH')) {
+                const cId = s.capSkill || 'gatherer';
+                const skObj = (typeof SKILL_MATRIX_56 !== 'undefined') ? SKILL_MATRIX_56.find(k => k.id === cId) : null;
+                this.actors.push({
+                    id: `npc_career_${s.id}`, name: `${s.seat} ${skObj ? skObj.name.split(' ')[0] : 'Discipline'} Master`, role: 'CAREER_PATH',
+                    actorCategory: 'MERCHANT_QUEST_CAREER', presetId: 'career_path_mentor', houseId: s.id,
+                    careerId: cId, careerName: skObj?.name || 'Settlement Discipline',
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
+                    x: s.x - 6, z: s.z - 9, hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 2 }, baseTallyReserve: 95
+                });
+            }
+        }
+        const capBarrierR = (typeof ActorCategorySystem !== 'undefined')
+            ? ActorCategorySystem.getSettlementBarrierRadius(CHAINED_SETTLEMENTS_20[0], (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? EMBEDDED_SETTLEMENT_LAYOUTS.settlements : null)
+            : 213;
+        const wildSpawns = [
+            { id: 'animal_stag_1', name: 'Forest Hart (Passive)', role: 'ANIMAL', actorCategory: 'TAME_PASSIVE_ANIMAL', presetId: 'passive_stag', isHumanoid: false, x: capBarrierR + 24, z: 32, hp: 45, maxHp: 45, speed: 2.8, inventory: { rations: 3 }, baseTallyReserve: 0 },
+            { id: 'animal_stag_2', name: 'Moss-Back Doe (Passive)', role: 'ANIMAL', actorCategory: 'TAME_PASSIVE_ANIMAL', presetId: 'passive_stag', isHumanoid: false, x: -(capBarrierR + 28), z: 48, hp: 40, maxHp: 40, speed: 2.6, inventory: { rations: 2 }, baseTallyReserve: 0 },
+            { id: 'animal_hound_1', name: 'Stray Camp Hound (Tame)', role: 'HOUND', actorCategory: 'TAME_PASSIVE_ANIMAL', presetId: 'tame_hound', isHumanoid: false, x: 40, z: capBarrierR + 18, hp: 55, maxHp: 55, speed: 3.1, inventory: { rations: 1 }, baseTallyReserve: 0 },
+            { id: 'predator_wolf_1', name: 'Ironfang Timber Wolf', role: 'PREDATOR', actorCategory: 'HOSTILE_PREDATOR', presetId: 'predator_wolf', isHumanoid: false, x: capBarrierR + 34, z: -26, hp: 75, maxHp: 75, speed: 3.8, inventory: {}, baseTallyReserve: 0 },
+            { id: 'predator_wolf_2', name: 'Ash-Muzzle Dire Wolf', role: 'PREDATOR', actorCategory: 'HOSTILE_PREDATOR', presetId: 'predator_wolf', isHumanoid: false, x: -38, z: -(capBarrierR + 32), hp: 80, maxHp: 80, speed: 3.9, inventory: {}, baseTallyReserve: 0 },
+            { id: 'predator_stalker_1', name: 'Canopy Razor-Stalker', role: 'STALKER', actorCategory: 'HOSTILE_PREDATOR', presetId: 'predator_stalker', isHumanoid: false, x: -(capBarrierR + 42), z: -40, hp: 95, maxHp: 95, speed: 4.1, inventory: {}, baseTallyReserve: 0 },
+            { id: 'bandit_brigand_1', name: 'Ironfang Highway Brigand', role: 'BANDIT', actorCategory: 'HOSTILE_BANDIT', presetId: 'bandit_brigand', isHumanoid: true, x: capBarrierR + 16, z: -12, hp: 85, maxHp: 85, speed: 3.2, inventory: { rations: 2, coldResin: 1 }, baseTallyReserve: 55 },
+            { id: 'bandit_raider_1', name: 'Gallows-Road Bandit Raider', role: 'RAIDER', actorCategory: 'HOSTILE_BANDIT', presetId: 'bandit_raider', isHumanoid: true, x: -24, z: capBarrierR + 22, hp: 105, maxHp: 105, speed: 3.0, inventory: { fuelCrates: 1, rations: 2 }, baseTallyReserve: 75 }
+        ];
+        wildSpawns.forEach(w => {
+            if (!this.actors.some(a => a.id === w.id)) {
+                this.actors.push({ ...w, houseId: 'wilds', isKO: false, bound: false, carriedBy: null, containedIn: null });
+            }
+        });
+
+        if (typeof ActorCategorySystem !== 'undefined') {
+            this.actors.forEach(a => {
+                const cls = ActorCategorySystem.classifyActor(a);
+                a.actorCategory = cls.categoryId;
+                a.presetId = cls.presetId;
+                a.isHumanoid = cls.isHumanoid;
+            });
+        }
+    },
+
+    getSortedActors() {
+        return (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.sortActorsByCategory(this.actors) : [...this.actors];
+    },
+
+    getActorsGroupedByCategory() {
+        return (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.groupActorsByCategory(this.actors) : [];
     },
 
     getActor(id) { return this.actors.find(a => a.id === id) || null; },
@@ -457,6 +531,24 @@ const DialogueRegistry = {
             if (WorldNodesSystem.carriedActorId) {
                 opts.push({ label: 'SURRENDER CARRIED PRISONER (+40T)', fn: () => { const a = WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId); WorldNodesSystem.carriedActorId = null; if (a) a.containedIn = 'chancery'; GameState.tallies += 40; BetaUI.toast('Turned in prisoner (+40T).'); this.close(); } });
             }
+        } else if (actor.role === 'QUEST_GIVER') {
+            this.currentLine = `"Contracts stack high on the boards—and deeper anomalies stir beyond the barrier walls. Ready for field work?"`;
+            opts.push({ label: 'OPEN QUEST & CAREERS BOARD', fn: () => { this.close(); BetaUI.openModal('QUEST_BOARD'); } });
+            opts.push({ label: 'ACCEPT SETTLEMENT BOUNTY (+CONTRACT)', fn: () => { ContractHunterSystem.acceptLiaisonContract(actor.houseId + '_bounty', `${actor.name} Contract`); this.close(); BetaUI.toast('Accepted Quest Giver Contract!'); } });
+        } else if (actor.role === 'CAREER_PATH') {
+            const cName = actor.careerName || actor.careerId || 'Discipline';
+            const cId = actor.careerId || 'gatherer';
+            this.currentLine = `"Every trade has a ceiling—150 marks a True Master, and beyond 185 the Churn tests your muscle every day. Train ${cName}?"`;
+            opts.push({ label: `TRAIN ${cName.toUpperCase()} (+12 XP, 12T)`, fn: () => { const r = SkillEngine.trainAtSeat(cId, actor.houseId || 'aethel'); BetaUI.toast(r.msg); this.openForActor(actor); BetaUI.renderKenshiDialogue?.(); } });
+            opts.push({ label: `WORK CAREER SHIFT (+4 XP, +15T)`, fn: () => { SkillEngine.evolveInField(cId, 4); GameState.tallies += 15; BetaSFX?.coin?.(); BetaUI.toast(`Worked ${cName} shift (+4 XP, +15T)`); this.close(); } });
+            opts.push({ label: 'OPEN 56-SKILL ACADEMY', fn: () => { this.close(); BetaUI.openModal('SITE', 'ACADEMY'); } });
+        } else if (actor.role === 'BANDIT' || actor.role === 'RAIDER') {
+            this.currentLine = `"Stand and empty your pockets, wanderer—no Chain-Warden watches this bend."`;
+            opts.push({ label: 'PAY TOLL (15T)', fn: () => { if (GameState.tallies >= 15) { GameState.tallies -= 15; actor.agenda = 'DAILY_LIFE'; BetaUI.toast('Paid Bandit toll (-15T).'); } else BetaUI.toast('Need 15 Tallies.'); this.close(); } });
+        } else if (actor.role === 'ANIMAL' || actor.role === 'HOUND' || actor.role === 'PREDATOR' || actor.role === 'STALKER') {
+            this.currentLine = actor.actorCategory === 'HOSTILE_PREDATOR'
+                ? `*Low snarling growl—amber eyes lock onto you from beyond the runic barrier.*`
+                : `*The beast twitches its ears warily, held outside the settlement barrier.*`;
         } else if (actor.role === 'TAVERN') {
             this.currentLine = `"${TavernWhisperAndDossier.getDay1Whisper(GameState.day)}"`;
             opts.push({ label: 'BUY RATION & WARMTH REST (10T)', fn: () => { if (GameState.tallies >= 10) { GameState.tallies -= 10; GameState.hunger = 100; GameState.warmth = 100; GameState.hp = GameState.maxHp; BetaUI.toast('Rested & Fed (+100% Vitae/Hunger/Warmth).'); } else BetaUI.toast('Need 10 Tallies.'); this.close(); } });

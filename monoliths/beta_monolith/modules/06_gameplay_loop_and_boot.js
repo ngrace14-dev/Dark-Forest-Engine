@@ -734,7 +734,10 @@ function stepSimulation(dt) {
         const agEvts = NavigationAgendaSystem.stepAgendas(dt, GameState.x, GameState.z);
         for (const ev of agEvts) {
             if (ev.kind === 'SNITCHED') BetaUI.toast(`SNITCHED! ${ev.actor.name} reported you to ${ev.guard.name} (+35 Heat)`);
-            else if (ev.kind === 'GUARD_STRIKE') {
+            else if (ev.kind === 'PREDATOR_STRIKE' || ev.kind === 'BANDIT_STRIKE') {
+                BetaSFX.carve();
+                BetaUI.toast(`${ev.actor.name} struck you (-${ev.dmg} Vitae)!`);
+            } else if (ev.kind === 'GUARD_STRIKE') {
                 BetaSFX.carve();
                 const hitL = LIMB_KEYS[Math.floor(Math.random() * LIMB_KEYS.length)];
                 const rawDmg = 12;

@@ -28,8 +28,10 @@ const TileGrid5x5 = {
     },
 
     isPointOnAnchoredRoad(x, z) {
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
         for (const s of CHAINED_SETTLEMENTS_20) {
-            if (Math.hypot(x - s.x, z - s.z) <= 26) return true;
+            const br = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.getSettlementBarrierRadius(s, layoutCfgs) : 70;
+            if (Math.hypot(x - s.x, z - s.z) <= br) return true;
         }
         for (const [aId, bId] of this.roadLinks) {
             const a = CHAINED_SETTLEMENTS_20.find(h => h.id === aId);
@@ -50,11 +52,13 @@ const TileGrid5x5 = {
         const maxX = minX + this.TILE_SPAN;
         const minZ = -halfSpan + tz * this.TILE_SPAN;
         const maxZ = minZ + this.TILE_SPAN;
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
         // Check if any anchored settlement falls inside or touches this 5x5-mile tile
         for (const s of CHAINED_SETTLEMENTS_20) {
             const cx = Math.max(minX, Math.min(maxX, s.x));
             const cz = Math.max(minZ, Math.min(maxZ, s.z));
-            if (Math.hypot(s.x - cx, s.z - cz) <= 28) return true;
+            const br = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.getSettlementBarrierRadius(s, layoutCfgs) : 70;
+            if (Math.hypot(s.x - cx, s.z - cz) <= br) return true;
         }
         // Check if any road chain segment crosses this tile
         for (const [aId, bId] of this.roadLinks) {

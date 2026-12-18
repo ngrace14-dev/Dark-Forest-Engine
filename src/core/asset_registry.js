@@ -124,6 +124,33 @@ export const AAA_ENV_MANIFEST = Object.freeze({
     vfx_impact_debris: { id: 'vfx_impact_debris', label: 'Geometer Shatter Debris', category: 'VFX', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/vfx_impact_debris.glb' }
 });
 
+export const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
+    actor_cat_main_key:              { id: 'actor_cat_main_key',              label: 'Category 1: Main Key Actors (Default Studio)',            category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_main_key.glb' },
+    actor_cat_villager:              { id: 'actor_cat_villager',              label: 'Category 2: Vanilla Villagers (Default Studio)',          category: 'VILLAGER',              chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_villager.glb' },
+    actor_cat_merchant_quest_career: { id: 'actor_cat_merchant_quest_career', label: 'Category 3: Merchants / Quest / Career (Default Studio)', category: 'MERCHANT_QUEST_CAREER', chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_merchant_quest_career.glb' },
+    actor_cat_tame_animal:           { id: 'actor_cat_tame_animal',           label: 'Category 4: Tame / Passive Animals (Default Quadruped)',category: 'TAME_PASSIVE_ANIMAL',   chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_cat_tame_animal.glb' },
+    actor_cat_hostile_predator:      { id: 'actor_cat_hostile_predator',      label: 'Category 5: Hostile Predators (Default Quadruped)',     category: 'HOSTILE_PREDATOR',      chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_cat_hostile_predator.glb' },
+    actor_cat_hostile_bandit:        { id: 'actor_cat_hostile_bandit',        label: 'Category 6: Hostile Bandits (Default Studio)',          category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_hostile_bandit.glb' },
+    actor_cat_monster:               { id: 'actor_cat_monster',               label: 'Category 7: Monsters & Horrors (Default Swarm/Wendigo)',category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_monster.glb' },
+    actor_preset_key_champion:       { id: 'actor_preset_key_champion',       label: 'Preset: Key Champion / Warden',                         category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_key_champion.glb' },
+    actor_preset_key_tavern:         { id: 'actor_preset_key_tavern',         label: 'Preset: Key Tavern Keep',                               category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_key_tavern.glb' },
+    actor_preset_key_specialist:     { id: 'actor_preset_key_specialist',     label: 'Preset: Key Specialist / Envoy',                        category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_key_specialist.glb' },
+    actor_preset_villager_citizen:   { id: 'actor_preset_villager_citizen',   label: 'Preset: Vanilla Villager (Citizen)',                    category: 'VILLAGER',              chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_villager_citizen.glb' },
+    actor_preset_villager_farmer:    { id: 'actor_preset_villager_farmer',    label: 'Preset: Vanilla Villager (Farmer / Porter)',            category: 'VILLAGER',              chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_villager_farmer.glb' },
+    actor_preset_villager_guard:     { id: 'actor_preset_villager_guard',     label: 'Preset: Town Watch / Gate Guard',                       category: 'VILLAGER',              chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_villager_guard.glb' },
+    actor_preset_merchant:           { id: 'actor_preset_merchant',           label: 'Preset: Merchant / Quartermaster',                      category: 'MERCHANT_QUEST_CAREER', chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_merchant.glb' },
+    actor_preset_quest_giver:        { id: 'actor_preset_quest_giver',        label: 'Preset: Quest Giver / Guild Liaison',                   category: 'MERCHANT_QUEST_CAREER', chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_quest_giver.glb' },
+    actor_preset_career_path:        { id: 'actor_preset_career_path',        label: 'Preset: Career Path Master / Instructor',               category: 'MERCHANT_QUEST_CAREER', chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_career_path.glb' },
+    actor_preset_tame_stag:          { id: 'actor_preset_tame_stag',          label: 'Preset: Passive Forest Stag',                           category: 'TAME_PASSIVE_ANIMAL',   chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_preset_tame_stag.glb' },
+    actor_preset_tame_hound:         { id: 'actor_preset_tame_hound',         label: 'Preset: Tame Camp Hound',                               category: 'TAME_PASSIVE_ANIMAL',   chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_preset_tame_hound.glb' },
+    actor_preset_predator_wolf:      { id: 'actor_preset_predator_wolf',      label: 'Preset: Hostile Dire Wolf',                             category: 'HOSTILE_PREDATOR',      chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_preset_predator_wolf.glb' },
+    actor_preset_predator_stalker:   { id: 'actor_preset_predator_stalker',   label: 'Preset: Hostile Winged Ash Stalker',                    category: 'HOSTILE_PREDATOR',      chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_preset_predator_stalker.glb' },
+    actor_preset_bandit_brigand:     { id: 'actor_preset_bandit_brigand',     label: 'Preset: Hostile Brigand (1H)',                          category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_bandit_brigand.glb' },
+    actor_preset_bandit_raider:      { id: 'actor_preset_bandit_raider',      label: 'Preset: Hostile Bandit Raider (2H)',                    category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_bandit_raider.glb' },
+    actor_preset_monster_wendigo:    { id: 'actor_preset_monster_wendigo',    label: 'Preset: Feral Wendigo',                                 category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_wendigo.glb' },
+    actor_preset_monster_huntsman:   { id: 'actor_preset_monster_huntsman',   label: 'Preset: The Bound Huntsman',                            category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_huntsman.glb' }
+});
+
 const _memoryOverrides = new Map();
 
 function _openAssetDb() {
@@ -147,10 +174,25 @@ function _openAssetDb() {
 export const AssetRegistry = {
     ASSET_MANIFEST,
     AAA_ENV_MANIFEST,
+    ACTOR_CATEGORY_FRAME_MANIFEST,
     BLOODLINE_TINTS,
 
     async saveGlbOverride(slotId, buffer, meta = {}) {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
+        const correctorMeta = meta.modelModeCorrector && typeof meta.modelModeCorrector === 'object'
+            ? { ...meta.modelModeCorrector }
+            : {
+                status: 'PENDING_CORRECTION',
+                sourceMode: 'RAW_UPLOAD',
+                orientationDeg: Number(meta.rotationYDeg || 0),
+                scaleFactor: Number(meta.scale || slot.defaultScale || 1.0),
+                heightOffset: 0,
+                forwardAxis: '+Z',
+                upAxis: '+Y',
+                groundSnap: true,
+                correctorVersion: '1.0',
+                updatedAt: Date.now()
+            };
         const record = {
             slotId,
             buffer,
@@ -159,6 +201,9 @@ export const AssetRegistry = {
             bloodline: meta.bloodline || 'PALE_ASH',
             titanStage: Number(meta.titanStage || 1),
             chassis: meta.chassis || slot.chassis || 'PROP',
+            actorCategory: meta.actorCategory || slot.category || null,
+            actorPreset: meta.actorPreset || null,
+            modelModeCorrector: correctorMeta,
             fileName: meta.fileName || `${slotId}.glb`,
             boneMapping: meta.boneMapping || null,
             glbOffsets: meta.glbOffsets || null,
@@ -231,7 +276,7 @@ export const AssetRegistry = {
     },
 
     async resolveAssetSource(slotId, customUrl = '') {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
         const override = await this.loadGlbOverride(slotId);
         if (override && override.buffer) {
             return { sourceType: 'INDEXED_DB', slot, override, url: null };
@@ -244,6 +289,18 @@ export const AssetRegistry = {
             } catch (_e) {}
         }
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
+    },
+
+    async resolveActorFrameOverride(presetSlotId, categorySlotId = null) {
+        if (presetSlotId) {
+            const p = await this.loadGlbOverride(presetSlotId);
+            if (p && p.buffer) return { sourceType: 'INDEXED_DB_PRESET', slotId: presetSlotId, override: p };
+        }
+        if (categorySlotId) {
+            const c = await this.loadGlbOverride(categorySlotId);
+            if (c && c.buffer) return { sourceType: 'INDEXED_DB_CATEGORY', slotId: categorySlotId, override: c };
+        }
+        return { sourceType: 'DEFAULT_PRESET', slotId: presetSlotId || categorySlotId, override: null };
     }
 };
 

@@ -4,18 +4,20 @@ const HostileThreatsSystem = {
     threats: [
         {
             id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO',
+            actorCategory: 'MONSTER', presetId: 'monster_wendigo', isHumanoid: false,
             x: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
             homeX: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
             hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 2.4, active: false
         },
         {
             id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO',
+            actorCategory: 'MONSTER', presetId: 'monster_wendigo', isHumanoid: false,
             x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
             homeX: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
             hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 2.5, active: false
         },
-        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 3.2, homeZ: 3.2, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 3.1, active: false },
-        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 3.3, active: false }
+        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', actorCategory: 'HOSTILE_BANDIT', presetId: 'bandit_brigand', isHumanoid: true, x: 18, z: -26, homeX: 3.2, homeZ: 3.2, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 3.1, active: false },
+        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', actorCategory: 'MONSTER', presetId: 'monster_huntsman', isHumanoid: false, x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 3.3, active: false }
     ],
 
     findNearestThreat(x, z, maxDist = 8.0) {
@@ -112,6 +114,17 @@ const HostileThreatsSystem = {
             if (dist > 0.6) {
                 t.x += (dx / dist) * Math.min(dist, spd * dt);
                 t.z += (dz / dist) * Math.min(dist, spd * dt);
+            }
+            if (typeof ActorCategorySystem !== 'undefined' && typeof CHAINED_SETTLEMENTS_20 !== 'undefined') {
+                const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
+                const excl = ActorCategorySystem.enforceBarrierExclusion(t, t.x, t.z, CHAINED_SETTLEMENTS_20, layoutCfgs);
+                if (excl.blocked) {
+                    t.x = excl.x;
+                    t.z = excl.z;
+                    t.barrierRepelled = true;
+                    if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.barrierBlocksCount++;
+                    events.push({ kind: 'BARRIER_REPELLED_THREAT', threat: t, settlementId: excl.settlementId, barrierRadius: excl.barrierRadius });
+                }
             }
         }
         return events;

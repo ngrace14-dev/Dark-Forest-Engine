@@ -407,6 +407,7 @@ const LabUI = {
         const slotSel = document.getElementById('push-slot-select');
         const tintSel = document.getElementById('push-bloodline-select');
         const manifest = DarkForestRenderCore?.ASSET_MANIFEST || {};
+        const frameManifest = DarkForestRenderCore?.ACTOR_CATEGORY_FRAME_MANIFEST || {};
         const envManifest = DarkForestRenderCore?.AAA_ENV_MANIFEST || {};
         const bloodlines = DarkForestRenderCore?.BLOODLINE_TINTS || {};
         if (slotSel && slotSel.options && !slotSel.options.length) {
@@ -418,6 +419,16 @@ const LabUI = {
                 ogChar.appendChild(o);
             });
             slotSel.appendChild(ogChar);
+            const frameKeys = Object.keys(frameManifest);
+            if (frameKeys.length) {
+                const ogFrames = document.createElement('optgroup'); ogFrames.label = 'Actor Category & Preset Frames (Sorted)';
+                frameKeys.forEach((k) => {
+                    const s = frameManifest[k];
+                    const o = document.createElement('option'); o.value = s.id; o.textContent = `${s.label} (${s.chassis})`;
+                    ogFrames.appendChild(o);
+                });
+                slotSel.appendChild(ogFrames);
+            }
             const envKeys = Object.keys(envManifest);
             if (envKeys.length) {
                 const ogEnv = document.createElement('optgroup'); ogEnv.label = 'AAA Environment & V1 Props';

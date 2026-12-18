@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: cb5d3d00fc83e46b
+STATE_SIGNATURE: 0ef31ee8e127b519
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L108277 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L108279..L119223 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L119225..L123397 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L123399..L123624 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L123626..L123851 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L123853..L124194 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L124196..L124624 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L124626..L124873 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L124875..L125220 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L125222..L125707 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L125709..L126084 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L126086..L126243 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L126245..L128479 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L128481..L130369 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L130371..L131281 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L108395 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L108397..L119341 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L119343..L123946 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L123948..L124173 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L124175..L124400 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L124402..L124743 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L124745..L125177 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L125179..L125426 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L125428..L125773 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L125775..L126352 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L126354..L126789 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L126791..L126961 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L126963..L129350 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L129352..L131308 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L131310..L132223 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -102211,6 +102211,67 @@ function buildQuadrupedRig(THREE, baseMats = null, opts = {}) {
     if (opts.scene) opts.scene.add(quadRig.root);
     return quadRig;
 }
+
+function animateStudioNpcRig(rig, opts = {}, time = 0) {
+    if (!rig || !rig.pelvis) return;
+    const isMoving = Boolean(opts.isMoving);
+    const isRunning = Boolean(opts.isRunning);
+    const phaseOff = Number(opts.phaseOffset || 0);
+    const { LEG_L1, LEG_L2, ANKLE_HEIGHT, HIP_HALF_WIDTH } = KINEMATICS_CONSTANTS;
+    const freq = isRunning ? 10.5 : (isMoving ? 6.8 : 1.7);
+    const t = time * freq + phaseOff;
+    const swing = isMoving ? (isRunning ? 0.62 : 0.40) : 0.0;
+    const hipY = (LEG_L1 + LEG_L2 + ANKLE_HEIGHT) - (isMoving ? (isRunning ? 0.075 : 0.028) : 0.008) + Math.abs(Math.sin(t)) * (isMoving ? (isRunning ? 0.042 : 0.022) : 0) + Math.sin(t) * (isMoving ? 0 : 0.008);
+
+    rig.pelvis.position.set(0, hipY, 0);
+    rig.pelvis.rotation.set(isRunning ? 0.14 : (isMoving ? 0.045 : 0.015), Math.sin(t) * (isMoving ? 0.06 : 0.01), 0);
+    rig.chest.rotation.set(isRunning ? 0.10 : (isMoving ? 0.03 : 0), -Math.sin(t) * (isMoving ? 0.08 : 0.015), 0);
+    rig.head.rotation.set(isMoving ? -0.02 : Math.sin(t * 0.5) * 0.03, Math.sin(time * 0.9 + phaseOff) * (isMoving ? 0.06 : 0.18), 0);
+
+    const poseLeg = (leg, sign, phase) => {
+        if (!leg) return;
+        const s = Math.sin(phase);
+        const c = Math.cos(phase);
+        const thighRx = isMoving ? (-s * swing - 0.05) : 0.02;
+        const kneeBend = isMoving ? Math.max(0.06, (c > 0 ? c : 0.12) * (isRunning ? 0.85 : 0.52)) : 0.05;
+        const shinRx = thighRx + kneeBend;
+        const hipX = sign * HIP_HALF_WIDTH;
+        const kneeY = hipY - Math.cos(thighRx) * LEG_L1;
+        const kneeZ = -Math.sin(thighRx) * LEG_L1;
+        const ankleY = kneeY - Math.cos(shinRx) * LEG_L2;
+        const ankleZ = kneeZ - Math.sin(shinRx) * LEG_L2;
+        leg.hipGroup.position.set(hipX, hipY, 0);
+        leg.hipGroup.rotation.set(thighRx, 0, 0);
+        leg.shinGroup.position.set(hipX, kneeY, kneeZ);
+        leg.shinGroup.rotation.set(shinRx, 0, 0);
+        leg.footGroup.position.set(hipX, Math.max(ANKLE_HEIGHT, ankleY), ankleZ);
+        leg.footGroup.rotation.set(isMoving ? s * 0.22 : 0, 0, 0);
+    };
+    poseLeg(rig.leftLeg, 1, t);
+    poseLeg(rig.rightLeg, -1, t + Math.PI);
+
+    const armSwing = isMoving ? Math.sin(t) * (isRunning ? 0.72 : 0.42) : Math.sin(t) * 0.03;
+    const armElb = isMoving ? (isRunning ? -0.95 : -0.35) : -0.18;
+    if (rig.leftArm) {
+        rig.leftArm.shoulder.rotation.set(armSwing, 0, 0.08);
+        rig.leftArm.elbow.rotation.set(armElb, 0, 0);
+    }
+    if (rig.rightArm) {
+        const hasWeapon = Boolean(rig.userData?.handWeaponMesh);
+        rig.rightArm.shoulder.rotation.set(hasWeapon ? -0.25 - armSwing * 0.55 : -armSwing, 0, -0.08);
+        rig.rightArm.elbow.rotation.set(hasWeapon ? -0.45 : armElb, 0, 0);
+    }
+    if (Array.isArray(rig.scarfSegs)) {
+        rig.scarfSegs.forEach((seg, idx) => {
+            seg.rotation.x = 0.16 + (isMoving ? 0.32 : 0.04) + Math.sin(time * 4.2 + phaseOff - idx * 0.7) * (isMoving ? 0.16 : 0.05);
+        });
+    }
+    if (Array.isArray(rig.sashSegs)) {
+        rig.sashSegs.forEach((seg, idx) => {
+            seg.rotation.z = Math.sin(time * 3.6 + phaseOff - idx * 0.6) * (isMoving ? 0.12 : 0.04);
+        });
+    }
+}
 // -- kinematics/maneuvers.js --
 // ============================================================================
 // Dark Forest Engine - Modular Kinematics: Phased Dodge & Parkour Maneuvers
@@ -107948,6 +108009,33 @@ const AAA_ENV_MANIFEST = Object.freeze({
     vfx_impact_debris: { id: 'vfx_impact_debris', label: 'Geometer Shatter Debris', category: 'VFX', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/vfx_impact_debris.glb' }
 });
 
+const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
+    actor_cat_main_key:              { id: 'actor_cat_main_key',              label: 'Category 1: Main Key Actors (Default Studio)',            category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_main_key.glb' },
+    actor_cat_villager:              { id: 'actor_cat_villager',              label: 'Category 2: Vanilla Villagers (Default Studio)',          category: 'VILLAGER',              chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_villager.glb' },
+    actor_cat_merchant_quest_career: { id: 'actor_cat_merchant_quest_career', label: 'Category 3: Merchants / Quest / Career (Default Studio)', category: 'MERCHANT_QUEST_CAREER', chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_merchant_quest_career.glb' },
+    actor_cat_tame_animal:           { id: 'actor_cat_tame_animal',           label: 'Category 4: Tame / Passive Animals (Default Quadruped)',category: 'TAME_PASSIVE_ANIMAL',   chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_cat_tame_animal.glb' },
+    actor_cat_hostile_predator:      { id: 'actor_cat_hostile_predator',      label: 'Category 5: Hostile Predators (Default Quadruped)',     category: 'HOSTILE_PREDATOR',      chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_cat_hostile_predator.glb' },
+    actor_cat_hostile_bandit:        { id: 'actor_cat_hostile_bandit',        label: 'Category 6: Hostile Bandits (Default Studio)',          category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_hostile_bandit.glb' },
+    actor_cat_monster:               { id: 'actor_cat_monster',               label: 'Category 7: Monsters & Horrors (Default Swarm/Wendigo)',category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_monster.glb' },
+    actor_preset_key_champion:       { id: 'actor_preset_key_champion',       label: 'Preset: Key Champion / Warden',                         category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_key_champion.glb' },
+    actor_preset_key_tavern:         { id: 'actor_preset_key_tavern',         label: 'Preset: Key Tavern Keep',                               category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_key_tavern.glb' },
+    actor_preset_key_specialist:     { id: 'actor_preset_key_specialist',     label: 'Preset: Key Specialist / Envoy',                        category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_key_specialist.glb' },
+    actor_preset_villager_citizen:   { id: 'actor_preset_villager_citizen',   label: 'Preset: Vanilla Villager (Citizen)',                    category: 'VILLAGER',              chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_villager_citizen.glb' },
+    actor_preset_villager_farmer:    { id: 'actor_preset_villager_farmer',    label: 'Preset: Vanilla Villager (Farmer / Porter)',            category: 'VILLAGER',              chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_villager_farmer.glb' },
+    actor_preset_villager_guard:     { id: 'actor_preset_villager_guard',     label: 'Preset: Town Watch / Gate Guard',                       category: 'VILLAGER',              chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_villager_guard.glb' },
+    actor_preset_merchant:           { id: 'actor_preset_merchant',           label: 'Preset: Merchant / Quartermaster',                      category: 'MERCHANT_QUEST_CAREER', chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_merchant.glb' },
+    actor_preset_quest_giver:        { id: 'actor_preset_quest_giver',        label: 'Preset: Quest Giver / Guild Liaison',                   category: 'MERCHANT_QUEST_CAREER', chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_quest_giver.glb' },
+    actor_preset_career_path:        { id: 'actor_preset_career_path',        label: 'Preset: Career Path Master / Instructor',               category: 'MERCHANT_QUEST_CAREER', chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_career_path.glb' },
+    actor_preset_tame_stag:          { id: 'actor_preset_tame_stag',          label: 'Preset: Passive Forest Stag',                           category: 'TAME_PASSIVE_ANIMAL',   chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_preset_tame_stag.glb' },
+    actor_preset_tame_hound:         { id: 'actor_preset_tame_hound',         label: 'Preset: Tame Camp Hound',                               category: 'TAME_PASSIVE_ANIMAL',   chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_preset_tame_hound.glb' },
+    actor_preset_predator_wolf:      { id: 'actor_preset_predator_wolf',      label: 'Preset: Hostile Dire Wolf',                             category: 'HOSTILE_PREDATOR',      chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_preset_predator_wolf.glb' },
+    actor_preset_predator_stalker:   { id: 'actor_preset_predator_stalker',   label: 'Preset: Hostile Winged Ash Stalker',                    category: 'HOSTILE_PREDATOR',      chassis: 'QUADRUPED', defaultScale: 1.0, path: './assets/actor_preset_predator_stalker.glb' },
+    actor_preset_bandit_brigand:     { id: 'actor_preset_bandit_brigand',     label: 'Preset: Hostile Brigand (1H)',                          category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_bandit_brigand.glb' },
+    actor_preset_bandit_raider:      { id: 'actor_preset_bandit_raider',      label: 'Preset: Hostile Bandit Raider (2H)',                    category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_bandit_raider.glb' },
+    actor_preset_monster_wendigo:    { id: 'actor_preset_monster_wendigo',    label: 'Preset: Feral Wendigo',                                 category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_wendigo.glb' },
+    actor_preset_monster_huntsman:   { id: 'actor_preset_monster_huntsman',   label: 'Preset: The Bound Huntsman',                            category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_huntsman.glb' }
+});
+
 const _memoryOverrides = new Map();
 
 function _openAssetDb() {
@@ -107971,10 +108059,25 @@ function _openAssetDb() {
 const AssetRegistry = {
     ASSET_MANIFEST,
     AAA_ENV_MANIFEST,
+    ACTOR_CATEGORY_FRAME_MANIFEST,
     BLOODLINE_TINTS,
 
     async saveGlbOverride(slotId, buffer, meta = {}) {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
+        const correctorMeta = meta.modelModeCorrector && typeof meta.modelModeCorrector === 'object'
+            ? { ...meta.modelModeCorrector }
+            : {
+                status: 'PENDING_CORRECTION',
+                sourceMode: 'RAW_UPLOAD',
+                orientationDeg: Number(meta.rotationYDeg || 0),
+                scaleFactor: Number(meta.scale || slot.defaultScale || 1.0),
+                heightOffset: 0,
+                forwardAxis: '+Z',
+                upAxis: '+Y',
+                groundSnap: true,
+                correctorVersion: '1.0',
+                updatedAt: Date.now()
+            };
         const record = {
             slotId,
             buffer,
@@ -107983,6 +108086,9 @@ const AssetRegistry = {
             bloodline: meta.bloodline || 'PALE_ASH',
             titanStage: Number(meta.titanStage || 1),
             chassis: meta.chassis || slot.chassis || 'PROP',
+            actorCategory: meta.actorCategory || slot.category || null,
+            actorPreset: meta.actorPreset || null,
+            modelModeCorrector: correctorMeta,
             fileName: meta.fileName || `${slotId}.glb`,
             boneMapping: meta.boneMapping || null,
             glbOffsets: meta.glbOffsets || null,
@@ -108055,7 +108161,7 @@ const AssetRegistry = {
     },
 
     async resolveAssetSource(slotId, customUrl = '') {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
         const override = await this.loadGlbOverride(slotId);
         if (override && override.buffer) {
             return { sourceType: 'INDEXED_DB', slot, override, url: null };
@@ -108068,6 +108174,18 @@ const AssetRegistry = {
             } catch (_e) {}
         }
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
+    },
+
+    async resolveActorFrameOverride(presetSlotId, categorySlotId = null) {
+        if (presetSlotId) {
+            const p = await this.loadGlbOverride(presetSlotId);
+            if (p && p.buffer) return { sourceType: 'INDEXED_DB_PRESET', slotId: presetSlotId, override: p };
+        }
+        if (categorySlotId) {
+            const c = await this.loadGlbOverride(categorySlotId);
+            if (c && c.buffer) return { sourceType: 'INDEXED_DB_CATEGORY', slotId: categorySlotId, override: c };
+        }
+        return { sourceType: 'DEFAULT_PRESET', slotId: presetSlotId || categorySlotId, override: null };
     }
 };
 // -- coop_network.js --
@@ -108242,7 +108360,7 @@ class CoopNetworkManager {
         this.remotePlayers.clear();
     }
 }
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -108265,9 +108383,9 @@ const { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWea
 const { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } = DarkForestRenderCore;
 const { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh } = DarkForestRenderCore;
 const { CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
-const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
+const { ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
 const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
@@ -120316,7 +120434,7 @@ class CaravanLogisticsEngine {
         const unitsDelivered = Number(m.commodityUnits || 0);
         const saleCoin = Math.max(10, Number(m.coin || 25));
 
-        receiver.barrierFuel += fuelDelivered;
+        receiver.barrierFuel = Math.min(999, Math.max(0, Number(receiver.barrierFuel || 0)) + Math.max(0, fuelDelivered));
         receiver.resources += unitsDelivered;
         receiver.coin = Math.max(0, receiver.coin - saleCoin);
         if (sender) {
@@ -120348,10 +120466,12 @@ class CaravanLogisticsEngine {
 
         const nextUnits = Math.min(18, Math.max(6, Math.floor((receiver.stockUnits || 24) * 0.35)));
         receiver.stockUnits = Math.max(0, (receiver.stockUnits || 24) - nextUnits);
+        const nextFuel = Math.min(40, Math.floor(Math.max(0, Number(receiver.barrierFuel || 0)) * 0.08));
+        receiver.barrierFuel = Math.max(0, Number(receiver.barrierFuel || 0) - nextFuel);
         caravan.cargoManifest = {
             commodity: receiver.commodity || 'ironbark_dust',
             commodityUnits: nextUnits,
-            barrierFuel: Math.max(4, Math.floor(receiver.barrierFuel * 0.08)),
+            barrierFuel: nextFuel,
             coin: 30 + nextUnits
         };
         return record;
@@ -120651,7 +120771,7 @@ class CaravanLogisticsEngine {
                 title: `${receiver.commodity || 'supply'} Return Ledger (${receiver.name} -> ${sender.name})`,
                 source: `${receiver.name} Weighhouse`,
                 owner: receiver.house,
-                valueFuel: Math.max(4, Math.floor((receiver.barrierFuel || 20) * 0.1)),
+                valueFuel: Math.min(40, Math.max(0, Math.floor((receiver.barrierFuel ?? 20) * 0.1))),
                 valueRes: Math.max(6, Math.floor((receiver.resources || 20) * 0.25)),
                 commodity: receiver.commodity || 'ironbark_dust',
                 createdDay: day
@@ -123390,10 +123510,439 @@ return { LOOP_QUADRANTS, QUADRANT_SEQUENCE, QUESTION_FRAMES, HEAD_FAKE_TYPES, RE
 })();
 const { LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES } = _slMod;
 const StoryLoopEngine = _slMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+const _acMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine - Actor Category Sorting, Humanoid Barrier Permission & Model Frames
+// File: src/systems/actor_category_registry.js
+// Pure JS (Zero-DOM / Zero-Three.js) — Headless & Beta Monolith Compatible
+// ============================================================================
+
+const BARRIER_WALL_EXTENSION_M = 18;
+
+const SETTLEMENT_WALL_RADII = Object.freeze({
+    aethel: 195,
+    terminus: 150,
+    thorn: 115,
+    shadowfen: 120,
+    mire: 125
+});
+
+const LAYOUT_SLUG_MAP = Object.freeze({
+    aethel: 'capital_aethelgard',
+    terminus: 'terminus_gate',
+    thorn: 'thornvale',
+    shadowfen: 'iron_retort',
+    mire: 'mires_edge'
+});
+
+const ACTOR_CATEGORY_ORDER = Object.freeze([
+    'MAIN_KEY_ACTOR',
+    'VILLAGER',
+    'MERCHANT_QUEST_CAREER',
+    'TAME_PASSIVE_ANIMAL',
+    'HOSTILE_PREDATOR',
+    'HOSTILE_BANDIT',
+    'MONSTER'
+]);
+
+const ACTOR_CATEGORIES = Object.freeze({
+    MAIN_KEY_ACTOR: Object.freeze({
+        id: 'MAIN_KEY_ACTOR',
+        sortOrder: 1,
+        label: '1. Main Key Actors',
+        shortLabel: 'Main Key Actors',
+        description: 'Named story champions, tavern keeps, house specialists, and pivotal faction leaders.',
+        isHumanoid: true,
+        barrierAllowed: true,
+        defaultModelKind: 'STUDIO_RIG',
+        defaultModelLabel: 'Studio Character Rig (Heroic Preset)',
+        categoryFrameSlotId: 'actor_cat_main_key',
+        chassis: 'HUMANOID'
+    }),
+    VILLAGER: Object.freeze({
+        id: 'VILLAGER',
+        sortOrder: 2,
+        label: '2. Vanilla Villagers',
+        shortLabel: 'Villagers',
+        description: 'Vanilla settlement civilians, farmers, porters, artisans, and town watch.',
+        isHumanoid: true,
+        barrierAllowed: true,
+        defaultModelKind: 'STUDIO_RIG',
+        defaultModelLabel: 'Studio Character Rig (Villager Preset)',
+        categoryFrameSlotId: 'actor_cat_villager',
+        chassis: 'HUMANOID'
+    }),
+    MERCHANT_QUEST_CAREER: Object.freeze({
+        id: 'MERCHANT_QUEST_CAREER',
+        sortOrder: 3,
+        label: '3. Merchants / Quest Givers / Career Path NPCs',
+        shortLabel: 'Merchants / Quest / Career',
+        description: 'Quartermasters, whisper-brokers, quest givers, and career-path discipline masters.',
+        isHumanoid: true,
+        barrierAllowed: true,
+        defaultModelKind: 'STUDIO_RIG',
+        defaultModelLabel: 'Studio Character Rig (Guild & Trade Preset)',
+        categoryFrameSlotId: 'actor_cat_merchant_quest_career',
+        chassis: 'HUMANOID'
+    }),
+    TAME_PASSIVE_ANIMAL: Object.freeze({
+        id: 'TAME_PASSIVE_ANIMAL',
+        sortOrder: 4,
+        label: '4. Tame / Passive Animals',
+        shortLabel: 'Tame / Passive Animals',
+        description: 'Forest stags, pack hounds, and passive beasts. Non-humanoid — barred by settlement walls.',
+        isHumanoid: false,
+        barrierAllowed: false,
+        defaultModelKind: 'QUADRUPED_RIG',
+        defaultModelLabel: 'Studio Quadruped Rig (Passive Beast)',
+        categoryFrameSlotId: 'actor_cat_tame_animal',
+        chassis: 'QUADRUPED'
+    }),
+    HOSTILE_PREDATOR: Object.freeze({
+        id: 'HOSTILE_PREDATOR',
+        sortOrder: 5,
+        label: '5. Hostile Predators',
+        shortLabel: 'Hostile Predators',
+        description: 'Dire wolves, ash stalkers, and aggressive wild predators. Blocked by settlement barrier.',
+        isHumanoid: false,
+        barrierAllowed: false,
+        defaultModelKind: 'QUADRUPED_RIG',
+        defaultModelLabel: 'Studio Quadruped Rig (Apex Predator)',
+        categoryFrameSlotId: 'actor_cat_hostile_predator',
+        chassis: 'QUADRUPED'
+    }),
+    HOSTILE_BANDIT: Object.freeze({
+        id: 'HOSTILE_BANDIT',
+        sortOrder: 6,
+        label: '6. Hostile Bandits',
+        shortLabel: 'Hostile Bandits',
+        description: 'Ironfang brigands, highway cutthroats, and human raiders. Humanoid — can cross barriers.',
+        isHumanoid: true,
+        barrierAllowed: true,
+        defaultModelKind: 'STUDIO_RIG',
+        defaultModelLabel: 'Studio Character Rig (Bandit Preset)',
+        categoryFrameSlotId: 'actor_cat_hostile_bandit',
+        chassis: 'HUMANOID'
+    }),
+    MONSTER: Object.freeze({
+        id: 'MONSTER',
+        sortOrder: 7,
+        label: '7. Monsters & Supernatural Threats',
+        shortLabel: 'Monsters',
+        description: 'Feral Wendigos, Bound Huntsmen, and Churn horrors. Non-humanoid — barred by settlement barrier.',
+        isHumanoid: false,
+        barrierAllowed: false,
+        defaultModelKind: 'MONSTER_RIG',
+        defaultModelLabel: 'Huntsman Swarm / Wendigo Rig',
+        categoryFrameSlotId: 'actor_cat_monster',
+        chassis: 'HUMANOID'
+    })
+});
+const ACTOR_MODEL_PRESETS = Object.freeze({
+    key_champion: Object.freeze({
+        id: 'key_champion', categoryId: 'MAIN_KEY_ACTOR', label: 'Key Champion / Warden',
+        frameSlotId: 'actor_preset_key_champion', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'cobalt', gearHead: 'topknot', gearChest: 'plate', gearPack: 'none', gearLegs: 'plated', weaponType: 'sword_2h', offHandType: 'none' }
+    }),
+    key_tavern_keep: Object.freeze({
+        id: 'key_tavern_keep', categoryId: 'MAIN_KEY_ACTOR', label: 'Key Tavern Keep',
+        frameSlotId: 'actor_preset_key_tavern', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'vermilion', gearHead: 'topknot', gearChest: 'dustcoat', gearPack: 'none', gearLegs: 'hakama', weaponType: 'unarmed', offHandType: 'none' }
+    }),
+    key_specialist: Object.freeze({
+        id: 'key_specialist', categoryId: 'MAIN_KEY_ACTOR', label: 'Key Specialist / Envoy',
+        frameSlotId: 'actor_preset_key_specialist', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'teal', gearHead: 'hood', gearChest: 'dustcoat', gearPack: 'thief', gearLegs: 'cargo', weaponType: 'dagger_1h', offHandType: 'none' }
+    }),
+    villager_citizen: Object.freeze({
+        id: 'villager_citizen', categoryId: 'VILLAGER', label: 'Vanilla Villager (Citizen)',
+        frameSlotId: 'actor_preset_villager_citizen', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'studio', gearHead: 'none', gearChest: 'gi', gearPack: 'none', gearLegs: 'cargo', weaponType: 'unarmed', offHandType: 'none' }
+    }),
+    villager_farmer: Object.freeze({
+        id: 'villager_farmer', categoryId: 'VILLAGER', label: 'Vanilla Villager (Farmer / Porter)',
+        frameSlotId: 'actor_preset_villager_farmer', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'teal', gearHead: 'strawhat', gearChest: 'gi', gearPack: 'trader', gearLegs: 'cargo', weaponType: 'unarmed', offHandType: 'none' }
+    }),
+    villager_guard: Object.freeze({
+        id: 'villager_guard', categoryId: 'VILLAGER', label: 'Town Watch / Gate Guard',
+        frameSlotId: 'actor_preset_villager_guard', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'obsidian', gearHead: 'kabuto', gearChest: 'plate', gearPack: 'none', gearLegs: 'plated', weaponType: 'spear', offHandType: 'none' }
+    }),
+    merchant_trader: Object.freeze({
+        id: 'merchant_trader', categoryId: 'MERCHANT_QUEST_CAREER', label: 'Merchant / Quartermaster',
+        frameSlotId: 'actor_preset_merchant', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'vermilion', gearHead: 'strawhat', gearChest: 'dustcoat', gearPack: 'trader', gearLegs: 'cargo', weaponType: 'unarmed', offHandType: 'none' }
+    }),
+    quest_giver: Object.freeze({
+        id: 'quest_giver', categoryId: 'MERCHANT_QUEST_CAREER', label: 'Quest Giver / Guild Liaison',
+        frameSlotId: 'actor_preset_quest_giver', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'cobalt', gearHead: 'topknot', gearChest: 'dustcoat', gearPack: 'none', gearLegs: 'hakama', weaponType: 'unarmed', offHandType: 'none' }
+    }),
+    career_path_mentor: Object.freeze({
+        id: 'career_path_mentor', categoryId: 'MERCHANT_QUEST_CAREER', label: 'Career Path Master / Instructor',
+        frameSlotId: 'actor_preset_career_path', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'obsidian', gearHead: 'hood', gearChest: 'plate', gearPack: 'thief', gearLegs: 'plated', weaponType: 'sword_1h', offHandType: 'scabbard' }
+    }),
+    passive_stag: Object.freeze({
+        id: 'passive_stag', categoryId: 'TAME_PASSIVE_ANIMAL', label: 'Passive Forest Stag',
+        frameSlotId: 'actor_preset_tame_stag', modelKind: 'QUADRUPED_RIG', isHumanoid: false,
+        quadConfig: { species: 'horse', coatHex: 0x8b5a2b, eyeHex: 0xfde68a, scale: 0.72 }
+    }),
+    tame_hound: Object.freeze({
+        id: 'tame_hound', categoryId: 'TAME_PASSIVE_ANIMAL', label: 'Tame Camp Hound',
+        frameSlotId: 'actor_preset_tame_hound', modelKind: 'QUADRUPED_RIG', isHumanoid: false,
+        quadConfig: { species: 'wolf', coatHex: 0x94a3b8, eyeHex: 0x38bdf8, scale: 0.74 }
+    }),
+    predator_wolf: Object.freeze({
+        id: 'predator_wolf', categoryId: 'HOSTILE_PREDATOR', label: 'Hostile Dire Wolf',
+        frameSlotId: 'actor_preset_predator_wolf', modelKind: 'QUADRUPED_RIG', isHumanoid: false,
+        quadConfig: { species: 'wolf', coatHex: 0x1e242e, eyeHex: 0xef4444, scale: 0.96 }
+    }),
+    predator_stalker: Object.freeze({
+        id: 'predator_stalker', categoryId: 'HOSTILE_PREDATOR', label: 'Hostile Winged Ash Stalker',
+        frameSlotId: 'actor_preset_predator_stalker', modelKind: 'QUADRUPED_RIG', isHumanoid: false,
+        quadConfig: { species: 'winged_griffin', coatHex: 0x31102f, eyeHex: 0xf97316, scale: 1.05 }
+    }),
+    bandit_brigand: Object.freeze({
+        id: 'bandit_brigand', categoryId: 'HOSTILE_BANDIT', label: 'Hostile Brigand (1H)',
+        frameSlotId: 'actor_preset_bandit_brigand', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'crimson', gearHead: 'hood', gearChest: 'dustcoat', gearPack: 'thief', gearLegs: 'cargo', weaponType: 'sword_1h', offHandType: 'dagger' }
+    }),
+    bandit_raider: Object.freeze({
+        id: 'bandit_raider', categoryId: 'HOSTILE_BANDIT', label: 'Hostile Bandit Raider (2H)',
+        frameSlotId: 'actor_preset_bandit_raider', modelKind: 'STUDIO_RIG', isHumanoid: true,
+        studioConfig: { paletteId: 'obsidian', gearHead: 'hood', gearChest: 'plate', gearPack: 'none', gearLegs: 'plated', weaponType: 'axe_2h', offHandType: 'none' }
+    }),
+    monster_wendigo: Object.freeze({
+        id: 'monster_wendigo', categoryId: 'MONSTER', label: 'Feral Wendigo',
+        frameSlotId: 'actor_preset_monster_wendigo', modelKind: 'MONSTER_RIG', isHumanoid: false,
+        monsterConfig: { kind: 'WENDIGO', scale: 0.46 }
+    }),
+    monster_huntsman: Object.freeze({
+        id: 'monster_huntsman', categoryId: 'MONSTER', label: 'The Bound Huntsman',
+        frameSlotId: 'actor_preset_monster_huntsman', modelKind: 'HUNTSMAN_SWARM', isHumanoid: false,
+        monsterConfig: { kind: 'HUNTSMAN', surfaceMode: 'smoke_fire', scale: 1.0 }
+    })
+});
+
+function createModelModeCorrectorStub(overrides = {}) {
+    return {
+        status: overrides.status || 'PENDING_CORRECTION',
+        sourceMode: overrides.sourceMode || 'RAW_UPLOAD',
+        orientationDeg: Number(overrides.orientationDeg || 0),
+        scaleFactor: Number(overrides.scaleFactor || 1.0),
+        heightOffset: Number(overrides.heightOffset || 0),
+        forwardAxis: overrides.forwardAxis || '+Z',
+        upAxis: overrides.upAxis || '+Y',
+        groundSnap: overrides.groundSnap !== false,
+        correctorVersion: '1.0',
+        updatedAt: Date.now()
+    };
+}
+function classifyActor(actor) {
+    if (!actor) {
+        const cat = ACTOR_CATEGORIES.VILLAGER;
+        const preset = ACTOR_MODEL_PRESETS.villager_citizen;
+        return {
+            categoryId: cat.id, category: cat, presetId: preset.id, preset,
+            sortOrder: cat.sortOrder, isHumanoid: cat.isHumanoid, barrierAllowed: cat.barrierAllowed,
+            modelSlotId: preset.frameSlotId, categorySlotId: cat.categoryFrameSlotId
+        };
+    }
+
+    let categoryId = actor.actorCategory && ACTOR_CATEGORIES[actor.actorCategory] ? actor.actorCategory : null;
+    let presetId = actor.presetId && ACTOR_MODEL_PRESETS[actor.presetId] ? actor.presetId : null;
+
+    if (!categoryId) {
+        const role = String(actor.role || actor.kind || '').toUpperCase();
+        if (role === 'WENDIGO' || role === 'HUNTSMAN' || role === 'MONSTER' || role === 'SHADE') {
+            categoryId = 'MONSTER';
+        } else if (role === 'PREDATOR' || role === 'WOLF' || role === 'STALKER' || role === 'HOSTILE_PREDATOR') {
+            categoryId = 'HOSTILE_PREDATOR';
+        } else if (role === 'ANIMAL' || role === 'TAME_ANIMAL' || role === 'PASSIVE_ANIMAL' || role === 'DEER' || role === 'STAG' || role === 'HOUND' || role === 'TAME_HOUND') {
+            categoryId = 'TAME_PASSIVE_ANIMAL';
+        } else if (role === 'BANDIT' || role === 'RAIDER' || role === 'BRIGAND' || role === 'CONTRACT_HUNTER' || role === 'HOSTILE_BANDIT') {
+            categoryId = 'HOSTILE_BANDIT';
+        } else if (role === 'MERCHANT' || role === 'QUEST_GIVER' || role === 'CAREER_PATH' || role === 'CAREER_MASTER' || role === 'CARAVAN') {
+            categoryId = 'MERCHANT_QUEST_CAREER';
+        } else if (role === 'TAVERN' || role === 'SPECIALIST' || role === 'EMISSARY' || role === 'MAIN_KEY_ACTOR' || role === 'CHAMPION') {
+            categoryId = 'MAIN_KEY_ACTOR';
+        } else {
+            categoryId = 'VILLAGER';
+        }
+    }
+
+    if (!presetId) {
+        const role = String(actor.role || actor.kind || '').toUpperCase();
+        if (categoryId === 'MAIN_KEY_ACTOR') {
+            presetId = role === 'TAVERN' ? 'key_tavern_keep' : (role === 'SPECIALIST' || role === 'EMISSARY' ? 'key_specialist' : 'key_champion');
+        } else if (categoryId === 'VILLAGER') {
+            presetId = role === 'GUARD' ? 'villager_guard' : (role === 'PORTER' || role === 'FARMER' ? 'villager_farmer' : 'villager_citizen');
+        } else if (categoryId === 'MERCHANT_QUEST_CAREER') {
+            presetId = role === 'QUEST_GIVER' ? 'quest_giver' : (role === 'CAREER_PATH' || role === 'CAREER_MASTER' ? 'career_path_mentor' : 'merchant_trader');
+        } else if (categoryId === 'TAME_PASSIVE_ANIMAL') {
+            presetId = (role === 'HOUND' || role === 'TAME_HOUND') ? 'tame_hound' : 'passive_stag';
+        } else if (categoryId === 'HOSTILE_PREDATOR') {
+            presetId = role === 'STALKER' ? 'predator_stalker' : 'predator_wolf';
+        } else if (categoryId === 'HOSTILE_BANDIT') {
+            presetId = role === 'RAIDER' ? 'bandit_raider' : 'bandit_brigand';
+        } else {
+            presetId = role === 'HUNTSMAN' ? 'monster_huntsman' : 'monster_wendigo';
+        }
+    }
+
+    const cat = ACTOR_CATEGORIES[categoryId];
+    const preset = ACTOR_MODEL_PRESETS[presetId] || Object.values(ACTOR_MODEL_PRESETS).find(p => p.categoryId === categoryId);
+    const isHumanoid = typeof actor.isHumanoid === 'boolean' ? actor.isHumanoid : cat.isHumanoid;
+
+    return {
+        categoryId: cat.id, category: cat, presetId: preset.id, preset,
+        sortOrder: cat.sortOrder, isHumanoid, barrierAllowed: Boolean(isHumanoid && cat.barrierAllowed),
+        modelSlotId: preset.frameSlotId, categorySlotId: cat.categoryFrameSlotId
+    };
+}
+
+function sortActorsByCategory(actors = []) {
+    return [...actors].sort((a, b) => {
+        const ca = classifyActor(a);
+        const cb = classifyActor(b);
+        if (ca.sortOrder !== cb.sortOrder) return ca.sortOrder - cb.sortOrder;
+        if (ca.presetId !== cb.presetId) return ca.presetId.localeCompare(cb.presetId);
+        return String(a.name || a.id || '').localeCompare(String(b.name || b.id || ''));
+    });
+}
+
+function groupActorsByCategory(actors = []) {
+    const sorted = sortActorsByCategory(actors);
+    return ACTOR_CATEGORY_ORDER.map((catId) => {
+        const category = ACTOR_CATEGORIES[catId];
+        const presets = Object.values(ACTOR_MODEL_PRESETS).filter(p => p.categoryId === catId);
+        const matched = sorted.filter(a => classifyActor(a).categoryId === catId);
+        return { category, presets, actors: matched };
+    });
+}
+function getSettlementWallRadius(settlement, layoutConfigs = null) {
+    if (!settlement) return 52;
+    if (typeof settlement.wallRadius === 'number' && settlement.wallRadius > 0) return settlement.wallRadius;
+    if (typeof settlement.perimeterRadius === 'number' && settlement.perimeterRadius > 0) return settlement.perimeterRadius;
+    const slug = LAYOUT_SLUG_MAP[settlement.id];
+    const cfg = (layoutConfigs && slug && layoutConfigs[slug]) ? layoutConfigs[slug] : null;
+    if (cfg && typeof cfg.perimeterRadius === 'number') {
+        const mode = String(cfg.mode || '').toUpperCase();
+        return mode === 'GRID' ? Math.round(cfg.perimeterRadius * 1.32) : cfg.perimeterRadius;
+    }
+    if (settlement.id && SETTLEMENT_WALL_RADII[settlement.id]) return SETTLEMENT_WALL_RADII[settlement.id];
+    if (settlement.id === 'world_tree' || settlement.id === 'beacon_city') return 26;
+    return 52;
+}
+
+function getSettlementBarrierRadius(settlement, layoutConfigs = null, extensionMeters = BARRIER_WALL_EXTENSION_M) {
+    const wallR = getSettlementWallRadius(settlement, layoutConfigs);
+    return Math.round(wallR + Math.max(4, Number(extensionMeters || BARRIER_WALL_EXTENSION_M)));
+}
+
+function isPointInsideSettlementBarrier(x, z, settlements = [], layoutConfigs = null, extensionMeters = BARRIER_WALL_EXTENSION_M) {
+    for (let i = 0; i < settlements.length; i++) {
+        const s = settlements[i];
+        if (!s || typeof s.x !== 'number' || typeof s.z !== 'number') continue;
+        const r = getSettlementBarrierRadius(s, layoutConfigs, extensionMeters);
+        if (Math.hypot(x - s.x, z - s.z) <= r) {
+            return { inside: true, settlement: s, barrierRadius: r };
+        }
+    }
+    return { inside: false, settlement: null, barrierRadius: 0 };
+}
+
+function evaluateBarrierPermission(entity) {
+    if (!entity) {
+        return { allowed: false, isHumanoid: false, categoryId: 'UNKNOWN', reason: 'BARRIER_NULL_ENTITY' };
+    }
+    if (entity.isPlayer || entity.id === 'player') {
+        const isHuman = entity.wendigoForm ? false : (entity.isHumanoid !== false);
+        return {
+            allowed: isHuman,
+            isHumanoid: isHuman,
+            categoryId: isHuman ? 'PLAYER_HUMANOID' : 'MONSTER',
+            reason: isHuman ? 'BARRIER_HUMANOID_PASS' : 'BARRIER_NON_HUMANOID_BLOCKED'
+        };
+    }
+    const cls = classifyActor(entity);
+    const allowed = Boolean(cls.isHumanoid && cls.barrierAllowed);
+    return {
+        allowed,
+        isHumanoid: cls.isHumanoid,
+        categoryId: cls.categoryId,
+        presetId: cls.presetId,
+        reason: allowed ? 'BARRIER_HUMANOID_PASS' : 'BARRIER_NON_HUMANOID_BLOCKED'
+    };
+}
+
+function enforceBarrierExclusion(entity, nextX, nextZ, settlements = [], layoutConfigs = null, extensionMeters = BARRIER_WALL_EXTENSION_M) {
+    const perm = evaluateBarrierPermission(entity);
+    if (perm.allowed) {
+        return { blocked: false, x: nextX, z: nextZ, permission: perm, settlement: null, barrierRadius: 0 };
+    }
+    for (let i = 0; i < settlements.length; i++) {
+        const s = settlements[i];
+        if (!s || typeof s.x !== 'number' || typeof s.z !== 'number') continue;
+        const barrierR = getSettlementBarrierRadius(s, layoutConfigs, extensionMeters);
+        const dx = nextX - s.x;
+        const dz = nextZ - s.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < barrierR) {
+            const safeR = barrierR + 1.5;
+            const ang = dist > 1e-4 ? Math.atan2(dz, dx) : ((typeof entity?.x === 'number' && typeof entity?.z === 'number') ? Math.atan2(entity.z - s.z, entity.x - s.x) : 0);
+            const safeX = s.x + Math.cos(ang) * safeR;
+            const safeZ = s.z + Math.sin(ang) * safeR;
+            return {
+                blocked: true,
+                x: safeX,
+                z: safeZ,
+                nx: Math.cos(ang),
+                nz: Math.sin(ang),
+                permission: perm,
+                settlement: s,
+                settlementId: s.id,
+                barrierRadius: barrierR
+            };
+        }
+    }
+    return { blocked: false, x: nextX, z: nextZ, permission: perm, settlement: null, barrierRadius: 0 };
+}
+
+const ActorCategorySystem = {
+    BARRIER_WALL_EXTENSION_M,
+    SETTLEMENT_WALL_RADII,
+    LAYOUT_SLUG_MAP,
+    ACTOR_CATEGORY_ORDER,
+    ACTOR_CATEGORIES,
+    ACTOR_MODEL_PRESETS,
+    createModelModeCorrectorStub,
+    classifyActor,
+    sortActorsByCategory,
+    groupActorsByCategory,
+    getSettlementWallRadius,
+    getSettlementBarrierRadius,
+    isPointInsideSettlementBarrier,
+    evaluateBarrierPermission,
+    enforceBarrierExclusion
+};
+
+if (typeof window !== 'undefined') {
+    window.ActorCategorySystem = ActorCategorySystem;
+}
+
+
+return { BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, LAYOUT_SLUG_MAP, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, default: ActorCategorySystem };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.WeaveEngine = WeaveEngine; window.WEAVE_PORTAL_TYPES = WEAVE_PORTAL_TYPES; window.StoryLoopEngine = StoryLoopEngine; window.LOOP_QUADRANTS = LOOP_QUADRANTS; window.HEAD_FAKE_TYPES = HEAD_FAKE_TYPES; window.QUESTION_FRAMES = QUESTION_FRAMES; window.ESCALATION_AXES = ESCALATION_AXES; window.FORMAT_PACING_PROFILES = FORMAT_PACING_PROFILES; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion } = _acMod;
+const ActorCategorySystem = _acMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.WeaveEngine = WeaveEngine; window.WEAVE_PORTAL_TYPES = WEAVE_PORTAL_TYPES; window.StoryLoopEngine = StoryLoopEngine; window.LOOP_QUADRANTS = LOOP_QUADRANTS; window.HEAD_FAKE_TYPES = HEAD_FAKE_TYPES; window.QUESTION_FRAMES = QUESTION_FRAMES; window.ESCALATION_AXES = ESCALATION_AXES; window.FORMAT_PACING_PROFILES = FORMAT_PACING_PROFILES; window.ActorCategorySystem = ActorCategorySystem; window.ACTOR_CATEGORY_ORDER = ACTOR_CATEGORY_ORDER; window.ACTOR_CATEGORIES = ACTOR_CATEGORIES; window.ACTOR_MODEL_PRESETS = ACTOR_MODEL_PRESETS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_codex_registries.js] — Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix ===
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
@@ -124223,8 +124772,10 @@ const TileGrid5x5 = {
     },
 
     isPointOnAnchoredRoad(x, z) {
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
         for (const s of CHAINED_SETTLEMENTS_20) {
-            if (Math.hypot(x - s.x, z - s.z) <= 26) return true;
+            const br = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.getSettlementBarrierRadius(s, layoutCfgs) : 70;
+            if (Math.hypot(x - s.x, z - s.z) <= br) return true;
         }
         for (const [aId, bId] of this.roadLinks) {
             const a = CHAINED_SETTLEMENTS_20.find(h => h.id === aId);
@@ -124245,11 +124796,13 @@ const TileGrid5x5 = {
         const maxX = minX + this.TILE_SPAN;
         const minZ = -halfSpan + tz * this.TILE_SPAN;
         const maxZ = minZ + this.TILE_SPAN;
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
         // Check if any anchored settlement falls inside or touches this 5x5-mile tile
         for (const s of CHAINED_SETTLEMENTS_20) {
             const cx = Math.max(minX, Math.min(maxX, s.x));
             const cz = Math.max(minZ, Math.min(maxZ, s.z));
-            if (Math.hypot(s.x - cx, s.z - cz) <= 28) return true;
+            const br = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.getSettlementBarrierRadius(s, layoutCfgs) : 70;
+            if (Math.hypot(s.x - cx, s.z - cz) <= br) return true;
         }
         // Check if any road chain segment crosses this tile
         for (const [aId, bId] of this.roadLinks) {
@@ -125248,9 +125801,20 @@ const WorldNodesSystem = {
             inventory: { coldResin: 3 }, baseTallyReserve: 60
         },
         {
-            id: 'npc_tavern_keep', name: 'The Weave Tavern Keep', role: 'TAVERN', houseId: 'aethel',
+            id: 'npc_tavern_keep', name: 'The Weave Tavern Keep', role: 'TAVERN', actorCategory: 'MAIN_KEY_ACTOR', presetId: 'key_tavern_keep', houseId: 'aethel',
             x: -14, z: -8, hp: 95, maxHp: 95, isKO: false, bound: false, carriedBy: null, containedIn: null,
             inventory: { rations: 10 }, baseTallyReserve: 120
+        },
+        {
+            id: 'npc_quest_citadel', name: 'Guildmaster Kael (Quest Giver)', role: 'QUEST_GIVER', actorCategory: 'MERCHANT_QUEST_CAREER', presetId: 'quest_giver', houseId: 'aethel',
+            x: 8, z: -10, hp: 95, maxHp: 95, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            inventory: { rations: 4 }, baseTallyReserve: 150
+        },
+        {
+            id: 'npc_career_citadel', name: 'Master Forge-Wright Torvald (Career Path)', role: 'CAREER_PATH', actorCategory: 'MERCHANT_QUEST_CAREER', presetId: 'career_path_mentor', houseId: 'aethel',
+            careerId: 'blacksmith', careerName: 'Grimsby Blast-Foundry & Chains',
+            x: -18, z: 6, hp: 105, maxHp: 105, isKO: false, bound: false, carriedBy: null, containedIn: null,
+            inventory: { rations: 3 }, baseTallyReserve: 130
         }
     ],
     questBoards: [
@@ -125373,6 +125937,8 @@ const WorldNodesSystem = {
                 id: 'npc_epitaph_archivist',
                 name: 'Archivist Soren (Epitaph #21)',
                 role: 'SPECIALIST',
+                actorCategory: 'MAIN_KEY_ACTOR',
+                presetId: 'key_specialist',
                 houseId: 'epitaph',
                 x: SANCTUARIES.epitaph.x + 6, z: SANCTUARIES.epitaph.z + 6,
                 hp: 120, maxHp: 120, isKO: false, bound: false, carriedBy: null, containedIn: null,
@@ -125380,6 +125946,67 @@ const WorldNodesSystem = {
                 baseTallyReserve: 250
             });
         }
+
+        for (let sIdx = 0; sIdx < CHAINED_SETTLEMENTS_20.length; sIdx++) {
+            const s = CHAINED_SETTLEMENTS_20[sIdx];
+            const R = radiusMap[s.id] || 52;
+            if (!this.actors.some(a => a.houseId === s.id && a.role === 'QUEST_GIVER')) {
+                this.actors.push({
+                    id: `npc_quest_${s.id}`, name: `${s.seat} Quest Liaison`, role: 'QUEST_GIVER',
+                    actorCategory: 'MERCHANT_QUEST_CAREER', presetId: 'quest_giver', houseId: s.id,
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
+                    x: s.x + 5, z: s.z - 7, hp: 90, maxHp: 90, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 3 }, baseTallyReserve: 110
+                });
+            }
+            if (!this.actors.some(a => a.houseId === s.id && a.role === 'CAREER_PATH')) {
+                const cId = s.capSkill || 'gatherer';
+                const skObj = (typeof SKILL_MATRIX_56 !== 'undefined') ? SKILL_MATRIX_56.find(k => k.id === cId) : null;
+                this.actors.push({
+                    id: `npc_career_${s.id}`, name: `${s.seat} ${skObj ? skObj.name.split(' ')[0] : 'Discipline'} Master`, role: 'CAREER_PATH',
+                    actorCategory: 'MERCHANT_QUEST_CAREER', presetId: 'career_path_mentor', houseId: s.id,
+                    careerId: cId, careerName: skObj?.name || 'Settlement Discipline',
+                    settlementX: s.x, settlementZ: s.z, settlementRadius: R,
+                    x: s.x - 6, z: s.z - 9, hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                    inventory: { rations: 2 }, baseTallyReserve: 95
+                });
+            }
+        }
+        const capBarrierR = (typeof ActorCategorySystem !== 'undefined')
+            ? ActorCategorySystem.getSettlementBarrierRadius(CHAINED_SETTLEMENTS_20[0], (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? EMBEDDED_SETTLEMENT_LAYOUTS.settlements : null)
+            : 213;
+        const wildSpawns = [
+            { id: 'animal_stag_1', name: 'Forest Hart (Passive)', role: 'ANIMAL', actorCategory: 'TAME_PASSIVE_ANIMAL', presetId: 'passive_stag', isHumanoid: false, x: capBarrierR + 24, z: 32, hp: 45, maxHp: 45, speed: 2.8, inventory: { rations: 3 }, baseTallyReserve: 0 },
+            { id: 'animal_stag_2', name: 'Moss-Back Doe (Passive)', role: 'ANIMAL', actorCategory: 'TAME_PASSIVE_ANIMAL', presetId: 'passive_stag', isHumanoid: false, x: -(capBarrierR + 28), z: 48, hp: 40, maxHp: 40, speed: 2.6, inventory: { rations: 2 }, baseTallyReserve: 0 },
+            { id: 'animal_hound_1', name: 'Stray Camp Hound (Tame)', role: 'HOUND', actorCategory: 'TAME_PASSIVE_ANIMAL', presetId: 'tame_hound', isHumanoid: false, x: 40, z: capBarrierR + 18, hp: 55, maxHp: 55, speed: 3.1, inventory: { rations: 1 }, baseTallyReserve: 0 },
+            { id: 'predator_wolf_1', name: 'Ironfang Timber Wolf', role: 'PREDATOR', actorCategory: 'HOSTILE_PREDATOR', presetId: 'predator_wolf', isHumanoid: false, x: capBarrierR + 34, z: -26, hp: 75, maxHp: 75, speed: 3.8, inventory: {}, baseTallyReserve: 0 },
+            { id: 'predator_wolf_2', name: 'Ash-Muzzle Dire Wolf', role: 'PREDATOR', actorCategory: 'HOSTILE_PREDATOR', presetId: 'predator_wolf', isHumanoid: false, x: -38, z: -(capBarrierR + 32), hp: 80, maxHp: 80, speed: 3.9, inventory: {}, baseTallyReserve: 0 },
+            { id: 'predator_stalker_1', name: 'Canopy Razor-Stalker', role: 'STALKER', actorCategory: 'HOSTILE_PREDATOR', presetId: 'predator_stalker', isHumanoid: false, x: -(capBarrierR + 42), z: -40, hp: 95, maxHp: 95, speed: 4.1, inventory: {}, baseTallyReserve: 0 },
+            { id: 'bandit_brigand_1', name: 'Ironfang Highway Brigand', role: 'BANDIT', actorCategory: 'HOSTILE_BANDIT', presetId: 'bandit_brigand', isHumanoid: true, x: capBarrierR + 16, z: -12, hp: 85, maxHp: 85, speed: 3.2, inventory: { rations: 2, coldResin: 1 }, baseTallyReserve: 55 },
+            { id: 'bandit_raider_1', name: 'Gallows-Road Bandit Raider', role: 'RAIDER', actorCategory: 'HOSTILE_BANDIT', presetId: 'bandit_raider', isHumanoid: true, x: -24, z: capBarrierR + 22, hp: 105, maxHp: 105, speed: 3.0, inventory: { fuelCrates: 1, rations: 2 }, baseTallyReserve: 75 }
+        ];
+        wildSpawns.forEach(w => {
+            if (!this.actors.some(a => a.id === w.id)) {
+                this.actors.push({ ...w, houseId: 'wilds', isKO: false, bound: false, carriedBy: null, containedIn: null });
+            }
+        });
+
+        if (typeof ActorCategorySystem !== 'undefined') {
+            this.actors.forEach(a => {
+                const cls = ActorCategorySystem.classifyActor(a);
+                a.actorCategory = cls.categoryId;
+                a.presetId = cls.presetId;
+                a.isHumanoid = cls.isHumanoid;
+            });
+        }
+    },
+
+    getSortedActors() {
+        return (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.sortActorsByCategory(this.actors) : [...this.actors];
+    },
+
+    getActorsGroupedByCategory() {
+        return (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.groupActorsByCategory(this.actors) : [];
     },
 
     getActor(id) { return this.actors.find(a => a.id === id) || null; },
@@ -125678,6 +126305,24 @@ const DialogueRegistry = {
             if (WorldNodesSystem.carriedActorId) {
                 opts.push({ label: 'SURRENDER CARRIED PRISONER (+40T)', fn: () => { const a = WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId); WorldNodesSystem.carriedActorId = null; if (a) a.containedIn = 'chancery'; GameState.tallies += 40; BetaUI.toast('Turned in prisoner (+40T).'); this.close(); } });
             }
+        } else if (actor.role === 'QUEST_GIVER') {
+            this.currentLine = `"Contracts stack high on the boards—and deeper anomalies stir beyond the barrier walls. Ready for field work?"`;
+            opts.push({ label: 'OPEN QUEST & CAREERS BOARD', fn: () => { this.close(); BetaUI.openModal('QUEST_BOARD'); } });
+            opts.push({ label: 'ACCEPT SETTLEMENT BOUNTY (+CONTRACT)', fn: () => { ContractHunterSystem.acceptLiaisonContract(actor.houseId + '_bounty', `${actor.name} Contract`); this.close(); BetaUI.toast('Accepted Quest Giver Contract!'); } });
+        } else if (actor.role === 'CAREER_PATH') {
+            const cName = actor.careerName || actor.careerId || 'Discipline';
+            const cId = actor.careerId || 'gatherer';
+            this.currentLine = `"Every trade has a ceiling—150 marks a True Master, and beyond 185 the Churn tests your muscle every day. Train ${cName}?"`;
+            opts.push({ label: `TRAIN ${cName.toUpperCase()} (+12 XP, 12T)`, fn: () => { const r = SkillEngine.trainAtSeat(cId, actor.houseId || 'aethel'); BetaUI.toast(r.msg); this.openForActor(actor); BetaUI.renderKenshiDialogue?.(); } });
+            opts.push({ label: `WORK CAREER SHIFT (+4 XP, +15T)`, fn: () => { SkillEngine.evolveInField(cId, 4); GameState.tallies += 15; BetaSFX?.coin?.(); BetaUI.toast(`Worked ${cName} shift (+4 XP, +15T)`); this.close(); } });
+            opts.push({ label: 'OPEN 56-SKILL ACADEMY', fn: () => { this.close(); BetaUI.openModal('SITE', 'ACADEMY'); } });
+        } else if (actor.role === 'BANDIT' || actor.role === 'RAIDER') {
+            this.currentLine = `"Stand and empty your pockets, wanderer—no Chain-Warden watches this bend."`;
+            opts.push({ label: 'PAY TOLL (15T)', fn: () => { if (GameState.tallies >= 15) { GameState.tallies -= 15; actor.agenda = 'DAILY_LIFE'; BetaUI.toast('Paid Bandit toll (-15T).'); } else BetaUI.toast('Need 15 Tallies.'); this.close(); } });
+        } else if (actor.role === 'ANIMAL' || actor.role === 'HOUND' || actor.role === 'PREDATOR' || actor.role === 'STALKER') {
+            this.currentLine = actor.actorCategory === 'HOSTILE_PREDATOR'
+                ? `*Low snarling growl—amber eyes lock onto you from beyond the runic barrier.*`
+                : `*The beast twitches its ears warily, held outside the settlement barrier.*`;
         } else if (actor.role === 'TAVERN') {
             this.currentLine = `"${TavernWhisperAndDossier.getDay1Whisper(GameState.day)}"`;
             opts.push({ label: 'BUY RATION & WARMTH REST (10T)', fn: () => { if (GameState.tallies >= 10) { GameState.tallies -= 10; GameState.hunger = 100; GameState.warmth = 100; GameState.hp = GameState.maxHp; BetaUI.toast('Rested & Fed (+100% Vitae/Hunger/Warmth).'); } else BetaUI.toast('Need 10 Tallies.'); this.close(); } });
@@ -125713,6 +126358,7 @@ const NavigationAgendaSystem = {
     deliveriesCount: 0,
     npcTradesCount: 0,
     snitchCount: 0,
+    barrierBlocksCount: 0,
     lodStats: { fullPhys: 0, macroRail: 0, cpuSavedPct: 0 },
 
     logFeed(msg) {
@@ -125722,11 +126368,16 @@ const NavigationAgendaSystem = {
 
     isAnchoredSafe(x, z) {
         if (RelativityTimeSystem.getBiome(x, z) !== 'DARK_FOREST') return true;
-        for (const s of CHAINED_SETTLEMENTS_20) {
-            if (Math.hypot(x - s.x, z - s.z) <= 28) return true;
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
+        if (typeof ActorCategorySystem !== 'undefined') {
+            if (ActorCategorySystem.isPointInsideSettlementBarrier(x, z, CHAINED_SETTLEMENTS_20, layoutCfgs).inside) return true;
+        } else {
+            for (const s of CHAINED_SETTLEMENTS_20) {
+                if (Math.hypot(x - s.x, z - s.z) <= 70) return true;
+            }
         }
         for (const s of Object.values(SANCTUARIES)) {
-            if (Math.hypot(x - s.x, z - s.z) <= 28) return true;
+            if (Math.hypot(x - s.x, z - s.z) <= 44) return true;
         }
         return false;
     },
@@ -125928,6 +126579,47 @@ const NavigationAgendaSystem = {
                 } else a.agenda = 'COWARD_FLEE';
             } else if (a.agenda === 'COWARD_FLEE') {
                 tx = a.homeX + 18; tz = a.homeZ + 18; spd = 2.9;
+            } else if (a.actorCategory === 'TAME_PASSIVE_ANIMAL') {
+                const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
+                if (dPlayer < 11) {
+                    const ang = Math.atan2(a.z - playerZ, a.x - playerX);
+                    tx = a.x + Math.cos(ang) * 16; tz = a.z + Math.sin(ang) * 16; spd = (a.speed || 2.8) * 1.35;
+                    a.currentTask = 'Fleeing Approach';
+                } else {
+                    const grazeAng = (GameState.clock * 0.35 + (a.wpIdx || 0)) % (Math.PI * 2);
+                    tx = a.homeX + Math.cos(grazeAng) * 12; tz = a.homeZ + Math.sin(grazeAng) * 12; spd = (a.speed || 2.6) * 0.65;
+                    a.currentTask = 'Grazing Outside Barrier';
+                }
+            } else if (a.actorCategory === 'HOSTILE_PREDATOR') {
+                const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
+                if (dPlayer < 32 && !GameState.sensoryVoid) {
+                    tx = playerX; tz = playerZ; spd = a.speed || 3.8;
+                    a.currentTask = 'Stalking Prey';
+                    if (dPlayer < 2.3 && a.tradeCooldown <= 0) {
+                        a.tradeCooldown = 2.4;
+                        GameState.hp = Math.max(0, GameState.hp - 10);
+                        events.push({ kind: 'PREDATOR_STRIKE', actor: a, dmg: 10 });
+                    }
+                } else {
+                    const pAng = (GameState.clock * 0.55 + (a.wpIdx || 0)) % (Math.PI * 2);
+                    tx = a.homeX + Math.cos(pAng) * 18; tz = a.homeZ + Math.sin(pAng) * 18; spd = (a.speed || 3.8) * 0.65;
+                    a.currentTask = 'Prowling Forest Perimeter';
+                }
+            } else if (a.actorCategory === 'HOSTILE_BANDIT') {
+                const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
+                if (dPlayer < 26 && !GameState.sensoryVoid) {
+                    tx = playerX; tz = playerZ; spd = a.speed || 3.2;
+                    a.currentTask = 'Ambushing Traveler';
+                    if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
+                        a.tradeCooldown = 2.5;
+                        GameState.hp = Math.max(0, GameState.hp - 11);
+                        events.push({ kind: 'BANDIT_STRIKE', actor: a, dmg: 11 });
+                    }
+                } else {
+                    const bAng = (GameState.clock * 0.4 + (a.wpIdx || 0)) % (Math.PI * 2);
+                    tx = a.homeX + Math.cos(bAng) * 14; tz = a.homeZ + Math.sin(bAng) * 14; spd = (a.speed || 3.0) * 0.7;
+                    a.currentTask = 'Road Ambush Watch';
+                }
             } else if (a.role === 'GUARD') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
                 const hostile = (!GameState.sensoryVoid && GameState.heat >= 100) || a.agenda === 'PURSUE_CRIMINAL';
@@ -125988,6 +126680,19 @@ const NavigationAgendaSystem = {
                     a.isMoving = true;
                 } else {
                     a.isMoving = false;
+                }
+            }
+
+            // Settlement Wall-Extended Barrier Permission Check (Humanoid NPCs Allowed; Wild Animals & Monsters Blocked)
+            if (typeof ActorCategorySystem !== 'undefined') {
+                const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
+                const excl = ActorCategorySystem.enforceBarrierExclusion(a, a.x, a.z, CHAINED_SETTLEMENTS_20, layoutCfgs);
+                if (excl.blocked) {
+                    a.x = excl.x;
+                    a.z = excl.z;
+                    a.barrierBlockedAt = excl.settlementId;
+                    a.currentTask = 'Repelled by Settlement Barrier';
+                    this.barrierBlocksCount++;
                 }
             }
         }
@@ -126089,18 +126794,20 @@ const HostileThreatsSystem = {
     threats: [
         {
             id: 'probing_wendigo_1', name: 'Mountain Ridge Wendigo', kind: 'WENDIGO',
+            actorCategory: 'MONSTER', presetId: 'monster_wendigo', isHumanoid: false,
             x: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
             homeX: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
             hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 2.4, active: false
         },
         {
             id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO',
+            actorCategory: 'MONSTER', presetId: 'monster_wendigo', isHumanoid: false,
             x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
             homeX: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
             hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 2.5, active: false
         },
-        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', x: 18, z: -26, homeX: 3.2, homeZ: 3.2, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 3.1, active: false },
-        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 3.3, active: false }
+        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', actorCategory: 'HOSTILE_BANDIT', presetId: 'bandit_brigand', isHumanoid: true, x: 18, z: -26, homeX: 3.2, homeZ: 3.2, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 3.1, active: false },
+        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', actorCategory: 'MONSTER', presetId: 'monster_huntsman', isHumanoid: false, x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 3.3, active: false }
     ],
 
     findNearestThreat(x, z, maxDist = 8.0) {
@@ -126197,6 +126904,17 @@ const HostileThreatsSystem = {
             if (dist > 0.6) {
                 t.x += (dx / dist) * Math.min(dist, spd * dt);
                 t.z += (dz / dist) * Math.min(dist, spd * dt);
+            }
+            if (typeof ActorCategorySystem !== 'undefined' && typeof CHAINED_SETTLEMENTS_20 !== 'undefined') {
+                const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
+                const excl = ActorCategorySystem.enforceBarrierExclusion(t, t.x, t.z, CHAINED_SETTLEMENTS_20, layoutCfgs);
+                if (excl.blocked) {
+                    t.x = excl.x;
+                    t.z = excl.z;
+                    t.barrierRepelled = true;
+                    if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.barrierBlocksCount++;
+                    events.push({ kind: 'BARRIER_REPELLED_THREAT', threat: t, settlementId: excl.settlementId, barrierRadius: excl.barrierRadius });
+                }
             }
         }
         return events;
@@ -126759,14 +127477,24 @@ const World3D = {
                 g.add(mono);
             }
 
+            const barrierRadius = (typeof ActorCategorySystem !== 'undefined')
+                ? ActorCategorySystem.getSettlementBarrierRadius(h, layoutCfgs)
+                : (R + 18);
             const dome = new THREE.Mesh(
-                new THREE.SphereGeometry(isCap ? 26 : 18, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-                new THREE.MeshBasicMaterial({ color: h.col, wireframe: true, transparent: true, opacity: 0.16 })
+                new THREE.SphereGeometry(barrierRadius, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+                new THREE.MeshBasicMaterial({ color: h.col, wireframe: true, transparent: true, opacity: 0.14 })
             );
             g.add(dome);
+            const barrierRing = new THREE.Mesh(
+                new THREE.RingGeometry(Math.max(1, barrierRadius - 0.55), barrierRadius + 0.55, 48),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
+            );
+            barrierRing.rotation.x = -Math.PI * 0.5;
+            barrierRing.position.y = 0.06;
+            g.add(barrierRing);
             g.position.set(h.x, 0, h.z);
             this.scene.add(g);
-            this.houseNodes.push({ house: h, group: g, mono, dome, perimeterRadius: R, wallBoxes });
+            this.houseNodes.push({ house: h, group: g, mono, dome, barrierRing, perimeterRadius: R, barrierRadius, wallBoxes });
         });
 
         this.epitaphMesh = this.makeLandmark(SANCTUARIES.epitaph.x, SANCTUARIES.epitaph.z, 0xfbbf24, 9, 'OCT');
@@ -126856,71 +127584,115 @@ const World3D = {
             this.scene.add(new THREE.Line(g, riverMat));
         });
 
-        // Physical Living World Nodes: Distinct Lean Civilians, Brigandine Guards, Quest Boards & Cages
+        // Physical Living World Nodes: Studio-Rig Humanoids, Quadruped Wildlife/Predators, Quest Boards & Cages
         this.actorMeshes = {};
-        if (typeof WorldNodesSystem !== 'undefined') {
-            const npcVariants = {
-                MERCHANT: 'npc_villager_merchant',
-                GUARD: 'npc_caravan_guard',
-                CARAVAN: 'npc_traveler_porter',
-                EMISSARY: 'npc_courier_scribe',
-                TAVERN: 'npc_villager_merchant',
-                SPECIALIST: 'npc_courier_scribe',
-                CITIZEN: 'npc_courier_scribe',
-                PORTER: 'npc_traveler_porter'
-            };
-            const npcProtoCache = {};
-            const rebindClonedBones = (grp) => {
-                const bones = {};
-                grp.traverse((ch) => {
-                    if (ch.userData?.isBone && ch.name) bones[ch.name] = ch;
+        this.buildDefaultActorMesh = (a, aIdx = 0) => {
+            if (a.role === 'CARAVAN' && typeof GatheringAndHitboxVfx !== 'undefined' && GatheringAndHitboxVfx.createRuneCargoWagonMesh) {
+                const m = GatheringAndHitboxVfx.createRuneCargoWagonMesh(THREE, {
+                    theme: a.houseId === 'terminus' ? 'ironbark_amber' : 'siphon_cyan',
+                    scale: 0.78
                 });
-                grp.userData.bones = bones;
-                return grp;
-            };
+                m.userData.baseY = 0;
+                m.userData.archetype = 'VEHICLE';
+                m.position.set(a.x, 0, a.z);
+                this._attachContactShadow(m, 2.8, 0x38bdf8);
+                return m;
+            }
+            const cls = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.classifyActor(a) : null;
+            const preset = cls?.preset || null;
+
+            if (preset?.modelKind === 'QUADRUPED_RIG' && typeof buildQuadrupedRig === 'function') {
+                const qc = preset.quadConfig || {};
+                const qRig = buildQuadrupedRig(THREE, null, { species: qc.species || 'wolf', name: `actor_quad_${a.id}` });
+                if (qRig?.root) {
+                    if (qc.coatHex && qRig.materials) {
+                        const coatTarget = qc.species === 'horse' ? qRig.materials.horseCoat : qRig.materials.wolfFur;
+                        coatTarget?.color?.setHex?.(qc.coatHex);
+                    }
+                    if (qc.eyeHex && qRig.materials?.wolfEyes) qRig.materials.wolfEyes.color.setHex(qc.eyeHex);
+                    const sc = qc.scale || 0.85;
+                    qRig.root.visible = true;
+                    qRig.root.scale.setScalar(sc);
+                    qRig.root.userData.quadRig = qRig;
+                    qRig.root.userData.baseY = (qc.species === 'horse' ? 0.82 : 0.56) * sc;
+                    qRig.root.userData.phaseOffset = aIdx * 0.9;
+                    qRig.root.position.set(a.x, qRig.root.userData.baseY, a.z);
+                    const rim = cls?.categoryId === 'HOSTILE_PREDATOR' ? 0xef4444 : 0x4ade80;
+                    this._attachContactShadow(qRig.root, 1.35 * sc, rim);
+                    return qRig.root;
+                }
+            }
+            if (typeof buildStudioCharacterRig === 'function') {
+                const sc = preset?.studioConfig || { paletteId: 'studio', gearHead: 'none', gearChest: 'gi', gearPack: 'none', gearLegs: 'cargo', weaponType: 'unarmed' };
+                const rig = buildStudioCharacterRig(THREE, { withArsenal: false, showGizmos: false, name: `actor_studio_${a.id}` });
+                if (rig?.root) {
+                    if (typeof applyArmorPalette === 'function') applyArmorPalette(rig, sc.paletteId || 'studio');
+                    if (typeof applyKenshiGearSlots === 'function') applyKenshiGearSlots(rig, sc);
+                    if (sc.weaponType && sc.weaponType !== 'unarmed' && rig.rightArm?.hand) {
+                        const isAxe = sc.weaponType.includes('axe') || sc.weaponType === 'sword_2h';
+                        const isSpear = sc.weaponType === 'spear';
+                        const bladeLen = isSpear ? 1.35 : (isAxe ? 0.92 : 0.68);
+                        const wGeo = new THREE.BoxGeometry(isAxe ? 0.09 : 0.045, isAxe ? 0.14 : 0.055, bladeLen);
+                        const wMat = new THREE.MeshStandardMaterial({ color: cls?.categoryId === 'HOSTILE_BANDIT' ? 0x991b1b : 0xcbd5e1, roughness: 0.25, metalness: 0.72 });
+                        const wMesh = new THREE.Mesh(wGeo, wMat);
+                        wMesh.position.set(0, -0.02, bladeLen * 0.42);
+                        rig.rightArm.hand.add(wMesh);
+                        rig.userData = rig.userData || {};
+                        rig.userData.handWeaponMesh = wMesh;
+                    }
+                    const rigScale = cls?.categoryId === 'MAIN_KEY_ACTOR' ? 1.0 : 0.93;
+                    rig.root.scale.setScalar(rigScale);
+                    rig.root.userData.studioRig = rig;
+                    rig.root.userData.baseY = 0;
+                    rig.root.userData.phaseOffset = aIdx * 0.85;
+                    rig.root.userData.archetype = cls?.categoryId || 'VILLAGER';
+                    rig.root.position.set(a.x, 0, a.z);
+                    const rimCol = cls?.categoryId === 'HOSTILE_BANDIT' ? 0xdc2626
+                        : (cls?.categoryId === 'MERCHANT_QUEST_CAREER' ? 0xfbbf24
+                            : (cls?.categoryId === 'MAIN_KEY_ACTOR' ? 0x38bdf8 : (a.role === 'GUARD' ? 0x64748b : null)));
+                    this._attachContactShadow(rig.root, 1.05, rimCol);
+                    return rig.root;
+                }
+            }
+            const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'BANDIT' || a.role === 'RAIDER' ? 0xdc2626 : 0xc084fc));
+            const fallback = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.30, 1.35, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
+            fallback.userData.baseY = 0.68;
+            fallback.position.set(a.x, 0.68, a.z);
+            return fallback;
+        };
+
+        if (typeof WorldNodesSystem !== 'undefined') {
             this.poiMarkers = [];
             this.jobBoardMeshes = [];
-            WorldNodesSystem.actors.forEach((a, aIdx) => {
+            this.ensureActorMesh = (a, aIdx = 0) => {
+                if (!a) return null;
+                if (this.actorMeshes[a.id]) return this.actorMeshes[a.id];
+                const cls = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.classifyActor(a) : null;
+                const ovMap = this._actorFrameOverrides || {};
+                const ovHit = (cls && ovMap[cls.modelSlotId]) || (cls && ovMap[cls.categorySlotId]) || null;
                 let m = null;
-                if (a.role === 'CARAVAN' && typeof GatheringAndHitboxVfx !== 'undefined' && GatheringAndHitboxVfx.createRuneCargoWagonMesh) {
-                    m = GatheringAndHitboxVfx.createRuneCargoWagonMesh(THREE, {
-                        theme: a.houseId === 'terminus' ? 'ironbark_amber' : 'siphon_cyan',
-                        scale: 0.78
-                    });
-                    m.userData.baseY = 0;
-                    m.userData.archetype = 'VEHICLE';
-                    m.position.set(a.x, 0, a.z);
-                    this._attachContactShadow(m, 2.8, 0x38bdf8);
-                } else if (this.procLoader) {
-                    const vId = npcVariants[a.role] || 'npc_courier_scribe';
-                    if (!npcProtoCache[vId]) npcProtoCache[vId] = this.procLoader.instantiate(vId, { lod: 'TACTICAL' });
-                    m = rebindClonedBones(npcProtoCache[vId].clone(true));
-                    const mPreset = typeof MotionBlocksEngine !== 'undefined' ? MotionBlocksEngine.getPresetForRole(a.role, aIdx + 1) : null;
-                    if (mPreset) {
-                        m.userData.motionBlocks = mPreset;
-                        MotionBlocksEngine.applyAutoScale(m, 0.40, mPreset.heightScale, mPreset.massScale);
-                    } else {
-                        m.scale.setScalar(0.40);
-                    }
-                    m.userData.baseY = 0;
-                    m.userData.archetype = npcProtoCache[vId].userData.archetype || 'CIVILIAN';
-                    m.position.set(a.x, 0, a.z);
-                    this._attachContactShadow(m, 2.2, a.role === 'GUARD' ? 0x64748b : null);
+                if (ovHit && ovHit.gltf?.scene) {
+                    m = this._instantiateActorFrameOverride(a, aIdx, ovHit.slotId, ovHit.gltf, ovHit.resolved);
                 } else {
-                    const col = a.role === 'MERCHANT' ? 0xfbbf24 : (a.role === 'GUARD' ? 0xef4444 : (a.role === 'CARAVAN' ? 0x38bdf8 : (a.role === 'EMISSARY' ? 0xf472b6 : (a.role === 'TAVERN' ? 0x34d399 : 0xc084fc))));
-                    m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.30, 1.35, 6), new THREE.MeshPhongMaterial({ color: col, flatShading: true }));
-                    m.userData.baseY = 0.68;
-                    m.position.set(a.x, 0.68, a.z);
+                    m = this.buildDefaultActorMesh(a, aIdx);
                 }
                 this.scene.add(m);
                 this.actorMeshes[a.id] = m;
-                if (a.role === 'TAVERN' || a.role === 'SPECIALIST') {
+                return m;
+            };
+            WorldNodesSystem.actors.forEach((a, aIdx) => {
+                const nearStart = Math.hypot(a.x - GameState.x, a.z - GameState.z) <= 360;
+                if (nearStart) {
+                    this.ensureActorMesh(a, aIdx);
+                }
+                if (a.role === 'TAVERN' || a.role === 'SPECIALIST' || a.role === 'QUEST_GIVER' || a.role === 'CAREER_PATH') {
                     this.registerPoiMarker({
                         name: `poi_actor_${a.id}`,
                         kind: 'ACTOR_KEY',
                         ref: a,
                         x: a.x, z: a.z, baseY: 2.75,
-                        color: 0x38bdf8, scale: 0.78, maxDist: 95
+                        color: a.role === 'QUEST_GIVER' ? 0xfbbf24 : (a.role === 'CAREER_PATH' ? 0x34d399 : 0x38bdf8),
+                        scale: 0.78, maxDist: 95
                     });
                 }
             });
@@ -127850,9 +128622,12 @@ const World3D = {
         }
         if (this.actorMeshes && typeof WorldNodesSystem !== 'undefined') {
             WorldNodesSystem.actors.forEach((a, idx) => {
+                const dP = Math.hypot(a.x - GameState.x, a.z - GameState.z);
+                if (!this.actorMeshes[a.id] && dP <= 320 && this.ensureActorMesh) {
+                    this.ensureActorMesh(a, idx);
+                }
                 const m = this.actorMeshes[a.id];
                 if (!m) return;
-                const dP = Math.hypot(a.x - GameState.x, a.z - GameState.z);
                 if (a.carriedBy === 'player') {
                     m.visible = true;
                     m.position.set(GameState.x + 0.35, 1.05, GameState.z);
@@ -127873,6 +128648,26 @@ const World3D = {
                     if (rw) {
                         if (rw.crystal) { rw.crystal.rotation.y += dt * 1.8; rw.crystal.position.y = 3.45 + Math.sin(t * 3 + idx) * 0.14; }
                         if (a.isMoving && rw.wheels) rw.wheels.forEach(w => { w.rotation.x += dt * 2.2; });
+                    }
+                    if (m.userData?.studioRig && dP < 85 && typeof animateStudioNpcRig === 'function') {
+                        animateStudioNpcRig(m.userData.studioRig, {
+                            isMoving: Boolean(a.isMoving),
+                            isRunning: a.agenda === 'PURSUE_CRIMINAL' || a.agenda === 'EVACUATE_SHIFT' || a.actorCategory === 'HOSTILE_BANDIT',
+                            phaseOffset: m.userData.phaseOffset || idx * 0.75
+                        }, t);
+                    } else if (m.userData?.quadRig && dP < 85) {
+                        const qr = m.userData.quadRig;
+                        const spd = a.isMoving ? (a.actorCategory === 'HOSTILE_PREDATOR' ? 10.5 : 7.0) : 1.8;
+                        const amp = a.isMoving ? 0.45 : 0.03;
+                        const w = t * spd + (m.userData.phaseOffset || idx);
+                        if (qr.frontLeft?.root) qr.frontLeft.root.rotation.x = Math.sin(w) * amp;
+                        if (qr.frontRight?.root) qr.frontRight.root.rotation.x = -Math.sin(w) * amp;
+                        if (qr.backLeft?.root) qr.backLeft.root.rotation.x = -Math.sin(w) * amp;
+                        if (qr.backRight?.root) qr.backRight.root.rotation.x = Math.sin(w) * amp;
+                        if (qr.tailRoot) qr.tailRoot.rotation.y = Math.sin(t * 3.0 + idx) * 0.22;
+                        if (qr.head) qr.head.rotation.y = Math.sin(t * 1.2 + idx) * 0.12;
+                    } else if (m.userData?.customMixer) {
+                        m.userData.customMixer.update(dt);
                     }
                     const nb = m.userData?.bones;
                     if (nb && dP < 85) {
@@ -128412,6 +129207,72 @@ const World3D = {
         Object.keys(this.remoteCoopMeshes).forEach(pid => this.removeRemoteCoopPlayer(pid));
     },
 
+    _instantiateActorFrameOverride(a, idx, slotId, gltf, resolved) {
+        const cls = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.classifyActor(a) : {};
+        const ov = resolved.override || {};
+        const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
+        const corr = ov.modelModeCorrector || {};
+        const rotDeg = Number(corr.orientationDeg ?? ov.rotationYDeg ?? 0);
+        const scaleVal = Number(corr.scaleFactor ?? ov.scale ?? resolved.slot?.defaultScale ?? 1.0);
+        const heightOffset = Number(corr.heightOffset || 0);
+        const clonedGltf = { scene: gltf.scene.clone(true), animations: gltf.animations || [] };
+        const bound = RigController.bindMeshyGlb(THREE, clonedGltf, {
+            chassis: ov.chassis || resolved.slot?.chassis || 'HUMANOID',
+            scale: scaleVal,
+            rotationYDeg: rotDeg,
+            bloodlineTint: tint,
+            titanStage: ov.titanStage || 1
+        });
+        bound.root.userData.baseY = heightOffset;
+        bound.root.userData.frameSlotId = slotId;
+        bound.root.userData.phaseOffset = idx * 0.7;
+        if (bound.mixer) bound.root.userData.customMixer = bound.mixer;
+        bound.root.position.set(a.x, heightOffset, a.z);
+        this._attachContactShadow(bound.root, 1.05, cls.categoryId === 'HOSTILE_BANDIT' ? 0xdc2626 : 0x38bdf8);
+        return bound.root;
+    },
+
+    restoreDefaultActorFrame(slotId) {
+        if (this._actorFrameOverrides) delete this._actorFrameOverrides[slotId];
+        if (!this.scene || typeof WorldNodesSystem === 'undefined' || typeof ActorCategorySystem === 'undefined' || !this.buildDefaultActorMesh) return 0;
+        let restored = 0;
+        WorldNodesSystem.actors.forEach((a, idx) => {
+            const cls = ActorCategorySystem.classifyActor(a);
+            if (cls.modelSlotId !== slotId && cls.categorySlotId !== slotId) return;
+            const old = this.actorMeshes[a.id];
+            if (!old) return;
+            this.scene.remove(old);
+            const m = this.buildDefaultActorMesh(a, idx);
+            this.scene.add(m);
+            this.actorMeshes[a.id] = m;
+            restored++;
+        });
+        return restored;
+    },
+
+    async applyActorFrameOverrideToActors(slotId, gltf, resolved) {
+        if (!this.scene || !gltf?.scene || typeof WorldNodesSystem === 'undefined' || typeof ActorCategorySystem === 'undefined') return 0;
+        this._actorFrameOverrides = this._actorFrameOverrides || {};
+        this._actorFrameOverrides[slotId] = { slotId, gltf, resolved };
+        let swapped = 0;
+
+        WorldNodesSystem.actors.forEach((a, idx) => {
+            const cls = ActorCategorySystem.classifyActor(a);
+            const matches = (cls.modelSlotId === slotId) || (cls.categorySlotId === slotId);
+            if (!matches) return;
+            if (cls.modelSlotId !== slotId && this.actorMeshes[a.id]?.userData?.frameSlotId === cls.modelSlotId) return;
+
+            const oldMesh = this.actorMeshes[a.id];
+            if (!oldMesh && Math.hypot(a.x - GameState.x, a.z - GameState.z) > 360) return;
+            if (oldMesh) this.scene.remove(oldMesh);
+            const root = this._instantiateActorFrameOverride(a, idx, slotId, gltf, resolved);
+            this.scene.add(root);
+            this.actorMeshes[a.id] = root;
+            swapped++;
+        });
+        return swapped;
+    },
+
     async loadSlotFromRegistry(slotId = 'seeker_player') {
         if (typeof AssetRegistry === 'undefined' || typeof GLTFLoader === 'undefined' || !this.scene) {
             return { sourceType: 'PROCEDURAL_FALLBACK' };
@@ -128419,7 +129280,12 @@ const World3D = {
         const resolved = await AssetRegistry.resolveAssetSource(slotId);
         if (resolved.sourceType === 'PROCEDURAL_FALLBACK') return resolved;
 
+        const isActorFrame = slotId.startsWith('actor_cat_') || slotId.startsWith('actor_preset_');
         const applyGltf = (gltf) => {
+            if (isActorFrame) {
+                this.applyActorFrameOverrideToActors(slotId, gltf, resolved);
+                return;
+            }
             const ov = resolved.override || {};
             const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
             if (slotId === 'seeker_player' && this.playerKinematics?.attachGlbModel && gltf?.scene) {
@@ -128472,6 +129338,11 @@ const World3D = {
         const results = [];
         for (const slotId of Object.keys(ASSET_MANIFEST)) {
             results.push(await this.loadSlotFromRegistry(slotId));
+        }
+        if (typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined') {
+            for (const slotId of Object.keys(ACTOR_CATEGORY_FRAME_MANIFEST)) {
+                results.push(await this.loadSlotFromRegistry(slotId));
+            }
         }
         return results;
     }
@@ -128694,7 +129565,7 @@ const BetaUI = {
             const lodTxt = NavigationAgendaSystem.lodStats
                 ? ` • Ring LOD: ${NavigationAgendaSystem.lodStats.fullPhys} Full / ${NavigationAgendaSystem.lodStats.macroRail} Macro (${NavigationAgendaSystem.lodStats.cpuSavedPct}% CPU Saved)`
                 : '';
-            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount}${lodTxt})</div>` +
+            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount} • Barrier Blocks: ${NavigationAgendaSystem.barrierBlocksCount || 0}${lodTxt})</div>` +
                 (NavigationAgendaSystem.worldFeed.slice(0, 6).map(l => `<div style="font-size:11px; color:#cbd5e1;">${l}</div>`).join('') || '<div style="font-size:11px; color:#64748b;">Caravans patrolling roads...</div>');
             bodyEl.appendChild(feedCard);
         }
@@ -129387,18 +130258,18 @@ const BetaUI = {
     },
 
     renderAssetForgeModal(titleEl, subEl, bodyEl) {
-        titleEl.textContent = 'MESHY .GLB DRAG-AND-DROP ASSET FORGE [U] // INDEXEDDB';
-        subEl.textContent = 'Fallback Chain: IndexedDB Override → ./assets/<slot>.glb → Procedural Fallback';
+        titleEl.textContent = 'MESHY .GLB ASSET FORGE & ACTOR CATEGORY FRAMES [U] // INDEXEDDB';
+        subEl.textContent = 'Sorted Actor Categories (1→7) • Studio Presets • Saved .GLB Frames (Model Mode Corrector Ready)';
 
         const box = document.createElement('div');
         box.className = 'sub-card';
         box.innerHTML = `
-            <div id="betaGlbDrop" style="border:2px dashed #22d3ee; border-radius:6px; padding:18px; text-align:center; color:#a5f3fc; cursor:pointer; background:#05080f;">
-                Drag &amp; Drop any Meshy <b>.glb</b> here (or click to browse) to save into IndexedDB &amp; hot-swap live 3D!
+            <div id="betaGlbDrop" style="border:2px dashed #22d3ee; border-radius:6px; padding:14px; text-align:center; color:#a5f3fc; cursor:pointer; background:#05080f;">
+                Drag &amp; Drop any <b>.glb</b> here (or click to browse) to save into IndexedDB &amp; hot-swap live 3D Actors / Props!
                 <input id="betaGlbFile" type="file" accept=".glb,.gltf" class="hidden">
             </div>
             <div class="grid-3" style="margin-top:10px;">
-                <div><div style="font-size:10px; color:#94a3b8;">Target Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;"><optgroup label="Characters &amp; Dragons">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
+                <div><div style="font-size:10px; color:#94a3b8;">Target Frame / Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined' ? `<optgroup label="Actor Category &amp; Preset Frames (Sorted)">${Object.values(ACTOR_CATEGORY_FRAME_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}<optgroup label="Characters, Dragons &amp; Siege">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
             </div>
@@ -129412,6 +130283,42 @@ const BetaUI = {
             <div id="betaPushedList" style="margin-top:8px; padding-top:8px; border-top:1px solid #1e293b; font-size:10px; color:#94a3b8;">Checking IndexedDB pushed overrides...</div>
         `;
         bodyEl.appendChild(box);
+        if (typeof ActorCategorySystem !== 'undefined') {
+            const catWrap = document.createElement('div');
+            catWrap.className = 'sub-card';
+            catWrap.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:6px;">ACTOR CATEGORY SORTING &amp; MODEL FRAMES (1 → 7 • STUDIO HUMANOID DEFAULTS)</div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">Barrier Permission: Humanoid NPCs pass past town walls; Wild/Tame Animals, Predators &amp; Monsters are blocked. Upload .glb files to any Category or Preset frame below (saved to IndexedDB with Model Mode Corrector metadata).</div>`;
+            const grouped = (typeof WorldNodesSystem !== 'undefined')
+                ? WorldNodesSystem.getActorsGroupedByCategory()
+                : ActorCategorySystem.groupActorsByCategory([]);
+            const catGrid = document.createElement('div');
+            catGrid.className = 'grid-2';
+            grouped.forEach(({ category, presets, actors }) => {
+                const cCard = document.createElement('div');
+                cCard.className = 'sub-card';
+                cCard.style.borderColor = category.barrierAllowed ? 'rgba(56,189,248,0.45)' : 'rgba(239,68,68,0.45)';
+                const permBadge = category.barrierAllowed
+                    ? `<span class="badge" style="color:#34d399; border-color:#10b981;">HUMANOID · PASSES BARRIER</span>`
+                    : `<span class="badge" style="color:#fca5a5; border-color:#ef4444;">NON-HUMANOID · BARRIER BLOCKED</span>`;
+                cCard.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <b style="color:#fde68a; font-size:11px;">${category.label}</b>
+                        ${permBadge}
+                    </div>
+                    <div style="font-size:10px; color:#cbd5e1; margin:3px 0;">Default: <b>${category.defaultModelLabel}</b> · Active World Actors: <b>${actors.length}</b></div>
+                    <div style="display:flex; gap:5px; align-items:center; margin:5px 0;">
+                        <button class="btn-ui frame-upload-btn" data-slot="${category.categoryFrameSlotId}">📁 UPLOAD CATEGORY .GLB</button>
+                        <button class="btn-ui frame-select-btn" data-slot="${category.categoryFrameSlotId}">SELECT FRAME</button>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:3px; border-top:1px solid #1e293b; padding-top:5px; margin-top:4px;">
+                        ${presets.map(pr => `<div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:10px; color:#94a3b8;"><span>• ${pr.label} <span class="badge" style="font-size:9px;">${pr.modelKind}</span></span><button class="btn-ui frame-upload-btn" data-slot="${pr.frameSlotId}" style="padding:2px 6px; font-size:9px;">UPLOAD .GLB</button></div>`).join('')}
+                    </div>
+                `;
+                catGrid.appendChild(cCard);
+            });
+            catWrap.appendChild(catGrid);
+            bodyEl.appendChild(catWrap);
+        }
         const pushedListEl = box.querySelector('#betaPushedList');
         if (typeof AssetRegistry !== 'undefined' && pushedListEl) {
             AssetRegistry.listOverrides().then((list) => {
@@ -129435,13 +130342,22 @@ const BetaUI = {
         const rotEl = box.querySelector('#betaGlbRot');
         const titanEl = box.querySelector('#betaTitanChk');
 
-        const handleBuf = async (buf, fileName) => {
-            await AssetRegistry.saveGlbOverride(slotEl.value, buf, {
+        const handleBuf = async (buf, fileName, explicitSlotId = null) => {
+            const targetSlot = explicitSlotId || slotEl.value;
+            const frameSlot = (typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined') ? ACTOR_CATEGORY_FRAME_MANIFEST[targetSlot] : null;
+            const correctorStub = (typeof ActorCategorySystem !== 'undefined')
+                ? ActorCategorySystem.createModelModeCorrectorStub({ orientationDeg: rotDeg, scaleFactor: Number(scaleEl.value || 1.0) })
+                : undefined;
+            await AssetRegistry.saveGlbOverride(targetSlot, buf, {
                 rotationYDeg: rotDeg, scale: Number(scaleEl.value || 1.0),
-                bloodline: tintEl.value, titanStage: titanEl.checked ? 7 : 1, fileName
+                bloodline: tintEl.value, titanStage: titanEl.checked ? 7 : 1, fileName,
+                actorCategory: frameSlot?.category || null,
+                actorPreset: targetSlot.startsWith('actor_preset_') ? targetSlot : null,
+                modelModeCorrector: correctorStub
             });
-            await World3D.loadSlotFromRegistry(slotEl.value);
-            this.toast(`Saved & Hot-Swapped ${slotEl.value} (${fileName}) via IndexedDB!`);
+            await World3D.loadSlotFromRegistry(targetSlot);
+            this.toast(`Saved & Hot-Swapped ${targetSlot} (${fileName}) [Model Mode Corrector Ready]!`);
+            this.renderModal();
         };
 
         dropEl.addEventListener('click', () => fileEl.click());
@@ -129458,12 +130374,35 @@ const BetaUI = {
         });
         rotEl.addEventListener('click', () => { rotDeg = (rotDeg + 90) % 360; rotEl.textContent = `↻ 90° (${rotDeg}°)`; });
         box.querySelector('#betaGlbClear').addEventListener('click', async () => {
-            await AssetRegistry.deleteGlbOverride(slotEl.value);
-            if (slotEl.value === 'seeker_player' && World3D.playerKinematics?.clearGlbModel) {
+            const targetSlot = slotEl.value;
+            await AssetRegistry.deleteGlbOverride(targetSlot);
+            if (targetSlot === 'seeker_player' && World3D.playerKinematics?.clearGlbModel) {
                 World3D.playerKinematics.clearGlbModel();
+            } else if (targetSlot.startsWith('actor_cat_') || targetSlot.startsWith('actor_preset_')) {
+                World3D?.restoreDefaultActorFrame?.(targetSlot);
             }
-            this.toast(`Cleared ${slotEl.value} -> Procedural Fallback active.`);
+            this.toast(`Cleared ${targetSlot} -> Default Model active.`);
             this.renderModal();
+        });
+        bodyEl.querySelectorAll('.frame-select-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (slotEl) slotEl.value = btn.getAttribute('data-slot');
+                this.toast(`Selected frame: ${btn.getAttribute('data-slot')}`);
+            });
+        });
+        bodyEl.querySelectorAll('.frame-upload-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetSlot = btn.getAttribute('data-slot');
+                if (slotEl && targetSlot) slotEl.value = targetSlot;
+                const picker = document.createElement('input');
+                picker.type = 'file';
+                picker.accept = '.glb,.gltf';
+                picker.onchange = (ev) => {
+                    const f = ev.target?.files?.[0];
+                    if (f) f.arrayBuffer().then(buf => handleBuf(buf, f.name, targetSlot));
+                };
+                picker.click();
+            });
         });
     },
 
@@ -131104,7 +132043,10 @@ function stepSimulation(dt) {
         const agEvts = NavigationAgendaSystem.stepAgendas(dt, GameState.x, GameState.z);
         for (const ev of agEvts) {
             if (ev.kind === 'SNITCHED') BetaUI.toast(`SNITCHED! ${ev.actor.name} reported you to ${ev.guard.name} (+35 Heat)`);
-            else if (ev.kind === 'GUARD_STRIKE') {
+            else if (ev.kind === 'PREDATOR_STRIKE' || ev.kind === 'BANDIT_STRIKE') {
+                BetaSFX.carve();
+                BetaUI.toast(`${ev.actor.name} struck you (-${ev.dmg} Vitae)!`);
+            } else if (ev.kind === 'GUARD_STRIKE') {
                 BetaSFX.carve();
                 const hitL = LIMB_KEYS[Math.floor(Math.random() * LIMB_KEYS.length)];
                 const rawDmg = 12;

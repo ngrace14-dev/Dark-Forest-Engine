@@ -30,7 +30,8 @@ const files = [
     'systems/procedural_placement.js',
     'systems/dialogue_juice.js',
     'systems/weave_engine.js',
-    'systems/story_loop_engine.js'
+    'systems/story_loop_engine.js',
+    'systems/actor_category_registry.js'
 ];
 
 for (const rel of files) {

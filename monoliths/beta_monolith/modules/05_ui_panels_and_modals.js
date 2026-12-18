@@ -214,7 +214,7 @@ const BetaUI = {
             const lodTxt = NavigationAgendaSystem.lodStats
                 ? ` • Ring LOD: ${NavigationAgendaSystem.lodStats.fullPhys} Full / ${NavigationAgendaSystem.lodStats.macroRail} Macro (${NavigationAgendaSystem.lodStats.cpuSavedPct}% CPU Saved)`
                 : '';
-            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount}${lodTxt})</div>` +
+            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount} • Barrier Blocks: ${NavigationAgendaSystem.barrierBlocksCount || 0}${lodTxt})</div>` +
                 (NavigationAgendaSystem.worldFeed.slice(0, 6).map(l => `<div style="font-size:11px; color:#cbd5e1;">${l}</div>`).join('') || '<div style="font-size:11px; color:#64748b;">Caravans patrolling roads...</div>');
             bodyEl.appendChild(feedCard);
         }
@@ -907,18 +907,18 @@ const BetaUI = {
     },
 
     renderAssetForgeModal(titleEl, subEl, bodyEl) {
-        titleEl.textContent = 'MESHY .GLB DRAG-AND-DROP ASSET FORGE [U] // INDEXEDDB';
-        subEl.textContent = 'Fallback Chain: IndexedDB Override → ./assets/<slot>.glb → Procedural Fallback';
+        titleEl.textContent = 'MESHY .GLB ASSET FORGE & ACTOR CATEGORY FRAMES [U] // INDEXEDDB';
+        subEl.textContent = 'Sorted Actor Categories (1→7) • Studio Presets • Saved .GLB Frames (Model Mode Corrector Ready)';
 
         const box = document.createElement('div');
         box.className = 'sub-card';
         box.innerHTML = `
-            <div id="betaGlbDrop" style="border:2px dashed #22d3ee; border-radius:6px; padding:18px; text-align:center; color:#a5f3fc; cursor:pointer; background:#05080f;">
-                Drag &amp; Drop any Meshy <b>.glb</b> here (or click to browse) to save into IndexedDB &amp; hot-swap live 3D!
+            <div id="betaGlbDrop" style="border:2px dashed #22d3ee; border-radius:6px; padding:14px; text-align:center; color:#a5f3fc; cursor:pointer; background:#05080f;">
+                Drag &amp; Drop any <b>.glb</b> here (or click to browse) to save into IndexedDB &amp; hot-swap live 3D Actors / Props!
                 <input id="betaGlbFile" type="file" accept=".glb,.gltf" class="hidden">
             </div>
             <div class="grid-3" style="margin-top:10px;">
-                <div><div style="font-size:10px; color:#94a3b8;">Target Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;"><optgroup label="Characters &amp; Dragons">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
+                <div><div style="font-size:10px; color:#94a3b8;">Target Frame / Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined' ? `<optgroup label="Actor Category &amp; Preset Frames (Sorted)">${Object.values(ACTOR_CATEGORY_FRAME_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}<optgroup label="Characters, Dragons &amp; Siege">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
             </div>
@@ -932,6 +932,42 @@ const BetaUI = {
             <div id="betaPushedList" style="margin-top:8px; padding-top:8px; border-top:1px solid #1e293b; font-size:10px; color:#94a3b8;">Checking IndexedDB pushed overrides...</div>
         `;
         bodyEl.appendChild(box);
+        if (typeof ActorCategorySystem !== 'undefined') {
+            const catWrap = document.createElement('div');
+            catWrap.className = 'sub-card';
+            catWrap.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:6px;">ACTOR CATEGORY SORTING &amp; MODEL FRAMES (1 → 7 • STUDIO HUMANOID DEFAULTS)</div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">Barrier Permission: Humanoid NPCs pass past town walls; Wild/Tame Animals, Predators &amp; Monsters are blocked. Upload .glb files to any Category or Preset frame below (saved to IndexedDB with Model Mode Corrector metadata).</div>`;
+            const grouped = (typeof WorldNodesSystem !== 'undefined')
+                ? WorldNodesSystem.getActorsGroupedByCategory()
+                : ActorCategorySystem.groupActorsByCategory([]);
+            const catGrid = document.createElement('div');
+            catGrid.className = 'grid-2';
+            grouped.forEach(({ category, presets, actors }) => {
+                const cCard = document.createElement('div');
+                cCard.className = 'sub-card';
+                cCard.style.borderColor = category.barrierAllowed ? 'rgba(56,189,248,0.45)' : 'rgba(239,68,68,0.45)';
+                const permBadge = category.barrierAllowed
+                    ? `<span class="badge" style="color:#34d399; border-color:#10b981;">HUMANOID · PASSES BARRIER</span>`
+                    : `<span class="badge" style="color:#fca5a5; border-color:#ef4444;">NON-HUMANOID · BARRIER BLOCKED</span>`;
+                cCard.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <b style="color:#fde68a; font-size:11px;">${category.label}</b>
+                        ${permBadge}
+                    </div>
+                    <div style="font-size:10px; color:#cbd5e1; margin:3px 0;">Default: <b>${category.defaultModelLabel}</b> · Active World Actors: <b>${actors.length}</b></div>
+                    <div style="display:flex; gap:5px; align-items:center; margin:5px 0;">
+                        <button class="btn-ui frame-upload-btn" data-slot="${category.categoryFrameSlotId}">📁 UPLOAD CATEGORY .GLB</button>
+                        <button class="btn-ui frame-select-btn" data-slot="${category.categoryFrameSlotId}">SELECT FRAME</button>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:3px; border-top:1px solid #1e293b; padding-top:5px; margin-top:4px;">
+                        ${presets.map(pr => `<div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:10px; color:#94a3b8;"><span>• ${pr.label} <span class="badge" style="font-size:9px;">${pr.modelKind}</span></span><button class="btn-ui frame-upload-btn" data-slot="${pr.frameSlotId}" style="padding:2px 6px; font-size:9px;">UPLOAD .GLB</button></div>`).join('')}
+                    </div>
+                `;
+                catGrid.appendChild(cCard);
+            });
+            catWrap.appendChild(catGrid);
+            bodyEl.appendChild(catWrap);
+        }
         const pushedListEl = box.querySelector('#betaPushedList');
         if (typeof AssetRegistry !== 'undefined' && pushedListEl) {
             AssetRegistry.listOverrides().then((list) => {
@@ -955,13 +991,22 @@ const BetaUI = {
         const rotEl = box.querySelector('#betaGlbRot');
         const titanEl = box.querySelector('#betaTitanChk');
 
-        const handleBuf = async (buf, fileName) => {
-            await AssetRegistry.saveGlbOverride(slotEl.value, buf, {
+        const handleBuf = async (buf, fileName, explicitSlotId = null) => {
+            const targetSlot = explicitSlotId || slotEl.value;
+            const frameSlot = (typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined') ? ACTOR_CATEGORY_FRAME_MANIFEST[targetSlot] : null;
+            const correctorStub = (typeof ActorCategorySystem !== 'undefined')
+                ? ActorCategorySystem.createModelModeCorrectorStub({ orientationDeg: rotDeg, scaleFactor: Number(scaleEl.value || 1.0) })
+                : undefined;
+            await AssetRegistry.saveGlbOverride(targetSlot, buf, {
                 rotationYDeg: rotDeg, scale: Number(scaleEl.value || 1.0),
-                bloodline: tintEl.value, titanStage: titanEl.checked ? 7 : 1, fileName
+                bloodline: tintEl.value, titanStage: titanEl.checked ? 7 : 1, fileName,
+                actorCategory: frameSlot?.category || null,
+                actorPreset: targetSlot.startsWith('actor_preset_') ? targetSlot : null,
+                modelModeCorrector: correctorStub
             });
-            await World3D.loadSlotFromRegistry(slotEl.value);
-            this.toast(`Saved & Hot-Swapped ${slotEl.value} (${fileName}) via IndexedDB!`);
+            await World3D.loadSlotFromRegistry(targetSlot);
+            this.toast(`Saved & Hot-Swapped ${targetSlot} (${fileName}) [Model Mode Corrector Ready]!`);
+            this.renderModal();
         };
 
         dropEl.addEventListener('click', () => fileEl.click());
@@ -978,12 +1023,35 @@ const BetaUI = {
         });
         rotEl.addEventListener('click', () => { rotDeg = (rotDeg + 90) % 360; rotEl.textContent = `↻ 90° (${rotDeg}°)`; });
         box.querySelector('#betaGlbClear').addEventListener('click', async () => {
-            await AssetRegistry.deleteGlbOverride(slotEl.value);
-            if (slotEl.value === 'seeker_player' && World3D.playerKinematics?.clearGlbModel) {
+            const targetSlot = slotEl.value;
+            await AssetRegistry.deleteGlbOverride(targetSlot);
+            if (targetSlot === 'seeker_player' && World3D.playerKinematics?.clearGlbModel) {
                 World3D.playerKinematics.clearGlbModel();
+            } else if (targetSlot.startsWith('actor_cat_') || targetSlot.startsWith('actor_preset_')) {
+                World3D?.restoreDefaultActorFrame?.(targetSlot);
             }
-            this.toast(`Cleared ${slotEl.value} -> Procedural Fallback active.`);
+            this.toast(`Cleared ${targetSlot} -> Default Model active.`);
             this.renderModal();
+        });
+        bodyEl.querySelectorAll('.frame-select-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (slotEl) slotEl.value = btn.getAttribute('data-slot');
+                this.toast(`Selected frame: ${btn.getAttribute('data-slot')}`);
+            });
+        });
+        bodyEl.querySelectorAll('.frame-upload-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetSlot = btn.getAttribute('data-slot');
+                if (slotEl && targetSlot) slotEl.value = targetSlot;
+                const picker = document.createElement('input');
+                picker.type = 'file';
+                picker.accept = '.glb,.gltf';
+                picker.onchange = (ev) => {
+                    const f = ev.target?.files?.[0];
+                    if (f) f.arrayBuffer().then(buf => handleBuf(buf, f.name, targetSlot));
+                };
+                picker.click();
+            });
         });
     },
 

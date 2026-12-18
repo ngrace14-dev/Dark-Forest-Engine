@@ -264,6 +264,17 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   - Keep all monolith exports 100% offline-first (zero external CDNs).
 
 
+### Phase 20: Wall-Extended Humanoid Barrier, Sorted Actor Categories (1→7), Studio Humanoid Presets & Saved `.GLB` Actor Frames
+- **Files Affected:**
+  - `src/systems/actor_category_registry.js` & `ledger-mobile/src/systems/actor_category_registry.js` (New — 7 sorted Actor Categories, `ACTOR_MODEL_PRESETS`, `getSettlementBarrierRadius`, `evaluateBarrierPermission`, `enforceBarrierExclusion`, `createModelModeCorrectorStub`)
+  - `src/core/asset_registry.js` & `ledger-mobile/src/core/asset_registry.js` (`ACTOR_CATEGORY_FRAME_MANIFEST`, `resolveActorFrameOverride`, `modelModeCorrector` metadata on `saveGlbOverride`)
+  - `src/render_core/kinematics/studio_rig_builder.js`, `src/render_core/index.js`, `monoliths/build_monolith.mjs`, `tools/sync_mobile_render_core.mjs` (`animateStudioNpcRig`)
+  - `monoliths/beta_monolith/modules/` (`03b`, `03e`, `03f`, `03g`, `04`, `05`, `06`) & `monoliths/kinematics_lab/modules/03_lab_ui_and_loop.js`
+  - `tools/audit/verify_actor_categories_and_barrier.mjs`
+- **Verification:**
+  - Run `node tools/audit/verify_actor_categories_and_barrier.mjs`, `verify_monoliths_render_core.mjs`, `verify_weapon_stances.mjs`, `verify_movement_lab.mjs`, `verify_weave_engine.mjs`, and `headless_sim_test.mjs`.
+
+
 ### Phase 19: Modular Procedural Kinematics Lab, Kenshi Limb Loss & Default Beta Player Model (`studio_seeker_rig`)
 - **Files Affected:**
   - `src/render_core/kinematics/` (`solver.js`, `presets.js`, `studio_rig_builder.js`, `maneuvers.js`, `damage.js`, `bridge.js`, `index.js`) & `ledger-mobile/src/render_core/kinematics/`

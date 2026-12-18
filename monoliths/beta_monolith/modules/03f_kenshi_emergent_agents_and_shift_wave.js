@@ -5,6 +5,7 @@ const NavigationAgendaSystem = {
     deliveriesCount: 0,
     npcTradesCount: 0,
     snitchCount: 0,
+    barrierBlocksCount: 0,
     lodStats: { fullPhys: 0, macroRail: 0, cpuSavedPct: 0 },
 
     logFeed(msg) {
@@ -14,11 +15,16 @@ const NavigationAgendaSystem = {
 
     isAnchoredSafe(x, z) {
         if (RelativityTimeSystem.getBiome(x, z) !== 'DARK_FOREST') return true;
-        for (const s of CHAINED_SETTLEMENTS_20) {
-            if (Math.hypot(x - s.x, z - s.z) <= 28) return true;
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
+        if (typeof ActorCategorySystem !== 'undefined') {
+            if (ActorCategorySystem.isPointInsideSettlementBarrier(x, z, CHAINED_SETTLEMENTS_20, layoutCfgs).inside) return true;
+        } else {
+            for (const s of CHAINED_SETTLEMENTS_20) {
+                if (Math.hypot(x - s.x, z - s.z) <= 70) return true;
+            }
         }
         for (const s of Object.values(SANCTUARIES)) {
-            if (Math.hypot(x - s.x, z - s.z) <= 28) return true;
+            if (Math.hypot(x - s.x, z - s.z) <= 44) return true;
         }
         return false;
     },
@@ -220,6 +226,47 @@ const NavigationAgendaSystem = {
                 } else a.agenda = 'COWARD_FLEE';
             } else if (a.agenda === 'COWARD_FLEE') {
                 tx = a.homeX + 18; tz = a.homeZ + 18; spd = 2.9;
+            } else if (a.actorCategory === 'TAME_PASSIVE_ANIMAL') {
+                const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
+                if (dPlayer < 11) {
+                    const ang = Math.atan2(a.z - playerZ, a.x - playerX);
+                    tx = a.x + Math.cos(ang) * 16; tz = a.z + Math.sin(ang) * 16; spd = (a.speed || 2.8) * 1.35;
+                    a.currentTask = 'Fleeing Approach';
+                } else {
+                    const grazeAng = (GameState.clock * 0.35 + (a.wpIdx || 0)) % (Math.PI * 2);
+                    tx = a.homeX + Math.cos(grazeAng) * 12; tz = a.homeZ + Math.sin(grazeAng) * 12; spd = (a.speed || 2.6) * 0.65;
+                    a.currentTask = 'Grazing Outside Barrier';
+                }
+            } else if (a.actorCategory === 'HOSTILE_PREDATOR') {
+                const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
+                if (dPlayer < 32 && !GameState.sensoryVoid) {
+                    tx = playerX; tz = playerZ; spd = a.speed || 3.8;
+                    a.currentTask = 'Stalking Prey';
+                    if (dPlayer < 2.3 && a.tradeCooldown <= 0) {
+                        a.tradeCooldown = 2.4;
+                        GameState.hp = Math.max(0, GameState.hp - 10);
+                        events.push({ kind: 'PREDATOR_STRIKE', actor: a, dmg: 10 });
+                    }
+                } else {
+                    const pAng = (GameState.clock * 0.55 + (a.wpIdx || 0)) % (Math.PI * 2);
+                    tx = a.homeX + Math.cos(pAng) * 18; tz = a.homeZ + Math.sin(pAng) * 18; spd = (a.speed || 3.8) * 0.65;
+                    a.currentTask = 'Prowling Forest Perimeter';
+                }
+            } else if (a.actorCategory === 'HOSTILE_BANDIT') {
+                const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
+                if (dPlayer < 26 && !GameState.sensoryVoid) {
+                    tx = playerX; tz = playerZ; spd = a.speed || 3.2;
+                    a.currentTask = 'Ambushing Traveler';
+                    if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
+                        a.tradeCooldown = 2.5;
+                        GameState.hp = Math.max(0, GameState.hp - 11);
+                        events.push({ kind: 'BANDIT_STRIKE', actor: a, dmg: 11 });
+                    }
+                } else {
+                    const bAng = (GameState.clock * 0.4 + (a.wpIdx || 0)) % (Math.PI * 2);
+                    tx = a.homeX + Math.cos(bAng) * 14; tz = a.homeZ + Math.sin(bAng) * 14; spd = (a.speed || 3.0) * 0.7;
+                    a.currentTask = 'Road Ambush Watch';
+                }
             } else if (a.role === 'GUARD') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
                 const hostile = (!GameState.sensoryVoid && GameState.heat >= 100) || a.agenda === 'PURSUE_CRIMINAL';
@@ -280,6 +327,19 @@ const NavigationAgendaSystem = {
                     a.isMoving = true;
                 } else {
                     a.isMoving = false;
+                }
+            }
+
+            // Settlement Wall-Extended Barrier Permission Check (Humanoid NPCs Allowed; Wild Animals & Monsters Blocked)
+            if (typeof ActorCategorySystem !== 'undefined') {
+                const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
+                const excl = ActorCategorySystem.enforceBarrierExclusion(a, a.x, a.z, CHAINED_SETTLEMENTS_20, layoutCfgs);
+                if (excl.blocked) {
+                    a.x = excl.x;
+                    a.z = excl.z;
+                    a.barrierBlockedAt = excl.settlementId;
+                    a.currentTask = 'Repelled by Settlement Barrier';
+                    this.barrierBlocksCount++;
                 }
             }
         }
