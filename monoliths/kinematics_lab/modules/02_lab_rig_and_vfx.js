@@ -180,6 +180,28 @@ const LabRig = {
         this._initTraversalOverlays(scene);
     },
 
+    getActiveBladeSegment() {
+        if (!this.ctrl?.rig) return null;
+        const st = this.ctrl.state;
+        const wType = st.weaponType || 'sword_1h';
+        const wCfg = WEAPON_CONFIGS[wType] || WEAPON_CONFIGS.sword_1h;
+        const wp = st.weaponPhysics;
+        if (wp?.baseWorld && wp?.tipWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(wType)) {
+            return { bladeStart: wp.baseWorld.clone(), bladeEnd: wp.tipWorld.clone() };
+        }
+        if (wType === 'unarmed' && this.ctrl.rig.rHand) {
+            const p = new THREE.Vector3();
+            this.ctrl.rig.rHand.getWorldPosition(p);
+            const fwd = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw));
+            return { bladeStart: p.clone().addScaledVector(fwd, -0.1), bladeEnd: p.clone().addScaledVector(fwd, 0.35) };
+        }
+        const activeRoot = wCfg.isTwoHand ? this.ctrl.rig.twoHandWeaponRoot : this.ctrl.rig.oneHandWeaponRoot;
+        if (!activeRoot) return null;
+        const bladeStart = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+        const bladeEnd = new THREE.Vector3(0, 0, wCfg.bladeLen || 1.0).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+        return { bladeStart, bladeEnd };
+    },
+
     getLockExtraTargets() {
         const list = [];
         if (this.dummy?.enabled && this.dummy.group?.visible) {
@@ -373,13 +395,21 @@ const LabRig = {
             }
             this.u5HandleImpact?.(c.lastImpactPos, c.hitDamage || 48);
             if (this.mobRush && this.mobRush.state.active) {
-                this.mobRush.applyPlayerStrike({
+                const seg = this.getActiveBladeSegment();
+                const hitSet = this._mobRushSwingHits || (this._mobRushSwingHits = new Set());
+                const res = this.mobRush.applyPlayerStrike({
                     pos: this.ctrl.state.pos,
                     heading: this.ctrl.state.yaw,
                     weaponType: this.ctrl.state.weaponType,
                     comboStep: c.step || 1,
-                    damage: c.hitDamage || undefined
+                    damage: c.hitDamage || undefined,
+                    bladeStart: seg?.bladeStart || null,
+                    bladeEnd: seg?.bladeEnd || null,
+                    prevBladeStart: this._prevBladeSeg?.bladeStart || null,
+                    prevBladeEnd: this._prevBladeSeg?.bladeEnd || null,
+                    ignoreTargetIds: hitSet
                 });
+                res.hits.forEach(h => hitSet.add(h.target.id));
             }
             c.lastImpactPos = null;
         }
@@ -485,14 +515,45 @@ const LabRig = {
         const orb = LabScene.camOrbit, pPos = this.ctrl.state.pelvisWorldPos;
         if (this.mobRush) {
             const st = this.ctrl.state;
+            const seg = this.getActiveBladeSegment();
+            const swingActive = Boolean(st.combo?.active && (st.combo.trailActive || st.combo.phase === 'swing' || st.combo.phase === 'slash'));
+            if (!swingActive) {
+                if (this._mobRushSwingHits) this._mobRushSwingHits.clear();
+            } else if (this.mobRush.state.active && seg) {
+                const hitSet = this._mobRushSwingHits || (this._mobRushSwingHits = new Set());
+                const res = this.mobRush.applyPlayerStrike({
+                    pos: st.pos,
+                    heading: st.yaw,
+                    weaponType: st.weaponType,
+                    comboStep: st.combo?.step || 1,
+                    bladeStart: seg.bladeStart,
+                    bladeEnd: seg.bladeEnd,
+                    prevBladeStart: this._prevBladeSeg?.bladeStart || null,
+                    prevBladeEnd: this._prevBladeSeg?.bladeEnd || null,
+                    ignoreTargetIds: hitSet
+                });
+                if (res.hits.length) {
+                    res.hits.forEach(h => hitSet.add(h.target.id));
+                    if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) {
+                        this.hitStopTimer = Math.max(this.hitStopTimer || 0, (this.fxSettings.hitStopMs ?? 55) / 1000);
+                    }
+                    if (this.fxSettings.enabled && this.fxSettings.shakeEnabled) {
+                        this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.14 * (this.fxSettings.shakeScale ?? 1.0));
+                    }
+                }
+            }
             const mrOut = this.mobRush.step(dt, {
                 pos: st.pos,
                 yaw: st.yaw,
                 weaponType: st.weaponType,
                 comboStep: st.combo?.step || 1,
+                bladeStart: seg?.bladeStart || null,
+                bladeEnd: seg?.bladeEnd || null,
+                swingActive,
                 isDodging: Boolean(st.dodge?.active),
                 isParrying: Boolean(st.parryTimer > 0 || st.weaponPhysics?.guardActive)
             }, this.getLockExtraTargets());
+            this._prevBladeSeg = seg;
             this._lastLockedTarget = mrOut?.locked || null;
             if (mrOut?.locked) {
                 if (!orb.dragging && this.camPreset === 'orbit') {

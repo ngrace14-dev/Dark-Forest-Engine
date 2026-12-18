@@ -5,17 +5,17 @@
 // ============================================================================
 
 export const WEAPON_COMBAT_RANGES = Object.freeze({
-    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
-    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
-    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
-    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
-    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
-    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
-    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
-    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
-    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
-    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
-    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
+    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
+    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, bladeRadius: 0.12, bladeWidth: 0.12, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
+    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, bladeRadius: 0.15, bladeWidth: 0.16, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
+    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, bladeRadius: 0.19, bladeWidth: 0.24, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
+    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, bladeRadius: 0.18, bladeWidth: 0.22, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
+    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, bladeRadius: 0.20, bladeWidth: 0.24, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
+    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, bladeRadius: 0.24, bladeWidth: 0.30, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
+    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, bladeRadius: 0.26, bladeWidth: 0.34, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
+    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, bladeRadius: 0.15, bladeWidth: 0.16, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
+    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
+    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
 });
 
 export const MOB_ARCHETYPES = Object.freeze({
@@ -68,37 +68,99 @@ export function computeOrientedHitbox(originPos, heading, rangeCfg) {
         fwdX, fwdZ, rightX, rightZ, reach, halfWidth, halfHeight, arcCos: rangeCfg?.arcCos ?? 0.1
     };
 }
+export function segmentToSegmentDistSq(p1, q1, p2, q2) {
+    const d1x = q1.x - p1.x, d1y = q1.y - p1.y, d1z = q1.z - p1.z;
+    const d2x = q2.x - p2.x, d2y = q2.y - p2.y, d2z = q2.z - p2.z;
+    const rx = p1.x - p2.x, ry = p1.y - p2.y, rz = p1.z - p2.z;
+    const a = d1x * d1x + d1y * d1y + d1z * d1z, e = d2x * d2x + d2y * d2y + d2z * d2z;
+    const f = d2x * rx + d2y * ry + d2z * rz;
+    const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+    let s = 0, t = 0;
+    if (a <= 1e-8 && e <= 1e-8) return { distSq: rx * rx + ry * ry + rz * rz, c1: { ...p1 }, c2: { ...p2 } };
+    if (a <= 1e-8) { t = clamp01(f / e); }
+    else {
+        const c = d1x * rx + d1y * ry + d1z * rz;
+        if (e <= 1e-8) { s = clamp01(-c / a); }
+        else {
+            const b = d1x * d2x + d1y * d2y + d1z * d2z, denom = a * e - b * b;
+            s = denom > 1e-8 ? clamp01((b * f - c * e) / denom) : 0;
+            t = (b * s + f) / e;
+            if (t < 0) { t = 0; s = clamp01(-c / a); }
+            else if (t > 1) { t = 1; s = clamp01((b - c) / a); }
+        }
+    }
+    const c1 = { x: p1.x + d1x * s, y: p1.y + d1y * s, z: p1.z + d1z * s };
+    const c2 = { x: p2.x + d2x * t, y: p2.y + d2y * t, z: p2.z + d2z * t };
+    const dx = c1.x - c2.x, dy = c1.y - c2.y, dz = c1.z - c2.z;
+    return { distSq: dx * dx + dy * dy + dz * dz, c1, c2, s, t };
+}
+
+export function computeBladeWrappedHitbox(bladeStart, bladeEnd, rangeCfg = null) {
+    const ax = bladeStart?.x ?? 0, ay = bladeStart?.y ?? 0, az = bladeStart?.z ?? 0;
+    const bx = bladeEnd?.x ?? ax, by = bladeEnd?.y ?? ay, bz = bladeEnd?.z ?? (az + 1.0);
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    const len = Math.max(0.18, Math.hypot(dx, dy, dz));
+    const bladeRadius = rangeCfg?.bladeRadius ?? 0.16;
+    const bladeWidth = rangeCfg?.bladeWidth ?? (bladeRadius * 1.25);
+    return {
+        isBladeWrapped: true,
+        start: { x: ax, y: ay, z: az }, end: { x: bx, y: by, z: bz },
+        centerX: (ax + bx) * 0.5, centerY: (ay + by) * 0.5, centerZ: (az + bz) * 0.5,
+        dirX: dx / len, dirY: dy / len, dirZ: dz / len,
+        bladeLength: len, bladeRadius, bladeWidth
+    };
+}
+
 export function evaluateArenaStrike(attackerOpts = {}, targets = []) {
     const pos = attackerOpts.pos || { x: 0, y: 0, z: 0 };
     const heading = attackerOpts.heading ?? 0;
     const rangeCfg = attackerOpts.rangeCfg || getWeaponCombatRange(attackerOpts.weaponType || 'sword_1h', attackerOpts.comboStep || 1);
-    const hb = computeOrientedHitbox(pos, heading, rangeCfg);
+    const useBladeWrap = Boolean(attackerOpts.bladeStart && attackerOpts.bladeEnd && !rangeCfg.ranged);
+    const hb = useBladeWrap
+        ? computeBladeWrappedHitbox(attackerOpts.bladeStart, attackerOpts.bladeEnd, rangeCfg)
+        : computeOrientedHitbox(pos, heading, rangeCfg);
+    const prevStart = attackerOpts.prevBladeStart || null, prevEnd = attackerOpts.prevBladeEnd || null;
+    const ignoreIds = attackerOpts.ignoreTargetIds || null;
     const hits = [];
 
     for (const t of targets) {
-        if (!t || t.dead || t.hp <= 0) continue;
+        if (!t || t.dead || t.hp <= 0 || (ignoreIds && ignoreIds.has(t.id))) continue;
         const tx = t.x ?? t.pos?.x ?? 0, ty = t.y ?? t.pos?.y ?? 0, tz = t.z ?? t.pos?.z ?? 0;
         const tRad = t.radius ?? 0.5, tH = t.height ?? 1.8;
-        const dx = tx - hb.originX, dz = tz - hb.originZ, dist = Math.hypot(dx, dz);
-        const localZ = dx * hb.fwdX + dz * hb.fwdZ;
-        const localX = dx * hb.rightX + dz * hb.rightZ;
-        const dy = Math.abs((ty + tH * 0.5) - hb.centerY);
+        const dx = tx - (pos.x ?? 0), dz = tz - (pos.z ?? 0), dist = Math.hypot(dx, dz);
 
-        let hit = false;
-        if (dy <= (hb.halfHeight + tH * 0.5)) {
-            if (hb.arcCos <= -0.95) {
-                hit = dist <= (hb.reach + tRad);
-            } else {
-                const inBox = (localZ >= -tRad * 0.65 && localZ <= hb.reach + tRad && Math.abs(localX) <= hb.halfWidth + tRad);
-                const dirDot = dist > 1e-4 ? (localZ / dist) : 1.0;
-                hit = inBox && ((dist <= hb.reach + tRad && dirDot >= hb.arcCos) || dist <= 0.95 + tRad);
+        let hit = false, contactPos = null;
+        if (useBladeWrap) {
+            const spineA = { x: tx, y: ty + Math.min(tRad, tH * 0.4), z: tz };
+            const spineB = { x: tx, y: ty + Math.max(tRad, tH - tRad * 0.5), z: tz };
+            const hitR = (attackerOpts.bladeRadius ?? hb.bladeRadius) + tRad, hitRSq = hitR * hitR;
+            let best = segmentToSegmentDistSq(hb.start, hb.end, spineA, spineB);
+            if (best.distSq > hitRSq && prevStart && prevEnd) {
+                const midA = { x: (prevStart.x + hb.start.x) * 0.5, y: (prevStart.y + hb.start.y) * 0.5, z: (prevStart.z + hb.start.z) * 0.5 };
+                const midB = { x: (prevEnd.x + hb.end.x) * 0.5, y: (prevEnd.y + hb.end.y) * 0.5, z: (prevEnd.z + hb.end.z) * 0.5 };
+                const mTest = segmentToSegmentDistSq(midA, midB, spineA, spineB);
+                if (mTest.distSq < best.distSq) best = mTest;
+                const pTest = segmentToSegmentDistSq(prevStart, prevEnd, spineA, spineB);
+                if (pTest.distSq < best.distSq) best = pTest;
+            }
+            if (best.distSq <= hitRSq) { hit = true; contactPos = best.c1; }
+        } else {
+            const localZ = dx * hb.fwdX + dz * hb.fwdZ, localX = dx * hb.rightX + dz * hb.rightZ;
+            const dy = Math.abs((ty + tH * 0.5) - hb.centerY);
+            if (dy <= (hb.halfHeight + tH * 0.5)) {
+                if (hb.arcCos <= -0.95) hit = dist <= (hb.reach + tRad);
+                else {
+                    const inBox = (localZ >= -tRad * 0.65 && localZ <= hb.reach + tRad && Math.abs(localX) <= hb.halfWidth + tRad);
+                    const dirDot = dist > 1e-4 ? (localZ / dist) : 1.0;
+                    hit = inBox && ((dist <= hb.reach + tRad && dirDot >= hb.arcCos) || dist <= 0.95 + tRad);
+                }
             }
         }
         if (hit) {
-            const nx = dist > 1e-4 ? dx / dist : hb.fwdX, nz = dist > 1e-4 ? dz / dist : hb.fwdZ;
+            const nx = dist > 1e-4 ? dx / dist : Math.sin(heading), nz = dist > 1e-4 ? dz / dist : Math.cos(heading);
             hits.push({
                 target: t, dist, dirX: nx, dirZ: nz,
-                contactPos: { x: tx - nx * tRad * 0.4, y: ty + tH * 0.58, z: tz - nz * tRad * 0.4 },
+                contactPos: contactPos || { x: tx - nx * tRad * 0.4, y: ty + tH * 0.58, z: tz - nz * tRad * 0.4 },
                 damage: attackerOpts.damage ?? rangeCfg.damage,
                 poiseDmg: attackerOpts.poiseDmg ?? rangeCfg.poiseDmg,
                 knockback: attackerOpts.knockback ?? rangeCfg.knockback
@@ -365,6 +427,8 @@ export const MobRushEngine = {
     MOB_ARCHETYPES,
     getWeaponCombatRange,
     computeOrientedHitbox,
+    segmentToSegmentDistSq,
+    computeBladeWrappedHitbox,
     evaluateArenaStrike,
     createMobRushState,
     getSortedLockCandidates,

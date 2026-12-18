@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 683af42326955957
+STATE_SIGNATURE: b4d10e5bd68b87f2
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L111235 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L111237..L122181 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L122183..L126357 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L126359..L126584 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L126586..L126811 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L126813..L127158 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L127160..L127588 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L127590..L127837 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L127839..L128184 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L128186..L128671 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L128673..L129048 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L129050..L129207 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L129209..L131622 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L131624..L133578 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L133580..L134490 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L111353 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L111355..L122299 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L122301..L126475 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L126477..L126702 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L126704..L126929 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L126931..L127276 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L127278..L127706 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L127708..L127955 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L127957..L128302 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L128304..L128789 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L128791..L129166 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L129168..L129325 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L129327..L131740 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L131742..L133696 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L133698..L134608 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -102780,8 +102780,39 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
 
     const mobControllers = new Map();
     const mobHurtboxes = new Map();
+    const mobBladeBoxes = new Map();
     const hurtGeo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true);
+    const bladeBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const tmpBladeAxis = new THREE.Vector3(0, 0, 1);
+    const tmpBladeDir = new THREE.Vector3();
+    const tmpMobBase = new THREE.Vector3();
+    const tmpMobTip = new THREE.Vector3();
     let showHitboxes = false, strikeFlashTimer = 0, elapsed = 0;
+
+    function getRigBladeSegment(ctrl, weaponType) {
+        if (!ctrl?.rig) return null;
+        const wp = ctrl.state?.weaponPhysics;
+        if (wp?.baseWorld && wp?.tipWorld && wp.baseWorld.distanceToSquared(wp.tipWorld) > 0.01) {
+            return { start: wp.baseWorld, end: wp.tipWorld };
+        }
+        const is2H = weaponType === 'sword_2h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h' || weaponType === 'spear' || weaponType === 'crossbow' || weaponType === 'rifle';
+        const root = is2H ? ctrl.rig.twoHandWeaponRoot : ctrl.rig.oneHandWeaponRoot;
+        if (!root) return null;
+        const bLen = (MobRushEngine.WEAPON_COMBAT_RANGES[weaponType]?.reach ?? 1.4) * 0.58;
+        tmpMobBase.set(0, 0, 0.08).applyQuaternion(root.quaternion).add(root.position);
+        tmpMobTip.set(0, 0, bLen).applyQuaternion(root.quaternion).add(root.position);
+        return { start: tmpMobBase, end: tmpMobTip };
+    }
+
+    function orientBladeBox(mesh, start, end, rangeCfg) {
+        const bh = MobRushEngine.computeBladeWrappedHitbox(start, end, rangeCfg);
+        mesh.position.set(bh.centerX, bh.centerY, bh.centerZ);
+        tmpBladeDir.set(bh.dirX, bh.dirY, bh.dirZ).normalize();
+        mesh.quaternion.setFromUnitVectors(tmpBladeAxis, tmpBladeDir);
+        const w = Math.max(0.12, bh.bladeWidth * 1.15);
+        const h = Math.max(0.14, bh.bladeRadius * 1.45);
+        mesh.scale.set(w, h, bh.bladeLength + 0.08);
+    }
 
     function spawnControllerForMob(mob) {
         if (mobControllers.has(mob.id)) return mobControllers.get(mob.id);
@@ -102809,6 +102840,9 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
         hbMesh.scale.set(mob.radius, mob.height, mob.radius);
         vizGroup.add(hbMesh);
         mobHurtboxes.set(mob.id, hbMesh);
+        const bMesh = new THREE.Mesh(bladeBoxGeo, new THREE.MeshBasicMaterial({ color: 0xf97316, wireframe: true, transparent: true, opacity: 0.72 }));
+        vizGroup.add(bMesh);
+        mobBladeBoxes.set(mob.id, bMesh);
         mobControllers.set(mob.id, ctrl);
         return ctrl;
     }
@@ -102825,17 +102859,28 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
         mobControllers.delete(mobId);
         const hb = mobHurtboxes.get(mobId);
         if (hb) { vizGroup.remove(hb); hb.material?.dispose?.(); mobHurtboxes.delete(mobId); }
+        const bm = mobBladeBoxes.get(mobId);
+        if (bm) { vizGroup.remove(bm); bm.material?.dispose?.(); mobBladeBoxes.delete(mobId); }
     }
-    function updateHitboxVisualizer(playerPos, playerYaw, weaponType, comboStep) {
+    function updateHitboxVisualizer(playerCtx) {
         vizGroup.visible = showHitboxes;
         if (!showHitboxes) return;
+        const playerPos = playerCtx.pos || { x: 0, y: 0, z: 0 };
+        const playerYaw = playerCtx.yaw ?? 0;
+        const weaponType = playerCtx.weaponType || 'sword_1h';
+        const comboStep = playerCtx.comboStep || 1;
         const rangeCfg = MobRushEngine.getWeaponCombatRange(weaponType, comboStep);
-        const hb = MobRushEngine.computeOrientedHitbox(playerPos, playerYaw, rangeCfg);
-        strikeBoxMesh.position.set(hb.centerX, hb.centerY, hb.centerZ);
-        strikeBoxMesh.rotation.set(0, playerYaw, 0);
-        strikeBoxMesh.scale.set(hb.halfWidth * 2, hb.halfHeight * 2, hb.reach);
-        strikeBoxMat.color.setHex(strikeFlashTimer > 0 ? 0xff2244 : 0xf59e0b);
-        strikeBoxMat.opacity = strikeFlashTimer > 0 ? 0.95 : 0.48;
+        if (playerCtx.bladeStart && playerCtx.bladeEnd && !rangeCfg.ranged) {
+            orientBladeBox(strikeBoxMesh, playerCtx.bladeStart, playerCtx.bladeEnd, rangeCfg);
+        } else {
+            const hb = MobRushEngine.computeOrientedHitbox(playerPos, playerYaw, rangeCfg);
+            strikeBoxMesh.position.set(hb.centerX, hb.centerY, hb.centerZ);
+            strikeBoxMesh.rotation.set(0, playerYaw, 0);
+            strikeBoxMesh.scale.set(hb.halfWidth * 2, hb.halfHeight * 2, hb.reach);
+        }
+        const isActiveSwing = Boolean(playerCtx.swingActive || strikeFlashTimer > 0);
+        strikeBoxMat.color.setHex(isActiveSwing ? 0xff2244 : 0xf59e0b);
+        strikeBoxMat.opacity = isActiveSwing ? 0.96 : 0.58;
 
         const halfAng = rangeCfg.arcCos <= -0.95 ? Math.PI : Math.acos(Math.max(-1, Math.min(1, rangeCfg.arcCos)));
         const yFloor = sampleHeight(playerPos.x, playerPos.z) + 0.08;
@@ -102866,6 +102911,15 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
             if (hb) {
                 hb.position.set(m.x, m.y + m.height * 0.5, m.z);
                 hb.material.color.setHex(m.id === state.lockTargetId ? 0xfacc15 : (m.hitFlash > 0 ? 0xef4444 : 0x22d3ee));
+            }
+            const bm = mobBladeBoxes.get(m.id);
+            if (bm && showHitboxes && ctrl) {
+                const seg = getRigBladeSegment(ctrl, m.weaponType);
+                if (seg) {
+                    bm.visible = true;
+                    orientBladeBox(bm, seg.start, seg.end, MobRushEngine.getWeaponCombatRange(m.weaponType, 1));
+                    bm.material.color.setHex(m.aiState === 'WINDUP' ? 0xff2244 : 0xf97316);
+                } else bm.visible = false;
             }
         }
         for (const existingId of Array.from(mobControllers.keys())) {
@@ -102951,7 +103005,7 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
                 lockGroup.visible = false;
             }
 
-            updateHitboxVisualizer(pPos, pYaw, playerCtx.weaponType || 'sword_1h', playerCtx.comboStep || 1);
+            updateHitboxVisualizer(playerCtx);
             return { locked, stepEvents };
         }
     };
@@ -110824,17 +110878,17 @@ const GroundEffectEngine = {
 // ============================================================================
 
 const WEAPON_COMBAT_RANGES = Object.freeze({
-    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
-    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
-    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
-    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
-    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
-    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
-    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
-    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
-    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
-    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
-    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
+    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
+    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, bladeRadius: 0.12, bladeWidth: 0.12, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
+    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, bladeRadius: 0.15, bladeWidth: 0.16, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
+    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, bladeRadius: 0.19, bladeWidth: 0.24, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
+    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, bladeRadius: 0.18, bladeWidth: 0.22, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
+    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, bladeRadius: 0.20, bladeWidth: 0.24, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
+    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, bladeRadius: 0.24, bladeWidth: 0.30, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
+    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, bladeRadius: 0.26, bladeWidth: 0.34, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
+    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, bladeRadius: 0.15, bladeWidth: 0.16, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
+    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
+    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
 });
 
 const MOB_ARCHETYPES = Object.freeze({
@@ -110887,37 +110941,99 @@ function computeOrientedHitbox(originPos, heading, rangeCfg) {
         fwdX, fwdZ, rightX, rightZ, reach, halfWidth, halfHeight, arcCos: rangeCfg?.arcCos ?? 0.1
     };
 }
+function segmentToSegmentDistSq(p1, q1, p2, q2) {
+    const d1x = q1.x - p1.x, d1y = q1.y - p1.y, d1z = q1.z - p1.z;
+    const d2x = q2.x - p2.x, d2y = q2.y - p2.y, d2z = q2.z - p2.z;
+    const rx = p1.x - p2.x, ry = p1.y - p2.y, rz = p1.z - p2.z;
+    const a = d1x * d1x + d1y * d1y + d1z * d1z, e = d2x * d2x + d2y * d2y + d2z * d2z;
+    const f = d2x * rx + d2y * ry + d2z * rz;
+    const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+    let s = 0, t = 0;
+    if (a <= 1e-8 && e <= 1e-8) return { distSq: rx * rx + ry * ry + rz * rz, c1: { ...p1 }, c2: { ...p2 } };
+    if (a <= 1e-8) { t = clamp01(f / e); }
+    else {
+        const c = d1x * rx + d1y * ry + d1z * rz;
+        if (e <= 1e-8) { s = clamp01(-c / a); }
+        else {
+            const b = d1x * d2x + d1y * d2y + d1z * d2z, denom = a * e - b * b;
+            s = denom > 1e-8 ? clamp01((b * f - c * e) / denom) : 0;
+            t = (b * s + f) / e;
+            if (t < 0) { t = 0; s = clamp01(-c / a); }
+            else if (t > 1) { t = 1; s = clamp01((b - c) / a); }
+        }
+    }
+    const c1 = { x: p1.x + d1x * s, y: p1.y + d1y * s, z: p1.z + d1z * s };
+    const c2 = { x: p2.x + d2x * t, y: p2.y + d2y * t, z: p2.z + d2z * t };
+    const dx = c1.x - c2.x, dy = c1.y - c2.y, dz = c1.z - c2.z;
+    return { distSq: dx * dx + dy * dy + dz * dz, c1, c2, s, t };
+}
+
+function computeBladeWrappedHitbox(bladeStart, bladeEnd, rangeCfg = null) {
+    const ax = bladeStart?.x ?? 0, ay = bladeStart?.y ?? 0, az = bladeStart?.z ?? 0;
+    const bx = bladeEnd?.x ?? ax, by = bladeEnd?.y ?? ay, bz = bladeEnd?.z ?? (az + 1.0);
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    const len = Math.max(0.18, Math.hypot(dx, dy, dz));
+    const bladeRadius = rangeCfg?.bladeRadius ?? 0.16;
+    const bladeWidth = rangeCfg?.bladeWidth ?? (bladeRadius * 1.25);
+    return {
+        isBladeWrapped: true,
+        start: { x: ax, y: ay, z: az }, end: { x: bx, y: by, z: bz },
+        centerX: (ax + bx) * 0.5, centerY: (ay + by) * 0.5, centerZ: (az + bz) * 0.5,
+        dirX: dx / len, dirY: dy / len, dirZ: dz / len,
+        bladeLength: len, bladeRadius, bladeWidth
+    };
+}
+
 function evaluateArenaStrike(attackerOpts = {}, targets = []) {
     const pos = attackerOpts.pos || { x: 0, y: 0, z: 0 };
     const heading = attackerOpts.heading ?? 0;
     const rangeCfg = attackerOpts.rangeCfg || getWeaponCombatRange(attackerOpts.weaponType || 'sword_1h', attackerOpts.comboStep || 1);
-    const hb = computeOrientedHitbox(pos, heading, rangeCfg);
+    const useBladeWrap = Boolean(attackerOpts.bladeStart && attackerOpts.bladeEnd && !rangeCfg.ranged);
+    const hb = useBladeWrap
+        ? computeBladeWrappedHitbox(attackerOpts.bladeStart, attackerOpts.bladeEnd, rangeCfg)
+        : computeOrientedHitbox(pos, heading, rangeCfg);
+    const prevStart = attackerOpts.prevBladeStart || null, prevEnd = attackerOpts.prevBladeEnd || null;
+    const ignoreIds = attackerOpts.ignoreTargetIds || null;
     const hits = [];
 
     for (const t of targets) {
-        if (!t || t.dead || t.hp <= 0) continue;
+        if (!t || t.dead || t.hp <= 0 || (ignoreIds && ignoreIds.has(t.id))) continue;
         const tx = t.x ?? t.pos?.x ?? 0, ty = t.y ?? t.pos?.y ?? 0, tz = t.z ?? t.pos?.z ?? 0;
         const tRad = t.radius ?? 0.5, tH = t.height ?? 1.8;
-        const dx = tx - hb.originX, dz = tz - hb.originZ, dist = Math.hypot(dx, dz);
-        const localZ = dx * hb.fwdX + dz * hb.fwdZ;
-        const localX = dx * hb.rightX + dz * hb.rightZ;
-        const dy = Math.abs((ty + tH * 0.5) - hb.centerY);
+        const dx = tx - (pos.x ?? 0), dz = tz - (pos.z ?? 0), dist = Math.hypot(dx, dz);
 
-        let hit = false;
-        if (dy <= (hb.halfHeight + tH * 0.5)) {
-            if (hb.arcCos <= -0.95) {
-                hit = dist <= (hb.reach + tRad);
-            } else {
-                const inBox = (localZ >= -tRad * 0.65 && localZ <= hb.reach + tRad && Math.abs(localX) <= hb.halfWidth + tRad);
-                const dirDot = dist > 1e-4 ? (localZ / dist) : 1.0;
-                hit = inBox && ((dist <= hb.reach + tRad && dirDot >= hb.arcCos) || dist <= 0.95 + tRad);
+        let hit = false, contactPos = null;
+        if (useBladeWrap) {
+            const spineA = { x: tx, y: ty + Math.min(tRad, tH * 0.4), z: tz };
+            const spineB = { x: tx, y: ty + Math.max(tRad, tH - tRad * 0.5), z: tz };
+            const hitR = (attackerOpts.bladeRadius ?? hb.bladeRadius) + tRad, hitRSq = hitR * hitR;
+            let best = segmentToSegmentDistSq(hb.start, hb.end, spineA, spineB);
+            if (best.distSq > hitRSq && prevStart && prevEnd) {
+                const midA = { x: (prevStart.x + hb.start.x) * 0.5, y: (prevStart.y + hb.start.y) * 0.5, z: (prevStart.z + hb.start.z) * 0.5 };
+                const midB = { x: (prevEnd.x + hb.end.x) * 0.5, y: (prevEnd.y + hb.end.y) * 0.5, z: (prevEnd.z + hb.end.z) * 0.5 };
+                const mTest = segmentToSegmentDistSq(midA, midB, spineA, spineB);
+                if (mTest.distSq < best.distSq) best = mTest;
+                const pTest = segmentToSegmentDistSq(prevStart, prevEnd, spineA, spineB);
+                if (pTest.distSq < best.distSq) best = pTest;
+            }
+            if (best.distSq <= hitRSq) { hit = true; contactPos = best.c1; }
+        } else {
+            const localZ = dx * hb.fwdX + dz * hb.fwdZ, localX = dx * hb.rightX + dz * hb.rightZ;
+            const dy = Math.abs((ty + tH * 0.5) - hb.centerY);
+            if (dy <= (hb.halfHeight + tH * 0.5)) {
+                if (hb.arcCos <= -0.95) hit = dist <= (hb.reach + tRad);
+                else {
+                    const inBox = (localZ >= -tRad * 0.65 && localZ <= hb.reach + tRad && Math.abs(localX) <= hb.halfWidth + tRad);
+                    const dirDot = dist > 1e-4 ? (localZ / dist) : 1.0;
+                    hit = inBox && ((dist <= hb.reach + tRad && dirDot >= hb.arcCos) || dist <= 0.95 + tRad);
+                }
             }
         }
         if (hit) {
-            const nx = dist > 1e-4 ? dx / dist : hb.fwdX, nz = dist > 1e-4 ? dz / dist : hb.fwdZ;
+            const nx = dist > 1e-4 ? dx / dist : Math.sin(heading), nz = dist > 1e-4 ? dz / dist : Math.cos(heading);
             hits.push({
                 target: t, dist, dirX: nx, dirZ: nz,
-                contactPos: { x: tx - nx * tRad * 0.4, y: ty + tH * 0.58, z: tz - nz * tRad * 0.4 },
+                contactPos: contactPos || { x: tx - nx * tRad * 0.4, y: ty + tH * 0.58, z: tz - nz * tRad * 0.4 },
                 damage: attackerOpts.damage ?? rangeCfg.damage,
                 poiseDmg: attackerOpts.poiseDmg ?? rangeCfg.poiseDmg,
                 knockback: attackerOpts.knockback ?? rangeCfg.knockback
@@ -111184,6 +111300,8 @@ const MobRushEngine = {
     MOB_ARCHETYPES,
     getWeaponCombatRange,
     computeOrientedHitbox,
+    segmentToSegmentDistSq,
+    computeBladeWrappedHitbox,
     evaluateArenaStrike,
     createMobRushState,
     getSortedLockCandidates,
@@ -111193,7 +111311,7 @@ const MobRushEngine = {
     applyPlayerStrikeToArena,
     stepMobRushArena
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -111222,7 +111340,7 @@ const { GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffe
 const { GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem } = DarkForestRenderCore;
 const { SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget } = DarkForestRenderCore;
 const { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells } = DarkForestRenderCore;
-const { MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena } = DarkForestRenderCore;
+const { MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena } = DarkForestRenderCore;
 const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;

@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import {
     WEAPON_COMBAT_RANGES,
     getWeaponCombatRange,
+    computeBladeWrappedHitbox,
     evaluateArenaStrike,
     createMobRushState,
     cycleLockTarget,
@@ -43,7 +44,22 @@ const slash1 = evaluateArenaStrike({ pos: { x: 0, y: 0, z: 0 }, heading: 0, weap
 assert.deepEqual(slash1.hits.map(h => h.target.id), ['front_in']);
 const slash3 = evaluateArenaStrike({ pos: { x: 0, y: 0, z: 0 }, heading: 0, weaponType: 'sword_1h', comboStep: 3 }, mockMobs);
 assert.deepEqual(slash3.hits.map(h => h.target.id).sort(), ['behind', 'front_in']);
-console.log('  [PASS] 1. Weapon combat ranges & oriented 3D hitbox/hurtbox evaluation');
+
+// 1b. Blade-Wrapped 3D Hitbox (segment-to-capsule collision & anti-tunneling sweep)
+const bh = computeBladeWrappedHitbox({ x: 0.2, y: 1.0, z: 0.4 }, { x: 0.2, y: 1.0, z: 1.6 }, WEAPON_COMBAT_RANGES.sword_1h);
+assert.equal(bh.isBladeWrapped, true);
+assert.ok(Math.abs(bh.bladeLength - 1.2) < 1e-4 && Math.abs(bh.centerZ - 1.0) < 1e-4);
+const bladeHit = evaluateArenaStrike({
+    pos: { x: 0, y: 0, z: 0 }, heading: 0, weaponType: 'sword_1h',
+    bladeStart: { x: 0.1, y: 1.0, z: 0.4 }, bladeEnd: { x: 0.1, y: 1.0, z: 1.6 }
+}, mockMobs);
+assert.deepEqual(bladeHit.hits.map(h => h.target.id), ['front_in'], 'Blade segment intersecting front target must register exact blade hit');
+const bladeMiss = evaluateArenaStrike({
+    pos: { x: 0, y: 0, z: 0 }, heading: 0, weaponType: 'sword_1h',
+    bladeStart: { x: 2.0, y: 1.0, z: 0.4 }, bladeEnd: { x: 2.0, y: 1.0, z: 1.6 }
+}, mockMobs);
+assert.equal(bladeMiss.hits.length, 0, 'Blade swung 2m off to the side must miss target cleanly');
+console.log('  [PASS] 1. Weapon combat ranges, blade-wrapped 3D segment-to-capsule hitboxes & sweep tests');
 
 // 2. [0] Key Target Lock-On / Cycling & Auto-Reacquire
 const st = createMobRushState({ maxSimultaneous: 5 });
@@ -127,19 +143,25 @@ const liveOut = vm.runInContext(`
     LabRig.updateVfxAndDebug(0.05);
     const lock2 = LabRig.toggleOrCycleLockOn();
     LabRig.mobRush.state.mobs[0].x = 0; LabRig.mobRush.state.mobs[0].z = 1.5;
-    const hit = LabRig.mobRush.applyPlayerStrike({ pos: { x: 0, y: 0, z: 0 }, heading: 0, weaponType: 'sword_1h', comboStep: 1 });
+    const hit = LabRig.mobRush.applyPlayerStrike({
+        pos: { x: 0, y: 0, z: 0 }, heading: 0, weaponType: 'sword_1h', comboStep: 1,
+        bladeStart: { x: 0, y: 1.0, z: 0.4 }, bladeEnd: { x: 0, y: 1.0, z: 1.5 }
+    });
+    const segLive = LabRig.getActiveBladeSegment();
     LabUI.syncMobRushUI();
     ({
         spawned, rigs: LabRig.mobRush.mobControllers.size,
         rigName: LabRig.mobRush.mobControllers.values().next().value.rig.root.name,
         lock1: lock1?.id, lock2: lock2?.id, hits: hit.hits.length,
-        reticleVis: LabRig.mobRush.lockGroup.visible
+        reticleVis: LabRig.mobRush.lockGroup.visible,
+        bladeWrapped: hit.hitbox?.isBladeWrapped === true,
+        hasLiveBladeSeg: Boolean(segLive?.bladeStart && segLive?.bladeEnd)
     });
 `, vmCtx);
 assert.equal(liveOut.spawned, 3);
 assert.equal(liveOut.rigs, 3);
 assert.equal(liveOut.rigName, 'studio_seeker_rig');
 assert.ok(liveOut.lock1 && liveOut.lock2 && liveOut.lock1 !== liveOut.lock2);
-assert.ok(liveOut.hits >= 1 && liveOut.reticleVis === true);
+assert.ok(liveOut.hits >= 1 && liveOut.reticleVis === true && liveOut.bladeWrapped === true && liveOut.hasLiveBladeSeg === true);
 console.log('  [PASS] 4. Live VM kinematics_lab.html: Mob Rush Add-On Menu, studio_seeker_rig mobs, hitboxes & [0] Lock-On verified!', liveOut);
 console.log('✅ ALL KINEMATICS MOB RUSH ARENA, HITBOX & [0] LOCK-ON CHECKS PASSED!');

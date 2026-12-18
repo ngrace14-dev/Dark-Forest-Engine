@@ -52,8 +52,39 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
 
     const mobControllers = new Map();
     const mobHurtboxes = new Map();
+    const mobBladeBoxes = new Map();
     const hurtGeo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true);
+    const bladeBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const tmpBladeAxis = new THREE.Vector3(0, 0, 1);
+    const tmpBladeDir = new THREE.Vector3();
+    const tmpMobBase = new THREE.Vector3();
+    const tmpMobTip = new THREE.Vector3();
     let showHitboxes = false, strikeFlashTimer = 0, elapsed = 0;
+
+    function getRigBladeSegment(ctrl, weaponType) {
+        if (!ctrl?.rig) return null;
+        const wp = ctrl.state?.weaponPhysics;
+        if (wp?.baseWorld && wp?.tipWorld && wp.baseWorld.distanceToSquared(wp.tipWorld) > 0.01) {
+            return { start: wp.baseWorld, end: wp.tipWorld };
+        }
+        const is2H = weaponType === 'sword_2h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h' || weaponType === 'spear' || weaponType === 'crossbow' || weaponType === 'rifle';
+        const root = is2H ? ctrl.rig.twoHandWeaponRoot : ctrl.rig.oneHandWeaponRoot;
+        if (!root) return null;
+        const bLen = (MobRushEngine.WEAPON_COMBAT_RANGES[weaponType]?.reach ?? 1.4) * 0.58;
+        tmpMobBase.set(0, 0, 0.08).applyQuaternion(root.quaternion).add(root.position);
+        tmpMobTip.set(0, 0, bLen).applyQuaternion(root.quaternion).add(root.position);
+        return { start: tmpMobBase, end: tmpMobTip };
+    }
+
+    function orientBladeBox(mesh, start, end, rangeCfg) {
+        const bh = MobRushEngine.computeBladeWrappedHitbox(start, end, rangeCfg);
+        mesh.position.set(bh.centerX, bh.centerY, bh.centerZ);
+        tmpBladeDir.set(bh.dirX, bh.dirY, bh.dirZ).normalize();
+        mesh.quaternion.setFromUnitVectors(tmpBladeAxis, tmpBladeDir);
+        const w = Math.max(0.12, bh.bladeWidth * 1.15);
+        const h = Math.max(0.14, bh.bladeRadius * 1.45);
+        mesh.scale.set(w, h, bh.bladeLength + 0.08);
+    }
 
     function spawnControllerForMob(mob) {
         if (mobControllers.has(mob.id)) return mobControllers.get(mob.id);
@@ -81,6 +112,9 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         hbMesh.scale.set(mob.radius, mob.height, mob.radius);
         vizGroup.add(hbMesh);
         mobHurtboxes.set(mob.id, hbMesh);
+        const bMesh = new THREE.Mesh(bladeBoxGeo, new THREE.MeshBasicMaterial({ color: 0xf97316, wireframe: true, transparent: true, opacity: 0.72 }));
+        vizGroup.add(bMesh);
+        mobBladeBoxes.set(mob.id, bMesh);
         mobControllers.set(mob.id, ctrl);
         return ctrl;
     }
@@ -97,17 +131,28 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         mobControllers.delete(mobId);
         const hb = mobHurtboxes.get(mobId);
         if (hb) { vizGroup.remove(hb); hb.material?.dispose?.(); mobHurtboxes.delete(mobId); }
+        const bm = mobBladeBoxes.get(mobId);
+        if (bm) { vizGroup.remove(bm); bm.material?.dispose?.(); mobBladeBoxes.delete(mobId); }
     }
-    function updateHitboxVisualizer(playerPos, playerYaw, weaponType, comboStep) {
+    function updateHitboxVisualizer(playerCtx) {
         vizGroup.visible = showHitboxes;
         if (!showHitboxes) return;
+        const playerPos = playerCtx.pos || { x: 0, y: 0, z: 0 };
+        const playerYaw = playerCtx.yaw ?? 0;
+        const weaponType = playerCtx.weaponType || 'sword_1h';
+        const comboStep = playerCtx.comboStep || 1;
         const rangeCfg = MobRushEngine.getWeaponCombatRange(weaponType, comboStep);
-        const hb = MobRushEngine.computeOrientedHitbox(playerPos, playerYaw, rangeCfg);
-        strikeBoxMesh.position.set(hb.centerX, hb.centerY, hb.centerZ);
-        strikeBoxMesh.rotation.set(0, playerYaw, 0);
-        strikeBoxMesh.scale.set(hb.halfWidth * 2, hb.halfHeight * 2, hb.reach);
-        strikeBoxMat.color.setHex(strikeFlashTimer > 0 ? 0xff2244 : 0xf59e0b);
-        strikeBoxMat.opacity = strikeFlashTimer > 0 ? 0.95 : 0.48;
+        if (playerCtx.bladeStart && playerCtx.bladeEnd && !rangeCfg.ranged) {
+            orientBladeBox(strikeBoxMesh, playerCtx.bladeStart, playerCtx.bladeEnd, rangeCfg);
+        } else {
+            const hb = MobRushEngine.computeOrientedHitbox(playerPos, playerYaw, rangeCfg);
+            strikeBoxMesh.position.set(hb.centerX, hb.centerY, hb.centerZ);
+            strikeBoxMesh.rotation.set(0, playerYaw, 0);
+            strikeBoxMesh.scale.set(hb.halfWidth * 2, hb.halfHeight * 2, hb.reach);
+        }
+        const isActiveSwing = Boolean(playerCtx.swingActive || strikeFlashTimer > 0);
+        strikeBoxMat.color.setHex(isActiveSwing ? 0xff2244 : 0xf59e0b);
+        strikeBoxMat.opacity = isActiveSwing ? 0.96 : 0.58;
 
         const halfAng = rangeCfg.arcCos <= -0.95 ? Math.PI : Math.acos(Math.max(-1, Math.min(1, rangeCfg.arcCos)));
         const yFloor = sampleHeight(playerPos.x, playerPos.z) + 0.08;
@@ -138,6 +183,15 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
             if (hb) {
                 hb.position.set(m.x, m.y + m.height * 0.5, m.z);
                 hb.material.color.setHex(m.id === state.lockTargetId ? 0xfacc15 : (m.hitFlash > 0 ? 0xef4444 : 0x22d3ee));
+            }
+            const bm = mobBladeBoxes.get(m.id);
+            if (bm && showHitboxes && ctrl) {
+                const seg = getRigBladeSegment(ctrl, m.weaponType);
+                if (seg) {
+                    bm.visible = true;
+                    orientBladeBox(bm, seg.start, seg.end, MobRushEngine.getWeaponCombatRange(m.weaponType, 1));
+                    bm.material.color.setHex(m.aiState === 'WINDUP' ? 0xff2244 : 0xf97316);
+                } else bm.visible = false;
             }
         }
         for (const existingId of Array.from(mobControllers.keys())) {
@@ -223,7 +277,7 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
                 lockGroup.visible = false;
             }
 
-            updateHitboxVisualizer(pPos, pYaw, playerCtx.weaponType || 'sword_1h', playerCtx.comboStep || 1);
+            updateHitboxVisualizer(playerCtx);
             return { locked, stepEvents };
         }
     };
