@@ -432,6 +432,25 @@ const AgentRosterManager = rootScope.AgentRosterManager || {
         agent.knowledgeLedger = rolledMeta.knowledgeLedger;
 
         this.agents.set(id, agent);
+
+        // Auto-equip one available item from squadArmoryStock (prefer weapon -> armor -> trinket)
+        // so starting agents carry real gear without one agent draining the entire armory.
+        if (Array.isArray(this.squadArmoryStock) && this.squadArmoryStock.length > 0 && typeof this.assignGearToAgent === 'function' && typeof SQUAD_ARMORY_CATALOG === 'object' && SQUAD_ARMORY_CATALOG) {
+            const slotPriority = ['weapon', 'armor', 'trinket'];
+            let chosenId = null;
+            for (const slot of slotPriority) {
+                if (agent.equipment?.[slot]) continue;
+                const found = this.squadArmoryStock.find(gid => SQUAD_ARMORY_CATALOG[gid]?.slot === slot);
+                if (found) {
+                    chosenId = found;
+                    break;
+                }
+            }
+            if (chosenId) {
+                this.assignGearToAgent(id, chosenId);
+            }
+        }
+
         return agent;
     },
 
@@ -1255,7 +1274,7 @@ const LogDispatchManager = rootScope.LogDispatchManager || {
                 type: 'LIVE FIELD RUNNER',
                 sender: `${exp.leadAgentName} (${exp.type})`,
                 title: `En Route: ${exp.targetName} — Hour ${exp.hoursElapsed}/${exp.totalHours}h [${exp.status}]`,
-                body: `Column marching (${exp.cargoIntegrity ?? 100}% Cargo, Def ${exp.squadDefense || 12} vs Hazard ${exp.hazardRating || 12}). Latest log: ${exp.logs[exp.logs.length - 1] || 'On trail.'}`
+                body: `Column marching (${exp.cargoIntegrity ?? 100}% Cargo, Def ${exp.squadDefense ?? 12} vs Hazard ${exp.hazardRating ?? 12}). Latest log: ${exp.logs[exp.logs.length - 1] || 'On trail.'}`
             });
         }
 
@@ -1275,7 +1294,7 @@ const LogDispatchManager = rootScope.LogDispatchManager || {
                 const drillNote = trainingAgt?.operatingStance?.discipline
                     ? `${trainingAgt.name} drilled in ${trainingAgt.operatingStance.discipline} (Att ${Number(trainingAgt.skills.meleeAtt).toFixed(1)} / Surv ${Number(trainingAgt.skills.survival).toFixed(1)}).`
                     : `${scoutSender} inspected the 50-ton anchor capstans (${h.chainsIntegrity}% integrity).`;
-                const facNote = activeFac ? `[${activeFac.name} Lv.${activeFac.level}] stocked ${fe?.settlementResources || 35}u resources.` : '';
+                const facNote = activeFac ? `[${activeFac.name} Lv.${activeFac.level}] stocked ${fe?.settlementResources ?? 35}u resources.` : '';
                 newItems.push({
                     id: `disp_${worldDay}_patrol`,
                     day: worldDay,
@@ -1466,7 +1485,7 @@ const CrucibleNarrativeEngine = rootScope.CrucibleNarrativeEngine || {
                 agt.skills.stealth = Number((agt.skills.stealth + 0.25).toFixed(2));
             } else if (entry.type === 'CRISIS_CATASTROPHE') {
                 agt.skills.toughness = Number((agt.skills.toughness + 0.4).toFixed(2));
-                agt.vitals.poise = Math.max(15, (agt.vitals.poise || 60) - 5);
+                agt.vitals.poise = Math.max(15, (agt.vitals.poise ?? 60) - 5);
             }
         }
         return entry;
@@ -1644,7 +1663,7 @@ const InterrogationDesk = rootScope.InterrogationDesk || {
         const agent = AgentRosterManager.agents.get(targetId);
         const day = rootScope.EngineParams?.worldDay || 1;
         const h = rootScope.CampaignManager?.state?.house || {};
-        const vol = Math.round(rootScope.CrisisEngine?.volatilityIndex || 20);
+        const vol = Math.round(rootScope.CrisisEngine?.volatilityIndex ?? 20);
         const shock = agent?.reflexes?.shock ?? 12;
         const hunger = agent?.vitals?.hunger ?? 10;
         const poiseDeficit = Math.max(0, 100 - (agent?.vitals?.poise ?? 65));
@@ -1669,8 +1688,8 @@ const InterrogationDesk = rootScope.InterrogationDesk || {
         suspect.interrogated = true;
         suspect.interrogationRounds = (suspect.interrogationRounds || 0) + 1;
         if (agent && agent.reflexes) {
-            agent.reflexes.shock = Math.min(100, (agent.reflexes.shock || 10) + 6);
-            agent.vitals.poise = Math.max(15, (agent.vitals.poise || 65) - 4);
+            agent.reflexes.shock = Math.min(100, (agent.reflexes.shock ?? 10) + 6);
+            agent.vitals.poise = Math.max(15, (agent.vitals.poise ?? 65) - 4);
         }
         suspect.deceptionScore = this.computeLiveStressIndex(targetId, suspect);
 
@@ -1720,7 +1739,7 @@ const InterrogationDesk = rootScope.InterrogationDesk || {
         let transcript = "";
         if (v === 'exonerate') {
             if (agent) {
-                agent.vitals.poise = Math.min(100, (agent.vitals.poise || 60) + 20);
+                agent.vitals.poise = Math.min(100, (agent.vitals.poise ?? 60) + 20);
                 if (agent.reflexes) agent.reflexes.shock = 0;
                 agent.operatingStance = { mode: 'IDLE', discipline: null, task: null, daysTrained: 0 };
             }
@@ -1731,7 +1750,7 @@ const InterrogationDesk = rootScope.InterrogationDesk || {
             if (agent) {
                 agent.career = agent.career || { id: 'warden', rank: 'Novice' };
                 agent.career.rank = 'Ash-Carter';
-                agent.vitals.poise = Math.max(20, (agent.vitals.poise || 60) - 10);
+                agent.vitals.poise = Math.max(20, (agent.vitals.poise ?? 60) - 10);
                 agent.operatingStance = { mode: 'PENAL_DUTY', discipline: 'logistics', task: 'Boundary Ash-Carting', daysTrained: 0 };
             }
             if (rootScope.FacilityEngine) rootScope.FacilityEngine.settlementResources += 4;
@@ -1989,7 +2008,7 @@ export const RoleStateMachine = rootScope.RoleStateMachine || {
             stealth += (Number(sk.stealth || 2) + Number(sk.dodge || 2)) / 2;
             lore += Number(sk.lore || 2);
             survival += (Number(sk.survival || 2) + Number(sk.athletics || 2)) / 2;
-            poise += Number(a.vitals?.poise || 60);
+            poise += Number(a.vitals?.poise ?? 60);
         });
         const n = alive.length;
         const avgMartial = Number((martial / n).toFixed(2));
@@ -2305,7 +2324,7 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
         if (payloadTags.includes('BREAK_COHESION') || payloadTags.includes('TRIGGER_ROUT') || payloadTags.includes('DROP_CARGO')) {
             AgentRosterManager.agents.forEach(agt => {
                 if (!agt.alive) return;
-                agt.vitals.poise = Math.max(10, (agt.vitals.poise || 60) - 20);
+                agt.vitals.poise = Math.max(10, (agt.vitals.poise ?? 60) - 20);
                 if (agt.operatingStance?.mode === 'OUT_ON_MISSION') {
                     agt.operatingStance.mode = 'ROUTED';
                 }
@@ -2320,15 +2339,15 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
         }
 
         if (payloadTags.includes('SEIZE_BARRIER_FUEL')) {
-            h.barrierFuelUnits = Math.max(0, (h.barrierFuelUnits || 20) - 6);
+            h.barrierFuelUnits = Math.max(0, (h.barrierFuelUnits ?? 20) - 6);
             effectsApplied.push('Barrier fuel drained (-6u)');
         }
         if (payloadTags.includes('FRACTURE_ANCHOR_CHAINS') || payloadTags.includes('FREEZE_TETHER_LINKS')) {
-            h.chainsIntegrity = Math.max(0, (h.chainsIntegrity || 100) - 10);
+            h.chainsIntegrity = Math.max(0, (h.chainsIntegrity ?? 100) - 10);
             effectsApplied.push('Anchor chains fractured (-10%)');
         }
         if (payloadTags.includes('SPIKE_BLIND_SPOT_ENTROPY')) {
-            o.blindSpotEntropy = Math.min(100, (o.blindSpotEntropy || 12) + 8);
+            o.blindSpotEntropy = Math.min(100, (o.blindSpotEntropy ?? 12) + 8);
             effectsApplied.push('Blind-Spot Entropy spiked (+8%)');
         }
         if (payloadTags.includes('MANIFEST_THE_GEOMETER') && rootScope.GeometerRegistry) {
@@ -2401,7 +2420,7 @@ export const ProceduralCollisionEngine = rootScope.ProceduralCollisionEngine || 
             narrativeKernel: {
                 cause: `${anchor.id} (${anchor.currentPressure ?? 0.9}) × ${catalyst.id} (${catalyst.currentPressure ?? 0.9})`,
                 targetVector: `${target.id} (${target.currentPressure ?? 0.9})`,
-                intensity: (anchor.currentPressure || 0.9) >= 0.9 ? 'CRITICAL' : 'HIGH',
+                intensity: (anchor.currentPressure ?? 0.9) >= 0.9 ? 'CRITICAL' : 'HIGH',
                 affectedEntities: [houseName, settlementName, leadSurvivor]
             },
             narrativeSummary,
@@ -2482,8 +2501,8 @@ export const RealityEditorVault = rootScope.RealityEditorVault || {
             source: opts.source || `Recovered by Field Squad near ${rival} toll-markers`,
             owner: CampaignManager?.state?.house?.houseId || CampaignManager?.campaignMode || 'Royal Archive',
             targetHouse: rival,
-            valueFuel: opts.valueFuel || 12,
-            valueRes: opts.valueRes || 16,
+            valueFuel: opts.valueFuel ?? 12,
+            valueRes: opts.valueRes ?? 16,
             costPaid: opts.costPaid || '8h Field March & Escort Rations',
             riskDesc: opts.riskDesc || `Implicates ${rival} in unauthorized resin diversion (+10% Entropy if published).`,
             credibility: opts.credibility || Math.min(98, Math.round(65 + (RoleStateMachine.computeSquadCapabilityMetrics().avgLore * 5)))
@@ -2512,9 +2531,9 @@ export const RealityEditorVault = rootScope.RealityEditorVault || {
         this.worldQualities ??= { rivalMistrust: 0, institutionalSchism: 0, scholarlyAuthority: 0, crownOrthodoxy: 0 };
         if (act === 'PUBLISH') {
             this.worldQualities.institutionalSchism = (this.worldQualities.institutionalSchism || 0) + 1;
-            o.blindSpotEntropy = Math.min(100, (o.blindSpotEntropy || 12) + 12);
-            h.crownFavor = Math.max(0, (h.crownFavor || 50) - 10);
-            pat.candidateSignificance = (pat.candidateSignificance || 25) + 18;
+            o.blindSpotEntropy = Math.min(100, (o.blindSpotEntropy ?? 12) + 12);
+            h.crownFavor = Math.max(0, (h.crownFavor ?? 50) - 10);
+            pat.candidateSignificance = (pat.candidateSignificance ?? 25) + 18;
             CampaignManager.mutateWarBoard(fact.targetHouse, -8, 'WAR_PREP', `Public broadcast of [${fact.title}] shattered institutional legitimacy`);
             effectSummary = `📢 [PUBLISHED] Broadcast [${fact.title}] across all 20 settlements! (+12% Blind-Spot Entropy, +18 Significance, -10% Crown Favor, ${fact.targetHouse} humiliated -8 Power | World Quality [Institutional Schism: ${this.worldQualities.institutionalSchism}]).`;
         } else if (act === 'LEAK') {
@@ -2542,12 +2561,12 @@ export const RealityEditorVault = rootScope.RealityEditorVault || {
             effectSummary = `🏛️ [ARCHIVED] Sealed [${fact.title}] in private Scriptorium vault (+0.5 Squad Lore, +6% Prosperity, -4% Volatility | World Quality [Scholarly Authority: ${this.worldQualities.scholarlyAuthority}]).`;
         } else if (act === 'SUPPRESS') {
             this.worldQualities.crownOrthodoxy = (this.worldQualities.crownOrthodoxy || 0) + 1;
-            h.crownFavor = Math.min(100, (h.crownFavor || 50) + 12);
-            h.crownScrutiny = Math.max(0, (h.crownScrutiny || 10) - 8);
-            o.blindSpotEntropy = Math.max(0, (o.blindSpotEntropy || 12) - 5);
+            h.crownFavor = Math.min(100, (h.crownFavor ?? 50) + 12);
+            h.crownScrutiny = Math.max(0, (h.crownScrutiny ?? 10) - 8);
+            o.blindSpotEntropy = Math.max(0, (o.blindSpotEntropy ?? 12) - 5);
             effectSummary = `🤫 [SUPPRESSED] Buried [${fact.title}] to protect institutional order (+12% Crown Favor, -8% Scrutiny, -5% Entropy | World Quality [Crown Orthodoxy: ${this.worldQualities.crownOrthodoxy}]).`;
         } else if (act === 'DESTROY') {
-            o.blindSpotEntropy = Math.max(0, (o.blindSpotEntropy || 12) - 10);
+            o.blindSpotEntropy = Math.max(0, (o.blindSpotEntropy ?? 12) - 10);
             CrisisEngine.volatilityIndex = Math.max(0, (CrisisEngine.volatilityIndex || 0) - 10);
             effectSummary = `🔥 [DESTROYED] Incinerated [${fact.title}] in the basalt brazier (-10% Blind-Spot Entropy, -10% Volatility; history lost forever).`;
         } else {
@@ -2674,11 +2693,11 @@ export const RealityEditorVault = rootScope.RealityEditorVault || {
         let msg = '';
         if (act === 'ACCEPT') {
             h.barrierFuelUnits = Math.min(maxFuel, (h.barrierFuelUnits || 0) + eff.fuelGain);
-            h.crownFavor = Math.max(0, (h.crownFavor || 65) - eff.favorPenalty);
-            h.crownScrutiny = Math.min(100, (h.crownScrutiny || 10) + eff.scrutinyGain);
-            h.unrest = Math.min(100, (h.unrest || 10) + 4);
+            h.crownFavor = Math.max(0, (h.crownFavor ?? 65) - eff.favorPenalty);
+            h.crownScrutiny = Math.min(100, (h.crownScrutiny ?? 10) + eff.scrutinyGain);
+            h.unrest = Math.min(100, (h.unrest ?? 10) + 4);
             if (pet.archetypeId === 'CHAIN_FORGE_COALITION') {
-                h.chainsIntegrity = Math.min(100, (h.chainsIntegrity || 90) + 10);
+                h.chainsIntegrity = Math.min(100, (h.chainsIntegrity ?? 90) + 10);
             }
             if (pet.archetypeId === 'COVERT_DOSSIER_SWAP') {
                 this.discoverFact({
@@ -2702,8 +2721,8 @@ export const RealityEditorVault = rootScope.RealityEditorVault || {
                 msg += ` ⚔️ [CASCADING CROWN RETALIATION] Royal Bailiffs immediately seized -${fine}u Fuel in punitive tariff fines for defying the Crown!`;
             }
         } else {
-            h.crownFavor = Math.min(100, (h.crownFavor || 50) + eff.rejectFavorGain);
-            h.crownScrutiny = Math.max(0, (h.crownScrutiny || 10) - 4);
+            h.crownFavor = Math.min(100, (h.crownFavor ?? 50) + eff.rejectFavorGain);
+            h.crownScrutiny = Math.max(0, (h.crownScrutiny ?? 10) - 4);
             this.worldQualities ??= { rivalMistrust: 0, institutionalSchism: 0, scholarlyAuthority: 0, crownOrthodoxy: 0 };
             this.worldQualities.rivalMistrust = (this.worldQualities.rivalMistrust || 0) + 1;
             CampaignManager.mutateWarBoard(pet.senderHouse, eff.rejectRivalPowerDelta, 'SKIRMISH', `Envoy turned away at the gatehouse`);
@@ -2873,7 +2892,7 @@ const CampaignManager = rootScope.CampaignManager || {
                 const a = AgentRosterManager.createAgent(id, name, arch);
                 a.assignedHouseId = picked.houseId;
                 if (hMods.poiseFloorBonus) {
-                    a.vitals.poise = Math.min(100, (a.vitals.poise || 60) + hMods.poiseFloorBonus);
+                    a.vitals.poise = Math.min(100, (a.vitals.poise ?? 60) + hMods.poiseFloorBonus);
                 }
             });
 
@@ -2964,8 +2983,9 @@ const CampaignManager = rootScope.CampaignManager || {
             rootScope.CrisisEngine.pendingDreamIntervention = false;
         }
 
-        // Re-seed roster for the selected campaign mode
+        // Re-seed roster & starting armory for the selected campaign mode
         AgentRosterManager.agents.clear();
+        AgentRosterManager.squadArmoryStock = ['ironwood_spear', 'widow_resin_blade', 'kinetic_silk_coat', 'grimsby_plate', 'gloom_lens_lantern'];
         this._seedInitialRoster();
 
         if (LogDispatchManager.dispatches.length === 0) {
@@ -3190,7 +3210,7 @@ const CampaignManager = rootScope.CampaignManager || {
             const gain = Math.round((14 + (hMods.emergencyFuelBonus || 0)) * facMult.productionMult);
             const maxFuel = 60 + (hMods.maxFuelStorageBonus || 0);
             h.barrierFuelUnits = Math.min(maxFuel, h.barrierFuelUnits + gain);
-            h.unrest = Math.min(100, (h.unrest || 10) + 4);
+            h.unrest = Math.min(100, (h.unrest ?? 10) + 4);
             res = { success: true, message: `Emergency levy executed: +${gain} Barrier Fuel secured for ${h.settlementName || "World's End Gate"} (+4% Unrest).` };
         } else if (act === 'CROWN_FILL_FULL') {
             if (this.campaignMode === 'ORDER' || this.activeRole === 'GUILD_LEADER' || this.activeRole === 'GUILD') {
@@ -3219,8 +3239,8 @@ const CampaignManager = rootScope.CampaignManager || {
             }
             const h = this.state.house;
             h.crownFavor = Math.max(0, h.crownFavor - 15);
-            h.crownScrutiny = Math.min(100, (h.crownScrutiny || 10) + 12);
-            h.unrest = Math.min(100, (h.unrest || 10) + 6);
+            h.crownScrutiny = Math.min(100, (h.crownScrutiny ?? 10) + 12);
+            h.unrest = Math.min(100, (h.unrest ?? 10) + 6);
             FacilityEngine.settlementResources = Math.max(0, FacilityEngine.settlementResources - 5);
             this.mutateWarBoard('House Aethel', 3, 'MOBILIZED', `Crown Assessors imposed tariff embargo after tithe denial`);
             res = { success: true, message: `⚠️ [CROWN TITHE DENIED] Preserved local fuel, but Royal Assessors imposed immediate anti-Crown sanctions: -15% Crown Favor, +12% Crown Scrutiny, +6% Unrest, and -5u Settlement Resources seized at the toll-gate!` };
@@ -3339,7 +3359,7 @@ const CampaignManager = rootScope.CampaignManager || {
             if ((h.blackmailDossiers || 0) < 1) return { success: false, message: "No Blackmail Dossiers available. Monetize private sanctuary wing first." };
             h.blackmailDossiers--;
             const targetEntry = this.mutateWarBoard(arg || 'House Cull', -7, 'DEFENSIVE');
-            h.crownFavor = Math.min(100, (h.crownFavor || 50) + 8);
+            h.crownFavor = Math.min(100, (h.crownFavor ?? 50) + 8);
             res = { success: true, message: `Blackmail Dossier spent against ${targetEntry?.name || 'House Cull'}: Rival house yielded monopoly leverage (+8 Crown Favor, ${targetEntry?.name || 'Rival'} Power -> ${targetEntry?.power || 55}).` };
         } else if (act === 'SPONSOR_HOUSE') {
             const h = this.state.house;
@@ -3424,14 +3444,14 @@ const CampaignManager = rootScope.CampaignManager || {
                 AgentRosterManager.squadArmoryStock.push('widow_resin_blade');
                 FacilityEngine.settlementResources += 12;
                 if (this.campaignMode === 'HOUSE') {
-                    this.state.house.crownFavor = Math.min(100, (this.state.house.crownFavor || 50) + 6);
+                    this.state.house.crownFavor = Math.min(100, (this.state.house.crownFavor ?? 50) + 6);
                 }
                 AgentRosterManager.agents.forEach(a => {
                     if (!a.alive) return;
                     a.skills.meleeAtt = Number((a.skills.meleeAtt + 0.35).toFixed(2));
                     a.significance = (a.significance || 20) + 10;
                 });
-                CrisisEngine.volatilityIndex = Math.max(0, (CrisisEngine.volatilityIndex || 20) - 15);
+                CrisisEngine.volatilityIndex = Math.max(0, (CrisisEngine.volatilityIndex ?? 20) - 15);
                 res = {
                     success: true,
                     slain: true,
@@ -3441,7 +3461,7 @@ const CampaignManager = rootScope.CampaignManager || {
                 AgentRosterManager.agents.forEach(a => {
                     if (!a.alive) return;
                     a.vitals.hp = Math.max(20, a.vitals.hp - 12);
-                    a.vitals.poise = Math.max(15, (a.vitals.poise || 60) - 15);
+                    a.vitals.poise = Math.max(15, (a.vitals.poise ?? 60) - 15);
                 });
                 targetFeral.threatPower = Math.max(20, targetFeral.threatPower - 15);
                 res = {
@@ -3677,8 +3697,8 @@ const CampaignManager = rootScope.CampaignManager || {
                 // Player's House power emergently reflects fuel, chains, favor, and squad power
                 const sq = RoleStateMachine.computeSquadCapabilityMetrics();
                 const fuelScore = (this.state.house.barrierFuelUnits || 0) * 0.6;
-                const favorScore = (this.state.house.crownFavor || 50) * 0.4;
-                const chainScore = (this.state.house.chainsIntegrity || 100) * 0.25;
+                const favorScore = (this.state.house.crownFavor ?? 50) * 0.4;
+                const chainScore = (this.state.house.chainsIntegrity ?? 100) * 0.25;
                 h.power = Math.max(15, Math.min(100, Math.round(fuelScore + favorScore + chainScore + sq.totalPower * 0.5)));
                 return;
             }
@@ -4074,7 +4094,7 @@ const CrisisEngine = rootScope.CrisisEngine || {
             } else if (chosen.id === 'TERM_BONE_CARVING') {
                 AgentRosterManager.agents.forEach(a => {
                     if (!a.alive) return;
-                    a.vitals.poise = Math.min(100, (a.vitals.poise || 60) + 2);
+                    a.vitals.poise = Math.min(100, (a.vitals.poise ?? 60) + 2);
                     if (a.cultivation) a.cultivation.foundationFireDays = (a.cultivation.foundationFireDays || 0) + 1;
                 });
                 gains = `+1 Guardian Cultivation Progress, +2 Squad Poise`;
@@ -4269,7 +4289,7 @@ const CrisisEngine = rootScope.CrisisEngine || {
             boundHouseId: hostileRival.name,
             boundSettlement: settlement,
             allowedRoles: ['NOBLE_HOUSE', 'TERMINUS', 'MERCHANT', 'SYNDICATE', 'SOVEREIGN', 'GUILD', 'ORDER'],
-            description: `Operatives from ${hostileRival.name} (Posture: ${hostileRival.status}, Power: ${hostileRival.power}, Entropy: ${o.blindSpotEntropy || 12}%) planted bone-dust charges along ${settlement}!`,
+            description: `Operatives from ${hostileRival.name} (Posture: ${hostileRival.status}, Power: ${hostileRival.power}, Entropy: ${o.blindSpotEntropy ?? 12}%) planted bone-dust charges along ${settlement}!`,
             choices: [
                 { id: 'WATER_BRIGADE', label: '💧 Flood the Magazine Sluices Without Disarming Detonators', outcomeType: 'CATASTROPHIC_FLARE', resolution: `💥 MAGAZINE DETONATION! Flooding triggered primers across ${settlement} (-14 Fuel, -15% Chains Integrity).` },
                 { id: 'SMOTHER_SILT', label: '🛡️ Deploy Squad Wardens to Sever Fuse-Wires & Smother Charges', outcomeType: 'CONTAINED', resolution: `✅ SABOTAGE FOILED: Squad disarmed the ${hostileRival.name} charges (+6 Crown Favor, +4 Fuel).` },
@@ -4329,7 +4349,7 @@ const CrisisEngine = rootScope.CrisisEngine || {
         // Apply symbolic prescience buff to living squad members (Poise & Shock stabilization)
         AgentRosterManager.agents.forEach(agent => {
             if (!agent.alive) return;
-            agent.vitals.poise = Math.min(100, (agent.vitals.poise || 60) + 5);
+            agent.vitals.poise = Math.min(100, (agent.vitals.poise ?? 60) + 5);
             if (agent.reflexes) agent.reflexes.shock = Math.max(0, (agent.reflexes.shock || 0) - 10);
         });
 
@@ -4377,13 +4397,13 @@ const CrisisEngine = rootScope.CrisisEngine || {
                 syn.contrabandResin = Math.max(0, syn.contrabandResin - 20);
                 syn.gallowsTollCollected = Math.max(0, syn.gallowsTollCollected - 25);
             } else if (CampaignManager.campaignMode === 'ORDER') {
-                CampaignManager.state.order.blindSpotEntropy = Math.min(100, (CampaignManager.state.order.blindSpotEntropy || 12) + 10);
+                CampaignManager.state.order.blindSpotEntropy = Math.min(100, (CampaignManager.state.order.blindSpotEntropy ?? 12) + 10);
             }
             const aliveAgents = Array.from(AgentRosterManager.agents.values()).filter(a => a.alive);
             const scarredAgent = aliveAgents.find(a => a.id === 'agt_2') || aliveAgents[0] || { id: 'agt_2', name: 'Garrison Operative' };
             if (scarredAgent.vitals) {
                 scarredAgent.vitals.hp = Math.max(20, scarredAgent.vitals.hp - 15);
-                scarredAgent.vitals.poise = Math.max(15, (scarredAgent.vitals.poise || 60) - 12);
+                scarredAgent.vitals.poise = Math.max(15, (scarredAgent.vitals.poise ?? 60) - 12);
             }
             CrucibleNarrativeEngine.recordCrucible(scarredAgent.id, {
                 day,
@@ -4997,7 +5017,7 @@ const ExpeditionEngine = rootScope.ExpeditionEngine || {
                         exp.logs.push(`[${hh}:00] ⚠️ Mist-stalkers shadowed the unguarded wagons near mile-stone four; drovers whipped the mules hard (-${Math.round(cargoLoss / 10)} Cargo lost | Integrity: ${exp.cargoIntegrity}%).`, r1, r2, r3);
                         if (agt && agt.vitals) {
                             agt.vitals.hp = Math.max(15, agt.vitals.hp - hpLoss);
-                            agt.vitals.poise = Math.max(10, (agt.vitals.poise || 60) - 18);
+                            agt.vitals.poise = Math.max(10, (agt.vitals.poise ?? 60) - 18);
                             if (agt.reflexes) agt.reflexes.shock = Math.min(100, (agt.reflexes.shock || 0) + 20);
                         }
                     }
@@ -5691,7 +5711,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             } else if (sid !== 0 && sid !== 7) {
                 s.anchorChainSevered = true;
                 s.chainRelaySeveredByLink = 1;
-                s.chainsIntegrity = Math.min(Number(s.chainsIntegrity || 100), 40);
+                s.chainsIntegrity = Math.min(Number(s.chainsIntegrity ?? 100), 40);
             }
         });
 
@@ -5954,7 +5974,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             } else if (sid !== 7 && sid !== 10) {
                 s.anchorChainSevered = true;
                 s.chainRelaySeveredByLink = Math.min(Number(s.chainRelaySeveredByLink || 99), 2);
-                s.chainsIntegrity = Math.min(Number(s.chainsIntegrity || 100), 40);
+                s.chainsIntegrity = Math.min(Number(s.chainsIntegrity ?? 100), 40);
             }
         });
 
@@ -6218,7 +6238,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             } else if (sid !== 7 && sid !== 10 && sid !== 14) {
                 s.anchorChainSevered = true;
                 s.chainRelaySeveredByLink = Math.min(Number(s.chainRelaySeveredByLink || 99), 3);
-                s.chainsIntegrity = Math.min(Number(s.chainsIntegrity || 100), 40);
+                s.chainsIntegrity = Math.min(Number(s.chainsIntegrity ?? 100), 40);
             }
         });
 
@@ -6964,7 +6984,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             const fuelFind = 2;
             FacilityEngine.settlementResources += resFind;
             const h = CampaignManager.state.house;
-            if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits || 20) + fuelFind);
+            if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits ?? 20) + fuelFind);
             if (leadAgt?.skills) leadAgt.skills.survival = Number((leadAgt.skills.survival + 0.2).toFixed(2));
             eventNote = `Marched squad across [${biome.label}] to ${arrivalLabel}: Scavenged +${resFind}u Resources & +${fuelFind}u Runic Fuel (+0.2 Survival | Travel Supplies: ${this.suppliesDaysRemaining}/${this.maxSuppliesDays}d left | Dist from Camp: ${this.distanceFromCampHours}h).`;
         }
@@ -7088,7 +7108,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 const fuelLoot = prey?.lootFuel || 8;
                 const resLoot = prey?.lootRes || 12;
                 const h = CampaignManager.state.house;
-                if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits || 20) + fuelLoot);
+                if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits ?? 20) + fuelLoot);
                 FacilityEngine.settlementResources += resLoot;
                 CampaignManager.mutateWarBoard(prey?.faction || currentSettlement.house, -4, 'SKIRMISH', `Convoy intercepted by vanguard squad in the forest`);
                 msg = `⚔️🛡️ [SQUAD OVERWORLD INTERCEPTION] ${leadAgt?.name || 'Vanguard Squad'} ambushed [${prey?.name || 'Outrider Column'}] on the forest road! Seized +${fuelLoot}u Barrier Fuel & +${resLoot}u Resources (+0.4 Melee Attack).`;
@@ -7121,7 +7141,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                     if (!a.alive) return;
                     a.vitals.hp = a.vitals.maxHp;
                     a.vitals.hunger = 100;
-                    a.vitals.poise = Math.min(100, (a.vitals.poise || 60) + 20);
+                    a.vitals.poise = Math.min(100, (a.vitals.poise ?? 60) + 20);
                     a.skills.survival = Number((a.skills.survival + 0.3).toFixed(2));
                 });
                 msg = `⛺🍖 [FOREST BIVOUAC & FORAGE] Squad pitched a warded camp near ${currentSettlement.name}, dressed wild game (+${resGain}u Resources), and restored all Squad HP, Hunger & Poise to full (+0.3 Survival)!`;
@@ -9391,7 +9411,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 }
                 detectionNote = ` 👁️⚠️ [VISION CONE SPOTTED] ${e.name} (Facing ${e.facing}) spotted ${activeBlip.name} inside their ${e.fovDegrees || 100}° cone (Alert: ${e.alertLevel}%)!`;
             } else if (d <= 3.5 && activeBlip.stealthActive) {
-                e.poise = Math.max(15, (e.poise || 65) - 10);
+                e.poise = Math.max(15, (e.poise ?? 65) - 10);
                 detectionNote = ` 🥷 [STEALTH BLIND-SPOT FLANK] ${activeBlip.name} slipped into ${e.name}'s blind spot undetected (Concealment ${activeBlip.stealthRating}%)!`;
             }
         });
@@ -9524,7 +9544,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 } else {
                     const dmg = Math.max(18, Math.round((blip.combatPower || 28) * (blip.stealthActive ? 1.25 : 1.0)));
                     e.hp = Math.max(0, (e.hp || 80) - dmg);
-                    e.poise = Math.max(0, (e.poise || 60) - 25);
+                    e.poise = Math.max(0, (e.poise ?? 60) - 25);
                     e.gx = Math.max(1, Math.min((ltm.gridWidth || 20) - 2, e.gx + dirVec.dx));
                     e.gy = Math.max(1, Math.min((ltm.gridHeight || 20) - 2, e.gy + dirVec.dy));
                     e.intelGathered = true;
@@ -9560,7 +9580,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
 
         if (fuelLooted > 0 || resLooted > 0) {
             const h = CampaignManager.state.house;
-            if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits || 20) + fuelLooted);
+            if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits ?? 20) + fuelLooted);
             FacilityEngine.settlementResources += resLooted;
         }
 
@@ -9623,7 +9643,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             ltm.enemyUnits.forEach(e => {
                 if (this.isLocalCellInLiveSight(e.gx, e.gy)) {
                     e.intelGathered = true;
-                    e.poise = Math.max(10, (e.poise || 65) - 18);
+                    e.poise = Math.max(10, (e.poise ?? 65) - 18);
                 }
             });
             ltm.intelLevel = Math.min(100, (ltm.intelLevel || 0) + 50);
@@ -9674,7 +9694,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             const fuelGain = 9;
             const resGain = 14;
             const h = CampaignManager.state.house;
-            if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits || 20) + fuelGain);
+            if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits ?? 20) + fuelGain);
             FacilityEngine.settlementResources += resGain;
             if (leadAgt?.skills) {
                 leadAgt.skills.meleeAtt = Number(((leadAgt.skills.meleeAtt || 3) + 0.45).toFixed(2));
@@ -9694,7 +9714,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
                 cacheUnit.alive = false;
             }
             const h = CampaignManager.state.house;
-            if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits || 20) + raidFuel);
+            if (h) h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits ?? 20) + raidFuel);
             FacilityEngine.settlementResources += raidRes;
             if (leadAgt?.skills) {
                 leadAgt.skills.athletics = Number(((leadAgt.skills.athletics || 3) + 0.35).toFixed(2));
@@ -9778,7 +9798,7 @@ export const ForestOverworldEngine = rootScope.ForestOverworldEngine || {
             FacilityEngine.settlementResources += 12;
             const h = CampaignManager.state.house;
             if (h) {
-                h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits || 20) + 8);
+                h.barrierFuelUnits = Math.min(70, (h.barrierFuelUnits ?? 20) + 8);
                 h.blackmailDossiers = (h.blackmailDossiers || 0) + 1;
             }
             CampaignManager.mutateWarBoard(ltm.enemyFaction, -7, 'DEFENSIVE', `High-Value Advanced Specialist [${advUnit.name}] kidnapped in covert squad ambush`);
@@ -10345,7 +10365,7 @@ export const HydraulicPressureRegistry = rootScope.HydraulicPressureRegistry || 
 
         let breachResult = null;
         const h = CampaignManager?.state?.house || {};
-        const chainThreshold = Math.min(85, h.chainsIntegrity || 80);
+        const chainThreshold = Math.min(85, h.chainsIntegrity ?? 80);
         if (node.waterPressureIndex >= chainThreshold) {
             breachResult = this.triggerCatastrophicHydrologicalBreach(riverId);
         }
@@ -10379,7 +10399,7 @@ export const HydraulicPressureRegistry = rootScope.HydraulicPressureRegistry || 
 
         const h = CampaignManager?.state?.house;
         if (h) {
-            h.chainsIntegrity = Math.max(15, (h.chainsIntegrity || 100) - 12);
+            h.chainsIntegrity = Math.max(15, (h.chainsIntegrity ?? 100) - 12);
         }
         if (rootScope.CivilizationState?.scalars) {
             rootScope.CivilizationState.scalars.MATERIAL_STRESS = Math.min(0.99, (rootScope.CivilizationState.scalars.MATERIAL_STRESS || 0.2) + 0.08);
@@ -11850,7 +11870,7 @@ export const PoemTrapEngine = rootScope.PoemTrapEngine || {
 
         const currentEntropy = options.blindSpotEntropy !== undefined
             ? Number(options.blindSpotEntropy)
-            : (CampaignManager?.state?.order?.blindSpotEntropy || 12);
+            : (CampaignManager?.state?.order?.blindSpotEntropy ?? 12);
         const mentionsEpitaphDirectly = textLower.includes('epitaph') || textLower.includes('twenty-first parish');
         if (mentionsEpitaphDirectly && originKey !== 'EPITAPH_7' && currentEntropy < 85) {
             violations.push(`Gate 2 (Spatial & Illusion Fidelity Violation): Concealed Settlement #7 (hiddenGapKeeper: true) cannot be exposed in [${originKey}] verse while blindSpotEntropy (${currentEntropy}%) < 85%.`);

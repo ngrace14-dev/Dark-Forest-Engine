@@ -289,17 +289,37 @@ _civRoot.ScalarFlux = {
     },
 
     checkThresholds: function(state) {
-        if (state.WORLD_ENTROPY > 0.9 && state.LEGITIMACY_INDEX < 0.1) {
-            _civRoot.EventBus?.emit('CIV_COLLAPSE_WARNING', "Civilization structure is failing.");
+        const collapseActive = state.WORLD_ENTROPY > 0.9 && state.LEGITIMACY_INDEX < 0.1;
+        if (collapseActive) {
+            if (!this._collapseWarningActive) {
+                this._collapseWarningActive = true;
+                _civRoot.EventBus?.emit('CIV_COLLAPSE_WARNING', "Civilization structure is failing.");
+            }
+        } else if (state.WORLD_ENTROPY < 0.87 || state.LEGITIMACY_INDEX > 0.13) {
+            this._collapseWarningActive = false;
         }
-        if (state.VIOLENCE_POTENTIAL > 0.8) {
-            _civRoot.EventBus?.emit('CIV_VIOLENCE_OUTBREAK', "Civil unrest reaching critical levels.");
+
+        const violenceActive = state.VIOLENCE_POTENTIAL > 0.8;
+        if (violenceActive) {
+            if (!this._violenceOutbreakActive) {
+                this._violenceOutbreakActive = true;
+                _civRoot.EventBus?.emit('CIV_VIOLENCE_OUTBREAK', "Civil unrest reaching critical levels.");
+            }
+        } else if (state.VIOLENCE_POTENTIAL < 0.77) {
+            this._violenceOutbreakActive = false;
         }
-        if (state.GEOLOGICAL_DISSONANCE >= (ForceCatalog.THE_GEOMETER.dissonanceThreshold || 0.65)) {
-            _civRoot.EventBus?.emit('GEOMETER_DISSONANCE_CRITICAL', {
-                geologicalDissonance: state.GEOLOGICAL_DISSONANCE,
-                visibility: 'HOST_ONLY'
-            });
+
+        const geoThreshold = ForceCatalog.THE_GEOMETER.dissonanceThreshold ?? 0.65;
+        if (state.GEOLOGICAL_DISSONANCE >= geoThreshold) {
+            if (!this._geometerCriticalActive) {
+                this._geometerCriticalActive = true;
+                _civRoot.EventBus?.emit('GEOMETER_DISSONANCE_CRITICAL', {
+                    geologicalDissonance: state.GEOLOGICAL_DISSONANCE,
+                    visibility: 'HOST_ONLY'
+                });
+            }
+        } else if (state.GEOLOGICAL_DISSONANCE < geoThreshold - 0.03) {
+            this._geometerCriticalActive = false;
         }
     }
 };

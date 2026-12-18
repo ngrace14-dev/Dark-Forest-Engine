@@ -323,13 +323,19 @@ class KinshipSystem {
             });
         }
 
-        // 4. Blood Feud Generation
+        // 4. Blood Feud Generation (prefer canonical Dynasty house_* IDs so feuds.js deduplicates cleanly)
         if (killerId && killerId !== 'environment' && household) {
-            const killerProfile = window.PersonhoodManager?.profiles.get(killerId);
+            const killerProfile = window.PersonhoodManager?.profiles?.get(killerId);
             const killerHousehold = this.getHouseholdOf(killerId);
-            
-            if (killerHousehold && window.FeudManager) {
-                window.FeudManager.escalateToBloodFeud(household.id, killerHousehold.id, victimId, killerId);
+            const victimHouse = (typeof profile.houseId === 'string' && profile.houseId.startsWith('house_'))
+                ? profile.houseId
+                : (household.id || profile.houseId || null);
+            const killerHouse = (typeof killerProfile?.houseId === 'string' && killerProfile.houseId.startsWith('house_'))
+                ? killerProfile.houseId
+                : (killerHousehold?.id || killerProfile?.houseId || null);
+
+            if (victimHouse && killerHouse && victimHouse !== killerHouse && window.FeudManager) {
+                window.FeudManager.escalateToBloodFeud(victimHouse, killerHouse, victimId, killerId);
             }
         }
 

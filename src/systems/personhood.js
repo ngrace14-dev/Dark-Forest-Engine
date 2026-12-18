@@ -530,6 +530,25 @@ class PersonhoodSystem {
     updateAmbitionProgress(nodeId, delta) {
     }
     updateSkill(nodeId, skillName, amount) {
+        if (!nodeId || !skillName) return false;
+        const delta = Number(amount);
+        if (!Number.isFinite(delta) || delta === 0) return false;
+        if (this.deadIds?.has?.(nodeId)) return false;
+
+        const profile = this.profiles?.get?.(nodeId);
+        if (!profile || profile.isDead) return false;
+
+        profile.skills ||= {};
+        const cur = profile.skills[skillName];
+        if (cur && typeof cur === 'object') {
+            const base = Number.isFinite(cur.level) ? cur.level : 0;
+            cur.level = Math.max(0, base + delta);
+        } else if (typeof cur === 'number' && Number.isFinite(cur)) {
+            profile.skills[skillName] = Math.max(0, cur + delta);
+        } else {
+            profile.skills[skillName] = { level: Math.max(0, delta), xp: 0 };
+        }
+        return true;
     }
     simulateAging() {
         const currentDay = window.EngineParams?.worldDay || 0;
