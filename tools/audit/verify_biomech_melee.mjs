@@ -132,30 +132,52 @@ test('Live KinematicsBridge runs both existing attacks and new 29 Biomech moves 
     assert.ok(Number.isFinite(tel.tipSpeed) && Number.isFinite(tel.tipLeadScore));
 });
 
-test('Player Auto-Block [9] toggles on KinematicsBridge, raises HEMA guard & blocks mob strikes with 0 damage', () => {
+test('Player Auto-Block [9] intercepts incoming blade via 2-Bone IK kinematics, crosses weapon blade & tightens hitboxes', () => {
+    // 1. Tightened weapon hitbox dimensions match slender steel profiles
+    const kat = MobRushEngine.WEAPON_COMBAT_RANGES.sword_1h;
+    const gs = MobRushEngine.WEAPON_COMBAT_RANGES.sword_2h;
+    assert.ok(kat.bladeWidth <= 0.06 && kat.bladeRadius <= 0.06, `tight katana hitbox (${kat.bladeWidth}x${kat.bladeRadius})`);
+    assert.ok(gs.bladeWidth <= 0.09 && gs.bladeRadius <= 0.08, `tight greatsword hitbox (${gs.bladeWidth}x${gs.bladeRadius})`);
+
+    // 2. Kinematic Auto-Block positions player weapon blade across incoming enemy blade line
     const scene = new THREE.Scene();
-    const ctrl = KinematicsBridge.createController(THREE, { scene, weaponType: 'sword_1h', withQuadruped: false, withHuntsmanSwarm: false });
+    const ctrl = KinematicsBridge.createController(THREE, { scene, weaponType: 'sword_2h', withQuadruped: false, withHuntsmanSwarm: false });
     assert.equal(ctrl.getAutoBlock(), false);
     assert.equal(ctrl.toggleAutoBlock(), true);
-    assert.equal(ctrl.getAutoBlock(), true);
-    const gz = ctrl.triggerAutoBlockGuard('vertical_slash', 1.55);
-    assert.equal(gz.zone, 'HIGH_ROOF_KRON');
-    const tel = ctrl.stepFromInput(0.016, {});
+    ctrl.setAutoBlockThreat({
+        active: true,
+        attackerPos: { x: 0, y: 0, z: 1.5 },
+        bladeStart: { x: 0.4, y: 1.25, z: 1.3 },
+        bladeEnd: { x: -0.4, y: 1.25, z: 0.6 },
+        attackKind: 'slash'
+    });
+    let tel = null;
+    for (let i = 0; i < 18; i++) tel = ctrl.stepFromInput(0.016, {});
     assert.equal(tel.autoBlockEnabled, true);
     assert.equal(tel.autoBlockActive, true);
+    assert.ok(tel.autoBlockBlend > 0.8, `smooth kinematic guard blend (${tel.autoBlockBlend})`);
 
-    // Mob strike is cleanly auto-blocked (0 HP lost, clashCount++, autoBlocked: true)
+    // Extract live kinematic player weapon blade segment and feed to MobRushEngine blade-vs-blade check
+    const root = ctrl.rig.twoHandWeaponRoot;
+    const pStart = new THREE.Vector3(0, 0, gs.bladeStartZ).applyQuaternion(root.quaternion).add(root.position);
+    const pEnd = new THREE.Vector3(0, 0, gs.bladeLen).applyQuaternion(root.quaternion).add(root.position);
+
     const arena = MobRushEngine.createMobRushState();
     arena.active = true;
     MobRushEngine.spawnMobWave(arena, 1);
     const mob = arena.mobs[0];
-    mob.x = 0; mob.y = 0; mob.z = 1.0;
+    mob.x = 0; mob.y = 0; mob.z = 1.2;
     mob.aiState = 'WINDUP'; mob.aiTimer = 0.01;
     const hp0 = arena.playerHp;
-    const stepRes = MobRushEngine.stepMobRushArena(arena, 0.03, { pos: { x: 0, y: 0, z: 0 }, autoBlock: true });
-    assert.equal(arena.playerHp, hp0, 'player took 0 damage while Auto-Block [9] is ON');
+    const stepRes = MobRushEngine.stepMobRushArena(arena, 0.03, {
+        pos: { x: 0, y: 0, z: 0 }, weaponType: 'sword_2h', autoBlock: true,
+        bladeStart: pStart, bladeEnd: pEnd,
+        mobBladeSegments: { [mob.id]: { start: { x: 0.35, y: 1.2, z: 1.1 }, end: { x: -0.35, y: 1.2, z: 0.45 } } }
+    });
+    assert.equal(arena.playerHp, hp0, 'kinematic weapon blade intercepted incoming strike with 0 HP loss');
     assert.equal(stepRes.playerHits.length, 1);
     assert.equal(stepRes.playerHits[0].autoBlocked, true);
+    assert.equal(stepRes.playerHits[0].bladeBlocked, true);
     assert.ok(arena.clashCount >= 1);
     assert.equal(ctrl.toggleAutoBlock(), false);
 });

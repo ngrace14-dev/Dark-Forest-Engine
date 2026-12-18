@@ -5,17 +5,17 @@
 // ============================================================================
 
 export const WEAPON_COMBAT_RANGES = Object.freeze({
-    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
-    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, bladeRadius: 0.12, bladeWidth: 0.12, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
-    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, bladeRadius: 0.15, bladeWidth: 0.16, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
-    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, bladeRadius: 0.19, bladeWidth: 0.24, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
-    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, bladeRadius: 0.18, bladeWidth: 0.22, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
-    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, bladeRadius: 0.20, bladeWidth: 0.24, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
-    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, bladeRadius: 0.24, bladeWidth: 0.30, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
-    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, bladeRadius: 0.26, bladeWidth: 0.34, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
-    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, bladeRadius: 0.15, bladeWidth: 0.16, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
-    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
-    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
+    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, bladeRadius: 0.075, bladeWidth: 0.085, bladeStartZ: 0.00, bladeLen: 0.30, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
+    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, bladeRadius: 0.042, bladeWidth: 0.042, bladeStartZ: 0.06, bladeLen: 0.38, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
+    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, bladeRadius: 0.052, bladeWidth: 0.048, bladeStartZ: 0.11, bladeLen: 0.98, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
+    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, bladeRadius: 0.085, bladeWidth: 0.130, bladeStartZ: 0.22, bladeLen: 0.52, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
+    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, bladeRadius: 0.082, bladeWidth: 0.105, bladeStartZ: 0.22, bladeLen: 0.56, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
+    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, bladeRadius: 0.072, bladeWidth: 0.080, bladeStartZ: 0.15, bladeLen: 1.24, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
+    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, bladeRadius: 0.105, bladeWidth: 0.165, bladeStartZ: 0.36, bladeLen: 0.82, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
+    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, bladeRadius: 0.115, bladeWidth: 0.185, bladeStartZ: 0.40, bladeLen: 0.92, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
+    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, bladeRadius: 0.050, bladeWidth: 0.055, bladeStartZ: 0.48, bladeLen: 1.25, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
+    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.065, bladeWidth: 0.080, bladeStartZ: 0.05, bladeLen: 0.55, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
+    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.055, bladeWidth: 0.060, bladeStartZ: 0.05, bladeLen: 0.72, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
 });
 
 export const MOB_ARCHETYPES = Object.freeze({
@@ -99,9 +99,9 @@ export function computeBladeWrappedHitbox(bladeStart, bladeEnd, rangeCfg = null)
     const ax = bladeStart?.x ?? 0, ay = bladeStart?.y ?? 0, az = bladeStart?.z ?? 0;
     const bx = bladeEnd?.x ?? ax, by = bladeEnd?.y ?? ay, bz = bladeEnd?.z ?? (az + 1.0);
     const dx = bx - ax, dy = by - ay, dz = bz - az;
-    const len = Math.max(0.18, Math.hypot(dx, dy, dz));
-    const bladeRadius = rangeCfg?.bladeRadius ?? 0.16;
-    const bladeWidth = rangeCfg?.bladeWidth ?? (bladeRadius * 1.25);
+    const len = Math.max(0.14, Math.hypot(dx, dy, dz));
+    const bladeRadius = rangeCfg?.bladeRadius ?? 0.06;
+    const bladeWidth = rangeCfg?.bladeWidth ?? (bladeRadius * 1.05);
     return {
         isBladeWrapped: true,
         start: { x: ax, y: ay, z: az }, end: { x: bx, y: by, z: bz },
@@ -428,16 +428,55 @@ export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null)
                     } else if (isDodging) {
                         playerHits.push({ mob: m, damage: 0, parried: false, dodged: true, autoBlocked: false });
                     } else if (isAutoBlocking) {
-                        state.clashCount = (state.clashCount || 0) + 1;
-                        m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
-                        m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
-                        const clashPoint = {
-                            x: px - nx * 0.55,
-                            y: (playerCtx.pos?.y ?? 0) + 1.18,
-                            z: pz - nz * 0.55
-                        };
                         const attackKind = m.weaponType === 'spear' ? 'thrust' : (m.weaponType === 'warhammer_2h' ? 'vertical_slash' : 'slash');
-                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, clashZone: 'FORTE', clashPoint, attackKind });
+                        const pBStart = playerCtx.bladeStart, pBEnd = playerCtx.bladeEnd;
+                        const mSeg = playerCtx.mobBladeSegments?.[m.id] || null;
+                        const hasWeaponBlade = Boolean(pBStart && pBEnd && playerCtx.weaponType !== 'unarmed');
+                        let bladeBlocked = false;
+                        let clashPoint = { x: px - nx * 0.52, y: (playerCtx.pos?.y ?? 0) + 1.18, z: pz - nz * 0.52 };
+                        let clashZone = 'FORTE';
+                        let clashDist = 0;
+
+                        if (hasWeaponBlade) {
+                            // Exact 3D blade-vs-blade (or mob attack line vs player blade) intersection
+                            const mStart = mSeg?.start || { x: m.x, y: m.y + 1.18, z: m.z };
+                            const mEnd = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.15, z: pz };
+                            const b2b = segmentToSegmentDistSq(mStart, mEnd, pBStart, pBEnd);
+                            clashDist = Math.sqrt(b2b.distSq);
+                            const pRange = getWeaponCombatRange(playerCtx.weaponType || 'sword_1h', 1);
+                            const mRange = getWeaponCombatRange(m.weaponType || 'sword_1h', 1);
+                            // Also check swept line from mob shoulder -> player torso against player's physical weapon blade
+                            const atkLine = segmentToSegmentDistSq(
+                                { x: m.x, y: m.y + 1.18, z: m.z },
+                                { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz },
+                                pBStart, pBEnd
+                            );
+                            const best = atkLine.distSq < b2b.distSq ? atkLine : b2b;
+                            const interceptTol = Math.max(0.42, (pRange.bladeRadius + mRange.bladeRadius) * 2.6 + 0.24);
+                            if (Math.sqrt(best.distSq) <= interceptTol) {
+                                bladeBlocked = true;
+                                clashDist = Math.sqrt(best.distSq);
+                                clashPoint = {
+                                    x: 0.5 * (best.c1.x + best.c2.x),
+                                    y: 0.5 * (best.c1.y + best.c2.y),
+                                    z: 0.5 * (best.c1.z + best.c2.z)
+                                };
+                                clashZone = (best.t ?? 0.4) < 0.48 ? 'FORTE' : 'FOIBLE';
+                            }
+                        } else if (!pBStart && playerCtx.weaponType !== 'unarmed') {
+                            // Headless fallback when no 3D blade segments are supplied
+                            bladeBlocked = true;
+                        }
+
+                        if (bladeBlocked) {
+                            state.clashCount = (state.clashCount || 0) + 1;
+                            m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
+                            m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
+                            playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, clashDist, clashZone, clashPoint, attackKind });
+                        } else {
+                            state.playerHp = Math.max(0, state.playerHp - m.damage);
+                            playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false, bladeBlocked: false });
+                        }
                     } else {
                         state.playerHp = Math.max(0, state.playerHp - m.damage);
                         playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false });

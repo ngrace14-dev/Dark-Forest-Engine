@@ -153,6 +153,8 @@ export function createKinematicsController(THREE, opts = {}) {
         parry: { active: false, time: 0, duration: 0.46 },
         autoBlockEnabled: Boolean(opts.autoBlockEnabled),
         autoBlockGuard: { active: false, timer: 0, duration: 0.44, zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25 },
+        autoBlockThreat: null,
+        autoBlockBlend: 0,
         biomech: {
             config: { ...BIOMECH_CONFIG_DEFAULTS },
             active: false,
@@ -645,8 +647,15 @@ export function createKinematicsController(THREE, opts = {}) {
         },
         setAutoBlock(enabled) {
             state.autoBlockEnabled = Boolean(enabled);
-            if (!state.autoBlockEnabled) state.autoBlockGuard.active = false;
+            if (!state.autoBlockEnabled) {
+                state.autoBlockGuard.active = false;
+                state.autoBlockThreat = null;
+            }
             return state.autoBlockEnabled;
+        },
+        setAutoBlockThreat(threat = null) {
+            state.autoBlockThreat = threat || null;
+            return state.autoBlockThreat;
         },
         toggleAutoBlock() {
             return ctrl.setAutoBlock(!state.autoBlockEnabled);
@@ -2158,7 +2167,7 @@ export function createKinematicsController(THREE, opts = {}) {
             lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
-        } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
+        } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !state.biomech.active && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02 && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
             solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, moveWeight, runBlend, effCrouchCurve, crouchRunBlend, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL });
             const wOff = state.weaponOffset;
             const oOff = state.offhandOffset;
@@ -2453,24 +2462,70 @@ export function createKinematicsController(THREE, opts = {}) {
             bmYawDelta = (state.weaponPhysics?.tipSpeed || 0) * 18;
         }
 
+        const hasArmedBlade = Boolean(state.weaponType !== 'unarmed' && (rig.twoHandWeaponRoot.visible || rig.oneHandWeaponRoot.visible));
+        const threat = state.autoBlockEnabled && !combo.active && !bm.active ? state.autoBlockThreat : null;
+        const wantBladeIntercept = hasArmedBlade && Boolean(state.autoBlockGuard.active || (threat && threat.active));
+        state.autoBlockBlend = THREE.MathUtils.lerp(state.autoBlockBlend || 0, wantBladeIntercept ? 1.0 : 0.0, 1 - Math.exp(-(wantBladeIntercept ? 22 : 11) * bmDt));
+
         if (state.autoBlockGuard.active) {
             state.autoBlockGuard.timer = Math.max(0, state.autoBlockGuard.timer - bmDt);
-            const gFrac = 1 - (state.autoBlockGuard.timer / Math.max(0.05, state.autoBlockGuard.duration));
-            const gArc = Math.sin(kClamp(gFrac, 0, 1) * Math.PI);
-            const gY = (state.autoBlockGuard.guardOffsetY - 1.18) * 0.65;
-            rHandTarget = new THREE.Vector3(-0.10, gY + 0.08 * gArc, 0.44).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            lHandTarget = new THREE.Vector3(0.14, gY + 0.06 * gArc, 0.40).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            const gQ = chestWorldQuat.clone()
-                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, (0.55 + state.autoBlockGuard.guardPitch) * gArc))
-                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, (-0.55 - state.autoBlockGuard.guardRoll) * gArc));
-            if (rig.twoHandWeaponRoot.visible) {
-                rig.twoHandWeaponRoot.position.copy(rHandTarget);
-                rig.twoHandWeaponRoot.quaternion.copy(gQ);
-            } else if (rig.oneHandWeaponRoot.visible) {
-                rig.oneHandWeaponRoot.position.copy(rHandTarget);
-                rig.oneHandWeaponRoot.quaternion.copy(gQ);
-            }
             if (state.autoBlockGuard.timer <= 0) state.autoBlockGuard.active = false;
+        }
+
+        if (state.autoBlockBlend > 0.02 && hasArmedBlade) {
+            const bW = state.autoBlockBlend;
+            const activeRootBlk = weaponCfg.isTwoHand ? rig.twoHandWeaponRoot : rig.oneHandWeaponRoot;
+            const bLenBlk = weaponCfg.bladeLen || 0.98;
+            const chestFwdW = LOCAL_FWD.clone().applyQuaternion(chestWorldQuat).normalize();
+            const chestRightW = LOCAL_RIGHT.clone().applyQuaternion(chestWorldQuat).normalize();
+
+            let toAttackerW = chestFwdW.clone(), inBladeDirW = chestRightW.clone();
+            let targetY = rig.pelvis.position.y + (state.autoBlockGuard.guardOffsetY - 0.92);
+            const atkKindBlk = threat?.attackKind || 'slash';
+
+            if (threat?.attackerPos) {
+                toAttackerW.set(threat.attackerPos.x - chestWorldPos.x, 0, threat.attackerPos.z - chestWorldPos.z);
+                if (toAttackerW.lengthSq() > 1e-4) toAttackerW.normalize(); else toAttackerW.copy(chestFwdW);
+                if (threat.bladeStart && threat.bladeEnd) {
+                    inBladeDirW.set(threat.bladeEnd.x - threat.bladeStart.x, threat.bladeEnd.y - threat.bladeStart.y, threat.bladeEnd.z - threat.bladeStart.z);
+                    if (inBladeDirW.lengthSq() > 1e-4) inBladeDirW.normalize();
+                    targetY = kClamp(0.5 * (threat.bladeStart.y + threat.bladeEnd.y), rig.pelvis.position.y - 0.12, chestWorldPos.y + 0.42);
+                }
+            }
+
+            const interceptW = new THREE.Vector3(chestWorldPos.x + toAttackerW.x * 0.52, targetY, chestWorldPos.z + toAttackerW.z * 0.52);
+            const guardBladeDir = new THREE.Vector3().crossVectors(inBladeDirW, toAttackerW);
+            if (atkKindBlk === 'vertical_slash') guardBladeDir.crossVectors(WORLD_UP, toAttackerW).addScaledVector(WORLD_UP, 0.28);
+            else if (atkKindBlk === 'low_slash') guardBladeDir.crossVectors(WORLD_UP, toAttackerW).multiplyScalar(-0.75).addScaledVector(WORLD_UP, -0.68);
+            else if (guardBladeDir.lengthSq() < 0.04) guardBladeDir.copy(WORLD_UP).multiplyScalar(0.82).addScaledVector(chestRightW, 0.48);
+            else { if (guardBladeDir.y < -0.15) guardBladeDir.negate(); guardBladeDir.addScaledVector(WORLD_UP, 0.42); }
+            guardBladeDir.normalize();
+
+            const forteOffset = Math.min(0.42, bLenBlk * 0.38);
+            const blkRHand = interceptW.clone().addScaledVector(guardBladeDir, -forteOffset);
+            const blkLHand = weaponCfg.isTwoHand
+                ? blkRHand.clone().addScaledVector(guardBladeDir, -0.20)
+                : chestWorldPos.clone().addScaledVector(chestRightW, 0.24).addScaledVector(toAttackerW, 0.26).add(new THREE.Vector3(0, -0.04, 0));
+
+            const edgeFace = toAttackerW.clone().sub(guardBladeDir.clone().multiplyScalar(toAttackerW.dot(guardBladeDir)));
+            if (edgeFace.lengthSq() < 1e-4) edgeFace.copy(chestFwdW);
+            edgeFace.normalize();
+            const flatFace = new THREE.Vector3().crossVectors(edgeFace, guardBladeDir).normalize();
+            const orthoEdge = new THREE.Vector3().crossVectors(guardBladeDir, flatFace).normalize();
+            const blkQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(flatFace, orthoEdge, guardBladeDir))
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, bm.spring.parryOffset * 0.85));
+
+            rHandTarget.lerp(blkRHand, bW);
+            lHandTarget.lerp(blkLHand, bW);
+            if (activeRootBlk) {
+                activeRootBlk.position.lerp(rHandTarget, bW);
+                activeRootBlk.quaternion.slerp(blkQ, bW);
+                if (state.weaponPhysics) {
+                    const startZ = weaponCfg.isTwoHand ? 0.14 : 0.11;
+                    state.weaponPhysics.baseWorld.set(0, 0, startZ).applyQuaternion(activeRootBlk.quaternion).add(activeRootBlk.position);
+                    state.weaponPhysics.tipWorld.set(0, 0, bLenBlk).applyQuaternion(activeRootBlk.quaternion).add(activeRootBlk.position);
+                }
+            }
         }
 
         stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
@@ -2842,7 +2897,8 @@ export function createKinematicsController(THREE, opts = {}) {
             biomechParryDeg: Math.round(((state.biomech?.spring?.parryOffset || 0) * 180) / Math.PI),
             biomechLagDeg: Math.round(((state.biomech?.spring?.bladeLagAngle || 0) * 180) / Math.PI),
             autoBlockEnabled: Boolean(state.autoBlockEnabled),
-            autoBlockActive: Boolean(state.autoBlockGuard?.active),
+            autoBlockActive: Boolean(state.autoBlockGuard?.active || (state.autoBlockBlend || 0) > 0.25),
+            autoBlockBlend: state.autoBlockBlend || 0,
             autoBlockZone: state.autoBlockGuard?.zone || 'SIDE_PARRY',
             fovAlignLabel: state.weaponPhysics?.fovAlignLabel || 'STRATEGIC',
             weaponStanceId: getActiveStanceDef()?.id || null,

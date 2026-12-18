@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 49f8b42798c60033
+STATE_SIGNATURE: 9a3d68f775d7d992
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L112164 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L112166..L123110 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L123112..L127286 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L127288..L127513 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L127515..L127740 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L127742..L128087 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L128089..L128517 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L128519..L128766 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L128768..L129113 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L129115..L129600 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L129602..L129987 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L129989..L130155 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L130157..L132570 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L132572..L134526 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L134528..L135450 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L112302 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L112304..L123248 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L123250..L127424 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L127426..L127651 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L127653..L127878 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L127880..L128225 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L128227..L128655 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L128657..L128904 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L128906..L129251 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L129253..L129738 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L129740..L130125 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L130127..L130293 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L130295..L132708 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L132710..L134664 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L134666..L135588 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -102810,27 +102810,30 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
 
     function getRigBladeSegment(ctrl, weaponType) {
         if (!ctrl?.rig) return null;
-        const wp = ctrl.state?.weaponPhysics;
-        if (wp?.baseWorld && wp?.tipWorld && wp.baseWorld.distanceToSquared(wp.tipWorld) > 0.01) {
-            return { start: wp.baseWorld, end: wp.tipWorld };
-        }
+        const rCfg = MobRushEngine.WEAPON_COMBAT_RANGES[weaponType] || MobRushEngine.WEAPON_COMBAT_RANGES.sword_1h;
+        const startZ = rCfg.bladeStartZ ?? 0.11;
+        const bLen = rCfg.bladeLen ?? 0.98;
         const is2H = weaponType === 'sword_2h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h' || weaponType === 'spear' || weaponType === 'crossbow' || weaponType === 'rifle';
         const root = is2H ? ctrl.rig.twoHandWeaponRoot : ctrl.rig.oneHandWeaponRoot;
         if (!root) return null;
-        const bLen = (MobRushEngine.WEAPON_COMBAT_RANGES[weaponType]?.reach ?? 1.4) * 0.58;
-        tmpMobBase.set(0, 0, 0.08).applyQuaternion(root.quaternion).add(root.position);
+        tmpMobBase.set(0, 0, startZ).applyQuaternion(root.quaternion).add(root.position);
         tmpMobTip.set(0, 0, bLen).applyQuaternion(root.quaternion).add(root.position);
-        return { start: tmpMobBase, end: tmpMobTip };
+        return { start: tmpMobBase, end: tmpMobTip, quat: root.quaternion };
     }
 
-    function orientBladeBox(mesh, start, end, rangeCfg) {
+    function orientBladeBox(mesh, start, end, rangeCfg, bladeQuat = null) {
         const bh = MobRushEngine.computeBladeWrappedHitbox(start, end, rangeCfg);
         mesh.position.set(bh.centerX, bh.centerY, bh.centerZ);
-        tmpBladeDir.set(bh.dirX, bh.dirY, bh.dirZ).normalize();
-        mesh.quaternion.setFromUnitVectors(tmpBladeAxis, tmpBladeDir);
-        const w = Math.max(0.12, bh.bladeWidth * 1.15);
-        const h = Math.max(0.14, bh.bladeRadius * 1.45);
-        mesh.scale.set(w, h, bh.bladeLength + 0.08);
+        if (bladeQuat) {
+            mesh.quaternion.copy(bladeQuat);
+        } else {
+            tmpBladeDir.set(bh.dirX, bh.dirY, bh.dirZ).normalize();
+            mesh.quaternion.setFromUnitVectors(tmpBladeAxis, tmpBladeDir);
+        }
+        // Tightened 1:1 weapon-hugging hitbox dimensions (no puffy inflation or length overhang)
+        const w = Math.max(0.038, bh.bladeWidth);
+        const h = Math.max(0.044, bh.bladeRadius * 1.12);
+        mesh.scale.set(w, h, bh.bladeLength);
     }
 
     function spawnControllerForMob(mob) {
@@ -102890,7 +102893,7 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
         const comboStep = playerCtx.comboStep || 1;
         const rangeCfg = MobRushEngine.getWeaponCombatRange(weaponType, comboStep);
         if (playerCtx.bladeStart && playerCtx.bladeEnd && !rangeCfg.ranged) {
-            orientBladeBox(strikeBoxMesh, playerCtx.bladeStart, playerCtx.bladeEnd, rangeCfg);
+            orientBladeBox(strikeBoxMesh, playerCtx.bladeStart, playerCtx.bladeEnd, rangeCfg, playerCtx.bladeQuat || null);
         } else {
             const hb = MobRushEngine.computeOrientedHitbox(playerPos, playerYaw, rangeCfg);
             strikeBoxMesh.position.set(hb.centerX, hb.centerY, hb.centerZ);
@@ -102898,8 +102901,9 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
             strikeBoxMesh.scale.set(hb.halfWidth * 2, hb.halfHeight * 2, hb.reach);
         }
         const isActiveSwing = Boolean(playerCtx.swingActive || strikeFlashTimer > 0);
-        strikeBoxMat.color.setHex(isActiveSwing ? 0xff2244 : 0xf59e0b);
-        strikeBoxMat.opacity = isActiveSwing ? 0.96 : 0.58;
+        const isBlockingBlade = Boolean(playerCtx.blockingActive);
+        strikeBoxMat.color.setHex(isBlockingBlade ? 0x38bdf8 : (isActiveSwing ? 0xff2244 : 0xf59e0b));
+        strikeBoxMat.opacity = (isActiveSwing || isBlockingBlade) ? 0.96 : 0.62;
 
         const halfAng = rangeCfg.arcCos <= -0.95 ? Math.PI : Math.acos(Math.max(-1, Math.min(1, rangeCfg.arcCos)));
         const yFloor = sampleHeight(playerPos.x, playerPos.z) + 0.08;
@@ -102936,7 +102940,7 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
                 const seg = getRigBladeSegment(ctrl, m.weaponType);
                 if (seg) {
                     bm.visible = true;
-                    orientBladeBox(bm, seg.start, seg.end, MobRushEngine.getWeaponCombatRange(m.weaponType, 1));
+                    orientBladeBox(bm, seg.start, seg.end, MobRushEngine.getWeaponCombatRange(m.weaponType, 1), seg.quat || null);
                     bm.material.color.setHex(m.aiState === 'WINDUP' ? 0xff2244 : 0xf97316);
                 } else bm.visible = false;
             }
@@ -102951,6 +102955,33 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
         getShowHitboxes() { return showHitboxes; },
         setBlockMode(mode = 'auto') { state.blockMode = mode; return state.blockMode; },
         getBlockMode() { return state.blockMode; },
+        getNearestIncomingThreat(playerPos) {
+            if (!state.active || !playerPos) return null;
+            const px = playerPos.x ?? 0, pz = playerPos.z ?? 0;
+            let best = null, bestScore = Infinity;
+            for (const m of state.mobs) {
+                if (m.dead || m.hp <= 0 || m.aiState === 'STAGGERED') continue;
+                const d = Math.hypot(m.x - px, m.z - pz);
+                const threatRange = (m.attackRange || 2.1) + 1.15;
+                if (d > threatRange && m.aiState !== 'WINDUP') continue;
+                const score = m.aiState === 'WINDUP' ? d * 0.35 : d;
+                if (score < bestScore) {
+                    bestScore = score;
+                    const mCtrl = mobControllers.get(m.id);
+                    const seg = getRigBladeSegment(mCtrl, m.weaponType);
+                    best = {
+                        active: Boolean(m.aiState === 'WINDUP' || d <= (m.attackRange || 2.0) + 0.55),
+                        mobId: m.id,
+                        dist: d,
+                        attackerPos: { x: m.x, y: m.y, z: m.z },
+                        bladeStart: seg ? { x: seg.start.x, y: seg.start.y, z: seg.start.z } : null,
+                        bladeEnd: seg ? { x: seg.end.x, y: seg.end.y, z: seg.end.z } : null,
+                        attackKind: m.weaponType === 'spear' ? 'thrust' : (m.weaponType === 'warhammer_2h' ? 'vertical_slash' : 'slash')
+                    };
+                }
+            }
+            return best;
+        },
         triggerClashMarker(pt) {
             if (!pt) return;
             clashGroup.position.set(pt.x, pt.y, pt.z);
@@ -103038,7 +103069,19 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
 
             let stepEvents = { playerHits: [], waveAdvanced: false };
             if (state.active) {
-                stepEvents = MobRushEngine.stepMobRushArena(state, dt, playerCtx, sampleHeight);
+                const mobBladeSegments = {};
+                for (const m of state.mobs) {
+                    if (m.dead || m.hp <= 0) continue;
+                    const mCtrl = mobControllers.get(m.id);
+                    const seg = getRigBladeSegment(mCtrl, m.weaponType);
+                    if (seg) {
+                        mobBladeSegments[m.id] = {
+                            start: { x: seg.start.x, y: seg.start.y, z: seg.start.z },
+                            end: { x: seg.end.x, y: seg.end.y, z: seg.end.z }
+                        };
+                    }
+                }
+                stepEvents = MobRushEngine.stepMobRushArena(state, dt, { ...playerCtx, mobBladeSegments }, sampleHeight);
                 if (stepEvents.waveAdvanced) onWaveStarted?.(state.wave, state.mobs.filter(m => !m.dead).length);
                 for (const ph of stepEvents.playerHits) {
                     if (ph.autoBlocked) {
@@ -108134,6 +108177,8 @@ function createKinematicsController(THREE, opts = {}) {
         parry: { active: false, time: 0, duration: 0.46 },
         autoBlockEnabled: Boolean(opts.autoBlockEnabled),
         autoBlockGuard: { active: false, timer: 0, duration: 0.44, zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25 },
+        autoBlockThreat: null,
+        autoBlockBlend: 0,
         biomech: {
             config: { ...BIOMECH_CONFIG_DEFAULTS },
             active: false,
@@ -108626,8 +108671,15 @@ function createKinematicsController(THREE, opts = {}) {
         },
         setAutoBlock(enabled) {
             state.autoBlockEnabled = Boolean(enabled);
-            if (!state.autoBlockEnabled) state.autoBlockGuard.active = false;
+            if (!state.autoBlockEnabled) {
+                state.autoBlockGuard.active = false;
+                state.autoBlockThreat = null;
+            }
             return state.autoBlockEnabled;
+        },
+        setAutoBlockThreat(threat = null) {
+            state.autoBlockThreat = threat || null;
+            return state.autoBlockThreat;
         },
         toggleAutoBlock() {
             return ctrl.setAutoBlock(!state.autoBlockEnabled);
@@ -110139,7 +110191,7 @@ function createKinematicsController(THREE, opts = {}) {
             lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
-        } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
+        } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !state.biomech.active && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02 && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
             solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, moveWeight, runBlend, effCrouchCurve, crouchRunBlend, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL });
             const wOff = state.weaponOffset;
             const oOff = state.offhandOffset;
@@ -110434,24 +110486,70 @@ function createKinematicsController(THREE, opts = {}) {
             bmYawDelta = (state.weaponPhysics?.tipSpeed || 0) * 18;
         }
 
+        const hasArmedBlade = Boolean(state.weaponType !== 'unarmed' && (rig.twoHandWeaponRoot.visible || rig.oneHandWeaponRoot.visible));
+        const threat = state.autoBlockEnabled && !combo.active && !bm.active ? state.autoBlockThreat : null;
+        const wantBladeIntercept = hasArmedBlade && Boolean(state.autoBlockGuard.active || (threat && threat.active));
+        state.autoBlockBlend = THREE.MathUtils.lerp(state.autoBlockBlend || 0, wantBladeIntercept ? 1.0 : 0.0, 1 - Math.exp(-(wantBladeIntercept ? 22 : 11) * bmDt));
+
         if (state.autoBlockGuard.active) {
             state.autoBlockGuard.timer = Math.max(0, state.autoBlockGuard.timer - bmDt);
-            const gFrac = 1 - (state.autoBlockGuard.timer / Math.max(0.05, state.autoBlockGuard.duration));
-            const gArc = Math.sin(kClamp(gFrac, 0, 1) * Math.PI);
-            const gY = (state.autoBlockGuard.guardOffsetY - 1.18) * 0.65;
-            rHandTarget = new THREE.Vector3(-0.10, gY + 0.08 * gArc, 0.44).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            lHandTarget = new THREE.Vector3(0.14, gY + 0.06 * gArc, 0.40).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            const gQ = chestWorldQuat.clone()
-                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, (0.55 + state.autoBlockGuard.guardPitch) * gArc))
-                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, (-0.55 - state.autoBlockGuard.guardRoll) * gArc));
-            if (rig.twoHandWeaponRoot.visible) {
-                rig.twoHandWeaponRoot.position.copy(rHandTarget);
-                rig.twoHandWeaponRoot.quaternion.copy(gQ);
-            } else if (rig.oneHandWeaponRoot.visible) {
-                rig.oneHandWeaponRoot.position.copy(rHandTarget);
-                rig.oneHandWeaponRoot.quaternion.copy(gQ);
-            }
             if (state.autoBlockGuard.timer <= 0) state.autoBlockGuard.active = false;
+        }
+
+        if (state.autoBlockBlend > 0.02 && hasArmedBlade) {
+            const bW = state.autoBlockBlend;
+            const activeRootBlk = weaponCfg.isTwoHand ? rig.twoHandWeaponRoot : rig.oneHandWeaponRoot;
+            const bLenBlk = weaponCfg.bladeLen || 0.98;
+            const chestFwdW = LOCAL_FWD.clone().applyQuaternion(chestWorldQuat).normalize();
+            const chestRightW = LOCAL_RIGHT.clone().applyQuaternion(chestWorldQuat).normalize();
+
+            let toAttackerW = chestFwdW.clone(), inBladeDirW = chestRightW.clone();
+            let targetY = rig.pelvis.position.y + (state.autoBlockGuard.guardOffsetY - 0.92);
+            const atkKindBlk = threat?.attackKind || 'slash';
+
+            if (threat?.attackerPos) {
+                toAttackerW.set(threat.attackerPos.x - chestWorldPos.x, 0, threat.attackerPos.z - chestWorldPos.z);
+                if (toAttackerW.lengthSq() > 1e-4) toAttackerW.normalize(); else toAttackerW.copy(chestFwdW);
+                if (threat.bladeStart && threat.bladeEnd) {
+                    inBladeDirW.set(threat.bladeEnd.x - threat.bladeStart.x, threat.bladeEnd.y - threat.bladeStart.y, threat.bladeEnd.z - threat.bladeStart.z);
+                    if (inBladeDirW.lengthSq() > 1e-4) inBladeDirW.normalize();
+                    targetY = kClamp(0.5 * (threat.bladeStart.y + threat.bladeEnd.y), rig.pelvis.position.y - 0.12, chestWorldPos.y + 0.42);
+                }
+            }
+
+            const interceptW = new THREE.Vector3(chestWorldPos.x + toAttackerW.x * 0.52, targetY, chestWorldPos.z + toAttackerW.z * 0.52);
+            const guardBladeDir = new THREE.Vector3().crossVectors(inBladeDirW, toAttackerW);
+            if (atkKindBlk === 'vertical_slash') guardBladeDir.crossVectors(WORLD_UP, toAttackerW).addScaledVector(WORLD_UP, 0.28);
+            else if (atkKindBlk === 'low_slash') guardBladeDir.crossVectors(WORLD_UP, toAttackerW).multiplyScalar(-0.75).addScaledVector(WORLD_UP, -0.68);
+            else if (guardBladeDir.lengthSq() < 0.04) guardBladeDir.copy(WORLD_UP).multiplyScalar(0.82).addScaledVector(chestRightW, 0.48);
+            else { if (guardBladeDir.y < -0.15) guardBladeDir.negate(); guardBladeDir.addScaledVector(WORLD_UP, 0.42); }
+            guardBladeDir.normalize();
+
+            const forteOffset = Math.min(0.42, bLenBlk * 0.38);
+            const blkRHand = interceptW.clone().addScaledVector(guardBladeDir, -forteOffset);
+            const blkLHand = weaponCfg.isTwoHand
+                ? blkRHand.clone().addScaledVector(guardBladeDir, -0.20)
+                : chestWorldPos.clone().addScaledVector(chestRightW, 0.24).addScaledVector(toAttackerW, 0.26).add(new THREE.Vector3(0, -0.04, 0));
+
+            const edgeFace = toAttackerW.clone().sub(guardBladeDir.clone().multiplyScalar(toAttackerW.dot(guardBladeDir)));
+            if (edgeFace.lengthSq() < 1e-4) edgeFace.copy(chestFwdW);
+            edgeFace.normalize();
+            const flatFace = new THREE.Vector3().crossVectors(edgeFace, guardBladeDir).normalize();
+            const orthoEdge = new THREE.Vector3().crossVectors(guardBladeDir, flatFace).normalize();
+            const blkQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(flatFace, orthoEdge, guardBladeDir))
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, bm.spring.parryOffset * 0.85));
+
+            rHandTarget.lerp(blkRHand, bW);
+            lHandTarget.lerp(blkLHand, bW);
+            if (activeRootBlk) {
+                activeRootBlk.position.lerp(rHandTarget, bW);
+                activeRootBlk.quaternion.slerp(blkQ, bW);
+                if (state.weaponPhysics) {
+                    const startZ = weaponCfg.isTwoHand ? 0.14 : 0.11;
+                    state.weaponPhysics.baseWorld.set(0, 0, startZ).applyQuaternion(activeRootBlk.quaternion).add(activeRootBlk.position);
+                    state.weaponPhysics.tipWorld.set(0, 0, bLenBlk).applyQuaternion(activeRootBlk.quaternion).add(activeRootBlk.position);
+                }
+            }
         }
 
         stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
@@ -110823,7 +110921,8 @@ function createKinematicsController(THREE, opts = {}) {
             biomechParryDeg: Math.round(((state.biomech?.spring?.parryOffset || 0) * 180) / Math.PI),
             biomechLagDeg: Math.round(((state.biomech?.spring?.bladeLagAngle || 0) * 180) / Math.PI),
             autoBlockEnabled: Boolean(state.autoBlockEnabled),
-            autoBlockActive: Boolean(state.autoBlockGuard?.active),
+            autoBlockActive: Boolean(state.autoBlockGuard?.active || (state.autoBlockBlend || 0) > 0.25),
+            autoBlockBlend: state.autoBlockBlend || 0,
             autoBlockZone: state.autoBlockGuard?.zone || 'SIDE_PARRY',
             fovAlignLabel: state.weaponPhysics?.fovAlignLabel || 'STRATEGIC',
             weaponStanceId: getActiveStanceDef()?.id || null,
@@ -111623,17 +111722,17 @@ const GroundEffectEngine = {
 // ============================================================================
 
 const WEAPON_COMBAT_RANGES = Object.freeze({
-    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
-    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, bladeRadius: 0.12, bladeWidth: 0.12, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
-    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, bladeRadius: 0.15, bladeWidth: 0.16, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
-    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, bladeRadius: 0.19, bladeWidth: 0.24, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
-    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, bladeRadius: 0.18, bladeWidth: 0.22, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
-    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, bladeRadius: 0.20, bladeWidth: 0.24, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
-    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, bladeRadius: 0.24, bladeWidth: 0.30, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
-    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, bladeRadius: 0.26, bladeWidth: 0.34, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
-    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, bladeRadius: 0.15, bladeWidth: 0.16, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
-    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
-    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.14, bladeWidth: 0.16, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
+    unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, bladeRadius: 0.075, bladeWidth: 0.085, bladeStartZ: 0.00, bladeLen: 0.30, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
+    dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, bladeRadius: 0.042, bladeWidth: 0.042, bladeStartZ: 0.06, bladeLen: 0.38, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
+    sword_1h:     Object.freeze({ reach: 1.90, halfWidth: 1.10, halfHeight: 1.15, bladeRadius: 0.052, bladeWidth: 0.048, bladeStartZ: 0.11, bladeLen: 0.98, arcCos: 0.12, damage: 44, poiseDmg: 30, knockback: 3.4, label: 'Katana (1.90m)' }),
+    axe_1h:       Object.freeze({ reach: 1.80, halfWidth: 1.02, halfHeight: 1.15, bladeRadius: 0.085, bladeWidth: 0.130, bladeStartZ: 0.22, bladeLen: 0.52, arcCos: 0.16, damage: 48, poiseDmg: 36, knockback: 3.8, label: '1H Axe (1.80m)' }),
+    mace_1h:      Object.freeze({ reach: 1.75, halfWidth: 0.96, halfHeight: 1.12, bladeRadius: 0.082, bladeWidth: 0.105, bladeStartZ: 0.22, bladeLen: 0.56, arcCos: 0.18, damage: 46, poiseDmg: 44, knockback: 4.1, label: '1H Mace (1.75m)' }),
+    sword_2h:     Object.freeze({ reach: 2.50, halfWidth: 1.48, halfHeight: 1.25, bladeRadius: 0.072, bladeWidth: 0.080, bladeStartZ: 0.15, bladeLen: 1.24, arcCos: -0.08, damage: 64, poiseDmg: 50, knockback: 4.8, label: 'Greatsword (2.50m)' }),
+    axe_2h:       Object.freeze({ reach: 2.40, halfWidth: 1.42, halfHeight: 1.25, bladeRadius: 0.105, bladeWidth: 0.165, bladeStartZ: 0.36, bladeLen: 0.82, arcCos: -0.05, damage: 68, poiseDmg: 56, knockback: 5.2, label: 'Greataxe (2.40m)' }),
+    warhammer_2h: Object.freeze({ reach: 2.30, halfWidth: 1.38, halfHeight: 1.30, bladeRadius: 0.115, bladeWidth: 0.185, bladeStartZ: 0.40, bladeLen: 0.92, arcCos: -0.10, damage: 76, poiseDmg: 72, knockback: 6.2, label: 'Warhammer (2.30m)' }),
+    spear:        Object.freeze({ reach: 3.10, halfWidth: 0.88, halfHeight: 1.15, bladeRadius: 0.050, bladeWidth: 0.055, bladeStartZ: 0.48, bladeLen: 1.25, arcCos: 0.50, damage: 54, poiseDmg: 38, knockback: 4.3, label: 'Spear (3.10m)' }),
+    crossbow:     Object.freeze({ reach: 14.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.065, bladeWidth: 0.080, bladeStartZ: 0.05, bladeLen: 0.55, arcCos: 0.88, damage: 58, poiseDmg: 30, knockback: 3.0, ranged: true, label: 'Crossbow (14m)' }),
+    rifle:        Object.freeze({ reach: 16.0, halfWidth: 0.72, halfHeight: 1.15, bladeRadius: 0.055, bladeWidth: 0.060, bladeStartZ: 0.05, bladeLen: 0.72, arcCos: 0.90, damage: 66, poiseDmg: 34, knockback: 3.4, ranged: true, label: 'Rifle (16m)' })
 });
 
 const MOB_ARCHETYPES = Object.freeze({
@@ -111717,9 +111816,9 @@ function computeBladeWrappedHitbox(bladeStart, bladeEnd, rangeCfg = null) {
     const ax = bladeStart?.x ?? 0, ay = bladeStart?.y ?? 0, az = bladeStart?.z ?? 0;
     const bx = bladeEnd?.x ?? ax, by = bladeEnd?.y ?? ay, bz = bladeEnd?.z ?? (az + 1.0);
     const dx = bx - ax, dy = by - ay, dz = bz - az;
-    const len = Math.max(0.18, Math.hypot(dx, dy, dz));
-    const bladeRadius = rangeCfg?.bladeRadius ?? 0.16;
-    const bladeWidth = rangeCfg?.bladeWidth ?? (bladeRadius * 1.25);
+    const len = Math.max(0.14, Math.hypot(dx, dy, dz));
+    const bladeRadius = rangeCfg?.bladeRadius ?? 0.06;
+    const bladeWidth = rangeCfg?.bladeWidth ?? (bladeRadius * 1.05);
     return {
         isBladeWrapped: true,
         start: { x: ax, y: ay, z: az }, end: { x: bx, y: by, z: bz },
@@ -112046,16 +112145,55 @@ function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
                     } else if (isDodging) {
                         playerHits.push({ mob: m, damage: 0, parried: false, dodged: true, autoBlocked: false });
                     } else if (isAutoBlocking) {
-                        state.clashCount = (state.clashCount || 0) + 1;
-                        m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
-                        m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
-                        const clashPoint = {
-                            x: px - nx * 0.55,
-                            y: (playerCtx.pos?.y ?? 0) + 1.18,
-                            z: pz - nz * 0.55
-                        };
                         const attackKind = m.weaponType === 'spear' ? 'thrust' : (m.weaponType === 'warhammer_2h' ? 'vertical_slash' : 'slash');
-                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, clashZone: 'FORTE', clashPoint, attackKind });
+                        const pBStart = playerCtx.bladeStart, pBEnd = playerCtx.bladeEnd;
+                        const mSeg = playerCtx.mobBladeSegments?.[m.id] || null;
+                        const hasWeaponBlade = Boolean(pBStart && pBEnd && playerCtx.weaponType !== 'unarmed');
+                        let bladeBlocked = false;
+                        let clashPoint = { x: px - nx * 0.52, y: (playerCtx.pos?.y ?? 0) + 1.18, z: pz - nz * 0.52 };
+                        let clashZone = 'FORTE';
+                        let clashDist = 0;
+
+                        if (hasWeaponBlade) {
+                            // Exact 3D blade-vs-blade (or mob attack line vs player blade) intersection
+                            const mStart = mSeg?.start || { x: m.x, y: m.y + 1.18, z: m.z };
+                            const mEnd = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.15, z: pz };
+                            const b2b = segmentToSegmentDistSq(mStart, mEnd, pBStart, pBEnd);
+                            clashDist = Math.sqrt(b2b.distSq);
+                            const pRange = getWeaponCombatRange(playerCtx.weaponType || 'sword_1h', 1);
+                            const mRange = getWeaponCombatRange(m.weaponType || 'sword_1h', 1);
+                            // Also check swept line from mob shoulder -> player torso against player's physical weapon blade
+                            const atkLine = segmentToSegmentDistSq(
+                                { x: m.x, y: m.y + 1.18, z: m.z },
+                                { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz },
+                                pBStart, pBEnd
+                            );
+                            const best = atkLine.distSq < b2b.distSq ? atkLine : b2b;
+                            const interceptTol = Math.max(0.42, (pRange.bladeRadius + mRange.bladeRadius) * 2.6 + 0.24);
+                            if (Math.sqrt(best.distSq) <= interceptTol) {
+                                bladeBlocked = true;
+                                clashDist = Math.sqrt(best.distSq);
+                                clashPoint = {
+                                    x: 0.5 * (best.c1.x + best.c2.x),
+                                    y: 0.5 * (best.c1.y + best.c2.y),
+                                    z: 0.5 * (best.c1.z + best.c2.z)
+                                };
+                                clashZone = (best.t ?? 0.4) < 0.48 ? 'FORTE' : 'FOIBLE';
+                            }
+                        } else if (!pBStart && playerCtx.weaponType !== 'unarmed') {
+                            // Headless fallback when no 3D blade segments are supplied
+                            bladeBlocked = true;
+                        }
+
+                        if (bladeBlocked) {
+                            state.clashCount = (state.clashCount || 0) + 1;
+                            m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
+                            m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
+                            playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, clashDist, clashZone, clashPoint, attackKind });
+                        } else {
+                            state.playerHp = Math.max(0, state.playerHp - m.damage);
+                            playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false, bladeBlocked: false });
+                        }
                     } else {
                         state.playerHp = Math.max(0, state.playerHp - m.damage);
                         playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false });

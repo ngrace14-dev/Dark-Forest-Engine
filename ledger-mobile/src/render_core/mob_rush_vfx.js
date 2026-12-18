@@ -82,27 +82,30 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
 
     function getRigBladeSegment(ctrl, weaponType) {
         if (!ctrl?.rig) return null;
-        const wp = ctrl.state?.weaponPhysics;
-        if (wp?.baseWorld && wp?.tipWorld && wp.baseWorld.distanceToSquared(wp.tipWorld) > 0.01) {
-            return { start: wp.baseWorld, end: wp.tipWorld };
-        }
+        const rCfg = MobRushEngine.WEAPON_COMBAT_RANGES[weaponType] || MobRushEngine.WEAPON_COMBAT_RANGES.sword_1h;
+        const startZ = rCfg.bladeStartZ ?? 0.11;
+        const bLen = rCfg.bladeLen ?? 0.98;
         const is2H = weaponType === 'sword_2h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h' || weaponType === 'spear' || weaponType === 'crossbow' || weaponType === 'rifle';
         const root = is2H ? ctrl.rig.twoHandWeaponRoot : ctrl.rig.oneHandWeaponRoot;
         if (!root) return null;
-        const bLen = (MobRushEngine.WEAPON_COMBAT_RANGES[weaponType]?.reach ?? 1.4) * 0.58;
-        tmpMobBase.set(0, 0, 0.08).applyQuaternion(root.quaternion).add(root.position);
+        tmpMobBase.set(0, 0, startZ).applyQuaternion(root.quaternion).add(root.position);
         tmpMobTip.set(0, 0, bLen).applyQuaternion(root.quaternion).add(root.position);
-        return { start: tmpMobBase, end: tmpMobTip };
+        return { start: tmpMobBase, end: tmpMobTip, quat: root.quaternion };
     }
 
-    function orientBladeBox(mesh, start, end, rangeCfg) {
+    function orientBladeBox(mesh, start, end, rangeCfg, bladeQuat = null) {
         const bh = MobRushEngine.computeBladeWrappedHitbox(start, end, rangeCfg);
         mesh.position.set(bh.centerX, bh.centerY, bh.centerZ);
-        tmpBladeDir.set(bh.dirX, bh.dirY, bh.dirZ).normalize();
-        mesh.quaternion.setFromUnitVectors(tmpBladeAxis, tmpBladeDir);
-        const w = Math.max(0.12, bh.bladeWidth * 1.15);
-        const h = Math.max(0.14, bh.bladeRadius * 1.45);
-        mesh.scale.set(w, h, bh.bladeLength + 0.08);
+        if (bladeQuat) {
+            mesh.quaternion.copy(bladeQuat);
+        } else {
+            tmpBladeDir.set(bh.dirX, bh.dirY, bh.dirZ).normalize();
+            mesh.quaternion.setFromUnitVectors(tmpBladeAxis, tmpBladeDir);
+        }
+        // Tightened 1:1 weapon-hugging hitbox dimensions (no puffy inflation or length overhang)
+        const w = Math.max(0.038, bh.bladeWidth);
+        const h = Math.max(0.044, bh.bladeRadius * 1.12);
+        mesh.scale.set(w, h, bh.bladeLength);
     }
 
     function spawnControllerForMob(mob) {
@@ -162,7 +165,7 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         const comboStep = playerCtx.comboStep || 1;
         const rangeCfg = MobRushEngine.getWeaponCombatRange(weaponType, comboStep);
         if (playerCtx.bladeStart && playerCtx.bladeEnd && !rangeCfg.ranged) {
-            orientBladeBox(strikeBoxMesh, playerCtx.bladeStart, playerCtx.bladeEnd, rangeCfg);
+            orientBladeBox(strikeBoxMesh, playerCtx.bladeStart, playerCtx.bladeEnd, rangeCfg, playerCtx.bladeQuat || null);
         } else {
             const hb = MobRushEngine.computeOrientedHitbox(playerPos, playerYaw, rangeCfg);
             strikeBoxMesh.position.set(hb.centerX, hb.centerY, hb.centerZ);
@@ -170,8 +173,9 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
             strikeBoxMesh.scale.set(hb.halfWidth * 2, hb.halfHeight * 2, hb.reach);
         }
         const isActiveSwing = Boolean(playerCtx.swingActive || strikeFlashTimer > 0);
-        strikeBoxMat.color.setHex(isActiveSwing ? 0xff2244 : 0xf59e0b);
-        strikeBoxMat.opacity = isActiveSwing ? 0.96 : 0.58;
+        const isBlockingBlade = Boolean(playerCtx.blockingActive);
+        strikeBoxMat.color.setHex(isBlockingBlade ? 0x38bdf8 : (isActiveSwing ? 0xff2244 : 0xf59e0b));
+        strikeBoxMat.opacity = (isActiveSwing || isBlockingBlade) ? 0.96 : 0.62;
 
         const halfAng = rangeCfg.arcCos <= -0.95 ? Math.PI : Math.acos(Math.max(-1, Math.min(1, rangeCfg.arcCos)));
         const yFloor = sampleHeight(playerPos.x, playerPos.z) + 0.08;
@@ -208,7 +212,7 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
                 const seg = getRigBladeSegment(ctrl, m.weaponType);
                 if (seg) {
                     bm.visible = true;
-                    orientBladeBox(bm, seg.start, seg.end, MobRushEngine.getWeaponCombatRange(m.weaponType, 1));
+                    orientBladeBox(bm, seg.start, seg.end, MobRushEngine.getWeaponCombatRange(m.weaponType, 1), seg.quat || null);
                     bm.material.color.setHex(m.aiState === 'WINDUP' ? 0xff2244 : 0xf97316);
                 } else bm.visible = false;
             }
@@ -223,6 +227,33 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         getShowHitboxes() { return showHitboxes; },
         setBlockMode(mode = 'auto') { state.blockMode = mode; return state.blockMode; },
         getBlockMode() { return state.blockMode; },
+        getNearestIncomingThreat(playerPos) {
+            if (!state.active || !playerPos) return null;
+            const px = playerPos.x ?? 0, pz = playerPos.z ?? 0;
+            let best = null, bestScore = Infinity;
+            for (const m of state.mobs) {
+                if (m.dead || m.hp <= 0 || m.aiState === 'STAGGERED') continue;
+                const d = Math.hypot(m.x - px, m.z - pz);
+                const threatRange = (m.attackRange || 2.1) + 1.15;
+                if (d > threatRange && m.aiState !== 'WINDUP') continue;
+                const score = m.aiState === 'WINDUP' ? d * 0.35 : d;
+                if (score < bestScore) {
+                    bestScore = score;
+                    const mCtrl = mobControllers.get(m.id);
+                    const seg = getRigBladeSegment(mCtrl, m.weaponType);
+                    best = {
+                        active: Boolean(m.aiState === 'WINDUP' || d <= (m.attackRange || 2.0) + 0.55),
+                        mobId: m.id,
+                        dist: d,
+                        attackerPos: { x: m.x, y: m.y, z: m.z },
+                        bladeStart: seg ? { x: seg.start.x, y: seg.start.y, z: seg.start.z } : null,
+                        bladeEnd: seg ? { x: seg.end.x, y: seg.end.y, z: seg.end.z } : null,
+                        attackKind: m.weaponType === 'spear' ? 'thrust' : (m.weaponType === 'warhammer_2h' ? 'vertical_slash' : 'slash')
+                    };
+                }
+            }
+            return best;
+        },
         triggerClashMarker(pt) {
             if (!pt) return;
             clashGroup.position.set(pt.x, pt.y, pt.z);
@@ -310,7 +341,19 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
 
             let stepEvents = { playerHits: [], waveAdvanced: false };
             if (state.active) {
-                stepEvents = MobRushEngine.stepMobRushArena(state, dt, playerCtx, sampleHeight);
+                const mobBladeSegments = {};
+                for (const m of state.mobs) {
+                    if (m.dead || m.hp <= 0) continue;
+                    const mCtrl = mobControllers.get(m.id);
+                    const seg = getRigBladeSegment(mCtrl, m.weaponType);
+                    if (seg) {
+                        mobBladeSegments[m.id] = {
+                            start: { x: seg.start.x, y: seg.start.y, z: seg.start.z },
+                            end: { x: seg.end.x, y: seg.end.y, z: seg.end.z }
+                        };
+                    }
+                }
+                stepEvents = MobRushEngine.stepMobRushArena(state, dt, { ...playerCtx, mobBladeSegments }, sampleHeight);
                 if (stepEvents.waveAdvanced) onWaveStarted?.(state.wave, state.mobs.filter(m => !m.dead).length);
                 for (const ph of stepEvents.playerHits) {
                     if (ph.autoBlocked) {

@@ -211,21 +211,20 @@ const LabRig = {
         const st = this.ctrl.state;
         const wType = st.weaponType || 'sword_1h';
         const wCfg = WEAPON_CONFIGS[wType] || WEAPON_CONFIGS.sword_1h;
-        const wp = st.weaponPhysics;
-        if (wp?.baseWorld && wp?.tipWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(wType)) {
-            return { bladeStart: wp.baseWorld.clone(), bladeEnd: wp.tipWorld.clone() };
-        }
+        const rCfg = typeof MobRushEngine !== 'undefined' ? (MobRushEngine.WEAPON_COMBAT_RANGES[wType] || MobRushEngine.WEAPON_COMBAT_RANGES.sword_1h) : null;
         if (wType === 'unarmed' && this.ctrl.rig.rHand) {
             const p = new THREE.Vector3();
             this.ctrl.rig.rHand.getWorldPosition(p);
             const fwd = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw));
-            return { bladeStart: p.clone().addScaledVector(fwd, -0.1), bladeEnd: p.clone().addScaledVector(fwd, 0.35) };
+            return { bladeStart: p.clone().addScaledVector(fwd, -0.05), bladeEnd: p.clone().addScaledVector(fwd, 0.25), bladeQuat: null };
         }
         const activeRoot = wCfg.isTwoHand ? this.ctrl.rig.twoHandWeaponRoot : this.ctrl.rig.oneHandWeaponRoot;
         if (!activeRoot) return null;
-        const bladeStart = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
-        const bladeEnd = new THREE.Vector3(0, 0, wCfg.bladeLen || 1.0).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
-        return { bladeStart, bladeEnd };
+        const startZ = rCfg?.bladeStartZ ?? (wCfg.isTwoHand ? 0.15 : 0.11);
+        const endZ = rCfg?.bladeLen ?? wCfg.bladeLen ?? 0.98;
+        const bladeStart = new THREE.Vector3(0, 0, startZ).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+        const bladeEnd = new THREE.Vector3(0, 0, endZ).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+        return { bladeStart, bladeEnd, bladeQuat: activeRoot.quaternion.clone() };
     },
 
     getLockExtraTargets() {
@@ -553,6 +552,13 @@ const LabRig = {
         const orb = LabScene.camOrbit, pPos = this.ctrl.state.pelvisWorldPos;
         if (this.mobRush) {
             const st = this.ctrl.state;
+            // Feed live incoming mob blade threat into player KinematicsBridge so [9] Auto-Block positions weapon blade via 2-Bone IK
+            if (st.autoBlockEnabled && this.mobRush.state.active) {
+                const threat = this.mobRush.getNearestIncomingThreat?.(st.pos) || null;
+                this.ctrl.setAutoBlockThreat?.(threat);
+            } else {
+                this.ctrl.setAutoBlockThreat?.(null);
+            }
             const seg = this.getActiveBladeSegment();
             const bmActive = Boolean(st.biomech?.active && st.biomech?.isActiveWindow);
             const swingActive = Boolean(bmActive || (st.combo?.active && (st.combo.trailActive || st.combo.phase === 'swing' || st.combo.phase === 'slash')));
@@ -591,7 +597,9 @@ const LabRig = {
                 comboStep: st.combo?.step || 1,
                 bladeStart: seg?.bladeStart || null,
                 bladeEnd: seg?.bladeEnd || null,
+                bladeQuat: seg?.bladeQuat || null,
                 swingActive,
+                blockingActive: Boolean(st.autoBlockGuard?.active || (st.autoBlockBlend || 0) > 0.25),
                 isDodging: Boolean(st.dodge?.active),
                 isParrying: Boolean(st.parryTimer > 0 || st.weaponPhysics?.guardActive),
                 autoBlock: Boolean(st.autoBlockEnabled)
