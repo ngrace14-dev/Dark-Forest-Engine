@@ -323,6 +323,33 @@
         <div><div class="row"><span>Combat Glide Stab</span><span id="val-glide-stab" style="color:#c4b5fd;">0.85</span></div><input id="sl-glide-stab" type="range" min="0" max="1" step="0.02" value="0.85" class="slider" /></div>
       </div>
     </div>
+    <div id="biomech-melee-section" style="margin-top:8px;padding:8px;border:1px solid rgba(251,191,36,0.36);border-radius:10px;background:rgba(24,18,12,0.62);">
+      <div class="row" style="margin-bottom:5px;">
+        <span style="font-size:10px;font-weight:700;color:#fcd34d;">⚔️ Biomech Melee (29) · Weight · Clash</span>
+        <span id="bm-frame-badge" style="font-size:9px;color:#38bdf8;font-family:monospace;">S:18f · A:22f · R:21f</span>
+      </div>
+      <div class="grid3" style="margin-bottom:5px;">
+        <button class="btn bm-weight-btn" data-bmweight="agile">Agile</button>
+        <button class="btn active bm-weight-btn" data-bmweight="heavy">Heavy Souls</button>
+        <button class="btn bm-weight-btn" data-bmweight="colossal">Colossal</button>
+      </div>
+      <div class="row" style="gap:5px;margin-bottom:5px;">
+        <select id="bm-move-select" style="flex:1;background:#0f172a;color:#fde68a;border:1px solid #475569;border-radius:6px;padding:4px 6px;font-size:10px;font-weight:600;"></select>
+        <button id="bm-btn-play" class="btn amber" style="padding:4px 8px;font-size:10px;">▶ Strike</button>
+      </div>
+      <div class="grid3" style="margin-bottom:5px;">
+        <button id="bm-btn-guard" class="btn cyan" style="padding:4px 4px;font-size:9px;">Guard: AUTO</button>
+        <button id="bm-btn-clash" class="btn amber" style="padding:4px 4px;font-size:9px;">⚡ Test Clash</button>
+        <button id="bm-btn-recoil" class="btn" style="padding:4px 4px;font-size:9px;">🎯 Recoil</button>
+      </div>
+      <div id="bm-telemetry-readout" style="font-size:9px;color:#94a3b8;font-family:monospace;margin-bottom:5px;">Tip: 0.0 m/s · Lead: 100% · Parry: 0° · Clashes: 0</div>
+      <div style="font-size:10px;display:flex;flex-direction:column;gap:4px;">
+        <div><div class="row"><span>Heavy Weight Curve</span><span id="bm-val-heavy" style="color:#fbbf24;">1.00</span></div><input id="bm-sl-heavy" type="range" min="0" max="1.5" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>X-Factor Torsion</span><span id="bm-val-xfac" style="color:#38bdf8;">1.00</span></div><input id="bm-sl-xfac" type="range" min="0" max="1.5" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>Tip-Lead Cast</span><span id="bm-val-tiplead" style="color:#6ee7b7;">1.00</span></div><input id="bm-sl-tiplead" type="range" min="0" max="1.2" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>Mass Inertia Drag</span><span id="bm-val-inertia" style="color:#f472b6;">0.85</span></div><input id="bm-sl-inertia" type="range" min="0" max="1.5" step="0.05" value="0.85" class="slider" /></div>
+      </div>
+    </div>
     <div id="offhand-section">
       <span class="lbl">Off-Hand Equip (1H Weapons)</span>
       <div class="grid3">

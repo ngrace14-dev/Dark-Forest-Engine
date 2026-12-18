@@ -187,6 +187,9 @@ export function createMobRushState(opts = {}) {
         lockTargetId: null,
         maxLockRange: opts.maxLockRange ?? 18.0,
         breakLockRange: opts.breakLockRange ?? 22.0,
+        blockMode: opts.blockMode || 'auto', // 'off' | 'static' | 'auto'
+        clashRadius: opts.clashRadius ?? 0.24,
+        clashCount: 0,
         mobs: [],
         _nextMobSeq: 1
     };
@@ -298,7 +301,8 @@ export function spawnMobWave(state, waveNum = 1, sampleHeight = null) {
             radius: arch.radius, height: arch.height,
             aiState: 'APPROACH', aiTimer: 0.4 + i * 0.25,
             strafeSign: (i % 2 === 0 ? 1 : -1),
-            hitFlash: 0, dead: false, _justTriggeredAttack: false
+            hitFlash: 0, launchY: 0, launchVelY: 0, guardTimer: 0,
+            dead: false, _justTriggeredAttack: false
         };
         state.mobs.push(mob);
         spawned.push(mob);
@@ -307,9 +311,47 @@ export function spawnMobWave(state, waveNum = 1, sampleHeight = null) {
 }
 
 export function applyPlayerStrikeToArena(state, strikeOpts = {}) {
-    if (!state) return { hits: [], hitbox: null, rangeCfg: null };
+    if (!state) return { hits: [], clashes: [], hitbox: null, rangeCfg: null };
     const alive = state.mobs.filter((m) => !m.dead && m.hp > 0);
-    const res = evaluateArenaStrike(strikeOpts, alive);
+    const clashes = [];
+    const clashedIds = new Set();
+
+    // Priority 1: Steel-on-Steel Blade Clash Check against guarding mobs
+    if (state.blockMode !== 'off' && strikeOpts.bladeStart && strikeOpts.bladeEnd && strikeOpts.mobGuardSegments) {
+        const clashRad = strikeOpts.clashRadius ?? state.clashRadius ?? 0.24;
+        const clashRadSq = clashRad * clashRad;
+        for (const mob of alive) {
+            if (mob.aiState === 'STAGGERED' || mob.aiState === 'WINDUP') continue;
+            if (strikeOpts.ignoreTargetIds && strikeOpts.ignoreTargetIds.has(mob.id)) continue;
+            const gSeg = strikeOpts.mobGuardSegments[mob.id];
+            if (!gSeg?.start || !gSeg?.end) continue;
+            const segRes = segmentToSegmentDistSq(strikeOpts.bladeStart, strikeOpts.bladeEnd, gSeg.start, gSeg.end);
+            if (segRes.distSq <= clashRadSq) {
+                clashedIds.add(mob.id);
+                state.clashCount = (state.clashCount || 0) + 1;
+                mob.guardTimer = 0.45;
+                mob.hitFlash = 0.14;
+                const dmx = mob.x - (strikeOpts.pos?.x ?? 0), dmz = mob.z - (strikeOpts.pos?.z ?? 0);
+                const dml = Math.hypot(dmx, dmz) || 1;
+                mob.kbX += (dmx / dml) * 2.1;
+                mob.kbZ += (dmz / dml) * 2.1;
+                clashes.push({
+                    mob,
+                    mobId: mob.id,
+                    dist: Math.sqrt(segRes.distSq),
+                    zone: (segRes.t ?? 0.5) < 0.45 ? 'FORTE' : 'FOIBLE',
+                    point: {
+                        x: 0.5 * (segRes.c1.x + segRes.c2.x),
+                        y: 0.5 * (segRes.c1.y + segRes.c2.y),
+                        z: 0.5 * (segRes.c1.z + segRes.c2.z)
+                    }
+                });
+            }
+        }
+    }
+
+    const hitPool = clashedIds.size > 0 ? alive.filter((m) => !clashedIds.has(m.id)) : alive;
+    const res = evaluateArenaStrike(strikeOpts, hitPool);
     const outHits = [];
 
     for (const h of res.hits) {
@@ -319,6 +361,11 @@ export function applyPlayerStrikeToArena(state, strikeOpts = {}) {
         mob.hitFlash = 0.22;
         mob.kbX += h.dirX * h.knockback;
         mob.kbZ += h.dirZ * h.knockback;
+        let launched = false;
+        if (strikeOpts.attackKind === 'upper_launch') {
+            mob.launchVelY = Math.max(mob.launchVelY || 0, 6.2);
+            launched = true;
+        }
         let staggered = false;
         if (mob.poise <= 0) {
             staggered = true; mob.poise = mob.maxPoise; mob.aiState = 'STAGGERED'; mob.aiTimer = 0.72;
@@ -326,9 +373,9 @@ export function applyPlayerStrikeToArena(state, strikeOpts = {}) {
         let killed = false;
         if (mob.hp <= 0) { mob.dead = true; killed = true; state.kills++; }
         state.comboHits++; state.comboTimer = 3.2;
-        outHits.push({ ...h, staggered, killed });
+        outHits.push({ ...h, staggered, launched, killed });
     }
-    return { ...res, hits: outHits };
+    return { ...res, hits: outHits, clashes };
 }
 export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
     if (!state || !state.active) return { playerHits: [], waveAdvanced: false };
@@ -407,7 +454,14 @@ export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null)
         if (rNow > state.arenaRadius - 0.6) {
             const sc = (state.arenaRadius - 0.6) / rNow; m.x *= sc; m.z *= sc;
         }
-        m.y = sampleHeight ? sampleHeight(m.x, m.z) : 0;
+        const groundY = sampleHeight ? sampleHeight(m.x, m.z) : 0;
+        if (m.guardTimer > 0) m.guardTimer = Math.max(0, m.guardTimer - clampedDt);
+        if ((m.launchY || 0) > 0 || (m.launchVelY || 0) > 0) {
+            m.launchVelY = (m.launchVelY || 0) - 18.0 * clampedDt;
+            m.launchY = Math.max(0, (m.launchY || 0) + m.launchVelY * clampedDt);
+            if (m.launchY <= 0) { m.launchY = 0; m.launchVelY = 0; }
+        }
+        m.y = groundY + (m.launchY || 0);
     }
 
     let waveAdvanced = false;

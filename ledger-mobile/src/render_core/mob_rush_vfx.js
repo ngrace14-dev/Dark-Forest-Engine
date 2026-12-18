@@ -15,16 +15,35 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
     const onMobKilled = opts.onMobKilled || null;
     const onPlayerDamaged = opts.onPlayerDamaged || null;
     const onWaveStarted = opts.onWaveStarted || null;
+    const onSteelClash = opts.onSteelClash || null;
 
     const state = MobRushEngine.createMobRushState({
         arenaRadius: opts.arenaRadius ?? 15.0,
         maxSimultaneous: opts.maxSimultaneous ?? 5,
-        mixMode: opts.mixMode || 'mixed'
+        mixMode: opts.mixMode || 'mixed',
+        blockMode: opts.blockMode || 'auto'
     });
 
     const arenaGroup = new THREE.Group();
     arenaGroup.name = 'kinematics_mob_rush_arena';
     scene.add(arenaGroup);
+
+    // 3D Steel-on-Steel Clash Star Marker (golden core + expanding ring)
+    const clashGroup = new THREE.Group();
+    clashGroup.name = 'mob_rush_steel_clash_marker';
+    const clashCore = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.11, 0),
+        new THREE.MeshBasicMaterial({ color: 0xfff8cc, transparent: true, opacity: 0.95 })
+    );
+    const clashRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24, 0.02, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.90 })
+    );
+    clashGroup.add(clashCore, clashRing);
+    clashGroup.visible = false;
+    clashGroup.renderOrder = 16;
+    arenaGroup.add(clashGroup);
+    let clashFlashTimer = 0;
 
     const perimGeo = new THREE.RingGeometry(state.arenaRadius - 0.14, state.arenaRadius + 0.14, 72);
     perimGeo.rotateX(-Math.PI * 0.5);
@@ -202,6 +221,14 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         state, arenaGroup, lockGroup, vizGroup, mobControllers,
         setShowHitboxes(flag) { showHitboxes = Boolean(flag); vizGroup.visible = showHitboxes; return showHitboxes; },
         getShowHitboxes() { return showHitboxes; },
+        setBlockMode(mode = 'auto') { state.blockMode = mode; return state.blockMode; },
+        getBlockMode() { return state.blockMode; },
+        triggerClashMarker(pt) {
+            if (!pt) return;
+            clashGroup.position.set(pt.x, pt.y, pt.z);
+            clashGroup.visible = true;
+            clashFlashTimer = 0.42;
+        },
         start(waveNum = 1) {
             this.stop();
             state.active = true;
@@ -236,7 +263,27 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         },
         applyPlayerStrike(strikeOpts) {
             strikeFlashTimer = 0.22;
-            const res = MobRushEngine.applyPlayerStrikeToArena(state, strikeOpts);
+            const mobGuardSegments = {};
+            if (state.blockMode !== 'off') {
+                for (const m of state.mobs) {
+                    if (m.dead || m.hp <= 0) continue;
+                    const mCtrl = mobControllers.get(m.id);
+                    const seg = getRigBladeSegment(mCtrl, m.weaponType);
+                    if (seg) {
+                        mobGuardSegments[m.id] = {
+                            start: { x: seg.start.x, y: seg.start.y, z: seg.start.z },
+                            end: { x: seg.end.x, y: seg.end.y, z: seg.end.z }
+                        };
+                    }
+                }
+            }
+            const res = MobRushEngine.applyPlayerStrikeToArena(state, { ...strikeOpts, mobGuardSegments });
+            for (const c of (res.clashes || [])) {
+                this.triggerClashMarker(c.point);
+                const mCtrl = mobControllers.get(c.mobId);
+                mCtrl?.triggerParryDeflect?.(11.0, 1);
+                onSteelClash?.(c, state);
+            }
             for (const h of res.hits) {
                 onMobDamaged?.(h);
                 if (h.killed) {
@@ -249,6 +296,15 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         step(dt, playerCtx = {}, extraTargets = []) {
             elapsed += dt;
             if (strikeFlashTimer > 0) strikeFlashTimer = Math.max(0, strikeFlashTimer - dt);
+            if (clashFlashTimer > 0) {
+                clashFlashTimer = Math.max(0, clashFlashTimer - dt);
+                const k = 1 - (clashFlashTimer / 0.42);
+                clashRing.scale.setScalar(1 + k * 2.2);
+                clashCore.scale.setScalar(Math.max(0.05, 1.35 * (1 - k)));
+                clashRing.material.opacity = Math.max(0, 0.9 * (1 - k));
+                clashGroup.rotation.y += dt * 7.5;
+                if (clashFlashTimer <= 0) clashGroup.visible = false;
+            }
             const pPos = playerCtx.pos || { x: 0, y: 0, z: 0 };
             const pYaw = playerCtx.yaw ?? 0;
 

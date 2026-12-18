@@ -1388,6 +1388,104 @@ const LabUI = {
         if (cBtn) cBtn.textContent = `Cap: ${st.maxSimultaneous}`;
         const mBtn = document.getElementById('mr-btn-mix');
         if (mBtn) mBtn.textContent = `Mix: ${st.mixMode}`;
+        const bmSt = LabRig.ctrl?.getBiomechState?.();
+        const bmTel = document.getElementById('bm-telemetry-readout');
+        if (bmTel && bmSt) {
+            const pDeg = Math.round(((bmSt.parryOffset || 0) * 180) / Math.PI);
+            bmTel.textContent = `Tip: ${(bmSt.tipSpeed || 0).toFixed(1)} m/s · Lead: ${bmSt.tipLeadScore ?? 100}% · Parry: ${pDeg}° · Clashes: ${st.clashCount || 0}`;
+        }
+    },
+
+    _initBiomechMeleeControls() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl || typeof BIOMECH_ATTACK_LIBRARY === 'undefined') return;
+        const sel = document.getElementById('bm-move-select');
+        const guardModes = ['auto', 'static', 'off'];
+        if (sel && (!sel.options || !sel.options.length) && typeof sel.appendChild === 'function' && typeof BIOMECH_WEAPON_CLASSES !== 'undefined') {
+            Object.entries(BIOMECH_WEAPON_CLASSES).forEach(([clsKey, cls]) => {
+                const grp = document.createElement('optgroup');
+                grp.label = cls.label;
+                cls.attacks.forEach((ak) => {
+                    const a = BIOMECH_ATTACK_LIBRARY[ak];
+                    if (!a) return;
+                    const opt = document.createElement('option');
+                    opt.value = ak;
+                    opt.textContent = `${a.name} [${a.tag}]`;
+                    grp.appendChild?.(opt);
+                });
+                sel.appendChild?.(grp);
+            });
+            sel.value = ctrl.state.biomech?.attackKey || 'vh01_vertical_advance';
+        }
+        const syncBm = () => {
+            const bs = ctrl.getBiomechState?.();
+            if (!bs) return;
+            this.setActiveGroup('.bm-weight-btn', 'data-bmweight', bs.config.weightProfile);
+            const fb = document.getElementById('bm-frame-badge');
+            if (fb && bs.frameData) fb.textContent = bs.frameData.label;
+            const gBtn = document.getElementById('bm-btn-guard');
+            const gMode = LabRig.mobRush?.getBlockMode?.() || bs.config.blockMode || 'auto';
+            if (gBtn) { gBtn.textContent = `Guard: ${gMode.toUpperCase()}`; gBtn.classList?.toggle?.('active', gMode !== 'off'); }
+            const setS = (sid, vid, val) => {
+                const s = document.getElementById(sid), v = document.getElementById(vid);
+                if (s) s.value = val;
+                if (v) v.textContent = Number(val).toFixed(2);
+            };
+            setS('bm-sl-heavy', 'bm-val-heavy', bs.config.heavyWeight);
+            setS('bm-sl-xfac', 'bm-val-xfac', bs.config.xFactorScale);
+            setS('bm-sl-tiplead', 'bm-val-tiplead', bs.config.tipLead);
+            setS('bm-sl-inertia', 'bm-val-inertia', bs.config.inertiaScale);
+        };
+        document.querySelectorAll('.bm-weight-btn').forEach(b => b.addEventListener('click', () => {
+            ctrl.setWeightProfile?.(b.getAttribute('data-bmweight') || 'heavy');
+            syncBm();
+        }));
+        const playSel = () => {
+            const key = sel?.value || 'vh01_vertical_advance';
+            const res = ctrl.triggerBiomechAttack?.(key);
+            if (res?.atk) {
+                this.setActiveGroup('.weapon-btn', 'data-weapon', ctrl.state.weaponType);
+                LabRig.u5ShowCallout?.(`⚔️ ${res.atk.name} (${res.frameData.label})`, 'rgba(180,83,9,0.94)');
+            }
+            syncBm();
+        };
+        sel?.addEventListener('change', playSel);
+        document.getElementById('bm-btn-play')?.addEventListener('click', playSel);
+        document.getElementById('bm-btn-guard')?.addEventListener('click', () => {
+            const cur = LabRig.mobRush?.getBlockMode?.() || ctrl.state.biomech?.config?.blockMode || 'auto';
+            const next = guardModes[(guardModes.indexOf(cur) + 1) % guardModes.length];
+            LabRig.mobRush?.setBlockMode?.(next);
+            ctrl.setBiomechConfig?.({ blockMode: next });
+            syncBm();
+        });
+        document.getElementById('bm-btn-clash')?.addEventListener('click', () => {
+            ctrl.triggerParryDeflect?.(10.5, -1);
+            const seg = LabRig.getActiveBladeSegment?.();
+            if (seg && LabRig.mobRush) {
+                LabRig.mobRush.triggerClashMarker?.({
+                    x: 0.5 * (seg.bladeStart.x + seg.bladeEnd.x),
+                    y: 0.5 * (seg.bladeStart.y + seg.bladeEnd.y),
+                    z: 0.5 * (seg.bladeStart.z + seg.bladeEnd.z)
+                });
+            }
+            LabRig.u5ShowCallout?.('⚡ STEEL CLASH RECOIL TEST!', 'rgba(180,83,9,0.95)');
+        });
+        document.getElementById('bm-btn-recoil')?.addEventListener('click', () => {
+            ctrl.triggerRangedRecoil?.(1.85);
+            LabRig.u5ShowCallout?.('🎯 RANGED RECOIL PULSE!', 'rgba(14,116,144,0.94)');
+        });
+        [
+            ['bm-sl-heavy', 'heavyWeight'],
+            ['bm-sl-xfac', 'xFactorScale'],
+            ['bm-sl-tiplead', 'tipLead'],
+            ['bm-sl-inertia', 'inertiaScale']
+        ].forEach(([sid, key]) => {
+            document.getElementById(sid)?.addEventListener('input', (e) => {
+                ctrl.setBiomechConfig?.({ [key]: parseFloat(e.target.value) });
+                syncBm();
+            });
+        });
+        syncBm();
     },
 
     _initMobRushAddonControls() {
@@ -1436,6 +1534,7 @@ const LabUI = {
             this.syncMobRushUI();
         });
         this.syncMobRushUI();
+        this._initBiomechMeleeControls();
     },
 
     _initLocomotionStudioControls() {

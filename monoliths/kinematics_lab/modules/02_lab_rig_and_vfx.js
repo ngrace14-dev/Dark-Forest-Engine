@@ -162,7 +162,18 @@ const LabRig = {
                 arenaRadius: 15.0,
                 maxSimultaneous: 5,
                 onMobDamaged: (hit) => {
-                    this.u5ShowCallout?.(`${hit.target.name}: -${hit.damage}${hit.staggered ? ' STAGGER!' : ''}`, hit.staggered ? 'rgba(180,83,9,0.94)' : 'rgba(15,23,42,0.9)');
+                    const tag = hit.launched ? ' 🚀 LAUNCH!' : (hit.staggered ? ' STAGGER!' : '');
+                    this.u5ShowCallout?.(`${hit.target.name}: -${hit.damage}${tag}`, hit.launched ? 'rgba(126,34,206,0.94)' : (hit.staggered ? 'rgba(180,83,9,0.94)' : 'rgba(15,23,42,0.9)'));
+                },
+                onSteelClash: (clash, st) => {
+                    this.ctrl?.triggerParryDeflect?.(10.5, -1);
+                    if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) {
+                        this.hitStopTimer = Math.max(this.hitStopTimer || 0, 0.065);
+                    }
+                    if (this.fxSettings.enabled && this.fxSettings.shakeEnabled) {
+                        this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.20 * (this.fxSettings.shakeScale ?? 1.0));
+                    }
+                    this.u5ShowCallout?.(`⚡ STEEL CLASH · ${clash.zone}! (#${st?.clashCount || 1})`, 'rgba(180,83,9,0.96)');
                 },
                 onMobKilled: (mob, st) => {
                     this.u5ShowCallout?.(`⚔️ ${mob.name} SLAIN! (${st.kills} Kills)`, 'rgba(6,78,59,0.94)');
@@ -176,6 +187,15 @@ const LabRig = {
                     this.u5ShowCallout?.(`🏟️ WAVE ${wave} — ${cnt} KINEMATIC MOBS!`, 'rgba(153,27,27,0.94)');
                 }
             });
+        }
+        // 3D Ballistic Trajectory Preview Line for ranged weapons (crossbow / rifle)
+        if (!this.ballisticLine) {
+            const bGeo = new THREE.BufferGeometry();
+            bGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
+            this.ballisticLine = new THREE.Line(bGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
+            this.ballisticLine.visible = false;
+            this.ballisticLine.frustumCulled = false;
+            scene.add(this.ballisticLine);
         }
         this._initTraversalOverlays(scene);
     },
@@ -516,16 +536,20 @@ const LabRig = {
         if (this.mobRush) {
             const st = this.ctrl.state;
             const seg = this.getActiveBladeSegment();
-            const swingActive = Boolean(st.combo?.active && (st.combo.trailActive || st.combo.phase === 'swing' || st.combo.phase === 'slash'));
+            const bmActive = Boolean(st.biomech?.active && st.biomech?.isActiveWindow);
+            const swingActive = Boolean(bmActive || (st.combo?.active && (st.combo.trailActive || st.combo.phase === 'swing' || st.combo.phase === 'slash')));
             if (!swingActive) {
                 if (this._mobRushSwingHits) this._mobRushSwingHits.clear();
             } else if (this.mobRush.state.active && seg) {
                 const hitSet = this._mobRushSwingHits || (this._mobRushSwingHits = new Set());
+                const bmAtk = bmActive && typeof BIOMECH_ATTACK_LIBRARY !== 'undefined' ? BIOMECH_ATTACK_LIBRARY[st.biomech.attackKey] : null;
                 const res = this.mobRush.applyPlayerStrike({
                     pos: st.pos,
                     heading: st.yaw,
                     weaponType: st.weaponType,
                     comboStep: st.combo?.step || 1,
+                    attackKind: bmActive ? st.biomech.kind : 'slash',
+                    damage: bmAtk?.damage,
                     bladeStart: seg.bladeStart,
                     bladeEnd: seg.bladeEnd,
                     prevBladeStart: this._prevBladeSeg?.bladeStart || null,
@@ -559,9 +583,26 @@ const LabRig = {
                 if (!orb.dragging && this.camPreset === 'orbit') {
                     orb.yaw = kLerpAngle(orb.yaw, mrOut.locked.cameraYaw, 1 - Math.exp(-7.5 * dt));
                 }
-                if (st.combo?.active || st.vel.length() < 3.6) {
+                if (st.combo?.active || st.biomech?.active || st.vel.length() < 3.6) {
                     st.yaw = kLerpAngle(st.yaw, mrOut.locked.facingYaw, 1 - Math.exp(-12.0 * dt));
                 }
+            }
+        }
+        if (this.ballisticLine && this.ctrl?.state) {
+            const wt = this.ctrl.state.weaponType;
+            const isRanged = wt === 'crossbow' || wt === 'rifle';
+            this.ballisticLine.visible = isRanged && typeof computeBallisticTrajectory === 'function';
+            if (this.ballisticLine.visible) {
+                const root = this.ctrl.rig?.twoHandWeaponRoot;
+                const bmCfg = this.ctrl.state.biomech?.config || {};
+                const mPos = root ? new THREE.Vector3(0, 0, 0.72).applyQuaternion(root.quaternion).add(root.position) : this.ctrl.state.pos.clone().add(new THREE.Vector3(0, 1.35, 0));
+                const pitchRad = ((bmCfg.aimPitch ?? 4) * Math.PI) / 180;
+                const yaw = this.ctrl.state.yaw || 0;
+                const mDir = { x: Math.sin(yaw) * Math.cos(pitchRad), y: Math.sin(pitchRad), z: Math.cos(yaw) * Math.cos(pitchRad) };
+                const pts = computeBallisticTrajectory(mPos, mDir, bmCfg.muzzleVel ?? 24, bmCfg.gravity ?? 9.8, 40, 0.035);
+                const attr = this.ballisticLine.geometry.attributes.position;
+                for (let i = 0; i < pts.length; i++) attr.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
+                attr.needsUpdate = true;
             }
         }
         if (this.camPreset === 'side') orb.yaw = this.ctrl.state.yaw + Math.PI * 0.5;

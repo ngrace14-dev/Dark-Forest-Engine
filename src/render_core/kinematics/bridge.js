@@ -31,6 +31,11 @@ import {
     getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot,
     slerpDir3, blendBladeDirSafe, blendRecoverBladeDir, sampleVecTrack, sampleDirTrack
 } from './weapon_stances.js';
+import {
+    BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, BIOMECH_CONFIG_DEFAULTS,
+    BIOMECH_ATTACK_LIBRARY, getBiomechEffectiveDuration, getBiomechFrameData,
+    evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeTipLeadMetrics
+} from './biomech_melee.js';
 
 export function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
@@ -146,6 +151,26 @@ export function createKinematicsController(THREE, opts = {}) {
         jumpTimer: 0,
         dashTimer: 0,
         parry: { active: false, time: 0, duration: 0.46 },
+        biomech: {
+            config: { ...BIOMECH_CONFIG_DEFAULTS },
+            active: false,
+            attackKey: 'vh01_vertical_advance',
+            time: 0,
+            duration: 1.08,
+            uRaw: 0,
+            isActiveWindow: false,
+            multiHitResetDone: false,
+            phase: 'IDLE',
+            kind: 'vertical_slash',
+            prevCombinedYaw: 0,
+            lastPose: null,
+            prevTipWorld: null,
+            tipSpeed: 0,
+            tipLeadScore: 100,
+            spring: { parryOffset: 0, parryVel: 0, bladeLagAngle: 0, bladeLagVel: 0 },
+            recoilOffset: 0,
+            recoilVel: 0
+        },
         vault: {
             active: false, time: 0, duration: 0.62,
             startPos: new THREE.Vector3(), endPos: new THREE.Vector3(),
@@ -611,6 +636,69 @@ export function createKinematicsController(THREE, opts = {}) {
         setOffhandOffsets(off = {}) {
             Object.assign(state.offhandOffset, off);
             return state.offhandOffset;
+        },
+        setBiomechConfig(cfg = {}) {
+            Object.assign(state.biomech.config, cfg);
+            return state.biomech.config;
+        },
+        setWeightProfile(profKey = 'heavy') {
+            const prof = BIOMECH_WEIGHT_PROFILES[profKey] || BIOMECH_WEIGHT_PROFILES.heavy;
+            state.biomech.config.weightProfile = prof.id;
+            state.biomech.config.heavyWeight = prof.heavyCurve;
+            state.biomech.config.inertiaScale = prof.inertia;
+            return prof;
+        },
+        triggerBiomechAttack(attackKey = 'vh01_vertical_advance', optsAtk = {}) {
+            const key = BIOMECH_ATTACK_LIBRARY[attackKey] ? attackKey : 'vh01_vertical_advance';
+            const atk = BIOMECH_ATTACK_LIBRARY[key];
+            const cls = BIOMECH_WEAPON_CLASSES[atk.weaponClass] || BIOMECH_WEAPON_CLASSES.sword2h;
+            if (optsAtk.autoSwitchWeapon !== false && cls.weaponType && state.weaponType !== cls.weaponType) {
+                ctrl.setWeapon(cls.weaponType);
+            }
+            const prof = BIOMECH_WEIGHT_PROFILES[state.biomech.config.weightProfile] || BIOMECH_WEIGHT_PROFILES.heavy;
+            const dur = getBiomechEffectiveDuration(key, prof.id) / Math.max(0.25, prof.speed);
+            state.combo.active = false;
+            state.biomech.active = true;
+            state.biomech.attackKey = key;
+            state.biomech.time = 0;
+            state.biomech.duration = dur;
+            state.biomech.uRaw = 0;
+            state.biomech.isActiveWindow = false;
+            state.biomech.multiHitResetDone = false;
+            state.biomech.phase = 'TELEGRAPH';
+            state.biomech.kind = atk.kind;
+            state.biomech.prevCombinedYaw = 0;
+            state.biomech.prevTipWorld = null;
+            return { key, atk, duration: dur, frameData: getBiomechFrameData(key, prof.id, prof.speed) };
+        },
+        triggerParryDeflect(impulse = 9.5, dirSign = -1) {
+            const force = Number(state.biomech.config.clashForce ?? 1.0);
+            state.biomech.spring.parryVel = (state.biomech.spring.parryVel || 0) + dirSign * impulse * force;
+            state.biomech.spring.bladeLagVel = (state.biomech.spring.bladeLagVel || 0) + dirSign * impulse * 0.45 * force;
+            return state.biomech.spring;
+        },
+        triggerRangedRecoil(impulse = 1.65) {
+            const sc = Number(state.biomech.config.recoilScale ?? 1.0);
+            state.biomech.recoilVel += impulse * sc;
+            return state.biomech.recoilOffset;
+        },
+        getBiomechState() {
+            const bm = state.biomech;
+            const prof = BIOMECH_WEIGHT_PROFILES[bm.config.weightProfile] || BIOMECH_WEIGHT_PROFILES.heavy;
+            return {
+                active: bm.active,
+                attackKey: bm.attackKey,
+                phase: bm.phase,
+                kind: bm.kind,
+                uRaw: bm.uRaw,
+                isActiveWindow: bm.isActiveWindow,
+                tipSpeed: bm.tipSpeed,
+                tipLeadScore: bm.tipLeadScore,
+                parryOffset: bm.spring.parryOffset,
+                bladeLagAngle: bm.spring.bladeLagAngle,
+                config: { ...bm.config },
+                frameData: getBiomechFrameData(bm.attackKey, prof.id, prof.speed)
+            };
         },
         attachGlbModel(gltf, savedMeta = null) {
             if (!state.glbTarget) state.glbTarget = createGlbRetargetState(THREE);
@@ -2261,6 +2349,87 @@ export function createKinematicsController(THREE, opts = {}) {
                 combo.lastImpactPos = chestWorldPos.clone().addScaledVector(charFwd, 0.95);
             }
         }
+        const bm = state.biomech;
+        const bmDt = Math.max(0.001, Math.min(0.05, dtStep || 0.016));
+        const bmCfg = bm.config;
+        const bmWClass = weaponCfg.isTwoHand ? (state.weaponType === 'spear' ? 'spear' : 'sword2h') : 'sword1h';
+        const bmMass = BIOMECH_WEAPON_CLASSES[bmWClass]?.massScale || 1.0;
+
+        if (Math.abs(bm.recoilOffset) > 1e-4 || Math.abs(bm.recoilVel) > 1e-4) {
+            const rAcc = -180 * bm.recoilOffset - 22 * bm.recoilVel;
+            bm.recoilVel += rAcc * bmDt;
+            bm.recoilOffset = kClamp(bm.recoilOffset + bm.recoilVel * bmDt, -0.25, 0.35);
+        }
+
+        let bmYawDelta = 0;
+        let bmIsActive = Boolean(combo.active);
+        if (bm.active) {
+            bm.time += bmDt;
+            const uRaw = kClamp(bm.time / Math.max(0.12, bm.duration), 0, 1);
+            bm.uRaw = uRaw;
+            const pose = evalBiomechMeleePose(bm.attackKey, uRaw, bmCfg);
+            bm.lastPose = pose; bm.phase = pose.phase; bm.kind = pose.atk.kind;
+            bm.isActiveWindow = pose.isActive; bmIsActive = pose.isActive;
+            bmYawDelta = (pose.combinedYaw - bm.prevCombinedYaw) / bmDt;
+            bm.prevCombinedYaw = pose.combinedYaw;
+
+            const deg = Math.PI / 180;
+            const rootYawQ = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, state.yaw + pose.rootSpinYaw * deg);
+            const rootFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(rootYawQ);
+            const rootRight = new THREE.Vector3(1, 0, 0).applyQuaternion(rootYawQ);
+            const rootPitchQ = new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, pose.rootPitch * deg * 0.65);
+            const thoraxQ = rootYawQ.clone().multiply(rootPitchQ)
+                .multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, pose.thoraxYaw * deg))
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, pose.thoraxPitch * deg * 0.65))
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, pose.thoraxRoll * deg * 0.5));
+
+            rig.pelvis.position.addScaledVector(rootFwd, pose.rootX * 0.72);
+            rig.pelvis.position.y += pose.rootY * 0.72;
+            rig.pelvis.quaternion.slerp(rootYawQ.clone().multiply(rootPitchQ), 0.78);
+            if (rig.spineSegs?.length) {
+                for (let si = 0; si < rig.spineSegs.length; si++) {
+                    rig.spineSegs[si].rotation.y += (pose.thoraxYaw * deg * 0.42) / rig.spineSegs.length;
+                    rig.spineSegs[si].rotation.x += (pose.thoraxPitch * deg * 0.32 * ((si + 1) / rig.spineSegs.length)) / rig.spineSegs.length;
+                }
+            }
+            rig.pelvis.updateWorldMatrix(true, true);
+            rig.chest.getWorldPosition(chestWorldPos);
+            chestWorldQuat.copy(thoraxQ);
+            lShW.set(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            rShW.set(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+
+            const planeRad = (pose.armPlane - 90) * deg, elevRad = (pose.armElev - 90) * deg;
+            const reach = 0.54 * (1.0 - 0.34 * Math.sin(kClamp(pose.elbowFlex, 4, 128) * 0.5 * deg));
+            const armWorldDir = new THREE.Vector3(-Math.sin(planeRad) * Math.cos(elevRad), Math.sin(elevRad), Math.cos(planeRad) * Math.cos(elevRad)).normalize().applyQuaternion(thoraxQ);
+            rHandTarget = rShW.clone().add(new THREE.Vector3(0, (pose.clavElev / 40) * 0.085, 0)).addScaledVector(rootFwd, (pose.clavProtract / 28) * 0.06).addScaledVector(armWorldDir, reach);
+
+            const totalWristPitch = (pose.wristDev * deg * 0.78) + bm.spring.bladeLagAngle + bm.spring.parryOffset;
+            const bladeQ = new THREE.Quaternion().setFromUnitVectors(LOCAL_FWD, armWorldDir)
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, pose.forearmRoll * deg))
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, totalWristPitch));
+
+            if ((weaponCfg.isTwoHand || pose.atk.weaponClass !== 'sword1h') && rig.twoHandWeaponRoot.visible) {
+                rig.twoHandWeaponRoot.position.copy(rHandTarget);
+                rig.twoHandWeaponRoot.quaternion.copy(bladeQ);
+                lHandTarget = rHandTarget.clone().add(new THREE.Vector3(0, 0, -0.24).applyQuaternion(bladeQ));
+            } else if (rig.oneHandWeaponRoot.visible) {
+                rig.oneHandWeaponRoot.position.copy(rHandTarget);
+                rig.oneHandWeaponRoot.quaternion.copy(bladeQ);
+                if (pose.floorPostBlend > 0.15) {
+                    const fp = rig.pelvis.position.clone().addScaledVector(rootRight, 0.34).addScaledVector(rootFwd, 0.22);
+                    fp.y = sampleHeight(fp.x, fp.z) + 0.05;
+                    lHandTarget.lerp(fp, pose.floorPostBlend);
+                } else {
+                    const offL = pose.offHandStyle === 'wing' ? new THREE.Vector3(0.42, 0.06, -0.18) : (pose.offHandStyle === 'back' ? new THREE.Vector3(0.32, -0.08, -0.34) : new THREE.Vector3(0.24, 0.04, 0.24));
+                    lHandTarget = offL.applyQuaternion(thoraxQ).add(chestWorldPos);
+                }
+            }
+            if (uRaw >= 1.0) { bm.active = false; bm.isActiveWindow = false; bm.phase = 'IDLE'; }
+        } else if (combo.active) {
+            bmYawDelta = (state.weaponPhysics?.tipSpeed || 0) * 18;
+        }
+
+        stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
         keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.26);
         keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.26);
         if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
@@ -2268,11 +2437,12 @@ export function createKinematicsController(THREE, opts = {}) {
 
         const wOff = state.weaponOffset;
         const oOff = state.offhandOffset;
-        const wOffWorld = new THREE.Vector3(wOff.x, wOff.y, wOff.z).applyQuaternion(chestWorldQuat);
+        const wOffWorld = new THREE.Vector3(wOff.x, wOff.y, wOff.z - bm.recoilOffset * 0.22).applyQuaternion(chestWorldQuat);
         const oOffWorld = new THREE.Vector3(oOff.x, oOff.y, oOff.z).applyQuaternion(chestWorldQuat);
+        const springPitch = bm.active ? 0 : (bm.spring.bladeLagAngle + bm.spring.parryOffset + bm.recoilOffset * 0.45);
         const wOffQ = new THREE.Quaternion()
-            .multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, wOff.yaw))
-            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, wOff.pitch))
+            .multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, wOff.yaw + (bm.active ? 0 : bm.spring.parryOffset * 0.65)))
+            .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, wOff.pitch + springPitch))
             .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, wOff.roll));
         const oOffQ = new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, oOff.pitch);
 
@@ -2301,6 +2471,19 @@ export function createKinematicsController(THREE, opts = {}) {
         if (rig.offHandRoot.visible) {
             rig.offHandRoot.position.add(oOffWorld);
             rig.offHandRoot.quaternion.multiply(oOffQ);
+        }
+        const activeRoot = rig.twoHandWeaponRoot.visible ? rig.twoHandWeaponRoot : (rig.oneHandWeaponRoot.visible ? rig.oneHandWeaponRoot : null);
+        if (activeRoot) {
+            const bLen = weaponCfg.bladeLen || 1.25;
+            const bBase = activeRoot.position;
+            const bTip = new THREE.Vector3(0, 0, bLen).applyQuaternion(activeRoot.quaternion).add(bBase);
+            if (bm.prevTipWorld) {
+                const tv = { x: (bTip.x - bm.prevTipWorld.x) / bmDt, y: (bTip.y - bm.prevTipWorld.y) / bmDt, z: (bTip.z - bm.prevTipWorld.z) / bmDt };
+                const m = computeTipLeadMetrics(bBase, bTip, tv, bm.active ? bm.kind : 'slash');
+                bm.tipSpeed = m.tipSpeed;
+                bm.tipLeadScore = m.tipLeadScore;
+            }
+            bm.prevTipWorld = { x: bTip.x, y: bTip.y, z: bTip.z };
         }
     }
     function stepQuadrupedAndWings(clampedDt, isRunning) {
@@ -2606,7 +2789,14 @@ export function createKinematicsController(THREE, opts = {}) {
             headYawDeg: state.telHeadYawDeg || 0,
             gearAngle: state.gearAngle || 0,
             grounded: state.grounded,
-            tipSpeed: state.weaponPhysics?.tipSpeed || 0,
+            tipSpeed: Math.max(state.weaponPhysics?.tipSpeed || 0, state.biomech?.tipSpeed || 0),
+            tipLeadScore: state.biomech?.tipLeadScore ?? 100,
+            biomechActive: Boolean(state.biomech?.active),
+            biomechAttackKey: state.biomech?.attackKey || null,
+            biomechPhase: state.biomech?.phase || 'IDLE',
+            biomechKind: state.biomech?.kind || 'slash',
+            biomechParryDeg: Math.round(((state.biomech?.spring?.parryOffset || 0) * 180) / Math.PI),
+            biomechLagDeg: Math.round(((state.biomech?.spring?.bladeLagAngle || 0) * 180) / Math.PI),
             fovAlignLabel: state.weaponPhysics?.fovAlignLabel || 'STRATEGIC',
             weaponStanceId: getActiveStanceDef()?.id || null,
             weaponStanceLabel: getActiveStanceDef()?.label || '—',
