@@ -15,25 +15,32 @@ import { StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCap
 import { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } from './tomographic_pipeline.js';
 import { InputManager, createInputManager } from './input_manager.js';
 import { RuntimeLoop, createGameLoop, createHudDiffCache } from './runtime_loop.js';
-import { Viewport3DCore, CameraRig3D, createContactShadowFactory } from './viewport_3d.js';
+import { Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera } from './viewport_3d.js';
 import { CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing } from './combat_vfx.js';
 import { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } from './motion_blocks.js';
 import { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } from './weather_and_grass_vfx.js';
 import { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } from './gathering_and_hitbox_vfx.js';
 import { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh } from './placement_vfx.js';
 import { CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem } from './campground_vfx.js';
+import { IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp } from './isometric_proxy_vfx.js';
+import { PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager } from './planar_shadow_vfx.js';
+import { GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer } from './ground_effect_vfx.js';
+import { SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget } from './small_magic_perf.js';
+import { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells } from './small_magic_vfx.js';
+import { MobRushVfx, createMobRushArena3D } from './mob_rush_vfx.js';
 import {
     KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
     STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry,
     buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies,
     stepDodgeManeuver, stepParkourManeuver,
-    SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry,
+    SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry,
     createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames,
     WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine,
     JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine,
     HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController,
     COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, slerpDir3, blendBladeDirSafe, blendRecoverBladeDir,
+    BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
@@ -55,6 +62,7 @@ rootScope.RuntimeLoop = RuntimeLoop;
 rootScope.Viewport3DCore = Viewport3DCore;
 rootScope.CameraRig3D = CameraRig3D;
 rootScope.KinematicsBridge = KinematicsBridge;
+rootScope.BiomechMeleeEngine = BiomechMeleeEngine;
 rootScope.WallRunEngine = WallRunEngine;
 rootScope.JumpPhysicsEngine = JumpPhysicsEngine;
 rootScope.MotionRegistry = MotionRegistry;
@@ -64,6 +72,12 @@ rootScope.WeatherAndGrassVfx = WeatherAndGrassVfx;
 rootScope.GatheringAndHitboxVfx = GatheringAndHitboxVfx;
 rootScope.PlacementVfx = PlacementVfx;
 rootScope.CampgroundVfx = CampgroundVfx;
+rootScope.IsometricProxyVfx = IsometricProxyVfx;
+rootScope.PlanarShadowVfx = PlanarShadowVfx;
+rootScope.GroundEffectVfx = GroundEffectVfx;
+rootScope.SmallMagicPerf = SmallMagicPerf;
+rootScope.SmallMagicVfx = SmallMagicVfx;
+rootScope.MobRushVfx = MobRushVfx;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
@@ -100,6 +114,10 @@ export {
     Viewport3DCore,
     CameraRig3D,
     createContactShadowFactory,
+    FOLLOW_CAMERA_MODES,
+    FOLLOW_CAMERA_PROFILES,
+    smoothDampVec3,
+    createSmoothFollowCamera,
     CombatVfxEngine,
     SWIPE_PALETTE_DEFS,
     JUICY_WEAPON_ANIMS,
@@ -142,6 +160,44 @@ export {
     createEarthMagicSystem,
     createCampfireSystem,
     createWaterJumpSystem,
+    IsometricProxyVfx,
+    ISOMETRIC_ART_DEFAULTS,
+    projectIsometricUV,
+    createIllustratedProxyTexture,
+    createIsometricProxyMaterial,
+    createIsometricProxyProp,
+    PlanarShadowVfx,
+    PLANAR_SHADOW_DEFAULTS,
+    GLSL_PLANAR_SHADOW_WPO,
+    computePlanarShadowWPO,
+    createPlanarShadowMaterial,
+    createPlanarShadowManager,
+    GroundEffectVfx,
+    GROUND_RT_DEFAULTS,
+    evaluateTexelMask,
+    createGroundEffectRenderer,
+    SmallMagicPerf,
+    SMALL_MAGIC_QUALITY_SETS,
+    SMALL_MAGIC_GRADES,
+    SMALL_MAGIC_BUDGET_MOST,
+    gradeNamed,
+    qualityOf,
+    createCullView,
+    freezeStaticObject,
+    onlyShownObject,
+    createFrameBudget,
+    SmallMagicVfx,
+    SMALL_MAGIC_SIGIL_GLSL,
+    SMALL_MAGIC_BLAST_HEIGHTS,
+    SMALL_MAGIC_BLAST_RADII,
+    SMALL_MAGIC_BLAST_SIDES,
+    createRuneAtlasTexture,
+    strokeGlare,
+    createSmallMagicStrokes,
+    createProceduralWildflowers,
+    createSmallMagicSpells,
+    MobRushVfx,
+    createMobRushArena3D,
     KINEMATICS_CONSTANTS,
     STUDIO_SOLVER_DEFAULTS,
     kClamp,
@@ -176,12 +232,18 @@ export {
     stepParkourManeuver,
     SEVERABLE_LIMBS,
     ALL_LIMB_ZONES,
+    LIMB_HITBOX_SPECS,
     createDamageState,
     computeMobilityModifiers,
+    attachBodyPartHitboxMeshes,
+    setBodyHitboxesVisible,
+    syncBodyPartHitboxColors,
+    extractRigBodyPartCapsules,
     severLimb,
     applyLimbDamage,
     attachProsthetic,
     cauterizeAndBandageAll,
+    healAllLimbs,
     stepDroppedLimbsAndBlood,
     DamageRegistry,
     createGlbRetargetState,
@@ -226,6 +288,23 @@ export {
     slerpDir3,
     blendBladeDirSafe,
     blendRecoverBladeDir,
+    BIOMECH_WEAPON_CLASSES,
+    BIOMECH_WEIGHT_PROFILES,
+    SWEEP_EDGE_ROLL,
+    BIOMECH_CONFIG_DEFAULTS,
+    BIOMECH_ATTACK_LIBRARY,
+    BIOMECH_KEYFRAMES,
+    getBiomechEffectiveDuration,
+    getBiomechFrameData,
+    remapHeavyCombatTime,
+    evalPlateauWindow,
+    evalBiomechMeleePose,
+    stepWeaponMassAndParrySpring,
+    computeAutoBlockGuardZone,
+    evaluateSteelClash,
+    computeTipLeadMetrics,
+    computeBallisticTrajectory,
+    BiomechMeleeEngine,
     createKinematicsController,
     KinematicsBridge,
     AssetRegistry,

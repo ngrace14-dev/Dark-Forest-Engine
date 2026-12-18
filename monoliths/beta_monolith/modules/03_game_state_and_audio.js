@@ -89,7 +89,13 @@ const GameState = {
         dialoguePauses: true,
         dialogueSound: true,
         dialogueEffects: true,
-        dialogueSpeaker: true
+        dialogueSpeaker: true,
+        planarShadowsEnabled: true,
+        groundDebugGrid: false,
+        groundTrailMode: 'off',
+        qualityTier: 'auto',
+        followCamMode: 'auto',
+        followCamDebug: false
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,

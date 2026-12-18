@@ -9,6 +9,13 @@ const files = [
     'render_core/weather_and_grass_vfx.js',
     'render_core/gathering_and_hitbox_vfx.js',
     'render_core/placement_vfx.js',
+    'render_core/viewport_3d.js',
+    'render_core/isometric_proxy_vfx.js',
+    'render_core/planar_shadow_vfx.js',
+    'render_core/ground_effect_vfx.js',
+    'render_core/small_magic_perf.js',
+    'render_core/small_magic_vfx.js',
+    'render_core/mob_rush_vfx.js',
     'render_core/campground_vfx.js',
     'render_core/procedural_forest.js',
     'render_core/env_master_shaders.js',
@@ -24,6 +31,7 @@ const files = [
     'render_core/kinematics/jump_physics.js',
     'render_core/kinematics/huntsman_swarm_rig.js',
     'render_core/kinematics/weapon_stances.js',
+    'render_core/kinematics/biomech_melee.js',
     'systems/spline_pathing_engine.js',
     'systems/resource_gathering_and_hitbox.js',
     'systems/speed_sense.js',
@@ -31,7 +39,9 @@ const files = [
     'systems/dialogue_juice.js',
     'systems/weave_engine.js',
     'systems/story_loop_engine.js',
-    'systems/actor_category_registry.js'
+    'systems/actor_category_registry.js',
+    'systems/ground_effect_subsystem.js',
+    'systems/mob_rush_arena.js'
 ];
 
 for (const rel of files) {

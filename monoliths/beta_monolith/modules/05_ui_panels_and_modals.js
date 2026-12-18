@@ -1447,7 +1447,92 @@ const BetaUI = {
                 this.toast('Tossed firewood into the Sanctuary Campfire!');
             }
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        const planarBtn = document.createElement('button');
+        planarBtn.className = `btn-ui ${fx.planarShadowsEnabled !== false ? 'active' : ''}`;
+        planarBtn.textContent = fx.planarShadowsEnabled !== false ? '🌑 PLANAR SHADOWS: ON' : '🌑 PLANAR SHADOWS: OFF';
+        planarBtn.onclick = () => {
+            const next = !(fx.planarShadowsEnabled !== false);
+            fx.planarShadowsEnabled = next;
+            World3D?.setPlanarShadowsEnabled?.(next);
+            this.renderModal();
+            this.toast(next ? 'Planar Mesh & Grass Shadows ON (ShadowMap bypassed — GPU saved!)' : 'Planar Shadows OFF (Standard ShadowMap active)');
+        };
+        const dbgGridBtn = document.createElement('button');
+        dbgGridBtn.className = `btn-ui ${fx.groundDebugGrid ? 'active' : ''}`;
+        dbgGridBtn.textContent = fx.groundDebugGrid ? '🟦 GROUND GRID: ON' : '🟦 GROUND GRID: OFF';
+        dbgGridBtn.onclick = () => {
+            fx.groundDebugGrid = !fx.groundDebugGrid;
+            World3D?._groundEffectVfx?.setDebugGrid?.(fx.groundDebugGrid);
+            this.renderModal();
+        };
+        const stampFrostBtn = document.createElement('button');
+        stampFrostBtn.className = 'btn-ui';
+        stampFrostBtn.textContent = '❄️ STAMP FROST';
+        stampFrostBtn.onclick = () => {
+            World3D?.stampGroundSurface?.('Surface.FrozenGround', 2.4);
+            this.toast('Stamped Pale Frost (Surface.FrozenGround) onto Ground RT & Spatial Grid!');
+        };
+        const stampFireBtn = document.createElement('button');
+        stampFireBtn.className = 'btn-ui amber';
+        stampFireBtn.textContent = '🔥 STAMP EMBER';
+        stampFireBtn.onclick = () => {
+            World3D?.stampGroundSurface?.('Surface.ScorchedAsh', 2.4);
+            this.toast('Stamped Ember Wake (Surface.ScorchedAsh) onto Ground RT & Spatial Grid!');
+        };
+        const qualSel = document.createElement('select');
+        qualSel.className = 'btn-ui';
+        ['auto', 'high', 'medium', 'low'].forEach((qt) => {
+            const opt = document.createElement('option');
+            opt.value = qt;
+            opt.textContent = `⚡ Quality: ${qt.toUpperCase()}`;
+            if ((fx.qualityTier || 'auto') === qt) opt.selected = true;
+            qualSel.appendChild(opt);
+        });
+        qualSel.onchange = () => {
+            fx.qualityTier = qualSel.value;
+            World3D?.applyQualityTier?.(qualSel.value);
+            this.toast(`Small Magic Quality Tier -> ${qualSel.value.toUpperCase()}`);
+        };
+        const mkSpellBtn = (label, kind, cls = '') => {
+            const b = document.createElement('button');
+            b.className = `btn-ui ${cls}`;
+            b.textContent = label;
+            b.onclick = () => {
+                World3D?.castSmallMagicSpell?.(kind);
+                this.closeModal();
+                this.toast(`Cast Small Magic: ${label}`);
+            };
+            return b;
+        };
+        const fCamModes = ['auto', 'default', 'fast', 'center'];
+        const fCamBtn = document.createElement('button');
+        fCamBtn.className = 'btn-ui';
+        fCamBtn.textContent = `🎥 3P CAM: ${(fx.followCamMode || 'auto').toUpperCase()}`;
+        fCamBtn.onclick = () => {
+            const idx = fCamModes.indexOf(fx.followCamMode || 'auto');
+            fx.followCamMode = fCamModes[(idx + 1) % fCamModes.length];
+            World3D?._smoothFollowCam?.setCameraMode?.(fx.followCamMode);
+            this.renderModal();
+            this.toast(`3rd-Person Smooth Follow Cam -> ${fx.followCamMode.toUpperCase()}`);
+        };
+        const fCamDbgBtn = document.createElement('button');
+        fCamDbgBtn.className = `btn-ui ${fx.followCamDebug ? 'active' : ''}`;
+        fCamDbgBtn.textContent = fx.followCamDebug ? '🎯 CAM DEBUG: ON' : '🎯 CAM DEBUG: OFF';
+        fCamDbgBtn.onclick = () => {
+            fx.followCamDebug = !fx.followCamDebug;
+            World3D?._smoothFollowCam?.setDrawDebug?.(fx.followCamDebug);
+            this.renderModal();
+        };
+        footRow.append(
+            testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
+            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, qualSel,
+            mkSpellBtn('⚡ STROKE', 'stroke'),
+            mkSpellBtn('💥 6-SIGIL BLAST', 'blast', 'amber'),
+            mkSpellBtn('🕳️ SINGULARITY', 'singularity'),
+            mkSpellBtn('✂️ CLEAVE', 'cleave', 'amber'),
+            mkSpellBtn('⛩️ SHRINE', 'shrine', 'crimson'),
+            barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn
+        );
         fxCard.appendChild(footRow);
         fxCard.appendChild(buildCard);
 

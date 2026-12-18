@@ -16,13 +16,20 @@ function spawnDummy(x = 1.9, z = 0, maxHp = 100) {
     for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2, m = new THREE.Mesh(sGeo, sMat); m.position.set(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42); stunStars.add(m); }
     group.add(stunStars); scene.add(group);
     const d = { group, burnShell, stunStars, hp: maxHp, maxHp, home: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), flashTimer: 0, flinchTilt: 0, squashTimer: 0, burnTimer: 0, burnTick: 0, stunTimer: 0, ragdollTimer: 0, respawnTimer: 0, dead: false, bar: createHealthBarDOM() };
-    dummies.push(d); return d;
+    dummies.push(d);
+    if (typeof planarShadows !== 'undefined' && planarShadows) {
+        planarShadows.registerActor(`cjs_dummy_${dummies.length}`, group, { getFloorOrigin: () => ({ x: group.position.x, y: 0, z: group.position.z }) });
+    }
+    return d;
 }
 const earthMagicSys = (typeof CampgroundVfx !== 'undefined') ? CampgroundVfx.createEarthMagicSystem(THREE, {
     scene, camera, screenFxLayer: hudOverlay,
     onShake: (tr) => { screenShake = Math.max(screenShake, tr * 0.45); },
     onHitStop: (sec) => { hitstopTimer = Math.max(hitstopTimer, sec); },
     onHit: ({ dmg, isCrit, hitPos, dir, knockup }) => {
+        if (typeof groundEffectSub !== 'undefined' && groundEffectSub && hitPos) {
+            groundEffectSub.applyGroundSurfaceStamp(hitPos, isCrit ? 2.4 : 1.5, 'Surface.ScorchedAsh');
+        }
         for (const d of dummies) {
             if (!d.dead && Math.hypot(d.group.position.x - hitPos.x, d.group.position.z - hitPos.z) < 2.2 * state.params.reach) {
                 d.hp = Math.max(0, d.hp - dmg);
@@ -111,6 +118,10 @@ function spawn7StepLightning(startPos, endPos) {
     let flashLight = null;
     if (state.bolt.s7) { flashLight = new THREE.PointLight(0x7dd3fc, 3.6, 9); flashLight.position.copy(endPos).add(new THREE.Vector3(0, 0.8, 0)); scene.add(flashLight); }
     lightningBolts.push({ frames, flashLight, timer: 0, frameDuration: 0.05 });
+    if (typeof smallMagic !== 'undefined' && smallMagic?.strokes) {
+        smallMagic.strokes.earth(endPos, [0.45, 0.82, 1.0], { far: 2.0, many: 5 });
+        smallMagic.strokes.crawl(endPos, [0.55, 0.88, 1.0], { r: 0.48, low: 0.1, high: 1.4, lasts: 0.42 });
+    }
 }
 let hitstopTimer = 0, screenShake = 0;
 const animeImpact = { active: false, timer: 0, duration: 0.14, screenX: 0.5, screenY: 0.5, spikes: [] };

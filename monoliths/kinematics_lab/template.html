@@ -141,8 +141,44 @@
           <a href="./beta_monolith.html" class="btn emerald" style="padding:4px 9px;text-decoration:none;">⚔️ Main Engine</a>
           <a href="./combat_juice_studio.html" class="btn amber" style="padding:4px 9px;text-decoration:none;">✨ Juice Lab</a>
           <a href="./motion_studio.html" class="btn cyan" style="padding:4px 9px;text-decoration:none;">🏃 Motion</a>
+          <button id="btn-mob-rush-menu" class="btn rose" style="padding:4px 9px;">🏟️ Mob Rush</button>
           <button id="btn-toggle-panel" class="btn" style="padding:4px 9px;">Settings</button>
           <button id="btn-hide-all-ui" title="Hide Menus (H)" class="btn" style="padding:4px 9px;">Hide</button>
+        </div>
+      </div>
+      <div id="mob-rush-addon" class="panel hidden" style="margin-bottom:8px;padding:8px 10px;border-color:rgba(244,63,94,0.65);background:rgba(15,23,42,0.92);">
+        <div class="row" style="margin-bottom:5px;">
+          <strong style="font-size:11px;color:#fda4af;letter-spacing:0.05em;">🏟️ MOB RUSH ARENA · STUDIO KINEMATICS</strong>
+          <span id="mr-wave-badge" style="font-size:10px;color:#fcd34d;font-family:monospace;">IDLE · W0 · 0 Alive · 0 Kills</span>
+        </div>
+        <div class="row" style="font-size:10px;margin-bottom:4px;">
+          <span style="color:#6ee7b7;font-weight:700;">HERO HP</span>
+          <div style="flex:1;height:6px;border-radius:99px;background:#020617;border:1px solid #334155;overflow:hidden;margin:0 8px;"><div id="mr-hp-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+          <span id="mr-hp-val" style="font-family:monospace;color:#a7f3d0;">100/100</span>
+        </div>
+        <div id="mr-limb-strip" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:5px;font-size:8.5px;font-family:monospace;text-align:center;">
+          <span data-mrlimb="HEAD" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">HD 100</span>
+          <span data-mrlimb="CHEST" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">CH 100</span>
+          <span data-mrlimb="STOMACH" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">ST 100</span>
+          <span data-mrlimb="L_ARM" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">LA 100</span>
+          <span data-mrlimb="R_ARM" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">RA 100</span>
+          <span data-mrlimb="L_LEG" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">LL 100</span>
+          <span data-mrlimb="R_LEG" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">RL 100</span>
+        </div>
+        <div class="row" style="font-size:10px;margin-bottom:5px;gap:6px;">
+          <span id="mr-lock-badge" style="color:#facc15;font-family:monospace;font-weight:700;">🎯 [0] LOCK: NONE</span>
+          <span id="mr-range-badge" style="color:#7dd3fc;font-family:monospace;">Katana (1.90m) · 44 DMG</span>
+        </div>
+        <div class="grid4" style="gap:4px;">
+          <button id="mr-btn-start" class="btn rose">▶ Start Rush</button>
+          <button id="mr-btn-next" class="btn amber">⏭ Next Wave</button>
+          <button id="mr-btn-stop" class="btn">⏹ Stop</button>
+          <button id="mr-btn-heal" class="btn emerald">❤️ Heal</button>
+          <button id="mr-btn-lock" class="btn amber">🎯 Lock [0]</button>
+          <button id="mr-btn-autoblock" class="btn cyan">🛡️ Auto-Block [9]: OFF</button>
+          <button id="mr-btn-hitbox" class="btn cyan">📦 Hitbox: OFF</button>
+          <button id="mr-btn-cap" class="btn">Cap: 5</button>
+          <button id="mr-btn-mix" class="btn violet" style="grid-column:span 4;">Mix: Mixed</button>
         </div>
       </div>
       <div class="grid2">
@@ -297,6 +333,36 @@
         <div><div class="row"><span>Combat Glide Stab</span><span id="val-glide-stab" style="color:#c4b5fd;">0.85</span></div><input id="sl-glide-stab" type="range" min="0" max="1" step="0.02" value="0.85" class="slider" /></div>
       </div>
     </div>
+    <div id="biomech-melee-section" style="margin-top:8px;padding:8px;border:1px solid rgba(251,191,36,0.36);border-radius:10px;background:rgba(24,18,12,0.62);">
+      <div class="row" style="margin-bottom:5px;">
+        <span style="font-size:10px;font-weight:700;color:#fcd34d;">⚔️ Biomech Melee (29) · Weight · Clash</span>
+        <span id="bm-frame-badge" style="font-size:9px;color:#38bdf8;font-family:monospace;">S:18f · A:22f · R:21f</span>
+      </div>
+      <div class="grid3" style="margin-bottom:5px;">
+        <button class="btn bm-weight-btn" data-bmweight="agile">Agile</button>
+        <button class="btn active bm-weight-btn" data-bmweight="heavy">Heavy Souls</button>
+        <button class="btn bm-weight-btn" data-bmweight="colossal">Colossal</button>
+      </div>
+      <div class="row" style="gap:5px;margin-bottom:5px;">
+        <select id="bm-move-select" style="flex:1;background:#0f172a;color:#fde68a;border:1px solid #475569;border-radius:6px;padding:4px 6px;font-size:10px;font-weight:600;"></select>
+        <button id="bm-btn-play" class="btn amber" style="padding:4px 8px;font-size:10px;">▶ Strike</button>
+      </div>
+      <div class="grid2" style="margin-bottom:5px;">
+        <button id="bm-btn-player-autoblock" class="btn cyan" style="padding:4px 6px;font-size:9px;">🛡️ Player Auto-Block [9]: OFF</button>
+        <button id="bm-btn-guard" class="btn cyan" style="padding:4px 4px;font-size:9px;">Mob Guard: AUTO</button>
+      </div>
+      <div class="grid2" style="margin-bottom:5px;">
+        <button id="bm-btn-clash" class="btn amber" style="padding:4px 4px;font-size:9px;">⚡ Test Clash</button>
+        <button id="bm-btn-recoil" class="btn" style="padding:4px 4px;font-size:9px;">🎯 Recoil</button>
+      </div>
+      <div id="bm-telemetry-readout" style="font-size:9px;color:#94a3b8;font-family:monospace;margin-bottom:5px;">Tip: 0.0 m/s · Lead: 100% · Parry: 0° · Clashes: 0</div>
+      <div style="font-size:10px;display:flex;flex-direction:column;gap:4px;">
+        <div><div class="row"><span>Heavy Weight Curve</span><span id="bm-val-heavy" style="color:#fbbf24;">1.00</span></div><input id="bm-sl-heavy" type="range" min="0" max="1.5" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>X-Factor Torsion</span><span id="bm-val-xfac" style="color:#38bdf8;">1.00</span></div><input id="bm-sl-xfac" type="range" min="0" max="1.5" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>Tip-Lead Cast</span><span id="bm-val-tiplead" style="color:#6ee7b7;">1.00</span></div><input id="bm-sl-tiplead" type="range" min="0" max="1.2" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>Mass Inertia Drag</span><span id="bm-val-inertia" style="color:#f472b6;">0.85</span></div><input id="bm-sl-inertia" type="range" min="0" max="1.5" step="0.05" value="0.85" class="slider" /></div>
+      </div>
+    </div>
     <div id="offhand-section">
       <span class="lbl">Off-Hand Equip (1H Weapons)</span>
       <div class="grid3">
@@ -360,6 +426,19 @@
       <div class="stat-card"><div class="stat-lbl">Legwear</div><select id="slot-legs" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="cargo" selected>Studio Legs</option><option value="hakama">Armored Greaves</option><option value="plated">Samurai Legplates</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Armor Palette</div><select id="palette-select" style="width:100%;background:transparent;color:#fde68a;border:0;font-size:11px;font-weight:600;"><option value="studio" selected>Locomotion Studio</option><option value="vermilion">Concept Vermilion</option><option value="teal">Vanguard Teal</option><option value="crimson">Crimson Ronin</option><option value="obsidian">Shadow Steel</option><option value="cobalt">Royal Cobalt</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Camera Angle</div><select id="camera-select" style="width:100%;background:transparent;color:#a5f3fc;border:0;font-size:11px;font-weight:600;"><option value="orbit" selected>Free Orbit</option><option value="side">Side Profile</option><option value="front">Front 3/4</option><option value="rear">Over Shoulder</option></select></div>
+    </div>
+    <div id="smooth-cam-panel" style="margin-top:8px;padding:7px;border:1px solid rgba(56,189,248,0.34);border-radius:10px;background:rgba(15,23,42,0.58);">
+      <div class="row" style="margin-bottom:5px;">
+        <span style="font-size:10px;font-weight:700;color:#7dd3fc;">🎥 Smooth Follow Cam</span>
+        <button id="fcam-btn-debug" class="btn" style="padding:2px 6px;font-size:9px;">Debug Dots: OFF</button>
+      </div>
+      <div class="grid4" style="gap:4px;">
+        <button class="btn active fcam-mode-btn" data-fcmode="auto">Auto</button>
+        <button class="btn fcam-mode-btn" data-fcmode="default">Default</button>
+        <button class="btn fcam-mode-btn" data-fcmode="fast">Fast</button>
+        <button class="btn fcam-mode-btn" data-fcmode="center">Center</button>
+      </div>
+      <div id="fcam-telemetry" style="margin-top:4px;font-size:9px;color:#94a3b8;font-family:monospace;">Mode: DEFAULT · Arm: 4.20m · Lead: 0.00m</div>
     </div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:11px;">
       <div><div class="row"><span>Move Speed</span><span id="val-speed" style="color:#7dd3fc;">1.95 m/s</span></div><input id="slider-speed" type="range" min="0.8" max="5.4" step="0.05" value="1.95" class="slider" /></div>
@@ -679,6 +758,30 @@
       <button id="wv-btn-withdraw" class="btn amber">- Withdraw</button>
     </div>
     <div id="wv-pocket-list" style="margin-top:5px;padding:6px 8px;border-radius:8px;background:#0f172a;border:1px solid rgba(168,85,247,0.35);font-size:10px;color:#e9d5ff;">Pre-Fuel Matrix Flask ×1 · Chancery Split-Tally Stock ×2</div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#22d3ee;">Stylized Shadows &amp; Ground RT</span>
+      <span id="ps-tel-badge" style="font-size:10px;color:#67e8f9;font-family:monospace;">Planar: ON</span>
+    </div>
+    <div class="grid2" style="margin-top:5px;">
+      <button id="ps-btn-planar" class="btn cyan active">Planar Shadows: ON</button>
+      <button id="ps-btn-debug-grid" class="btn">Debug Grid: OFF</button>
+      <button id="ps-btn-stamp-frost" class="btn cyan">❄️ Stamp Frost</button>
+      <button id="ps-btn-stamp-fire" class="btn amber">🔥 Stamp Ember</button>
+      <button id="ps-btn-trail-mode" class="btn">Trail: OFF</button>
+      <button id="ps-btn-clear-ground" class="btn rose">✖ Clear Ground</button>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <span class="lbl" style="margin:0;color:#fbbf24;">Small Magic &amp; Quality Tier</span>
+      <span id="sm-qual-badge" style="font-size:10px;color:#fde68a;font-family:monospace;">AUTO · HIGH</span>
+    </div>
+    <div class="grid3" style="margin-top:5px;">
+      <button id="sm-btn-qual" class="btn amber active">Qual: AUTO</button>
+      <button id="sm-btn-stroke" class="btn cyan">⚡ Stroke</button>
+      <button id="sm-btn-blast" class="btn amber">💥 6-Sigil</button>
+      <button id="sm-btn-hole" class="btn violet">🕳️ Singularity</button>
+      <button id="sm-btn-cleave" class="btn amber">✂️ Cleave</button>
+      <button id="sm-btn-shrine" class="btn rose">⛩️ Shrine</button>
+    </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">
       <button class="btn rose limb-btn" data-limb="L_ARM">Sever L-Arm</button>

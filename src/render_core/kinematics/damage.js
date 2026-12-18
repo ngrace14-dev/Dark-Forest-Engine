@@ -8,6 +8,149 @@ import { KINEMATICS_CONSTANTS, kClamp } from './solver.js';
 export const SEVERABLE_LIMBS = Object.freeze(['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
 export const ALL_LIMB_ZONES = Object.freeze(['HEAD', 'CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
 
+// Tight 1:1 anatomical hitbox specs matching studio_seeker_rig bone dimensions
+export const LIMB_HITBOX_SPECS = Object.freeze([
+    Object.freeze({ id: 'hb_head',    limbId: 'HEAD',    bone: 'head',      size: [0.19, 0.21, 0.19], offset: [0, 0.11, 0],  a: [0, 0.02, 0],  b: [0, 0.20, 0],  radius: 0.105, dmgMult: 1.50 }),
+    Object.freeze({ id: 'hb_chest',   limbId: 'CHEST',   bone: 'chest',     size: [0.35, 0.19, 0.20], offset: [0, 0.09, 0],  a: [-0.12, 0.09, 0], b: [0.12, 0.09, 0], radius: 0.135, dmgMult: 1.00 }),
+    Object.freeze({ id: 'hb_stomach', limbId: 'STOMACH', bone: 'spineMid',  size: [0.27, 0.22, 0.18], offset: [0, 0.08, 0],  a: [0, -0.02, 0], b: [0, 0.18, 0],  radius: 0.125, dmgMult: 1.05 }),
+    Object.freeze({ id: 'hb_l_uarm',  limbId: 'L_ARM',   bone: 'lShoulder', size: [0.082, 0.28, 0.082], offset: [0, -0.14, 0], a: [0, -0.02, 0], b: [0, -0.27, 0], radius: 0.052, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_l_farm',  limbId: 'L_ARM',   bone: 'lElbow',    size: [0.072, 0.26, 0.072], offset: [0, -0.13, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.046, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_r_uarm',  limbId: 'R_ARM',   bone: 'rShoulder', size: [0.082, 0.28, 0.082], offset: [0, -0.14, 0], a: [0, -0.02, 0], b: [0, -0.27, 0], radius: 0.052, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_r_farm',  limbId: 'R_ARM',   bone: 'rElbow',    size: [0.072, 0.26, 0.072], offset: [0, -0.13, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.046, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_l_thigh', limbId: 'L_LEG',   bone: 'lHip',      size: [0.104, 0.42, 0.104], offset: [0, -0.21, 0], a: [0, -0.03, 0], b: [0, -0.40, 0], radius: 0.064, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_l_shin',  limbId: 'L_LEG',   bone: 'lShin',     size: [0.090, 0.41, 0.090], offset: [0, -0.20, 0], a: [0, -0.03, 0], b: [0, -0.39, 0], radius: 0.056, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_r_thigh', limbId: 'R_LEG',   bone: 'rHip',      size: [0.104, 0.42, 0.104], offset: [0, -0.21, 0], a: [0, -0.03, 0], b: [0, -0.40, 0], radius: 0.064, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_r_shin',  limbId: 'R_LEG',   bone: 'rShin',     size: [0.090, 0.41, 0.090], offset: [0, -0.20, 0], a: [0, -0.03, 0], b: [0, -0.39, 0], radius: 0.056, dmgMult: 0.90 })
+]);
+
+function resolveHitboxBoneNode(rig, boneKey) {
+    if (!rig) return null;
+    if (boneKey === 'head') return rig.head || rig.neckPitchGroup || rig.chest;
+    if (boneKey === 'chest') return rig.chest;
+    if (boneKey === 'spineMid') return rig.spineSegs?.[1] || rig.spine || rig.pelvis;
+    if (boneKey === 'lShoulder') return rig.leftArm?.shoulder;
+    if (boneKey === 'lElbow') return rig.leftArm?.elbow;
+    if (boneKey === 'rShoulder') return rig.rightArm?.shoulder;
+    if (boneKey === 'rElbow') return rig.rightArm?.elbow;
+    if (boneKey === 'lHip') return rig.lHip || rig.leftLeg?.hipGroup;
+    if (boneKey === 'lShin') return rig.lShin || rig.leftLeg?.shinGroup;
+    if (boneKey === 'rHip') return rig.rHip || rig.rightLeg?.hipGroup;
+    if (boneKey === 'rShin') return rig.rShin || rig.rightLeg?.shinGroup;
+    return null;
+}
+
+export function attachBodyPartHitboxMeshes(THREE, rig, opts = {}) {
+    if (!THREE || !rig) return [];
+    if (Array.isArray(rig.bodyHitboxes) && rig.bodyHitboxes.length) return rig.bodyHitboxes;
+    const visible = Boolean(opts.visible);
+    const list = [];
+    for (let i = 0; i < LIMB_HITBOX_SPECS.length; i++) {
+        const sp = LIMB_HITBOX_SPECS[i];
+        const node = resolveHitboxBoneNode(rig, sp.bone);
+        if (!node) continue;
+        const geo = new THREE.BoxGeometry(sp.size[0], sp.size[1], sp.size[2]);
+        const mat = new THREE.MeshBasicMaterial({ color: sp.limbId === 'HEAD' ? 0x34d399 : 0x22d3ee, wireframe: true, transparent: true, opacity: 0.78 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.name = sp.id;
+        mesh.position.set(sp.offset[0], sp.offset[1], sp.offset[2]);
+        mesh.visible = visible;
+        mesh.userData.isHitboxMesh = true;
+        mesh.userData.limbId = sp.limbId;
+        node.add(mesh);
+        list.push({
+            id: sp.id, limbId: sp.limbId, bone: sp.bone, node, mesh,
+            localA: new THREE.Vector3(sp.a[0], sp.a[1], sp.a[2]),
+            localB: new THREE.Vector3(sp.b[0], sp.b[1], sp.b[2]),
+            radius: sp.radius, dmgMult: sp.dmgMult
+        });
+    }
+    rig.bodyHitboxes = list;
+    rig._bodyHitboxesVisible = visible;
+    return list;
+}
+export function setBodyHitboxesVisible(rig, visible, dmgState = null) {
+    if (!rig || !Array.isArray(rig.bodyHitboxes)) return false;
+    rig._bodyHitboxesVisible = Boolean(visible);
+    for (let i = 0; i < rig.bodyHitboxes.length; i++) {
+        const hb = rig.bodyHitboxes[i];
+        const sev = Boolean(dmgState?.limbs?.[hb.limbId]?.severed);
+        if (hb.mesh) hb.mesh.visible = rig._bodyHitboxesVisible && !sev;
+    }
+    if (rig._bodyHitboxesVisible && dmgState) syncBodyPartHitboxColors(rig, dmgState);
+    return rig._bodyHitboxesVisible;
+}
+
+export function syncBodyPartHitboxColors(rig, dmgState, flashLimbId = null) {
+    if (!rig || !Array.isArray(rig.bodyHitboxes) || !dmgState?.limbs) return;
+    const vis = Boolean(rig._bodyHitboxesVisible);
+    const activeFlash = flashLimbId || ((dmgState.flashTimer || 0) > 0 ? dmgState.flashLimb : null);
+    for (let i = 0; i < rig.bodyHitboxes.length; i++) {
+        const hb = rig.bodyHitboxes[i];
+        const slot = dmgState.limbs[hb.limbId];
+        if (!hb.mesh || !slot) continue;
+        hb.mesh.visible = vis && !slot.severed;
+        if (!hb.mesh.visible || !hb.mesh.material?.color) continue;
+        if (activeFlash && activeFlash === hb.limbId) {
+            hb.mesh.material.color.setHex(0xfef08a);
+            hb.mesh.material.opacity = 0.98;
+        } else if (slot.prosthetic) {
+            hb.mesh.material.color.setHex(0x38bdf8);
+            hb.mesh.material.opacity = 0.80;
+        } else {
+            const pct = slot.hp / Math.max(1, slot.maxHp);
+            const hex = pct > 0.65 ? (hb.limbId === 'HEAD' ? 0x34d399 : 0x22d3ee)
+                : (pct > 0.25 ? 0xf59e0b : 0xef4444);
+            hb.mesh.material.color.setHex(hex);
+            hb.mesh.material.opacity = pct <= 0.25 ? 0.94 : 0.76;
+        }
+    }
+}
+
+export function extractRigBodyPartCapsules(THREE, rig, dmgState = null) {
+    if (!THREE || !rig) return [];
+    const list = Array.isArray(rig.bodyHitboxes) && rig.bodyHitboxes.length
+        ? rig.bodyHitboxes
+        : attachBodyPartHitboxMeshes(THREE, rig, { visible: Boolean(rig._bodyHitboxesVisible) });
+    if (rig.root?.updateMatrixWorld) rig.root.updateMatrixWorld(true);
+    const out = [];
+    const wA = new THREE.Vector3(), wB = new THREE.Vector3();
+    for (let i = 0; i < list.length; i++) {
+        const hb = list[i];
+        if (dmgState?.limbs?.[hb.limbId]?.severed) continue;
+        if (!hb.node) continue;
+        wA.copy(hb.localA).applyMatrix4(hb.node.matrixWorld);
+        wB.copy(hb.localB).applyMatrix4(hb.node.matrixWorld);
+        out.push({
+            id: hb.id,
+            limbId: hb.limbId,
+            start: { x: wA.x, y: wA.y, z: wA.z },
+            end: { x: wB.x, y: wB.y, z: wB.z },
+            radius: hb.radius,
+            dmgMult: hb.dmgMult
+        });
+    }
+    return out;
+}
+
+export function healAllLimbs(THREE, rig, dmgState) {
+    if (!dmgState?.limbs) return 0;
+    let healed = 0;
+    for (const k of ALL_LIMB_ZONES) {
+        const s = dmgState.limbs[k];
+        if (s.severed && SEVERABLE_LIMBS.includes(k)) {
+            attachProsthetic(THREE, rig, dmgState, k, 'RESTORE_FLESH');
+        }
+        s.hp = s.maxHp;
+        s.bleeding = 0;
+        s.cauterized = false;
+        healed++;
+    }
+    dmgState.flashLimb = null;
+    dmgState.flashTimer = 0;
+    if (rig) syncBodyPartHitboxColors(rig, dmgState);
+    return healed;
+}
+
 export function createDamageState(opts = {}) {
     const severThreshold = opts.severThreshold ?? -100;
     const limbs = {};
@@ -292,7 +435,8 @@ export function stepDroppedLimbsAndBlood(dt, dmgState, sampleHeightFn = () => 0,
 }
 
 export const DamageRegistry = {
-    SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers,
-    severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood
+    SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers,
+    attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules,
+    severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood
 };
 export default DamageRegistry;

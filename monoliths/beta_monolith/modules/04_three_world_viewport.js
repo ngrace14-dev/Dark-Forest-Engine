@@ -291,6 +291,7 @@ const World3D = {
             });
             if (this.grassField?.mesh) {
                 this.scene.add(this.grassField.mesh);
+                if (this.grassField.shadowMesh) this.scene.add(this.grassField.shadowMesh);
                 this._grassOrigin = { x: 0, z: 0 };
                 this._lastGrassBiome = 'DARK_FOREST';
                 this._isBlockedGrass = isBlockedGrass;
@@ -881,9 +882,159 @@ const World3D = {
         });
 
         // Resize listener handled cleanly by Viewport3DCore
+        // System 1: 2D Illustrated Isometric Proxy Waystone near Capital Plaza entrance
+        if (typeof IsometricProxyVfx !== 'undefined') {
+            this._isoProxyWaystone = IsometricProxyVfx.createIsometricProxyProp(THREE, {
+                kind: 'runic_obelisk', shape: 'box', width: 1.5, height: 2.5, depth: 1.5, name: 'capital_iso_proxy_waystone'
+            });
+            if (this._isoProxyWaystone) {
+                const wx = 6.8, wz = 12.4;
+                this._isoProxyWaystone.position.set(wx, this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0, wz);
+                this.scene.add(this._isoProxyWaystone);
+            }
+        }
+
+        // System 2: Mesh-Flattened Custom Stylized Planar Shadows (Demo Actors, Props & Grass Blades)
+        if (typeof PlanarShadowVfx !== 'undefined') {
+            const fx = typeof GameState !== 'undefined' ? (GameState.fxSettings || {}) : {};
+            const usePlanar = fx.planarShadowsEnabled !== false;
+            this._planarShadows = PlanarShadowVfx.createPlanarShadowManager(THREE, this.scene, {
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                opacity: 0.42,
+                enabled: usePlanar
+            });
+            this._planarShadows.setLightFromDirectionalLight(this.sunLight);
+            this._planarShadows.setBypassShadowMaps(this.renderer, this.sunLight, usePlanar);
+            const playerSource = this.playerKinematics?.rig?.root || this.playerMesh;
+            if (playerSource) {
+                this._planarShadows.registerActor('beta_player', playerSource, {
+                    maxMeshes: 56,
+                    getFloorOrigin: () => ({
+                        x: GameState.x,
+                        y: this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0,
+                        z: GameState.z
+                    })
+                });
+            }
+            if (this._isoProxyWaystone) this._planarShadows.registerStaticObject('beta_iso_waystone', this._isoProxyWaystone);
+            if (this._tacticalBarrel?.group) this._planarShadows.registerStaticObject('beta_barrel', this._tacticalBarrel.group, { dynamic: true });
+            if (this._campfireSys?.group) this._planarShadows.registerStaticObject('beta_campfire', this._campfireSys.group);
+            if (this.jobBoardMeshes) {
+                this.jobBoardMeshes.forEach((bm, i) => this._planarShadows.registerStaticObject(`beta_board_${i}`, bm, { maxDist: 95 }));
+            }
+            if (this.actorMeshes) {
+                let regCount = 0;
+                for (const [aid, am] of Object.entries(this.actorMeshes)) {
+                    if (regCount >= 36) break;
+                    this._planarShadows.registerActor(`beta_actor_${aid}`, am, { maxDist: 65, maxMeshes: 18 });
+                    regCount++;
+                }
+            }
+            if (this.threatMeshes) {
+                for (const [tid, tm] of Object.entries(this.threatMeshes)) {
+                    this._planarShadows.registerActor(`beta_threat_${tid}`, tm, { maxDist: 75, maxMeshes: 18 });
+                }
+            }
+            if (this.grassField?.shadowMesh) {
+                this.grassField.shadowMesh.visible = usePlanar;
+                this._planarShadows.setGrassShadowTileCount(1);
+            }
+        }
+
+        // System 3: Time-Encoded Render Target Ground Effects & Data-Driven Spatial Grid
+        if (typeof GroundEffectEngine !== 'undefined' && typeof GroundEffectVfx !== 'undefined') {
+            this._groundEffectSub = GroundEffectEngine.createGroundEffectSubsystem({
+                cellSize: 0.60, gridWidth: 80, gridHeight: 80,
+                arenaMinX: GameState.x - 24, arenaMinZ: GameState.z - 24
+            });
+            this._groundEffectVfx = GroundEffectVfx.createGroundEffectRenderer(THREE, this.scene, this._groundEffectSub, {
+                texSize: 256,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+            });
+            this._groundArenaCenter = { x: GameState.x, z: GameState.z };
+            this._groundTrailAccum = 0;
+            this._groundEffectSub.registerTracker('beta_player', {
+                getPosition: () => ({ x: GameState.x, y: (this.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + (GameState.y || 0), z: GameState.z }),
+                onSurfaceEntered: (def) => { if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`Ground Effect: ${def.label} (${def.surfaceTag})`); }
+            });
+        }
+
+        // Small Magic 1:1 Performance (quality.js + cull.js + budget.js), Procedural Wildflowers & Spell Suite
+        if (typeof SmallMagicPerf !== 'undefined') {
+            this._smView = SmallMagicPerf.createCullView(THREE);
+            if (this._isoProxyWaystone) SmallMagicPerf.freezeStaticObject(this._isoProxyWaystone);
+            if (this.jobBoardMeshes) this.jobBoardMeshes.forEach(bm => SmallMagicPerf.freezeStaticObject(bm));
+            if (this.geometerMesh) SmallMagicPerf.onlyShownObject(this.geometerMesh);
+            const wantedQ = GameState.fxSettings?.qualityTier || 'auto';
+            const initQ = SmallMagicPerf.qualityOf(null, wantedQ);
+            this._smBudget = SmallMagicPerf.createFrameBudget({
+                initialGrade: initQ.name,
+                auto: initQ.auto,
+                onLeafFiner: (f) => this._redwoodGrove?.setLeafFiner?.(f),
+                onGradeStepDown: (q) => this.applyQualityTier(q.name, true)
+            });
+        }
+        if (typeof SmallMagicVfx !== 'undefined') {
+            this._wildflowers = SmallMagicVfx.createProceduralWildflowers(THREE, this.scene, {
+                count: 420, minRadius: 12, radius: 54, cx: 0, cz: 0,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                isBlocked: (wx, wz) => this.isPointInSettlementPlaza(wx, wz) || (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz))
+            });
+            this._smallMagic = SmallMagicVfx.createSmallMagicSpells(THREE, this.scene, {
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                groundEffectSub: this._groundEffectSub,
+                onShake: (s) => { this._shakeIntensity = Math.max(this._shakeIntensity || 0, s * 0.45); }
+            });
+        }
+
         if (typeof AssetRegistry !== 'undefined') {
             this.hydrateAllRegistrySlots?.().catch(() => {});
         }
+    },
+
+    applyQualityTier(mode = 'auto', isAutoStep = false) {
+        if (typeof SmallMagicPerf === 'undefined') return null;
+        if (!isAutoStep && typeof GameState !== 'undefined' && GameState.fxSettings) GameState.fxSettings.qualityTier = mode;
+        const q = mode === 'auto'
+            ? (this._smBudget?.setGrade('high', true) || SmallMagicPerf.gradeNamed('high'))
+            : (this._smBudget?.setGrade(mode, isAutoStep) || SmallMagicPerf.gradeNamed(mode));
+        if (!q) return null;
+        this.grassField?.applyQuality?.(q);
+        this._wildflowers?.applyQuality?.(q);
+        this._redwoodGrove?.applyQuality?.(q);
+        if (this.renderer?.setPixelRatio && typeof window !== 'undefined') {
+            this.renderer.setPixelRatio(Math.min(q.ratio || 1.5, window.devicePixelRatio || 1) * (q.scale || 1));
+        }
+        return q;
+    },
+
+    castSmallMagicSpell(kind = 'stroke') {
+        if (!this._smallMagic) return null;
+        const yaw = GameState.heading || 0;
+        const origin = { x: GameState.x, y: (this.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + (GameState.y || 0), z: GameState.z };
+        const ahead = { x: GameState.x + Math.sin(yaw) * 7.5, y: origin.y, z: GameState.z + Math.cos(yaw) * 7.5 };
+        if (kind === 'blast') return this._smallMagic.castBlast(ahead, 0.55);
+        if (kind === 'singularity') return this._smallMagic.castSingularity(ahead);
+        if (kind === 'cleave') return this._smallMagic.castCleave(origin, yaw, false);
+        if (kind === 'shrine') return this._smallMagic.castShrine(origin, 16);
+        if (kind === 'frost') return this._smallMagic.castFrost(ahead, 3.0);
+        return this._smallMagic.castStroke(origin, ahead);
+    },
+
+    setPlanarShadowsEnabled(flag) {
+        const on = Boolean(flag);
+        if (typeof GameState !== 'undefined' && GameState.fxSettings) GameState.fxSettings.planarShadowsEnabled = on;
+        if (this._planarShadows) {
+            this._planarShadows.setEnabled(on);
+            this._planarShadows.setBypassShadowMaps(this.renderer, this.sunLight, on);
+        }
+        if (this.grassField?.shadowMesh) this.grassField.shadowMesh.visible = on;
+        return on;
+    },
+
+    stampGroundSurface(tag = 'Surface.FrozenGround', radius = 2.2) {
+        if (!this._groundEffectSub) return null;
+        return this._groundEffectSub.applyGroundSurfaceStamp({ x: GameState.x, z: GameState.z }, radius, tag);
     },
 
     makeLandmark(x, z, hex, h, kind) {
@@ -1974,26 +2125,101 @@ const World3D = {
             }
         }
         this.stepWeavePortals?.(t);
+        if (this._planarShadows) {
+            const pOn = GameState.fxSettings?.planarShadowsEnabled !== false;
+            if (this._planarShadows.isEnabled() !== pOn) this.setPlanarShadowsEnabled(pOn);
+            if (this.grassField?.shadowMesh) this.grassField.shadowMesh.visible = Boolean(pOn && this.grassField.mesh?.visible);
+            this._planarShadows.update({ x: GameState.x, z: GameState.z });
+        }
+        if (this._groundEffectVfx && this._groundEffectSub) {
+            if (this._groundArenaCenter && Math.hypot(GameState.x - this._groundArenaCenter.x, GameState.z - this._groundArenaCenter.z) > 18) {
+                this._groundEffectVfx.recenterArena(GameState.x, GameState.z);
+                this._groundArenaCenter.x = GameState.x;
+                this._groundArenaCenter.z = GameState.z;
+            }
+            const tMode = GameState.fxSettings?.groundTrailMode || 'off';
+            if (tMode !== 'off') {
+                this._groundTrailAccum = (this._groundTrailAccum || 0) + dt;
+                if (this._groundTrailAccum >= 0.09) {
+                    this._groundTrailAccum = 0;
+                    this._groundEffectSub.applyGroundSurfaceStamp({ x: GameState.x, z: GameState.z }, 1.25, tMode);
+                }
+            }
+            const wantDbg = Boolean(GameState.fxSettings?.groundDebugGrid);
+            if (this._groundEffectVfx.isDebugGridEnabled() !== wantDbg) this._groundEffectVfx.setDebugGrid(wantDbg);
+            this._groundEffectVfx.step(dt, this.camera);
+        }
+        if (this._smBudget) this._smBudget.frame(dt * 1000);
+        if (this._smView && this.camera) this._smView.take(this.camera);
+        if (this._wildflowers) this._wildflowers.update(t);
+        if (this._smallMagic) this._smallMagic.update(dt);
         if (typeof CameraRig3D !== 'undefined') {
             const isIso = GameState.camMode === 'ISO';
             const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;
-            CameraRig3D.applyFollowCamera(this.camera, {
-                mode: isIso ? 'ISO' : 'OTS',
-                targetX: GameState.x,
-                targetY: groundY + (GameState.y || 0) * 0.65,
-                targetZ: GameState.z,
-                heading: isIso ? GameState.heading : otsYaw,
-                zoom: GameState.camZoom || 1.0,
-                pitchOffset: isIso ? 0 : (GameState.camPitch || 0),
-                shoulderOffset: isIso ? 0 : 0.36,
-                dt,
-                lerpRate: isIso ? 10.0 : 12.0,
-                yawLerpRate: isIso ? 0 : 18.0,
-                lookLerpRate: isIso ? 14.0 : 16.0
-            });
-            if (GameState.camMode === 'OTS' && typeof GameState.speedFov === 'number' && Math.abs(this.camera.fov - GameState.speedFov) > 0.1) {
-                this.camera.fov = GameState.speedFov;
-                this.camera.updateProjectionMatrix();
+            if (isIso) {
+                if (this._smoothFollowCam?.debugGroup) this._smoothFollowCam.debugGroup.visible = false;
+                this._prevBetaCamMode = 'ISO';
+                CameraRig3D.applyFollowCamera(this.camera, {
+                    mode: 'ISO',
+                    targetX: GameState.x,
+                    targetY: groundY + (GameState.y || 0) * 0.65,
+                    targetZ: GameState.z,
+                    heading: GameState.heading,
+                    zoom: GameState.camZoom || 1.0,
+                    pitchOffset: 0,
+                    shoulderOffset: 0,
+                    dt,
+                    lerpRate: 10.0,
+                    yawLerpRate: 0,
+                    lookLerpRate: 14.0
+                });
+            } else {
+                if (!this._smoothFollowCam && typeof Viewport3DCore !== 'undefined' && typeof Viewport3DCore.createSmoothFollowCamera === 'function') {
+                    this._smoothFollowCam = Viewport3DCore.createSmoothFollowCamera(THREE, {
+                        scene: this.scene,
+                        sampleHeight: (x, z) => this.sampleGroundHeight(x, z),
+                        mode: GameState.fxSettings?.followCamMode || 'auto',
+                        drawDebug: Boolean(GameState.fxSettings?.followCamDebug),
+                        initialYaw: otsYaw,
+                        initialPitch: 0.24 + (GameState.camPitch || 0)
+                    });
+                }
+                if (this._smoothFollowCam) {
+                    const fxCam = GameState.fxSettings || {};
+                    this._smoothFollowCam.setCameraMode(fxCam.followCamMode || 'auto');
+                    this._smoothFollowCam.setDrawDebug(Boolean(fxCam.followCamDebug));
+                    const pkSt = this.playerKinematics?.state;
+                    const pSpd = Math.hypot(GameState.vx || 0, GameState.vz || 0);
+                    const autoModeHint = (GameState.wallRunning || pkSt?.dodge?.active || pkSt?.parkour?.active || pkSt?.vault?.active)
+                        ? 'center'
+                        : ((GameState.speedBuffTimer > 0 || pkSt?.isMounted || pSpd > 6.5) ? 'fast' : 'default');
+                    const snapNow = this._prevBetaCamMode !== 'OTS';
+                    this._prevBetaCamMode = 'OTS';
+                    this._lastFollowCam = this._smoothFollowCam.step(this.camera, dt, {
+                        targetPos: { x: GameState.x, y: groundY + (GameState.y || 0) * 0.65, z: GameState.z },
+                        velocity: { x: GameState.vx || 0, y: GameState.vy || 0, z: GameState.vz || 0 },
+                        desiredYaw: otsYaw,
+                        desiredPitch: 0.24 + (GameState.camPitch || 0),
+                        zoomScale: GameState.camZoom || 1.0,
+                        shoulderOffset: 0.36,
+                        orbitFromFocus: false,
+                        fov: typeof GameState.speedFov === 'number' ? GameState.speedFov : 60,
+                        autoModeHint,
+                        snapImmediately: snapNow
+                    });
+                } else {
+                    CameraRig3D.applyFollowCamera(this.camera, {
+                        mode: 'OTS',
+                        targetX: GameState.x,
+                        targetY: groundY + (GameState.y || 0) * 0.65,
+                        targetZ: GameState.z,
+                        heading: otsYaw,
+                        zoom: GameState.camZoom || 1.0,
+                        pitchOffset: GameState.camPitch || 0,
+                        shoulderOffset: 0.36,
+                        dt, lerpRate: 12.0, yawLerpRate: 18.0, lookLerpRate: 16.0
+                    });
+                }
             }
         } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }

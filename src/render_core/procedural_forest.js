@@ -294,7 +294,9 @@ export const ProceduralForestSystem = {
 
         const grassUniforms = {
             uTime: { value: 0 },
-            uWindStrength: { value: opts.windStrength ?? 0.45 }
+            uWindStrength: { value: opts.windStrength ?? 0.45 },
+            uFade: { value: new THREE.Vector3(opts.fadeStart ?? 38.0, opts.fadeEnd ?? 68.0, opts.fadeSpread ?? 14.0) },
+            uGrassWide: { value: opts.grassWide ?? 1.0 }
         };
         const grassMat = new THREE.MeshStandardMaterial({
             color: 0xffffff,
@@ -305,18 +307,100 @@ export const ProceduralForestSystem = {
         grassMat.onBeforeCompile = (shader) => {
             shader.uniforms.uTime = grassUniforms.uTime;
             shader.uniforms.uWindStrength = grassUniforms.uWindStrength;
+            shader.uniforms.uFade = grassUniforms.uFade;
+            shader.uniforms.uGrassWide = grassUniforms.uGrassWide;
             shader.vertexShader = shader.vertexShader.replace(
                 '#include <common>',
-                `#include <common>\n attribute float aHeightNorm;\n uniform float uTime;\n uniform float uWindStrength;`
+                `#include <common>\n attribute float aHeightNorm;\n uniform float uTime;\n uniform float uWindStrength;\n uniform vec3 uFade;\n uniform float uGrassWide;`
             );
             shader.vertexShader = shader.vertexShader.replace(
                 '#include <begin_vertex>',
-                `#include <begin_vertex>\n vec4 instWorld = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);\n float gust = sin(instWorld.x * 0.45 + instWorld.z * 0.35 + uTime * 1.8) * 0.5 + 0.5;\n float flutter = cos(instWorld.x * 1.9 - instWorld.z * 1.4 + uTime * 4.2) * 0.25;\n float bend = pow(aHeightNorm, 1.65) * uWindStrength * (0.14 + gust * 0.24 + flutter * 0.08);\n transformed.x += bend;\n transformed.z += bend * 0.45;`
+                `#include <begin_vertex>\n vec4 instWorld = modelMatrix * (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0));\n float gRand = fract(sin(dot(instWorld.xz, vec2(12.9898, 78.233))) * 43758.5453);\n float gKeep = 1.0 - smoothstep(uFade.x, uFade.y, distance(instWorld.xz, cameraPosition.xz) + (gRand - 0.5) * uFade.z);\n transformed.x *= uGrassWide * step(0.01, gKeep);\n transformed.y *= gKeep;\n float gust = sin(instWorld.x * 0.45 + instWorld.z * 0.35 + uTime * 1.8) * 0.5 + 0.5;\n float flutter = cos(instWorld.x * 1.9 - instWorld.z * 1.4 + uTime * 4.2) * 0.25;\n float bend = pow(aHeightNorm, 1.65) * uWindStrength * (0.14 + gust * 0.24 + flutter * 0.08) * gKeep;\n transformed.x += bend;\n transformed.z += bend * 0.45;`
             );
         };
 
         const mesh = new THREE.InstancedMesh(grassBladeGeo, grassMat, grassCount);
+        mesh.castShadow = false;
         mesh.receiveShadow = true;
+
+        // Zero-shadow-map GPU-instanced planar grass shadow pass (shares instanceMatrix & wind sway)
+        let shadowMesh = null;
+        if (THREE.ShaderMaterial) {
+            const shadowBladeGeo = new THREE.PlaneGeometry(0.06, 0.48, 1, 1);
+            shadowBladeGeo.translate(0, 0.24, 0);
+            const sbPos = shadowBladeGeo.getAttribute('position');
+            const sbHeights = new Float32Array(sbPos.count);
+            for (let i = 0; i < sbPos.count; i++) {
+                const hNorm = Math.max(0, sbPos.getY(i) / 0.48);
+                sbHeights[i] = hNorm;
+                sbPos.setX(i, sbPos.getX(i) * (1.0 - hNorm * 0.78));
+            }
+            shadowBladeGeo.setAttribute('aHeightNorm', new THREE.BufferAttribute(sbHeights, 1));
+            const planarGrassShadowMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: grassUniforms.uTime,
+                    uWindStrength: grassUniforms.uWindStrength,
+                    uFade: grassUniforms.uFade,
+                    uGrassWide: grassUniforms.uGrassWide,
+                    uLightDir: { value: new THREE.Vector3(-0.46, -0.78, -0.42).normalize() },
+                    uShadowColor: { value: new THREE.Color(0x050811) },
+                    uShadowOpacity: { value: 0.34 },
+                    uZBias: { value: 0.018 }
+                },
+                vertexShader: `
+                    attribute float aHeightNorm;
+                    uniform float uTime, uWindStrength, uGrassWide, uZBias;
+                    uniform vec3 uLightDir, uFade;
+                    void main() {
+                        vec3 transformed = position;
+                        vec4 instRoot = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+                        vec4 worldRoot = modelMatrix * instRoot;
+                        float gRand = fract(sin(dot(worldRoot.xz, vec2(12.9898, 78.233))) * 43758.5453);
+                        float gKeep = 1.0 - smoothstep(uFade.x, uFade.y, distance(worldRoot.xz, cameraPosition.xz) + (gRand - 0.5) * uFade.z);
+                        if (gKeep <= 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+                        transformed.x *= uGrassWide;
+                        transformed.y *= gKeep;
+                        float gust = sin(worldRoot.x * 0.45 + worldRoot.z * 0.35 + uTime * 1.8) * 0.5 + 0.5;
+                        float flutter = cos(worldRoot.x * 1.9 - worldRoot.z * 1.4 + uTime * 4.2) * 0.25;
+                        float bend = pow(aHeightNorm, 1.65) * uWindStrength * (0.14 + gust * 0.24 + flutter * 0.08) * gKeep;
+                        transformed.x += bend;
+                        transformed.z += bend * 0.45;
+                        vec4 worldPos = modelMatrix * (instanceMatrix * vec4(transformed, 1.0));
+                        vec3 N = vec3(0.0, 1.0, 0.0);
+                        vec3 L = normalize(uLightDir);
+                        float signedDist = worldPos.y - worldRoot.y;
+                        float denom = min(dot(L, N), -0.15);
+                        vec3 planarOffset = (signedDist >= 0.0) ? L * (-signedDist / denom) : N * (-signedDist);
+                        worldPos.xyz += planarOffset + N * uZBias;
+                        gl_Position = projectionMatrix * viewMatrix * worldPos;
+                    }
+                `,
+                fragmentShader: `uniform vec3 uShadowColor; uniform float uShadowOpacity; void main() { gl_FragColor = vec4(uShadowColor, uShadowOpacity); }`,
+                transparent: true,
+                depthWrite: false,
+                depthTest: true,
+                side: THREE.DoubleSide,
+                polygonOffset: true,
+                polygonOffsetFactor: -1,
+                polygonOffsetUnits: -2,
+                stencilWrite: true,
+                stencilRef: 1,
+                stencilFunc: THREE.NotEqualStencilFunc ?? 517,
+                stencilWriteMask: 0xff,
+                stencilFuncMask: 0xff,
+                stencilFail: THREE.KeepStencilOp ?? 7680,
+                stencilZFail: THREE.KeepStencilOp ?? 7680,
+                stencilZPass: THREE.ReplaceStencilOp ?? 7681
+            });
+            planarGrassShadowMat.userData.isPlanarShadowMaterial = true;
+            shadowMesh = new THREE.InstancedMesh(shadowBladeGeo, planarGrassShadowMat, grassCount);
+            shadowMesh.instanceMatrix = mesh.instanceMatrix;
+            shadowMesh.castShadow = false;
+            shadowMesh.receiveShadow = false;
+            shadowMesh.frustumCulled = false;
+            shadowMesh.renderOrder = 2;
+            shadowMesh.userData.isPlanarShadowProxy = true;
+        }
         const dummy = new THREE.Object3D();
         const forestPalette = [
             new THREE.Color(0x283c20),
@@ -370,11 +454,34 @@ export const ProceduralForestSystem = {
             mesh.instanceMatrix.needsUpdate = true;
             if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
             mesh.computeBoundingSphere();
+            if (shadowMesh) {
+                shadowMesh.count = placed;
+                shadowMesh.position.set(cx, 0, cz);
+                shadowMesh.instanceMatrix.needsUpdate = true;
+            }
             return placed;
         };
 
-        populateChunk(opts.cx || 0, opts.cz || 0, opts.sampleHeightFn || null, opts.isBlockedFn || null);
-        return { mesh, uniforms: grassUniforms, populateChunk };
+        let qualityShare = 1.0, lastPlaced = 0;
+        const applyQuality = (q) => {
+            if (!q) return;
+            qualityShare = Math.max(0.2, Math.min(1.0, q.grass ?? 1.0));
+            if (grassUniforms.uGrassWide) grassUniforms.uGrassWide.value = q.grassWide ?? 1.0;
+            const c = Math.max(32, Math.round((lastPlaced || grassCount) * qualityShare));
+            mesh.count = Math.min(lastPlaced || grassCount, c);
+            if (shadowMesh) shadowMesh.count = mesh.count;
+        };
+
+        lastPlaced = populateChunk(opts.cx || 0, opts.cz || 0, opts.sampleHeightFn || null, opts.isBlockedFn || null);
+        const origPopulate = populateChunk;
+        const wrappedPopulate = (...args) => {
+            lastPlaced = origPopulate(...args);
+            const c = Math.max(32, Math.round(lastPlaced * qualityShare));
+            mesh.count = Math.min(lastPlaced, c);
+            if (shadowMesh) shadowMesh.count = mesh.count;
+            return mesh.count;
+        };
+        return { mesh, shadowMesh, uniforms: grassUniforms, populateChunk: wrappedPopulate, applyQuality };
     },
 
     createRedwoodBarkTextures(THREE, opts = {}) {
@@ -1005,9 +1112,24 @@ export const ProceduralForestSystem = {
         }
         const dummyM = new THREE.Matrix4(), dPos = new THREE.Vector3(), dQuat = new THREE.Quaternion(), dScale = new THREE.Vector3(), dEuler = new THREE.Euler();
         const frustum = THREE.Frustum ? new THREE.Frustum() : null, projM = new THREE.Matrix4(), sph = new THREE.Sphere();
+        let leafFinerScale = 1.0, qualityLeafDensity = 1.0, qualityLeafSize = 1.0, usePlanarBypass = false;
 
         return {
             group, tiles,
+            setLeafFiner(f) { leafFinerScale = Math.max(0.45, Math.min(1.2, Number(f) || 1.0)); },
+            applyQuality(q) {
+                if (!q) return;
+                qualityLeafDensity = Math.max(0.25, Math.min(1.0, q.leaves ?? 1.0));
+                qualityLeafSize = Math.max(0.85, Math.min(1.8, q.leafSize ?? 1.0));
+            },
+            setShadowCasting(cast) {
+                usePlanarBypass = !cast;
+                for (const tile of tiles) {
+                    if (tile.trunkHigh) tile.trunkHigh.castShadow = Boolean(cast);
+                    if (tile.rootsHigh) tile.rootsHigh.castShadow = Boolean(cast);
+                    if (tile.foliageHigh) tile.foliageHigh.castShadow = Boolean(cast);
+                }
+            },
             dispose() {
                 scene.remove(group);
                 [trunkGeoHigh, trunkGeoLow, rootsGeoHigh, rootsGeoLow, foliageGeoHigh, foliageGeoLow].forEach(g => g?.dispose?.());
@@ -1015,6 +1137,7 @@ export const ProceduralForestSystem = {
             },
             update(elapsedTime, camera, cfg = {}) {
                 const windSpd = cfg.windSpeed ?? 1.2, gustStr = cfg.gustStrength ?? 0.65, useCull = cfg.frustumAndLod !== false;
+                const effLodDist = lodDist * leafFinerScale;
                 const waveSpd = elapsedTime * (1.8 + windSpd * 2.2);
                 if (frustum && camera?.projectionMatrix && camera?.matrixWorldInverse) {
                     camera.updateMatrixWorld?.(); projM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projM);
@@ -1035,7 +1158,7 @@ export const ProceduralForestSystem = {
                     for (let i = 0; i < cnt; i++) {
                         const tr = tile.trees[i], d2 = (tr.x - camX) ** 2 + (tr.z - camZ) ** 2;
                         if (useCull && d2 > cullDist * cullDist) { culled++; continue; }
-                        const isLow = useCull && d2 > lodDist * lodDist;
+                        const isLow = useCull && d2 > effLodDist * effLodDist;
                         const gust = Math.sin(tr.x * 0.045 + tr.z * 0.065 - waveSpd) * 0.65 + Math.cos(tr.z * 0.11 - waveSpd * 0.7 + (tr.phase || 0)) * 0.35;
                         const bob = Math.sin(elapsedTime * 2.4 * Math.max(0.2, windSpd) + (tr.phase || 0)) * 0.14;
                         const bend = (gust * gustStr * 0.055 + bob * gustStr * 0.035) * Math.min(2.2, 0.35 + windSpd * 0.75);
@@ -1043,6 +1166,7 @@ export const ProceduralForestSystem = {
                         dEuler.set(bend * 0.18, tr.rotY ?? 0, bend * 0.22); dQuat.setFromEuler(dEuler); dummyM.compose(dPos, dQuat, dScale);
                         if (isLow) { tile.trunkLow.setMatrixAt(iL, dummyM); tile.rootsLow.setMatrixAt(iL, dummyM); iL++; }
                         else { tile.trunkHigh.setMatrixAt(iH, dummyM); tile.rootsHigh.setMatrixAt(iH, dummyM); iH++; }
+                        dScale.set((tr.scaleXZ ?? tr.s ?? 1) * qualityLeafSize, (tr.scaleY ?? tr.s ?? 1) * (0.85 + 0.15 * qualityLeafSize), (tr.scaleXZ ?? tr.s ?? 1) * qualityLeafSize);
                         dEuler.set(bend * 0.72, tr.rotY ?? 0, bend * 0.85); dQuat.setFromEuler(dEuler); dummyM.compose(dPos, dQuat, dScale);
                         if (isLow) { tile.foliageLow.setMatrixAt(iL - 1, dummyM); loCount++; }
                         else { tile.foliageHigh.setMatrixAt(iH - 1, dummyM); hiCount++; }
@@ -1053,7 +1177,7 @@ export const ProceduralForestSystem = {
                     if (iH > 0) { tile.trunkHigh.instanceMatrix.needsUpdate = true; tile.rootsHigh.instanceMatrix.needsUpdate = true; tile.foliageHigh.instanceMatrix.needsUpdate = true; }
                     if (iL > 0) { tile.trunkLow.instanceMatrix.needsUpdate = true; tile.rootsLow.instanceMatrix.needsUpdate = true; tile.foliageLow.instanceMatrix.needsUpdate = true; }
                 }
-                return { active, culled, hiCount, loCount };
+                return { active, culled, hiCount, loCount, leafFinerScale, qualityLeafDensity, usePlanarBypass };
             }
         };
     }

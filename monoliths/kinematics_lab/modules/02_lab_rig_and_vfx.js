@@ -137,7 +137,152 @@ const LabRig = {
                 this.animeOverlay = CombatVfxEngine.createAnimeImpactOverlay(THREE, animeEl);
             }
         }
+        if (LabScene.planarShadows) {
+            const pFloorOrigin = () => {
+                const p = this.ctrl.state.pos;
+                return { x: p.x, y: LabScene.sampleTerrainHeight(p.x, p.z), z: p.z };
+            };
+            if (this.ctrl.rig?.root) LabScene.planarShadows.registerActor('lab_player', this.ctrl.rig.root, { getFloorOrigin: pFloorOrigin, maxMeshes: 56 });
+            if (this.ctrl.quadRig?.root) LabScene.planarShadows.registerActor('lab_quad', this.ctrl.quadRig.root, { getFloorOrigin: pFloorOrigin, maxMeshes: 40 });
+            if (this.dummy?.group) LabScene.planarShadows.registerActor('lab_dummy', this.dummy.group);
+            if (this.companion?.root) LabScene.planarShadows.registerActor('lab_companion', this.companion.root);
+        }
+        if (LabScene.groundEffectSub) {
+            this.groundTracker = LabScene.groundEffectSub.registerTracker('lab_player', {
+                getPosition: () => this.ctrl?.state?.pos || { x: 0, y: 0, z: 0 },
+                onSurfaceEntered: (def) => this.u5ShowCallout?.(`Entered ${def.surfaceTag}`, 'rgba(14,116,144,0.92)'),
+                onSurfaceExited: (def) => this.u5ShowCallout?.(`Exited ${def.surfaceTag}`, 'rgba(51,65,85,0.88)')
+            });
+        }
+        if (typeof MobRushVfx !== 'undefined') {
+            this.mobRush = MobRushVfx.createMobRushArena3D(THREE, scene, {
+                sampleHeight: LabScene.sampleTerrainHeight,
+                sampleNormal: LabScene.sampleTerrainNormal,
+                planarShadows: LabScene.planarShadows,
+                arenaRadius: 15.0,
+                maxSimultaneous: 5,
+                onMobDamaged: (hit) => {
+                    const part = hit.hitLimbId ? ` [${hit.hitLimbId}]` : '';
+                    const tag = hit.limbSevered ? ' 💀 SEVERED!' : (hit.launched ? ' 🚀 LAUNCH!' : (hit.hitLimbId === 'HEAD' ? ' 🎯 CRIT!' : (hit.staggered ? ' STAGGER!' : '')));
+                    this.u5ShowCallout?.(`${hit.target.name}${part}: -${hit.damage}${tag}`, hit.limbSevered ? 'rgba(153,27,27,0.96)' : (hit.launched ? 'rgba(126,34,206,0.94)' : (hit.staggered ? 'rgba(180,83,9,0.94)' : 'rgba(15,23,42,0.9)')));
+                },
+                onSteelClash: (clash, st) => {
+                    this.ctrl?.triggerParryDeflect?.(10.5, -1);
+                    if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) {
+                        this.hitStopTimer = Math.max(this.hitStopTimer || 0, 0.065);
+                    }
+                    if (this.fxSettings.enabled && this.fxSettings.shakeEnabled) {
+                        this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.20 * (this.fxSettings.shakeScale ?? 1.0));
+                    }
+                    this.u5ShowCallout?.(`⚡ STEEL CLASH · ${clash.zone}! (#${st?.clashCount || 1})`, 'rgba(180,83,9,0.96)');
+                },
+                onMobKilled: (mob, st) => {
+                    this.u5ShowCallout?.(`⚔️ ${mob.name} SLAIN! (${st.kills} Kills)`, 'rgba(6,78,59,0.94)');
+                },
+                onPlayerDamaged: (ph) => {
+                    if (ph.parried) this.u5ShowCallout?.('🛡️ PARRIED MOB!', 'rgba(14,116,144,0.95)');
+                    else if (ph.autoBlocked) {
+                        this.ctrl?.triggerAutoBlockGuard?.(ph.attackKind || 'slash', 1.15);
+                        if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) this.hitStopTimer = Math.max(this.hitStopTimer || 0, 0.055);
+                        if (this.fxSettings.enabled && this.fxSettings.shakeEnabled) this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.14);
+                        this.u5ShowCallout?.(`🛡️ [9] AUTO-BLOCKED ${ph.mob?.name || 'MOB'} (${ph.clashZone || 'FORTE'})!`, 'rgba(14,116,144,0.96)');
+                    }
+                    else if (ph.dodged) this.u5ShowCallout?.('💨 DODGED!', 'rgba(6,78,59,0.92)');
+                    else {
+                        this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.22);
+                        const limbId = ph.hitLimbId || 'CHEST';
+                        const lRes = this.ctrl?.damageLimb?.(limbId, ph.damage);
+                        const sevTag = lRes?.severed ? ' 💀 SEVERED!' : '';
+                        this.u5ShowCallout?.(`🩸 [${limbId}] -${ph.damage} HP${sevTag}`, 'rgba(153,27,27,0.94)');
+                    }
+                },
+                onWaveStarted: (wave, cnt) => {
+                    this.u5ShowCallout?.(`🏟️ WAVE ${wave} — ${cnt} KINEMATIC MOBS!`, 'rgba(153,27,27,0.94)');
+                }
+            });
+        }
+        // 3D Ballistic Trajectory Preview Line for ranged weapons (crossbow / rifle)
+        if (!this.ballisticLine) {
+            const bGeo = new THREE.BufferGeometry();
+            bGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
+            this.ballisticLine = new THREE.Line(bGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
+            this.ballisticLine.visible = false;
+            this.ballisticLine.frustumCulled = false;
+            scene.add(this.ballisticLine);
+        }
+        if (typeof Viewport3DCore !== 'undefined' && typeof Viewport3DCore.createSmoothFollowCamera === 'function') {
+            this.followCam = Viewport3DCore.createSmoothFollowCamera(THREE, {
+                scene,
+                sampleHeight: LabScene.sampleTerrainHeight,
+                mode: 'auto',
+                initialYaw: LabScene.camOrbit.yaw,
+                initialPitch: LabScene.camOrbit.pitch,
+                drawDebug: false
+            });
+            this.followCam.snapTo(this.ctrl.state.pos, LabScene.camOrbit.yaw, LabScene.camOrbit.pitch);
+        }
         this._initTraversalOverlays(scene);
+    },
+
+    getActiveBladeSegment() {
+        if (!this.ctrl?.rig) return null;
+        const st = this.ctrl.state;
+        const wType = st.weaponType || 'sword_1h';
+        const wCfg = WEAPON_CONFIGS[wType] || WEAPON_CONFIGS.sword_1h;
+        const rCfg = typeof MobRushEngine !== 'undefined' ? (MobRushEngine.WEAPON_COMBAT_RANGES[wType] || MobRushEngine.WEAPON_COMBAT_RANGES.sword_1h) : null;
+        if (wType === 'unarmed' && this.ctrl.rig.rHand) {
+            const p = new THREE.Vector3();
+            this.ctrl.rig.rHand.getWorldPosition(p);
+            const fwd = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw));
+            return { bladeStart: p.clone().addScaledVector(fwd, -0.05), bladeEnd: p.clone().addScaledVector(fwd, 0.25), bladeQuat: null };
+        }
+        const activeRoot = wCfg.isTwoHand ? this.ctrl.rig.twoHandWeaponRoot : this.ctrl.rig.oneHandWeaponRoot;
+        if (!activeRoot) return null;
+        const startZ = rCfg?.bladeStartZ ?? (wCfg.isTwoHand ? 0.15 : 0.11);
+        const endZ = rCfg?.bladeLen ?? wCfg.bladeLen ?? 0.98;
+        const bladeStart = new THREE.Vector3(0, 0, startZ).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+        const bladeEnd = new THREE.Vector3(0, 0, endZ).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
+        return { bladeStart, bladeEnd, bladeQuat: activeRoot.quaternion.clone() };
+    },
+
+    getLockExtraTargets() {
+        const list = [];
+        if (this.dummy?.enabled && this.dummy.group?.visible) {
+            const dp = this.dummy.group.position;
+            list.push({ id: 'lab_dummy', name: 'Training Dummy', x: dp.x, y: dp.y, z: dp.z, radius: 0.55, height: 1.75, hp: 999, maxHp: 999, dead: false });
+        }
+        if (LabScene.u5GolemRig?.root?.visible) {
+            const gp = LabScene.u5GolemRig.root.position;
+            list.push({ id: 'lab_golem', name: 'Lava Core Golem', x: gp.x, y: gp.y, z: gp.z, radius: 1.05, height: 2.6, hp: this.u5State?.bossState?.hp ?? 500, maxHp: this.u5State?.bossState?.maxHp ?? 500, dead: false });
+        }
+        return list;
+    },
+
+    toggleOrCycleLockOn() {
+        if (!this.mobRush || !this.ctrl) return null;
+        let viewFwd = null;
+        if (LabScene.camera && typeof LabScene.camera.getWorldDirection === 'function') {
+            const d = new THREE.Vector3();
+            LabScene.camera.getWorldDirection(d);
+            const l = Math.hypot(d.x, d.z);
+            if (l > 1e-4) viewFwd = { x: d.x / l, z: d.z / l };
+        }
+        const t = this.mobRush.cycleLockOn(this.ctrl.state.pos, this.getLockExtraTargets(), viewFwd);
+        if (t) this.u5ShowCallout?.(`🎯 LOCKED: ${t.name || t.id}`, 'rgba(180,83,9,0.94)');
+        else this.u5ShowCallout?.('🎯 LOCK-ON DISENGAGED', 'rgba(51,65,85,0.9)');
+        return t;
+    },
+
+    togglePlayerAutoBlock(explicit = null) {
+        if (!this.ctrl) return false;
+        const on = typeof explicit === 'boolean'
+            ? this.ctrl.setAutoBlock?.(explicit)
+            : this.ctrl.toggleAutoBlock?.();
+        this.u5ShowCallout?.(
+            on ? '🛡️ [9] PLAYER AUTO-BLOCK: ON' : '🛡️ [9] PLAYER AUTO-BLOCK: OFF',
+            on ? 'rgba(14,116,144,0.96)' : 'rgba(51,65,85,0.92)'
+        );
+        return Boolean(on);
     },
 
     triggerSwipeEffect() {
@@ -304,6 +449,23 @@ const LabRig = {
                 }
             }
             this.u5HandleImpact?.(c.lastImpactPos, c.hitDamage || 48);
+            if (this.mobRush && this.mobRush.state.active) {
+                const seg = this.getActiveBladeSegment();
+                const hitSet = this._mobRushSwingHits || (this._mobRushSwingHits = new Set());
+                const res = this.mobRush.applyPlayerStrike({
+                    pos: this.ctrl.state.pos,
+                    heading: this.ctrl.state.yaw,
+                    weaponType: this.ctrl.state.weaponType,
+                    comboStep: c.step || 1,
+                    damage: c.hitDamage || undefined,
+                    bladeStart: seg?.bladeStart || null,
+                    bladeEnd: seg?.bladeEnd || null,
+                    prevBladeStart: this._prevBladeSeg?.bladeStart || null,
+                    prevBladeEnd: this._prevBladeSeg?.bladeEnd || null,
+                    ignoreTargetIds: hitSet
+                });
+                res.hits.forEach(h => hitSet.add(h.target.id));
+            }
             c.lastImpactPos = null;
         }
         if (this.dummy?.enabled) {
@@ -406,15 +568,119 @@ const LabRig = {
 
         this.shakeIntensity = Math.max(0, (this.shakeIntensity || 0) - dt * 0.9);
         const orb = LabScene.camOrbit, pPos = this.ctrl.state.pelvisWorldPos;
+        if (this.mobRush) {
+            const st = this.ctrl.state;
+            // Feed live incoming mob blade threat into player KinematicsBridge so [9] Auto-Block positions weapon blade via 2-Bone IK
+            if (st.autoBlockEnabled && this.mobRush.state.active) {
+                const threat = this.mobRush.getNearestIncomingThreat?.(st.pos) || null;
+                this.ctrl.setAutoBlockThreat?.(threat);
+            } else {
+                this.ctrl.setAutoBlockThreat?.(null);
+            }
+            const seg = this.getActiveBladeSegment();
+            const bmActive = Boolean(st.biomech?.active && st.biomech?.isActiveWindow);
+            const swingActive = Boolean(bmActive || (st.combo?.active && (st.combo.trailActive || st.combo.phase === 'swing' || st.combo.phase === 'slash')));
+            if (!swingActive) {
+                if (this._mobRushSwingHits) this._mobRushSwingHits.clear();
+            } else if (this.mobRush.state.active && seg) {
+                const hitSet = this._mobRushSwingHits || (this._mobRushSwingHits = new Set());
+                const bmAtk = bmActive && typeof BIOMECH_ATTACK_LIBRARY !== 'undefined' ? BIOMECH_ATTACK_LIBRARY[st.biomech.attackKey] : null;
+                const res = this.mobRush.applyPlayerStrike({
+                    pos: st.pos,
+                    heading: st.yaw,
+                    weaponType: st.weaponType,
+                    comboStep: st.combo?.step || 1,
+                    attackKind: bmActive ? st.biomech.kind : 'slash',
+                    damage: bmAtk?.damage,
+                    bladeStart: seg.bladeStart,
+                    bladeEnd: seg.bladeEnd,
+                    prevBladeStart: this._prevBladeSeg?.bladeStart || null,
+                    prevBladeEnd: this._prevBladeSeg?.bladeEnd || null,
+                    ignoreTargetIds: hitSet
+                });
+                if (res.hits.length) {
+                    res.hits.forEach(h => hitSet.add(h.target.id));
+                    if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) {
+                        this.hitStopTimer = Math.max(this.hitStopTimer || 0, (this.fxSettings.hitStopMs ?? 55) / 1000);
+                    }
+                    if (this.fxSettings.enabled && this.fxSettings.shakeEnabled) {
+                        this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.14 * (this.fxSettings.shakeScale ?? 1.0));
+                    }
+                }
+            }
+            const mrOut = this.mobRush.step(dt, {
+                pos: st.pos,
+                yaw: st.yaw,
+                weaponType: st.weaponType,
+                comboStep: st.combo?.step || 1,
+                bladeStart: seg?.bladeStart || null,
+                bladeEnd: seg?.bladeEnd || null,
+                bladeQuat: seg?.bladeQuat || null,
+                swingActive,
+                blockingActive: Boolean(st.autoBlockGuard?.active || (st.autoBlockBlend || 0) > 0.25),
+                isDodging: Boolean(st.dodge?.active),
+                isParrying: Boolean(st.parryTimer > 0 || st.weaponPhysics?.guardActive),
+                autoBlock: Boolean(st.autoBlockEnabled),
+                bodyParts: this.ctrl.getBodyPartCapsules?.() || null
+            }, this.getLockExtraTargets());
+            this._prevBladeSeg = seg;
+            this._lastLockedTarget = mrOut?.locked || null;
+            if (mrOut?.locked) {
+                if (!orb.dragging && this.camPreset === 'orbit') {
+                    orb.yaw = kLerpAngle(orb.yaw, mrOut.locked.cameraYaw, 1 - Math.exp(-7.5 * dt));
+                }
+                if (st.combo?.active || st.biomech?.active || st.vel.length() < 3.6) {
+                    st.yaw = kLerpAngle(st.yaw, mrOut.locked.facingYaw, 1 - Math.exp(-12.0 * dt));
+                }
+            }
+        }
+        if (this.ballisticLine && this.ctrl?.state) {
+            const wt = this.ctrl.state.weaponType;
+            const isRanged = wt === 'crossbow' || wt === 'rifle';
+            this.ballisticLine.visible = isRanged && typeof computeBallisticTrajectory === 'function';
+            if (this.ballisticLine.visible) {
+                const root = this.ctrl.rig?.twoHandWeaponRoot;
+                const bmCfg = this.ctrl.state.biomech?.config || {};
+                const mPos = root ? new THREE.Vector3(0, 0, 0.72).applyQuaternion(root.quaternion).add(root.position) : this.ctrl.state.pos.clone().add(new THREE.Vector3(0, 1.35, 0));
+                const pitchRad = ((bmCfg.aimPitch ?? 4) * Math.PI) / 180;
+                const yaw = this.ctrl.state.yaw || 0;
+                const mDir = { x: Math.sin(yaw) * Math.cos(pitchRad), y: Math.sin(pitchRad), z: Math.cos(yaw) * Math.cos(pitchRad) };
+                const pts = computeBallisticTrajectory(mPos, mDir, bmCfg.muzzleVel ?? 24, bmCfg.gravity ?? 9.8, 40, 0.035);
+                const attr = this.ballisticLine.geometry.attributes.position;
+                for (let i = 0; i < pts.length; i++) attr.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
+                attr.needsUpdate = true;
+            }
+        }
         if (this.camPreset === 'side') orb.yaw = this.ctrl.state.yaw + Math.PI * 0.5;
         else if (this.camPreset === 'rear') orb.yaw = this.ctrl.state.yaw + Math.PI;
-        orb.target.lerp(new THREE.Vector3(pPos.x, pPos.y + 0.15, pPos.z), 1 - Math.exp(-10 * dt));
-        LabScene.camera.position.set(
-            orb.target.x + orb.distance * Math.cos(orb.pitch) * Math.sin(orb.yaw) + (Math.random() - 0.5) * this.shakeIntensity,
-            orb.target.y + orb.distance * Math.sin(orb.pitch) + (Math.random() - 0.5) * this.shakeIntensity,
-            orb.target.z + orb.distance * Math.cos(orb.pitch) * Math.cos(orb.yaw)
-        );
-        LabScene.camera.lookAt(orb.target);
+        if (this.followCam) {
+            const stCam = this.ctrl.state;
+            const spdCam = stCam.vel.length();
+            const autoModeHint = (stCam.parkour?.active || stCam.vault?.active || stCam.dodge?.active || this._lastLockedTarget?.target || stCam.crouchBlend > 0.5)
+                ? 'center'
+                : ((stCam.isMounted || stCam.isFlying || stCam.runBlend > 0.55 || spdCam > 4.2) ? 'fast' : 'default');
+            const fcRes = this.followCam.step(LabScene.camera, dt, {
+                targetPos: { x: stCam.pos.x, y: LabScene.sampleTerrainHeight(stCam.pos.x, stCam.pos.z) + Math.max(0, stCam.posY - LabScene.sampleTerrainHeight(stCam.pos.x, stCam.pos.z)), z: stCam.pos.z },
+                velocity: { x: stCam.vel.x, y: stCam.vy || 0, z: stCam.vel.z },
+                desiredYaw: orb.yaw,
+                desiredPitch: orb.pitch,
+                zoomScale: orb.distance / 4.2,
+                orbitFromFocus: true,
+                immediateRotation: Boolean(orb.dragging),
+                shakeIntensity: this.shakeIntensity,
+                autoModeHint
+            });
+            this._lastFollowCam = fcRes;
+            if (fcRes?.focusPos) orb.target.set(fcRes.focusPos.x, fcRes.focusPos.y, fcRes.focusPos.z);
+        } else {
+            orb.target.lerp(new THREE.Vector3(pPos.x, pPos.y + 0.15, pPos.z), 1 - Math.exp(-10 * dt));
+            LabScene.camera.position.set(
+                orb.target.x + orb.distance * Math.cos(orb.pitch) * Math.sin(orb.yaw) + (Math.random() - 0.5) * this.shakeIntensity,
+                orb.target.y + orb.distance * Math.sin(orb.pitch) + (Math.random() - 0.5) * this.shakeIntensity,
+                orb.target.z + orb.distance * Math.cos(orb.pitch) * Math.cos(orb.yaw)
+            );
+            LabScene.camera.lookAt(orb.target);
+        }
         LabScene.dirLight.position.set(pPos.x + 8, pPos.y + 14, pPos.z + 9);
         LabScene.dirLight.target.position.copy(pPos);
         if (typeof CombatVfxEngine !== 'undefined') {
