@@ -18,7 +18,8 @@ import {
 import { stepDodgeManeuver, stepParkourManeuver } from './maneuvers.js';
 import {
     createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage,
-    attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood
+    attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood,
+    attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules
 } from './damage.js';
 import {
     createGlbRetargetState, attachGltfToRetargetState, clearGlbRetargetState,
@@ -42,6 +43,7 @@ export function createKinematicsController(THREE, opts = {}) {
     const sampleHeight = opts.sampleHeight || (() => 0);
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
     const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, showGizmos: opts.showGizmos });
+    if (rig) attachBodyPartHitboxMeshes(THREE, rig, { visible: Boolean(opts.showBodyHitboxes) });
     const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
     const huntsmanRig = opts.huntsmanRig || (opts.withHuntsmanSwarm !== false ? createHuntsmanSwarmController(THREE, { scene: opts.scene, visible: opts.archetype === 'huntsman' }) : null);
     const quadFeet = {
@@ -931,8 +933,25 @@ export function createKinematicsController(THREE, opts = {}) {
         },
         damageLimb(limbId, amount, dmgOpts = {}) {
             const res = applyLimbDamage(THREE, rig, state.damage, limbId, amount, { scene: opts.scene, ...dmgOpts });
+            state.damage.flashLimb = limbId;
+            state.damage.flashTimer = 0.28;
+            syncBodyPartHitboxColors(rig, state.damage, limbId);
             ctrl.syncEquipmentFromLimbs();
             return res;
+        },
+        setBodyHitboxesVisible(visible) {
+            return setBodyHitboxesVisible(rig, visible, state.damage);
+        },
+        getBodyPartCapsules() {
+            return extractRigBodyPartCapsules(THREE, rig, state.damage);
+        },
+        syncBodyHitboxColors() {
+            syncBodyPartHitboxColors(rig, state.damage);
+        },
+        healAllLimbs() {
+            const n = healAllLimbs(THREE, rig, state.damage);
+            ctrl.syncEquipmentFromLimbs();
+            return n;
         },
         severLimb(limbId, severOpts = {}) {
             const res = severLimb(THREE, rig, state.damage, limbId, { scene: opts.scene, ...severOpts });
@@ -2721,6 +2740,10 @@ export function createKinematicsController(THREE, opts = {}) {
         const moveAlpha = 1 - Math.exp(-10.0 * clampedDt);
         const runActive = Boolean(isRunning || state.forceRun);
         stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
+        if ((state.damage.flashTimer || 0) > 0) {
+            state.damage.flashTimer = Math.max(0, state.damage.flashTimer - clampedDt);
+            if (rig._bodyHitboxesVisible) syncBodyPartHitboxColors(rig, state.damage);
+        }
 
         if (state.dodge.active && stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();

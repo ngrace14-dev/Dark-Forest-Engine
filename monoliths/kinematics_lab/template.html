@@ -156,6 +156,15 @@
           <div style="flex:1;height:6px;border-radius:99px;background:#020617;border:1px solid #334155;overflow:hidden;margin:0 8px;"><div id="mr-hp-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
           <span id="mr-hp-val" style="font-family:monospace;color:#a7f3d0;">100/100</span>
         </div>
+        <div id="mr-limb-strip" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:5px;font-size:8.5px;font-family:monospace;text-align:center;">
+          <span data-mrlimb="HEAD" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">HD 100</span>
+          <span data-mrlimb="CHEST" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">CH 100</span>
+          <span data-mrlimb="STOMACH" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">ST 100</span>
+          <span data-mrlimb="L_ARM" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">LA 100</span>
+          <span data-mrlimb="R_ARM" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">RA 100</span>
+          <span data-mrlimb="L_LEG" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">LL 100</span>
+          <span data-mrlimb="R_LEG" style="padding:2px;border-radius:4px;background:rgba(16,185,129,0.22);color:#6ee7b7;">RL 100</span>
+        </div>
         <div class="row" style="font-size:10px;margin-bottom:5px;gap:6px;">
           <span id="mr-lock-badge" style="color:#facc15;font-family:monospace;font-weight:700;">🎯 [0] LOCK: NONE</span>
           <span id="mr-range-badge" style="color:#7dd3fc;font-family:monospace;">Katana (1.90m) · 44 DMG</span>
@@ -417,6 +426,19 @@
       <div class="stat-card"><div class="stat-lbl">Legwear</div><select id="slot-legs" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="cargo" selected>Studio Legs</option><option value="hakama">Armored Greaves</option><option value="plated">Samurai Legplates</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Armor Palette</div><select id="palette-select" style="width:100%;background:transparent;color:#fde68a;border:0;font-size:11px;font-weight:600;"><option value="studio" selected>Locomotion Studio</option><option value="vermilion">Concept Vermilion</option><option value="teal">Vanguard Teal</option><option value="crimson">Crimson Ronin</option><option value="obsidian">Shadow Steel</option><option value="cobalt">Royal Cobalt</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Camera Angle</div><select id="camera-select" style="width:100%;background:transparent;color:#a5f3fc;border:0;font-size:11px;font-weight:600;"><option value="orbit" selected>Free Orbit</option><option value="side">Side Profile</option><option value="front">Front 3/4</option><option value="rear">Over Shoulder</option></select></div>
+    </div>
+    <div id="smooth-cam-panel" style="margin-top:8px;padding:7px;border:1px solid rgba(56,189,248,0.34);border-radius:10px;background:rgba(15,23,42,0.58);">
+      <div class="row" style="margin-bottom:5px;">
+        <span style="font-size:10px;font-weight:700;color:#7dd3fc;">🎥 Smooth Follow Cam</span>
+        <button id="fcam-btn-debug" class="btn" style="padding:2px 6px;font-size:9px;">Debug Dots: OFF</button>
+      </div>
+      <div class="grid4" style="gap:4px;">
+        <button class="btn active fcam-mode-btn" data-fcmode="auto">Auto</button>
+        <button class="btn fcam-mode-btn" data-fcmode="default">Default</button>
+        <button class="btn fcam-mode-btn" data-fcmode="fast">Fast</button>
+        <button class="btn fcam-mode-btn" data-fcmode="center">Center</button>
+      </div>
+      <div id="fcam-telemetry" style="margin-top:4px;font-size:9px;color:#94a3b8;font-family:monospace;">Mode: DEFAULT · Arm: 4.20m · Lead: 0.00m</div>
     </div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:11px;">
       <div><div class="row"><span>Move Speed</span><span id="val-speed" style="color:#7dd3fc;">1.95 m/s</span></div><input id="slider-speed" type="range" min="0.8" max="5.4" step="0.05" value="1.95" class="slider" /></div>

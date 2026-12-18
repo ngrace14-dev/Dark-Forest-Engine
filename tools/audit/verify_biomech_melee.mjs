@@ -10,6 +10,7 @@ import {
     KinematicsBridge
 } from '../../src/render_core/kinematics/index.js';
 import { MobRushEngine } from '../../src/systems/mob_rush_arena.js';
+import { FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera } from '../../src/render_core/viewport_3d.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -182,6 +183,91 @@ test('Player Auto-Block [9] intercepts incoming blade via 2-Bone IK kinematics, 
     assert.equal(ctrl.toggleAutoBlock(), false);
 });
 
+test('SmoothFollowCamera3D critically damped spring, deadzone tether, velocity look-ahead & 3 modes match spec', () => {
+    const vel = { x: 0, y: 0, z: 0 };
+    let cur = { x: 0, y: 0, z: 0 };
+    for (let i = 0; i < 90; i++) {
+        cur = smoothDampVec3(cur, { x: 5, y: 0, z: 0 }, vel, 0.20, 0.016);
+        assert.ok(cur.x <= 5.001, `critically damped spring never overshoots (${cur.x})`);
+    }
+    assert.ok(Math.abs(cur.x - 5.0) < 0.05);
+
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(60, 1.77, 0.1, 200);
+    const fc = createSmoothFollowCamera(THREE, { scene, sampleHeight: () => 0, drawDebug: true });
+    fc.snapTo({ x: 0, y: 0, z: 0 }, 0, 0.24);
+
+    // Micro-movement inside 0.10m deadzone produces zero anchor drift
+    const rDead = fc.step(cam, 0.016, { targetPos: { x: 0.05, y: 0, z: 0.04 }, velocity: { x: 0, y: 0, z: 0 } });
+    assert.ok(Math.hypot(rDead.focusPos.x, rDead.focusPos.z) < 0.001, 'micro-jitter inside deadzone ignored');
+
+    // Fast mode look-ahead leads ahead of player velocity and extends arm toward 5.60m
+    fc.setCameraMode('fast');
+    let rFast = null;
+    for (let i = 0; i < 45; i++) {
+        rFast = fc.step(cam, 0.03, { targetPos: { x: 0, y: 0, z: i * 0.25 }, velocity: { x: 0, y: 0, z: 9.0 }, desiredYaw: 0, desiredPitch: 0.25 });
+    }
+    assert.equal(rFast.mode, 'fast');
+    assert.ok(rFast.activeArmLength > 5.2 && rFast.activeArmLength <= FOLLOW_CAMERA_PROFILES.fast.targetArmLength + 0.05);
+    assert.ok(rFast.lookAheadMag > 3.5 && rFast.lookAheadMag <= FOLLOW_CAMERA_PROFILES.fast.maxLookAheadDistance + 0.05);
+
+    // Center mode retracts look-ahead to 0 and pulls arm tight toward 3.40m
+    fc.setCameraMode('center');
+    let rCen = null;
+    for (let i = 0; i < 80; i++) {
+        rCen = fc.step(cam, 0.03, { targetPos: { x: 0, y: 0, z: 12 }, velocity: { x: 0, y: 0, z: 4.0 } });
+    }
+    assert.equal(rCen.mode, 'center');
+    assert.ok(rCen.lookAheadMag < 0.25 && rCen.activeArmLength < 3.6);
+    assert.equal(fc.debugGroup.visible, true);
+});
+
+test('Per-body-part mesh hitboxes (11 anatomical bones -> 7 limb zones) connect blade hits to limb health & severing', () => {
+    const scene = new THREE.Scene();
+    const ctrl = KinematicsBridge.createController(THREE, { scene, weaponType: 'sword_1h', severThreshold: -45, withQuadruped: false, withHuntsmanSwarm: false });
+    ctrl.stepFromInput(0.016, {});
+    assert.equal(ctrl.rig.bodyHitboxes.length, 11, '11 bone-attached body-part hitbox meshes built');
+    assert.equal(ctrl.setBodyHitboxesVisible(true), true);
+    assert.ok(ctrl.rig.bodyHitboxes.every(hb => hb.mesh.visible === true));
+
+    const parts = ctrl.getBodyPartCapsules();
+    assert.equal(parts.length, 11, '11 live world-space limb capsules extracted');
+
+    // Strike HEAD capsule specifically -> 1.5x critical damage multiplier + HEAD limb HP drops
+    const headPart = parts.find(p => p.limbId === 'HEAD');
+    assert.ok(headPart);
+    const headHit = MobRushEngine.evaluateBladeAgainstBodyParts(
+        { x: headPart.start.x - 0.3, y: headPart.start.y + 0.05, z: headPart.start.z },
+        { x: headPart.start.x + 0.3, y: headPart.start.y + 0.05, z: headPart.start.z },
+        parts, 0.06
+    );
+    assert.ok(headHit && headHit.limbId === 'HEAD' && headHit.dmgMult === 1.5);
+
+    // Strike L_LEG capsule repeatedly -> cripples then severs L_LEG, hides L_LEG hitbox meshes & drops capsule count
+    const legPart = parts.find(p => p.limbId === 'L_LEG');
+    assert.ok(legPart);
+    const legHit = MobRushEngine.evaluateBladeAgainstBodyParts(
+        { x: legPart.start.x - 0.25, y: legPart.start.y - 0.1, z: legPart.start.z },
+        { x: legPart.start.x + 0.25, y: legPart.start.y - 0.1, z: legPart.start.z },
+        parts, 0.06
+    );
+    assert.ok(legHit && legHit.limbId === 'L_LEG');
+
+    const d1 = ctrl.damageLimb('L_LEG', 75);
+    assert.equal(d1.severed, false);
+    assert.equal(ctrl.state.damage.limbs.L_LEG.hp, 25);
+    const d2 = ctrl.damageLimb('L_LEG', 90);
+    assert.equal(d2.severed, true, 'L_LEG severed below threshold');
+    assert.ok(ctrl.getBodyPartCapsules().length === 9, 'severed L_LEG thigh+shin capsules removed from hit detection');
+    assert.ok(ctrl.rig.bodyHitboxes.filter(hb => hb.limbId === 'L_LEG').every(hb => hb.mesh.visible === false));
+
+    // Heal restores all 7 limbs & re-enables L_LEG hitboxes
+    ctrl.healAllLimbs();
+    assert.equal(ctrl.state.damage.limbs.L_LEG.severed, false);
+    assert.equal(ctrl.state.damage.limbs.L_LEG.hp, 100);
+    assert.equal(ctrl.getBodyPartCapsules().length, 11);
+});
+
 test('Offline monolith kinematics_lab.html bundles BiomechMeleeEngine, [9] Auto-Block & UI controls cleanly', () => {
     const htmlPath = 'monoliths/exports/kinematics_lab.html';
     if (fs.existsSync(htmlPath)) {
@@ -191,12 +277,15 @@ test('Offline monolith kinematics_lab.html bundles BiomechMeleeEngine, [9] Auto-
         assert.ok(html.includes('onSteelClash'));
         assert.ok(html.includes("bindAction('Digit9'"));
         assert.ok(html.includes('mr-btn-autoblock'));
+        assert.ok(html.includes('createSmoothFollowCamera'));
+        assert.ok(html.includes('smooth-cam-panel'));
     }
     const betaPath = 'monoliths/exports/beta_monolith.html';
     if (fs.existsSync(betaPath)) {
         const bHtml = fs.readFileSync(betaPath, 'utf8');
         assert.ok(bHtml.includes("bindAction('Digit9'"));
         assert.ok(bHtml.includes('playerAutoBlock'));
+        assert.ok(bHtml.includes('_smoothFollowCam'));
     }
 });
 

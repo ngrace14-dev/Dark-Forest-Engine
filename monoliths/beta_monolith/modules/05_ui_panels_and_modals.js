@@ -1436,9 +1436,28 @@ const BetaUI = {
             };
             return b;
         };
+        const fCamModes = ['auto', 'default', 'fast', 'center'];
+        const fCamBtn = document.createElement('button');
+        fCamBtn.className = 'btn-ui';
+        fCamBtn.textContent = `🎥 3P CAM: ${(fx.followCamMode || 'auto').toUpperCase()}`;
+        fCamBtn.onclick = () => {
+            const idx = fCamModes.indexOf(fx.followCamMode || 'auto');
+            fx.followCamMode = fCamModes[(idx + 1) % fCamModes.length];
+            World3D?._smoothFollowCam?.setCameraMode?.(fx.followCamMode);
+            this.renderModal();
+            this.toast(`3rd-Person Smooth Follow Cam -> ${fx.followCamMode.toUpperCase()}`);
+        };
+        const fCamDbgBtn = document.createElement('button');
+        fCamDbgBtn.className = `btn-ui ${fx.followCamDebug ? 'active' : ''}`;
+        fCamDbgBtn.textContent = fx.followCamDebug ? '🎯 CAM DEBUG: ON' : '🎯 CAM DEBUG: OFF';
+        fCamDbgBtn.onclick = () => {
+            fx.followCamDebug = !fx.followCamDebug;
+            World3D?._smoothFollowCam?.setDrawDebug?.(fx.followCamDebug);
+            this.renderModal();
+        };
         footRow.append(
             testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
-            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, qualSel,
+            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, qualSel,
             mkSpellBtn('⚡ STROKE', 'stroke'),
             mkSpellBtn('💥 6-SIGIL BLAST', 'blast', 'amber'),
             mkSpellBtn('🕳️ SINGULARITY', 'singularity'),

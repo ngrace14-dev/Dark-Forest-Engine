@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 9a3d68f775d7d992
+STATE_SIGNATURE: 146bc2b0a76198b7
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L112302 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L112304..L123248 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L123250..L127424 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L127426..L127651 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L127653..L127878 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L127880..L128225 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L128227..L128655 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L128657..L128904 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L128906..L129251 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L129253..L129738 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L129740..L130125 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L130127..L130293 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L130295..L132708 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L132710..L134664 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L134666..L135588 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L112804 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L112806..L123750 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L123752..L127926 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L127928..L128153 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L128155..L128380 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L128382..L128729 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L128731..L129159 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L129161..L129408 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L129410..L129755 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L129757..L130242 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L130244..L130631 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L130633..L130801 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L130803..L133263 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L133265..L135238 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L135240..L136162 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -97474,7 +97474,233 @@ const CameraRig3D = {
     }
 };
 
+const FOLLOW_CAMERA_MODES = Object.freeze({
+    AUTO: 'auto', DEFAULT: 'default', FAST: 'fast', CENTER: 'center'
+});
+
+// 1:1 Metric port of ASmoothFollowCamera (cm -> m: /100, Z-up -> Y-up)
+const FOLLOW_CAMERA_PROFILES = Object.freeze({
+    default: Object.freeze({
+        id: 'default', label: 'Default Exploration',
+        lookAheadMultiplier: 0.20, maxLookAheadDistance: 2.20,
+        targetArmLength: 4.20, followSmoothTime: 0.20,
+        microMovementDeadzone: 0.10, baseOffset: Object.freeze({ x: 0, y: 0.80, z: 0 })
+    }),
+    fast: Object.freeze({
+        id: 'fast', label: 'Fast / Mounted Look-Ahead',
+        lookAheadMultiplier: 0.65, maxLookAheadDistance: 6.50,
+        targetArmLength: 5.60, followSmoothTime: 0.28,
+        microMovementDeadzone: 0.15, baseOffset: Object.freeze({ x: 0, y: 1.10, z: 0 })
+    }),
+    center: Object.freeze({
+        id: 'center', label: 'Climbing / Center Focused',
+        lookAheadMultiplier: 0.00, maxLookAheadDistance: 0.00,
+        targetArmLength: 3.40, followSmoothTime: 0.24,
+        microMovementDeadzone: 0.16, baseOffset: Object.freeze({ x: 0, y: 0.70, z: 0 })
+    })
+});
+
+// Critically damped spring (Game Programming Gems 4): eliminates overshoot & filters high-frequency jitter
+function smoothDampVec3(current, target, currentVel, smoothTime, dt) {
+    const st = Math.max(0.0001, smoothTime);
+    const omega = 2.0 / st;
+    const x = omega * dt;
+    const exp = 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x);
+
+    const cx = current.x - target.x, cy = current.y - target.y, cz = current.z - target.z;
+    const tx = (currentVel.x + omega * cx) * dt;
+    const ty = (currentVel.y + omega * cy) * dt;
+    const tz = (currentVel.z + omega * cz) * dt;
+
+    currentVel.x = (currentVel.x - omega * tx) * exp;
+    currentVel.y = (currentVel.y - omega * ty) * exp;
+    currentVel.z = (currentVel.z - omega * tz) * exp;
+
+    return { x: target.x + (cx + tx) * exp, y: target.y + (cy + ty) * exp, z: target.z + (cz + tz) * exp };
+}
+
+function createSmoothFollowCamera(THREE, opts = {}) {
+    const profiles = {
+        default: { ...FOLLOW_CAMERA_PROFILES.default, ...(opts.profiles?.default || {}) },
+        fast: { ...FOLLOW_CAMERA_PROFILES.fast, ...(opts.profiles?.fast || {}) },
+        center: { ...FOLLOW_CAMERA_PROFILES.center, ...(opts.profiles?.center || {}) }
+    };
+    const cfg = {
+        modeBlendSpeed: opts.modeBlendSpeed ?? 3.5,
+        lookAheadInterpSpeed: opts.lookAheadInterpSpeed ?? 2.5,
+        verticalLookAheadScale: opts.verticalLookAheadScale ?? 0.20,
+        rotationInterpSpeed: opts.rotationInterpSpeed ?? 10.0,
+        probeSize: opts.probeSize ?? 0.16,
+        drawDebug: Boolean(opts.drawDebug)
+    };
+    const sampleHeight = typeof opts.sampleHeight === 'function' ? opts.sampleHeight : null;
+
+    let requestedMode = opts.mode || 'auto';
+    let resolvedMode = requestedMode === 'auto' ? 'default' : requestedMode;
+    const initP = profiles[resolvedMode] || profiles.default;
+
+    let activeLookAheadMult = initP.lookAheadMultiplier;
+    let activeMaxLookAhead = initP.maxLookAheadDistance;
+    let activeArmLength = initP.targetArmLength;
+    let activeSmoothTime = initP.followSmoothTime;
+    let activeDeadzone = initP.microMovementDeadzone;
+    const activeBaseOffset = { x: initP.baseOffset.x, y: initP.baseOffset.y, z: initP.baseOffset.z };
+
+    const filteredAnchor = { x: 0, y: initP.baseOffset.y, z: 0 };
+    const currentLookAhead = { x: 0, y: 0, z: 0 };
+    const smoothedFocus = { x: 0, y: initP.baseOffset.y, z: 0 };
+    const focusVel = { x: 0, y: 0, z: 0 };
+    const lastCamPos = { x: 0, y: 2.2, z: initP.targetArmLength };
+    const lastRawAnchor = { x: 0, y: initP.baseOffset.y, z: 0 };
+    let curYaw = opts.initialYaw ?? 0;
+    let curPitch = opts.initialPitch ?? 0.24;
+    let initialized = false;
+
+    let debugGroup = null, dbgGreenBox = null, dbgRedBox = null, dbgTetherLine = null, dbgArmLine = null;
+    if (THREE && opts.scene) {
+        debugGroup = new THREE.Group();
+        debugGroup.name = 'smooth_follow_cam_debug';
+        dbgGreenBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: 0x22c55e, wireframe: true }));
+        dbgRedBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: 0xef4444, wireframe: true }));
+        const tGeo = new THREE.BufferGeometry(); tGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+        dbgTetherLine = new THREE.Line(tGeo, new THREE.LineBasicMaterial({ color: 0xef4444 }));
+        const aGeo = new THREE.BufferGeometry(); aGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+        dbgArmLine = new THREE.Line(aGeo, new THREE.LineBasicMaterial({ color: 0xf97316 }));
+        debugGroup.add(dbgGreenBox, dbgRedBox, dbgTetherLine, dbgArmLine);
+        debugGroup.visible = cfg.drawDebug;
+        opts.scene.add(debugGroup);
+    }
+    function fInterpTo(cur, dst, dt, spd) { return cur + (dst - cur) * (1 - Math.exp(-Math.max(0.01, spd) * dt)); }
+    function normAng(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+
+    function snapTo(targetPos, yaw = curYaw, pitch = curPitch) {
+        const px = targetPos?.x ?? 0, py = targetPos?.y ?? 0, pz = targetPos?.z ?? 0;
+        filteredAnchor.x = px + activeBaseOffset.x; filteredAnchor.y = py + activeBaseOffset.y; filteredAnchor.z = pz + activeBaseOffset.z;
+        smoothedFocus.x = filteredAnchor.x; smoothedFocus.y = filteredAnchor.y; smoothedFocus.z = filteredAnchor.z;
+        lastRawAnchor.x = filteredAnchor.x; lastRawAnchor.y = filteredAnchor.y; lastRawAnchor.z = filteredAnchor.z;
+        currentLookAhead.x = 0; currentLookAhead.y = 0; currentLookAhead.z = 0;
+        focusVel.x = 0; focusVel.y = 0; focusVel.z = 0;
+        curYaw = yaw; curPitch = pitch;
+        initialized = true;
+    }
+
+    function step(camera, dt, ctx = {}) {
+        const cDt = Math.max(0.0005, Math.min(0.08, dt || 0.016));
+        const targetPos = ctx.targetPos || { x: 0, y: 0, z: 0 };
+        const desiredYaw = ctx.desiredYaw ?? curYaw;
+        const desiredPitch = ctx.desiredPitch ?? curPitch;
+        if (!initialized || ctx.snapImmediately) snapTo(targetPos, desiredYaw, desiredPitch);
+
+        resolvedMode = requestedMode === 'auto'
+            ? (profiles[ctx.autoModeHint] ? ctx.autoModeHint : 'default')
+            : (profiles[requestedMode] ? requestedMode : 'default');
+        const prof = profiles[resolvedMode] || profiles.default;
+
+        activeLookAheadMult = fInterpTo(activeLookAheadMult, prof.lookAheadMultiplier, cDt, cfg.modeBlendSpeed);
+        activeMaxLookAhead = fInterpTo(activeMaxLookAhead, prof.maxLookAheadDistance, cDt, cfg.modeBlendSpeed);
+        activeArmLength = fInterpTo(activeArmLength, prof.targetArmLength, cDt, cfg.modeBlendSpeed);
+        activeSmoothTime = fInterpTo(activeSmoothTime, prof.followSmoothTime, cDt, cfg.modeBlendSpeed);
+        activeDeadzone = fInterpTo(activeDeadzone, prof.microMovementDeadzone, cDt, cfg.modeBlendSpeed);
+        activeBaseOffset.x = fInterpTo(activeBaseOffset.x, prof.baseOffset.x, cDt, cfg.modeBlendSpeed);
+        activeBaseOffset.y = fInterpTo(activeBaseOffset.y, prof.baseOffset.y, cDt, cfg.modeBlendSpeed);
+        activeBaseOffset.z = fInterpTo(activeBaseOffset.z, prof.baseOffset.z, cDt, cfg.modeBlendSpeed);
+
+        const rawX = (targetPos.x ?? 0) + activeBaseOffset.x;
+        const rawY = (targetPos.y ?? 0) + activeBaseOffset.y;
+        const rawZ = (targetPos.z ?? 0) + activeBaseOffset.z;
+        lastRawAnchor.x = rawX; lastRawAnchor.y = rawY; lastRawAnchor.z = rawZ;
+
+        const adx = rawX - filteredAnchor.x, ady = rawY - filteredAnchor.y, adz = rawZ - filteredAnchor.z;
+        const aDist = Math.hypot(adx, ady, adz);
+        if (aDist > 35.0) {
+            snapTo(targetPos, desiredYaw, desiredPitch);
+        } else if (aDist > activeDeadzone) {
+            const inv = 1 / aDist;
+            filteredAnchor.x = rawX - adx * inv * activeDeadzone;
+            filteredAnchor.y = rawY - ady * inv * activeDeadzone;
+            filteredAnchor.z = rawZ - adz * inv * activeDeadzone;
+        }
+        const vx = ctx.velocity?.x ?? 0, vy = (ctx.velocity?.y ?? 0) * cfg.verticalLookAheadScale, vz = ctx.velocity?.z ?? 0;
+        let dlx = vx * activeLookAheadMult, dly = vy * activeLookAheadMult, dlz = vz * activeLookAheadMult;
+        const dMag = Math.hypot(dlx, dly, dlz);
+        if (dMag > activeMaxLookAhead && dMag > 1e-5) { const sc = activeMaxLookAhead / dMag; dlx *= sc; dly *= sc; dlz *= sc; }
+        currentLookAhead.x = fInterpTo(currentLookAhead.x, dlx, cDt, cfg.lookAheadInterpSpeed);
+        currentLookAhead.y = fInterpTo(currentLookAhead.y, dly, cDt, cfg.lookAheadInterpSpeed);
+        currentLookAhead.z = fInterpTo(currentLookAhead.z, dlz, cDt, cfg.lookAheadInterpSpeed);
+
+        const desiredFocus = { x: filteredAnchor.x + currentLookAhead.x, y: filteredAnchor.y + currentLookAhead.y, z: filteredAnchor.z + currentLookAhead.z };
+        const nextFocus = smoothDampVec3(smoothedFocus, desiredFocus, focusVel, activeSmoothTime, cDt);
+        smoothedFocus.x = nextFocus.x; smoothedFocus.y = nextFocus.y; smoothedFocus.z = nextFocus.z;
+
+        const rotRate = ctx.rotationInterpSpeed ?? cfg.rotationInterpSpeed;
+        if (ctx.immediateRotation) { curYaw = desiredYaw; curPitch = desiredPitch; }
+        else {
+            const ra = 1 - Math.exp(-rotRate * cDt);
+            curYaw = normAng(curYaw + normAng(desiredYaw - curYaw) * ra);
+            curPitch += (desiredPitch - curPitch) * ra;
+        }
+
+        const armDist = Math.max(1.2, activeArmLength * (ctx.zoomScale ?? 1.0));
+        const cosP = Math.cos(curPitch), sinP = Math.sin(curPitch);
+        const dirSign = ctx.orbitFromFocus ? 1 : -1;
+        const fwdX = Math.sin(curYaw), fwdZ = Math.cos(curYaw);
+        const rightX = -Math.cos(curYaw), rightZ = Math.sin(curYaw);
+        const shOff = ctx.shoulderOffset ?? 0;
+
+        let camX = smoothedFocus.x + dirSign * fwdX * armDist * cosP + rightX * shOff;
+        let camY = smoothedFocus.y + armDist * sinP;
+        let camZ = smoothedFocus.z + dirSign * fwdZ * armDist * cosP + rightZ * shOff;
+
+        const gSampler = ctx.sampleHeight || sampleHeight;
+        if (gSampler) {
+            const minCamY = gSampler(camX, camZ) + cfg.probeSize + 0.14;
+            if (camY < minCamY) camY = minCamY;
+        }
+        const shake = ctx.shakeIntensity || 0;
+        if (shake > 0.001) { camX += (Math.random() - 0.5) * shake; camY += (Math.random() - 0.5) * shake; camZ += (Math.random() - 0.5) * shake; }
+        lastCamPos.x = camX; lastCamPos.y = camY; lastCamPos.z = camZ;
+
+        if (camera) {
+            if (typeof ctx.fov === 'number' && Math.abs(camera.fov - ctx.fov) > 0.08) { camera.fov = ctx.fov; camera.updateProjectionMatrix?.(); }
+            camera.position.set(camX, camY, camZ);
+            camera.lookAt(smoothedFocus.x + rightX * (shOff * 0.55), smoothedFocus.y, smoothedFocus.z + rightZ * (shOff * 0.55));
+        }
+
+        if (debugGroup) {
+            debugGroup.visible = cfg.drawDebug;
+            if (cfg.drawDebug) {
+                dbgGreenBox.position.set(rawX, rawY, rawZ);
+                dbgRedBox.position.set(smoothedFocus.x, smoothedFocus.y, smoothedFocus.z);
+                const ta = dbgTetherLine.geometry.attributes.position;
+                ta.setXYZ(0, rawX, rawY, rawZ); ta.setXYZ(1, smoothedFocus.x, smoothedFocus.y, smoothedFocus.z); ta.needsUpdate = true;
+                const aa = dbgArmLine.geometry.attributes.position;
+                aa.setXYZ(0, camX, camY, camZ); aa.setXYZ(1, smoothedFocus.x, smoothedFocus.y, smoothedFocus.z); aa.needsUpdate = true;
+            }
+        }
+
+        return {
+            requestedMode, mode: resolvedMode, activeArmLength, activeSmoothTime, activeDeadzone,
+            lookAheadMag: Math.hypot(currentLookAhead.x, currentLookAhead.y, currentLookAhead.z),
+            rawAnchor: { ...lastRawAnchor }, focusPos: { ...smoothedFocus }, camPos: { ...lastCamPos }, curYaw, curPitch
+        };
+    }
+
+    return {
+        profiles, cfg, debugGroup,
+        setCameraMode(mode = 'auto') { requestedMode = mode; return requestedMode; },
+        getCameraMode() { return requestedMode; },
+        getResolvedMode() { return resolvedMode; },
+        setDrawDebug(on) { cfg.drawDebug = Boolean(on); if (debugGroup) debugGroup.visible = cfg.drawDebug; return cfg.drawDebug; },
+        getDrawDebug() { return cfg.drawDebug; },
+        snapTo, step
+    };
+}
+
 const Viewport3DCore = {
+    FOLLOW_CAMERA_MODES,
+    FOLLOW_CAMERA_PROFILES,
+    smoothDampVec3,
+    createSmoothFollowCamera,
     create(THREE, containerEl, opts = {}) {
         if (!THREE || !containerEl) return null;
         const winW = typeof window !== 'undefined' ? window.innerWidth : (opts.width || 1280);
@@ -101321,7 +101547,7 @@ function createPlanarShadowMaterial(THREE, opts = {}) {
 
 function shouldIncludeInShadowProxy(mesh) {
     if (!mesh || !mesh.isMesh || !mesh.geometry) return false;
-    if (mesh.userData?.noPlanarShadow || mesh.userData?.isPlanarShadowProxy) return false;
+    if (mesh.userData?.noPlanarShadow || mesh.userData?.isPlanarShadowProxy || mesh.userData?.isHitboxMesh) return false;
     const name = (mesh.name || '').toLowerCase();
     if (name.includes('gizmo') || name.includes('ring') || name.includes('hitbox') || name.includes('poi_') || name.includes('shadow')) return false;
     const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
@@ -102844,6 +103070,7 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
                 scene: arenaGroup, sampleHeight, sampleNormal,
                 weaponType: mob.weaponType || 'sword_1h', offHandType: mob.offHandType || 'none',
                 weaponStanceEnabled: true, stance: 'athletic', palette: mob.palette || 'crimson',
+                severThreshold: -45, showBodyHitboxes: showHitboxes,
                 showGizmos: false, withQuadruped: false, withHuntsmanSwarm: false, enableAutoParkour: false
             });
             if (ctrl) {
@@ -102932,8 +103159,16 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
             }
             const hb = mobHurtboxes.get(m.id);
             if (hb) {
-                hb.position.set(m.x, m.y + m.height * 0.5, m.z);
-                hb.material.color.setHex(m.id === state.lockTargetId ? 0xfacc15 : (m.hitFlash > 0 ? 0xef4444 : 0x22d3ee));
+                const hasPartBoxes = Boolean(ctrl?.rig?.bodyHitboxes?.length);
+                hb.visible = !hasPartBoxes;
+                if (hb.visible) {
+                    hb.position.set(m.x, m.y + m.height * 0.5, m.z);
+                    hb.material.color.setHex(m.id === state.lockTargetId ? 0xfacc15 : (m.hitFlash > 0 ? 0xef4444 : 0x22d3ee));
+                }
+            }
+            if (ctrl?.rig?.bodyHitboxes?.length) {
+                ctrl.setBodyHitboxesVisible?.(showHitboxes);
+                if (showHitboxes) ctrl.syncBodyHitboxColors?.();
             }
             const bm = mobBladeBoxes.get(m.id);
             if (bm && showHitboxes && ctrl) {
@@ -102951,7 +103186,14 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
     }
     return {
         state, arenaGroup, lockGroup, vizGroup, mobControllers,
-        setShowHitboxes(flag) { showHitboxes = Boolean(flag); vizGroup.visible = showHitboxes; return showHitboxes; },
+        setShowHitboxes(flag) {
+            showHitboxes = Boolean(flag);
+            vizGroup.visible = showHitboxes;
+            for (const mCtrl of mobControllers.values()) {
+                mCtrl?.setBodyHitboxesVisible?.(showHitboxes);
+            }
+            return showHitboxes;
+        },
         getShowHitboxes() { return showHitboxes; },
         setBlockMode(mode = 'auto') { state.blockMode = mode; return state.blockMode; },
         getBlockMode() { return state.blockMode; },
@@ -103023,10 +103265,14 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
         applyPlayerStrike(strikeOpts) {
             strikeFlashTimer = 0.22;
             const mobGuardSegments = {};
-            if (state.blockMode !== 'off') {
-                for (const m of state.mobs) {
-                    if (m.dead || m.hp <= 0) continue;
-                    const mCtrl = mobControllers.get(m.id);
+            const targetBodyParts = {};
+            for (const m of state.mobs) {
+                if (m.dead || m.hp <= 0) continue;
+                const mCtrl = mobControllers.get(m.id);
+                if (mCtrl?.state?.pos && Math.hypot(mCtrl.state.pos.x - m.x, mCtrl.state.pos.z - m.z) > 0.05) {
+                    mCtrl.stepFromExternal?.(0.016, { x: m.x, z: m.z, yaw: m.yaw || 0, isRunning: false });
+                }
+                if (state.blockMode !== 'off') {
                     const seg = getRigBladeSegment(mCtrl, m.weaponType);
                     if (seg) {
                         mobGuardSegments[m.id] = {
@@ -103035,8 +103281,10 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
                         };
                     }
                 }
+                const parts = mCtrl?.getBodyPartCapsules?.();
+                if (parts?.length) targetBodyParts[m.id] = parts;
             }
-            const res = MobRushEngine.applyPlayerStrikeToArena(state, { ...strikeOpts, mobGuardSegments });
+            const res = MobRushEngine.applyPlayerStrikeToArena(state, { ...strikeOpts, mobGuardSegments, targetBodyParts });
             for (const c of (res.clashes || [])) {
                 this.triggerClashMarker(c.point);
                 const mCtrl = mobControllers.get(c.mobId);
@@ -103044,6 +103292,16 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
                 onSteelClash?.(c, state);
             }
             for (const h of res.hits) {
+                const mCtrl = mobControllers.get(h.target.id);
+                if (mCtrl?.damageLimb) {
+                    const limbRes = mCtrl.damageLimb(h.hitLimbId || 'CHEST', h.damage);
+                    h.limbSevered = Boolean(limbRes?.severed);
+                    h.limbHp = limbRes?.slot?.hp;
+                    if (limbRes?.mobility) {
+                        const baseSpd = MobRushEngine.MOB_ARCHETYPES[h.target.archetypeId]?.speed || 2.8;
+                        h.target.speed = baseSpd * (limbRes.mobility.speedMult ?? 1.0);
+                    }
+                }
                 onMobDamaged?.(h);
                 if (h.killed) {
                     cleanupMobVisual(h.target.id);
@@ -105003,6 +105261,149 @@ function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 const SEVERABLE_LIMBS = Object.freeze(['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
 const ALL_LIMB_ZONES = Object.freeze(['HEAD', 'CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
 
+// Tight 1:1 anatomical hitbox specs matching studio_seeker_rig bone dimensions
+const LIMB_HITBOX_SPECS = Object.freeze([
+    Object.freeze({ id: 'hb_head',    limbId: 'HEAD',    bone: 'head',      size: [0.19, 0.21, 0.19], offset: [0, 0.11, 0],  a: [0, 0.02, 0],  b: [0, 0.20, 0],  radius: 0.105, dmgMult: 1.50 }),
+    Object.freeze({ id: 'hb_chest',   limbId: 'CHEST',   bone: 'chest',     size: [0.35, 0.19, 0.20], offset: [0, 0.09, 0],  a: [-0.12, 0.09, 0], b: [0.12, 0.09, 0], radius: 0.135, dmgMult: 1.00 }),
+    Object.freeze({ id: 'hb_stomach', limbId: 'STOMACH', bone: 'spineMid',  size: [0.27, 0.22, 0.18], offset: [0, 0.08, 0],  a: [0, -0.02, 0], b: [0, 0.18, 0],  radius: 0.125, dmgMult: 1.05 }),
+    Object.freeze({ id: 'hb_l_uarm',  limbId: 'L_ARM',   bone: 'lShoulder', size: [0.082, 0.28, 0.082], offset: [0, -0.14, 0], a: [0, -0.02, 0], b: [0, -0.27, 0], radius: 0.052, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_l_farm',  limbId: 'L_ARM',   bone: 'lElbow',    size: [0.072, 0.26, 0.072], offset: [0, -0.13, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.046, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_r_uarm',  limbId: 'R_ARM',   bone: 'rShoulder', size: [0.082, 0.28, 0.082], offset: [0, -0.14, 0], a: [0, -0.02, 0], b: [0, -0.27, 0], radius: 0.052, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_r_farm',  limbId: 'R_ARM',   bone: 'rElbow',    size: [0.072, 0.26, 0.072], offset: [0, -0.13, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.046, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_l_thigh', limbId: 'L_LEG',   bone: 'lHip',      size: [0.104, 0.42, 0.104], offset: [0, -0.21, 0], a: [0, -0.03, 0], b: [0, -0.40, 0], radius: 0.064, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_l_shin',  limbId: 'L_LEG',   bone: 'lShin',     size: [0.090, 0.41, 0.090], offset: [0, -0.20, 0], a: [0, -0.03, 0], b: [0, -0.39, 0], radius: 0.056, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_r_thigh', limbId: 'R_LEG',   bone: 'rHip',      size: [0.104, 0.42, 0.104], offset: [0, -0.21, 0], a: [0, -0.03, 0], b: [0, -0.40, 0], radius: 0.064, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_r_shin',  limbId: 'R_LEG',   bone: 'rShin',     size: [0.090, 0.41, 0.090], offset: [0, -0.20, 0], a: [0, -0.03, 0], b: [0, -0.39, 0], radius: 0.056, dmgMult: 0.90 })
+]);
+
+function resolveHitboxBoneNode(rig, boneKey) {
+    if (!rig) return null;
+    if (boneKey === 'head') return rig.head || rig.neckPitchGroup || rig.chest;
+    if (boneKey === 'chest') return rig.chest;
+    if (boneKey === 'spineMid') return rig.spineSegs?.[1] || rig.spine || rig.pelvis;
+    if (boneKey === 'lShoulder') return rig.leftArm?.shoulder;
+    if (boneKey === 'lElbow') return rig.leftArm?.elbow;
+    if (boneKey === 'rShoulder') return rig.rightArm?.shoulder;
+    if (boneKey === 'rElbow') return rig.rightArm?.elbow;
+    if (boneKey === 'lHip') return rig.lHip || rig.leftLeg?.hipGroup;
+    if (boneKey === 'lShin') return rig.lShin || rig.leftLeg?.shinGroup;
+    if (boneKey === 'rHip') return rig.rHip || rig.rightLeg?.hipGroup;
+    if (boneKey === 'rShin') return rig.rShin || rig.rightLeg?.shinGroup;
+    return null;
+}
+
+function attachBodyPartHitboxMeshes(THREE, rig, opts = {}) {
+    if (!THREE || !rig) return [];
+    if (Array.isArray(rig.bodyHitboxes) && rig.bodyHitboxes.length) return rig.bodyHitboxes;
+    const visible = Boolean(opts.visible);
+    const list = [];
+    for (let i = 0; i < LIMB_HITBOX_SPECS.length; i++) {
+        const sp = LIMB_HITBOX_SPECS[i];
+        const node = resolveHitboxBoneNode(rig, sp.bone);
+        if (!node) continue;
+        const geo = new THREE.BoxGeometry(sp.size[0], sp.size[1], sp.size[2]);
+        const mat = new THREE.MeshBasicMaterial({ color: sp.limbId === 'HEAD' ? 0x34d399 : 0x22d3ee, wireframe: true, transparent: true, opacity: 0.78 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.name = sp.id;
+        mesh.position.set(sp.offset[0], sp.offset[1], sp.offset[2]);
+        mesh.visible = visible;
+        mesh.userData.isHitboxMesh = true;
+        mesh.userData.limbId = sp.limbId;
+        node.add(mesh);
+        list.push({
+            id: sp.id, limbId: sp.limbId, bone: sp.bone, node, mesh,
+            localA: new THREE.Vector3(sp.a[0], sp.a[1], sp.a[2]),
+            localB: new THREE.Vector3(sp.b[0], sp.b[1], sp.b[2]),
+            radius: sp.radius, dmgMult: sp.dmgMult
+        });
+    }
+    rig.bodyHitboxes = list;
+    rig._bodyHitboxesVisible = visible;
+    return list;
+}
+function setBodyHitboxesVisible(rig, visible, dmgState = null) {
+    if (!rig || !Array.isArray(rig.bodyHitboxes)) return false;
+    rig._bodyHitboxesVisible = Boolean(visible);
+    for (let i = 0; i < rig.bodyHitboxes.length; i++) {
+        const hb = rig.bodyHitboxes[i];
+        const sev = Boolean(dmgState?.limbs?.[hb.limbId]?.severed);
+        if (hb.mesh) hb.mesh.visible = rig._bodyHitboxesVisible && !sev;
+    }
+    if (rig._bodyHitboxesVisible && dmgState) syncBodyPartHitboxColors(rig, dmgState);
+    return rig._bodyHitboxesVisible;
+}
+
+function syncBodyPartHitboxColors(rig, dmgState, flashLimbId = null) {
+    if (!rig || !Array.isArray(rig.bodyHitboxes) || !dmgState?.limbs) return;
+    const vis = Boolean(rig._bodyHitboxesVisible);
+    const activeFlash = flashLimbId || ((dmgState.flashTimer || 0) > 0 ? dmgState.flashLimb : null);
+    for (let i = 0; i < rig.bodyHitboxes.length; i++) {
+        const hb = rig.bodyHitboxes[i];
+        const slot = dmgState.limbs[hb.limbId];
+        if (!hb.mesh || !slot) continue;
+        hb.mesh.visible = vis && !slot.severed;
+        if (!hb.mesh.visible || !hb.mesh.material?.color) continue;
+        if (activeFlash && activeFlash === hb.limbId) {
+            hb.mesh.material.color.setHex(0xfef08a);
+            hb.mesh.material.opacity = 0.98;
+        } else if (slot.prosthetic) {
+            hb.mesh.material.color.setHex(0x38bdf8);
+            hb.mesh.material.opacity = 0.80;
+        } else {
+            const pct = slot.hp / Math.max(1, slot.maxHp);
+            const hex = pct > 0.65 ? (hb.limbId === 'HEAD' ? 0x34d399 : 0x22d3ee)
+                : (pct > 0.25 ? 0xf59e0b : 0xef4444);
+            hb.mesh.material.color.setHex(hex);
+            hb.mesh.material.opacity = pct <= 0.25 ? 0.94 : 0.76;
+        }
+    }
+}
+
+function extractRigBodyPartCapsules(THREE, rig, dmgState = null) {
+    if (!THREE || !rig) return [];
+    const list = Array.isArray(rig.bodyHitboxes) && rig.bodyHitboxes.length
+        ? rig.bodyHitboxes
+        : attachBodyPartHitboxMeshes(THREE, rig, { visible: Boolean(rig._bodyHitboxesVisible) });
+    if (rig.root?.updateMatrixWorld) rig.root.updateMatrixWorld(true);
+    const out = [];
+    const wA = new THREE.Vector3(), wB = new THREE.Vector3();
+    for (let i = 0; i < list.length; i++) {
+        const hb = list[i];
+        if (dmgState?.limbs?.[hb.limbId]?.severed) continue;
+        if (!hb.node) continue;
+        wA.copy(hb.localA).applyMatrix4(hb.node.matrixWorld);
+        wB.copy(hb.localB).applyMatrix4(hb.node.matrixWorld);
+        out.push({
+            id: hb.id,
+            limbId: hb.limbId,
+            start: { x: wA.x, y: wA.y, z: wA.z },
+            end: { x: wB.x, y: wB.y, z: wB.z },
+            radius: hb.radius,
+            dmgMult: hb.dmgMult
+        });
+    }
+    return out;
+}
+
+function healAllLimbs(THREE, rig, dmgState) {
+    if (!dmgState?.limbs) return 0;
+    let healed = 0;
+    for (const k of ALL_LIMB_ZONES) {
+        const s = dmgState.limbs[k];
+        if (s.severed && SEVERABLE_LIMBS.includes(k)) {
+            attachProsthetic(THREE, rig, dmgState, k, 'RESTORE_FLESH');
+        }
+        s.hp = s.maxHp;
+        s.bleeding = 0;
+        s.cauterized = false;
+        healed++;
+    }
+    dmgState.flashLimb = null;
+    dmgState.flashTimer = 0;
+    if (rig) syncBodyPartHitboxColors(rig, dmgState);
+    return healed;
+}
+
 function createDamageState(opts = {}) {
     const severThreshold = opts.severThreshold ?? -100;
     const limbs = {};
@@ -105287,8 +105688,9 @@ function stepDroppedLimbsAndBlood(dt, dmgState, sampleHeightFn = () => 0, scene 
 }
 
 const DamageRegistry = {
-    SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers,
-    severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood
+    SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers,
+    attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules,
+    severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood
 };
 // -- kinematics/glb_retargeter.js --
 // ============================================================================
@@ -108066,6 +108468,7 @@ function createKinematicsController(THREE, opts = {}) {
     const sampleHeight = opts.sampleHeight || (() => 0);
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
     const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, showGizmos: opts.showGizmos });
+    if (rig) attachBodyPartHitboxMeshes(THREE, rig, { visible: Boolean(opts.showBodyHitboxes) });
     const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
     const huntsmanRig = opts.huntsmanRig || (opts.withHuntsmanSwarm !== false ? createHuntsmanSwarmController(THREE, { scene: opts.scene, visible: opts.archetype === 'huntsman' }) : null);
     const quadFeet = {
@@ -108955,8 +109358,25 @@ function createKinematicsController(THREE, opts = {}) {
         },
         damageLimb(limbId, amount, dmgOpts = {}) {
             const res = applyLimbDamage(THREE, rig, state.damage, limbId, amount, { scene: opts.scene, ...dmgOpts });
+            state.damage.flashLimb = limbId;
+            state.damage.flashTimer = 0.28;
+            syncBodyPartHitboxColors(rig, state.damage, limbId);
             ctrl.syncEquipmentFromLimbs();
             return res;
+        },
+        setBodyHitboxesVisible(visible) {
+            return setBodyHitboxesVisible(rig, visible, state.damage);
+        },
+        getBodyPartCapsules() {
+            return extractRigBodyPartCapsules(THREE, rig, state.damage);
+        },
+        syncBodyHitboxColors() {
+            syncBodyPartHitboxColors(rig, state.damage);
+        },
+        healAllLimbs() {
+            const n = healAllLimbs(THREE, rig, state.damage);
+            ctrl.syncEquipmentFromLimbs();
+            return n;
         },
         severLimb(limbId, severOpts = {}) {
             const res = severLimb(THREE, rig, state.damage, limbId, { scene: opts.scene, ...severOpts });
@@ -110745,6 +111165,10 @@ function createKinematicsController(THREE, opts = {}) {
         const moveAlpha = 1 - Math.exp(-10.0 * clampedDt);
         const runActive = Boolean(isRunning || state.forceRun);
         stepDroppedLimbsAndBlood(clampedDt, state.damage, sampleHeight, opts.scene);
+        if ((state.damage.flashTimer || 0) > 0) {
+            state.damage.flashTimer = Math.max(0, state.damage.flashTimer - clampedDt);
+            if (rig._bodyHitboxesVisible) syncBodyPartHitboxColors(rig, state.damage);
+        }
 
         if (state.dodge.active && stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
             return ctrl.getTelemetry();
@@ -111828,6 +112252,46 @@ function computeBladeWrappedHitbox(bladeStart, bladeEnd, rangeCfg = null) {
     };
 }
 
+function evaluateBladeAgainstBodyParts(bladeStart, bladeEnd, bodyParts = [], bladeRadius = 0.06, prevStart = null, prevEnd = null) {
+    if (!bladeStart || !bladeEnd || !Array.isArray(bodyParts) || !bodyParts.length) return null;
+    let bestHit = null;
+    const midA = (prevStart && prevEnd) ? { x: (prevStart.x + bladeStart.x) * 0.5, y: (prevStart.y + bladeStart.y) * 0.5, z: (prevStart.z + bladeStart.z) * 0.5 } : null;
+    const midB = (prevStart && prevEnd) ? { x: (prevStart.x + bladeEnd.x) * 0.5, y: (prevStart.y + bladeEnd.y) * 0.5, z: (prevStart.z + bladeEnd.z) * 0.5 } : null;
+
+    for (let i = 0; i < bodyParts.length; i++) {
+        const bp = bodyParts[i];
+        if (!bp?.start || !bp?.end) continue;
+        const hitR = bladeRadius + (bp.radius ?? 0.08);
+        const hitRSq = hitR * hitR;
+        let res = segmentToSegmentDistSq(bladeStart, bladeEnd, bp.start, bp.end);
+        if (res.distSq > hitRSq && midA && midB) {
+            const mRes = segmentToSegmentDistSq(midA, midB, bp.start, bp.end);
+            if (mRes.distSq < res.distSq) res = mRes;
+            const pRes = segmentToSegmentDistSq(prevStart, prevEnd, bp.start, bp.end);
+            if (pRes.distSq < res.distSq) res = pRes;
+        }
+        if (res.distSq <= hitRSq) {
+            const margin = Math.sqrt(res.distSq) - hitR;
+            if (!bestHit || margin < bestHit.margin) {
+                bestHit = {
+                    hit: true,
+                    limbId: bp.limbId || 'CHEST',
+                    partId: bp.id || bp.limbId,
+                    dmgMult: bp.dmgMult ?? 1.0,
+                    dist: Math.sqrt(res.distSq),
+                    margin,
+                    point: {
+                        x: 0.5 * (res.c1.x + res.c2.x),
+                        y: 0.5 * (res.c1.y + res.c2.y),
+                        z: 0.5 * (res.c1.z + res.c2.z)
+                    }
+                };
+            }
+        }
+    }
+    return bestHit;
+}
+
 function evaluateArenaStrike(attackerOpts = {}, targets = []) {
     const pos = attackerOpts.pos || { x: 0, y: 0, z: 0 };
     const heading = attackerOpts.heading ?? 0;
@@ -111846,21 +112310,37 @@ function evaluateArenaStrike(attackerOpts = {}, targets = []) {
         const tRad = t.radius ?? 0.5, tH = t.height ?? 1.8;
         const dx = tx - (pos.x ?? 0), dz = tz - (pos.z ?? 0), dist = Math.hypot(dx, dz);
 
-        let hit = false, contactPos = null;
+        let hit = false, contactPos = null, hitLimbId = 'CHEST', limbDmgMult = 1.0;
+        const tBodyParts = t.bodyParts || attackerOpts.targetBodyParts?.[t.id] || null;
         if (useBladeWrap) {
-            const spineA = { x: tx, y: ty + Math.min(tRad, tH * 0.4), z: tz };
-            const spineB = { x: tx, y: ty + Math.max(tRad, tH - tRad * 0.5), z: tz };
-            const hitR = (attackerOpts.bladeRadius ?? hb.bladeRadius) + tRad, hitRSq = hitR * hitR;
-            let best = segmentToSegmentDistSq(hb.start, hb.end, spineA, spineB);
-            if (best.distSq > hitRSq && prevStart && prevEnd) {
-                const midA = { x: (prevStart.x + hb.start.x) * 0.5, y: (prevStart.y + hb.start.y) * 0.5, z: (prevStart.z + hb.start.z) * 0.5 };
-                const midB = { x: (prevEnd.x + hb.end.x) * 0.5, y: (prevEnd.y + hb.end.y) * 0.5, z: (prevEnd.z + hb.end.z) * 0.5 };
-                const mTest = segmentToSegmentDistSq(midA, midB, spineA, spineB);
-                if (mTest.distSq < best.distSq) best = mTest;
-                const pTest = segmentToSegmentDistSq(prevStart, prevEnd, spineA, spineB);
-                if (pTest.distSq < best.distSq) best = pTest;
+            if (Array.isArray(tBodyParts) && tBodyParts.length) {
+                const bpHit = evaluateBladeAgainstBodyParts(hb.start, hb.end, tBodyParts, (attackerOpts.bladeRadius ?? hb.bladeRadius) + 0.03, prevStart, prevEnd);
+                if (bpHit) {
+                    hit = true;
+                    contactPos = bpHit.point;
+                    hitLimbId = bpHit.limbId;
+                    limbDmgMult = bpHit.dmgMult;
+                }
+            } else {
+                const spineA = { x: tx, y: ty + Math.min(tRad, tH * 0.4), z: tz };
+                const spineB = { x: tx, y: ty + Math.max(tRad, tH - tRad * 0.5), z: tz };
+                const hitR = (attackerOpts.bladeRadius ?? hb.bladeRadius) + tRad, hitRSq = hitR * hitR;
+                let best = segmentToSegmentDistSq(hb.start, hb.end, spineA, spineB);
+                if (best.distSq > hitRSq && prevStart && prevEnd) {
+                    const midA = { x: (prevStart.x + hb.start.x) * 0.5, y: (prevStart.y + hb.start.y) * 0.5, z: (prevStart.z + hb.start.z) * 0.5 };
+                    const midB = { x: (prevEnd.x + hb.end.x) * 0.5, y: (prevEnd.y + hb.end.y) * 0.5, z: (prevEnd.z + hb.end.z) * 0.5 };
+                    const mTest = segmentToSegmentDistSq(midA, midB, spineA, spineB);
+                    if (mTest.distSq < best.distSq) best = mTest;
+                    const pTest = segmentToSegmentDistSq(prevStart, prevEnd, spineA, spineB);
+                    if (pTest.distSq < best.distSq) best = pTest;
+                }
+                if (best.distSq <= hitRSq) {
+                    hit = true; contactPos = best.c1;
+                    const relY = (best.c1.y - ty) / Math.max(0.5, tH);
+                    hitLimbId = relY > 0.78 ? 'HEAD' : (relY > 0.54 ? 'CHEST' : (relY > 0.36 ? 'STOMACH' : 'L_LEG'));
+                    limbDmgMult = hitLimbId === 'HEAD' ? 1.5 : 1.0;
+                }
             }
-            if (best.distSq <= hitRSq) { hit = true; contactPos = best.c1; }
         } else {
             const localZ = dx * hb.fwdX + dz * hb.fwdZ, localX = dx * hb.rightX + dz * hb.rightZ;
             const dy = Math.abs((ty + tH * 0.5) - hb.centerY);
@@ -111875,10 +112355,12 @@ function evaluateArenaStrike(attackerOpts = {}, targets = []) {
         }
         if (hit) {
             const nx = dist > 1e-4 ? dx / dist : Math.sin(heading), nz = dist > 1e-4 ? dz / dist : Math.cos(heading);
+            const baseDmg = attackerOpts.damage ?? rangeCfg.damage;
             hits.push({
                 target: t, dist, dirX: nx, dirZ: nz,
+                hitLimbId, limbDmgMult,
                 contactPos: contactPos || { x: tx - nx * tRad * 0.4, y: ty + tH * 0.58, z: tz - nz * tRad * 0.4 },
-                damage: attackerOpts.damage ?? rangeCfg.damage,
+                damage: Math.max(1, Math.round(baseDmg * limbDmgMult)),
                 poiseDmg: attackerOpts.poiseDmg ?? rangeCfg.poiseDmg,
                 knockback: attackerOpts.knockback ?? rangeCfg.knockback
             });
@@ -112191,12 +112673,30 @@ function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
                             m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
                             playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, clashDist, clashZone, clashPoint, attackKind });
                         } else {
-                            state.playerHp = Math.max(0, state.playerHp - m.damage);
-                            playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false, bladeBlocked: false });
+                            let hitLimbId = 'CHEST', limbDmgMult = 1.0;
+                            if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {
+                                const mSeg = playerCtx.mobBladeSegments?.[m.id] || null;
+                                const mA = mSeg?.start || { x: m.x, y: m.y + 1.15, z: m.z };
+                                const mB = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz };
+                                const bpHit = evaluateBladeAgainstBodyParts(mA, mB, playerCtx.bodyParts, 0.35);
+                                if (bpHit) { hitLimbId = bpHit.limbId; limbDmgMult = bpHit.dmgMult; }
+                            }
+                            const finalDmg = Math.max(1, Math.round(m.damage * limbDmgMult));
+                            state.playerHp = Math.max(0, state.playerHp - finalDmg);
+                            playerHits.push({ mob: m, damage: finalDmg, hitLimbId, limbDmgMult, parried: false, dodged: false, autoBlocked: false, bladeBlocked: false });
                         }
                     } else {
-                        state.playerHp = Math.max(0, state.playerHp - m.damage);
-                        playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false });
+                        let hitLimbId = 'CHEST', limbDmgMult = 1.0;
+                        if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {
+                            const mSeg = playerCtx.mobBladeSegments?.[m.id] || null;
+                            const mA = mSeg?.start || { x: m.x, y: m.y + 1.15, z: m.z };
+                            const mB = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz };
+                            const bpHit = evaluateBladeAgainstBodyParts(mA, mB, playerCtx.bodyParts, 0.35);
+                            if (bpHit) { hitLimbId = bpHit.limbId; limbDmgMult = bpHit.dmgMult; }
+                        }
+                        const finalDmg = Math.max(1, Math.round(m.damage * limbDmgMult));
+                        state.playerHp = Math.max(0, state.playerHp - finalDmg);
+                        playerHits.push({ mob: m, damage: finalDmg, hitLimbId, limbDmgMult, parried: false, dodged: false, autoBlocked: false });
                     }
                 }
             }
@@ -112251,6 +112751,7 @@ const MobRushEngine = {
     computeOrientedHitbox,
     segmentToSegmentDistSq,
     computeBladeWrappedHitbox,
+    evaluateBladeAgainstBodyParts,
     evaluateArenaStrike,
     createMobRushState,
     getSortedLockCandidates,
@@ -112260,7 +112761,7 @@ const MobRushEngine = {
     applyPlayerStrikeToArena,
     stepMobRushArena
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -112276,6 +112777,7 @@ const { createGameLoop, createHudDiffCache } = RuntimeLoop;
 const Viewport3DCore = DarkForestRenderCore.Viewport3DCore;
 const CameraRig3D = DarkForestRenderCore.CameraRig3D;
 const createContactShadowFactory = DarkForestRenderCore.createContactShadowFactory;
+const { FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera } = DarkForestRenderCore;
 const { CombatVfxEngine, SWIPE_PALETTE_DEFS } = DarkForestRenderCore;
 const { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } = DarkForestRenderCore;
 const { COOP_NET_PROTOCOL, CoopNetworkManager } = DarkForestRenderCore;
@@ -112289,8 +112791,8 @@ const { GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffe
 const { GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem } = DarkForestRenderCore;
 const { SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget } = DarkForestRenderCore;
 const { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells } = DarkForestRenderCore;
-const { MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
@@ -127972,7 +128474,9 @@ const GameState = {
         planarShadowsEnabled: true,
         groundDebugGrid: false,
         groundTrailMode: 'off',
-        qualityTier: 'auto'
+        qualityTier: 'auto',
+        followCamMode: 'auto',
+        followCamDebug: false
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -129976,7 +130480,9 @@ const NavigationAgendaSystem = {
                             events.push({ kind: 'GUARD_AUTOBLOCKED', guard: a });
                         } else {
                             GameState.hp = Math.max(0, GameState.hp - 12);
-                            events.push({ kind: 'GUARD_STRIKE', guard: a });
+                            const hitZ = ['CHEST', 'L_ARM', 'R_ARM', 'STOMACH', 'L_LEG', 'R_LEG'][Math.floor((a.x * 7 + GameState.clock * 13) % 6 + 6) % 6];
+                            if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, 12);
+                            events.push({ kind: 'GUARD_STRIKE', guard: a, hitLimbId: hitZ });
                         }
                     }
                 } else if (Array.isArray(a.waypoints) && a.waypoints.length) {
@@ -130234,7 +130740,9 @@ const HostileThreatsSystem = {
                             events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0 });
                         } else {
                             GameState.hp = Math.max(0, GameState.hp - 14);
-                            events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14 });
+                            const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + GameState.clock * 17) % 7 + 7) % 7];
+                            if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, 14);
+                            events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14, hitLimbId: hitZ });
                         }
                     }
                 } else {
@@ -132373,23 +132881,70 @@ const World3D = {
         if (typeof CameraRig3D !== 'undefined') {
             const isIso = GameState.camMode === 'ISO';
             const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;
-            CameraRig3D.applyFollowCamera(this.camera, {
-                mode: isIso ? 'ISO' : 'OTS',
-                targetX: GameState.x,
-                targetY: groundY + (GameState.y || 0) * 0.65,
-                targetZ: GameState.z,
-                heading: isIso ? GameState.heading : otsYaw,
-                zoom: GameState.camZoom || 1.0,
-                pitchOffset: isIso ? 0 : (GameState.camPitch || 0),
-                shoulderOffset: isIso ? 0 : 0.36,
-                dt,
-                lerpRate: isIso ? 10.0 : 12.0,
-                yawLerpRate: isIso ? 0 : 18.0,
-                lookLerpRate: isIso ? 14.0 : 16.0
-            });
-            if (GameState.camMode === 'OTS' && typeof GameState.speedFov === 'number' && Math.abs(this.camera.fov - GameState.speedFov) > 0.1) {
-                this.camera.fov = GameState.speedFov;
-                this.camera.updateProjectionMatrix();
+            if (isIso) {
+                if (this._smoothFollowCam?.debugGroup) this._smoothFollowCam.debugGroup.visible = false;
+                this._prevBetaCamMode = 'ISO';
+                CameraRig3D.applyFollowCamera(this.camera, {
+                    mode: 'ISO',
+                    targetX: GameState.x,
+                    targetY: groundY + (GameState.y || 0) * 0.65,
+                    targetZ: GameState.z,
+                    heading: GameState.heading,
+                    zoom: GameState.camZoom || 1.0,
+                    pitchOffset: 0,
+                    shoulderOffset: 0,
+                    dt,
+                    lerpRate: 10.0,
+                    yawLerpRate: 0,
+                    lookLerpRate: 14.0
+                });
+            } else {
+                if (!this._smoothFollowCam && typeof Viewport3DCore !== 'undefined' && typeof Viewport3DCore.createSmoothFollowCamera === 'function') {
+                    this._smoothFollowCam = Viewport3DCore.createSmoothFollowCamera(THREE, {
+                        scene: this.scene,
+                        sampleHeight: (x, z) => this.sampleGroundHeight(x, z),
+                        mode: GameState.fxSettings?.followCamMode || 'auto',
+                        drawDebug: Boolean(GameState.fxSettings?.followCamDebug),
+                        initialYaw: otsYaw,
+                        initialPitch: 0.24 + (GameState.camPitch || 0)
+                    });
+                }
+                if (this._smoothFollowCam) {
+                    const fxCam = GameState.fxSettings || {};
+                    this._smoothFollowCam.setCameraMode(fxCam.followCamMode || 'auto');
+                    this._smoothFollowCam.setDrawDebug(Boolean(fxCam.followCamDebug));
+                    const pkSt = this.playerKinematics?.state;
+                    const pSpd = Math.hypot(GameState.vx || 0, GameState.vz || 0);
+                    const autoModeHint = (GameState.wallRunning || pkSt?.dodge?.active || pkSt?.parkour?.active || pkSt?.vault?.active)
+                        ? 'center'
+                        : ((GameState.speedBuffTimer > 0 || pkSt?.isMounted || pSpd > 6.5) ? 'fast' : 'default');
+                    const snapNow = this._prevBetaCamMode !== 'OTS';
+                    this._prevBetaCamMode = 'OTS';
+                    this._lastFollowCam = this._smoothFollowCam.step(this.camera, dt, {
+                        targetPos: { x: GameState.x, y: groundY + (GameState.y || 0) * 0.65, z: GameState.z },
+                        velocity: { x: GameState.vx || 0, y: GameState.vy || 0, z: GameState.vz || 0 },
+                        desiredYaw: otsYaw,
+                        desiredPitch: 0.24 + (GameState.camPitch || 0),
+                        zoomScale: GameState.camZoom || 1.0,
+                        shoulderOffset: 0.36,
+                        orbitFromFocus: false,
+                        fov: typeof GameState.speedFov === 'number' ? GameState.speedFov : 60,
+                        autoModeHint,
+                        snapImmediately: snapNow
+                    });
+                } else {
+                    CameraRig3D.applyFollowCamera(this.camera, {
+                        mode: 'OTS',
+                        targetX: GameState.x,
+                        targetY: groundY + (GameState.y || 0) * 0.65,
+                        targetZ: GameState.z,
+                        heading: otsYaw,
+                        zoom: GameState.camZoom || 1.0,
+                        pitchOffset: GameState.camPitch || 0,
+                        shoulderOffset: 0.36,
+                        dt, lerpRate: 12.0, yawLerpRate: 18.0, lookLerpRate: 16.0
+                    });
+                }
             }
         } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
@@ -134145,9 +134700,28 @@ const BetaUI = {
             };
             return b;
         };
+        const fCamModes = ['auto', 'default', 'fast', 'center'];
+        const fCamBtn = document.createElement('button');
+        fCamBtn.className = 'btn-ui';
+        fCamBtn.textContent = `🎥 3P CAM: ${(fx.followCamMode || 'auto').toUpperCase()}`;
+        fCamBtn.onclick = () => {
+            const idx = fCamModes.indexOf(fx.followCamMode || 'auto');
+            fx.followCamMode = fCamModes[(idx + 1) % fCamModes.length];
+            World3D?._smoothFollowCam?.setCameraMode?.(fx.followCamMode);
+            this.renderModal();
+            this.toast(`3rd-Person Smooth Follow Cam -> ${fx.followCamMode.toUpperCase()}`);
+        };
+        const fCamDbgBtn = document.createElement('button');
+        fCamDbgBtn.className = `btn-ui ${fx.followCamDebug ? 'active' : ''}`;
+        fCamDbgBtn.textContent = fx.followCamDebug ? '🎯 CAM DEBUG: ON' : '🎯 CAM DEBUG: OFF';
+        fCamDbgBtn.onclick = () => {
+            fx.followCamDebug = !fx.followCamDebug;
+            World3D?._smoothFollowCam?.setDrawDebug?.(fx.followCamDebug);
+            this.renderModal();
+        };
         footRow.append(
             testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
-            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, qualSel,
+            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, qualSel,
             mkSpellBtn('⚡ STROKE', 'stroke'),
             mkSpellBtn('💥 6-SIGIL BLAST', 'blast', 'amber'),
             mkSpellBtn('🕳️ SINGULARITY', 'singularity'),

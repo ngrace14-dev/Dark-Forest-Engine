@@ -527,6 +527,26 @@ const LabUI = {
             else if (p === 'front') { orb.yaw = (ctrl?.state.yaw || 0) + 0.42; orb.pitch = 0.24; }
             else if (p === 'rear') { orb.yaw = (ctrl?.state.yaw || 0) + Math.PI; orb.pitch = 0.22; }
         });
+        const syncFCam = () => {
+            const fc = LabRig.followCam;
+            if (!fc) return;
+            this.setActiveGroup('.fcam-mode-btn', 'data-fcmode', fc.getCameraMode());
+            const dBtn = document.getElementById('fcam-btn-debug');
+            if (dBtn) {
+                const on = fc.getDrawDebug();
+                dBtn.textContent = on ? 'Debug Dots: ON' : 'Debug Dots: OFF';
+                dBtn.classList?.toggle?.('active', on);
+            }
+        };
+        document.querySelectorAll('.fcam-mode-btn').forEach(b => b.addEventListener('click', () => {
+            LabRig.followCam?.setCameraMode(b.getAttribute('data-fcmode') || 'auto');
+            syncFCam();
+        }));
+        document.getElementById('fcam-btn-debug')?.addEventListener('click', () => {
+            if (LabRig.followCam) LabRig.followCam.setDrawDebug(!LabRig.followCam.getDrawDebug());
+            syncFCam();
+        });
+        syncFCam();
         document.querySelectorAll('.limb-btn').forEach((b) => b.addEventListener('click', () => {
             if (!ctrl) return;
             const id = b.getAttribute('data-limb');
@@ -1373,6 +1393,21 @@ const LabUI = {
         if (hpF?.style) hpF.style.width = `${hpPct.toFixed(0)}%`;
         const hpV = document.getElementById('mr-hp-val');
         if (hpV) hpV.textContent = `${Math.round(st.playerHp)}/${st.playerMaxHp}`;
+        const limbs = LabRig.ctrl?.state?.damage?.limbs;
+        if (limbs && typeof document !== 'undefined') {
+            const abbr = { HEAD: 'HD', CHEST: 'CH', STOMACH: 'ST', L_ARM: 'LA', R_ARM: 'RA', L_LEG: 'LL', R_LEG: 'RL' };
+            document.querySelectorAll('#mr-limb-strip [data-mrlimb]').forEach((el) => {
+                const lid = el.getAttribute('data-mrlimb');
+                const sl = limbs[lid];
+                if (!sl) return;
+                const pct = sl.hp / Math.max(1, sl.maxHp);
+                el.textContent = sl.severed ? `${abbr[lid]} SEV` : `${abbr[lid]} ${Math.round(sl.hp)}`;
+                if (el.style) {
+                    el.style.background = sl.severed || pct <= 0.25 ? 'rgba(239,68,68,0.34)' : (pct <= 0.65 ? 'rgba(245,158,11,0.28)' : 'rgba(16,185,129,0.22)');
+                    el.style.color = sl.severed || pct <= 0.25 ? '#fca5a5' : (pct <= 0.65 ? '#fde68a' : '#6ee7b7');
+                }
+            });
+        }
         const lk = LabRig._lastLockedTarget;
         const lb = document.getElementById('mr-lock-badge');
         if (lb) {
@@ -1400,6 +1435,11 @@ const LabUI = {
         if (bmTel && bmSt) {
             const pDeg = Math.round(((bmSt.parryOffset || 0) * 180) / Math.PI);
             bmTel.textContent = `Tip: ${(bmSt.tipSpeed || 0).toFixed(1)} m/s · Lead: ${bmSt.tipLeadScore ?? 100}% · Parry: ${pDeg}° · Clashes: ${st.clashCount || 0}`;
+        }
+        const fcTel = document.getElementById('fcam-telemetry');
+        const fcRes = LabRig._lastFollowCam;
+        if (fcTel && fcRes) {
+            fcTel.textContent = `Mode: ${String(fcRes.mode || 'default').toUpperCase()} · Arm: ${fcRes.activeArmLength.toFixed(2)}m · Lead: ${fcRes.lookAheadMag.toFixed(2)}m`;
         }
     },
 
@@ -1518,6 +1558,7 @@ const LabUI = {
         });
         document.getElementById('mr-btn-heal')?.addEventListener('click', () => {
             LabRig.mobRush?.healPlayer();
+            LabRig.ctrl?.healAllLimbs?.();
             this.syncMobRushUI();
         });
         document.getElementById('mr-btn-lock')?.addEventListener('click', () => {
@@ -1531,7 +1572,11 @@ const LabUI = {
         document.getElementById('mr-btn-autoblock')?.addEventListener('click', onToggleAB);
         document.getElementById('bm-btn-player-autoblock')?.addEventListener('click', onToggleAB);
         document.getElementById('mr-btn-hitbox')?.addEventListener('click', () => {
-            if (LabRig.mobRush) LabRig.mobRush.setShowHitboxes(!LabRig.mobRush.getShowHitboxes());
+            if (LabRig.mobRush) {
+                const next = !LabRig.mobRush.getShowHitboxes();
+                LabRig.mobRush.setShowHitboxes(next);
+                LabRig.ctrl?.setBodyHitboxesVisible?.(next);
+            }
             this.syncMobRushUI();
         });
         const caps = [3, 5, 8];

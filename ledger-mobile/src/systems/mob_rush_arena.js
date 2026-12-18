@@ -111,6 +111,46 @@ export function computeBladeWrappedHitbox(bladeStart, bladeEnd, rangeCfg = null)
     };
 }
 
+export function evaluateBladeAgainstBodyParts(bladeStart, bladeEnd, bodyParts = [], bladeRadius = 0.06, prevStart = null, prevEnd = null) {
+    if (!bladeStart || !bladeEnd || !Array.isArray(bodyParts) || !bodyParts.length) return null;
+    let bestHit = null;
+    const midA = (prevStart && prevEnd) ? { x: (prevStart.x + bladeStart.x) * 0.5, y: (prevStart.y + bladeStart.y) * 0.5, z: (prevStart.z + bladeStart.z) * 0.5 } : null;
+    const midB = (prevStart && prevEnd) ? { x: (prevStart.x + bladeEnd.x) * 0.5, y: (prevStart.y + bladeEnd.y) * 0.5, z: (prevStart.z + bladeEnd.z) * 0.5 } : null;
+
+    for (let i = 0; i < bodyParts.length; i++) {
+        const bp = bodyParts[i];
+        if (!bp?.start || !bp?.end) continue;
+        const hitR = bladeRadius + (bp.radius ?? 0.08);
+        const hitRSq = hitR * hitR;
+        let res = segmentToSegmentDistSq(bladeStart, bladeEnd, bp.start, bp.end);
+        if (res.distSq > hitRSq && midA && midB) {
+            const mRes = segmentToSegmentDistSq(midA, midB, bp.start, bp.end);
+            if (mRes.distSq < res.distSq) res = mRes;
+            const pRes = segmentToSegmentDistSq(prevStart, prevEnd, bp.start, bp.end);
+            if (pRes.distSq < res.distSq) res = pRes;
+        }
+        if (res.distSq <= hitRSq) {
+            const margin = Math.sqrt(res.distSq) - hitR;
+            if (!bestHit || margin < bestHit.margin) {
+                bestHit = {
+                    hit: true,
+                    limbId: bp.limbId || 'CHEST',
+                    partId: bp.id || bp.limbId,
+                    dmgMult: bp.dmgMult ?? 1.0,
+                    dist: Math.sqrt(res.distSq),
+                    margin,
+                    point: {
+                        x: 0.5 * (res.c1.x + res.c2.x),
+                        y: 0.5 * (res.c1.y + res.c2.y),
+                        z: 0.5 * (res.c1.z + res.c2.z)
+                    }
+                };
+            }
+        }
+    }
+    return bestHit;
+}
+
 export function evaluateArenaStrike(attackerOpts = {}, targets = []) {
     const pos = attackerOpts.pos || { x: 0, y: 0, z: 0 };
     const heading = attackerOpts.heading ?? 0;
@@ -129,21 +169,37 @@ export function evaluateArenaStrike(attackerOpts = {}, targets = []) {
         const tRad = t.radius ?? 0.5, tH = t.height ?? 1.8;
         const dx = tx - (pos.x ?? 0), dz = tz - (pos.z ?? 0), dist = Math.hypot(dx, dz);
 
-        let hit = false, contactPos = null;
+        let hit = false, contactPos = null, hitLimbId = 'CHEST', limbDmgMult = 1.0;
+        const tBodyParts = t.bodyParts || attackerOpts.targetBodyParts?.[t.id] || null;
         if (useBladeWrap) {
-            const spineA = { x: tx, y: ty + Math.min(tRad, tH * 0.4), z: tz };
-            const spineB = { x: tx, y: ty + Math.max(tRad, tH - tRad * 0.5), z: tz };
-            const hitR = (attackerOpts.bladeRadius ?? hb.bladeRadius) + tRad, hitRSq = hitR * hitR;
-            let best = segmentToSegmentDistSq(hb.start, hb.end, spineA, spineB);
-            if (best.distSq > hitRSq && prevStart && prevEnd) {
-                const midA = { x: (prevStart.x + hb.start.x) * 0.5, y: (prevStart.y + hb.start.y) * 0.5, z: (prevStart.z + hb.start.z) * 0.5 };
-                const midB = { x: (prevEnd.x + hb.end.x) * 0.5, y: (prevEnd.y + hb.end.y) * 0.5, z: (prevEnd.z + hb.end.z) * 0.5 };
-                const mTest = segmentToSegmentDistSq(midA, midB, spineA, spineB);
-                if (mTest.distSq < best.distSq) best = mTest;
-                const pTest = segmentToSegmentDistSq(prevStart, prevEnd, spineA, spineB);
-                if (pTest.distSq < best.distSq) best = pTest;
+            if (Array.isArray(tBodyParts) && tBodyParts.length) {
+                const bpHit = evaluateBladeAgainstBodyParts(hb.start, hb.end, tBodyParts, (attackerOpts.bladeRadius ?? hb.bladeRadius) + 0.03, prevStart, prevEnd);
+                if (bpHit) {
+                    hit = true;
+                    contactPos = bpHit.point;
+                    hitLimbId = bpHit.limbId;
+                    limbDmgMult = bpHit.dmgMult;
+                }
+            } else {
+                const spineA = { x: tx, y: ty + Math.min(tRad, tH * 0.4), z: tz };
+                const spineB = { x: tx, y: ty + Math.max(tRad, tH - tRad * 0.5), z: tz };
+                const hitR = (attackerOpts.bladeRadius ?? hb.bladeRadius) + tRad, hitRSq = hitR * hitR;
+                let best = segmentToSegmentDistSq(hb.start, hb.end, spineA, spineB);
+                if (best.distSq > hitRSq && prevStart && prevEnd) {
+                    const midA = { x: (prevStart.x + hb.start.x) * 0.5, y: (prevStart.y + hb.start.y) * 0.5, z: (prevStart.z + hb.start.z) * 0.5 };
+                    const midB = { x: (prevEnd.x + hb.end.x) * 0.5, y: (prevEnd.y + hb.end.y) * 0.5, z: (prevEnd.z + hb.end.z) * 0.5 };
+                    const mTest = segmentToSegmentDistSq(midA, midB, spineA, spineB);
+                    if (mTest.distSq < best.distSq) best = mTest;
+                    const pTest = segmentToSegmentDistSq(prevStart, prevEnd, spineA, spineB);
+                    if (pTest.distSq < best.distSq) best = pTest;
+                }
+                if (best.distSq <= hitRSq) {
+                    hit = true; contactPos = best.c1;
+                    const relY = (best.c1.y - ty) / Math.max(0.5, tH);
+                    hitLimbId = relY > 0.78 ? 'HEAD' : (relY > 0.54 ? 'CHEST' : (relY > 0.36 ? 'STOMACH' : 'L_LEG'));
+                    limbDmgMult = hitLimbId === 'HEAD' ? 1.5 : 1.0;
+                }
             }
-            if (best.distSq <= hitRSq) { hit = true; contactPos = best.c1; }
         } else {
             const localZ = dx * hb.fwdX + dz * hb.fwdZ, localX = dx * hb.rightX + dz * hb.rightZ;
             const dy = Math.abs((ty + tH * 0.5) - hb.centerY);
@@ -158,10 +214,12 @@ export function evaluateArenaStrike(attackerOpts = {}, targets = []) {
         }
         if (hit) {
             const nx = dist > 1e-4 ? dx / dist : Math.sin(heading), nz = dist > 1e-4 ? dz / dist : Math.cos(heading);
+            const baseDmg = attackerOpts.damage ?? rangeCfg.damage;
             hits.push({
                 target: t, dist, dirX: nx, dirZ: nz,
+                hitLimbId, limbDmgMult,
                 contactPos: contactPos || { x: tx - nx * tRad * 0.4, y: ty + tH * 0.58, z: tz - nz * tRad * 0.4 },
-                damage: attackerOpts.damage ?? rangeCfg.damage,
+                damage: Math.max(1, Math.round(baseDmg * limbDmgMult)),
                 poiseDmg: attackerOpts.poiseDmg ?? rangeCfg.poiseDmg,
                 knockback: attackerOpts.knockback ?? rangeCfg.knockback
             });
@@ -474,12 +532,30 @@ export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null)
                             m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
                             playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, clashDist, clashZone, clashPoint, attackKind });
                         } else {
-                            state.playerHp = Math.max(0, state.playerHp - m.damage);
-                            playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false, bladeBlocked: false });
+                            let hitLimbId = 'CHEST', limbDmgMult = 1.0;
+                            if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {
+                                const mSeg = playerCtx.mobBladeSegments?.[m.id] || null;
+                                const mA = mSeg?.start || { x: m.x, y: m.y + 1.15, z: m.z };
+                                const mB = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz };
+                                const bpHit = evaluateBladeAgainstBodyParts(mA, mB, playerCtx.bodyParts, 0.35);
+                                if (bpHit) { hitLimbId = bpHit.limbId; limbDmgMult = bpHit.dmgMult; }
+                            }
+                            const finalDmg = Math.max(1, Math.round(m.damage * limbDmgMult));
+                            state.playerHp = Math.max(0, state.playerHp - finalDmg);
+                            playerHits.push({ mob: m, damage: finalDmg, hitLimbId, limbDmgMult, parried: false, dodged: false, autoBlocked: false, bladeBlocked: false });
                         }
                     } else {
-                        state.playerHp = Math.max(0, state.playerHp - m.damage);
-                        playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false });
+                        let hitLimbId = 'CHEST', limbDmgMult = 1.0;
+                        if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {
+                            const mSeg = playerCtx.mobBladeSegments?.[m.id] || null;
+                            const mA = mSeg?.start || { x: m.x, y: m.y + 1.15, z: m.z };
+                            const mB = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz };
+                            const bpHit = evaluateBladeAgainstBodyParts(mA, mB, playerCtx.bodyParts, 0.35);
+                            if (bpHit) { hitLimbId = bpHit.limbId; limbDmgMult = bpHit.dmgMult; }
+                        }
+                        const finalDmg = Math.max(1, Math.round(m.damage * limbDmgMult));
+                        state.playerHp = Math.max(0, state.playerHp - finalDmg);
+                        playerHits.push({ mob: m, damage: finalDmg, hitLimbId, limbDmgMult, parried: false, dodged: false, autoBlocked: false });
                     }
                 }
             }
@@ -534,6 +610,7 @@ export const MobRushEngine = {
     computeOrientedHitbox,
     segmentToSegmentDistSq,
     computeBladeWrappedHitbox,
+    evaluateBladeAgainstBodyParts,
     evaluateArenaStrike,
     createMobRushState,
     getSortedLockCandidates,

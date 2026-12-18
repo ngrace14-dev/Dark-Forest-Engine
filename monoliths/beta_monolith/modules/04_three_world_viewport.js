@@ -2079,23 +2079,70 @@ const World3D = {
         if (typeof CameraRig3D !== 'undefined') {
             const isIso = GameState.camMode === 'ISO';
             const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;
-            CameraRig3D.applyFollowCamera(this.camera, {
-                mode: isIso ? 'ISO' : 'OTS',
-                targetX: GameState.x,
-                targetY: groundY + (GameState.y || 0) * 0.65,
-                targetZ: GameState.z,
-                heading: isIso ? GameState.heading : otsYaw,
-                zoom: GameState.camZoom || 1.0,
-                pitchOffset: isIso ? 0 : (GameState.camPitch || 0),
-                shoulderOffset: isIso ? 0 : 0.36,
-                dt,
-                lerpRate: isIso ? 10.0 : 12.0,
-                yawLerpRate: isIso ? 0 : 18.0,
-                lookLerpRate: isIso ? 14.0 : 16.0
-            });
-            if (GameState.camMode === 'OTS' && typeof GameState.speedFov === 'number' && Math.abs(this.camera.fov - GameState.speedFov) > 0.1) {
-                this.camera.fov = GameState.speedFov;
-                this.camera.updateProjectionMatrix();
+            if (isIso) {
+                if (this._smoothFollowCam?.debugGroup) this._smoothFollowCam.debugGroup.visible = false;
+                this._prevBetaCamMode = 'ISO';
+                CameraRig3D.applyFollowCamera(this.camera, {
+                    mode: 'ISO',
+                    targetX: GameState.x,
+                    targetY: groundY + (GameState.y || 0) * 0.65,
+                    targetZ: GameState.z,
+                    heading: GameState.heading,
+                    zoom: GameState.camZoom || 1.0,
+                    pitchOffset: 0,
+                    shoulderOffset: 0,
+                    dt,
+                    lerpRate: 10.0,
+                    yawLerpRate: 0,
+                    lookLerpRate: 14.0
+                });
+            } else {
+                if (!this._smoothFollowCam && typeof Viewport3DCore !== 'undefined' && typeof Viewport3DCore.createSmoothFollowCamera === 'function') {
+                    this._smoothFollowCam = Viewport3DCore.createSmoothFollowCamera(THREE, {
+                        scene: this.scene,
+                        sampleHeight: (x, z) => this.sampleGroundHeight(x, z),
+                        mode: GameState.fxSettings?.followCamMode || 'auto',
+                        drawDebug: Boolean(GameState.fxSettings?.followCamDebug),
+                        initialYaw: otsYaw,
+                        initialPitch: 0.24 + (GameState.camPitch || 0)
+                    });
+                }
+                if (this._smoothFollowCam) {
+                    const fxCam = GameState.fxSettings || {};
+                    this._smoothFollowCam.setCameraMode(fxCam.followCamMode || 'auto');
+                    this._smoothFollowCam.setDrawDebug(Boolean(fxCam.followCamDebug));
+                    const pkSt = this.playerKinematics?.state;
+                    const pSpd = Math.hypot(GameState.vx || 0, GameState.vz || 0);
+                    const autoModeHint = (GameState.wallRunning || pkSt?.dodge?.active || pkSt?.parkour?.active || pkSt?.vault?.active)
+                        ? 'center'
+                        : ((GameState.speedBuffTimer > 0 || pkSt?.isMounted || pSpd > 6.5) ? 'fast' : 'default');
+                    const snapNow = this._prevBetaCamMode !== 'OTS';
+                    this._prevBetaCamMode = 'OTS';
+                    this._lastFollowCam = this._smoothFollowCam.step(this.camera, dt, {
+                        targetPos: { x: GameState.x, y: groundY + (GameState.y || 0) * 0.65, z: GameState.z },
+                        velocity: { x: GameState.vx || 0, y: GameState.vy || 0, z: GameState.vz || 0 },
+                        desiredYaw: otsYaw,
+                        desiredPitch: 0.24 + (GameState.camPitch || 0),
+                        zoomScale: GameState.camZoom || 1.0,
+                        shoulderOffset: 0.36,
+                        orbitFromFocus: false,
+                        fov: typeof GameState.speedFov === 'number' ? GameState.speedFov : 60,
+                        autoModeHint,
+                        snapImmediately: snapNow
+                    });
+                } else {
+                    CameraRig3D.applyFollowCamera(this.camera, {
+                        mode: 'OTS',
+                        targetX: GameState.x,
+                        targetY: groundY + (GameState.y || 0) * 0.65,
+                        targetZ: GameState.z,
+                        heading: otsYaw,
+                        zoom: GameState.camZoom || 1.0,
+                        pitchOffset: GameState.camPitch || 0,
+                        shoulderOffset: 0.36,
+                        dt, lerpRate: 12.0, yawLerpRate: 18.0, lookLerpRate: 16.0
+                    });
+                }
             }
         } else if (GameState.camMode === 'ISO') {
             if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }

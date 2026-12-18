@@ -237,7 +237,9 @@ const NavigationAgendaSystem = {
                             events.push({ kind: 'GUARD_AUTOBLOCKED', guard: a });
                         } else {
                             GameState.hp = Math.max(0, GameState.hp - 12);
-                            events.push({ kind: 'GUARD_STRIKE', guard: a });
+                            const hitZ = ['CHEST', 'L_ARM', 'R_ARM', 'STOMACH', 'L_LEG', 'R_LEG'][Math.floor((a.x * 7 + GameState.clock * 13) % 6 + 6) % 6];
+                            if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, 12);
+                            events.push({ kind: 'GUARD_STRIKE', guard: a, hitLimbId: hitZ });
                         }
                     }
                 } else if (Array.isArray(a.waypoints) && a.waypoints.length) {

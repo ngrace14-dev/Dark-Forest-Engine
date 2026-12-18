@@ -15,7 +15,7 @@ import { StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCap
 import { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } from './tomographic_pipeline.js';
 import { InputManager, createInputManager } from './input_manager.js';
 import { RuntimeLoop, createGameLoop, createHudDiffCache } from './runtime_loop.js';
-import { Viewport3DCore, CameraRig3D, createContactShadowFactory } from './viewport_3d.js';
+import { Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera } from './viewport_3d.js';
 import { CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing } from './combat_vfx.js';
 import { MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS } from './motion_blocks.js';
 import { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel } from './weather_and_grass_vfx.js';
@@ -34,7 +34,7 @@ import {
     STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry,
     buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies,
     stepDodgeManeuver, stepParkourManeuver,
-    SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry,
+    SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry,
     createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames,
     WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine,
     JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine,
@@ -114,6 +114,10 @@ export {
     Viewport3DCore,
     CameraRig3D,
     createContactShadowFactory,
+    FOLLOW_CAMERA_MODES,
+    FOLLOW_CAMERA_PROFILES,
+    smoothDampVec3,
+    createSmoothFollowCamera,
     CombatVfxEngine,
     SWIPE_PALETTE_DEFS,
     JUICY_WEAPON_ANIMS,
@@ -225,12 +229,18 @@ export {
     stepParkourManeuver,
     SEVERABLE_LIMBS,
     ALL_LIMB_ZONES,
+    LIMB_HITBOX_SPECS,
     createDamageState,
     computeMobilityModifiers,
+    attachBodyPartHitboxMeshes,
+    setBodyHitboxesVisible,
+    syncBodyPartHitboxColors,
+    extractRigBodyPartCapsules,
     severLimb,
     applyLimbDamage,
     attachProsthetic,
     cauterizeAndBandageAll,
+    healAllLimbs,
     stepDroppedLimbsAndBlood,
     DamageRegistry,
     createGlbRetargetState,

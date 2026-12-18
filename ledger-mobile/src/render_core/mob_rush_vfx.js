@@ -116,6 +116,7 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
                 scene: arenaGroup, sampleHeight, sampleNormal,
                 weaponType: mob.weaponType || 'sword_1h', offHandType: mob.offHandType || 'none',
                 weaponStanceEnabled: true, stance: 'athletic', palette: mob.palette || 'crimson',
+                severThreshold: -45, showBodyHitboxes: showHitboxes,
                 showGizmos: false, withQuadruped: false, withHuntsmanSwarm: false, enableAutoParkour: false
             });
             if (ctrl) {
@@ -204,8 +205,16 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
             }
             const hb = mobHurtboxes.get(m.id);
             if (hb) {
-                hb.position.set(m.x, m.y + m.height * 0.5, m.z);
-                hb.material.color.setHex(m.id === state.lockTargetId ? 0xfacc15 : (m.hitFlash > 0 ? 0xef4444 : 0x22d3ee));
+                const hasPartBoxes = Boolean(ctrl?.rig?.bodyHitboxes?.length);
+                hb.visible = !hasPartBoxes;
+                if (hb.visible) {
+                    hb.position.set(m.x, m.y + m.height * 0.5, m.z);
+                    hb.material.color.setHex(m.id === state.lockTargetId ? 0xfacc15 : (m.hitFlash > 0 ? 0xef4444 : 0x22d3ee));
+                }
+            }
+            if (ctrl?.rig?.bodyHitboxes?.length) {
+                ctrl.setBodyHitboxesVisible?.(showHitboxes);
+                if (showHitboxes) ctrl.syncBodyHitboxColors?.();
             }
             const bm = mobBladeBoxes.get(m.id);
             if (bm && showHitboxes && ctrl) {
@@ -223,7 +232,14 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
     }
     return {
         state, arenaGroup, lockGroup, vizGroup, mobControllers,
-        setShowHitboxes(flag) { showHitboxes = Boolean(flag); vizGroup.visible = showHitboxes; return showHitboxes; },
+        setShowHitboxes(flag) {
+            showHitboxes = Boolean(flag);
+            vizGroup.visible = showHitboxes;
+            for (const mCtrl of mobControllers.values()) {
+                mCtrl?.setBodyHitboxesVisible?.(showHitboxes);
+            }
+            return showHitboxes;
+        },
         getShowHitboxes() { return showHitboxes; },
         setBlockMode(mode = 'auto') { state.blockMode = mode; return state.blockMode; },
         getBlockMode() { return state.blockMode; },
@@ -295,10 +311,14 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         applyPlayerStrike(strikeOpts) {
             strikeFlashTimer = 0.22;
             const mobGuardSegments = {};
-            if (state.blockMode !== 'off') {
-                for (const m of state.mobs) {
-                    if (m.dead || m.hp <= 0) continue;
-                    const mCtrl = mobControllers.get(m.id);
+            const targetBodyParts = {};
+            for (const m of state.mobs) {
+                if (m.dead || m.hp <= 0) continue;
+                const mCtrl = mobControllers.get(m.id);
+                if (mCtrl?.state?.pos && Math.hypot(mCtrl.state.pos.x - m.x, mCtrl.state.pos.z - m.z) > 0.05) {
+                    mCtrl.stepFromExternal?.(0.016, { x: m.x, z: m.z, yaw: m.yaw || 0, isRunning: false });
+                }
+                if (state.blockMode !== 'off') {
                     const seg = getRigBladeSegment(mCtrl, m.weaponType);
                     if (seg) {
                         mobGuardSegments[m.id] = {
@@ -307,8 +327,10 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
                         };
                     }
                 }
+                const parts = mCtrl?.getBodyPartCapsules?.();
+                if (parts?.length) targetBodyParts[m.id] = parts;
             }
-            const res = MobRushEngine.applyPlayerStrikeToArena(state, { ...strikeOpts, mobGuardSegments });
+            const res = MobRushEngine.applyPlayerStrikeToArena(state, { ...strikeOpts, mobGuardSegments, targetBodyParts });
             for (const c of (res.clashes || [])) {
                 this.triggerClashMarker(c.point);
                 const mCtrl = mobControllers.get(c.mobId);
@@ -316,6 +338,16 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
                 onSteelClash?.(c, state);
             }
             for (const h of res.hits) {
+                const mCtrl = mobControllers.get(h.target.id);
+                if (mCtrl?.damageLimb) {
+                    const limbRes = mCtrl.damageLimb(h.hitLimbId || 'CHEST', h.damage);
+                    h.limbSevered = Boolean(limbRes?.severed);
+                    h.limbHp = limbRes?.slot?.hp;
+                    if (limbRes?.mobility) {
+                        const baseSpd = MobRushEngine.MOB_ARCHETYPES[h.target.archetypeId]?.speed || 2.8;
+                        h.target.speed = baseSpd * (limbRes.mobility.speedMult ?? 1.0);
+                    }
+                }
                 onMobDamaged?.(h);
                 if (h.killed) {
                     cleanupMobVisual(h.target.id);

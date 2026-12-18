@@ -93,7 +93,9 @@ const GameState = {
         planarShadowsEnabled: true,
         groundDebugGrid: false,
         groundTrailMode: 'off',
-        qualityTier: 'auto'
+        qualityTier: 'auto',
+        followCamMode: 'auto',
+        followCamDebug: false
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,

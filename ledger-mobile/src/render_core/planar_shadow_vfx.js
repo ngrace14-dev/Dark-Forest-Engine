@@ -144,7 +144,7 @@ export function createPlanarShadowMaterial(THREE, opts = {}) {
 
 function shouldIncludeInShadowProxy(mesh) {
     if (!mesh || !mesh.isMesh || !mesh.geometry) return false;
-    if (mesh.userData?.noPlanarShadow || mesh.userData?.isPlanarShadowProxy) return false;
+    if (mesh.userData?.noPlanarShadow || mesh.userData?.isPlanarShadowProxy || mesh.userData?.isHitboxMesh) return false;
     const name = (mesh.name || '').toLowerCase();
     if (name.includes('gizmo') || name.includes('ring') || name.includes('hitbox') || name.includes('poi_') || name.includes('shadow')) return false;
     const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
