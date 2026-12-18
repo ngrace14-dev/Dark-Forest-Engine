@@ -5,14 +5,14 @@ TITLE: Combat & Juice Mechanics Studio
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: standalone
-STATE_SIGNATURE: 78a31ce04e42bea3
+STATE_SIGNATURE: 731d5a16f828f407
 MODULES:
   - 00_three_offline_bundle.js   | L0274..L80983 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L80985..L99346 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 01_audio_and_state.js        | L99348..L99462 | Procedural WebAudio synth & Combat Studio state
-  - 02_scene_and_swipe.js        | L99464..L99709 | Three.js arena, primitive capsules & 5-step Slash x Mask swipe
-  - 03_vfx_and_combat.js         | L99711..L100020 | 7-step Lightning, 5-step Anime Impact, Gunfire & Magic hit pipeline
-  - 04_ui_and_loop.js            | L100022..L100366 | Responsive drawer UI, Classic 1931 B&W toggle & 60fps simulation loop
+  - 00_shared_render_core.js     | L80985..L99411 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 01_audio_and_state.js        | L99413..L99527 | Procedural WebAudio synth & Combat Studio state
+  - 02_scene_and_swipe.js        | L99529..L99774 | Three.js arena, primitive capsules & 5-step Slash x Mask swipe
+  - 03_vfx_and_combat.js         | L99776..L100085 | 7-step Lightning, 5-step Anime Impact, Gunfire & Magic hit pipeline
+  - 04_ui_and_loop.js            | L100087..L100431 | Responsive drawer UI, Classic 1931 B&W toggle & 60fps simulation loop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -90287,7 +90287,13 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
             if (state.active) {
                 stepEvents = MobRushEngine.stepMobRushArena(state, dt, playerCtx, sampleHeight);
                 if (stepEvents.waveAdvanced) onWaveStarted?.(state.wave, state.mobs.filter(m => !m.dead).length);
-                for (const ph of stepEvents.playerHits) onPlayerDamaged?.(ph, state);
+                for (const ph of stepEvents.playerHits) {
+                    if (ph.autoBlocked) {
+                        if (ph.clashPoint) this.triggerClashMarker(ph.clashPoint);
+                        mobControllers.get(ph.mob?.id)?.triggerParryDeflect?.(10.5, 1);
+                    }
+                    onPlayerDamaged?.(ph, state);
+                }
                 syncMobRigs(dt);
             }
 
@@ -95373,6 +95379,8 @@ function createKinematicsController(THREE, opts = {}) {
         jumpTimer: 0,
         dashTimer: 0,
         parry: { active: false, time: 0, duration: 0.46 },
+        autoBlockEnabled: Boolean(opts.autoBlockEnabled),
+        autoBlockGuard: { active: false, timer: 0, duration: 0.44, zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25 },
         biomech: {
             config: { ...BIOMECH_CONFIG_DEFAULTS },
             active: false,
@@ -95862,6 +95870,28 @@ function createKinematicsController(THREE, opts = {}) {
         setBiomechConfig(cfg = {}) {
             Object.assign(state.biomech.config, cfg);
             return state.biomech.config;
+        },
+        setAutoBlock(enabled) {
+            state.autoBlockEnabled = Boolean(enabled);
+            if (!state.autoBlockEnabled) state.autoBlockGuard.active = false;
+            return state.autoBlockEnabled;
+        },
+        toggleAutoBlock() {
+            return ctrl.setAutoBlock(!state.autoBlockEnabled);
+        },
+        getAutoBlock() {
+            return Boolean(state.autoBlockEnabled);
+        },
+        triggerAutoBlockGuard(attackKind = 'slash', incomingRelY = 1.15) {
+            const gz = computeAutoBlockGuardZone(attackKind, incomingRelY);
+            state.autoBlockGuard.active = true;
+            state.autoBlockGuard.timer = state.autoBlockGuard.duration;
+            state.autoBlockGuard.zone = gz.zone;
+            state.autoBlockGuard.guardOffsetY = gz.guardOffsetY;
+            state.autoBlockGuard.guardPitch = gz.guardPitch;
+            state.autoBlockGuard.guardRoll = gz.guardRoll;
+            ctrl.triggerParryDeflect(9.5, -1);
+            return gz;
         },
         setWeightProfile(profKey = 'heavy') {
             const prof = BIOMECH_WEIGHT_PROFILES[profKey] || BIOMECH_WEIGHT_PROFILES.heavy;
@@ -97651,6 +97681,26 @@ function createKinematicsController(THREE, opts = {}) {
             bmYawDelta = (state.weaponPhysics?.tipSpeed || 0) * 18;
         }
 
+        if (state.autoBlockGuard.active) {
+            state.autoBlockGuard.timer = Math.max(0, state.autoBlockGuard.timer - bmDt);
+            const gFrac = 1 - (state.autoBlockGuard.timer / Math.max(0.05, state.autoBlockGuard.duration));
+            const gArc = Math.sin(kClamp(gFrac, 0, 1) * Math.PI);
+            const gY = (state.autoBlockGuard.guardOffsetY - 1.18) * 0.65;
+            rHandTarget = new THREE.Vector3(-0.10, gY + 0.08 * gArc, 0.44).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            lHandTarget = new THREE.Vector3(0.14, gY + 0.06 * gArc, 0.40).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            const gQ = chestWorldQuat.clone()
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, (0.55 + state.autoBlockGuard.guardPitch) * gArc))
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, (-0.55 - state.autoBlockGuard.guardRoll) * gArc));
+            if (rig.twoHandWeaponRoot.visible) {
+                rig.twoHandWeaponRoot.position.copy(rHandTarget);
+                rig.twoHandWeaponRoot.quaternion.copy(gQ);
+            } else if (rig.oneHandWeaponRoot.visible) {
+                rig.oneHandWeaponRoot.position.copy(rHandTarget);
+                rig.oneHandWeaponRoot.quaternion.copy(gQ);
+            }
+            if (state.autoBlockGuard.timer <= 0) state.autoBlockGuard.active = false;
+        }
+
         stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
         keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.26);
         keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.26);
@@ -98019,6 +98069,9 @@ function createKinematicsController(THREE, opts = {}) {
             biomechKind: state.biomech?.kind || 'slash',
             biomechParryDeg: Math.round(((state.biomech?.spring?.parryOffset || 0) * 180) / Math.PI),
             biomechLagDeg: Math.round(((state.biomech?.spring?.bladeLagAngle || 0) * 180) / Math.PI),
+            autoBlockEnabled: Boolean(state.autoBlockEnabled),
+            autoBlockActive: Boolean(state.autoBlockGuard?.active),
+            autoBlockZone: state.autoBlockGuard?.zone || 'SIDE_PARRY',
             fovAlignLabel: state.weaponPhysics?.fovAlignLabel || 'STRATEGIC',
             weaponStanceId: getActiveStanceDef()?.id || null,
             weaponStanceLabel: getActiveStanceDef()?.label || '—',
@@ -99199,6 +99252,7 @@ function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
     const px = playerCtx.pos?.x ?? 0, pz = playerCtx.pos?.z ?? 0;
     const isDodging = Boolean(playerCtx.isDodging);
     const isParrying = Boolean(playerCtx.isParrying);
+    const isAutoBlocking = Boolean(playerCtx.autoBlock);
     const alive = state.mobs.filter((m) => !m.dead && m.hp > 0);
     const playerHits = [];
 
@@ -99235,12 +99289,23 @@ function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
                 if (res.primaryHit) {
                     if (isParrying) {
                         m.aiState = 'STAGGERED'; m.aiTimer = 1.1; m.kbX -= nx * 3.5; m.kbZ -= nz * 3.5;
-                        playerHits.push({ mob: m, damage: 0, parried: true, dodged: false });
+                        playerHits.push({ mob: m, damage: 0, parried: true, dodged: false, autoBlocked: false });
                     } else if (isDodging) {
-                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: true });
+                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: true, autoBlocked: false });
+                    } else if (isAutoBlocking) {
+                        state.clashCount = (state.clashCount || 0) + 1;
+                        m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
+                        m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
+                        const clashPoint = {
+                            x: px - nx * 0.55,
+                            y: (playerCtx.pos?.y ?? 0) + 1.18,
+                            z: pz - nz * 0.55
+                        };
+                        const attackKind = m.weaponType === 'spear' ? 'thrust' : (m.weaponType === 'warhammer_2h' ? 'vertical_slash' : 'slash');
+                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, clashZone: 'FORTE', clashPoint, attackKind });
                     } else {
                         state.playerHp = Math.max(0, state.playerHp - m.damage);
-                        playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false });
+                        playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false });
                     }
                 }
             }

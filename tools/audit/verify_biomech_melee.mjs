@@ -132,13 +132,49 @@ test('Live KinematicsBridge runs both existing attacks and new 29 Biomech moves 
     assert.ok(Number.isFinite(tel.tipSpeed) && Number.isFinite(tel.tipLeadScore));
 });
 
-test('Offline monolith kinematics_lab.html bundles BiomechMeleeEngine and UI controls cleanly', () => {
+test('Player Auto-Block [9] toggles on KinematicsBridge, raises HEMA guard & blocks mob strikes with 0 damage', () => {
+    const scene = new THREE.Scene();
+    const ctrl = KinematicsBridge.createController(THREE, { scene, weaponType: 'sword_1h', withQuadruped: false, withHuntsmanSwarm: false });
+    assert.equal(ctrl.getAutoBlock(), false);
+    assert.equal(ctrl.toggleAutoBlock(), true);
+    assert.equal(ctrl.getAutoBlock(), true);
+    const gz = ctrl.triggerAutoBlockGuard('vertical_slash', 1.55);
+    assert.equal(gz.zone, 'HIGH_ROOF_KRON');
+    const tel = ctrl.stepFromInput(0.016, {});
+    assert.equal(tel.autoBlockEnabled, true);
+    assert.equal(tel.autoBlockActive, true);
+
+    // Mob strike is cleanly auto-blocked (0 HP lost, clashCount++, autoBlocked: true)
+    const arena = MobRushEngine.createMobRushState();
+    arena.active = true;
+    MobRushEngine.spawnMobWave(arena, 1);
+    const mob = arena.mobs[0];
+    mob.x = 0; mob.y = 0; mob.z = 1.0;
+    mob.aiState = 'WINDUP'; mob.aiTimer = 0.01;
+    const hp0 = arena.playerHp;
+    const stepRes = MobRushEngine.stepMobRushArena(arena, 0.03, { pos: { x: 0, y: 0, z: 0 }, autoBlock: true });
+    assert.equal(arena.playerHp, hp0, 'player took 0 damage while Auto-Block [9] is ON');
+    assert.equal(stepRes.playerHits.length, 1);
+    assert.equal(stepRes.playerHits[0].autoBlocked, true);
+    assert.ok(arena.clashCount >= 1);
+    assert.equal(ctrl.toggleAutoBlock(), false);
+});
+
+test('Offline monolith kinematics_lab.html bundles BiomechMeleeEngine, [9] Auto-Block & UI controls cleanly', () => {
     const htmlPath = 'monoliths/exports/kinematics_lab.html';
     if (fs.existsSync(htmlPath)) {
         const html = fs.readFileSync(htmlPath, 'utf8');
         assert.ok(html.includes('BiomechMeleeEngine'));
         assert.ok(html.includes('bm-move-select'));
         assert.ok(html.includes('onSteelClash'));
+        assert.ok(html.includes("bindAction('Digit9'"));
+        assert.ok(html.includes('mr-btn-autoblock'));
+    }
+    const betaPath = 'monoliths/exports/beta_monolith.html';
+    if (fs.existsSync(betaPath)) {
+        const bHtml = fs.readFileSync(betaPath, 'utf8');
+        assert.ok(bHtml.includes("bindAction('Digit9'"));
+        assert.ok(bHtml.includes('playerAutoBlock'));
     }
 });
 

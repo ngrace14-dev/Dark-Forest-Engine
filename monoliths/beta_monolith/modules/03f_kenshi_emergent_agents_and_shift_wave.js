@@ -227,8 +227,18 @@ const NavigationAgendaSystem = {
                     tx = playerX; tz = playerZ; spd = 2.8;
                     a.currentTask = 'Pursuing Criminal';
                     if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
-                        a.tradeCooldown = 2.5; GameState.hp = Math.max(0, GameState.hp - 12);
-                        events.push({ kind: 'GUARD_STRIKE', guard: a });
+                        a.tradeCooldown = 2.5;
+                        if (GameState.playerAutoBlock) {
+                            if (typeof World3D !== 'undefined') {
+                                World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                World3D.triggerParryFeedback?.('perfect');
+                            }
+                            if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] Auto-Blocked ${a.name || 'Guard'}!`);
+                            events.push({ kind: 'GUARD_AUTOBLOCKED', guard: a });
+                        } else {
+                            GameState.hp = Math.max(0, GameState.hp - 12);
+                            events.push({ kind: 'GUARD_STRIKE', guard: a });
+                        }
                     }
                 } else if (Array.isArray(a.waypoints) && a.waypoints.length) {
                     const wp = a.waypoints[a.wpIdx % a.waypoints.length];

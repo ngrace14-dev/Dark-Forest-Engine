@@ -4,26 +4,26 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "756bcc8843026fe0",
+  "stateSignature": "63dcbdd954c3c529",
   "exportPath": "monoliths/exports/kinematics_lab.html",
-  "totalExportLines": 108331,
+  "totalExportLines": 108432,
   "modules": [
     {
       "file": "node_modules/three/",
       "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
       "sourceLines": 80710,
       "exportLineRange": [
-        826,
-        81535
+        830,
+        81539
       ]
     },
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 18362,
+      "sourceLines": 18427,
       "exportLineRange": [
-        81537,
-        99898
+        81541,
+        99967
       ]
     },
     {
@@ -31,8 +31,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 4175,
       "exportLineRange": [
-        99900,
-        104074
+        99969,
+        104143
       ]
     },
     {
@@ -40,26 +40,26 @@
       "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays",
       "sourceLines": 757,
       "exportLineRange": [
-        104076,
-        104833
+        104145,
+        104902
       ]
     },
     {
       "file": "modules/02_lab_rig_and_vfx.js",
       "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks",
-      "sourceLines": 1761,
+      "sourceLines": 1780,
       "exportLineRange": [
-        104835,
-        106596
+        104904,
+        106684
       ]
     },
     {
       "file": "modules/03_lab_ui_and_loop.js",
       "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop",
-      "sourceLines": 1729,
+      "sourceLines": 1742,
       "exportLineRange": [
-        106598,
-        108327
+        106686,
+        108428
       ]
     }
   ]

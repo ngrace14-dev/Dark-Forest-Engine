@@ -166,6 +166,8 @@ const LabUI = {
             .bindAction('KeyO', () => { LabRig.toggleGrimoireOpen?.(); })
             .bindAction('Digit1', () => { LabRig.spawnWeavePortalInLab?.('BLUE_TAVERN'); })
             .bindAction('Digit2', () => { LabRig.spawnWeavePortalInLab?.('PURPLE_POCKET'); })
+            .bindAction('Digit9', () => { LabRig.togglePlayerAutoBlock?.(); this.syncMobRushUI?.(); })
+            .bindAction('Numpad9', () => { LabRig.togglePlayerAutoBlock?.(); this.syncMobRushUI?.(); })
             .bindAction('Digit0', () => { LabRig.toggleOrCycleLockOn?.(); this.syncMobRushUI?.(); })
             .bindAction('Numpad0', () => { LabRig.toggleOrCycleLockOn?.(); this.syncMobRushUI?.(); })
             .bindAction('KeyH', () => this.setAllMenusHidden(!this.uiHidden))
@@ -1388,6 +1390,11 @@ const LabUI = {
         if (cBtn) cBtn.textContent = `Cap: ${st.maxSimultaneous}`;
         const mBtn = document.getElementById('mr-btn-mix');
         if (mBtn) mBtn.textContent = `Mix: ${st.mixMode}`;
+        const abOn = Boolean(LabRig.ctrl?.getAutoBlock?.());
+        const abMrBtn = document.getElementById('mr-btn-autoblock');
+        if (abMrBtn) { abMrBtn.textContent = `🛡️ Auto-Block [9]: ${abOn ? 'ON' : 'OFF'}`; abMrBtn.classList?.toggle?.('active', abOn); }
+        const abBmBtn = document.getElementById('bm-btn-player-autoblock');
+        if (abBmBtn) { abBmBtn.textContent = `🛡️ Player Auto-Block [9]: ${abOn ? 'ON' : 'OFF'}`; abBmBtn.classList?.toggle?.('active', abOn); }
         const bmSt = LabRig.ctrl?.getBiomechState?.();
         const bmTel = document.getElementById('bm-telemetry-readout');
         if (bmTel && bmSt) {
@@ -1425,7 +1432,7 @@ const LabUI = {
             if (fb && bs.frameData) fb.textContent = bs.frameData.label;
             const gBtn = document.getElementById('bm-btn-guard');
             const gMode = LabRig.mobRush?.getBlockMode?.() || bs.config.blockMode || 'auto';
-            if (gBtn) { gBtn.textContent = `Guard: ${gMode.toUpperCase()}`; gBtn.classList?.toggle?.('active', gMode !== 'off'); }
+            if (gBtn) { gBtn.textContent = `Mob Guard: ${gMode.toUpperCase()}`; gBtn.classList?.toggle?.('active', gMode !== 'off'); }
             const setS = (sid, vid, val) => {
                 const s = document.getElementById(sid), v = document.getElementById(vid);
                 if (s) s.value = val;
@@ -1517,6 +1524,12 @@ const LabUI = {
             LabRig.toggleOrCycleLockOn?.();
             this.syncMobRushUI();
         });
+        const onToggleAB = () => {
+            LabRig.togglePlayerAutoBlock?.();
+            this.syncMobRushUI();
+        };
+        document.getElementById('mr-btn-autoblock')?.addEventListener('click', onToggleAB);
+        document.getElementById('bm-btn-player-autoblock')?.addEventListener('click', onToggleAB);
         document.getElementById('mr-btn-hitbox')?.addEventListener('click', () => {
             if (LabRig.mobRush) LabRig.mobRush.setShowHitboxes(!LabRig.mobRush.getShowHitboxes());
             this.syncMobRushUI();

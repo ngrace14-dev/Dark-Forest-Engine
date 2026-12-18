@@ -99,8 +99,17 @@ const HostileThreatsSystem = {
                     tx = px; tz = pz;
                     if (dPlayer < 3.4 && t.atkCooldown <= 0) {
                         t.atkCooldown = 2.4;
-                        GameState.hp = Math.max(0, GameState.hp - 14);
-                        events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14 });
+                        if (GameState.playerAutoBlock) {
+                            if (typeof World3D !== 'undefined') {
+                                World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                World3D.triggerParryFeedback?.('perfect');
+                            }
+                            if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] Auto-Blocked ${t.name || 'Threat'}!`);
+                            events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0 });
+                        } else {
+                            GameState.hp = Math.max(0, GameState.hp - 14);
+                            events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14 });
+                        }
                     }
                 } else {
                     const pAng = (GameState.clock * 0.9 + t.homeX) % (Math.PI * 2);

@@ -180,6 +180,12 @@ const LabRig = {
                 },
                 onPlayerDamaged: (ph) => {
                     if (ph.parried) this.u5ShowCallout?.('🛡️ PARRIED MOB!', 'rgba(14,116,144,0.95)');
+                    else if (ph.autoBlocked) {
+                        this.ctrl?.triggerAutoBlockGuard?.(ph.attackKind || 'slash', 1.15);
+                        if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) this.hitStopTimer = Math.max(this.hitStopTimer || 0, 0.055);
+                        if (this.fxSettings.enabled && this.fxSettings.shakeEnabled) this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.14);
+                        this.u5ShowCallout?.(`🛡️ [9] AUTO-BLOCKED ${ph.mob?.name || 'MOB'} (${ph.clashZone || 'FORTE'})!`, 'rgba(14,116,144,0.96)');
+                    }
                     else if (ph.dodged) this.u5ShowCallout?.('💨 DODGED!', 'rgba(6,78,59,0.92)');
                     else { this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.22); this.u5ShowCallout?.(`🩸 -${ph.damage} HP`, 'rgba(153,27,27,0.94)'); }
                 },
@@ -248,6 +254,18 @@ const LabRig = {
         if (t) this.u5ShowCallout?.(`🎯 LOCKED: ${t.name || t.id}`, 'rgba(180,83,9,0.94)');
         else this.u5ShowCallout?.('🎯 LOCK-ON DISENGAGED', 'rgba(51,65,85,0.9)');
         return t;
+    },
+
+    togglePlayerAutoBlock(explicit = null) {
+        if (!this.ctrl) return false;
+        const on = typeof explicit === 'boolean'
+            ? this.ctrl.setAutoBlock?.(explicit)
+            : this.ctrl.toggleAutoBlock?.();
+        this.u5ShowCallout?.(
+            on ? '🛡️ [9] PLAYER AUTO-BLOCK: ON' : '🛡️ [9] PLAYER AUTO-BLOCK: OFF',
+            on ? 'rgba(14,116,144,0.96)' : 'rgba(51,65,85,0.92)'
+        );
+        return Boolean(on);
     },
 
     triggerSwipeEffect() {
@@ -575,7 +593,8 @@ const LabRig = {
                 bladeEnd: seg?.bladeEnd || null,
                 swingActive,
                 isDodging: Boolean(st.dodge?.active),
-                isParrying: Boolean(st.parryTimer > 0 || st.weaponPhysics?.guardActive)
+                isParrying: Boolean(st.parryTimer > 0 || st.weaponPhysics?.guardActive),
+                autoBlock: Boolean(st.autoBlockEnabled)
             }, this.getLockExtraTargets());
             this._prevBladeSeg = seg;
             this._lastLockedTarget = mrOut?.locked || null;

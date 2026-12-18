@@ -34,7 +34,7 @@ import {
 import {
     BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, BIOMECH_CONFIG_DEFAULTS,
     BIOMECH_ATTACK_LIBRARY, getBiomechEffectiveDuration, getBiomechFrameData,
-    evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeTipLeadMetrics
+    evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, computeTipLeadMetrics
 } from './biomech_melee.js';
 
 export function createKinematicsController(THREE, opts = {}) {
@@ -151,6 +151,8 @@ export function createKinematicsController(THREE, opts = {}) {
         jumpTimer: 0,
         dashTimer: 0,
         parry: { active: false, time: 0, duration: 0.46 },
+        autoBlockEnabled: Boolean(opts.autoBlockEnabled),
+        autoBlockGuard: { active: false, timer: 0, duration: 0.44, zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25 },
         biomech: {
             config: { ...BIOMECH_CONFIG_DEFAULTS },
             active: false,
@@ -640,6 +642,28 @@ export function createKinematicsController(THREE, opts = {}) {
         setBiomechConfig(cfg = {}) {
             Object.assign(state.biomech.config, cfg);
             return state.biomech.config;
+        },
+        setAutoBlock(enabled) {
+            state.autoBlockEnabled = Boolean(enabled);
+            if (!state.autoBlockEnabled) state.autoBlockGuard.active = false;
+            return state.autoBlockEnabled;
+        },
+        toggleAutoBlock() {
+            return ctrl.setAutoBlock(!state.autoBlockEnabled);
+        },
+        getAutoBlock() {
+            return Boolean(state.autoBlockEnabled);
+        },
+        triggerAutoBlockGuard(attackKind = 'slash', incomingRelY = 1.15) {
+            const gz = computeAutoBlockGuardZone(attackKind, incomingRelY);
+            state.autoBlockGuard.active = true;
+            state.autoBlockGuard.timer = state.autoBlockGuard.duration;
+            state.autoBlockGuard.zone = gz.zone;
+            state.autoBlockGuard.guardOffsetY = gz.guardOffsetY;
+            state.autoBlockGuard.guardPitch = gz.guardPitch;
+            state.autoBlockGuard.guardRoll = gz.guardRoll;
+            ctrl.triggerParryDeflect(9.5, -1);
+            return gz;
         },
         setWeightProfile(profKey = 'heavy') {
             const prof = BIOMECH_WEIGHT_PROFILES[profKey] || BIOMECH_WEIGHT_PROFILES.heavy;
@@ -2429,6 +2453,26 @@ export function createKinematicsController(THREE, opts = {}) {
             bmYawDelta = (state.weaponPhysics?.tipSpeed || 0) * 18;
         }
 
+        if (state.autoBlockGuard.active) {
+            state.autoBlockGuard.timer = Math.max(0, state.autoBlockGuard.timer - bmDt);
+            const gFrac = 1 - (state.autoBlockGuard.timer / Math.max(0.05, state.autoBlockGuard.duration));
+            const gArc = Math.sin(kClamp(gFrac, 0, 1) * Math.PI);
+            const gY = (state.autoBlockGuard.guardOffsetY - 1.18) * 0.65;
+            rHandTarget = new THREE.Vector3(-0.10, gY + 0.08 * gArc, 0.44).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            lHandTarget = new THREE.Vector3(0.14, gY + 0.06 * gArc, 0.40).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            const gQ = chestWorldQuat.clone()
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, (0.55 + state.autoBlockGuard.guardPitch) * gArc))
+                .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, (-0.55 - state.autoBlockGuard.guardRoll) * gArc));
+            if (rig.twoHandWeaponRoot.visible) {
+                rig.twoHandWeaponRoot.position.copy(rHandTarget);
+                rig.twoHandWeaponRoot.quaternion.copy(gQ);
+            } else if (rig.oneHandWeaponRoot.visible) {
+                rig.oneHandWeaponRoot.position.copy(rHandTarget);
+                rig.oneHandWeaponRoot.quaternion.copy(gQ);
+            }
+            if (state.autoBlockGuard.timer <= 0) state.autoBlockGuard.active = false;
+        }
+
         stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
         keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.26);
         keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.26);
@@ -2797,6 +2841,9 @@ export function createKinematicsController(THREE, opts = {}) {
             biomechKind: state.biomech?.kind || 'slash',
             biomechParryDeg: Math.round(((state.biomech?.spring?.parryOffset || 0) * 180) / Math.PI),
             biomechLagDeg: Math.round(((state.biomech?.spring?.bladeLagAngle || 0) * 180) / Math.PI),
+            autoBlockEnabled: Boolean(state.autoBlockEnabled),
+            autoBlockActive: Boolean(state.autoBlockGuard?.active),
+            autoBlockZone: state.autoBlockGuard?.zone || 'SIDE_PARRY',
             fovAlignLabel: state.weaponPhysics?.fovAlignLabel || 'STRATEGIC',
             weaponStanceId: getActiveStanceDef()?.id || null,
             weaponStanceLabel: getActiveStanceDef()?.label || '—',

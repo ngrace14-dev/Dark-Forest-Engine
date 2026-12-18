@@ -312,7 +312,13 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
             if (state.active) {
                 stepEvents = MobRushEngine.stepMobRushArena(state, dt, playerCtx, sampleHeight);
                 if (stepEvents.waveAdvanced) onWaveStarted?.(state.wave, state.mobs.filter(m => !m.dead).length);
-                for (const ph of stepEvents.playerHits) onPlayerDamaged?.(ph, state);
+                for (const ph of stepEvents.playerHits) {
+                    if (ph.autoBlocked) {
+                        if (ph.clashPoint) this.triggerClashMarker(ph.clashPoint);
+                        mobControllers.get(ph.mob?.id)?.triggerParryDeflect?.(10.5, 1);
+                    }
+                    onPlayerDamaged?.(ph, state);
+                }
                 syncMobRigs(dt);
             }
 

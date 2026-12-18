@@ -387,6 +387,7 @@ export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null)
     const px = playerCtx.pos?.x ?? 0, pz = playerCtx.pos?.z ?? 0;
     const isDodging = Boolean(playerCtx.isDodging);
     const isParrying = Boolean(playerCtx.isParrying);
+    const isAutoBlocking = Boolean(playerCtx.autoBlock);
     const alive = state.mobs.filter((m) => !m.dead && m.hp > 0);
     const playerHits = [];
 
@@ -423,12 +424,23 @@ export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null)
                 if (res.primaryHit) {
                     if (isParrying) {
                         m.aiState = 'STAGGERED'; m.aiTimer = 1.1; m.kbX -= nx * 3.5; m.kbZ -= nz * 3.5;
-                        playerHits.push({ mob: m, damage: 0, parried: true, dodged: false });
+                        playerHits.push({ mob: m, damage: 0, parried: true, dodged: false, autoBlocked: false });
                     } else if (isDodging) {
-                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: true });
+                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: true, autoBlocked: false });
+                    } else if (isAutoBlocking) {
+                        state.clashCount = (state.clashCount || 0) + 1;
+                        m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
+                        m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
+                        const clashPoint = {
+                            x: px - nx * 0.55,
+                            y: (playerCtx.pos?.y ?? 0) + 1.18,
+                            z: pz - nz * 0.55
+                        };
+                        const attackKind = m.weaponType === 'spear' ? 'thrust' : (m.weaponType === 'warhammer_2h' ? 'vertical_slash' : 'slash');
+                        playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, clashZone: 'FORTE', clashPoint, attackKind });
                     } else {
                         state.playerHp = Math.max(0, state.playerHp - m.damage);
-                        playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false });
+                        playerHits.push({ mob: m, damage: m.damage, parried: false, dodged: false, autoBlocked: false });
                     }
                 }
             }

@@ -166,9 +166,10 @@
           <button id="mr-btn-stop" class="btn">⏹ Stop</button>
           <button id="mr-btn-heal" class="btn emerald">❤️ Heal</button>
           <button id="mr-btn-lock" class="btn amber">🎯 Lock [0]</button>
+          <button id="mr-btn-autoblock" class="btn cyan">🛡️ Auto-Block [9]: OFF</button>
           <button id="mr-btn-hitbox" class="btn cyan">📦 Hitbox: OFF</button>
           <button id="mr-btn-cap" class="btn">Cap: 5</button>
-          <button id="mr-btn-mix" class="btn violet">Mix: Mixed</button>
+          <button id="mr-btn-mix" class="btn violet" style="grid-column:span 4;">Mix: Mixed</button>
         </div>
       </div>
       <div class="grid2">
@@ -337,8 +338,11 @@
         <select id="bm-move-select" style="flex:1;background:#0f172a;color:#fde68a;border:1px solid #475569;border-radius:6px;padding:4px 6px;font-size:10px;font-weight:600;"></select>
         <button id="bm-btn-play" class="btn amber" style="padding:4px 8px;font-size:10px;">▶ Strike</button>
       </div>
-      <div class="grid3" style="margin-bottom:5px;">
-        <button id="bm-btn-guard" class="btn cyan" style="padding:4px 4px;font-size:9px;">Guard: AUTO</button>
+      <div class="grid2" style="margin-bottom:5px;">
+        <button id="bm-btn-player-autoblock" class="btn cyan" style="padding:4px 6px;font-size:9px;">🛡️ Player Auto-Block [9]: OFF</button>
+        <button id="bm-btn-guard" class="btn cyan" style="padding:4px 4px;font-size:9px;">Mob Guard: AUTO</button>
+      </div>
+      <div class="grid2" style="margin-bottom:5px;">
         <button id="bm-btn-clash" class="btn amber" style="padding:4px 4px;font-size:9px;">⚡ Test Clash</button>
         <button id="bm-btn-recoil" class="btn" style="padding:4px 4px;font-size:9px;">🎯 Recoil</button>
       </div>
