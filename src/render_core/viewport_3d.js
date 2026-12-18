@@ -144,7 +144,7 @@ export const Viewport3DCore = {
         if (opts.bgColor !== undefined) scene.background = new THREE.Color(opts.bgColor);
         if (opts.fogDensity) scene.fog = new THREE.FogExp2(opts.bgColor ?? 0x090b12, opts.fogDensity);
         const camera = new THREE.PerspectiveCamera(opts.fov || 25, winW / winH, opts.near || 0.5, opts.far || 2600);
-        const renderer = new THREE.WebGLRenderer({ antialias: opts.antialias !== false, powerPreference: 'high-performance' });
+        const renderer = new THREE.WebGLRenderer({ antialias: opts.antialias !== false, stencil: true, powerPreference: 'high-performance' });
         renderer.setSize(winW, winH);
         renderer.setPixelRatio(opts.pixelRatio ?? Math.min(2, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1));
         if (opts.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }

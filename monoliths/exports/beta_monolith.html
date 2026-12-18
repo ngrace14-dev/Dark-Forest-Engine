@@ -5,25 +5,25 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: cb5d3d00fc83e46b
+STATE_SIGNATURE: 1bfbd5a34dd570ac
 MODULES:
   - 00_three_offline_bundle.js   | L0284..L80993 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L80995..L93736 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93738..L108277 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L108279..L119223 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L119225..L123397 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L123399..L123624 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L123626..L123851 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L123853..L124194 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L124196..L124624 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L124626..L124873 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L124875..L125220 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L125222..L125707 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L125709..L126084 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L126086..L126243 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L126245..L128479 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L128481..L130369 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L130371..L131281 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93738..L109688 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L109690..L120634 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L120636..L124810 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L124812..L125037 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L125039..L125264 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L125266..L125610 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L125612..L126040 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L126042..L126289 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L126291..L126636 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L126638..L127123 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L127125..L127500 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L127502..L127659 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L127661..L130013 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L130015..L131935 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 06_gameplay_loop_and_boot.js | L131937..L132847 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -95031,7 +95031,80 @@ const ProceduralForestSystem = {
         };
 
         const mesh = new THREE.InstancedMesh(grassBladeGeo, grassMat, grassCount);
+        mesh.castShadow = false;
         mesh.receiveShadow = true;
+
+        // Zero-shadow-map GPU-instanced planar grass shadow pass (shares instanceMatrix & wind sway)
+        let shadowMesh = null;
+        if (THREE.ShaderMaterial) {
+            const shadowBladeGeo = new THREE.PlaneGeometry(0.06, 0.48, 1, 1);
+            shadowBladeGeo.translate(0, 0.24, 0);
+            const sbPos = shadowBladeGeo.getAttribute('position');
+            const sbHeights = new Float32Array(sbPos.count);
+            for (let i = 0; i < sbPos.count; i++) {
+                const hNorm = Math.max(0, sbPos.getY(i) / 0.48);
+                sbHeights[i] = hNorm;
+                sbPos.setX(i, sbPos.getX(i) * (1.0 - hNorm * 0.78));
+            }
+            shadowBladeGeo.setAttribute('aHeightNorm', new THREE.BufferAttribute(sbHeights, 1));
+            const planarGrassShadowMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: grassUniforms.uTime,
+                    uWindStrength: grassUniforms.uWindStrength,
+                    uLightDir: { value: new THREE.Vector3(-0.46, -0.78, -0.42).normalize() },
+                    uShadowColor: { value: new THREE.Color(0x050811) },
+                    uShadowOpacity: { value: 0.34 },
+                    uZBias: { value: 0.018 }
+                },
+                vertexShader: `
+                    attribute float aHeightNorm;
+                    uniform float uTime, uWindStrength, uZBias;
+                    uniform vec3 uLightDir;
+                    void main() {
+                        vec3 transformed = position;
+                        vec4 instRoot = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+                        float gust = sin(instRoot.x * 0.45 + instRoot.z * 0.35 + uTime * 1.8) * 0.5 + 0.5;
+                        float flutter = cos(instRoot.x * 1.9 - instRoot.z * 1.4 + uTime * 4.2) * 0.25;
+                        float bend = pow(aHeightNorm, 1.65) * uWindStrength * (0.14 + gust * 0.24 + flutter * 0.08);
+                        transformed.x += bend;
+                        transformed.z += bend * 0.45;
+                        vec4 worldRoot = modelMatrix * instRoot;
+                        vec4 worldPos = modelMatrix * (instanceMatrix * vec4(transformed, 1.0));
+                        vec3 N = vec3(0.0, 1.0, 0.0);
+                        vec3 L = normalize(uLightDir);
+                        float signedDist = worldPos.y - worldRoot.y;
+                        float denom = min(dot(L, N), -0.15);
+                        vec3 planarOffset = (signedDist >= 0.0) ? L * (-signedDist / denom) : N * (-signedDist);
+                        worldPos.xyz += planarOffset + N * uZBias;
+                        gl_Position = projectionMatrix * viewMatrix * worldPos;
+                    }
+                `,
+                fragmentShader: `uniform vec3 uShadowColor; uniform float uShadowOpacity; void main() { gl_FragColor = vec4(uShadowColor, uShadowOpacity); }`,
+                transparent: true,
+                depthWrite: false,
+                depthTest: true,
+                side: THREE.DoubleSide,
+                polygonOffset: true,
+                polygonOffsetFactor: -1,
+                polygonOffsetUnits: -2,
+                stencilWrite: true,
+                stencilRef: 1,
+                stencilFunc: THREE.NotEqualStencilFunc ?? 517,
+                stencilWriteMask: 0xff,
+                stencilFuncMask: 0xff,
+                stencilFail: THREE.KeepStencilOp ?? 7680,
+                stencilZFail: THREE.KeepStencilOp ?? 7680,
+                stencilZPass: THREE.ReplaceStencilOp ?? 7681
+            });
+            planarGrassShadowMat.userData.isPlanarShadowMaterial = true;
+            shadowMesh = new THREE.InstancedMesh(shadowBladeGeo, planarGrassShadowMat, grassCount);
+            shadowMesh.instanceMatrix = mesh.instanceMatrix;
+            shadowMesh.castShadow = false;
+            shadowMesh.receiveShadow = false;
+            shadowMesh.frustumCulled = false;
+            shadowMesh.renderOrder = 2;
+            shadowMesh.userData.isPlanarShadowProxy = true;
+        }
         const dummy = new THREE.Object3D();
         const forestPalette = [
             new THREE.Color(0x283c20),
@@ -95085,11 +95158,16 @@ const ProceduralForestSystem = {
             mesh.instanceMatrix.needsUpdate = true;
             if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
             mesh.computeBoundingSphere();
+            if (shadowMesh) {
+                shadowMesh.count = placed;
+                shadowMesh.position.set(cx, 0, cz);
+                shadowMesh.instanceMatrix.needsUpdate = true;
+            }
             return placed;
         };
 
         populateChunk(opts.cx || 0, opts.cz || 0, opts.sampleHeightFn || null, opts.isBlockedFn || null);
-        return { mesh, uniforms: grassUniforms, populateChunk };
+        return { mesh, shadowMesh, uniforms: grassUniforms, populateChunk };
     },
 
     createRedwoodBarkTextures(THREE, opts = {}) {
@@ -97359,7 +97437,7 @@ const Viewport3DCore = {
         if (opts.bgColor !== undefined) scene.background = new THREE.Color(opts.bgColor);
         if (opts.fogDensity) scene.fog = new THREE.FogExp2(opts.bgColor ?? 0x090b12, opts.fogDensity);
         const camera = new THREE.PerspectiveCamera(opts.fov || 25, winW / winH, opts.near || 0.5, opts.far || 2600);
-        const renderer = new THREE.WebGLRenderer({ antialias: opts.antialias !== false, powerPreference: 'high-performance' });
+        const renderer = new THREE.WebGLRenderer({ antialias: opts.antialias !== false, stencil: true, powerPreference: 'high-performance' });
         renderer.setSize(winW, winH);
         renderer.setPixelRatio(opts.pixelRatio ?? Math.min(2, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1));
         if (opts.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
@@ -98467,7 +98545,42 @@ function createGpuGrassMaterials(THREE, opts = {}) {
         fragmentShader: `#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }`,
         side: THREE.DoubleSide
     });
-    return { mainMat, depthMat };
+    const planarShadowMat = new THREE.ShaderMaterial({
+        uniforms: {
+            uTime: mainUniforms.uTime, uTileSize: mainUniforms.uTileSize,
+            uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend,
+            uWindStrength: mainUniforms.uWindStrength, uWindSpeed: mainUniforms.uWindSpeed, uWindDir: mainUniforms.uWindDir, uWindTurbulence: mainUniforms.uWindTurbulence,
+            uExplosionPos: mainUniforms.uExplosionPos, uShockwaveRadius: mainUniforms.uShockwaveRadius, uShockwaveStrength: mainUniforms.uShockwaveStrength,
+            uSunDirection: mainUniforms.uSunDirection,
+            uShadowColor: { value: new THREE.Color(opts.planarShadowColor ?? 0x050811) },
+            uShadowOpacity: { value: opts.planarShadowOpacity ?? 0.34 },
+            uZBias: { value: opts.planarShadowZBias ?? 0.014 }
+        },
+        vertexShader: `
+            attribute float aBladeId;
+            uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength, uZBias;
+            uniform vec3 uExplosionPos, uSunDirection;
+            ${GLSL_WEATHER_NOISE}
+            void main() {
+                ${GLSL_BLADE_COMPUTE}
+                vec3 N = vec3(0.0, 1.0, 0.0);
+                vec3 L = -normalize(uSunDirection);
+                float signedDist = worldPos.y - tileBaseY;
+                float denom = min(dot(L, N), -0.15);
+                vec3 planarOffset = (signedDist >= 0.0) ? L * (-signedDist / denom) : N * (-signedDist);
+                worldPos += planarOffset + N * uZBias;
+                gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+            }
+        `,
+        fragmentShader: `uniform vec3 uShadowColor; uniform float uShadowOpacity; void main() { gl_FragColor = vec4(uShadowColor, uShadowOpacity); }`,
+        transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+        stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc ?? 517,
+        stencilWriteMask: 0xff, stencilFuncMask: 0xff,
+        stencilFail: THREE.KeepStencilOp ?? 7680, stencilZFail: THREE.KeepStencilOp ?? 7680, stencilZPass: THREE.ReplaceStencilOp ?? 7681
+    });
+    planarShadowMat.userData.isPlanarShadowMaterial = true;
+    return { mainMat, depthMat, planarShadowMat };
 }
 
 
@@ -98480,9 +98593,11 @@ function createGpuGrassField(THREE, scene, opts = {}) {
     const lodDistance = opts.lodDistance ?? 32.0;
     const sampleHeight = opts.sampleHeight || (() => 0);
     const isBlockedTile = opts.isBlockedTile || (() => false);
+    let usePlanarShadows = opts.planarShadows !== false;
 
     const geoHighLOD = createGrassBladeGeo(THREE, 5, bladesHighLOD, tileSize);
     const geoLowLOD = createGrassBladeGeo(THREE, 2, bladesLowLOD, tileSize);
+    const geoShadowLOD = createGrassBladeGeo(THREE, 1, bladesLowLOD, tileSize);
     const mats = createGpuGrassMaterials(THREE, { ...opts, tileSize });
     if (!geoHighLOD || !geoLowLOD || !mats) return null;
 
@@ -98500,8 +98615,17 @@ function createGpuGrassField(THREE, scene, opts = {}) {
             const cy = sampleHeight(cx, cz);
             const mesh = new THREE.Mesh(geoHighLOD, mats.mainMat);
             mesh.position.set(cx, cy, cz); mesh.frustumCulled = false;
-            mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = mats.depthMat;
+            mesh.castShadow = !usePlanarShadows; mesh.receiveShadow = true; mesh.customDepthMaterial = mats.depthMat;
             group.add(mesh);
+
+            let shadowMesh = null;
+            if (geoShadowLOD && mats.planarShadowMat) {
+                shadowMesh = new THREE.Mesh(geoShadowLOD, mats.planarShadowMat);
+                shadowMesh.position.set(cx, cy, cz); shadowMesh.frustumCulled = false;
+                shadowMesh.castShadow = false; shadowMesh.receiveShadow = false; shadowMesh.renderOrder = 2;
+                shadowMesh.visible = usePlanarShadows; shadowMesh.userData.isPlanarShadowProxy = true;
+                group.add(shadowMesh);
+            }
 
             let gridHelper = null;
             if (outlineGeo) {
@@ -98509,21 +98633,31 @@ function createGpuGrassField(THREE, scene, opts = {}) {
                 gridHelper.position.set(cx, cy + 0.16, cz); gridHelper.visible = false; group.add(gridHelper);
             }
             const half = tileSize * 0.55;
-            tiles.push({ mesh, gridHelper, box: new THREE.Box3(new THREE.Vector3(cx - half, cy - 3.5, cz - half), new THREE.Vector3(cx + half, cy + 4.5, cz + half)), center: new THREE.Vector3(cx, cy, cz), isHighLOD: true });
+            tiles.push({ mesh, shadowMesh, gridHelper, box: new THREE.Box3(new THREE.Vector3(cx - half, cy - 3.5, cz - half), new THREE.Vector3(cx + half, cy + 4.5, cz + half)), center: new THREE.Vector3(cx, cy, cz), isHighLOD: true });
         }
     }
     scene.add(group);
     const frustum = THREE.Frustum ? new THREE.Frustum() : null;
     const projMatrix = new THREE.Matrix4();
     return {
-        group, tiles, uniforms: mats.mainMat.uniforms, mainMat: mats.mainMat, depthMat: mats.depthMat,
+        group, tiles, uniforms: mats.mainMat.uniforms, mainMat: mats.mainMat, depthMat: mats.depthMat, planarShadowMat: mats.planarShadowMat,
+        setPlanarShadows(flag) {
+            usePlanarShadows = Boolean(flag);
+            for (let i = 0; i < tiles.length; i++) {
+                const t = tiles[i];
+                t.mesh.castShadow = !usePlanarShadows && t.isHighLOD;
+                if (t.shadowMesh) t.shadowMesh.visible = usePlanarShadows && t.mesh.visible;
+            }
+        },
         setCenter(wx, wz) {
             const sx = Math.round(wx / tileSize) * tileSize, sz = Math.round(wz / tileSize) * tileSize;
             if (group.position.x !== sx || group.position.z !== sz) {
                 group.position.set(sx, 0, sz);
                 for (let i = 0; i < tiles.length; i++) {
                     const t = tiles[i], nx = sx + t.mesh.position.x, nz = sz + t.mesh.position.z, cy = sampleHeight(nx, nz), half = tileSize * 0.55;
-                    t.mesh.position.y = cy; if (t.gridHelper) t.gridHelper.position.y = cy + 0.16;
+                    t.mesh.position.y = cy;
+                    if (t.shadowMesh) t.shadowMesh.position.y = cy;
+                    if (t.gridHelper) t.gridHelper.position.y = cy + 0.16;
                     t.center.set(nx, cy, nz); t.box.min.set(nx - half, cy - 3.5, nz - half); t.box.max.set(nx + half, cy + 4.5, nz + half);
                 }
             }
@@ -98541,8 +98675,9 @@ function createGpuGrassField(THREE, scene, opts = {}) {
             if (cfg.windViz !== undefined) u.uWindViz.value = cfg.windViz ? 1.0 : 0.0;
             if (cfg.fogColor && u.uFogColor) u.uFogColor.value.copy(cfg.fogColor);
             if (cfg.fogDensity !== undefined) u.uFogDensity.value = cfg.fogDensity;
+            if (cfg.planarShadows !== undefined && Boolean(cfg.planarShadows) !== usePlanarShadows) this.setPlanarShadows(cfg.planarShadows);
 
-            let visibleTiles = 0, bladesDrawn = 0;
+            let visibleTiles = 0, bladesDrawn = 0, planarShadowTiles = 0;
             if (frustum && camera?.projectionMatrix && camera?.matrixWorldInverse) {
                 camera.updateMatrixWorld?.();
                 projMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -98556,12 +98691,16 @@ function createGpuGrassField(THREE, scene, opts = {}) {
                     visibleTiles++;
                     const dist = camera ? camera.position.distanceTo(t.center) : 10;
                     const wantHigh = dist < lodDistance;
-                    if (wantHigh !== t.isHighLOD) { t.isHighLOD = wantHigh; t.mesh.geometry = wantHigh ? geoHighLOD : geoLowLOD; t.mesh.castShadow = wantHigh; }
+                    if (wantHigh !== t.isHighLOD) { t.isHighLOD = wantHigh; t.mesh.geometry = wantHigh ? geoHighLOD : geoLowLOD; t.mesh.castShadow = !usePlanarShadows && wantHigh; }
+                    if (t.shadowMesh) { t.shadowMesh.visible = usePlanarShadows && wantHigh; if (t.shadowMesh.visible) planarShadowTiles++; }
                     bladesDrawn += t.isHighLOD ? bladesHighLOD : bladesLowLOD;
                     if (t.gridHelper) { t.gridHelper.visible = Boolean(cfg.showTileGrid); if (cfg.showTileGrid) t.gridHelper.material = t.isHighLOD ? matHighGrid : matLowGrid; }
-                } else if (t.gridHelper) t.gridHelper.visible = false;
+                } else {
+                    if (t.shadowMesh) t.shadowMesh.visible = false;
+                    if (t.gridHelper) t.gridHelper.visible = false;
+                }
             }
-            return { visibleTiles, totalTiles: tiles.length, bladesDrawn, totalBlades: tiles.length * bladesHighLOD };
+            return { visibleTiles, totalTiles: tiles.length, bladesDrawn, totalBlades: tiles.length * bladesHighLOD, planarShadowTiles };
         }
     };
 }
@@ -100724,6 +100863,935 @@ const CampgroundVfx = {
     createEarthMagicSystem,
     createCampfireSystem,
     createWaterJumpSystem
+};
+// -- isometric_proxy_vfx.js --
+// ============================================================================
+// Dark Forest Engine - System 1: 2D Illustrated Assets on 3D Convex Proxy Primitives
+// File: src/render_core/isometric_proxy_vfx.js
+// ============================================================================
+
+const ISOMETRIC_ART_DEFAULTS = Object.freeze({
+    // Default orthonormal basis aligned with Classic 25deg Isometric NE view (-3pi/4 yaw)
+    artRightLocal: Object.freeze([0.70710678, 0.0, -0.70710678]),
+    artUpLocal: Object.freeze([-0.40824829, 0.81649658, -0.40824829]),
+    alphaClip: 0.333
+});
+
+function projectIsometricUV(localPos, boundsCenter, artRightLocal, artUpLocal, artWorldSize) {
+    const rx = (localPos.x ?? localPos[0] ?? 0) - (boundsCenter.x ?? boundsCenter[0] ?? 0);
+    const ry = (localPos.y ?? localPos[1] ?? 0) - (boundsCenter.y ?? boundsCenter[1] ?? 0);
+    const rz = (localPos.z ?? localPos[2] ?? 0) - (boundsCenter.z ?? boundsCenter[2] ?? 0);
+
+    const arx = artRightLocal.x ?? artRightLocal[0] ?? ISOMETRIC_ART_DEFAULTS.artRightLocal[0];
+    const ary = artRightLocal.y ?? artRightLocal[1] ?? ISOMETRIC_ART_DEFAULTS.artRightLocal[1];
+    const arz = artRightLocal.z ?? artRightLocal[2] ?? ISOMETRIC_ART_DEFAULTS.artRightLocal[2];
+
+    const aux = artUpLocal.x ?? artUpLocal[0] ?? ISOMETRIC_ART_DEFAULTS.artUpLocal[0];
+    const auy = artUpLocal.y ?? artUpLocal[1] ?? ISOMETRIC_ART_DEFAULTS.artUpLocal[1];
+    const auz = artUpLocal.z ?? artUpLocal[2] ?? ISOMETRIC_ART_DEFAULTS.artUpLocal[2];
+
+    const w = Math.max(artWorldSize.x ?? artWorldSize[0] ?? 1.0, 1e-4);
+    const h = Math.max(artWorldSize.y ?? artWorldSize[1] ?? 1.0, 1e-4);
+
+    const dotR = rx * arx + ry * ary + rz * arz;
+    const dotU = rx * aux + ry * auy + rz * auz;
+
+    return {
+        u: (dotR / w) + 0.5,
+        v: 0.5 - (dotU / h)
+    };
+}
+
+function createIllustratedProxyTexture(THREE, kind = 'runic_obelisk', size = 256) {
+    if (!THREE || typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext?.('2d');
+    if (!ctx || typeof ctx.clearRect !== 'function' || typeof ctx.createLinearGradient !== 'function') return null;
+
+    // 1px+ transparent border for ClampToEdge cutout safety
+    ctx.clearRect(0, 0, size, size);
+    const pad = 4, cx = size * 0.5, cy = size * 0.5;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad, pad, size - pad * 2, size - pad * 2);
+    ctx.clip();
+
+    if (kind === 'hearth_brazier') {
+        ctx.lineWidth = 10; ctx.strokeStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(cx - 48, size - 26); ctx.lineTo(cx - 26, cy + 8);
+        ctx.moveTo(cx + 48, size - 26); ctx.lineTo(cx + 26, cy + 8);
+        ctx.moveTo(cx, size - 16); ctx.lineTo(cx, cy + 12);
+        ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, cy + 2, 62, 34, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#334155'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#0f172a'; ctx.stroke();
+        const grad = ctx.createRadialGradient(cx, cy - 6, 8, cx, cy - 4, 48);
+        grad.addColorStop(0, '#fef08a'); grad.addColorStop(0.55, '#f97316'); grad.addColorStop(1, '#7c2d12');
+        ctx.beginPath(); ctx.ellipse(cx, cy - 6, 46, 22, 0, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx - 28, cy - 10);
+        ctx.quadraticCurveTo(cx - 18, cy - 72, cx, cy - 96);
+        ctx.quadraticCurveTo(cx + 20, cy - 68, cx + 28, cy - 10);
+        ctx.closePath(); ctx.fillStyle = '#fb923c'; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = '#431407'; ctx.stroke();
+    } else if (kind === 'timber_crate') {
+        const w = size * 0.68, h = size * 0.68, x0 = cx - w * 0.5, y0 = cy - h * 0.5;
+        ctx.fillStyle = '#5c3d28'; ctx.fillRect(x0, y0, w, h);
+        ctx.strokeStyle = '#1c120c'; ctx.lineWidth = 5; ctx.strokeRect(x0, y0, w, h);
+        ctx.strokeStyle = '#362216'; ctx.lineWidth = 3;
+        for (let i = 1; i < 4; i++) {
+            const py = y0 + (h * i) / 4;
+            ctx.beginPath(); ctx.moveTo(x0 + 4, py); ctx.lineTo(x0 + w - 4, py); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(x0 + 12, y0 + 12); ctx.lineTo(x0 + w - 12, y0 + h - 12); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 26); ctx.lineTo(cx, cy + 26);
+        ctx.moveTo(cx - 18, cy - 10); ctx.lineTo(cx + 18, cy + 10);
+        ctx.moveTo(cx + 18, cy - 10); ctx.lineTo(cx - 18, cy + 10);
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        ctx.moveTo(cx, 16); ctx.lineTo(cx + 38, 62); ctx.lineTo(cx + 46, size - 22);
+        ctx.lineTo(cx, size - 10); ctx.lineTo(cx - 46, size - 22); ctx.lineTo(cx - 38, 62);
+        ctx.closePath();
+        const sg = ctx.createLinearGradient(cx - 46, 20, cx + 46, size - 16);
+        sg.addColorStop(0, '#475569'); sg.addColorStop(0.5, '#334155'); sg.addColorStop(1, '#1e293b');
+        ctx.fillStyle = sg; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#090d16'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, 16); ctx.lineTo(cx, size - 10);
+        ctx.strokeStyle = 'rgba(203,213,225,0.35)'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, 72); ctx.lineTo(cx, 178);
+        ctx.moveTo(cx, 92); ctx.lineTo(cx + 22, 114); ctx.lineTo(cx, 136);
+        ctx.moveTo(cx, 132); ctx.lineTo(cx - 20, 154);
+        ctx.stroke();
+    }
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+}
+
+function createIsometricProxyMaterial(THREE, opts = {}) {
+    if (!THREE?.MeshStandardMaterial) return null;
+    const map = opts.map || createIllustratedProxyTexture(THREE, opts.kind || 'runic_obelisk');
+    const alphaTest = opts.alphaTest ?? ISOMETRIC_ART_DEFAULTS.alphaClip;
+
+    const rArr = opts.artRightLocal || ISOMETRIC_ART_DEFAULTS.artRightLocal;
+    const uArr = opts.artUpLocal || ISOMETRIC_ART_DEFAULTS.artUpLocal;
+    const cArr = opts.boundsCenter || [0, 0, 0];
+    const sArr = opts.artWorldSize || [1.8, 2.4];
+
+    const isoUniforms = {
+        uBoundsCenter: { value: new THREE.Vector3(cArr[0] ?? 0, cArr[1] ?? 0, cArr[2] ?? 0) },
+        uArtRightLocal: { value: new THREE.Vector3(rArr[0], rArr[1], rArr[2]).normalize() },
+        uArtUpLocal: { value: new THREE.Vector3(uArr[0], uArr[1], uArr[2]).normalize() },
+        uArtWorldSize: { value: new THREE.Vector2(Math.max(1e-4, sArr[0]), Math.max(1e-4, sArr[1])) }
+    };
+
+    const mat = new THREE.MeshStandardMaterial({
+        map: map || null,
+        color: opts.color ?? 0xffffff,
+        roughness: opts.roughness ?? 0.72,
+        metalness: opts.metalness ?? 0.12,
+        alphaTest,
+        transparent: false,
+        side: THREE.FrontSide
+    });
+
+    mat.userData.isoUniforms = isoUniforms;
+    mat.userData.isIsometricProxyMaterial = true;
+
+    mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uBoundsCenter = isoUniforms.uBoundsCenter;
+        shader.uniforms.uArtRightLocal = isoUniforms.uArtRightLocal;
+        shader.uniforms.uArtUpLocal = isoUniforms.uArtUpLocal;
+        shader.uniforms.uArtWorldSize = isoUniforms.uArtWorldSize;
+
+        shader.vertexShader = shader.vertexShader.replace(
+            '#include <common>',
+            `#include <common>
+            uniform vec3 uBoundsCenter;
+            uniform vec3 uArtRightLocal;
+            uniform vec3 uArtUpLocal;
+            uniform vec2 uArtWorldSize;
+            varying vec2 vIsoProjUv;
+            vec2 ProjectIsometricUV(vec3 localPos, vec3 boundsCenter, vec3 artRightLocal, vec3 artUpLocal, vec2 artWorldSize) {
+                vec3 rel = localPos - boundsCenter;
+                float u = (dot(rel, artRightLocal) / max(artWorldSize.x, 1e-4)) + 0.5;
+                float v = 0.5 - (dot(rel, artUpLocal) / max(artWorldSize.y, 1e-4));
+                return vec2(u, v);
+            }`
+        );
+
+        shader.vertexShader = shader.vertexShader.replace(
+            '#include <uv_vertex>',
+            `#include <uv_vertex>
+            vIsoProjUv = ProjectIsometricUV(position, uBoundsCenter, uArtRightLocal, uArtUpLocal, uArtWorldSize);`
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <common>',
+            `#include <common>
+            varying vec2 vIsoProjUv;`
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `#ifdef USE_MAP
+                vec2 clampedIsoUv = clamp(vIsoProjUv, vec2(0.0), vec2(1.0));
+                vec4 sampledDiffuseColor = texture2D( map, clampedIsoUv );
+                if (vIsoProjUv.x < 0.0 || vIsoProjUv.x > 1.0 || vIsoProjUv.y < 0.0 || vIsoProjUv.y > 1.0) {
+                    sampledDiffuseColor.a = 0.0;
+                }
+                diffuseColor *= sampledDiffuseColor;
+            #endif`
+        );
+    };
+
+    return mat;
+}
+
+function createIsometricProxyProp(THREE, opts = {}) {
+    if (!THREE) return null;
+    const shape = opts.shape || 'box';
+    const width = opts.width ?? 1.45;
+    const height = opts.height ?? 2.25;
+    const depth = opts.depth ?? 1.45;
+    const padScale = opts.boundsPad ?? 1.06;
+
+    const geo = shape === 'cylinder'
+        ? new THREE.CylinderGeometry(width * 0.5 * padScale, width * 0.5 * padScale, height * padScale, 8, 1)
+        : new THREE.BoxGeometry(width * padScale, height * padScale, depth * padScale);
+    geo.translate(0, (height * padScale) * 0.5, 0);
+
+    const mat = createIsometricProxyMaterial(THREE, {
+        kind: opts.kind || 'runic_obelisk',
+        map: opts.map || null,
+        alphaTest: opts.alphaTest ?? ISOMETRIC_ART_DEFAULTS.alphaClip,
+        boundsCenter: [0, (height * padScale) * 0.5, 0],
+        artWorldSize: opts.artWorldSize || [width * 1.35, height * 1.12],
+        artRightLocal: opts.artRightLocal || ISOMETRIC_ART_DEFAULTS.artRightLocal,
+        artUpLocal: opts.artUpLocal || ISOMETRIC_ART_DEFAULTS.artUpLocal
+    });
+
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = opts.name || `iso_proxy_${opts.kind || 'prop'}`;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    mesh.userData.isIsometricProxy = true;
+    mesh.userData.proxyShape = shape;
+    mesh.userData.triangleCount = geo.index ? Math.round(geo.index.count / 3) : Math.round((geo.attributes.position?.count || 0) / 3);
+    return mesh;
+}
+
+const IsometricProxyVfx = {
+    DEFAULTS: ISOMETRIC_ART_DEFAULTS,
+    projectIsometricUV,
+    createIllustratedProxyTexture,
+    createIsometricProxyMaterial,
+    createIsometricProxyProp
+};
+// -- planar_shadow_vfx.js --
+// ============================================================================
+// Dark Forest Engine - System 2: Mesh-Flattened Stylized Planar Shadows
+// File: src/render_core/planar_shadow_vfx.js
+// ============================================================================
+
+const PLANAR_SHADOW_DEFAULTS = Object.freeze({
+    lightDir: Object.freeze([-0.46, -0.78, -0.42]),
+    zBias: 0.014,
+    grazingClamp: -0.15,
+    shadowColor: 0x050811,
+    shadowOpacity: 0.42,
+    stencilRef: 1,
+    maxExpectedAltitude: 8.0
+});
+
+function computePlanarShadowWPO(worldPos, floorOrigin, floorNormal, lightDir, zBias = PLANAR_SHADOW_DEFAULTS.zBias) {
+    const px = worldPos.x ?? worldPos[0] ?? 0;
+    const py = worldPos.y ?? worldPos[1] ?? 0;
+    const pz = worldPos.z ?? worldPos[2] ?? 0;
+
+    const fx = floorOrigin.x ?? floorOrigin[0] ?? 0;
+    const fy = floorOrigin.y ?? floorOrigin[1] ?? 0;
+    const fz = floorOrigin.z ?? floorOrigin[2] ?? 0;
+
+    let nx = floorNormal.x ?? floorNormal[0] ?? 0;
+    let ny = floorNormal.y ?? floorNormal[1] ?? 1;
+    let nz = floorNormal.z ?? floorNormal[2] ?? 0;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    nx /= nLen; ny /= nLen; nz /= nLen;
+
+    let lx = lightDir.x ?? lightDir[0] ?? PLANAR_SHADOW_DEFAULTS.lightDir[0];
+    let ly = lightDir.y ?? lightDir[1] ?? PLANAR_SHADOW_DEFAULTS.lightDir[1];
+    let lz = lightDir.z ?? lightDir[2] ?? PLANAR_SHADOW_DEFAULTS.lightDir[2];
+    const lLen = Math.hypot(lx, ly, lz) || 1;
+    lx /= lLen; ly /= lLen; lz /= lLen;
+
+    const signedDist = (px - fx) * nx + (py - fy) * ny + (pz - fz) * nz;
+    const denom = Math.min(lx * nx + ly * ny + lz * nz, PLANAR_SHADOW_DEFAULTS.grazingClamp);
+
+    let ox, oy, oz;
+    if (signedDist >= 0.0) {
+        const t = -signedDist / denom;
+        ox = lx * t; oy = ly * t; oz = lz * t;
+    } else {
+        ox = nx * (-signedDist); oy = ny * (-signedDist); oz = nz * (-signedDist);
+    }
+
+    return {
+        offsetX: ox + nx * zBias,
+        offsetY: oy + ny * zBias,
+        offsetZ: oz + nz * zBias,
+        projectedX: px + ox + nx * zBias,
+        projectedY: py + oy + ny * zBias,
+        projectedZ: pz + oz + nz * zBias,
+        signedDist
+    };
+}
+
+const GLSL_PLANAR_SHADOW_WPO = `
+vec3 ComputePlanarShadowWPO(
+    vec3 worldPos,
+    vec3 floorOrigin,
+    vec3 floorNormal,
+    vec3 lightDir,
+    float zBias
+) {
+    vec3 N = normalize(floorNormal);
+    vec3 L = normalize(lightDir);
+    float signedDist = dot(worldPos - floorOrigin, N);
+    float denom = min(dot(L, N), -0.15);
+    vec3 planarOffset = (signedDist >= 0.0)
+        ? L * (-signedDist / denom)
+        : N * (-signedDist);
+    return planarOffset + (N * zBias);
+}
+`;
+
+function createPlanarShadowMaterial(THREE, opts = {}) {
+    if (!THREE?.ShaderMaterial) return null;
+    const sharedLightDir = opts.sharedLightDir || new THREE.Vector3(
+        PLANAR_SHADOW_DEFAULTS.lightDir[0],
+        PLANAR_SHADOW_DEFAULTS.lightDir[1],
+        PLANAR_SHADOW_DEFAULTS.lightDir[2]
+    ).normalize();
+
+    const uniforms = {
+        uFloorOrigin: { value: opts.floorOrigin ? opts.floorOrigin.clone() : new THREE.Vector3(0, 0, 0) },
+        uFloorNormal: { value: opts.floorNormal ? opts.floorNormal.clone().normalize() : new THREE.Vector3(0, 1, 0) },
+        uLightDir: { value: sharedLightDir },
+        uZBias: { value: opts.zBias ?? PLANAR_SHADOW_DEFAULTS.zBias },
+        uShadowColor: { value: new THREE.Color(opts.color ?? PLANAR_SHADOW_DEFAULTS.shadowColor) },
+        uShadowOpacity: { value: opts.opacity ?? PLANAR_SHADOW_DEFAULTS.shadowOpacity }
+    };
+
+    const vertexShader = `
+        uniform vec3 uFloorOrigin;
+        uniform vec3 uFloorNormal;
+        uniform vec3 uLightDir;
+        uniform float uZBias;
+        ${GLSL_PLANAR_SHADOW_WPO}
+        void main() {
+            vec4 localPos = vec4(position, 1.0);
+            #ifdef USE_INSTANCING
+                localPos = instanceMatrix * localPos;
+            #endif
+            vec4 worldPos4 = modelMatrix * localPos;
+            worldPos4.xyz += ComputePlanarShadowWPO(worldPos4.xyz, uFloorOrigin, uFloorNormal, uLightDir, uZBias);
+            gl_Position = projectionMatrix * viewMatrix * worldPos4;
+        }
+    `;
+
+    const fragmentShader = `
+        uniform vec3 uShadowColor;
+        uniform float uShadowOpacity;
+        void main() {
+            gl_FragColor = vec4(uShadowColor, uShadowOpacity);
+        }
+    `;
+
+    const stencilRef = opts.stencilRef ?? PLANAR_SHADOW_DEFAULTS.stencilRef;
+    const mat = new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader,
+        fragmentShader,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -2,
+        stencilWrite: true,
+        stencilRef,
+        stencilFunc: THREE.NotEqualStencilFunc ?? 517,
+        stencilWriteMask: 0xff,
+        stencilFuncMask: 0xff,
+        stencilFail: THREE.KeepStencilOp ?? 7680,
+        stencilZFail: THREE.KeepStencilOp ?? 7680,
+        stencilZPass: THREE.ReplaceStencilOp ?? 7681
+    });
+    mat.userData.isPlanarShadowMaterial = true;
+    return mat;
+}
+
+function shouldIncludeInShadowProxy(mesh) {
+    if (!mesh || !mesh.isMesh || !mesh.geometry) return false;
+    if (mesh.userData?.noPlanarShadow || mesh.userData?.isPlanarShadowProxy) return false;
+    const name = (mesh.name || '').toLowerCase();
+    if (name.includes('gizmo') || name.includes('ring') || name.includes('hitbox') || name.includes('poi_') || name.includes('shadow')) return false;
+    const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    if (mat) {
+        if (mat.wireframe) return false;
+        if (mat.blending === 2) return false;
+        if (mat.transparent && typeof mat.opacity === 'number' && mat.opacity < 0.35) return false;
+    }
+    if ((mesh.geometry.type || '') === 'RingGeometry') return false;
+    return true;
+}
+
+function isPlanarHierarchyVisible(obj) {
+    let cur = obj;
+    while (cur) {
+        if (cur.visible === false) return false;
+        cur = cur.parent;
+    }
+    return true;
+}
+
+function createPlanarShadowManager(THREE, scene, opts = {}) {
+    if (!THREE || !scene) return null;
+
+    const lightDir = new THREE.Vector3(
+        opts.lightDir?.x ?? opts.lightDir?.[0] ?? PLANAR_SHADOW_DEFAULTS.lightDir[0],
+        opts.lightDir?.y ?? opts.lightDir?.[1] ?? PLANAR_SHADOW_DEFAULTS.lightDir[1],
+        opts.lightDir?.z ?? opts.lightDir?.[2] ?? PLANAR_SHADOW_DEFAULTS.lightDir[2]
+    ).normalize();
+
+    const sampleHeight = opts.sampleHeight || (() => 0);
+    const sampleNormal = opts.sampleNormal || null;
+    const defaultOpacity = opts.opacity ?? PLANAR_SHADOW_DEFAULTS.shadowOpacity;
+    const defaultColor = opts.color ?? PLANAR_SHADOW_DEFAULTS.shadowColor;
+    const zBias = opts.zBias ?? PLANAR_SHADOW_DEFAULTS.zBias;
+
+    const shadowRoot = new THREE.Group();
+    shadowRoot.name = 'planar_shadow_system_root';
+    scene.add(shadowRoot);
+
+    const entries = new Map();
+    const tmpPos = new THREE.Vector3();
+    const tmpQuat = new THREE.Quaternion();
+    const tmpScale = new THREE.Vector3();
+    const tmpFloorPos = new THREE.Vector3();
+    let enabled = opts.enabled !== false;
+    let shadowMapCastersDisabled = 0;
+    let shadowMapBypassed = false;
+    let grassShadowTiles = 0;
+
+    function disableDynamicShadowCasting(rootObj) {
+        let count = 0;
+        if (!rootObj || typeof rootObj.traverse !== 'function') return 0;
+        rootObj.traverse((ch) => {
+            if (ch.isMesh && ch.castShadow) { ch.castShadow = false; count++; }
+        });
+        return count;
+    }
+
+    function buildProxyBindings(sourceRoot, material, maxMeshes = 44) {
+        const bindings = [];
+        const container = new THREE.Group();
+        container.name = `planar_shadow_${sourceRoot?.name || 'obj'}`;
+        container.frustumCulled = false;
+        if (sourceRoot && typeof sourceRoot.traverse === 'function') {
+            sourceRoot.traverse((ch) => {
+                if (bindings.length >= maxMeshes || !shouldIncludeInShadowProxy(ch)) return;
+                const proxy = ch.isInstancedMesh
+                    ? new THREE.InstancedMesh(ch.geometry, material, ch.count)
+                    : new THREE.Mesh(ch.geometry, material);
+                if (ch.isInstancedMesh && ch.instanceMatrix) proxy.instanceMatrix = ch.instanceMatrix;
+                proxy.castShadow = false;
+                proxy.receiveShadow = false;
+                proxy.frustumCulled = false;
+                proxy.renderOrder = 2;
+                proxy.userData.isPlanarShadowProxy = true;
+                container.add(proxy);
+                bindings.push({ source: ch, proxy });
+            });
+        }
+        shadowRoot.add(container);
+        return { container, bindings };
+    }
+
+    return {
+        group: shadowRoot,
+        lightDir,
+        entries,
+        setLightFromDirectionalLight(dirLight) {
+            if (!dirLight?.position) return;
+            const tx = dirLight.target?.position?.x || 0, ty = dirLight.target?.position?.y || 0, tz = dirLight.target?.position?.z || 0;
+            lightDir.set(tx - dirLight.position.x, ty - dirLight.position.y, tz - dirLight.position.z);
+            if (lightDir.lengthSq() < 1e-6) lightDir.set(-0.46, -0.78, -0.42);
+            lightDir.normalize();
+        },
+        setEnabled(flag) { enabled = Boolean(flag); shadowRoot.visible = enabled; },
+        isEnabled() { return enabled; },
+        setBypassShadowMaps(renderer, dirLight, bypass = true) {
+            shadowMapBypassed = Boolean(bypass && enabled);
+            if (renderer?.shadowMap) renderer.shadowMap.enabled = !shadowMapBypassed;
+            if (dirLight) dirLight.castShadow = !shadowMapBypassed;
+            return shadowMapBypassed;
+        },
+        registerActor(id, sourceRoot, actorOpts = {}) {
+            if (!id || !sourceRoot) return null;
+            this.unregister(id);
+            if (actorOpts.disableCastShadow !== false) shadowMapCastersDisabled += disableDynamicShadowCasting(sourceRoot);
+            const mat = createPlanarShadowMaterial(THREE, { sharedLightDir: lightDir, color: actorOpts.color ?? defaultColor, opacity: actorOpts.opacity ?? defaultOpacity, zBias: actorOpts.zBias ?? zBias });
+            const { container, bindings } = buildProxyBindings(sourceRoot, mat, actorOpts.maxMeshes ?? 44);
+            const entry = { id, kind: 'actor', sourceRoot, container, bindings, material: mat, maxDist: actorOpts.maxDist ?? 85, getFloorOrigin: actorOpts.getFloorOrigin || null, getFloorNormal: actorOpts.getFloorNormal || null, staticSynced: false };
+            entries.set(id, entry);
+            return entry;
+        },
+        registerStaticObject(id, sourceRoot, objOpts = {}) {
+            if (!id || !sourceRoot) return null;
+            this.unregister(id);
+            if (objOpts.disableCastShadow !== false) shadowMapCastersDisabled += disableDynamicShadowCasting(sourceRoot);
+            const mat = createPlanarShadowMaterial(THREE, { sharedLightDir: lightDir, color: objOpts.color ?? defaultColor, opacity: objOpts.opacity ?? defaultOpacity, zBias: objOpts.zBias ?? zBias });
+            const { container, bindings } = buildProxyBindings(sourceRoot, mat, objOpts.maxMeshes ?? 28);
+            const entry = { id, kind: objOpts.dynamic ? 'dynamic_object' : 'static_object', sourceRoot, container, bindings, material: mat, maxDist: objOpts.maxDist ?? 110, getFloorOrigin: objOpts.getFloorOrigin || null, getFloorNormal: objOpts.getFloorNormal || null, staticSynced: false };
+            entries.set(id, entry);
+            return entry;
+        },
+        unregister(id) {
+            const prev = entries.get(id);
+            if (!prev) return false;
+            shadowRoot.remove(prev.container);
+            prev.material?.dispose?.();
+            entries.delete(id);
+            return true;
+        },
+        setGrassShadowTileCount(n) { grassShadowTiles = Math.max(0, Number(n) || 0); },
+        update(focusPos = null) {
+            shadowRoot.visible = enabled;
+            if (!enabled) return;
+            for (const entry of entries.values()) {
+                const src = entry.sourceRoot;
+                if (!src || !src.parent || !isPlanarHierarchyVisible(src)) { entry.container.visible = false; continue; }
+                src.updateMatrixWorld?.(true);
+                tmpFloorPos.setFromMatrixPosition(src.matrixWorld);
+                if (focusPos && entry.maxDist > 0) {
+                    const dx = tmpFloorPos.x - (focusPos.x || 0), dz = tmpFloorPos.z - (focusPos.z || 0);
+                    if (dx * dx + dz * dz > entry.maxDist * entry.maxDist) { entry.container.visible = false; continue; }
+                }
+                entry.container.visible = true;
+                if (entry.kind === 'static_object' && entry.staticSynced) continue;
+
+                if (entry.getFloorOrigin) {
+                    const fo = entry.getFloorOrigin(src, tmpFloorPos);
+                    entry.material.uniforms.uFloorOrigin.value.set(fo.x, fo.y, fo.z);
+                } else {
+                    entry.material.uniforms.uFloorOrigin.value.set(tmpFloorPos.x, sampleHeight(tmpFloorPos.x, tmpFloorPos.z), tmpFloorPos.z);
+                }
+                if (entry.getFloorNormal) {
+                    const fn = entry.getFloorNormal(src, tmpFloorPos);
+                    entry.material.uniforms.uFloorNormal.value.set(fn.x, fn.y, fn.z).normalize();
+                } else if (sampleNormal) {
+                    const fn = sampleNormal(tmpFloorPos.x, tmpFloorPos.z);
+                    if (fn) entry.material.uniforms.uFloorNormal.value.set(fn.x, fn.y, fn.z).normalize();
+                } else {
+                    entry.material.uniforms.uFloorNormal.value.set(0, 1, 0);
+                }
+
+                for (let i = 0; i < entry.bindings.length; i++) {
+                    const b = entry.bindings[i];
+                    const vis = b.source.visible !== false && isPlanarHierarchyVisible(b.source);
+                    b.proxy.visible = vis;
+                    if (!vis) continue;
+                    b.source.matrixWorld.decompose(tmpPos, tmpQuat, tmpScale);
+                    b.proxy.position.copy(tmpPos); b.proxy.quaternion.copy(tmpQuat); b.proxy.scale.copy(tmpScale);
+                }
+                if (entry.kind === 'static_object') entry.staticSynced = true;
+            }
+        },
+        getTelemetry() {
+            let actorProxies = 0, objectProxies = 0, proxyMeshes = 0;
+            for (const e of entries.values()) {
+                if (e.kind === 'actor') actorProxies++; else objectProxies++;
+                proxyMeshes += e.bindings.length;
+            }
+            return { enabled, shadowMapBypassed, actorProxies, objectProxies, proxyMeshes, grassShadowTiles, shadowMapCastersDisabled };
+        },
+        dispose() {
+            for (const id of Array.from(entries.keys())) this.unregister(id);
+            scene.remove(shadowRoot);
+        }
+    };
+}
+
+const PlanarShadowVfx = {
+    DEFAULTS: PLANAR_SHADOW_DEFAULTS,
+    GLSL_PLANAR_SHADOW_WPO,
+    computePlanarShadowWPO,
+    createPlanarShadowMaterial,
+    createPlanarShadowManager
+};
+// -- ground_effect_vfx.js --
+// ============================================================================
+// Dark Forest Engine - System 3 (GPU Visual Backend): Time-Encoded Ground RT & Debug Grid
+// File: src/render_core/ground_effect_vfx.js
+// ============================================================================
+
+const GROUND_RT_DEFAULTS = Object.freeze({
+    texSize: 256,
+    featherTime: 0.22,
+    yOffset: 0.022,
+    maxDebugCells: 1400
+});
+
+function evaluateTexelMask(appearStart, expireTime, currentTime, featherTime = GROUND_RT_DEFAULTS.featherTime) {
+    if (currentTime >= expireTime) return 0.0;
+    const fadeIn = Math.max(0, Math.min(1, (currentTime - appearStart) / Math.max(featherTime, 0.02)));
+    const fadeOut = Math.max(0, Math.min(1, (expireTime - currentTime) / Math.max(featherTime, 0.05)));
+    return fadeIn * fadeOut;
+}
+
+function geSmoothstep(edge0, edge1, x) {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+}
+
+const GLSL_GROUND_EFFECT_FRAG = `
+uniform sampler2D uEffectTex;
+uniform vec2 uTexSize;
+uniform float uCurrentTime;
+uniform float uFeatherTime;
+uniform vec2 uArenaMin;
+uniform vec2 uArenaSize;
+varying vec2 vWorldXZ;
+
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+float valueNoise2D(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+        mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+        mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+        u.y
+    );
+}
+
+float EvaluateTexelMask(vec4 texel, float currentTime, float featherTime) {
+    if (currentTime >= texel.g) return 0.0;
+    float fadeIn  = clamp((currentTime - texel.r) / max(featherTime, 0.02), 0.0, 1.0);
+    float fadeOut = clamp((texel.g - currentTime) / max(featherTime, 0.05), 0.0, 1.0);
+    return fadeIn * fadeOut;
+}
+
+vec4 fetchTexel(vec2 coord) {
+    vec2 clamped = clamp(coord, vec2(0.0), uTexSize - vec2(1.0));
+    return texture2D(uEffectTex, (clamped + 0.5) / uTexSize);
+}
+
+vec2 SampleGroundEffectSmooth(vec2 worldUV, float currentTime, float featherTime, float noiseSample) {
+    vec2 pixelPos = worldUV * uTexSize - 0.5;
+    vec2 baseCoord = floor(pixelPos);
+    vec2 fracUV = fract(pixelPos);
+
+    vec4 d00 = fetchTexel(baseCoord + vec2(0.0, 0.0));
+    vec4 d10 = fetchTexel(baseCoord + vec2(1.0, 0.0));
+    vec4 d01 = fetchTexel(baseCoord + vec2(0.0, 1.0));
+    vec4 d11 = fetchTexel(baseCoord + vec2(1.0, 1.0));
+
+    float m00 = EvaluateTexelMask(d00, currentTime, featherTime);
+    float m10 = EvaluateTexelMask(d10, currentTime, featherTime);
+    float m01 = EvaluateTexelMask(d01, currentTime, featherTime);
+    float m11 = EvaluateTexelMask(d11, currentTime, featherTime);
+
+    float smoothCoverage = mix(mix(m00, m10, fracUV.x), mix(m01, m11, fracUV.x), fracUV.y);
+
+    float w00 = m00 * (1.0 - fracUV.x) * (1.0 - fracUV.y);
+    float w10 = m10 * fracUV.x         * (1.0 - fracUV.y);
+    float w01 = m01 * (1.0 - fracUV.x) * fracUV.y;
+    float w11 = m11 * fracUV.x         * fracUV.y;
+
+    float bestW = w00;
+    float chosenID = d00.b;
+    if (w10 > bestW) { bestW = w10; chosenID = d10.b; }
+    if (w01 > bestW) { bestW = w01; chosenID = d01.b; }
+    if (w11 > bestW) { bestW = w11; chosenID = d11.b; }
+
+    float stylizedMask = smoothstep(0.25, 0.55, smoothCoverage + (noiseSample - 0.5) * 0.26);
+    return vec2(stylizedMask * step(0.01, smoothCoverage), chosenID);
+}
+
+void main() {
+    vec2 worldUV = (vWorldXZ - uArenaMin) / uArenaSize;
+    if (worldUV.x < 0.0 || worldUV.x > 1.0 || worldUV.y < 0.0 || worldUV.y > 1.0) discard;
+
+    float n1 = valueNoise2D(vWorldXZ * 1.45);
+    float n2 = valueNoise2D(vWorldXZ * 4.2 + vec2(uCurrentTime * 0.12, -uCurrentTime * 0.08));
+    float noiseSample = n1 * 0.65 + n2 * 0.35;
+
+    vec2 res = SampleGroundEffectSmooth(worldUV, uCurrentTime, uFeatherTime, noiseSample);
+    float mask = res.x;
+    float surfId = res.y;
+    if (mask <= 0.01 || surfId < 0.5) discard;
+
+    vec3 coreCol = vec3(0.22, 0.74, 0.97);
+    vec3 rimCol  = vec3(0.88, 0.95, 1.00);
+    if (surfId > 1.5 && surfId < 2.5) {
+        coreCol = vec3(0.95, 0.42, 0.08);
+        rimCol  = vec3(1.00, 0.90, 0.45);
+    } else if (surfId > 2.5 && surfId < 3.5) {
+        coreCol = vec3(0.06, 0.65, 0.46);
+        rimCol  = vec3(0.45, 0.96, 0.75);
+    } else if (surfId > 3.5) {
+        coreCol = vec3(0.62, 0.25, 0.92);
+        rimCol  = vec3(0.96, 0.82, 1.00);
+    }
+
+    float rimBand = smoothstep(0.05, 0.45, mask) * (1.0 - smoothstep(0.45, 0.92, mask));
+    vec3 finalCol = mix(coreCol, rimCol, clamp(rimBand * 1.35 + n2 * 0.28, 0.0, 1.0));
+    gl_FragColor = vec4(finalCol, mask * 0.82);
+}
+`;
+
+function createGroundEffectRenderer(THREE, scene, subsystem, opts = {}) {
+    if (!THREE || !scene || !subsystem) return null;
+
+    const texSize = opts.texSize ?? GROUND_RT_DEFAULTS.texSize;
+    const data = new Float32Array(texSize * texSize * 4);
+    for (let i = 0; i < texSize * texSize; i++) {
+        data[i * 4] = -100.0;
+        data[i * 4 + 1] = -100.0;
+        data[i * 4 + 2] = 0.0;
+        data[i * 4 + 3] = ((i * 73) % 100) * 0.01;
+    }
+
+    const effectTex = new THREE.DataTexture(data, texSize, texSize, THREE.RGBAFormat, THREE.FloatType);
+    effectTex.minFilter = THREE.NearestFilter;
+    effectTex.magFilter = THREE.NearestFilter;
+    effectTex.generateMipmaps = false;
+    effectTex.wrapS = THREE.ClampToEdgeWrapping;
+    effectTex.wrapT = THREE.ClampToEdgeWrapping;
+    effectTex.needsUpdate = true;
+
+    const uniforms = {
+        uEffectTex: { value: effectTex },
+        uTexSize: { value: new THREE.Vector2(texSize, texSize) },
+        uCurrentTime: { value: 0.0 },
+        uFeatherTime: { value: opts.featherTime ?? GROUND_RT_DEFAULTS.featherTime },
+        uArenaMin: { value: new THREE.Vector2(subsystem.arenaMinX, subsystem.arenaMinZ) },
+        uArenaSize: { value: new THREE.Vector2(subsystem.arenaWorldWidth, subsystem.arenaWorldHeight) }
+    };
+
+    const groundMat = new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader: `varying vec2 vWorldXZ; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vWorldXZ = wp.xz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+        fragmentShader: GLSL_GROUND_EFFECT_FRAG,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
+    });
+
+    const segs = opts.meshSegments ?? 48;
+    const planeGeo = new THREE.PlaneGeometry(subsystem.arenaWorldWidth, subsystem.arenaWorldHeight, segs, segs);
+    planeGeo.rotateX(-Math.PI * 0.5);
+    const sampleHeight = opts.sampleHeight || (() => 0);
+    const yOffset = opts.yOffset ?? GROUND_RT_DEFAULTS.yOffset;
+    const centerX = subsystem.arenaMinX + subsystem.arenaWorldWidth * 0.5;
+    const centerZ = subsystem.arenaMinZ + subsystem.arenaWorldHeight * 0.5;
+
+    function conformPlaneToTerrain(originX = centerX, originZ = centerZ) {
+        const pos = planeGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+            pos.setY(i, sampleHeight(originX + pos.getX(i), originZ + pos.getZ(i)) + yOffset);
+        }
+        pos.needsUpdate = true;
+    }
+    conformPlaneToTerrain(centerX, centerZ);
+
+    const groundMesh = new THREE.Mesh(planeGeo, groundMat);
+    groundMesh.name = 'ground_effect_rt_overlay';
+    groundMesh.position.set(centerX, 0, centerZ);
+    groundMesh.renderOrder = 3;
+    groundMesh.frustumCulled = false;
+    scene.add(groundMesh);
+
+    const maxDebugCells = opts.maxDebugCells ?? GROUND_RT_DEFAULTS.maxDebugCells;
+    const debugLinePos = new Float32Array(maxDebugCells * 8 * 3);
+    const debugGeo = new THREE.BufferGeometry();
+    debugGeo.setAttribute('position', new THREE.BufferAttribute(debugLinePos, 3));
+    debugGeo.setDrawRange(0, 0);
+    const debugMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.92 });
+    const debugLines = new THREE.LineSegments(debugGeo, debugMat);
+    debugLines.name = 'ground_effect_debug_grid';
+    debugLines.frustumCulled = false;
+    debugLines.visible = false;
+    debugLines.renderOrder = 5;
+    scene.add(debugLines);
+
+    let debugGridEnabled = false;
+    let debugLabelEl = null;
+    const tmpProj = new THREE.Vector3();
+
+    function rasterizeStampToFloatTexture(s) {
+        const minTx = Math.max(0, Math.floor((s.centerU - s.radiusU) * texSize));
+        const maxTx = Math.min(texSize - 1, Math.ceil((s.centerU + s.radiusU) * texSize));
+        const minTy = Math.max(0, Math.floor((s.centerV - s.radiusV) * texSize));
+        const maxTy = Math.min(texSize - 1, Math.ceil((s.centerV + s.radiusV) * texSize));
+        const invTex = 1.0 / texSize;
+        const rU = Math.max(s.radiusU, 1e-5), rV = Math.max(s.radiusV, 1e-5);
+
+        for (let ty = minTy; ty <= maxTy; ty++) {
+            const dy = (((ty + 0.5) * invTex) - s.centerV) / rV;
+            const dySq = dy * dy;
+            for (let tx = minTx; tx <= maxTx; tx++) {
+                const dx = (((tx + 0.5) * invTex) - s.centerU) / rU;
+                const normDist = Math.sqrt(dx * dx + dySq);
+                if (normDist > 1.0) continue;
+
+                const radialMask = geSmoothstep(1.0, 0.30, normDist);
+                const candidateAppear = s.currentTime + (1.0 - radialMask) * s.appearDuration;
+                const candidateExpire = s.currentTime + s.totalDuration - (1.0 - radialMask) * s.shrinkDuration;
+
+                const ptr = (ty * texSize + tx) * 4;
+                const curExpire = data[ptr + 1];
+                const curSurfId = data[ptr + 2];
+                const bCurrentlyActive = s.currentTime < curExpire;
+                const bSameSurface = Math.abs(curSurfId - s.surfaceTypeID) < 0.5;
+
+                if (!bCurrentlyActive) {
+                    data[ptr] = candidateAppear; data[ptr + 1] = candidateExpire; data[ptr + 2] = s.surfaceTypeID;
+                } else if (bSameSurface) {
+                    if (candidateExpire > curExpire) data[ptr + 1] = candidateExpire;
+                } else {
+                    data[ptr] = candidateAppear; data[ptr + 1] = candidateExpire; data[ptr + 2] = s.surfaceTypeID;
+                }
+            }
+        }
+        effectTex.needsUpdate = true;
+    }
+    function ensureDebugLabelContainer() {
+        if (debugLabelEl || typeof document === 'undefined') return debugLabelEl;
+        const el = document.createElement('div');
+        el.id = 'ground-effect-debug-labels';
+        el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden;font-family:monospace;font-size:11px;font-weight:700;';
+        document.body?.appendChild?.(el);
+        debugLabelEl = el;
+        return el;
+    }
+
+    const api = {
+        subsystem, effectTex, data, texSize, groundMesh, groundMat, debugLines,
+        setDebugGrid(flag) {
+            debugGridEnabled = Boolean(flag);
+            debugLines.visible = debugGridEnabled;
+            if (!debugGridEnabled && debugLabelEl) debugLabelEl.innerHTML = '';
+            return debugGridEnabled;
+        },
+        isDebugGridEnabled() { return debugGridEnabled; },
+        recenterArena(newCenterX, newCenterZ) {
+            subsystem.arenaMinX = newCenterX - subsystem.arenaWorldWidth * 0.5;
+            subsystem.arenaMinZ = newCenterZ - subsystem.arenaWorldHeight * 0.5;
+            subsystem.arenaMaxX = subsystem.arenaMinX + subsystem.arenaWorldWidth;
+            subsystem.arenaMaxZ = subsystem.arenaMinZ + subsystem.arenaWorldHeight;
+            subsystem.resetRoom(subsystem.roomStartTime + subsystem.relativeTime);
+            for (let i = 0; i < texSize * texSize; i++) { data[i * 4] = -100.0; data[i * 4 + 1] = -100.0; data[i * 4 + 2] = 0.0; }
+            effectTex.needsUpdate = true;
+            uniforms.uArenaMin.value.set(subsystem.arenaMinX, subsystem.arenaMinZ);
+            groundMesh.position.set(newCenterX, 0, newCenterZ);
+            conformPlaneToTerrain(newCenterX, newCenterZ);
+        },
+        clear() {
+            subsystem.resetRoom(subsystem.roomStartTime + subsystem.relativeTime);
+            for (let i = 0; i < texSize * texSize; i++) { data[i * 4] = -100.0; data[i * 4 + 1] = -100.0; data[i * 4 + 2] = 0.0; }
+            effectTex.needsUpdate = true;
+            debugGeo.setDrawRange(0, 0);
+        },
+        step(dt, camera = null) {
+            subsystem.step(dt);
+            const stamps = subsystem.consumePendingGpuStamps();
+            for (let i = 0; i < stamps.length; i++) rasterizeStampToFloatTexture(stamps[i]);
+            uniforms.uCurrentTime.value = subsystem.relativeTime;
+
+            if (debugGridEnabled) {
+                const cells = subsystem.getActiveDebugCells(subsystem.relativeTime);
+                const count = Math.min(cells.length, maxDebugCells);
+                const half = subsystem.cellSize * 0.48;
+                let ptr = 0;
+                for (let i = 0; i < count; i++) {
+                    const c = cells[i], y = sampleHeight(c.x, c.z) + yOffset + 0.025;
+                    const x0 = c.x - half, x1 = c.x + half, z0 = c.z - half, z1 = c.z + half;
+                    debugLinePos[ptr++] = x0; debugLinePos[ptr++] = y; debugLinePos[ptr++] = z0;
+                    debugLinePos[ptr++] = x1; debugLinePos[ptr++] = y; debugLinePos[ptr++] = z0;
+                    debugLinePos[ptr++] = x1; debugLinePos[ptr++] = y; debugLinePos[ptr++] = z0;
+                    debugLinePos[ptr++] = x1; debugLinePos[ptr++] = y; debugLinePos[ptr++] = z1;
+                    debugLinePos[ptr++] = x1; debugLinePos[ptr++] = y; debugLinePos[ptr++] = z1;
+                    debugLinePos[ptr++] = x0; debugLinePos[ptr++] = y; debugLinePos[ptr++] = z1;
+                    debugLinePos[ptr++] = x0; debugLinePos[ptr++] = y; debugLinePos[ptr++] = z1;
+                    debugLinePos[ptr++] = x0; debugLinePos[ptr++] = y; debugLinePos[ptr++] = z0;
+                }
+                debugGeo.attributes.position.needsUpdate = true;
+                debugGeo.setDrawRange(0, count * 8);
+
+                if (camera && typeof window !== 'undefined' && typeof document !== 'undefined') {
+                    const box = ensureDebugLabelContainer();
+                    if (box) {
+                        const html = [];
+                        for (const tr of subsystem.trackers.values()) {
+                            tmpProj.set(tr.lastWorldPos.x, tr.lastWorldPos.y + 2.15, tr.lastWorldPos.z);
+                            tmpProj.project(camera);
+                            if (tmpProj.z > 1.0) continue;
+                            const sx = (tmpProj.x * 0.5 + 0.5) * window.innerWidth;
+                            const sy = (-tmpProj.y * 0.5 + 0.5) * window.innerHeight;
+                            const lbl = `${tr.activeSurfaceTag} : P${tr.cachedCellID >= 0 ? tr.cachedCellID : 'OUT'}`;
+                            const col = tr.activeDefIndex ? '#22d3ee' : '#94a3b8';
+                            html.push(`<div style="position:absolute;left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px;transform:translate(-50%,-100%);padding:2px 6px;border-radius:4px;background:rgba(2,6,23,0.82);border:1px solid ${col};color:${col};white-space:nowrap;">${lbl}</div>`);
+                        }
+                        box.innerHTML = html.join('');
+                    }
+                }
+            }
+        },
+        dispose() {
+            scene.remove(groundMesh); scene.remove(debugLines);
+            planeGeo.dispose?.(); groundMat.dispose?.(); effectTex.dispose?.(); debugGeo.dispose?.(); debugMat.dispose?.();
+            if (debugLabelEl && debugLabelEl.parentNode) debugLabelEl.parentNode.removeChild(debugLabelEl);
+        }
+    };
+
+    if (typeof window !== 'undefined') {
+        window.r = window.r || {};
+        window.r.GroundEffect = window.r.GroundEffect || {};
+        Object.defineProperty(window.r.GroundEffect, 'DebugGrid', {
+            configurable: true,
+            get: () => (api.isDebugGridEnabled() ? 1 : 0),
+            set: (v) => api.setDebugGrid(Boolean(v))
+        });
+    }
+    return api;
+}
+
+const GroundEffectVfx = {
+    DEFAULTS: GROUND_RT_DEFAULTS,
+    evaluateTexelMask,
+    createGroundEffectRenderer
 };
 // -- kinematics/solver.js --
 // ============================================================================
@@ -108242,7 +109310,346 @@ class CoopNetworkManager {
         this.remotePlayers.clear();
     }
 }
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+// -- ground_effect_subsystem.js --
+// ============================================================================
+// Dark Forest Engine - System 3 (CPU Gameplay Backend): GroundEffectSubsystem
+// Pure-JS Headless Quantized Spatial Grid + Data-Driven Surface Definitions
+// File: src/systems/ground_effect_subsystem.js
+// ============================================================================
+
+const GROUND_EFFECT_DEFAULTS = Object.freeze({
+    cellSize: 0.60,
+    gridWidth: 96,
+    gridHeight: 96,
+    arenaMinX: -28.8,
+    arenaMinZ: -28.8,
+    trackerTickHz: 25
+});
+
+const CANONICAL_SURFACE_EFFECTS = Object.freeze({
+    'Surface.FrozenGround': Object.freeze({
+        id: 'Surface.FrozenGround',
+        surfaceTag: 'Surface.FrozenGround',
+        label: 'Pale Frost',
+        visualShaderID: 1,
+        priority: 10,
+        defaultDuration: 4.5,
+        appearDuration: 0.12,
+        shrinkDuration: 0.45,
+        colorHex: '#38bdf8',
+        edgeHex: '#e0f2fe',
+        activeGameplayEffects: Object.freeze(['SLOW_25', 'WARMTH_DRAIN'])
+    }),
+    'Surface.ScorchedAsh': Object.freeze({
+        id: 'Surface.ScorchedAsh',
+        surfaceTag: 'Surface.ScorchedAsh',
+        label: 'Ember Wake',
+        visualShaderID: 2,
+        priority: 20,
+        defaultDuration: 4.0,
+        appearDuration: 0.10,
+        shrinkDuration: 0.50,
+        colorHex: '#f97316',
+        edgeHex: '#fef08a',
+        activeGameplayEffects: Object.freeze(['BURN_TICK', 'THAW_FROST'])
+    }),
+    'Surface.SiphonResin': Object.freeze({
+        id: 'Surface.SiphonResin',
+        surfaceTag: 'Surface.SiphonResin',
+        label: 'Siphon-Vine Mire',
+        visualShaderID: 3,
+        priority: 15,
+        defaultDuration: 5.0,
+        appearDuration: 0.14,
+        shrinkDuration: 0.48,
+        colorHex: '#10b981',
+        edgeHex: '#6ee7b7',
+        activeGameplayEffects: Object.freeze(['SNARE_40', 'STAMINA_SIPHON'])
+    }),
+    'Surface.VoidRift': Object.freeze({
+        id: 'Surface.VoidRift',
+        surfaceTag: 'Surface.VoidRift',
+        label: 'White Void Fracture',
+        visualShaderID: 4,
+        priority: 30,
+        defaultDuration: 3.8,
+        appearDuration: 0.08,
+        shrinkDuration: 0.40,
+        colorHex: '#a855f7',
+        edgeHex: '#f5d0fe',
+        activeGameplayEffects: Object.freeze(['VOID_TAINT_PULSE', 'WARD_SHRED'])
+    })
+});
+
+class GroundEffectSubsystem {
+    constructor(opts = {}) {
+        this.cellSize = Math.max(0.15, opts.cellSize ?? GROUND_EFFECT_DEFAULTS.cellSize);
+        this.gridWidth = Math.max(4, Math.floor(opts.gridWidth ?? GROUND_EFFECT_DEFAULTS.gridWidth));
+        this.gridHeight = Math.max(4, Math.floor(opts.gridHeight ?? GROUND_EFFECT_DEFAULTS.gridHeight));
+        this.arenaMinX = opts.arenaMinX ?? -(this.gridWidth * this.cellSize * 0.5);
+        this.arenaMinZ = opts.arenaMinZ ?? -(this.gridHeight * this.cellSize * 0.5);
+        this.arenaWorldWidth = this.gridWidth * this.cellSize;
+        this.arenaWorldHeight = this.gridHeight * this.cellSize;
+        this.arenaMaxX = this.arenaMinX + this.arenaWorldWidth;
+        this.arenaMaxZ = this.arenaMinZ + this.arenaWorldHeight;
+
+        const cellCount = this.gridWidth * this.gridHeight;
+        // Compact 8 bytes/cell SoA (4B float expireTime + 2B uint16 defIndex + 2B uint16 flags)
+        this.expireTimes = new Float32Array(cellCount);
+        this.surfaceDefIndices = new Uint16Array(cellCount);
+        this.reservedFlags = new Uint16Array(cellCount);
+        this.expireTimes.fill(-100.0);
+
+        this.roomStartTime = opts.roomStartTime ?? 0;
+        this.relativeTime = 0;
+
+        this.registeredDefs = [null];
+        this.defIndexByTag = new Map();
+        Object.values(CANONICAL_SURFACE_EFFECTS).forEach((def) => this.registerSurfaceDef(def));
+        if (Array.isArray(opts.extraDefs)) opts.extraDefs.forEach((def) => this.registerSurfaceDef(def));
+
+        this.pendingGpuStamps = [];
+        this._debugCandidateCells = new Set();
+        this.trackers = new Map();
+        this._trackerAccum = 0;
+        this.trackerInterval = 1.0 / (opts.trackerTickHz ?? GROUND_EFFECT_DEFAULTS.trackerTickHz);
+        this.totalStampsApplied = 0;
+    }
+
+    registerSurfaceDef(def) {
+        if (!def || !def.surfaceTag) return 0;
+        if (this.defIndexByTag.has(def.surfaceTag)) return this.defIndexByTag.get(def.surfaceTag);
+        const idx = this.registeredDefs.length;
+        this.registeredDefs.push(def);
+        this.defIndexByTag.set(def.surfaceTag, idx);
+        return idx;
+    }
+
+    resolveSurfaceDef(surfaceDefOrTag) {
+        if (!surfaceDefOrTag) return { index: 0, def: null };
+        const tag = typeof surfaceDefOrTag === 'string' ? surfaceDefOrTag : surfaceDefOrTag.surfaceTag;
+        if (!tag) return { index: 0, def: null };
+        let idx = this.defIndexByTag.get(tag);
+        if (!idx && typeof surfaceDefOrTag === 'object') idx = this.registerSurfaceDef(surfaceDefOrTag);
+        return { index: idx || 0, def: idx ? this.registeredDefs[idx] : null };
+    }
+
+    setTime(worldTimeSeconds) {
+        this.relativeTime = Math.max(0, worldTimeSeconds - this.roomStartTime);
+        return this.relativeTime;
+    }
+
+    advanceTime(dt) {
+        this.relativeTime += Math.max(0, dt);
+        return this.relativeTime;
+    }
+
+    resetRoom(worldTimeSeconds = 0) {
+        this.roomStartTime = worldTimeSeconds;
+        this.relativeTime = 0;
+        this.expireTimes.fill(-100.0);
+        this.surfaceDefIndices.fill(0);
+        this.reservedFlags.fill(0);
+        this.pendingGpuStamps.length = 0;
+        this._debugCandidateCells.clear();
+        for (const tr of this.trackers.values()) {
+            if (tr.activeDefIndex !== 0) {
+                const oldDef = this.registeredDefs[tr.activeDefIndex];
+                tr.activeDefIndex = 0;
+                tr.activeSurfaceTag = 'None';
+                tr.onSurfaceExited?.(oldDef, tr);
+            }
+        }
+    }
+
+    worldToGridXY(wx, wz) {
+        return {
+            x: Math.floor((wx - this.arenaMinX) / this.cellSize),
+            y: Math.floor((wz - this.arenaMinZ) / this.cellSize)
+        };
+    }
+
+    worldToCellID(wx, wz) {
+        const gx = Math.floor((wx - this.arenaMinX) / this.cellSize);
+        const gz = Math.floor((wz - this.arenaMinZ) / this.cellSize);
+        if (gx < 0 || gx >= this.gridWidth || gz < 0 || gz >= this.gridHeight) return -1;
+        return gz * this.gridWidth + gx;
+    }
+
+    cellIDToWorldCenter(cellID) {
+        if (cellID < 0 || cellID >= this.expireTimes.length) return null;
+        const gz = Math.floor(cellID / this.gridWidth);
+        const gx = cellID - gz * this.gridWidth;
+        return { x: this.arenaMinX + (gx + 0.5) * this.cellSize, z: this.arenaMinZ + (gz + 0.5) * this.cellSize, gx, gz };
+    }
+
+    worldToArenaUV(wx, wz) {
+        return { u: (wx - this.arenaMinX) / this.arenaWorldWidth, v: (wz - this.arenaMinZ) / this.arenaWorldHeight };
+    }
+
+    applyGroundSurfaceStamp(worldPos, radius, surfaceDefOrTag, opts = {}) {
+        const { index: defIndex, def } = this.resolveSurfaceDef(surfaceDefOrTag);
+        if (!defIndex || !def) return { ok: false, affectedCells: 0 };
+
+        const wx = worldPos.x ?? worldPos[0] ?? 0;
+        const wz = worldPos.z ?? worldPos.y ?? worldPos[1] ?? 0;
+        const r = Math.max(0.05, Number(radius) || 0.8);
+        const now = opts.time !== undefined ? opts.time : this.relativeTime;
+        const duration = opts.duration ?? def.defaultDuration ?? 4.0;
+        const appearDuration = opts.appearDuration ?? def.appearDuration ?? 0.12;
+        const shrinkDuration = opts.shrinkDuration ?? def.shrinkDuration ?? 0.45;
+        const newExpire = now + duration;
+
+        const minX = Math.max(0, Math.floor(((wx - r) - this.arenaMinX) / this.cellSize));
+        const maxX = Math.min(this.gridWidth - 1, Math.floor(((wx + r) - this.arenaMinX) / this.cellSize));
+        const minZ = Math.max(0, Math.floor(((wz - r) - this.arenaMinZ) / this.cellSize));
+        const maxZ = Math.min(this.gridHeight - 1, Math.floor(((wz + r) - this.arenaMinZ) / this.cellSize));
+        const rSq = r * r;
+        let affectedCells = 0;
+
+        for (let gz = minZ; gz <= maxZ; gz++) {
+            const dz = (this.arenaMinZ + (gz + 0.5) * this.cellSize) - wz;
+            const dzSq = dz * dz;
+            const rowOffset = gz * this.gridWidth;
+            for (let gx = minX; gx <= maxX; gx++) {
+                const dx = (this.arenaMinX + (gx + 0.5) * this.cellSize) - wx;
+                if (dx * dx + dzSq > rSq) continue;
+
+                const cellID = rowOffset + gx;
+                const existingExpire = this.expireTimes[cellID];
+                const existingIdx = this.surfaceDefIndices[cellID];
+                const isActive = existingIdx !== 0 && now < existingExpire;
+                const existingDef = isActive ? this.registeredDefs[existingIdx] : null;
+
+                if (!isActive) {
+                    this.surfaceDefIndices[cellID] = defIndex;
+                    this.expireTimes[cellID] = newExpire;
+                    this._debugCandidateCells.add(cellID);
+                    affectedCells++;
+                } else if (existingIdx === defIndex) {
+                    if (newExpire > existingExpire) this.expireTimes[cellID] = newExpire;
+                    affectedCells++;
+                } else if (def.priority >= (existingDef?.priority ?? 0)) {
+                    this.surfaceDefIndices[cellID] = defIndex;
+                    this.expireTimes[cellID] = newExpire;
+                    this._debugCandidateCells.add(cellID);
+                    affectedCells++;
+                }
+            }
+        }
+
+        const uv = this.worldToArenaUV(wx, wz);
+        this.pendingGpuStamps.push({
+            worldX: wx, worldZ: wz, radius: r,
+            centerU: uv.u, centerV: uv.v,
+            radiusU: r / this.arenaWorldWidth, radiusV: r / this.arenaWorldHeight,
+            currentTime: now, totalDuration: duration, appearDuration, shrinkDuration,
+            surfaceTypeID: def.visualShaderID, priority: def.priority, surfaceTag: def.surfaceTag
+        });
+        this.totalStampsApplied++;
+        return { ok: true, affectedCells, cellID: this.worldToCellID(wx, wz) };
+    }
+    consumePendingGpuStamps() {
+        if (!this.pendingGpuStamps.length) return [];
+        const batch = this.pendingGpuStamps.slice();
+        this.pendingGpuStamps.length = 0;
+        return batch;
+    }
+
+    sampleCell(wx, wz, now = this.relativeTime) {
+        const cellID = this.worldToCellID(wx, wz);
+        if (cellID < 0) return { cellID: -1, defIndex: 0, def: null, surfaceTag: 'None', remaining: 0 };
+        const idx = this.surfaceDefIndices[cellID];
+        const exp = this.expireTimes[cellID];
+        if (idx !== 0 && now < exp) {
+            const def = this.registeredDefs[idx];
+            return { cellID, defIndex: idx, def, surfaceTag: def.surfaceTag, remaining: exp - now };
+        }
+        return { cellID, defIndex: 0, def: null, surfaceTag: 'None', remaining: 0 };
+    }
+
+    registerTracker(actorId, opts = {}) {
+        const tracker = {
+            actorId, cachedCellID: -1, activeDefIndex: 0, activeSurfaceTag: 'None',
+            getPosition: opts.getPosition || null,
+            onSurfaceEntered: opts.onSurfaceEntered || null,
+            onSurfaceExited: opts.onSurfaceExited || null,
+            enterCount: 0, exitCount: 0, cellTransitions: 0,
+            lastWorldPos: { x: 0, y: 0, z: 0 }
+        };
+        this.trackers.set(actorId, tracker);
+        return tracker;
+    }
+
+    unregisterTracker(actorId) { return this.trackers.delete(actorId); }
+
+    evaluateTracker(tracker, worldPos = null, now = this.relativeTime) {
+        if (!tracker) return null;
+        const pos = worldPos || tracker.getPosition?.();
+        if (!pos) return null;
+        tracker.lastWorldPos.x = pos.x ?? 0; tracker.lastWorldPos.y = pos.y ?? 0; tracker.lastWorldPos.z = pos.z ?? 0;
+
+        const currentCellID = this.worldToCellID(tracker.lastWorldPos.x, tracker.lastWorldPos.z);
+        if (currentCellID !== tracker.cachedCellID) { tracker.cachedCellID = currentCellID; tracker.cellTransitions++; }
+
+        let effectiveDefIndex = 0;
+        if (currentCellID >= 0) {
+            const idx = this.surfaceDefIndices[currentCellID];
+            if (idx !== 0 && now < this.expireTimes[currentCellID]) effectiveDefIndex = idx;
+        }
+        if (effectiveDefIndex !== tracker.activeDefIndex) {
+            const oldDef = tracker.activeDefIndex ? this.registeredDefs[tracker.activeDefIndex] : null;
+            const newDef = effectiveDefIndex ? this.registeredDefs[effectiveDefIndex] : null;
+            tracker.activeDefIndex = effectiveDefIndex;
+            tracker.activeSurfaceTag = newDef ? newDef.surfaceTag : 'None';
+            if (oldDef) { tracker.exitCount++; tracker.onSurfaceExited?.(oldDef, tracker); }
+            if (newDef) { tracker.enterCount++; tracker.onSurfaceEntered?.(newDef, tracker); }
+        }
+        return { cellID: currentCellID, surfaceTag: tracker.activeSurfaceTag, debugLabel: `${tracker.activeSurfaceTag} : P${currentCellID >= 0 ? currentCellID : 'OUT'}` };
+    }
+
+    step(dt, forceEval = false) {
+        this.advanceTime(dt);
+        this._trackerAccum += dt;
+        if (!forceEval && this._trackerAccum < this.trackerInterval) return;
+        this._trackerAccum = 0;
+        for (const tr of this.trackers.values()) this.evaluateTracker(tr, null, this.relativeTime);
+    }
+
+    getActiveDebugCells(now = this.relativeTime) {
+        const active = [];
+        for (const cellID of Array.from(this._debugCandidateCells)) {
+            const idx = this.surfaceDefIndices[cellID];
+            const exp = this.expireTimes[cellID];
+            if (idx !== 0 && now < exp) {
+                const c = this.cellIDToWorldCenter(cellID);
+                if (c) active.push({ cellID, x: c.x, z: c.z, surfaceTag: this.registeredDefs[idx]?.surfaceTag || 'Unknown', remaining: exp - now });
+            } else {
+                this._debugCandidateCells.delete(cellID);
+            }
+        }
+        return active;
+    }
+
+    getTelemetry() {
+        return {
+            relativeTime: this.relativeTime, gridWidth: this.gridWidth, gridHeight: this.gridHeight,
+            cellCount: this.expireTimes.length, bytesPerCell: 8,
+            totalGridBytes: this.expireTimes.byteLength + this.surfaceDefIndices.byteLength + this.reservedFlags.byteLength,
+            totalStampsApplied: this.totalStampsApplied, activeTrackers: this.trackers.size, pendingGpuStamps: this.pendingGpuStamps.length
+        };
+    }
+}
+
+function createGroundEffectSubsystem(opts = {}) { return new GroundEffectSubsystem(opts); }
+
+const GroundEffectEngine = {
+    DEFAULTS: GROUND_EFFECT_DEFAULTS,
+    CANONICAL_SURFACE_EFFECTS,
+    GroundEffectSubsystem,
+    createGroundEffectSubsystem
+};
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -108265,6 +109672,10 @@ const { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWea
 const { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } = DarkForestRenderCore;
 const { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh } = DarkForestRenderCore;
 const { CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem } = DarkForestRenderCore;
+const { IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp } = DarkForestRenderCore;
+const { PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager } = DarkForestRenderCore;
+const { GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer } = DarkForestRenderCore;
+const { GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem } = DarkForestRenderCore;
 const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
@@ -108273,7 +109684,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.KinematicsBridge = KinematicsBridge; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===
 globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = {
@@ -120316,7 +121727,7 @@ class CaravanLogisticsEngine {
         const unitsDelivered = Number(m.commodityUnits || 0);
         const saleCoin = Math.max(10, Number(m.coin || 25));
 
-        receiver.barrierFuel += fuelDelivered;
+        receiver.barrierFuel = Math.min(999, Math.max(0, Number(receiver.barrierFuel || 0)) + Math.max(0, fuelDelivered));
         receiver.resources += unitsDelivered;
         receiver.coin = Math.max(0, receiver.coin - saleCoin);
         if (sender) {
@@ -120348,10 +121759,12 @@ class CaravanLogisticsEngine {
 
         const nextUnits = Math.min(18, Math.max(6, Math.floor((receiver.stockUnits || 24) * 0.35)));
         receiver.stockUnits = Math.max(0, (receiver.stockUnits || 24) - nextUnits);
+        const nextFuel = Math.min(40, Math.floor(Math.max(0, Number(receiver.barrierFuel || 0)) * 0.08));
+        receiver.barrierFuel = Math.max(0, Number(receiver.barrierFuel || 0) - nextFuel);
         caravan.cargoManifest = {
             commodity: receiver.commodity || 'ironbark_dust',
             commodityUnits: nextUnits,
-            barrierFuel: Math.max(4, Math.floor(receiver.barrierFuel * 0.08)),
+            barrierFuel: nextFuel,
             coin: 30 + nextUnits
         };
         return record;
@@ -120651,7 +122064,7 @@ class CaravanLogisticsEngine {
                 title: `${receiver.commodity || 'supply'} Return Ledger (${receiver.name} -> ${sender.name})`,
                 source: `${receiver.name} Weighhouse`,
                 owner: receiver.house,
-                valueFuel: Math.max(4, Math.floor((receiver.barrierFuel || 20) * 0.1)),
+                valueFuel: Math.min(40, Math.max(0, Math.floor((receiver.barrierFuel ?? 20) * 0.1))),
                 valueRes: Math.max(6, Math.floor((receiver.resources || 20) * 0.25)),
                 commodity: receiver.commodity || 'ironbark_dust',
                 createdDay: day
@@ -123941,7 +125354,10 @@ const GameState = {
         dialoguePauses: true,
         dialogueSound: true,
         dialogueEffects: true,
-        dialogueSpeaker: true
+        dialogueSpeaker: true,
+        planarShadowsEnabled: true,
+        groundDebugGrid: false,
+        groundTrailMode: 'off'
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,
@@ -126535,6 +127951,7 @@ const World3D = {
             });
             if (this.grassField?.mesh) {
                 this.scene.add(this.grassField.mesh);
+                if (this.grassField.shadowMesh) this.scene.add(this.grassField.shadowMesh);
                 this._grassOrigin = { x: 0, z: 0 };
                 this._lastGrassBiome = 'DARK_FOREST';
                 this._isBlockedGrass = isBlockedGrass;
@@ -127071,9 +128488,102 @@ const World3D = {
         });
 
         // Resize listener handled cleanly by Viewport3DCore
+        // System 1: 2D Illustrated Isometric Proxy Waystone near Capital Plaza entrance
+        if (typeof IsometricProxyVfx !== 'undefined') {
+            this._isoProxyWaystone = IsometricProxyVfx.createIsometricProxyProp(THREE, {
+                kind: 'runic_obelisk', shape: 'box', width: 1.5, height: 2.5, depth: 1.5, name: 'capital_iso_proxy_waystone'
+            });
+            if (this._isoProxyWaystone) {
+                const wx = 6.8, wz = 12.4;
+                this._isoProxyWaystone.position.set(wx, this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0, wz);
+                this.scene.add(this._isoProxyWaystone);
+            }
+        }
+
+        // System 2: Mesh-Flattened Custom Stylized Planar Shadows (Demo Actors, Props & Grass Blades)
+        if (typeof PlanarShadowVfx !== 'undefined') {
+            const fx = typeof GameState !== 'undefined' ? (GameState.fxSettings || {}) : {};
+            const usePlanar = fx.planarShadowsEnabled !== false;
+            this._planarShadows = PlanarShadowVfx.createPlanarShadowManager(THREE, this.scene, {
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                opacity: 0.42,
+                enabled: usePlanar
+            });
+            this._planarShadows.setLightFromDirectionalLight(this.sunLight);
+            this._planarShadows.setBypassShadowMaps(this.renderer, this.sunLight, usePlanar);
+            const playerSource = this.playerKinematics?.rig?.root || this.playerMesh;
+            if (playerSource) {
+                this._planarShadows.registerActor('beta_player', playerSource, {
+                    maxMeshes: 56,
+                    getFloorOrigin: () => ({
+                        x: GameState.x,
+                        y: this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0,
+                        z: GameState.z
+                    })
+                });
+            }
+            if (this._isoProxyWaystone) this._planarShadows.registerStaticObject('beta_iso_waystone', this._isoProxyWaystone);
+            if (this._tacticalBarrel?.group) this._planarShadows.registerStaticObject('beta_barrel', this._tacticalBarrel.group, { dynamic: true });
+            if (this._campfireSys?.group) this._planarShadows.registerStaticObject('beta_campfire', this._campfireSys.group);
+            if (this.jobBoardMeshes) {
+                this.jobBoardMeshes.forEach((bm, i) => this._planarShadows.registerStaticObject(`beta_board_${i}`, bm, { maxDist: 95 }));
+            }
+            if (this.actorMeshes) {
+                let regCount = 0;
+                for (const [aid, am] of Object.entries(this.actorMeshes)) {
+                    if (regCount >= 36) break;
+                    this._planarShadows.registerActor(`beta_actor_${aid}`, am, { maxDist: 65, maxMeshes: 18 });
+                    regCount++;
+                }
+            }
+            if (this.threatMeshes) {
+                for (const [tid, tm] of Object.entries(this.threatMeshes)) {
+                    this._planarShadows.registerActor(`beta_threat_${tid}`, tm, { maxDist: 75, maxMeshes: 18 });
+                }
+            }
+            if (this.grassField?.shadowMesh) {
+                this.grassField.shadowMesh.visible = usePlanar;
+                this._planarShadows.setGrassShadowTileCount(1);
+            }
+        }
+
+        // System 3: Time-Encoded Render Target Ground Effects & Data-Driven Spatial Grid
+        if (typeof GroundEffectEngine !== 'undefined' && typeof GroundEffectVfx !== 'undefined') {
+            this._groundEffectSub = GroundEffectEngine.createGroundEffectSubsystem({
+                cellSize: 0.60, gridWidth: 80, gridHeight: 80,
+                arenaMinX: GameState.x - 24, arenaMinZ: GameState.z - 24
+            });
+            this._groundEffectVfx = GroundEffectVfx.createGroundEffectRenderer(THREE, this.scene, this._groundEffectSub, {
+                texSize: 256,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+            });
+            this._groundArenaCenter = { x: GameState.x, z: GameState.z };
+            this._groundTrailAccum = 0;
+            this._groundEffectSub.registerTracker('beta_player', {
+                getPosition: () => ({ x: GameState.x, y: (this.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + (GameState.y || 0), z: GameState.z }),
+                onSurfaceEntered: (def) => { if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`Ground Effect: ${def.label} (${def.surfaceTag})`); }
+            });
+        }
+
         if (typeof AssetRegistry !== 'undefined') {
             this.hydrateAllRegistrySlots?.().catch(() => {});
         }
+    },
+
+    setPlanarShadowsEnabled(flag) {
+        const on = Boolean(flag);
+        if (typeof GameState !== 'undefined' && GameState.fxSettings) GameState.fxSettings.planarShadowsEnabled = on;
+        if (this._planarShadows) {
+            this._planarShadows.setEnabled(on);
+            this._planarShadows.setBypassShadowMaps(this.renderer, this.sunLight, on);
+        }
+        if (this.grassField?.shadowMesh) this.grassField.shadowMesh.visible = on;
+        return on;
+    },
+
+    stampGroundSurface(tag = 'Surface.FrozenGround', radius = 2.2) {
+        if (!this._groundEffectSub) return null;
+        return this._groundEffectSub.applyGroundSurfaceStamp({ x: GameState.x, z: GameState.z }, radius, tag);
     },
 
     makeLandmark(x, z, hex, h, kind) {
@@ -128141,6 +129651,30 @@ const World3D = {
             }
         }
         this.stepWeavePortals?.(t);
+        if (this._planarShadows) {
+            const pOn = GameState.fxSettings?.planarShadowsEnabled !== false;
+            if (this._planarShadows.isEnabled() !== pOn) this.setPlanarShadowsEnabled(pOn);
+            if (this.grassField?.shadowMesh) this.grassField.shadowMesh.visible = Boolean(pOn && this.grassField.mesh?.visible);
+            this._planarShadows.update({ x: GameState.x, z: GameState.z });
+        }
+        if (this._groundEffectVfx && this._groundEffectSub) {
+            if (this._groundArenaCenter && Math.hypot(GameState.x - this._groundArenaCenter.x, GameState.z - this._groundArenaCenter.z) > 18) {
+                this._groundEffectVfx.recenterArena(GameState.x, GameState.z);
+                this._groundArenaCenter.x = GameState.x;
+                this._groundArenaCenter.z = GameState.z;
+            }
+            const tMode = GameState.fxSettings?.groundTrailMode || 'off';
+            if (tMode !== 'off') {
+                this._groundTrailAccum = (this._groundTrailAccum || 0) + dt;
+                if (this._groundTrailAccum >= 0.09) {
+                    this._groundTrailAccum = 0;
+                    this._groundEffectSub.applyGroundSurfaceStamp({ x: GameState.x, z: GameState.z }, 1.25, tMode);
+                }
+            }
+            const wantDbg = Boolean(GameState.fxSettings?.groundDebugGrid);
+            if (this._groundEffectVfx.isDebugGridEnabled() !== wantDbg) this._groundEffectVfx.setDebugGrid(wantDbg);
+            this._groundEffectVfx.step(dt, this.camera);
+        }
         if (typeof CameraRig3D !== 'undefined') {
             const isIso = GameState.camMode === 'ISO';
             const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;
@@ -129859,7 +131393,39 @@ const BetaUI = {
                 this.toast('Tossed firewood into the Sanctuary Campfire!');
             }
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        const planarBtn = document.createElement('button');
+        planarBtn.className = `btn-ui ${fx.planarShadowsEnabled !== false ? 'active' : ''}`;
+        planarBtn.textContent = fx.planarShadowsEnabled !== false ? '🌑 PLANAR SHADOWS: ON' : '🌑 PLANAR SHADOWS: OFF';
+        planarBtn.onclick = () => {
+            const next = !(fx.planarShadowsEnabled !== false);
+            fx.planarShadowsEnabled = next;
+            World3D?.setPlanarShadowsEnabled?.(next);
+            this.renderModal();
+            this.toast(next ? 'Planar Mesh & Grass Shadows ON (ShadowMap bypassed — GPU saved!)' : 'Planar Shadows OFF (Standard ShadowMap active)');
+        };
+        const dbgGridBtn = document.createElement('button');
+        dbgGridBtn.className = `btn-ui ${fx.groundDebugGrid ? 'active' : ''}`;
+        dbgGridBtn.textContent = fx.groundDebugGrid ? '🟦 GROUND GRID: ON' : '🟦 GROUND GRID: OFF';
+        dbgGridBtn.onclick = () => {
+            fx.groundDebugGrid = !fx.groundDebugGrid;
+            World3D?._groundEffectVfx?.setDebugGrid?.(fx.groundDebugGrid);
+            this.renderModal();
+        };
+        const stampFrostBtn = document.createElement('button');
+        stampFrostBtn.className = 'btn-ui';
+        stampFrostBtn.textContent = '❄️ STAMP FROST';
+        stampFrostBtn.onclick = () => {
+            World3D?.stampGroundSurface?.('Surface.FrozenGround', 2.4);
+            this.toast('Stamped Pale Frost (Surface.FrozenGround) onto Ground RT & Spatial Grid!');
+        };
+        const stampFireBtn = document.createElement('button');
+        stampFireBtn.className = 'btn-ui amber';
+        stampFireBtn.textContent = '🔥 STAMP EMBER';
+        stampFireBtn.onclick = () => {
+            World3D?.stampGroundSurface?.('Surface.ScorchedAsh', 2.4);
+            this.toast('Stamped Ember Wake (Surface.ScorchedAsh) onto Ground RT & Spatial Grid!');
+        };
+        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn, planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
         fxCard.appendChild(buildCard);
 

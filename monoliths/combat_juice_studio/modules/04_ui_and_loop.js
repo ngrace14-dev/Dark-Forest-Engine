@@ -268,6 +268,8 @@ function animate(now) {
     }
     updateSwordSwipeVFX(dt);
     earthMagicSys?.step(dt);
+    if (typeof planarShadows !== 'undefined' && planarShadows) planarShadows.update(player.group.position);
+    if (typeof groundEffectVfx !== 'undefined' && groundEffectVfx) groundEffectVfx.step(dt, camera);
     for (let i = projectiles.length - 1; i >= 0; i--) {
         const pr = projectiles[i]; pr.group.position.addScaledVector(pr.vel, dt); pr.life -= dt;
         if (state.magic.trail && Math.random() < 0.75) spawnParticles(pr.group.position, new THREE.Vector3(0, 0.3, 0), 1, 0xf97316, 0.35, -3);

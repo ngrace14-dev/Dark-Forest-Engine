@@ -349,7 +349,42 @@ export function createGpuGrassMaterials(THREE, opts = {}) {
         fragmentShader: `#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }`,
         side: THREE.DoubleSide
     });
-    return { mainMat, depthMat };
+    const planarShadowMat = new THREE.ShaderMaterial({
+        uniforms: {
+            uTime: mainUniforms.uTime, uTileSize: mainUniforms.uTileSize,
+            uGrassLength: mainUniforms.uGrassLength, uGrassWidth: mainUniforms.uGrassWidth, uGrassBend: mainUniforms.uGrassBend,
+            uWindStrength: mainUniforms.uWindStrength, uWindSpeed: mainUniforms.uWindSpeed, uWindDir: mainUniforms.uWindDir, uWindTurbulence: mainUniforms.uWindTurbulence,
+            uExplosionPos: mainUniforms.uExplosionPos, uShockwaveRadius: mainUniforms.uShockwaveRadius, uShockwaveStrength: mainUniforms.uShockwaveStrength,
+            uSunDirection: mainUniforms.uSunDirection,
+            uShadowColor: { value: new THREE.Color(opts.planarShadowColor ?? 0x050811) },
+            uShadowOpacity: { value: opts.planarShadowOpacity ?? 0.34 },
+            uZBias: { value: opts.planarShadowZBias ?? 0.014 }
+        },
+        vertexShader: `
+            attribute float aBladeId;
+            uniform float uTime, uTileSize, uGrassLength, uGrassWidth, uGrassBend, uWindStrength, uWindSpeed, uWindDir, uWindTurbulence, uShockwaveRadius, uShockwaveStrength, uZBias;
+            uniform vec3 uExplosionPos, uSunDirection;
+            ${GLSL_WEATHER_NOISE}
+            void main() {
+                ${GLSL_BLADE_COMPUTE}
+                vec3 N = vec3(0.0, 1.0, 0.0);
+                vec3 L = -normalize(uSunDirection);
+                float signedDist = worldPos.y - tileBaseY;
+                float denom = min(dot(L, N), -0.15);
+                vec3 planarOffset = (signedDist >= 0.0) ? L * (-signedDist / denom) : N * (-signedDist);
+                worldPos += planarOffset + N * uZBias;
+                gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+            }
+        `,
+        fragmentShader: `uniform vec3 uShadowColor; uniform float uShadowOpacity; void main() { gl_FragColor = vec4(uShadowColor, uShadowOpacity); }`,
+        transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+        stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc ?? 517,
+        stencilWriteMask: 0xff, stencilFuncMask: 0xff,
+        stencilFail: THREE.KeepStencilOp ?? 7680, stencilZFail: THREE.KeepStencilOp ?? 7680, stencilZPass: THREE.ReplaceStencilOp ?? 7681
+    });
+    planarShadowMat.userData.isPlanarShadowMaterial = true;
+    return { mainMat, depthMat, planarShadowMat };
 }
 
 
@@ -362,9 +397,11 @@ export function createGpuGrassField(THREE, scene, opts = {}) {
     const lodDistance = opts.lodDistance ?? 32.0;
     const sampleHeight = opts.sampleHeight || (() => 0);
     const isBlockedTile = opts.isBlockedTile || (() => false);
+    let usePlanarShadows = opts.planarShadows !== false;
 
     const geoHighLOD = createGrassBladeGeo(THREE, 5, bladesHighLOD, tileSize);
     const geoLowLOD = createGrassBladeGeo(THREE, 2, bladesLowLOD, tileSize);
+    const geoShadowLOD = createGrassBladeGeo(THREE, 1, bladesLowLOD, tileSize);
     const mats = createGpuGrassMaterials(THREE, { ...opts, tileSize });
     if (!geoHighLOD || !geoLowLOD || !mats) return null;
 
@@ -382,8 +419,17 @@ export function createGpuGrassField(THREE, scene, opts = {}) {
             const cy = sampleHeight(cx, cz);
             const mesh = new THREE.Mesh(geoHighLOD, mats.mainMat);
             mesh.position.set(cx, cy, cz); mesh.frustumCulled = false;
-            mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = mats.depthMat;
+            mesh.castShadow = !usePlanarShadows; mesh.receiveShadow = true; mesh.customDepthMaterial = mats.depthMat;
             group.add(mesh);
+
+            let shadowMesh = null;
+            if (geoShadowLOD && mats.planarShadowMat) {
+                shadowMesh = new THREE.Mesh(geoShadowLOD, mats.planarShadowMat);
+                shadowMesh.position.set(cx, cy, cz); shadowMesh.frustumCulled = false;
+                shadowMesh.castShadow = false; shadowMesh.receiveShadow = false; shadowMesh.renderOrder = 2;
+                shadowMesh.visible = usePlanarShadows; shadowMesh.userData.isPlanarShadowProxy = true;
+                group.add(shadowMesh);
+            }
 
             let gridHelper = null;
             if (outlineGeo) {
@@ -391,21 +437,31 @@ export function createGpuGrassField(THREE, scene, opts = {}) {
                 gridHelper.position.set(cx, cy + 0.16, cz); gridHelper.visible = false; group.add(gridHelper);
             }
             const half = tileSize * 0.55;
-            tiles.push({ mesh, gridHelper, box: new THREE.Box3(new THREE.Vector3(cx - half, cy - 3.5, cz - half), new THREE.Vector3(cx + half, cy + 4.5, cz + half)), center: new THREE.Vector3(cx, cy, cz), isHighLOD: true });
+            tiles.push({ mesh, shadowMesh, gridHelper, box: new THREE.Box3(new THREE.Vector3(cx - half, cy - 3.5, cz - half), new THREE.Vector3(cx + half, cy + 4.5, cz + half)), center: new THREE.Vector3(cx, cy, cz), isHighLOD: true });
         }
     }
     scene.add(group);
     const frustum = THREE.Frustum ? new THREE.Frustum() : null;
     const projMatrix = new THREE.Matrix4();
     return {
-        group, tiles, uniforms: mats.mainMat.uniforms, mainMat: mats.mainMat, depthMat: mats.depthMat,
+        group, tiles, uniforms: mats.mainMat.uniforms, mainMat: mats.mainMat, depthMat: mats.depthMat, planarShadowMat: mats.planarShadowMat,
+        setPlanarShadows(flag) {
+            usePlanarShadows = Boolean(flag);
+            for (let i = 0; i < tiles.length; i++) {
+                const t = tiles[i];
+                t.mesh.castShadow = !usePlanarShadows && t.isHighLOD;
+                if (t.shadowMesh) t.shadowMesh.visible = usePlanarShadows && t.mesh.visible;
+            }
+        },
         setCenter(wx, wz) {
             const sx = Math.round(wx / tileSize) * tileSize, sz = Math.round(wz / tileSize) * tileSize;
             if (group.position.x !== sx || group.position.z !== sz) {
                 group.position.set(sx, 0, sz);
                 for (let i = 0; i < tiles.length; i++) {
                     const t = tiles[i], nx = sx + t.mesh.position.x, nz = sz + t.mesh.position.z, cy = sampleHeight(nx, nz), half = tileSize * 0.55;
-                    t.mesh.position.y = cy; if (t.gridHelper) t.gridHelper.position.y = cy + 0.16;
+                    t.mesh.position.y = cy;
+                    if (t.shadowMesh) t.shadowMesh.position.y = cy;
+                    if (t.gridHelper) t.gridHelper.position.y = cy + 0.16;
                     t.center.set(nx, cy, nz); t.box.min.set(nx - half, cy - 3.5, nz - half); t.box.max.set(nx + half, cy + 4.5, nz + half);
                 }
             }
@@ -423,8 +479,9 @@ export function createGpuGrassField(THREE, scene, opts = {}) {
             if (cfg.windViz !== undefined) u.uWindViz.value = cfg.windViz ? 1.0 : 0.0;
             if (cfg.fogColor && u.uFogColor) u.uFogColor.value.copy(cfg.fogColor);
             if (cfg.fogDensity !== undefined) u.uFogDensity.value = cfg.fogDensity;
+            if (cfg.planarShadows !== undefined && Boolean(cfg.planarShadows) !== usePlanarShadows) this.setPlanarShadows(cfg.planarShadows);
 
-            let visibleTiles = 0, bladesDrawn = 0;
+            let visibleTiles = 0, bladesDrawn = 0, planarShadowTiles = 0;
             if (frustum && camera?.projectionMatrix && camera?.matrixWorldInverse) {
                 camera.updateMatrixWorld?.();
                 projMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -438,12 +495,16 @@ export function createGpuGrassField(THREE, scene, opts = {}) {
                     visibleTiles++;
                     const dist = camera ? camera.position.distanceTo(t.center) : 10;
                     const wantHigh = dist < lodDistance;
-                    if (wantHigh !== t.isHighLOD) { t.isHighLOD = wantHigh; t.mesh.geometry = wantHigh ? geoHighLOD : geoLowLOD; t.mesh.castShadow = wantHigh; }
+                    if (wantHigh !== t.isHighLOD) { t.isHighLOD = wantHigh; t.mesh.geometry = wantHigh ? geoHighLOD : geoLowLOD; t.mesh.castShadow = !usePlanarShadows && wantHigh; }
+                    if (t.shadowMesh) { t.shadowMesh.visible = usePlanarShadows && wantHigh; if (t.shadowMesh.visible) planarShadowTiles++; }
                     bladesDrawn += t.isHighLOD ? bladesHighLOD : bladesLowLOD;
                     if (t.gridHelper) { t.gridHelper.visible = Boolean(cfg.showTileGrid); if (cfg.showTileGrid) t.gridHelper.material = t.isHighLOD ? matHighGrid : matLowGrid; }
-                } else if (t.gridHelper) t.gridHelper.visible = false;
+                } else {
+                    if (t.shadowMesh) t.shadowMesh.visible = false;
+                    if (t.gridHelper) t.gridHelper.visible = false;
+                }
             }
-            return { visibleTiles, totalTiles: tiles.length, bladesDrawn, totalBlades: tiles.length * bladesHighLOD };
+            return { visibleTiles, totalTiles: tiles.length, bladesDrawn, totalBlades: tiles.length * bladesHighLOD, planarShadowTiles };
         }
     };
 }

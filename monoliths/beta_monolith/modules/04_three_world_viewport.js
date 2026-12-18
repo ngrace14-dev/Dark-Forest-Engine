@@ -291,6 +291,7 @@ const World3D = {
             });
             if (this.grassField?.mesh) {
                 this.scene.add(this.grassField.mesh);
+                if (this.grassField.shadowMesh) this.scene.add(this.grassField.shadowMesh);
                 this._grassOrigin = { x: 0, z: 0 };
                 this._lastGrassBiome = 'DARK_FOREST';
                 this._isBlockedGrass = isBlockedGrass;
@@ -827,9 +828,102 @@ const World3D = {
         });
 
         // Resize listener handled cleanly by Viewport3DCore
+        // System 1: 2D Illustrated Isometric Proxy Waystone near Capital Plaza entrance
+        if (typeof IsometricProxyVfx !== 'undefined') {
+            this._isoProxyWaystone = IsometricProxyVfx.createIsometricProxyProp(THREE, {
+                kind: 'runic_obelisk', shape: 'box', width: 1.5, height: 2.5, depth: 1.5, name: 'capital_iso_proxy_waystone'
+            });
+            if (this._isoProxyWaystone) {
+                const wx = 6.8, wz = 12.4;
+                this._isoProxyWaystone.position.set(wx, this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0, wz);
+                this.scene.add(this._isoProxyWaystone);
+            }
+        }
+
+        // System 2: Mesh-Flattened Custom Stylized Planar Shadows (Demo Actors, Props & Grass Blades)
+        if (typeof PlanarShadowVfx !== 'undefined') {
+            const fx = typeof GameState !== 'undefined' ? (GameState.fxSettings || {}) : {};
+            const usePlanar = fx.planarShadowsEnabled !== false;
+            this._planarShadows = PlanarShadowVfx.createPlanarShadowManager(THREE, this.scene, {
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                opacity: 0.42,
+                enabled: usePlanar
+            });
+            this._planarShadows.setLightFromDirectionalLight(this.sunLight);
+            this._planarShadows.setBypassShadowMaps(this.renderer, this.sunLight, usePlanar);
+            const playerSource = this.playerKinematics?.rig?.root || this.playerMesh;
+            if (playerSource) {
+                this._planarShadows.registerActor('beta_player', playerSource, {
+                    maxMeshes: 56,
+                    getFloorOrigin: () => ({
+                        x: GameState.x,
+                        y: this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0,
+                        z: GameState.z
+                    })
+                });
+            }
+            if (this._isoProxyWaystone) this._planarShadows.registerStaticObject('beta_iso_waystone', this._isoProxyWaystone);
+            if (this._tacticalBarrel?.group) this._planarShadows.registerStaticObject('beta_barrel', this._tacticalBarrel.group, { dynamic: true });
+            if (this._campfireSys?.group) this._planarShadows.registerStaticObject('beta_campfire', this._campfireSys.group);
+            if (this.jobBoardMeshes) {
+                this.jobBoardMeshes.forEach((bm, i) => this._planarShadows.registerStaticObject(`beta_board_${i}`, bm, { maxDist: 95 }));
+            }
+            if (this.actorMeshes) {
+                let regCount = 0;
+                for (const [aid, am] of Object.entries(this.actorMeshes)) {
+                    if (regCount >= 36) break;
+                    this._planarShadows.registerActor(`beta_actor_${aid}`, am, { maxDist: 65, maxMeshes: 18 });
+                    regCount++;
+                }
+            }
+            if (this.threatMeshes) {
+                for (const [tid, tm] of Object.entries(this.threatMeshes)) {
+                    this._planarShadows.registerActor(`beta_threat_${tid}`, tm, { maxDist: 75, maxMeshes: 18 });
+                }
+            }
+            if (this.grassField?.shadowMesh) {
+                this.grassField.shadowMesh.visible = usePlanar;
+                this._planarShadows.setGrassShadowTileCount(1);
+            }
+        }
+
+        // System 3: Time-Encoded Render Target Ground Effects & Data-Driven Spatial Grid
+        if (typeof GroundEffectEngine !== 'undefined' && typeof GroundEffectVfx !== 'undefined') {
+            this._groundEffectSub = GroundEffectEngine.createGroundEffectSubsystem({
+                cellSize: 0.60, gridWidth: 80, gridHeight: 80,
+                arenaMinX: GameState.x - 24, arenaMinZ: GameState.z - 24
+            });
+            this._groundEffectVfx = GroundEffectVfx.createGroundEffectRenderer(THREE, this.scene, this._groundEffectSub, {
+                texSize: 256,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+            });
+            this._groundArenaCenter = { x: GameState.x, z: GameState.z };
+            this._groundTrailAccum = 0;
+            this._groundEffectSub.registerTracker('beta_player', {
+                getPosition: () => ({ x: GameState.x, y: (this.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + (GameState.y || 0), z: GameState.z }),
+                onSurfaceEntered: (def) => { if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`Ground Effect: ${def.label} (${def.surfaceTag})`); }
+            });
+        }
+
         if (typeof AssetRegistry !== 'undefined') {
             this.hydrateAllRegistrySlots?.().catch(() => {});
         }
+    },
+
+    setPlanarShadowsEnabled(flag) {
+        const on = Boolean(flag);
+        if (typeof GameState !== 'undefined' && GameState.fxSettings) GameState.fxSettings.planarShadowsEnabled = on;
+        if (this._planarShadows) {
+            this._planarShadows.setEnabled(on);
+            this._planarShadows.setBypassShadowMaps(this.renderer, this.sunLight, on);
+        }
+        if (this.grassField?.shadowMesh) this.grassField.shadowMesh.visible = on;
+        return on;
+    },
+
+    stampGroundSurface(tag = 'Surface.FrozenGround', radius = 2.2) {
+        if (!this._groundEffectSub) return null;
+        return this._groundEffectSub.applyGroundSurfaceStamp({ x: GameState.x, z: GameState.z }, radius, tag);
     },
 
     makeLandmark(x, z, hex, h, kind) {
@@ -1897,6 +1991,30 @@ const World3D = {
             }
         }
         this.stepWeavePortals?.(t);
+        if (this._planarShadows) {
+            const pOn = GameState.fxSettings?.planarShadowsEnabled !== false;
+            if (this._planarShadows.isEnabled() !== pOn) this.setPlanarShadowsEnabled(pOn);
+            if (this.grassField?.shadowMesh) this.grassField.shadowMesh.visible = Boolean(pOn && this.grassField.mesh?.visible);
+            this._planarShadows.update({ x: GameState.x, z: GameState.z });
+        }
+        if (this._groundEffectVfx && this._groundEffectSub) {
+            if (this._groundArenaCenter && Math.hypot(GameState.x - this._groundArenaCenter.x, GameState.z - this._groundArenaCenter.z) > 18) {
+                this._groundEffectVfx.recenterArena(GameState.x, GameState.z);
+                this._groundArenaCenter.x = GameState.x;
+                this._groundArenaCenter.z = GameState.z;
+            }
+            const tMode = GameState.fxSettings?.groundTrailMode || 'off';
+            if (tMode !== 'off') {
+                this._groundTrailAccum = (this._groundTrailAccum || 0) + dt;
+                if (this._groundTrailAccum >= 0.09) {
+                    this._groundTrailAccum = 0;
+                    this._groundEffectSub.applyGroundSurfaceStamp({ x: GameState.x, z: GameState.z }, 1.25, tMode);
+                }
+            }
+            const wantDbg = Boolean(GameState.fxSettings?.groundDebugGrid);
+            if (this._groundEffectVfx.isDebugGridEnabled() !== wantDbg) this._groundEffectVfx.setDebugGrid(wantDbg);
+            this._groundEffectVfx.step(dt, this.camera);
+        }
         if (typeof CameraRig3D !== 'undefined') {
             const isIso = GameState.camMode === 'ISO';
             const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;

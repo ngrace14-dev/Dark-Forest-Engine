@@ -137,6 +137,23 @@ const LabRig = {
                 this.animeOverlay = CombatVfxEngine.createAnimeImpactOverlay(THREE, animeEl);
             }
         }
+        if (LabScene.planarShadows) {
+            const pFloorOrigin = () => {
+                const p = this.ctrl.state.pos;
+                return { x: p.x, y: LabScene.sampleTerrainHeight(p.x, p.z), z: p.z };
+            };
+            if (this.ctrl.rig?.root) LabScene.planarShadows.registerActor('lab_player', this.ctrl.rig.root, { getFloorOrigin: pFloorOrigin, maxMeshes: 56 });
+            if (this.ctrl.quadRig?.root) LabScene.planarShadows.registerActor('lab_quad', this.ctrl.quadRig.root, { getFloorOrigin: pFloorOrigin, maxMeshes: 40 });
+            if (this.dummy?.group) LabScene.planarShadows.registerActor('lab_dummy', this.dummy.group);
+            if (this.companion?.root) LabScene.planarShadows.registerActor('lab_companion', this.companion.root);
+        }
+        if (LabScene.groundEffectSub) {
+            this.groundTracker = LabScene.groundEffectSub.registerTracker('lab_player', {
+                getPosition: () => this.ctrl?.state?.pos || { x: 0, y: 0, z: 0 },
+                onSurfaceEntered: (def) => this.u5ShowCallout?.(`Entered ${def.surfaceTag}`, 'rgba(14,116,144,0.92)'),
+                onSurfaceExited: (def) => this.u5ShowCallout?.(`Exited ${def.surfaceTag}`, 'rgba(51,65,85,0.88)')
+            });
+        }
         this._initTraversalOverlays(scene);
     },
 

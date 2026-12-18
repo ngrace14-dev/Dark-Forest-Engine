@@ -22,6 +22,9 @@ import { WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWe
 import { GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager } from './gathering_and_hitbox_vfx.js';
 import { PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh } from './placement_vfx.js';
 import { CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem } from './campground_vfx.js';
+import { IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp } from './isometric_proxy_vfx.js';
+import { PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager } from './planar_shadow_vfx.js';
+import { GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer } from './ground_effect_vfx.js';
 import {
     KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
@@ -64,6 +67,9 @@ rootScope.WeatherAndGrassVfx = WeatherAndGrassVfx;
 rootScope.GatheringAndHitboxVfx = GatheringAndHitboxVfx;
 rootScope.PlacementVfx = PlacementVfx;
 rootScope.CampgroundVfx = CampgroundVfx;
+rootScope.IsometricProxyVfx = IsometricProxyVfx;
+rootScope.PlanarShadowVfx = PlanarShadowVfx;
+rootScope.GroundEffectVfx = GroundEffectVfx;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
@@ -142,6 +148,22 @@ export {
     createEarthMagicSystem,
     createCampfireSystem,
     createWaterJumpSystem,
+    IsometricProxyVfx,
+    ISOMETRIC_ART_DEFAULTS,
+    projectIsometricUV,
+    createIllustratedProxyTexture,
+    createIsometricProxyMaterial,
+    createIsometricProxyProp,
+    PlanarShadowVfx,
+    PLANAR_SHADOW_DEFAULTS,
+    GLSL_PLANAR_SHADOW_WPO,
+    computePlanarShadowWPO,
+    createPlanarShadowMaterial,
+    createPlanarShadowManager,
+    GroundEffectVfx,
+    GROUND_RT_DEFAULTS,
+    evaluateTexelMask,
+    createGroundEffectRenderer,
     KINEMATICS_CONSTANTS,
     STUDIO_SOLVER_DEFAULTS,
     kClamp,

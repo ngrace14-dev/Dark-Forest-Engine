@@ -1280,6 +1280,55 @@ const LabUI = {
         document.getElementById('wv-btn-deposit')?.addEventListener('click', () => LabRig.depositLabPocketItem?.());
         document.getElementById('wv-btn-withdraw')?.addEventListener('click', () => LabRig.withdrawLabPocketItem?.());
         LabRig.syncWeaveHud?.();
+        this._initStylizedRenderingControls();
+    },
+
+    _initStylizedRenderingControls() {
+        const trailOrder = ['off', 'Surface.FrozenGround', 'Surface.ScorchedAsh', 'Surface.SiphonResin', 'Surface.VoidRift'];
+        const syncPs = () => {
+            const on = LabScene.envConfig?.planarShadows !== false;
+            const pb = document.getElementById('ps-btn-planar');
+            if (pb) { pb.textContent = on ? 'Planar Shadows: ON' : 'Planar Shadows: OFF'; pb.classList?.toggle?.('active', on); }
+            const dbg = Boolean(LabScene.groundEffectVfx?.isDebugGridEnabled?.());
+            const db = document.getElementById('ps-btn-debug-grid');
+            if (db) { db.textContent = dbg ? 'Debug Grid: ON' : 'Debug Grid: OFF'; db.classList?.toggle?.('active', dbg); }
+            const tb = document.getElementById('ps-btn-trail-mode');
+            const tm = LabScene.groundEffectTrailMode || 'off';
+            if (tb) { tb.textContent = `Trail: ${tm === 'off' ? 'OFF' : tm.replace('Surface.', '')}`; tb.classList?.toggle?.('active', tm !== 'off'); }
+            const badge = document.getElementById('ps-tel-badge');
+            if (badge && LabScene.planarShadows) {
+                const tel = LabScene.planarShadows.getTelemetry();
+                badge.textContent = tel.enabled ? `Planar: ${tel.actorProxies}A/${tel.objectProxies}O · 0 SM` : 'Legacy ShadowMap';
+            }
+        };
+        document.getElementById('ps-btn-planar')?.addEventListener('click', () => {
+            LabScene.setPlanarShadowsEnabled?.(!(LabScene.envConfig?.planarShadows !== false));
+            syncPs();
+        });
+        document.getElementById('ps-btn-debug-grid')?.addEventListener('click', () => {
+            LabScene.groundEffectVfx?.setDebugGrid?.(!LabScene.groundEffectVfx?.isDebugGridEnabled?.());
+            syncPs();
+        });
+        document.getElementById('ps-btn-stamp-frost')?.addEventListener('click', () => {
+            const p = LabRig.ctrl?.state?.pos || { x: 0, z: 0 };
+            LabScene.groundEffectSub?.applyGroundSurfaceStamp(p, 2.2, 'Surface.FrozenGround');
+            syncPs();
+        });
+        document.getElementById('ps-btn-stamp-fire')?.addEventListener('click', () => {
+            const p = LabRig.ctrl?.state?.pos || { x: 0, z: 0 };
+            LabScene.groundEffectSub?.applyGroundSurfaceStamp(p, 2.2, 'Surface.ScorchedAsh');
+            syncPs();
+        });
+        document.getElementById('ps-btn-trail-mode')?.addEventListener('click', () => {
+            const idx = trailOrder.indexOf(LabScene.groundEffectTrailMode || 'off');
+            LabScene.groundEffectTrailMode = trailOrder[(idx + 1) % trailOrder.length];
+            syncPs();
+        });
+        document.getElementById('ps-btn-clear-ground')?.addEventListener('click', () => {
+            LabScene.groundEffectVfx?.clear?.();
+            syncPs();
+        });
+        syncPs();
     },
 
     _initLocomotionStudioControls() {

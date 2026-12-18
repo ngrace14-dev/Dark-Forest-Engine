@@ -1379,7 +1379,39 @@ const BetaUI = {
                 this.toast('Tossed firewood into the Sanctuary Campfire!');
             }
         };
-        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
+        const planarBtn = document.createElement('button');
+        planarBtn.className = `btn-ui ${fx.planarShadowsEnabled !== false ? 'active' : ''}`;
+        planarBtn.textContent = fx.planarShadowsEnabled !== false ? '🌑 PLANAR SHADOWS: ON' : '🌑 PLANAR SHADOWS: OFF';
+        planarBtn.onclick = () => {
+            const next = !(fx.planarShadowsEnabled !== false);
+            fx.planarShadowsEnabled = next;
+            World3D?.setPlanarShadowsEnabled?.(next);
+            this.renderModal();
+            this.toast(next ? 'Planar Mesh & Grass Shadows ON (ShadowMap bypassed — GPU saved!)' : 'Planar Shadows OFF (Standard ShadowMap active)');
+        };
+        const dbgGridBtn = document.createElement('button');
+        dbgGridBtn.className = `btn-ui ${fx.groundDebugGrid ? 'active' : ''}`;
+        dbgGridBtn.textContent = fx.groundDebugGrid ? '🟦 GROUND GRID: ON' : '🟦 GROUND GRID: OFF';
+        dbgGridBtn.onclick = () => {
+            fx.groundDebugGrid = !fx.groundDebugGrid;
+            World3D?._groundEffectVfx?.setDebugGrid?.(fx.groundDebugGrid);
+            this.renderModal();
+        };
+        const stampFrostBtn = document.createElement('button');
+        stampFrostBtn.className = 'btn-ui';
+        stampFrostBtn.textContent = '❄️ STAMP FROST';
+        stampFrostBtn.onclick = () => {
+            World3D?.stampGroundSurface?.('Surface.FrozenGround', 2.4);
+            this.toast('Stamped Pale Frost (Surface.FrozenGround) onto Ground RT & Spatial Grid!');
+        };
+        const stampFireBtn = document.createElement('button');
+        stampFireBtn.className = 'btn-ui amber';
+        stampFireBtn.textContent = '🔥 STAMP EMBER';
+        stampFireBtn.onclick = () => {
+            World3D?.stampGroundSurface?.('Surface.ScorchedAsh', 2.4);
+            this.toast('Stamped Ember Wake (Surface.ScorchedAsh) onto Ground RT & Spatial Grid!');
+        };
+        footRow.append(testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn, planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, barrelBtn, weatherSel, studioBtn, motionBtn, trafficBtn, wallBtn, resetBtn);
         fxCard.appendChild(footRow);
         fxCard.appendChild(buildCard);
 

@@ -173,6 +173,7 @@ const LabScene = {
         const ledgeMarker = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.14), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
         ledgeMarker.position.set(0, 2.67, 4.22);
         wallGroup.add(wallBlock, ledgeTrim, ledgeMarker);
+        this.wallGroup = wallGroup;
         this.scene.add(wallGroup);
 
         const tMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.78, metalness: 0.12 });
@@ -180,6 +181,7 @@ const LabScene = {
         const hurdleMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55, metalness: 0.22 });
         const terrace = new THREE.Mesh(new THREE.BoxGeometry(6.0, 1.05, 9.0), tMat);
         terrace.position.set(7.2, 0.525, 0); terrace.castShadow = true; terrace.receiveShadow = true;
+        this.terraceMesh = terrace;
         this.scene.add(terrace);
         for (let si = 0; si < 7; si++) {
             const sh = (si + 1) * (1.05 / 7);
@@ -194,12 +196,16 @@ const LabScene = {
             { x: 0.0, z: 3.4, halfW: 1.35, halfD: 0.22, h: 0.58 },
             { x: -3.2, z: -2.4, halfW: 1.35, halfD: 0.22, h: 0.58 }
         ];
+        this.hurdleGroups = [];
         this.vaultBarriers.forEach((b) => {
+            const hg = new THREE.Group();
             const bm = new THREE.Mesh(new THREE.BoxGeometry(b.halfW * 2, b.h, b.halfD * 2), hurdleMat);
             bm.position.set(b.x, b.h * 0.5, b.z); bm.castShadow = true; bm.receiveShadow = true;
             const cap = new THREE.Mesh(new THREE.BoxGeometry(b.halfW * 2 + 0.08, 0.08, b.halfD * 2 + 0.08), trimMat);
             cap.position.set(b.x, b.h + 0.02, b.z); cap.castShadow = true; cap.receiveShadow = true;
-            this.scene.add(bm, cap);
+            hg.add(bm, cap);
+            this.scene.add(hg);
+            this.hurdleGroups.push(hg);
         });
 
         const toriiGroup = new THREE.Group();
@@ -220,9 +226,11 @@ const LabScene = {
         const nuki = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 0.26), toriiRed);
         nuki.position.set(0, 3.7, 0);
         toriiGroup.add(kasagi, kasagiCap, nuki);
+        this.toriiGroup = toriiGroup;
         this.scene.add(toriiGroup);
 
         this.lanternLights = [];
+        this.lanternGroups = [];
         const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
         const flameMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
         [[-4.2, -6.5], [4.2, -6.5], [-4.2, 6.5], [4.2, 6.5]].forEach(([lx, lz]) => {
@@ -237,6 +245,7 @@ const LabScene = {
             pt.position.set(lx, 1.55, lz);
             this.scene.add(lg, pt);
             this.lanternLights.push(pt);
+            this.lanternGroups.push(lg);
         });
 
         const emberCount = 55;
@@ -464,6 +473,66 @@ const LabScene = {
                 }
             }
         }
+
+        // System 1: 2D Illustrated Assets Projected onto 3D Convex Proxy Primitives (Box + Cylinder)
+        this.isoProxyProps = [];
+        if (typeof IsometricProxyVfx !== 'undefined') {
+            const obelisk = IsometricProxyVfx.createIsometricProxyProp(THREE, {
+                kind: 'runic_obelisk', shape: 'box', width: 1.35, height: 2.3, depth: 1.35
+            });
+            if (obelisk) { obelisk.position.set(-4.6, this.sampleTerrainHeight(-4.6, -4.4), -4.4); this.scene.add(obelisk); this.isoProxyProps.push(obelisk); }
+            const brazier = IsometricProxyVfx.createIsometricProxyProp(THREE, {
+                kind: 'hearth_brazier', shape: 'cylinder', width: 1.25, height: 1.55
+            });
+            if (brazier) { brazier.position.set(3.4, this.sampleTerrainHeight(3.4, -4.4), -4.4); this.scene.add(brazier); this.isoProxyProps.push(brazier); }
+        }
+
+        // System 2: Mesh-Flattened Custom Stylized Planar Shadows (Actors, Studio Objects & Grass Blades)
+        this.envConfig.planarShadows = true;
+        if (typeof PlanarShadowVfx !== 'undefined') {
+            this.planarShadows = PlanarShadowVfx.createPlanarShadowManager(THREE, this.scene, {
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z),
+                sampleNormal: (x, z) => LabScene.sampleTerrainNormal(x, z),
+                opacity: 0.42
+            });
+            this.planarShadows.setLightFromDirectionalLight(this.dirLight);
+            this.planarShadows.setBypassShadowMaps(this.renderer, this.dirLight, true);
+            if (this.toriiGroup) this.planarShadows.registerStaticObject('torii_gate', this.toriiGroup);
+            if (this.wallGroup) this.planarShadows.registerStaticObject('dojo_wall', this.wallGroup);
+            if (this.terraceMesh) this.planarShadows.registerStaticObject('terrace', this.terraceMesh);
+            if (this.flankRamp) this.planarShadows.registerStaticObject('flank_ramp', this.flankRamp);
+            this.hurdleGroups?.forEach((hg, i) => this.planarShadows.registerStaticObject(`hurdle_${i}`, hg));
+            this.lanternGroups?.forEach((lg, i) => this.planarShadows.registerStaticObject(`lantern_${i}`, lg));
+            this.isoProxyProps.forEach((ip, i) => this.planarShadows.registerStaticObject(`iso_proxy_${i}`, ip));
+            if (this.barrel?.group) this.planarShadows.registerStaticObject('barrel', this.barrel.group, { dynamic: true });
+            if (this.grimoireMesh) this.planarShadows.registerStaticObject('grimoire', this.grimoireMesh, { dynamic: true });
+            if (this.u5GolemRig?.root) this.planarShadows.registerActor('golem_boss', this.u5GolemRig.root);
+            if (this.gpuGrass?.setPlanarShadows) this.gpuGrass.setPlanarShadows(true);
+        }
+
+        // System 3: Time-Encoded Render Target Ground Effects & Data-Driven Spatial Grid
+        this.groundEffectTrailMode = 'off'; // 'off' | 'Surface.FrozenGround' | 'Surface.ScorchedAsh' | 'Surface.SiphonResin' | 'Surface.VoidRift'
+        this._groundTrailAccum = 0;
+        if (typeof GroundEffectEngine !== 'undefined' && typeof GroundEffectVfx !== 'undefined') {
+            this.groundEffectSub = GroundEffectEngine.createGroundEffectSubsystem({
+                cellSize: 0.60, gridWidth: 72, gridHeight: 72
+            });
+            this.groundEffectVfx = GroundEffectVfx.createGroundEffectRenderer(THREE, this.scene, this.groundEffectSub, {
+                texSize: 256,
+                sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z)
+            });
+        }
+    },
+
+    setPlanarShadowsEnabled(flag) {
+        const on = Boolean(flag);
+        this.envConfig.planarShadows = on;
+        if (this.planarShadows) {
+            this.planarShadows.setEnabled(on);
+            this.planarShadows.setBypassShadowMaps(this.renderer, this.dirLight, on);
+        }
+        if (this.gpuGrass?.setPlanarShadows) this.gpuGrass.setPlanarShadows(on);
+        return on;
     },
 
     stepAtmosphere(dt) {
@@ -616,6 +685,22 @@ const LabScene = {
                     this.grimoireBeamLine.material.opacity = 0.42 + Math.sin(nowSec * 6.0) * 0.25;
                 }
             }
+        }
+        if (this.planarShadows) {
+            const pPos = typeof LabRig !== 'undefined' ? LabRig.ctrl?.state?.pos : null;
+            this.planarShadows.setGrassShadowTileCount(this._lastGrassStats?.planarShadowTiles || 0);
+            this.planarShadows.update(pPos);
+        }
+        if (this.groundEffectVfx && this.groundEffectSub) {
+            const pPos = typeof LabRig !== 'undefined' ? LabRig.ctrl?.state?.pos : null;
+            if (pPos && this.groundEffectTrailMode && this.groundEffectTrailMode !== 'off') {
+                this._groundTrailAccum += dt;
+                if (this._groundTrailAccum >= 0.08) {
+                    this._groundTrailAccum = 0;
+                    this.groundEffectSub.applyGroundSurfaceStamp(pPos, 1.15, this.groundEffectTrailMode);
+                }
+            }
+            this.groundEffectVfx.step(dt, this.camera);
         }
     }
 };

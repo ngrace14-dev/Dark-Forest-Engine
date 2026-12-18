@@ -316,7 +316,80 @@ export const ProceduralForestSystem = {
         };
 
         const mesh = new THREE.InstancedMesh(grassBladeGeo, grassMat, grassCount);
+        mesh.castShadow = false;
         mesh.receiveShadow = true;
+
+        // Zero-shadow-map GPU-instanced planar grass shadow pass (shares instanceMatrix & wind sway)
+        let shadowMesh = null;
+        if (THREE.ShaderMaterial) {
+            const shadowBladeGeo = new THREE.PlaneGeometry(0.06, 0.48, 1, 1);
+            shadowBladeGeo.translate(0, 0.24, 0);
+            const sbPos = shadowBladeGeo.getAttribute('position');
+            const sbHeights = new Float32Array(sbPos.count);
+            for (let i = 0; i < sbPos.count; i++) {
+                const hNorm = Math.max(0, sbPos.getY(i) / 0.48);
+                sbHeights[i] = hNorm;
+                sbPos.setX(i, sbPos.getX(i) * (1.0 - hNorm * 0.78));
+            }
+            shadowBladeGeo.setAttribute('aHeightNorm', new THREE.BufferAttribute(sbHeights, 1));
+            const planarGrassShadowMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: grassUniforms.uTime,
+                    uWindStrength: grassUniforms.uWindStrength,
+                    uLightDir: { value: new THREE.Vector3(-0.46, -0.78, -0.42).normalize() },
+                    uShadowColor: { value: new THREE.Color(0x050811) },
+                    uShadowOpacity: { value: 0.34 },
+                    uZBias: { value: 0.018 }
+                },
+                vertexShader: `
+                    attribute float aHeightNorm;
+                    uniform float uTime, uWindStrength, uZBias;
+                    uniform vec3 uLightDir;
+                    void main() {
+                        vec3 transformed = position;
+                        vec4 instRoot = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+                        float gust = sin(instRoot.x * 0.45 + instRoot.z * 0.35 + uTime * 1.8) * 0.5 + 0.5;
+                        float flutter = cos(instRoot.x * 1.9 - instRoot.z * 1.4 + uTime * 4.2) * 0.25;
+                        float bend = pow(aHeightNorm, 1.65) * uWindStrength * (0.14 + gust * 0.24 + flutter * 0.08);
+                        transformed.x += bend;
+                        transformed.z += bend * 0.45;
+                        vec4 worldRoot = modelMatrix * instRoot;
+                        vec4 worldPos = modelMatrix * (instanceMatrix * vec4(transformed, 1.0));
+                        vec3 N = vec3(0.0, 1.0, 0.0);
+                        vec3 L = normalize(uLightDir);
+                        float signedDist = worldPos.y - worldRoot.y;
+                        float denom = min(dot(L, N), -0.15);
+                        vec3 planarOffset = (signedDist >= 0.0) ? L * (-signedDist / denom) : N * (-signedDist);
+                        worldPos.xyz += planarOffset + N * uZBias;
+                        gl_Position = projectionMatrix * viewMatrix * worldPos;
+                    }
+                `,
+                fragmentShader: `uniform vec3 uShadowColor; uniform float uShadowOpacity; void main() { gl_FragColor = vec4(uShadowColor, uShadowOpacity); }`,
+                transparent: true,
+                depthWrite: false,
+                depthTest: true,
+                side: THREE.DoubleSide,
+                polygonOffset: true,
+                polygonOffsetFactor: -1,
+                polygonOffsetUnits: -2,
+                stencilWrite: true,
+                stencilRef: 1,
+                stencilFunc: THREE.NotEqualStencilFunc ?? 517,
+                stencilWriteMask: 0xff,
+                stencilFuncMask: 0xff,
+                stencilFail: THREE.KeepStencilOp ?? 7680,
+                stencilZFail: THREE.KeepStencilOp ?? 7680,
+                stencilZPass: THREE.ReplaceStencilOp ?? 7681
+            });
+            planarGrassShadowMat.userData.isPlanarShadowMaterial = true;
+            shadowMesh = new THREE.InstancedMesh(shadowBladeGeo, planarGrassShadowMat, grassCount);
+            shadowMesh.instanceMatrix = mesh.instanceMatrix;
+            shadowMesh.castShadow = false;
+            shadowMesh.receiveShadow = false;
+            shadowMesh.frustumCulled = false;
+            shadowMesh.renderOrder = 2;
+            shadowMesh.userData.isPlanarShadowProxy = true;
+        }
         const dummy = new THREE.Object3D();
         const forestPalette = [
             new THREE.Color(0x283c20),
@@ -370,11 +443,16 @@ export const ProceduralForestSystem = {
             mesh.instanceMatrix.needsUpdate = true;
             if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
             mesh.computeBoundingSphere();
+            if (shadowMesh) {
+                shadowMesh.count = placed;
+                shadowMesh.position.set(cx, 0, cz);
+                shadowMesh.instanceMatrix.needsUpdate = true;
+            }
             return placed;
         };
 
         populateChunk(opts.cx || 0, opts.cz || 0, opts.sampleHeightFn || null, opts.isBlockedFn || null);
-        return { mesh, uniforms: grassUniforms, populateChunk };
+        return { mesh, shadowMesh, uniforms: grassUniforms, populateChunk };
     },
 
     createRedwoodBarkTextures(THREE, opts = {}) {

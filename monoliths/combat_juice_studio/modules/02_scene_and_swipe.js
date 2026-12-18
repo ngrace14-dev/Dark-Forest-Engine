@@ -15,7 +15,7 @@ const camOrbit = { theta: 0.58, phi: 0.88, radius: 11.8, dragging: false, lastX:
 const camTarget = new THREE.Vector3(0.4, 0.9, 0);
 let baseFov = 44, currentFovOffset = 0;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -51,6 +51,15 @@ function buildPrimitiveCapsule(hexColor, radius = 0.44, cylHeight = 0.78) {
 
 const player = { group: buildPrimitiveCapsule(0xf97316, 0.44, 0.78), vel: new THREE.Vector3(), facing: 0, attacking: false, attackTimer: 0, attackDuration: 0.32, swingDir: 1, hitRegistered: false, cooldown: 0, gunKick: 0 };
 player.group.position.set(-1.6, 0, 0); scene.add(player.group);
+const planarShadows = (typeof PlanarShadowVfx !== 'undefined') ? PlanarShadowVfx.createPlanarShadowManager(THREE, scene, { sampleHeight: () => 0, opacity: 0.44 }) : null;
+if (planarShadows) {
+    planarShadows.setLightFromDirectionalLight(dirLight);
+    planarShadows.setBypassShadowMaps(renderer, dirLight, true);
+    planarShadows.registerActor('cjs_player', player.group, { getFloorOrigin: () => ({ x: player.group.position.x, y: 0, z: player.group.position.z }) });
+}
+const groundEffectSub = (typeof GroundEffectEngine !== 'undefined') ? GroundEffectEngine.createGroundEffectSubsystem({ cellSize: 0.6, gridWidth: 64, gridHeight: 64 }) : null;
+const groundEffectVfx = (groundEffectSub && typeof GroundEffectVfx !== 'undefined') ? GroundEffectVfx.createGroundEffectRenderer(THREE, scene, groundEffectSub, { texSize: 256, sampleHeight: () => 0 }) : null;
+if (groundEffectSub) groundEffectSub.registerTracker('cjs_player', { getPosition: () => player.group.position });
 const weaponPivot = new THREE.Group(); weaponPivot.position.set(0, 0.9, 0); player.group.add(weaponPivot);
 const weaponSharedMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.7 });
 const swordGroup = new THREE.Group();
