@@ -1579,6 +1579,15 @@ const BetaUI = {
             exoModeSel.appendChild(opt);
         });
         exoModeSel.onchange = () => { fx.shoulderExoMode = exoModeSel.value; FxSettingsStore?.save?.(); };
+        const nebSel = document.createElement('select');
+        nebSel.className = 'btn-ui';
+        [['equi', 'Equirectangular'], ['distant', 'Distant Nebulas'], ['cloud', 'Seamless Cloud'], ['off', 'Procedural Only']].forEach(([val, lbl]) => {
+            const opt = document.createElement('option');
+            opt.value = val; opt.textContent = `🌌 Nebula: ${lbl}`;
+            if ((fx.skyNebulaMode || 'equi') === val) opt.selected = true;
+            nebSel.appendChild(opt);
+        });
+        nebSel.onchange = () => { fx.skyNebulaMode = nebSel.value; FxSettingsStore?.save?.(); };
         const skyCopyBtn = document.createElement('button');
         skyCopyBtn.className = 'btn-ui';
         skyCopyBtn.textContent = '📋 SKYBOX JSON';
@@ -1592,7 +1601,7 @@ const BetaUI = {
         };
         footRow.append(
             testBtn, parryBtn, autoBlkBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
-            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, qualSel, skyPalSel, hwSel, exoModeSel, skyCopyBtn,
+            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, qualSel, skyPalSel, nebSel, hwSel, exoModeSel, skyCopyBtn,
             mkSpellBtn('⚡ STROKE', 'stroke'),
             mkSpellBtn('💥 6-SIGIL BLAST', 'blast', 'amber'),
             mkSpellBtn('🕳️ SINGULARITY', 'singularity'),

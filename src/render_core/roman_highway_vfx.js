@@ -444,7 +444,7 @@ export function createRomanHighwayMaterialBundle(THREE, state) {
     const curbTex = generateAggregateTexture(THREE, [172, 164, 148], [145, 138, 124], [196, 188, 174], 1.2);
     const earthTex = generateAggregateTexture(THREE, [58, 49, 39], [44, 37, 29], [78, 67, 52], 1.1);
 
-    return {
+    const matsBundle = {
         summaCrusta,
         nucleus: new THREE.MeshStandardMaterial({ map: nucleusTex, bumpMap: nucleusTex, bumpScale: 0.03, color: nucleusTex ? 0xffffff : 0xa67258, roughness: 0.9 }),
         rudus: new THREE.MeshStandardMaterial({ map: rudusTex, bumpMap: rudusTex, bumpScale: 0.06, color: rudusTex ? 0xffffff : 0x80786c, roughness: 0.94 }),
@@ -457,6 +457,28 @@ export function createRomanHighwayMaterialBundle(THREE, state) {
         customStripTex: null,
         stripTexBundle: stripTex
     };
+
+    const reg = (typeof AssetRegistry !== 'undefined' ? AssetRegistry : globalThis?.AssetRegistry) || null;
+    if (reg?.loadRootTextureImage && reg?.ROOT_TEXTURE_SHEETS) {
+        reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.HIGHWAY_RUNIC_5X1, (r) => {
+            if (!r?.ok || !r.image) return;
+            const tex = new THREE.Texture(r.image);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.anisotropy = 8;
+            if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+            tex.needsUpdate = true;
+            matsBundle.customStripTex = tex;
+            if (state.stoneType === 'runic_strip') {
+                summaCrusta.map = tex;
+                summaCrusta.bumpMap = tex;
+                summaCrusta.emissive.setHex(0x0ea5e9);
+                summaCrusta.emissiveMap = null;
+                summaCrusta.emissiveIntensity = 0.14;
+                summaCrusta.needsUpdate = true;
+            }
+        });
+    }
+    return matsBundle;
 }
 
 export function createRomanHighwayTreadmill(THREE, scene, opts = {}) {

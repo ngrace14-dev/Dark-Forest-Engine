@@ -225,6 +225,9 @@ export function createAlaskanSkySystem(THREE, scene, opts = {}) {
     let elapsedAuroraTime = 0;
     const dprVal = (typeof window !== 'undefined' && window.devicePixelRatio) ? Math.min(window.devicePixelRatio, 2) : 1;
 
+    const defaultNebulaTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+    defaultNebulaTex.needsUpdate = true;
+
     const skyGeo = new THREE.SphereGeometry(ALASKAN_SKY_LOD.skyDomeRadius, ALASKAN_SKY_LOD.skyDomeSegsW, ALASKAN_SKY_LOD.skyDomeSegsH);
     const skyDomeMat = new THREE.ShaderMaterial({
         side: THREE.BackSide,
@@ -238,12 +241,16 @@ export function createAlaskanSkySystem(THREE, scene, opts = {}) {
             uKp: { value: state.kpIndex },
             uAuroraColor: { value: new THREE.Color(0x28ff8c) },
             uCelestialMatrixInv: { value: new THREE.Matrix3() },
-            uTime: { value: 0 }
+            uTime: { value: 0 },
+            uNebulaTex: { value: defaultNebulaTex },
+            uNebulaMix: { value: 0.0 },
+            uNebulaTile: { value: 1.0 }
         },
         vertexShader: 'varying vec3 vWorldDir;\nvoid main() { vWorldDir = normalize(position); vec4 wp = modelMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * viewMatrix * wp; }',
         fragmentShader: [
             'uniform vec3 uSunDir; uniform vec3 uMoonDir; uniform float uMoonIllum; uniform float uHaze;',
             'uniform float uMilkyWay; uniform float uKp; uniform vec3 uAuroraColor; uniform mat3 uCelestialMatrixInv; uniform float uTime;',
+            'uniform sampler2D uNebulaTex; uniform float uNebulaMix; uniform float uNebulaTile;',
             'varying vec3 vWorldDir;',
             'float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
             'float noise3(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash3(i+vec3(0,0,0)),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z); }',
@@ -271,8 +278,13 @@ export function createAlaskanSkySystem(THREE, scene, opts = {}) {
             '  col += uAuroraColor * northBias * kpGlow * 0.12;',
             '  float mwVis = uMilkyWay * (1.0 - dayF) * (1.0 - twF * 0.78) * smoothstep(0.0, 0.22, elev);',
             '  mwVis *= (1.0 - uHaze * 0.65) * (1.0 - uMoonIllum * moonAbove * 0.35);',
+            '  vec3 eqDir = normalize(uCelestialMatrixInv * dir);',
+            '  if (uNebulaMix > 0.005 && mwVis > 0.005) {',
+            '    vec2 eqUv = vec2(atan(eqDir.z, eqDir.x) / 6.2831853 + 0.5, asin(clamp(eqDir.y, -1.0, 1.0)) / 3.1415926 + 0.5);',
+            '    vec3 nebCol = texture2D(uNebulaTex, eqUv * uNebulaTile).rgb;',
+            '    col += nebCol * uNebulaMix * mwVis * 0.52;',
+            '  }',
             '  if (mwVis > 0.005) {',
-            '    vec3 eqDir = normalize(uCelestialMatrixInv * dir);',
             '    vec3 NGP = normalize(vec3(-0.1981, 0.4560, -0.8677)); vec3 GC = normalize(vec3(-0.8735, -0.4838, -0.0549));',
             '    float galLat = dot(eqDir, NGP); float galCore = max(dot(eqDir, GC), 0.0);',
             '    float band = exp(-galLat * galLat * 26.0); float clouds = fbm3(eqDir * 4.5);',
@@ -906,6 +918,68 @@ export function createAlaskanSkySystem(THREE, scene, opts = {}) {
 
     if (opts.atlasUrl) loadAtlasFromUrl(opts.atlasUrl, opts.atlasLabel || 'Custom 4×4');
 
+    const reg = (typeof AssetRegistry !== 'undefined' ? AssetRegistry : globalThis?.AssetRegistry) || null;
+    const nebulaTexCache = new Map();
+    let nebulaMode = opts.nebulaMode || 'equi';
+    let nebulaMixTarget = opts.nebulaMix ?? 0.42;
+
+    const applyNebulaImage = (mode, img) => {
+        if (!img) return;
+        let tex = nebulaTexCache.get(mode);
+        if (!tex) {
+            tex = new THREE.Texture(img);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = mode === 'cloud' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+            tex.needsUpdate = true;
+            nebulaTexCache.set(mode, tex);
+        }
+        if (nebulaMode === mode) {
+            skyDomeMat.uniforms.uNebulaTex.value = tex;
+            skyDomeMat.uniforms.uNebulaTile.value = mode === 'cloud' ? 3.0 : 1.0;
+            skyDomeMat.uniforms.uNebulaMix.value = nebulaMixTarget;
+        }
+    };
+
+    function setNebulaMode(mode = 'equi') {
+        nebulaMode = mode || 'off';
+        if (nebulaMode === 'off') {
+            skyDomeMat.uniforms.uNebulaMix.value = 0.0;
+            return 'off';
+        }
+        if (!reg?.loadRootTextureImage || !reg?.ROOT_TEXTURE_SHEETS) return nebulaMode;
+        const sheetMap = {
+            equi: reg.ROOT_TEXTURE_SHEETS.SKY_NEBULA_EQUI,
+            distant: reg.ROOT_TEXTURE_SHEETS.SKY_NEBULA_DIST,
+            cloud: reg.ROOT_TEXTURE_SHEETS.SKY_NEBULA_CLOUD
+        };
+        const fname = sheetMap[nebulaMode] || sheetMap.equi;
+        reg.loadRootTextureImage(fname, (r) => {
+            if (r?.ok && r.image) applyNebulaImage(nebulaMode, r.image);
+        });
+        return nebulaMode;
+    }
+
+    if (reg?.loadRootTextureImage && reg?.ROOT_TEXTURE_SHEETS) {
+        reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.STAR_FLARES_4X4, (r) => {
+            if (!r?.ok || !r.image) return;
+            const tex = new THREE.Texture(r.image);
+            tex.flipY = false;
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.generateMipmaps = true;
+            tex.needsUpdate = true;
+            if (starFlareTexture && starFlareTexture !== defaultStarFlareTexture) starFlareTexture.dispose?.();
+            starFlareTexture = tex;
+            starFlareMat.uniforms.uStarAtlas.value = tex;
+            starFlarePoints.visible = true;
+            state.starAtlasSource = reg.ROOT_TEXTURE_SHEETS.STAR_FLARES_4X4;
+        });
+        setNebulaMode(nebulaMode);
+    }
+
     function resetStarSheet() {
         if (starFlareTexture && starFlareTexture !== defaultStarFlareTexture) starFlareTexture.dispose?.();
         starFlareTexture = defaultStarFlareTexture;
@@ -919,6 +993,8 @@ export function createAlaskanSkySystem(THREE, scene, opts = {}) {
         state, skyRoot, skyMesh, celestialGroup, starsPoints, starFlarePoints,
         moonMesh, moonHaloMesh, constellationLinesMesh, celestialGridMesh, auroraMats,
         update, render2DOverlay, loadAtlasFromUrl, loadCustomStarSheet, resetStarSheet,
+        setNebulaMode,
+        setNebulaMix(v) { nebulaMixTarget = Math.max(0, Math.min(1, Number(v) || 0)); if (nebulaMode !== 'off') skyDomeMat.uniforms.uNebulaMix.value = nebulaMixTarget; },
         setEnabled(flag) { state.enabled = Boolean(flag); skyRoot.visible = state.enabled; return state.enabled; },
         getAtlasPreviewCanvas() { return starFlareTexture?.image || defaultStarFlareTexture?.userData?.previewCanvas || null; },
         getTelemetryColors() { return { zenithHex: lastZenithHex, horizonHex: lastHorizonHex, auroraHex: lastAuroraHex }; },

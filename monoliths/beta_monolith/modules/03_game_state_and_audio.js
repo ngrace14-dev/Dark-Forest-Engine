@@ -121,7 +121,8 @@ const GameState = {
         scapulaRhythm: 1.0,
         aspectStrength: 1.0,
         aspectSouthHemi: false,
-        aspectDebug: false
+        aspectDebug: false,
+        skyNebulaMode: 'equi'
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,

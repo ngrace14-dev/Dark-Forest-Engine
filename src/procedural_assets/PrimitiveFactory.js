@@ -77,17 +77,33 @@ export function getSharedMaterial(colorOrId, options = {}) {
     const opacity = options.opacity ?? (translucent ? 0.65 : 1.0);
     const key = `${hex}_${translucent ? 'T' : 'O'}_${opacity.toFixed(2)}`;
     if (!_materialCache.has(key)) {
-        _materialCache.set(
-            key,
-            new THREE.MeshStandardMaterial({
-                color: hex,
-                flatShading: true,
-                roughness: translucent ? 0.25 : 0.88,
-                metalness: hex === PALETTE.IRON_METAL || hex === PALETTE.COPPER ? 0.35 : 0.06,
-                transparent: translucent,
-                opacity
-            })
-        );
+        const mat = new THREE.MeshStandardMaterial({
+            color: hex,
+            flatShading: true,
+            roughness: translucent ? 0.25 : 0.88,
+            metalness: hex === PALETTE.IRON_METAL || hex === PALETTE.COPPER ? 0.35 : 0.06,
+            transparent: translucent,
+            opacity
+        });
+        const reg = globalThis?.AssetRegistry || null;
+        if (!translucent && reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.applyTriplanarTextureToMaterial && reg?.ROOT_TEXTURE_SHEETS) {
+            const wallTileMap = {
+                [PALETTE.STONE_BASE]:  { mosaic: [[0, 0], [1, 0], [2, 0], [3, 0]], scale: 0.32, mix: 0.86 },
+                [PALETTE.STONE_BRICK]: { mosaic: [[0, 3], [1, 3], [2, 3], [3, 3]], scale: 0.34, mix: 0.88 },
+                [PALETTE.CLOTH]:       { mosaic: [[0, 1], [2, 1], [0, 1], [3, 1]], scale: 0.36, mix: 0.82 },
+                [PALETTE.WOOD_LIGHT]:  { mosaic: [[0, 2], [1, 2], [2, 2], [3, 2]], scale: 0.42, mix: 0.84 },
+                [PALETTE.WOOD_DARK]:   { mosaic: [[2, 2], [3, 2], [0, 2], [1, 2]], scale: 0.42, mix: 0.78 }
+            };
+            const spec = wallTileMap[hex];
+            if (spec) {
+                reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.VILLAGE_WALL_4X4, (r) => {
+                    if (!r?.ok || !r.image) return;
+                    const tex = reg.sliceAtlasTileTexture(THREE, r.image, { cols: 4, rows: 4, mosaic: spec.mosaic, tileSize: 512, repeat: 1, srgb: true });
+                    if (tex) reg.applyTriplanarTextureToMaterial(THREE, mat, tex, { scale: spec.scale, mix: spec.mix });
+                });
+            }
+        }
+        _materialCache.set(key, mat);
     }
     return _materialCache.get(key);
 }

@@ -345,6 +345,26 @@ export const ProceduralForestSystem = {
             bumpMap: toTex(bumpCvs, false),
             roughnessMap: toTex(roughCvs, false)
         };
+        const reg = (typeof AssetRegistry !== 'undefined' ? AssetRegistry : globalThis?.AssetRegistry) || null;
+        if (reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.ROOT_TEXTURE_SHEETS) {
+            reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.FOREST_REDWOOD_4X4, (r) => {
+                if (!r?.ok || !r.image) return;
+                const tex = reg.sliceAtlasTileTexture(THREE, r.image, {
+                    cols: 4, rows: 4,
+                    mosaic: [[0, 0], [1, 0], [2, 0], [3, 0]],
+                    tileSize: 512, repeat, srgb: true
+                });
+                if (tex) {
+                    bundle.map = tex;
+                    for (const mat of this._materialCache.values()) {
+                        if (mat?.userData?._forestFloorBundleKey === cacheKey) {
+                            mat.map = tex;
+                            mat.needsUpdate = true;
+                        }
+                    }
+                }
+            });
+        }
         this._textureCache.set(cacheKey, bundle);
         return bundle;
     },
@@ -363,6 +383,7 @@ export const ProceduralForestSystem = {
             roughness: 0.86,
             metalness: 0.02
         });
+        mat.userData._forestFloorBundleKey = opts.cacheKey || `forest_floor_${opts.size || 512}_${opts.repeat || 9}`;
         if (!opts.noCache) this._materialCache.set(cacheKey, mat);
         return mat;
     },
@@ -919,6 +940,7 @@ export const ProceduralForestSystem = {
             metalness: 0.02,
             vertexColors: true
         });
+        forestMat.userData._forestFloorBundleKey = `forest_floor_vcol_${repeat}`;
         const mountainMat = new THREE.MeshStandardMaterial({
             map: fTex?.map || null,
             bumpMap: fTex?.bumpMap || null,
@@ -937,6 +959,20 @@ export const ProceduralForestSystem = {
             metalness: 0.02,
             vertexColors: true
         });
+        const reg = (typeof AssetRegistry !== 'undefined' ? AssetRegistry : globalThis?.AssetRegistry) || null;
+        if (reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.ROOT_TEXTURE_SHEETS) {
+            reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.TERRAIN_OZARK_4X4, (r) => {
+                if (!r?.ok || !r.image) return;
+                const mTex = reg.sliceAtlasTileTexture(THREE, r.image, {
+                    cols: 4, rows: 4, mosaic: [[0, 0], [2, 1], [0, 2], [0, 3]], tileSize: 512, repeat, srgb: true
+                });
+                const sTex = reg.sliceAtlasTileTexture(THREE, r.image, {
+                    cols: 4, rows: 4, mosaic: [[1, 0], [1, 1], [2, 2], [1, 3]], tileSize: 512, repeat: Math.round(repeat * 1.4), srgb: true
+                });
+                if (mTex) { mountainMat.map = mTex; mountainMat.needsUpdate = true; }
+                if (sTex) { desertMat.map = sTex; desertMat.needsUpdate = true; }
+            });
+        }
         const bundle = { forestMat, mountainMat, desertMat };
         this._materialCache.set(cacheKey, bundle);
         return bundle;
@@ -949,6 +985,16 @@ export const ProceduralForestSystem = {
         const desertRockMat = new THREE.MeshStandardMaterial({ color: 0x9c6338, roughness: 0.90, metalness: 0.03, flatShading: true });
         const desertSandMat = new THREE.MeshStandardMaterial({ color: 0xd99f5b, roughness: 0.92, metalness: 0.02 });
         const bundle = { alpineCragMat, desertRockMat, desertSandMat };
+        const reg = (typeof AssetRegistry !== 'undefined' ? AssetRegistry : globalThis?.AssetRegistry) || null;
+        if (reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.ROOT_TEXTURE_SHEETS) {
+            reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.TERRAIN_OZARK_4X4, (r) => {
+                if (!r?.ok || !r.image) return;
+                const cragTex = reg.sliceAtlasTileTexture(THREE, r.image, { cols: 4, rows: 4, col: 2, row: 1, tileSize: 256, repeat: 2, srgb: true });
+                const rockTex = reg.sliceAtlasTileTexture(THREE, r.image, { cols: 4, rows: 4, col: 1, row: 1, tileSize: 256, repeat: 2, srgb: true });
+                if (cragTex) { alpineCragMat.map = cragTex; alpineCragMat.needsUpdate = true; }
+                if (rockTex) { desertRockMat.map = rockTex; desertRockMat.needsUpdate = true; }
+            });
+        }
         this._materialCache.set('biome_prop_mats', bundle);
         return bundle;
     },

@@ -125,9 +125,20 @@ export const AAA_ENV_MANIFEST = Object.freeze({
     vfx_impact_debris: { id: 'vfx_impact_debris', label: 'Geometer Shatter Debris', category: 'VFX', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/vfx_impact_debris.glb' }
 });
 
+export const ROOT_TEXTURE_SHEETS = Object.freeze({
+    STAR_FLARES_4X4:    'Meshy_AI_Star Texture Sheet.png',
+    SKY_NEBULA_EQUI:    'Meshy_AI_equirectangular_nebula_skybox.png',
+    SKY_NEBULA_DIST:    'Meshy_AI_distant_nebulas_skybox.png',
+    SKY_NEBULA_CLOUD:   'Meshy_AI_night_sky_nebula_texture.png',
+    HIGHWAY_RUNIC_5X1:  'Meshy_AI_Runic Highway Texture Variations Sheet.png',
+    FOREST_REDWOOD_4X4: 'Meshy_AI_Grimdark Redwood Forest Texture Sheet.png',
+    TERRAIN_OZARK_4X4:  'Meshy_AI_ozark_textures_sheet_4x4.png',
+    VILLAGE_WALL_4X4:   'Meshy_AI_Medieval Village Wall Texture Sheet.png'
+});
+
 export const SKY_TEXTURE_MANIFEST = Object.freeze({
-    SKY_STAR_FLARE_ATLAS: { id: 'SKY_STAR_FLARE_ATLAS', label: '4x4 Star Diffraction Flare Atlas', category: 'SKY_OPTICS', chassis: 'TEXTURE', priority: 'P0', localPath: './assets-local/env/star_flare_atlas_4x4.png', path: './assets/env/star_flare_atlas_4x4.png' },
-    STR_HWY_01: { id: 'STR_HWY_01', label: '8-Cart Runic Roman Highway Strip (5-Row)', category: 'HIGHWAY', chassis: 'TEXTURE', priority: 'P0', localPath: './assets-local/env/highway_strip_king.png', path: './assets/env/highway_strip_king.png' }
+    SKY_STAR_FLARE_ATLAS: { id: 'SKY_STAR_FLARE_ATLAS', label: '4x4 Star Diffraction Flare Atlas', category: 'SKY_OPTICS', chassis: 'TEXTURE', priority: 'P0', localPath: './Meshy_AI_Star Texture Sheet.png', path: './Meshy_AI_Star Texture Sheet.png' },
+    STR_HWY_01: { id: 'STR_HWY_01', label: '8-Cart Runic Roman Highway Strip (5-Row)', category: 'HIGHWAY', chassis: 'TEXTURE', priority: 'P0', localPath: './Meshy_AI_Runic Highway Texture Variations Sheet.png', path: './Meshy_AI_Runic Highway Texture Variations Sheet.png' }
 });
 
 export const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
@@ -158,6 +169,8 @@ export const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
 });
 
 const _memoryOverrides = new Map();
+const _rootImageCache = new Map();
+const _rootImagePending = new Map();
 
 function _openAssetDb() {
     if (typeof indexedDB === 'undefined') return Promise.resolve(null);
@@ -182,8 +195,130 @@ export const AssetRegistry = {
     AAA_ENV_MANIFEST,
     ACTOR_CATEGORY_FRAME_MANIFEST,
     SKY_TEXTURE_MANIFEST,
+    ROOT_TEXTURE_SHEETS,
     BLOODLINE_TINTS,
     LOCAL_ASSET_ROOT,
+
+    resolveRootTextureUrls(filename) {
+        if (!filename) return [];
+        const enc = String(filename).split('/').map(s => encodeURIComponent(s)).join('/');
+        const pName = (typeof window !== 'undefined' && window.location && window.location.pathname) ? window.location.pathname : '';
+        if (pName.includes('/monoliths/exports/') || pName.includes('\\monoliths\\exports\\')) {
+            return [`../../${enc}`, `./${enc}`];
+        }
+        return [`./${enc}`, `../../${enc}`];
+    },
+
+    loadRootTextureImage(filename, onDone = null) {
+        if (!filename || typeof Image === 'undefined' || typeof window === 'undefined') return false;
+        if (_rootImageCache.has(filename)) {
+            const cached = _rootImageCache.get(filename);
+            if (cached) onDone?.({ ok: true, image: cached, name: filename });
+            else onDone?.({ ok: false, name: filename });
+            return Boolean(cached);
+        }
+        if (_rootImagePending.has(filename)) {
+            if (onDone) _rootImagePending.get(filename).push(onDone);
+            return true;
+        }
+        const proto = window.location?.protocol || '';
+        if (proto && !/^https?:$/i.test(proto)) {
+            _rootImageCache.set(filename, null);
+            onDone?.({ ok: false, name: filename });
+            return false;
+        }
+        const callbacks = onDone ? [onDone] : [];
+        _rootImagePending.set(filename, callbacks);
+        const urls = this.resolveRootTextureUrls(filename);
+        let idx = 0;
+        const finish = (ok, img = null) => {
+            _rootImageCache.set(filename, ok ? img : null);
+            const cbs = _rootImagePending.get(filename) || [];
+            _rootImagePending.delete(filename);
+            for (const cb of cbs) cb({ ok, image: img, name: filename });
+        };
+        const tryNext = () => {
+            if (idx >= urls.length) { finish(false, null); return; }
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => finish(true, img);
+            img.onerror = () => { idx++; tryNext(); };
+            img.src = urls[idx];
+        };
+        tryNext();
+        return true;
+    },
+
+    sliceAtlasTileTexture(THREE, img, opts = {}) {
+        if (!THREE || !img || typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+        const cols = opts.cols || 4, rows = opts.rows || 4;
+        const sw = Math.floor((img.naturalWidth || img.width || 1024) / cols);
+        const sh = Math.floor((img.naturalHeight || img.height || 1024) / rows);
+        if (sw < 8 || sh < 8) return null;
+        const tileSize = opts.tileSize || (opts.mosaic ? 512 : 256);
+        const c = document.createElement('canvas');
+        c.width = tileSize; c.height = tileSize;
+        const ctx = c.getContext?.('2d');
+        if (!ctx || typeof ctx.drawImage !== 'function') return null;
+        const pad = opts.pad ?? 4;
+        try {
+            if (Array.isArray(opts.mosaic) && opts.mosaic.length >= 4) {
+                const half = tileSize * 0.5;
+                for (let k = 0; k < 4; k++) {
+                    const [mc, mr] = opts.mosaic[k];
+                    const dx = (k % 2) * half, dy = Math.floor(k / 2) * half;
+                    ctx.drawImage(img, mc * sw + pad, mr * sh + pad, sw - pad * 2, sh - pad * 2, dx, dy, half, half);
+                }
+            } else {
+                const col = opts.col ?? 0, row = opts.row ?? 0;
+                ctx.drawImage(img, col * sw + pad, row * sh + pad, sw - pad * 2, sh - pad * 2, 0, 0, tileSize, tileSize);
+            }
+        } catch (_e) { return null; }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        const rep = opts.repeat ?? 1;
+        tex.repeat.set(rep, rep);
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.anisotropy = 8;
+        if (opts.flipY === false) tex.flipY = false;
+        if (opts.srgb !== false && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        return tex;
+    },
+
+    applyTriplanarTextureToMaterial(THREE, mat, tex, opts = {}) {
+        if (!THREE || !mat || !tex) return false;
+        const uTri = mat.userData || (mat.userData = {});
+        if (!uTri._triUniforms) {
+            uTri._triUniforms = {
+                uTriMap: { value: tex },
+                uTriScale: { value: opts.scale ?? 0.38 },
+                uTriMix: { value: opts.mix ?? 0.85 }
+            };
+            const prevCompile = mat.onBeforeCompile;
+            mat.onBeforeCompile = (shader, renderer) => {
+                if (typeof prevCompile === 'function') prevCompile(shader, renderer);
+                shader.uniforms.uTriMap = uTri._triUniforms.uTriMap;
+                shader.uniforms.uTriScale = uTri._triUniforms.uTriScale;
+                shader.uniforms.uTriMix = uTri._triUniforms.uTriMix;
+                shader.vertexShader = shader.vertexShader
+                    .replace('#include <common>', '#include <common>\nvarying vec3 vTriPos;\nvarying vec3 vTriNorm;')
+                    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTriPos = position;\nvTriNorm = normal;');
+                shader.fragmentShader = shader.fragmentShader
+                    .replace('#include <common>', '#include <common>\nuniform sampler2D uTriMap;\nuniform float uTriScale;\nuniform float uTriMix;\nvarying vec3 vTriPos;\nvarying vec3 vTriNorm;')
+                    .replace('#include <map_fragment>', '#include <map_fragment>\n{\n  vec3 an = abs(normalize(vTriNorm));\n  vec2 tuv = (an.y > an.x && an.y > an.z) ? vTriPos.xz : ((an.x > an.z) ? vTriPos.zy : vTriPos.xy);\n  vec3 tCol = texture2D(uTriMap, tuv * uTriScale).rgb;\n  diffuseColor.rgb = mix(diffuseColor.rgb, tCol * mix(vec3(1.0), diffuseColor.rgb * 1.45, 0.38), uTriMix);\n}');
+            };
+            mat.customProgramCacheKey = () => 'df_triplanar_v1';
+            mat.needsUpdate = true;
+        } else {
+            uTri._triUniforms.uTriMap.value = tex;
+            if (opts.scale !== undefined) uTri._triUniforms.uTriScale.value = opts.scale;
+            if (opts.mix !== undefined) uTri._triUniforms.uTriMix.value = opts.mix;
+        }
+        return true;
+    },
+
 
     getLocalAssetCandidates(slotId) {
         const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || SKY_TEXTURE_MANIFEST[slotId] || null;

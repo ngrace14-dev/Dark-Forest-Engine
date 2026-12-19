@@ -1458,6 +1458,7 @@ const LabUI = {
         document.getElementById('sky-btn-grid')?.addEventListener('click', () => { st.showGrid = !st.showGrid; syncSkyUi(); });
         document.getElementById('sky-btn-comp')?.addEventListener('click', () => { st.showCompass = !st.showCompass; syncSkyUi(); });
         document.getElementById('sky-flare-mode')?.addEventListener('change', (e) => { st.starFlareMode = parseInt(e.target.value, 10) || 0; });
+        document.getElementById('sky-nebula-mode')?.addEventListener('change', (e) => { sky.setNebulaMode?.(e.target.value); });
         document.getElementById('sky-sheet-input')?.addEventListener('change', (e) => {
             const f = e.target.files?.[0];
             if (f) sky.loadCustomStarSheet(f, (r) => { if (r?.ok) { drawPrev(r.image); LabRig.u5ShowCallout?.(`✨ 4×4 Sheet: ${r.name}`, 'rgba(6,78,59,0.92)'); } });

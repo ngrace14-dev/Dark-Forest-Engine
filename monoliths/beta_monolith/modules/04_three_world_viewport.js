@@ -1031,7 +1031,8 @@ const World3D = {
                 showConstellations: fxSky.skyConstellations !== false,
                 showStarLabels: fxSky.skyStarLabels !== false,
                 showGrid: Boolean(fxSky.skyGrid),
-                showCompass: Boolean(fxSky.skyCompass)
+                showCompass: Boolean(fxSky.skyCompass),
+                nebulaMode: fxSky.skyNebulaMode || 'equi'
             });
         }
         if (typeof AssetRegistry !== 'undefined') {
@@ -2367,6 +2368,10 @@ const World3D = {
                 sk.showStarLabels = fxSky.skyStarLabels !== false;
                 sk.showGrid = Boolean(fxSky.skyGrid);
                 sk.showCompass = Boolean(fxSky.skyCompass);
+                if (this._lastNebulaMode !== (fxSky.skyNebulaMode || 'equi')) {
+                    this._lastNebulaMode = fxSky.skyNebulaMode || 'equi';
+                    this._alaskanSky.setNebulaMode?.(this._lastNebulaMode);
+                }
                 const skyOut = this._alaskanSky.update(dt, this.camera, { x: this.camera.position.x, y: 0, z: this.camera.position.z });
                 const flash = typeof RelativityTimeSystem !== 'undefined' && RelativityTimeSystem.visualShiftFlashTimer > 0;
                 if (skyOut?.horizonColor && !flash && this.scene?.fog?.color) {
