@@ -8,7 +8,7 @@ import { RenderHooks, createRenderHooks } from './render_hooks.js';
 import { SpriteCache, createSpriteCache } from './sprite_cache.js';
 import { RendererCore } from './canvas_renderer.js';
 import { UltraHD4KRenderer, ProceduralSurfaceManager } from './renderer_4k.js';
-import { ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D } from './procedural_forest.js';
+import { ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor } from './procedural_forest.js';
 import { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } from './env_master_shaders.js';
 import { RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb } from './rig_controller.js';
 import { StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } from './structural_projection.js';
@@ -28,6 +28,9 @@ import { GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEff
 import { SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget } from './small_magic_perf.js';
 import { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells } from './small_magic_vfx.js';
 import { MobRushVfx, createMobRushArena3D } from './mob_rush_vfx.js';
+import { AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem } from './alaskan_sky_vfx.js';
+import { RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway } from './roman_highway_vfx.js';
+import { AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson } from '../systems/astronomy_engine.js';
 import {
     KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
@@ -41,9 +44,10 @@ import {
     HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController,
     COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, slerpDir3, blendBladeDirSafe, blendRecoverBladeDir,
     BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine,
+    SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
-import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
+import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } from '../core/asset_registry.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 rootScope.DarkForestRenderer = RendererCore;
@@ -78,6 +82,9 @@ rootScope.GroundEffectVfx = GroundEffectVfx;
 rootScope.SmallMagicPerf = SmallMagicPerf;
 rootScope.SmallMagicVfx = SmallMagicVfx;
 rootScope.MobRushVfx = MobRushVfx;
+rootScope.AlaskanSkyVfx = AlaskanSkyVfx;
+rootScope.RomanHighwayVfx = RomanHighwayVfx;
+rootScope.AstronomyEngine = AstronomyEngine;
 rootScope.AssetRegistry = AssetRegistry;
 
 export {
@@ -90,6 +97,9 @@ export {
     valueNoise2D,
     fbm2D,
     ridgedNoise2D,
+    SLOPE_ASPECT_DEFAULTS,
+    sampleTerrainNormal,
+    computeSlopeAspectFactor,
     EnvMasterShaders,
     ENV_TECH_STANDARDS,
     LANDSCAPE_LAYER_DEFS,
@@ -198,6 +208,23 @@ export {
     createSmallMagicSpells,
     MobRushVfx,
     createMobRushArena3D,
+    AlaskanSkyVfx,
+    ALASKAN_SKY_LOD,
+    generateProceduralStarAtlas,
+    createAlaskanSkySystem,
+    RomanHighwayVfx,
+    ROMAN_HIGHWAY_DEFAULTS,
+    createRomanHighwayTreadmill,
+    createBetaKingsChainHighway,
+    AstronomyEngine,
+    ALASKAN_LOCATIONS,
+    AURORA_PALETTES_HEX,
+    STAR_CATALOG,
+    CONSTELLATION_LINES,
+    CONSTELLATION_NAMES,
+    createAlaskanSkyState,
+    updateEphemeris,
+    buildSkyExportJson,
     KINEMATICS_CONSTANTS,
     STUDIO_SOLVER_DEFAULTS,
     kClamp,
@@ -307,6 +334,13 @@ export {
     computeTipLeadMetrics,
     computeBallisticTrajectory,
     BiomechMeleeEngine,
+    SHOULDER_EXO_CONSTANTS,
+    SCISSOR_BAR_PAIRS,
+    makeShoulderExoskeleton,
+    updateScapulaSocket,
+    solveShoulderScissorRCM,
+    updateShoulderMechanism,
+    ShoulderRcmEngine,
     createKinematicsController,
     KinematicsBridge,
     AssetRegistry,
@@ -314,6 +348,7 @@ export {
     AAA_ENV_MANIFEST,
     ACTOR_CATEGORY_FRAME_MANIFEST,
     BLOODLINE_TINTS,
+    LOCAL_ASSET_ROOT,
     StructuralProjection,
     STRUCTURAL_SCALE,
     STRUCTURAL_CATALOG_64,

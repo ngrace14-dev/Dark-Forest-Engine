@@ -42,6 +42,7 @@ const LabRig = {
             sampleHeight: LabScene.sampleTerrainHeight,
             sampleNormal: LabScene.sampleTerrainNormal,
             resolveMoveXZ: (cx, cz, nx, nz, cy) => LabScene.resolveMoveXZ(cx, cz, nx, nz, cy),
+            showShoulderExo: true,
             weaponType: 'sword_1h',
             offHandType: 'scabbard',
             weaponStanceEnabled: true,
@@ -705,6 +706,10 @@ const LabRig = {
         }
         LabScene.dirLight.position.set(pPos.x + 8, pPos.y + 14, pPos.z + 9);
         LabScene.dirLight.target.position.copy(pPos);
+        if (LabScene.alaskanSky) {
+            const ovEl = typeof document !== 'undefined' ? document.getElementById('sky-overlay-canvas') : null;
+            LabScene.alaskanSky.render2DOverlay?.(LabScene.camera, ovEl, { hidden: Boolean(typeof LabUI !== 'undefined' && LabUI.uiHidden) });
+        }
         if (typeof CombatVfxEngine !== 'undefined') {
             if (this.swipeRig) {
                 CombatVfxEngine.updateSwipe(THREE, this.swipeRig, dt, {

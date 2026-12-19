@@ -219,7 +219,9 @@ const World3D = {
         this.sampleGroundHeight = (wx, wz) => {
             if (typeof ProceduralForestSystem === 'undefined') return 0;
             if (this.isPointInSettlementPlaza(wx, wz)) return 0;
-            if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) return 0;
+            if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) {
+                return this._kingsChainHighway ? this._kingsChainHighway.sampleRoadSurfaceHeight(wx, wz) : 0;
+            }
             const biome = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(wx, wz) : 'DARK_FOREST';
             const fRad = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.FOREST_RADIUS : 7200000;
             const mWid = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.MOUNTAIN_WIDTH : 1800000;
@@ -245,6 +247,14 @@ const World3D = {
             this.forestDetailFloor = detailFloor;
             this._lastDetailSnap = null;
             this._tmpTerrainCol = new THREE.Color();
+            this.getAspectConfig = () => {
+                const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+                return {
+                    hemisphere: fx.aspectSouthHemi ? -1 : 1,
+                    aspectStrength: fx.aspectStrength ?? 1.0,
+                    debugAspectColors: Boolean(fx.aspectDebug)
+                };
+            };
             this.updateForestDetailFloor = (sx, sz, biomeNow = 'DARK_FOREST') => {
                 if (!this.forestDetailFloor) return;
                 if (this._biomeTerrainMats) {
@@ -265,9 +275,14 @@ const World3D = {
                 this.forestDetailFloor.geometry.computeVertexNormals();
                 const norm = this.forestDetailFloor.geometry.getAttribute('normal');
                 const col = this.forestDetailFloor.geometry.getAttribute('color');
+                const aspCfg = this.getAspectConfig();
                 if (norm && col) {
                     for (let i = 0; i < pos.count; i++) {
-                        ProceduralForestSystem.computeTerrainVertexColor(THREE, biomeNow, pos.getY(i), norm.getY(i), this._tmpTerrainCol);
+                        ProceduralForestSystem.computeTerrainVertexColor(THREE, biomeNow, pos.getY(i), norm.getY(i), this._tmpTerrainCol, {
+                            wx: sx + pos.getX(i), wz: sz + pos.getZ(i),
+                            normal: { x: norm.getX(i), y: norm.getY(i), z: norm.getZ(i) },
+                            aspectConfig: aspCfg
+                        });
                         col.setXYZ(i, this._tmpTerrainCol.r, this._tmpTerrainCol.g, this._tmpTerrainCol.b);
                     }
                     col.needsUpdate = true;
@@ -287,7 +302,8 @@ const World3D = {
                 cx: 0,
                 cz: 0,
                 sampleHeightFn: (wx, wz) => this.sampleGroundHeight(wx, wz),
-                isBlockedFn: isBlockedGrass
+                isBlockedFn: isBlockedGrass,
+                aspectConfig: this.getAspectConfig()
             });
             if (this.grassField?.mesh) {
                 this.scene.add(this.grassField.mesh);
@@ -384,32 +400,40 @@ const World3D = {
         };
 
         const chainPoints = CHAINED_SETTLEMENTS_20.map(s => new THREE.Vector3(s.x, 0.14, s.z));
-        for (let i = 0; i < chainPoints.length - 1; i++) {
-            const a = chainPoints[i], b = chainPoints[i + 1];
-            const dist = a.distanceTo(b);
-            const roadGrp = new THREE.Group();
-            roadGrp.position.set((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5);
-            roadGrp.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+        if (typeof RomanHighwayVfx !== 'undefined') {
+            this._kingsChainHighway = RomanHighwayVfx.createBetaKingsChainHighway(THREE, this.scene, CHAINED_SETTLEMENTS_20, {
+                macroRoadMat: this.highwayCobbleMat,
+                macroSidewalkMat: this.highwaySidewalkMat,
+                stoneType: (typeof GameState !== 'undefined' && GameState.fxSettings?.highwayStoneType) || 'runic_strip'
+            });
+        } else {
+            for (let i = 0; i < chainPoints.length - 1; i++) {
+                const a = chainPoints[i], b = chainPoints[i + 1];
+                const dist = a.distanceTo(b);
+                const roadGrp = new THREE.Group();
+                roadGrp.position.set((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5);
+                roadGrp.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
 
-            const mainGeo = scalePlaneUvs(new THREE.PlaneGeometry(12, dist), 3.0, Math.max(1, dist * 0.25));
-            mainGeo.rotateX(-Math.PI * 0.5);
-            const roadSeg = new THREE.Mesh(mainGeo, this.highwayCobbleMat);
-            roadSeg.position.y = 0.012;
-            roadSeg.receiveShadow = true;
+                const mainGeo = scalePlaneUvs(new THREE.PlaneGeometry(19.2, dist), 4.0, Math.max(1, dist * 0.25));
+                mainGeo.rotateX(-Math.PI * 0.5);
+                const roadSeg = new THREE.Mesh(mainGeo, this.highwayCobbleMat);
+                roadSeg.position.y = 0.012;
+                roadSeg.receiveShadow = true;
 
-            const swGeoL = scalePlaneUvs(new THREE.PlaneGeometry(2.6, dist), 0.65, Math.max(1, dist * 0.25));
-            swGeoL.rotateX(-Math.PI * 0.5);
-            const swGeoR = scalePlaneUvs(new THREE.PlaneGeometry(2.6, dist), 0.65, Math.max(1, dist * 0.25));
-            swGeoR.rotateX(-Math.PI * 0.5);
-            const swL = new THREE.Mesh(swGeoL, this.highwaySidewalkMat);
-            swL.position.set(-7.3, 0.032, 0);
-            swL.receiveShadow = true;
-            const swR = new THREE.Mesh(swGeoR, this.highwaySidewalkMat);
-            swR.position.set(7.3, 0.032, 0);
-            swR.receiveShadow = true;
+                const swGeoL = scalePlaneUvs(new THREE.PlaneGeometry(2.2, dist), 0.55, Math.max(1, dist * 0.25));
+                swGeoL.rotateX(-Math.PI * 0.5);
+                const swGeoR = scalePlaneUvs(new THREE.PlaneGeometry(2.2, dist), 0.55, Math.max(1, dist * 0.25));
+                swGeoR.rotateX(-Math.PI * 0.5);
+                const swL = new THREE.Mesh(swGeoL, this.highwaySidewalkMat);
+                swL.position.set(-11.0, 0.032, 0);
+                swL.receiveShadow = true;
+                const swR = new THREE.Mesh(swGeoR, this.highwaySidewalkMat);
+                swR.position.set(11.0, 0.032, 0);
+                swR.receiveShadow = true;
 
-            roadGrp.add(roadSeg, swL, swR);
-            this.scene.add(roadGrp);
+                roadGrp.add(roadSeg, swL, swR);
+                this.scene.add(roadGrp);
+            }
         }
         const chainLineGeom = new THREE.BufferGeometry().setFromPoints(chainPoints.map(p => new THREE.Vector3(p.x, 0.35, p.z)));
         this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
@@ -978,7 +1002,8 @@ const World3D = {
             this._wildflowers = SmallMagicVfx.createProceduralWildflowers(THREE, this.scene, {
                 count: 420, minRadius: 12, radius: 54, cx: 0, cz: 0,
                 sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
-                isBlocked: (wx, wz) => this.isPointInSettlementPlaza(wx, wz) || (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz))
+                isBlocked: (wx, wz) => this.isPointInSettlementPlaza(wx, wz) || (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)),
+                aspectConfig: this.getAspectConfig ? this.getAspectConfig() : null
             });
             this._smallMagic = SmallMagicVfx.createSmallMagicSpells(THREE, this.scene, {
                 sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
@@ -987,6 +1012,28 @@ const World3D = {
             });
         }
 
+        if (typeof AlaskanSkyVfx !== 'undefined') {
+            const fxSky = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+            this._alaskanSky = AlaskanSkyVfx.createAlaskanSkySystem(THREE, this.scene, {
+                enabled: fxSky.skyEnabled !== false,
+                lat: fxSky.skyLat ?? 64.8378,
+                lon: fxSky.skyLon ?? -147.7164,
+                dayOfYear: fxSky.skyDoy ?? 355,
+                localHour: fxSky.skyHour ?? 23.5,
+                kpIndex: fxSky.skyKp ?? 5.5,
+                auroraPalette: fxSky.skyAuroraPalette || 'classic',
+                auroraBrightness: fxSky.skyAuroraBright ?? 1.15,
+                milkyWayIntensity: fxSky.skyMilkyWay ?? 1.0,
+                starExposure: fxSky.skyStarExposure ?? 1.25,
+                moonScale: fxSky.skyMoonScale ?? 2.2,
+                starFlareIntensity: fxSky.skyFlareIntensity ?? 1.15,
+                starFlareMode: fxSky.skyFlareMode ?? 0,
+                showConstellations: fxSky.skyConstellations !== false,
+                showStarLabels: fxSky.skyStarLabels !== false,
+                showGrid: Boolean(fxSky.skyGrid),
+                showCompass: Boolean(fxSky.skyCompass)
+            });
+        }
         if (typeof AssetRegistry !== 'undefined') {
             this.hydrateAllRegistrySlots?.().catch(() => {});
         }
@@ -1002,6 +1049,7 @@ const World3D = {
         this.grassField?.applyQuality?.(q);
         this._wildflowers?.applyQuality?.(q);
         this._redwoodGrove?.applyQuality?.(q);
+        this._alaskanSky?.applyQuality?.(q);
         if (this.renderer?.setPixelRatio && typeof window !== 'undefined') {
             this.renderer.setPixelRatio(Math.min(q.ratio || 1.5, window.devicePixelRatio || 1) * (q.scale || 1));
         }
@@ -1096,19 +1144,23 @@ const World3D = {
             const bldGeo = new THREE.DodecahedronGeometry(0.45, 0);
             bldGeo.scale(1.35, 0.6, 1.15);
             const bldInst = new THREE.InstancedMesh(bldGeo, pMats.alpineCragMat, 340);
+            const aspCfg = this.getAspectConfig ? this.getAspectConfig() : null;
             let cPlaced = 0, bPlaced = 0;
-            for (let i = 0; i < 600; i++) {
+            for (let i = 0; i < 650; i++) {
                 const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
-                const r = 24 + Math.sqrt((i + 1) / 600) * 950;
+                const r = 24 + Math.sqrt((i + 1) / 650) * 950;
                 const tx = cx + Math.cos(a) * r, tz = cz + Math.sin(a) * r;
                 if (this.isPointInSettlementPlaza && this.isPointInSettlementPlaza(tx, tz)) continue;
                 if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
                 const ty = this.sampleGroundHeight ? this.sampleGroundHeight(tx, tz) : 0;
-                const s = 0.75 + ((i * 17) % 10) * 0.14;
+                const norm = this.sampleGroundHeight ? ProceduralForestSystem.sampleTerrainNormal(tx, tz, this.sampleGroundHeight, 1.5) : { x: 0, y: 1, z: 0 };
+                const asp = ProceduralForestSystem.computeSlopeAspectFactor(norm, aspCfg, tx, tz);
+                const s = (0.75 + ((i * 17) % 10) * 0.14) * asp.scaleMult;
                 dummy.position.set(tx - cx, ty - 0.1, tz - cz);
                 dummy.scale.set(s, s * (0.8 + (i % 4) * 0.18), s);
                 dummy.rotation.set(((i % 5) - 2) * 0.06, i * 0.85, ((i % 3) - 1) * 0.06);
                 dummy.updateMatrix();
+                // Dry sunny slopes expose more crags/boulders; poleward slopes soften scree
                 if (i % 3 === 0 && cPlaced < 220) cragInst.setMatrixAt(cPlaced++, dummy.matrix);
                 else if (bPlaced < 340) bldInst.setMatrixAt(bPlaced++, dummy.matrix);
             }
@@ -1121,21 +1173,31 @@ const World3D = {
 
         if (typeof ProceduralForestSystem !== 'undefined' && typeof ProceduralForestSystem.createRedwoodGroveSystem === 'function') {
             const trees = [];
-            for (let i = 0; i < 1800 && trees.length < maxTrees; i++) {
+            const aspCfg = this.getAspectConfig ? this.getAspectConfig() : null;
+            const tRand = typeof makeForestSeededRandom === 'function' ? makeForestSeededRandom(seed + 409) : (() => 0.5);
+            for (let i = 0; i < 2400 && trees.length < maxTrees; i++) {
                 const a = ((i * 137.508 + seed) % 360) * Math.PI / 180;
-                const r = 34 + Math.sqrt((i + 1) / 1800) * 1400;
+                const r = 34 + Math.sqrt((i + 1) / 2400) * 1400;
                 const tx = cx + Math.cos(a) * r;
                 const tz = cz + Math.sin(a) * r;
                 if (Math.hypot(tx, tz) > WORLD_SCALE.FOREST_RADIUS) continue;
                 if (this.isPointInSettlementPlaza && this.isPointInSettlementPlaza(tx, tz)) continue;
                 if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(tx, tz)) continue;
+                const norm = this.sampleGroundHeight ? ProceduralForestSystem.sampleTerrainNormal(tx, tz, this.sampleGroundHeight, 1.5) : { x: 0, y: 1, z: 0 };
+                const asp = ProceduralForestSystem.computeSlopeAspectFactor(norm, aspCfg, tx, tz);
+                if (aspCfg && (aspCfg.aspectStrength ?? 1) > 0 && tRand() > Math.min(1.0, asp.densityMult * asp.speciesWeights.lushTree * 1.15)) continue;
                 const ty = this.sampleGroundHeight ? this.sampleGroundHeight(tx, tz) - 0.12 : 0;
-                const s = 0.72 + ((i * 19) % 10) * 0.08;
+                const s = (0.72 + ((i * 19) % 10) * 0.08) * asp.scaleMult;
+                const baseT = 0.86 + ((i * 13) % 10) * 0.028;
+                const cRGB = aspCfg?.debugAspectColors
+                    ? asp.debugRGB
+                    : [baseT * asp.foliageRGB[0], baseT * asp.foliageRGB[1], baseT * asp.foliageRGB[2]];
                 trees.push({
                     x: tx, y: ty, z: tz,
-                    scaleXZ: s, scaleY: s * (0.9 + (i % 5) * 0.08),
+                    scaleXZ: s, scaleY: s * (0.9 + (i % 5) * 0.08) * (0.92 + 0.18 * asp.moistureNorm),
                     rotY: i * 0.7, phase: (i * 0.37) % (Math.PI * 2),
-                    tint: 0.86 + ((i * 13) % 10) * 0.028
+                    tint: baseT,
+                    colorRGB: cRGB
                 });
             }
             const fx = GameState.fxSettings || {};
@@ -1725,6 +1787,10 @@ const World3D = {
             if (typeof SkillEngine !== 'undefined') {
                 this.playerKinematics.setMeleeDefenseSkill?.(SkillEngine.getSkill('MELEE_DEF')?.points ?? 20);
             }
+            const fxSh = GameState.fxSettings || {};
+            this.playerKinematics.setShoulderExoVisible?.(Boolean(fxSh.shoulderExoVisible));
+            this.playerKinematics.setShoulderExoMode?.(fxSh.shoulderExoMode || 'scissor');
+            this.playerKinematics.setScapulaRhythm?.(fxSh.scapulaRhythm ?? 1.0);
             const autoBlkOn = Boolean(GameState.playerAutoBlock);
             this.playerKinematics.setAutoBlock?.(autoBlkOn);
             if (autoBlkOn) {
@@ -1792,6 +1858,10 @@ const World3D = {
         const snapX = Math.round(GameState.x / 20) * 20;
         const snapZ = Math.round(GameState.z / 20) * 20;
         const biomeNow = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(GameState.x, GameState.z) : 'DARK_FOREST';
+        const aspCfgNow = this.getAspectConfig ? this.getAspectConfig() : null;
+        const aspectKey = aspCfgNow ? `${aspCfgNow.debugAspectColors}_${aspCfgNow.hemisphere}_${aspCfgNow.aspectStrength}` : '';
+        const aspectDirty = aspectKey !== (this._lastAspectKey ?? aspectKey);
+        this._lastAspectKey = aspectKey;
         if (this.dunesPlane) this.dunesPlane.position.set(snapX, biomeNow === 'ENDLESS_DUNES' ? -3.4 : -0.15, snapZ);
         if (this.groundPlane) {
             this.groundPlane.position.set(snapX, biomeNow === 'DARK_FOREST' ? -0.02 : -2.6, snapZ);
@@ -1799,7 +1869,7 @@ const World3D = {
         }
         if (this.forestDetailFloor && this.updateForestDetailFloor) {
             this.forestDetailFloor.visible = true;
-            if (!this._lastDetailSnap || this._lastDetailSnap.x !== snapX || this._lastDetailSnap.z !== snapZ || this._lastDetailSnap.biome !== biomeNow) {
+            if (aspectDirty || !this._lastDetailSnap || this._lastDetailSnap.x !== snapX || this._lastDetailSnap.z !== snapZ || this._lastDetailSnap.biome !== biomeNow) {
                 this.updateForestDetailFloor(snapX, snapZ, biomeNow);
                 this._lastDetailSnap = { x: snapX, z: snapZ, biome: biomeNow };
             }
@@ -1807,16 +1877,16 @@ const World3D = {
         if (this.grassField?.uniforms) {
             this.grassField.uniforms.uTime.value = t;
             this.grassField.mesh.visible = true;
-            if (this._grassOrigin && (this._lastGrassBiome !== biomeNow || Math.hypot(GameState.x - this._grassOrigin.x, GameState.z - this._grassOrigin.z) > 28)) {
+            if (this._grassOrigin && (aspectDirty || this._lastGrassBiome !== biomeNow || Math.hypot(GameState.x - this._grassOrigin.x, GameState.z - this._grassOrigin.z) > 28)) {
                 const gx = Math.round(GameState.x / 20) * 20;
                 const gz = Math.round(GameState.z / 20) * 20;
-                this.grassField.populateChunk(gx, gz, (wx, wz) => this.sampleGroundHeight(wx, wz), this._isBlockedGrass, biomeNow);
+                this.grassField.populateChunk(gx, gz, (wx, wz) => this.sampleGroundHeight(wx, wz), this._isBlockedGrass, biomeNow, aspCfgNow);
                 this._grassOrigin = { x: gx, z: gz };
                 this._lastGrassBiome = biomeNow;
             }
         }
         if (this.gridHelper) this.gridHelper.position.set(snapX, 0.012, snapZ);
-        if (this._floraChunkOrigin && (this._lastFloraBiome !== biomeNow || Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650)) {
+        if (this._floraChunkOrigin && (aspectDirty || this._lastFloraBiome !== biomeNow || Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650)) {
             this.rebuildShiftFlora();
         }
 
@@ -1940,6 +2010,11 @@ const World3D = {
             if (this.sidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.sidewalkMat, uSyncOpts);
             if (this.highwayCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwayCobbleMat, uSyncOpts);
             if (this.highwaySidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwaySidewalkMat, uSyncOpts);
+        }
+        if (this._kingsChainHighway) {
+            this._kingsChainHighway.update(GameState.x, GameState.z, {
+                stoneType: GameState.fxSettings?.highwayStoneType || 'runic_strip'
+            });
         }
         if (this.shiftWaveRing && typeof ShiftWaveSystem !== 'undefined') {
             this.shiftWaveRing.visible = ShiftWaveSystem.active;
@@ -2269,6 +2344,39 @@ const World3D = {
         if (this._shakeIntensity > 0.002 && GameState.fxSettings?.enabled && GameState.fxSettings?.shakeEnabled) {
             this.camera.position.x += (Math.random() - 0.5) * this._shakeIntensity;
             this.camera.position.y += (Math.random() - 0.5) * this._shakeIntensity;
+        }
+        if (this._alaskanSky) {
+            const fxSky = GameState.fxSettings || {};
+            const sk = this._alaskanSky.state;
+            this._alaskanSky.setEnabled(fxSky.skyEnabled !== false);
+            if (sk.enabled) {
+                const shiftStorm = Boolean((typeof ShiftWaveSystem !== 'undefined' && ShiftWaveSystem.active) || (typeof RelativityTimeSystem !== 'undefined' && RelativityTimeSystem.inTimeDilation));
+                sk.lat = fxSky.skyLat ?? 64.8378;
+                sk.lon = fxSky.skyLon ?? -147.7164;
+                sk.dayOfYear = fxSky.skySyncClock ? (354 + (GameState.day || 1)) : (fxSky.skyDoy ?? 355);
+                sk.localHour = fxSky.skySyncClock ? ((GameState.clock + 15.5) % 24) : (fxSky.skyHour ?? 23.5);
+                sk.kpIndex = shiftStorm ? Math.max(fxSky.skyKp ?? 5.5, 8.2) : (fxSky.skyKp ?? 5.5);
+                sk.auroraPalette = shiftStorm ? 'substorm' : (fxSky.skyAuroraPalette || 'classic');
+                sk.auroraBrightness = fxSky.skyAuroraBright ?? 1.15;
+                sk.milkyWayIntensity = fxSky.skyMilkyWay ?? 1.0;
+                sk.starExposure = fxSky.skyStarExposure ?? 1.25;
+                sk.moonScale = fxSky.skyMoonScale ?? 2.2;
+                sk.starFlareIntensity = fxSky.skyFlareIntensity ?? 1.15;
+                sk.starFlareMode = fxSky.skyFlareMode ?? 0;
+                sk.showConstellations = fxSky.skyConstellations !== false;
+                sk.showStarLabels = fxSky.skyStarLabels !== false;
+                sk.showGrid = Boolean(fxSky.skyGrid);
+                sk.showCompass = Boolean(fxSky.skyCompass);
+                const skyOut = this._alaskanSky.update(dt, this.camera, { x: this.camera.position.x, y: 0, z: this.camera.position.z });
+                const flash = typeof RelativityTimeSystem !== 'undefined' && RelativityTimeSystem.visualShiftFlashTimer > 0;
+                if (skyOut?.horizonColor && !flash && this.scene?.fog?.color) {
+                    this.scene.fog.color.copy(skyOut.horizonColor);
+                }
+            }
+            const ovCanvas = typeof document !== 'undefined' ? document.getElementById('sky-overlay-canvas') : null;
+            this._alaskanSky.render2DOverlay?.(this.camera, ovCanvas, {
+                hidden: Boolean(!sk.enabled || GameState.activeModal || GameState.camMode === 'ISO')
+            });
         }
         this.renderer.render(this.scene, this.camera);
     },

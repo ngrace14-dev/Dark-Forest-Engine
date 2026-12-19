@@ -329,11 +329,19 @@ export function createProceduralWildflowers(THREE, scene, opts = {}) {
     const petalCounts = [4, 8, 13, 5, 6];
     const dummy = new THREE.Object3D();
     const r = smSeedRng(opts.seed ?? 4207);
+    const aspectCfg = opts.aspectConfig || null;
     let placed = 0;
-    for (let i = 0; i < maxCount * 2 && placed < maxCount; i++) {
+    for (let i = 0; i < maxCount && placed < maxCount; i++) {
         const a = r() * Math.PI * 2, rad = (opts.minRadius ?? 2.8) + Math.sqrt(r()) * radius;
         const wx = (opts.cx ?? 0) + Math.cos(a) * rad, wz = (opts.cz ?? 0) + Math.sin(a) * rad;
         if (isBlocked(wx, wz)) continue;
+        let aspScale = 1.0;
+        if (aspectCfg && typeof ProceduralForestSystem !== 'undefined' && typeof ProceduralForestSystem.sampleTerrainNormal === 'function') {
+            const norm = ProceduralForestSystem.sampleTerrainNormal(wx, wz, sampleHeight, 0.65);
+            const asp = ProceduralForestSystem.computeSlopeAspectFactor(norm, aspectCfg, wx, wz);
+            if ((aspectCfg.aspectStrength ?? 1) > 0 && r() > Math.min(1.0, asp.densityMult)) continue;
+            aspScale = asp.scaleMult;
+        }
         const wy = sampleHeight(wx, wz) + 0.28 + r() * 0.26;
         dummy.position.set(wx, wy, wz);
         dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
@@ -341,7 +349,7 @@ export function createProceduralWildflowers(THREE, scene, opts = {}) {
         const kind = Math.floor(r() * 5);
         flowerAttr[placed * 4] = petalCounts[kind];
         flowerAttr[placed * 4 + 1] = r();
-        flowerAttr[placed * 4 + 2] = 0.75 + r() * 0.65;
+        flowerAttr[placed * 4 + 2] = (0.75 + r() * 0.65) * aspScale;
         flowerAttr[placed * 4 + 3] = kind;
         placed++;
     }

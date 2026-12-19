@@ -14,6 +14,9 @@ const LabScene = {
     debug: {},
 
     sampleTerrainHeight(x, z) {
+        if (LabScene.romanHighway?.state?.enabled) {
+            return LabScene.romanHighway.sampleHeight(x, z);
+        }
         let baseH = 0;
         if (LabScene.terrainType === 'ramp') {
             const rampZ = kClamp((z - 1.5) * 0.22, -1.2, 2.6);
@@ -115,7 +118,7 @@ const LabScene = {
         if (!container) return;
 
         this.viewport = Viewport3DCore.create(THREE, container, {
-            bgColor: 0x0f172a, fogDensity: 0.022, fov: 46, near: 0.1, far: 120, shadows: true
+            bgColor: 0x02040a, fogDensity: 0.0085, fov: 46, near: 0.12, far: 2600, shadows: true
         });
         this.scene = this.viewport.scene;
         this.camera = this.viewport.camera;
@@ -149,6 +152,7 @@ const LabScene = {
             metalness: 0.16
         }));
         terrainMesh.receiveShadow = true;
+        this.terrainMesh = terrainMesh;
         this.scene.add(terrainMesh);
 
         this.gridHelper = new THREE.GridHelper(56, 56, 0x334155, 0x1e293b);
@@ -541,7 +545,8 @@ const LabScene = {
             this.wildflowers = SmallMagicVfx.createProceduralWildflowers(THREE, this.scene, {
                 count: 340, minRadius: 8.5, radius: 18,
                 sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z),
-                isBlocked: (x, z) => (Math.abs(x) < 7.5 && Math.abs(z) < 7.5)
+                isBlocked: (x, z) => (Math.abs(x) < 7.5 && Math.abs(z) < 7.5),
+                aspectConfig: { hemisphere: 1, aspectStrength: 1.0 }
             });
             this.smallMagic = SmallMagicVfx.createSmallMagicSpells(THREE, this.scene, {
                 sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z),
@@ -550,6 +555,24 @@ const LabScene = {
                 onShake: (s) => { if (typeof LabRig !== 'undefined') LabRig.shakeIntensity = Math.max(LabRig.shakeIntensity || 0, s * 0.42); }
             });
         }
+        if (typeof AlaskanSkyVfx !== 'undefined') {
+            this.alaskanSky = AlaskanSkyVfx.createAlaskanSkySystem(THREE, this.scene, { enabled: true });
+        }
+        if (typeof RomanHighwayVfx !== 'undefined') {
+            this.romanHighway = RomanHighwayVfx.createRomanHighwayTreadmill(THREE, this.scene, { enabled: false });
+        }
+    },
+
+    setHighwayTreadmillEnabled(flag) {
+        if (!this.romanHighway) return false;
+        const on = this.romanHighway.setEnabled(flag);
+        if (this.terrainMesh) this.terrainMesh.visible = !on;
+        if (this.gridHelper) this.gridHelper.visible = !on && this.terrainType === 'flat';
+        if (this.dojoRings) this.dojoRings.visible = !on && this.terrainType === 'flat';
+        if (this.flankRamp) this.flankRamp.visible = !on && this.terrainType === 'flat';
+        if (this.wallGroup) this.wallGroup.visible = !on;
+        if (this.terraceMesh) this.terraceMesh.visible = !on;
+        return on;
     },
 
     applySmallMagicQuality(qOrName, isAuto = false) {
@@ -561,6 +584,7 @@ const LabScene = {
         this.gpuGrass?.applyQuality?.(q);
         this.wildflowers?.applyQuality?.(q);
         this.redwoodGrove?.applyQuality?.(q);
+        this.alaskanSky?.applyQuality?.(q);
         if (this.renderer?.setPixelRatio && typeof window !== 'undefined') {
             this.renderer.setPixelRatio(Math.min(q.ratio || 1.5, window.devicePixelRatio || 1) * (q.scale || 1));
         }
@@ -580,6 +604,18 @@ const LabScene = {
 
     stepAtmosphere(dt) {
         const nowSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+        if (this.romanHighway?.state?.enabled) {
+            const heroSpd = (this.romanHighway.state.syncHeroGait && typeof LabRig !== 'undefined' && LabRig.ctrl?.state?.vel)
+                ? LabRig.ctrl.state.vel.length()
+                : null;
+            this.romanHighway.update(dt, heroSpd);
+        }
+        if (this.alaskanSky) {
+            const skyOut = this.alaskanSky.update(dt, this.camera, this.camOrbit?.target);
+            if (skyOut?.horizonColor && this.scene?.fog?.color) {
+                this.scene.fog.color.copy(skyOut.horizonColor);
+            }
+        }
         if (this.lanternLights) {
             this.lanternLights.forEach((pt, idx) => { pt.intensity = 0.8 + Math.sin(nowSec * 6.5 + idx * 1.7) * 0.14; });
         }

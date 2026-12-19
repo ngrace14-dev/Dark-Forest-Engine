@@ -48,8 +48,102 @@ export function ridgedNoise2D(x, z, seed, octaves = 4) {
     return Math.max(0, Math.min(1, sum));
 }
 
+export const SLOPE_ASPECT_DEFAULTS = Object.freeze({
+    hemisphere: 1,                 // +1 = Northern (poleward = North -Z), -1 = Southern (poleward = South +Z)
+    worldNorth: Object.freeze({ x: 0, y: 0, z: -1 }),
+    sunDirection: null,            // Optional noon sun direction; derives poleward = -normalize(horiz(sunDirection))
+    aspectStrength: 1.0,           // 0.0 disables slope-aspect bias
+    minSlopeSin: 0.02,             // Ignore micro-jitter slopes below ~1.1 deg
+    maxCliffSlopeSin: 0.88,        // Steep cliff cutoff (~61 deg): cliffs stay bare
+    northDensityMultiplier: 1.35,  // Moist poleward slope density multiplier
+    southDensityMultiplier: 0.35,  // Dry sun-exposed slope density multiplier
+    northScaleMultiplier: 1.20,    // Taller/mature foliage scale on moist slopes
+    southScaleMultiplier: 0.72,    // Stunted/compact foliage scale on dry slopes
+    aspectNoiseBlend: 0.22,        // Low-frequency organic transition breakup
+    steepDryBareCutoff: -0.58,     // Drop density smoothly to 0 on steep dry equatorward slopes
+    debugAspectColors: false       // Debug blue/green (moist +) vs red/yellow (dry -) tinting
+});
+
+export function sampleTerrainNormal(x, z, sampleHeightFn, eps = 0.6) {
+    if (typeof sampleHeightFn !== 'function') return { x: 0, y: 1, z: 0 };
+    const hL = sampleHeightFn(x - eps, z);
+    const hR = sampleHeightFn(x + eps, z);
+    const hD = sampleHeightFn(x, z - eps);
+    const hU = sampleHeightFn(x, z + eps);
+    const nx = -(hR - hL) / (2 * eps);
+    const nz = -(hU - hD) / (2 * eps);
+    const len = Math.hypot(nx, 1, nz) || 1;
+    return { x: nx / len, y: 1 / len, z: nz / len };
+}
+
+export function computeSlopeAspectFactor(normal, cfg = {}, wx = 0, wz = 0) {
+    const d = SLOPE_ASPECT_DEFAULTS;
+    const strength = cfg?.aspectStrength ?? d.aspectStrength;
+    const hemi = cfg?.hemisphere === -1 ? -1 : 1;
+    const nDens = cfg?.northDensityMultiplier ?? d.northDensityMultiplier;
+    const sDens = cfg?.southDensityMultiplier ?? d.southDensityMultiplier;
+    const nScale = cfg?.northScaleMultiplier ?? d.northScaleMultiplier;
+    const sScale = cfg?.southScaleMultiplier ?? d.southScaleMultiplier;
+    const minSlope = cfg?.minSlopeSin ?? d.minSlopeSin;
+    const maxCliff = cfg?.maxCliffSlopeSin ?? d.maxCliffSlopeSin;
+    const noiseBlend = cfg?.aspectNoiseBlend ?? d.aspectNoiseBlend;
+    const steepDryCut = cfg?.steepDryBareCutoff ?? d.steepDryBareCutoff;
+
+    const nx0 = normal?.x ?? 0, ny0 = normal?.y ?? 1, nz0 = normal?.z ?? 0;
+    const nLen = Math.hypot(nx0, ny0, nz0) || 1;
+    const nx = nx0 / nLen, ny = ny0 / nLen, nz = nz0 / nLen;
+    const horizLen = Math.hypot(nx, nz); // sin(slopeAngle)
+    const cliffMask = horizLen >= maxCliff ? 0 : (horizLen > maxCliff - 0.14 ? 1 - (horizLen - (maxCliff - 0.14)) / 0.14 : 1);
+
+    let px = (cfg?.worldNorth?.x ?? 0) * hemi;
+    let pz = (cfg?.worldNorth?.z ?? -1) * hemi;
+    if (cfg?.sunDirection && Math.hypot(cfg.sunDirection.x || 0, cfg.sunDirection.z || 0) > 1e-4) {
+        const sl = Math.hypot(cfg.sunDirection.x || 0, cfg.sunDirection.z || 0);
+        px = -(cfg.sunDirection.x || 0) / sl;
+        pz = -(cfg.sunDirection.z || 0) / sl;
+    } else {
+        const pl = Math.hypot(px, pz) || 1;
+        px /= pl; pz /= pl;
+    }
+
+    const slopeFade = horizLen <= minSlope ? 0 : Math.min(1, (horizLen - minSlope) / 0.08);
+    const rawAspect = (nx * px + nz * pz) * slopeFade;
+    const nSample = noiseBlend > 0 ? (fbm2D(wx * 0.022, wz * 0.022, 7319, 3) - 0.5) * 2.0 * horizLen * slopeFade * noiseBlend : 0;
+    const aspectFactor = strength <= 0 ? 0 : Math.max(-1, Math.min(1, (rawAspect + nSample) * strength));
+    const moistureNorm = (aspectFactor + 1.0) * 0.5;
+
+    let steepDryFade = 1.0;
+    if (strength > 0 && aspectFactor < steepDryCut && horizLen > 0.25) {
+        steepDryFade = Math.max(0, 1.0 - ((steepDryCut - aspectFactor) / Math.max(0.1, 1 + steepDryCut)) * 1.45);
+    }
+
+    const densityMult = (strength <= 0 ? 1.0 : (sDens + (nDens - sDens) * moistureNorm) * steepDryFade) * cliffMask;
+    const scaleMult = strength <= 0 ? 1.0 : (sScale + (nScale - sScale) * moistureNorm);
+    const speciesWeights = {
+        lushTree: Math.max(0.05, Math.min(1.0, 0.45 + aspectFactor * 0.55)),
+        fern: Math.max(0.02, Math.min(1.0, 0.35 + aspectFactor * 0.65)),
+        scrub: Math.max(0.08, Math.min(1.0, 0.55 - aspectFactor * 0.45)),
+        dryGrass: Math.max(0.05, Math.min(1.0, 0.50 - aspectFactor * 0.50))
+    };
+    // Lush cool-emerald tint on poleward slopes (+) vs warm dry ochre on equatorward slopes (-)
+    const foliageRGB = aspectFactor >= 0
+        ? [0.92 - aspectFactor * 0.14, 1.0 + aspectFactor * 0.12, 0.96 - aspectFactor * 0.06]
+        : [1.0 + (-aspectFactor) * 0.14, 1.0 - (-aspectFactor) * 0.04, 0.92 - (-aspectFactor) * 0.24];
+    const debugRGB = aspectFactor >= 0
+        ? [0.16 * (1 - aspectFactor), 0.55 + 0.35 * aspectFactor, 0.45 + 0.55 * aspectFactor]
+        : [0.58 + 0.42 * (-aspectFactor), 0.48 - 0.32 * (-aspectFactor), 0.14];
+
+    return {
+        aspectFactor, rawAspect, moistureNorm, cliffMask, slopeSin: horizLen,
+        densityMult, scaleMult, speciesWeights, foliageRGB, debugRGB
+    };
+}
+
 export const ProceduralForestSystem = {
-    version: '1.2.0',
+    version: '1.3.0',
+    SLOPE_ASPECT_DEFAULTS,
+    sampleTerrainNormal,
+    computeSlopeAspectFactor,
     _textureCache: new Map(),
     _materialCache: new Map(),
     _geometryCache: new Map(),
@@ -421,14 +515,36 @@ export const ProceduralForestSystem = {
             new THREE.Color(0xc9ad6b)
         ];
 
-        const populateChunk = (cx = 0, cz = 0, sampleHeightFn = null, isBlockedFn = null, biome = 'DARK_FOREST') => {
+        let currentAspectCfg = { ...SLOPE_ASPECT_DEFAULTS, ...(opts.aspectConfig || {}) };
+        const populateChunk = (cx = 0, cz = 0, sampleHeightFn = null, isBlockedFn = null, biome = 'DARK_FOREST', aspectOverride = null) => {
+            if (aspectOverride) currentAspectCfg = { ...currentAspectCfg, ...aspectOverride };
             const grassRand = makeForestSeededRandom(99217 + Math.round(cx) * 7 + Math.round(cz) * 13);
             const palette = biome === 'ENDLESS_DUNES' ? desertPalette : (biome === 'MOUNTAIN_RING' ? mountainPalette : forestPalette);
             const targetCount = biome === 'ENDLESS_DUNES' ? Math.floor(grassCount * 0.35) : (biome === 'MOUNTAIN_RING' ? Math.floor(grassCount * 0.55) : grassCount);
             let placed = 0;
-            let attempts = 0;
-            while (placed < targetCount && attempts < grassCount * 3) {
-                attempts++;
+            const maxCandidates = targetCount;
+            const placeBlade = (lx, lz, gy, asp, hScaleBase, wScaleBase) => {
+                if (placed >= grassCount) return;
+                dummy.position.set(lx, gy - 0.015, lz);
+                dummy.rotation.set((grassRand() - 0.5) * 0.16, grassRand() * Math.PI * 2, (grassRand() - 0.5) * 0.16);
+                const hScale = hScaleBase * asp.scaleMult;
+                const wScale = wScaleBase * (0.85 + 0.30 * asp.moistureNorm);
+                dummy.scale.set(wScale, hScale, wScale);
+                dummy.updateMatrix();
+                mesh.setMatrixAt(placed, dummy.matrix);
+                const baseCol = palette[Math.floor(grassRand() * palette.length)].clone();
+                if (currentAspectCfg.debugAspectColors) {
+                    baseCol.setRGB(asp.debugRGB[0], asp.debugRGB[1], asp.debugRGB[2]);
+                } else {
+                    const hueShift = asp.aspectFactor * 0.025;
+                    const satShift = asp.aspectFactor * 0.16;
+                    const litShift = -asp.aspectFactor * 0.04;
+                    baseCol.offsetHSL((grassRand() - 0.5) * 0.03 + hueShift, satShift, (grassRand() - 0.5) * 0.06 + litShift);
+                }
+                mesh.setColorAt(placed, baseCol);
+                placed++;
+            };
+            for (let attempt = 0; attempt < maxCandidates && placed < grassCount; attempt++) {
                 const radius = 2.0 + Math.sqrt(grassRand()) * spreadRadius;
                 const theta = grassRand() * Math.PI * 2;
                 const lx = Math.cos(theta) * radius;
@@ -437,17 +553,14 @@ export const ProceduralForestSystem = {
                 const wz = cz + lz;
                 if (isBlockedFn && isBlockedFn(wx, wz)) continue;
                 const gy = sampleHeightFn ? sampleHeightFn(wx, wz) : 0;
-                dummy.position.set(lx, gy - 0.015, lz);
-                dummy.rotation.set((grassRand() - 0.5) * 0.16, grassRand() * Math.PI * 2, (grassRand() - 0.5) * 0.16);
-                const hScale = 0.55 + grassRand() * 1.05;
-                const wScale = 0.75 + grassRand() * 0.7;
-                dummy.scale.set(wScale, hScale, wScale);
-                dummy.updateMatrix();
-                mesh.setMatrixAt(placed, dummy.matrix);
-                const baseCol = palette[Math.floor(grassRand() * palette.length)].clone();
-                baseCol.offsetHSL((grassRand() - 0.5) * 0.03, 0, (grassRand() - 0.5) * 0.06);
-                mesh.setColorAt(placed, baseCol);
-                placed++;
+                const norm = sampleHeightFn ? sampleTerrainNormal(wx, wz, sampleHeightFn, 0.65) : { x: 0, y: 1, z: 0 };
+                const asp = computeSlopeAspectFactor(norm, currentAspectCfg, wx, wz);
+                if (currentAspectCfg.aspectStrength > 0 && grassRand() > Math.min(1.0, asp.densityMult)) continue;
+                placeBlade(lx, lz, gy, asp, 0.55 + grassRand() * 1.05, 0.75 + grassRand() * 0.7);
+                if (currentAspectCfg.aspectStrength > 0 && asp.densityMult > 1.0 && grassRand() < (asp.densityMult - 1.0)) {
+                    const ox = lx + (grassRand() - 0.5) * 0.38, oz = lz + (grassRand() - 0.5) * 0.38;
+                    placeBlade(ox, oz, sampleHeightFn ? sampleHeightFn(cx + ox, cz + oz) : gy, asp, 0.50 + grassRand() * 0.95, 0.75 + grassRand() * 0.6);
+                }
             }
             mesh.count = placed;
             mesh.position.set(cx, 0, cz);
@@ -881,6 +994,18 @@ export const ProceduralForestSystem = {
         if (py < -0.35) {
             outColor.lerp(pal.shoreSilt, Math.min(1, (-py - 0.35) * 0.85));
         }
+        if (opts.normal && opts.aspectConfig) {
+            const asp = computeSlopeAspectFactor(opts.normal, opts.aspectConfig, opts.wx || 0, opts.wz || 0);
+            if (opts.aspectConfig.debugAspectColors) {
+                outColor.setRGB(asp.debugRGB[0], asp.debugRGB[1], asp.debugRGB[2]);
+            } else if ((opts.aspectConfig.aspectStrength ?? 1) > 0) {
+                if (asp.aspectFactor > 0) {
+                    outColor.lerp(pal.alpineMeadow, Math.min(0.45, asp.aspectFactor * 0.42));
+                } else {
+                    outColor.lerp(pal.scree, Math.min(0.38, -asp.aspectFactor * 0.34));
+                }
+            }
+        }
         return outColor;
     },
 
@@ -1102,8 +1227,13 @@ export const ProceduralForestSystem = {
             [tile.trunkHigh, tile.rootsHigh, tile.foliageHigh].forEach(m => { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; });
             [tile.trunkLow, tile.rootsLow, tile.foliageLow].forEach(m => { m.frustumCulled = false; });
             for (let i = 0; i < cnt; i++) {
-                const tint = tile.trees[i].tint ?? 1.0;
-                cTemp.setRGB(tint, tint * 1.02, tint * 0.96);
+                const tr = tile.trees[i];
+                if (Array.isArray(tr.colorRGB)) {
+                    cTemp.setRGB(tr.colorRGB[0], tr.colorRGB[1], tr.colorRGB[2]);
+                } else {
+                    const tint = tr.tint ?? 1.0;
+                    cTemp.setRGB(tint, tint * 1.02, tint * 0.96);
+                }
                 tile.foliageHigh.setColorAt(i, cTemp); tile.foliageLow.setColorAt(i, cTemp);
             }
             if (tile.foliageHigh.instanceColor) tile.foliageHigh.instanceColor.needsUpdate = true;

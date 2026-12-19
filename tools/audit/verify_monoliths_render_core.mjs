@@ -452,6 +452,17 @@ assert.ok(dvOut.FloraEngine.trees.length > 0, 'doom_voxel_world FloraEngine must
 assert.equal(Object.keys(ASSET_MANIFEST).length, 18);
 assert.equal(Object.keys(BLOODLINE_TINTS).length, 13);
 assert.equal(Object.keys(MobileAssetRegistry.ASSET_MANIFEST).length, 18);
+assert.equal(AssetRegistry.LOCAL_ASSET_ROOT, './assets-local');
+assert.ok(AssetRegistry.getLocalAssetCandidates('dragon_western').includes('./assets-local/models/dragon_western.glb'));
+assert.ok(AssetRegistry.getLocalAssetCandidates('TRN_WAT_01').includes('./assets-local/env/TRN_WAT_01.glb'));
+{
+    const probePath = path.join(process.cwd(), 'assets-local', 'models', '_audit_probe.glb');
+    fs.mkdirSync(path.dirname(probePath), { recursive: true });
+    fs.writeFileSync(probePath, Buffer.from([1, 2, 3, 4]));
+    const localRes = await AssetRegistry.resolveAssetSource('_audit_probe');
+    assert.equal(localRes.sourceType, 'LOCAL_FILESYSTEM', 'assets-local/models/*.glb must resolve via LOCAL_FILESYSTEM');
+    fs.unlinkSync(probePath);
+}
 const fbRes = await AssetRegistry.resolveAssetSource('dragon_western');
 assert.equal(fbRes.sourceType, 'PROCEDURAL_FALLBACK');
 await AssetRegistry.saveGlbOverride('dragon_western', new Uint8Array([1, 2, 3, 4]).buffer, {

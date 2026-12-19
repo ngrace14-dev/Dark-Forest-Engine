@@ -38,12 +38,15 @@ import {
     evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats,
     computeAutoBlockGuardZone, computeTipLeadMetrics
 } from './biomech_melee.js';
+import {
+    updateScapulaSocket, updateShoulderMechanism
+} from './shoulder_rcm.js';
 
 export function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
     const sampleHeight = opts.sampleHeight || (() => 0);
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
-    const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, showGizmos: opts.showGizmos });
+    const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, showGizmos: opts.showGizmos, showShoulderExo: opts.showShoulderExo });
     if (rig) attachBodyPartHitboxMeshes(THREE, rig, { visible: Boolean(opts.showBodyHitboxes) });
     const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
     const huntsmanRig = opts.huntsmanRig || (opts.withHuntsmanSwarm !== false ? createHuntsmanSwarmController(THREE, { scene: opts.scene, visible: opts.archetype === 'huntsman' }) : null);
@@ -161,6 +164,15 @@ export function createKinematicsController(THREE, opts = {}) {
         autoBlockThreat: null,
         autoBlockBlend: 0,
         autoBlockClock: 0,
+        shoulderExo: {
+            visible: Boolean(opts.showShoulderExo),
+            mode: opts.shoulderExoMode || 'scissor',
+            rhythmScale: opts.scapulaRhythm ?? 1.0,
+            offL: { x: 0, y: 0, z: 0 },
+            offR: { x: 0, y: 0, z: 0 },
+            resL: { arcDeg: 0, clavicleMM: 99, crashed: false },
+            resR: { arcDeg: 0, clavicleMM: 99, crashed: false }
+        },
         biomech: {
             config: { ...BIOMECH_CONFIG_DEFAULTS },
             active: false,
@@ -679,6 +691,29 @@ export function createKinematicsController(THREE, opts = {}) {
         setGuardHold(enabled) {
             state.guardHold = Boolean(enabled);
             return state.guardHold;
+        },
+        setShoulderExoVisible(enabled) {
+            state.shoulderExo.visible = Boolean(enabled);
+            if (rig.leftShoulderExo?.root) rig.leftShoulderExo.root.visible = state.shoulderExo.visible;
+            if (rig.rightShoulderExo?.root) rig.rightShoulderExo.root.visible = state.shoulderExo.visible;
+            return state.shoulderExo.visible;
+        },
+        setShoulderExoMode(mode = 'scissor') {
+            state.shoulderExo.mode = mode === 'topring' ? 'topring' : 'scissor';
+            return state.shoulderExo.mode;
+        },
+        setScapulaRhythm(scale = 1.0) {
+            state.shoulderExo.rhythmScale = kClamp(Number(scale) ?? 1.0, 0, 1.5);
+            return state.shoulderExo.rhythmScale;
+        },
+        getShoulderExoState() {
+            return {
+                visible: state.shoulderExo.visible,
+                mode: state.shoulderExo.mode,
+                rhythmScale: state.shoulderExo.rhythmScale,
+                resL: state.shoulderExo.resL,
+                resR: state.shoulderExo.resR
+            };
         },
         triggerAutoBlockGuard(attackKind = 'slash', incomingRelY = 1.15) {
             const gz = computeAutoBlockGuardZone(attackKind, incomingRelY, state.meleeDef ?? 45);
@@ -2037,10 +2072,18 @@ export function createKinematicsController(THREE, opts = {}) {
             .addScaledVector(charFwd, -0.20 + Math.max(0, -elLiftUse) * 0.45).normalize();
 
         keepHandOutsideTorso(rHandDesW, rig.pelvis.position, 0.24);
+        if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
+            updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rHandDesW, state.shoulderExo.rhythmScale, dtStep, rShW);
+            rig.chest.updateMatrixWorld(true);
+        }
         if (!dmgL.R_ARM.severed) {
             solveAndApplyArm(THREE, rig.rightArm, rShW, rHandDesW, poleElbR, chestWorldQuat, state.smoothedQuats.rArm, Math.min(1, Math.max(0.68, dtStep * 38)));
         }
         rig.rightArm.shoulder.updateMatrixWorld(true);
+        if (rig.rightShoulderExo) {
+            rig.rightShoulderExo.root.visible = Boolean(state.shoulderExo.visible);
+            state.shoulderExo.resR = updateShoulderMechanism(THREE, rig.rightShoulderExo, rig.chest, rig.rightArm, false, state.shoulderExo.mode, state.gizmosOn);
+        }
         const handWorldPos = new THREE.Vector3();
         rig.rightArm.hand.getWorldPosition(handWorldPos);
 
@@ -2128,8 +2171,17 @@ export function createKinematicsController(THREE, opts = {}) {
         }
         const poleElbL = toWDir(elPoleLRel.x, elPoleLRel.y, elPoleLRel.z);
         keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.24);
+        if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
+            updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW);
+            rig.chest.updateMatrixWorld(true);
+        }
         if (!dmgL.L_ARM.severed) {
             solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, poleElbL, chestWorldQuat, state.smoothedQuats.lArm, effTwoHand > 0.05 ? 0.96 : Math.min(1, Math.max(0.60, dtStep * 28)));
+        }
+        rig.leftArm.shoulder.updateMatrixWorld(true);
+        if (rig.leftShoulderExo) {
+            rig.leftShoulderExo.root.visible = Boolean(state.shoulderExo.visible);
+            state.shoulderExo.resL = updateShoulderMechanism(THREE, rig.leftShoulderExo, rig.chest, rig.leftArm, true, state.shoulderExo.mode, state.gizmosOn);
         }
 
         if (rig.offHandRoot.visible) {
@@ -2205,8 +2257,22 @@ export function createKinematicsController(THREE, opts = {}) {
                 }
                 keepHandOutsideTorso(lArmW, rig.pelvis.position, 0.24);
                 keepHandOutsideTorso(rArmW, rig.pelvis.position, 0.24);
+                if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
+                    updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lArmW, state.shoulderExo.rhythmScale, dtStep, lShW);
+                    updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rArmW, state.shoulderExo.rhythmScale, dtStep, rShW);
+                    rig.chest.updateMatrixWorld(true);
+                }
                 if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lArmW, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
                 if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rArmW, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+            }
+            rig.chest.updateMatrixWorld(true);
+            if (rig.leftShoulderExo) {
+                rig.leftShoulderExo.root.visible = Boolean(state.shoulderExo.visible);
+                state.shoulderExo.resL = updateShoulderMechanism(THREE, rig.leftShoulderExo, rig.chest, rig.leftArm, true, state.shoulderExo.mode, state.gizmosOn);
+            }
+            if (rig.rightShoulderExo) {
+                rig.rightShoulderExo.root.visible = Boolean(state.shoulderExo.visible);
+                state.shoulderExo.resR = updateShoulderMechanism(THREE, rig.rightShoulderExo, rig.chest, rig.rightArm, false, state.shoulderExo.mode, state.gizmosOn);
             }
             if (state.glbTarget?.active) {
                 retargetProceduralPoseToGlb(THREE, state.glbTarget, rig, state, { dt: dtStep, isMoving: speed > 0.12, isRunning: runBlend > 0.5 });
@@ -2598,8 +2664,22 @@ export function createKinematicsController(THREE, opts = {}) {
         stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
         keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.26);
         keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.26);
+        if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
+            updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW);
+            updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rHandTarget, state.shoulderExo.rhythmScale, dtStep, rShW);
+            rig.chest.updateMatrixWorld(true);
+        }
         if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
         if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+        rig.chest.updateMatrixWorld(true);
+        if (rig.leftShoulderExo) {
+            rig.leftShoulderExo.root.visible = Boolean(state.shoulderExo.visible);
+            state.shoulderExo.resL = updateShoulderMechanism(THREE, rig.leftShoulderExo, rig.chest, rig.leftArm, true, state.shoulderExo.mode, state.gizmosOn);
+        }
+        if (rig.rightShoulderExo) {
+            rig.rightShoulderExo.root.visible = Boolean(state.shoulderExo.visible);
+            state.shoulderExo.resR = updateShoulderMechanism(THREE, rig.rightShoulderExo, rig.chest, rig.rightArm, false, state.shoulderExo.mode, state.gizmosOn);
+        }
 
         const wOff = state.weaponOffset;
         const oOff = state.offhandOffset;
@@ -2977,7 +3057,14 @@ export function createKinematicsController(THREE, opts = {}) {
             fovAlignLabel: state.weaponPhysics?.fovAlignLabel || 'STRATEGIC',
             weaponStanceId: getActiveStanceDef()?.id || null,
             weaponStanceLabel: getActiveStanceDef()?.label || '—',
-            hitStopDurPending: state.weaponPhysics?.hitStopDurPending || 0
+            hitStopDurPending: state.weaponPhysics?.hitStopDurPending || 0,
+            shoulderExo: {
+                visible: Boolean(state.shoulderExo.visible),
+                mode: state.shoulderExo.mode,
+                rhythmScale: state.shoulderExo.rhythmScale,
+                resL: state.shoulderExo.resL,
+                resR: state.shoulderExo.resR
+            }
         };
     };
 

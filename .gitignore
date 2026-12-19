@@ -1,3 +1,8 @@
 Meshyai assets/
 assets/models/
 node_modules/
+assets-local/*
+!assets-local/README.md
+*.glb
+*.gltf
+*.fbx

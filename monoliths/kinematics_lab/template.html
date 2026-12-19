@@ -102,6 +102,7 @@
   <div id="cinema-overlay" class="hidden"></div>
   <canvas id="anime-overlay" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;"></canvas>
   <canvas id="speedlines-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;"></canvas>
+  <canvas id="sky-overlay-canvas" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:8;"></canvas>
   <div id="u5-boss-hud" class="panel hidden" style="position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:24;padding:8px 14px;width:min(90vw,410px);pointer-events:none;">
     <div class="row" style="margin-bottom:4px;">
       <span style="font-size:10px;font-weight:800;color:#fb923c;letter-spacing:0.06em;">🔥 LAVA CORE GOLEM <span id="u5-boss-ai-pill" style="color:#7dd3fc;margin-left:4px;">IDLE</span> <span id="u5-boss-immune" class="hidden" style="color:#cbd5e1;">🛡️ IMMUNE</span></span>
@@ -782,6 +783,125 @@
       <button id="sm-btn-hole" class="btn violet">🕳️ Singularity</button>
       <button id="sm-btn-cleave" class="btn amber">✂️ Cleave</button>
       <button id="sm-btn-shrine" class="btn rose">⛩️ Shrine</button>
+    </div>
+    <div id="alaskan-sky-section" style="margin-top:10px;padding:8px;border:1px solid rgba(52,211,153,0.34);border-radius:10px;background:rgba(7,12,24,0.68);">
+      <div class="row" style="margin-bottom:5px;">
+        <span class="lbl" style="margin:0;color:#6ee7b7;">🌌 Alaskan Night Sky (1:1 Ephemeris)</span>
+        <span id="sky-kp-badge" style="font-size:10px;color:#34d399;font-family:monospace;">Kp 5.5 · 23:30</span>
+      </div>
+      <div class="grid3" style="margin-bottom:5px;">
+        <button id="sky-btn-toggle" class="btn emerald active">Sky: ON</button>
+        <button id="sky-btn-play" class="btn">▶ Time-Lapse</button>
+        <button id="sky-btn-view" class="btn cyan">🔭 Sky View</button>
+      </div>
+      <div class="grid2" style="margin-bottom:5px;font-size:10px;">
+        <select id="sky-loc-select" style="background:#0f172a;color:#6ee7b7;border:1px solid #334155;border-radius:6px;padding:4px;font-size:10px;">
+          <option value="fairbanks" selected>Fairbanks (64.8°N)</option>
+          <option value="denali">Denali (63.1°N)</option>
+          <option value="anchorage">Anchorage (61.2°N)</option>
+          <option value="utqiagvik">Utqiaġvik (71.3°N)</option>
+        </select>
+        <select id="sky-pal-select" style="background:#0f172a;color:#a7f3d0;border:1px solid #334155;border-radius:6px;padding:4px;font-size:10px;">
+          <option value="classic" selected>Aurora: Classic</option>
+          <option value="substorm">Aurora: Substorm</option>
+          <option value="arctic">Aurora: Arctic</option>
+        </select>
+      </div>
+      <div class="grid4" style="margin-bottom:5px;">
+        <button class="btn sky-season-btn active" data-doy="355">Winter</button>
+        <button class="btn sky-season-btn" data-doy="79">Spring</button>
+        <button class="btn sky-season-btn" data-doy="172">Summer</button>
+        <button class="btn sky-season-btn" data-doy="265">Autumn</button>
+      </div>
+      <div style="font-size:10px;display:flex;flex-direction:column;gap:4px;">
+        <div><div class="row"><span>Local Time (AKST)</span><span id="sky-val-time" style="color:#fde68a;">23:30</span></div><input id="sky-sl-time" type="range" min="0" max="24" step="0.05" value="23.5" class="slider" /></div>
+        <div><div class="row"><span>Aurora Kp Index</span><span id="sky-val-kp" style="color:#34d399;">5.5</span></div><input id="sky-sl-kp" type="range" min="0" max="9" step="0.1" value="5.5" class="slider" /></div>
+        <div><div class="row"><span>Aurora Bright / MW</span><span id="sky-val-bright" style="color:#6ee7b7;">1.15x</span></div><input id="sky-sl-bright" type="range" min="0" max="2.2" step="0.05" value="1.15" class="slider" /></div>
+        <div><div class="row"><span>Milky Way Band</span><span id="sky-val-mw" style="color:#7dd3fc;">1.00x</span></div><input id="sky-sl-mw" type="range" min="0" max="2.2" step="0.05" value="1.0" class="slider" /></div>
+        <div><div class="row"><span>4×4 Flare Intensity</span><span id="sky-val-flare" style="color:#fde047;">1.15x</span></div><input id="sky-sl-flare" type="range" min="0" max="2.2" step="0.05" value="1.15" class="slider" /></div>
+      </div>
+      <div class="grid2" style="margin-top:5px;">
+        <button id="sky-btn-con" class="btn active">Constellations: ON</button>
+        <button id="sky-btn-lbl" class="btn active">Star Labels: ON</button>
+        <button id="sky-btn-grid" class="btn">RA/Dec Grid: OFF</button>
+        <button id="sky-btn-comp" class="btn active">Compass: ON</button>
+      </div>
+      <div class="row" style="margin-top:6px;gap:6px;">
+        <canvas id="sky-atlas-preview" width="48" height="48" style="width:44px;height:44px;border-radius:6px;border:1px solid #334155;background:#000;shrink:0;"></canvas>
+        <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+          <select id="sky-flare-mode" style="width:100%;background:#0f172a;color:#fde68a;border:1px solid #334155;border-radius:6px;padding:3px;font-size:10px;">
+            <option value="0" selected>4×4: Auto Spectral</option>
+            <option value="1">4×4: Clean Spikes</option>
+            <option value="2">4×4: Chromatic Halo</option>
+            <option value="3">4×4: Hero Prismatic</option>
+          </select>
+          <div style="display:flex;gap:4px;">
+            <label for="sky-sheet-input" class="btn cyan" style="flex:1;text-align:center;cursor:pointer;padding:3px;">Upload 4×4</label>
+            <input id="sky-sheet-input" type="file" accept="image/*" class="hidden" />
+            <button id="sky-btn-copy" class="btn emerald" style="padding:3px 7px;">JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="roman-highway-section" style="margin-top:10px;padding:8px;border:1px solid rgba(212,163,89,0.42);border-radius:10px;background:rgba(14,16,21,0.74);">
+      <div class="row" style="margin-bottom:5px;">
+        <span class="lbl" style="margin:0;color:#fcd34d;">🏛️ 8-Cart Roman Highway Treadmill</span>
+        <span id="hw-badge" style="font-size:10px;color:#fbbf24;font-family:monospace;">19.2m · 0m</span>
+      </div>
+      <div class="grid3" style="margin-bottom:5px;">
+        <button id="hw-btn-toggle" class="btn">Treadmill: OFF</button>
+        <button id="hw-btn-sync" class="btn active">Sync Gait: ON</button>
+        <button id="hw-btn-xray" class="btn amber">X-Ray Peel</button>
+      </div>
+      <div class="grid2" style="margin-bottom:5px;font-size:10px;">
+        <select id="hw-stone-select" style="background:#0f172a;color:#fde68a;border:1px solid #334155;border-radius:6px;padding:4px;font-size:10px;">
+          <option value="runic_strip" selected>Runic 5-Strip</option>
+          <option value="basalt">Silex Basalt</option>
+          <option value="travertine">Travertine</option>
+          <option value="porphyry">Imperial Red</option>
+        </select>
+        <select id="hw-strip-select" style="background:#0f172a;color:#7dd3fc;border:1px solid #334155;border-radius:6px;padding:4px;font-size:10px;">
+          <option value="auto" selected>Strip: Auto Cycle</option>
+          <option value="0">Strip 0: Runic Drain</option>
+          <option value="1">Strip 1: Medallion</option>
+          <option value="2">Strip 2: Mossy Cracked</option>
+          <option value="3">Strip 3: Hero Seal</option>
+          <option value="4">Strip 4: Twin Caps</option>
+        </select>
+      </div>
+      <div style="font-size:10px;display:flex;flex-direction:column;gap:4px;">
+        <div><div class="row"><span>Treadmill Speed</span><span id="hw-val-speed" style="color:#34d399;">6.0 m/s</span></div><input id="hw-sl-speed" type="range" min="0" max="32" step="0.5" value="6.0" class="slider" /></div>
+        <div><div class="row"><span>Per-Cart Lane (×8)</span><span id="hw-val-lane" style="color:#fde68a;">2.40m (19.2m)</span></div><input id="hw-sl-lane" type="range" min="2.1" max="3.0" step="0.05" value="2.40" class="slider" /></div>
+        <div><div class="row"><span>Dorsum Camber Crown</span><span id="hw-val-camber" style="color:#fde68a;">0.42m</span></div><input id="hw-sl-camber" type="range" min="0" max="0.95" step="0.02" value="0.42" class="slider" /></div>
+        <div><div class="row"><span>Stratigraphy Peel</span><span id="hw-val-peel" style="color:#fb923c;">0%</span></div><input id="hw-sl-peel" type="range" min="0" max="100" step="1" value="0" class="slider" /></div>
+      </div>
+      <div class="grid3" style="margin-top:5px;">
+        <button id="hw-btn-lanes" class="btn">Guides: OFF</button>
+        <button id="hw-btn-curbs" class="btn active">Curbs: ON</button>
+        <button id="hw-btn-steps" class="btn active">Steps: ON</button>
+        <button id="hw-btn-miles" class="btn active">Miles: ON</button>
+        <button id="hw-btn-median" class="btn">Spina: OFF</button>
+        <label for="hw-strip-input" class="btn cyan" style="text-align:center;cursor:pointer;">Upload Strip</label>
+        <input id="hw-strip-input" type="file" accept="image/*" class="hidden" />
+      </div>
+    </div>
+    <div id="shoulder-rcm-section" style="margin-top:10px;padding:8px;border:1px solid rgba(249,115,22,0.42);border-radius:10px;background:rgba(15,23,42,0.72);">
+      <div class="row" style="margin-bottom:5px;">
+        <span class="lbl" style="margin:0;color:#fb923c;">🦾 Scissor RCM Shoulder Exo</span>
+        <span id="sh-exo-badge" style="font-size:10px;color:#34d399;font-family:monospace;">OK · 99mm</span>
+      </div>
+      <div class="grid2" style="margin-bottom:5px;">
+        <button id="sh-btn-exo" class="btn active">Exo: ON</button>
+        <button id="sh-btn-mode" class="btn amber">Orange Scissor RCM</button>
+      </div>
+      <div style="font-size:10px;">
+        <div class="row"><span>Scapula Rhythm (>55° Shrug)</span><span id="sh-val-rhythm" style="color:#7dd3fc;">1.00x</span></div>
+        <input id="sh-sl-rhythm" type="range" min="0" max="1.5" step="0.05" value="1.0" class="slider" />
+      </div>
+      <div class="row" style="margin-top:4px;font-size:10px;color:#94a3b8;font-family:monospace;">
+        <span id="sh-arc-readout">L/R Arc: 0° / 0°</span>
+        <span id="sh-crash-pill" class="hidden" style="color:#fda4af;font-weight:800;">⚠️ COLLAR CRASH!</span>
+      </div>
     </div>
     <span class="lbl" style="color:#fca5a5;">Kenshi Limb Loss &amp; Prosthetics</span>
     <div class="grid2">

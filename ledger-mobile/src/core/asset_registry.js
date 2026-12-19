@@ -5,6 +5,7 @@
 
 export const ASSET_DB_NAME = 'df_meshy_asset_forge_v1';
 export const ASSET_DB_STORE = 'glb_overrides';
+export const LOCAL_ASSET_ROOT = './assets-local';
 
 export const BLOODLINE_TINTS = Object.freeze({
     PALE_ASH:       { id: 'PALE_ASH',       name: 'Pale Ash (Base Canvas)', color: '#d8dde6', glow: '#22d3ee' },
@@ -124,6 +125,11 @@ export const AAA_ENV_MANIFEST = Object.freeze({
     vfx_impact_debris: { id: 'vfx_impact_debris', label: 'Geometer Shatter Debris', category: 'VFX', chassis: 'PROP', priority: 'P1', phase: 2, variants: 1, defaultScale: 1.0, path: './assets/env/vfx_impact_debris.glb' }
 });
 
+export const SKY_TEXTURE_MANIFEST = Object.freeze({
+    SKY_STAR_FLARE_ATLAS: { id: 'SKY_STAR_FLARE_ATLAS', label: '4x4 Star Diffraction Flare Atlas', category: 'SKY_OPTICS', chassis: 'TEXTURE', priority: 'P0', localPath: './assets-local/env/star_flare_atlas_4x4.png', path: './assets/env/star_flare_atlas_4x4.png' },
+    STR_HWY_01: { id: 'STR_HWY_01', label: '8-Cart Runic Roman Highway Strip (5-Row)', category: 'HIGHWAY', chassis: 'TEXTURE', priority: 'P0', localPath: './assets-local/env/highway_strip_king.png', path: './assets/env/highway_strip_king.png' }
+});
+
 export const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
     actor_cat_main_key:              { id: 'actor_cat_main_key',              label: 'Category 1: Main Key Actors (Default Studio)',            category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_main_key.glb' },
     actor_cat_villager:              { id: 'actor_cat_villager',              label: 'Category 2: Vanilla Villagers (Default Studio)',          category: 'VILLAGER',              chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_cat_villager.glb' },
@@ -175,7 +181,26 @@ export const AssetRegistry = {
     ASSET_MANIFEST,
     AAA_ENV_MANIFEST,
     ACTOR_CATEGORY_FRAME_MANIFEST,
+    SKY_TEXTURE_MANIFEST,
     BLOODLINE_TINTS,
+    LOCAL_ASSET_ROOT,
+
+    getLocalAssetCandidates(slotId) {
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || SKY_TEXTURE_MANIFEST[slotId] || null;
+        const isEnv = Boolean(AAA_ENV_MANIFEST[slotId]);
+        const list = [];
+        if (slot?.localPath) list.push(slot.localPath);
+        if (isEnv) {
+            list.push(`${LOCAL_ASSET_ROOT}/env/${slotId}.glb`);
+            list.push(`${LOCAL_ASSET_ROOT}/env/${slotId}.gltf`);
+        } else {
+            list.push(`${LOCAL_ASSET_ROOT}/models/${slotId}.glb`);
+            list.push(`${LOCAL_ASSET_ROOT}/models/${slotId}.gltf`);
+        }
+        list.push(`${LOCAL_ASSET_ROOT}/${slotId}.glb`);
+        list.push(`${LOCAL_ASSET_ROOT}/raw/${slotId}.glb`);
+        return Array.from(new Set(list));
+    },
 
     async saveGlbOverride(slotId, buffer, meta = {}) {
         const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
@@ -281,12 +306,37 @@ export const AssetRegistry = {
         if (override && override.buffer) {
             return { sourceType: 'INDEXED_DB', slot, override, url: null };
         }
-        const candidateUrl = customUrl || slot.url || slot.path;
-        if (candidateUrl && typeof fetch === 'function' && typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol)) {
+        const localCandidates = this.getLocalAssetCandidates(slotId);
+        if (typeof process !== 'undefined' && process.versions?.node && typeof process.getBuiltinModule === 'function') {
             try {
-                const head = await fetch(candidateUrl, { method: 'HEAD' });
-                if (head.ok) return { sourceType: 'URL_OR_LOCAL', slot, override: null, url: candidateUrl };
+                const fsMod = process.getBuiltinModule('node:fs');
+                const pathMod = process.getBuiltinModule('node:path');
+                if (fsMod && pathMod) {
+                    for (const rel of localCandidates) {
+                        const abs = pathMod.resolve(process.cwd(), rel);
+                        if (fsMod.existsSync(abs)) {
+                            return { sourceType: 'LOCAL_FILESYSTEM', slot, override: null, url: rel, localPath: abs };
+                        }
+                    }
+                }
             } catch (_e) {}
+        }
+        const candidateUrls = [
+            ...(customUrl ? [customUrl] : []),
+            ...(slot.url ? [slot.url] : []),
+            ...localCandidates,
+            ...(slot.path ? [slot.path] : [])
+        ];
+        if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol)) {
+            for (const candidateUrl of candidateUrls) {
+                try {
+                    const head = await fetch(candidateUrl, { method: 'HEAD' });
+                    if (head.ok) {
+                        const isLocal = candidateUrl.startsWith(LOCAL_ASSET_ROOT);
+                        return { sourceType: isLocal ? 'LOCAL_ASSET_CACHE' : 'URL_OR_LOCAL', slot, override: null, url: candidateUrl };
+                    }
+                } catch (_e) {}
+            }
         }
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
     },

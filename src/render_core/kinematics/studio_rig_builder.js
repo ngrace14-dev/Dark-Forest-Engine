@@ -5,6 +5,7 @@
 
 import { KINEMATICS_CONSTANTS } from './solver.js';
 import { WEAPON_CONFIGS, ARMOR_PALETTES, GEAR_SLOT_WEIGHTS, QUAD_PROPS } from './presets.js';
+import { makeShoulderExoskeleton } from './shoulder_rcm.js';
 
 const _studioBumpCache = new Map();
 
@@ -368,6 +369,10 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
 
     rig.leftArm = buildArm(true);
     rig.rightArm = buildArm(false);
+    rig.leftShoulderExo = makeShoulderExoskeleton(THREE, true, rig.chest);
+    rig.rightShoulderExo = makeShoulderExoskeleton(THREE, false, rig.chest);
+    rig.leftShoulderExo.root.visible = Boolean(opts.showShoulderExo);
+    rig.rightShoulderExo.root.visible = Boolean(opts.showShoulderExo);
 
     const gizmoGroup = new THREE.Group();
     rig.root.add(gizmoGroup);
@@ -411,6 +416,8 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         neckRingRoll.visible = v;
         lLeg.ring.visible = v;
         rLeg.ring.visible = v;
+        if (rig.leftShoulderExo?.rcmGizmo) rig.leftShoulderExo.rcmGizmo.visible = v;
+        if (rig.rightShoulderExo?.rcmGizmo) rig.rightShoulderExo.rcmGizmo.visible = v;
     };
     rig.setGizmosVisible(Boolean(opts.showGizmos));
 

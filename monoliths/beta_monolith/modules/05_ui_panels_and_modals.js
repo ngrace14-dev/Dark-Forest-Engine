@@ -1159,7 +1159,16 @@ const BetaUI = {
             ['Dlg Pause', 'dialoguePauses'],
             ['Dlg Sound', 'dialogueSound'],
             ['Dlg FX', 'dialogueEffects'],
-            ['Dlg Face', 'dialogueSpeaker']
+            ['Dlg Face', 'dialogueSpeaker'],
+            ['Alaskan Sky', 'skyEnabled'],
+            ['Sky Sync Clock', 'skySyncClock'],
+            ['Constellations', 'skyConstellations'],
+            ['Star Labels', 'skyStarLabels'],
+            ['RA/Dec Grid', 'skyGrid'],
+            ['Sky Compass', 'skyCompass'],
+            ['Shoulder Exo', 'shoulderExoVisible'],
+            ['Aspect Debug', 'aspectDebug'],
+            ['South Hem.', 'aspectSouthHemi']
         ].forEach(([lbl, key]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${fx[key] ? 'active' : ''}`;
@@ -1181,6 +1190,11 @@ const BetaUI = {
         mkSlider(fxCard, 'Camera Shake Scale', 'shakeScale', 0.0, 2.5, 0.05, v => `${v.toFixed(2)}x`);
         mkSlider(fxCard, 'Global Combat FX Scale', 'effectScale', 0.4, 2.0, 0.05, v => `${v.toFixed(2)}x`);
         mkSlider(fxCard, 'Redwood Gust Sway', 'gustStrength', 0.0, 1.5, 0.05, v => v.toFixed(2));
+        mkSlider(fxCard, 'Aurora Kp Index', 'skyKp', 0.0, 9.0, 0.1, v => `Kp ${v.toFixed(1)}`);
+        mkSlider(fxCard, 'Sky Local Hour (AKST)', 'skyHour', 0.0, 24.0, 0.1, v => `${String(Math.floor(v)%24).padStart(2,'0')}:${String(Math.floor((v%1)*60)).padStart(2,'0')}`);
+        mkSlider(fxCard, 'Milky Way Intensity', 'skyMilkyWay', 0.0, 2.2, 0.05, v => `${v.toFixed(2)}x`);
+        mkSlider(fxCard, '4×4 Star Flare Intensity', 'skyFlareIntensity', 0.0, 2.2, 0.05, v => `${v.toFixed(2)}x`);
+        mkSlider(fxCard, 'Slope-Aspect Foliage Bias', 'aspectStrength', 0.0, 2.0, 0.05, v => `${v.toFixed(2)}x`);
 
         const palRow = document.createElement('div');
         palRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:11px; color:#cbd5e1;';
@@ -1538,9 +1552,47 @@ const BetaUI = {
             World3D?._smoothFollowCam?.setDrawDebug?.(fx.followCamDebug);
             this.renderModal();
         };
+        const skyPalSel = document.createElement('select');
+        skyPalSel.className = 'btn-ui';
+        ['classic', 'substorm', 'arctic'].forEach((sp) => {
+            const opt = document.createElement('option');
+            opt.value = sp; opt.textContent = `🌌 Aurora: ${sp.toUpperCase()}`;
+            if ((fx.skyAuroraPalette || 'classic') === sp) opt.selected = true;
+            skyPalSel.appendChild(opt);
+        });
+        skyPalSel.onchange = () => { fx.skyAuroraPalette = skyPalSel.value; FxSettingsStore?.save?.(); };
+        const hwSel = document.createElement('select');
+        hwSel.className = 'btn-ui';
+        [['runic_strip', 'Runic 5-Strip'], ['basalt', 'Silex Basalt'], ['travertine', 'Travertine'], ['porphyry', 'Imperial Red']].forEach(([val, lbl]) => {
+            const opt = document.createElement('option');
+            opt.value = val; opt.textContent = `🏛️ Highway: ${lbl}`;
+            if ((fx.highwayStoneType || 'runic_strip') === val) opt.selected = true;
+            hwSel.appendChild(opt);
+        });
+        hwSel.onchange = () => { fx.highwayStoneType = hwSel.value; FxSettingsStore?.save?.(); };
+        const exoModeSel = document.createElement('select');
+        exoModeSel.className = 'btn-ui';
+        [['scissor', 'Orange Scissor RCM'], ['topring', 'Blue Top-Ring (A/B)']].forEach(([val, lbl]) => {
+            const opt = document.createElement('option');
+            opt.value = val; opt.textContent = `🦾 RCM: ${lbl}`;
+            if ((fx.shoulderExoMode || 'scissor') === val) opt.selected = true;
+            exoModeSel.appendChild(opt);
+        });
+        exoModeSel.onchange = () => { fx.shoulderExoMode = exoModeSel.value; FxSettingsStore?.save?.(); };
+        const skyCopyBtn = document.createElement('button');
+        skyCopyBtn.className = 'btn-ui';
+        skyCopyBtn.textContent = '📋 SKYBOX JSON';
+        skyCopyBtn.onclick = () => {
+            const j = World3D?._alaskanSky?.exportJson?.();
+            if (j) {
+                const txt = JSON.stringify(j, null, 2);
+                if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+                this.toast('Copied live Alaskan Skybox & Ephemeris JSON!');
+            }
+        };
         footRow.append(
             testBtn, parryBtn, autoBlkBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
-            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, qualSel,
+            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, qualSel, skyPalSel, hwSel, exoModeSel, skyCopyBtn,
             mkSpellBtn('⚡ STROKE', 'stroke'),
             mkSpellBtn('💥 6-SIGIL BLAST', 'blast', 'amber'),
             mkSpellBtn('🕳️ SINGULARITY', 'singularity'),

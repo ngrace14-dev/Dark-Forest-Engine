@@ -41,7 +41,7 @@ const TileGrid5x5 = {
             if (len2 <= 0) continue;
             const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / len2));
             const px = a.x + t * dx, pz = a.z + t * dz;
-            if (Math.hypot(x - px, z - pz) <= 12) return true;
+            if (Math.hypot(x - px, z - pz) <= 14.2) return true;
         }
         return false;
     },

@@ -142,7 +142,7 @@ const LabUI = {
             onPointerMove: (e, ptr) => {
                 if (!ptr.dragging) return;
                 orb.yaw -= (e.clientX - ptr.lastX) * 0.007;
-                orb.pitch = kClamp(orb.pitch + (e.clientY - ptr.lastY) * 0.006, 0.06, 1.25);
+                orb.pitch = kClamp(orb.pitch + (e.clientY - ptr.lastY) * 0.006, -0.48, 1.25);
                 ptr.lastX = e.clientX; ptr.lastY = e.clientY;
             },
             onWheel: (e) => { orb.distance = kClamp(orb.distance + e.deltaY * 0.002, 1.7, 7.5); }
@@ -189,7 +189,7 @@ const LabUI = {
             canvasEl.addEventListener('touchmove', (e) => {
                 if (!orb.dragging || e.touches.length !== 1) return;
                 orb.yaw -= (e.touches[0].clientX - orb.lastX) * 0.008;
-                orb.pitch = kClamp(orb.pitch + (e.touches[0].clientY - orb.lastY) * 0.007, 0.06, 1.25);
+                orb.pitch = kClamp(orb.pitch + (e.touches[0].clientY - orb.lastY) * 0.007, -0.48, 1.25);
                 orb.lastX = e.touches[0].clientX; orb.lastY = e.touches[0].clientY;
             }, { passive: true });
             canvasEl.addEventListener('touchend', () => { orb.dragging = false; });
@@ -1390,6 +1390,181 @@ const LabUI = {
         syncPs();
         syncSm();
         this._initMobRushAddonControls();
+        this._initAlaskanSkyControls();
+    },
+
+    _initAlaskanSkyControls() {
+        const sky = LabScene.alaskanSky;
+        if (!sky || typeof document === 'undefined') return;
+        const st = sky.state;
+        const syncSkyUi = () => {
+            const tb = document.getElementById('sky-btn-toggle');
+            if (tb) { tb.textContent = st.enabled ? 'Sky: ON' : 'Sky: OFF'; tb.classList?.toggle?.('active', st.enabled); tb.classList?.toggle?.('emerald', st.enabled); }
+            const pb = document.getElementById('sky-btn-play');
+            if (pb) { pb.textContent = st.isPlaying ? '⏸ Pause Sky' : '▶ Time-Lapse'; pb.classList?.toggle?.('active', st.isPlaying); }
+            const badge = document.getElementById('sky-kp-badge');
+            const hh = Math.floor(((st.localHour % 24) + 24) % 24);
+            const mm = Math.floor(((((st.localHour % 24) + 24) % 24) - hh) * 60);
+            const tStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+            if (badge) badge.textContent = `Kp ${st.kpIndex.toFixed(1)} · ${tStr}`;
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('sky-val-time', tStr);
+            setTxt('sky-val-kp', st.kpIndex.toFixed(1));
+            setTxt('sky-val-bright', `${st.auroraBrightness.toFixed(2)}x`);
+            setTxt('sky-val-mw', `${st.milkyWayIntensity.toFixed(2)}x`);
+            setTxt('sky-val-flare', `${st.starFlareIntensity.toFixed(2)}x`);
+            const setBtn = (id, lbl, on) => { const el = document.getElementById(id); if (el) { el.textContent = lbl; el.classList?.toggle?.('active', Boolean(on)); } };
+            setBtn('sky-btn-con', `Constellations: ${st.showConstellations ? 'ON' : 'OFF'}`, st.showConstellations);
+            setBtn('sky-btn-lbl', `Star Labels: ${st.showStarLabels ? 'ON' : 'OFF'}`, st.showStarLabels);
+            setBtn('sky-btn-grid', `RA/Dec Grid: ${st.showGrid ? 'ON' : 'OFF'}`, st.showGrid);
+            setBtn('sky-btn-comp', `Compass: ${st.showCompass ? 'ON' : 'OFF'}`, st.showCompass);
+        };
+        const drawPrev = (src) => {
+            const pv = document.getElementById('sky-atlas-preview');
+            const pctx = pv?.getContext?.('2d');
+            if (pctx && src && typeof pctx.drawImage === 'function') {
+                pctx.fillStyle = '#000'; pctx.fillRect(0, 0, pv.width, pv.height);
+                pctx.drawImage(src, 0, 0, pv.width, pv.height);
+            }
+        };
+        drawPrev(sky.getAtlasPreviewCanvas?.());
+        document.getElementById('sky-btn-toggle')?.addEventListener('click', () => { sky.setEnabled(!st.enabled); syncSkyUi(); });
+        document.getElementById('sky-btn-play')?.addEventListener('click', () => { st.isPlaying = !st.isPlaying; syncSkyUi(); });
+        document.getElementById('sky-btn-view')?.addEventListener('click', () => {
+            LabRig.camPreset = 'orbit';
+            LabScene.camOrbit.yaw = Math.PI;
+            LabScene.camOrbit.pitch = -0.34;
+            LabScene.camOrbit.distance = 3.8;
+            LabRig.u5ShowCallout?.('🌌 ALASKAN AURORA SKY VIEW', 'rgba(6,78,59,0.92)');
+        });
+        document.getElementById('sky-loc-select')?.addEventListener('change', (e) => {
+            const loc = typeof ALASKAN_LOCATIONS !== 'undefined' ? ALASKAN_LOCATIONS[e.target.value] : null;
+            if (loc) { st.locationName = loc.name; st.lat = loc.lat; st.lon = loc.lon; syncSkyUi(); }
+        });
+        document.getElementById('sky-pal-select')?.addEventListener('change', (e) => { st.auroraPalette = e.target.value; syncSkyUi(); });
+        document.querySelectorAll('.sky-season-btn').forEach(b => b.addEventListener('click', () => {
+            st.dayOfYear = parseInt(b.getAttribute('data-doy') || '355', 10);
+            document.querySelectorAll('.sky-season-btn').forEach(x => x.classList?.toggle?.('active', x === b));
+            syncSkyUi();
+        }));
+        const bindSkySl = (id, key) => document.getElementById(id)?.addEventListener('input', (e) => { st[key] = parseFloat(e.target.value); syncSkyUi(); });
+        bindSkySl('sky-sl-time', 'localHour');
+        bindSkySl('sky-sl-kp', 'kpIndex');
+        bindSkySl('sky-sl-bright', 'auroraBrightness');
+        bindSkySl('sky-sl-mw', 'milkyWayIntensity');
+        bindSkySl('sky-sl-flare', 'starFlareIntensity');
+        document.getElementById('sky-btn-con')?.addEventListener('click', () => { st.showConstellations = !st.showConstellations; syncSkyUi(); });
+        document.getElementById('sky-btn-lbl')?.addEventListener('click', () => { st.showStarLabels = !st.showStarLabels; syncSkyUi(); });
+        document.getElementById('sky-btn-grid')?.addEventListener('click', () => { st.showGrid = !st.showGrid; syncSkyUi(); });
+        document.getElementById('sky-btn-comp')?.addEventListener('click', () => { st.showCompass = !st.showCompass; syncSkyUi(); });
+        document.getElementById('sky-flare-mode')?.addEventListener('change', (e) => { st.starFlareMode = parseInt(e.target.value, 10) || 0; });
+        document.getElementById('sky-sheet-input')?.addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (f) sky.loadCustomStarSheet(f, (r) => { if (r?.ok) { drawPrev(r.image); LabRig.u5ShowCallout?.(`✨ 4×4 Sheet: ${r.name}`, 'rgba(6,78,59,0.92)'); } });
+        });
+        document.getElementById('sky-btn-copy')?.addEventListener('click', () => {
+            const json = JSON.stringify(sky.exportJson(), null, 2);
+            if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) navigator.clipboard.writeText(json).catch(() => {});
+            LabRig.u5ShowCallout?.('📋 Copied Skybox JSON!', 'rgba(6,78,59,0.92)');
+        });
+        syncSkyUi();
+        this._initRomanHighwayControls();
+    },
+
+    _initRomanHighwayControls() {
+        const hw = LabScene.romanHighway;
+        if (!hw || typeof document === 'undefined') return;
+        const st = hw.state;
+        const syncHwUi = () => {
+            const tb = document.getElementById('hw-btn-toggle');
+            if (tb) { tb.textContent = st.enabled ? 'Treadmill: ON' : 'Treadmill: OFF'; tb.classList?.toggle?.('active', st.enabled); tb.classList?.toggle?.('amber', st.enabled); }
+            const sb = document.getElementById('hw-btn-sync');
+            if (sb) { sb.textContent = st.syncHeroGait ? 'Sync Gait: ON' : 'Sync Gait: OFF'; sb.classList?.toggle?.('active', st.syncHeroGait); }
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            const pavedW = (st.cartsCount * st.laneWidth).toFixed(1);
+            setTxt('hw-badge', `${pavedW}m · ${Math.floor(st.distanceMeters)}m`);
+            setTxt('hw-val-speed', `${st.speed.toFixed(1)} m/s`);
+            setTxt('hw-val-lane', `${st.laneWidth.toFixed(2)}m (${pavedW}m)`);
+            setTxt('hw-val-camber', `${st.camberHeight.toFixed(2)}m`);
+            setTxt('hw-val-peel', `${st.cutawayPercent}%`);
+            const setBtn = (id, lbl, on) => { const el = document.getElementById(id); if (el) { el.textContent = lbl; el.classList?.toggle?.('active', Boolean(on)); } };
+            setBtn('hw-btn-lanes', `Guides: ${st.showLanes ? 'ON' : 'OFF'}`, st.showLanes);
+            setBtn('hw-btn-curbs', `Curbs: ${st.showCurbs ? 'ON' : 'OFF'}`, st.showCurbs);
+            setBtn('hw-btn-steps', `Steps: ${st.showStepping ? 'ON' : 'OFF'}`, st.showStepping);
+            setBtn('hw-btn-miles', `Miles: ${st.showMilestones ? 'ON' : 'OFF'}`, st.showMilestones);
+            setBtn('hw-btn-median', `Spina: ${st.showMedian ? 'ON' : 'OFF'}`, st.showMedian);
+        };
+        document.getElementById('hw-btn-toggle')?.addEventListener('click', () => {
+            const on = LabScene.setHighwayTreadmillEnabled(!st.enabled);
+            if (on && LabRig.ctrl?.state?.pos) LabRig.ctrl.state.pos.set(0, hw.sampleHeight(0, 0), 0);
+            syncHwUi();
+            LabRig.u5ShowCallout?.(on ? '🏛️ 8-CART HIGHWAY TREADMILL ON' : '🏟️ DOJO ARENA RESTORED', 'rgba(146,64,14,0.92)');
+        });
+        document.getElementById('hw-btn-sync')?.addEventListener('click', () => { st.syncHeroGait = !st.syncHeroGait; syncHwUi(); });
+        document.getElementById('hw-btn-xray')?.addEventListener('click', () => {
+            st.cutawayPercent = st.cutawayPercent > 0 ? 0 : 48;
+            const sl = document.getElementById('hw-sl-peel'); if (sl) sl.value = String(st.cutawayPercent);
+            hw.syncVisibilityAndCutaway(); syncHwUi();
+        });
+        document.getElementById('hw-stone-select')?.addEventListener('change', (e) => { st.stoneType = e.target.value; hw.refreshSurface(); syncHwUi(); });
+        document.getElementById('hw-strip-select')?.addEventListener('change', (e) => {
+            st.stripMode = e.target.value === 'auto' ? 'auto' : parseInt(e.target.value, 10);
+            hw.syncVisibilityAndCutaway(); syncHwUi();
+        });
+        document.getElementById('hw-sl-speed')?.addEventListener('input', (e) => { st.speed = parseFloat(e.target.value); syncHwUi(); });
+        document.getElementById('hw-sl-lane')?.addEventListener('input', (e) => { st.laneWidth = parseFloat(e.target.value); hw.rebuild(); syncHwUi(); });
+        document.getElementById('hw-sl-camber')?.addEventListener('input', (e) => { st.camberHeight = parseFloat(e.target.value); hw.rebuild(); syncHwUi(); });
+        document.getElementById('hw-sl-peel')?.addEventListener('input', (e) => { st.cutawayPercent = parseInt(e.target.value, 10); hw.syncVisibilityAndCutaway(); syncHwUi(); });
+        document.getElementById('hw-btn-lanes')?.addEventListener('click', () => { st.showLanes = !st.showLanes; hw.syncVisibilityAndCutaway(); syncHwUi(); });
+        document.getElementById('hw-btn-curbs')?.addEventListener('click', () => { st.showCurbs = !st.showCurbs; hw.syncVisibilityAndCutaway(); syncHwUi(); });
+        document.getElementById('hw-btn-steps')?.addEventListener('click', () => { st.showStepping = !st.showStepping; hw.syncVisibilityAndCutaway(); syncHwUi(); });
+        document.getElementById('hw-btn-miles')?.addEventListener('click', () => { st.showMilestones = !st.showMilestones; hw.syncVisibilityAndCutaway(); syncHwUi(); });
+        document.getElementById('hw-btn-median')?.addEventListener('click', () => { st.showMedian = !st.showMedian; hw.syncVisibilityAndCutaway(); syncHwUi(); });
+        document.getElementById('hw-strip-input')?.addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (f) hw.loadCustomStripFile(f, (r) => { if (r?.ok) LabRig.u5ShowCallout?.(`🏛️ Strip Loaded: ${r.name}`, 'rgba(14,116,144,0.92)'); syncHwUi(); });
+        });
+        this._syncRomanHighwayUI = syncHwUi;
+        syncHwUi();
+        this._initShoulderRcmControls();
+    },
+
+    _initShoulderRcmControls() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl || typeof document === 'undefined') return;
+        const syncExoUi = () => {
+            const st = ctrl.getShoulderExoState?.();
+            if (!st) return;
+            const eb = document.getElementById('sh-btn-exo');
+            if (eb) { eb.textContent = st.visible ? 'Exo: ON' : 'Exo: OFF'; eb.classList?.toggle?.('active', st.visible); }
+            const mb = document.getElementById('sh-btn-mode');
+            if (mb) {
+                const isSc = st.mode !== 'topring';
+                mb.textContent = isSc ? 'Orange Scissor RCM' : 'Blue Top-Ring (A/B)';
+                mb.classList?.toggle?.('amber', isSc);
+                mb.classList?.toggle?.('rose', !isSc);
+            }
+            const rv = document.getElementById('sh-val-rhythm');
+            if (rv) rv.textContent = `${st.rhythmScale.toFixed(2)}x`;
+        };
+        document.getElementById('sh-btn-exo')?.addEventListener('click', () => {
+            const st = ctrl.getShoulderExoState?.();
+            ctrl.setShoulderExoVisible?.(!st?.visible);
+            syncExoUi();
+        });
+        document.getElementById('sh-btn-mode')?.addEventListener('click', () => {
+            const st = ctrl.getShoulderExoState?.();
+            const next = st?.mode === 'topring' ? 'scissor' : 'topring';
+            ctrl.setShoulderExoMode?.(next);
+            syncExoUi();
+            LabRig.u5ShowCallout?.(next === 'scissor' ? '🦾 ORANGE SCISSOR RCM' : '🔵 BLUE TOP-RING GIMBAL (A/B)', 'rgba(154,52,18,0.92)');
+        });
+        document.getElementById('sh-sl-rhythm')?.addEventListener('input', (e) => {
+            ctrl.setScapulaRhythm?.(parseFloat(e.target.value));
+            syncExoUi();
+        });
+        this._syncShoulderExoUI = syncExoUi;
+        syncExoUi();
     },
 
     syncMobRushUI() {
@@ -1801,10 +1976,33 @@ const LabUI = {
                     ap.textContent = (analogMag || 0) < 0.05 && spdNow < 0.25 ? 'ANALOG · IDLE' : (run || LabRig.ctrl.state.runBlend > 0.45 ? `ANALOG · SPRINT ${Math.round((analogMag || 1) * 100)}%` : `ANALOG · WALK ${Math.round((analogMag || 1) * 100)}%`);
                 }
                 LabRig.ctrl.stepFromInput(dt, { fwdInput: fwd, rightInput: right, cameraYaw: LabScene.camOrbit.yaw, isRunning: run, analogMag });
+                if (LabScene.romanHighway?.state?.enabled && LabScene.romanHighway?.state?.syncHeroGait && LabRig.ctrl?.state?.pos) {
+                    LabRig.ctrl.state.pos.z *= Math.exp(-6.0 * dt);
+                }
                 LabRig.updateVfxAndDebug(dt);
             },
             onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },
-            onHudSync: () => { this.syncHud(); this.syncMobRushUI?.(); },
+            onHudSync: () => {
+                this.syncHud(); this.syncMobRushUI?.();
+                const hw = LabScene.romanHighway;
+                if (hw?.state?.enabled) {
+                    const b = document.getElementById('hw-badge');
+                    if (b) b.textContent = `${(hw.state.cartsCount * hw.state.laneWidth).toFixed(1)}m · ${Math.floor(hw.state.distanceMeters)}m`;
+                }
+                const exoSt = LabRig.ctrl?.getShoulderExoState?.();
+                if (exoSt) {
+                    const minClav = Math.min(exoSt.resL?.clavicleMM ?? 99, exoSt.resR?.clavicleMM ?? 99);
+                    const crashed = Boolean(exoSt.resL?.crashed || exoSt.resR?.crashed);
+                    const badge = document.getElementById('sh-exo-badge');
+                    if (badge) {
+                        badge.textContent = crashed ? `CRASH · ${Math.round(minClav)}mm` : `OK · ${Math.round(minClav)}mm`;
+                        if (badge.style) badge.style.color = crashed ? '#fda4af' : '#34d399';
+                    }
+                    const arc = document.getElementById('sh-arc-readout');
+                    if (arc) arc.textContent = `L/R Arc: ${Math.round(exoSt.resL?.arcDeg || 0)}° / ${Math.round(exoSt.resR?.arcDeg || 0)}°`;
+                    document.getElementById('sh-crash-pill')?.classList?.toggle?.('hidden', !crashed);
+                }
+            },
             hudHz: 15
         }).start();
     }
