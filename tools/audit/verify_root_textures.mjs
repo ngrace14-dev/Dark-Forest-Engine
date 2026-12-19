@@ -33,6 +33,8 @@ const EXPECTED_PNGS = {
     STAR_FLARES_4X4: [1024, 1024],
     HIGHWAY_RUNIC_5X1: [1536, 864],
     FOREST_REDWOOD_4X4: [1024, 1024],
+    REDWOOD_BARK_TEX: [1024, 1024],
+    REDWOOD_BRANCH_ATLAS: [1024, 1024],
     VILLAGE_WALL_4X4: [1024, 1024],
     TERRAIN_OZARK_4X4: [1024, 1024]
 };
@@ -49,7 +51,7 @@ for (const [key, [ew, eh]] of Object.entries(EXPECTED_PNGS)) {
 }
 assert.equal(SKY_TEXTURE_MANIFEST.SKY_STAR_FLARE_ATLAS.path, './Meshy_AI_Star Texture Sheet.png');
 assert.equal(SKY_TEXTURE_MANIFEST.STR_HWY_01.path, './Meshy_AI_Runic Highway Texture Variations Sheet.png');
-console.log('  [PASS] All 8 root Meshy_AI_*.png textures verified at repo root.');
+console.log('  [PASS] All 10 root Meshy_AI_*.png textures verified at repo root.');
 
 console.log('=== 2. AssetRegistry Helpers & Triplanar Shader ===');
 const urls = AssetRegistry.resolveRootTextureUrls(ROOT_TEXTURE_SHEETS.VILLAGE_WALL_4X4);
@@ -92,9 +94,59 @@ assert.ok(hwTreadmill && hwTreadmill.mats?.summaCrusta && hwTreadmill.mats?.curb
 const forestMats = ProceduralForestSystem.createBiomeTerrainMaterials(THREE, { repeat: 8 });
 assert.ok(forestMats.forestMat && forestMats.mountainMat && forestMats.desertMat);
 
+const redwoodMats = ProceduralForestSystem.createRedwoodMaterials(THREE);
+assert.ok(redwoodMats && redwoodMats.barkMat && redwoodMats.needleMat, 'Redwood materials must build cleanly');
+const flutedGeo = ProceduralForestSystem.createFlutedTrunkGeometry(THREE, 0.72, 0.34, 16, 7, 1);
+const buttressGeo = ProceduralForestSystem.createButtressTrunkGeometry(THREE, { height: 18 });
+for (const g of [flutedGeo, buttressGeo]) {
+    const uv = g.getAttribute('uv');
+    let maxU = 0, maxV = 0;
+    for (let i = 0; i < uv.count; i++) {
+        if (uv.getX(i) > maxU) maxU = uv.getX(i);
+        if (uv.getY(i) > maxV) maxV = uv.getY(i);
+    }
+    assert.ok(maxU >= 1.9 && maxV >= 4.9, 'Trunk geometry must wrap UV >= (2, 5)');
+}
+// Mock 2D canvas test for buildWrappedRedwoodBarkTextures & buildRedwoodCanopyTextureFromAtlas
+const origDoc = globalThis.document;
+try {
+    const mockPx = new Uint8ClampedArray(512 * 512 * 4).fill(140);
+    globalThis.document = {
+        createElement: () => ({
+            width: 0, height: 0,
+            getContext: () => ({
+                drawImage: () => {},
+                clearRect: () => {},
+                beginPath: () => {},
+                moveTo: () => {},
+                lineTo: () => {},
+                stroke: () => {},
+                save: () => {},
+                restore: () => {},
+                translate: () => {},
+                rotate: () => {},
+                scale: () => {},
+                getImageData: () => ({ data: mockPx }),
+                putImageData: () => {}
+            })
+        })
+    };
+    const mockImg = { width: 1024, height: 1024, naturalWidth: 1024, naturalHeight: 1024 };
+    const barkBuilt = ProceduralForestSystem.buildWrappedRedwoodBarkTextures(THREE, mockImg);
+    assert.ok(barkBuilt?.map && barkBuilt?.bumpMap, 'Wrapped redwood bark albedo + bump must build');
+    assert.equal(barkBuilt.map.wrapS, THREE.RepeatWrapping);
+    assert.equal(barkBuilt.map.wrapT, THREE.RepeatWrapping);
+    assert.equal(barkBuilt.map.repeat.x, 1);
+    assert.equal(barkBuilt.map.repeat.y, 1);
+    const canopyBuilt = ProceduralForestSystem.buildRedwoodCanopyTextureFromAtlas(THREE, mockImg, 512);
+    assert.ok(canopyBuilt && canopyBuilt._isBranchAtlas === true, 'Canopy bough atlas texture must build');
+} finally {
+    globalThis.document = origDoc;
+}
+
 const wallMat = getSharedMaterial(0x6b7280);
 assert.ok(wallMat && wallMat.isMeshStandardMaterial);
-console.log('  [PASS] Sky, Highway, Forest/Ozark & Village Wall hooks execute cleanly headlessly.');
+console.log('  [PASS] Sky, Highway, Forest/Ozark, Redwood Bark/Canopy & Village Wall hooks execute cleanly headlessly.');
 
 console.log('=== 4. Compiled Monolith Parity ===');
 for (const fname of ['beta_monolith.html', 'kinematics_lab.html']) {
@@ -104,6 +156,8 @@ for (const fname of ['beta_monolith.html', 'kinematics_lab.html']) {
     assert.ok(html.includes('Meshy_AI_equirectangular_nebula_skybox.png'), `${fname} must reference skybox`);
     assert.ok(html.includes('Meshy_AI_Medieval Village Wall Texture Sheet.png'), `${fname} must reference walls`);
     assert.ok(html.includes('Meshy_AI_ozark_textures_sheet_4x4.png'), `${fname} must reference Ozark terrain`);
+    assert.ok(html.includes('Meshy_AI_RedwoodBarkTexture.png'), `${fname} must reference redwood bark`);
+    assert.ok(html.includes('Meshy_AI_RedwoodBranchAtlas.png'), `${fname} must reference redwood branch atlas`);
 }
-console.log('  [PASS] Compiled beta_monolith.html & kinematics_lab.html include all 8 root sheets.');
+console.log('  [PASS] Compiled beta_monolith.html & kinematics_lab.html include all 10 root sheets.');
 console.log('ALL ROOT TEXTURE SHEET AUDITS PASSED.');

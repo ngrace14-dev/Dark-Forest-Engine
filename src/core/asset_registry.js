@@ -132,6 +132,8 @@ export const ROOT_TEXTURE_SHEETS = Object.freeze({
     SKY_NEBULA_CLOUD:   'Meshy_AI_night_sky_nebula_texture.png',
     HIGHWAY_RUNIC_5X1:  'Meshy_AI_Runic Highway Texture Variations Sheet.png',
     FOREST_REDWOOD_4X4: 'Meshy_AI_Grimdark Redwood Forest Texture Sheet.png',
+    REDWOOD_BARK_TEX:   'Meshy_AI_RedwoodBarkTexture.png',
+    REDWOOD_BRANCH_ATLAS:'Meshy_AI_RedwoodBranchAtlas.png',
     TERRAIN_OZARK_4X4:  'Meshy_AI_ozark_textures_sheet_4x4.png',
     VILLAGE_WALL_4X4:   'Meshy_AI_Medieval Village Wall Texture Sheet.png'
 });
