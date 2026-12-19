@@ -191,7 +191,16 @@ function pollBetaGamepad(dt = 0.016) {
         if (bY && !betaGamepadState.prevY) handleBetaInteract();
         if (bLB && !betaGamepadState.prevLB && canSpendStamina(12)) {
             const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
-            if (pk?.triggerParry && pk.triggerParry()) { spendStamina(12, 0.45); World3D.triggerParryFeedback?.('perfect'); }
+            if (pk?.triggerParry && pk.triggerParry()) {
+                spendStamina(12, 0.45);
+                const nearTh = typeof HostileThreatsSystem !== 'undefined' ? HostileThreatsSystem.findNearestThreat?.(GameState.x, GameState.z, 6.0) : null;
+                const nearAct = typeof WorldNodesSystem !== 'undefined' ? WorldNodesSystem.findNearestActor?.(GameState.x, GameState.z, 6.0) : null;
+                const att = nearTh?.meleeAtt ?? nearAct?.meleeAtt ?? 25;
+                const mDef = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_DEF')?.points : 20) ?? 20;
+                const pWin = typeof GatheringAndHitboxEngine !== 'undefined' ? GatheringAndHitboxEngine.evaluateParryWindow(0.68, 'interactive', { meleeDef: mDef, attackerAtt: att }) : { grade: 'perfect' };
+                if (pWin.hit && typeof SkillEngine !== 'undefined') SkillEngine.evolveInField('MELEE_DEF', pWin.grade === 'perfect' ? 1.8 : 1.0);
+                World3D.triggerParryFeedback?.(pWin.hit ? pWin.grade : 'normal');
+            }
         }
     }
     betaGamepadState.prevA = bA; betaGamepadState.prevB = bB; betaGamepadState.prevX = bX; betaGamepadState.prevY = bY; betaGamepadState.prevLB = bLB;
@@ -207,23 +216,37 @@ function executeBetaStrikeHit(comboStep = 1) {
         CoopSessionManager.broadcastStrike({ step: comboStep, dmg: threatDmg, threatId: thHit?.threat?.id || null });
     }
     if (thHit) {
+        if (thHit.blocked) {
+            BetaSFX?.playParryClang?.(false);
+            World3D?.triggerImpactVfx?.({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, 15);
+            BetaUI.toast(`🛡️ ${thHit.threat.name} PARRIED YOUR STRIKE!`);
+            return true;
+        }
+        const effThreatDmg = thHit.damage ?? threatDmg;
         if (typeof World3D !== 'undefined') {
-            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(thHit.threat, threatDmg, true);
-            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, threatDmg);
+            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(thHit.threat, effThreatDmg, true);
+            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: thHit.threat.x, y: 1.15, z: thHit.threat.z }, effThreatDmg);
         }
         BetaSFX.carve();
         if (thHit.slain) World3D?.grantPlayerXp?.(45);
-        BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density, +45 XP)!` : `Struck ${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
+        BetaUI.toast(thHit.slain ? `SLAIN ${thHit.threat.name} (+22T, +5 Density, +45 XP)!` : `${thHit.partial ? '🛡️ Glancing Hit on ' : 'Struck '}${thHit.threat.name} (${thHit.threat.hp}/${thHit.threat.maxHp} HP)`);
         return true;
     }
     const hit = WorldNodesSystem.strikeNearestActor(GameState.x, GameState.z, actorDmg);
     if (hit.hit) {
+        if (hit.blocked) {
+            BetaSFX?.playParryClang?.(false);
+            World3D?.triggerImpactVfx?.({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, 12);
+            BetaUI.toast(`🛡️ ${hit.actor.name} BLOCKED YOUR STRIKE!`);
+            return true;
+        }
+        const effActorDmg = hit.damage ?? actorDmg;
         if (typeof World3D !== 'undefined') {
-            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(hit.actor, actorDmg, false);
-            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, actorDmg);
+            if (World3D.triggerActorHitJuice) World3D.triggerActorHitJuice(hit.actor, effActorDmg, false);
+            else if (World3D.triggerImpactVfx) World3D.triggerImpactVfx({ x: hit.actor.x, y: 1.15, z: hit.actor.z }, effActorDmg);
         }
         if (hit.knockedOut) { BetaSFX.carve(); BetaUI.toast(`KNOCKED OUT ${hit.actor.name}! Press [E] to Pick Up & Carry to Cage!`); }
-        else { BetaSFX.coin(); BetaUI.toast(`Struck ${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
+        else { BetaSFX.coin(); BetaUI.toast(`${hit.partial ? '🛡️ Glancing Hit on ' : 'Struck '}${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
         return true;
     }
     const fHit = (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) ? FloraSystem.strikeNearest(GameState.x, GameState.z, floraDmg, 8.5) : null;
@@ -419,7 +442,13 @@ function bindBetaInputs() {
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
                 if (pk?.triggerParry && pk.triggerParry()) {
                     spendStamina(12, 0.45);
-                    World3D.triggerParryFeedback?.('perfect');
+                    const nearTh = typeof HostileThreatsSystem !== 'undefined' ? HostileThreatsSystem.findNearestThreat?.(GameState.x, GameState.z, 6.0) : null;
+                    const nearAct = typeof WorldNodesSystem !== 'undefined' ? WorldNodesSystem.findNearestActor?.(GameState.x, GameState.z, 6.0) : null;
+                    const att = nearTh?.meleeAtt ?? nearAct?.meleeAtt ?? 25;
+                    const mDef = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_DEF')?.points : 20) ?? 20;
+                    const pWin = typeof GatheringAndHitboxEngine !== 'undefined' ? GatheringAndHitboxEngine.evaluateParryWindow(0.68, 'interactive', { meleeDef: mDef, attackerAtt: att }) : { hit: true, grade: 'perfect' };
+                    if (pWin.hit && typeof SkillEngine !== 'undefined') SkillEngine.evolveInField('MELEE_DEF', pWin.grade === 'perfect' ? 1.8 : 1.0);
+                    World3D.triggerParryFeedback?.(pWin.hit ? pWin.grade : 'normal');
                 }
             })
             .bindAction('Space', () => {
@@ -460,13 +489,17 @@ function bindBetaInputs() {
                 GameState.playerAutoBlock = !GameState.playerAutoBlock;
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
                 pk?.setAutoBlock?.(GameState.playerAutoBlock);
-                BetaUI.toast(GameState.playerAutoBlock ? '🛡️ [9] Player Auto-Block: ON' : '🛡️ [9] Player Auto-Block: OFF');
+                const prof = (typeof SkillEngine !== 'undefined' && SkillEngine.getMeleeDefenseProfile) ? SkillEngine.getMeleeDefenseProfile() : null;
+                const pctStr = prof ? ` (${Math.round(prof.effectiveChance * 100)}% · ${prof.tierLabel})` : '';
+                BetaUI.toast(GameState.playerAutoBlock ? `🛡️ [9] Player Auto-Block: ON${pctStr}` : '🛡️ [9] Player Auto-Block: OFF');
             })
             .bindAction('Numpad9', () => {
                 GameState.playerAutoBlock = !GameState.playerAutoBlock;
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
                 pk?.setAutoBlock?.(GameState.playerAutoBlock);
-                BetaUI.toast(GameState.playerAutoBlock ? '🛡️ [9] Player Auto-Block: ON' : '🛡️ [9] Player Auto-Block: OFF');
+                const prof = (typeof SkillEngine !== 'undefined' && SkillEngine.getMeleeDefenseProfile) ? SkillEngine.getMeleeDefenseProfile() : null;
+                const pctStr = prof ? ` (${Math.round(prof.effectiveChance * 100)}% · ${prof.tierLabel})` : '';
+                BetaUI.toast(GameState.playerAutoBlock ? `🛡️ [9] Player Auto-Block: ON${pctStr}` : '🛡️ [9] Player Auto-Block: OFF');
             })
             .bindAction('KeyO', () => {
                 if (typeof TomographicPipeline === 'undefined') return;
@@ -517,6 +550,10 @@ function stepSimulation(dt) {
     }
     if ((GameState._attackLockTimer || 0) > 0) GameState._attackLockTimer = Math.max(0, GameState._attackLockTimer - dt);
     if ((GameState._staminaRegenDelay || 0) > 0) GameState._staminaRegenDelay = Math.max(0, GameState._staminaRegenDelay - dt);
+    if ((GameState._recentBlockDecayTimer || 0) > 0) {
+        GameState._recentBlockDecayTimer = Math.max(0, GameState._recentBlockDecayTimer - dt);
+        if (GameState._recentBlockDecayTimer <= 0) GameState._recentBlockCount = 0;
+    }
     if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;

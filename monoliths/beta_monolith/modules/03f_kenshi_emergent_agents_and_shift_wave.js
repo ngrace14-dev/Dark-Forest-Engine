@@ -172,6 +172,11 @@ const NavigationAgendaSystem = {
         for (const a of activeActors) {
             if (a.shadeCooldown > 0) a.shadeCooldown = Math.max(0, a.shadeCooldown - dt);
             if (a.tradeCooldown > 0) a.tradeCooldown = Math.max(0, a.tradeCooldown - dt);
+            if ((a.blockDecayTimer || 0) > 0) {
+                a.blockDecayTimer = Math.max(0, a.blockDecayTimer - dt);
+                if (a.blockDecayTimer <= 0) a.recentBlocks = 0;
+            }
+            a.stamina = Math.min(100, (a.stamina ?? 100) + 12 * dt);
             if (a.containedIn || a.carriedBy === 'player') { a.isMoving = false; continue; }
 
             if (a.isKO) {
@@ -244,8 +249,29 @@ const NavigationAgendaSystem = {
                     a.currentTask = 'Stalking Prey';
                     if (dPlayer < 2.3 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.4;
-                        GameState.hp = Math.max(0, GameState.hp - 10);
-                        events.push({ kind: 'PREDATOR_STRIKE', actor: a, dmg: 10 });
+                        const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
+                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                            const blk = SkillEngine.evaluatePlayerKenshiBlock(a, 10);
+                            if (blk.outcome === 'BLOCKED') {
+                                if (typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                    World3D.triggerParryFeedback?.('perfect');
+                                }
+                                if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${a.name}! (+${blk.xpGain} DEF XP)`);
+                                events.push({ kind: 'PREDATOR_AUTOBLOCKED', actor: a, dmg: 0, xpGain: blk.xpGain });
+                            } else {
+                                GameState.hp = Math.max(0, GameState.hp - blk.damage);
+                                if (blk.partial && typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                    World3D.triggerParryFeedback?.('normal');
+                                    if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ GLANCING BLOCK vs ${a.name} (-${blk.damage} HP, +${blk.xpGain} DEF XP)`);
+                                }
+                                events.push({ kind: 'PREDATOR_STRIKE', actor: a, dmg: blk.damage, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
+                            }
+                        } else {
+                            GameState.hp = Math.max(0, GameState.hp - 10);
+                            events.push({ kind: 'PREDATOR_STRIKE', actor: a, dmg: 10 });
+                        }
                     }
                 } else {
                     const pAng = (GameState.clock * 0.55 + (a.wpIdx || 0)) % (Math.PI * 2);
@@ -259,8 +285,29 @@ const NavigationAgendaSystem = {
                     a.currentTask = 'Ambushing Traveler';
                     if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
-                        GameState.hp = Math.max(0, GameState.hp - 11);
-                        events.push({ kind: 'BANDIT_STRIKE', actor: a, dmg: 11 });
+                        const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
+                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                            const blk = SkillEngine.evaluatePlayerKenshiBlock(a, 11);
+                            if (blk.outcome === 'BLOCKED') {
+                                if (typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                    World3D.triggerParryFeedback?.('perfect');
+                                }
+                                if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${a.name}! (+${blk.xpGain} DEF XP)`);
+                                events.push({ kind: 'BANDIT_AUTOBLOCKED', actor: a, dmg: 0, xpGain: blk.xpGain });
+                            } else {
+                                GameState.hp = Math.max(0, GameState.hp - blk.damage);
+                                if (blk.partial && typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                    World3D.triggerParryFeedback?.('normal');
+                                    if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ GLANCING BLOCK vs ${a.name} (-${blk.damage} HP, +${blk.xpGain} DEF XP)`);
+                                }
+                                events.push({ kind: 'BANDIT_STRIKE', actor: a, dmg: blk.damage, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
+                            }
+                        } else {
+                            GameState.hp = Math.max(0, GameState.hp - 11);
+                            events.push({ kind: 'BANDIT_STRIKE', actor: a, dmg: 11 });
+                        }
                     }
                 } else {
                     const bAng = (GameState.clock * 0.4 + (a.wpIdx || 0)) % (Math.PI * 2);
@@ -275,7 +322,27 @@ const NavigationAgendaSystem = {
                     a.currentTask = 'Pursuing Criminal';
                     if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
-                        if (GameState.playerAutoBlock) {
+                        const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
+                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                            const blk = SkillEngine.evaluatePlayerKenshiBlock(a, 12);
+                            if (blk.outcome === 'BLOCKED') {
+                                if (typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                    World3D.triggerParryFeedback?.('perfect');
+                                }
+                                if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${a.name || 'Guard'}! (+${blk.xpGain} DEF XP)`);
+                                events.push({ kind: 'GUARD_AUTOBLOCKED', guard: a, dmg: 0, xpGain: blk.xpGain });
+                            } else {
+                                GameState.hp = Math.max(0, GameState.hp - blk.damage);
+                                const hitZ = ['CHEST', 'L_ARM', 'R_ARM', 'STOMACH', 'L_LEG', 'R_LEG'][Math.floor((a.x * 7 + GameState.clock * 13) % 6 + 6) % 6];
+                                if (blk.partial && typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                    World3D.triggerParryFeedback?.('normal');
+                                }
+                                if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, blk.damage);
+                                events.push({ kind: 'GUARD_STRIKE', guard: a, hitLimbId: hitZ, dmg: blk.damage, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
+                            }
+                        } else if (canAutoBlk) {
                             if (typeof World3D !== 'undefined') {
                                 World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
                                 World3D.triggerParryFeedback?.('perfect');

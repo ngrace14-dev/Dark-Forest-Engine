@@ -7,17 +7,17 @@ const HostileThreatsSystem = {
             actorCategory: 'MONSTER', presetId: 'monster_wendigo', isHumanoid: false,
             x: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
             homeX: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.24),
-            hp: 75, maxHp: 75, isKO: false, atkCooldown: 0, speed: 2.4, active: false
+            hp: 75, maxHp: 75, meleeAtt: 62, meleeDef: 35, stamina: 100, recentBlocks: 0, isKO: false, atkCooldown: 0, speed: 2.4, active: false
         },
         {
             id: 'probing_wendigo_2', name: 'Terminus Scree Wendigo', kind: 'WENDIGO',
             actorCategory: 'MONSTER', presetId: 'monster_wendigo', isHumanoid: false,
             x: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), z: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
             homeX: Math.round(WORLD_SCALE.FOREST_RADIUS * 0.19), homeZ: -Math.round(WORLD_SCALE.FOREST_RADIUS + WORLD_SCALE.MOUNTAIN_WIDTH * 0.28),
-            hp: 85, maxHp: 85, isKO: false, atkCooldown: 0, speed: 2.5, active: false
+            hp: 85, maxHp: 85, meleeAtt: 66, meleeDef: 38, stamina: 100, recentBlocks: 0, isKO: false, atkCooldown: 0, speed: 2.5, active: false
         },
-        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', actorCategory: 'HOSTILE_BANDIT', presetId: 'bandit_brigand', isHumanoid: true, x: 18, z: -26, homeX: 3.2, homeZ: 3.2, hp: 95, maxHp: 95, isKO: false, atkCooldown: 0, speed: 3.1, active: false },
-        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', actorCategory: 'MONSTER', presetId: 'monster_huntsman', isHumanoid: false, x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, isKO: false, atkCooldown: 0, speed: 3.3, active: false }
+        { id: 'vesper_contract_hunter', name: 'Vesper the Board-Watcher', kind: 'CONTRACT_HUNTER', actorCategory: 'HOSTILE_BANDIT', presetId: 'bandit_brigand', isHumanoid: true, x: 18, z: -26, homeX: 3.2, homeZ: 3.2, hp: 95, maxHp: 95, meleeAtt: 68, meleeDef: 62, stamina: 100, recentBlocks: 0, isKO: false, atkCooldown: 0, speed: 3.1, active: false },
+        { id: 'huntsman_enforcer', name: 'The Bound Huntsman', kind: 'HUNTSMAN', actorCategory: 'MONSTER', presetId: 'monster_huntsman', isHumanoid: false, x: -240, z: -240, homeX: -240, homeZ: -240, hp: 160, maxHp: 160, meleeAtt: 115, meleeDef: 95, stamina: 100, recentBlocks: 0, isKO: false, atkCooldown: 0, speed: 3.3, active: false }
     ],
 
     findNearestThreat(x, z, maxDist = 8.0) {
@@ -30,10 +30,35 @@ const HostileThreatsSystem = {
         return best;
     },
 
-    strikeNearestThreat(x, z, dmg = 38) {
+    strikeNearestThreat(x, z, dmg = 38, opts = {}) {
         const t = this.findNearestThreat(x, z, 8.0);
         if (!t) return null;
-        t.hp = Math.max(0, t.hp - dmg);
+        let effDmg = dmg;
+        let partial = false;
+        const canHunterBlock = Boolean(t.kind === 'CONTRACT_HUNTER' && opts.allowBlock !== false && (opts.allowBlock === true || (t._combatTicked && dmg < t.maxHp)));
+        if (canHunterBlock && typeof BiomechMeleeEngine !== 'undefined' && typeof BiomechMeleeEngine.evaluateKenshiBlockAttempt === 'function') {
+            const pAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 20) || 20;
+            const blk = BiomechMeleeEngine.evaluateKenshiBlockAttempt({
+                defenderDef: t.meleeDef ?? 62,
+                attackerAtt: pAtt,
+                weaponType: 'sword_1h',
+                incomingDamage: dmg,
+                defenderStamina: t.stamina ?? 100,
+                recentBlockCount: t.recentBlocks || 0,
+                roll: opts.roll
+            });
+            t.recentBlocks = (t.recentBlocks || 0) + 1;
+            t.blockDecayTimer = 1.8;
+            t.stamina = Math.max(0, (t.stamina ?? 100) - blk.staminaDrain);
+            if (blk.outcome === 'BLOCKED') {
+                return { hit: true, blocked: true, partial: false, slain: false, damage: 0, threat: t };
+            }
+            if (blk.outcome === 'PARTIAL_BLOCK') {
+                effDmg = blk.damage;
+                partial = true;
+            }
+        }
+        t.hp = Math.max(0, t.hp - effDmg);
         SkillEngine.evolveInField('MELEE_ATT', 1.5);
         if (t.hp <= 0) {
             t.isKO = true;
@@ -48,9 +73,9 @@ const HostileThreatsSystem = {
                 GameState.wendigoKillsNeeded--;
                 if (GameState.wendigoKillsNeeded === 0) GameState.wendigoForm = false;
             }
-            return { hit: true, slain: true, threat: t };
+            return { hit: true, blocked: false, partial, slain: true, damage: effDmg, threat: t };
         }
-        return { hit: true, slain: false, threat: t };
+        return { hit: true, blocked: false, partial, slain: false, damage: effDmg, threat: t };
     },
 
     step(dt, px, pz) {
@@ -69,20 +94,49 @@ const HostileThreatsSystem = {
 
         for (const t of this.threats) {
             if (!t.active || t.isKO) continue;
+            t._combatTicked = true;
+            t.stamina = Math.min(100, (t.stamina ?? 100) + 12 * dt);
+            if ((t.blockDecayTimer || 0) > 0) {
+                t.blockDecayTimer = Math.max(0, t.blockDecayTimer - dt);
+                if (t.blockDecayTimer <= 0) t.recentBlocks = 0;
+            }
             if (t.atkCooldown > 0) t.atkCooldown = Math.max(0, t.atkCooldown - dt);
             const dPlayer = Math.hypot(px - t.x, pz - t.z);
             let tx = t.homeX, tz = t.homeZ, spd = t.speed;
+            const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
 
             if (t.kind === 'CONTRACT_HUNTER') {
                 if (ContractHunterSystem.activeContract?.hunterStatus === 'AMBUSH_READY') {
                     tx = px; tz = pz; spd = 3.6;
                     if (dPlayer < 2.2 && t.atkCooldown <= 0) {
                         t.atkCooldown = 2.2;
-                        GameState.hp = Math.max(10, GameState.hp - 18);
-                        if (GameState.hp <= 15) {
-                            const r = ContractHunterSystem.resolveAmbush(false);
-                            events.push({ kind: 'HUNTER_STOLE_CONTRACT', threat: t, res: r });
-                        } else events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 18 });
+                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                            const blk = SkillEngine.evaluatePlayerKenshiBlock(t, 18);
+                            if (blk.outcome === 'BLOCKED') {
+                                if (typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                    World3D.triggerParryFeedback?.('perfect');
+                                }
+                                if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${t.name}! (+${blk.xpGain} DEF XP)`);
+                                events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0, xpGain: blk.xpGain });
+                            } else {
+                                GameState.hp = Math.max(10, GameState.hp - blk.damage);
+                                if (blk.partial && typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
+                                    World3D.triggerParryFeedback?.('normal');
+                                }
+                                if (GameState.hp <= 15) {
+                                    const r = ContractHunterSystem.resolveAmbush(false);
+                                    events.push({ kind: 'HUNTER_STOLE_CONTRACT', threat: t, res: r });
+                                } else events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: blk.damage, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
+                            }
+                        } else {
+                            GameState.hp = Math.max(10, GameState.hp - 18);
+                            if (GameState.hp <= 15) {
+                                const r = ContractHunterSystem.resolveAmbush(false);
+                                events.push({ kind: 'HUNTER_STOLE_CONTRACT', threat: t, res: r });
+                            } else events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 18 });
+                        }
                     }
                 } else {
                     const ang = Math.atan2(t.z - pz, t.x - px);
@@ -101,7 +155,26 @@ const HostileThreatsSystem = {
                     tx = px; tz = pz;
                     if (dPlayer < 3.4 && t.atkCooldown <= 0) {
                         t.atkCooldown = 2.4;
-                        if (GameState.playerAutoBlock) {
+                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                            const blk = SkillEngine.evaluatePlayerKenshiBlock(t, 14, { attackKind: t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash' });
+                            if (blk.outcome === 'BLOCKED') {
+                                if (typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.(t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash', 1.15);
+                                    World3D.triggerParryFeedback?.('perfect');
+                                }
+                                if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${t.name || 'Threat'}! (+${blk.xpGain} DEF XP)`);
+                                events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0, xpGain: blk.xpGain });
+                            } else {
+                                GameState.hp = Math.max(0, GameState.hp - blk.damage);
+                                const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + GameState.clock * 17) % 7 + 7) % 7];
+                                if (blk.partial && typeof World3D !== 'undefined') {
+                                    World3D.playerKinematics?.triggerAutoBlockGuard?.(t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash', 1.15);
+                                    World3D.triggerParryFeedback?.('normal');
+                                }
+                                if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, blk.damage);
+                                events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: blk.damage, hitLimbId: hitZ, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
+                            }
+                        } else if (canAutoBlk) {
                             if (typeof World3D !== 'undefined') {
                                 World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
                                 World3D.triggerParryFeedback?.('perfect');

@@ -21,7 +21,9 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         arenaRadius: opts.arenaRadius ?? 15.0,
         maxSimultaneous: opts.maxSimultaneous ?? 5,
         mixMode: opts.mixMode || 'mixed',
-        blockMode: opts.blockMode || 'auto'
+        blockMode: opts.blockMode || 'auto',
+        kenshiSkillBlocking: opts.kenshiSkillBlocking ?? true,
+        playerMeleeDef: opts.playerMeleeDef ?? 45
     });
 
     const arenaGroup = new THREE.Group();
@@ -122,6 +124,8 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
             if (ctrl) {
                 ctrl.setArmorPalette?.(mob.palette || 'crimson');
                 if (mob.gear && ctrl.setKenshiGearSlots) ctrl.setKenshiGearSlots(mob.gear);
+                ctrl.setAutoBlock?.(state.blockMode !== 'off');
+                ctrl.setMeleeDefenseSkill?.(mob.meleeDef ?? 45);
                 ctrl.state.pos.set(mob.x, sampleHeight(mob.x, mob.z), mob.z);
                 ctrl.state.yaw = mob.yaw || 0;
                 if (planarShadows && ctrl.rig?.root) {
@@ -192,13 +196,28 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
         rangeArcGeo.attributes.position.needsUpdate = true;
     }
 
-    function syncMobRigs(dt) {
+    function syncMobRigs(dt, playerCtx = null) {
         const aliveIds = new Set();
+        const pPos = playerCtx?.pos || null;
         for (const m of state.mobs) {
             if (m.dead) continue;
             aliveIds.add(m.id);
             const ctrl = spawnControllerForMob(m);
             if (ctrl) {
+                const canGuard = Boolean(state.blockMode !== 'off' && m.aiState !== 'STAGGERED' && m.aiState !== 'WINDUP');
+                ctrl.setAutoBlock?.(canGuard);
+                ctrl.setMeleeDefenseSkill?.(m.meleeDef ?? 45);
+                if (canGuard && pPos && playerCtx?.swingActive && Math.hypot(pPos.x - m.x, pPos.z - m.z) <= 3.6) {
+                    ctrl.setAutoBlockThreat?.({
+                        active: true,
+                        attackerPos: { x: pPos.x, y: pPos.y ?? 0, z: pPos.z },
+                        bladeStart: playerCtx.bladeStart ? { x: playerCtx.bladeStart.x, y: playerCtx.bladeStart.y, z: playerCtx.bladeStart.z } : null,
+                        bladeEnd: playerCtx.bladeEnd ? { x: playerCtx.bladeEnd.x, y: playerCtx.bladeEnd.y, z: playerCtx.bladeEnd.z } : null,
+                        attackKind: playerCtx.attackKind || 'slash'
+                    });
+                } else if ((m.guardTimer || 0) <= 0) {
+                    ctrl.setAutoBlockThreat?.(null);
+                }
                 const spd = Math.hypot(m.vx || 0, m.vz || 0);
                 ctrl.stepFromExternal(dt, { x: m.x, z: m.z, yaw: m.yaw, isRunning: spd > 2.35, speedOverride: spd });
                 if (m._justTriggeredAttack) { m._justTriggeredAttack = false; ctrl.triggerAction?.(); }
@@ -334,6 +353,7 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
             for (const c of (res.clashes || [])) {
                 this.triggerClashMarker(c.point);
                 const mCtrl = mobControllers.get(c.mobId);
+                mCtrl?.triggerAutoBlockGuard?.(strikeOpts.attackKind || 'slash', 1.15);
                 mCtrl?.triggerParryDeflect?.(11.0, 1);
                 onSteelClash?.(c, state);
             }
@@ -394,7 +414,7 @@ export function createMobRushArena3D(THREE, scene, opts = {}) {
                     }
                     onPlayerDamaged?.(ph, state);
                 }
-                syncMobRigs(dt);
+                syncMobRigs(dt, playerCtx);
             }
 
             const allTargets = [...state.mobs.filter(m => !m.dead), ...extraTargets];

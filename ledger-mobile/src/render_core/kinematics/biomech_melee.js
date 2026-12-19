@@ -360,17 +360,189 @@ export function stepWeaponMassAndParrySpring(sp, dt, { yawDelta = 0, isActive = 
     return sp;
 }
 
-export function computeAutoBlockGuardZone(attackKind = 'slash', incomingRelY = 1.15) {
+export function computeKenshiBlockStats(meleeDef = 20, opts = {}) {
+    const def = bmClamp(Number(meleeDef) || 0, 0, 200);
+    const att = bmClamp(Number(opts.attackerAtt ?? 20) || 0, 0, 200);
+    const weaponType = opts.weaponType || 'sword_1h';
+    const offHandType = opts.offHandType || 'none';
+    const recentBlockCount = Math.max(0, Number(opts.recentBlockCount || 0));
+    const shieldSkillPts = bmClamp(Number(opts.shieldSkillPoints ?? opts.shieldSkillPts ?? 0) || 0, 0, 200);
+
+    // Piecewise anchor curve across 0..200 MELEE_DEF:
+    // 0 -> 0.28, 20 -> 0.43, 90 -> 0.68, 150 -> 0.90, 200 -> 0.97
+    const knots = [
+        [0,   0.28, 0.28],
+        [20,  0.43, 0.32],
+        [90,  0.68, 0.68],
+        [150, 0.90, 0.94],
+        [200, 0.97, 0.98]
+    ];
+    let baseChance = knots[0][1];
+    let consistency = knots[0][2];
+    for (let i = 0; i < knots.length - 1; i++) {
+        const [x0, c0, k0] = knots[i];
+        const [x1, c1, k1] = knots[i + 1];
+        if (def <= x1) {
+            const u = (def - x0) / Math.max(1, x1 - x0);
+            const s = u * u * (3 - 2 * u);
+            baseChance = bmLerp(c0, c1, u * 0.65 + s * 0.35);
+            consistency = bmLerp(k0, k1, u * 0.65 + s * 0.35);
+            break;
+        }
+    }
+
+    const tierLabel = def >= 185 ? 'Grandmaster'
+        : (def >= 150 ? 'Master'
+            : (def >= 100 ? 'Veteran'
+                : (def >= 60 ? 'Seasoned'
+                    : (def >= 30 ? 'Apprentice' : 'Novice'))));
+
+    const skillDiff = (def - att) * 0.0032;
+
+    let weaponBonus = 0;
+    if (weaponType === 'sword_1h' || weaponType === 'sword_2h') weaponBonus += 0.05;
+    else if (weaponType === 'spear') weaponBonus += 0.03;
+    else if (weaponType === 'dagger_1h') weaponBonus += 0.01;
+    else if (weaponType === 'axe_1h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h') weaponBonus -= 0.03;
+    else if (weaponType === 'unarmed') weaponBonus -= 0.18;
+
+    if (offHandType === 'shield') weaponBonus += 0.14;
+    else if (offHandType === 'dagger') weaponBonus += 0.07;
+    if (shieldSkillPts > 0) weaponBonus += Math.min(0.10, (shieldSkillPts / 200) * 0.10);
+
+    const lArmSev = Boolean(opts.lArmSevered || (opts.lArmHp !== undefined && opts.lArmHp <= -100));
+    const rArmSev = Boolean(opts.rArmSevered || (opts.rArmHp !== undefined && opts.rArmHp <= -100));
+    const lArmHp = lArmSev ? 0 : bmClamp(Number(opts.lArmHp ?? 100), 0, 100);
+    const rArmHp = rArmSev ? 0 : bmClamp(Number(opts.rArmHp ?? 100), 0, 100);
+
+    let limbPenalty = 0;
+    if (lArmSev && rArmSev) {
+        limbPenalty = -2.0;
+    } else {
+        if (rArmSev) limbPenalty -= 0.35;
+        else if (rArmHp < 100) limbPenalty -= ((100 - rArmHp) / 100) * 0.22;
+        if (lArmSev) limbPenalty -= (weaponType === 'sword_2h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h' || weaponType === 'spear') ? 0.24 : 0.12;
+        else if (lArmHp < 100) limbPenalty -= ((100 - lArmHp) / 100) * 0.14;
+    }
+
+    // Kenshi crowd-overwhelm decay: 15% per consecutive block at novice -> 5% at master (150+)
+    const multiPenaltyPerHit = bmLerp(0.15, 0.05, bmClamp(def / 150, 0, 1));
+    const crowdPenalty = recentBlockCount * multiPenaltyPerHit;
+
+    const effectiveChance = (lArmSev && rArmSev)
+        ? 0
+        : bmClamp(baseChance + skillDiff + weaponBonus + limbPenalty - crowdPenalty, 0.05, 0.98);
+
+    const cleanParryRatio = bmClamp(0.44 + 0.50 * consistency, 0.44, 0.94);
+    const cleanBlockThreshold = effectiveChance * cleanParryRatio;
+    const lerpRate = bmLerp(9.5, 30.5, bmClamp((consistency - 0.28) / 0.70, 0, 1));
+    const jitterAmp = bmLerp(0.085, 0.004, bmClamp((consistency - 0.28) / 0.70, 0, 1));
+    const counterWindowSec = bmLerp(0.28, 0.72, consistency);
+    const staminaCost = Math.max(4, Math.round(bmLerp(14, 6, consistency)));
+
+    return {
+        meleeDef: def, attackerAtt: att, tierLabel,
+        baseChance, consistency, skillDiff, weaponBonus, limbPenalty,
+        multiPenaltyPerHit, crowdPenalty, effectiveChance, cleanBlockThreshold,
+        lerpRate, jitterAmp, counterWindowSec, staminaCost
+    };
+}
+
+export function evaluateKenshiBlockAttempt(opts = {}) {
+    const incomingDamage = Math.max(0, Number(opts.incomingDamage ?? 14));
+    const defenderStamina = Number(opts.defenderStamina ?? 100);
+    const defenderBusy = Boolean(opts.defenderBusy);
+    const stats = computeKenshiBlockStats(opts.defenderDef ?? 20, opts);
+    const roll = (opts.roll !== undefined && opts.roll !== null) ? bmClamp(Number(opts.roll), 0, 1) : Math.random();
+
+    // Opponent-relative Kenshi XP scaling: blocking stronger foes yields up to 3.0x XP
+    const oppRatio = bmClamp((stats.attackerAtt + 15) / (stats.meleeDef + 15), 0.45, 3.0);
+    const baseXp = 1.25 * oppRatio;
+
+    if (defenderBusy) {
+        return {
+            outcome: 'CAUGHT_MID_SWING',
+            blocked: false, cleanParry: false, partial: false, guardBroken: false, caughtMidSwing: true,
+            damage: incomingDamage, damageMitigated: 0, staminaDrain: 0,
+            counterWindowOpen: false, counterWindowSec: 0,
+            xpGain: Number((baseXp * 0.25).toFixed(2)), stats, roll
+        };
+    }
+
+    if (stats.effectiveChance <= 0 || defenderStamina < stats.staminaCost * 0.5) {
+        const drain = Math.min(Math.max(0, defenderStamina), stats.staminaCost);
+        return {
+            outcome: 'GUARD_BROKEN',
+            blocked: false, cleanParry: false, partial: false, guardBroken: true, caughtMidSwing: false,
+            damage: incomingDamage, damageMitigated: 0, staminaDrain: drain,
+            counterWindowOpen: false, counterWindowSec: 0,
+            xpGain: Number((baseXp * 0.45).toFixed(2)), stats, roll
+        };
+    }
+
+    if (roll <= stats.cleanBlockThreshold) {
+        return {
+            outcome: 'BLOCKED',
+            blocked: true, cleanParry: true, partial: false, guardBroken: false, caughtMidSwing: false,
+            damage: 0, damageMitigated: incomingDamage, staminaDrain: stats.staminaCost,
+            counterWindowOpen: true, counterWindowSec: Number(stats.counterWindowSec.toFixed(2)),
+            xpGain: Number(baseXp.toFixed(2)), stats, roll
+        };
+    }
+
+    if (roll <= stats.effectiveChance) {
+        const absorb = bmClamp(stats.consistency * 0.85, 0.20, 0.88);
+        const partialDmg = incomingDamage > 0 ? Math.max(1, Math.round(incomingDamage * (1 - absorb))) : 0;
+        return {
+            outcome: 'PARTIAL_BLOCK',
+            blocked: true, cleanParry: false, partial: true, guardBroken: false, caughtMidSwing: false,
+            damage: partialDmg, damageMitigated: Math.max(0, incomingDamage - partialDmg),
+            staminaDrain: Math.round(stats.staminaCost * 1.35),
+            counterWindowOpen: false, counterWindowSec: 0,
+            xpGain: Number((baseXp * 0.75).toFixed(2)), stats, roll
+        };
+    }
+
+    return {
+        outcome: 'GUARD_BROKEN',
+        blocked: false, cleanParry: false, partial: false, guardBroken: true, caughtMidSwing: false,
+        damage: incomingDamage, damageMitigated: 0, staminaDrain: Math.round(stats.staminaCost * 0.75),
+        counterWindowOpen: false, counterWindowSec: 0,
+        xpGain: Number((baseXp * 0.40).toFixed(2)), stats, roll
+    };
+}
+
+export function computeAutoBlockGuardZone(attackKind = 'slash', incomingRelY = 1.15, meleeDef = 50) {
+    const stats = computeKenshiBlockStats(meleeDef);
+    const postureScale = bmLerp(0.65, 1.12, stats.consistency);
     if (attackKind === 'vertical_slash' || incomingRelY > 1.48) {
-        return { zone: 'HIGH_ROOF_KRON', guardOffsetY: 1.44, guardPitch: -0.35, guardRoll: 0.92 };
+        return {
+            zone: 'HIGH_ROOF_KRON', guardOffsetY: 1.44, guardPitch: -0.35, guardRoll: 0.92,
+            torsoTurnRad: -0.22 * postureScale, pelvisDrop: 0.045 * postureScale, braceRecoil: 0.08 * postureScale
+        };
     }
     if (attackKind === 'low_slash' || incomingRelY < 0.72) {
-        return { zone: 'LOW_HANGING', guardOffsetY: 0.76, guardPitch: 0.32, guardRoll: 0.55 };
+        return {
+            zone: 'LOW_HANGING', guardOffsetY: 0.76, guardPitch: 0.32, guardRoll: 0.55,
+            torsoTurnRad: 0.30 * postureScale, pelvisDrop: 0.145 * postureScale, braceRecoil: 0.11 * postureScale
+        };
+    }
+    if (attackKind === 'thrust') {
+        return {
+            zone: 'THRUST_DEFLECT', guardOffsetY: 1.14, guardPitch: 0.10, guardRoll: 0.62,
+            torsoTurnRad: 0.44 * postureScale, pelvisDrop: 0.085 * postureScale, braceRecoil: 0.12 * postureScale
+        };
     }
     if (attackKind === 'upper_launch') {
-        return { zone: 'MID_LOW_CROSS', guardOffsetY: 0.96, guardPitch: 0.12, guardRoll: 0.78 };
+        return {
+            zone: 'MID_LOW_CROSS', guardOffsetY: 0.96, guardPitch: 0.12, guardRoll: 0.78,
+            torsoTurnRad: 0.28 * postureScale, pelvisDrop: 0.115 * postureScale, braceRecoil: 0.10 * postureScale
+        };
     }
-    return { zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25 };
+    return {
+        zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25,
+        torsoTurnRad: 0.34 * postureScale, pelvisDrop: 0.078 * postureScale, braceRecoil: 0.09 * postureScale
+    };
 }
 
 export function evaluateSteelClash(pBase, pTip, gBase, gTip, radius = 0.18) {
@@ -442,6 +614,8 @@ export const BiomechMeleeEngine = {
     evalPlateauWindow,
     evalBiomechMeleePose,
     stepWeaponMassAndParrySpring,
+    computeKenshiBlockStats,
+    evaluateKenshiBlockAttempt,
     computeAutoBlockGuardZone,
     evaluateSteelClash,
     computeTipLeadMetrics,

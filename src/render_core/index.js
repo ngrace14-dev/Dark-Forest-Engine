@@ -40,7 +40,7 @@ import {
     JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine,
     HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController,
     COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, slerpDir3, blendBladeDirSafe, blendRecoverBladeDir,
-    BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine,
+    BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, BLOODLINE_TINTS } from '../core/asset_registry.js';
@@ -300,6 +300,8 @@ export {
     evalPlateauWindow,
     evalBiomechMeleePose,
     stepWeaponMassAndParrySpring,
+    computeKenshiBlockStats,
+    evaluateKenshiBlockAttempt,
     computeAutoBlockGuardZone,
     evaluateSteelClash,
     computeTipLeadMetrics,

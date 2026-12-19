@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import * as THREE from 'three';
 import {
     BIOMECH_WEAPON_CLASSES, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES,
     getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime,
-    evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone,
+    evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats,
+    evaluateKenshiBlockAttempt, computeAutoBlockGuardZone,
     evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory,
     KinematicsBridge
 } from '../../src/render_core/kinematics/index.js';
 import { MobRushEngine } from '../../src/systems/mob_rush_arena.js';
+import { createMobRushArena3D } from '../../src/render_core/mob_rush_vfx.js';
+import { evaluateParryWindow } from '../../src/systems/resource_gathering_and_hitbox.js';
 import { FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera } from '../../src/render_core/viewport_3d.js';
 
 let passed = 0;
@@ -286,6 +290,125 @@ test('Offline monolith kinematics_lab.html bundles BiomechMeleeEngine, [9] Auto-
         assert.ok(bHtml.includes("bindAction('Digit9'"));
         assert.ok(bHtml.includes('playerAutoBlock'));
         assert.ok(bHtml.includes('_smoothFollowCam'));
+        assert.ok(bHtml.includes('evaluateKenshiBlockAttempt'));
+        assert.ok(bHtml.includes('evaluatePlayerKenshiBlock'));
+    }
+});
+
+test('Kenshi-style Skill-Based Blocking math, limb/crowd penalties, 3D reaction speed & parry window scaling', () => {
+    // 1. Curve scaling across 0..200 MELEE_DEF
+    const nov = computeKenshiBlockStats(10, { attackerAtt: 20, weaponType: 'sword_1h' });
+    const seas = computeKenshiBlockStats(90, { attackerAtt: 20, weaponType: 'sword_1h' });
+    const mast = computeKenshiBlockStats(180, { attackerAtt: 20, weaponType: 'sword_1h' });
+    assert.ok(nov.effectiveChance < seas.effectiveChance && seas.effectiveChance < mast.effectiveChance);
+    assert.ok(nov.consistency < 0.36 && seas.consistency > 0.60 && mast.consistency >= 0.94);
+    assert.ok(nov.lerpRate < 14 && mast.lerpRate > 27, 'Master reaction lerpRate must far exceed Novice');
+    assert.ok(nov.jitterAmp > mast.jitterAmp * 5, 'Novice guard tracking jitter must exceed Master');
+    assert.ok(nov.multiPenaltyPerHit > 0.13 && mast.multiPenaltyPerHit <= 0.051, 'Crowd overwhelm drops from 15% to 5%');
+
+    // 2. Weapon / off-hand & L_ARM / R_ARM penalties
+    const withShield = computeKenshiBlockStats(60, { weaponType: 'sword_1h', offHandType: 'shield', shieldSkillPoints: 100 });
+    const unarmed = computeKenshiBlockStats(60, { weaponType: 'unarmed' });
+    assert.ok(withShield.effectiveChance > unarmed.effectiveChance + 0.30);
+    const armDamaged = computeKenshiBlockStats(100, { weaponType: 'sword_2h', rArmSevered: true });
+    assert.ok(armDamaged.effectiveChance < computeKenshiBlockStats(100, { weaponType: 'sword_2h' }).effectiveChance - 0.25);
+
+    // 3. Outcomes: BLOCKED, PARTIAL_BLOCK, GUARD_BROKEN, CAUGHT_MID_SWING + opponent XP scaling
+    const blkClean = evaluateKenshiBlockAttempt({ defenderDef: 140, attackerAtt: 160, incomingDamage: 40, roll: 0.10 });
+    assert.equal(blkClean.outcome, 'BLOCKED');
+    assert.equal(blkClean.damage, 0);
+    assert.equal(blkClean.counterWindowOpen, true);
+    const blkWeakFoe = evaluateKenshiBlockAttempt({ defenderDef: 140, attackerAtt: 10, incomingDamage: 40, roll: 0.10 });
+    assert.ok(blkClean.xpGain > blkWeakFoe.xpGain * 2.0, 'Stronger opponent yields higher MELEE_DEF XP');
+
+    const blkPartial = evaluateKenshiBlockAttempt({ defenderDef: 80, attackerAtt: 80, incomingDamage: 40, roll: 0.60 });
+    assert.equal(blkPartial.outcome, 'PARTIAL_BLOCK');
+    assert.ok(blkPartial.damage > 0 && blkPartial.damage < 40);
+
+    const blkBusy = evaluateKenshiBlockAttempt({ defenderDef: 190, attackerAtt: 10, incomingDamage: 40, defenderBusy: true, roll: 0.01 });
+    assert.equal(blkBusy.outcome, 'CAUGHT_MID_SWING');
+    assert.equal(blkBusy.damage, 40);
+
+    const blkExhausted = evaluateKenshiBlockAttempt({ defenderDef: 190, attackerAtt: 10, incomingDamage: 40, defenderStamina: 1, roll: 0.01 });
+    assert.equal(blkExhausted.outcome, 'GUARD_BROKEN');
+
+    // 4. THRUST_DEFLECT zone & posture angles
+    const thrustZone = computeAutoBlockGuardZone('thrust', 1.15, 140);
+    assert.equal(thrustZone.zone, 'THRUST_DEFLECT');
+    assert.ok(Math.abs(thrustZone.torsoTurnRad) > 0.3 && thrustZone.pelvisDrop > 0.05);
+
+    // 5. KinematicsBridge setMeleeDefenseSkill + setGuardHold + full-body defensive brace
+    const scene = new THREE.Scene();
+    const ctrl = KinematicsBridge.createController(THREE, { scene, weaponType: 'sword_2h', withQuadruped: false, withHuntsmanSwarm: false });
+    ctrl.setMeleeDefenseSkill(175);
+    assert.equal(ctrl.getMeleeDefenseSkill(), 175);
+    ctrl.setGuardHold(true);
+    let telG = null;
+    for (let i = 0; i < 15; i++) telG = ctrl.stepFromInput(0.016, {});
+    assert.equal(telG.guardHold, true);
+    assert.equal(telG.autoBlockActive, true);
+    assert.ok(telG.autoBlockBlend > 0.85);
+    ctrl.setGuardHold(false);
+
+    // 6. MobRushEngine + MobRushVfx enemy 3D blade blocking & player skill-block integration
+    const arena3D = createMobRushArena3D(THREE, scene, { maxSimultaneous: 3, playerMeleeDef: 150 });
+    arena3D.start(1);
+    const firstMob = arena3D.state.mobs[0];
+    firstMob.x = 0; firstMob.z = 1.4; firstMob.combatAge = 1.0;
+    const mobBlockRes = arena3D.applyPlayerStrike({
+        pos: { x: 0, y: 0, z: 0 }, heading: 0, weaponType: 'sword_1h', damage: 44,
+        forceKenshiBlock: true, mobBlockRoll: 0.05
+    });
+    assert.equal(mobBlockRes.clashes.length, 1, 'Mob with meleeDef must parry low roll');
+    assert.equal(mobBlockRes.hits.length, 0);
+
+    // 7. evaluateParryWindow skill scaling
+    const lowParry = evaluateParryWindow(0.45, 'interactive', { meleeDef: 10, attackerAtt: 100 });
+    const highParry = evaluateParryWindow(0.45, 'interactive', { meleeDef: 185, attackerAtt: 20 });
+    assert.equal(lowParry.hit, false);
+    assert.equal(highParry.hit, true);
+
+    // 8. Live VM check inside compiled beta_monolith.html
+    const betaPath = 'monoliths/exports/beta_monolith.html';
+    if (fs.existsSync(betaPath)) {
+        const bHtml = fs.readFileSync(betaPath, 'utf8');
+        const bIdx = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
+        const bLines = bHtml.split('\n');
+        const rcMod = bIdx.modules.find(m => m.file === 'src/render_core/');
+        const gameMods = bIdx.modules.filter(m => m.file.startsWith('modules/'));
+        const bSlice = [
+            ...bLines.slice(rcMod.exportLineRange[0] - 1, rcMod.exportLineRange[1]).filter(l => !l.includes('THREE')),
+            ...gameMods.flatMap(m => bLines.slice(m.exportLineRange[0] - 1, m.exportLineRange[1])),
+            '({ GameState, SkillEngine, WorldNodesSystem, HostileThreatsSystem, NavigationAgendaSystem })'
+        ].join('\n');
+        // Full script VM check (since bundle exports BiomechMeleeEngine onto window)
+        const sMatch = bHtml.match(/<script>([\s\S]*)<\/script>/);
+        const mkEl = () => ({ innerHTML: '', textContent: '', value: '', style: {}, classList: { add() {}, remove() {}, toggle() {} }, appendChild() {}, addEventListener() {}, getContext: () => null });
+        const bCtx = {
+            console, Math, Date, Set, Map, Float32Array, Uint32Array, Uint8Array, Uint16Array, Int32Array,
+            ArrayBuffer, DataView, JSON, Object, Array, String, Number, Boolean, Error, RangeError, RegExp, URL, URLSearchParams,
+            performance: { now: () => 0 }, localStorage: { getItem: () => null, setItem() {} },
+            innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
+            addEventListener() {}, removeEventListener() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {},
+            document: { readyState: 'loading', body: mkEl(), getElementById: () => mkEl(), querySelectorAll: () => [], createElement: () => mkEl(), createElementNS: () => mkEl(), addEventListener() {} }
+        };
+        bCtx.globalThis = bCtx; bCtx.window = bCtx;
+        const vmOut = vm.runInNewContext(sMatch[1] + '\n;({ GameState, SkillEngine, WorldNodesSystem, HostileThreatsSystem, NavigationAgendaSystem, BiomechMeleeEngine });', bCtx);
+        assert.ok(vmOut.BiomechMeleeEngine.evaluateKenshiBlockAttempt);
+        const defBefore = vmOut.SkillEngine.getSkill('MELEE_DEF').points;
+        const wardBefore = vmOut.GameState.ward;
+        const blkOut = vmOut.SkillEngine.evaluatePlayerKenshiBlock({ meleeAtt: 90 }, 16, { roll: 0.05 });
+        assert.equal(blkOut.outcome, 'BLOCKED');
+        assert.equal(blkOut.damage, 0);
+        assert.ok(vmOut.SkillEngine.getSkill('MELEE_DEF').points > defBefore, 'Blocking in Beta evolves MELEE_DEF');
+        assert.ok(vmOut.GameState.ward < wardBefore, 'Blocking drains ward stamina');
+
+        // Armed guard Kenshi-blocks player strike on low roll
+        const guard = vmOut.WorldNodesSystem.actors.find(a => a.role === 'GUARD' && !a.isKO);
+        assert.ok(guard);
+        const gRes = vmOut.WorldNodesSystem.strikeNearestActor(guard.x, guard.z, 34, { roll: 0.02 });
+        assert.equal(gRes.blocked, true, 'Armed guard must block player strike on low roll');
+        assert.equal(gRes.damage, 0);
     }
 });
 

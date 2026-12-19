@@ -35,7 +35,8 @@ import {
 import {
     BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, BIOMECH_CONFIG_DEFAULTS,
     BIOMECH_ATTACK_LIBRARY, getBiomechEffectiveDuration, getBiomechFrameData,
-    evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, computeTipLeadMetrics
+    evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats,
+    computeAutoBlockGuardZone, computeTipLeadMetrics
 } from './biomech_melee.js';
 
 export function createKinematicsController(THREE, opts = {}) {
@@ -153,10 +154,13 @@ export function createKinematicsController(THREE, opts = {}) {
         jumpTimer: 0,
         dashTimer: 0,
         parry: { active: false, time: 0, duration: 0.46 },
+        meleeDef: kClamp(Number(opts.meleeDef ?? 45) || 0, 0, 200),
+        guardHold: Boolean(opts.guardHold),
         autoBlockEnabled: Boolean(opts.autoBlockEnabled),
-        autoBlockGuard: { active: false, timer: 0, duration: 0.44, zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25 },
+        autoBlockGuard: { active: false, timer: 0, duration: 0.44, zone: 'SIDE_PARRY', zoneKind: 'slash', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25, torsoTurnRad: 0.28, pelvisDrop: 0.07, braceRecoil: 0.08 },
         autoBlockThreat: null,
         autoBlockBlend: 0,
+        autoBlockClock: 0,
         biomech: {
             config: { ...BIOMECH_CONFIG_DEFAULTS },
             active: false,
@@ -665,14 +669,29 @@ export function createKinematicsController(THREE, opts = {}) {
         getAutoBlock() {
             return Boolean(state.autoBlockEnabled);
         },
+        setMeleeDefenseSkill(val = 45) {
+            state.meleeDef = kClamp(Number(val) || 0, 0, 200);
+            return state.meleeDef;
+        },
+        getMeleeDefenseSkill() {
+            return state.meleeDef ?? 45;
+        },
+        setGuardHold(enabled) {
+            state.guardHold = Boolean(enabled);
+            return state.guardHold;
+        },
         triggerAutoBlockGuard(attackKind = 'slash', incomingRelY = 1.15) {
-            const gz = computeAutoBlockGuardZone(attackKind, incomingRelY);
+            const gz = computeAutoBlockGuardZone(attackKind, incomingRelY, state.meleeDef ?? 45);
             state.autoBlockGuard.active = true;
             state.autoBlockGuard.timer = state.autoBlockGuard.duration;
             state.autoBlockGuard.zone = gz.zone;
+            state.autoBlockGuard.zoneKind = attackKind;
             state.autoBlockGuard.guardOffsetY = gz.guardOffsetY;
             state.autoBlockGuard.guardPitch = gz.guardPitch;
             state.autoBlockGuard.guardRoll = gz.guardRoll;
+            state.autoBlockGuard.torsoTurnRad = gz.torsoTurnRad ?? 0.28;
+            state.autoBlockGuard.pelvisDrop = gz.pelvisDrop ?? 0.07;
+            state.autoBlockGuard.braceRecoil = gz.braceRecoil ?? 0.08;
             ctrl.triggerParryDeflect(9.5, -1);
             return gz;
         },
@@ -1579,6 +1598,20 @@ export function createKinematicsController(THREE, opts = {}) {
             cEntry, cWE, cWR, stPelvisDrop, stShiftR, stBackZ, stObliq, stPelvisTwist,
             stTorsoPitch, stSpineTwist, stSpineRoll, stHeadPitch, stHeadRoll
         };
+        const hasArmedPelvisBlk = Boolean(state.weaponType !== 'unarmed' && (rig.twoHandWeaponRoot.visible || rig.oneHandWeaponRoot.visible));
+        const threatPelvis = state.autoBlockEnabled && !combo.active && !state.biomech?.active ? state.autoBlockThreat : null;
+        const wantBlkPelvis = hasArmedPelvisBlk && Boolean(state.autoBlockGuard.active || state.guardHold || (threatPelvis && threatPelvis.active));
+        const blkStatsPelvis = computeKenshiBlockStats(state.meleeDef ?? 45, { weaponType: state.weaponType, offHandType: state.offHandType });
+        const blkLerpRate = wantBlkPelvis ? blkStatsPelvis.lerpRate : Math.max(8.5, blkStatsPelvis.lerpRate * 0.55);
+        state.autoBlockBlend = THREE.MathUtils.lerp(state.autoBlockBlend || 0, wantBlkPelvis ? 1.0 : 0.0, 1 - Math.exp(-blkLerpRate * clampedDt));
+        state.autoBlockClock = (state.autoBlockClock || 0) + clampedDt;
+        const blkZoneActive = computeAutoBlockGuardZone(
+            threatPelvis?.attackKind || state.autoBlockGuard.zoneKind || 'slash',
+            1.15,
+            state.meleeDef ?? 45
+        );
+        const blkBlend = state.autoBlockBlend || 0;
+
         let pelvisPos, pelvisTwist = 0, pelvisObliquity = 0;
         if (state.isMounted || mob.crawling) {
             const effHipRest = mob.crawling ? (0.25 + Math.sin(animPhase) * 0.025) : 1.18;
@@ -1606,22 +1639,25 @@ export function createKinematicsController(THREE, opts = {}) {
             const crouchDrop = THREE.MathUtils.lerp(KINEMATICS_CONSTANTS.CROUCH_HIP_DROP, KINEMATICS_CONSTANTS.CROUCH_RUN_HIP_DROP, state.crouchSprintBlend);
             const locoHipDrop = THREE.MathUtils.lerp(standRunDrop, crouchDrop, effCrouchCurve);
             const stanceHipDrop = state.stance === 'tactical' ? stanceCfg.hipDrop : stanceCfg.hipDrop * runBlend * 0.35;
-            const baseHipY = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - locoHipDrop - state.accelDrive * 0.022 - stanceHipDrop + limpDrop - stEffDrop;
+            const blkPelvisDrop = (blkZoneActive.pelvisDrop || 0.075) * blkBlend;
+            const blkBraceBack = -(blkZoneActive.braceRecoil || 0.085) * 0.55 * blkBlend;
+            const baseHipY = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - locoHipDrop - state.accelDrive * 0.022 - stanceHipDrop + limpDrop - stEffDrop - blkPelvisDrop;
             state.effectiveHipRest = baseHipY;
             pelvisPos = new THREE.Vector3(
-                state.pos.x + charRight.x * (latSway + st.stShiftR) + charFwd.x * (state.jumpPelvisOffsetZ + st.stBackZ),
+                state.pos.x + charRight.x * (latSway + st.stShiftR) + charFwd.x * (state.jumpPelvisOffsetZ + st.stBackZ + blkBraceBack),
                 state.posY + baseHipY + pelvisBob + state.landSpringY + state.jumpPelvisOffsetY + (st.useWeighted ? 0 : comboHipDrop) + vaultArc - (state.stopCompress || 0),
-                state.pos.z + charRight.z * (latSway + st.stShiftR) + charFwd.z * (state.jumpPelvisOffsetZ + st.stBackZ)
+                state.pos.z + charRight.z * (latSway + st.stShiftR) + charFwd.z * (state.jumpPelvisOffsetZ + st.stBackZ + blkBraceBack)
             );
             state.pelvisWorldPos.copy(pelvisPos);
             const centrip = kClamp(-state.yawVel * speed * 0.018 * (sp.turnBankGrip ?? 1.0), -0.24, 0.24);
             state.bankRoll = THREE.MathUtils.lerp(state.bankRoll, centrip, Math.min(1, clampedDt * 10));
             pelvisObliquity = Math.cos(state.gearAngle) * THREE.MathUtils.lerp(0.052, 0.045, runBlend) * moveWeight + (state.vault.active ? -0.44 * vaultBell : 0) + st.stObliq;
             pelvisTwist = Math.cos(state.gearAngle) * THREE.MathUtils.lerp(0.085, 0.145, runBlend) * moveWeight * (wp.active ? 0 : 1);
-            const pelvisYRot = state.yaw + pelvisTwist + (st.useWeighted ? st.stPelvisTwist : comboYawTorque * 0.45) + (state.vault.active ? 0.24 * vaultBell : 0);
+            const blkPelvisTurn = (blkZoneActive.torsoTurnRad || 0.30) * 0.38 * blkBlend;
+            const pelvisYRot = state.yaw + pelvisTwist + (st.useWeighted ? st.stPelvisTwist : comboYawTorque * 0.45) + (state.vault.active ? 0.24 * vaultBell : 0) + blkPelvisTurn;
             rig.pelvis.position.copy(pelvisPos);
             rig.pelvis.rotation.order = 'YXZ';
-            rig.pelvis.rotation.set(state.jumpTorsoPitch * 0.14 + state.accelDrive * 0.08 + crouchCurve * 0.14 + (state.vault.active ? 0.28 * vaultBell : 0), pelvisYRot, state.bankRoll + pelvisObliquity);
+            rig.pelvis.rotation.set(state.jumpTorsoPitch * 0.14 + state.accelDrive * 0.08 + crouchCurve * 0.14 + (state.vault.active ? 0.28 * vaultBell : 0) + 0.055 * blkBlend, pelvisYRot, state.bankRoll + pelvisObliquity);
             if (rig.hipGearL) rig.hipGearL.rotation.y = phiL;
             if (rig.hipGearR) rig.hipGearR.rotation.y = -phiR;
         }
@@ -1737,13 +1773,13 @@ export function createKinematicsController(THREE, opts = {}) {
             for (let k = 0; k < 4; k++) {
                 const seg = rig.spineSegs[k];
                 const lagPhi = state.gearAngle - (k + 1) * 0.22;
-                const swayCmd = (-Math.cos(lagPhi) * THREE.MathUtils.lerp(0.04, 0.06, runBlend) * moveWeight - state.bankRoll * 0.22 + comboTorsoRoll * 0.5) * (sp.spineCupSway ?? 1.0) + (stS.useWeighted ? stS.stSpineRoll * cupTwistShare[k] * 1.15 : 0);
+                const swayCmd = (-Math.cos(lagPhi) * THREE.MathUtils.lerp(0.04, 0.06, runBlend) * moveWeight - state.bankRoll * 0.22 + comboTorsoRoll * 0.5) * (sp.spineCupSway ?? 1.0) + (stS.useWeighted ? stS.stSpineRoll * cupTwistShare[k] * 1.15 : 0) + (blkZoneActive.torsoTurnRad || 0.3) * 0.09 * blkBlend;
                 const swayLimRad = (cupSwayLim[k] * Math.PI) / 180;
                 const cupRoll = softStopAsym(swayCmd, -swayLimRad, swayLimRad);
-                const cupPitchRaw = (totalSpinePitchCmd - tailAngle) * cupPitchShare[k] * (1 + state.jumpSpineWave * 0.16 * (3 - k) / 3);
+                const cupPitchRaw = (totalSpinePitchCmd - tailAngle) * cupPitchShare[k] * (1 + state.jumpSpineWave * 0.16 * (3 - k) / 3) + 0.032 * blkBlend;
                 const cupPitch = softStopAsym(cupPitchRaw, -0.10, 0.30);
                 const yawBase = stS.useWeighted ? (-pelvisTwist * 1.9 * (wp.active ? 0 : 1) + stS.stSpineTwist) : (-pelvisTwist * 1.9 + comboYawTorque * 0.75);
-                const cupYaw = yawBase * cupTwistShare[k] * (0.6 + 0.4 * (sp.spineCupSway ?? 1.0));
+                const cupYaw = yawBase * cupTwistShare[k] * (0.6 + 0.4 * (sp.spineCupSway ?? 1.0)) + (blkZoneActive.torsoTurnRad || 0.3) * 0.24 * blkBlend;
                 seg.rotation.order = 'YXZ';
                 seg.rotation.set(cupPitch, cupYaw, cupRoll);
                 if (k > 0) seg.position.y = [0.068, 0.072, 0.078][k - 1] - 0.006 - nestCompress;
@@ -2186,7 +2222,7 @@ export function createKinematicsController(THREE, opts = {}) {
             lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
-        } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !state.biomech.active && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02 && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
+        } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !state.biomech.active && !state.guardHold && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02 && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
             solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, moveWeight, runBlend, effCrouchCurve, crouchRunBlend, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL });
             const wOff = state.weaponOffset;
             const oOff = state.offhandOffset;
@@ -2483,8 +2519,10 @@ export function createKinematicsController(THREE, opts = {}) {
 
         const hasArmedBlade = Boolean(state.weaponType !== 'unarmed' && (rig.twoHandWeaponRoot.visible || rig.oneHandWeaponRoot.visible));
         const threat = state.autoBlockEnabled && !combo.active && !bm.active ? state.autoBlockThreat : null;
-        const wantBladeIntercept = hasArmedBlade && Boolean(state.autoBlockGuard.active || (threat && threat.active));
-        state.autoBlockBlend = THREE.MathUtils.lerp(state.autoBlockBlend || 0, wantBladeIntercept ? 1.0 : 0.0, 1 - Math.exp(-(wantBladeIntercept ? 22 : 11) * bmDt));
+        const wantBladeIntercept = hasArmedBlade && Boolean(state.autoBlockGuard.active || state.guardHold || (threat && threat.active));
+        const blkStatsArm = computeKenshiBlockStats(state.meleeDef ?? 45, { weaponType: state.weaponType, offHandType: state.offHandType });
+        const armBlkRate = wantBladeIntercept ? blkStatsArm.lerpRate : Math.max(8.5, blkStatsArm.lerpRate * 0.55);
+        state.autoBlockBlend = THREE.MathUtils.lerp(state.autoBlockBlend || 0, wantBladeIntercept ? 1.0 : 0.0, 1 - Math.exp(-armBlkRate * bmDt));
 
         if (state.autoBlockGuard.active) {
             state.autoBlockGuard.timer = Math.max(0, state.autoBlockGuard.timer - bmDt);
@@ -2500,7 +2538,7 @@ export function createKinematicsController(THREE, opts = {}) {
 
             let toAttackerW = chestFwdW.clone(), inBladeDirW = chestRightW.clone();
             let targetY = rig.pelvis.position.y + (state.autoBlockGuard.guardOffsetY - 0.92);
-            const atkKindBlk = threat?.attackKind || 'slash';
+            const atkKindBlk = threat?.attackKind || state.autoBlockGuard.zoneKind || 'slash';
 
             if (threat?.attackerPos) {
                 toAttackerW.set(threat.attackerPos.x - chestWorldPos.x, 0, threat.attackerPos.z - chestWorldPos.z);
@@ -2512,13 +2550,23 @@ export function createKinematicsController(THREE, opts = {}) {
                 }
             }
 
-            const interceptW = new THREE.Vector3(chestWorldPos.x + toAttackerW.x * 0.52, targetY, chestWorldPos.z + toAttackerW.z * 0.52);
+            // Skill-scaled tracking jitter: novices quiver slightly while Masters hold rock-solid steel
+            const jAmp = blkStatsArm.jitterAmp * (state.autoBlockGuard.active ? 0.35 : 1.0);
+            const jClk = state.autoBlockClock || 0;
+            const jX = Math.sin(jClk * 13.7) * jAmp * 0.55;
+            const jY = Math.cos(jClk * 17.3) * jAmp * 0.45;
+            const interceptW = new THREE.Vector3(
+                chestWorldPos.x + toAttackerW.x * 0.52 + chestRightW.x * jX,
+                targetY + jY,
+                chestWorldPos.z + toAttackerW.z * 0.52 + chestRightW.z * jX
+            );
             const guardBladeDir = new THREE.Vector3().crossVectors(inBladeDirW, toAttackerW);
             if (atkKindBlk === 'vertical_slash') guardBladeDir.crossVectors(WORLD_UP, toAttackerW).addScaledVector(WORLD_UP, 0.28);
             else if (atkKindBlk === 'low_slash') guardBladeDir.crossVectors(WORLD_UP, toAttackerW).multiplyScalar(-0.75).addScaledVector(WORLD_UP, -0.68);
+            else if (atkKindBlk === 'thrust') guardBladeDir.copy(WORLD_UP).multiplyScalar(0.72).addScaledVector(chestRightW, 0.65);
             else if (guardBladeDir.lengthSq() < 0.04) guardBladeDir.copy(WORLD_UP).multiplyScalar(0.82).addScaledVector(chestRightW, 0.48);
             else { if (guardBladeDir.y < -0.15) guardBladeDir.negate(); guardBladeDir.addScaledVector(WORLD_UP, 0.42); }
-            guardBladeDir.normalize();
+            guardBladeDir.addScaledVector(chestRightW, jX * 1.4).addScaledVector(WORLD_UP, jY * 1.2).normalize();
 
             const forteOffset = Math.min(0.42, bLenBlk * 0.38);
             const blkRHand = interceptW.clone().addScaledVector(guardBladeDir, -forteOffset);
@@ -2920,9 +2968,12 @@ export function createKinematicsController(THREE, opts = {}) {
             biomechParryDeg: Math.round(((state.biomech?.spring?.parryOffset || 0) * 180) / Math.PI),
             biomechLagDeg: Math.round(((state.biomech?.spring?.bladeLagAngle || 0) * 180) / Math.PI),
             autoBlockEnabled: Boolean(state.autoBlockEnabled),
-            autoBlockActive: Boolean(state.autoBlockGuard?.active || (state.autoBlockBlend || 0) > 0.25),
+            autoBlockActive: Boolean(state.autoBlockGuard?.active || state.guardHold || (state.autoBlockBlend || 0) > 0.25),
             autoBlockBlend: state.autoBlockBlend || 0,
             autoBlockZone: state.autoBlockGuard?.zone || 'SIDE_PARRY',
+            guardHold: Boolean(state.guardHold),
+            meleeDef: state.meleeDef ?? 45,
+            blockStats: computeKenshiBlockStats(state.meleeDef ?? 45, { weaponType: state.weaponType, offHandType: state.offHandType }),
             fovAlignLabel: state.weaponPhysics?.fovAlignLabel || 'STRATEGIC',
             weaponStanceId: getActiveStanceDef()?.id || null,
             weaponStanceLabel: getActiveStanceDef()?.label || '—',

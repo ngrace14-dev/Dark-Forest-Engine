@@ -254,11 +254,28 @@ export function evaluateHitReaction(targetState, opts = {}) {
     };
 }
 
-export function evaluateParryWindow(progress, timingMode = 'interactive') {
+export function evaluateParryWindow(progress, timingMode = 'interactive', skillOpts = null) {
     if (timingMode === 'auto-perfect') return { hit: true, grade: 'perfect', windowZone: 'perfect' };
     if (timingMode === 'auto-normal') return { hit: true, grade: 'normal', windowZone: 'normal' };
     if (timingMode === 'auto-late') return { hit: true, grade: 'late', windowZone: 'late' };
     const p = Number(progress) || 0;
+    if (skillOpts && typeof skillOpts === 'object') {
+        const def = Math.max(0, Math.min(200, Number(skillOpts.meleeDef ?? 20) || 0));
+        const att = Math.max(0, Math.min(200, Number(skillOpts.attackerAtt ?? 20) || 0));
+        const diff = def - att;
+        const defNorm = def / 200;
+        const perfHalf = 0.07 + defNorm * 0.055 + Math.max(-0.025, Math.min(0.035, diff * 0.00025));
+        const center = 0.69;
+        const perfStart = Math.max(0.42, center - perfHalf);
+        const perfEnd = Math.min(0.86, center + perfHalf);
+        const earlyCut = Math.max(0.32, 0.52 - defNorm * 0.14 - Math.max(-0.05, Math.min(0.06, diff * 0.0004)));
+        const lateEnd = Math.min(0.97, 0.91 + defNorm * 0.05);
+        const windowScale = Number(((lateEnd - earlyCut) / 0.43).toFixed(3));
+        if (p >= perfStart && p <= perfEnd) return { hit: true, grade: 'perfect', windowZone: 'perfect', meleeDef: def, attackerAtt: att, windowScale };
+        if (p >= earlyCut && p < perfStart) return { hit: true, grade: 'normal', windowZone: 'normal', meleeDef: def, attackerAtt: att, windowScale };
+        if (p > perfEnd && p <= lateEnd) return { hit: true, grade: 'late', windowZone: 'late', meleeDef: def, attackerAtt: att, windowScale };
+        return { hit: false, grade: p < earlyCut ? 'early' : 'miss', windowZone: p < earlyCut ? 'windup' : 'miss', meleeDef: def, attackerAtt: att, windowScale };
+    }
     if (p >= 0.62 && p <= 0.76) return { hit: true, grade: 'perfect', windowZone: 'perfect' };
     if (p >= 0.50 && p < 0.62) return { hit: true, grade: 'normal', windowZone: 'normal' };
     if (p > 0.76 && p <= 0.93) return { hit: true, grade: 'late', windowZone: 'late' };

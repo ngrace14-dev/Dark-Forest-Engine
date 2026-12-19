@@ -219,6 +219,75 @@ const SkillEngine = {
             GameState.hp = GameState.maxHp;
             CompactedHistoryEngine.mintFactPacket('CULTIVATION', 'Perfect Cultivation Breakthrough', `Held ${over195} disciplines above 195/200 despite >185 differential atrophy.`, 'HOUSE_TERMINUS', 'SUPPRESSED_ROOT');
         }
+    },
+
+    getMeleeDefenseProfile(attackerAtt = 25, opts = {}) {
+        const meleeDef = this.getSkill('MELEE_DEF')?.points ?? 20;
+        const shieldPts = this.getSkill('shield_wall_bastion')?.points ?? 0;
+        const pkSt = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state) ? World3D.playerKinematics.state : null;
+        const limbs = (typeof GameState !== 'undefined' && GameState.limbs) ? GameState.limbs : {};
+        const kLimbs = pkSt?.damage?.limbs || null;
+        const params = {
+            attackerAtt,
+            weaponType: opts.weaponType || pkSt?.weaponType || 'sword_2h',
+            offHandType: opts.offHandType || pkSt?.offHandType || 'none',
+            recentBlockCount: opts.recentBlockCount ?? (GameState?._recentBlockCount || 0),
+            shieldSkillPoints: shieldPts,
+            lArmHp: kLimbs?.L_ARM?.hp ?? limbs.L_ARM ?? 100,
+            rArmHp: kLimbs?.R_ARM?.hp ?? limbs.R_ARM ?? 100,
+            lArmSevered: Boolean(kLimbs?.L_ARM?.severed || (limbs.L_ARM ?? 100) <= -100),
+            rArmSevered: Boolean(kLimbs?.R_ARM?.severed || (limbs.R_ARM ?? 100) <= -100)
+        };
+        if (typeof BiomechMeleeEngine !== 'undefined' && typeof BiomechMeleeEngine.computeKenshiBlockStats === 'function') {
+            return BiomechMeleeEngine.computeKenshiBlockStats(meleeDef, params);
+        }
+        const c = Math.min(0.97, 0.28 + (meleeDef / 200) * 0.69);
+        return { meleeDef, attackerAtt, tierLabel: meleeDef >= 150 ? 'Master' : 'Apprentice', effectiveChance: c, consistency: c, staminaCost: 8 };
+    },
+
+    evaluatePlayerKenshiBlock(attacker = {}, incomingDmg = 12, opts = {}) {
+        const meleeDef = this.getSkill('MELEE_DEF')?.points ?? 20;
+        const shieldPts = this.getSkill('shield_wall_bastion')?.points ?? 0;
+        const pkSt = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state) ? World3D.playerKinematics.state : null;
+        const limbs = (typeof GameState !== 'undefined' && GameState.limbs) ? GameState.limbs : {};
+        const kLimbs = pkSt?.damage?.limbs || null;
+        const attackerAtt = attacker?.meleeAtt ?? opts.attackerAtt ?? 45;
+        const offHandType = opts.offHandType || pkSt?.offHandType || 'none';
+        const defenderBusy = Boolean(opts.defenderBusy ?? ((GameState?._attackLockTimer || 0) > 0 && pkSt?.combo?.active));
+
+        let res;
+        if (typeof BiomechMeleeEngine !== 'undefined' && typeof BiomechMeleeEngine.evaluateKenshiBlockAttempt === 'function') {
+            res = BiomechMeleeEngine.evaluateKenshiBlockAttempt({
+                defenderDef: meleeDef,
+                attackerAtt,
+                weaponType: opts.weaponType || pkSt?.weaponType || 'sword_2h',
+                offHandType,
+                attackKind: opts.attackKind || 'slash',
+                incomingDamage: incomingDmg,
+                defenderStamina: opts.defenderStamina ?? (GameState?.ward ?? 100),
+                recentBlockCount: opts.recentBlockCount ?? (GameState?._recentBlockCount || 0),
+                defenderBusy,
+                lArmHp: kLimbs?.L_ARM?.hp ?? limbs.L_ARM ?? 100,
+                rArmHp: kLimbs?.R_ARM?.hp ?? limbs.R_ARM ?? 100,
+                lArmSevered: Boolean(kLimbs?.L_ARM?.severed || (limbs.L_ARM ?? 100) <= -100),
+                rArmSevered: Boolean(kLimbs?.R_ARM?.severed || (limbs.R_ARM ?? 100) <= -100),
+                shieldSkillPoints: shieldPts,
+                roll: opts.roll
+            });
+        } else {
+            res = { outcome: 'BLOCKED', blocked: true, cleanParry: true, partial: false, guardBroken: false, caughtMidSwing: false, damage: 0, staminaDrain: 8, xpGain: 1.2, stats: { effectiveChance: 0.65, consistency: 0.55 } };
+        }
+
+        if (typeof GameState !== 'undefined') {
+            GameState.ward = Math.max(0, (GameState.ward || 0) - (res.staminaDrain || 0));
+            GameState._recentBlockCount = (GameState._recentBlockCount || 0) + 1;
+            GameState._recentBlockDecayTimer = 1.8;
+        }
+        if (res.xpGain > 0) {
+            this.evolveInField('MELEE_DEF', res.xpGain);
+            if (offHandType === 'shield' && res.blocked) this.evolveInField('shield_wall_bastion', res.xpGain * 0.45);
+        }
+        return res;
     }
 };
 

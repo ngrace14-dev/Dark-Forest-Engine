@@ -4,6 +4,8 @@
 // File: src/systems/mob_rush_arena.js
 // ============================================================================
 
+import { evaluateKenshiBlockAttempt } from '../render_core/kinematics/biomech_melee.js';
+
 export const WEAPON_COMBAT_RANGES = Object.freeze({
     unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, bladeRadius: 0.075, bladeWidth: 0.085, bladeStartZ: 0.00, bladeLen: 0.30, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
     dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, bladeRadius: 0.042, bladeWidth: 0.042, bladeStartZ: 0.06, bladeLen: 0.38, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
@@ -23,25 +25,25 @@ export const MOB_ARCHETYPES = Object.freeze({
         id: 'crimson_ronin', name: 'Crimson Ronin', weaponType: 'sword_1h', offHandType: 'scabbard',
         palette: 'crimson', gear: { head: 'strawhat', body: 'gi', pack: 'none', legs: 'hakama' },
         maxHp: 80, maxPoise: 45, speed: 3.05, attackRange: 1.85, attackCooldown: 1.55, windupDur: 0.44,
-        damage: 14, radius: 0.48, height: 1.78
+        damage: 14, radius: 0.48, height: 1.78, meleeAtt: 45, meleeDef: 42
     }),
     obsidian_vanguard: Object.freeze({
         id: 'obsidian_vanguard', name: 'Obsidian Vanguard', weaponType: 'sword_2h', offHandType: 'none',
         palette: 'obsidian', gear: { head: 'kabuto', body: 'plate', pack: 'none', legs: 'plated' },
         maxHp: 130, maxPoise: 85, speed: 2.35, attackRange: 2.35, attackCooldown: 2.05, windupDur: 0.62,
-        damage: 22, radius: 0.56, height: 1.88
+        damage: 22, radius: 0.56, height: 1.88, meleeAtt: 65, meleeDef: 68
     }),
     cobalt_lancer: Object.freeze({
         id: 'cobalt_lancer', name: 'Cobalt Lancer', weaponType: 'spear', offHandType: 'none',
         palette: 'cobalt', gear: { head: 'hood', body: 'dustcoat', pack: 'none', legs: 'cargo' },
         maxHp: 90, maxPoise: 50, speed: 3.25, attackRange: 2.80, attackCooldown: 1.70, windupDur: 0.48,
-        damage: 16, radius: 0.48, height: 1.80
+        damage: 16, radius: 0.48, height: 1.80, meleeAtt: 52, meleeDef: 48
     }),
     iron_breaker: Object.freeze({
         id: 'iron_breaker', name: 'Ironbark Breaker', weaponType: 'warhammer_2h', offHandType: 'none',
         palette: 'teal', gear: { head: 'kabuto', body: 'plate', pack: 'none', legs: 'plated' },
         maxHp: 150, maxPoise: 100, speed: 2.10, attackRange: 2.15, attackCooldown: 2.30, windupDur: 0.72,
-        damage: 26, radius: 0.60, height: 1.90
+        damage: 26, radius: 0.60, height: 1.90, meleeAtt: 74, meleeDef: 62
     })
 });
 
@@ -241,6 +243,12 @@ export function createMobRushState(opts = {}) {
         mixMode: opts.mixMode || 'mixed', // 'mixed' | 'ronin' | 'heavy'
         playerHp: 100,
         playerMaxHp: 100,
+        playerMeleeDef: opts.playerMeleeDef ?? 45,
+        playerMeleeAtt: opts.playerMeleeAtt ?? 45,
+        playerStamina: opts.playerStamina ?? 100,
+        playerRecentBlocks: 0,
+        playerBlockDecayTimer: 0,
+        kenshiSkillBlocking: Boolean(opts.kenshiSkillBlocking),
         waveCooldown: 0,
         lockTargetId: null,
         maxLockRange: opts.maxLockRange ?? 18.0,
@@ -356,6 +364,9 @@ export function spawnMobWave(state, waveNum = 1, sampleHeight = null) {
             speed: arch.speed * Math.min(1.3, 1 + (state.wave - 1) * 0.04),
             attackRange: arch.attackRange, attackCooldown: arch.attackCooldown,
             windupDur: arch.windupDur, damage: arch.damage,
+            meleeAtt: (arch.meleeAtt ?? 45) + (state.wave - 1) * 6,
+            meleeDef: (arch.meleeDef ?? 45) + (state.wave - 1) * 5,
+            stamina: 100, recentBlocks: 0, blockDecayTimer: 0, combatAge: 0,
             radius: arch.radius, height: arch.height,
             aiState: 'APPROACH', aiTimer: 0.4 + i * 0.25,
             strafeSign: (i % 2 === 0 ? 1 : -1),
@@ -411,9 +422,53 @@ export function applyPlayerStrikeToArena(state, strikeOpts = {}) {
     const hitPool = clashedIds.size > 0 ? alive.filter((m) => !clashedIds.has(m.id)) : alive;
     const res = evaluateArenaStrike(strikeOpts, hitPool);
     const outHits = [];
+    const hasEmptyGuardMap = Boolean(strikeOpts.mobGuardSegments && Object.keys(strikeOpts.mobGuardSegments).length === 0);
 
     for (const h of res.hits) {
         const mob = h.target;
+        const canMobSkillBlock = Boolean(
+            state.blockMode !== 'off' &&
+            strikeOpts.kenshiBlock !== false &&
+            mob.aiState !== 'STAGGERED' &&
+            mob.aiState !== 'WINDUP' &&
+            (strikeOpts.forceKenshiBlock === true || (!hasEmptyGuardMap && (mob.combatAge || 0) >= 0.25 && h.damage < 400))
+        );
+        if (canMobSkillBlock && typeof evaluateKenshiBlockAttempt === 'function') {
+            const blk = evaluateKenshiBlockAttempt({
+                defenderDef: mob.meleeDef ?? 45,
+                attackerAtt: strikeOpts.attackerAtt ?? state.playerMeleeAtt ?? 45,
+                weaponType: mob.weaponType || 'sword_1h',
+                offHandType: mob.offHandType || 'none',
+                incomingDamage: h.damage,
+                defenderStamina: mob.stamina ?? 100,
+                recentBlockCount: mob.recentBlocks || 0,
+                defenderBusy: false,
+                roll: strikeOpts.mobBlockRoll
+            });
+            mob.recentBlocks = (mob.recentBlocks || 0) + 1;
+            mob.blockDecayTimer = 1.8;
+            mob.stamina = Math.max(0, (mob.stamina ?? 100) - blk.staminaDrain);
+            if (blk.outcome === 'BLOCKED') {
+                state.clashCount = (state.clashCount || 0) + 1;
+                mob.guardTimer = 0.48;
+                mob.hitFlash = 0.12;
+                mob.kbX += h.dirX * 1.9;
+                mob.kbZ += h.dirZ * 1.9;
+                clashes.push({
+                    mob, mobId: mob.id, dist: 0, zone: 'FORTE',
+                    outcome: 'BLOCKED', counterWindowOpen: true, point: h.contactPos
+                });
+                continue;
+            }
+            if (blk.outcome === 'PARTIAL_BLOCK') {
+                h.damage = blk.damage;
+                h.partialBlock = true;
+                mob.guardTimer = 0.30;
+            } else if (blk.outcome === 'GUARD_BROKEN') {
+                h.guardBroken = true;
+                mob.poise -= Math.round(h.poiseDmg * 0.4);
+            }
+        }
         mob.hp = Math.max(0, mob.hp - h.damage);
         mob.poise -= h.poiseDmg;
         mob.hitFlash = 0.22;
@@ -438,6 +493,11 @@ export function applyPlayerStrikeToArena(state, strikeOpts = {}) {
 export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
     if (!state || !state.active) return { playerHits: [], waveAdvanced: false };
     const clampedDt = Math.min(0.05, Math.max(0.001, dt));
+    state.playerStamina = Math.min(100, (state.playerStamina ?? 100) + 14 * clampedDt);
+    if ((state.playerBlockDecayTimer || 0) > 0) {
+        state.playerBlockDecayTimer = Math.max(0, state.playerBlockDecayTimer - clampedDt);
+        if (state.playerBlockDecayTimer <= 0) state.playerRecentBlocks = 0;
+    }
     if (state.comboTimer > 0) {
         state.comboTimer -= clampedDt;
         if (state.comboTimer <= 0) state.comboHits = 0;
@@ -451,6 +511,12 @@ export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null)
 
     for (let i = 0; i < alive.length; i++) {
         const m = alive[i];
+        m.combatAge = (m.combatAge || 0) + clampedDt;
+        m.stamina = Math.min(100, (m.stamina ?? 100) + 11 * clampedDt);
+        if ((m.blockDecayTimer || 0) > 0) {
+            m.blockDecayTimer = Math.max(0, m.blockDecayTimer - clampedDt);
+            if (m.blockDecayTimer <= 0) m.recentBlocks = 0;
+        }
         if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - clampedDt);
         const dx = px - m.x, dz = pz - m.z;
         const dist = Math.hypot(dx, dz) || 1e-4;
@@ -527,10 +593,65 @@ export function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null)
                         }
 
                         if (bladeBlocked) {
-                            state.clashCount = (state.clashCount || 0) + 1;
-                            m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
-                            m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
-                            playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, clashDist, clashZone, clashPoint, attackKind });
+                            const useSkillRoll = Boolean(state.kenshiSkillBlocking || playerCtx.useSkillBlock || playerCtx.blockRoll !== undefined);
+                            if (useSkillRoll && typeof evaluateKenshiBlockAttempt === 'function') {
+                                const kRes = evaluateKenshiBlockAttempt({
+                                    defenderDef: playerCtx.meleeDef ?? state.playerMeleeDef ?? 45,
+                                    attackerAtt: m.meleeAtt ?? 45,
+                                    weaponType: playerCtx.weaponType || 'sword_1h',
+                                    offHandType: playerCtx.offHandType || 'none',
+                                    attackKind,
+                                    incomingDamage: m.damage,
+                                    defenderStamina: playerCtx.stamina ?? state.playerStamina ?? 100,
+                                    recentBlockCount: state.playerRecentBlocks || 0,
+                                    defenderBusy: Boolean(playerCtx.isSwinging),
+                                    lArmHp: playerCtx.lArmHp ?? 100,
+                                    rArmHp: playerCtx.rArmHp ?? 100,
+                                    lArmSevered: Boolean(playerCtx.lArmSevered),
+                                    rArmSevered: Boolean(playerCtx.rArmSevered),
+                                    shieldSkillPoints: playerCtx.shieldSkillPoints ?? 0,
+                                    roll: playerCtx.blockRoll
+                                });
+                                state.playerRecentBlocks = (state.playerRecentBlocks || 0) + 1;
+                                state.playerBlockDecayTimer = 1.8;
+                                state.playerStamina = Math.max(0, (state.playerStamina ?? 100) - kRes.staminaDrain);
+                                if (kRes.outcome === 'BLOCKED') {
+                                    state.clashCount = (state.clashCount || 0) + 1;
+                                    m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
+                                    m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
+                                    playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, outcome: 'BLOCKED', xpGain: kRes.xpGain, counterWindowOpen: true, consistency: kRes.stats.consistency, clashDist, clashZone, clashPoint, attackKind });
+                                } else if (kRes.outcome === 'PARTIAL_BLOCK') {
+                                    state.clashCount = (state.clashCount || 0) + 1;
+                                    let limbDmgMult = 1.0, hitLimbId = 'CHEST';
+                                    if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {
+                                        const mA = mSeg?.start || { x: m.x, y: m.y + 1.15, z: m.z };
+                                        const mB = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz };
+                                        const bpHit = evaluateBladeAgainstBodyParts(mA, mB, playerCtx.bodyParts, 0.35);
+                                        if (bpHit) { hitLimbId = bpHit.limbId; limbDmgMult = bpHit.dmgMult; }
+                                    }
+                                    const partDmg = Math.max(1, Math.round(kRes.damage * limbDmgMult));
+                                    state.playerHp = Math.max(0, state.playerHp - partDmg);
+                                    m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.65);
+                                    m.guardTimer = 0.3; m.kbX -= nx * 1.4; m.kbZ -= nz * 1.4;
+                                    playerHits.push({ mob: m, damage: partDmg, hitLimbId, limbDmgMult, parried: false, dodged: false, autoBlocked: true, partial: true, bladeBlocked: true, outcome: 'PARTIAL_BLOCK', xpGain: kRes.xpGain, consistency: kRes.stats.consistency, clashDist, clashZone, clashPoint, attackKind });
+                                } else {
+                                    let hitLimbId = 'CHEST', limbDmgMult = 1.0;
+                                    if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {
+                                        const mA = mSeg?.start || { x: m.x, y: m.y + 1.15, z: m.z };
+                                        const mB = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz };
+                                        const bpHit = evaluateBladeAgainstBodyParts(mA, mB, playerCtx.bodyParts, 0.35);
+                                        if (bpHit) { hitLimbId = bpHit.limbId; limbDmgMult = bpHit.dmgMult; }
+                                    }
+                                    const finalDmg = Math.max(1, Math.round(kRes.damage * limbDmgMult));
+                                    state.playerHp = Math.max(0, state.playerHp - finalDmg);
+                                    playerHits.push({ mob: m, damage: finalDmg, hitLimbId, limbDmgMult, parried: false, dodged: false, autoBlocked: false, bladeBlocked: false, guardBroken: kRes.guardBroken, caughtMidSwing: kRes.caughtMidSwing, outcome: kRes.outcome, xpGain: kRes.xpGain });
+                                }
+                            } else {
+                                state.clashCount = (state.clashCount || 0) + 1;
+                                m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
+                                m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
+                                playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, clashDist, clashZone, clashPoint, attackKind });
+                            }
                         } else {
                             let hitLimbId = 'CHEST', limbDmgMult = 1.0;
                             if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {

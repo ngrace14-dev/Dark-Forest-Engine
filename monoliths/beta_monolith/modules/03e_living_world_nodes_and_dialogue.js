@@ -225,6 +225,16 @@ const WorldNodesSystem = {
                 a.isHumanoid = cls.isHumanoid;
             });
         }
+        this.actors.forEach(a => {
+            if (a.meleeAtt === undefined) {
+                a.meleeAtt = a.role === 'GUARD' ? 48 : (a.role === 'RAIDER' ? 54 : (a.role === 'BANDIT' ? 46 : (a.role === 'STALKER' ? 62 : (a.role === 'PREDATOR' ? 52 : 16))));
+            }
+            if (a.meleeDef === undefined) {
+                a.meleeDef = a.role === 'GUARD' ? 52 : (a.role === 'RAIDER' ? 46 : (a.role === 'BANDIT' ? 38 : (a.role === 'STALKER' ? 30 : (a.role === 'PREDATOR' ? 24 : 14))));
+            }
+            if (a.stamina === undefined) a.stamina = 100;
+            if (a.recentBlocks === undefined) a.recentBlocks = 0;
+        });
     },
 
     getSortedActors() {
@@ -273,20 +283,48 @@ const WorldNodesSystem = {
         return best;
     },
 
-    strikeNearestActor(x, z, dmg = 34) {
+    strikeNearestActor(x, z, dmg = 34, opts = {}) {
         const target = this.findNearestActor(x, z, 7.5, a => !a.isKO);
         if (!target) return { hit: false, reason: 'No conscious actor within melee reach (7.5u).' };
-        target.hp = Math.max(1, target.hp - dmg);
+        let effDmg = dmg;
+        let partial = false;
+        const canHumanBlock = (target.role === 'GUARD' || target.role === 'BANDIT' || target.role === 'RAIDER');
+        if (canHumanBlock && opts.allowBlock !== false && dmg < target.maxHp && typeof BiomechMeleeEngine !== 'undefined' && typeof BiomechMeleeEngine.evaluateKenshiBlockAttempt === 'function') {
+            const pAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 20) || 20;
+            const blk = BiomechMeleeEngine.evaluateKenshiBlockAttempt({
+                defenderDef: target.meleeDef ?? 45,
+                attackerAtt: pAtt,
+                weaponType: 'sword_1h',
+                incomingDamage: dmg,
+                defenderStamina: target.stamina ?? 100,
+                recentBlockCount: target.recentBlocks || 0,
+                roll: opts.roll
+            });
+            target.recentBlocks = (target.recentBlocks || 0) + 1;
+            target.blockDecayTimer = 1.8;
+            target.stamina = Math.max(0, (target.stamina ?? 100) - blk.staminaDrain);
+            if (blk.outcome === 'BLOCKED') {
+                GameState.heat = Math.min(600, GameState.heat + 18);
+                GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
+                if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
+                return { hit: true, blocked: true, partial: false, knockedOut: false, damage: 0, actor: target };
+            }
+            if (blk.outcome === 'PARTIAL_BLOCK') {
+                effDmg = blk.damage;
+                partial = true;
+            }
+        }
+        target.hp = Math.max(1, target.hp - effDmg);
         SkillEngine.evolveInField('MELEE_ATT', 1.2);
         GameState.heat = Math.min(600, GameState.heat + 25);
         GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
         if (target.hp <= target.maxHp * 0.15) {
             target.isKO = true;
             if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
-            return { hit: true, knockedOut: true, actor: target };
+            return { hit: true, blocked: false, partial, knockedOut: true, damage: effDmg, actor: target };
         }
         if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
-        return { hit: true, knockedOut: false, actor: target };
+        return { hit: true, blocked: false, partial, knockedOut: false, damage: effDmg, actor: target };
     },
 
     pickUpActor(actorId) {

@@ -1447,6 +1447,18 @@ const LabUI = {
             const pDeg = Math.round(((bmSt.parryOffset || 0) * 180) / Math.PI);
             bmTel.textContent = `Tip: ${(bmSt.tipSpeed || 0).toFixed(1)} m/s · Lead: ${bmSt.tipLeadScore ?? 100}% · Parry: ${pDeg}° · Clashes: ${st.clashCount || 0}`;
         }
+        const mdVal = document.getElementById('bm-val-meleedef');
+        const mdSl = document.getElementById('bm-sl-meleedef');
+        const curDef = LabRig.ctrl?.getMeleeDefenseSkill?.() ?? 45;
+        if (mdSl && document.activeElement !== mdSl) mdSl.value = Math.round(curDef);
+        if (mdVal && typeof computeKenshiBlockStats === 'function') {
+            const bs = computeKenshiBlockStats(curDef, {
+                weaponType: LabRig.ctrl?.state?.weaponType || 'sword_1h',
+                offHandType: LabRig.ctrl?.state?.offHandType || 'none',
+                recentBlockCount: st.playerRecentBlocks || 0
+            });
+            mdVal.textContent = `${Math.round(curDef)} · ${bs.tierLabel} · ${Math.round(bs.effectiveChance * 100)}% (${bs.consistency.toFixed(2)}c)`;
+        }
         const fcTel = document.getElementById('fcam-telemetry');
         const fcRes = LabRig._lastFollowCam;
         if (fcTel && fcRes) {
@@ -1531,6 +1543,12 @@ const LabUI = {
         document.getElementById('bm-btn-recoil')?.addEventListener('click', () => {
             ctrl.triggerRangedRecoil?.(1.85);
             LabRig.u5ShowCallout?.('🎯 RANGED RECOIL PULSE!', 'rgba(14,116,144,0.94)');
+        });
+        document.getElementById('bm-sl-meleedef')?.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            ctrl.setMeleeDefenseSkill?.(val);
+            if (LabRig.mobRush?.state) LabRig.mobRush.state.playerMeleeDef = val;
+            this.syncMobRushUI();
         });
         [
             ['bm-sl-heavy', 'heavyWeight'],

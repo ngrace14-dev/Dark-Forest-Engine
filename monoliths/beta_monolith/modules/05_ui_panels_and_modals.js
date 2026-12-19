@@ -81,6 +81,11 @@ const BetaUI = {
 
         const pills = [];
         if (GameState._staminaExhausted) pills.push(`<span class="badge" style="color:#fca5a5; border-color:#ef4444;">STAMINA EXHAUSTED</span>`);
+        if (GameState.playerAutoBlock) {
+            const blkProf = (typeof SkillEngine !== 'undefined' && SkillEngine.getMeleeDefenseProfile) ? SkillEngine.getMeleeDefenseProfile() : null;
+            const pctStr = blkProf ? ` ${Math.round(blkProf.effectiveChance * 100)}%` : '';
+            pills.push(`<span class="badge" style="color:#67e8f9; border-color:#06b6d4;">🛡️ AUTO-BLOCK [9]${pctStr}</span>`);
+        }
         if (GameState.classicCinema) pills.push(`<span class="badge" style="color:#f8fafc; border-color:#cbd5e1;">1931 CINEMA B&amp;W</span>`);
         if (GameState.fxSettings && !GameState.fxSettings.enabled) pills.push(`<span class="badge" style="color:#94a3b8; border-color:#475569;">COMBAT FX: OFF</span>`);
         if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
@@ -1317,6 +1322,16 @@ const BetaUI = {
             }
             this.toast('Triggered Perfect Parry Clash!');
         };
+        const autoBlkBtn = document.createElement('button');
+        const blkProfUi = (typeof SkillEngine !== 'undefined' && SkillEngine.getMeleeDefenseProfile) ? SkillEngine.getMeleeDefenseProfile() : null;
+        autoBlkBtn.className = `btn-ui ${GameState.playerAutoBlock ? 'active' : ''}`;
+        autoBlkBtn.textContent = `🛡️ [9] AUTO-BLOCK: ${GameState.playerAutoBlock ? 'ON' : 'OFF'}${blkProfUi ? ` (${Math.round(blkProfUi.effectiveChance * 100)}% · ${blkProfUi.tierLabel})` : ''}`;
+        autoBlkBtn.onclick = () => {
+            GameState.playerAutoBlock = !GameState.playerAutoBlock;
+            World3D?.playerKinematics?.setAutoBlock?.(GameState.playerAutoBlock);
+            this.renderModal();
+            this.syncHud();
+        };
         const gatherBtn = document.createElement('button');
         gatherBtn.className = 'btn-ui amber';
         gatherBtn.textContent = '⛏️ STRIKE NEAREST ORE';
@@ -1524,7 +1539,7 @@ const BetaUI = {
             this.renderModal();
         };
         footRow.append(
-            testBtn, parryBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
+            testBtn, parryBtn, autoBlkBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
             planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, qualSel,
             mkSpellBtn('⚡ STROKE', 'stroke'),
             mkSpellBtn('💥 6-SIGIL BLAST', 'blast', 'amber'),

@@ -5,14 +5,14 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 2d070b9ce3a46f7e
+STATE_SIGNATURE: f0f1ca539b23e64f
 MODULES:
-  - 00_three_offline_bundle.js   | L0852..L81561 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_shared_render_core.js     | L81563..L100747 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_info_economy_bundle.js    | L100749..L105352 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L105354..L106111 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L106113..L107941 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L107943..L109741 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L0853..L81562 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_shared_render_core.js     | L81564..L101112 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_info_economy_bundle.js    | L101114..L105734 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L105736..L106493 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L106495..L108345 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L108347..L110163 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -373,6 +373,7 @@ MODULES:
       </div>
       <div id="bm-telemetry-readout" style="font-size:9px;color:#94a3b8;font-family:monospace;margin-bottom:5px;">Tip: 0.0 m/s · Lead: 100% · Parry: 0° · Clashes: 0</div>
       <div style="font-size:10px;display:flex;flex-direction:column;gap:4px;">
+        <div><div class="row"><span>Melee Defense (MELEE_DEF)</span><span id="bm-val-meleedef" style="color:#38bdf8;">45 · Apprentice · 59% (0.49c)</span></div><input id="bm-sl-meleedef" type="range" min="0" max="200" step="1" value="45" class="slider" /></div>
         <div><div class="row"><span>Heavy Weight Curve</span><span id="bm-val-heavy" style="color:#fbbf24;">1.00</span></div><input id="bm-sl-heavy" type="range" min="0" max="1.5" step="0.05" value="1.0" class="slider" /></div>
         <div><div class="row"><span>X-Factor Torsion</span><span id="bm-val-xfac" style="color:#38bdf8;">1.00</span></div><input id="bm-sl-xfac" type="range" min="0" max="1.5" step="0.05" value="1.0" class="slider" /></div>
         <div><div class="row"><span>Tip-Lead Cast</span><span id="bm-val-tiplead" style="color:#6ee7b7;">1.00</span></div><input id="bm-sl-tiplead" type="range" min="0" max="1.2" step="0.05" value="1.0" class="slider" /></div>
@@ -90800,7 +90801,9 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
         arenaRadius: opts.arenaRadius ?? 15.0,
         maxSimultaneous: opts.maxSimultaneous ?? 5,
         mixMode: opts.mixMode || 'mixed',
-        blockMode: opts.blockMode || 'auto'
+        blockMode: opts.blockMode || 'auto',
+        kenshiSkillBlocking: opts.kenshiSkillBlocking ?? true,
+        playerMeleeDef: opts.playerMeleeDef ?? 45
     });
 
     const arenaGroup = new THREE.Group();
@@ -90901,6 +90904,8 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
             if (ctrl) {
                 ctrl.setArmorPalette?.(mob.palette || 'crimson');
                 if (mob.gear && ctrl.setKenshiGearSlots) ctrl.setKenshiGearSlots(mob.gear);
+                ctrl.setAutoBlock?.(state.blockMode !== 'off');
+                ctrl.setMeleeDefenseSkill?.(mob.meleeDef ?? 45);
                 ctrl.state.pos.set(mob.x, sampleHeight(mob.x, mob.z), mob.z);
                 ctrl.state.yaw = mob.yaw || 0;
                 if (planarShadows && ctrl.rig?.root) {
@@ -90971,13 +90976,28 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
         rangeArcGeo.attributes.position.needsUpdate = true;
     }
 
-    function syncMobRigs(dt) {
+    function syncMobRigs(dt, playerCtx = null) {
         const aliveIds = new Set();
+        const pPos = playerCtx?.pos || null;
         for (const m of state.mobs) {
             if (m.dead) continue;
             aliveIds.add(m.id);
             const ctrl = spawnControllerForMob(m);
             if (ctrl) {
+                const canGuard = Boolean(state.blockMode !== 'off' && m.aiState !== 'STAGGERED' && m.aiState !== 'WINDUP');
+                ctrl.setAutoBlock?.(canGuard);
+                ctrl.setMeleeDefenseSkill?.(m.meleeDef ?? 45);
+                if (canGuard && pPos && playerCtx?.swingActive && Math.hypot(pPos.x - m.x, pPos.z - m.z) <= 3.6) {
+                    ctrl.setAutoBlockThreat?.({
+                        active: true,
+                        attackerPos: { x: pPos.x, y: pPos.y ?? 0, z: pPos.z },
+                        bladeStart: playerCtx.bladeStart ? { x: playerCtx.bladeStart.x, y: playerCtx.bladeStart.y, z: playerCtx.bladeStart.z } : null,
+                        bladeEnd: playerCtx.bladeEnd ? { x: playerCtx.bladeEnd.x, y: playerCtx.bladeEnd.y, z: playerCtx.bladeEnd.z } : null,
+                        attackKind: playerCtx.attackKind || 'slash'
+                    });
+                } else if ((m.guardTimer || 0) <= 0) {
+                    ctrl.setAutoBlockThreat?.(null);
+                }
                 const spd = Math.hypot(m.vx || 0, m.vz || 0);
                 ctrl.stepFromExternal(dt, { x: m.x, z: m.z, yaw: m.yaw, isRunning: spd > 2.35, speedOverride: spd });
                 if (m._justTriggeredAttack) { m._justTriggeredAttack = false; ctrl.triggerAction?.(); }
@@ -91113,6 +91133,7 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
             for (const c of (res.clashes || [])) {
                 this.triggerClashMarker(c.point);
                 const mCtrl = mobControllers.get(c.mobId);
+                mCtrl?.triggerAutoBlockGuard?.(strikeOpts.attackKind || 'slash', 1.15);
                 mCtrl?.triggerParryDeflect?.(11.0, 1);
                 onSteelClash?.(c, state);
             }
@@ -91173,7 +91194,7 @@ function createMobRushArena3D(THREE, scene, opts = {}) {
                     }
                     onPlayerDamaged?.(ph, state);
                 }
-                syncMobRigs(dt);
+                syncMobRigs(dt, playerCtx);
             }
 
             const allTargets = [...state.mobs.filter(m => !m.dead), ...extraTargets];
@@ -96246,17 +96267,189 @@ function stepWeaponMassAndParrySpring(sp, dt, { yawDelta = 0, isActive = false, 
     return sp;
 }
 
-function computeAutoBlockGuardZone(attackKind = 'slash', incomingRelY = 1.15) {
+function computeKenshiBlockStats(meleeDef = 20, opts = {}) {
+    const def = bmClamp(Number(meleeDef) || 0, 0, 200);
+    const att = bmClamp(Number(opts.attackerAtt ?? 20) || 0, 0, 200);
+    const weaponType = opts.weaponType || 'sword_1h';
+    const offHandType = opts.offHandType || 'none';
+    const recentBlockCount = Math.max(0, Number(opts.recentBlockCount || 0));
+    const shieldSkillPts = bmClamp(Number(opts.shieldSkillPoints ?? opts.shieldSkillPts ?? 0) || 0, 0, 200);
+
+    // Piecewise anchor curve across 0..200 MELEE_DEF:
+    // 0 -> 0.28, 20 -> 0.43, 90 -> 0.68, 150 -> 0.90, 200 -> 0.97
+    const knots = [
+        [0,   0.28, 0.28],
+        [20,  0.43, 0.32],
+        [90,  0.68, 0.68],
+        [150, 0.90, 0.94],
+        [200, 0.97, 0.98]
+    ];
+    let baseChance = knots[0][1];
+    let consistency = knots[0][2];
+    for (let i = 0; i < knots.length - 1; i++) {
+        const [x0, c0, k0] = knots[i];
+        const [x1, c1, k1] = knots[i + 1];
+        if (def <= x1) {
+            const u = (def - x0) / Math.max(1, x1 - x0);
+            const s = u * u * (3 - 2 * u);
+            baseChance = bmLerp(c0, c1, u * 0.65 + s * 0.35);
+            consistency = bmLerp(k0, k1, u * 0.65 + s * 0.35);
+            break;
+        }
+    }
+
+    const tierLabel = def >= 185 ? 'Grandmaster'
+        : (def >= 150 ? 'Master'
+            : (def >= 100 ? 'Veteran'
+                : (def >= 60 ? 'Seasoned'
+                    : (def >= 30 ? 'Apprentice' : 'Novice'))));
+
+    const skillDiff = (def - att) * 0.0032;
+
+    let weaponBonus = 0;
+    if (weaponType === 'sword_1h' || weaponType === 'sword_2h') weaponBonus += 0.05;
+    else if (weaponType === 'spear') weaponBonus += 0.03;
+    else if (weaponType === 'dagger_1h') weaponBonus += 0.01;
+    else if (weaponType === 'axe_1h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h') weaponBonus -= 0.03;
+    else if (weaponType === 'unarmed') weaponBonus -= 0.18;
+
+    if (offHandType === 'shield') weaponBonus += 0.14;
+    else if (offHandType === 'dagger') weaponBonus += 0.07;
+    if (shieldSkillPts > 0) weaponBonus += Math.min(0.10, (shieldSkillPts / 200) * 0.10);
+
+    const lArmSev = Boolean(opts.lArmSevered || (opts.lArmHp !== undefined && opts.lArmHp <= -100));
+    const rArmSev = Boolean(opts.rArmSevered || (opts.rArmHp !== undefined && opts.rArmHp <= -100));
+    const lArmHp = lArmSev ? 0 : bmClamp(Number(opts.lArmHp ?? 100), 0, 100);
+    const rArmHp = rArmSev ? 0 : bmClamp(Number(opts.rArmHp ?? 100), 0, 100);
+
+    let limbPenalty = 0;
+    if (lArmSev && rArmSev) {
+        limbPenalty = -2.0;
+    } else {
+        if (rArmSev) limbPenalty -= 0.35;
+        else if (rArmHp < 100) limbPenalty -= ((100 - rArmHp) / 100) * 0.22;
+        if (lArmSev) limbPenalty -= (weaponType === 'sword_2h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h' || weaponType === 'spear') ? 0.24 : 0.12;
+        else if (lArmHp < 100) limbPenalty -= ((100 - lArmHp) / 100) * 0.14;
+    }
+
+    // Kenshi crowd-overwhelm decay: 15% per consecutive block at novice -> 5% at master (150+)
+    const multiPenaltyPerHit = bmLerp(0.15, 0.05, bmClamp(def / 150, 0, 1));
+    const crowdPenalty = recentBlockCount * multiPenaltyPerHit;
+
+    const effectiveChance = (lArmSev && rArmSev)
+        ? 0
+        : bmClamp(baseChance + skillDiff + weaponBonus + limbPenalty - crowdPenalty, 0.05, 0.98);
+
+    const cleanParryRatio = bmClamp(0.44 + 0.50 * consistency, 0.44, 0.94);
+    const cleanBlockThreshold = effectiveChance * cleanParryRatio;
+    const lerpRate = bmLerp(9.5, 30.5, bmClamp((consistency - 0.28) / 0.70, 0, 1));
+    const jitterAmp = bmLerp(0.085, 0.004, bmClamp((consistency - 0.28) / 0.70, 0, 1));
+    const counterWindowSec = bmLerp(0.28, 0.72, consistency);
+    const staminaCost = Math.max(4, Math.round(bmLerp(14, 6, consistency)));
+
+    return {
+        meleeDef: def, attackerAtt: att, tierLabel,
+        baseChance, consistency, skillDiff, weaponBonus, limbPenalty,
+        multiPenaltyPerHit, crowdPenalty, effectiveChance, cleanBlockThreshold,
+        lerpRate, jitterAmp, counterWindowSec, staminaCost
+    };
+}
+
+function evaluateKenshiBlockAttempt(opts = {}) {
+    const incomingDamage = Math.max(0, Number(opts.incomingDamage ?? 14));
+    const defenderStamina = Number(opts.defenderStamina ?? 100);
+    const defenderBusy = Boolean(opts.defenderBusy);
+    const stats = computeKenshiBlockStats(opts.defenderDef ?? 20, opts);
+    const roll = (opts.roll !== undefined && opts.roll !== null) ? bmClamp(Number(opts.roll), 0, 1) : Math.random();
+
+    // Opponent-relative Kenshi XP scaling: blocking stronger foes yields up to 3.0x XP
+    const oppRatio = bmClamp((stats.attackerAtt + 15) / (stats.meleeDef + 15), 0.45, 3.0);
+    const baseXp = 1.25 * oppRatio;
+
+    if (defenderBusy) {
+        return {
+            outcome: 'CAUGHT_MID_SWING',
+            blocked: false, cleanParry: false, partial: false, guardBroken: false, caughtMidSwing: true,
+            damage: incomingDamage, damageMitigated: 0, staminaDrain: 0,
+            counterWindowOpen: false, counterWindowSec: 0,
+            xpGain: Number((baseXp * 0.25).toFixed(2)), stats, roll
+        };
+    }
+
+    if (stats.effectiveChance <= 0 || defenderStamina < stats.staminaCost * 0.5) {
+        const drain = Math.min(Math.max(0, defenderStamina), stats.staminaCost);
+        return {
+            outcome: 'GUARD_BROKEN',
+            blocked: false, cleanParry: false, partial: false, guardBroken: true, caughtMidSwing: false,
+            damage: incomingDamage, damageMitigated: 0, staminaDrain: drain,
+            counterWindowOpen: false, counterWindowSec: 0,
+            xpGain: Number((baseXp * 0.45).toFixed(2)), stats, roll
+        };
+    }
+
+    if (roll <= stats.cleanBlockThreshold) {
+        return {
+            outcome: 'BLOCKED',
+            blocked: true, cleanParry: true, partial: false, guardBroken: false, caughtMidSwing: false,
+            damage: 0, damageMitigated: incomingDamage, staminaDrain: stats.staminaCost,
+            counterWindowOpen: true, counterWindowSec: Number(stats.counterWindowSec.toFixed(2)),
+            xpGain: Number(baseXp.toFixed(2)), stats, roll
+        };
+    }
+
+    if (roll <= stats.effectiveChance) {
+        const absorb = bmClamp(stats.consistency * 0.85, 0.20, 0.88);
+        const partialDmg = incomingDamage > 0 ? Math.max(1, Math.round(incomingDamage * (1 - absorb))) : 0;
+        return {
+            outcome: 'PARTIAL_BLOCK',
+            blocked: true, cleanParry: false, partial: true, guardBroken: false, caughtMidSwing: false,
+            damage: partialDmg, damageMitigated: Math.max(0, incomingDamage - partialDmg),
+            staminaDrain: Math.round(stats.staminaCost * 1.35),
+            counterWindowOpen: false, counterWindowSec: 0,
+            xpGain: Number((baseXp * 0.75).toFixed(2)), stats, roll
+        };
+    }
+
+    return {
+        outcome: 'GUARD_BROKEN',
+        blocked: false, cleanParry: false, partial: false, guardBroken: true, caughtMidSwing: false,
+        damage: incomingDamage, damageMitigated: 0, staminaDrain: Math.round(stats.staminaCost * 0.75),
+        counterWindowOpen: false, counterWindowSec: 0,
+        xpGain: Number((baseXp * 0.40).toFixed(2)), stats, roll
+    };
+}
+
+function computeAutoBlockGuardZone(attackKind = 'slash', incomingRelY = 1.15, meleeDef = 50) {
+    const stats = computeKenshiBlockStats(meleeDef);
+    const postureScale = bmLerp(0.65, 1.12, stats.consistency);
     if (attackKind === 'vertical_slash' || incomingRelY > 1.48) {
-        return { zone: 'HIGH_ROOF_KRON', guardOffsetY: 1.44, guardPitch: -0.35, guardRoll: 0.92 };
+        return {
+            zone: 'HIGH_ROOF_KRON', guardOffsetY: 1.44, guardPitch: -0.35, guardRoll: 0.92,
+            torsoTurnRad: -0.22 * postureScale, pelvisDrop: 0.045 * postureScale, braceRecoil: 0.08 * postureScale
+        };
     }
     if (attackKind === 'low_slash' || incomingRelY < 0.72) {
-        return { zone: 'LOW_HANGING', guardOffsetY: 0.76, guardPitch: 0.32, guardRoll: 0.55 };
+        return {
+            zone: 'LOW_HANGING', guardOffsetY: 0.76, guardPitch: 0.32, guardRoll: 0.55,
+            torsoTurnRad: 0.30 * postureScale, pelvisDrop: 0.145 * postureScale, braceRecoil: 0.11 * postureScale
+        };
+    }
+    if (attackKind === 'thrust') {
+        return {
+            zone: 'THRUST_DEFLECT', guardOffsetY: 1.14, guardPitch: 0.10, guardRoll: 0.62,
+            torsoTurnRad: 0.44 * postureScale, pelvisDrop: 0.085 * postureScale, braceRecoil: 0.12 * postureScale
+        };
     }
     if (attackKind === 'upper_launch') {
-        return { zone: 'MID_LOW_CROSS', guardOffsetY: 0.96, guardPitch: 0.12, guardRoll: 0.78 };
+        return {
+            zone: 'MID_LOW_CROSS', guardOffsetY: 0.96, guardPitch: 0.12, guardRoll: 0.78,
+            torsoTurnRad: 0.28 * postureScale, pelvisDrop: 0.115 * postureScale, braceRecoil: 0.10 * postureScale
+        };
     }
-    return { zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25 };
+    return {
+        zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25,
+        torsoTurnRad: 0.34 * postureScale, pelvisDrop: 0.078 * postureScale, braceRecoil: 0.09 * postureScale
+    };
 }
 
 function evaluateSteelClash(pBase, pTip, gBase, gTip, radius = 0.18) {
@@ -96328,6 +96521,8 @@ const BiomechMeleeEngine = {
     evalPlateauWindow,
     evalBiomechMeleePose,
     stepWeaponMassAndParrySpring,
+    computeKenshiBlockStats,
+    evaluateKenshiBlockAttempt,
     computeAutoBlockGuardZone,
     evaluateSteelClash,
     computeTipLeadMetrics,
@@ -96464,10 +96659,13 @@ function createKinematicsController(THREE, opts = {}) {
         jumpTimer: 0,
         dashTimer: 0,
         parry: { active: false, time: 0, duration: 0.46 },
+        meleeDef: kClamp(Number(opts.meleeDef ?? 45) || 0, 0, 200),
+        guardHold: Boolean(opts.guardHold),
         autoBlockEnabled: Boolean(opts.autoBlockEnabled),
-        autoBlockGuard: { active: false, timer: 0, duration: 0.44, zone: 'SIDE_PARRY', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25 },
+        autoBlockGuard: { active: false, timer: 0, duration: 0.44, zone: 'SIDE_PARRY', zoneKind: 'slash', guardOffsetY: 1.16, guardPitch: 0.05, guardRoll: 0.25, torsoTurnRad: 0.28, pelvisDrop: 0.07, braceRecoil: 0.08 },
         autoBlockThreat: null,
         autoBlockBlend: 0,
+        autoBlockClock: 0,
         biomech: {
             config: { ...BIOMECH_CONFIG_DEFAULTS },
             active: false,
@@ -96976,14 +97174,29 @@ function createKinematicsController(THREE, opts = {}) {
         getAutoBlock() {
             return Boolean(state.autoBlockEnabled);
         },
+        setMeleeDefenseSkill(val = 45) {
+            state.meleeDef = kClamp(Number(val) || 0, 0, 200);
+            return state.meleeDef;
+        },
+        getMeleeDefenseSkill() {
+            return state.meleeDef ?? 45;
+        },
+        setGuardHold(enabled) {
+            state.guardHold = Boolean(enabled);
+            return state.guardHold;
+        },
         triggerAutoBlockGuard(attackKind = 'slash', incomingRelY = 1.15) {
-            const gz = computeAutoBlockGuardZone(attackKind, incomingRelY);
+            const gz = computeAutoBlockGuardZone(attackKind, incomingRelY, state.meleeDef ?? 45);
             state.autoBlockGuard.active = true;
             state.autoBlockGuard.timer = state.autoBlockGuard.duration;
             state.autoBlockGuard.zone = gz.zone;
+            state.autoBlockGuard.zoneKind = attackKind;
             state.autoBlockGuard.guardOffsetY = gz.guardOffsetY;
             state.autoBlockGuard.guardPitch = gz.guardPitch;
             state.autoBlockGuard.guardRoll = gz.guardRoll;
+            state.autoBlockGuard.torsoTurnRad = gz.torsoTurnRad ?? 0.28;
+            state.autoBlockGuard.pelvisDrop = gz.pelvisDrop ?? 0.07;
+            state.autoBlockGuard.braceRecoil = gz.braceRecoil ?? 0.08;
             ctrl.triggerParryDeflect(9.5, -1);
             return gz;
         },
@@ -97890,6 +98103,20 @@ function createKinematicsController(THREE, opts = {}) {
             cEntry, cWE, cWR, stPelvisDrop, stShiftR, stBackZ, stObliq, stPelvisTwist,
             stTorsoPitch, stSpineTwist, stSpineRoll, stHeadPitch, stHeadRoll
         };
+        const hasArmedPelvisBlk = Boolean(state.weaponType !== 'unarmed' && (rig.twoHandWeaponRoot.visible || rig.oneHandWeaponRoot.visible));
+        const threatPelvis = state.autoBlockEnabled && !combo.active && !state.biomech?.active ? state.autoBlockThreat : null;
+        const wantBlkPelvis = hasArmedPelvisBlk && Boolean(state.autoBlockGuard.active || state.guardHold || (threatPelvis && threatPelvis.active));
+        const blkStatsPelvis = computeKenshiBlockStats(state.meleeDef ?? 45, { weaponType: state.weaponType, offHandType: state.offHandType });
+        const blkLerpRate = wantBlkPelvis ? blkStatsPelvis.lerpRate : Math.max(8.5, blkStatsPelvis.lerpRate * 0.55);
+        state.autoBlockBlend = THREE.MathUtils.lerp(state.autoBlockBlend || 0, wantBlkPelvis ? 1.0 : 0.0, 1 - Math.exp(-blkLerpRate * clampedDt));
+        state.autoBlockClock = (state.autoBlockClock || 0) + clampedDt;
+        const blkZoneActive = computeAutoBlockGuardZone(
+            threatPelvis?.attackKind || state.autoBlockGuard.zoneKind || 'slash',
+            1.15,
+            state.meleeDef ?? 45
+        );
+        const blkBlend = state.autoBlockBlend || 0;
+
         let pelvisPos, pelvisTwist = 0, pelvisObliquity = 0;
         if (state.isMounted || mob.crawling) {
             const effHipRest = mob.crawling ? (0.25 + Math.sin(animPhase) * 0.025) : 1.18;
@@ -97917,22 +98144,25 @@ function createKinematicsController(THREE, opts = {}) {
             const crouchDrop = THREE.MathUtils.lerp(KINEMATICS_CONSTANTS.CROUCH_HIP_DROP, KINEMATICS_CONSTANTS.CROUCH_RUN_HIP_DROP, state.crouchSprintBlend);
             const locoHipDrop = THREE.MathUtils.lerp(standRunDrop, crouchDrop, effCrouchCurve);
             const stanceHipDrop = state.stance === 'tactical' ? stanceCfg.hipDrop : stanceCfg.hipDrop * runBlend * 0.35;
-            const baseHipY = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - locoHipDrop - state.accelDrive * 0.022 - stanceHipDrop + limpDrop - stEffDrop;
+            const blkPelvisDrop = (blkZoneActive.pelvisDrop || 0.075) * blkBlend;
+            const blkBraceBack = -(blkZoneActive.braceRecoil || 0.085) * 0.55 * blkBlend;
+            const baseHipY = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - locoHipDrop - state.accelDrive * 0.022 - stanceHipDrop + limpDrop - stEffDrop - blkPelvisDrop;
             state.effectiveHipRest = baseHipY;
             pelvisPos = new THREE.Vector3(
-                state.pos.x + charRight.x * (latSway + st.stShiftR) + charFwd.x * (state.jumpPelvisOffsetZ + st.stBackZ),
+                state.pos.x + charRight.x * (latSway + st.stShiftR) + charFwd.x * (state.jumpPelvisOffsetZ + st.stBackZ + blkBraceBack),
                 state.posY + baseHipY + pelvisBob + state.landSpringY + state.jumpPelvisOffsetY + (st.useWeighted ? 0 : comboHipDrop) + vaultArc - (state.stopCompress || 0),
-                state.pos.z + charRight.z * (latSway + st.stShiftR) + charFwd.z * (state.jumpPelvisOffsetZ + st.stBackZ)
+                state.pos.z + charRight.z * (latSway + st.stShiftR) + charFwd.z * (state.jumpPelvisOffsetZ + st.stBackZ + blkBraceBack)
             );
             state.pelvisWorldPos.copy(pelvisPos);
             const centrip = kClamp(-state.yawVel * speed * 0.018 * (sp.turnBankGrip ?? 1.0), -0.24, 0.24);
             state.bankRoll = THREE.MathUtils.lerp(state.bankRoll, centrip, Math.min(1, clampedDt * 10));
             pelvisObliquity = Math.cos(state.gearAngle) * THREE.MathUtils.lerp(0.052, 0.045, runBlend) * moveWeight + (state.vault.active ? -0.44 * vaultBell : 0) + st.stObliq;
             pelvisTwist = Math.cos(state.gearAngle) * THREE.MathUtils.lerp(0.085, 0.145, runBlend) * moveWeight * (wp.active ? 0 : 1);
-            const pelvisYRot = state.yaw + pelvisTwist + (st.useWeighted ? st.stPelvisTwist : comboYawTorque * 0.45) + (state.vault.active ? 0.24 * vaultBell : 0);
+            const blkPelvisTurn = (blkZoneActive.torsoTurnRad || 0.30) * 0.38 * blkBlend;
+            const pelvisYRot = state.yaw + pelvisTwist + (st.useWeighted ? st.stPelvisTwist : comboYawTorque * 0.45) + (state.vault.active ? 0.24 * vaultBell : 0) + blkPelvisTurn;
             rig.pelvis.position.copy(pelvisPos);
             rig.pelvis.rotation.order = 'YXZ';
-            rig.pelvis.rotation.set(state.jumpTorsoPitch * 0.14 + state.accelDrive * 0.08 + crouchCurve * 0.14 + (state.vault.active ? 0.28 * vaultBell : 0), pelvisYRot, state.bankRoll + pelvisObliquity);
+            rig.pelvis.rotation.set(state.jumpTorsoPitch * 0.14 + state.accelDrive * 0.08 + crouchCurve * 0.14 + (state.vault.active ? 0.28 * vaultBell : 0) + 0.055 * blkBlend, pelvisYRot, state.bankRoll + pelvisObliquity);
             if (rig.hipGearL) rig.hipGearL.rotation.y = phiL;
             if (rig.hipGearR) rig.hipGearR.rotation.y = -phiR;
         }
@@ -98048,13 +98278,13 @@ function createKinematicsController(THREE, opts = {}) {
             for (let k = 0; k < 4; k++) {
                 const seg = rig.spineSegs[k];
                 const lagPhi = state.gearAngle - (k + 1) * 0.22;
-                const swayCmd = (-Math.cos(lagPhi) * THREE.MathUtils.lerp(0.04, 0.06, runBlend) * moveWeight - state.bankRoll * 0.22 + comboTorsoRoll * 0.5) * (sp.spineCupSway ?? 1.0) + (stS.useWeighted ? stS.stSpineRoll * cupTwistShare[k] * 1.15 : 0);
+                const swayCmd = (-Math.cos(lagPhi) * THREE.MathUtils.lerp(0.04, 0.06, runBlend) * moveWeight - state.bankRoll * 0.22 + comboTorsoRoll * 0.5) * (sp.spineCupSway ?? 1.0) + (stS.useWeighted ? stS.stSpineRoll * cupTwistShare[k] * 1.15 : 0) + (blkZoneActive.torsoTurnRad || 0.3) * 0.09 * blkBlend;
                 const swayLimRad = (cupSwayLim[k] * Math.PI) / 180;
                 const cupRoll = softStopAsym(swayCmd, -swayLimRad, swayLimRad);
-                const cupPitchRaw = (totalSpinePitchCmd - tailAngle) * cupPitchShare[k] * (1 + state.jumpSpineWave * 0.16 * (3 - k) / 3);
+                const cupPitchRaw = (totalSpinePitchCmd - tailAngle) * cupPitchShare[k] * (1 + state.jumpSpineWave * 0.16 * (3 - k) / 3) + 0.032 * blkBlend;
                 const cupPitch = softStopAsym(cupPitchRaw, -0.10, 0.30);
                 const yawBase = stS.useWeighted ? (-pelvisTwist * 1.9 * (wp.active ? 0 : 1) + stS.stSpineTwist) : (-pelvisTwist * 1.9 + comboYawTorque * 0.75);
-                const cupYaw = yawBase * cupTwistShare[k] * (0.6 + 0.4 * (sp.spineCupSway ?? 1.0));
+                const cupYaw = yawBase * cupTwistShare[k] * (0.6 + 0.4 * (sp.spineCupSway ?? 1.0)) + (blkZoneActive.torsoTurnRad || 0.3) * 0.24 * blkBlend;
                 seg.rotation.order = 'YXZ';
                 seg.rotation.set(cupPitch, cupYaw, cupRoll);
                 if (k > 0) seg.position.y = [0.068, 0.072, 0.078][k - 1] - 0.006 - nestCompress;
@@ -98497,7 +98727,7 @@ function createKinematicsController(THREE, opts = {}) {
             lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
-        } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !state.biomech.active && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02 && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
+        } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !state.biomech.active && !state.guardHold && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02 && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
             solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, moveWeight, runBlend, effCrouchCurve, crouchRunBlend, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL });
             const wOff = state.weaponOffset;
             const oOff = state.offhandOffset;
@@ -98794,8 +99024,10 @@ function createKinematicsController(THREE, opts = {}) {
 
         const hasArmedBlade = Boolean(state.weaponType !== 'unarmed' && (rig.twoHandWeaponRoot.visible || rig.oneHandWeaponRoot.visible));
         const threat = state.autoBlockEnabled && !combo.active && !bm.active ? state.autoBlockThreat : null;
-        const wantBladeIntercept = hasArmedBlade && Boolean(state.autoBlockGuard.active || (threat && threat.active));
-        state.autoBlockBlend = THREE.MathUtils.lerp(state.autoBlockBlend || 0, wantBladeIntercept ? 1.0 : 0.0, 1 - Math.exp(-(wantBladeIntercept ? 22 : 11) * bmDt));
+        const wantBladeIntercept = hasArmedBlade && Boolean(state.autoBlockGuard.active || state.guardHold || (threat && threat.active));
+        const blkStatsArm = computeKenshiBlockStats(state.meleeDef ?? 45, { weaponType: state.weaponType, offHandType: state.offHandType });
+        const armBlkRate = wantBladeIntercept ? blkStatsArm.lerpRate : Math.max(8.5, blkStatsArm.lerpRate * 0.55);
+        state.autoBlockBlend = THREE.MathUtils.lerp(state.autoBlockBlend || 0, wantBladeIntercept ? 1.0 : 0.0, 1 - Math.exp(-armBlkRate * bmDt));
 
         if (state.autoBlockGuard.active) {
             state.autoBlockGuard.timer = Math.max(0, state.autoBlockGuard.timer - bmDt);
@@ -98811,7 +99043,7 @@ function createKinematicsController(THREE, opts = {}) {
 
             let toAttackerW = chestFwdW.clone(), inBladeDirW = chestRightW.clone();
             let targetY = rig.pelvis.position.y + (state.autoBlockGuard.guardOffsetY - 0.92);
-            const atkKindBlk = threat?.attackKind || 'slash';
+            const atkKindBlk = threat?.attackKind || state.autoBlockGuard.zoneKind || 'slash';
 
             if (threat?.attackerPos) {
                 toAttackerW.set(threat.attackerPos.x - chestWorldPos.x, 0, threat.attackerPos.z - chestWorldPos.z);
@@ -98823,13 +99055,23 @@ function createKinematicsController(THREE, opts = {}) {
                 }
             }
 
-            const interceptW = new THREE.Vector3(chestWorldPos.x + toAttackerW.x * 0.52, targetY, chestWorldPos.z + toAttackerW.z * 0.52);
+            // Skill-scaled tracking jitter: novices quiver slightly while Masters hold rock-solid steel
+            const jAmp = blkStatsArm.jitterAmp * (state.autoBlockGuard.active ? 0.35 : 1.0);
+            const jClk = state.autoBlockClock || 0;
+            const jX = Math.sin(jClk * 13.7) * jAmp * 0.55;
+            const jY = Math.cos(jClk * 17.3) * jAmp * 0.45;
+            const interceptW = new THREE.Vector3(
+                chestWorldPos.x + toAttackerW.x * 0.52 + chestRightW.x * jX,
+                targetY + jY,
+                chestWorldPos.z + toAttackerW.z * 0.52 + chestRightW.z * jX
+            );
             const guardBladeDir = new THREE.Vector3().crossVectors(inBladeDirW, toAttackerW);
             if (atkKindBlk === 'vertical_slash') guardBladeDir.crossVectors(WORLD_UP, toAttackerW).addScaledVector(WORLD_UP, 0.28);
             else if (atkKindBlk === 'low_slash') guardBladeDir.crossVectors(WORLD_UP, toAttackerW).multiplyScalar(-0.75).addScaledVector(WORLD_UP, -0.68);
+            else if (atkKindBlk === 'thrust') guardBladeDir.copy(WORLD_UP).multiplyScalar(0.72).addScaledVector(chestRightW, 0.65);
             else if (guardBladeDir.lengthSq() < 0.04) guardBladeDir.copy(WORLD_UP).multiplyScalar(0.82).addScaledVector(chestRightW, 0.48);
             else { if (guardBladeDir.y < -0.15) guardBladeDir.negate(); guardBladeDir.addScaledVector(WORLD_UP, 0.42); }
-            guardBladeDir.normalize();
+            guardBladeDir.addScaledVector(chestRightW, jX * 1.4).addScaledVector(WORLD_UP, jY * 1.2).normalize();
 
             const forteOffset = Math.min(0.42, bLenBlk * 0.38);
             const blkRHand = interceptW.clone().addScaledVector(guardBladeDir, -forteOffset);
@@ -99231,9 +99473,12 @@ function createKinematicsController(THREE, opts = {}) {
             biomechParryDeg: Math.round(((state.biomech?.spring?.parryOffset || 0) * 180) / Math.PI),
             biomechLagDeg: Math.round(((state.biomech?.spring?.bladeLagAngle || 0) * 180) / Math.PI),
             autoBlockEnabled: Boolean(state.autoBlockEnabled),
-            autoBlockActive: Boolean(state.autoBlockGuard?.active || (state.autoBlockBlend || 0) > 0.25),
+            autoBlockActive: Boolean(state.autoBlockGuard?.active || state.guardHold || (state.autoBlockBlend || 0) > 0.25),
             autoBlockBlend: state.autoBlockBlend || 0,
             autoBlockZone: state.autoBlockGuard?.zone || 'SIDE_PARRY',
+            guardHold: Boolean(state.guardHold),
+            meleeDef: state.meleeDef ?? 45,
+            blockStats: computeKenshiBlockStats(state.meleeDef ?? 45, { weaponType: state.weaponType, offHandType: state.offHandType }),
             fovAlignLabel: state.weaponPhysics?.fovAlignLabel || 'STRATEGIC',
             weaponStanceId: getActiveStanceDef()?.id || null,
             weaponStanceLabel: getActiveStanceDef()?.label || '—',
@@ -100088,6 +100333,7 @@ const GroundEffectEngine = {
 // File: src/systems/mob_rush_arena.js
 // ============================================================================
 
+
 const WEAPON_COMBAT_RANGES = Object.freeze({
     unarmed:      Object.freeze({ reach: 1.25, halfWidth: 0.72, halfHeight: 1.05, bladeRadius: 0.075, bladeWidth: 0.085, bladeStartZ: 0.00, bladeLen: 0.30, arcCos: 0.35, damage: 26, poiseDmg: 22, knockback: 2.8, label: 'Unarmed (1.25m)' }),
     dagger_1h:    Object.freeze({ reach: 1.40, halfWidth: 0.78, halfHeight: 1.05, bladeRadius: 0.042, bladeWidth: 0.042, bladeStartZ: 0.06, bladeLen: 0.38, arcCos: 0.30, damage: 30, poiseDmg: 18, knockback: 2.3, label: 'Tantō (1.40m)' }),
@@ -100107,25 +100353,25 @@ const MOB_ARCHETYPES = Object.freeze({
         id: 'crimson_ronin', name: 'Crimson Ronin', weaponType: 'sword_1h', offHandType: 'scabbard',
         palette: 'crimson', gear: { head: 'strawhat', body: 'gi', pack: 'none', legs: 'hakama' },
         maxHp: 80, maxPoise: 45, speed: 3.05, attackRange: 1.85, attackCooldown: 1.55, windupDur: 0.44,
-        damage: 14, radius: 0.48, height: 1.78
+        damage: 14, radius: 0.48, height: 1.78, meleeAtt: 45, meleeDef: 42
     }),
     obsidian_vanguard: Object.freeze({
         id: 'obsidian_vanguard', name: 'Obsidian Vanguard', weaponType: 'sword_2h', offHandType: 'none',
         palette: 'obsidian', gear: { head: 'kabuto', body: 'plate', pack: 'none', legs: 'plated' },
         maxHp: 130, maxPoise: 85, speed: 2.35, attackRange: 2.35, attackCooldown: 2.05, windupDur: 0.62,
-        damage: 22, radius: 0.56, height: 1.88
+        damage: 22, radius: 0.56, height: 1.88, meleeAtt: 65, meleeDef: 68
     }),
     cobalt_lancer: Object.freeze({
         id: 'cobalt_lancer', name: 'Cobalt Lancer', weaponType: 'spear', offHandType: 'none',
         palette: 'cobalt', gear: { head: 'hood', body: 'dustcoat', pack: 'none', legs: 'cargo' },
         maxHp: 90, maxPoise: 50, speed: 3.25, attackRange: 2.80, attackCooldown: 1.70, windupDur: 0.48,
-        damage: 16, radius: 0.48, height: 1.80
+        damage: 16, radius: 0.48, height: 1.80, meleeAtt: 52, meleeDef: 48
     }),
     iron_breaker: Object.freeze({
         id: 'iron_breaker', name: 'Ironbark Breaker', weaponType: 'warhammer_2h', offHandType: 'none',
         palette: 'teal', gear: { head: 'kabuto', body: 'plate', pack: 'none', legs: 'plated' },
         maxHp: 150, maxPoise: 100, speed: 2.10, attackRange: 2.15, attackCooldown: 2.30, windupDur: 0.72,
-        damage: 26, radius: 0.60, height: 1.90
+        damage: 26, radius: 0.60, height: 1.90, meleeAtt: 74, meleeDef: 62
     })
 });
 
@@ -100325,6 +100571,12 @@ function createMobRushState(opts = {}) {
         mixMode: opts.mixMode || 'mixed', // 'mixed' | 'ronin' | 'heavy'
         playerHp: 100,
         playerMaxHp: 100,
+        playerMeleeDef: opts.playerMeleeDef ?? 45,
+        playerMeleeAtt: opts.playerMeleeAtt ?? 45,
+        playerStamina: opts.playerStamina ?? 100,
+        playerRecentBlocks: 0,
+        playerBlockDecayTimer: 0,
+        kenshiSkillBlocking: Boolean(opts.kenshiSkillBlocking),
         waveCooldown: 0,
         lockTargetId: null,
         maxLockRange: opts.maxLockRange ?? 18.0,
@@ -100440,6 +100692,9 @@ function spawnMobWave(state, waveNum = 1, sampleHeight = null) {
             speed: arch.speed * Math.min(1.3, 1 + (state.wave - 1) * 0.04),
             attackRange: arch.attackRange, attackCooldown: arch.attackCooldown,
             windupDur: arch.windupDur, damage: arch.damage,
+            meleeAtt: (arch.meleeAtt ?? 45) + (state.wave - 1) * 6,
+            meleeDef: (arch.meleeDef ?? 45) + (state.wave - 1) * 5,
+            stamina: 100, recentBlocks: 0, blockDecayTimer: 0, combatAge: 0,
             radius: arch.radius, height: arch.height,
             aiState: 'APPROACH', aiTimer: 0.4 + i * 0.25,
             strafeSign: (i % 2 === 0 ? 1 : -1),
@@ -100495,9 +100750,53 @@ function applyPlayerStrikeToArena(state, strikeOpts = {}) {
     const hitPool = clashedIds.size > 0 ? alive.filter((m) => !clashedIds.has(m.id)) : alive;
     const res = evaluateArenaStrike(strikeOpts, hitPool);
     const outHits = [];
+    const hasEmptyGuardMap = Boolean(strikeOpts.mobGuardSegments && Object.keys(strikeOpts.mobGuardSegments).length === 0);
 
     for (const h of res.hits) {
         const mob = h.target;
+        const canMobSkillBlock = Boolean(
+            state.blockMode !== 'off' &&
+            strikeOpts.kenshiBlock !== false &&
+            mob.aiState !== 'STAGGERED' &&
+            mob.aiState !== 'WINDUP' &&
+            (strikeOpts.forceKenshiBlock === true || (!hasEmptyGuardMap && (mob.combatAge || 0) >= 0.25 && h.damage < 400))
+        );
+        if (canMobSkillBlock && typeof evaluateKenshiBlockAttempt === 'function') {
+            const blk = evaluateKenshiBlockAttempt({
+                defenderDef: mob.meleeDef ?? 45,
+                attackerAtt: strikeOpts.attackerAtt ?? state.playerMeleeAtt ?? 45,
+                weaponType: mob.weaponType || 'sword_1h',
+                offHandType: mob.offHandType || 'none',
+                incomingDamage: h.damage,
+                defenderStamina: mob.stamina ?? 100,
+                recentBlockCount: mob.recentBlocks || 0,
+                defenderBusy: false,
+                roll: strikeOpts.mobBlockRoll
+            });
+            mob.recentBlocks = (mob.recentBlocks || 0) + 1;
+            mob.blockDecayTimer = 1.8;
+            mob.stamina = Math.max(0, (mob.stamina ?? 100) - blk.staminaDrain);
+            if (blk.outcome === 'BLOCKED') {
+                state.clashCount = (state.clashCount || 0) + 1;
+                mob.guardTimer = 0.48;
+                mob.hitFlash = 0.12;
+                mob.kbX += h.dirX * 1.9;
+                mob.kbZ += h.dirZ * 1.9;
+                clashes.push({
+                    mob, mobId: mob.id, dist: 0, zone: 'FORTE',
+                    outcome: 'BLOCKED', counterWindowOpen: true, point: h.contactPos
+                });
+                continue;
+            }
+            if (blk.outcome === 'PARTIAL_BLOCK') {
+                h.damage = blk.damage;
+                h.partialBlock = true;
+                mob.guardTimer = 0.30;
+            } else if (blk.outcome === 'GUARD_BROKEN') {
+                h.guardBroken = true;
+                mob.poise -= Math.round(h.poiseDmg * 0.4);
+            }
+        }
         mob.hp = Math.max(0, mob.hp - h.damage);
         mob.poise -= h.poiseDmg;
         mob.hitFlash = 0.22;
@@ -100522,6 +100821,11 @@ function applyPlayerStrikeToArena(state, strikeOpts = {}) {
 function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
     if (!state || !state.active) return { playerHits: [], waveAdvanced: false };
     const clampedDt = Math.min(0.05, Math.max(0.001, dt));
+    state.playerStamina = Math.min(100, (state.playerStamina ?? 100) + 14 * clampedDt);
+    if ((state.playerBlockDecayTimer || 0) > 0) {
+        state.playerBlockDecayTimer = Math.max(0, state.playerBlockDecayTimer - clampedDt);
+        if (state.playerBlockDecayTimer <= 0) state.playerRecentBlocks = 0;
+    }
     if (state.comboTimer > 0) {
         state.comboTimer -= clampedDt;
         if (state.comboTimer <= 0) state.comboHits = 0;
@@ -100535,6 +100839,12 @@ function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
 
     for (let i = 0; i < alive.length; i++) {
         const m = alive[i];
+        m.combatAge = (m.combatAge || 0) + clampedDt;
+        m.stamina = Math.min(100, (m.stamina ?? 100) + 11 * clampedDt);
+        if ((m.blockDecayTimer || 0) > 0) {
+            m.blockDecayTimer = Math.max(0, m.blockDecayTimer - clampedDt);
+            if (m.blockDecayTimer <= 0) m.recentBlocks = 0;
+        }
         if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - clampedDt);
         const dx = px - m.x, dz = pz - m.z;
         const dist = Math.hypot(dx, dz) || 1e-4;
@@ -100611,10 +100921,65 @@ function stepMobRushArena(state, dt, playerCtx = {}, sampleHeight = null) {
                         }
 
                         if (bladeBlocked) {
-                            state.clashCount = (state.clashCount || 0) + 1;
-                            m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
-                            m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
-                            playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, clashDist, clashZone, clashPoint, attackKind });
+                            const useSkillRoll = Boolean(state.kenshiSkillBlocking || playerCtx.useSkillBlock || playerCtx.blockRoll !== undefined);
+                            if (useSkillRoll && typeof evaluateKenshiBlockAttempt === 'function') {
+                                const kRes = evaluateKenshiBlockAttempt({
+                                    defenderDef: playerCtx.meleeDef ?? state.playerMeleeDef ?? 45,
+                                    attackerAtt: m.meleeAtt ?? 45,
+                                    weaponType: playerCtx.weaponType || 'sword_1h',
+                                    offHandType: playerCtx.offHandType || 'none',
+                                    attackKind,
+                                    incomingDamage: m.damage,
+                                    defenderStamina: playerCtx.stamina ?? state.playerStamina ?? 100,
+                                    recentBlockCount: state.playerRecentBlocks || 0,
+                                    defenderBusy: Boolean(playerCtx.isSwinging),
+                                    lArmHp: playerCtx.lArmHp ?? 100,
+                                    rArmHp: playerCtx.rArmHp ?? 100,
+                                    lArmSevered: Boolean(playerCtx.lArmSevered),
+                                    rArmSevered: Boolean(playerCtx.rArmSevered),
+                                    shieldSkillPoints: playerCtx.shieldSkillPoints ?? 0,
+                                    roll: playerCtx.blockRoll
+                                });
+                                state.playerRecentBlocks = (state.playerRecentBlocks || 0) + 1;
+                                state.playerBlockDecayTimer = 1.8;
+                                state.playerStamina = Math.max(0, (state.playerStamina ?? 100) - kRes.staminaDrain);
+                                if (kRes.outcome === 'BLOCKED') {
+                                    state.clashCount = (state.clashCount || 0) + 1;
+                                    m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
+                                    m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
+                                    playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, outcome: 'BLOCKED', xpGain: kRes.xpGain, counterWindowOpen: true, consistency: kRes.stats.consistency, clashDist, clashZone, clashPoint, attackKind });
+                                } else if (kRes.outcome === 'PARTIAL_BLOCK') {
+                                    state.clashCount = (state.clashCount || 0) + 1;
+                                    let limbDmgMult = 1.0, hitLimbId = 'CHEST';
+                                    if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {
+                                        const mA = mSeg?.start || { x: m.x, y: m.y + 1.15, z: m.z };
+                                        const mB = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz };
+                                        const bpHit = evaluateBladeAgainstBodyParts(mA, mB, playerCtx.bodyParts, 0.35);
+                                        if (bpHit) { hitLimbId = bpHit.limbId; limbDmgMult = bpHit.dmgMult; }
+                                    }
+                                    const partDmg = Math.max(1, Math.round(kRes.damage * limbDmgMult));
+                                    state.playerHp = Math.max(0, state.playerHp - partDmg);
+                                    m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.65);
+                                    m.guardTimer = 0.3; m.kbX -= nx * 1.4; m.kbZ -= nz * 1.4;
+                                    playerHits.push({ mob: m, damage: partDmg, hitLimbId, limbDmgMult, parried: false, dodged: false, autoBlocked: true, partial: true, bladeBlocked: true, outcome: 'PARTIAL_BLOCK', xpGain: kRes.xpGain, consistency: kRes.stats.consistency, clashDist, clashZone, clashPoint, attackKind });
+                                } else {
+                                    let hitLimbId = 'CHEST', limbDmgMult = 1.0;
+                                    if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {
+                                        const mA = mSeg?.start || { x: m.x, y: m.y + 1.15, z: m.z };
+                                        const mB = mSeg?.end || { x: px, y: (playerCtx.pos?.y ?? 0) + 1.12, z: pz };
+                                        const bpHit = evaluateBladeAgainstBodyParts(mA, mB, playerCtx.bodyParts, 0.35);
+                                        if (bpHit) { hitLimbId = bpHit.limbId; limbDmgMult = bpHit.dmgMult; }
+                                    }
+                                    const finalDmg = Math.max(1, Math.round(kRes.damage * limbDmgMult));
+                                    state.playerHp = Math.max(0, state.playerHp - finalDmg);
+                                    playerHits.push({ mob: m, damage: finalDmg, hitLimbId, limbDmgMult, parried: false, dodged: false, autoBlocked: false, bladeBlocked: false, guardBroken: kRes.guardBroken, caughtMidSwing: kRes.caughtMidSwing, outcome: kRes.outcome, xpGain: kRes.xpGain });
+                                }
+                            } else {
+                                state.clashCount = (state.clashCount || 0) + 1;
+                                m.aiState = 'RECOVER'; m.aiTimer = Math.max(m.aiTimer, 0.95);
+                                m.guardTimer = 0.5; m.kbX -= nx * 2.6; m.kbZ -= nz * 2.6;
+                                playerHits.push({ mob: m, damage: 0, parried: false, dodged: false, autoBlocked: true, bladeBlocked: true, clashDist, clashZone, clashPoint, attackKind });
+                            }
                         } else {
                             let hitLimbId = 'CHEST', limbDmgMult = 1.0;
                             if (Array.isArray(playerCtx.bodyParts) && playerCtx.bodyParts.length) {
@@ -100704,7 +101069,7 @@ const MobRushEngine = {
     applyPlayerStrikeToArena,
     stepMobRushArena
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -100735,7 +101100,7 @@ const { GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, G
 const { SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget } = DarkForestRenderCore;
 const { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells } = DarkForestRenderCore;
 const { MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, BLOODLINE_TINTS } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
@@ -102929,11 +103294,28 @@ function evaluateHitReaction(targetState, opts = {}) {
     };
 }
 
-function evaluateParryWindow(progress, timingMode = 'interactive') {
+function evaluateParryWindow(progress, timingMode = 'interactive', skillOpts = null) {
     if (timingMode === 'auto-perfect') return { hit: true, grade: 'perfect', windowZone: 'perfect' };
     if (timingMode === 'auto-normal') return { hit: true, grade: 'normal', windowZone: 'normal' };
     if (timingMode === 'auto-late') return { hit: true, grade: 'late', windowZone: 'late' };
     const p = Number(progress) || 0;
+    if (skillOpts && typeof skillOpts === 'object') {
+        const def = Math.max(0, Math.min(200, Number(skillOpts.meleeDef ?? 20) || 0));
+        const att = Math.max(0, Math.min(200, Number(skillOpts.attackerAtt ?? 20) || 0));
+        const diff = def - att;
+        const defNorm = def / 200;
+        const perfHalf = 0.07 + defNorm * 0.055 + Math.max(-0.025, Math.min(0.035, diff * 0.00025));
+        const center = 0.69;
+        const perfStart = Math.max(0.42, center - perfHalf);
+        const perfEnd = Math.min(0.86, center + perfHalf);
+        const earlyCut = Math.max(0.32, 0.52 - defNorm * 0.14 - Math.max(-0.05, Math.min(0.06, diff * 0.0004)));
+        const lateEnd = Math.min(0.97, 0.91 + defNorm * 0.05);
+        const windowScale = Number(((lateEnd - earlyCut) / 0.43).toFixed(3));
+        if (p >= perfStart && p <= perfEnd) return { hit: true, grade: 'perfect', windowZone: 'perfect', meleeDef: def, attackerAtt: att, windowScale };
+        if (p >= earlyCut && p < perfStart) return { hit: true, grade: 'normal', windowZone: 'normal', meleeDef: def, attackerAtt: att, windowScale };
+        if (p > perfEnd && p <= lateEnd) return { hit: true, grade: 'late', windowZone: 'late', meleeDef: def, attackerAtt: att, windowScale };
+        return { hit: false, grade: p < earlyCut ? 'early' : 'miss', windowZone: p < earlyCut ? 'windup' : 'miss', meleeDef: def, attackerAtt: att, windowScale };
+    }
     if (p >= 0.62 && p <= 0.76) return { hit: true, grade: 'perfect', windowZone: 'perfect' };
     if (p >= 0.50 && p < 0.62) return { hit: true, grade: 'normal', windowZone: 'normal' };
     if (p > 0.76 && p <= 0.93) return { hit: true, grade: 'late', windowZone: 'late' };
@@ -106292,12 +106674,24 @@ const LabRig = {
                     this.u5ShowCallout?.(`⚔️ ${mob.name} SLAIN! (${st.kills} Kills)`, 'rgba(6,78,59,0.94)');
                 },
                 onPlayerDamaged: (ph) => {
+                    if (ph.xpGain > 0 && this.ctrl?.state) {
+                        const nextDef = Math.min(200, Number(((this.ctrl.state.meleeDef ?? 45) + ph.xpGain * 0.65).toFixed(2)));
+                        this.ctrl.setMeleeDefenseSkill?.(nextDef);
+                        if (this.mobRush?.state) this.mobRush.state.playerMeleeDef = nextDef;
+                    }
                     if (ph.parried) this.u5ShowCallout?.('🛡️ PARRIED MOB!', 'rgba(14,116,144,0.95)');
+                    else if (ph.partial) {
+                        this.ctrl?.triggerAutoBlockGuard?.(ph.attackKind || 'slash', 1.15);
+                        if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) this.hitStopTimer = Math.max(this.hitStopTimer || 0, 0.045);
+                        const xpTxt = ph.xpGain ? ` +${ph.xpGain.toFixed(1)} DEF XP` : '';
+                        this.u5ShowCallout?.(`🛡️ GLANCING BLOCK -${ph.damage} HP${xpTxt}`, 'rgba(180,83,9,0.94)');
+                    }
                     else if (ph.autoBlocked) {
                         this.ctrl?.triggerAutoBlockGuard?.(ph.attackKind || 'slash', 1.15);
                         if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) this.hitStopTimer = Math.max(this.hitStopTimer || 0, 0.055);
                         if (this.fxSettings.enabled && this.fxSettings.shakeEnabled) this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.14);
-                        this.u5ShowCallout?.(`🛡️ [9] AUTO-BLOCKED ${ph.mob?.name || 'MOB'} (${ph.clashZone || 'FORTE'})!`, 'rgba(14,116,144,0.96)');
+                        const xpTxt = ph.xpGain ? ` +${ph.xpGain.toFixed(1)} XP` : '';
+                        this.u5ShowCallout?.(`🛡️ [9] BLOCKED ${ph.mob?.name || 'MOB'} (${ph.clashZone || 'FORTE'}${xpTxt})!`, 'rgba(14,116,144,0.96)');
                     }
                     else if (ph.dodged) this.u5ShowCallout?.('💨 DODGED!', 'rgba(6,78,59,0.92)');
                     else {
@@ -106305,7 +106699,8 @@ const LabRig = {
                         const limbId = ph.hitLimbId || 'CHEST';
                         const lRes = this.ctrl?.damageLimb?.(limbId, ph.damage);
                         const sevTag = lRes?.severed ? ' 💀 SEVERED!' : '';
-                        this.u5ShowCallout?.(`🩸 [${limbId}] -${ph.damage} HP${sevTag}`, 'rgba(153,27,27,0.94)');
+                        const brkTag = ph.caughtMidSwing ? 'CAUGHT MID-SWING! ' : (ph.guardBroken ? 'GUARD BROKEN! ' : '');
+                        this.u5ShowCallout?.(`🩸 ${brkTag}[${limbId}] -${ph.damage} HP${sevTag}`, 'rgba(153,27,27,0.94)');
                     }
                 },
                 onWaveStarted: (wave, cnt) => {
@@ -106720,16 +107115,25 @@ const LabRig = {
                     }
                 }
             }
+            const limbsDmg = st.damage?.limbs;
             const mrOut = this.mobRush.step(dt, {
                 pos: st.pos,
                 yaw: st.yaw,
                 weaponType: st.weaponType,
+                offHandType: st.offHandType,
                 comboStep: st.combo?.step || 1,
+                attackKind: bmActive ? st.biomech.kind : 'slash',
                 bladeStart: seg?.bladeStart || null,
                 bladeEnd: seg?.bladeEnd || null,
                 bladeQuat: seg?.bladeQuat || null,
                 swingActive,
-                blockingActive: Boolean(st.autoBlockGuard?.active || (st.autoBlockBlend || 0) > 0.25),
+                isSwinging: swingActive,
+                meleeDef: st.meleeDef ?? 45,
+                lArmHp: limbsDmg?.L_ARM?.hp ?? 100,
+                rArmHp: limbsDmg?.R_ARM?.hp ?? 100,
+                lArmSevered: Boolean(limbsDmg?.L_ARM?.severed),
+                rArmSevered: Boolean(limbsDmg?.R_ARM?.severed),
+                blockingActive: Boolean(st.autoBlockGuard?.active || st.guardHold || (st.autoBlockBlend || 0) > 0.25),
                 isDodging: Boolean(st.dodge?.active),
                 isParrying: Boolean(st.parryTimer > 0 || st.weaponPhysics?.guardActive),
                 autoBlock: Boolean(st.autoBlockEnabled),
@@ -109389,6 +109793,18 @@ const LabUI = {
             const pDeg = Math.round(((bmSt.parryOffset || 0) * 180) / Math.PI);
             bmTel.textContent = `Tip: ${(bmSt.tipSpeed || 0).toFixed(1)} m/s · Lead: ${bmSt.tipLeadScore ?? 100}% · Parry: ${pDeg}° · Clashes: ${st.clashCount || 0}`;
         }
+        const mdVal = document.getElementById('bm-val-meleedef');
+        const mdSl = document.getElementById('bm-sl-meleedef');
+        const curDef = LabRig.ctrl?.getMeleeDefenseSkill?.() ?? 45;
+        if (mdSl && document.activeElement !== mdSl) mdSl.value = Math.round(curDef);
+        if (mdVal && typeof computeKenshiBlockStats === 'function') {
+            const bs = computeKenshiBlockStats(curDef, {
+                weaponType: LabRig.ctrl?.state?.weaponType || 'sword_1h',
+                offHandType: LabRig.ctrl?.state?.offHandType || 'none',
+                recentBlockCount: st.playerRecentBlocks || 0
+            });
+            mdVal.textContent = `${Math.round(curDef)} · ${bs.tierLabel} · ${Math.round(bs.effectiveChance * 100)}% (${bs.consistency.toFixed(2)}c)`;
+        }
         const fcTel = document.getElementById('fcam-telemetry');
         const fcRes = LabRig._lastFollowCam;
         if (fcTel && fcRes) {
@@ -109473,6 +109889,12 @@ const LabUI = {
         document.getElementById('bm-btn-recoil')?.addEventListener('click', () => {
             ctrl.triggerRangedRecoil?.(1.85);
             LabRig.u5ShowCallout?.('🎯 RANGED RECOIL PULSE!', 'rgba(14,116,144,0.94)');
+        });
+        document.getElementById('bm-sl-meleedef')?.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            ctrl.setMeleeDefenseSkill?.(val);
+            if (LabRig.mobRush?.state) LabRig.mobRush.state.playerMeleeDef = val;
+            this.syncMobRushUI();
         });
         [
             ['bm-sl-heavy', 'heavyWeight'],

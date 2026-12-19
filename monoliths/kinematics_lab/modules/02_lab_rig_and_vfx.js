@@ -180,12 +180,24 @@ const LabRig = {
                     this.u5ShowCallout?.(`⚔️ ${mob.name} SLAIN! (${st.kills} Kills)`, 'rgba(6,78,59,0.94)');
                 },
                 onPlayerDamaged: (ph) => {
+                    if (ph.xpGain > 0 && this.ctrl?.state) {
+                        const nextDef = Math.min(200, Number(((this.ctrl.state.meleeDef ?? 45) + ph.xpGain * 0.65).toFixed(2)));
+                        this.ctrl.setMeleeDefenseSkill?.(nextDef);
+                        if (this.mobRush?.state) this.mobRush.state.playerMeleeDef = nextDef;
+                    }
                     if (ph.parried) this.u5ShowCallout?.('🛡️ PARRIED MOB!', 'rgba(14,116,144,0.95)');
+                    else if (ph.partial) {
+                        this.ctrl?.triggerAutoBlockGuard?.(ph.attackKind || 'slash', 1.15);
+                        if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) this.hitStopTimer = Math.max(this.hitStopTimer || 0, 0.045);
+                        const xpTxt = ph.xpGain ? ` +${ph.xpGain.toFixed(1)} DEF XP` : '';
+                        this.u5ShowCallout?.(`🛡️ GLANCING BLOCK -${ph.damage} HP${xpTxt}`, 'rgba(180,83,9,0.94)');
+                    }
                     else if (ph.autoBlocked) {
                         this.ctrl?.triggerAutoBlockGuard?.(ph.attackKind || 'slash', 1.15);
                         if (this.fxSettings.enabled && this.fxSettings.hitStopEnabled) this.hitStopTimer = Math.max(this.hitStopTimer || 0, 0.055);
                         if (this.fxSettings.enabled && this.fxSettings.shakeEnabled) this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.14);
-                        this.u5ShowCallout?.(`🛡️ [9] AUTO-BLOCKED ${ph.mob?.name || 'MOB'} (${ph.clashZone || 'FORTE'})!`, 'rgba(14,116,144,0.96)');
+                        const xpTxt = ph.xpGain ? ` +${ph.xpGain.toFixed(1)} XP` : '';
+                        this.u5ShowCallout?.(`🛡️ [9] BLOCKED ${ph.mob?.name || 'MOB'} (${ph.clashZone || 'FORTE'}${xpTxt})!`, 'rgba(14,116,144,0.96)');
                     }
                     else if (ph.dodged) this.u5ShowCallout?.('💨 DODGED!', 'rgba(6,78,59,0.92)');
                     else {
@@ -193,7 +205,8 @@ const LabRig = {
                         const limbId = ph.hitLimbId || 'CHEST';
                         const lRes = this.ctrl?.damageLimb?.(limbId, ph.damage);
                         const sevTag = lRes?.severed ? ' 💀 SEVERED!' : '';
-                        this.u5ShowCallout?.(`🩸 [${limbId}] -${ph.damage} HP${sevTag}`, 'rgba(153,27,27,0.94)');
+                        const brkTag = ph.caughtMidSwing ? 'CAUGHT MID-SWING! ' : (ph.guardBroken ? 'GUARD BROKEN! ' : '');
+                        this.u5ShowCallout?.(`🩸 ${brkTag}[${limbId}] -${ph.damage} HP${sevTag}`, 'rgba(153,27,27,0.94)');
                     }
                 },
                 onWaveStarted: (wave, cnt) => {
@@ -608,16 +621,25 @@ const LabRig = {
                     }
                 }
             }
+            const limbsDmg = st.damage?.limbs;
             const mrOut = this.mobRush.step(dt, {
                 pos: st.pos,
                 yaw: st.yaw,
                 weaponType: st.weaponType,
+                offHandType: st.offHandType,
                 comboStep: st.combo?.step || 1,
+                attackKind: bmActive ? st.biomech.kind : 'slash',
                 bladeStart: seg?.bladeStart || null,
                 bladeEnd: seg?.bladeEnd || null,
                 bladeQuat: seg?.bladeQuat || null,
                 swingActive,
-                blockingActive: Boolean(st.autoBlockGuard?.active || (st.autoBlockBlend || 0) > 0.25),
+                isSwinging: swingActive,
+                meleeDef: st.meleeDef ?? 45,
+                lArmHp: limbsDmg?.L_ARM?.hp ?? 100,
+                rArmHp: limbsDmg?.R_ARM?.hp ?? 100,
+                lArmSevered: Boolean(limbsDmg?.L_ARM?.severed),
+                rArmSevered: Boolean(limbsDmg?.R_ARM?.severed),
+                blockingActive: Boolean(st.autoBlockGuard?.active || st.guardHold || (st.autoBlockBlend || 0) > 0.25),
                 isDodging: Boolean(st.dodge?.active),
                 isParrying: Boolean(st.parryTimer > 0 || st.weaponPhysics?.guardActive),
                 autoBlock: Boolean(st.autoBlockEnabled),

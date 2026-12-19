@@ -1722,6 +1722,33 @@ const World3D = {
         }
         this.seekerRing.visible = GameState.camMode === 'ISO';
         if (this.playerKinematics && (!this.customBindings?.seeker_player || this.customBindings.seeker_player.retargeted)) {
+            if (typeof SkillEngine !== 'undefined') {
+                this.playerKinematics.setMeleeDefenseSkill?.(SkillEngine.getSkill('MELEE_DEF')?.points ?? 20);
+            }
+            const autoBlkOn = Boolean(GameState.playerAutoBlock);
+            this.playerKinematics.setAutoBlock?.(autoBlkOn);
+            if (autoBlkOn) {
+                let bestThreat = null, bestD = 4.2;
+                if (typeof HostileThreatsSystem !== 'undefined') {
+                    for (const th of HostileThreatsSystem.threats) {
+                        if (!th.active || th.isKO) continue;
+                        const d = Math.hypot(th.x - GameState.x, th.z - GameState.z);
+                        if (d < bestD) { bestD = d; bestThreat = { active: true, attackerPos: { x: th.x, y: groundY, z: th.z }, attackKind: th.kind === 'WENDIGO' ? 'vertical_slash' : 'slash' }; }
+                    }
+                }
+                if (typeof WorldNodesSystem !== 'undefined') {
+                    for (const a of WorldNodesSystem.actors) {
+                        if (a.isKO || a.containedIn || a.carriedBy === 'player') continue;
+                        const isHostile = a.actorCategory === 'HOSTILE_BANDIT' || a.actorCategory === 'HOSTILE_PREDATOR' || (a.role === 'GUARD' && (GameState.heat >= 100 || a.agenda === 'PURSUE_CRIMINAL'));
+                        if (!isHostile) continue;
+                        const d = Math.hypot(a.x - GameState.x, a.z - GameState.z);
+                        if (d < bestD) { bestD = d; bestThreat = { active: true, attackerPos: { x: a.x, y: groundY, z: a.z }, attackKind: 'slash' }; }
+                    }
+                }
+                this.playerKinematics.setAutoBlockThreat?.(bestThreat);
+            } else {
+                this.playerKinematics.setAutoBlockThreat?.(null);
+            }
             const wasDodging = Boolean(this.playerKinematics.state?.dodge?.active);
             this.playerKinematics.stepFromExternal(dt, {
                 x: GameState.x,
