@@ -1563,7 +1563,7 @@ const BetaUI = {
         skyPalSel.onchange = () => { fx.skyAuroraPalette = skyPalSel.value; FxSettingsStore?.save?.(); };
         const hwSel = document.createElement('select');
         hwSel.className = 'btn-ui';
-        [['runic_strip', 'Runic 5-Strip'], ['basalt', 'Silex Basalt'], ['travertine', 'Travertine'], ['porphyry', 'Imperial Red']].forEach(([val, lbl]) => {
+        [['runic_strip', 'Runic 5-Strip (Random)'], ['runic_seamless', 'High-Detail Seamless'], ['basalt', 'Silex Basalt'], ['travertine', 'Travertine'], ['porphyry', 'Imperial Red']].forEach(([val, lbl]) => {
             const opt = document.createElement('option');
             opt.value = val; opt.textContent = `🏛️ Highway: ${lbl}`;
             if ((fx.highwayStoneType || 'runic_strip') === val) opt.selected = true;

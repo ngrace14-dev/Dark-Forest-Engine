@@ -32,6 +32,7 @@ const EXPECTED_PNGS = {
     SKY_NEBULA_CLOUD: [1024, 1024],
     STAR_FLARES_4X4: [1024, 1024],
     HIGHWAY_RUNIC_5X1: [1536, 864],
+    HIGHWAY_RUNIC_SEAMLESS: [1536, 864],
     FOREST_REDWOOD_4X4: [1024, 1024],
     REDWOOD_BARK_TEX: [1024, 1024],
     REDWOOD_BRANCH_ATLAS: [1024, 1024],
@@ -51,7 +52,8 @@ for (const [key, [ew, eh]] of Object.entries(EXPECTED_PNGS)) {
 }
 assert.equal(SKY_TEXTURE_MANIFEST.SKY_STAR_FLARE_ATLAS.path, './Meshy_AI_Star Texture Sheet.png');
 assert.equal(SKY_TEXTURE_MANIFEST.STR_HWY_01.path, './Meshy_AI_Runic Highway Texture Variations Sheet.png');
-console.log('  [PASS] All 10 root Meshy_AI_*.png textures verified at repo root.');
+assert.equal(SKY_TEXTURE_MANIFEST.STR_HWY_02.path, './Meshy_AI_High Detail Seamless Runic Highway.png');
+console.log('  [PASS] All 11 root Meshy_AI_*.png textures verified at repo root.');
 
 console.log('=== 2. AssetRegistry Helpers & Triplanar Shader ===');
 const urls = AssetRegistry.resolveRootTextureUrls(ROOT_TEXTURE_SHEETS.VILLAGE_WALL_4X4);
@@ -158,6 +160,7 @@ for (const fname of ['beta_monolith.html', 'kinematics_lab.html']) {
     assert.ok(html.includes('Meshy_AI_ozark_textures_sheet_4x4.png'), `${fname} must reference Ozark terrain`);
     assert.ok(html.includes('Meshy_AI_RedwoodBarkTexture.png'), `${fname} must reference redwood bark`);
     assert.ok(html.includes('Meshy_AI_RedwoodBranchAtlas.png'), `${fname} must reference redwood branch atlas`);
+    assert.ok(html.includes('Meshy_AI_High Detail Seamless Runic Highway.png'), `${fname} must reference seamless runic highway`);
 }
-console.log('  [PASS] Compiled beta_monolith.html & kinematics_lab.html include all 10 root sheets.');
+console.log('  [PASS] Compiled beta_monolith.html & kinematics_lab.html include all 11 root sheets.');
 console.log('ALL ROOT TEXTURE SHEET AUDITS PASSED.');

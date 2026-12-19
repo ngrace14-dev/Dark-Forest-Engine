@@ -131,6 +131,7 @@ export const ROOT_TEXTURE_SHEETS = Object.freeze({
     SKY_NEBULA_DIST:    'Meshy_AI_distant_nebulas_skybox.png',
     SKY_NEBULA_CLOUD:   'Meshy_AI_night_sky_nebula_texture.png',
     HIGHWAY_RUNIC_5X1:  'Meshy_AI_Runic Highway Texture Variations Sheet.png',
+    HIGHWAY_RUNIC_SEAMLESS: 'Meshy_AI_High Detail Seamless Runic Highway.png',
     FOREST_REDWOOD_4X4: 'Meshy_AI_Grimdark Redwood Forest Texture Sheet.png',
     REDWOOD_BARK_TEX:   'Meshy_AI_RedwoodBarkTexture.png',
     REDWOOD_BRANCH_ATLAS:'Meshy_AI_RedwoodBranchAtlas.png',
@@ -140,7 +141,8 @@ export const ROOT_TEXTURE_SHEETS = Object.freeze({
 
 export const SKY_TEXTURE_MANIFEST = Object.freeze({
     SKY_STAR_FLARE_ATLAS: { id: 'SKY_STAR_FLARE_ATLAS', label: '4x4 Star Diffraction Flare Atlas', category: 'SKY_OPTICS', chassis: 'TEXTURE', priority: 'P0', localPath: './Meshy_AI_Star Texture Sheet.png', path: './Meshy_AI_Star Texture Sheet.png' },
-    STR_HWY_01: { id: 'STR_HWY_01', label: '8-Cart Runic Roman Highway Strip (5-Row)', category: 'HIGHWAY', chassis: 'TEXTURE', priority: 'P0', localPath: './Meshy_AI_Runic Highway Texture Variations Sheet.png', path: './Meshy_AI_Runic Highway Texture Variations Sheet.png' }
+    STR_HWY_01: { id: 'STR_HWY_01', label: '8-Cart Runic Roman Highway Strip (5-Row)', category: 'HIGHWAY', chassis: 'TEXTURE', priority: 'P0', localPath: './Meshy_AI_Runic Highway Texture Variations Sheet.png', path: './Meshy_AI_Runic Highway Texture Variations Sheet.png' },
+    STR_HWY_02: { id: 'STR_HWY_02', label: '8-Cart High-Detail Seamless Runic Highway', category: 'HIGHWAY', chassis: 'TEXTURE', priority: 'P0', localPath: './Meshy_AI_High Detail Seamless Runic Highway.png', path: './Meshy_AI_High Detail Seamless Runic Highway.png' }
 });
 
 export const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({

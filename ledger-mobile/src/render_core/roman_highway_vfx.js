@@ -10,7 +10,7 @@ export const ROMAN_HIGHWAY_DEFAULTS = Object.freeze({
     ditchWidth: 2.00,      // Fossa drainage ditch each side
     camberHeight: 0.42,    // Dorsum drainage crown
     rutDepthFactor: 0.45,
-    stoneType: 'runic_strip', // 'runic_strip' | 'basalt' | 'travertine' | 'porphyry'
+    stoneType: 'runic_strip', // 'runic_strip' | 'runic_seamless' | 'basalt' | 'travertine' | 'porphyry'
     stoneDensity: 2,
     stripMode: 'auto',     // 'auto' | 0..4
     showLanes: false,
@@ -28,6 +28,132 @@ export const ROMAN_HIGHWAY_DEFAULTS = Object.freeze({
 function _hwHash2(x, y) {
     const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
     return n - Math.floor(n);
+}
+
+export function pickRandomStripSliceIndex(serial, rows = 5, subSlices = 5, stripMode = 'auto', seed = 0) {
+    const s = Math.trunc(serial || 0);
+    const rCount = Math.max(1, rows | 0);
+    const subCount = Math.max(1, subSlices | 0);
+    const lockedRow = (stripMode !== 'auto' && stripMode !== undefined && stripMode !== null && stripMode !== '')
+        ? (((Number(stripMode) % rCount) + rCount) % rCount)
+        : null;
+
+    const rawRowAt = (k) => {
+        if (lockedRow !== null) return lockedRow;
+        const h = _hwHash2(k * 17.31 + seed * 43.17, seed * 11.93 + k * 7.13);
+        return Math.floor(h * rCount) % rCount;
+    };
+
+    let prevRow = -1, prevSub = -1, row = 0, sub = 0;
+    for (let k = s - 6; k <= s; k++) {
+        row = rawRowAt(k);
+        if (lockedRow === null && rCount > 1 && row === prevRow) {
+            const stepH = _hwHash2(k * 29.7 + 3.1, seed * 5.7 + 9.3);
+            row = (row + 1 + (Math.floor(stepH * (rCount - 1)) % (rCount - 1))) % rCount;
+        }
+        const subH = _hwHash2(k * 31.7 + row * 13.1 + seed * 19.3, row * 41.9 + k * 5.3);
+        sub = Math.floor(subH * subCount) % subCount;
+        if (subCount > 1 && sub === prevSub) {
+            const subStep = 1 + (Math.floor(_hwHash2(k * 13.7 + row, seed * 7.9) * (subCount - 1)) % (subCount - 1));
+            sub = (sub + subStep) % subCount;
+        }
+        prevRow = row;
+        prevSub = sub;
+    }
+    return { row, sub, sliceIndex: row * subCount + sub };
+}
+
+export function buildRunicTextureMapsFromImage(THREE, img, opts = {}) {
+    if (!THREE || !img) return null;
+    const rows = Math.max(1, opts.rows || 1);
+    const iw = img.naturalWidth || img.width || 1536;
+    const ih = img.naturalHeight || img.height || 864;
+
+    const wrap = (src, isSRGB) => {
+        const tex = (typeof document !== 'undefined' && src?.getContext && THREE.CanvasTexture)
+            ? new THREE.CanvasTexture(src)
+            : new THREE.Texture(src);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.anisotropy = 8;
+        if (isSRGB && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        return tex;
+    };
+
+    if (typeof document === 'undefined') {
+        return { diffTex: wrap(img, true), bumpTex: null, emissiveTex: null };
+    }
+
+    const diffC = document.createElement('canvas');
+    diffC.width = iw;
+    diffC.height = ih;
+    const dCtx = diffC.getContext?.('2d');
+    if (!dCtx || typeof dCtx.drawImage !== 'function') {
+        return { diffTex: wrap(img, true), bumpTex: null, emissiveTex: null };
+    }
+
+    if (rows > 1) {
+        const srcRowH = ih / rows;
+        const dstRowH = ih / rows;
+        const trimY = Math.min(6, Math.max(2, Math.floor(srcRowH * 0.025)));
+        for (let r = 0; r < rows; r++) {
+            const sy = r * srcRowH + trimY;
+            const sh = Math.max(8, srcRowH - trimY * 2);
+            const dy = r * dstRowH;
+            dCtx.drawImage(img, 0, sy, iw, sh, 0, dy, iw, dstRowH);
+        }
+    } else {
+        dCtx.drawImage(img, 0, 0, iw, ih);
+    }
+
+    let bumpTex = null;
+    let emissiveTex = null;
+    try {
+        const bw = Math.min(1024, iw);
+        const bh = Math.max(128, Math.round((bw * ih) / iw));
+        const bC = document.createElement('canvas');
+        const eC = document.createElement('canvas');
+        bC.width = eC.width = bw;
+        bC.height = eC.height = bh;
+        const bCtx = bC.getContext?.('2d');
+        const eCtx = eC.getContext?.('2d');
+        if (bCtx?.drawImage && bCtx?.getImageData && eCtx?.createImageData) {
+            bCtx.drawImage(diffC, 0, 0, bw, bh);
+            const srcData = bCtx.getImageData(0, 0, bw, bh);
+            const bData = bCtx.createImageData(bw, bh);
+            const eData = eCtx.createImageData(bw, bh);
+            const s = srcData.data;
+            const bd = bData.data;
+            const ed = eData.data;
+            for (let i = 0; i < s.length; i += 4) {
+                const r = s[i], g = s[i + 1], b = s[i + 2];
+                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                const relief = Math.max(0, Math.min(255, Math.round((lum - 105) * 1.65 + 128)));
+                bd[i] = bd[i + 1] = bd[i + 2] = relief;
+                bd[i + 3] = 255;
+
+                // Isolate cyan glowing runic conduits without lighting up neutral stone or gold eagles
+                const cyanDelta = Math.min(g, b) - r * 1.15;
+                if (b > 95 && cyanDelta > 18) {
+                    const glow = Math.min(1.0, (cyanDelta - 18) / 75);
+                    ed[i]     = Math.round(r * 0.25 * glow);
+                    ed[i + 1] = Math.round(Math.min(255, g * 1.05 * glow));
+                    ed[i + 2] = Math.round(Math.min(255, b * 1.10 * glow));
+                } else {
+                    ed[i] = ed[i + 1] = ed[i + 2] = 0;
+                }
+                ed[i + 3] = 255;
+            }
+            bCtx.putImageData(bData, 0, 0);
+            eCtx.putImageData(eData, 0, 0);
+            bumpTex = wrap(bC, false);
+            emissiveTex = wrap(eC, true);
+        }
+    } catch (_e) { /* CORS/headless safe */ }
+
+    return { diffTex: wrap(diffC, true), bumpTex, emissiveTex };
 }
 
 export function toRomanNumeral(num) {
@@ -373,15 +499,18 @@ export function createCamberedLayerGeometry(THREE, w, bottomY, thickness, camber
     const uv = extrudeGeo.attributes.uv;
     const stripIndex = stripOpts?.stripIndex ?? null;
     const stripCount = stripOpts?.stripCount ?? 5;
+    const uStart = stripOpts?.uStart ?? 0.0;
+    const uEnd = stripOpts?.uEnd ?? 1.0;
+    const vPad = stripOpts?.vPad ?? (stripCount > 1 ? 0.008 : 0.004);
     for (let i = 0; i < pos.count; i++) {
         const vx = pos.getX(i), vz = pos.getZ(i);
         const across = (vx + halfW) / w;
         const along = (vz + len * 0.5) / len;
         if (stripIndex !== null && stripIndex !== undefined) {
             const rowFromBottom = (stripCount - 1) - (stripIndex % stripCount);
-            const vMin = rowFromBottom / stripCount + 0.008;
-            const vSpan = 1.0 / stripCount - 0.016;
-            uv.setXY(i, along, vMin + across * vSpan);
+            const vMin = rowFromBottom / stripCount + vPad;
+            const vSpan = 1.0 / stripCount - vPad * 2;
+            uv.setXY(i, uStart + along * (uEnd - uStart), vMin + across * vSpan);
         } else {
             uv.setXY(i, across, along * 2.0);
         }
@@ -420,8 +549,43 @@ export function createEarthTrenchGeometry(THREE, roadWidth, sidewalkWidth, ditch
     return geo;
 }
 
-export function createRomanHighwayMaterialBundle(THREE, state) {
-    const isRunic = state.stoneType === 'runic_strip';
+export function applyRunicSurfaceMaps(THREE, matsBundle, state) {
+    if (!matsBundle?.summaCrusta) return;
+    const isSeamless = state.stoneType === 'runic_seamless';
+    const isStrip = state.stoneType === 'runic_strip';
+    const isRunic = isSeamless || isStrip;
+    if (isRunic) {
+        if (!matsBundle.stripTexBundle) matsBundle.stripTexBundle = generateRunicStripTextures(THREE);
+        const active = matsBundle.customStripMaps
+            || (isSeamless ? matsBundle.seamlessMaps : matsBundle.sheetMaps)
+            || matsBundle.stripTexBundle
+            || matsBundle.seamlessMaps
+            || matsBundle.sheetMaps;
+        matsBundle.summaCrusta.map = active?.diffTex || null;
+        matsBundle.summaCrusta.bumpMap = active?.bumpTex || active?.diffTex || null;
+        matsBundle.summaCrusta.bumpScale = 0.055;
+        matsBundle.summaCrusta.emissive.setHex(0x0ea5e9);
+        matsBundle.summaCrusta.emissiveMap = active?.emissiveTex || null;
+        matsBundle.summaCrusta.emissiveIntensity = (active?.diffTex && !active?.emissiveTex) ? 0.14 : 1.15;
+    } else {
+        const crusta = generateSummaCrustaTextures(THREE, state);
+        if (crusta) {
+            matsBundle.summaCrusta.map = crusta.diffTex;
+            matsBundle.summaCrusta.bumpMap = crusta.bumpTex;
+        }
+        matsBundle.summaCrusta.bumpScale = 0.065;
+        matsBundle.summaCrusta.emissive.setHex(0x000000);
+        matsBundle.summaCrusta.emissiveMap = null;
+        matsBundle.summaCrusta.emissiveIntensity = 0.0;
+    }
+    matsBundle.summaCrusta.roughness = state.wetSurface ? 0.20 : 0.76;
+    matsBundle.summaCrusta.metalness = state.wetSurface ? 0.18 : 0.05;
+    if (matsBundle.curb) matsBundle.curb.roughness = state.wetSurface ? 0.32 : 0.82;
+    matsBundle.summaCrusta.needsUpdate = true;
+}
+
+export function createRomanHighwayMaterialBundle(THREE, state, onAsyncTextureReady = null) {
+    const isRunic = state.stoneType === 'runic_strip' || state.stoneType === 'runic_seamless';
     const stripTex = isRunic ? generateRunicStripTextures(THREE) : null;
     const crustaTex = !isRunic ? generateSummaCrustaTextures(THREE, state) : null;
     const activeTex = stripTex || crustaTex;
@@ -455,28 +619,38 @@ export function createRomanHighwayMaterialBundle(THREE, state) {
         laneLine: new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72 }),
         customStripUrl: null,
         customStripTex: null,
+        customStripMaps: null,
+        sheetMaps: null,
+        seamlessMaps: null,
         stripTexBundle: stripTex
     };
 
     const reg = (typeof AssetRegistry !== 'undefined' ? AssetRegistry : globalThis?.AssetRegistry) || null;
     if (reg?.loadRootTextureImage && reg?.ROOT_TEXTURE_SHEETS) {
-        reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.HIGHWAY_RUNIC_5X1, (r) => {
-            if (!r?.ok || !r.image) return;
-            const tex = new THREE.Texture(r.image);
-            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-            tex.anisotropy = 8;
-            if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-            tex.needsUpdate = true;
-            matsBundle.customStripTex = tex;
-            if (state.stoneType === 'runic_strip') {
-                summaCrusta.map = tex;
-                summaCrusta.bumpMap = tex;
-                summaCrusta.emissive.setHex(0x0ea5e9);
-                summaCrusta.emissiveMap = null;
-                summaCrusta.emissiveIntensity = 0.14;
-                summaCrusta.needsUpdate = true;
-            }
-        });
+        if (reg.ROOT_TEXTURE_SHEETS.HIGHWAY_RUNIC_5X1) {
+            reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.HIGHWAY_RUNIC_5X1, (r) => {
+                if (!r?.ok || !r.image) return;
+                const built = buildRunicTextureMapsFromImage(THREE, r.image, { rows: 5 });
+                if (!built) return;
+                matsBundle.sheetMaps = built;
+                if (state.stoneType === 'runic_strip') {
+                    applyRunicSurfaceMaps(THREE, matsBundle, state);
+                    onAsyncTextureReady?.();
+                }
+            });
+        }
+        if (reg.ROOT_TEXTURE_SHEETS.HIGHWAY_RUNIC_SEAMLESS) {
+            reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.HIGHWAY_RUNIC_SEAMLESS, (r) => {
+                if (!r?.ok || !r.image) return;
+                const built = buildRunicTextureMapsFromImage(THREE, r.image, { rows: 1 });
+                if (!built) return;
+                matsBundle.seamlessMaps = built;
+                if (state.stoneType === 'runic_seamless') {
+                    applyRunicSurfaceMaps(THREE, matsBundle, state);
+                    onAsyncTextureReady?.();
+                }
+            });
+        }
     }
     return matsBundle;
 }
@@ -495,22 +669,27 @@ export function createRomanHighwayTreadmill(THREE, scene, opts = {}) {
     root.visible = state.enabled;
     scene.add(root);
 
-    const mats = createRomanHighwayMaterialBundle(THREE, state);
+    const mats = createRomanHighwayMaterialBundle(THREE, state, () => syncVisibilityAndCutaway());
     const milestoneTextures = new Map();
     let roadChunks = [];
     let laneGuidesGroup = null;
     let stripGeos = [];
+    let seamlessGeos = [];
     let sharedGeos = [];
 
     const CHUNK_LENGTH = state.chunkLength || 12.0;
     const NUM_CHUNKS = state.numChunks || 15;
     const TOTAL_SPAN = CHUNK_LENGTH * NUM_CHUNKS;
 
-    const getStripIndexForSerial = (serial) => {
-        if (state.stripMode !== 'auto' && state.stripMode !== undefined) {
-            return ((Number(state.stripMode) % 5) + 5) % 5;
+    const getCrustaGeoForSerial = (serial, geoCrustaPlain) => {
+        if (state.stoneType === 'runic_seamless' && (mats.seamlessMaps || mats.customStripMaps?.rows === 1) && seamlessGeos.length === 3) {
+            return seamlessGeos[((serial % 3) + 3) % 3];
         }
-        return Math.abs(serial) % 5;
+        if (state.stoneType === 'runic_strip' || state.stoneType === 'runic_seamless') {
+            const pick = pickRandomStripSliceIndex(serial, 5, 5, state.stripMode, 17);
+            return stripGeos[pick.sliceIndex] || stripGeos[0];
+        }
+        return geoCrustaPlain;
     };
 
     function rebuild() {
@@ -518,8 +697,9 @@ export function createRomanHighwayTreadmill(THREE, scene, opts = {}) {
         roadChunks = [];
         if (laneGuidesGroup) { root.remove(laneGuidesGroup); laneGuidesGroup = null; }
         stripGeos.forEach(g => g.dispose?.());
+        seamlessGeos.forEach(g => g.dispose?.());
         sharedGeos.forEach(g => g.dispose?.());
-        stripGeos = []; sharedGeos = [];
+        stripGeos = []; seamlessGeos = []; sharedGeos = [];
 
         const roadW = state.cartsCount * state.laneWidth;
         const halfRoad = roadW * 0.5;
@@ -531,7 +711,16 @@ export function createRomanHighwayTreadmill(THREE, scene, opts = {}) {
         const geoNucleus = createCamberedLayerGeometry(THREE, roadW + 0.1, -0.50, 0.28, camber * 0.75, CHUNK_LENGTH, 20);
         const geoCrustaPlain = createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 32, null);
         for (let r = 0; r < 5; r++) {
-            stripGeos.push(createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 32, { stripIndex: r, stripCount: 5 }));
+            for (let sub = 0; sub < 5; sub++) {
+                stripGeos.push(createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 32, {
+                    stripIndex: r, stripCount: 5, uStart: sub * 0.2, uEnd: (sub + 1) * 0.2, vPad: 0.006
+                }));
+            }
+        }
+        for (let sub = 0; sub < 3; sub++) {
+            seamlessGeos.push(createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 32, {
+                stripIndex: 0, stripCount: 1, uStart: sub / 3, uEnd: (sub + 1) / 3, vPad: 0.004
+            }));
         }
 
         const geoSidewalk = new THREE.BoxGeometry(state.sidewalkWidth, 0.44, CHUNK_LENGTH);
@@ -549,8 +738,7 @@ export function createRomanHighwayTreadmill(THREE, scene, opts = {}) {
             const meshStatumen = new THREE.Mesh(geoStatumen, mats.statumen); group.add(meshStatumen);
             const meshRudus = new THREE.Mesh(geoRudus, mats.rudus); group.add(meshRudus);
             const meshNucleus = new THREE.Mesh(geoNucleus, mats.nucleus); group.add(meshNucleus);
-            const useRunic = state.stoneType === 'runic_strip';
-            const meshCrusta = new THREE.Mesh(useRunic ? stripGeos[getStripIndexForSerial(i)] : geoCrustaPlain, mats.summaCrusta);
+            const meshCrusta = new THREE.Mesh(getCrustaGeoForSerial(i, geoCrustaPlain), mats.summaCrusta);
             meshCrusta.receiveShadow = true;
             group.add(meshCrusta);
 
@@ -629,7 +817,6 @@ export function createRomanHighwayTreadmill(THREE, scene, opts = {}) {
     function syncVisibilityAndCutaway() {
         const peelRatio = (state.cutawayPercent || 0) / 100;
         const peelFrontZ = 20.0 - peelRatio * 96.0;
-        const useRunic = state.stoneType === 'runic_strip';
         if (laneGuidesGroup) laneGuidesGroup.visible = Boolean(state.showLanes);
         roadChunks.forEach(chunk => {
             const z = chunk.group.position.z;
@@ -642,7 +829,7 @@ export function createRomanHighwayTreadmill(THREE, scene, opts = {}) {
             if (showMile) {
                 chunk.mileMat.map = getMilestoneTexture(THREE, milestoneTextures, Math.floor(Math.abs(chunk.serialIndex) / 3));
             }
-            const targetGeo = useRunic ? stripGeos[getStripIndexForSerial(chunk.serialIndex)] : chunk.geoCrustaPlain;
+            const targetGeo = getCrustaGeoForSerial(chunk.serialIndex, chunk.geoCrustaPlain);
             if (targetGeo && chunk.meshCrusta.geometry !== targetGeo) chunk.meshCrusta.geometry = targetGeo;
             if (!state.cutawayPercent) {
                 chunk.meshCrusta.visible = chunk.meshNucleus.visible = chunk.meshRudus.visible = chunk.meshStatumen.visible = true;
@@ -656,30 +843,7 @@ export function createRomanHighwayTreadmill(THREE, scene, opts = {}) {
     }
 
     function refreshSurface() {
-        const isRunic = state.stoneType === 'runic_strip';
-        if (isRunic) {
-            const tex = mats.customStripTex || mats.stripTexBundle?.diffTex || generateRunicStripTextures(THREE)?.diffTex;
-            mats.summaCrusta.map = tex || null;
-            mats.summaCrusta.bumpMap = mats.customStripTex ? tex : (mats.stripTexBundle?.bumpTex || null);
-            mats.summaCrusta.bumpScale = 0.055;
-            mats.summaCrusta.emissive.setHex(0x0ea5e9);
-            mats.summaCrusta.emissiveMap = mats.customStripTex ? null : (mats.stripTexBundle?.emissiveTex || null);
-            mats.summaCrusta.emissiveIntensity = mats.customStripTex ? 0.12 : 1.15;
-        } else {
-            const crusta = generateSummaCrustaTextures(THREE, state);
-            if (crusta) {
-                mats.summaCrusta.map = crusta.diffTex;
-                mats.summaCrusta.bumpMap = crusta.bumpTex;
-            }
-            mats.summaCrusta.bumpScale = 0.065;
-            mats.summaCrusta.emissive.setHex(0x000000);
-            mats.summaCrusta.emissiveMap = null;
-            mats.summaCrusta.emissiveIntensity = 0.0;
-        }
-        mats.summaCrusta.roughness = state.wetSurface ? 0.20 : 0.76;
-        mats.summaCrusta.metalness = state.wetSurface ? 0.18 : 0.05;
-        mats.curb.roughness = state.wetSurface ? 0.32 : 0.82;
-        mats.summaCrusta.needsUpdate = true;
+        applyRunicSurfaceMaps(THREE, mats, state);
         syncVisibilityAndCutaway();
     }
 
@@ -688,13 +852,16 @@ export function createRomanHighwayTreadmill(THREE, scene, opts = {}) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
-            const tex = new THREE.Texture(img);
-            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-            tex.anisotropy = 8;
-            tex.needsUpdate = true;
-            mats.customStripTex?.dispose?.();
-            mats.customStripTex = tex;
-            state.stoneType = 'runic_strip';
+            const isSingleRow = img.naturalHeight && img.naturalWidth && (img.naturalWidth / img.naturalHeight) < 2.3;
+            const built = buildRunicTextureMapsFromImage(THREE, img, { rows: isSingleRow ? 1 : 5 });
+            if (mats.customStripMaps) {
+                mats.customStripMaps.diffTex?.dispose?.();
+                mats.customStripMaps.bumpTex?.dispose?.();
+                mats.customStripMaps.emissiveTex?.dispose?.();
+            }
+            mats.customStripMaps = built ? { ...built, rows: isSingleRow ? 1 : 5 } : null;
+            mats.customStripTex = built?.diffTex || null;
+            state.stoneType = isSingleRow ? 'runic_seamless' : 'runic_strip';
             refreshSurface();
             onDone?.({ ok: true, name: label || 'Custom Highway Strip' });
         };
@@ -785,6 +952,7 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
 
     const macroRoadMat = opts.macroRoadMat || mats.summaCrusta;
     const macroSidewalkMat = opts.macroSidewalkMat || mats.curb;
+    const usingRunicMacro = !opts.macroRoadMat && (state.stoneType === 'runic_strip' || state.stoneType === 'runic_seamless');
 
     for (let i = 0; i < settlements.length - 1; i++) {
         const a = settlements[i], b = settlements[i + 1];
@@ -798,7 +966,23 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
         roadGrp.position.set((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5);
         roadGrp.rotation.y = yaw;
 
-        const mainGeo = scalePlaneUvs(new THREE.PlaneGeometry(roadW, dist), 1.0, Math.max(1, dist / CHUNK_LENGTH));
+        const mainGeo = new THREE.PlaneGeometry(roadW, dist);
+        if (usingRunicMacro) {
+            const uv = mainGeo.getAttribute('uv');
+            if (uv) {
+                const uRepeat = Math.max(1, dist / (CHUNK_LENGTH * 3));
+                const vBase = state.stoneType === 'runic_seamless' ? 0.004 : 0.806;
+                const vSpan = state.stoneType === 'runic_seamless' ? 0.992 : 0.188;
+                for (let k = 0; k < uv.count; k++) {
+                    const across = uv.getX(k);
+                    const along = uv.getY(k);
+                    uv.setXY(k, along * uRepeat, vBase + across * vSpan);
+                }
+                uv.needsUpdate = true;
+            }
+        } else {
+            scalePlaneUvs(mainGeo, 1.0, Math.max(1, dist / CHUNK_LENGTH));
+        }
         mainGeo.rotateX(-Math.PI * 0.5);
         const roadSeg = new THREE.Mesh(mainGeo, macroRoadMat);
         roadSeg.position.y = 0.012;
@@ -818,7 +1002,17 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
 
     const stripGeos = [];
     for (let r = 0; r < 5; r++) {
-        stripGeos.push(createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 28, { stripIndex: r, stripCount: 5 }));
+        for (let sub = 0; sub < 5; sub++) {
+            stripGeos.push(createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 28, {
+                stripIndex: r, stripCount: 5, uStart: sub * 0.2, uEnd: (sub + 1) * 0.2, vPad: 0.006
+            }));
+        }
+    }
+    const seamlessGeos = [];
+    for (let sub = 0; sub < 3; sub++) {
+        seamlessGeos.push(createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 28, {
+            stripIndex: 0, stripCount: 1, uStart: sub / 3, uEnd: (sub + 1) / 3, vPad: 0.004
+        }));
     }
     const geoCrustaPlain = createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 28, null);
     const geoSidewalk = new THREE.BoxGeometry(state.sidewalkWidth, 0.44, CHUNK_LENGTH);
@@ -828,10 +1022,21 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
     const geoMileBase = new THREE.BoxGeometry(0.82, 0.45, 0.82);
     const geoMileCol = new THREE.CylinderGeometry(0.28, 0.31, 1.85, 14);
 
+    const getDetailCrustaGeo = (worldIdx, segIdx) => {
+        if (state.stoneType === 'runic_seamless' && (mats.seamlessMaps || mats.customStripMaps?.rows === 1)) {
+            return seamlessGeos[((worldIdx % 3) + 3) % 3];
+        }
+        if (state.stoneType === 'runic_strip' || state.stoneType === 'runic_seamless') {
+            const pick = pickRandomStripSliceIndex(worldIdx, 5, 5, state.stripMode, (segIdx || 0) + 1);
+            return stripGeos[pick.sliceIndex] || stripGeos[0];
+        }
+        return geoCrustaPlain;
+    };
+
     const detailChunks = [];
     for (let i = 0; i < NUM_CHUNKS; i++) {
         const g = new THREE.Group();
-        const crusta = new THREE.Mesh(stripGeos[i % 5], mats.summaCrusta);
+        const crusta = new THREE.Mesh(getDetailCrustaGeo(i, 0), mats.summaCrusta);
         crusta.receiveShadow = true;
         g.add(crusta);
 
@@ -886,22 +1091,7 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
     function update(px, pz, optsUpd = {}) {
         if (optsUpd.stoneType && optsUpd.stoneType !== state.stoneType) {
             state.stoneType = optsUpd.stoneType;
-            const isRunic = state.stoneType === 'runic_strip';
-            if (isRunic) {
-                const tex = mats.customStripTex || mats.stripTexBundle?.diffTex;
-                mats.summaCrusta.map = tex || null;
-                mats.summaCrusta.bumpMap = mats.customStripTex ? tex : (mats.stripTexBundle?.bumpTex || null);
-                mats.summaCrusta.emissive.setHex(0x0ea5e9);
-                mats.summaCrusta.emissiveMap = mats.customStripTex ? null : (mats.stripTexBundle?.emissiveTex || null);
-                mats.summaCrusta.emissiveIntensity = mats.customStripTex ? 0.14 : 1.15;
-            } else {
-                const c = generateSummaCrustaTextures(THREE, state);
-                if (c) { mats.summaCrusta.map = c.diffTex; mats.summaCrusta.bumpMap = c.bumpTex; }
-                mats.summaCrusta.emissive.setHex(0x000000);
-                mats.summaCrusta.emissiveMap = null;
-                mats.summaCrusta.emissiveIntensity = 0.0;
-            }
-            mats.summaCrusta.needsUpdate = true;
+            applyRunicSurfaceMaps(THREE, mats, state);
         }
         const hit = findNearestSegment(px, pz);
         if (!hit || hit.dist > 1400) {
@@ -911,7 +1101,6 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
         detailRoot.visible = true;
         const s = hit.seg;
         const baseChunkIdx = Math.floor(hit.along / CHUNK_LENGTH);
-        const useRunic = state.stoneType === 'runic_strip';
 
         for (let i = 0; i < NUM_CHUNKS; i++) {
             const worldIdx = baseChunkIdx + (i - halfChunks);
@@ -924,7 +1113,7 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
             c.g.visible = true;
             c.g.position.set(s.ax + s.dirX * alongDist, 0.03, s.az + s.dirZ * alongDist);
             c.g.rotation.y = s.yaw;
-            const targetGeo = useRunic ? stripGeos[((worldIdx % 5) + 5) % 5] : geoCrustaPlain;
+            const targetGeo = getDetailCrustaGeo(worldIdx, s.index);
             if (c.crusta.geometry !== targetGeo) c.crusta.geometry = targetGeo;
             c.steppingGroup.visible = (Math.abs(worldIdx) % 4 === 2);
             const showMile = (Math.abs(worldIdx) % 3 === 0);
@@ -948,18 +1137,17 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
-            const tex = new THREE.Texture(img);
-            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-            tex.anisotropy = 8;
-            tex.needsUpdate = true;
-            mats.customStripTex?.dispose?.();
-            mats.customStripTex = tex;
-            mats.summaCrusta.map = tex;
-            mats.summaCrusta.bumpMap = tex;
-            mats.summaCrusta.emissive.setHex(0x0ea5e9);
-            mats.summaCrusta.emissiveMap = null;
-            mats.summaCrusta.emissiveIntensity = 0.14;
-            mats.summaCrusta.needsUpdate = true;
+            const isSingleRow = img.naturalHeight && img.naturalWidth && (img.naturalWidth / img.naturalHeight) < 2.3;
+            const built = buildRunicTextureMapsFromImage(THREE, img, { rows: isSingleRow ? 1 : 5 });
+            if (mats.customStripMaps) {
+                mats.customStripMaps.diffTex?.dispose?.();
+                mats.customStripMaps.bumpTex?.dispose?.();
+                mats.customStripMaps.emissiveTex?.dispose?.();
+            }
+            mats.customStripMaps = built ? { ...built, rows: isSingleRow ? 1 : 5 } : null;
+            mats.customStripTex = built?.diffTex || null;
+            state.stoneType = isSingleRow ? 'runic_seamless' : 'runic_strip';
+            applyRunicSurfaceMaps(THREE, mats, state);
             onDone?.({ ok: true });
         };
         img.onerror = () => onDone?.({ ok: false });
@@ -977,6 +1165,9 @@ export const RomanHighwayVfx = {
     DEFAULTS: ROMAN_HIGHWAY_DEFAULTS,
     toRomanNumeral,
     sampleHighwayHeight,
+    pickRandomStripSliceIndex,
+    buildRunicTextureMapsFromImage,
+    applyRunicSurfaceMaps,
     generateSummaCrustaTextures,
     generateRunicStripTextures,
     createCamberedLayerGeometry,
