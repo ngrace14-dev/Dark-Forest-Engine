@@ -5,25 +5,26 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: c678d8967be46727
+STATE_SIGNATURE: b17f04219736ca60
 MODULES:
-  - 00_three_offline_bundle.js   | L0285..L80994 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L80996..L93737 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93739..L116877 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L116879..L127839 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L127841..L132461 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L132463..L132688 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L132690..L132984 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L132986..L133360 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L133362..L133794 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L133796..L134043 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L134045..L134390 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L134392..L135007 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L135009..L135523 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L135525..L135779 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L135781..L138534 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L138536..L140653 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 06_gameplay_loop_and_boot.js | L140655..L141617 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_three_offline_bundle.js   | L0323..L81032 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L81034..L93775 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L93777..L116915 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L116917..L127877 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L127879..L132831 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L132833..L133058 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L133060..L133354 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L133356..L133754 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L133756..L134188 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L134190..L134437 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L134439..L134784 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L134786..L135410 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L135412..L135926 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L135928..L136182 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L136184..L139074 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L139076..L141212 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 05b_oblivion_master_menu.js  | L141214..L141812 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
+  - 06_gameplay_loop_and_boot.js | L141814..L142920 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -138,6 +139,35 @@ MODULES:
         .hotkey-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
         .pill-kv { font-size: 11px; color: #cbd5e1; }
         .pill-kv b { color: var(--amber); }
+        /* --- Oblivion-Inspired Master Menu & Organized HUD --- */
+        .obl-pillar-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 12px; background: linear-gradient(180deg, #16120d 0%, #0d0b09 100%); border-bottom: 1.5px solid #78552b; }
+        .obl-pillar-btn { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border-radius: 5px; border: 1px solid #473928; background: linear-gradient(180deg, #211b14 0%, #13100c 100%); color: #cbd5e1; font-family: Cinzel, Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; transition: 0.14s ease; }
+        .obl-pillar-btn:hover { border-color: #d97706; color: #fde68a; }
+        .obl-pillar-btn.active { border-color: #fbbf24; color: #fef3c7; background: linear-gradient(180deg, #452809 0%, #241405 100%); box-shadow: inset 0 1px 0 rgba(253,230,138,0.28), 0 0 12px rgba(217,119,6,0.25); }
+        .obl-split { display: grid; grid-template-columns: minmax(290px, 1.15fr) minmax(280px, 0.85fr); gap: 10px; min-height: 410px; }
+        @media (max-width: 760px) { .obl-split { grid-template-columns: 1fr; } }
+        .obl-pane { background: linear-gradient(180deg, rgba(20, 17, 13, 0.96) 0%, rgba(12, 11, 10, 0.96) 100%); border: 1px solid #57442d; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+        .obl-list-scroll { overflow-y: auto; max-height: 415px; display: flex; flex-direction: column; gap: 4px; padding-right: 3px; }
+        .obl-row { cursor: pointer; display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 4px; border: 1px solid #2b241c; background: rgba(24, 20, 16, 0.85); color: #e2e8f0; font-size: 11px; transition: 0.1s ease; }
+        .obl-row:hover { border-color: #92662f; background: rgba(45, 34, 22, 0.85); }
+        .obl-row.selected { border-color: #fbbf24; background: linear-gradient(90deg, rgba(120, 53, 15, 0.42) 0%, rgba(30, 22, 14, 0.92) 100%); }
+        .obl-row.equipped { border-left: 3px solid #34d399; }
+        .obl-paperdoll { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+        .obl-slot-chip { background: rgba(12, 10, 8, 0.9); border: 1px solid #3d3122; border-radius: 4px; padding: 4px 6px; font-size: 10px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+        .obl-skill-bar { width: 100%; height: 6px; background: #14110e; border: 1px solid #3d3122; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+        .obl-skill-fill { height: 100%; background: linear-gradient(90deg, #b45309 0%, #fbbf24 100%); }
+        .hud-bottom-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; width: 100%; }
+        .obl-hud-corner { pointer-events: auto; display: flex; align-items: flex-end; gap: 7px; flex-wrap: wrap; }
+        .obl-medallion { cursor: pointer; display: flex; align-items: center; gap: 7px; background: linear-gradient(180deg, rgba(24, 19, 14, 0.94) 0%, rgba(12, 10, 9, 0.95) 100%); border: 1.5px solid #78552b; border-radius: 6px; padding: 6px 9px; min-width: 146px; box-shadow: 0 8px 22px rgba(0,0,0,0.82), inset 0 1px 0 rgba(253,230,138,0.14); transition: 0.12s ease; }
+        .obl-medallion:hover { border-color: #fbbf24; }
+        .obl-medallion.spell-active { border-color: #6366f1; box-shadow: 0 8px 22px rgba(0,0,0,0.82), 0 0 12px rgba(99,102,241,0.32); }
+        .obl-quickbar { pointer-events: auto; display: flex; gap: 4px; background: rgba(13, 12, 11, 0.92); border: 1px solid #57442d; border-radius: 6px; padding: 4px; }
+        .obl-qslot { cursor: pointer; position: relative; width: 44px; height: 44px; border-radius: 5px; border: 1px solid #3d3122; background: linear-gradient(180deg, #1f1a14 0%, #110f0d 100%); color: #e2e8f0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 16px; transition: 0.1s ease; }
+        .obl-qslot:hover { border-color: #fbbf24; }
+        .obl-qslot.active-glow { border-color: #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,0.45); background: linear-gradient(180deg, #3b260c 0%, #1a1209 100%); }
+        .obl-qslot.on-cd { opacity: 0.48; }
+        .obl-qslot-key { position: absolute; top: 2px; left: 4px; font-size: 9px; font-family: 'JetBrains Mono', monospace; color: #fde68a; font-weight: 700; }
+        .obl-qslot-cost { position: absolute; bottom: 1px; right: 3px; font-size: 8px; font-family: 'JetBrains Mono', monospace; color: #93c5fd; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #090c12; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
@@ -167,6 +197,10 @@ MODULES:
                         <div class="bar-track"><div id="hud-hp-bar" class="bar-fill" style="width:100%; background:#ef4444;"></div></div>
                     </div>
                     <div>
+                        <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#a5b4fc;">MAGICKA</span><span id="hud-magicka-txt" style="color:#c7d2fe;">100 / 100</span></div>
+                        <div class="bar-track"><div id="hud-magicka-bar" class="bar-fill" style="width:100%; background:linear-gradient(90deg,#4f46e5,#818cf8);"></div></div>
+                    </div>
+                    <div>
                         <div style="display:flex; justify-content:space-between; font-size:10px;"><span>WARD / STAMINA</span><span id="hud-ward-txt">100%</span></div>
                         <div class="bar-track"><div id="hud-ward-bar" class="bar-fill" style="width:100%; background:#22d3ee;"></div></div>
                     </div>
@@ -185,26 +219,21 @@ MODULES:
             </div>
 
             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
-                <div class="iron-card" style="display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; max-width:600px;">
-                    <button id="btn-cam" class="btn-ui">[V] CAM: ISO 25°</button>
-                    <button id="btn-focus" class="btn-ui">[F] FOCUS</button>
-                    <button id="btn-blink" class="btn-ui">[X] BLINK</button>
-                    <button id="btn-void" class="btn-ui">[Z] VOID</button>
-                    <button id="btn-cinema" class="btn-ui">[P] 1931 B&amp;W</button>
-                    <button id="btn-settings" class="btn-ui">[N] FX/SET</button>
-                    <button id="btn-flesh" class="btn-ui amber">[C] FLESH</button>
-                    <button id="btn-atlas" class="btn-ui">[M] ATLAS</button>
-                    <button id="btn-obs" class="btn-ui">[B] OBS</button>
-                    <button id="btn-tac" class="btn-ui amber">[G] TAC/TD</button>
-                    <button id="btn-forge" class="btn-ui">[U] .GLB</button>
-                    <button id="btn-codex" class="btn-ui">[L] CODEX</button>
-                    <button id="btn-site" class="btn-ui amber">[SITE]</button>
+                <div class="iron-card" style="display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; border-color:#78552b;">
+                    <button id="btn-master-menu" class="btn-ui amber">[TAB] MENU</button>
+                    <button id="btn-items" class="btn-ui">[I] ITEMS</button>
+                    <button id="btn-magic" class="btn-ui" style="border-color:#6366f1; color:#c7d2fe;">✨ MAGIC</button>
+                    <button id="btn-atlas" class="btn-ui">[M] MAP</button>
+                    <button id="btn-site" class="btn-ui">[SITE]</button>
+                    <button id="btn-cam" class="btn-ui">[V] ISO 25°</button>
+                    <button id="btn-forge" class="btn-ui" title="Open .GLB Asset Forge [U]">[U] .GLB</button>
+                    <button id="btn-settings" class="btn-ui">[N] SYSTEM</button>
                     <button id="btn-audio" class="btn-ui active">♪ SFX</button>
                 </div>
-                <div class="iron-card" style="text-align:right; max-width:340px;">
+                <div class="iron-card" style="text-align:right; max-width:340px; border-color:#57442d;">
                     <div class="font-display" style="font-size:11px; color:#fbbf24;" id="hud-site-name">OBSIDIAN CITADEL // HOUSE AETHEL</div>
                     <div class="font-mono-ui" style="font-size:10px; color:#94a3b8;" id="hud-coords">XYZ: (0, 0) • Perceived 12,000 AF</div>
-                    <div class="font-mono-ui" style="font-size:10px; color:#cbd5e1; margin-top:3px;" id="hud-prompt">Press [SITE] to inspect Seat, Pipeline &amp; Academy • [WASD] Move</div>
+                    <div class="font-mono-ui" style="font-size:10px; color:#cbd5e1; margin-top:3px;" id="hud-prompt">Press [TAB] or [I] for Oblivion Menu • [Y/RMB] Cast Spell</div>
                 </div>
             </div>
         </div>
@@ -243,39 +272,48 @@ MODULES:
                 <div id="kd-options" style="display:flex; flex-direction:column; gap:4px; margin-top:4px;"></div>
             </div>
             <div id="toast-box" class="toast-box hidden"></div>
-            <div class="iron-card hotkey-bar">
-                <span class="pill-kv"><b>[WASD]</b> Move</span>
-                <span class="pill-kv"><b>[J]</b> Strike/KO</span>
-                <span class="pill-kv"><b>[E]</b> Interact/Carry/Cage</span>
-                <span class="pill-kv"><b>[R]</b> Drop/Bind</span>
-                <span class="pill-kv"><b>[K]</b> +1 Day</span>
-                <span class="pill-kv"><b>[V]</b> 60°/25° Cam</span>
-                <span class="pill-kv"><b>[T]</b> Poster</span>
-                <span class="pill-kv"><b>[X]</b> Blink</span>
-                <span class="pill-kv"><b>[Z]</b> Void</span>
-                <span class="pill-kv"><b>[P]</b> 1931 B&amp;W</span>
-                <span class="pill-kv"><b>[N]</b> FX Settings</span>
-                <span class="pill-kv"><b>[C]</b> Flesh</span>
-                <span class="pill-kv"><b>[M]</b> Atlas</span>
-                <span class="pill-kv"><b>[B]</b> Obs</span>
-                <span class="pill-kv"><b>[G]</b> Tac/TD</span>
-                <span class="pill-kv"><b>[U]</b> .GLB</span>
-                <span class="pill-kv"><b>[O]</b> MRI Scan</span>
-                <span class="pill-kv"><b>[[ / ]]</b> Slice</span>
-                <span class="pill-kv"><b>[L]</b> Codex</span>
+            <div class="hud-bottom-grid">
+                <div class="obl-hud-corner">
+                    <div id="hud-active-weapon" class="obl-medallion" title="Click to open Master Item Selection [I]">
+                        <span id="hud-wpn-icon" style="font-size:20px;">⚔️</span>
+                        <div>
+                            <div id="hud-wpn-name" class="font-display" style="font-size:10px; font-weight:700; color:#fde68a;">Ironbark Great-Cleaver</div>
+                            <div id="hud-wpn-sub" class="font-mono-ui" style="font-size:9px; color:#94a3b8;">[J] Melee • 2H</div>
+                        </div>
+                    </div>
+                    <div id="hud-active-spell" class="obl-medallion spell-active" title="Click to open Magic Spellbook • [Y/RMB] to Cast">
+                        <span id="hud-spl-icon" style="font-size:20px;">⚡</span>
+                        <div>
+                            <div id="hud-spl-name" class="font-display" style="font-size:10px; font-weight:700; color:#c7d2fe;">Arc Lightning Stroke</div>
+                            <div id="hud-spl-sub" class="font-mono-ui" style="font-size:9px; color:#93c5fd;">[Y/RMB] Cast • 18 MP</div>
+                        </div>
+                    </div>
+                    <div id="hud-quickbar" class="obl-quickbar"></div>
+                </div>
+                <div class="iron-card hotkey-bar" style="border-color:#57442d; padding:5px 10px;">
+                    <span class="pill-kv"><b>[WASD]</b> Move</span>
+                    <span class="pill-kv"><b>[J]</b> Melee</span>
+                    <span class="pill-kv"><b>[Y/RMB]</b> Cast Magic</span>
+                    <span class="pill-kv"><b>[3-8]</b> Quick-Cast</span>
+                    <span class="pill-kv"><b>[TAB/I]</b> Menu</span>
+                    <span class="pill-kv"><b>[E]</b> Interact</span>
+                    <span class="pill-kv"><b>[H]</b> Parry</span>
+                    <span class="pill-kv"><b>[Q]</b> Dodge</span>
+                </div>
             </div>
         </div>
     </div>
 
     <div id="master-modal" class="modal-backdrop hidden">
-        <div class="modal-shell">
-            <div class="modal-head">
+        <div class="modal-shell" style="border-color:#78552b;">
+            <div class="modal-head" style="background:linear-gradient(180deg,#18130e 0%,#0c0a08 100%); border-bottom-color:#57442d;">
                 <div>
                     <div class="font-display" id="modal-title" style="font-size:15px; font-weight:800; color:#fde68a;">MASTER CODEX</div>
                     <div class="font-mono-ui" id="modal-sub" style="font-size:10px; color:#94a3b8;">Year 12,000 Perceived // 18,000 Objective</div>
                 </div>
                 <button id="btn-modal-close" class="btn-ui crimson">✕ CLOSE [ESC]</button>
             </div>
+            <div id="modal-pillars" class="obl-pillar-bar hidden"></div>
             <div id="modal-tabs" class="modal-tabs"></div>
             <div id="modal-body" class="modal-body"></div>
         </div>
@@ -132454,10 +132492,342 @@ return { BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, LAYOUT_SLUG_MAP, ACTOR
 })();
 const { BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion } = _acMod;
 const ActorCategorySystem = _acMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+const _imMod = (() => {
+
+// ============================================================================
+// Dark Forest Engine — Headless Master Item, Loadout & Magic Spell Catalog
+// File: src/systems/item_and_magic_catalog.js
+// Pure ES Module (Zero DOM / Zero Three.js dependencies, deterministic & null-safe)
+// ============================================================================
+
+const ITEM_CATEGORIES = Object.freeze({
+    ALL: 'ALL',
+    WEAPONS: 'WEAPONS',
+    APPAREL: 'APPAREL',
+    CONSUMABLES: 'CONSUMABLES',
+    RELICS: 'RELICS'
+});
+
+const MAGIC_SCHOOLS = Object.freeze({
+    ALL: 'ALL',
+    DESTRUCTION: 'DESTRUCTION',
+    VOID_ALTERATION: 'VOID_ALTERATION',
+    SHADOW_LIGHT: 'SHADOW_LIGHT',
+    CONJURATION: 'CONJURATION'
+});
+
+const QUICK_SLOT_KEYS = Object.freeze(['3', '4', '5', '6', '7', '8']);
+
+const OBLIVION_MASTERY_TIERS = Object.freeze([
+    { id: 'NOVICE',      label: 'Novice',      min: 0,   max: 24.99,  color: '#94a3b8' },
+    { id: 'APPRENTICE',  label: 'Apprentice',  min: 25,  max: 49.99,  color: '#cbd5e1' },
+    { id: 'JOURNEYMAN',  label: 'Journeyman',  min: 50,  max: 74.99,  color: '#34d399' },
+    { id: 'EXPERT',      label: 'Expert',      min: 75,  max: 119.99, color: '#38bdf8' },
+    { id: 'MASTER',      label: 'True Master', min: 120, max: 150.99, color: '#fbbf24' },
+    { id: 'GRANDMASTER', label: 'Ascendant',   min: 151, max: 184.99, color: '#c084fc' },
+    { id: 'LEGENDARY',   label: 'Legendary (>185 Atrophy)', min: 185, max: 200, color: '#f43f5e' }
+]);
+
+function getSkillMasteryTier(points = 0) {
+    const p = Math.max(0, Math.min(200, Number(points) || 0));
+    for (let i = OBLIVION_MASTERY_TIERS.length - 1; i >= 0; i--) {
+        if (p >= OBLIVION_MASTERY_TIERS[i].min) return OBLIVION_MASTERY_TIERS[i];
+    }
+    return OBLIVION_MASTERY_TIERS[0];
+}
+
+const MASTER_ITEM_CATALOG = Object.freeze([
+    // --- WEAPONS (1:1 mapped to KinematicsBridge WEAPON_CONFIGS) ---
+    { id: 'wpn_ironbark_greatsword', name: 'Ironbark Great-Cleaver', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'sword_2h', icon: '⚔️', weight: 9.5, value: 85, damage: 44, reach: 2.5, speed: 0.85, houseOrigin: 'House Grim', lore: 'Heavy 2H cleaver forged with Grimsby chain-slag and Ironbark grip wrappings. Supports 15 greatsword stances.', stackable: false, starterQty: 1 },
+    { id: 'wpn_dusken_katana', name: 'Dusken Velvet-Edge Katana', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'sword_1h', icon: '🗡️', weight: 3.4, value: 78, damage: 34, reach: 1.9, speed: 1.15, houseOrigin: 'House Dusken', lore: 'Curved 1H dueling blade balanced for kinetic-silk footwork. Supports 15 katana stances and scabbard draws.', stackable: false, starterQty: 1 },
+    { id: 'wpn_terminus_spear', name: 'Terminus Palisade Spear', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'spear', icon: '🔱', weight: 4.8, value: 62, damage: 36, reach: 3.1, speed: 1.0, houseOrigin: 'House Terminus', lore: 'Ghost-Pine haft tipped with basalt-hardened steel issued to the 300 Guardians of World\'s End Gate.', stackable: false, starterQty: 1 },
+    { id: 'wpn_blackwood_greataxe', name: 'Blackwood Slag-Cleaver Greataxe', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'axe_2h', icon: '🪓', weight: 11.2, value: 92, damage: 50, reach: 2.4, speed: 0.78, houseOrigin: 'House Blackwood', lore: 'Broad crust-mining execution axe quenched in Slag-Weevil catalyst oils.', stackable: false, starterQty: 1 },
+    { id: 'wpn_grimsby_warhammer', name: 'Grimsby Anchor Warhammer', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'warhammer_2h', icon: '🔨', weight: 12.6, value: 96, damage: 54, reach: 2.3, speed: 0.72, houseOrigin: 'House Grim', lore: 'Cast from excess 50-ton bedrock chain iron. Delivers staggering blunt trauma through armor.', stackable: false, starterQty: 0 },
+    { id: 'wpn_hollow_hatchet', name: 'Hollow-Creek Boarding Axe', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'axe_1h', icon: '🪓', weight: 3.2, value: 44, damage: 30, reach: 1.8, speed: 1.08, houseOrigin: 'House Hollow', lore: 'One-handed iron-leather wrapped axe favored along stilt-ward sluices.', stackable: false, starterQty: 0 },
+    { id: 'wpn_ashen_mace', name: 'Ashen Basalt Flanged Mace', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'mace_1h', icon: '🏏', weight: 4.1, value: 52, damage: 33, reach: 1.75, speed: 1.02, houseOrigin: 'House Ashen', lore: 'Geothermal basalt flanges resisting spatial rot across fortnightly Shifts.', stackable: false, starterQty: 0 },
+    { id: 'wpn_crow_dagger', name: 'Rookery Shadow-Fang Dagger', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'dagger_1h', icon: '🔪', weight: 1.1, value: 48, damage: 24, reach: 1.4, speed: 1.38, houseOrigin: 'House Crow', lore: 'Whisper Guild stiletto grooved for Siphon-Vine cold resin coatings and rapid parries.', stackable: false, starterQty: 1 },
+    { id: 'wpn_chancery_crossbow', name: 'Chancery Compliance Arbalest', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'crossbow', icon: '🏹', weight: 5.8, value: 88, damage: 42, reach: 14.0, speed: 0.9, houseOrigin: 'House Aethel', lore: 'Winch-drawn heavy arbalest piercing fortified palisades at distance.', stackable: false, starterQty: 0 },
+    { id: 'wpn_blightwatch_carbine', name: 'Blightwatch Conduit-Carbine', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'rifle', icon: '🔫', weight: 6.2, value: 115, damage: 48, reach: 16.0, speed: 0.88, houseOrigin: 'House Blightwatch', lore: 'Petrified Ghost-Pine thermal conduit launcher firing pressurized Pre-Fuel slugs.', stackable: false, starterQty: 0 },
+    { id: 'wpn_unarmed_cestus', name: 'Bare Seeker Knuckles', category: ITEM_CATEGORIES.WEAPONS, slot: 'weapon', rigKey: 'weaponType', rigValue: 'unarmed', icon: '✊', weight: 0.0, value: 0, damage: 16, reach: 1.25, speed: 1.35, houseOrigin: 'Unaligned', lore: 'Unencumbered hand-to-hand striking stance with minimal stamina draw.', stackable: false, starterQty: 1 },
+    // --- OFF-HAND GEAR (1:1 mapped to KinematicsBridge setOffHand) ---
+    { id: 'off_heater_shield', name: 'Iron-Leather Heater Shield', category: ITEM_CATEGORIES.APPAREL, slot: 'offhand', rigKey: 'offHandType', rigValue: 'shield', icon: '🛡️', weight: 4.4, value: 56, armor: 14, houseOrigin: 'House Hollow', lore: 'Waterproofed iron-leather kite shield granting major Kenshi parry and auto-block reliability.', stackable: false, starterQty: 1 },
+    { id: 'off_slag_torch', name: 'Slag-Weevil Torch Lantern', category: ITEM_CATEGORIES.APPAREL, slot: 'offhand', rigKey: 'offHandType', rigValue: 'torch', icon: '🔥', weight: 1.4, value: 22, armor: 0, providesLight: true, houseOrigin: 'House Thorn', lore: 'Smokeless wax-and-slag lantern illuminating the Dark Forest canopy without tying light to weapon attacks.', stackable: false, starterQty: 1 },
+    { id: 'off_lacquered_scabbard', name: 'Dusken Lacquered Scabbard', category: ITEM_CATEGORIES.APPAREL, slot: 'offhand', rigKey: 'offHandType', rigValue: 'scabbard', icon: '🎋', weight: 0.9, value: 26, armor: 2, houseOrigin: 'House Dusken', lore: 'Paired off-hand saya for 1H Katanas enabling iaijutsu quick-draw posture.', stackable: false, starterQty: 1 },
+    { id: 'off_parrying_dirk', name: 'Crow Parrying Dirk', category: ITEM_CATEGORIES.APPAREL, slot: 'offhand', rigKey: 'offHandType', rigValue: 'dagger', icon: '🗡️', weight: 1.0, value: 38, armor: 6, houseOrigin: 'House Crow', lore: 'Main-gauche off-hand blade adding parry deflection against sword strikes.', stackable: false, starterQty: 0 },
+    // --- HEAD / CHEST / PACK / LEGS / BOOTS (1:1 mapped to KinematicsBridge setGearSlots) ---
+    { id: 'arm_head_kabuto', name: 'Obsidian Crest Kabuto', category: ITEM_CATEGORIES.APPAREL, slot: 'head', rigKey: 'gearHead', rigValue: 'kabuto', icon: '⛑️', weight: 3.5, value: 68, armor: 12, houseOrigin: 'House Terminus', lore: 'Heavy faceted helm with iron neck-guard plates forged for mountain-gate sentinels.', stackable: false, starterQty: 1 },
+    { id: 'arm_head_hood', name: 'Whisper-Guild Shadow Hood', category: ITEM_CATEGORIES.APPAREL, slot: 'head', rigKey: 'gearHead', rigValue: 'hood', icon: '🥷', weight: 1.0, value: 34, armor: 5, houseOrigin: 'House Crow', lore: 'Light cowl woven with soot-dyed kinetic silk that masks identity in fog.', stackable: false, starterQty: 1 },
+    { id: 'arm_head_strawhat', name: 'Rattan Shift-Wanderer Hat', category: ITEM_CATEGORIES.APPAREL, slot: 'head', rigKey: 'gearHead', rigValue: 'strawhat', icon: '👒', weight: 0.8, value: 20, armor: 3, houseOrigin: 'House Oakheart', lore: 'Wide-brimmed ironwood-reed hat worn by shift scouts and wandering ronin.', stackable: false, starterQty: 1 },
+    { id: 'arm_head_topknot', name: 'Chancery Topknot Circlet', category: ITEM_CATEGORIES.APPAREL, slot: 'head', rigKey: 'gearHead', rigValue: 'topknot', icon: '👑', weight: 0.2, value: 28, armor: 1, houseOrigin: 'House Aethel', lore: 'Zero-encumbrance ceremonial iron hair-clasp signifying noble literacy.', stackable: false, starterQty: 0 },
+    { id: 'arm_chest_plate', name: 'Chain-Warden Faceted Plate', category: ITEM_CATEGORIES.APPAREL, slot: 'chest', rigKey: 'gearChest', rigValue: 'plate', icon: '🦺', weight: 8.0, value: 110, armor: 24, houseOrigin: 'House Aethel', lore: 'Beveled obsidian-iron cuirass with 3-tier sode shoulder pauldrons.', stackable: false, starterQty: 1 },
+    { id: 'arm_chest_dustcoat', name: 'Dunes-Drifter Heavy Dustcoat', category: ITEM_CATEGORIES.APPAREL, slot: 'chest', rigKey: 'gearChest', rigValue: 'dustcoat', icon: '🧥', weight: 3.5, value: 64, armor: 12, houseOrigin: 'House Wraith', lore: 'Leviathan-hide longcoat resisting sand-scour and freezing forest drizzle.', stackable: false, starterQty: 1 },
+    { id: 'arm_chest_gi', name: 'Kinetic-Silk Seeker Gi', category: ITEM_CATEGORIES.APPAREL, slot: 'chest', rigKey: 'gearChest', rigValue: 'gi', icon: '🥋', weight: 1.5, value: 42, armor: 7, houseOrigin: 'House Dusken', lore: 'Supple Gloom-Weaver textile allowing full athletic stride and rapid sword stances.', stackable: false, starterQty: 1 },
+    { id: 'arm_pack_thief', name: 'Rookery Courier Satchel', category: ITEM_CATEGORIES.APPAREL, slot: 'pack', rigKey: 'gearPack', rigValue: 'thief', icon: '🎒', weight: 4.5, value: 46, armor: 2, carryBonus: 30, houseOrigin: 'House Crow', lore: 'Low-profile leather pack adding +30 kg carry capacity with minimal sprint penalty.', stackable: false, starterQty: 1 },
+    { id: 'arm_pack_trader', name: 'Factor Barrier-Fuel Frame Pack', category: ITEM_CATEGORIES.APPAREL, slot: 'pack', rigKey: 'gearPack', rigValue: 'trader', icon: '🧳', weight: 14.0, value: 75, armor: 4, carryBonus: 75, houseOrigin: 'House Shadowfen', lore: 'Heavy timber-and-chain cargo frame (+75 kg carry capacity) built for King\'s Chain hauls.', stackable: false, starterQty: 0 },
+    { id: 'arm_legs_plated', name: 'Kusazuri Plated Greaves', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'plated', icon: '🦵', weight: 5.5, value: 72, armor: 15, houseOrigin: 'House Grim', lore: 'Three-tier articulated iron tassets guarding thighs against severing strikes.', stackable: false, starterQty: 1 },
+    { id: 'arm_legs_hakama', name: 'Velvet-Keep Pleated Hakama', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'hakama', icon: '👖', weight: 2.5, value: 44, armor: 8, houseOrigin: 'House Dusken', lore: 'Flowing armored pleats obscuring footwork telemetry from rival duelists.', stackable: false, starterQty: 1 },
+    { id: 'arm_legs_cargo', name: 'Mire-Stalker Field Trousers', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'cargo', icon: '🩳', weight: 1.2, value: 24, armor: 4, houseOrigin: 'House Mire', lore: 'Waxed swamp-cloth legwear fitted with reagent specimen pouches.', stackable: false, starterQty: 1 },
+    { id: 'arm_boots_plated', name: 'Iron-Shod Sabatons', category: ITEM_CATEGORIES.APPAREL, slot: 'boots', rigKey: 'gearBoots', rigValue: 'plated', icon: '🥾', weight: 3.0, value: 45, armor: 8, houseOrigin: 'House Terminus', lore: 'Hobnailed iron boots offering solid footing on wet cobblestones and alpine scree.', stackable: false, starterQty: 1 },
+    { id: 'arm_boots_sandals', name: 'Ghost-Pine Ash Sandals', category: ITEM_CATEGORIES.APPAREL, slot: 'boots', rigKey: 'gearBoots', rigValue: 'sandals', icon: '🩴', weight: 0.8, value: 16, armor: 2, houseOrigin: 'House Oakheart', lore: 'Feather-light woven sandals ideal for silent stealth and wall-running sprints.', stackable: false, starterQty: 1 },
+    // --- HOUSE ARMOR PALETTES ---
+    { id: 'pal_obsidian', name: 'Shadow Steel Livery', category: ITEM_CATEGORIES.APPAREL, slot: 'palette', rigKey: 'paletteId', rigValue: 'obsidian', icon: '🎨', weight: 0.0, value: 30, armor: 0, houseOrigin: 'House Terminus', lore: 'Dark slate steel finish trimmed with cyan runic frost.', stackable: false, starterQty: 1 },
+    { id: 'pal_vermilion', name: 'Concept Vermilion Livery', category: ITEM_CATEGORIES.APPAREL, slot: 'palette', rigKey: 'paletteId', rigValue: 'vermilion', icon: '🎨', weight: 0.0, value: 30, armor: 0, houseOrigin: 'House Aethel', lore: 'Burnished vermilion lacquer and antique gold trim.', stackable: false, starterQty: 1 },
+    { id: 'pal_crimson', name: 'Crimson Ronin Livery', category: ITEM_CATEGORIES.APPAREL, slot: 'palette', rigKey: 'paletteId', rigValue: 'crimson', icon: '🎨', weight: 0.0, value: 30, armor: 0, houseOrigin: 'House Cull', lore: 'Deep blood-lacquer armor with amber heraldic cords.', stackable: false, starterQty: 1 },
+    { id: 'pal_teal', name: 'Vanguard Teal Livery', category: ITEM_CATEGORIES.APPAREL, slot: 'palette', rigKey: 'paletteId', rigValue: 'teal', icon: '🎨', weight: 0.0, value: 30, armor: 0, houseOrigin: 'House Wraith', lore: 'Deep abyssal-teal plate paired with crimson mantle scarf.', stackable: false, starterQty: 1 },
+    { id: 'pal_cobalt', name: 'Royal Cobalt Livery', category: ITEM_CATEGORIES.APPAREL, slot: 'palette', rigKey: 'paletteId', rigValue: 'cobalt', icon: '🎨', weight: 0.0, value: 30, armor: 0, houseOrigin: 'House Gloom', lore: 'Imperial cobalt steel inlaid with gilded silica filigree.', stackable: false, starterQty: 1 },
+    // --- CANONICAL CONSUMABLES & ALCHEMICAL REAGENTS ---
+    { id: 'con_spiced_ration', name: 'Royal Spiced Expedition Ration', category: ITEM_CATEGORIES.CONSUMABLES, slot: 'consumable', icon: '🍖', weight: 0.6, value: 8, effect: { hunger: 38, warmth: 18, hp: 12 }, houseOrigin: 'House Mire', lore: 'Smoked venison and thermal-cultivated grain cake restoring Hunger (+38), Warmth (+18), and Vitae (+12).', stackable: true, starterQty: 3 },
+    { id: 'con_pale_cap_extract', name: 'Bleakmire Pale Cap Tonic', category: ITEM_CATEGORIES.CONSUMABLES, slot: 'consumable', icon: '🧪', weight: 0.4, value: 16, effect: { magicka: 55, ward: 25 }, houseOrigin: 'House Bleak', lore: 'Stabilizing fungal extract from the Titan Graves restoring Runic Magicka (+55) and Ward (+25).', stackable: true, starterQty: 3 },
+    { id: 'con_siphon_vine_resin', name: 'Siphon-Vine Cold Resin', category: ITEM_CATEGORIES.CONSUMABLES, slot: 'consumable', icon: '🫙', weight: 0.5, value: 14, effect: { hp: 35, magicka: 20, cauterize: true }, houseOrigin: 'House Widow', lore: 'Chilled canopy sap sealing bleeding wounds immediately (+35 Vitae, +20 Magicka, stops limb bleed).', stackable: true, starterQty: 2 },
+    { id: 'con_ironbark_salve', name: 'Ironbark Runic Dust Salve', category: ITEM_CATEGORIES.CONSUMABLES, slot: 'consumable', icon: '✨', weight: 0.4, value: 20, effect: { ward: 60, warmth: 35, speedBuffSec: 10 }, houseOrigin: 'House Gallows', lore: 'Milled 14-day reset Ironbark dust brewed into a stimulant (+60 Ward, +35 Warmth, 10s Speed Rush).', stackable: true, starterQty: 2 },
+    { id: 'con_barrier_fuel_crate', name: 'Imprinted Barrier Fuel Crate', category: ITEM_CATEGORIES.CONSUMABLES, slot: 'consumable', icon: '🛢️', weight: 4.0, value: 28, effect: { fuelAdd: 1, warmth: 45, magicka: 35 }, houseOrigin: 'House Aethel', lore: 'Stage-8 Royal Crucible Barrier Fuel for anchor braziers or emergency warmth and runic charge.', stackable: true, starterQty: 2 },
+    // --- RELICS, KEY ITEMS & CANONICAL COMMODITIES ---
+    { id: 'rel_ancient_tome', name: 'Ancient Tome of The Weave', category: ITEM_CATEGORIES.RELICS, slot: 'relic', icon: '📖', weight: 1.5, value: 250, effect: { unlockAncientTome: true }, houseOrigin: 'The Weave', lore: 'Pre-fracture leather codex unlocking party-only Purple Pocket-Storage Portals ([2]) with two-way scrying.', stackable: false, starterQty: 0 },
+    { id: 'rel_basalt_tablet', name: 'Ashen Diamond-Cut Basalt Tablet', category: ITEM_CATEGORIES.RELICS, slot: 'relic', icon: '🪨', weight: 2.2, value: 40, effect: { loreXp: 8 }, houseOrigin: 'House Ashen', lore: 'Shift-proof Elder Futhark slab preserving objective 18,000-year chronicles. Study for +8 Lore XP.', stackable: true, starterQty: 1 },
+    { id: 'rel_iron_cage', name: 'Chancery Containment Iron Cage', category: ITEM_CATEGORIES.RELICS, slot: 'relic', icon: '⛓️', weight: 8.5, value: 18, houseOrigin: 'House Grim', lore: 'Collapsible restraint cage used to transport KO\'d targets to Settlement Inquest Chambers.', stackable: true, starterQty: 1 }
+]);
+const MASTER_MAGIC_CATALOG = Object.freeze([
+    { id: 'stroke', name: 'Arc Lightning Stroke', school: MAGIC_SCHOOLS.DESTRUCTION, icon: '⚡', runeGlyph: 'ᛊ Sowilo', magickaCost: 18, cooldown: 0.75, damage: 42, radius: 4.2, range: 9.0, vfxKind: 'stroke', skillId: 'runic_ward_channeling', defaultQuickSlot: '3', lore: 'Fires a forked Elder Futhark arc-lightning bolt directly ahead, scorching ground ash and shocking hostiles. Decoupled from melee swings.' },
+    { id: 'sky_bolt', name: '7-Step Sky Conduit Bolt', school: MAGIC_SCHOOLS.DESTRUCTION, icon: '🌩️', runeGlyph: 'ᚦ Thurisaz', magickaCost: 26, cooldown: 1.4, damage: 58, radius: 4.8, range: 12.0, vfxKind: 'sky_bolt', skillId: 'runic_ward_channeling', lore: 'Calls a vertical 7-step sky lightning strike down upon the nearest enemy or target point ahead. Decoupled from default melee attacks.' },
+    { id: 'blast', name: '6-Sigil Solar Fire Blast', school: MAGIC_SCHOOLS.DESTRUCTION, icon: '🔥', runeGlyph: 'ᚲ Kenaz', magickaCost: 34, cooldown: 2.6, damage: 74, radius: 6.5, range: 8.5, vfxKind: 'blast', skillId: 'runic_ward_channeling', defaultQuickSlot: '4', lore: 'Manifests six rotating vertical rune rings condensing into a boiling solar detonation that scorches all foes in radius.' },
+    { id: 'cleave', name: 'Spatial Rift Cleave', school: MAGIC_SCHOOLS.DESTRUCTION, icon: '✂️', runeGlyph: 'ᛏ Tiwaz', magickaCost: 24, cooldown: 1.2, damage: 54, radius: 5.0, range: 5.5, vfxKind: 'cleave', skillId: 'heavy_cleaver_mastery', defaultQuickSlot: '6', lore: 'Slices a glowing planar seam across space ahead, releasing a golden shock ring that cuts through guards and mineral nodes.' },
+    { id: 'earth', name: 'Basalt Earth Fissure', school: MAGIC_SCHOOLS.DESTRUCTION, icon: '🪨', runeGlyph: 'ᛟ Othala', magickaCost: 28, cooldown: 2.0, damage: 62, radius: 5.5, range: 8.0, vfxKind: 'earth', skillId: 'rune_engineer', defaultQuickSlot: '7', lore: 'Splits bedrock along a tectonic fissure ahead, erupting jagged basalt pillars that launch and stagger surrounding threats.' },
+    { id: 'singularity', name: 'Void Accretion Singularity', school: MAGIC_SCHOOLS.VOID_ALTERATION, icon: '🕳️', runeGlyph: 'ᚺ Hagalaz', magickaCost: 42, cooldown: 4.0, damage: 86, radius: 8.5, range: 9.0, vfxKind: 'singularity', skillId: 'LORE', defaultQuickSlot: '5', lore: 'Tears open a differential-rotation Void horizon pulling nearby foes inward before collapsing in a gravitational rupture.' },
+    { id: 'shrine', name: 'Crimson Shrine Domain', school: MAGIC_SCHOOLS.VOID_ALTERATION, icon: '⛩️', runeGlyph: 'ᛉ Algiz', magickaCost: 52, cooldown: 6.5, damage: 95, radius: 14.0, range: 0.0, vfxKind: 'shrine', skillId: 'LORE', lore: 'Raises a swirling crimson sanctuary dome around the caster, unleashing relentless spatial slashes across the domain.' },
+    { id: 'frost', name: 'Pale Frost Ground Ward', school: MAGIC_SCHOOLS.VOID_ALTERATION, icon: '❄️', runeGlyph: 'ᛁ Isa', magickaCost: 16, cooldown: 1.0, damage: 24, radius: 4.5, range: 6.5, vfxKind: 'frost', skillId: 'churn_survival_endurance', lore: 'Stamps a time-encoded Pale Frost patch onto the ground RT & spatial grid, chilling and slowing hostiles.' },
+    { id: 'illumination', name: 'Runic Illumination Aura', school: MAGIC_SCHOOLS.SHADOW_LIGHT, icon: '💡', runeGlyph: 'ᛞ Dagaz', magickaCost: 10, cooldown: 0.4, damage: 0, radius: 16.0, range: 0.0, vfxKind: 'illumination', isToggle: true, skillId: 'FOCUS', defaultQuickSlot: '8', lore: 'Summons or dismisses a hovering golden Dagaz wisp light above the Seeker, illuminating the Dark Forest independently of attacks.' },
+    { id: 'shadow_blink', name: 'Crow Shadow-Blink', school: MAGIC_SCHOOLS.SHADOW_LIGHT, icon: '🐦‍⬛', runeGlyph: 'ᚱ Raido', magickaCost: 15, cooldown: 1.0, damage: 0, radius: 0, range: 12.0, vfxKind: 'shadow_blink', skillId: 'shadow_blink_ambush', lore: 'House Crow spatial-fold transit: warps the caster 12m forward along their facing heading.' },
+    { id: 'sensory_void', name: 'Lost Illusion Sensory Void', school: MAGIC_SCHOOLS.SHADOW_LIGHT, icon: '👁️', runeGlyph: 'ᛈ Perthro', magickaCost: 12, cooldown: 0.5, damage: 0, radius: 0, range: 0, vfxKind: 'sensory_void', isToggle: true, skillId: 'STEALTH', lore: 'Epitaph illusion veil masking Story Density to 0, hiding the Seeker from The Huntsman & Orb.' },
+    { id: 'weave_blue', name: 'Weave Blue Tavern Portal', school: MAGIC_SCHOOLS.CONJURATION, icon: '🌀', runeGlyph: 'ᛖ Ehwaz', magickaCost: 22, cooldown: 2.0, damage: 0, radius: 0, range: 4.5, vfxKind: 'weave_blue', skillId: 'arcane_proprietor', lore: 'Opens a bi-directional Blue Portal into The Weave Magic Tavern (requires Max Innkeeper Rank 150/200 or Sandbox Unlock).' },
+    { id: 'weave_purple', name: 'Weave Purple Pocket Rift', school: MAGIC_SCHOOLS.CONJURATION, icon: '🟣', runeGlyph: 'ᛜ Ingwaz', magickaCost: 24, cooldown: 2.0, damage: 0, radius: 0, range: 4.5, vfxKind: 'weave_purple', skillId: 'arcane_proprietor', lore: 'Opens a party-only Purple Pocket-Storage rift with two-way scrying (requires Ancient Tome of The Weave).' }
+]);
+const ITEM_MAP = new Map(MASTER_ITEM_CATALOG.map(it => [it.id, it]));
+const SPELL_MAP = new Map(MASTER_MAGIC_CATALOG.map(sp => [sp.id, sp]));
+
+function getItemById(id) { return ITEM_MAP.get(id) || null; }
+function getSpellById(id) { return SPELL_MAP.get(id) || null; }
+
+function listItemsByCategory(category = ITEM_CATEGORIES.ALL) {
+    if (!category || category === ITEM_CATEGORIES.ALL) return MASTER_ITEM_CATALOG.slice();
+    return MASTER_ITEM_CATALOG.filter(it => it.category === category);
+}
+
+function listSpellsBySchool(school = MAGIC_SCHOOLS.ALL) {
+    if (!school || school === MAGIC_SCHOOLS.ALL) return MASTER_MAGIC_CATALOG.slice();
+    return MASTER_MAGIC_CATALOG.filter(sp => sp.school === school);
+}
+
+function createDefaultLoadoutState() {
+    const items = {};
+    for (const it of MASTER_ITEM_CATALOG) {
+        if ((it.starterQty || 0) > 0) items[it.id] = it.starterQty;
+    }
+    const quickSlots = {};
+    for (const k of QUICK_SLOT_KEYS) quickSlots[k] = null;
+    for (const sp of MASTER_MAGIC_CATALOG) {
+        if (sp.defaultQuickSlot && QUICK_SLOT_KEYS.includes(sp.defaultQuickSlot)) {
+            quickSlots[sp.defaultQuickSlot] = { kind: 'SPELL', id: sp.id };
+        }
+    }
+    return {
+        items,
+        equipped: {
+            weapon: 'wpn_ironbark_greatsword',
+            offhand: null,
+            head: null,
+            chest: 'arm_chest_gi',
+            pack: null,
+            legs: 'arm_legs_cargo',
+            boots: 'arm_boots_sandals',
+            palette: 'pal_obsidian'
+        },
+        activeSpellId: 'stroke',
+        knownSpells: MASTER_MAGIC_CATALOG.map(s => s.id),
+        quickSlots,
+        spellCooldowns: {},
+        illuminationActive: false,
+        magicka: 100,
+        maxMagicka: 100,
+        baseCarryCapacity: 90,
+        selectedItemId: 'wpn_ironbark_greatsword',
+        selectedSpellId: 'stroke'
+    };
+}
+
+function computeCarryCapacity(loadout, strStat = 12) {
+    const base = loadout?.baseCarryCapacity ?? 90;
+    const strBonus = Math.max(0, (Number(strStat) || 12) - 10) * 2.5;
+    const packItem = loadout?.equipped?.pack ? getItemById(loadout.equipped.pack) : null;
+    return Number((base + strBonus + (packItem?.carryBonus || 0)).toFixed(1));
+}
+
+function computeCarryWeight(loadout) {
+    if (!loadout || !loadout.items) return 0;
+    let total = 0;
+    for (const [id, qty] of Object.entries(loadout.items)) {
+        if (qty <= 0) continue;
+        const item = getItemById(id);
+        if (item) total += (item.weight || 0) * qty;
+    }
+    return Number(total.toFixed(1));
+}
+
+function computeArmorRating(loadout) {
+    if (!loadout || !loadout.equipped) return 0;
+    let rating = 0;
+    for (const slot of ['offhand', 'head', 'chest', 'pack', 'legs', 'boots']) {
+        const it = loadout.equipped[slot] ? getItemById(loadout.equipped[slot]) : null;
+        if (it && it.armor) rating += it.armor;
+    }
+    return rating;
+}
+
+function computeWeaponDamage(loadout, strStat = 12, meleeAttPoints = 20) {
+    const it = loadout?.equipped?.weapon ? getItemById(loadout.equipped.weapon) : null;
+    const base = it?.damage ?? 22;
+    const strMult = 1 + Math.max(0, (Number(strStat) || 12) - 10) * 0.02;
+    const skillMult = 1 + Math.min(200, Math.max(0, Number(meleeAttPoints) || 0)) * 0.004;
+    return Math.round(base * strMult * skillMult);
+}
+function grantItemToLoadout(loadout, itemId, qty = 1) {
+    if (!loadout || !loadout.items) return { ok: false, reason: 'Invalid loadout.' };
+    const item = getItemById(itemId);
+    if (!item) return { ok: false, reason: `Unknown item: ${itemId}` };
+    const add = Math.max(1, Math.floor(qty));
+    loadout.items[itemId] = item.stackable ? (loadout.items[itemId] || 0) + add : Math.max(1, loadout.items[itemId] || 0);
+    return { ok: true, item, qty: loadout.items[itemId] };
+}
+
+function equipItemToLoadout(loadout, itemId) {
+    if (!loadout || !loadout.equipped) return { ok: false, reason: 'Invalid loadout.' };
+    const item = getItemById(itemId);
+    if (!item) return { ok: false, reason: `Unknown item: ${itemId}` };
+    if (!item.slot || item.slot === 'consumable' || item.slot === 'relic') {
+        return { ok: false, reason: `${item.name} cannot be equipped into a gear slot.` };
+    }
+    if (!loadout.items[itemId] || loadout.items[itemId] <= 0) loadout.items[itemId] = 1;
+    loadout.equipped[item.slot] = itemId;
+    if (item.slot === 'weapon' && item.rigValue !== 'sword_1h' && loadout.equipped.offhand === 'off_lacquered_scabbard') {
+        loadout.equipped.offhand = null;
+    }
+    if (item.slot === 'offhand' && item.rigValue === 'scabbard') {
+        const wpn = getItemById(loadout.equipped.weapon);
+        if (!wpn || wpn.rigValue !== 'sword_1h') {
+            loadout.equipped.weapon = 'wpn_dusken_katana';
+            loadout.items['wpn_dusken_katana'] = Math.max(1, loadout.items['wpn_dusken_katana'] || 0);
+        }
+    }
+    loadout.selectedItemId = itemId;
+    return { ok: true, item, slot: item.slot, rigKey: item.rigKey, rigValue: item.rigValue };
+}
+
+function unequipSlotFromLoadout(loadout, slot) {
+    if (!loadout || !loadout.equipped || !(slot in loadout.equipped)) return { ok: false, reason: `Unknown slot: ${slot}` };
+    if (slot === 'weapon') {
+        loadout.equipped.weapon = 'wpn_unarmed_cestus';
+        loadout.items['wpn_unarmed_cestus'] = Math.max(1, loadout.items['wpn_unarmed_cestus'] || 0);
+        return { ok: true, slot, fallbackId: 'wpn_unarmed_cestus' };
+    }
+    loadout.equipped[slot] = null;
+    return { ok: true, slot, fallbackId: null };
+}
+
+function consumeItemFromLoadout(loadout, itemId) {
+    if (!loadout || !loadout.items) return { ok: false, reason: 'Invalid loadout.' };
+    const item = getItemById(itemId);
+    if (!item) return { ok: false, reason: `Unknown item: ${itemId}` };
+    const cur = loadout.items[itemId] || 0;
+    if (cur <= 0) return { ok: false, reason: `None remaining: ${item.name}` };
+    if (!item.effect) return { ok: false, reason: `${item.name} has no consumable use effect.` };
+    if (item.stackable) {
+        loadout.items[itemId] = cur - 1;
+        if (loadout.items[itemId] <= 0) delete loadout.items[itemId];
+    }
+    return { ok: true, item, effect: { ...item.effect }, remaining: loadout.items[itemId] || 0 };
+}
+function setQuickSlotBinding(loadout, keyStr, kind, id) {
+    const k = String(keyStr);
+    if (!loadout || !loadout.quickSlots || !QUICK_SLOT_KEYS.includes(k)) {
+        return { ok: false, reason: `Quick-slot key must be one of ${QUICK_SLOT_KEYS.join(', ')}` };
+    }
+    if (!id) { loadout.quickSlots[k] = null; return { ok: true, key: k, binding: null }; }
+    if (kind === 'SPELL' && !getSpellById(id)) return { ok: false, reason: `Unknown spell: ${id}` };
+    if (kind === 'ITEM' && !getItemById(id)) return { ok: false, reason: `Unknown item: ${id}` };
+    loadout.quickSlots[k] = { kind, id };
+    return { ok: true, key: k, binding: loadout.quickSlots[k] };
+}
+
+function equipActiveSpell(loadout, spellId) {
+    if (!loadout) return { ok: false, reason: 'Invalid loadout.' };
+    const sp = getSpellById(spellId);
+    if (!sp) return { ok: false, reason: `Unknown spell: ${spellId}` };
+    loadout.activeSpellId = sp.id;
+    loadout.selectedSpellId = sp.id;
+    return { ok: true, spell: sp };
+}
+
+function canCastSpell(loadout, spellId) {
+    if (!loadout) return { ok: false, reason: 'Invalid loadout.' };
+    const sp = getSpellById(spellId || loadout.activeSpellId);
+    if (!sp) return { ok: false, reason: 'No spell selected.' };
+    const cd = loadout.spellCooldowns?.[sp.id] || 0;
+    if (cd > 0.01) return { ok: false, reason: `${sp.name} recharging (${cd.toFixed(1)}s).`, cooldown: cd, spell: sp };
+    const isTurningOff = Boolean(sp.isToggle && sp.id === 'illumination' && loadout.illuminationActive);
+    const effCost = isTurningOff ? 0 : (sp.magickaCost || 0);
+    if ((loadout.magicka || 0) < effCost) {
+        return { ok: false, reason: `Need ${effCost} Magicka for ${sp.name} (have ${Math.floor(loadout.magicka || 0)}).`, spell: sp };
+    }
+    return { ok: true, spell: sp, cost: effCost };
+}
+
+function consumeSpellCast(loadout, spellId) {
+    const check = canCastSpell(loadout, spellId);
+    if (!check.ok) return check;
+    const sp = check.spell;
+    loadout.magicka = Math.max(0, (loadout.magicka || 0) - check.cost);
+    loadout.spellCooldowns = loadout.spellCooldowns || {};
+    loadout.spellCooldowns[sp.id] = sp.cooldown || 0.5;
+    if (sp.id === 'illumination') loadout.illuminationActive = !loadout.illuminationActive;
+    return { ok: true, spell: sp, cost: check.cost, illuminationActive: loadout.illuminationActive };
+}
+
+function stepMagickaAndCooldowns(loadout, dt = 0.016, opts = {}) {
+    if (!loadout) return;
+    const step = Math.max(0, Math.min(0.25, Number(dt) || 0));
+    const lorePts = Math.max(0, Number(opts.lorePoints) || 0);
+    const wardPts = Math.max(0, Number(opts.wardPoints) || 0);
+    const regenRate = 7.5 + (lorePts + wardPts) * 0.035;
+    const drain = loadout.illuminationActive ? 1.2 : 0;
+    const maxM = loadout.maxMagicka || 100;
+    loadout.magicka = Math.max(0, Math.min(maxM, (loadout.magicka ?? maxM) + (regenRate - drain) * step));
+    if (loadout.illuminationActive && loadout.magicka <= 0.1) loadout.illuminationActive = false;
+    if (loadout.spellCooldowns) {
+        for (const k of Object.keys(loadout.spellCooldowns)) {
+            const rem = (loadout.spellCooldowns[k] || 0) - step;
+            if (rem <= 0) delete loadout.spellCooldowns[k];
+            else loadout.spellCooldowns[k] = rem;
+        }
+    }
+}
+
+const ItemAndMagicCatalog = {
+    ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS,
+    MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, getItemById, getSpellById,
+    listItemsByCategory, listSpellsBySchool, createDefaultLoadoutState, computeCarryCapacity,
+    computeCarryWeight, computeArmorRating, computeWeaponDamage, grantItemToLoadout,
+    equipItemToLoadout, unequipSlotFromLoadout, consumeItemFromLoadout, setQuickSlotBinding,
+    equipActiveSpell, canCastSpell, consumeSpellCast, stepMagickaAndCooldowns
+};
+
+
+return { ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS, getSkillMasteryTier, MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getItemById, getSpellById, listItemsByCategory, listSpellsBySchool, createDefaultLoadoutState, computeCarryCapacity, computeCarryWeight, computeArmorRating, computeWeaponDamage, grantItemToLoadout, equipItemToLoadout, unequipSlotFromLoadout, consumeItemFromLoadout, setQuickSlotBinding, equipActiveSpell, canCastSpell, consumeSpellCast, stepMagickaAndCooldowns, ItemAndMagicCatalog, default: ItemAndMagicCatalog };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.WeaveEngine = WeaveEngine; window.WEAVE_PORTAL_TYPES = WEAVE_PORTAL_TYPES; window.StoryLoopEngine = StoryLoopEngine; window.LOOP_QUADRANTS = LOOP_QUADRANTS; window.HEAD_FAKE_TYPES = HEAD_FAKE_TYPES; window.QUESTION_FRAMES = QUESTION_FRAMES; window.ESCALATION_AXES = ESCALATION_AXES; window.FORMAT_PACING_PROFILES = FORMAT_PACING_PROFILES; window.ActorCategorySystem = ActorCategorySystem; window.ACTOR_CATEGORY_ORDER = ACTOR_CATEGORY_ORDER; window.ACTOR_CATEGORIES = ACTOR_CATEGORIES; window.ACTOR_MODEL_PRESETS = ACTOR_MODEL_PRESETS; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS, MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, createDefaultLoadoutState } = _imMod;
+const ItemAndMagicCatalog = _imMod.default;
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, ItemAndMagicCatalog, ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS, MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, createDefaultLoadoutState, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+})();
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, ItemAndMagicCatalog, ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS, MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, createDefaultLoadoutState, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.WeaveEngine = WeaveEngine; window.WEAVE_PORTAL_TYPES = WEAVE_PORTAL_TYPES; window.StoryLoopEngine = StoryLoopEngine; window.LOOP_QUADRANTS = LOOP_QUADRANTS; window.HEAD_FAKE_TYPES = HEAD_FAKE_TYPES; window.QUESTION_FRAMES = QUESTION_FRAMES; window.ESCALATION_AXES = ESCALATION_AXES; window.FORMAT_PACING_PROFILES = FORMAT_PACING_PROFILES; window.ActorCategorySystem = ActorCategorySystem; window.ACTOR_CATEGORY_ORDER = ACTOR_CATEGORY_ORDER; window.ACTOR_CATEGORIES = ACTOR_CATEGORIES; window.ACTOR_MODEL_PRESETS = ACTOR_MODEL_PRESETS; window.ItemAndMagicCatalog = ItemAndMagicCatalog; window.ITEM_CATEGORIES = ITEM_CATEGORIES; window.MAGIC_SCHOOLS = MAGIC_SCHOOLS; window.MASTER_ITEM_CATALOG = MASTER_ITEM_CATALOG; window.MASTER_MAGIC_CATALOG = MASTER_MAGIC_CATALOG; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_codex_registries.js] — Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix ===
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
@@ -133133,8 +133503,15 @@ const GameState = {
         RunicTallyEngine.mintSplitTally('shadowfen', 'BREW', 'PRE_FUEL_MATRIX', 10)
     ],
     dreamHistory: [],
-    activeModal: null, // null | 'ATLAS' | 'FLESH' | 'CODEX' | 'SITE'
-    activeTab: 'POEMS'
+    activeModal: null, // null | 'MASTER_MENU' | 'ATLAS' | 'FLESH' | 'CODEX' | 'SITE' | 'SETTINGS'
+    activeTab: 'POEMS',
+    masterSection: 'INVENTORY', // 'CHARACTER' | 'INVENTORY' | 'MAGIC' | 'WORLD'
+    charSubTab: 'STATUS',       // 'STATUS' | 'SKILLS' | 'FLESH' | 'HOUSES'
+    itemFilter: 'ALL',          // 'ALL' | 'WEAPONS' | 'APPAREL' | 'CONSUMABLES' | 'RELICS' | 'CATALOG'
+    itemSearch: '',
+    magicFilter: 'ALL',         // 'ALL' | 'DESTRUCTION' | 'VOID_ALTERATION' | 'SHADOW_LIGHT' | 'CONJURATION' | 'ACTIVE'
+    skillFilter: 'ALL',         // 'ALL' | 'CORE' | 'COMBAT' | 'JOB'
+    loadout: (typeof ItemAndMagicCatalog !== 'undefined' ? ItemAndMagicCatalog.createDefaultLoadoutState() : null)
 };
 
 const BetaSFX = {
@@ -133283,6 +133660,23 @@ const BetaSFX = {
         cOsc.frequency.setValueAtTime(140, now + 0.11); cOsc.frequency.exponentialRampToValueAtTime(86, now + 0.32);
         cg.gain.setValueAtTime(0.001, now + 0.11); cg.gain.linearRampToValueAtTime(0.08, now + 0.15); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
         cOsc.connect(cg).connect(this.ctx.destination); cOsc.start(now + 0.11); cOsc.stop(now + 0.35);
+    },
+    playSpellCast(school = 'DESTRUCTION') {
+        if (!this.enabled) return;
+        if (school === 'DESTRUCTION') {
+            this.tone(320, 0.09, 'sawtooth', 0.09);
+            this.later(() => this.tone(640, 0.14, 'triangle', 0.08), 35);
+            this.later(() => this.tone(180, 0.18, 'sine', 0.09), 90);
+        } else if (school === 'VOID_ALTERATION') {
+            this.tone(140, 0.24, 'sine', 0.11);
+            this.later(() => this.tone(260, 0.20, 'triangle', 0.07), 60);
+        } else if (school === 'SHADOW_LIGHT') {
+            this.tone(580, 0.10, 'sine', 0.08);
+            this.later(() => this.tone(870, 0.16, 'sine', 0.06), 45);
+        } else {
+            this.tone(420, 0.12, 'triangle', 0.08);
+            this.later(() => this.tone(630, 0.18, 'sine', 0.08), 55);
+        }
     },
     playDialogueBlip(mood = 'neutral', charCode = 65, profile = null) {
         if (!this.enabled) return;
@@ -134899,8 +135293,17 @@ const TradeWindowSystem = {
         GameState.tallies -= price;
         m.inventory[itemKey]--;
         m.baseTallyReserve += price;
-        if (itemKey === 'fuelCrates') GameState.fuel++;
-        else if (itemKey === 'rations') GameState.hunger = Math.min(100, GameState.hunger + 35);
+        if (itemKey === 'fuelCrates') {
+            GameState.fuel++;
+            if (typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) ItemAndMagicCatalog.grantItemToLoadout(GameState.loadout, 'con_barrier_fuel_crate', 1);
+        } else if (itemKey === 'rations') {
+            GameState.hunger = Math.min(100, GameState.hunger + 35);
+            if (typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) ItemAndMagicCatalog.grantItemToLoadout(GameState.loadout, 'con_spiced_ration', 1);
+        } else if (itemKey === 'coldResin' && typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) {
+            ItemAndMagicCatalog.grantItemToLoadout(GameState.loadout, 'con_siphon_vine_resin', 1);
+        } else if (itemKey === 'ironCages' && typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) {
+            ItemAndMagicCatalog.grantItemToLoadout(GameState.loadout, 'rel_iron_cage', 1);
+        }
         return { ok: true, msg: `Purchased 1 ${itemKey} (-${price}T) from ${m.name}.` };
     },
 
@@ -136791,6 +137194,24 @@ const World3D = {
                 onShake: (s) => { this._shakeIntensity = Math.max(this._shakeIntensity || 0, s * 0.45); }
             });
         }
+        if (typeof CampgroundVfx !== 'undefined' && CampgroundVfx.createEarthMagicSystem) {
+            this._earthMagicSys = CampgroundVfx.createEarthMagicSystem(THREE, {
+                scene: this.scene,
+                camera: this.camera,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                isMuted: () => typeof BetaSFX !== 'undefined' && !BetaSFX.enabled
+            });
+        }
+        if (typeof THREE !== 'undefined' && this.scene) {
+            this._playerIllumLight = new THREE.PointLight(0xfde68a, 0, 24, 1.4);
+            this._playerIllumLight.position.set(GameState.x, 2.4, GameState.z);
+            this.scene.add(this._playerIllumLight);
+            const orbGeo = new THREE.OctahedronGeometry(0.14, 0);
+            const orbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9 });
+            this._playerIllumOrb = new THREE.Mesh(orbGeo, orbMat);
+            this._playerIllumOrb.visible = false;
+            this.scene.add(this._playerIllumOrb);
+        }
 
         if (typeof AlaskanSkyVfx !== 'undefined') {
             const fxSky = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
@@ -136837,6 +137258,33 @@ const World3D = {
         return q;
     },
 
+    syncPlayerEquipmentFromLoadout() {
+        const pk = this.playerKinematics;
+        const ld = (typeof GameState !== 'undefined') ? GameState.loadout : null;
+        if (!pk || !ld || typeof ItemAndMagicCatalog === 'undefined') return false;
+        const eq = ld.equipped || {};
+        const wpn = eq.weapon ? ItemAndMagicCatalog.getItemById(eq.weapon) : null;
+        const off = eq.offhand ? ItemAndMagicCatalog.getItemById(eq.offhand) : null;
+        const head = eq.head ? ItemAndMagicCatalog.getItemById(eq.head) : null;
+        const chest = eq.chest ? ItemAndMagicCatalog.getItemById(eq.chest) : null;
+        const pack = eq.pack ? ItemAndMagicCatalog.getItemById(eq.pack) : null;
+        const legs = eq.legs ? ItemAndMagicCatalog.getItemById(eq.legs) : null;
+        const boots = eq.boots ? ItemAndMagicCatalog.getItemById(eq.boots) : null;
+        const pal = eq.palette ? ItemAndMagicCatalog.getItemById(eq.palette) : null;
+        if (wpn?.rigValue && pk.state?.weaponType !== wpn.rigValue) pk.setWeapon?.(wpn.rigValue);
+        const wantOff = off?.rigValue || 'none';
+        if (pk.state?.offHandType !== wantOff) pk.setOffHand?.(wantOff);
+        pk.setGearSlots?.({
+            head: head?.rigValue || 'none',
+            chest: chest?.rigValue || 'gi',
+            pack: pack?.rigValue || 'none',
+            legs: legs?.rigValue || 'cargo',
+            boots: boots?.rigValue || 'sandals'
+        });
+        if (pal?.rigValue && pk.state?.paletteId !== pal.rigValue) pk.setPalette?.(pal.rigValue);
+        return true;
+    },
+
     castSmallMagicSpell(kind = 'stroke') {
         if (!this._smallMagic) return null;
         const yaw = GameState.heading || 0;
@@ -136848,6 +137296,77 @@ const World3D = {
         if (kind === 'shrine') return this._smallMagic.castShrine(origin, 16);
         if (kind === 'frost') return this._smallMagic.castFrost(ahead, 3.0);
         return this._smallMagic.castStroke(origin, ahead);
+    },
+
+    castMagicSpell(spellDef) {
+        if (!spellDef) return { ok: false, hits: 0 };
+        const yaw = GameState.heading || 0;
+        const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        const origin = { x: GameState.x, y: gy + (GameState.y || 0), z: GameState.z };
+        const castRange = spellDef.range || 8.0;
+        let targetPt = { x: GameState.x + Math.sin(yaw) * Math.min(8.5, castRange * 0.78), y: gy, z: GameState.z + Math.cos(yaw) * Math.min(8.5, castRange * 0.78) };
+        let lockedTarget = null;
+        if (castRange > 0 && typeof HostileThreatsSystem !== 'undefined') {
+            const nearTh = HostileThreatsSystem.findNearestThreat?.(GameState.x, GameState.z, castRange);
+            if (nearTh) { lockedTarget = nearTh; targetPt = { x: nearTh.x, y: this.sampleGroundHeight?.(nearTh.x, nearTh.z) || gy, z: nearTh.z }; }
+        }
+        if (!lockedTarget && castRange > 0 && typeof WorldNodesSystem !== 'undefined') {
+            const nearHostile = WorldNodesSystem.actors?.find(a => !a.isKO && !a.containedIn && (a.role === 'BANDIT' || a.role === 'RAIDER' || a.role === 'PREDATOR' || a.role === 'STALKER') && Math.hypot(a.x - GameState.x, a.z - GameState.z) <= castRange);
+            if (nearHostile) { lockedTarget = nearHostile; targetPt = { x: nearHostile.x, y: this.sampleGroundHeight?.(nearHostile.x, nearHostile.z) || gy, z: nearHostile.z }; }
+        }
+        const kind = spellDef.vfxKind || spellDef.id;
+        if (kind === 'stroke') this._smallMagic?.castStroke(origin, targetPt, lockedTarget ? { crawlBody: targetPt } : {});
+        else if (kind === 'blast') this._smallMagic?.castBlast(targetPt, 0.58);
+        else if (kind === 'singularity') this._smallMagic?.castSingularity(targetPt);
+        else if (kind === 'cleave') this._smallMagic?.castCleave(origin, yaw, false);
+        else if (kind === 'shrine') this._smallMagic?.castShrine(origin, spellDef.radius || 14);
+        else if (kind === 'frost') this._smallMagic?.castFrost(targetPt, Math.min(4.2, spellDef.radius || 3.2));
+        else if (kind === 'earth') this._earthMagicSys?.cast(origin, targetPt);
+        else if (kind === 'sky_bolt' && typeof CombatVfxEngine !== 'undefined') {
+            const sky = { x: targetPt.x + (Math.random() - 0.5) * 0.6, y: targetPt.y + 8.5, z: targetPt.z + (Math.random() - 0.5) * 0.6 };
+            const lb = CombatVfxEngine.spawnLightningBolt(THREE, this.scene, this.camera, sky, { x: targetPt.x, y: targetPt.y + 0.6, z: targetPt.z });
+            if (lb) this._lightningBolts.push(lb);
+            this._groundEffectSub?.applyGroundSurfaceStamp?.(targetPt, 2.0, 'Surface.ScorchedAsh');
+            this._shakeIntensity = Math.max(this._shakeIntensity || 0, 0.24);
+        }
+        let hits = 0;
+        const dmg = spellDef.damage || 0;
+        const rad = spellDef.radius || 4.5;
+        const epic = spellDef.range > 0 ? targetPt : origin;
+        if (dmg > 0) {
+            if (typeof HostileThreatsSystem !== 'undefined' && Array.isArray(HostileThreatsSystem.threats)) {
+                for (const th of HostileThreatsSystem.threats) {
+                    if (!th || th.hp <= 0) continue;
+                    if (Math.hypot(th.x - epic.x, th.z - epic.z) <= rad) {
+                        th.hp = Math.max(0, th.hp - dmg);
+                        hits++;
+                        this.triggerActorHitJuice?.(th, dmg, true);
+                        if (th.hp <= 0) { GameState.tallies += 22; GameState.storyDensity += 5; this.grantPlayerXp?.(45); }
+                    }
+                }
+            }
+            if (typeof WorldNodesSystem !== 'undefined' && Array.isArray(WorldNodesSystem.actors)) {
+                for (const a of WorldNodesSystem.actors) {
+                    if (!a || a.isKO || a.containedIn) continue;
+                    if (a.role !== 'BANDIT' && a.role !== 'RAIDER' && a.role !== 'PREDATOR' && a.role !== 'STALKER') continue;
+                    if (Math.hypot(a.x - epic.x, a.z - epic.z) <= rad) {
+                        a.hp = Math.max(0, a.hp - dmg);
+                        hits++;
+                        this.triggerActorHitJuice?.(a, dmg, false);
+                        if (a.hp <= 0) { a.isKO = true; this.grantPlayerXp?.(30); }
+                    }
+                }
+            }
+            if (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) {
+                const fHit = FloraSystem.strikeNearest(epic.x, epic.z, Math.round(dmg * 0.7), rad);
+                if (fHit && !fHit.immune) { this.triggerResourceHitJuice?.(fHit.node, fHit); hits++; }
+            }
+            if (this._tacticalBarrel && this._tacticalBarrel.phase === 'idle' && Math.hypot(this._tacticalBarrel.pos.x - epic.x, this._tacticalBarrel.pos.z - epic.z) <= rad) {
+                this._tacticalBarrel.trigger();
+                hits++;
+            }
+        }
+        return { ok: true, hits, targetPt: epic };
     },
 
     setPlanarShadowsEnabled(flag) {
@@ -138036,6 +138555,27 @@ const World3D = {
         if (this._smView && this.camera) this._smView.take(this.camera);
         if (this._wildflowers) this._wildflowers.update(t);
         if (this._smallMagic) this._smallMagic.update(dt);
+        if (this._earthMagicSys) this._earthMagicSys.step(dt);
+        if (this._playerIllumLight) {
+            const ld = GameState.loadout;
+            const spellLightOn = Boolean(ld?.illuminationActive);
+            const torchOn = ld?.equipped?.offhand === 'off_slag_torch';
+            const lit = spellLightOn || torchOn;
+            const targetI = spellLightOn ? (2.6 + Math.sin(t * 5.2) * 0.25) : (torchOn ? (1.8 + Math.sin(t * 9.0) * 0.22) : 0);
+            this._playerIllumLight.intensity += (targetI - this._playerIllumLight.intensity) * Math.min(1, dt * 8);
+            this._playerIllumLight.color.setHex(spellLightOn ? 0xfef08a : 0xffa94d);
+            const wx = GameState.x + Math.sin((GameState.heading || 0) + 0.65) * 0.55;
+            const wz = GameState.z + Math.cos((GameState.heading || 0) + 0.65) * 0.55;
+            const wy = groundY + (GameState.y || 0) + 2.15 + Math.sin(t * 3.1) * 0.14;
+            this._playerIllumLight.position.set(wx, wy, wz);
+            if (this._playerIllumOrb) {
+                this._playerIllumOrb.visible = spellLightOn;
+                this._playerIllumOrb.position.set(wx, wy, wz);
+                this._playerIllumOrb.rotation.y = t * 2.2;
+                this._playerIllumOrb.rotation.x = t * 1.4;
+            }
+            if (lit && this._playerIllumLight.intensity < 0.05) this._playerIllumLight.intensity = targetI;
+        }
         if (typeof CameraRig3D !== 'undefined') {
             const isIso = GameState.camMode === 'ISO';
             const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;
@@ -138608,11 +139148,15 @@ const BetaUI = {
         else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
         else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
         setTxt('hud-prompt', promptTxt);
-        setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°');
+        setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] ISO 25°' : '[V] OTS 60°');
         setCls('btn-focus', 'active', GameState.focusActive);
         setCls('btn-void', 'active', GameState.sensoryVoid);
         setCls('btn-cinema', 'active', Boolean(GameState.classicCinema));
         setCls('btn-settings', 'active', GameState.activeModal === 'SETTINGS');
+        setCls('btn-master-menu', 'active', GameState.activeModal === 'MASTER_MENU');
+        setCls('btn-items', 'active', GameState.activeModal === 'MASTER_MENU' && GameState.masterSection === 'INVENTORY');
+        setCls('btn-magic', 'active', GameState.activeModal === 'MASTER_MENU' && GameState.masterSection === 'MAGIC');
+        if (typeof OblivionMasterMenu !== 'undefined') OblivionMasterMenu.syncHudExtras(setTxt, setW);
 
         const pills = [];
         if (GameState._staminaExhausted) pills.push(`<span class="badge" style="color:#fca5a5; border-color:#ef4444;">STAMINA EXHAUSTED</span>`);
@@ -138659,6 +139203,16 @@ const BetaUI = {
         setHtml('hud-status-pills', pills.join(''));
     },
 
+    openMasterMenu(section = null, subTab = null) {
+        if (section) GameState.masterSection = section;
+        if (subTab) {
+            if (GameState.masterSection === 'CHARACTER') GameState.charSubTab = subTab;
+            else if (GameState.masterSection === 'INVENTORY') GameState.itemFilter = subTab;
+            else if (GameState.masterSection === 'MAGIC') GameState.magicFilter = subTab;
+        }
+        this.openModal('MASTER_MENU');
+    },
+
     openModal(kind, tab) {
         GameState.activeModal = kind;
         if (tab) GameState.activeTab = tab;
@@ -138669,6 +139223,7 @@ const BetaUI = {
     closeModal() {
         GameState.activeModal = null;
         document.getElementById('master-modal').classList.add('hidden');
+        document.getElementById('modal-pillars')?.classList.add('hidden');
     },
 
     buildAsciiAtlas() {
@@ -138711,12 +139266,16 @@ const BetaUI = {
     renderModal() {
         const titleEl = document.getElementById('modal-title');
         const subEl = document.getElementById('modal-sub');
+        const pillarsEl = document.getElementById('modal-pillars');
         const tabsEl = document.getElementById('modal-tabs');
         const bodyEl = document.getElementById('modal-body');
+        if (pillarsEl) { pillarsEl.innerHTML = ''; pillarsEl.classList.add('hidden'); }
         tabsEl.innerHTML = '';
         bodyEl.innerHTML = '';
 
-        if (GameState.activeModal === 'ATLAS') {
+        if (GameState.activeModal === 'MASTER_MENU' && typeof OblivionMasterMenu !== 'undefined') {
+            OblivionMasterMenu.render(titleEl, subEl, pillarsEl, tabsEl, bodyEl);
+        } else if (GameState.activeModal === 'ATLAS') {
             this.renderAtlasModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'OBSERVATORY') {
             this.renderObservatoryModal(titleEl, subEl, bodyEl);
@@ -139666,7 +140225,7 @@ const BetaUI = {
             ['Dodge Swirl', 'swirlEnabled'],
             ['Hit Flash', 'hitFlashEnabled'],
             ['Anime Impact', 'animeImpactEnabled'],
-            ['7-Step Bolt', 'lightningOnHit'],
+            ['Melee Bolt (Opt)', 'lightningOnHit'],
             ['Dmg Popups', 'damagePopupsEnabled'],
             ['Blood/Trauma', 'bloodFxEnabled'],
             ['Hitboxes', 'hitboxesEnabled'],
@@ -140651,6 +141210,606 @@ const BetaUI = {
     }
 };
 
+// === [MODULE: 05b_oblivion_master_menu.js] — Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD ===
+// === [MODULE: 05b_oblivion_master_menu.js] — Oblivion-Style Master Menu (Character/Skills, Inventory/Items, Magic/Spellbook, World) & Quick-Cast HUD ===
+
+const OblivionMasterMenu = {
+    _lastQuickSig: '',
+
+    _getLoadout() {
+        if (!GameState.loadout && typeof ItemAndMagicCatalog !== 'undefined') {
+            GameState.loadout = ItemAndMagicCatalog.createDefaultLoadoutState();
+        }
+        return GameState.loadout;
+    },
+
+    _findQuickKey(ld, kind, id) {
+        if (!ld?.quickSlots) return null;
+        for (const [k, b] of Object.entries(ld.quickSlots)) {
+            if (b && b.kind === kind && b.id === id) return k;
+        }
+        return null;
+    },
+
+    syncHudExtras(setTxt, setW) {
+        const ld = this._getLoadout();
+        if (!ld || typeof ItemAndMagicCatalog === 'undefined') return;
+        const maxM = ld.maxMagicka || 100;
+        const curM = Math.max(0, Math.min(maxM, ld.magicka ?? maxM));
+        setTxt('hud-magicka-txt', `${Math.round(curM)} / ${maxM}`);
+        setW('hud-magicka-bar', `${(curM / maxM) * 100}%`);
+
+        const wpn = ld.equipped?.weapon ? ItemAndMagicCatalog.getItemById(ld.equipped.weapon) : null;
+        const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+        const activeSt = pk?.getActiveWeaponStance?.();
+        const mAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 20) || 20;
+        const dmg = ItemAndMagicCatalog.computeWeaponDamage(ld, GameState.str || 12, mAtt);
+        setTxt('hud-wpn-icon', wpn?.icon || '✊');
+        setTxt('hud-wpn-name', wpn?.name || 'Unarmed');
+        setTxt('hud-wpn-sub', `[J] ${dmg} DMG${activeSt ? ` • ${activeSt.label}` : ''}`);
+
+        const sp = ItemAndMagicCatalog.getSpellById(ld.activeSpellId);
+        const cd = sp ? (ld.spellCooldowns?.[sp.id] || 0) : 0;
+        setTxt('hud-spl-icon', sp?.icon || '✨');
+        setTxt('hud-spl-name', sp?.name || 'No Spell');
+        const lightTag = (sp?.id === 'illumination' && ld.illuminationActive) ? 'ON' : `${sp?.magickaCost || 0} MP`;
+        setTxt('hud-spl-sub', cd > 0.05 ? `Recharging ${cd.toFixed(1)}s` : `[Y/RMB] Cast • ${lightTag}`);
+
+        const qb = typeof document !== 'undefined' ? document.getElementById('hud-quickbar') : null;
+        if (qb) {
+            const sig = JSON.stringify(ld.quickSlots) + '|' + ld.activeSpellId + '|' + Boolean(ld.illuminationActive) + '|' +
+                Object.keys(ld.spellCooldowns || {}).map(k => `${k}:${Math.ceil((ld.spellCooldowns[k] || 0) * 2)}`).join(',');
+            if (sig !== this._lastQuickSig) {
+                this._lastQuickSig = sig;
+                qb.innerHTML = '';
+                ItemAndMagicCatalog.QUICK_SLOT_KEYS.forEach((k) => {
+                    const bind = ld.quickSlots?.[k];
+                    const btn = document.createElement('button');
+                    let icon = '·', title = `Slot [${k}] (Empty — Bind in Menu)`, costTxt = '', glow = false, onCd = false;
+                    if (bind?.kind === 'SPELL') {
+                        const s = ItemAndMagicCatalog.getSpellById(bind.id);
+                        if (s) {
+                            icon = s.icon;
+                            title = `[${k}] ${s.name} (${s.magickaCost} MP)`;
+                            const scd = ld.spellCooldowns?.[s.id] || 0;
+                            onCd = scd > 0.05;
+                            costTxt = onCd ? `${scd.toFixed(1)}s` : `${s.magickaCost}`;
+                            glow = (s.id === 'illumination' && ld.illuminationActive) || (ld.activeSpellId === s.id);
+                        }
+                    } else if (bind?.kind === 'ITEM') {
+                        const it = ItemAndMagicCatalog.getItemById(bind.id);
+                        if (it) {
+                            icon = it.icon;
+                            const q = ld.items?.[it.id] || 0;
+                            title = `[${k}] ${it.name}${it.stackable ? ` (x${q})` : ''}`;
+                            costTxt = it.stackable ? `x${q}` : 'EQ';
+                            glow = Object.values(ld.equipped || {}).includes(it.id);
+                        }
+                    }
+                    btn.className = `obl-qslot${glow ? ' active-glow' : ''}${onCd ? ' on-cd' : ''}`;
+                    btn.title = title;
+                    btn.innerHTML = `<span class="obl-qslot-key">${k}</span><span>${icon}</span><span class="obl-qslot-cost">${costTxt}</span>`;
+                    btn.onclick = () => { if (typeof activateQuickSlot === 'function') activateQuickSlot(k); };
+                    qb.appendChild(btn);
+                });
+            }
+        }
+    },
+
+    render(titleEl, subEl, pillarsEl, tabsEl, bodyEl) {
+        const ld = this._getLoadout();
+        const sec = GameState.masterSection || 'INVENTORY';
+        if (pillarsEl) {
+            pillarsEl.classList.remove('hidden');
+            [
+                ['CHARACTER', '🛡️ CHARACTER & SKILLS'],
+                ['INVENTORY', '🎒 INVENTORY & ITEMS'],
+                ['MAGIC', '✨ MAGIC & SPELLBOOK'],
+                ['WORLD', '🗺️ WORLD & SYSTEM']
+            ].forEach(([id, lbl]) => {
+                const b = document.createElement('button');
+                b.className = `obl-pillar-btn ${sec === id ? 'active' : ''}`;
+                b.textContent = lbl;
+                b.onclick = () => { GameState.masterSection = id; BetaUI.renderModal(); };
+                pillarsEl.appendChild(b);
+            });
+        }
+        if (sec === 'CHARACTER') this.renderCharacterSection(titleEl, subEl, tabsEl, bodyEl, ld);
+        else if (sec === 'INVENTORY') this.renderInventorySection(titleEl, subEl, tabsEl, bodyEl, ld);
+        else if (sec === 'MAGIC') this.renderMagicSection(titleEl, subEl, tabsEl, bodyEl, ld);
+        else this.renderWorldSection(titleEl, subEl, tabsEl, bodyEl);
+    },
+    _renderPaperDollCard(ld) {
+        const card = document.createElement('div');
+        card.className = 'sub-card';
+        card.style.borderColor = '#57442d';
+        const mAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 20) || 20;
+        const dmg = ItemAndMagicCatalog.computeWeaponDamage(ld, GameState.str || 12, mAtt);
+        const arm = ItemAndMagicCatalog.computeArmorRating(ld);
+        const wt = ItemAndMagicCatalog.computeCarryWeight(ld);
+        const cap = ItemAndMagicCatalog.computeCarryCapacity(ld, GameState.str || 12);
+        const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+        const stLbl = pk?.getActiveWeaponStance?.()?.label || 'Default';
+        card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span class="font-display" style="color:#fde68a;font-weight:700;font-size:11px;">EQUIPPED PAPER-DOLL</span><span class="font-mono-ui" style="font-size:10px;color:#94a3b8;">DMG <b style="color:#fca5a5;">${dmg}</b> · ARM <b style="color:#67e8f9;">${arm}</b> · WT <b style="color:${wt > cap ? '#f87171' : '#fde68a'};">${wt}/${cap}kg</b></span></div>`;
+        const grid = document.createElement('div');
+        grid.className = 'obl-paperdoll';
+        [
+            ['weapon', '⚔️ Weapon'], ['offhand', '🛡️ Off-Hand'], ['head', '⛑️ Head'], ['chest', '🦺 Chest'],
+            ['pack', '🎒 Pack'], ['legs', '🦵 Legs'], ['boots', '🥾 Boots'], ['palette', '🎨 Livery']
+        ].forEach(([slot, lbl]) => {
+            const id = ld.equipped?.[slot];
+            const it = id ? ItemAndMagicCatalog.getItemById(id) : null;
+            const chip = document.createElement('div');
+            chip.className = 'obl-slot-chip';
+            chip.innerHTML = `<span style="color:#94a3b8;">${lbl}</span><span style="color:${it ? '#fde68a' : '#475569'};font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;">${it ? `${it.icon} ${it.name}` : 'Empty'}</span>`;
+            if (it && slot !== 'palette' && !(slot === 'weapon' && id === 'wpn_unarmed_cestus')) {
+                const uBtn = document.createElement('button');
+                uBtn.className = 'btn-ui';
+                uBtn.style.cssText = 'padding:1px 4px;font-size:9px;margin-left:3px;';
+                uBtn.textContent = '✕';
+                uBtn.title = `Unequip ${it.name}`;
+                uBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    ItemAndMagicCatalog.unequipSlotFromLoadout(ld, slot);
+                    World3D?.syncPlayerEquipmentFromLoadout?.();
+                    BetaUI.renderModal();
+                    BetaUI.syncHud();
+                };
+                chip.appendChild(uBtn);
+            }
+            grid.appendChild(chip);
+        });
+        card.appendChild(grid);
+        const stFoot = document.createElement('div');
+        stFoot.style.cssText = 'font-size:10px;color:#94a3b8;margin-top:5px;display:flex;justify-content:space-between;';
+        stFoot.innerHTML = `<span>Stance: <b style="color:#67e8f9;">${stLbl}</b></span><span>Spell: <b style="color:#c7d2fe;">${ItemAndMagicCatalog.getSpellById(ld.activeSpellId)?.name || 'None'}</b></span>`;
+        card.appendChild(stFoot);
+        return card;
+    },
+    _renderSkillsSubTab(bodyEl) {
+        const sf = GameState.skillFilter || 'ALL';
+        const fRow = document.createElement('div');
+        fRow.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;';
+        [['ALL', 'All 56 Disciplines'], ['CORE', 'Core Attributes (10)'], ['COMBAT', 'Combat Arts (12)'], ['JOB', 'Guild Careers (34)']].forEach(([k, l]) => {
+            const b = document.createElement('button');
+            b.className = `btn-ui ${sf === k ? 'active' : ''}`;
+            b.textContent = l;
+            b.onclick = () => { GameState.skillFilter = k; BetaUI.renderModal(); };
+            fRow.appendChild(b);
+        });
+        bodyEl.appendChild(fRow);
+        const list = (typeof SKILL_MATRIX_56 !== 'undefined' ? SKILL_MATRIX_56 : []).filter(sk => sf === 'ALL' || sk.group === sf);
+        const g = document.createElement('div');
+        g.className = 'grid-2';
+        list.forEach(sk => {
+            const tier = ItemAndMagicCatalog.getSkillMasteryTier(sk.points);
+            const pct = Math.min(100, (sk.points / 200) * 100);
+            const c = document.createElement('div');
+            c.className = 'sub-card';
+            c.style.borderColor = '#3d3122';
+            c.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span style="font-weight:700;color:#fde68a;font-size:11px;">${sk.name}</span><span class="badge" style="color:${tier.color};border-color:${tier.color};">${tier.label}</span></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;margin-top:2px;"><span>${sk.group} · Seat: ${sk.seat.toUpperCase()}</span><b style="color:#e2e8f0;">${sk.points.toFixed(1)} / 200</b></div><div class="obl-skill-bar"><div class="obl-skill-fill" style="width:${pct}%;background:${tier.color};"></div></div>`;
+            g.appendChild(c);
+        });
+        bodyEl.appendChild(g);
+    },
+    renderCharacterSection(titleEl, subEl, tabsEl, bodyEl, ld) {
+        const sub = GameState.charSubTab || 'STATUS';
+        titleEl.textContent = 'CHARACTER LEDGER & 56-SKILL MATRIX // OBLIVION SHEET';
+        subEl.textContent = `Level ${GameState.level || 1} Seeker • Day ${GameState.day}/14 • Tallies: ${GameState.tallies}T • Story Density: ${GameState.storyDensity}`;
+        [['STATUS', '1. Status & Limbs'], ['SKILLS', '2. 56 Skills (Mastery)'], ['FLESH', '3. Flesh-Ledger (48 Runes)'], ['HOUSES', '4. 19 Noble Houses']].forEach(([id, lbl]) => {
+            const b = document.createElement('button');
+            b.className = `tab-pill ${sub === id ? 'active' : ''}`;
+            b.textContent = lbl;
+            b.onclick = () => { GameState.charSubTab = id; BetaUI.renderModal(); };
+            tabsEl.appendChild(b);
+        });
+        if (sub === 'FLESH') { BetaUI.renderFleshModal(titleEl, subEl, bodyEl); return; }
+        if (sub === 'SKILLS') { this._renderSkillsSubTab(bodyEl); return; }
+        if (sub === 'HOUSES') {
+            const g = document.createElement('div');
+            g.className = 'grid-3';
+            NOBLE_HOUSES_19.forEach(h => {
+                const fav = GameState.houseFavor?.[h.id] ?? h.favor;
+                const c = document.createElement('div');
+                c.className = 'sub-card';
+                c.style.borderLeft = `3px solid ${h.blessed10 ? '#fbbf24' : '#475569'}`;
+                c.innerHTML = `<div style="font-weight:700;color:#fde68a;font-size:11px;">#${h.blessedRank} ${h.name}</div><div style="font-size:10px;color:#67e8f9;">${h.seat} • Favor: <b>${fav}</b></div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">${h.monopoly}</div>`;
+                g.appendChild(c);
+            });
+            bodyEl.appendChild(g);
+            return;
+        }
+        const split = document.createElement('div');
+        split.className = 'obl-split';
+        const left = document.createElement('div');
+        left.className = 'obl-pane';
+        const mAtt = SkillEngine.getSkill('MELEE_ATT')?.points || 20;
+        const mDef = SkillEngine.getSkill('MELEE_DEF')?.points || 20;
+        const lorePts = SkillEngine.getSkill('LORE')?.points || 20;
+        const blk = SkillEngine.getMeleeDefenseProfile ? SkillEngine.getMeleeDefenseProfile() : { effectiveChance: 0.35 };
+        left.innerHTML = `<div class="font-display" style="color:#fde68a;font-weight:700;font-size:12px;">ATTRIBUTES &amp; VITAL LEDGER</div>
+            <div class="grid-2" style="font-size:11px;">
+                <div class="sub-card"><div>Level: <b style="color:#fde68a;">${GameState.level || 1}</b> (${Math.round(GameState.xp || 0)}/${GameState.xpToNext || 100} XP)</div><div>STR: <b style="color:#fca5a5;">${GameState.str || 12}</b> · SPD: <b style="color:#67e8f9;">${GameState.spdStat || 6}</b></div><div>Att: <b>${mAtt.toFixed(1)}</b> · Def: <b>${mDef.toFixed(1)}</b></div></div>
+                <div class="sub-card"><div>Vitae: <b style="color:#f87171;">${Math.round(GameState.hp)}/${GameState.maxHp}</b></div><div>Magicka: <b style="color:#a5b4fc;">${Math.round(ld.magicka)}/${ld.maxMagicka}</b></div><div>Ward: <b style="color:#22d3ee;">${Math.round(GameState.ward)}%</b> · Block: <b>${Math.round(blk.effectiveChance * 100)}%</b></div></div>
+                <div class="sub-card"><div>Runic Lore: <b style="color:#c084fc;">${lorePts.toFixed(1)}</b></div><div>Density: <b style="color:#f472b6;">${GameState.sensoryVoid ? '0 (VOID)' : GameState.storyDensity}</b></div><div>Heat: <b style="color:#f87171;">${GameState.heat}/600</b></div></div>
+                <div class="sub-card"><div>Tallies: <b style="color:#fde68a;">${GameState.tallies}T</b> · Fuel: <b style="color:#22d3ee;">${GameState.fuel}</b></div><div>Hunger: <b>${Math.round(GameState.hunger)}%</b> · Warmth: <b>${Math.round(GameState.warmth)}%</b></div></div>
+            </div>`;
+        const limbBox = document.createElement('div');
+        limbBox.className = 'sub-card';
+        const kLimbs = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state?.damage?.limbs : null;
+        limbBox.innerHTML = `<div style="font-size:11px;color:#fca5a5;font-weight:700;margin-bottom:5px;">7-PART KENSHI LIMB STATUS</div><div style="display:flex;flex-wrap:wrap;gap:5px;">${LIMB_KEYS.map(k => {
+            const ks = kLimbs?.[k];
+            return `<span class="badge" style="color:${ks?.severed ? '#f87171' : '#e2e8f0'};">${k}: ${ks?.severed ? 'SEVERED' : (ks?.prosthetic || `${Math.round(GameState.limbs[k])}%`)}</span>`;
+        }).join('')}</div>`;
+        left.appendChild(limbBox);
+        const right = document.createElement('div');
+        right.className = 'obl-pane';
+        right.appendChild(this._renderPaperDollCard(ld));
+        split.append(left, right);
+        bodyEl.appendChild(split);
+    },
+    _buildQuickSlotBinder(ld, kind, id, label) {
+        const qRow = document.createElement('div');
+        qRow.style.cssText = 'display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-top:1px solid #2b241c;padding-top:6px;';
+        qRow.innerHTML = `<span style="font-size:10px;color:#94a3b8;margin-right:2px;">Bind Quick-Slot:</span>`;
+        ItemAndMagicCatalog.QUICK_SLOT_KEYS.forEach(k => {
+            const b = document.createElement('button');
+            const boundHere = ld.quickSlots?.[k]?.kind === kind && ld.quickSlots?.[k]?.id === id;
+            b.className = `btn-ui ${boundHere ? 'active' : ''}`;
+            b.style.cssText = 'padding:2px 7px;font-size:10px;';
+            b.textContent = `[${k}]`;
+            b.onclick = () => {
+                ItemAndMagicCatalog.setQuickSlotBinding(ld, k, kind, boundHere ? null : id);
+                BetaUI.toast(boundHere ? `Cleared Slot [${k}]` : `Bound ${label} -> Slot [${k}]`);
+                BetaUI.renderModal();
+                BetaUI.syncHud();
+            };
+            qRow.appendChild(b);
+        });
+        return qRow;
+    },
+    _renderItemInspector(right, ld, sel) {
+        right.appendChild(this._renderPaperDollCard(ld));
+        const box = document.createElement('div');
+        box.className = 'sub-card';
+        box.style.cssText = 'border-color:#78552b;flex:1;display:flex;flex-direction:column;gap:7px;';
+        if (!sel) {
+            box.innerHTML = '<div style="color:#94a3b8;font-size:11px;">Select an item on the left to inspect stats, lore, equip, or quick-bind.</div>';
+            right.appendChild(box);
+            return;
+        }
+        const qty = ld.items?.[sel.id] || 0;
+        const isEq = Boolean(sel.slot && ld.equipped?.[sel.slot] === sel.id);
+        const qKey = this._findQuickKey(ld, 'ITEM', sel.id);
+        const pills = [];
+        if (sel.damage) pills.push(`<span class="badge" style="color:#fca5a5;">⚔️ DMG ${sel.damage}</span>`);
+        if (sel.reach) pills.push(`<span class="badge" style="color:#fde68a;">📏 ${sel.reach}m</span>`);
+        if (sel.armor) pills.push(`<span class="badge" style="color:#67e8f9;">🛡️ ARM +${sel.armor}</span>`);
+        if (sel.carryBonus) pills.push(`<span class="badge" style="color:#34d399;">🎒 +${sel.carryBonus}kg</span>`);
+        if (sel.providesLight) pills.push(`<span class="badge" style="color:#fef08a;">💡 Dynamic Light</span>`);
+        pills.push(`<span class="badge">⚖️ ${sel.weight}kg</span>`, `<span class="badge" style="color:#fde68a;">🪙 ${sel.value}T</span>`);
+        if (qKey) pills.push(`<span class="badge" style="color:#22d3ee;">SLOT [${qKey}]</span>`);
+        box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:28px;">${sel.icon}</span><div><div class="font-display" style="color:#fde68a;font-weight:800;font-size:13px;">${sel.name}</div><div style="font-size:10px;color:#94a3b8;">${sel.houseOrigin} • ${(sel.slot || sel.category).toUpperCase()} • Owned: <b style="color:${qty > 0 ? '#34d399' : '#f87171'};">${qty}</b>${isEq ? ' • <b style="color:#34d399;">EQUIPPED</b>' : ''}</div></div></div><div style="display:flex;flex-wrap:wrap;gap:4px;">${pills.join('')}</div><div style="font-size:11px;color:#cbd5e1;line-height:1.45;">${sel.lore}</div>`;
+
+        const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+        if (isEq && sel.slot === 'weapon' && pk) {
+            const stList = pk.getWeaponStances?.() || [];
+            if (stList.length) {
+                const stRow = document.createElement('div');
+                stRow.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1;';
+                stRow.innerHTML = `<span>30-Stance Posture:</span>`;
+                const sSel = document.createElement('select');
+                sSel.style.cssText = 'flex:1;background:#0c0a08;color:#67e8f9;border:1px solid #57442d;border-radius:4px;padding:3px 6px;font-size:11px;';
+                const curSt = pk.getActiveWeaponStance?.();
+                stList.forEach((s, i) => {
+                    const o = document.createElement('option');
+                    o.value = s.id; o.textContent = `${i + 1}. ${s.label}`;
+                    if (curSt?.id === s.id) o.selected = true;
+                    sSel.appendChild(o);
+                });
+                sSel.onchange = () => { const r = pk.setWeaponStance?.(sSel.value); if (r) BetaUI.toast(`Stance -> ${r.label}`); BetaUI.syncHud(); };
+                stRow.appendChild(sSel);
+                box.appendChild(stRow);
+            }
+        }
+        const actRow = document.createElement('div');
+        actRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+        if (sel.slot && sel.slot !== 'consumable' && sel.slot !== 'relic') {
+            const eqBtn = document.createElement('button');
+            eqBtn.className = isEq ? 'btn-ui crimson' : 'btn-ui amber';
+            eqBtn.textContent = isEq ? 'UNEQUIP' : (qty > 0 ? 'EQUIP TO 3D RIG' : 'CLAIM & EQUIP');
+            eqBtn.onclick = () => {
+                if (isEq) { ItemAndMagicCatalog.unequipSlotFromLoadout(ld, sel.slot); World3D?.syncPlayerEquipmentFromLoadout?.(); BetaUI.toast(`Unequipped ${sel.name}.`); }
+                else if (typeof equipPlayerItem === 'function') equipPlayerItem(sel.id);
+                BetaUI.renderModal(); BetaUI.syncHud();
+            };
+            actRow.appendChild(eqBtn);
+        }
+        if (sel.effect) {
+            const useBtn = document.createElement('button');
+            useBtn.className = 'btn-ui active';
+            useBtn.textContent = qty > 0 ? (sel.slot === 'relic' ? 'INVOKE / STUDY' : 'USE / CONSUME') : 'CLAIM +1';
+            useBtn.onclick = () => {
+                if (qty <= 0) { ItemAndMagicCatalog.grantItemToLoadout(ld, sel.id, 1); BetaUI.toast(`Added ${sel.name} to pack.`); }
+                else if (typeof usePlayerInventoryItem === 'function') usePlayerInventoryItem(sel.id);
+                BetaUI.renderModal(); BetaUI.syncHud();
+            };
+            actRow.appendChild(useBtn);
+        } else if (qty <= 0) {
+            const addBtn = document.createElement('button');
+            addBtn.className = 'btn-ui';
+            addBtn.textContent = '+ CLAIM TO PACK';
+            addBtn.onclick = () => { ItemAndMagicCatalog.grantItemToLoadout(ld, sel.id, 1); BetaUI.toast(`Added ${sel.name} to pack.`); BetaUI.renderModal(); };
+            actRow.appendChild(addBtn);
+        }
+        box.append(actRow, this._buildQuickSlotBinder(ld, 'ITEM', sel.id, sel.name));
+        right.appendChild(box);
+    },
+    renderInventorySection(titleEl, subEl, tabsEl, bodyEl, ld) {
+        const flt = GameState.itemFilter || 'ALL';
+        const wt = ItemAndMagicCatalog.computeCarryWeight(ld);
+        const cap = ItemAndMagicCatalog.computeCarryCapacity(ld, GameState.str || 12);
+        titleEl.textContent = 'INVENTORY & MASTER ITEM SELECTION // OBLIVION PACK';
+        subEl.textContent = `Encumbrance: ${wt}/${cap} kg • Armor Rating: ${ItemAndMagicCatalog.computeArmorRating(ld)} • Tallies: ${GameState.tallies}T • Double-click item to Equip/Use`;
+        [
+            ['ALL', '1. All Owned'],
+            ['WEAPONS', '2. Weapons'],
+            ['APPAREL', '3. Apparel & Armor'],
+            ['CONSUMABLES', '4. Alchemy & Rations'],
+            ['RELICS', '5. Relics & Lore'],
+            ['CATALOG', '6. Master Item Catalog']
+        ].forEach(([id, lbl]) => {
+            const b = document.createElement('button');
+            b.className = `tab-pill ${flt === id ? 'active' : ''}`;
+            b.textContent = lbl;
+            b.onclick = () => { GameState.itemFilter = id; BetaUI.renderModal(); };
+            tabsEl.appendChild(b);
+        });
+
+        const split = document.createElement('div');
+        split.className = 'obl-split';
+        const left = document.createElement('div');
+        left.className = 'obl-pane';
+        const searchRow = document.createElement('div');
+        searchRow.style.cssText = 'display:flex;gap:6px;align-items:center;';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.placeholder = 'Filter items by name, house, or slot...';
+        inp.value = GameState.itemSearch || '';
+        inp.style.cssText = 'flex:1;background:#0c0a08;color:#fde68a;border:1px solid #57442d;border-radius:4px;padding:4px 8px;font-size:11px;font-family:monospace;';
+        inp.oninput = (e) => { GameState.itemSearch = e.target.value; BetaUI.renderModal(); };
+        searchRow.appendChild(inp);
+        left.appendChild(searchRow);
+
+        const q = (GameState.itemSearch || '').trim().toLowerCase();
+        const isCatalog = flt === 'CATALOG';
+        const pool = isCatalog
+            ? ItemAndMagicCatalog.MASTER_ITEM_CATALOG.slice()
+            : ItemAndMagicCatalog.listItemsByCategory(flt).filter(it => (ld.items?.[it.id] || 0) > 0);
+        const filtered = q
+            ? pool.filter(it => it.name.toLowerCase().includes(q) || (it.houseOrigin || '').toLowerCase().includes(q) || (it.slot || '').toLowerCase().includes(q))
+            : pool;
+        if (!filtered.some(it => it.id === ld.selectedItemId) && filtered.length) ld.selectedItemId = filtered[0].id;
+
+        const listEl = document.createElement('div');
+        listEl.className = 'obl-list-scroll';
+        filtered.forEach(it => {
+            const qty = ld.items?.[it.id] || 0;
+            const isEq = Boolean(it.slot && ld.equipped?.[it.slot] === it.id);
+            const qKey = this._findQuickKey(ld, 'ITEM', it.id);
+            const row = document.createElement('div');
+            row.className = `obl-row${ld.selectedItemId === it.id ? ' selected' : ''}${isEq ? ' equipped' : ''}`;
+            const ratingTxt = it.damage ? `⚔️${it.damage}` : (it.armor ? `🛡️${it.armor}` : (it.stackable ? `x${qty}` : (qty > 0 ? 'OWNED' : 'CATALOG')));
+            row.innerHTML = `<span style="font-size:16px;text-align:center;">${it.icon}</span><div style="min-width:0;"><div style="font-weight:700;color:${isEq ? '#6ee7b7' : '#fde68a'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.name}${isEq ? ' [E]' : ''}${qKey ? ` [${qKey}]` : ''}</div><div style="font-size:9px;color:#94a3b8;">${it.houseOrigin} · ${(it.slot || it.category).toUpperCase()}</div></div><span style="font-family:monospace;font-size:10px;color:#cbd5e1;">${ratingTxt}</span><span style="font-family:monospace;font-size:10px;color:#94a3b8;">${it.weight}kg</span>`;
+            row.onclick = () => { ld.selectedItemId = it.id; BetaUI.renderModal(); };
+            row.ondblclick = () => {
+                if (it.slot && it.slot !== 'consumable' && it.slot !== 'relic') {
+                    if (typeof equipPlayerItem === 'function') equipPlayerItem(it.id);
+                } else if (it.effect && qty > 0 && typeof usePlayerInventoryItem === 'function') {
+                    usePlayerInventoryItem(it.id);
+                } else if (qty <= 0) {
+                    ItemAndMagicCatalog.grantItemToLoadout(ld, it.id, 1);
+                    BetaUI.toast(`Claimed ${it.name}.`);
+                }
+                BetaUI.renderModal();
+                BetaUI.syncHud();
+            };
+            listEl.appendChild(row);
+        });
+        if (!filtered.length) {
+            listEl.innerHTML = '<div style="padding:14px;color:#64748b;font-size:11px;text-align:center;">No items match filter. Switch to "6. Master Item Catalog" to browse &amp; claim all engine gear.</div>';
+        }
+        left.appendChild(listEl);
+
+        const right = document.createElement('div');
+        right.className = 'obl-pane';
+        this._renderItemInspector(right, ld, ItemAndMagicCatalog.getItemById(ld.selectedItemId));
+        split.append(left, right);
+        bodyEl.appendChild(split);
+    },
+    renderMagicSection(titleEl, subEl, tabsEl, bodyEl, ld) {
+        const flt = GameState.magicFilter || 'ALL';
+        const actSpell = ItemAndMagicCatalog.getSpellById(ld.activeSpellId);
+        titleEl.textContent = 'ARCANE SPELLBOOK & RUNIC CASTING // OBLIVION MAGIC';
+        subEl.textContent = `Magicka: ${Math.round(ld.magicka)}/${ld.maxMagicka} • Active Spell: ${actSpell?.name || 'None'} ([Y] or Right-Click) • Quick-Cast [3]–[8] • Decoupled from Melee`;
+        [
+            ['ALL', '1. All Spells'],
+            ['DESTRUCTION', '2. Destruction'],
+            ['VOID_ALTERATION', '3. Void & Alteration'],
+            ['SHADOW_LIGHT', '4. Illumination & Shadow'],
+            ['CONJURATION', '5. Weave Conjuration'],
+            ['ACTIVE', '6. Active Effects']
+        ].forEach(([id, lbl]) => {
+            const b = document.createElement('button');
+            b.className = `tab-pill ${flt === id ? 'active' : ''}`;
+            b.textContent = lbl;
+            b.onclick = () => { GameState.magicFilter = id; BetaUI.renderModal(); };
+            tabsEl.appendChild(b);
+        });
+
+        if (flt === 'ACTIVE') {
+            const effects = [];
+            if (ld.illuminationActive) effects.push({ icon: '💡', name: 'Runic Illumination Aura', desc: 'Golden Dagaz wisp lighting the Dark Forest (-1.2 MP/s).', off: () => { if (typeof castPlayerSpell === 'function') castPlayerSpell('illumination'); } });
+            if (ld.equipped?.offhand === 'off_slag_torch') effects.push({ icon: '🔥', name: 'Slag-Weevil Torch Lantern', desc: 'Equipped off-hand dynamic lantern light.' });
+            if (GameState.sensoryVoid) effects.push({ icon: '👁️', name: 'Lost Illusion Sensory Void', desc: 'Story Density masked to 0 against Huntsman & Orb.', off: () => toggleSensoryVoid() });
+            if (GameState.crowAwakened) effects.push({ icon: '🐦‍⬛', name: 'Crow Ward Blessing', desc: '1.5x Stamina/Ward regeneration rate.' });
+            if (GameState.foundationFireTimer > 0) effects.push({ icon: '🔥', name: 'Foundation Fire (+200%)', desc: `Speed & carving resonance active (${Math.round(GameState.foundationFireTimer)}s left).` });
+            if (GameState.speedBuffTimer > 0) effects.push({ icon: '⚡', name: 'Cultivation Speed Rush', desc: `1.6x movement burst (${GameState.speedBuffTimer.toFixed(1)}s left).` });
+            if (GameState.playerAutoBlock) effects.push({ icon: '🛡️', name: 'Kenshi Blade Auto-Block [9]', desc: 'Proactive 2-Bone IK blade deflection active.' });
+            const g = document.createElement('div');
+            g.className = 'grid-2';
+            effects.forEach(ef => {
+                const c = document.createElement('div');
+                c.className = 'sub-card';
+                c.innerHTML = `<div style="font-weight:700;color:#fde68a;">${ef.icon} ${ef.name}</div><div style="font-size:11px;color:#94a3b8;margin-top:3px;">${ef.desc}</div>`;
+                if (ef.off) {
+                    const b = document.createElement('button');
+                    b.className = 'btn-ui crimson';
+                    b.style.marginTop = '6px';
+                    b.textContent = 'DISMISS';
+                    b.onclick = () => { ef.off(); BetaUI.renderModal(); BetaUI.syncHud(); };
+                    c.appendChild(b);
+                }
+                g.appendChild(c);
+            });
+            if (!effects.length) g.innerHTML = '<div class="sub-card" style="color:#94a3b8;">No active sustained enchantments or effects.</div>';
+            bodyEl.appendChild(g);
+            return;
+        }
+
+        const pool = ItemAndMagicCatalog.listSpellsBySchool(flt);
+        if (!pool.some(s => s.id === ld.selectedSpellId) && pool.length) ld.selectedSpellId = pool[0].id;
+        const sel = ItemAndMagicCatalog.getSpellById(ld.selectedSpellId);
+
+        const split = document.createElement('div');
+        split.className = 'obl-split';
+        const left = document.createElement('div');
+        left.className = 'obl-pane';
+        const listEl = document.createElement('div');
+        listEl.className = 'obl-list-scroll';
+        pool.forEach(sp => {
+            const isAct = ld.activeSpellId === sp.id;
+            const qKey = this._findQuickKey(ld, 'SPELL', sp.id);
+            const row = document.createElement('div');
+            row.className = `obl-row${ld.selectedSpellId === sp.id ? ' selected' : ''}${isAct ? ' equipped' : ''}`;
+            row.innerHTML = `<span style="font-size:16px;text-align:center;">${sp.icon}</span><div style="min-width:0;"><div style="font-weight:700;color:${isAct ? '#a5b4fc' : '#fde68a'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sp.name}${isAct ? ' [ACTIVE]' : ''}${qKey ? ` [${qKey}]` : ''}</div><div style="font-size:9px;color:#94a3b8;">${sp.runeGlyph} · ${sp.school.replace('_', ' ')}</div></div><span style="font-family:monospace;font-size:10px;color:#93c5fd;">${sp.magickaCost} MP</span><span style="font-family:monospace;font-size:10px;color:#94a3b8;">${sp.cooldown}s</span>`;
+            row.onclick = () => { ld.selectedSpellId = sp.id; BetaUI.renderModal(); };
+            row.ondblclick = () => {
+                ItemAndMagicCatalog.equipActiveSpell(ld, sp.id);
+                BetaUI.toast(`Equipped Active Spell: ${sp.name} ([Y] or Right-Click to Cast)`);
+                BetaUI.renderModal();
+                BetaUI.syncHud();
+            };
+            listEl.appendChild(row);
+        });
+        left.appendChild(listEl);
+
+        const right = document.createElement('div');
+        right.className = 'obl-pane';
+        this._renderSpellInspector(right, ld, sel);
+        split.append(left, right);
+        bodyEl.appendChild(split);
+    },
+    _renderSpellInspector(right, ld, sel) {
+        const curSp = ItemAndMagicCatalog.getSpellById(ld.activeSpellId);
+        const top = document.createElement('div');
+        top.className = 'sub-card';
+        top.style.borderColor = '#4f46e5';
+        top.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><span class="font-display" style="color:#c7d2fe;font-weight:700;font-size:11px;">ACTIVE CAST SLOT ([Y] / RIGHT-CLICK)</span><span class="font-mono-ui" style="font-size:10px;color:#93c5fd;">MP ${Math.round(ld.magicka)}/${ld.maxMagicka}</span></div><div style="font-size:12px;color:#fde68a;font-weight:700;margin-top:4px;">${curSp ? `${curSp.icon} ${curSp.name} (${curSp.magickaCost} MP)` : 'None'}</div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">Melee [J] is strictly physical — lightning &amp; illumination are castable spells.</div>`;
+        right.appendChild(top);
+
+        const box = document.createElement('div');
+        box.className = 'sub-card';
+        box.style.cssText = 'border-color:#78552b;flex:1;display:flex;flex-direction:column;gap:8px;';
+        if (!sel) {
+            box.innerHTML = '<div style="color:#94a3b8;font-size:11px;">Select a spell on the left to inspect, equip, cast, or bind to [3]–[8].</div>';
+            right.appendChild(box);
+            return;
+        }
+        const isAct = ld.activeSpellId === sel.id;
+        const pills = [`<span class="badge" style="color:#93c5fd;">💧 ${sel.magickaCost} MP</span>`, `<span class="badge">⏱️ ${sel.cooldown}s CD</span>`, `<span class="badge" style="color:#fde68a;">${sel.runeGlyph}</span>`];
+        if (sel.damage) pills.push(`<span class="badge" style="color:#fca5a5;">💥 ${sel.damage} DMG</span>`);
+        if (sel.radius) pills.push(`<span class="badge" style="color:#67e8f9;">◎ ${sel.radius}m AoE</span>`);
+        if (sel.range) pills.push(`<span class="badge">🎯 ${sel.range}m Range</span>`);
+        if (sel.isToggle) pills.push(`<span class="badge" style="color:#34d399;">TOGGLE AURA</span>`);
+        box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:30px;">${sel.icon}</span><div><div class="font-display" style="color:#fde68a;font-weight:800;font-size:13px;">${sel.name}</div><div style="font-size:10px;color:#94a3b8;">${sel.school.replace('_', ' ')} • Trains: <b style="color:#c7d2fe;">${sel.skillId}</b></div></div></div><div style="display:flex;flex-wrap:wrap;gap:4px;">${pills.join('')}</div><div style="font-size:11px;color:#cbd5e1;line-height:1.45;">${sel.lore}</div>`;
+
+        const actRow = document.createElement('div');
+        actRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+        const eqBtn = document.createElement('button');
+        eqBtn.className = isAct ? 'btn-ui active' : 'btn-ui amber';
+        eqBtn.textContent = isAct ? '✓ EQUIPPED ACTIVE SPELL' : 'EQUIP AS ACTIVE SPELL';
+        eqBtn.onclick = () => {
+            ItemAndMagicCatalog.equipActiveSpell(ld, sel.id);
+            BetaUI.toast(`Active Spell -> ${sel.name} ([Y] or Right-Click to Cast)`);
+            BetaUI.renderModal();
+            BetaUI.syncHud();
+        };
+        const castBtn = document.createElement('button');
+        castBtn.className = 'btn-ui';
+        castBtn.style.cssText = 'border-color:#818cf8;color:#e0e7ff;background:linear-gradient(180deg,#312e81 0%,#1e1b4b 100%);';
+        castBtn.textContent = `✨ CAST ${sel.name.toUpperCase()}`;
+        castBtn.onclick = () => {
+            BetaUI.closeModal();
+            if (typeof castPlayerSpell === 'function') castPlayerSpell(sel.id);
+        };
+        actRow.append(eqBtn, castBtn);
+        box.append(actRow, this._buildQuickSlotBinder(ld, 'SPELL', sel.id, sel.name));
+        right.appendChild(box);
+    },
+    renderWorldSection(titleEl, subEl, tabsEl, bodyEl) {
+        titleEl.textContent = 'WORLD ATLAS, CODEX & SYSTEM HUB // ORGANIZED TOOLS';
+        subEl.textContent = 'Direct access to all simulation panels, world instruments, and visual controls';
+        const cards = [
+            ['🗺️ Crow\'s Eye Atlas [M]', '56×18 living world map, King\'s Chain caravans & symbolic dreams.', () => BetaUI.openModal('ATLAS')],
+            ['🏰 Current Settlement [SITE]', 'Inspect nearest House Seat, 8-Stage Fuel Pipeline, 56-Skill Academy & Politics.', () => BetaUI.openModal('SITE', 'OVERVIEW')],
+            ['📜 Master Codex [L]', 'Verbatim 11 Folk Poems, Compacted History, Runakefli Tallies & Story Loops.', () => BetaUI.openModal('CODEX', 'POEMS')],
+            ['⚔️ Tactical & Inquest [G]', '4000×4000 Overworld expeditions, Inquest Cages & Asymmetric TD.', () => BetaUI.openModal('TACTICAL')],
+            ['🔭 Reality Observatory [B]', '5×5 Tile Grid, 10× Denary Drift, Geometer & Weibull Void.', () => BetaUI.openModal('OBSERVATORY')],
+            ['🛠️ .GLB Asset Forge [U]', 'Upload, preview & calibrate custom 3D .GLB actor and prop models.', () => BetaUI.openModal('ASSET_FORGE')],
+            ['⚙️ FX & System Settings [N]', 'Alaskan Night Sky, Weather, Roman Highway, Planar Shadows & Quality Tiers.', () => BetaUI.openModal('SETTINGS')]
+        ];
+        const g = document.createElement('div');
+        g.className = 'grid-2';
+        cards.forEach(([title, desc, fn]) => {
+            const c = document.createElement('div');
+            c.className = 'sub-card';
+            c.style.borderColor = '#57442d';
+            c.innerHTML = `<div class="font-display" style="color:#fde68a;font-weight:700;font-size:12px;">${title}</div><div style="font-size:11px;color:#94a3b8;margin:4px 0 7px;">${desc}</div>`;
+            const b = document.createElement('button');
+            b.className = 'btn-ui amber';
+            b.textContent = 'OPEN PANEL';
+            b.onclick = fn;
+            c.appendChild(b);
+            g.appendChild(c);
+        });
+        bodyEl.appendChild(g);
+
+        const togCard = document.createElement('div');
+        togCard.className = 'sub-card';
+        togCard.style.borderColor = '#57442d';
+        togCard.innerHTML = `<div class="font-display" style="color:#67e8f9;font-weight:700;font-size:11px;margin-bottom:6px;">QUICK WORLD &amp; VIEW TOGGLES</div>`;
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+        [
+            [`[F] Focus Eagle-Eye: ${GameState.focusActive ? 'ON' : 'OFF'}`, GameState.focusActive, () => { toggleFocusMode(); BetaUI.renderModal(); }],
+            [`[Z] Sensory Void: ${GameState.sensoryVoid ? 'ON' : 'OFF'}`, GameState.sensoryVoid, () => { toggleSensoryVoid(); BetaUI.renderModal(); }],
+            [`[P] 1931 Cinema B&W: ${GameState.classicCinema ? 'ON' : 'OFF'}`, GameState.classicCinema, () => { toggleClassicCinema(); BetaUI.renderModal(); }],
+            [`[9] Kenshi Auto-Block: ${GameState.playerAutoBlock ? 'ON' : 'OFF'}`, GameState.playerAutoBlock, () => { GameState.playerAutoBlock = !GameState.playerAutoBlock; World3D?.playerKinematics?.setAutoBlock?.(GameState.playerAutoBlock); BetaUI.renderModal(); BetaUI.syncHud(); }],
+            ['[K] Advance +1 Day', false, () => { advanceDayAndShift(1); BetaUI.renderModal(); }],
+            ['[T] Tear Wanted Poster', false, () => { tearWantedPoster(); BetaUI.renderModal(); }]
+        ].forEach(([lbl, on, fn]) => {
+            const b = document.createElement('button');
+            b.className = `btn-ui ${on ? 'active' : ''}`;
+            b.textContent = lbl;
+            b.onclick = fn;
+            row.appendChild(b);
+        });
+        togCard.appendChild(row);
+        bodyEl.appendChild(togCard);
+    }
+};
+
 // === [MODULE: 06_gameplay_loop_and_boot.js] — Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap ===
 // === [MODULE: 06_gameplay_loop_and_boot.js] — Input, 14-Day Shift, Sunset Audit, Atrophy Rollover & BetaMonolith Hook ===
 
@@ -140860,10 +142019,120 @@ function pollBetaGamepad(dt = 0.016) {
     betaGamepadState.prevA = bA; betaGamepadState.prevB = bB; betaGamepadState.prevX = bX; betaGamepadState.prevY = bY; betaGamepadState.prevLB = bLB;
 }
 
+function ensurePlayerLoadout() {
+    if (!GameState.loadout && typeof ItemAndMagicCatalog !== 'undefined') {
+        GameState.loadout = ItemAndMagicCatalog.createDefaultLoadoutState();
+    }
+    return GameState.loadout;
+}
+
+function equipPlayerItem(itemId) {
+    const ld = ensurePlayerLoadout();
+    if (!ld || typeof ItemAndMagicCatalog === 'undefined') return { ok: false };
+    const res = ItemAndMagicCatalog.equipItemToLoadout(ld, itemId);
+    if (!res.ok) { BetaUI.toast(res.reason); return res; }
+    World3D?.syncPlayerEquipmentFromLoadout?.();
+    BetaSFX?.coin?.();
+    BetaUI.toast(`Equipped ${res.item.icon} ${res.item.name}`);
+    BetaUI.syncHud();
+    return res;
+}
+
+function usePlayerInventoryItem(itemId) {
+    const ld = ensurePlayerLoadout();
+    if (!ld || typeof ItemAndMagicCatalog === 'undefined') return { ok: false };
+    const res = ItemAndMagicCatalog.consumeItemFromLoadout(ld, itemId);
+    if (!res.ok) { BetaUI.toast(res.reason); return res; }
+    const ef = res.effect || {};
+    if (ef.hp) GameState.hp = Math.min(GameState.maxHp, GameState.hp + ef.hp);
+    if (ef.ward) GameState.ward = Math.min(GameState.maxWard || 100, GameState.ward + ef.ward);
+    if (ef.magicka) ld.magicka = Math.min(ld.maxMagicka || 100, (ld.magicka || 0) + ef.magicka);
+    if (ef.hunger) GameState.hunger = Math.min(100, GameState.hunger + ef.hunger);
+    if (ef.warmth) GameState.warmth = Math.min(100, GameState.warmth + ef.warmth);
+    if (ef.fuelAdd) GameState.fuel = (GameState.fuel || 0) + ef.fuelAdd;
+    if (ef.speedBuffSec) GameState.speedBuffTimer = Math.max(GameState.speedBuffTimer || 0, ef.speedBuffSec);
+    if (ef.cauterize) { GameState.bleedingLimbs = 0; World3D?.playerKinematics?.cauterizeLimbs?.(); }
+    if (ef.loreXp && typeof SkillEngine !== 'undefined') SkillEngine.evolveInField('LORE', ef.loreXp);
+    if (ef.unlockAncientTome) {
+        GameState.hasAncientTome = true;
+        if (GameState.weaveState) GameState.weaveState.hasAncientTome = true;
+    }
+    BetaSFX?.coin?.();
+    BetaUI.toast(`Used ${res.item.icon} ${res.item.name}`);
+    BetaUI.syncHud();
+    return res;
+}
+
+function castPlayerSpell(spellId = null) {
+    const ld = ensurePlayerLoadout();
+    if (!ld || typeof ItemAndMagicCatalog === 'undefined') return { ok: false };
+    const targetId = spellId || ld.activeSpellId || 'stroke';
+    const check = ItemAndMagicCatalog.canCastSpell(ld, targetId);
+    if (!check.ok) { BetaUI.toast(check.reason); return check; }
+    const sp = check.spell;
+    if (sp.id === 'weave_blue' || sp.id === 'weave_purple') {
+        const res = typeof World3D !== 'undefined' ? World3D.spawnWeavePortal?.(sp.id === 'weave_blue' ? 'BLUE_TAVERN' : 'PURPLE_POCKET') : null;
+        if (!res?.ok) { BetaUI.toast(res?.reason || 'Weave Portal locked.'); return { ok: false, reason: res?.reason }; }
+        ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
+        BetaSFX?.playSpellCast?.(sp.school);
+        BetaUI.toast(`${sp.icon} Cast ${sp.name}! Press [E] to interact.`);
+        BetaUI.syncHud();
+        return { ok: true, spell: sp };
+    }
+    const spent = ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
+    if (!spent.ok) { BetaUI.toast(spent.reason); return spent; }
+    if (sp.id === 'shadow_blink') {
+        GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
+        GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
+        BetaSFX?.blink?.();
+        BetaUI.toast(`${sp.icon} ${sp.name} executed!`);
+    } else if (sp.id === 'sensory_void') {
+        toggleSensoryVoid();
+    } else if (sp.id === 'illumination') {
+        BetaSFX?.playSpellCast?.(sp.school);
+        BetaUI.toast(ld.illuminationActive ? '💡 Runic Illumination Aura: ACTIVE (Dagaz Wisp Lit)' : '💡 Runic Illumination Aura: DISMISSED');
+    } else {
+        const castRes = World3D?.castMagicSpell?.(sp) || { ok: true, hits: 0 };
+        BetaSFX?.playSpellCast?.(sp.school);
+        BetaUI.toast(`${sp.icon} Cast ${sp.name}${castRes.hits > 0 ? ` (${castRes.hits} hit${castRes.hits > 1 ? 's' : ''}!)` : ''}`);
+    }
+    if (sp.skillId && typeof SkillEngine !== 'undefined') SkillEngine.evolveInField(sp.skillId, 1.4);
+    BetaUI.syncHud();
+    return { ok: true, spell: sp, illuminationActive: ld.illuminationActive };
+}
+
+function activateQuickSlot(keyStr) {
+    const ld = ensurePlayerLoadout();
+    const bind = ld?.quickSlots?.[String(keyStr)];
+    if (!bind) { BetaUI.toast(`Quick-Slot [${keyStr}] empty — assign a Spell or Item in [TAB] Menu.`); return { ok: false }; }
+    if (bind.kind === 'SPELL') {
+        ItemAndMagicCatalog.equipActiveSpell(ld, bind.id);
+        return castPlayerSpell(bind.id);
+    }
+    const it = ItemAndMagicCatalog.getItemById(bind.id);
+    if (!it) return { ok: false };
+    if (it.slot && it.slot !== 'consumable' && it.slot !== 'relic') return equipPlayerItem(it.id);
+    return usePlayerInventoryItem(it.id);
+}
+
+function toggleMasterMenu(section = null) {
+    if (GameState.activeModal === 'MASTER_MENU' && (!section || GameState.masterSection === section)) {
+        BetaUI.closeModal();
+    } else {
+        BetaUI.openMasterMenu(section || GameState.masterSection || 'INVENTORY');
+    }
+    BetaUI.syncHud();
+}
+
 function executeBetaStrikeHit(comboStep = 1) {
     const dmgScale = comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1.0);
-    const threatDmg = Math.round(38 * dmgScale);
-    const actorDmg = Math.round(34 * dmgScale);
+    const ld = ensurePlayerLoadout();
+    const mAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 20) || 20;
+    const baseWpnDmg = (typeof ItemAndMagicCatalog !== 'undefined' && ld)
+        ? ItemAndMagicCatalog.computeWeaponDamage(ld, GameState.str || 12, mAtt)
+        : 38;
+    const threatDmg = Math.round(baseWpnDmg * dmgScale);
+    const actorDmg = Math.round(baseWpnDmg * 0.9 * dmgScale);
     const floraDmg = Math.round(25 * dmgScale);
     const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, threatDmg) : null;
     if (typeof CoopSessionManager !== 'undefined') {
@@ -141122,7 +142391,16 @@ function bindBetaInputs() {
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
             })
             .bindAction('KeyK', () => advanceDayAndShift(1))
-            .bindAction('KeyC', () => BetaUI.openModal('FLESH'))
+            .bindAction('KeyC', () => BetaUI.openMasterMenu('CHARACTER', 'FLESH'))
+            .bindAction('Tab', () => toggleMasterMenu(), { allowWhenBlocked: true })
+            .bindAction('KeyI', () => toggleMasterMenu('INVENTORY'), { allowWhenBlocked: true })
+            .bindAction('KeyY', () => castPlayerSpell())
+            .bindAction('Digit3', () => activateQuickSlot('3'))
+            .bindAction('Digit4', () => activateQuickSlot('4'))
+            .bindAction('Digit5', () => activateQuickSlot('5'))
+            .bindAction('Digit6', () => activateQuickSlot('6'))
+            .bindAction('Digit7', () => activateQuickSlot('7'))
+            .bindAction('Digit8', () => activateQuickSlot('8'))
             .bindAction('KeyM', () => BetaUI.openModal('ATLAS'))
             .bindAction('KeyB', () => BetaUI.openModal('OBSERVATORY'))
             .bindAction('KeyG', () => BetaUI.openModal('TACTICAL'))
@@ -141176,6 +142454,19 @@ function bindBetaInputs() {
         });
     }
 
+    if (canvasEl && typeof canvasEl.addEventListener === 'function') {
+        canvasEl.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            if (!GameState.activeModal) castPlayerSpell();
+        });
+    }
+    window.addEventListener('keydown', (e) => { if (e.code === 'Tab') e.preventDefault(); });
+
+    document.getElementById('btn-master-menu')?.addEventListener('click', () => toggleMasterMenu());
+    document.getElementById('btn-items')?.addEventListener('click', () => toggleMasterMenu('INVENTORY'));
+    document.getElementById('btn-magic')?.addEventListener('click', () => toggleMasterMenu('MAGIC'));
+    document.getElementById('hud-active-weapon')?.addEventListener('click', () => BetaUI.openMasterMenu('INVENTORY', 'WEAPONS'));
+    document.getElementById('hud-active-spell')?.addEventListener('click', () => BetaUI.openMasterMenu('MAGIC', 'ALL'));
     document.getElementById('btn-cam')?.addEventListener('click', toggleCamMode);
     document.getElementById('btn-focus')?.addEventListener('click', toggleFocusMode);
     document.getElementById('btn-blink')?.addEventListener('click', triggerCrowShadowBlink);
@@ -141501,6 +142792,12 @@ function stepSimulation(dt) {
             GameState._staminaExhausted = false;
         }
     }
+    if (typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) {
+        ItemAndMagicCatalog.stepMagickaAndCooldowns(GameState.loadout, dt, {
+            lorePoints: typeof SkillEngine !== 'undefined' ? (SkillEngine.getSkill('LORE')?.points || 0) : 0,
+            wardPoints: typeof SkillEngine !== 'undefined' ? (SkillEngine.getSkill('runic_ward_channeling')?.points || 0) : 0
+        });
+    }
     GameState.hunger = Math.max(0, GameState.hunger - 0.12 * dt);
     GameState.warmth = Math.max(0, GameState.warmth - 0.10 * dt);
 
@@ -141551,6 +142848,11 @@ const BetaMonolith = {
     toggleSensoryVoid,
     toggleClassicCinema,
     toggleSettingsModal,
+    toggleMasterMenu,
+    castPlayerSpell,
+    equipPlayerItem,
+    usePlayerInventoryItem,
+    activateQuickSlot,
     init() {
         if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.load();
         if (typeof CaravanLogisticsEngine !== 'undefined') {
@@ -141582,6 +142884,7 @@ const BetaMonolith = {
             CaravanLogisticsEngine.advanceNetworkTick(1.0);
         }
         World3D.init();
+        World3D.syncPlayerEquipmentFromLoadout?.();
         World3D.hydrateAllRegistrySlots?.();
         bindBetaInputs();
         BetaUI.syncHud();

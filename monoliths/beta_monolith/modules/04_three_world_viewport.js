@@ -1011,6 +1011,24 @@ const World3D = {
                 onShake: (s) => { this._shakeIntensity = Math.max(this._shakeIntensity || 0, s * 0.45); }
             });
         }
+        if (typeof CampgroundVfx !== 'undefined' && CampgroundVfx.createEarthMagicSystem) {
+            this._earthMagicSys = CampgroundVfx.createEarthMagicSystem(THREE, {
+                scene: this.scene,
+                camera: this.camera,
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0),
+                isMuted: () => typeof BetaSFX !== 'undefined' && !BetaSFX.enabled
+            });
+        }
+        if (typeof THREE !== 'undefined' && this.scene) {
+            this._playerIllumLight = new THREE.PointLight(0xfde68a, 0, 24, 1.4);
+            this._playerIllumLight.position.set(GameState.x, 2.4, GameState.z);
+            this.scene.add(this._playerIllumLight);
+            const orbGeo = new THREE.OctahedronGeometry(0.14, 0);
+            const orbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9 });
+            this._playerIllumOrb = new THREE.Mesh(orbGeo, orbMat);
+            this._playerIllumOrb.visible = false;
+            this.scene.add(this._playerIllumOrb);
+        }
 
         if (typeof AlaskanSkyVfx !== 'undefined') {
             const fxSky = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
@@ -1057,6 +1075,33 @@ const World3D = {
         return q;
     },
 
+    syncPlayerEquipmentFromLoadout() {
+        const pk = this.playerKinematics;
+        const ld = (typeof GameState !== 'undefined') ? GameState.loadout : null;
+        if (!pk || !ld || typeof ItemAndMagicCatalog === 'undefined') return false;
+        const eq = ld.equipped || {};
+        const wpn = eq.weapon ? ItemAndMagicCatalog.getItemById(eq.weapon) : null;
+        const off = eq.offhand ? ItemAndMagicCatalog.getItemById(eq.offhand) : null;
+        const head = eq.head ? ItemAndMagicCatalog.getItemById(eq.head) : null;
+        const chest = eq.chest ? ItemAndMagicCatalog.getItemById(eq.chest) : null;
+        const pack = eq.pack ? ItemAndMagicCatalog.getItemById(eq.pack) : null;
+        const legs = eq.legs ? ItemAndMagicCatalog.getItemById(eq.legs) : null;
+        const boots = eq.boots ? ItemAndMagicCatalog.getItemById(eq.boots) : null;
+        const pal = eq.palette ? ItemAndMagicCatalog.getItemById(eq.palette) : null;
+        if (wpn?.rigValue && pk.state?.weaponType !== wpn.rigValue) pk.setWeapon?.(wpn.rigValue);
+        const wantOff = off?.rigValue || 'none';
+        if (pk.state?.offHandType !== wantOff) pk.setOffHand?.(wantOff);
+        pk.setGearSlots?.({
+            head: head?.rigValue || 'none',
+            chest: chest?.rigValue || 'gi',
+            pack: pack?.rigValue || 'none',
+            legs: legs?.rigValue || 'cargo',
+            boots: boots?.rigValue || 'sandals'
+        });
+        if (pal?.rigValue && pk.state?.paletteId !== pal.rigValue) pk.setPalette?.(pal.rigValue);
+        return true;
+    },
+
     castSmallMagicSpell(kind = 'stroke') {
         if (!this._smallMagic) return null;
         const yaw = GameState.heading || 0;
@@ -1068,6 +1113,77 @@ const World3D = {
         if (kind === 'shrine') return this._smallMagic.castShrine(origin, 16);
         if (kind === 'frost') return this._smallMagic.castFrost(ahead, 3.0);
         return this._smallMagic.castStroke(origin, ahead);
+    },
+
+    castMagicSpell(spellDef) {
+        if (!spellDef) return { ok: false, hits: 0 };
+        const yaw = GameState.heading || 0;
+        const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        const origin = { x: GameState.x, y: gy + (GameState.y || 0), z: GameState.z };
+        const castRange = spellDef.range || 8.0;
+        let targetPt = { x: GameState.x + Math.sin(yaw) * Math.min(8.5, castRange * 0.78), y: gy, z: GameState.z + Math.cos(yaw) * Math.min(8.5, castRange * 0.78) };
+        let lockedTarget = null;
+        if (castRange > 0 && typeof HostileThreatsSystem !== 'undefined') {
+            const nearTh = HostileThreatsSystem.findNearestThreat?.(GameState.x, GameState.z, castRange);
+            if (nearTh) { lockedTarget = nearTh; targetPt = { x: nearTh.x, y: this.sampleGroundHeight?.(nearTh.x, nearTh.z) || gy, z: nearTh.z }; }
+        }
+        if (!lockedTarget && castRange > 0 && typeof WorldNodesSystem !== 'undefined') {
+            const nearHostile = WorldNodesSystem.actors?.find(a => !a.isKO && !a.containedIn && (a.role === 'BANDIT' || a.role === 'RAIDER' || a.role === 'PREDATOR' || a.role === 'STALKER') && Math.hypot(a.x - GameState.x, a.z - GameState.z) <= castRange);
+            if (nearHostile) { lockedTarget = nearHostile; targetPt = { x: nearHostile.x, y: this.sampleGroundHeight?.(nearHostile.x, nearHostile.z) || gy, z: nearHostile.z }; }
+        }
+        const kind = spellDef.vfxKind || spellDef.id;
+        if (kind === 'stroke') this._smallMagic?.castStroke(origin, targetPt, lockedTarget ? { crawlBody: targetPt } : {});
+        else if (kind === 'blast') this._smallMagic?.castBlast(targetPt, 0.58);
+        else if (kind === 'singularity') this._smallMagic?.castSingularity(targetPt);
+        else if (kind === 'cleave') this._smallMagic?.castCleave(origin, yaw, false);
+        else if (kind === 'shrine') this._smallMagic?.castShrine(origin, spellDef.radius || 14);
+        else if (kind === 'frost') this._smallMagic?.castFrost(targetPt, Math.min(4.2, spellDef.radius || 3.2));
+        else if (kind === 'earth') this._earthMagicSys?.cast(origin, targetPt);
+        else if (kind === 'sky_bolt' && typeof CombatVfxEngine !== 'undefined') {
+            const sky = { x: targetPt.x + (Math.random() - 0.5) * 0.6, y: targetPt.y + 8.5, z: targetPt.z + (Math.random() - 0.5) * 0.6 };
+            const lb = CombatVfxEngine.spawnLightningBolt(THREE, this.scene, this.camera, sky, { x: targetPt.x, y: targetPt.y + 0.6, z: targetPt.z });
+            if (lb) this._lightningBolts.push(lb);
+            this._groundEffectSub?.applyGroundSurfaceStamp?.(targetPt, 2.0, 'Surface.ScorchedAsh');
+            this._shakeIntensity = Math.max(this._shakeIntensity || 0, 0.24);
+        }
+        let hits = 0;
+        const dmg = spellDef.damage || 0;
+        const rad = spellDef.radius || 4.5;
+        const epic = spellDef.range > 0 ? targetPt : origin;
+        if (dmg > 0) {
+            if (typeof HostileThreatsSystem !== 'undefined' && Array.isArray(HostileThreatsSystem.threats)) {
+                for (const th of HostileThreatsSystem.threats) {
+                    if (!th || th.hp <= 0) continue;
+                    if (Math.hypot(th.x - epic.x, th.z - epic.z) <= rad) {
+                        th.hp = Math.max(0, th.hp - dmg);
+                        hits++;
+                        this.triggerActorHitJuice?.(th, dmg, true);
+                        if (th.hp <= 0) { GameState.tallies += 22; GameState.storyDensity += 5; this.grantPlayerXp?.(45); }
+                    }
+                }
+            }
+            if (typeof WorldNodesSystem !== 'undefined' && Array.isArray(WorldNodesSystem.actors)) {
+                for (const a of WorldNodesSystem.actors) {
+                    if (!a || a.isKO || a.containedIn) continue;
+                    if (a.role !== 'BANDIT' && a.role !== 'RAIDER' && a.role !== 'PREDATOR' && a.role !== 'STALKER') continue;
+                    if (Math.hypot(a.x - epic.x, a.z - epic.z) <= rad) {
+                        a.hp = Math.max(0, a.hp - dmg);
+                        hits++;
+                        this.triggerActorHitJuice?.(a, dmg, false);
+                        if (a.hp <= 0) { a.isKO = true; this.grantPlayerXp?.(30); }
+                    }
+                }
+            }
+            if (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) {
+                const fHit = FloraSystem.strikeNearest(epic.x, epic.z, Math.round(dmg * 0.7), rad);
+                if (fHit && !fHit.immune) { this.triggerResourceHitJuice?.(fHit.node, fHit); hits++; }
+            }
+            if (this._tacticalBarrel && this._tacticalBarrel.phase === 'idle' && Math.hypot(this._tacticalBarrel.pos.x - epic.x, this._tacticalBarrel.pos.z - epic.z) <= rad) {
+                this._tacticalBarrel.trigger();
+                hits++;
+            }
+        }
+        return { ok: true, hits, targetPt: epic };
     },
 
     setPlanarShadowsEnabled(flag) {
@@ -2256,6 +2372,27 @@ const World3D = {
         if (this._smView && this.camera) this._smView.take(this.camera);
         if (this._wildflowers) this._wildflowers.update(t);
         if (this._smallMagic) this._smallMagic.update(dt);
+        if (this._earthMagicSys) this._earthMagicSys.step(dt);
+        if (this._playerIllumLight) {
+            const ld = GameState.loadout;
+            const spellLightOn = Boolean(ld?.illuminationActive);
+            const torchOn = ld?.equipped?.offhand === 'off_slag_torch';
+            const lit = spellLightOn || torchOn;
+            const targetI = spellLightOn ? (2.6 + Math.sin(t * 5.2) * 0.25) : (torchOn ? (1.8 + Math.sin(t * 9.0) * 0.22) : 0);
+            this._playerIllumLight.intensity += (targetI - this._playerIllumLight.intensity) * Math.min(1, dt * 8);
+            this._playerIllumLight.color.setHex(spellLightOn ? 0xfef08a : 0xffa94d);
+            const wx = GameState.x + Math.sin((GameState.heading || 0) + 0.65) * 0.55;
+            const wz = GameState.z + Math.cos((GameState.heading || 0) + 0.65) * 0.55;
+            const wy = groundY + (GameState.y || 0) + 2.15 + Math.sin(t * 3.1) * 0.14;
+            this._playerIllumLight.position.set(wx, wy, wz);
+            if (this._playerIllumOrb) {
+                this._playerIllumOrb.visible = spellLightOn;
+                this._playerIllumOrb.position.set(wx, wy, wz);
+                this._playerIllumOrb.rotation.y = t * 2.2;
+                this._playerIllumOrb.rotation.x = t * 1.4;
+            }
+            if (lit && this._playerIllumLight.intensity < 0.05) this._playerIllumLight.intensity = targetI;
+        }
         if (typeof CameraRig3D !== 'undefined') {
             const isIso = GameState.camMode === 'ISO';
             const otsYaw = typeof GameState.camYaw === 'number' ? GameState.camYaw : GameState.heading;

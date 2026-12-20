@@ -93,7 +93,7 @@ const betaHtml = fs.readFileSync(path.join(exportsDir, 'beta_monolith.html'), 'u
 const betaIdxJson = JSON.parse(fs.readFileSync('monoliths/beta_monolith/monolith.index.json', 'utf8'));
 const betaLines = betaHtml.split('\n');
 const betaMods = betaIdxJson.modules.filter(m => m.file.startsWith('modules/'));
-assert.equal(betaMods.length, 12, 'beta_monolith must compile all 12 Phase 3.4 modules');
+assert.equal(betaMods.length, 13, 'beta_monolith must compile all 13 Phase 3.4+ modules (including 05b_oblivion_master_menu.js)');
 const betaSlice = [
     ...betaMods.flatMap(m => betaLines.slice(m.exportLineRange[0] - 1, m.exportLineRange[1])),
     '({ BetaMonolith, BetaUI, GameState, WORLD_SCALE, CHAINED_SETTLEMENTS_20, NOBLE_HOUSES_19, FUEL_PIPELINE_8, SANCTUARIES, FOLK_POEMS_11, SKILL_MATRIX_56, SkillEngine, RunicTallyEngine, CompactedHistoryEngine, TileGrid5x5, FloraSystem, FractalCascadeSystem, OrphicHydrology, GeometerSystem, MicroPhysicsAndVoid, TavernWhisperAndDossier, ContractHunterSystem, GuildAndPoliticsSystem, ActorHeatSystem, KorvanSystem, HuntsmanMantleSystem, Overworld4000System, TacticalSector20x20, FacilityGrid6Stage, AsymmetricTDSystem, CompanionSyncBridge, WorldNodesSystem, EntropyShadeSystem, RelativityTimeSystem, HeraldSeedLifecycle, TradeWindowSystem, DialogueRegistry, NavigationAgendaSystem, WorldCollisionSystem, ShiftWaveSystem, HostileThreatsSystem })'

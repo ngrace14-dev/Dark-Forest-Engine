@@ -508,8 +508,17 @@ const TradeWindowSystem = {
         GameState.tallies -= price;
         m.inventory[itemKey]--;
         m.baseTallyReserve += price;
-        if (itemKey === 'fuelCrates') GameState.fuel++;
-        else if (itemKey === 'rations') GameState.hunger = Math.min(100, GameState.hunger + 35);
+        if (itemKey === 'fuelCrates') {
+            GameState.fuel++;
+            if (typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) ItemAndMagicCatalog.grantItemToLoadout(GameState.loadout, 'con_barrier_fuel_crate', 1);
+        } else if (itemKey === 'rations') {
+            GameState.hunger = Math.min(100, GameState.hunger + 35);
+            if (typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) ItemAndMagicCatalog.grantItemToLoadout(GameState.loadout, 'con_spiced_ration', 1);
+        } else if (itemKey === 'coldResin' && typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) {
+            ItemAndMagicCatalog.grantItemToLoadout(GameState.loadout, 'con_siphon_vine_resin', 1);
+        } else if (itemKey === 'ironCages' && typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) {
+            ItemAndMagicCatalog.grantItemToLoadout(GameState.loadout, 'rel_iron_cage', 1);
+        }
         return { ok: true, msg: `Purchased 1 ${itemKey} (-${price}T) from ${m.name}.` };
     },
 

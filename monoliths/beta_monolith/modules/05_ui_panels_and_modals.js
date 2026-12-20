@@ -73,11 +73,15 @@ const BetaUI = {
         else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
         else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
         setTxt('hud-prompt', promptTxt);
-        setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] CAM: ISO 25°' : '[V] CAM: OTS 60°');
+        setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] ISO 25°' : '[V] OTS 60°');
         setCls('btn-focus', 'active', GameState.focusActive);
         setCls('btn-void', 'active', GameState.sensoryVoid);
         setCls('btn-cinema', 'active', Boolean(GameState.classicCinema));
         setCls('btn-settings', 'active', GameState.activeModal === 'SETTINGS');
+        setCls('btn-master-menu', 'active', GameState.activeModal === 'MASTER_MENU');
+        setCls('btn-items', 'active', GameState.activeModal === 'MASTER_MENU' && GameState.masterSection === 'INVENTORY');
+        setCls('btn-magic', 'active', GameState.activeModal === 'MASTER_MENU' && GameState.masterSection === 'MAGIC');
+        if (typeof OblivionMasterMenu !== 'undefined') OblivionMasterMenu.syncHudExtras(setTxt, setW);
 
         const pills = [];
         if (GameState._staminaExhausted) pills.push(`<span class="badge" style="color:#fca5a5; border-color:#ef4444;">STAMINA EXHAUSTED</span>`);
@@ -124,6 +128,16 @@ const BetaUI = {
         setHtml('hud-status-pills', pills.join(''));
     },
 
+    openMasterMenu(section = null, subTab = null) {
+        if (section) GameState.masterSection = section;
+        if (subTab) {
+            if (GameState.masterSection === 'CHARACTER') GameState.charSubTab = subTab;
+            else if (GameState.masterSection === 'INVENTORY') GameState.itemFilter = subTab;
+            else if (GameState.masterSection === 'MAGIC') GameState.magicFilter = subTab;
+        }
+        this.openModal('MASTER_MENU');
+    },
+
     openModal(kind, tab) {
         GameState.activeModal = kind;
         if (tab) GameState.activeTab = tab;
@@ -134,6 +148,7 @@ const BetaUI = {
     closeModal() {
         GameState.activeModal = null;
         document.getElementById('master-modal').classList.add('hidden');
+        document.getElementById('modal-pillars')?.classList.add('hidden');
     },
 
     buildAsciiAtlas() {
@@ -176,12 +191,16 @@ const BetaUI = {
     renderModal() {
         const titleEl = document.getElementById('modal-title');
         const subEl = document.getElementById('modal-sub');
+        const pillarsEl = document.getElementById('modal-pillars');
         const tabsEl = document.getElementById('modal-tabs');
         const bodyEl = document.getElementById('modal-body');
+        if (pillarsEl) { pillarsEl.innerHTML = ''; pillarsEl.classList.add('hidden'); }
         tabsEl.innerHTML = '';
         bodyEl.innerHTML = '';
 
-        if (GameState.activeModal === 'ATLAS') {
+        if (GameState.activeModal === 'MASTER_MENU' && typeof OblivionMasterMenu !== 'undefined') {
+            OblivionMasterMenu.render(titleEl, subEl, pillarsEl, tabsEl, bodyEl);
+        } else if (GameState.activeModal === 'ATLAS') {
             this.renderAtlasModal(titleEl, subEl, bodyEl);
         } else if (GameState.activeModal === 'OBSERVATORY') {
             this.renderObservatoryModal(titleEl, subEl, bodyEl);
@@ -1131,7 +1150,7 @@ const BetaUI = {
             ['Dodge Swirl', 'swirlEnabled'],
             ['Hit Flash', 'hitFlashEnabled'],
             ['Anime Impact', 'animeImpactEnabled'],
-            ['7-Step Bolt', 'lightningOnHit'],
+            ['Melee Bolt (Opt)', 'lightningOnHit'],
             ['Dmg Popups', 'damagePopupsEnabled'],
             ['Blood/Trauma', 'bloodFxEnabled'],
             ['Hitboxes', 'hitboxesEnabled'],

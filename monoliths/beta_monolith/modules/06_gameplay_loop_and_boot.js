@@ -206,10 +206,120 @@ function pollBetaGamepad(dt = 0.016) {
     betaGamepadState.prevA = bA; betaGamepadState.prevB = bB; betaGamepadState.prevX = bX; betaGamepadState.prevY = bY; betaGamepadState.prevLB = bLB;
 }
 
+function ensurePlayerLoadout() {
+    if (!GameState.loadout && typeof ItemAndMagicCatalog !== 'undefined') {
+        GameState.loadout = ItemAndMagicCatalog.createDefaultLoadoutState();
+    }
+    return GameState.loadout;
+}
+
+function equipPlayerItem(itemId) {
+    const ld = ensurePlayerLoadout();
+    if (!ld || typeof ItemAndMagicCatalog === 'undefined') return { ok: false };
+    const res = ItemAndMagicCatalog.equipItemToLoadout(ld, itemId);
+    if (!res.ok) { BetaUI.toast(res.reason); return res; }
+    World3D?.syncPlayerEquipmentFromLoadout?.();
+    BetaSFX?.coin?.();
+    BetaUI.toast(`Equipped ${res.item.icon} ${res.item.name}`);
+    BetaUI.syncHud();
+    return res;
+}
+
+function usePlayerInventoryItem(itemId) {
+    const ld = ensurePlayerLoadout();
+    if (!ld || typeof ItemAndMagicCatalog === 'undefined') return { ok: false };
+    const res = ItemAndMagicCatalog.consumeItemFromLoadout(ld, itemId);
+    if (!res.ok) { BetaUI.toast(res.reason); return res; }
+    const ef = res.effect || {};
+    if (ef.hp) GameState.hp = Math.min(GameState.maxHp, GameState.hp + ef.hp);
+    if (ef.ward) GameState.ward = Math.min(GameState.maxWard || 100, GameState.ward + ef.ward);
+    if (ef.magicka) ld.magicka = Math.min(ld.maxMagicka || 100, (ld.magicka || 0) + ef.magicka);
+    if (ef.hunger) GameState.hunger = Math.min(100, GameState.hunger + ef.hunger);
+    if (ef.warmth) GameState.warmth = Math.min(100, GameState.warmth + ef.warmth);
+    if (ef.fuelAdd) GameState.fuel = (GameState.fuel || 0) + ef.fuelAdd;
+    if (ef.speedBuffSec) GameState.speedBuffTimer = Math.max(GameState.speedBuffTimer || 0, ef.speedBuffSec);
+    if (ef.cauterize) { GameState.bleedingLimbs = 0; World3D?.playerKinematics?.cauterizeLimbs?.(); }
+    if (ef.loreXp && typeof SkillEngine !== 'undefined') SkillEngine.evolveInField('LORE', ef.loreXp);
+    if (ef.unlockAncientTome) {
+        GameState.hasAncientTome = true;
+        if (GameState.weaveState) GameState.weaveState.hasAncientTome = true;
+    }
+    BetaSFX?.coin?.();
+    BetaUI.toast(`Used ${res.item.icon} ${res.item.name}`);
+    BetaUI.syncHud();
+    return res;
+}
+
+function castPlayerSpell(spellId = null) {
+    const ld = ensurePlayerLoadout();
+    if (!ld || typeof ItemAndMagicCatalog === 'undefined') return { ok: false };
+    const targetId = spellId || ld.activeSpellId || 'stroke';
+    const check = ItemAndMagicCatalog.canCastSpell(ld, targetId);
+    if (!check.ok) { BetaUI.toast(check.reason); return check; }
+    const sp = check.spell;
+    if (sp.id === 'weave_blue' || sp.id === 'weave_purple') {
+        const res = typeof World3D !== 'undefined' ? World3D.spawnWeavePortal?.(sp.id === 'weave_blue' ? 'BLUE_TAVERN' : 'PURPLE_POCKET') : null;
+        if (!res?.ok) { BetaUI.toast(res?.reason || 'Weave Portal locked.'); return { ok: false, reason: res?.reason }; }
+        ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
+        BetaSFX?.playSpellCast?.(sp.school);
+        BetaUI.toast(`${sp.icon} Cast ${sp.name}! Press [E] to interact.`);
+        BetaUI.syncHud();
+        return { ok: true, spell: sp };
+    }
+    const spent = ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
+    if (!spent.ok) { BetaUI.toast(spent.reason); return spent; }
+    if (sp.id === 'shadow_blink') {
+        GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
+        GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
+        BetaSFX?.blink?.();
+        BetaUI.toast(`${sp.icon} ${sp.name} executed!`);
+    } else if (sp.id === 'sensory_void') {
+        toggleSensoryVoid();
+    } else if (sp.id === 'illumination') {
+        BetaSFX?.playSpellCast?.(sp.school);
+        BetaUI.toast(ld.illuminationActive ? '💡 Runic Illumination Aura: ACTIVE (Dagaz Wisp Lit)' : '💡 Runic Illumination Aura: DISMISSED');
+    } else {
+        const castRes = World3D?.castMagicSpell?.(sp) || { ok: true, hits: 0 };
+        BetaSFX?.playSpellCast?.(sp.school);
+        BetaUI.toast(`${sp.icon} Cast ${sp.name}${castRes.hits > 0 ? ` (${castRes.hits} hit${castRes.hits > 1 ? 's' : ''}!)` : ''}`);
+    }
+    if (sp.skillId && typeof SkillEngine !== 'undefined') SkillEngine.evolveInField(sp.skillId, 1.4);
+    BetaUI.syncHud();
+    return { ok: true, spell: sp, illuminationActive: ld.illuminationActive };
+}
+
+function activateQuickSlot(keyStr) {
+    const ld = ensurePlayerLoadout();
+    const bind = ld?.quickSlots?.[String(keyStr)];
+    if (!bind) { BetaUI.toast(`Quick-Slot [${keyStr}] empty — assign a Spell or Item in [TAB] Menu.`); return { ok: false }; }
+    if (bind.kind === 'SPELL') {
+        ItemAndMagicCatalog.equipActiveSpell(ld, bind.id);
+        return castPlayerSpell(bind.id);
+    }
+    const it = ItemAndMagicCatalog.getItemById(bind.id);
+    if (!it) return { ok: false };
+    if (it.slot && it.slot !== 'consumable' && it.slot !== 'relic') return equipPlayerItem(it.id);
+    return usePlayerInventoryItem(it.id);
+}
+
+function toggleMasterMenu(section = null) {
+    if (GameState.activeModal === 'MASTER_MENU' && (!section || GameState.masterSection === section)) {
+        BetaUI.closeModal();
+    } else {
+        BetaUI.openMasterMenu(section || GameState.masterSection || 'INVENTORY');
+    }
+    BetaUI.syncHud();
+}
+
 function executeBetaStrikeHit(comboStep = 1) {
     const dmgScale = comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1.0);
-    const threatDmg = Math.round(38 * dmgScale);
-    const actorDmg = Math.round(34 * dmgScale);
+    const ld = ensurePlayerLoadout();
+    const mAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 20) || 20;
+    const baseWpnDmg = (typeof ItemAndMagicCatalog !== 'undefined' && ld)
+        ? ItemAndMagicCatalog.computeWeaponDamage(ld, GameState.str || 12, mAtt)
+        : 38;
+    const threatDmg = Math.round(baseWpnDmg * dmgScale);
+    const actorDmg = Math.round(baseWpnDmg * 0.9 * dmgScale);
     const floraDmg = Math.round(25 * dmgScale);
     const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, threatDmg) : null;
     if (typeof CoopSessionManager !== 'undefined') {
@@ -468,7 +578,16 @@ function bindBetaInputs() {
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
             })
             .bindAction('KeyK', () => advanceDayAndShift(1))
-            .bindAction('KeyC', () => BetaUI.openModal('FLESH'))
+            .bindAction('KeyC', () => BetaUI.openMasterMenu('CHARACTER', 'FLESH'))
+            .bindAction('Tab', () => toggleMasterMenu(), { allowWhenBlocked: true })
+            .bindAction('KeyI', () => toggleMasterMenu('INVENTORY'), { allowWhenBlocked: true })
+            .bindAction('KeyY', () => castPlayerSpell())
+            .bindAction('Digit3', () => activateQuickSlot('3'))
+            .bindAction('Digit4', () => activateQuickSlot('4'))
+            .bindAction('Digit5', () => activateQuickSlot('5'))
+            .bindAction('Digit6', () => activateQuickSlot('6'))
+            .bindAction('Digit7', () => activateQuickSlot('7'))
+            .bindAction('Digit8', () => activateQuickSlot('8'))
             .bindAction('KeyM', () => BetaUI.openModal('ATLAS'))
             .bindAction('KeyB', () => BetaUI.openModal('OBSERVATORY'))
             .bindAction('KeyG', () => BetaUI.openModal('TACTICAL'))
@@ -522,6 +641,19 @@ function bindBetaInputs() {
         });
     }
 
+    if (canvasEl && typeof canvasEl.addEventListener === 'function') {
+        canvasEl.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            if (!GameState.activeModal) castPlayerSpell();
+        });
+    }
+    window.addEventListener('keydown', (e) => { if (e.code === 'Tab') e.preventDefault(); });
+
+    document.getElementById('btn-master-menu')?.addEventListener('click', () => toggleMasterMenu());
+    document.getElementById('btn-items')?.addEventListener('click', () => toggleMasterMenu('INVENTORY'));
+    document.getElementById('btn-magic')?.addEventListener('click', () => toggleMasterMenu('MAGIC'));
+    document.getElementById('hud-active-weapon')?.addEventListener('click', () => BetaUI.openMasterMenu('INVENTORY', 'WEAPONS'));
+    document.getElementById('hud-active-spell')?.addEventListener('click', () => BetaUI.openMasterMenu('MAGIC', 'ALL'));
     document.getElementById('btn-cam')?.addEventListener('click', toggleCamMode);
     document.getElementById('btn-focus')?.addEventListener('click', toggleFocusMode);
     document.getElementById('btn-blink')?.addEventListener('click', triggerCrowShadowBlink);
@@ -847,6 +979,12 @@ function stepSimulation(dt) {
             GameState._staminaExhausted = false;
         }
     }
+    if (typeof ItemAndMagicCatalog !== 'undefined' && GameState.loadout) {
+        ItemAndMagicCatalog.stepMagickaAndCooldowns(GameState.loadout, dt, {
+            lorePoints: typeof SkillEngine !== 'undefined' ? (SkillEngine.getSkill('LORE')?.points || 0) : 0,
+            wardPoints: typeof SkillEngine !== 'undefined' ? (SkillEngine.getSkill('runic_ward_channeling')?.points || 0) : 0
+        });
+    }
     GameState.hunger = Math.max(0, GameState.hunger - 0.12 * dt);
     GameState.warmth = Math.max(0, GameState.warmth - 0.10 * dt);
 
@@ -897,6 +1035,11 @@ const BetaMonolith = {
     toggleSensoryVoid,
     toggleClassicCinema,
     toggleSettingsModal,
+    toggleMasterMenu,
+    castPlayerSpell,
+    equipPlayerItem,
+    usePlayerInventoryItem,
+    activateQuickSlot,
     init() {
         if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.load();
         if (typeof CaravanLogisticsEngine !== 'undefined') {
@@ -928,6 +1071,7 @@ const BetaMonolith = {
             CaravanLogisticsEngine.advanceNetworkTick(1.0);
         }
         World3D.init();
+        World3D.syncPlayerEquipmentFromLoadout?.();
         World3D.hydrateAllRegistrySlots?.();
         bindBetaInputs();
         BetaUI.syncHud();

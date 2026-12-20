@@ -148,8 +148,15 @@ const GameState = {
         RunicTallyEngine.mintSplitTally('shadowfen', 'BREW', 'PRE_FUEL_MATRIX', 10)
     ],
     dreamHistory: [],
-    activeModal: null, // null | 'ATLAS' | 'FLESH' | 'CODEX' | 'SITE'
-    activeTab: 'POEMS'
+    activeModal: null, // null | 'MASTER_MENU' | 'ATLAS' | 'FLESH' | 'CODEX' | 'SITE' | 'SETTINGS'
+    activeTab: 'POEMS',
+    masterSection: 'INVENTORY', // 'CHARACTER' | 'INVENTORY' | 'MAGIC' | 'WORLD'
+    charSubTab: 'STATUS',       // 'STATUS' | 'SKILLS' | 'FLESH' | 'HOUSES'
+    itemFilter: 'ALL',          // 'ALL' | 'WEAPONS' | 'APPAREL' | 'CONSUMABLES' | 'RELICS' | 'CATALOG'
+    itemSearch: '',
+    magicFilter: 'ALL',         // 'ALL' | 'DESTRUCTION' | 'VOID_ALTERATION' | 'SHADOW_LIGHT' | 'CONJURATION' | 'ACTIVE'
+    skillFilter: 'ALL',         // 'ALL' | 'CORE' | 'COMBAT' | 'JOB'
+    loadout: (typeof ItemAndMagicCatalog !== 'undefined' ? ItemAndMagicCatalog.createDefaultLoadoutState() : null)
 };
 
 const BetaSFX = {
@@ -298,6 +305,23 @@ const BetaSFX = {
         cOsc.frequency.setValueAtTime(140, now + 0.11); cOsc.frequency.exponentialRampToValueAtTime(86, now + 0.32);
         cg.gain.setValueAtTime(0.001, now + 0.11); cg.gain.linearRampToValueAtTime(0.08, now + 0.15); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
         cOsc.connect(cg).connect(this.ctx.destination); cOsc.start(now + 0.11); cOsc.stop(now + 0.35);
+    },
+    playSpellCast(school = 'DESTRUCTION') {
+        if (!this.enabled) return;
+        if (school === 'DESTRUCTION') {
+            this.tone(320, 0.09, 'sawtooth', 0.09);
+            this.later(() => this.tone(640, 0.14, 'triangle', 0.08), 35);
+            this.later(() => this.tone(180, 0.18, 'sine', 0.09), 90);
+        } else if (school === 'VOID_ALTERATION') {
+            this.tone(140, 0.24, 'sine', 0.11);
+            this.later(() => this.tone(260, 0.20, 'triangle', 0.07), 60);
+        } else if (school === 'SHADOW_LIGHT') {
+            this.tone(580, 0.10, 'sine', 0.08);
+            this.later(() => this.tone(870, 0.16, 'sine', 0.06), 45);
+        } else {
+            this.tone(420, 0.12, 'triangle', 0.08);
+            this.later(() => this.tone(630, 0.18, 'sine', 0.08), 55);
+        }
     },
     playDialogueBlip(mood = 'neutral', charCode = 65, profile = null) {
         if (!this.enabled) return;

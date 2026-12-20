@@ -45,7 +45,8 @@ const files = [
     'systems/actor_category_registry.js',
     'systems/ground_effect_subsystem.js',
     'systems/mob_rush_arena.js',
-    'systems/astronomy_engine.js'
+    'systems/astronomy_engine.js',
+    'systems/item_and_magic_catalog.js'
 ];
 
 for (const rel of files) {

@@ -111,6 +111,35 @@
         .hotkey-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
         .pill-kv { font-size: 11px; color: #cbd5e1; }
         .pill-kv b { color: var(--amber); }
+        /* --- Oblivion-Inspired Master Menu & Organized HUD --- */
+        .obl-pillar-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 12px; background: linear-gradient(180deg, #16120d 0%, #0d0b09 100%); border-bottom: 1.5px solid #78552b; }
+        .obl-pillar-btn { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border-radius: 5px; border: 1px solid #473928; background: linear-gradient(180deg, #211b14 0%, #13100c 100%); color: #cbd5e1; font-family: Cinzel, Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; transition: 0.14s ease; }
+        .obl-pillar-btn:hover { border-color: #d97706; color: #fde68a; }
+        .obl-pillar-btn.active { border-color: #fbbf24; color: #fef3c7; background: linear-gradient(180deg, #452809 0%, #241405 100%); box-shadow: inset 0 1px 0 rgba(253,230,138,0.28), 0 0 12px rgba(217,119,6,0.25); }
+        .obl-split { display: grid; grid-template-columns: minmax(290px, 1.15fr) minmax(280px, 0.85fr); gap: 10px; min-height: 410px; }
+        @media (max-width: 760px) { .obl-split { grid-template-columns: 1fr; } }
+        .obl-pane { background: linear-gradient(180deg, rgba(20, 17, 13, 0.96) 0%, rgba(12, 11, 10, 0.96) 100%); border: 1px solid #57442d; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+        .obl-list-scroll { overflow-y: auto; max-height: 415px; display: flex; flex-direction: column; gap: 4px; padding-right: 3px; }
+        .obl-row { cursor: pointer; display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 4px; border: 1px solid #2b241c; background: rgba(24, 20, 16, 0.85); color: #e2e8f0; font-size: 11px; transition: 0.1s ease; }
+        .obl-row:hover { border-color: #92662f; background: rgba(45, 34, 22, 0.85); }
+        .obl-row.selected { border-color: #fbbf24; background: linear-gradient(90deg, rgba(120, 53, 15, 0.42) 0%, rgba(30, 22, 14, 0.92) 100%); }
+        .obl-row.equipped { border-left: 3px solid #34d399; }
+        .obl-paperdoll { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+        .obl-slot-chip { background: rgba(12, 10, 8, 0.9); border: 1px solid #3d3122; border-radius: 4px; padding: 4px 6px; font-size: 10px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+        .obl-skill-bar { width: 100%; height: 6px; background: #14110e; border: 1px solid #3d3122; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+        .obl-skill-fill { height: 100%; background: linear-gradient(90deg, #b45309 0%, #fbbf24 100%); }
+        .hud-bottom-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; width: 100%; }
+        .obl-hud-corner { pointer-events: auto; display: flex; align-items: flex-end; gap: 7px; flex-wrap: wrap; }
+        .obl-medallion { cursor: pointer; display: flex; align-items: center; gap: 7px; background: linear-gradient(180deg, rgba(24, 19, 14, 0.94) 0%, rgba(12, 10, 9, 0.95) 100%); border: 1.5px solid #78552b; border-radius: 6px; padding: 6px 9px; min-width: 146px; box-shadow: 0 8px 22px rgba(0,0,0,0.82), inset 0 1px 0 rgba(253,230,138,0.14); transition: 0.12s ease; }
+        .obl-medallion:hover { border-color: #fbbf24; }
+        .obl-medallion.spell-active { border-color: #6366f1; box-shadow: 0 8px 22px rgba(0,0,0,0.82), 0 0 12px rgba(99,102,241,0.32); }
+        .obl-quickbar { pointer-events: auto; display: flex; gap: 4px; background: rgba(13, 12, 11, 0.92); border: 1px solid #57442d; border-radius: 6px; padding: 4px; }
+        .obl-qslot { cursor: pointer; position: relative; width: 44px; height: 44px; border-radius: 5px; border: 1px solid #3d3122; background: linear-gradient(180deg, #1f1a14 0%, #110f0d 100%); color: #e2e8f0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 16px; transition: 0.1s ease; }
+        .obl-qslot:hover { border-color: #fbbf24; }
+        .obl-qslot.active-glow { border-color: #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,0.45); background: linear-gradient(180deg, #3b260c 0%, #1a1209 100%); }
+        .obl-qslot.on-cd { opacity: 0.48; }
+        .obl-qslot-key { position: absolute; top: 2px; left: 4px; font-size: 9px; font-family: 'JetBrains Mono', monospace; color: #fde68a; font-weight: 700; }
+        .obl-qslot-cost { position: absolute; bottom: 1px; right: 3px; font-size: 8px; font-family: 'JetBrains Mono', monospace; color: #93c5fd; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #090c12; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
@@ -140,6 +169,10 @@
                         <div class="bar-track"><div id="hud-hp-bar" class="bar-fill" style="width:100%; background:#ef4444;"></div></div>
                     </div>
                     <div>
+                        <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#a5b4fc;">MAGICKA</span><span id="hud-magicka-txt" style="color:#c7d2fe;">100 / 100</span></div>
+                        <div class="bar-track"><div id="hud-magicka-bar" class="bar-fill" style="width:100%; background:linear-gradient(90deg,#4f46e5,#818cf8);"></div></div>
+                    </div>
+                    <div>
                         <div style="display:flex; justify-content:space-between; font-size:10px;"><span>WARD / STAMINA</span><span id="hud-ward-txt">100%</span></div>
                         <div class="bar-track"><div id="hud-ward-bar" class="bar-fill" style="width:100%; background:#22d3ee;"></div></div>
                     </div>
@@ -158,26 +191,21 @@
             </div>
 
             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
-                <div class="iron-card" style="display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; max-width:600px;">
-                    <button id="btn-cam" class="btn-ui">[V] CAM: ISO 25°</button>
-                    <button id="btn-focus" class="btn-ui">[F] FOCUS</button>
-                    <button id="btn-blink" class="btn-ui">[X] BLINK</button>
-                    <button id="btn-void" class="btn-ui">[Z] VOID</button>
-                    <button id="btn-cinema" class="btn-ui">[P] 1931 B&amp;W</button>
-                    <button id="btn-settings" class="btn-ui">[N] FX/SET</button>
-                    <button id="btn-flesh" class="btn-ui amber">[C] FLESH</button>
-                    <button id="btn-atlas" class="btn-ui">[M] ATLAS</button>
-                    <button id="btn-obs" class="btn-ui">[B] OBS</button>
-                    <button id="btn-tac" class="btn-ui amber">[G] TAC/TD</button>
-                    <button id="btn-forge" class="btn-ui">[U] .GLB</button>
-                    <button id="btn-codex" class="btn-ui">[L] CODEX</button>
-                    <button id="btn-site" class="btn-ui amber">[SITE]</button>
+                <div class="iron-card" style="display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; border-color:#78552b;">
+                    <button id="btn-master-menu" class="btn-ui amber">[TAB] MENU</button>
+                    <button id="btn-items" class="btn-ui">[I] ITEMS</button>
+                    <button id="btn-magic" class="btn-ui" style="border-color:#6366f1; color:#c7d2fe;">✨ MAGIC</button>
+                    <button id="btn-atlas" class="btn-ui">[M] MAP</button>
+                    <button id="btn-site" class="btn-ui">[SITE]</button>
+                    <button id="btn-cam" class="btn-ui">[V] ISO 25°</button>
+                    <button id="btn-forge" class="btn-ui" title="Open .GLB Asset Forge [U]">[U] .GLB</button>
+                    <button id="btn-settings" class="btn-ui">[N] SYSTEM</button>
                     <button id="btn-audio" class="btn-ui active">♪ SFX</button>
                 </div>
-                <div class="iron-card" style="text-align:right; max-width:340px;">
+                <div class="iron-card" style="text-align:right; max-width:340px; border-color:#57442d;">
                     <div class="font-display" style="font-size:11px; color:#fbbf24;" id="hud-site-name">OBSIDIAN CITADEL // HOUSE AETHEL</div>
                     <div class="font-mono-ui" style="font-size:10px; color:#94a3b8;" id="hud-coords">XYZ: (0, 0) • Perceived 12,000 AF</div>
-                    <div class="font-mono-ui" style="font-size:10px; color:#cbd5e1; margin-top:3px;" id="hud-prompt">Press [SITE] to inspect Seat, Pipeline &amp; Academy • [WASD] Move</div>
+                    <div class="font-mono-ui" style="font-size:10px; color:#cbd5e1; margin-top:3px;" id="hud-prompt">Press [TAB] or [I] for Oblivion Menu • [Y/RMB] Cast Spell</div>
                 </div>
             </div>
         </div>
@@ -216,39 +244,48 @@
                 <div id="kd-options" style="display:flex; flex-direction:column; gap:4px; margin-top:4px;"></div>
             </div>
             <div id="toast-box" class="toast-box hidden"></div>
-            <div class="iron-card hotkey-bar">
-                <span class="pill-kv"><b>[WASD]</b> Move</span>
-                <span class="pill-kv"><b>[J]</b> Strike/KO</span>
-                <span class="pill-kv"><b>[E]</b> Interact/Carry/Cage</span>
-                <span class="pill-kv"><b>[R]</b> Drop/Bind</span>
-                <span class="pill-kv"><b>[K]</b> +1 Day</span>
-                <span class="pill-kv"><b>[V]</b> 60°/25° Cam</span>
-                <span class="pill-kv"><b>[T]</b> Poster</span>
-                <span class="pill-kv"><b>[X]</b> Blink</span>
-                <span class="pill-kv"><b>[Z]</b> Void</span>
-                <span class="pill-kv"><b>[P]</b> 1931 B&amp;W</span>
-                <span class="pill-kv"><b>[N]</b> FX Settings</span>
-                <span class="pill-kv"><b>[C]</b> Flesh</span>
-                <span class="pill-kv"><b>[M]</b> Atlas</span>
-                <span class="pill-kv"><b>[B]</b> Obs</span>
-                <span class="pill-kv"><b>[G]</b> Tac/TD</span>
-                <span class="pill-kv"><b>[U]</b> .GLB</span>
-                <span class="pill-kv"><b>[O]</b> MRI Scan</span>
-                <span class="pill-kv"><b>[[ / ]]</b> Slice</span>
-                <span class="pill-kv"><b>[L]</b> Codex</span>
+            <div class="hud-bottom-grid">
+                <div class="obl-hud-corner">
+                    <div id="hud-active-weapon" class="obl-medallion" title="Click to open Master Item Selection [I]">
+                        <span id="hud-wpn-icon" style="font-size:20px;">⚔️</span>
+                        <div>
+                            <div id="hud-wpn-name" class="font-display" style="font-size:10px; font-weight:700; color:#fde68a;">Ironbark Great-Cleaver</div>
+                            <div id="hud-wpn-sub" class="font-mono-ui" style="font-size:9px; color:#94a3b8;">[J] Melee • 2H</div>
+                        </div>
+                    </div>
+                    <div id="hud-active-spell" class="obl-medallion spell-active" title="Click to open Magic Spellbook • [Y/RMB] to Cast">
+                        <span id="hud-spl-icon" style="font-size:20px;">⚡</span>
+                        <div>
+                            <div id="hud-spl-name" class="font-display" style="font-size:10px; font-weight:700; color:#c7d2fe;">Arc Lightning Stroke</div>
+                            <div id="hud-spl-sub" class="font-mono-ui" style="font-size:9px; color:#93c5fd;">[Y/RMB] Cast • 18 MP</div>
+                        </div>
+                    </div>
+                    <div id="hud-quickbar" class="obl-quickbar"></div>
+                </div>
+                <div class="iron-card hotkey-bar" style="border-color:#57442d; padding:5px 10px;">
+                    <span class="pill-kv"><b>[WASD]</b> Move</span>
+                    <span class="pill-kv"><b>[J]</b> Melee</span>
+                    <span class="pill-kv"><b>[Y/RMB]</b> Cast Magic</span>
+                    <span class="pill-kv"><b>[3-8]</b> Quick-Cast</span>
+                    <span class="pill-kv"><b>[TAB/I]</b> Menu</span>
+                    <span class="pill-kv"><b>[E]</b> Interact</span>
+                    <span class="pill-kv"><b>[H]</b> Parry</span>
+                    <span class="pill-kv"><b>[Q]</b> Dodge</span>
+                </div>
             </div>
         </div>
     </div>
 
     <div id="master-modal" class="modal-backdrop hidden">
-        <div class="modal-shell">
-            <div class="modal-head">
+        <div class="modal-shell" style="border-color:#78552b;">
+            <div class="modal-head" style="background:linear-gradient(180deg,#18130e 0%,#0c0a08 100%); border-bottom-color:#57442d;">
                 <div>
                     <div class="font-display" id="modal-title" style="font-size:15px; font-weight:800; color:#fde68a;">MASTER CODEX</div>
                     <div class="font-mono-ui" id="modal-sub" style="font-size:10px; color:#94a3b8;">Year 12,000 Perceived // 18,000 Objective</div>
                 </div>
                 <button id="btn-modal-close" class="btn-ui crimson">✕ CLOSE [ESC]</button>
             </div>
+            <div id="modal-pillars" class="obl-pillar-bar hidden"></div>
             <div id="modal-tabs" class="modal-tabs"></div>
             <div id="modal-body" class="modal-body"></div>
         </div>
