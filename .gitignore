@@ -3,6 +3,8 @@ assets/models/
 node_modules/
 assets-local/*
 !assets-local/README.md
+.cline/*
+!.cline/token_preservation.md
 *.glb
 *.gltf
 *.fbx
