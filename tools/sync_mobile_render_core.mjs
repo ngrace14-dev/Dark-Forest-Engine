@@ -47,7 +47,8 @@ const files = [
     'systems/ground_effect_subsystem.js',
     'systems/mob_rush_arena.js',
     'systems/astronomy_engine.js',
-    'systems/item_and_magic_catalog.js'
+    'systems/item_and_magic_catalog.js',
+    'systems/living_ecology_director.js'
 ];
 
 for (const rel of files) {
