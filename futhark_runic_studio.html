@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elder Futhark 3D Layered Runic Compiler — POC Studio v2</title>
+  <style>
+    :root {
+      --bg:#0b0e13; --panel:#121721; --panel-2:#18202e; --border:#273247;
+      --text:#e6edf7; --muted:#8b9bb4; --accent:#d4a359; --accent-2:#58a6ff;
+      --danger:#f85149; --warn:#e3b341; --ok:#3fb950; --purple:#bc8cff;
+      --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+      --sans:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    }
+    * { box-sizing:border-box; }
+    html,body { margin:0; padding:0; height:100%; background:var(--bg); color:var(--text); font-family:var(--sans); font-size:12.5px; }
+    .app { display:grid; grid-template-rows:52px 1fr; height:100vh; }
+    header { display:flex; align-items:center; justify-content:space-between; padding:0 12px; background:var(--panel); border-bottom:1px solid var(--border); gap:8px; overflow-x:auto; }
+    .brand { display:flex; align-items:center; gap:8px; font-weight:700; white-space:nowrap; }
+    .rune-badge { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:6px; background:rgba(212,163,89,0.14); border:1px solid rgba(212,163,89,0.45); color:var(--accent); font-size:16px; }
+    .toolbar { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; }
+    button,select,input[type="text"] { background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:5px 8px; font-size:11.5px; cursor:pointer; }
+    button:hover { border-color:var(--accent); }
+    button.active { background:rgba(212,163,89,0.18); border-color:var(--accent); color:#ffdfa8; }
+    button.danger { border-color:rgba(248,81,73,0.5); color:#ffb4b0; }
+    button.ok { border-color:rgba(63,185,80,0.5); color:#a5f3b2; }
+    button.purple { border-color:rgba(188,140,255,0.5); color:#e2c9ff; }
+    .workspace { display:grid; grid-template-columns:276px 1fr 364px; min-height:0; }
+    .pane { background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; }
+    .pane:last-child { border-right:none; border-left:1px solid var(--border); }
+    .pane-header { padding:8px 11px; font-size:10.5px; text-transform:uppercase; letter-spacing:0.7px; color:var(--muted); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+    .pane-body { padding:9px 11px; overflow:auto; flex:1; }
+    .rune-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+    .rune-btn { display:flex; flex-direction:column; align-items:center; padding:6px 3px; border-radius:6px; background:var(--panel-2); border:1px solid var(--border); gap:1px; }
+    .rune-btn .glyph { font-size:17px; color:var(--accent); line-height:1.05; }
+    .rune-btn .name { font-size:9.5px; color:var(--text); font-weight:600; }
+    .rune-btn .role { font-size:8.5px; color:var(--muted); }
+    .rune-btn.selected { border-color:var(--accent); background:rgba(212,163,89,0.16); }
+    .center-area { display:grid; grid-template-rows:auto auto 1fr 114px; min-height:0; background:var(--bg); }
+    .subbar { display:flex; align-items:center; justify-content:space-between; padding:6px 11px; background:var(--panel); border-bottom:1px solid var(--border); gap:6px; flex-wrap:wrap; }
+    .canvas-wrap { position:relative; display:flex; align-items:center; justify-content:center; overflow:auto; padding:10px; }
+    canvas#gridCanvas { background:#090c11; border:1px solid var(--border); border-radius:8px; box-shadow:0 12px 32px rgba(0,0,0,0.45); cursor:crosshair; }
+    .telemetry-strip { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; padding:8px 11px; background:var(--panel); border-top:1px solid var(--border); }
+    .metric { background:var(--panel-2); border:1px solid var(--border); border-radius:6px; padding:7px 9px; }
+    .metric .label { font-size:9.5px; color:var(--muted); text-transform:uppercase; }
+    .metric .val { font-family:var(--mono); font-size:15px; font-weight:700; margin-top:2px; }
+    .metric .sub { font-size:9.5px; color:var(--muted); margin-top:2px; }
+    .box { background:var(--panel-2); border:1px solid var(--border); border-radius:6px; padding:8px 9px; margin-bottom:8px; font-family:var(--mono); font-size:11px; line-height:1.45; }
+    .row { display:flex; gap:5px; align-items:center; margin-bottom:7px; flex-wrap:wrap; }
+    .muted { color:var(--muted); }
+    .pill { display:inline-block; padding:2px 6px; border-radius:999px; font-size:10px; font-family:var(--mono); background:rgba(88,166,255,0.14); color:var(--accent-2); border:1px solid rgba(88,166,255,0.35); }
+    .pill.crown { background:rgba(212,163,89,0.16); color:var(--accent); border-color:rgba(212,163,89,0.45); }
+    .pill.warn { background:rgba(227,179,65,0.16); color:var(--warn); border-color:rgba(227,179,65,0.45); }
+    .pill.err { background:rgba(248,81,73,0.16); color:var(--danger); border-color:rgba(248,81,73,0.45); }
+    .pill.ok { background:rgba(63,185,80,0.16); color:var(--ok); border-color:rgba(63,185,80,0.45); }
+    .skill-row { display:grid; grid-template-columns:118px 1fr 30px; gap:6px; align-items:center; margin-bottom:5px; font-size:10.5px; }
+    .skill-row input[type="range"] { width:100%; accent-color:var(--accent); padding:0; }
+    .log { font-family:var(--mono); font-size:10.5px; line-height:1.4; max-height:175px; overflow:auto; }
+    .log-entry { padding:3px 5px; border-bottom:1px solid rgba(255,255,255,0.04); }
+    .log-err { color:#ff9b96; } .log-warn { color:#f2cc60; } .log-ok { color:#7ee787; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(5,8,13,0.78); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
+    .modal-backdrop.open { display:flex; }
+    .modal { background:var(--panel); border:1px solid var(--accent); border-radius:10px; width:min(760px,96vw); max-height:88vh; display:flex; flex-direction:column; overflow:hidden; }
+    .modal pre { background:#090c11; border:1px solid var(--border); border-radius:6px; padding:10px; overflow:auto; font-family:var(--mono); font-size:11px; color:#ffdfa8; margin:6px 0; }
+    .modal textarea { width:100%; height:220px; background:#090c11; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px; font-family:var(--mono); font-size:11px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="rune-badge">ᛟ</span>
+      <span>Futhark 3D Runic Compiler</span>
+      <span class="pill">POC STUDIO v2</span>
+    </div>
+    <div class="toolbar">
+      <select id="substrateSelect" title="Substrate">
+        <option value="BASE">Base / Fortress (4L)</option>
+        <option value="FLESH">Flesh-Carving (4L Bio)</option>
+        <option value="WEAPON">Engraved Weapon (4L)</option>
+        <option value="SCROLL">Scriptorium Scroll (4L)</option>
+        <option value="WORLD">Biome / L0 Register</option>
+      </select>
+      <select id="fuelSelect" title="Fuel">
+        <option value="RAW">Raw Mana (Noise 0.32)</option>
+        <option value="CROWN">Crown Fuel (Noise 0)</option>
+        <option value="BLOOD">Bio Pulse (Noise 0.14)</option>
+      </select>
+      <select id="presetSelect" title="Load Preset">
+        <option value="">Load Preset…</option>
+        <option value="STARTER_DEMO">Starter 4-Layer Circuit</option>
+        <option value="NOVICE_RESTORATION_WARD">Novice Restoration Ward</option>
+        <option value="OVERHEATED_FLESH_BUG">Overheated Flesh-Carving Bug</option>
+        <option value="ENGRAVED_SWORD_4L">4-Layer Engraved Sword</option>
+        <option value="WORLD_WELD_120">120-Rune World Weld</option>
+      </select>
+      <button id="stepBtn" class="ok">Step Tick</button>
+      <button id="runBtn">Auto-Run</button>
+      <button id="shuffleBtn" class="danger">Day-14 Shuffle</button>
+      <button id="selfTestBtn" class="ok">Run Self-Tests (5)</button>
+      <button id="tomeBtn" class="purple">Tome Inspector</button>
+      <button id="importJsonBtn">Import JSON</button>
+      <button id="exportJsonBtn">Copy JSON</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="pane">
+      <div class="pane-header">
+        <span>Elder Futhark Palette</span>
+        <span id="selectedRuneTag" class="pill">URUZ</span>
+      </div>
+      <div class="pane-body">
+        <div class="row">
+          <button id="orientUpright" class="active">Upright</button>
+          <button id="orientInverted">Inverted</button>
+          <button id="orientMirrored">Mirrored</button>
+        </div>
+        <div class="row">
+          <button id="toolFuse">Fuse</button>
+          <button id="toolVia">Via (ᛇ)</button>
+          <button id="toolPurge" class="ok" title="Berkano + Laguz Surgical Purge">Purge (ᛒ+ᛚ)</button>
+          <button id="toolErase">Erase</button>
+          <button id="clearGridBtn" class="danger">Clear</button>
+        </div>
+        <div id="runeGrid" class="rune-grid"></div>
+      </div>
+    </aside>
+
+    <main class="center-area">
+      <div class="subbar">
+        <div class="row" id="layerTabs" style="margin:0;">
+          <span class="muted">Strata:</span>
+          <button data-layer="0" class="active">L0</button>
+          <button data-layer="1">L1</button>
+          <button data-layer="2">L2</button>
+          <button data-layer="3">L3</button>
+        </div>
+        <div class="row" style="margin:0;">
+          <span id="dayCounter" class="pill">Day 1 / 14</span>
+          <span id="lockStatus" class="pill crown">UNLOCKED</span>
+          <button id="resetRegBtn">Reset Regs</button>
+        </div>
+      </div>
+      <div class="subbar" style="padding-top:4px;padding-bottom:4px;">
+        <div class="row" style="margin:0;">
+          <span class="muted">Rune-Sight:</span>
+          <button id="ovFlow" class="active">Flow Arrows</button>
+          <button id="ovHeat" class="active">Heat/Noise Map</button>
+          <button id="ovVias" class="active">Via Beams</button>
+          <button id="ovChunks" class="active">4×5 Chunks</button>
+        </div>
+        <span id="layerLabelText" class="muted" style="font-size:11px;">L0 Sub-Floor Trenches</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="gridCanvas" width="768" height="480"></canvas></div>
+      <div class="telemetry-strip">
+        <div class="metric"><div class="label">Powered / Placed</div><div class="val" id="metricCount">0 / 0</div><div class="sub" id="metricChainSub">100+ powered for World Write</div></div>
+        <div class="metric"><div class="label">Peak Amplitude</div><div class="val" id="metricAmp">0.0</div><div class="sub">Target: &ge; 5000 for Register</div></div>
+        <div class="metric"><div class="label">Noise / Heat</div><div class="val" id="metricNoise">0.00 / 0°</div><div class="sub" id="metricLimitSub">Scar at 0.85 / 160°</div></div>
+        <div class="metric"><div class="label">Scars / Fuse Trips</div><div class="val" id="metricScars">0 / 0</div><div class="sub" id="metricJeraSub">JERA queued: 0</div></div>
+      </div>
+    </main>
+    <aside class="pane">
+      <div class="pane-header">
+        <span>Classifier, Skills &amp; Log</span>
+        <button id="clearLogBtn">Clear Log</button>
+      </div>
+      <div class="pane-body">
+        <div class="box" id="schoolBox">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Compiled School</strong>
+            <span id="schoolPill" class="pill ok">RESTORATION</span>
+          </div>
+          <div>Magic Defense Base: <span id="magicDefVal">24%</span> | Atrophy: <span id="atrophyPill" class="pill">OFF</span></div>
+          <div id="restGateMsg" class="muted">Novice Restoration Gate (&lt;30): Clear</div>
+        </div>
+
+        <div class="box">
+          <div style="margin-bottom:5px;"><strong>Skill &amp; Mastery Matrix (0–200)</strong></div>
+          <div class="skill-row"><span>RESTORATION</span><input id="skRest" type="range" min="0" max="200" value="35"><span id="skRestV">35</span></div>
+          <div class="skill-row"><span>RUNIC_CARVING</span><input id="skCarv" type="range" min="0" max="200" value="50"><span id="skCarvV">50</span></div>
+          <div class="skill-row"><span>THERMO_STAB</span><input id="skTher" type="range" min="0" max="200" value="45"><span id="skTherV">45</span></div>
+          <div class="skill-row"><span>BIO_GRAFTING</span><input id="skBio" type="range" min="0" max="200" value="40"><span id="skBioV">40</span></div>
+        </div>
+
+        <div class="box" id="altarBox">
+          <div><strong>Enchanting Altar / Scriptorium</strong></div>
+          <div id="altarText" class="muted">Select WEAPON or SCROLL to inspect charge, durability, dust &amp; ink telemetry.</div>
+        </div>
+
+        <div class="box" id="inspectorBox">Hover or click a tile on the 16×10 layered grid.</div>
+
+        <div class="box">
+          <div><strong>GlobalEngineRegisters</strong></div>
+          <div>ADDR_SHUFFLE_ENABLE: <span id="regShuffle">TRUE (14d)</span></div>
+          <div>ADDR_BIOME_THERMAL: <span id="regThermal">0.00</span> | GRAVITY: <span id="regGravity">1.00</span></div>
+          <div>PINNED_CHUNKS (4×5): <span id="regPinned">NONE</span></div>
+        </div>
+
+        <div class="pane-header" style="padding:4px 0;">Execution &amp; Self-Test Log</div>
+        <div id="logBox" class="log"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Learnable Spell Tome & Diegetic 4-Layer Schematic Modal -->
+<div class="modal-backdrop" id="tomeModal">
+  <div class="modal">
+    <div class="pane-header">
+      <span>Learnable Spell Tome &amp; Diegetic 4-Layer Schematic</span>
+      <button id="closeTomeBtn">Close</button>
+    </div>
+    <div class="pane-body">
+      <div class="row">
+        <label class="muted">Spell ID:</label>
+        <input id="tomeSpellIdInput" type="text" placeholder="e.g. novice_vital_ward" style="flex:1;" />
+        <button id="refreshTomeBtn" class="purple">Recompile Tome</button>
+        <button id="copyTomeJsonBtn" class="ok">Copy Tome JSON</button>
+      </div>
+      <div id="tomeStatusBar" class="row"></div>
+      <div class="muted" style="font-size:11px;">Diegetic 4-Layer Schematic (Single Source of Truth from Live Grid):</div>
+      <pre id="tomeSchematicPre"></pre>
+      <div class="muted" style="font-size:11px;">Canonical ItemAndMagicCatalog Entry (book_tome_&lt;spell_id&gt;):</div>
+      <pre id="tomeJsonPre" style="max-height:210px;color:#b9d8ff;"></pre>
+    </div>
+  </div>
+</div>
+
+<!-- Import Circuit JSON Modal -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal">
+    <div class="pane-header">
+      <span>Import 4-Layer Circuit JSON (Round-Trip Testing)</span>
+      <button id="closeImportBtn">Close</button>
+    </div>
+    <div class="pane-body">
+      <textarea id="importJsonArea" placeholder="Paste exported circuit JSON here..."></textarea>
+      <div class="row" style="margin-top:8px;justify-content:flex-end;">
+        <button id="applyImportBtn" class="ok">Load Circuit</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const GRID_W = 16, GRID_H = 10, LAYERS = 4, TILE_SIZE = 48, CHUNK_W = 4, CHUNK_H = 5;
+  const THRESH = {
+    NOISE_SCAR: 0.85, HEAT_SCAR_BASE: 160, HEAT_SCAR_ATROPHY: 125,
+    WORLD_MIN_RUNES: 100, WORLD_MIN_AMP: 5000, WORLD_MAX_NOISE: 0.05,
+    REST_GATE: 30, HIGH_AMP_GATE: 800, ATROPHY_SKILL: 185, MAX_TOME_RUNES: 16,
+    BLEED_MIN_AMP: 200, BLEED_AMP: 0.15, BLEED_NOISE: 0.25, BLEED_HEAT: 0.25,
+    AMP_CAP_BASE: 18000, AMP_CAP_ATROPHY: 26000
+  };
+  const SUBSTRATES = {
+    BASE:   { id:'BASE',   allowsOthala:false, noiseMult:1.0,  heatMult:1.0,  layers:['L0 Sub-Floor Trenches','L1 Floorplates & Columns','L2 Stations & Arrays','L3 Roof Spires'] },
+    FLESH:  { id:'FLESH',  allowsOthala:false, noiseMult:1.12, heatMult:1.15, layers:['L0 Bone Marrow Nodes','L1 Vascular Meridians','L2 Muscle & Fascia','L3 Epidermal Ports & Fuses'] },
+    WEAPON: { id:'WEAPON', allowsOthala:false, noiseMult:1.0,  heatMult:1.05, layers:['L0 Core Billet / Tang','L1 Fuller Etching','L2 Inlay Wire & Guard','L3 Pommel Capacitor'] },
+    SCROLL: { id:'SCROLL', allowsOthala:false, noiseMult:0.92, heatMult:1.10, layers:['L0 Vellum Primer','L1 Ironbark Ink Trace','L2 Pale Cap Sigil Bind','L3 Wax Seal Trigger'] },
+    WORLD:  { id:'WORLD',  allowsOthala:true,  noiseMult:1.0,  heatMult:0.95, layers:['L0 Sub-Bedrock Ley-Vaults','L1 Lithic Mantle','L2 Surface Volume','L3 Canopy / Sky-Shell'] }
+  };
+  const FUELS = {
+    RAW:   { baseAmp:600,  baseNoise:0.32, crownAuth:false },
+    CROWN: { baseAmp:1200, baseNoise:0.0,  crownAuth:true },
+    BLOOD: { baseAmp:450,  baseNoise:0.14, crownAuth:false }
+  };
+  const RUNES = [
+    { id:'FEHU',     glyph:'ᚠ', role:'Wealth/Amp',    ampMul:1.25, noiseAdd:0.02, elem:'spatial' },
+    { id:'URUZ',     glyph:'ᚢ', role:'Generator',     ampAdd:350,  noiseAdd:0.05, elem:'kinetic', isRoot:true },
+    { id:'THURISAZ', glyph:'ᚦ', role:'Spike/Edge',    ampMul:1.40, noiseAdd:0.09, elem:'kinetic' },
+    { id:'ANSUZ',    glyph:'ᚨ', role:'Signal/Bit',    bitShift:1,  noiseAdd:0.01, elem:'signal' },
+    { id:'RAIDO',    glyph:'ᚱ', role:'Vector/Route',  ampMul:1.10, noiseAdd:0.02, elem:'spatial' },
+    { id:'KENAZ',    glyph:'ᚲ', role:'Thermal',       thermalAdd:26, noiseAdd:0.05, elem:'thermal' },
+    { id:'GEBO',     glyph:'ᚷ', role:'Balance/Bus',   noiseMul:0.72, ampMul:0.98, elem:'signal', isBusSplit:true },
+    { id:'WUNJO',    glyph:'ᚹ', role:'Harmonic',      noiseMul:0.85, elem:'bio' },
+    { id:'HAGALAZ',  glyph:'ᚺ', role:'Chaos/Shard',   ampMul:1.60, noiseAdd:0.22, thermalAdd:20, elem:'kinetic' },
+    { id:'NAUTHIZ',  glyph:'ᚾ', role:'Clamp/Need',    noiseMul:0.80, elem:'stasis' },
+    { id:'ISA',      glyph:'ᛁ', role:'Stasis/Filter', noiseMul:0.55, thermalAdd:-16, elem:'stasis', isInsulator:true },
+    { id:'JERA',     glyph:'ᛃ', role:'Clock/Delay',   delayTick:1, noiseMul:0.90, elem:'signal' },
+    { id:'EIHWAZ',   glyph:'ᛇ', role:'Axis/Via',      isVia:true,  noiseAdd:0.01, elem:'spatial' },
+    { id:'PERTHRO',  glyph:'ᛈ', role:'Latch/Cap',     capAdd:1200, noiseAdd:0.03, elem:'signal' },
+    { id:'ALGIZ',    glyph:'ᛉ', role:'Ward/Shield',   noiseMul:0.68, elem:'stasis', isInsulator:true },
+    { id:'SOWILO',   glyph:'ᛊ', role:'Solar/Boost',   ampAdd:600,  thermalAdd:14, noiseAdd:0.02, elem:'thermal', isRoot:true },
+    { id:'TIWAZ',    glyph:'ᛏ', role:'Aim/Pointer',   bitXor:0xA5, noiseAdd:0.02, elem:'kinetic' },
+    { id:'BERKANO',  glyph:'ᛒ', role:'Bio/Grow',      bioAdd:22,   noiseMul:0.90, elem:'bio' },
+    { id:'EHWAZ',    glyph:'ᛖ', role:'Link/Sync',     ampMul:1.15, noiseAdd:0.02, elem:'spatial' },
+    { id:'MANNAZ',   glyph:'ᛗ', role:'Self/Mind',     noiseMul:0.88, elem:'bio' },
+    { id:'LAGUZ',    glyph:'ᛚ', role:'Flow/Cool',     thermalAdd:-14, noiseMul:0.78, elem:'stasis' },
+    { id:'INGWAZ',   glyph:'ᛜ', role:'Seed/Core',     capAdd:2500, noiseAdd:0.01, elem:'signal' },
+    { id:'DAGAZ',    glyph:'ᛞ', role:'Flip/NOT',      invertSign:true, noiseAdd:0.02, elem:'signal' },
+    { id:'OTHALA',   glyph:'ᛟ', role:'Anchor/Lock',   crownOnly:true, pinChunk:true, noiseAdd:0.0, elem:'spatial' }
+  ];
+  const RUNE_MAP = Object.fromEntries(RUNES.map(r => [r.id, r]));
+  function createGrid() {
+    return Array.from({ length: LAYERS }, () =>
+      Array.from({ length: GRID_H }, () =>
+        Array.from({ length: GRID_W }, () => ({ runeId: null, orient: 'UPRIGHT', isFuse: false, blown: false, scar: false, heat: 0 }))
+      )
+    );
+  }
+  function createState(ov = {}) {
+    return {
+      substrate: ov.substrate || 'BASE', fuel: ov.fuel || 'RAW',
+      activeLayer: 0, selectedRune: 'URUZ', orientation: 'UPRIGHT', tool: 'RUNE',
+      tick: 0, day: 1, autoRun: false, autoTimer: null, scarCount: 0,
+      skills: { RESTORATION: 35, RUNIC_CARVING: 50, THERMODYNAMIC_STABILITY: 45, BIOMECHANICAL_GRAFTING: 40, ...(ov.skills || {}) },
+      overlays: { flow: true, heat: true, vias: true, chunks: true },
+      registers: { shuffleEnabled: true, thermal: 0.0, gravity: 1.0, pinnedByCrown: false, pinnedChunks: [] },
+      grid: createGrid(), jeraDelayQueue: [], lastPackets: new Map(), lastEdges: [], lastEval: null, hoverCell: null
+    };
+  }
+  const state = createState();
+
+  function log(msg, level = 'info') {
+    const box = document.getElementById('logBox');
+    if (!box) return;
+    const div = document.createElement('div');
+    div.className = 'log-entry ' + (level === 'err' ? 'log-err' : level === 'warn' ? 'log-warn' : level === 'ok' ? 'log-ok' : '');
+    div.textContent = `[T${state.tick} D${state.day}] ${msg}`;
+    box.prepend(div);
+    while (box.children.length > 160) box.removeChild(box.lastChild);
+  }
+
+  function classifyMagicSchool(w, rc, skills) {
+    const restR = (rc.BERKANO || 0) + (rc.ALGIZ || 0) + (rc.LAGUZ || 0) + (rc.WUNJO || 0);
+    const destR = (rc.KENAZ || 0) + (rc.THURISAZ || 0) + (rc.HAGALAZ || 0);
+    const voidR = (rc.EIHWAZ || 0) + (rc.DAGAZ || 0) + (rc.OTHALA || 0) + (rc.RAIDO || 0);
+    const shadR = (rc.SOWILO || 0) + (rc.ANSUZ || 0) + (rc.ALGIZ || 0);
+    const conjR = (rc.INGWAZ || 0) + (rc.PERTHRO || 0) + (rc.URUZ || 0);
+    const scores = {
+      RESTORATION: (w.bio || 0) * 1.45 + (w.stasis || 0) * 1.15 + restR * 260,
+      DESTRUCTION: (w.thermal || 0) * 1.35 + (w.kinetic || 0) * 1.15 + destR * 310,
+      VOID_ALTERATION: (w.spatial || 0) * 1.40 + voidR * 240,
+      SHADOW_LIGHT: (w.signal || 0) * 0.90 + (w.thermal || 0) * 0.65 + shadR * 210,
+      CONJURATION: (w.signal || 0) * 1.25 + (w.kinetic || 0) * 0.55 + conjR * 220
+    };
+    let best = 'RESTORATION', bestVal = -1;
+    for (const [k, v] of Object.entries(scores)) { if (v > bestVal) { bestVal = v; best = k; } }
+    const restSk = Math.max(0, Math.min(200, Number(skills.RESTORATION) || 0));
+    return { school: bestVal <= 0 ? 'RESTORATION' : best, magicDefensePct: Math.min(82, Math.round(12 + restSk * 0.35 + (best === 'RESTORATION' ? 14 : 0))) };
+  }
+
+  function computeAltarTelemetry(ev, substrate, fuel) {
+    const active = ev.poweredRunes || 0, amp = Math.abs(ev.peakAmplitude || 0), noise = ev.outputNoise || 0;
+    const isScroll = substrate === 'SCROLL', isWeapon = substrate === 'WEAPON', crownMult = fuel === 'CROWN' ? 1.35 : 1.0;
+    return {
+      applicable: isScroll || isWeapon, disposable: isScroll,
+      chargeCapacity: Math.round((amp * 0.45 + active * 65) * crownMult),
+      durability: isScroll ? 1 : Math.max(10, Math.round(100 - noise * 45 + active * 2.5)),
+      entropyDecayPerTick: Number(((0.02 + noise * 0.18) * (isScroll ? 1.4 : 1.0) / crownMult).toFixed(4)),
+      ironbarkDustCost: isScroll ? Math.max(1, Math.ceil(active * 1.5 + amp / 900)) : Math.ceil(active * 0.8),
+      paleCapInkCost: isScroll ? Math.max(1, Math.ceil(active * 0.75 + (ev.layersUsed || 1))) : 0
+    };
+  }
+  const DIRS_2D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function applyRune(pkt, def, orient, sub, fleshPen, ampCap) {
+    if (!def) return;
+    const sign = orient === 'INVERTED' ? -1 : 1;
+    if (def.ampAdd) pkt.amplitude += def.ampAdd * sign;
+    if (def.ampMul) pkt.amplitude *= orient === 'INVERTED' ? (1 / def.ampMul) : def.ampMul;
+    if (def.capAdd) pkt.amplitude = Math.min(ampCap, pkt.amplitude + def.capAdd * 0.25);
+    if (def.thermalAdd) pkt.thermal += def.thermalAdd * sign * sub.heatMult * fleshPen;
+    if (def.bioAdd) pkt.bio += def.bioAdd * sign;
+    pkt.noise = Math.max(0, (pkt.noise + (def.noiseAdd || 0) * sub.noiseMult * fleshPen) * (def.noiseMul || 1));
+    if (def.invertSign) {
+      pkt.thermal = -pkt.thermal; pkt.bitstream = (~pkt.bitstream) >>> 0;
+      if (orient === 'INVERTED') pkt.amplitude = -pkt.amplitude;
+    } else if (orient === 'MIRRORED' || def.bitXor) {
+      pkt.bitstream = ((pkt.bitstream << 1) ^ (def.bitXor || 0x5A)) >>> 0;
+    } else if (def.bitShift) {
+      pkt.bitstream = ((pkt.bitstream << def.bitShift) | 1) >>> 0;
+    }
+    pkt.amplitude = Math.max(-ampCap, Math.min(ampCap, pkt.amplitude));
+  }
+  function collectRoots(s, sub, fuelDef, carveNoise, emit) {
+    let placedRunes = 0, scarCount = 0;
+    const pinnedChunks = new Set(), queue = [], enqueuedRoots = new Set();
+    for (let l = 0; l < LAYERS; l++) for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
+      const c = s.grid[l][y][x]; c.heat = 0;
+      if (c.scar) { scarCount++; continue; }
+      if (!c.runeId) continue;
+      const def = RUNE_MAP[c.runeId]; if (!def) continue;
+      if (def.crownOnly && !sub.allowsOthala) {
+        c.scar = true; c.runeId = null; scarCount++;
+        emit(`CROWN LOCK VIOLATION: OTHALA rejected on ${s.substrate} L${l}(${x},${y}).`, 'err');
+        continue;
+      }
+      placedRunes++;
+      if (def.pinChunk && l === 0 && fuelDef.crownAuth) pinnedChunks.add(`${Math.floor(x / CHUNK_W)},${Math.floor(y / CHUNK_H)}`);
+      if (def.isRoot && !(c.isFuse && c.blown)) {
+        const k = `${l},${x},${y}`; enqueuedRoots.add(k);
+        queue.push({ l, x, y, viaBleed: false, vertical: false, fromKey: null, depth: 0, packet: { amplitude: fuelDef.baseAmp, noise: fuelDef.baseNoise + carveNoise, bitstream: 1, thermal: 0, bio: 0 } });
+      }
+    }
+    return { placedRunes, scarCount, pinnedChunks, queue, enqueuedRoots };
+  }
+  function finalizeEval(s, st, sk, atrophy, heatLimit, emit) {
+    s.jeraDelayQueue = st.nextJera; s.scarCount = st.scarCount;
+    s.registers.pinnedChunks = Array.from(st.pinnedChunks); s.registers.pinnedByCrown = st.pinnedChunks.size > 0;
+    const schoolInfo = classifyMagicSchool(st.elemW, st.rc, sk);
+    let outNoise = st.outNoise, restGateTriggered = false, fbNoise = 0;
+    if ((schoolInfo.school === 'DESTRUCTION' || schoolInfo.school === 'VOID_ALTERATION') && Math.abs(st.peakAmp) >= THRESH.HIGH_AMP_GATE && sk.RESTORATION < THRESH.REST_GATE) {
+      fbNoise = Number((0.18 + ((THRESH.REST_GATE - sk.RESTORATION) / THRESH.REST_GATE) * 0.24).toFixed(3));
+      outNoise = Number((outNoise + fbNoise).toFixed(3)); restGateTriggered = true;
+      emit(`RESTORATION GATE (<30): +${fbNoise.toFixed(2)} neural feedback noise on ${schoolInfo.school}.`, 'warn');
+    }
+    if (st.powered >= THRESH.WORLD_MIN_RUNES && Math.abs(st.peakAmp) >= THRESH.WORLD_MIN_AMP && outNoise < THRESH.WORLD_MAX_NOISE) {
+      s.registers.shuffleEnabled = false; s.registers.thermal = Number((st.outThermal * 0.01).toFixed(2));
+      emit(`WORLD REGISTER OVERWRITTEN: Shuffle DISABLED via ${st.powered}-rune chain!`, 'ok');
+    }
+    const ev = {
+      placedRunes: st.placedRunes, poweredRunes: st.powered, disconnectedRunes: Math.max(0, st.placedRunes - st.powered),
+      peakAmplitude: Number(st.peakAmp.toFixed(2)), outputNoise: Number(outNoise.toFixed(4)), outputThermal: Number(st.outThermal.toFixed(2)),
+      outputBitstream: st.outBits, scarCount: st.scarCount, fuseTrips: st.fuseTrips, bleedEdges: st.bleedEdges, jeraQueued: st.jeraQueued,
+      layersUsed: st.layersT.size, atrophyActive: atrophy, heatScarLimit: heatLimit, restorationGateTriggered: restGateTriggered, neuralFeedbackNoise: fbNoise,
+      school: schoolInfo.school, schoolInfo
+    };
+    ev.altar = computeAltarTelemetry(ev, s.substrate, s.fuel);
+    s.lastEval = ev;
+    return ev;
+  }
+  function evaluateCircuit(s = state, silent = false) {
+    const sub = SUBSTRATES[s.substrate] || SUBSTRATES.BASE, fuelDef = FUELS[s.fuel] || FUELS.RAW, sk = s.skills;
+    const atrophy = Math.max(sk.RESTORATION, sk.RUNIC_CARVING, sk.THERMODYNAMIC_STABILITY, sk.BIOMECHANICAL_GRAFTING) > THRESH.ATROPHY_SKILL;
+    const ampCap = atrophy ? THRESH.AMP_CAP_ATROPHY : THRESH.AMP_CAP_BASE;
+    const heatLimit = atrophy ? THRESH.HEAT_SCAR_ATROPHY : THRESH.HEAT_SCAR_BASE;
+    const carveNoise = sk.RUNIC_CARVING < 25 ? (25 - sk.RUNIC_CARVING) * 0.002 : 0;
+    const fleshPen = (s.substrate === 'FLESH' && sk.BIOMECHANICAL_GRAFTING < 30) ? 1.15 : 1.0;
+    const emit = (m, lv) => { if (!silent) log(m, lv); };
+
+    s.lastPackets = new Map(); s.lastEdges = [];
+    const init = collectRoots(s, sub, fuelDef, carveNoise, emit);
+    const st = { placedRunes: init.placedRunes, scarCount: init.scarCount, pinnedChunks: init.pinnedChunks, nextJera: [], elemW: { thermal:0, kinetic:0, spatial:0, signal:0, bio:0, stasis:0 }, rc: {}, layersT: new Set(), powered: 0, peakAmp: 0, outNoise: 0, outThermal: 0, outBits: 0, fuseTrips: 0, bleedEdges: 0, jeraQueued: 0 };
+    const queue = init.queue, pendingJera = (s.jeraDelayQueue || []).slice(); s.jeraDelayQueue = [];
+    for (const item of pendingJera) if (!init.enqueuedRoots.has(`${item.l},${item.x},${item.y}`)) queue.push(item);
+
+    const visited = new Set(); let head = 0;
+    const passable = (nl, nx, ny) => nl >= 0 && nl < LAYERS && nx >= 0 && nx < GRID_W && ny >= 0 && ny < GRID_H && !s.grid[nl][ny][nx].scar && !(s.grid[nl][ny][nx].isFuse && s.grid[nl][ny][nx].blown) && Boolean(s.grid[nl][ny][nx].runeId || s.grid[nl][ny][nx].isFuse);
+
+    while (head < queue.length) {
+      const n = queue[head++], key = `${n.l},${n.x},${n.y}`;
+      if (visited.has(key)) continue;
+      const c = s.grid[n.l][n.y][n.x]; if (!c || c.scar || (c.isFuse && c.blown)) continue;
+      visited.add(key);
+      const pkt = { ...n.packet }, def = c.runeId ? RUNE_MAP[c.runeId] : null;
+      if (def) { st.powered++; st.layersT.add(n.l); st.rc[def.id] = (st.rc[def.id] || 0) + 1; applyRune(pkt, def, c.orient, sub, fleshPen, ampCap); }
+      c.heat = Math.max(0, pkt.thermal);
+      if (pkt.noise >= THRESH.NOISE_SCAR || pkt.thermal >= heatLimit) {
+        if (c.isFuse && !c.blown) { c.blown = true; st.fuseTrips++; pkt.noise *= 0.25; pkt.thermal *= 0.40; emit(`FUSE TRIPPED at L${n.l}(${n.x},${n.y}).`, 'warn'); }
+        else { c.scar = true; c.runeId = null; st.scarCount++; emit(`SLAG/SCAR at L${n.l}(${n.x},${n.y}) N=${pkt.noise.toFixed(2)} H=${pkt.thermal.toFixed(0)}`, 'err'); continue; }
+      }
+      s.lastPackets.set(key, { ...pkt, rune: def ? def.id : 'FUSE', orient: c.orient, viaBleed: n.viaBleed });
+      if (def && st.elemW[def.elem] !== undefined) st.elemW[def.elem] += Math.abs(pkt.amplitude);
+      if (Math.abs(pkt.amplitude) >= Math.abs(st.peakAmp)) { st.peakAmp = pkt.amplitude; st.outNoise = pkt.noise; st.outThermal = pkt.thermal; st.outBits = pkt.bitstream; }
+      if (n.fromKey) s.lastEdges.push({ from: n.fromKey, to: key, kind: n.viaBleed ? 'bleed' : (n.vertical ? 'via' : 'flow') });
+
+      const direct = [], bleeds = [];
+      for (const [dx, dy] of DIRS_2D) if (passable(n.l, n.x + dx, n.y + dy) && !visited.has(`${n.l},${n.x + dx},${n.y + dy}`)) direct.push({ l: n.l, x: n.x + dx, y: n.y + dy, vertical: false });
+      for (const dl of [-1, 1]) {
+        const nl = n.l + dl; if (!passable(nl, n.x, n.y) || visited.has(`${nl},${n.x},${n.y}`)) continue;
+        const tDef = s.grid[nl][n.y][n.x].runeId ? RUNE_MAP[s.grid[nl][n.y][n.x].runeId] : null;
+        if (def?.isVia) direct.push({ l: nl, x: n.x, y: n.y, vertical: true });
+        else if (Math.abs(pkt.amplitude) >= THRESH.BLEED_MIN_AMP && !(def?.isInsulator || tDef?.isInsulator)) bleeds.push({ l: nl, x: n.x, y: n.y, vertical: true });
+      }
+      const bDiv = (def?.isBusSplit && direct.length > 1) ? direct.length : 1;
+      for (const t of direct) {
+        const item = { l: t.l, x: t.x, y: t.y, viaBleed: false, vertical: t.vertical, fromKey: key, depth: n.depth + 1, packet: { ...pkt, amplitude: pkt.amplitude / bDiv } };
+        if (def?.delayTick > 0) { st.nextJera.push(item); st.jeraQueued++; } else queue.push(item);
+      }
+      for (const b of bleeds) {
+        st.bleedEdges++;
+        queue.push({ l: b.l, x: b.x, y: b.y, viaBleed: true, vertical: true, fromKey: key, depth: n.depth + 1, packet: { ...pkt, amplitude: pkt.amplitude * THRESH.BLEED_AMP, noise: Math.min(1.5, pkt.noise * THRESH.BLEED_NOISE + 0.04), thermal: pkt.thermal * THRESH.BLEED_HEAT } });
+      }
+    }
+    return finalizeEval(s, st, sk, atrophy, heatLimit, emit);
+  }
+  function simulateShuffle() {
+    state.day = 14;
+    if (!state.registers.shuffleEnabled) { log('Day-14 Shuffle aborted: ADDR_SHUFFLE_ENABLE = FALSE (WELDED).', 'ok'); render(); return; }
+    const cols = GRID_W / CHUNK_W, rows = GRID_H / CHUNK_H, fuelDef = FUELS[state.fuel] || FUELS.RAW;
+    const locked = new Set(), cohesive = new Set();
+    for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < cols; cx++) {
+      let hasOthala = false, hasGebo = false, hasUruz = false;
+      for (let l = 0; l < LAYERS; l++) for (let dy = 0; dy < CHUNK_H; dy++) for (let dx = 0; dx < CHUNK_W; dx++) {
+        const c = state.grid[l][cy * CHUNK_H + dy][cx * CHUNK_W + dx];
+        if (l === 0 && c.runeId === 'OTHALA' && fuelDef.crownAuth) hasOthala = true;
+        if (c.runeId === 'GEBO') hasGebo = true;
+        if (c.runeId === 'URUZ') hasUruz = true;
+      }
+      const id = `${cx},${cy}`;
+      if (hasOthala) locked.add(id);
+      if (hasGebo && hasUruz) cohesive.add(id);
+    }
+    let sheared = 0;
+    const movable = [];
+    for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < cols; cx++) {
+      const id = `${cx},${cy}`; if (!locked.has(id)) movable.push({ cx, cy, id, coh: cohesive.has(id) });
+    }
+    for (let l = 0; l < LAYERS; l++) for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
+      if (!state.grid[l][y][x].runeId) continue;
+      const cx = Math.floor(x / CHUNK_W), cy = Math.floor(y / CHUNK_H), id = `${cx},${cy}`;
+      if (x + 1 < GRID_W && Math.floor((x + 1) / CHUNK_W) !== cx && state.grid[l][y][x + 1].runeId && (!locked.has(id) || !locked.has(`${cx + 1},${cy}`))) sheared++;
+      if (y + 1 < GRID_H && Math.floor((y + 1) / CHUNK_H) !== cy && state.grid[l][y + 1][x].runeId && (!locked.has(id) || !locked.has(`${cx},${cy + 1}`))) sheared++;
+    }
+    const oldG = state.grid.map(ly => ly.map(rw => rw.map(cl => ({ ...cl }))));
+    const shiftBy = movable.length > 1 ? (1 + (state.tick % (movable.length - 1))) : 0;
+    let cohMoved = 0;
+    for (let i = 0; i < movable.length; i++) {
+      const src = movable[i], dst = movable[(i + shiftBy) % movable.length];
+      if (src.coh) cohMoved++;
+      for (let l = 0; l < LAYERS; l++) for (let dy = 0; dy < CHUNK_H; dy++) for (let dx = 0; dx < CHUNK_W; dx++) {
+        state.grid[l][dst.cy * CHUNK_H + dy][dst.cx * CHUNK_W + dx] = { ...oldG[l][src.cy * CHUNK_H + dy][src.cx * CHUNK_W + dx] };
+      }
+    }
+    state.day = 1; state.tick++;
+    log(`DAY-14 CHUNK SHUFFLE: ${movable.length} chunks rotated, ${locked.size} Crown-locked, ${cohMoved} cohesion groups intact, ${sheared} unbound seams sheared.`, 'warn');
+    refreshAll();
+  }
+
+  function compileCircuitToSpellTome(spellIdOverride = '') {
+    const ev = state.lastEval || evaluateCircuit(state, true);
+    const sub = SUBSTRATES[state.substrate] || SUBSTRATES.BASE;
+    const count = ev.placedRunes || 0, printable = count > 0 && count <= THRESH.MAX_TOME_RUNES;
+    const diagrams = [], orientations = [];
+    for (let l = 0; l < LAYERS; l++) {
+      let minX = GRID_W, maxX = -1, minY = GRID_H, maxY = -1;
+      for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
+        const c = state.grid[l][y][x];
+        if (c.runeId || c.isFuse) {
+          minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+          if (c.runeId) orientations.push({ layer: l, x, y, rune: c.runeId, glyph: RUNE_MAP[c.runeId]?.glyph || '?', orient: c.orient });
+        }
+      }
+      if (maxX < minX) continue;
+      const rows = [];
+      for (let y = minY; y <= maxY; y++) {
+        let line = '';
+        for (let x = minX; x <= maxX; x++) {
+          const c = state.grid[l][y][x];
+          if (c.runeId) line += `[${RUNE_MAP[c.runeId]?.glyph || '?'}${c.orient === 'INVERTED' ? '↓' : c.orient === 'MIRRORED' ? '↔' : ' '}]`;
+          else if (c.isFuse) line += '[⚡ ]'; else line += ' ·  ';
+        }
+        rows.push(line);
+      }
+      diagrams.push({ layer: l, label: sub.layers[l] || `L${l}`, ascii: rows.join('\n') });
+    }
+    const rawId = (spellIdOverride.trim() || `${ev.school.toLowerCase()}_array_${count}r`).replace(/[^a-z0-9_]/gi, '_').toLowerCase();
+    const needRest = (ev.school === 'DESTRUCTION' || ev.school === 'VOID_ALTERATION') && Math.abs(ev.peakAmplitude) >= THRESH.HIGH_AMP_GATE;
+    return {
+      id: `book_tome_${rawId}`, spellId: rawId, name: `Codex of ${ev.school.replace('_', ' ')} (${count}-Rune Stack)`,
+      category: 'RELICS', slot: 'tome', school: ev.school, printable, classification: printable ? 'SCRIPTORIUM_TOME' : 'UNPRINTABLE_ESOTERIC',
+      fuelRequirement: state.fuel, substrate: state.substrate,
+      minSkillGate: { RUNIC_CARVING: Math.min(150, Math.max(5, count * 6)), RESTORATION: needRest ? THRESH.REST_GATE : 0 },
+      packetSpec: { amplitude: ev.peakAmplitude, noise: ev.outputNoise, thermal: ev.outputThermal, bitstream: '0x' + ((ev.outputBitstream >>> 0).toString(16).toUpperCase().padStart(8, '0')) },
+      orientations, diegeticSchematic: diagrams,
+      loreStub: printable ? `Chancery-sanctioned ${ev.school.replace('_', ' ')} schematic (${count} glyphs across ${diagrams.length} strata).` : `UNPRINTABLE ESOTERIC ARRAY (${count} > 16 glyphs). Too vast for Scriptorium vellum.`
+    };
+  }
+  function synthesize120Chain(target = state, silent = false) {
+    target.substrate = 'WORLD'; target.fuel = 'CROWN';
+    target.registers.shuffleEnabled = true; target.jeraDelayQueue = []; target.grid = createGrid();
+    const put = (l, x, y, r, fuse = false) => { const c = target.grid[l][y][x]; c.runeId = r; c.orient = 'UPRIGHT'; c.isFuse = fuse; c.blown = false; c.scar = false; };
+    const l0 = [...Array.from({ length: 16 }, (_, x) => [x, 0]), [15, 1], ...Array.from({ length: 13 }, (_, k) => [15 - k, 2])];
+    const l1 = [[3, 2], [2, 2], [1, 2], [0, 2], [0, 3], ...Array.from({ length: 16 }, (_, x) => [x, 4]), [15, 5], ...Array.from({ length: 8 }, (_, k) => [15 - k, 6])];
+    const l2 = [[8, 6], [7, 6], [6, 6], [5, 6], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6], [0, 7], ...Array.from({ length: 16 }, (_, x) => [x, 8]), [15, 9], [14, 9], [13, 9], [12, 9]];
+    const l3 = [[12, 9], [11, 9], [10, 9], [9, 9], [8, 9], [7, 9], [6, 9], [5, 9], [4, 9], [3, 9], [2, 9], [1, 9], [0, 9], [0, 8], [0, 7], [0, 6], [0, 5], [0, 4], [0, 3], [0, 2], [0, 1], [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0]];
+    const cycle = ['INGWAZ', 'ISA', 'FEHU', 'ALGIZ', 'ANSUZ', 'ISA', 'LAGUZ', 'ALGIZ', 'TIWAZ', 'ISA'];
+    let idx = 0;
+    [l0, l1, l2, l3].forEach((path, l) => path.forEach(([x, y], i) => {
+      let r = cycle[idx++ % cycle.length];
+      if (l === 0 && i === 0) r = 'OTHALA'; else if (l === 0 && i === 1) r = 'URUZ'; else if (l === 0 && i === 2) r = 'ISA';
+      else if (l < 3 && i === path.length - 1) r = 'EIHWAZ'; else if (l === 3 && i >= path.length - 3) r = 'ISA';
+      put(l, x, y, r, l === 3 && i === 15);
+    }));
+    const ev = evaluateCircuit(target, silent);
+    if (!silent) { syncDropdowns(); log(`Synthesized 120-rune World Weld (powered=${ev.poweredRunes}, Amp=${ev.peakAmplitude}, Noise=${ev.outputNoise}).`, 'ok'); }
+    return ev;
+  }
+
+  function loadPreset(id) {
+    state.grid = createGrid(); state.jeraDelayQueue = []; state.registers.shuffleEnabled = true;
+    const put = (l, x, y, r, o = 'UPRIGHT', f = false) => { const c = state.grid[l][y][x]; c.runeId = r; c.orient = o; c.isFuse = f; c.blown = false; c.scar = false; };
+    if (id === 'WORLD_WELD_120') { synthesize120Chain(state, false); refreshAll(); return; }
+    if (id === 'NOVICE_RESTORATION_WARD') {
+      state.substrate = 'SCROLL'; state.fuel = 'BLOOD'; state.skills.RESTORATION = 15;
+      put(0, 3, 4, 'URUZ'); put(0, 4, 4, 'BERKANO'); put(0, 5, 4, 'ALGIZ'); put(0, 6, 4, 'LAGUZ'); put(0, 7, 4, 'WUNJO');
+    } else if (id === 'OVERHEATED_FLESH_BUG') {
+      state.substrate = 'FLESH'; state.fuel = 'RAW';
+      put(0, 2, 4, 'URUZ'); put(0, 3, 4, 'HAGALAZ'); put(0, 4, 4, 'HAGALAZ', 'UPRIGHT', true); put(0, 5, 4, 'EIHWAZ'); put(1, 5, 4, 'BERKANO');
+      put(0, 2, 7, 'SOWILO'); put(0, 3, 7, 'HAGALAZ'); put(0, 4, 7, 'HAGALAZ'); put(0, 5, 7, 'HAGALAZ');
+    } else if (id === 'ENGRAVED_SWORD_4L') {
+      state.substrate = 'WEAPON'; state.fuel = 'BLOOD';
+      put(0, 3, 4, 'URUZ'); put(0, 4, 4, 'EIHWAZ'); put(1, 4, 4, 'THURISAZ'); put(1, 5, 4, 'KENAZ'); put(1, 6, 4, 'EIHWAZ');
+      put(2, 6, 4, 'GEBO'); put(2, 7, 4, 'ISA'); put(2, 7, 5, 'EIHWAZ'); put(3, 7, 5, 'PERTHRO', 'UPRIGHT', true);
+    } else {
+      state.substrate = 'BASE'; state.fuel = 'RAW';
+      put(0, 3, 4, 'URUZ'); put(0, 4, 4, 'EIHWAZ'); put(1, 4, 4, 'ISA'); put(1, 5, 4, 'GEBO');
+      put(1, 6, 4, 'EIHWAZ'); put(2, 6, 4, 'KENAZ'); put(2, 7, 4, 'EIHWAZ'); put(3, 7, 4, 'ALGIZ', 'UPRIGHT', true);
+    }
+    syncDropdowns(); log(`Loaded preset: ${id}`, 'ok'); refreshAll();
+  }
+  function runCompilerSelfTests() {
+    const out = [];
+    const add = (n, label, pass, d) => { out.push({ n, label, pass, d }); log(`SELF-TEST #${n} [${pass ? 'PASS' : 'FAIL'}] ${label} (${d})`, pass ? 'ok' : 'err'); };
+    { const s = createState({ substrate: 'BASE', fuel: 'CROWN' }); s.grid[0][2][2].runeId = 'URUZ'; s.grid[0][2][8].runeId = 'KENAZ'; const r = evaluateCircuit(s, true); add(1, 'Disconnected runes -> 0 amp', !s.lastPackets.has('0,8,2') && r.disconnectedRunes === 1, `disc=${r.disconnectedRunes}`); }
+    { const a = createState({ substrate: 'BASE', fuel: 'CROWN' }); a.grid[0][4][4].runeId = 'URUZ'; a.grid[1][4][4].runeId = 'ISA'; evaluateCircuit(a, true);
+      const b = createState({ substrate: 'BASE', fuel: 'CROWN' }); b.grid[0][4][4].runeId = 'URUZ'; b.grid[1][4][4].runeId = 'ANSUZ'; evaluateCircuit(b, true);
+      const sp = b.lastPackets.get('0,4,4'), bp = b.lastPackets.get('1,4,4');
+      add(2, 'No vertical flow w/o EIHWAZ (bounded bleed)', !a.lastPackets.has('1,4,4') && Boolean(bp?.viaBleed) && bp.amplitude < sp.amplitude * 0.25, `ins=0 bleed=${bp?.amplitude?.toFixed(1)}`); }
+    { const s = createState({ substrate: 'FLESH', fuel: 'RAW' }); s.grid[0][4][2].runeId = 'URUZ'; s.grid[0][4][3].runeId = 'HAGALAZ'; s.grid[0][4][4].runeId = 'HAGALAZ'; s.grid[0][4][4].isFuse = true; s.grid[0][4][5].runeId = 'EIHWAZ'; s.grid[1][4][5].runeId = 'BERKANO'; const r = evaluateCircuit(s, true);
+      add(3, 'Armed fuse trips before scarring deeper layer', s.grid[0][4][4].blown && !s.grid[0][4][4].scar && !s.grid[1][4][5].scar && r.fuseTrips >= 1, `trips=${r.fuseTrips}`); }
+    { const lo = createState({ substrate: 'BASE', fuel: 'CROWN', skills: { RESTORATION: 10 } }); lo.grid[0][4][2].runeId = 'SOWILO'; lo.grid[0][4][3].runeId = 'KENAZ'; lo.grid[0][4][4].runeId = 'THURISAZ'; const rl = evaluateCircuit(lo, true);
+      const hi = createState({ substrate: 'BASE', fuel: 'CROWN', skills: { RESTORATION: 45 } }); hi.grid[0][4][2].runeId = 'SOWILO'; hi.grid[0][4][3].runeId = 'KENAZ'; hi.grid[0][4][4].runeId = 'THURISAZ'; const rh = evaluateCircuit(hi, true);
+      add(4, 'RESTORATION < 30 triggers neural feedback noise', rl.school === 'DESTRUCTION' && rl.restorationGateTriggered && rl.outputNoise > rh.outputNoise + 0.15, `lo=${rl.outputNoise} hi=${rh.outputNoise}`); }
+    { const s = createState({ substrate: 'BASE', fuel: 'RAW' }); const r = synthesize120Chain(s, true);
+      add(5, '120-rune World Weld sets ADDR_SHUFFLE_ENABLE=false', s.substrate === 'WORLD' && r.poweredRunes >= 100 && r.peakAmplitude >= 5000 && r.outputNoise < 0.05 && !s.registers.shuffleEnabled, `p=${r.poweredRunes} amp=${r.peakAmplitude} n=${r.outputNoise}`); }
+    const p = out.filter(x => x.pass).length;
+    log(`=== SELF-TEST SUMMARY: ${p}/${out.length} PASSED ===`, p === out.length ? 'ok' : 'err');
+    return out;
+  }
+  const canvas = document.getElementById('gridCanvas'), ctx = canvas.getContext('2d');
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const l = state.activeLayer, ev = state.lastEval;
+    const heatMax = ev?.heatScarLimit || THRESH.HEAT_SCAR_BASE;
+
+    for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
+      const px = x * TILE_SIZE, py = y * TILE_SIZE, c = state.grid[l][y][x];
+      const pkt = state.lastPackets.get(`${l},${x},${y}`);
+      const below = l > 0 ? state.grid[l - 1][y][x] : null;
+      const above = l < LAYERS - 1 ? state.grid[l + 1][y][x] : null;
+
+      ctx.fillStyle = c.scar ? '#3b1418' : (state.overlays.vias && below?.runeId) ? '#121b2b' : '#0d121a';
+      ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+
+      if (state.overlays.heat && pkt && !c.scar) {
+        const risk = Math.max(pkt.noise / THRESH.NOISE_SCAR, Math.max(0, pkt.thermal) / heatMax);
+        if (risk > 0.25) {
+          ctx.fillStyle = risk >= 0.78 ? `rgba(248,81,73,${Math.min(0.45, risk * 0.42)})` : `rgba(227,179,65,${Math.min(0.32, risk * 0.30)})`;
+          ctx.fillRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+        }
+      }
+      ctx.strokeStyle = '#222c3d'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+
+      if (state.overlays.vias && (c.runeId === 'EIHWAZ' || below?.runeId === 'EIHWAZ' || above?.runeId === 'EIHWAZ')) {
+        ctx.strokeStyle = 'rgba(188,140,255,0.65)'; ctx.lineWidth = 2;
+        ctx.strokeRect(px + 5, py + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+      }
+      if (c.isFuse) { ctx.strokeStyle = c.blown ? '#f85149' : '#3fb950'; ctx.lineWidth = 2; ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6); }
+      if (c.scar) { ctx.fillStyle = '#f85149'; ctx.font = 'bold 11px monospace'; ctx.fillText('SCAR', px + 9, py + 28); continue; }
+      if (c.runeId) {
+        const def = RUNE_MAP[c.runeId];
+        ctx.save(); ctx.translate(px + TILE_SIZE / 2, py + TILE_SIZE / 2);
+        if (c.orient === 'INVERTED') ctx.scale(1, -1); if (c.orient === 'MIRRORED') ctx.scale(-1, 1);
+        ctx.fillStyle = !pkt ? '#637089' : def.crownOnly ? '#ffd27d' : pkt.viaBleed ? '#e3b341' : '#d4a359';
+        ctx.font = '21px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(def.glyph, 0, 1);
+        ctx.restore();
+      }
+    }
+
+    if (state.overlays.chunks) {
+      for (let cy = 0; cy < GRID_H / CHUNK_H; cy++) for (let cx = 0; cx < GRID_W / CHUNK_W; cx++) {
+        const locked = state.registers.pinnedChunks.includes(`${cx},${cy}`);
+        ctx.strokeStyle = locked ? 'rgba(212,163,89,0.75)' : 'rgba(88,166,255,0.22)';
+        ctx.lineWidth = locked ? 2 : 1;
+        ctx.strokeRect(cx * CHUNK_W * TILE_SIZE + 1, cy * CHUNK_H * TILE_SIZE + 1, CHUNK_W * TILE_SIZE - 2, CHUNK_H * TILE_SIZE - 2);
+      }
+    }
+    if (state.overlays.flow) {
+      for (const e of state.lastEdges) {
+        const [fl, fx, fy] = e.from.split(',').map(Number), [tl, tx, ty] = e.to.split(',').map(Number);
+        if (fl !== l || tl !== l) continue;
+        const x1 = fx * TILE_SIZE + TILE_SIZE / 2, y1 = fy * TILE_SIZE + TILE_SIZE / 2;
+        const x2 = tx * TILE_SIZE + TILE_SIZE / 2, y2 = ty * TILE_SIZE + TILE_SIZE / 2;
+        ctx.strokeStyle = e.kind === 'bleed' ? 'rgba(227,179,65,0.75)' : 'rgba(88,166,255,0.65)';
+        ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(x1 + (x2 - x1) * 0.72, y1 + (y2 - y1) * 0.72, 2.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (state.hoverCell) {
+      ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2;
+      ctx.strokeRect(state.hoverCell.x * TILE_SIZE + 1, state.hoverCell.y * TILE_SIZE + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    }
+  }
+  function syncDropdowns() {
+    document.getElementById('substrateSelect').value = state.substrate;
+    document.getElementById('fuelSelect').value = state.fuel;
+    document.getElementById('skRest').value = state.skills.RESTORATION; document.getElementById('skRestV').textContent = state.skills.RESTORATION;
+    document.getElementById('skCarv').value = state.skills.RUNIC_CARVING; document.getElementById('skCarvV').textContent = state.skills.RUNIC_CARVING;
+    document.getElementById('skTher').value = state.skills.THERMODYNAMIC_STABILITY; document.getElementById('skTherV').textContent = state.skills.THERMODYNAMIC_STABILITY;
+    document.getElementById('skBio').value = state.skills.BIOMECHANICAL_GRAFTING; document.getElementById('skBioV').textContent = state.skills.BIOMECHANICAL_GRAFTING;
+  }
+
+  function updateMetrics(ev) {
+    const sub = SUBSTRATES[state.substrate] || SUBSTRATES.BASE;
+    document.getElementById('layerLabelText').textContent = sub.layers[state.activeLayer] || `L${state.activeLayer}`;
+    document.getElementById('metricCount').textContent = `${ev.poweredRunes} / ${ev.placedRunes}`;
+    document.getElementById('metricChainSub').textContent = ev.disconnectedRunes > 0 ? `${ev.disconnectedRunes} disconnected (0 amp)` : '100+ powered for World Write';
+    document.getElementById('metricAmp').textContent = ev.peakAmplitude.toFixed(1);
+    document.getElementById('metricNoise').textContent = `${ev.outputNoise.toFixed(2)} / ${ev.outputThermal.toFixed(0)}°`;
+    document.getElementById('metricLimitSub').textContent = `Scar at 0.85 / ${ev.heatScarLimit}°${ev.atrophyActive ? ' (ATROPHY)' : ''}`;
+    document.getElementById('metricScars').textContent = `${ev.scarCount} / ${ev.fuseTrips}`;
+    document.getElementById('metricJeraSub').textContent = `JERA queued: ${ev.jeraQueued} | Bleeds: ${ev.bleedEdges}`;
+    document.getElementById('dayCounter').textContent = `Day ${state.day} / 14`;
+    document.getElementById('lockStatus').textContent = state.registers.pinnedByCrown ? `PINNED (${state.registers.pinnedChunks.length})` : 'UNLOCKED';
+    document.getElementById('regShuffle').textContent = state.registers.shuffleEnabled ? 'TRUE (14d)' : 'FALSE (WELDED)';
+    document.getElementById('regThermal').textContent = state.registers.thermal.toFixed(2);
+    document.getElementById('regGravity').textContent = state.registers.gravity.toFixed(2);
+    document.getElementById('regPinned').textContent = state.registers.pinnedChunks.length ? state.registers.pinnedChunks.join(' ') : 'NONE';
+
+    const sp = document.getElementById('schoolPill');
+    sp.textContent = ev.school;
+    sp.className = 'pill ' + (ev.school === 'RESTORATION' ? 'ok' : ev.school === 'DESTRUCTION' ? 'err' : 'crown');
+    document.getElementById('magicDefVal').textContent = `${ev.schoolInfo.magicDefensePct}%`;
+    const ap = document.getElementById('atrophyPill');
+    ap.textContent = ev.atrophyActive ? 'ACTIVE (>185)' : 'OFF';
+    ap.className = 'pill ' + (ev.atrophyActive ? 'err' : '');
+    const gm = document.getElementById('restGateMsg');
+    gm.textContent = ev.restorationGateTriggered ? `NEURAL FEEDBACK: +${ev.neuralFeedbackNoise.toFixed(2)} Noise (RESTORATION < 30)` : 'Novice Restoration Gate (<30): Clear';
+    gm.style.color = ev.restorationGateTriggered ? '#ff9b96' : '#8b9bb4';
+
+    const altarEl = document.getElementById('altarText');
+    if (ev.altar.applicable) {
+      altarEl.style.color = '#e6edf7';
+      altarEl.innerHTML = `Charge: <strong>${ev.altar.chargeCapacity}</strong> | Dur: <strong>${ev.altar.durability}</strong> | Decay/t: <strong>${ev.altar.entropyDecayPerTick}</strong><br>` +
+        (ev.altar.disposable ? `Vellum Cost: <strong>${ev.altar.ironbarkDustCost}</strong> Ironbark Dust + <strong>${ev.altar.paleCapInkCost}</strong> Pale Cap Ink` : `Forge Cost: <strong>${ev.altar.ironbarkDustCost}</strong> Ironbark Dust`);
+    } else {
+      altarEl.style.color = '#8b9bb4';
+      altarEl.textContent = 'Select WEAPON or SCROLL to inspect Charge, Durability, Entropy Decay, Dust & Ink telemetry.';
+    }
+  }
+
+  function updateInspector(x, y) {
+    const l = state.activeLayer, c = state.grid[l][y][x], pkt = state.lastPackets.get(`${l},${x},${y}`);
+    document.getElementById('inspectorBox').innerHTML =
+      `<div><strong>Tile L${l} (${x},${y}) · Chunk (${Math.floor(x/CHUNK_W)},${Math.floor(y/CHUNK_H)})</strong></div>` +
+      `<div>Rune: ${c.runeId || 'NONE'} (${c.orient}) | Fuse: ${c.isFuse ? (c.blown ? 'BLOWN' : 'ARMED') : 'NO'} | Scar: ${c.scar ? 'YES' : 'NO'}</div>` +
+      `<div>Amp: ${pkt ? pkt.amplitude.toFixed(1) : '0 (unpowered)'} | Noise: ${pkt ? pkt.noise.toFixed(2) : '—'} | Heat: ${pkt ? pkt.thermal.toFixed(0) : '0'}°</div>` +
+      `<div>Bits: ${pkt ? '0x' + ((pkt.bitstream >>> 0).toString(16).toUpperCase().padStart(8, '0')) : '—'}${pkt?.viaBleed ? ' [BLEED]' : ''}</div>`;
+  }
+
+  function refreshAll() {
+    const ev = evaluateCircuit(state, false);
+    updateMetrics(ev);
+    if (state.hoverCell) updateInspector(state.hoverCell.x, state.hoverCell.y);
+    render();
+  }
+  function buildPalette() {
+    const grid = document.getElementById('runeGrid'); grid.innerHTML = '';
+    for (const r of RUNES) {
+      const btn = document.createElement('button');
+      btn.className = 'rune-btn' + (state.selectedRune === r.id && state.tool === 'RUNE' ? ' selected' : '');
+      btn.innerHTML = `<span class="glyph">${r.glyph}</span><span class="name">${r.id}</span><span class="role">${r.role}</span>`;
+      btn.onclick = () => { state.selectedRune = r.id; setTool('RUNE'); document.getElementById('selectedRuneTag').textContent = r.id; buildPalette(); };
+      grid.appendChild(btn);
+    }
+  }
+  function setTool(t) {
+    state.tool = t;
+    ['toolFuse', 'toolPurge', 'toolErase'].forEach(id => document.getElementById(id).classList.remove('active'));
+    if (t === 'FUSE') document.getElementById('toolFuse').classList.add('active');
+    if (t === 'PURGE') document.getElementById('toolPurge').classList.add('active');
+    if (t === 'ERASE') document.getElementById('toolErase').classList.add('active');
+  }
+  function setOrient(o) {
+    state.orientation = o; setTool('RUNE');
+    document.getElementById('orientUpright').classList.toggle('active', o === 'UPRIGHT');
+    document.getElementById('orientInverted').classList.toggle('active', o === 'INVERTED');
+    document.getElementById('orientMirrored').classList.toggle('active', o === 'MIRRORED');
+  }
+
+  document.getElementById('orientUpright').onclick = () => setOrient('UPRIGHT');
+  document.getElementById('orientInverted').onclick = () => setOrient('INVERTED');
+  document.getElementById('orientMirrored').onclick = () => setOrient('MIRRORED');
+  document.getElementById('toolFuse').onclick = () => setTool('FUSE');
+  document.getElementById('toolPurge').onclick = () => setTool('PURGE');
+  document.getElementById('toolErase').onclick = () => setTool('ERASE');
+  document.getElementById('toolVia').onclick = () => { state.selectedRune = 'EIHWAZ'; setTool('RUNE'); document.getElementById('selectedRuneTag').textContent = 'EIHWAZ'; buildPalette(); };
+  document.getElementById('clearGridBtn').onclick = () => { state.grid = createGrid(); state.jeraDelayQueue = []; log('Cleared all 4 strata.', 'warn'); refreshAll(); };
+  document.getElementById('resetRegBtn').onclick = () => { state.registers.shuffleEnabled = true; state.registers.thermal = 0; state.registers.gravity = 1; state.day = 1; log('Reset GlobalEngineRegisters.', 'ok'); refreshAll(); };
+
+  document.getElementById('layerTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-layer]'); if (!btn) return;
+    state.activeLayer = Number(btn.dataset.layer);
+    document.querySelectorAll('#layerTabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (state.lastEval) updateMetrics(state.lastEval);
+    render();
+  });
+
+  [['ovFlow', 'flow'], ['ovHeat', 'heat'], ['ovVias', 'vias'], ['ovChunks', 'chunks']].forEach(([id, key]) => {
+    document.getElementById(id).onclick = (e) => { state.overlays[key] = !state.overlays[key]; e.target.classList.toggle('active', state.overlays[key]); render(); };
+  });
+
+  [['skRest', 'skRestV', 'RESTORATION'], ['skCarv', 'skCarvV', 'RUNIC_CARVING'], ['skTher', 'skTherV', 'THERMODYNAMIC_STABILITY'], ['skBio', 'skBioV', 'BIOMECHANICAL_GRAFTING']].forEach(([id, vId, key]) => {
+    document.getElementById(id).oninput = (e) => { state.skills[key] = Number(e.target.value); document.getElementById(vId).textContent = e.target.value; refreshAll(); };
+  });
+  canvas.addEventListener('mousemove', (e) => {
+    const r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / TILE_SIZE), y = Math.floor((e.clientY - r.top) / TILE_SIZE);
+    if (x >= 0 && x < GRID_W && y >= 0 && y < GRID_H) { state.hoverCell = { x, y }; updateInspector(x, y); render(); }
+  });
+
+  canvas.addEventListener('click', (e) => {
+    const r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / TILE_SIZE), y = Math.floor((e.clientY - r.top) / TILE_SIZE);
+    if (x < 0 || x >= GRID_W || y < 0 || y >= GRID_H) return;
+    const c = state.grid[state.activeLayer][y][x];
+    if (state.tool === 'ERASE') { c.runeId = null; c.isFuse = false; c.blown = false; }
+    else if (state.tool === 'FUSE') { c.isFuse = !c.isFuse; c.blown = false; }
+    else if (state.tool === 'PURGE') {
+      if (c.scar || c.blown) { c.scar = false; c.blown = false; c.heat = 0; log(`Surgical Purge (ᛒ+ᛚ) healed L${state.activeLayer}(${x},${y}).`, 'ok'); }
+      else log(`No scar/blown fuse at L${state.activeLayer}(${x},${y}).`, 'warn');
+    } else {
+      if (c.scar) { log(`Cannot carve into SCAR at L${state.activeLayer}(${x},${y}) — use Purge (ᛒ+ᛚ).`, 'warn'); return; }
+      c.runeId = state.selectedRune; c.orient = state.orientation;
+    }
+    refreshAll();
+  });
+
+  document.getElementById('substrateSelect').onchange = (e) => { state.substrate = e.target.value; refreshAll(); };
+  document.getElementById('fuelSelect').onchange = (e) => { state.fuel = e.target.value; refreshAll(); };
+  document.getElementById('presetSelect').onchange = (e) => { if (e.target.value) { loadPreset(e.target.value); e.target.value = ''; } };
+  document.getElementById('stepBtn').onclick = () => { state.tick++; if (state.tick % 6 === 0) state.day = Math.min(14, state.day + 1); refreshAll(); };
+  document.getElementById('runBtn').onclick = (e) => {
+    state.autoRun = !state.autoRun; e.target.classList.toggle('active', state.autoRun);
+    if (state.autoRun) { state.autoTimer = setInterval(() => { state.tick++; if (state.tick % 6 === 0) { if (state.day >= 14) { simulateShuffle(); return; } else state.day++; } refreshAll(); }, 450); }
+    else clearInterval(state.autoTimer);
+  };
+  document.getElementById('shuffleBtn').onclick = simulateShuffle;
+  document.getElementById('selfTestBtn').onclick = runCompilerSelfTests;
+  document.getElementById('clearLogBtn').onclick = () => { document.getElementById('logBox').innerHTML = ''; };
+
+  function renderTomeModal() {
+    const tome = compileCircuitToSpellTome(document.getElementById('tomeSpellIdInput').value || '');
+    document.getElementById('tomeStatusBar').innerHTML =
+      `<span class="pill ${tome.printable ? 'ok' : 'err'}">${tome.classification}</span>` +
+      `<span class="pill crown">${tome.school}</span>` +
+      `<span class="pill">Carving &ge; ${tome.minSkillGate.RUNIC_CARVING}</span>` +
+      `<span class="pill">Restoration &ge; ${tome.minSkillGate.RESTORATION}</span>`;
+    document.getElementById('tomeSchematicPre').textContent = tome.diegeticSchematic.length
+      ? tome.diegeticSchematic.map(d => `=== ${d.label} ===\n${d.ascii}`).join('\n\n')
+      : '(Grid is empty — etch runes to synthesize a 4-layer schematic.)';
+    document.getElementById('tomeJsonPre').textContent = JSON.stringify(tome, null, 2);
+  }
+  document.getElementById('tomeBtn').onclick = () => { renderTomeModal(); document.getElementById('tomeModal').classList.add('open'); };
+  document.getElementById('refreshTomeBtn').onclick = renderTomeModal;
+  document.getElementById('closeTomeBtn').onclick = () => document.getElementById('tomeModal').classList.remove('open');
+  document.getElementById('copyTomeJsonBtn').onclick = () => { navigator.clipboard?.writeText(document.getElementById('tomeJsonPre').textContent); log('Copied Learnable Spell Tome JSON.', 'ok'); };
+
+  document.getElementById('exportJsonBtn').onclick = () => {
+    const payload = { substrate: state.substrate, fuel: state.fuel, skills: state.skills, registers: state.registers, layers: state.grid };
+    navigator.clipboard?.writeText(JSON.stringify(payload, null, 2));
+    log('Copied 4-layer circuit JSON spec to clipboard.', 'ok');
+  };
+  document.getElementById('importJsonBtn').onclick = () => { document.getElementById('importModal').classList.add('open'); };
+  document.getElementById('closeImportBtn').onclick = () => { document.getElementById('importModal').classList.remove('open'); };
+  document.getElementById('applyImportBtn').onclick = () => {
+    try {
+      const data = JSON.parse(document.getElementById('importJsonArea').value);
+      if (data.substrate && SUBSTRATES[data.substrate]) state.substrate = data.substrate;
+      if (data.fuel && FUELS[data.fuel]) state.fuel = data.fuel;
+      if (data.skills) state.skills = { ...state.skills, ...data.skills };
+      if (Array.isArray(data.layers) && data.layers.length === LAYERS) state.grid = data.layers;
+      state.jeraDelayQueue = [];
+      syncDropdowns(); refreshAll();
+      document.getElementById('importModal').classList.remove('open');
+      log('Imported 4-layer circuit JSON successfully.', 'ok');
+    } catch (err) { log('JSON Import failed: ' + err.message, 'err'); }
+  };
+
+  buildPalette();
+  loadPreset('STARTER_DEMO');
+})();
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const files = [
     'core/asset_registry.js',
+    'core/runic_system_3d.js',
     'render_core/index.js',
     'render_core/combat_vfx.js',
     'render_core/motion_blocks.js',
