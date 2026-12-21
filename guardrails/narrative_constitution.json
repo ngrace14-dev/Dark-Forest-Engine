@@ -146,6 +146,40 @@
           "reveals_hidden_root_cause": false
         }
       }
+    },
+    "mystery_progression_guardrails": {
+      "layers": [
+        { "layer": 1, "id": "LAYER_1_SUSTENANCE", "focus": "Baseline survival, fuel logistics & courier flow" },
+        { "layer": 2, "id": "LAYER_2_POLITICAL_TENSION", "focus": "House monopolies, scrutiny & tally discrepancies" },
+        { "layer": 3, "id": "LAYER_3_EXISTENTIAL_THREAT", "focus": "Geometer dissonance, Void-Taint & Shift shear" },
+        { "layer": 4, "id": "LAYER_4_COSMOLOGICAL_SHIFT", "focus": "White Void convergence, 6k Gap & Great Attractor" }
+      ],
+      "branch_cardinality": {
+        "default_branches": 3,
+        "min_branches": 2,
+        "max_branches": 5,
+        "allow_variable_scope": true
+      },
+      "causal_coherence": {
+        "enforce_shared_root_cause": true,
+        "allow_cross_domain_branches": true,
+        "require_causal_link_per_branch": true
+      },
+      "layer_escalation_gates": {
+        "min_branches_solved_for_layer_3": 2,
+        "min_layer_3_resolved_for_layer_4": 1,
+        "cross_house_key_chain": true
+      },
+      "anti_stall_days": 42,
+      "systemic_resolution_policy": {
+        "punish_missed_clues_with_reality_breach": false,
+        "unsolved_outcome": "UNMITIGATED_SYSTEMIC_CONSEQUENCE",
+        "reality_breach_requires_threshold": {
+          "geologicalDissonanceMin": 0.65,
+          "voidTaintMin": 0.80,
+          "blindSpotEntropyMin": 85
+        }
+      }
     }
   },
   "llm_rubric": {

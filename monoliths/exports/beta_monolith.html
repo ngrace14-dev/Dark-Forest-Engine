@@ -5,26 +5,26 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: ac9d8c7f76290871
+STATE_SIGNATURE: 7c332fb0eab3e232
 MODULES:
   - 00_three_offline_bundle.js   | L0323..L81032 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81034..L93775 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
   - 00_shared_render_core.js     | L93777..L118503 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
   - 00_procedural_assets_bundle.js | L118505..L129538 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L129540..L134495 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L134497..L134722 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L134724..L135018 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L135020..L135420 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L135422..L135854 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L135856..L136103 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L136105..L136450 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L136452..L137076 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L137078..L137592 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L137594..L137848 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L137850..L140823 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L140825..L142971 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 05b_oblivion_master_menu.js  | L142973..L143571 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
-  - 06_gameplay_loop_and_boot.js | L143573..L144679 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_info_economy_bundle.js    | L129540..L134816 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L134818..L135043 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L135045..L135339 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L135341..L135741 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L135743..L136175 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L136177..L136424 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L136426..L136771 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L136773..L137397 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L137399..L137913 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L137915..L138169 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L138171..L141144 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L141146..L143292 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 05b_oblivion_master_menu.js  | L143294..L143892 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
+  - 06_gameplay_loop_and_boot.js | L143894..L145000 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -133658,6 +133658,303 @@ function formatBeatForDialogueJuice(beat) {
     return `[happy]{gold}${beat.text}{/gold}`;
 }
 
+const NARRATIVE_LAYERS = Object.freeze({
+    LAYER_1_SUSTENANCE: Object.freeze({ level: 1, id: 'LAYER_1_SUSTENANCE', label: 'Layer 1: Sustenance & Logistics' }),
+    LAYER_2_POLITICAL_TENSION: Object.freeze({ level: 2, id: 'LAYER_2_POLITICAL_TENSION', label: 'Layer 2: Political Tension' }),
+    LAYER_3_EXISTENTIAL_THREAT: Object.freeze({ level: 3, id: 'LAYER_3_EXISTENTIAL_THREAT', label: 'Layer 3: Existential Threat' }),
+    LAYER_4_COSMOLOGICAL_SHIFT: Object.freeze({ level: 4, id: 'LAYER_4_COSMOLOGICAL_SHIFT', label: 'Layer 4: Cosmological Shift' })
+});
+
+const MYSTERY_THEMATIC_TAGS = Object.freeze({
+    RUNIC_PIPELINE: 'RUNIC_PIPELINE',
+    AQUIFER_SIPHON: 'AQUIFER_SIPHON',
+    CHRONO_BLIND_SPOT: 'CHRONO_BLIND_SPOT',
+    SOVEREIGN_CULTIVATION: 'SOVEREIGN_CULTIVATION',
+    VOID_FRACTURE: 'VOID_FRACTURE',
+    ECOLOGY_FLORA: 'ECOLOGY_FLORA',
+    MIGRATION_LOGISTICS: 'MIGRATION_LOGISTICS'
+});
+
+const INDUSTRY_THEME_MAP = Object.freeze({
+    conduit_rods: MYSTERY_THEMATIC_TAGS.RUNIC_PIPELINE,
+    ironbark: MYSTERY_THEMATIC_TAGS.RUNIC_PIPELINE,
+    abyssal_oil: MYSTERY_THEMATIC_TAGS.AQUIFER_SIPHON,
+    siphon_resin: MYSTERY_THEMATIC_TAGS.AQUIFER_SIPHON,
+    pale_caps: MYSTERY_THEMATIC_TAGS.SOVEREIGN_CULTIVATION,
+    cardiac_catalysts: MYSTERY_THEMATIC_TAGS.SOVEREIGN_CULTIVATION,
+    containment_defense: MYSTERY_THEMATIC_TAGS.CHRONO_BLIND_SPOT,
+    basalt_tablets: MYSTERY_THEMATIC_TAGS.CHRONO_BLIND_SPOT
+});
+
+const THEME_ARCHETYPE_MAP = Object.freeze({
+    RUNIC_PIPELINE: 'FUEL_LEDGER_PARADOX',
+    AQUIFER_SIPHON: 'AQUIFER_MIRAGE_COLLAPSE',
+    CHRONO_BLIND_SPOT: 'SIX_THOUSAND_YEAR_BOLT',
+    SOVEREIGN_CULTIVATION: 'PALE_CAP_CULTIVATION_TRAP',
+    VOID_FRACTURE: 'COLLISION_CASCADE',
+    ECOLOGY_FLORA: 'PALE_CAP_CULTIVATION_TRAP',
+    MIGRATION_LOGISTICS: 'AQUIFER_MIRAGE_COLLAPSE'
+});
+
+function auditMysteryContainer(container) {
+    const violations = [];
+    if (!container || typeof container !== 'object') {
+        return { valid: false, score: 0, violations: ['Mystery container is missing.'] };
+    }
+    const layer = Number(container.layer);
+    if (![1, 2, 3, 4].includes(layer)) {
+        violations.push(`Invalid narrative layer "${container.layer}" (must be 1..4).`);
+    }
+    const branches = Array.isArray(container.branches) ? container.branches : [];
+    const minB = Number(container.minBranches ?? 2);
+    const maxB = Number(container.maxBranches ?? 5);
+    if (branches.length < minB || branches.length > maxB) {
+        violations.push(`Branch cardinality out of range (${minB}..${maxB}): found ${branches.length}.`);
+    }
+    if (!String(container.rootCauseId || '').trim()) {
+        violations.push('Causal Coherence violated: container must declare a shared rootCauseId.');
+    }
+    const clueIds = new Set();
+    for (let i = 0; i < branches.length; i++) {
+        const br = branches[i];
+        const bDom = br.domainTag || br.thematicTag;
+        if (!bDom || !Object.values(MYSTERY_THEMATIC_TAGS).includes(bDom)) {
+            violations.push(`Branch ${br.branchLabel || i + 1} has invalid domainTag "${bDom}".`);
+        }
+        if (br.rootCauseId !== container.rootCauseId) {
+            violations.push(`Branch ${br.branchLabel || i + 1} broke causal coherence (${br.rootCauseId} !== ${container.rootCauseId}).`);
+        }
+        if (!String(br.causalMechanism || '').trim()) {
+            violations.push(`Branch ${br.branchLabel || i + 1} missing causalMechanism linking symptom to ${container.rootCauseId}.`);
+        }
+        if (!br.clueFactId) {
+            violations.push(`Branch ${br.branchLabel || i + 1} missing irreversible clueFactId.`);
+        } else {
+            clueIds.add(br.clueFactId);
+        }
+        const casAudit = br.cascade?.audit || auditCascade(br.cascade);
+        if (!casAudit.valid) {
+            violations.push(`Branch ${br.branchLabel || i + 1} cascade audit failed: ${casAudit.violations.join('; ')}`);
+        }
+    }
+    if (branches.length > 0 && clueIds.size !== branches.length) {
+        violations.push('Each branch must seal a distinct irreversible clueFactId.');
+    }
+    if (!String(container.crossKeyFactId || '').trim()) {
+        violations.push('Mystery container must declare a crossKeyFactId to unlock downstream house decks.');
+    }
+    return { valid: violations.length === 0, score: Math.max(0, 100 - violations.length * 15), violations };
+}
+
+function _buildMysteryBranchCascade(bd, idx, params) {
+    const { containerId, archetype, thematicTag, day, shiftCount, houseId, houseName, settlementName, seed, layer, nextLabel } = params;
+    const clueFactId = `clue_${containerId}_${bd.branchLabel}`;
+    return createCascade({
+        id: `${containerId}_br${bd.branchLabel}`,
+        archetype, title: `[Branch ${bd.branchLabel}/${thematicTag}] ${bd.focus}`,
+        formatProfile: 'GAME_SHIFT_ARC', day: day + idx, shiftCount, houseId, houseName, settlementName, seed: seed + idx * 97,
+        macroPayoff: {
+            text: `Sealing Branch ${bd.branchLabel} (${thematicTag}) locks ${clueFactId} into the RealityVault and clarifies ${houseName}'s role at ${settlementName}.`,
+            mechanicalOutcome: { talliesDelta: 15 + idx * 8, storyDensityDelta: 3 + idx, fuelDelta: idx === 0 ? 1 : 0, nudge: computeSystemicNudge(1.8 + idx * 0.5, 'storyDensity', 'blindSpotEntropy') },
+            nextArcHook: nextLabel ? `But ${clueFactId} points straight toward Branch ${nextLabel} before Shift #${shiftCount + 1}.` : `All 3 ${thematicTag} clues converge on ${houseName}'s Layer ${layer} Truth.`
+        },
+        loops: [
+            {
+                cadenceSec: bd.cadenceStart, truthLayer: TRUTH_LAYERS.FACTS,
+                stakes: { text: `${bd.focus} leaves ${bd.lever} unaccounted for in ${settlementName}'s Rúnakefli before Shift #${shiftCount + 1}.`, concreteLever: bd.lever, leverType: 'RISK' },
+                bigQuestion: { text: `Why did ${bd.commodity} telemetry diverge at ${settlementName} while ${houseName}'s official seal read intact?`, frame: QUESTION_FRAMES.PARADOX },
+                headFake: { type: idx === 0 ? HEAD_FAKE_TYPES.WRONG_CULPRIT : HEAD_FAKE_TYPES.FALSE_SUMMIT, defaultPrediction: `Routine caravan delay or outer mist interference caused the ${bd.commodity} mismatch.`, text: `No caravan failed on the road; the discrepancy formed inside ${settlementName}'s own ${bd.role.toLowerCase()} loop under ${thematicTag}.`, partialPayoff: `Excludes external bandits and isolates ${clueFactId} inside ${settlementName}.` },
+                rehook: { connector: REHOOK_CONNECTORS.THEREFORE, text: `Therefore auditing ${bd.commodity} exposes 1 hidden counter-weight tied to ${thematicTag}.`, patternInterrupt: { visualCue: 'LEDGER_INK_RED_FLASH', audioCue: 'TALLY_STICK_SNAP' } }
+            },
+            {
+                cadenceSec: bd.cadenceEnd, escalationAxis: idx === 2 ? ESCALATION_AXES.LAYER_OF_TRUTH : ESCALATION_AXES.SPECIFICITY, truthLayer: idx === 2 ? TRUTH_LAYERS.INSIGHT_PAYOFF : TRUTH_LAYERS.HIDDEN_MECHANIC,
+                stakes: { text: `Only ${bd.cadenceEnd} hours remain to verify ${clueFactId} using 2 Basalt tablets before the ${thematicTag} pressure rebounds.`, concreteLever: `${bd.cadenceEnd}h / 2 Basalt tablets`, leverType: 'CONTRAST' },
+                bigQuestion: { text: `How does ${clueFactId} connect ${houseName}'s ${bd.commodity} quota to the wider Layer ${layer} pattern?`, frame: QUESTION_FRAMES.HIDDEN_LEVER },
+                headFake: { type: idx === 1 ? HEAD_FAKE_TYPES.FLIPPED_ADVICE : HEAD_FAKE_TYPES.ZOOM_OUT_SHIFT, defaultPrediction: `Adding more ${bd.commodity} restores balance immediately.`, text: `Pumping extra ${bd.commodity} feeds the anomaly—inverting the valve sequence seals ${clueFactId} permanently into the RealityVault.`, partialPayoff: `Seals irreversible clue ${clueFactId} for Layer ${layer} deduction.` }
+            }
+        ]
+    });
+}
+
+function generateMysteryBranches(spec = {}) {
+    const day = Math.max(1, Number(spec.day ?? 1));
+    const shiftCount = Math.max(0, Number(spec.shiftCount ?? Math.floor((day - 1) / 14)));
+    const layer = Math.max(1, Math.min(4, Number(spec.layer ?? 3)));
+    const houseId = String(spec.houseId || 'terminus');
+    const houseName = String(spec.houseName || 'House Terminus');
+    const settlementName = String(spec.settlementName || "World's End Gate");
+    const industry = String(spec.industry || 'containment_defense');
+    const primaryDomain = (spec.thematicTag && Object.values(MYSTERY_THEMATIC_TAGS).includes(spec.thematicTag))
+        ? spec.thematicTag
+        : (INDUSTRY_THEME_MAP[industry] || MYSTERY_THEMATIC_TAGS.CHRONO_BLIND_SPOT);
+    const seed = (Number(spec.seed) || hash32(`${houseId}|${primaryDomain}|L${layer}|${day}`)) >>> 0;
+    const containerId = spec.id || `mys_${hash32(`${houseId}|${primaryDomain}|${layer}|${seed}`)}`;
+    const rootCauseId = String(spec.rootCauseId || `cause_${houseId}_${primaryDomain}_L${layer}`);
+    const archetype = spec.archetype || THEME_ARCHETYPE_MAP[primaryDomain] || 'FUEL_LEDGER_PARADOX';
+    const fuelLeft = Math.max(1, Number(spec.fuel ?? 4));
+    const entropy = Math.round(Number(spec.blindSpotEntropy ?? 42));
+
+    const defaultCount = layer === 1 ? 2 : (layer >= 4 ? 4 : 3);
+    const branchCount = Math.max(1, Math.min(5, Number(spec.branchCount ?? defaultCount)));
+    const crossDomainPool = [
+        { domainTag: primaryDomain, role: 'PRIMARY_INFRASTRUCTURE', commodity: 'Siphon-Vine cold resin', lever: `${fuelLeft + 2}L cold resin variance`, focus: `Missing ${houseName} courier tally at ${settlementName}'s outer weighbridge`, mechanism: `Sub-surface pressure drop from ${rootCauseId} destabilized ${houseName}'s primary conduit.` },
+        { domainTag: MYSTERY_THEMATIC_TAGS.ECOLOGY_FLORA, role: 'ECOLOGICAL_DECAY', commodity: 'Pale Cap extracts', lever: `3 blighted groves / ${Math.max(2, 14 - (day % 14))}h window`, focus: `Pale Cap spore rings dying radially around ${settlementName}'s lower soil shelf`, mechanism: `Hydrological/thermal bleed from ${rootCauseId} poisoned the root-mycelium layer.` },
+        { domainTag: MYSTERY_THEMATIC_TAGS.MIGRATION_LOGISTICS, role: 'MIGRATION_DISRUPTION', commodity: 'Ironbark dust', lever: `${Math.max(15, entropy)}% Blind-Spot Entropy / 50-ton anchor pin`, focus: `Caravan pack-hounds and wild stags abandoning ${settlementName}'s northern ridge`, mechanism: `Low-frequency shear emitted by ${rootCauseId} drove wildlife and convoys off the northern trail.` },
+        { domainTag: MYSTERY_THEMATIC_TAGS.AQUIFER_SIPHON, role: 'HYDROLOGICAL_SHIFT', commodity: 'Slag-weevil fluid', lever: `18% inward siphon surge / 2 Basalt tablets`, focus: `Subterranean aquifer reversing flow beneath ${settlementName}'s eastern cistern`, mechanism: `Cavitation sink along ${rootCauseId} pulled surface water inward toward the Forest Attractor.` },
+        { domainTag: MYSTERY_THEMATIC_TAGS.CHRONO_BLIND_SPOT, role: 'LEDGER_ANOMALY', commodity: 'Basalt tablets', lever: `7 skipped ledger hours / 19 Noble Seats`, focus: `Rúnakefli notch intervals drifting out of phase with ${houseName}'s bell watch`, mechanism: `Time-slip resonance around ${rootCauseId} desynchronized local shift tallies.` }
+    ];
+
+    const customSpecs = Array.isArray(spec.branchSpecs) ? spec.branchSpecs : null;
+    const labels = ['A', 'B', 'C', 'D', 'E'];
+    const selected = customSpecs ? customSpecs.slice(0, 5) : crossDomainPool.slice(0, branchCount);
+
+    const branches = selected.map((bd, idx) => {
+        const label = bd.branchLabel || labels[idx] || String(idx + 1);
+        const domainTag = bd.domainTag || primaryDomain;
+        const clueFactId = `clue_${containerId}_${label}`;
+        const prevClue = idx > 0 ? `clue_${containerId}_${labels[idx - 1]}` : null;
+        const cas = _buildMysteryBranchCascade({
+            branchLabel: label, role: bd.role || 'SYMPTOM',
+            cadenceStart: Math.max(8, 20 - idx * 3), cadenceEnd: Math.max(5, 13 - idx * 2),
+            commodity: bd.commodity || 'Siphon-Vine cold resin', lever: bd.lever || `${fuelLeft + 2}L variance`,
+            focus: bd.focus || `${domainTag} anomaly near ${settlementName}`
+        }, idx, {
+            containerId, archetype: THEME_ARCHETYPE_MAP[domainTag] || archetype, thematicTag: domainTag,
+            day, shiftCount, houseId, houseName, settlementName, seed, layer,
+            nextLabel: idx < selected.length - 1 ? (selected[idx + 1].branchLabel || labels[idx + 1]) : null
+        });
+        return {
+            branchIndex: idx, branchLabel: label, role: bd.role || 'SYMPTOM',
+            domainTag, thematicTag: domainTag, rootCauseId,
+            causalMechanism: bd.mechanism || `Systemic symptom linked directly to ${rootCauseId}.`,
+            clueFactId, requiresClueIds: prevClue ? [prevClue] : [],
+            solved: false, solvedAtDay: null, cascade: cas
+        };
+    });
+
+    const container = {
+        id: containerId, layer, thematicTag: primaryDomain, rootCauseId,
+        minBranches: Number(spec.minBranches ?? (layer === 1 ? 1 : 2)), maxBranches: Number(spec.maxBranches ?? 5),
+        archetype, houseId, houseName, settlementName, day, shiftCount, seed,
+        requiredCrossKeyId: spec.requiredCrossKeyId || null,
+        crossKeyFactId: spec.crossKeyFactId || `key_${houseId}_${primaryDomain}_L${layer}`,
+        branches, sealedClues: [], status: 'ACTIVE', resolutionKind: null,
+        missedInterventions: [], realityBreachTriggered: false, partialBreachApplied: false,
+        macroPayoffSummary: `${houseName} (${settlementName}) Layer ${layer} causal nexus (${rootCauseId}) across ${branches.length} cross-domain branches.`
+    };
+    container.audit = auditMysteryContainer(container);
+    return container;
+}
+
+function resolveMysteryBranch(container, branchIndex = 0, playerBet = null, day = null) {
+    if (!container || !Array.isArray(container.branches)) return { ok: false, reason: 'INVALID_CONTAINER' };
+    const br = container.branches[branchIndex];
+    if (!br) return { ok: false, reason: 'INVALID_BRANCH_INDEX' };
+    if (br.solved) return { ok: true, alreadySolved: true, clueFactId: br.clueFactId, container };
+    let guard = 0;
+    while (br.cascade.runtime.status !== 'RESOLVED' && guard < 20) { advanceLoopBeat(br.cascade, playerBet); guard++; }
+    br.solved = true;
+    br.solvedAtDay = Number(day ?? container.day ?? 1);
+    if (!container.sealedClues.includes(br.clueFactId)) container.sealedClues.push(br.clueFactId);
+    return {
+        ok: true, alreadySolved: false, branchLabel: br.branchLabel, clueFactId: br.clueFactId,
+        sealedCount: container.sealedClues.length, allBranchesSolved: container.sealedClues.length === container.branches.length,
+        nudge: br.cascade.macroPayoff?.mechanicalOutcome?.nudge || computeSystemicNudge(2.0)
+    };
+}
+
+function attemptMajorMysteryResolution(container, day = null, simState = {}) {
+    if (!container || !Array.isArray(container.branches)) return { ok: false, reason: 'INVALID_CONTAINER' };
+    if (container.status === 'RESOLVED') {
+        return { ok: true, alreadyResolved: true, resolutionKind: container.resolutionKind, container };
+    }
+    const total = container.branches.length;
+    const solvedCount = container.sealedClues.length;
+    const fullDeduction = solvedCount >= total;
+    container.status = 'RESOLVED';
+    container.resolvedAtDay = Number(day ?? container.day ?? 1);
+
+    if (fullDeduction) {
+        container.resolutionKind = 'FULL_DEDUCTION_RESOLVED';
+        container.missedInterventions = [];
+        container.realityBreachTriggered = false;
+        container.partialBreachApplied = false;
+        return {
+            ok: true, resolutionKind: 'FULL_DEDUCTION_RESOLVED', partialBreach: false, realityBreach: false,
+            missedInterventions: [], sealedClues: [...container.sealedClues], mintedCrossKeyId: container.crossKeyFactId,
+            nextLayerUnlocked: Math.min(4, container.layer + 1), penalty: null,
+            nudge: computeSystemicNudge(3.5, 'storyDensity', 'worldContinuity')
+        };
+    }
+
+    // Incomplete investigation: world proceeds via its actual systemic pressures, NOT artificial quest-punishment breaches
+    const missed = container.branches.filter(b => !b.solved).map(b => ({
+        branchLabel: b.branchLabel, domainTag: b.domainTag || b.thematicTag, rootCauseId: b.rootCauseId,
+        consequence: `Unmitigated ${b.role.toLowerCase()} pressure from ${b.rootCauseId}`
+    }));
+    const diss = Number(simState.geologicalDissonance ?? 0);
+    const taint = Number(simState.voidTaint ?? 0);
+    const ent = Number(simState.blindSpotEntropy ?? 0);
+    const breachJustified = diss >= 0.65 || taint >= 0.80 || ent >= 85;
+
+    container.missedInterventions = missed;
+    container.realityBreachTriggered = breachJustified;
+    container.partialBreachApplied = breachJustified;
+    container.resolutionKind = breachJustified ? 'REALITY_BREACH_MANIFESTED' : 'UNMITIGATED_SYSTEMIC_CONSEQUENCE';
+
+    const missing = total - solvedCount;
+    return {
+        ok: true,
+        resolutionKind: container.resolutionKind,
+        partialBreach: breachJustified,
+        realityBreach: breachJustified,
+        missedInterventions: missed,
+        sealedClues: [...container.sealedClues],
+        mintedCrossKeyId: container.crossKeyFactId,
+        nextLayerUnlocked: Math.min(4, container.layer + 1),
+        penalty: breachJustified
+            ? { reason: 'SIMULATION_CAUSAL_THRESHOLD', geologicalDissonance: diss, voidTaint: taint, blindSpotEntropy: ent }
+            : { reason: 'MISSED_INTERVENTION_COST', fuelDrain: missing, scrutinySpike: missing * 8, missingBranches: missing },
+        nudge: computeSystemicNudge(2.2 + missing * 0.6, 'barrierFuelUnits', 'crownScrutiny')
+    };
+}
+
+function createHouseMysteryDeck(houseSpec = {}) {
+    const houseId = String(houseSpec.houseId || 'terminus');
+    const houseName = String(houseSpec.houseName || 'House Terminus');
+    const settlementName = String(houseSpec.settlementName || "World's End Gate");
+    const industry = String(houseSpec.industry || 'containment_defense');
+    const baseTheme = INDUSTRY_THEME_MAP[industry] || MYSTERY_THEMATIC_TAGS.CHRONO_BLIND_SPOT;
+    const cards = [1, 2, 3, 4].map((layer) => ({
+        cardId: `deck_${houseId}_L${layer}`, layer, houseId, houseName, settlementName, industry,
+        thematicTag: layer === 4 ? MYSTERY_THEMATIC_TAGS.VOID_FRACTURE : baseTheme,
+        requiredCrossKeyId: layer === 1 ? (houseSpec.initialRequiredKeyId || null) : `key_${houseId}_${baseTheme}_L${layer - 1}`,
+        drawn: false, resolved: false
+    }));
+    return { houseId, houseName, settlementName, industry, cards, drawnCount: 0, resolvedCount: 0 };
+}
+
+function drawFromMysteryDeck(deck, context = {}) {
+    if (!deck || !Array.isArray(deck.cards)) return { ok: false, reason: 'INVALID_DECK' };
+    const unlockedKeys = new Set(context.unlockedKeys || []);
+    const nextCard = deck.cards.find(c => !c.drawn && (!c.requiredCrossKeyId || unlockedKeys.has(c.requiredCrossKeyId)));
+    if (!nextCard) {
+        const lockedCard = deck.cards.find(c => !c.drawn);
+        return lockedCard
+            ? { ok: false, reason: 'KEY_LOCKED', requiredCrossKeyId: lockedCard.requiredCrossKeyId, card: lockedCard }
+            : { ok: false, reason: 'DECK_EMPTY' };
+    }
+    nextCard.drawn = true;
+    deck.drawnCount += 1;
+    const container = generateMysteryBranches({
+        layer: nextCard.layer, houseId: deck.houseId, houseName: deck.houseName, settlementName: deck.settlementName,
+        industry: deck.industry, thematicTag: nextCard.thematicTag, requiredCrossKeyId: nextCard.requiredCrossKeyId,
+        day: context.day ?? 1, shiftCount: context.shiftCount ?? 0, fuel: context.fuel ?? 4,
+        blindSpotEntropy: context.blindSpotEntropy ?? 42, seed: context.seed
+    });
+    return { ok: true, card: nextCard, container, remaining: deck.cards.filter(c => !c.drawn).length };
+}
+
 class StoryLoopEngineClass {
     constructor() {
         this.activeCascades = [];
@@ -133715,12 +134012,36 @@ class StoryLoopEngineClass {
     formatBeatForDialogueJuice(beat) {
         return formatBeatForDialogueJuice(beat);
     }
+
+    generateMysteryBranches(spec = {}) {
+        return generateMysteryBranches(spec);
+    }
+
+    resolveMysteryBranch(container, branchIndex = 0, playerBet = null, day = null) {
+        return resolveMysteryBranch(container, branchIndex, playerBet, day);
+    }
+
+    attemptMajorMysteryResolution(container, day = null, simState = {}) {
+        return attemptMajorMysteryResolution(container, day, simState);
+    }
+
+    createHouseMysteryDeck(houseSpec = {}) {
+        return createHouseMysteryDeck(houseSpec);
+    }
+
+    drawFromMysteryDeck(deck, context = {}) {
+        return drawFromMysteryDeck(deck, context);
+    }
+
+    auditMysteryContainer(container) {
+        return auditMysteryContainer(container);
+    }
 }
 
 const singleton = rootScope.StoryLoopEngine || new StoryLoopEngineClass();
 rootScope.StoryLoopEngine = singleton;
 
-return { LOOP_QUADRANTS, QUADRANT_SEQUENCE, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ENGINE_LAW_5_SPLIT, computeSystemicNudge, auditLoop, auditCascade, createCascade, getCurrentBeat, advanceLoopBeat, synthesizeCanonicalCascade, cascadeToFactPacketSpec, formatBeatForDialogueJuice, StoryLoopEngineClass, default: singleton };
+return { LOOP_QUADRANTS, QUADRANT_SEQUENCE, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ENGINE_LAW_5_SPLIT, computeSystemicNudge, auditLoop, auditCascade, createCascade, getCurrentBeat, advanceLoopBeat, synthesizeCanonicalCascade, cascadeToFactPacketSpec, formatBeatForDialogueJuice, NARRATIVE_LAYERS, MYSTERY_THEMATIC_TAGS, auditMysteryContainer, generateMysteryBranches, resolveMysteryBranch, attemptMajorMysteryResolution, createHouseMysteryDeck, drawFromMysteryDeck, StoryLoopEngineClass, default: singleton };
 })();
 const { LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES } = _slMod;
 const StoryLoopEngine = _slMod.default;

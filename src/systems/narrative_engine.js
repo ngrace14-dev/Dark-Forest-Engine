@@ -6,7 +6,12 @@
 
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import StoryLoopEngine, { computeSystemicNudge } from './story_loop_engine.js';
+import StoryLoopEngine, {
+    computeSystemicNudge,
+    generateMysteryBranches,
+    resolveMysteryBranch,
+    attemptMajorMysteryResolution
+} from './story_loop_engine.js';
 import {
     DEFAULT_CONSTITUTION_PATH,
     DEFAULT_STORIES_DIR,
@@ -188,6 +193,16 @@ export class NarrativeEngine {
                 pressure_cooldowns: {},
                 beat_signature_ledger: {},
                 tempo_state: { current: 'simmer', hold_steps: 0, last_heat: 0.55 },
+                mystery_state: {
+                    current_layer: 1,
+                    tension: 0.25,
+                    last_major_day: day,
+                    sealed_clues: [],
+                    unlocked_keys: [],
+                    partial_breaches: 0,
+                    layer_3_resolved: 0,
+                    active_container_summary: null
+                },
                 last_band_snapshot: bandSnap,
                 recent_summaries: [],
                 last_checkpoint: { step: 0, step_status: 'initialized' }
@@ -876,6 +891,12 @@ export class NarrativeEngine {
             }
 
             const deltaInfo = this._applyStateMutations(candidate, chosenBeat, day);
+            if (candidate.mystery_state) {
+                candidate.mystery_state.last_major_day = day;
+                const dT = drainedEvents.some(e => e.priority >= 5) ? 0.14 : (drainedEvents.length ? 0.06 : -0.04);
+                candidate.mystery_state.tension = clamp01((candidate.mystery_state.tension ?? 0.25) + dT);
+                candidate.mystery_state.current_layer = this.evaluateLayerEscalation(candidate, bandSnap);
+            }
             return this._commitValidatedBeat(hotPath, ledgerPath, candidate, chosenBeat, {
                 day,
                 shift,
@@ -965,6 +986,127 @@ export class NarrativeEngine {
             narrate: options.narrate ?? false,
             forceStep: true,
             proposedBeat
+        });
+    }
+
+    evaluateLayerEscalation(state, bandSnap = null) {
+        const ms = state?.mystery_state || {};
+        const snap = bandSnap || state?.last_band_snapshot || {};
+        const rules = this.constitution.deterministic_rules?.mystery_progression_guardrails || {};
+        const gates = rules.layer_escalation_gates || {};
+        const cur = Math.max(1, Math.min(4, Number(ms.current_layer || 1)));
+        const solvedCount = Array.isArray(ms.sealed_clues) ? ms.sealed_clues.length : 0;
+        const l3Resolved = Number(ms.layer_3_resolved || 0);
+        const tension = Number(ms.tension ?? 0.25);
+        const entropy = Number(snap.blindSpotEntropy ?? 0);
+        const diss = Number(snap.geologicalDissonance ?? 0);
+        let next = cur;
+        if (cur === 1 && (tension >= 0.45 || solvedCount >= 1 || Number(snap.crownScrutiny ?? 0) >= 35 || Number(snap.barrierFuelUnits ?? 99) <= 20)) next = 2;
+        if (next === 2 && (solvedCount >= (gates.min_branches_solved_for_layer_3 ?? 2) || diss >= 0.50 || entropy >= 65 || tension >= 0.72)) next = 3;
+        if (next === 3 && (l3Resolved >= (gates.min_layer_3_resolved_for_layer_4 ?? 1) || entropy >= 85 || diss >= 0.65)) next = 4;
+        return next;
+    }
+
+    async checkAntiStallCatalyst(storyId, day, context = {}) {
+        const rules = this.constitution.deterministic_rules?.mystery_progression_guardrails || {};
+        const stallDays = Number(rules.anti_stall_days ?? 42);
+        const live = await this.withStoryLock(storyId, async (cleanId) => this._readHotState(cleanId));
+        const lastDay = Number(live.mystery_state?.last_major_day ?? live.cursor?.day ?? 1);
+        if ((Number(day) - lastDay) < stallDays) {
+            return { ok: true, stalled: false, idleDays: Number(day) - lastDay };
+        }
+        const cascade = StoryLoopEngine.synthesizeCanonicalCascade({
+            day: Number(day), shiftCount: Math.floor((Math.max(1, Number(day)) - 1) / 14),
+            houseId: context.houseId || 'terminus', houseName: context.houseName || 'House Terminus',
+            settlementName: context.settlementName || "World's End Gate",
+            blindSpotEntropy: live.last_band_snapshot?.blindSpotEntropy ?? 48
+        });
+        const res = await this.bridgeStoryLoopCascade(storyId, cascade, { day: Number(day) });
+        return { ok: res.ok, stalled: true, catalystInjected: true, cascadeId: cascade.id, stepResult: res };
+    }
+
+    async openMysteryContainer(storyId, spec = {}) {
+        return this.withStoryLock(storyId, async (cleanId) => {
+            const { hotPath, ledgerPath } = resolveStoryPaths(cleanId, this.storiesDir);
+            const state = await this._readHotState(cleanId);
+            const ms = state.mystery_state ??= { current_layer: 1, tension: 0.25, last_major_day: state.cursor.day, sealed_clues: [], unlocked_keys: [], partial_breaches: 0, layer_3_resolved: 0 };
+            if (spec.requiredCrossKeyId && !ms.unlocked_keys.includes(spec.requiredCrossKeyId)) {
+                return { ok: false, status: 409, reason: `CROSS_KEY_LOCKED:${spec.requiredCrossKeyId}` };
+            }
+            const layer = Number(spec.layer ?? ms.current_layer ?? 2);
+            const container = generateMysteryBranches({ ...spec, layer, day: Number(spec.day ?? state.cursor.day ?? 1) });
+            ms.active_container_summary = {
+                id: container.id, layer: container.layer, thematicTag: container.thematicTag,
+                rootCauseId: container.rootCauseId,
+                domainTags: container.branches.map(b => b.domainTag || b.thematicTag),
+                houseId: container.houseId, crossKeyFactId: container.crossKeyFactId,
+                branchClues: container.branches.map(b => b.clueFactId), solvedClues: []
+            };
+            ms.last_major_day = container.day;
+            await this._atomicWriteHot(hotPath, state);
+            await this._appendColdLedger(ledgerPath, { record_type: 'MYSTERY_CONTAINER_OPENED', day: container.day, container_id: container.id, layer: container.layer, rootCauseId: container.rootCauseId, domainTags: ms.active_container_summary.domainTags, branchClues: ms.active_container_summary.branchClues });
+            return { ok: true, status: 200, container };
+        });
+    }
+
+    async advanceMysteryBranch(storyId, container, branchIndex = 0, playerBet = null) {
+        return this.withStoryLock(storyId, async (cleanId) => {
+            const { hotPath, ledgerPath } = resolveStoryPaths(cleanId, this.storiesDir);
+            const state = await this._readHotState(cleanId);
+            const day = Number(state.cursor?.day ?? 1);
+            const brRes = resolveMysteryBranch(container, branchIndex, playerBet, day);
+            if (!brRes.ok) return brRes;
+            const ms = state.mystery_state ??= { current_layer: 1, tension: 0.25, last_major_day: day, sealed_clues: [], unlocked_keys: [], partial_breaches: 0, layer_3_resolved: 0 };
+            if (!ms.sealed_clues.includes(brRes.clueFactId)) ms.sealed_clues.push(brRes.clueFactId);
+            if (ms.sealed_clues.length > 32) ms.sealed_clues = ms.sealed_clues.slice(-32);
+            if (ms.active_container_summary && !ms.active_container_summary.solvedClues.includes(brRes.clueFactId)) {
+                ms.active_container_summary.solvedClues.push(brRes.clueFactId);
+            }
+            state.world_facts[brRes.clueFactId] = {
+                id: brRes.clueFactId, text: `Irreversible clue sealed: ${brRes.clueFactId} (${container.thematicTag})`,
+                visibility: 'public', hostOnly: false
+            };
+            state.epistemic_belief_overlay.audience_surface ??= {};
+            state.epistemic_belief_overlay.audience_surface[brRes.clueFactId] = {
+                factId: brRes.clueFactId, visibleToObserver: true, beliefText: state.world_facts[brRes.clueFactId].text, discoveredAtDay: day, sourceEvent: container.id
+            };
+            ms.current_layer = this.evaluateLayerEscalation(state);
+            ms.last_major_day = day;
+            await this._atomicWriteHot(hotPath, state);
+            await this._appendColdLedger(ledgerPath, { record_type: 'MYSTERY_BRANCH_SEALED', day, container_id: container.id, branchLabel: brRes.branchLabel, clueFactId: brRes.clueFactId, current_layer: ms.current_layer });
+            return { ok: true, ...brRes, current_layer: ms.current_layer };
+        });
+    }
+
+    async resolveMysteryContainer(storyId, container, options = {}) {
+        return this.withStoryLock(storyId, async (cleanId) => {
+            const { hotPath, ledgerPath } = resolveStoryPaths(cleanId, this.storiesDir);
+            const state = await this._readHotState(cleanId);
+            const day = Number(state.cursor?.day ?? 1);
+            const simSnap = { ...(state.last_band_snapshot || {}), ...(options.simState || {}) };
+            const res = attemptMajorMysteryResolution(container, day, simSnap);
+            if (!res.ok) return res;
+            const ms = state.mystery_state ??= { current_layer: 1, tension: 0.25, last_major_day: day, sealed_clues: [], unlocked_keys: [], partial_breaches: 0, layer_3_resolved: 0 };
+            if (!ms.unlocked_keys.includes(res.mintedCrossKeyId)) ms.unlocked_keys.push(res.mintedCrossKeyId);
+            if (ms.unlocked_keys.length > 32) ms.unlocked_keys = ms.unlocked_keys.slice(-32);
+            if (res.realityBreach) {
+                ms.partial_breaches = Number(ms.partial_breaches || 0) + 1;
+                ms.tension = clamp01((ms.tension ?? 0.3) + 0.22);
+            } else if (res.missedInterventions?.length > 0) {
+                ms.tension = clamp01((ms.tension ?? 0.3) + 0.10);
+            } else if (container.layer >= 3) {
+                ms.layer_3_resolved = Number(ms.layer_3_resolved || 0) + 1;
+            }
+            ms.current_layer = Math.max(this.evaluateLayerEscalation(state, simSnap), res.nextLayerUnlocked || 1);
+            ms.active_container_summary = null;
+            ms.last_major_day = day;
+            state.world_facts[res.mintedCrossKeyId] = {
+                id: res.mintedCrossKeyId, text: `Cross-House Key (${res.resolutionKind}): ${container.macroPayoffSummary}`,
+                visibility: 'public', hostOnly: false
+            };
+            await this._atomicWriteHot(hotPath, state);
+            await this._appendColdLedger(ledgerPath, { record_type: 'MYSTERY_CONTAINER_RESOLVED', day, container_id: container.id, resolutionKind: res.resolutionKind, realityBreach: res.realityBreach, missedInterventions: res.missedInterventions, mintedCrossKeyId: res.mintedCrossKeyId, penalty: res.penalty, current_layer: ms.current_layer });
+            return { ok: true, ...res, current_layer: ms.current_layer, unlocked_keys: [...ms.unlocked_keys] };
         });
     }
 

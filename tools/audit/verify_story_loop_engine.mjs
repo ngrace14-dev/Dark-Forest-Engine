@@ -81,6 +81,20 @@ function verifySuite(engine, label) {
         while (c.runtime.status !== 'RESOLVED' && guard < 25) { advanceLoopBeat(c); guard++; }
         assert.equal(c.runtime.status, 'RESOLVED');
     }
+
+    // 4-Layer Progressive Mystery Branch Cycles (Variable Cardinality, Cross-Domain Causal Coherence, Systemic Unfolding & Cross-House Deck)
+    const mys = engine.generateMysteryBranches({ layer: 3, houseId: 'wraith', houseName: 'House Wraith', settlementName: "Wraith's End", industry: 'abyssal_oil', branchCount: 3, day: 21 });
+    assert.equal(mys.audit.valid, true, `Mystery container audit failed: ${mys.audit.violations.join(' | ')}`);
+    assert.equal(mys.branches.length, 3);
+    assert.ok(new Set(mys.branches.map(b => b.domainTag)).size >= 2, 'Cross-domain mystery must allow distinct system symptoms sharing one rootCauseId');
+    assert.ok(mys.branches.every(b => b.rootCauseId === mys.rootCauseId), 'All branches must share causal rootCauseId');
+    const b0 = engine.resolveMysteryBranch(mys, 0, 'Resin Check', 21);
+    assert.equal(b0.ok, true);
+    assert.equal(b0.allBranchesSolved, false);
+    const unmitigated = engine.attemptMajorMysteryResolution(mys, 22, { geologicalDissonance: 0.2, blindSpotEntropy: 30, voidTaint: 0.1 });
+    assert.equal(unmitigated.resolutionKind, 'UNMITIGATED_SYSTEMIC_CONSEQUENCE', 'Incomplete investigation at low dissonance must proceed systemically without artificial reality breach');
+    assert.equal(unmitigated.realityBreach, false);
+    assert.equal(unmitigated.missedInterventions.length, 2);
 }
 
 verifySuite(StoryLoopEngine, 'Desktop StoryLoopEngine');
