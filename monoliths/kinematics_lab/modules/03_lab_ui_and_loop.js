@@ -1723,7 +1723,7 @@ const LabUI = {
             const mb = document.getElementById('act-btn-master');
             if (mb) {
                 const on = ac.canonicalMotionMode !== false;
-                mb.textContent = on ? '👑 Master Keyframes: ON (Relics OFF)' : '👑 Master Keyframes: OFF (Legacy ON)';
+                mb.textContent = on ? '👑 Master + Rebooted Relics: ON' : '👑 Legacy Relic Mode: ON';
                 mb.classList?.toggle?.('active', on);
                 mb.classList?.toggle?.('emerald', on);
             }
@@ -1750,7 +1750,7 @@ const LabUI = {
             ctrl.setCanonicalMotionMode?.(next);
             MotionRegistry?.setCanonicalMotionMode?.(next);
             syncActUi();
-            LabRig.u5ShowCallout?.(next ? '👑 MASTER KEYFRAMES ON (RELICS OFF)' : '⚠️ LEGACY RELIC ANIMATIONS RESTORED', next ? 'rgba(6,78,59,0.95)' : 'rgba(180,83,9,0.95)');
+            LabRig.u5ShowCallout?.(next ? '👑 MASTER + REBOOTED RELICS ON' : '⚠️ LEGACY RELIC MODE ON', next ? 'rgba(6,78,59,0.95)' : 'rgba(180,83,9,0.95)');
         });
         document.getElementById('act-btn-roll')?.addEventListener('click', () => {
             ctrl.triggerDodgeRoll?.();

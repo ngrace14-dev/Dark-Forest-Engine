@@ -74,13 +74,13 @@ export const MASTER_KEYFRAME_SHEETS = Object.freeze([
 ]);
 
 export const CONFLICTING_RELIC_ANIMS = Object.freeze({
-    classic_locomotion_carry: { replacedBy: 'ANIME_LOCOMOTION_POSTURES', reason: 'Superseded by 5 Anime Weapon Locomotion Postures (Kirito 1H, Dual Wings, 2H Drag, Spear Tuck, Shield Wedge)' },
-    legacy_2h_swing:          { replacedBy: 'heavy_overhead_cleave / heavy_horizontal_sweep', reason: 'Superseded by Meshy_AI_Combat Melee and Archery Keyframes Strip' },
-    legacy_spear_lunge:       { replacedBy: 'spear_piston_thrust', reason: 'Superseded by Meshy_AI_Light Melee Spear and Shield Keyframes' },
-    legacy_dagger_slash:      { replacedBy: 'dual_daggers_cross', reason: 'Superseded by Meshy_AI_Light Melee Spear and Shield Keyframes' },
-    legacy_shield_slash:      { replacedBy: 'shield_bash_riposte', reason: 'Superseded by Meshy_AI_Light Melee Spear and Shield Keyframes' },
-    legacy_side_slip_dodge:   { replacedBy: 'souls_dodge_roll', reason: 'Superseded by Meshy_AI_Souls Like Dodge Roll Jump Keyframes (0.95s 5-phase roll + i-frames)' },
-    legacy_magic_pulse:       { replacedBy: 'MAGIC_POSE_CATALOG (9 animations)', reason: 'Superseded by 4 Magic Casting & Grand Ritual Keyframe Sheets' }
+    classic_locomotion_carry: { status: 'REBOOTED_ACTIVE', replacedBy: 'ANIME_LOCOMOTION_POSTURES', rebootedRole: 'Idle stance & explicit classic gait with fixed anatomical L-elbow poles & edge-up katana scabbard', reason: 'Superseded by 5 Anime Weapon Locomotion Postures for armed movement; rebooted with arm/hilt fix for idle & classic mode' },
+    legacy_2h_swing:          { status: 'REBOOTED_ACTIVE', replacedBy: 'heavy_overhead_cleave / heavy_horizontal_sweep', rebootedRole: 'Step 3 Heavy Finisher (diving_slam) & 30 Stance Openers (STANCE_OPENERS)', reason: 'Upgraded with anatomical L-elbow poles, pommel grip & ground-tip clamping as Step 3 finisher / stance openers' },
+    legacy_spear_lunge:       { status: 'REBOOTED_ACTIVE', replacedBy: 'spear_piston_thrust', rebootedRole: 'Step 2 Sweeping Spear Lunge (2-hand shaft IK)', reason: 'Upgraded with forward-left/rear-right shaft grip order as Step 2 follow-up after spear_piston_thrust' },
+    legacy_dagger_slash:      { status: 'REBOOTED_ACTIVE', replacedBy: 'dual_daggers_cross', rebootedRole: 'Step 2 Twin Rising Crosscut', reason: 'Upgraded with active off-hand dagger mirror slash as Step 2 follow-up after dual_daggers_cross' },
+    legacy_shield_slash:      { status: 'REBOOTED_ACTIVE', replacedBy: 'shield_bash_riposte', rebootedRole: 'Step 2 Shield-Locked Slash', reason: 'Upgraded with forward defensive shield brace as Step 2 follow-up after shield_bash_riposte' },
+    legacy_side_slip_dodge:   { status: 'REBOOTED_ACTIVE', replacedBy: 'souls_dodge_roll', rebootedRole: 'Backstep (holdingBack) & 360° Side Slip-Spin (explicit side)', reason: 'Upgraded with Studio Leg IK & i-frame parity; backstep active on backward dodge, side slip active on side dodge' },
+    legacy_magic_pulse:       { status: 'REBOOTED_ACTIVE', replacedBy: 'MAGIC_POSE_CATALOG (9 animations)', rebootedRole: 'Layered spell VFX pulse (SmallMagicVfx + CampgroundVfx + MapleAutumnVfx)', reason: 'Paired synchronously beneath MagicPosesEngine 9-animation casting poses' }
 });
 
 export const MotionRegistry = {
@@ -88,12 +88,12 @@ export const MotionRegistry = {
     defaultId: 'studio_ik_v1',
     canonicalMotionMode: true,
     weaponSource: 'master_keyframes_v3',
-    weaponAnimVersion: '3.0.0',
+    weaponAnimVersion: '3.1.0',
 
     setCanonicalMotionMode(enabled = true) {
         this.canonicalMotionMode = Boolean(enabled);
         this.weaponSource = this.canonicalMotionMode ? 'master_keyframes_v3' : 'combat_juice_studio';
-        this.weaponAnimVersion = this.canonicalMotionMode ? '3.0.0' : '2.0.0';
+        this.weaponAnimVersion = this.canonicalMotionMode ? '3.1.0' : '2.0.0';
         return this.canonicalMotionMode;
     },
 
@@ -107,6 +107,10 @@ export const MotionRegistry = {
 
     listConflictingRelics() {
         return Object.keys(CONFLICTING_RELIC_ANIMS);
+    },
+
+    listRebootedRelics() {
+        return Object.entries(CONFLICTING_RELIC_ANIMS).map(([id, def]) => ({ id, ...def }));
     },
 
     register(id, moduleDef) {

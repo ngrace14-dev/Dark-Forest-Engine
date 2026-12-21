@@ -169,16 +169,40 @@ mCtrl.state.dodge.active = false;
 mCtrl.setWeapon('sword_2h');
 const atk2h = mCtrl.triggerAction();
 assert.ok(atk2h === 'heavy_overhead_cleave' || atk2h === 'heavy_horizontal_sweep', 'Master mode 2H must route to Combat Strip keyframe attack');
-mCtrl.stopActionAttack();
+// Verify Rebooted Relic Chaining: Step 1 -> Step 2 (Sweep) -> Step 3 (diving_slam / juicy_hammer Finisher)
+for (let f = 0; f < 32; f++) mCtrl.stepFromInput(1 / 60, {});
+if (atk2h === 'heavy_overhead_cleave') {
+    assert.equal(mCtrl.triggerAction(), 'heavy_horizontal_sweep', '2H Step 2 must chain into heavy_horizontal_sweep');
+    for (let f = 0; f < 32; f++) mCtrl.stepFromInput(1 / 60, {});
+}
+mCtrl.state.actionAttack._chainedOnce = false;
+mCtrl.state.actionAttack.u = 0.55;
+if (mCtrl.state.actionAttack.moveId === 'heavy_overhead_cleave') mCtrl.state.actionAttack.moveId = 'heavy_horizontal_sweep';
+const step3 = mCtrl.triggerAction();
+assert.ok(step3 === 'weighted_greatsword' || step3 === 'juicy_hammer', `2H Step 3 must reboot diving_slam/juicy_hammer finisher (got ${step3})`);
+mCtrl.state.combo.active = false; mCtrl.state.weaponPhysics.active = false; mCtrl.stopActionAttack();
+
+// Verify Rebooted Relic Backstep on holdingBack=true
+assert.equal(mCtrl.triggerDodge(0, 'auto', true), 'back', 'holdingBack=true must trigger rebooted Airborne Backstep');
+mCtrl.state.dodge.active = false;
+
+// Verify Rebooted Relic Step 2 after Spear, Dagger & Shield Master Keyframes
 mCtrl.setWeapon('spear');
 assert.equal(mCtrl.triggerAction(), 'spear_piston_thrust', 'Master mode spear must route to Spear Keyframe thrust');
-mCtrl.stopActionAttack();
+for (let f = 0; f < 20; f++) mCtrl.stepFromInput(1 / 60, {});
+assert.equal(mCtrl.triggerAction(), 'juicy_spear', 'Spear Step 2 must reboot upgraded juicy_spear lunge');
+mCtrl.state.combo.active = false; mCtrl.stopActionAttack();
 mCtrl.setWeapon('dagger_1h');
 assert.equal(mCtrl.triggerAction(), 'dual_daggers_cross', 'Master mode dagger must route to Dual Daggers Cross');
-mCtrl.stopActionAttack();
+for (let f = 0; f < 16; f++) mCtrl.stepFromInput(1 / 60, {});
+assert.equal(mCtrl.triggerAction(), 'juicy_sword', 'Dagger Step 2 must reboot twin rising crosscut');
+mCtrl.state.combo.active = false; mCtrl.stopActionAttack();
 mCtrl.setWeapon('sword_1h'); mCtrl.setOffHand('shield');
 assert.equal(mCtrl.triggerAction(), 'shield_bash_riposte', 'Master mode shield must route to Shield Bash + Riposte');
-mCtrl.stopActionAttack();
+for (let f = 0; f < 24; f++) mCtrl.stepFromInput(1 / 60, {});
+assert.equal(mCtrl.triggerAction(), 'juicy_sword', 'Shield Step 2 must reboot shield-locked follow-up slash');
+mCtrl.state.combo.active = false; mCtrl.stopActionAttack();
+assert.ok(MotionRegistry.listRebootedRelics().every(r => r.status === 'REBOOTED_ACTIVE'), 'All 7 relic animations must be marked REBOOTED_ACTIVE');
 mCtrl.setCanonicalMotionMode(false);
 assert.equal(mCtrl.state.locomotionPostureStyle, 'classic', 'Disabling Master mode restores classic locomotion');
 assert.equal(mCtrl.triggerDodge(-1, 'auto', false), 'side', 'Disabling Master mode restores legacy side dodge');

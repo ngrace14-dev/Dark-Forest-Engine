@@ -577,6 +577,7 @@ export function createKinematicsController(THREE, opts = {}) {
             if (wp) {
                 wp.active = false; wp.entry = null; wp.wEntry = 0; wp.wRec = 0; wp.uCur = 0;
                 wp.comboChain = null; wp.comboIdx = 0; wp.bufferedMove = null; wp.bufferedIdx = null;
+                wp._stanceExplicit = false;
                 wp.bladeAngVel.set(0, 0, 0); wp.tipSpeed = 0;
                 const stDef = getActiveStanceDef();
                 if (stDef) snapWeaponStanceBlend(stDef);
@@ -606,6 +607,7 @@ export function createKinematicsController(THREE, opts = {}) {
             const wp = state.weaponPhysics;
             wp.enabled = true;
             wp.stanceIdx[cat] = idx;
+            wp._stanceExplicit = true;
             wp.guardActive = false;
             if (cat === 'katana' && (state.oneHandCarryStyle === 'low_carry' || state.oneHandCarryStyle === 'back_stowed')) {
                 state.oneHandCarryStyle = 'ready';
@@ -1100,27 +1102,57 @@ export function createKinematicsController(THREE, opts = {}) {
             const isQuad = !state.glbTarget?.active && (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin');
             const isSpecialArch = !state.glbTarget?.active && (state.archetype === 'huntsman' || state.archetype === 'winged_valkyrie');
 
-            // Master Keyframe Override: toggle off conflicting relic attacks when canonicalMotionMode is active
+            // Master Keyframe + Rebooted Relic Hybrid Routing
             if (state.canonicalMotionMode && !forceMove && !isQuad && !isSpecialArch) {
                 const isShieldOff = state.offHandType === 'shield';
                 const isDaggerDual = state.weaponType === 'dagger_1h' || state.offHandType === 'dagger';
                 const isHeavy2H = state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h' || state.weaponType === 'warhammer_2h';
                 const isSpearWpn = state.weaponType === 'spear';
                 const isBowWpn = state.weaponType === 'bow' || state.weaponType === 'recurve_bow';
+                const hasExplicitStanceOpener = Boolean(state.weaponPhysics?._stanceExplicit && isWeightedWeaponActive());
                 let masterMove = null;
                 if (isShieldOff) masterMove = 'shield_bash_riposte';
                 else if (isDaggerDual) masterMove = 'dual_daggers_cross';
                 else if (isSpearWpn) masterMove = 'spear_piston_thrust';
-                else if (isHeavy2H) masterMove = (c.swingDir > 0) ? 'heavy_overhead_cleave' : 'heavy_horizontal_sweep';
+                else if (isHeavy2H && !hasExplicitStanceOpener) masterMove = (c.swingDir > 0) ? 'heavy_overhead_cleave' : 'heavy_horizontal_sweep';
                 else if (isBowWpn) masterMove = 'recurve_bow_archery';
 
                 if (masterMove) {
                     if (state.actionAttack.active) {
-                        if (isHeavy2H && state.actionAttack.u >= 0.48 && !state.actionAttack._chainedOnce) {
-                            const nextMove = state.actionAttack.moveId === 'heavy_overhead_cleave' ? 'heavy_horizontal_sweep' : 'heavy_overhead_cleave';
-                            const resAA = ctrl.triggerActionAttack(nextMove, { autoSwitchWeapon: false });
-                            state.actionAttack._chainedOnce = true;
-                            return resAA.moveId;
+                        if (state.actionAttack.u >= 0.44 && !state.actionAttack._chainedOnce) {
+                            if (isHeavy2H) {
+                                if (state.actionAttack.moveId === 'heavy_overhead_cleave') {
+                                    const resAA = ctrl.triggerActionAttack('heavy_horizontal_sweep', { autoSwitchWeapon: false });
+                                    state.actionAttack._chainedOnce = true;
+                                    return resAA.moveId;
+                                }
+                                // Rebooted Relic Step 3 Finisher: diving_slam / juicy_hammer slam!
+                                ctrl.stopActionAttack();
+                                if (isWeightedWeaponActive()) {
+                                    state.weaponPhysics.comboChain = ['diving_slam'];
+                                    state.weaponPhysics.comboIdx = 0;
+                                    launchWeightedCombatMove('diving_slam', true);
+                                    return state.combo.kind;
+                                }
+                                c.active = true; c.time = 0; c.step = 3; c.kind = 'juicy_hammer';
+                                c.duration = JUICY_WEAPON_ANIMS.profiles.juicy_hammer.duration;
+                                c.hitDamage = JUICY_WEAPON_ANIMS.profiles.juicy_hammer.damage;
+                                c.phase = 'windup'; c.queuedNext = false; c.impactTriggered = false;
+                                return c.kind;
+                            }
+                            if (isSpearWpn || isDaggerDual || isShieldOff) {
+                                // Rebooted Relic Step 2 Follow-Up after Master Keyframe Step 1!
+                                ctrl.stopActionAttack();
+                                c.active = true; c.time = 0; c.step = 2; c.queuedNext = false; c.baseYaw = state.yaw;
+                                c.swingDir = -(c.swingDir || 1); c.pose = null;
+                                c.kind = isSpearWpn ? 'juicy_spear' : 'juicy_sword';
+                                const prof = JUICY_WEAPON_ANIMS.profiles[c.kind];
+                                c.duration = isSpearWpn ? prof.duration : prof.chain2Duration;
+                                c.hitDamage = isSpearWpn ? prof.damage : prof.chain2Damage;
+                                c.phase = isSpearWpn ? 'thrust' : '2/3_rising_crosscut';
+                                c.stanceBlend = 1.0; c.stanceTimer = 1.6; c.impactTriggered = false; c.impactTimer = 0;
+                                return c.kind;
+                            }
                         }
                         return false;
                     }
@@ -1226,9 +1258,10 @@ export function createKinematicsController(THREE, opts = {}) {
             if (dg.active || state.parkour.active) return false;
             state.crouchEnabled = false;
             state.combo.active = false;
-            const useMasterRoll = state.canonicalMotionMode && forceKind === 'auto';
+            const useMasterBack = state.canonicalMotionMode && forceKind === 'auto' && Boolean(holdingBack);
+            const useMasterRoll = state.canonicalMotionMode && forceKind === 'auto' && !holdingBack;
             const isRoll = forceKind === 'roll' || useMasterRoll;
-            const isBack = !isRoll && (forceKind === 'back' || (forceKind === 'auto' && holdingBack));
+            const isBack = !isRoll && (forceKind === 'back' || useMasterBack || (forceKind === 'auto' && holdingBack));
             const dir = preferredDir !== 0 ? preferredDir : (dg.dir === 1 ? -1 : 1);
             dg.kind = isRoll ? 'roll' : (isBack ? 'back' : 'side');
             dg.dir = dir; dg.active = true; dg.phase = isRoll ? 'anticipation' : (isBack ? 'coil' : 'drop');
@@ -2366,6 +2399,26 @@ export function createKinematicsController(THREE, opts = {}) {
         };
     }
 
+    function computeSafeArmPole(shW, handW, charFwd, charLeft, basePoleW, isLeft) {
+        const p = basePoleW.clone();
+        if (p.lengthSq() < 1e-6) p.copy(charLeft).multiplyScalar(isLeft ? 0.72 : -0.72).addScaledVector(WORLD_UP, -0.62).addScaledVector(charFwd, 0.14);
+        p.normalize();
+        const lat = p.dot(charLeft);
+        if (isLeft && lat < 0.36) p.addScaledVector(charLeft, (0.44 - lat));
+        else if (!isLeft && lat > -0.36) p.addScaledVector(charLeft, (-0.44 - lat));
+        const handFwd = (handW.x - shW.x) * charFwd.x + (handW.z - shW.z) * charFwd.z;
+        const handUp = handW.y - shW.y;
+        const poleFwd = p.dot(charFwd);
+        if (handFwd > -0.06 && handUp < 0.24 && poleFwd < 0.04) {
+            p.addScaledVector(charFwd, (0.18 - poleFwd));
+        }
+        const poleUp = p.dot(WORLD_UP);
+        if (handUp < 0.14 && poleUp > 0.22) {
+            p.addScaledVector(WORLD_UP, (-0.38 - poleUp));
+        }
+        return p.normalize();
+    }
+
     function solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, moveWeight = moveAmp, runBlend, effCrouchCurve = 0, crouchRunBlend = 0, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL }) {
         const trueCharRight = charRight.clone().negate();
         const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, 0.135, 0).applyQuaternion(chestWorldQuat));
@@ -2488,13 +2541,14 @@ export function createKinematicsController(THREE, opts = {}) {
             }
         }
         wp.idleElLiftCur = THREE.MathUtils.lerp(wp.idleElLiftCur, targetElLift, Math.min(1, dtStep * 10));
+        const elLiftUse = wp.active ? targetElLift : wp.idleElLiftCur;
+        const rawPoleElbR = trueCharRight.clone().multiplyScalar(0.76 + stanceElOutR)
+            .addScaledVector(WORLD_UP, -0.58 + elLiftUse * 0.92)
+            .addScaledVector(charFwd, -0.20 + Math.max(0, -elLiftUse) * 0.45).normalize();
         const rHandDesW = shRel(handRelDes.x, handRelDes.y, handRelDes.z);
         const bladeDesW = toWDir(bladeRelDes.x, bladeRelDes.y, bladeRelDes.z);
         const edgeDesW = toWDir(edgeRelDes.x, edgeRelDes.y, edgeRelDes.z);
-        const elLiftUse = wp.active ? targetElLift : wp.idleElLiftCur;
-        const poleElbR = trueCharRight.clone().multiplyScalar(0.76 + stanceElOutR)
-            .addScaledVector(WORLD_UP, -0.58 + elLiftUse * 0.92)
-            .addScaledVector(charFwd, -0.20 + Math.max(0, -elLiftUse) * 0.45).normalize();
+        const poleElbR = computeSafeArmPole(rShW, rHandDesW, charFwd, charRight, rawPoleElbR, false);
 
         keepHandOutsideTorso(rHandDesW, rig.pelvis.position, 0.24);
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
@@ -2590,12 +2644,20 @@ export function createKinematicsController(THREE, opts = {}) {
         if (effTwoHand > 0.05 && pomNode) {
             const pomW = new THREE.Vector3();
             pomNode.getWorldPosition(pomW);
+            // Hilt Grip Check: ensure off-hand grips pommel behind guard (never inverted forward of right hand)
+            const bladeFwdW = new THREE.Vector3(0, 0, 1).applyQuaternion(activeRoot.quaternion).normalize();
+            if (pomW.clone().sub(handWorldPos).dot(bladeFwdW) > 0.02) {
+                pomW.copy(handWorldPos).addScaledVector(bladeFwdW, weaponCfg.isTwoHand ? -0.175 : -0.140);
+            }
             lHandTarget.copy(freeLeftW).lerp(pomW, effTwoHand);
         } else {
             lHandTarget.copy(freeLeftW);
         }
-        const poleElbL = toWDir(elPoleLRel.x, elPoleLRel.y, elPoleLRel.z);
-        keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.24);
+        const rawPoleElbL = toWDir(elPoleLRel.x, elPoleLRel.y, elPoleLRel.z);
+        const poleElbL = computeSafeArmPole(lShW, lHandTarget, charFwd, charRight, rawPoleElbL, true);
+        if (effTwoHand <= 0.35) {
+            keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.24);
+        }
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
             updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW);
             rig.chest.updateMatrixWorld(true);
@@ -2900,8 +2962,8 @@ export function createKinematicsController(THREE, opts = {}) {
                 const swZ = Math.sin(animPhase) * cAmp * moveAmp + crouchCurve * 0.14;
                 lHandTarget = new THREE.Vector3(0.22, -0.34 + Math.abs(swZ) * 0.22 + crouchCurve * 0.08, swZ).applyQuaternion(chestWorldQuat).add(chestWorldPos);
             }
-            let scabPosW = new THREE.Vector3(0.22, -0.22, 0.16).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            let scabYaw = Math.PI + 0.26, scabPitch = -0.34, scabRoll = -0.12;
+            let scabPosW = new THREE.Vector3(0.24, -0.24, 0.14).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            let scabYaw = Math.PI + 0.18, scabPitch = -0.24, scabRoll = Math.PI * 0.94;
             const buildScabQuat = () => chestWorldQuat.clone()
                 .multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, scabYaw))
                 .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, scabPitch))
@@ -2912,12 +2974,12 @@ export function createKinematicsController(THREE, opts = {}) {
                 } else if (combo.active && combo.kind === 'juicy_batto') {
                     const jp = combo.pose || evaluateJuicyWeaponSwing('juicy_batto', kClamp(combo.time / Math.max(0.05, combo.duration), 0, 1), 1, 1);
                     if (jp.phase === 'unlatch') {
-                        scabPosW = new THREE.Vector3(0.22, -0.22, THREE.MathUtils.lerp(0.16, 0.20, jp.ease)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-                        scabPitch = THREE.MathUtils.lerp(-0.34, -0.18, jp.ease);
+                        scabPosW = new THREE.Vector3(0.24, -0.24, THREE.MathUtils.lerp(0.14, 0.20, jp.ease)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                        scabPitch = THREE.MathUtils.lerp(-0.24, -0.16, jp.ease);
                         state.swordIsSheathed = true;
                     } else {
-                        scabPosW = new THREE.Vector3(0.22, -0.22, THREE.MathUtils.lerp(0.20, -0.06, jp.ease)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-                        scabPitch = THREE.MathUtils.lerp(-0.18, -0.08, jp.ease);
+                        scabPosW = new THREE.Vector3(0.24, -0.24, THREE.MathUtils.lerp(0.20, -0.06, jp.ease)).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                        scabPitch = THREE.MathUtils.lerp(-0.16, -0.08, jp.ease);
                         const sq = buildScabQuat();
                         const clearedW = scabPosW.clone().add(new THREE.Vector3(0, 0.02, -0.06 - 0.82 * (jp.drawFrac || 1)).applyQuaternion(sq));
                         const slashEndW = new THREE.Vector3(jp.handX ?? -0.28, jp.handY ?? 0.14, jp.handZ ?? 0.42).applyQuaternion(chestWorldQuat).add(chestWorldPos);
@@ -2933,6 +2995,10 @@ export function createKinematicsController(THREE, opts = {}) {
                 rYaw = jp.rotY ?? 0; rPitch = jp.rotX ?? 0.4; rRoll = jp.rotZ ?? 0;
                 if (combo.kind === 'juicy_sword' && combo.step === 3) {
                     lHandTarget = new THREE.Vector3(-0.04, (jp.handY ?? 0.04) - 0.04, 0.38).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                } else if (state.offHandType === 'dagger' && combo.kind === 'juicy_sword') {
+                    lHandTarget = new THREE.Vector3(0.18, (jp.handY ?? 0.08) + 0.04, 0.46).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+                } else if (state.offHandType === 'shield' && combo.kind === 'juicy_sword') {
+                    lHandTarget = new THREE.Vector3(0.16, 0.04, 0.38).applyQuaternion(chestWorldQuat).add(chestWorldPos);
                 } else if (state.offHandType === 'none' && combo.kind === 'juicy_sword') {
                     lHandTarget = new THREE.Vector3(0.26, 0.04, -0.16).applyQuaternion(chestWorldQuat).add(chestWorldPos);
                 }
@@ -2943,9 +3009,14 @@ export function createKinematicsController(THREE, opts = {}) {
                 rig.offHandRoot.position.copy(scabPosW);
                 rig.offHandRoot.quaternion.copy(sq);
                 lHandTarget.copy(scabPosW);
+                lPole.copy(shRelArm(new THREE.Vector3(-0.56, -0.45, 0.16)).sub(lShW).normalize());
                 if (state.swordIsSheathed) {
-                    rHandTarget = scabPosW.clone().add(new THREE.Vector3(0, 0, -0.06).applyQuaternion(sq));
+                    // Seat katana inside scabbard with hilt forward and right hand poised naturally at right hip (no crossed/backwards arms)
+                    const hiltSeatW = scabPosW.clone().add(new THREE.Vector3(0, 0, -0.102).applyQuaternion(sq));
+                    rHandTarget.copy(shRelArm(natArms.rHandRel));
                     rQ.copy(sq);
+                    rig.oneHandWeaponRoot.position.copy(hiltSeatW);
+                    rig.oneHandWeaponRoot.quaternion.copy(rQ);
                 }
             } else if (rig.offHandRoot.visible) {
                 rig.offHandRoot.position.copy(lHandTarget);
@@ -2967,7 +3038,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 rig.oneHandWeaponRoot.quaternion.copy(chestWorldQuat)
                     .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_FWD, 0.52))
                     .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -Math.PI * 0.5));
-            } else {
+            } else if (!state.swordIsSheathed) {
                 rig.oneHandWeaponRoot.position.copy(rHandTarget); rig.oneHandWeaponRoot.quaternion.copy(rQ);
             }
         }
@@ -3153,8 +3224,11 @@ export function createKinematicsController(THREE, opts = {}) {
         }
 
         stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
-        keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.26);
-        keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.26);
+        const keepTwoHandPommel = Boolean(state.actionAttack?.active && state.actionAttack?.pose?.twoHandW > 0.3) || Boolean(weaponCfg.isTwoHand && !state.carry?.active && !state.crawling && state.twoHandCarryStyle !== 'back_stowed');
+        if (!state.swordIsSheathed) keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.24);
+        if (!keepTwoHandPommel && !state.swordIsSheathed) keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.24);
+        lPole.copy(computeSafeArmPole(lShW, lHandTarget, charFwd, charRight, lPole, true));
+        rPole.copy(computeSafeArmPole(rShW, rHandTarget, charFwd, charRight, rPole, false));
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
             updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW);
             updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rHandTarget, state.shoulderExo.rhythmScale, dtStep, rShW);

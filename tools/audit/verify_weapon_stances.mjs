@@ -112,7 +112,37 @@ for (let i = 0; i < 55; i++) {
     assert.ok(ctrl.state.weaponPhysics.tipWorld.y >= 0.02, 'Diving slam tip clamped cleanly above floor');
 }
 
-// 4. Regression check: Full Sprint locomotion remains clean & untouched
+// 4. Anatomical Arm, Elbow & Hilt Integrity Check across Studio Default (1H+Scabbard) & ALL 30 Stances
+{
+    const wpPos = (o) => { const v = new THREE.Vector3(); o.getWorldPosition(v); return v; };
+    const stCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), weaponType: 'sword_1h', offHandType: 'scabbard', weaponStanceEnabled: true });
+    for (let f = 0; f < 20; f++) stCtrl.stepFromInput(1 / 60, {});
+    const lElDef = wpPos(stCtrl.rig.leftArm.elbow);
+    const rElDef = wpPos(stCtrl.rig.rightArm.elbow);
+    const rHdDef = wpPos(stCtrl.rig.rightArm.hand);
+    assert.ok(lElDef.z >= -0.02, `Studio default left elbow must not bend backwards behind hip (z=${lElDef.z.toFixed(3)})`);
+    assert.ok(rElDef.x < -0.10 && rHdDef.x < -0.10, `Studio default right arm must stay naturally on right side (x=${rHdDef.x.toFixed(3)})`);
+
+    for (const [wType, cat] of [['sword_1h', 'katana'], ['sword_2h', 'greatsword']]) {
+        stCtrl.setWeapon(wType); stCtrl.setOffHand('none');
+        for (const st of WEAPON_IDLE_STANCES[cat]) {
+            stCtrl.setWeaponStance(st.id);
+            for (let f = 0; f < 24; f++) stCtrl.stepFromInput(1 / 60, {});
+            const lSh = wpPos(stCtrl.rig.leftArm.shoulder), lEl = wpPos(stCtrl.rig.leftArm.elbow), lHd = wpPos(stCtrl.rig.leftArm.hand);
+            const rEl = wpPos(stCtrl.rig.rightArm.elbow);
+            assert.ok(lEl.x >= -0.02, `${cat}.${st.id} left elbow crossed past midline onto right side (${lEl.x.toFixed(3)})`);
+            assert.ok(rEl.x <= 0.02, `${cat}.${st.id} right elbow crossed past midline onto left side (${rEl.x.toFixed(3)})`);
+            if (st.twoHandW > 0.5) {
+                const pom = wType === 'sword_2h' ? stCtrl.rig.pommelGrip2H : stCtrl.rig.pommelGrip1H;
+                const pm = wpPos(pom);
+                assert.ok(lHd.distanceTo(pm) < 0.03, `${cat}.${st.id} off-hand must grip pommel cleanly`);
+                assert.ok(lEl.z >= Math.min(lSh.z, lHd.z) - 0.08, `${cat}.${st.id} left elbow bent backwards (${lEl.z.toFixed(3)})`);
+            }
+        }
+    }
+}
+
+// 5. Regression check: Full Sprint locomotion remains clean & untouched
 ctrl.setWeaponStance('chudan');
 for (let i = 0; i < 60; i++) {
     const tel = ctrl.stepFromInput(1 / 60, { fwdInput: 1, rightInput: 0, cameraYaw: 0, isRunning: true });

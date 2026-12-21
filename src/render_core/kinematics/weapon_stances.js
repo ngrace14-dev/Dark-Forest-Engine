@@ -28,7 +28,7 @@ export function makeDefaultPoseSnapshot() {
         bladeR: -0.04, bladeU: 0.34, bladeF: 0.94,
         edgeR: 0.0, edgeU: -0.92, edgeF: 0.36,
         freeLR: -0.28, freeLU: -0.34, freeLF: 0.10,
-        elPoleLR: -0.64, elPoleLU: -0.35, elPoleLF: -0.45,
+        elPoleLR: -0.64, elPoleLU: -0.58, elPoleLF: 0.14,
         twoHandW: 1.0, elLift: 0.0, elOutR: 0.0,
         pelvisDrop: 0.042, shiftR: 0.014, backZ: 0.0,
         pelvisObliq: -0.015, pelvisTwist: -0.14,
@@ -605,7 +605,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'hasso', label: 'HASSŌ', twoHandW: 1.0,
             handR: [0.22, 0.16, 0.22], blade: [0.10, 0.94, -0.32], edge: [0.0, 0.32, 0.94],
-            freeLeft: [-0.28, -0.34, 0.10], elLift: 0.36, elOutR: 0.18,
+            freeLeft: [-0.28, -0.34, 0.10], elPoleL: [-0.92, -0.35, 0.22], elLift: 0.36, elOutR: 0.18,
             pelvisDrop: 0.058, shiftR: 0.036, backZ: -0.01, pelvisObliq: -0.04, pelvisTwist: -0.44,
             torsoPitch: 0.04, spineTwist: -0.20, spineRoll: 0.04, headPitch: -0.02, headRoll: 0.0,
             latW: 0.19, staggerL: 0.26, staggerR: -0.22, yawL: 0.08, yawR: -0.58,
@@ -733,7 +733,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'vom_tag', label: 'VOM TAG', twoHandW: 1.0,
             handR: [0.18, 0.18, 0.22], blade: [0.22, 0.82, -0.52], edge: [0.0, 0.52, 0.85],
-            freeLeft: [-0.30, -0.38, 0.08], elLift: 0.40, elOutR: 0.16,
+            freeLeft: [-0.30, -0.38, 0.08], elPoleL: [-0.72, -0.55, 0.24], elLift: 0.40, elOutR: 0.16,
             pelvisDrop: 0.084, shiftR: 0.042, backZ: -0.02, pelvisObliq: -0.035, pelvisTwist: -0.48,
             torsoPitch: 0.10, spineTwist: -0.22, spineRoll: 0.04, headPitch: -0.06, headRoll: 0.0,
             latW: 0.22, staggerL: 0.28, staggerR: -0.22, yawL: 0.08, yawR: -0.58,
@@ -787,7 +787,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         {
             id: 'execution', label: 'EXECUTION', twoHandW: 1.0,
             handR: [0.16, 0.34, 0.18], blade: [0.06, 0.96, -0.28], edge: [0.0, 0.28, 0.96],
-            freeLeft: [-0.28, -0.34, 0.10], elLift: 0.56, elOutR: 0.18,
+            freeLeft: [-0.28, -0.34, 0.10], elPoleL: [-0.76, -0.45, 0.32], elLift: 0.56, elOutR: 0.18,
             pelvisDrop: 0.048, shiftR: 0.010, backZ: -0.01, pelvisObliq: -0.015, pelvisTwist: -0.26,
             torsoPitch: -0.06, spineTwist: -0.14, spineRoll: 0.02, headPitch: 0.04, headRoll: 0.0,
             latW: 0.23, staggerL: 0.20, staggerR: -0.22, yawL: 0.08, yawR: -0.44,
