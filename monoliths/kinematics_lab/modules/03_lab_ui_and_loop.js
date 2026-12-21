@@ -1252,6 +1252,7 @@ const LabUI = {
             const setS = (id, vId, val) => { const s = document.getElementById(id), v = document.getElementById(vId); if (s) s.value = val; if (v) v.textContent = Number(val).toFixed(2); };
             setS('trav-sl-bounce', 'trav-val-bounce', st.bounceScale ?? 1.0);
             setS('trav-sl-swing', 'trav-val-swing', st.swingScale ?? 1.0);
+            setS('trav-sl-kick', 'trav-val-kick', st.kickScale ?? 1.0);
             setS('trav-sl-smear', 'trav-val-smear', st.smearIntensity ?? 1.0);
             const setB = (id, lbl, on) => { const e = document.getElementById(id); if (e) { e.textContent = `${lbl}: ${on ? 'ON' : 'OFF'}`; e.classList?.toggle?.('active', Boolean(on)); } };
             setB('trav-ov-smears', 'Smears', st.smearsEnabled);
@@ -1267,6 +1268,7 @@ const LabUI = {
         document.querySelectorAll('.trav-preset-btn').forEach(b => b.addEventListener('click', () => { ctrl.setTraversalPreset(b.getAttribute('data-tpreset')); LabRig.clearTraversalOverlays?.(); syncTrav(); }));
         document.getElementById('trav-sl-bounce')?.addEventListener('input', e => { ctrl.setTraversalConfig({ bounceScale: parseFloat(e.target.value) }); syncTrav(); });
         document.getElementById('trav-sl-swing')?.addEventListener('input', e => { ctrl.setTraversalConfig({ swingScale: parseFloat(e.target.value) }); syncTrav(); });
+        document.getElementById('trav-sl-kick')?.addEventListener('input', e => { ctrl.setTraversalConfig({ kickScale: parseFloat(e.target.value) }); syncTrav(); });
         document.getElementById('trav-sl-smear')?.addEventListener('input', e => { ctrl.setTraversalConfig({ smearIntensity: parseFloat(e.target.value) }); syncTrav(); });
         document.getElementById('trav-ov-smears')?.addEventListener('click', () => { ctrl.setTraversalConfig({ smearsEnabled: !ctrl.state.smearsEnabled }); syncTrav(); });
         [['trav-ov-pelvis', 'pelvisTrail'], ['trav-ov-foot', 'footTrails'], ['trav-ov-hand', 'handTrails'], ['trav-ov-bars', 'counterBars'], ['trav-ov-onion', 'onionSkin']].forEach(([id, k]) => {
@@ -1285,6 +1287,13 @@ const LabUI = {
             this.setActiveGroup('.hm-pal-btn', 'data-hpal', hs.palette);
             const cb = document.getElementById('hm-core-btn');
             if (cb) { cb.textContent = hs.showCoreSkel ? 'Core: ON' : 'Core: OFF'; cb.classList?.toggle?.('active', hs.showCoreSkel); }
+            const sb = document.getElementById('hm-btn-sprint');
+            if (sb) {
+                const wr = hs.wraithOnRun !== false;
+                sb.textContent = wr ? '🏃 Run: Wraith' : '🏃 Run: Biped';
+                sb.classList?.toggle?.('active', wr);
+                sb.classList?.toggle?.('emerald', !wr);
+            }
             this.hudCache?.setText('hm-val-morph', `${Math.round((hs.wraithMorph || 0) * 100)}%`);
         };
         document.querySelectorAll('.hm-surf-btn').forEach(b => b.addEventListener('click', () => {
@@ -1303,6 +1312,11 @@ const LabUI = {
         document.getElementById('hm-btn-spin')?.addEventListener('click', () => ctrl.triggerHuntsmanSpinJump?.());
         document.getElementById('hm-btn-wraith')?.addEventListener('click', () => ctrl.triggerHuntsmanWraithSprint?.());
         document.getElementById('hm-btn-slam')?.addEventListener('click', () => ctrl.triggerHuntsmanSlam?.());
+        document.getElementById('hm-btn-sprint')?.addEventListener('click', () => {
+            const cur = ctrl.huntsmanRig?.state?.wraithOnRun !== false;
+            ctrl.setHuntsmanWraithOnRun?.(!cur);
+            syncHm();
+        });
         document.getElementById('hm-sl-morph')?.addEventListener('input', e => {
             ctrl.setHuntsmanWraithMorph?.(parseFloat(e.target.value));
             syncHm();

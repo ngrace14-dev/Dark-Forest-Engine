@@ -283,3 +283,15 @@ Upgrade the world-generation and systemic simulation engines to treat geological
   - `monoliths/beta_monolith/modules/04_three_world_viewport.js`, `05_ui_panels_and_modals.js`, & `06_gameplay_loop_and_boot.js`
   - `tools/audit/verify_monoliths_render_core.mjs` & `tools/audit/verify_beta_monolith_bundle.mjs`
 
+
+
+### Phase 21: Kinematics Sprint Upgrade & Leafborn Swarm Fix
+- **Files Affected:**
+  - `src/render_core/kinematics/huntsman_swarm_rig.js` & `ledger-mobile/src/render_core/kinematics/huntsman_swarm_rig.js` (Tapered lightning arcs `drawTaperedAccent`, frame-rate-independent `damp`, `periodicBump`, soft-knee `solve2BonePlanar`, C1-continuous `evalSmoothFootCycle` with figure-4 heel-to-glute recovery & high-knee whip, unified conical vortex `evalConicalVortex` + smooth 3D trail spine + zero-pop `tailBlend`, and 17-bone sprint polish)
+  - `src/render_core/kinematics/solver.js` & `ledger-mobile/src/render_core/kinematics/solver.js` (Soft-knee `solveTwoBoneIKStudio` anti-pop compression, figure-4 recovery refinement in `STAND_SPRINT_OVAL_*`, and `heelKickScale` support in `evaluateStudioFootSwingCurve`)
+  - `src/render_core/kinematics/bridge.js` & `ledger-mobile/src/render_core/kinematics/bridge.js` (`kickScale` state & `setTraversalConfig`, cross-body sprinter arm drive + `swingScale` scaling in `computeNaturalWalkRunArms`, `setHuntsmanWraithOnRun`, and forwarding `leanScale`/`kickScale`/`sprintBlend`/`wraithSprint` to `huntsmanRig.update`)
+  - `monoliths/kinematics_lab/template.html` & `monoliths/kinematics_lab/modules/03_lab_ui_and_loop.js` (Heel Kick & Knee Drive slider + Huntsman/Leafborn Bipedal Sprint toggle)
+  - `tools/audit/verify_movement_lab.mjs` (Regression coverage for Leafborn unified conical vortex, C1 smooth foot cycle, soft-knee IK, and sprint kinematics)
+- **Guardrails:**
+  - Preserve all existing `KINEMATICS_CONSTANTS`, `STAND_SPRINT_OVAL_*` apex assertions, `smoke_fire`/`lightning`/`leaves` modes, and `beta_monolith` Huntsman pursuit behavior.
+

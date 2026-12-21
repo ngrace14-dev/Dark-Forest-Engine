@@ -121,10 +121,10 @@ export const SPRINT_OVAL_UP    = Object.freeze([[0.00,  0.00], [0.26,  0.34], [0
 // Negative pitch = toe points down/outward along the extended shin at forward apex (t=0.74)
 export const SPRINT_FOOT_PITCH = Object.freeze([[0.00, -0.28], [0.30, -0.34], [0.56, -0.36], [0.74, -0.44], [0.92, -0.12], [1.00, 0.03]]);
 
-// Standing sprint oval (taller athletic stride, clean forward knee drive & rear extension)
+// Standing sprint oval (taller athletic stride, figure-4 heel-to-glute recovery, forward knee drive & rear extension)
 export const STAND_SPRINT_OVAL_FWD   = Object.freeze([[0.00, -0.34], [0.16, -0.44], [0.36, -0.14], [0.56, 0.34], [0.72, 0.54], [0.88, 0.45], [1.00, 0.37]]);
-export const STAND_SPRINT_OVAL_UP    = Object.freeze([[0.00,  0.00], [0.18,  0.24], [0.36,  0.37], [0.56, 0.29], [0.72, 0.20], [0.88, 0.08], [1.00, 0.00]]);
-export const STAND_SPRINT_FOOT_PITCH = Object.freeze([[0.00, -0.56], [0.16, -0.34], [0.40, -0.16], [0.58, -0.28], [0.72, -0.38], [0.88, -0.18], [1.00, -0.02]]);
+export const STAND_SPRINT_OVAL_UP    = Object.freeze([[0.00,  0.00], [0.18,  0.29], [0.36,  0.40], [0.56, 0.30], [0.72, 0.20], [0.88, 0.08], [1.00, 0.00]]);
+export const STAND_SPRINT_FOOT_PITCH = Object.freeze([[0.00, -0.58], [0.16, -0.45], [0.40, -0.18], [0.58, -0.28], [0.72, -0.38], [0.88, -0.18], [1.00, -0.02]]);
 
 // Low-slung bounding crouch-run oval
 export const CROUCH_OVAL_FWD   = Object.freeze([[0.00, -0.34], [0.16, -0.44], [0.34, -0.14], [0.54, 0.36], [0.72, 0.72], [0.88, 0.58], [1.00, 0.48]]);
@@ -462,7 +462,9 @@ export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorl
     const ovalFwd = ovalFwdRaw > 0 ? ovalFwdRaw * fwdReachScale : ovalFwdRaw;
     const standUp = sampleHermiteTrack(STAND_SPRINT_OVAL_UP, t);
     const crUp = sampleHermiteTrack(CROUCH_OVAL_UP, t);
-    const ovalUp = THREE.MathUtils.lerp(standUp, crUp, crW) * liftScale;
+    const kickScale = solverParams.heelKickScale ?? 1.0;
+    const kickW = Math.max(0, 1 - Math.abs(t - 0.36) * 1.4);
+    const ovalUp = THREE.MathUtils.lerp(standUp, crUp, crW) * liftScale * THREE.MathUtils.lerp(1.0, kickScale, kickW);
 
     const hipBaseY = THREE.MathUtils.lerp(startPos.y, targetPos.y, THREE.MathUtils.smoothstep(t, 0.15, 0.85));
     const sprintOvalPos = new THREE.Vector3(hipWorld.x, hipBaseY + ovalUp, hipWorld.z)
@@ -485,8 +487,15 @@ export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorl
 export function solveTwoBoneIKStudio(THREE, hipPos, anklePos, L1, L2, poleDir) {
     const toAnkle = new THREE.Vector3().subVectors(anklePos, hipPos);
     const rawDist = toAnkle.length();
-    const maxReach = (L1 + L2) * 0.996;
-    const d = THREE.MathUtils.clamp(rawDist, 0.05, maxReach);
+    const maxR = L1 + L2;
+    const maxReach = maxR * 0.996;
+    const kneeMargin = maxR * 0.90;
+    let d = Math.max(0.05, rawDist);
+    if (d > kneeMargin) {
+        const span = maxReach - kneeMargin;
+        d = kneeMargin + span * (1 - Math.exp(-(d - kneeMargin) / Math.max(1e-4, span)));
+    }
+    d = Math.min(d, maxReach);
     const u = rawDist > 1e-5 ? toAnkle.divideScalar(rawDist) : new THREE.Vector3(0, -1, 0);
     const cosA = THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
     const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));

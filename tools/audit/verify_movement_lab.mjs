@@ -182,6 +182,23 @@ for (const [label, relPath] of [
             assert.ok(maxStretch <= maxLegReach + 0.01, `Dodge ${label} leg over-stretched (${maxStretch.toFixed(3)}m)`);
             assert.ok(postSnap <= 0.08, `Dodge ${label} post-dodge foot snap (${postSnap.toFixed(3)}m)`);
         }
+
+        // Regression check: Kinematics Sprint Upgrade (kickScale) + Leafborn/Huntsman Unified Conical Vortex & Bipedal Sprint
+        const lbCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), archetype: 'huntsman' });
+        lbCtrl.setTraversalConfig({ kickScale: 1.35, leanScale: 1.2 });
+        assert.equal(lbCtrl.state.kickScale, 1.35);
+        assert.equal(lbCtrl.state.solverParams.heelKickScale, 1.35);
+        lbCtrl.setHuntsmanSurfaceMode('leaves');
+        lbCtrl.setHuntsmanWraithOnRun(false);
+        for (let f = 0; f < 24; f++) lbCtrl.stepFromInput(1 / 60, { fwdInput: 1, isRunning: true });
+        assert.ok(lbCtrl.huntsmanRig.state.sprintBlend > 0.7, 'Leafborn bipedal sprint must engage sprintBlend');
+        assert.ok(lbCtrl.huntsmanRig.state.wraithFactor < 0.1, 'Leafborn bipedal sprint (wraithOnRun=false) must stay bipedal without collapsing to vortex');
+        lbCtrl.triggerHuntsmanWraithSprint(1.5);
+        for (let f = 0; f < 30; f++) lbCtrl.stepFromInput(1 / 60, { fwdInput: 1, isRunning: true });
+        assert.ok(lbCtrl.huntsmanRig.state.wraithFactor > 0.85, 'triggerHuntsmanWraithSprint must morph smoothly into unified conical vortex');
+        const tipVortex = { ...lbCtrl.huntsmanRig.evalConicalVortex(1.0, 0, 0.5, 0) };
+        const noseVortex = { ...lbCtrl.huntsmanRig.evalConicalVortex(0.13, 0, 0.5, 0) };
+        assert.ok(noseVortex.sc > tipVortex.sc && Number.isFinite(tipVortex.x), 'Unified conical vortex must taper smoothly from nose to razor tip');
     }
 }
 

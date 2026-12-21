@@ -113,6 +113,22 @@ export function createLightningBoltFrames(THREE) {
         }
         ctx.restore?.();
     };
+    const drawTaperedAccent = (ctx, x0, y0, cx, cy, x1, y1, maxW, color, blur) => {
+        if (typeof ctx.beginPath !== 'function' || typeof ctx.stroke !== 'function') return;
+        ctx.save?.(); ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.shadowColor = color; ctx.shadowBlur = blur;
+        const steps = 6;
+        for (let s = 0; s < steps; s++) {
+            const t0 = s / steps, t1 = (s + 1) / steps;
+            const ax = (1 - t0) * (1 - t0) * x0 + 2 * (1 - t0) * t0 * cx + t0 * t0 * x1;
+            const ay = (1 - t0) * (1 - t0) * y0 + 2 * (1 - t0) * t0 * cy + t0 * t0 * y1;
+            const bx = (1 - t1) * (1 - t1) * x0 + 2 * (1 - t1) * t1 * cx + t1 * t1 * x1;
+            const by = (1 - t1) * (1 - t1) * y0 + 2 * (1 - t1) * t1 * cy + t1 * t1 * y1;
+            ctx.lineWidth = Math.max(0.7, maxW * (1 - t0 * 0.88));
+            ctx.globalAlpha = 0.95 - t0 * 0.45;
+            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        }
+        ctx.restore?.();
+    };
     for (let f = 0; f < seeds.length; f++) {
         frames.push(safeCanvasTex(THREE, 256, 256, (ctx) => {
             ctx.clearRect?.(0, 0, 256, 256);
@@ -128,15 +144,76 @@ export function createLightningBoltFrames(THREE) {
             drawShapedBolt(ctx, pts, 11, 19, '#2563eb', 24, 0.52);
             drawShapedBolt(ctx, pts, 5.5, 11.5, '#38bdf8', 14, 0.85);
             drawShapedBolt(ctx, pts, 4.0, 8.5, '#c084fc', 8, 0.72);
+            for (let i = 1; i < pts.length - 1; i++) {
+                const p = pts[i], dir = p.x >= 128 ? 1 : -1;
+                const ox = p.x + dir * (8 + sRand(seed, i * 11) * 10);
+                const oy = p.y + (sRand(seed, i * 13) - 0.5) * 14;
+                const ex = ox + dir * (18 + sRand(seed, i * 17) * 26);
+                const ey = oy - (14 + sRand(seed, i * 19) * 24);
+                const mx = (ox + ex) * 0.5 + dir * 10, my = (oy + ey) * 0.5 + 8;
+                drawTaperedAccent(ctx, ox, oy, mx, my, ex, ey, 4.2, i % 2 === 0 ? '#7dd3fc' : '#d8b4fe', 8);
+                drawTaperedAccent(ctx, ox, oy, mx, my, ex, ey, 1.6, '#ffffff', 2);
+            }
             drawShapedBolt(ctx, pts, 1.6, 5.2, '#ffffff', 3, 1.0);
         }));
     }
     return frames;
 }
 
+function dampVal(cur, target, lambda, dt) {
+    return cur + (target - cur) * (1 - Math.exp(-lambda * dt));
+}
+
+function periodicBump(u, center, sharpness) {
+    const d = (((u - center) % 1) + 1.5) % 1 - 0.5;
+    return Math.exp(-sharpness * sharpness * d * d);
+}
+
+const _footSample = { fz: 0, fy: 0, swingWeight: 0, recoveryFold: 0 };
+export function evalSmoothFootCycle(u, stride, stanceFrac, baseY, liftH, heelKickH = 0, sprintAmt = 0) {
+    const uu = ((u % 1) + 1) % 1;
+    const S = stanceFrac;
+    const W = 1 - S;
+    const vEnd = -(0.88 + sprintAmt * 0.14) * stride / Math.max(0.05, S);
+    const frontBias = 0.5 - sprintAmt * 0.06;
+    const backBias = 0.5 + sprintAmt * 0.06;
+    if (uu < S) {
+        const s = uu / Math.max(0.05, S);
+        const s2 = s * s, s3 = s2 * s;
+        const p0 = frontBias * stride, p1 = -backBias * stride;
+        const m = vEnd * S;
+        _footSample.fz = (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * m + (-2 * s3 + 3 * s2) * p1 + (s3 - s2) * m;
+        _footSample.fy = baseY;
+        _footSample.swingWeight = 0;
+        _footSample.recoveryFold = 0;
+    } else {
+        const w = (uu - S) / Math.max(0.05, W);
+        const w2 = w * w, w3 = w2 * w;
+        const q0 = -backBias * stride, q1 = frontBias * stride;
+        const mw = vEnd * W;
+        const bell = Math.sin(w * Math.PI);
+        const buttKick = (bell * bell) * Math.pow(Math.max(0, 1 - w), 1.15);
+        const kneeDrive = Math.pow(Math.max(0, bell), 1.7) * Math.pow(Math.max(0, w), 0.55);
+        const lagZ = -Math.sin(w * Math.PI * 2) * (bell * bell) * 0.13 * stride * sprintAmt;
+        _footSample.fz = (2 * w3 - 3 * w2 + 1) * q0 + (w3 - 2 * w2 + w) * mw + (-2 * w3 + 3 * w2) * q1 + (w3 - w2) * mw + lagZ;
+        _footSample.fy = baseY + (bell * bell) * liftH * (1 - sprintAmt * 0.35) + buttKick * heelKickH * 1.45 + kneeDrive * liftH * sprintAmt * 0.95;
+        _footSample.swingWeight = bell;
+        _footSample.recoveryFold = buttKick * sprintAmt;
+    }
+    return _footSample;
+}
+
 function solve2BonePlanar(hipY, targetY, targetZ, L1, L2) {
     const dy = targetY - hipY, dz = targetZ;
-    const d = kClamp(Math.hypot(dy, dz), Math.abs(L1 - L2) + 0.02, (L1 + L2) * 0.995);
+    const maxR = L1 + L2;
+    const minR = Math.abs(L1 - L2) + 0.02;
+    let d = Math.max(minR, Math.hypot(dy, dz));
+    const kneeMargin = maxR * 0.90;
+    if (d > kneeMargin) {
+        const span = maxR * 0.092;
+        d = kneeMargin + span * (1 - Math.exp(-(d - kneeMargin) / span));
+    }
+    d = Math.min(d, maxR * 0.996);
     const base = Math.atan2(dz, -dy);
     const a1 = Math.acos(kClamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
     const a2 = Math.PI - Math.acos(kClamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
@@ -282,14 +359,58 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
     const wLife = new Float32Array(WAKE_LEAVES), wMaxLife = new Float32Array(WAKE_LEAVES), wSpin = new Float32Array(WAKE_LEAVES);
     for (let i = 0; i < WAKE_LEAVES; i++) { wLife[i] = Math.random(); wMaxLife[i] = 0.85 + Math.random() * 0.9; wSpin[i] = Math.random() * Math.PI * 2; }
     const trailX = new Float32Array(TRAIL_NODES), trailY = new Float32Array(TRAIL_NODES), trailZ = new Float32Array(TRAIL_NODES);
-    for (let i = 0; i < TRAIL_NODES; i++) { trailY[i] = 0.95; trailZ[i] = -i * 0.08; }
+    for (let i = 0; i < TRAIL_NODES; i++) { trailY[i] = 1.02; trailZ[i] = 0.42 - i * 0.074; }
 
     const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
     const _vPos = new THREE.Vector3(), _vSc = new THREE.Vector3(), _c = new THREE.Color();
     const _boneWorlds = Array.from({ length: 17 }, () => new THREE.Matrix4());
+    const _vortexOut = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sc: 1 };
+    const evalConicalVortex = (u, baseAng, radialSeed, vortexSpin) => {
+        const uu = kClamp(u, 0, 1);
+        const f = uu * (TRAIL_NODES - 1);
+        const i0 = Math.floor(f);
+        const i1 = Math.min(TRAIL_NODES - 1, i0 + 1);
+        const frac = f - i0;
+        const px = trailX[i0] + (trailX[i1] - trailX[i0]) * frac;
+        const py = trailY[i0] + (trailY[i1] - trailY[i0]) * frac;
+        const pz = trailZ[i0] + (trailZ[i1] - trailZ[i0]) * frac;
+        const iPrev = Math.max(0, i0 - 1);
+        const iNext = Math.min(TRAIL_NODES - 1, i0 + 2);
+        let tx = trailX[iPrev] - trailX[iNext];
+        let ty = trailY[iPrev] - trailY[iNext];
+        let tz = trailZ[iPrev] - trailZ[iNext];
+        const tLen = Math.hypot(tx, ty, tz) || 1;
+        tx /= tLen; ty /= tLen; tz /= tLen;
+        let nx = tz, ny = 0, nz = -tx;
+        let nLen = Math.hypot(nx, ny, nz);
+        if (nLen < 0.001) { nx = 1; ny = 0; nz = 0; nLen = 1; }
+        nx /= nLen; nz /= nLen;
+        const bx = ty * nz - tz * ny;
+        const by = tz * nx - tx * nz;
+        const bz = tx * ny - ty * nx;
+        const baseR = uu < 0.13
+            ? 0.39 * Math.sin((uu / 0.13) * Math.PI * 0.5)
+            : 0.39 * Math.pow(Math.max(0, 1 - (uu - 0.13) / 0.87), 1.32);
+        const shell = 0.80 + radialSeed * 0.24 * (1 - uu * 0.55);
+        const rCone = baseR * shell;
+        const spin = baseAng + uu * 12.5 - vortexSpin;
+        const cs = Math.cos(spin), sn = Math.sin(spin);
+        _vortexOut.x = px + (nx * cs + bx * sn) * rCone;
+        _vortexOut.y = py + (ny * cs + by * sn) * rCone;
+        _vortexOut.z = pz + (nz * cs + bz * sn) * rCone;
+        const yawT = Math.atan2(tx, tz);
+        const pitchT = Math.asin(kClamp(ty, -1, 1));
+        _vortexOut.rx = Math.PI * 0.48 - pitchT;
+        _vortexOut.ry = yawT;
+        _vortexOut.rz = spin;
+        _vortexOut.sc = Math.max(0.14, 1.02 - uu * 0.86);
+        return _vortexOut;
+    };
+
     const hState = {
         surfaceMode: opts.surfaceMode || 'smoke_fire', palette: opts.palette || 'ember',
-        wraithMorph: 0, spinBallFactor: 0, wraithFactor: 0, spinAngle: 0,
+        wraithMorph: 0, spinBallFactor: 0, wraithFactor: 0, spinAngle: 0, vortexAngle: 0,
+        sprintBlend: 0, wraithOnRun: opts.wraithOnRun !== false,
         testJumpTimer: 0, testWraithTimer: 0, slamTimer: 0, time: 0, phase: 0,
         showCoreSkel: Boolean(opts.showCoreSkel), visible: opts.visible !== false
     };
@@ -366,6 +487,8 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         const strideScale = kState.strideScale ?? 1.0;
         const bounceScale = kState.bounceScale ?? 1.0;
         const swingScale = kState.swingScale ?? 1.0;
+        const leanScale = kState.leanScale ?? 1.0;
+        const kickScale = kState.kickScale ?? 1.0;
         const curveMode = kState.curveMode || 'spline';
 
         if (hState.surfaceMode === 'lightning' && rig.lightningFrames.length) {
@@ -382,11 +505,11 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
             if (rig.fireLight) rig.fireLight.intensity = 2.0 * firePow + Math.sin(tNow * 17) * 0.45;
         }
 
-        if (hState.testWraithTimer > 0 && hState.surfaceMode !== 'smoke_fire') {
-            setSurfaceMode('smoke_fire');
-        }
         const wantSpin = Boolean(kState.spinJump || kState.isJump || hState.testJumpTimer > 0);
-        const wantWraith = Boolean(kState.isRunning || hState.testWraithTimer > 0);
+        const wantSprint = Boolean(kState.isRunning || kState.sprintMode || (kState.sprintBlend ?? 0) > 0.5);
+        const wantWraith = kState.wraithSprint !== undefined
+            ? Boolean(kState.wraithSprint || hState.testWraithTimer > 0)
+            : Boolean((hState.wraithOnRun && kState.isRunning) || hState.testWraithTimer > 0);
         if (hState.testJumpTimer > 0) hState.testJumpTimer = Math.max(0, hState.testJumpTimer - clampedDt);
         if (hState.testWraithTimer > 0) hState.testWraithTimer = Math.max(0, hState.testWraithTimer - clampedDt);
         let slamProgress = 0;
@@ -394,12 +517,17 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
             hState.slamTimer = Math.max(0, hState.slamTimer - clampedDt);
             slamProgress = 1 - hState.slamTimer / 2.05;
         }
-        hState.spinBallFactor += ((wantSpin ? 1 : 0) - hState.spinBallFactor) * Math.min(1, clampedDt * 11);
-        hState.wraithFactor += ((Math.max(hState.wraithMorph, wantWraith ? 1 : 0)) - hState.wraithFactor) * Math.min(1, clampedDt * 9);
-        hState.spinAngle += clampedDt * (20 * hState.spinBallFactor + 2.5);
+        hState.sprintBlend = dampVal(hState.sprintBlend, wantSprint ? 1 : 0, 11, clampedDt);
+        hState.spinBallFactor = dampVal(hState.spinBallFactor, wantSpin ? 1 : 0, 13, clampedDt);
+        hState.wraithFactor = dampVal(hState.wraithFactor, Math.max(hState.wraithMorph, wantWraith ? 1 : 0), 11, clampedDt);
+        hState.spinAngle += clampedDt * (19 * hState.spinBallFactor + 2.0);
+        hState.vortexAngle += clampedDt * 11.5;
+        const sp = hState.sprintBlend;
+        const vortexSpin = hState.vortexAngle;
 
-        // Upgraded KinematicsBridge Locomotion (On-2s Quantization + Figure-8 Sway + Heel-to-Toe Roll)
-        hState.phase = (hState.phase + clampedDt * (0.45 + speed * 0.48)) % 1;
+        // Upgraded 17-Bone C1 Harmonic Locomotion + Sprinter Figure-4 Heel Recovery
+        const cycleHz = (0.45 + speed * 0.48) * (1 + sp * 0.18);
+        hState.phase = (hState.phase + clampedDt * cycleHz) % 1;
         const uRaw = typeof kState.phaseNorm === 'number' ? kState.phaseNorm : hState.phase;
         const u = curveMode === 'stepped' ? Math.floor(uRaw * 8) / 8 : uRaw;
         const theta = u * Math.PI * 2;
@@ -410,44 +538,42 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         rig.root.rotation.set(0, yaw, 0);
 
         const amp = speed > 0.12 ? moveRatio : 0.08;
-        const stride = 0.64 * strideScale * amp;
-        const bounce = 0.085 * bounceScale * amp;
-        const pelvY = 0.92 + Math.abs(curveWave(theta)) * bounce;
-        const fig8Lat = curveWave(theta) * 0.042 * swingScale * amp;
-        const fig8Roll = curveWave(theta) * 0.068 * swingScale * amp;
+        const stride = (0.66 + sp * 0.30) * strideScale * amp;
+        const bounce = (0.052 + sp * 0.032) * bounceScale * amp;
+        const pelvY = (0.92 - sp * 0.045) + (0.5 - 0.5 * Math.cos(theta * 2)) * bounce;
+        const s1 = curveWave(theta);
+        const c1 = curveWave(theta + Math.PI * 0.5);
 
-        bones.pelvis.position.set(fig8Lat, pelvY, 0);
-        bones.pelvis.rotation.set(0.14 * amp, curveWave(theta) * 0.18 * swingScale * amp, fig8Roll);
-        bones.spine.rotation.set(0.08 * amp, -curveWave(theta) * 0.14 * swingScale * amp, -fig8Roll * 0.45);
-        bones.chest.rotation.set(0.06 * amp, -curveWave(theta) * 0.22 * swingScale * amp, -fig8Roll * 0.55);
-        bones.neck.rotation.set(-0.08 * amp, curveWave(theta) * 0.10 * amp, 0);
-        bones.head.rotation.set(-0.06 * amp + Math.sin(theta * 2) * 0.04, 0, -fig8Roll * 0.25);
+        bones.pelvis.position.set(s1 * (0.042 + sp * 0.012) * swingScale * amp, pelvY, 0);
+        bones.pelvis.rotation.set((0.14 + sp * 0.16) * leanScale * amp, c1 * (0.16 + sp * 0.08) * swingScale * amp, s1 * 0.065 * swingScale * amp);
+        bones.spine.rotation.set((0.08 + sp * 0.09) * leanScale * amp, -c1 * (0.13 + sp * 0.07) * swingScale * amp, -s1 * 0.03 * swingScale * amp);
+        bones.chest.rotation.set((0.06 + sp * 0.08) * leanScale * amp, -c1 * (0.20 + sp * 0.10) * swingScale * amp, -s1 * 0.05 * swingScale * amp);
+        bones.neck.rotation.set((-0.08 - sp * 0.12) * leanScale * amp, c1 * 0.09 * amp, 0);
+        bones.head.rotation.set((-0.06 - sp * 0.14) * leanScale * amp - Math.cos(theta * 2 - 0.4) * 0.03 * amp, c1 * 0.06 * amp, 0);
 
-        const armA = curveWave(theta) * 0.85 * swingScale * amp;
-        bones.lUpperArm.rotation.set(armA, 0, 0.18);
-        bones.lForearm.rotation.set(-0.85 - Math.max(0, -armA) * 0.45, 0, 0);
-        bones.lHand.rotation.set(0.15 * armA, 0, 0);
-        bones.rUpperArm.rotation.set(-armA, 0, -0.18);
-        bones.rForearm.rotation.set(-0.85 - Math.max(0, armA) * 0.45, 0, 0);
-        bones.rHand.rotation.set(-0.15 * armA, 0, 0);
+        const armAmp = (0.82 + sp * 0.34) * swingScale * amp;
+        const armL = -c1 * armAmp;
+        const armLagL = -curveWave(theta + Math.PI * 0.5 - 0.45) * (0.32 + sp * 0.12) * swingScale * amp;
+        bones.lUpperArm.rotation.set(armL - sp * 0.12, -c1 * sp * 0.18, 0.17 - sp * 0.04);
+        bones.lForearm.rotation.set(-(0.82 + sp * 0.28) - (0.22 + Math.max(-0.2, -armLagL) * 0.55), 0, 0);
+        bones.lHand.rotation.set(0.18 * armLagL, 0, 0);
 
+        const armR = c1 * armAmp;
+        const armLagR = curveWave(theta + Math.PI * 0.5 - 0.45) * (0.32 + sp * 0.12) * swingScale * amp;
+        bones.rUpperArm.rotation.set(armR - sp * 0.12, -c1 * sp * 0.18, -0.17 + sp * 0.04);
+        bones.rForearm.rotation.set(-(0.82 + sp * 0.28) - (0.22 + Math.max(-0.2, -armLagR) * 0.55), 0, 0);
+        bones.rHand.rotation.set(0.18 * armLagR, 0, 0);
+
+        const stanceF = 0.44 - sp * 0.15;
+        const liftH = (0.23 + sp * 0.08) * kickScale * amp;
+        const heelKick = sp * 0.26 * kickScale * amp;
         const setLeg = (thigh, shin, foot, off) => {
-            const ul = (u + off) % 1;
-            let fz, fy, footPitch = 0;
-            if (ul < 0.5) {
-                const st = ul / 0.5;
-                fz = stride * 0.5 - st * stride; fy = 0.08;
-                footPitch = st < 0.25 ? 0.18 * (1 - st / 0.25) : (st > 0.72 ? -kSmoothstep(0.72, 1.0, st) * 0.22 : 0);
-            } else {
-                const sw = (ul - 0.5) / 0.5;
-                fz = -stride * 0.5 + (0.5 - 0.5 * Math.cos(sw * Math.PI)) * stride;
-                fy = 0.08 + Math.sin(sw * Math.PI) * 0.24 * amp;
-                footPitch = sw < 0.34 ? Math.sin((sw / 0.34) * Math.PI) * 0.42 : (sw > 0.62 ? -kSmoothstep(0.62, 1.0, sw) * 0.28 : 0);
-            }
-            const ik = solve2BonePlanar(pelvY - 0.04, fy, fz, 0.42, 0.42);
+            const fs = evalSmoothFootCycle(u + off, stride, stanceF, 0.08, liftH, heelKick, sp);
+            const ik = solve2BonePlanar(pelvY - 0.04, fs.fy, fs.fz, 0.42, 0.42);
+            const footPitch = (periodicBump(u + off, stanceF - 0.02, 18) * (0.32 + sp * 0.18) - periodicBump(u + off, 0.02, 18) * 0.24 + fs.recoveryFold * 0.55) * amp;
             thigh.rotation.set(ik.thighX, 0, 0);
             shin.rotation.set(ik.shinX, 0, 0);
-            foot.rotation.set(-(ik.thighX + ik.shinX) + footPitch, 0, 0);
+            foot.rotation.set(footPitch - (ik.thighX + ik.shinX), 0, 0);
         };
         setLeg(bones.lThigh, bones.lShin, bones.lFoot, 0.0);
         setLeg(bones.rThigh, bones.rShin, bones.rFoot, 0.5);
@@ -455,13 +581,30 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         rig.root.updateMatrixWorld(true);
         for (let i = 0; i < boneSpec.length; i++) _boneWorlds[i].copy(boneSpec[i].b.matrixWorld);
 
-        const centerY = gy + extraY + 0.96, fwdX = Math.sin(yaw), fwdZ = Math.cos(yaw), rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
-        for (let i = TRAIL_NODES - 1; i > 0; i--) {
-            trailX[i] = trailX[i - 1] - (speed < 0.15 ? fwdX * 0.095 : 0);
-            trailY[i] = trailY[i - 1];
-            trailZ[i] = trailZ[i - 1] - (speed < 0.15 ? fwdZ * 0.095 : 0);
+        const spinF = hState.spinBallFactor, wraithF = hState.wraithFactor, isSmoke = hState.surfaceMode === 'smoke_fire';
+        const centerY = gy + extraY + 0.98 + wraithF * 0.08;
+        const fwdX = Math.sin(yaw), fwdZ = Math.cos(yaw), rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+        const noseLead = 0.42 * wraithF;
+        trailX[0] = cx + fwdX * noseLead;
+        trailY[0] = centerY;
+        trailZ[0] = cz + fwdZ * noseLead;
+        const backFlow = speed < 0.2 ? 3.8 : 1.4;
+        const segD = 0.074;
+        const relax = 1 - Math.exp(-30 * clampedDt);
+        for (let i = 1; i < TRAIL_NODES; i++) {
+            trailX[i] -= fwdX * backFlow * clampedDt;
+            trailZ[i] -= fwdZ * backFlow * clampedDt;
+            trailY[i] += (centerY - trailY[i]) * Math.min(1, clampedDt * 1.8);
+            let dx = trailX[i] - trailX[i - 1], dy = trailY[i] - trailY[i - 1], dz = trailZ[i] - trailZ[i - 1];
+            let dist = Math.hypot(dx, dy, dz);
+            if (dist < 0.0001) { dx = -fwdX; dy = 0; dz = -fwdZ; dist = 1; }
+            const tx = trailX[i - 1] + (dx / dist) * segD;
+            const ty = trailY[i - 1] + (dy / dist) * segD;
+            const tz = trailZ[i - 1] + (dz / dist) * segD;
+            trailX[i] += (tx - trailX[i]) * relax;
+            trailY[i] += (ty - trailY[i]) * relax;
+            trailZ[i] += (tz - trailZ[i]) * relax;
         }
-        trailX[0] = cx; trailY[0] = centerY; trailZ[0] = cz;
 
         if (slamProgress > 0.22 && slamProgress < 0.85) {
             const p = (slamProgress - 0.22) / 0.63;
@@ -471,30 +614,31 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
             rig.shockMat.opacity = (1 - p) * 0.82;
         } else { rig.shockRing1.visible = false; rig.shockRing2.visible = false; }
 
-        const spinF = hState.spinBallFactor, wraithF = hState.wraithFactor, isSmoke = hState.surfaceMode === 'smoke_fire';
         for (let i = 0; i < BODY_LEAVES; i++) {
             const bi = bBoneIdx[i], m = _boneWorlds[bi].elements, lx = bLocalX[i], ly = bLocalY[i], lz = bLocalZ[i];
             const thermalRise = isSmoke ? ((Math.sin(tNow * 4.2 + bPhase[i]) * 0.5 + 0.5) * 0.075) : 0;
-            const drift = isSmoke ? Math.sin(tNow * 3.8 + bPhase[i]) * 0.032 : Math.sin(tNow * 6.5 + bPhase[i]) * 0.018;
+            const drift = isSmoke ? Math.sin(tNow * 3.8 + bPhase[i]) * 0.032 : Math.sin(tNow * 5.5 + bPhase[i]) * 0.015;
             let wx = m[0] * lx + m[4] * ly + m[8] * lz + m[12] + drift;
             let wy = m[1] * lx + m[5] * ly + m[9] * lz + m[13] + thermalRise;
             let wz = m[2] * lx + m[6] * ly + m[10] * lz + m[14] + drift;
-            let rx = isSmoke ? Math.sin(tNow * 2.2 + bPhase[i]) * 0.25 : (bRotX[i] + Math.sin(tNow * 5 + bPhase[i]) * 0.25);
+            let rx = isSmoke ? Math.sin(tNow * 2.2 + bPhase[i]) * 0.25 : (bRotX[i] + Math.sin(tNow * 4.5 + bPhase[i]) * 0.22);
             let ry = isSmoke ? (yaw + Math.sin(tNow * 1.6 + bPhase[i]) * 0.45) : (bRotY[i] + yaw);
             let rz = isSmoke ? Math.cos(tNow * 2.5 + bPhase[i]) * 0.25 : bRotZ[i];
             let sc = bScale[i] * (isSmoke ? (1.05 + Math.sin(tNow * 4.5 + bPhase[i]) * 0.16) : 1.0);
 
-            if (wraithF > 0.01) {
-                const wu = bWraithU[i], ang = bWraithAng[i], distBack = wu * 2.35;
-                const rDrop = wu < 0.22 ? Math.sin((wu / 0.22) * Math.PI * 0.5) * 0.34 : 0.34 * Math.pow(1 - (wu - 0.22) / 0.78, 1.45);
-                const slither = Math.sin(tNow * 8.5 - wu * 6.2) * 0.26 * wu, waveY = Math.cos(tNow * 6.2 - wu * 5.0) * 0.14 * wu;
-                const tx = cx - fwdX * (distBack - 0.42) + rightX * (Math.cos(ang) * rDrop + slither);
-                const ty = centerY + 0.08 + Math.sin(ang) * rDrop + waveY;
-                const tz = cz - fwdZ * (distBack - 0.42) + rightZ * (Math.cos(ang) * rDrop + slither);
-                wx += (tx - wx) * wraithF; wy += (ty - wy) * wraithF; wz += (tz - wz) * wraithF;
-                sc *= (1 - wraithF * wu * 0.55);
+            if (wraithF > 0.005) {
+                const wu = bWraithU[i] * 0.90;
+                const radSeed = ((i * 29) % 100) / 100;
+                const vo = evalConicalVortex(wu, bWraithAng[i], radSeed, vortexSpin);
+                wx += (vo.x - wx) * wraithF;
+                wy += (vo.y - wy) * wraithF;
+                wz += (vo.z - wz) * wraithF;
+                rx += (vo.rx - rx) * wraithF;
+                ry += (vo.ry - ry) * wraithF;
+                rz += (vo.rz - rz) * wraithF;
+                sc += (bScale[i] * vo.sc - sc) * wraithF;
             }
-            if (spinF > 0.01) {
+            if (spinF > 0.005) {
                 const sa = hState.spinAngle, ca = Math.cos(sa), ssa = Math.sin(sa);
                 const bx = bBallX[i], by = bBallY[i] * ca - bBallZ[i] * ssa, bz = bBallY[i] * ssa + bBallZ[i] * ca;
                 wx += (cx + rightX * bx + fwdX * bz - wx) * spinF;
@@ -530,51 +674,47 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         }
         rig.bodyMesh.instanceMatrix.needsUpdate = true;
 
-        const tailMode = Math.max(spinF, wraithF);
+        const tailMode = kClamp(Math.max(spinF, wraithF), 0, 1);
+        const tailBlend = tailMode * tailMode * (3 - 2 * tailMode);
         for (let i = 0; i < WAKE_LEAVES; i++) {
-            if (tailMode > 0.15) {
-                const tu = i / (WAKE_LEAVES - 1), fIdx = tu * (TRAIL_NODES - 1), i0 = Math.floor(fIdx), i1 = Math.min(TRAIL_NODES - 1, i0 + 1), frac = fIdx - i0;
-                const px = trailX[i0] + (trailX[i1] - trailX[i0]) * frac;
-                const py = trailY[i0] + (trailY[i1] - trailY[i0]) * frac;
-                const pz = trailZ[i0] + (trailZ[i1] - trailZ[i0]) * frac;
-                const coneR = 0.40 * Math.pow(1 - tu, 1.85), swirlAng = tu * 16.0 - tNow * 14.0 + i * 2.399;
-                const ox = Math.cos(swirlAng) * coneR, oy = Math.sin(swirlAng) * coneR;
-                const sc = 1.05 + (0.14 - 1.05) * Math.pow(tu, 1.15);
-                _vPos.set(px + rightX * ox, py + oy, pz + rightZ * ox);
-                _e.set(tNow * 6 + i, yaw + swirlAng, i * 0.7);
-                _q.setFromEuler(_e); _vSc.setScalar(sc); _m4.compose(_vPos, _q, _vSc);
-                rig.wakeMesh.setMatrixAt(i, _m4);
+            wLife[i] += clampedDt / wMaxLife[i];
+            if (wLife[i] >= 1) {
+                wLife[i] = 0;
+                const src = (i * 19) % boneSpec.length, bm = _boneWorlds[src].elements;
+                wPosX[i] = bm[12] + (Math.random() - 0.5) * 0.30;
+                wPosY[i] = Math.max(gy + 0.14, bm[13] + (Math.random() - 0.5) * 0.30);
+                wPosZ[i] = bm[14] + (Math.random() - 0.5) * 0.30;
+                wVelX[i] = -fwdX * (1.1 + Math.random() * 1.3) + (Math.random() - 0.5) * 0.7;
+                wVelY[i] = (isSmoke ? 1.45 : 0.28) + Math.random() * (isSmoke ? 1.55 : 0.75);
+                wVelZ[i] = -fwdZ * (1.1 + Math.random() * 1.3) + (Math.random() - 0.5) * 0.7;
+            } else if (isSmoke) {
+                wVelY[i] += 0.65 * clampedDt;
+                wPosX[i] += wVelX[i] * clampedDt + Math.sin(tNow * 4.5 + wSpin[i]) * clampedDt * 0.45;
+                wPosY[i] += wVelY[i] * clampedDt;
+                wPosZ[i] += wVelZ[i] * clampedDt + Math.cos(tNow * 3.8 + wSpin[i]) * clampedDt * 0.35;
             } else {
-                wLife[i] += clampedDt / wMaxLife[i];
-                if (wLife[i] >= 1) {
-                    wLife[i] = 0;
-                    const src = (i * 19) % boneSpec.length, bm = _boneWorlds[src].elements;
-                    wPosX[i] = bm[12] + (Math.random() - 0.5) * 0.35;
-                    wPosY[i] = Math.max(gy + 0.12, bm[13] + (Math.random() - 0.5) * 0.35);
-                    wPosZ[i] = bm[14] + (Math.random() - 0.5) * 0.35;
-                    wVelX[i] = -fwdX * (1.2 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.8;
-                    wVelY[i] = (isSmoke ? 1.45 : 0.35) + Math.random() * (isSmoke ? 1.55 : 0.9);
-                    wVelZ[i] = -fwdZ * (1.2 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.8;
-                } else {
-                    if (isSmoke) {
-                        // Campfire ember & smoke buoyant thermal rise + sinusoidal swirl
-                        wVelY[i] += 0.65 * clampedDt;
-                        wPosX[i] += wVelX[i] * clampedDt + Math.sin(tNow * 4.5 + wSpin[i]) * clampedDt * 0.45;
-                        wPosY[i] += wVelY[i] * clampedDt;
-                        wPosZ[i] += wVelZ[i] * clampedDt + Math.cos(tNow * 3.8 + wSpin[i]) * clampedDt * 0.35;
-                    } else {
-                        wVelY[i] -= 1.65 * clampedDt;
-                        wPosX[i] += wVelX[i] * clampedDt;
-                        wPosY[i] = Math.max(gy + 0.04, wPosY[i] + wVelY[i] * clampedDt);
-                        wPosZ[i] += wVelZ[i] * clampedDt;
-                    }
-                }
-                const sc = Math.sin(wLife[i] * Math.PI) * (isSmoke ? 1.15 : 0.92);
-                _vPos.set(wPosX[i], wPosY[i], wPosZ[i]);
-                _e.set(wSpin[i] + tNow * 4.5, wSpin[i] * 1.7 + tNow * 3.1, tNow * 2.2);
-                _q.setFromEuler(_e); _vSc.setScalar(Math.max(0.01, sc)); _m4.compose(_vPos, _q, _vSc);
-                rig.wakeMesh.setMatrixAt(i, _m4);
+                wVelY[i] -= 1.45 * clampedDt;
+                wPosX[i] += wVelX[i] * clampedDt;
+                wPosY[i] = Math.max(gy + 0.05, wPosY[i] + wVelY[i] * clampedDt);
+                wPosZ[i] += wVelZ[i] * clampedDt;
             }
+            let wx = wPosX[i], wy = wPosY[i], wz = wPosZ[i];
+            let rx = wSpin[i] + tNow * 4.2, ry = wSpin[i] * 1.7 + tNow * 2.9, rz = tNow * 2.0;
+            let sc = Math.max(0.01, Math.sin(wLife[i] * Math.PI) * (isSmoke ? 1.15 : 0.90));
+            if (tailBlend > 0.005) {
+                const tu = wraithF >= spinF ? (0.22 + (i / (WAKE_LEAVES - 1)) * 0.78) : (0.14 + (i / (WAKE_LEAVES - 1)) * 0.86);
+                const vo = evalConicalVortex(tu, i * 2.39996, (i % 17) / 17, vortexSpin);
+                wx += (vo.x - wx) * tailBlend;
+                wy += (vo.y - wy) * tailBlend;
+                wz += (vo.z - wz) * tailBlend;
+                rx += (vo.rx - rx) * tailBlend;
+                ry += (vo.ry - ry) * tailBlend;
+                rz += (vo.rz - rz) * tailBlend;
+                sc += (vo.sc - sc) * tailBlend;
+            }
+            _vPos.set(wx, wy, wz); _e.set(rx, ry, rz); _q.setFromEuler(_e); _vSc.setScalar(Math.max(0.01, sc));
+            _m4.compose(_vPos, _q, _vSc);
+            rig.wakeMesh.setMatrixAt(i, _m4);
         }
         rig.wakeMesh.instanceMatrix.needsUpdate = true;
     };
@@ -585,7 +725,9 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
     return {
         rig, state: hState,
         setVisible, setSurfaceMode, applyPalette, setCoreSkeletonVisible,
+        evalConicalVortex,
         setWraithMorph(val) { hState.wraithMorph = kClamp(Number(val) || 0, 0, 1); return hState.wraithMorph; },
+        setWraithOnRun(val) { hState.wraithOnRun = Boolean(val); return hState.wraithOnRun; },
         triggerSpinJump(dur = 1.75) { hState.testJumpTimer = dur; return true; },
         triggerWraithSprint(dur = 2.2) {
             hState.testWraithTimer = dur;

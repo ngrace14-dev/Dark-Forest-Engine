@@ -79,6 +79,7 @@ export function createKinematicsController(THREE, opts = {}) {
         leanScale: opts.leanScale ?? 1.0,
         bounceScale: opts.bounceScale ?? 1.0,
         swingScale: opts.swingScale ?? 1.0,
+        kickScale: opts.kickScale ?? 1.0,
         curveMode: opts.curveMode || 'spline',
         smearsEnabled: Boolean(opts.smearsEnabled),
         smearIntensity: opts.smearIntensity ?? 1.0,
@@ -408,6 +409,7 @@ export function createKinematicsController(THREE, opts = {}) {
         setHuntsmanSurfaceMode(mode) { return huntsmanRig ? huntsmanRig.setSurfaceMode(mode) : null; },
         setHuntsmanPalette(pal) { return huntsmanRig ? huntsmanRig.applyPalette(pal) : null; },
         setHuntsmanWraithMorph(val) { return huntsmanRig ? huntsmanRig.setWraithMorph(val) : 0; },
+        setHuntsmanWraithOnRun(val) { return huntsmanRig ? huntsmanRig.setWraithOnRun(val) : false; },
         setHuntsmanCoreSkel(v) { return huntsmanRig ? huntsmanRig.setCoreSkeletonVisible(v) : null; },
         triggerHuntsmanSlam() { return huntsmanRig ? huntsmanRig.triggerSlam() : false; },
         triggerHuntsmanSpinJump(dur = 1.75) { return huntsmanRig ? huntsmanRig.triggerSpinJump(dur) : false; },
@@ -616,6 +618,10 @@ export function createKinematicsController(THREE, opts = {}) {
             if (cfg.bounceScale !== undefined) state.bounceScale = cfg.bounceScale;
             if (cfg.leanScale !== undefined) state.leanScale = cfg.leanScale;
             if (cfg.swingScale !== undefined) state.swingScale = cfg.swingScale;
+            if (cfg.kickScale !== undefined) {
+                state.kickScale = cfg.kickScale;
+                state.solverParams.heelKickScale = cfg.kickScale;
+            }
             if (cfg.curveMode !== undefined) state.curveMode = cfg.curveMode;
             if (cfg.smearsEnabled !== undefined) state.smearsEnabled = Boolean(cfg.smearsEnabled);
             if (cfg.smearIntensity !== undefined) state.smearIntensity = cfg.smearIntensity;
@@ -1912,14 +1918,14 @@ export function createKinematicsController(THREE, opts = {}) {
 
         const evalRunArm = (sideSign, pump, crRun) => {
             const pF = Math.max(0, pump), pB = Math.max(0, -pump);
-            const hR = sideSign * THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.236, 0.182, pF), 0.246, pB);
+            const hR = sideSign * THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.236, 0.148, pF), 0.252, pB);
             const crY = crRun * -0.055;
             const crZ = crRun * -0.04;
-            const hY = -0.32 + pF * 0.21 - pB * 0.01 + crY;
-            const hZ = 0.16 + pF * 0.14 - pB * 0.32 + crZ;
-            const eR = sideSign * (0.258 + pB * 0.018);
-            const eY = -0.26 - pF * 0.08 + pB * 0.09 + crY * 0.5;
-            const eZ = -0.24 + pF * 0.10 - pB * 0.14;
+            const hY = -0.32 + pF * 0.24 * swMult - pB * 0.02 * swMult + crY;
+            const hZ = 0.16 + pF * 0.16 * swMult - pB * 0.34 * swMult + crZ;
+            const eR = sideSign * (0.258 + pB * 0.022);
+            const eY = -0.26 - pF * 0.09 + pB * 0.10 + crY * 0.5;
+            const eZ = -0.24 + pF * 0.11 - pB * 0.15;
             return { hR, hY, hZ, eR, eY, eZ };
         };
 
@@ -2920,10 +2926,13 @@ export function createKinematicsController(THREE, opts = {}) {
                 groundY: sampleHeight(state.pos.x, state.pos.z),
                 yaw: state.yaw, speed: state.vel.length(),
                 isRunning: Boolean(runActive || state.dashTimer > 0),
+                wraithSprint: state.dashTimer > 0 ? true : undefined,
+                sprintBlend: state.runBlend,
                 isJump: jumpActive,
                 spinJump: Boolean(state.vault.active || state.dodge.active || jumpActive),
                 strideScale: state.strideScale, bounceScale: state.bounceScale,
-                swingScale: state.swingScale, curveMode: state.curveMode
+                swingScale: state.swingScale, leanScale: state.leanScale,
+                kickScale: state.kickScale, curveMode: state.curveMode
             });
         } else if (!stepQuadrupedAndWings(clampedDt, runActive)) {
             solveArmsAndWeapons(slerpAlpha, res, clampedDt);
@@ -2971,10 +2980,13 @@ export function createKinematicsController(THREE, opts = {}) {
                 x: state.pos.x, z: state.pos.z,
                 groundY: sampleHeight(state.pos.x, state.pos.z),
                 yaw: state.yaw, speed: state.vel.length(), isRunning: extRun,
+                wraithSprint: state.dashTimer > 0 ? true : undefined,
+                sprintBlend: state.runBlend,
                 isJump: jumpActive,
                 spinJump: Boolean(state.vault.active || state.dodge.active || jumpActive),
                 strideScale: state.strideScale, bounceScale: state.bounceScale,
-                swingScale: state.swingScale, curveMode: state.curveMode
+                swingScale: state.swingScale, leanScale: state.leanScale,
+                kickScale: state.kickScale, curveMode: state.curveMode
             });
         } else if (!stepQuadrupedAndWings(clampedDt, extRun)) {
             solveArmsAndWeapons(slerpAlpha, res, clampedDt);
