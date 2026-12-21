@@ -413,7 +413,7 @@ export function createKinematicsController(THREE, opts = {}) {
         setHuntsmanCoreSkel(v) { return huntsmanRig ? huntsmanRig.setCoreSkeletonVisible(v) : null; },
         triggerHuntsmanSlam() { return huntsmanRig ? huntsmanRig.triggerSlam() : false; },
         triggerHuntsmanSpinJump(dur = 1.75) { return huntsmanRig ? huntsmanRig.triggerSpinJump(dur) : false; },
-        triggerHuntsmanWraithSprint(dur = 2.2) { return huntsmanRig ? huntsmanRig.triggerWraithSprint(dur) : false; },
+        triggerHuntsmanWraithSprint(dur = 2.2, preserveSurface = false) { return huntsmanRig ? huntsmanRig.triggerWraithSprint(dur, preserveSurface) : false; },
         triggerJump(dur = 1.75) {
             state.isJump = true;
             state.jumpTimer = Math.max(0.25, Number(dur) || 1.75);

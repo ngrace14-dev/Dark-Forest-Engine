@@ -144,7 +144,9 @@ export const ROOT_TEXTURE_SHEETS = Object.freeze({
     VIADUCT_ASHLAR_ATLAS:  'Meshy_AI_Ruined Stone Viaduct Ashlar Atlas.png',
     PALISADE_STAKE_ATLAS:  'Meshy_AI_Sharpened Stake Palisade Texture Atlas.png',
     BOG_BOARDWALK_ATLAS:   'Meshy_AI_Sunken Bog Boardwalk Texture Atlas.png',
-    WATCHPOST_TIMBER_ATLAS:'Meshy_AI_Watch Post Hunter Blind Timber Atlas.png'
+    WATCHPOST_TIMBER_ATLAS:'Meshy_AI_Watch Post Hunter Blind Timber Atlas.png',
+    WRAITH_ELEMENTAL_SHEET:'Meshy_AI_Wraith Droplet Elemental Shader Sheet.png',
+    WRAITH_FLIPBOOK_GRID:  'Meshy_AI_Wraith Droplet Wrap Flipbook Grid.png'
 });
 
 export const SKY_TEXTURE_MANIFEST = Object.freeze({
@@ -426,6 +428,138 @@ export const AssetRegistry = {
             }
         });
         return null;
+    },
+
+    _sliceWraithShaderElement(THREE, img, rIdx) {
+        if (!THREE || !img || typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+        const shRowY = [0.025, 0.255, 0.495, 0.735], shRowH = [0.220, 0.230, 0.230, 0.235];
+        const iw = img.naturalWidth || img.width || 1536, ih = img.naturalHeight || img.height || 864;
+        const sy = Math.floor(shRowY[rIdx] * ih), sh = Math.floor(shRowH[rIdx] * ih);
+        const makeTex = (canvas, wrapU, wrapV) => {
+            const t = new THREE.CanvasTexture(canvas);
+            t.wrapS = wrapU ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+            t.wrapT = wrapV ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+            t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+            if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+            t.needsUpdate = true;
+            return t;
+        };
+        const wc = document.createElement('canvas'); wc.width = 1024; wc.height = 256;
+        const wctx = wc.getContext?.('2d');
+        if (!wctx) return null;
+        wctx.drawImage(img, Math.floor(0.012 * iw), sy, Math.floor(0.252 * iw), sh, 0, 0, 320, 256);
+        wctx.globalAlpha = 0.92; wctx.drawImage(img, Math.floor(0.270 * iw), sy, Math.floor(0.280 * iw), sh, 260, 0, 460, 256);
+        wctx.globalAlpha = 0.88; wctx.drawImage(img, Math.floor(0.555 * iw), sy, Math.floor(0.250 * iw), sh, 660, 0, 364, 256);
+        wctx.globalAlpha = 1.0;
+        try {
+            const id = wctx.getImageData(0, 0, 1024, 256), d = id.data;
+            for (let y = 0; y < 256; y++) {
+                const eY = Math.max(0, 1 - Math.pow(Math.abs(y / 127.5 - 1), 2.2));
+                for (let x = 0; x < 1024; x++) {
+                    const i = (y * 1024 + x) * 4, mx = Math.max(d[i], d[i + 1], d[i + 2]);
+                    const tFade = x > 860 ? Math.max(0, 1 - (x - 860) / 164) : 1.0;
+                    d[i + 3] = Math.min(255, Math.round(Math.max(0, (mx - 10) * 1.45) * eY * tFade));
+                }
+            }
+            wctx.putImageData(id, 0, 0);
+        } catch (_e) {}
+        const hc = document.createElement('canvas'); hc.width = 512; hc.height = 256;
+        const hctx = hc.getContext?.('2d');
+        if (hctx) {
+            hctx.drawImage(img, Math.floor(0.272 * iw), sy, Math.floor(0.275 * iw), sh, 0, 0, 512, 256);
+            try {
+                const id = hctx.getImageData(0, 0, 512, 256), d = id.data;
+                for (let y = 0; y < 256; y++) {
+                    const eY = Math.max(0, 1 - Math.pow(Math.abs(y / 127.5 - 1), 2.2));
+                    for (let x = 0; x < 512; x++) {
+                        const i = (y * 512 + x) * 4, mx = Math.max(d[i], d[i + 1], d[i + 2]);
+                        d[i + 3] = Math.min(255, Math.round(Math.max(0, (mx - 10) * 1.45) * eY));
+                    }
+                }
+                hctx.putImageData(id, 0, 0);
+            } catch (_e) {}
+        }
+        const bc = document.createElement('canvas'); bc.width = 256; bc.height = 256;
+        const bctx = bc.getContext?.('2d');
+        if (bctx) {
+            bctx.drawImage(img, Math.floor(0.808 * iw), sy, Math.floor(0.184 * iw), sh, 0, 0, 256, 256);
+            try {
+                const id = bctx.getImageData(0, 0, 256, 256), d = id.data;
+                for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+                    const i = (y * 256 + x) * 4, rad = Math.hypot(x / 127.5 - 1, y / 127.5 - 1);
+                    const mask = rad < 1 ? Math.pow(1 - rad, 0.35) : 0, mx = Math.max(d[i], d[i + 1], d[i + 2]);
+                    d[i + 3] = Math.min(255, Math.round(Math.max(0, (mx - 12) * 1.55) * mask));
+                }
+                bctx.putImageData(id, 0, 0);
+            } catch (_e) {}
+        }
+        return { coneStripTex: makeTex(wc, false, true), helixTex: makeTex(hc, true, true), burstTex: makeTex(bc, false, false) };
+    },
+
+    _sliceWraithFlipbookRow(THREE, img, rIdx) {
+        if (!THREE || !img || typeof document === 'undefined' || !THREE.CanvasTexture) return [];
+        const fbRowY = [0.104, 0.320, 0.536, 0.752], fbColX = [0.098, 0.318, 0.544, 0.770];
+        const iw = img.naturalWidth || img.width || 1536, ih = img.naturalHeight || img.height || 864;
+        const sy = Math.floor(fbRowY[rIdx] * ih), sh = Math.floor(0.172 * ih), sw = Math.floor(0.206 * iw);
+        const frames = [];
+        for (let cIdx = 0; cIdx < 4; cIdx++) {
+            const fc = document.createElement('canvas'); fc.width = 512; fc.height = 256;
+            const fctx = fc.getContext?.('2d');
+            if (!fctx) continue;
+            fctx.drawImage(img, Math.floor(fbColX[cIdx] * iw), sy, sw, sh, 0, 0, 512, 256);
+            try {
+                const id = fctx.getImageData(0, 0, 512, 256), d = id.data;
+                for (let y = 0; y < 256; y++) {
+                    const ny = Math.abs(y / 127.5 - 1);
+                    for (let x = 0; x < 512; x++) {
+                        const nx = Math.abs(x / 255.5 - 1), i = (y * 512 + x) * 4;
+                        const r = d[i], g = d[i + 1], b = d[i + 2];
+                        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+                        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+                        const ellip = Math.hypot(nx * 0.96, ny * 1.04);
+                        const vig = ellip < 1.0 ? Math.min(1, Math.pow(Math.max(0, 1 - ellip), 0.45) * 1.45) : 0;
+                        const isWhiteBg = minC > 175 && sat < 0.25;
+                        const rawAlpha = isWhiteBg ? 0 : Math.max(0, ((maxC - 18) / 145) + sat * 0.74);
+                        d[i + 3] = Math.min(255, Math.round(Math.min(1, rawAlpha) * vig * 255));
+                    }
+                }
+                fctx.putImageData(id, 0, 0);
+            } catch (_e) {}
+            const t = new THREE.CanvasTexture(fc);
+            t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+            t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+            if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+            t.needsUpdate = true;
+            frames.push(t);
+        }
+        return frames;
+    },
+
+    loadWraithElementalTextures(THREE, onReady = null) {
+        if (!THREE) return null;
+        if (this._wraithElemTexCache) { onReady?.(this._wraithElemTexCache); return this._wraithElemTexCache; }
+        if (typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+        const elemKeys = ['leaves', 'smoke_fire', 'lightning', 'ice'];
+        const result = {
+            leaves: { coneStripTex: null, helixTex: null, burstTex: null, flipbook: [] },
+            smoke_fire: { coneStripTex: null, helixTex: null, burstTex: null, flipbook: [] },
+            lightning: { coneStripTex: null, helixTex: null, burstTex: null, flipbook: [] },
+            ice: { coneStripTex: null, helixTex: null, burstTex: null, flipbook: [] }
+        };
+        let pending = 2;
+        const doneOne = () => {
+            pending--;
+            if (pending <= 0) { this._wraithElemTexCache = result; onReady?.(result); }
+        };
+        this.loadRootTextureImage(ROOT_TEXTURE_SHEETS.WRAITH_ELEMENTAL_SHEET, (r) => {
+            if (r?.ok && r.image) elemKeys.forEach((k, idx) => { const s = this._sliceWraithShaderElement(THREE, r.image, idx); if (s) Object.assign(result[k], s); });
+            doneOne();
+        });
+        this.loadRootTextureImage(ROOT_TEXTURE_SHEETS.WRAITH_FLIPBOOK_GRID, (r) => {
+            if (r?.ok && r.image) elemKeys.forEach((k, idx) => { result[k].flipbook = this._sliceWraithFlipbookRow(THREE, r.image, idx); });
+            doneOne();
+        });
+        return result;
     },
 
     applyTriplanarTextureToMaterial(THREE, mat, tex, opts = {}) {

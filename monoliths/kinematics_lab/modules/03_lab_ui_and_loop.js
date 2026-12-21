@@ -1310,7 +1310,7 @@ const LabUI = {
             syncHm();
         });
         document.getElementById('hm-btn-spin')?.addEventListener('click', () => ctrl.triggerHuntsmanSpinJump?.());
-        document.getElementById('hm-btn-wraith')?.addEventListener('click', () => ctrl.triggerHuntsmanWraithSprint?.());
+        document.getElementById('hm-btn-wraith')?.addEventListener('click', () => ctrl.triggerHuntsmanWraithSprint?.(2.4, true));
         document.getElementById('hm-btn-slam')?.addEventListener('click', () => ctrl.triggerHuntsmanSlam?.());
         document.getElementById('hm-btn-sprint')?.addEventListener('click', () => {
             const cur = ctrl.huntsmanRig?.state?.wraithOnRun !== false;

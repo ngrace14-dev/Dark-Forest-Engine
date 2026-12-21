@@ -27,16 +27,17 @@ import { BlueprintLoader } from '../../src/procedural_assets/BlueprintLoader.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
-console.log('=== 1. All 19 Root Meshy_AI_*.png Sheets & Desktop/Mobile Parity ===');
+console.log('=== 1. All 21 Root Meshy_AI_*.png Sheets & Desktop/Mobile Parity ===');
 const expectedKeys = [
     'STAR_FLARES_4X4', 'SKY_NEBULA_EQUI', 'SKY_NEBULA_DIST', 'SKY_NEBULA_CLOUD',
     'HIGHWAY_RUNIC_5X1', 'HIGHWAY_RUNIC_SEAMLESS', 'FOREST_REDWOOD_4X4',
     'REDWOOD_BARK_TEX', 'REDWOOD_BRANCH_ATLAS', 'TERRAIN_OZARK_4X4',
     'VILLAGE_WALL_4X4', 'TRIBAL_BARBARIAN_ATLAS',
     'VILLAGE_HOUSE_STRIP', 'CRYPT_STAIRS_TRIM', 'MAUSOLEUM_STELE_ATLAS',
-    'VIADUCT_ASHLAR_ATLAS', 'PALISADE_STAKE_ATLAS', 'BOG_BOARDWALK_ATLAS', 'WATCHPOST_TIMBER_ATLAS'
+    'VIADUCT_ASHLAR_ATLAS', 'PALISADE_STAKE_ATLAS', 'BOG_BOARDWALK_ATLAS', 'WATCHPOST_TIMBER_ATLAS',
+    'WRAITH_ELEMENTAL_SHEET', 'WRAITH_FLIPBOOK_GRID'
 ];
-assert.equal(Object.keys(ROOT_TEXTURE_SHEETS).length, 19);
+assert.equal(Object.keys(ROOT_TEXTURE_SHEETS).length, 21);
 for (const k of expectedKeys) {
     const fname = ROOT_TEXTURE_SHEETS[k];
     assert.ok(fname, `Missing ROOT_TEXTURE_SHEETS.${k}`);
@@ -47,7 +48,7 @@ for (const k of expectedKeys) {
     assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
     assert.ok(buf.readUInt32BE(16) >= 256 && buf.readUInt32BE(20) >= 256);
 }
-assert.equal(AssetRegistry.getRootTextureStatus().total, 19);
+assert.equal(AssetRegistry.getRootTextureStatus().total, 21);
 console.log('  [PASS] All 19 root PNGs & Mobile parity verified.');
 
 console.log('=== 2. CpuTextureBuffer & Bone-Safe Skin Weight Blending ===');
@@ -150,9 +151,9 @@ for (const fname of ['beta_monolith.html', 'kinematics_lab.html']) {
     const ctx = vm.createContext(sb);
     vm.runInContext(m[1], ctx);
     assert.ok(ctx.window.TextureRemesher, `${fname} runtime must expose window.TextureRemesher`);
-    assert.equal(Object.keys(ctx.window.AssetRegistry.ROOT_TEXTURE_SHEETS).length, 19, `${fname} must expose all 19 root sheets`);
+    assert.equal(Object.keys(ctx.window.AssetRegistry.ROOT_TEXTURE_SHEETS).length, 21, `${fname} must expose all 21 root sheets`);
 }
 console.log('  [PASS] beta_monolith.html & kinematics_lab.html VM execution verified.');
-console.log('ALL TEXTURE REMESHER & 19-SHEET AUDITS PASSED.');
+console.log('ALL TEXTURE REMESHER & 21-SHEET AUDITS PASSED.');
 
 console.log('  [PASS] Bilinear sampling & bone-ID-safe 8->4 blending verified.');

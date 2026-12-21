@@ -11,7 +11,7 @@ export const HUNTSMAN_SWARM_CONSTANTS = Object.freeze({
     BODY_INSTANCES: 2400,
     WAKE_INSTANCES: 360,
     TRAIL_NODES: 36,
-    SURFACE_MODES: ['smoke_fire', 'lightning', 'leaves'],
+    SURFACE_MODES: ['smoke_fire', 'lightning', 'leaves', 'ice'],
     PALETTES: {
         ember:  [0x0b0c10, 0x15171e, 0x1f212a, 0x111216, 0x2c140b, 0x451a08, 0x191a20],
         forest: [0x1b6e24, 0x248f2e, 0x2ea836, 0x43c442, 0x62db4b, 0x84e85a, 0x1e7d29],
@@ -27,6 +27,60 @@ export const HUNTSMAN_SWARM_CONSTANTS = Object.freeze({
         ice:    [0xffffff, 0xe0f2fe, 0xbae6fd, 0x7dd3fc, 0x38bdf8, 0xd8b4fe, 0xf0f9ff]
     }
 });
+
+export function createIceCrystalGeo(THREE) {
+    const g = new THREE.BufferGeometry();
+    const verts = new Float32Array([
+         0.000,  0.125,  0.000,
+        -0.046,  0.015,  0.028,
+         0.046,  0.015,  0.028,
+         0.000,  0.015, -0.048,
+         0.000, -0.110,  0.000
+    ]);
+    g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    g.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 1, 4, 2, 1, 4, 3, 2, 4, 1, 3]);
+    g.computeVertexNormals();
+    return g;
+}
+
+function createProceduralWraithTexSet(THREE) {
+    const cols = {
+        leaves:     ['#86efac', '#22c55e', '#15803d'],
+        smoke_fire: ['#fef08a', '#fb923c', '#dc2626'],
+        lightning:  ['#ffffff', '#7dd3fc', '#7c3aed'],
+        ice:        ['#f0f9ff', '#7dd3fc', '#0284c7']
+    };
+    const out = {};
+    for (const [k, [c0, c1, c2]] of Object.entries(cols)) {
+        const coneStripTex = safeCanvasTex(THREE, 256, 64, (ctx, w, h) => {
+            if (typeof ctx.createLinearGradient !== 'function') return;
+            const g = ctx.createLinearGradient(0, 0, w, 0);
+            g.addColorStop(0.0, c0); g.addColorStop(0.35, c1); g.addColorStop(0.85, c2); g.addColorStop(1.0, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        });
+        if (coneStripTex) { coneStripTex.wrapS = THREE.ClampToEdgeWrapping; coneStripTex.wrapT = THREE.RepeatWrapping; }
+        const flipbook = [0, 1, 2, 3].map((ph) => safeCanvasTex(THREE, 128, 64, (ctx, w, h) => {
+            if (typeof ctx.createLinearGradient !== 'function') return;
+            ctx.clearRect?.(0, 0, w, h);
+            ctx.strokeStyle = c0; ctx.lineWidth = 3;
+            ctx.beginPath?.();
+            for (let x = 0; x <= w; x += 6) {
+                const u = x / w, env = Math.sin(u * Math.PI) * (1 - u * 0.5);
+                const y = h * 0.5 + Math.sin(u * 14 + ph * Math.PI * 0.5) * h * 0.32 * env;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke?.();
+        }));
+        const burstTex = safeCanvasTex(THREE, 64, 64, (ctx, w, h) => {
+            if (typeof ctx.createRadialGradient !== 'function') return;
+            const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+            g.addColorStop(0.0, c0); g.addColorStop(0.55, c1); g.addColorStop(1.0, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        });
+        out[k] = { coneStripTex, helixTex: coneStripTex, burstTex, flipbook };
+    }
+    return out;
+}
 
 function safeCanvasTex(THREE, w, h, drawFn) {
     if (!THREE?.CanvasTexture || typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
@@ -219,6 +273,70 @@ function solve2BonePlanar(hipY, targetY, targetZ, L1, L2) {
     const a2 = Math.PI - Math.acos(kClamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
     return { thighX: -(base + a1), shinX: a2 };
 }
+function buildWraithDropletShells(THREE, opts = {}) {
+    const wraithTexSet = createProceduralWraithTexSet(THREE);
+    const ar = opts.assetRegistry || (typeof AssetRegistry !== 'undefined' ? AssetRegistry : (typeof globalThis !== 'undefined' ? globalThis.AssetRegistry : null));
+    if (ar && typeof ar.loadWraithElementalTextures === 'function') {
+        ar.loadWraithElementalTextures(THREE, (loaded) => {
+            if (!loaded) return;
+            for (const k of ['leaves', 'smoke_fire', 'lightning', 'ice']) {
+                if (!loaded[k]) continue;
+                if (loaded[k].coneStripTex) wraithTexSet[k].coneStripTex = loaded[k].coneStripTex;
+                if (loaded[k].helixTex) wraithTexSet[k].helixTex = loaded[k].helixTex;
+                if (loaded[k].burstTex) wraithTexSet[k].burstTex = loaded[k].burstTex;
+                if (loaded[k].flipbook?.length) wraithTexSet[k].flipbook = loaded[k].flipbook;
+            }
+        });
+    }
+    const CONE_LEN = 24, CONE_RAD = 18;
+    const wraithConeGeo = new THREE.BufferGeometry();
+    {
+        const vCount = (CONE_LEN + 1) * (CONE_RAD + 1);
+        const pos = new Float32Array(vCount * 3), uv = new Float32Array(vCount * 2), idx = [];
+        for (let i = 0; i <= CONE_LEN; i++) for (let j = 0; j <= CONE_RAD; j++) {
+            const vi = i * (CONE_RAD + 1) + j;
+            uv[vi * 2] = i / CONE_LEN; uv[vi * 2 + 1] = j / CONE_RAD;
+        }
+        for (let i = 0; i < CONE_LEN; i++) for (let j = 0; j < CONE_RAD; j++) {
+            const a = i * (CONE_RAD + 1) + j, b = a + 1, c = a + CONE_RAD + 1, d = c + 1;
+            idx.push(a, c, b, b, c, d);
+        }
+        wraithConeGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        wraithConeGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        wraithConeGeo.setIndex(idx);
+    }
+    const addBlend = THREE.AdditiveBlending || THREE.NormalBlending;
+    const wraithConeMat = new THREE.MeshBasicMaterial({ map: wraithTexSet.smoke_fire.coneStripTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: addBlend, side: THREE.DoubleSide });
+    const wraithConeMesh = new THREE.Mesh(wraithConeGeo, wraithConeMat);
+    wraithConeMesh.frustumCulled = false; wraithConeMesh.visible = false;
+
+    const FLIP_LEN = 20, FLIP_BLADES = 3;
+    const wraithFlipGeo = new THREE.BufferGeometry();
+    {
+        const pos = new Float32Array(FLIP_BLADES * (FLIP_LEN + 1) * 2 * 3), uv = new Float32Array(FLIP_BLADES * (FLIP_LEN + 1) * 2 * 2), idx = [];
+        for (let b = 0; b < FLIP_BLADES; b++) {
+            const base = b * (FLIP_LEN + 1) * 2;
+            for (let i = 0; i <= FLIP_LEN; i++) {
+                const u = i / FLIP_LEN, vi = base + i * 2;
+                uv[vi * 2] = u; uv[vi * 2 + 1] = 0; uv[(vi + 1) * 2] = u; uv[(vi + 1) * 2 + 1] = 1;
+                if (i < FLIP_LEN) idx.push(vi, vi + 2, vi + 1, vi + 1, vi + 2, vi + 3);
+            }
+        }
+        wraithFlipGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        wraithFlipGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        wraithFlipGeo.setIndex(idx);
+    }
+    const wraithFlipMat = new THREE.MeshBasicMaterial({ map: wraithTexSet.smoke_fire.flipbook[0] || null, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: addBlend, side: THREE.DoubleSide });
+    const wraithFlipMesh = new THREE.Mesh(wraithFlipGeo, wraithFlipMat);
+    wraithFlipMesh.frustumCulled = false; wraithFlipMesh.visible = false;
+
+    const wraithBurstMat = new THREE.MeshBasicMaterial({ map: wraithTexSet.smoke_fire.burstTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: addBlend, side: THREE.DoubleSide });
+    const wraithBurstMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), wraithBurstMat);
+    wraithBurstMesh.frustumCulled = false; wraithBurstMesh.visible = false;
+
+    return { wraithTexSet, wraithConeGeo, wraithConeMat, wraithConeMesh, wraithFlipGeo, wraithFlipMat, wraithFlipMesh, wraithBurstMat, wraithBurstMesh, CONE_LEN, CONE_RAD, FLIP_LEN, FLIP_BLADES };
+}
+
 export function buildHuntsmanSwarmRig(THREE, opts = {}) {
     if (!THREE) return null;
     const scene = opts.scene || null;
@@ -295,11 +413,13 @@ export function buildHuntsmanSwarmRig(THREE, opts = {}) {
     const fireLight = (opts.withLight && THREE.PointLight) ? new THREE.PointLight(0xff7b1a, 2.2, 12, 1.5) : null;
     if (fireLight) { fireLight.position.set(0, 0.18, 0.15); bones.chest.add(fireLight); }
 
-    const leafGeo = createSculpted3DLeafGeo(THREE), smokeGeo = createSmokeCardGeo(THREE), boltGeo = createBoltCardGeo(THREE);
+    const leafGeo = createSculpted3DLeafGeo(THREE), smokeGeo = createSmokeCardGeo(THREE), boltGeo = createBoltCardGeo(THREE), iceGeo = createIceCrystalGeo(THREE);
     const smokeTex = createBlackSmokeTexture(THREE), lightningFrames = createLightningBoltFrames(THREE);
     const smokeMat = new THREE.MeshBasicMaterial({ map: smokeTex || null, color: 0xffffff, transparent: true, alphaTest: 0.04, opacity: 0.92, depthWrite: true, side: THREE.DoubleSide });
     const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.02, side: THREE.DoubleSide });
+    const iceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x0ea5e9, emissiveIntensity: 0.35, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
     const lightningMat = new THREE.MeshBasicMaterial({ map: lightningFrames[0] || null, color: 0xffffff, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide });
+    const shells = buildWraithDropletShells(THREE, opts);
 
     const bodyMesh = new THREE.InstancedMesh(smokeGeo, smokeMat, BODY_LEAVES);
     bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; bodyMesh.frustumCulled = false;
@@ -309,11 +429,12 @@ export function buildHuntsmanSwarmRig(THREE, opts = {}) {
     const shockMat = new THREE.MeshBasicMaterial({ color: 0xff6b00, transparent: true, opacity: 0, side: THREE.DoubleSide });
     const shockRing1 = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.72, 32), shockMat); shockRing1.rotation.x = -Math.PI / 2; shockRing1.visible = false;
     const shockRing2 = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.42, 32), shockMat); shockRing2.rotation.x = -Math.PI / 2; shockRing2.visible = false;
-    if (scene) scene.add(root, bodyMesh, wakeMesh, shockRing1, shockRing2);
+    if (scene) scene.add(root, bodyMesh, wakeMesh, shells.wraithConeMesh, shells.wraithFlipMesh, shells.wraithBurstMesh, shockRing1, shockRing2);
 
     return {
         root, bones, coreMeshes, flameCoreGroup, skullFlameGroup, emberCoreMesh, fireLight,
-        flameUniforms, leafGeo, smokeGeo, boltGeo, smokeMat, leafMat, lightningMat, lightningFrames,
+        flameUniforms, leafGeo, smokeGeo, boltGeo, iceGeo, smokeMat, leafMat, iceMat, lightningMat, lightningFrames,
+        ...shells,
         bodyMesh, wakeMesh, shockRing1, shockRing2, shockMat, boneSpec, BODY_LEAVES, WAKE_LEAVES, TRAIL_NODES
     };
 }
@@ -421,11 +542,11 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         const hexes = mode === 'lightning'
             ? (HUNTSMAN_SWARM_CONSTANTS.LIGHTNING_PALETTES[pal] || HUNTSMAN_SWARM_CONSTANTS.LIGHTNING_PALETTES.ember)
             : (HUNTSMAN_SWARM_CONSTANTS.PALETTES[pal] || HUNTSMAN_SWARM_CONSTANTS.PALETTES.ember);
-        rig.shockMat.color.setHex(mode === 'lightning' ? 0x7dd3fc : (mode === 'smoke_fire' ? 0xff6b00 : hexes[4]));
+        rig.shockMat.color.setHex(mode === 'lightning' ? 0x7dd3fc : (mode === 'smoke_fire' ? 0xff6b00 : (mode === 'ice' ? 0x7dd3fc : hexes[4])));
         for (let i = 0; i < BODY_LEAVES; i++) {
             const isChestEmber = mode === 'smoke_fire' && (bBoneIdx[i] <= 2) && (i % 9 === 0);
             _c.setHex(isChestEmber ? 0x9a3412 : hexes[(i * 7 + (i % 5)) % hexes.length]);
-            if (mode === 'leaves') _c.offsetHSL(0, 0, ((i % 11) - 5) * 0.012);
+            if (mode === 'leaves' || mode === 'ice') _c.offsetHSL(0, 0, ((i % 11) - 5) * 0.012);
             rig.bodyMesh.setColorAt(i, _c);
         }
         for (let i = 0; i < WAKE_LEAVES; i++) {
@@ -439,9 +560,9 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
 
     const setSurfaceMode = (mode = 'smoke_fire') => {
         hState.surfaceMode = HUNTSMAN_SWARM_CONSTANTS.SURFACE_MODES.includes(mode) ? mode : 'smoke_fire';
-        const isBolt = hState.surfaceMode === 'lightning', isSmoke = hState.surfaceMode === 'smoke_fire';
-        rig.bodyMesh.geometry = isBolt ? rig.boltGeo : (isSmoke ? rig.smokeGeo : rig.leafGeo);
-        rig.bodyMesh.material = isBolt ? rig.lightningMat : (isSmoke ? rig.smokeMat : rig.leafMat);
+        const isBolt = hState.surfaceMode === 'lightning', isSmoke = hState.surfaceMode === 'smoke_fire', isIce = hState.surfaceMode === 'ice';
+        rig.bodyMesh.geometry = isBolt ? rig.boltGeo : (isSmoke ? rig.smokeGeo : (isIce ? rig.iceGeo : rig.leafGeo));
+        rig.bodyMesh.material = isBolt ? rig.lightningMat : (isSmoke ? rig.smokeMat : (isIce ? rig.iceMat : rig.leafMat));
         rig.bodyMesh.castShadow = !isBolt;
         rig.wakeMesh.geometry = rig.bodyMesh.geometry;
         rig.wakeMesh.material = rig.bodyMesh.material;
@@ -449,8 +570,15 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         rig.skullFlameGroup.visible = hState.visible && isSmoke;
         rig.emberCoreMesh.visible = hState.visible && isSmoke;
         if (rig.fireLight) rig.fireLight.visible = hState.visible && isSmoke;
-        if (isSmoke && hState.palette === 'forest') hState.palette = 'ember';
-        if (!isSmoke && hState.palette === 'ember') hState.palette = 'forest';
+        if (isSmoke && hState.palette !== 'ember') hState.palette = 'ember';
+        else if (isIce) hState.palette = 'ice';
+        else if (hState.surfaceMode === 'leaves' && (hState.palette === 'ember' || hState.palette === 'ice')) hState.palette = 'forest';
+        const tp = rig.wraithTexSet?.[hState.surfaceMode] || rig.wraithTexSet?.smoke_fire;
+        if (tp) {
+            rig.wraithConeMat.map = tp.coneStripTex; rig.wraithConeMat.needsUpdate = true;
+            rig.wraithBurstMat.map = tp.burstTex; rig.wraithBurstMat.needsUpdate = true;
+            if (tp.flipbook?.[0]) { rig.wraithFlipMat.map = tp.flipbook[0]; rig.wraithFlipMat.needsUpdate = true; }
+        }
         applyPalette(hState.palette);
         return hState.surfaceMode;
     };
@@ -465,7 +593,10 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         rig.skullFlameGroup.visible = showFire;
         rig.emberCoreMesh.visible = showFire;
         if (rig.fireLight) rig.fireLight.visible = showFire;
-        if (!hState.visible) { rig.shockRing1.visible = false; rig.shockRing2.visible = false; }
+        if (!hState.visible) {
+            rig.shockRing1.visible = false; rig.shockRing2.visible = false;
+            rig.wraithConeMesh.visible = false; rig.wraithFlipMesh.visible = false; rig.wraithBurstMesh.visible = false;
+        }
     };
 
     const setCoreSkeletonVisible = (v) => {
@@ -717,6 +848,86 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
             rig.wakeMesh.setMatrixAt(i, _m4);
         }
         rig.wakeMesh.instanceMatrix.needsUpdate = true;
+
+        // 4. Deform 3D Conical Helix Shell, 3x Crossed 4-Phase Flipbook Blades & Radial Burst Ring along trail spine
+        const showShell = hState.visible && wraithF > 0.02;
+        rig.wraithConeMesh.visible = showShell;
+        rig.wraithFlipMesh.visible = showShell;
+        rig.wraithBurstMesh.visible = showShell;
+        if (showShell) {
+            const tp = rig.wraithTexSet?.[hState.surfaceMode] || rig.wraithTexSet?.smoke_fire;
+            if (tp) {
+                if (rig.wraithConeMat.map !== tp.coneStripTex) { rig.wraithConeMat.map = tp.coneStripTex; rig.wraithConeMat.needsUpdate = true; }
+                if (rig.wraithBurstMat.map !== tp.burstTex) { rig.wraithBurstMat.map = tp.burstTex; rig.wraithBurstMat.needsUpdate = true; }
+                const fIdx = Math.floor(tNow * 12) % Math.max(1, tp.flipbook?.length || 1);
+                if (tp.flipbook?.[fIdx] && rig.wraithFlipMat.map !== tp.flipbook[fIdx]) {
+                    rig.wraithFlipMat.map = tp.flipbook[fIdx]; rig.wraithFlipMat.needsUpdate = true;
+                }
+            }
+            rig.wraithConeMat.opacity = wraithF * 0.78;
+            rig.wraithFlipMat.opacity = wraithF * 0.88;
+            rig.wraithBurstMat.opacity = wraithF * 0.68;
+
+            const sampleSpine = (u, out) => {
+                const uu = kClamp(u, 0, 1), f = uu * (TRAIL_NODES - 1);
+                const i0 = Math.floor(f), i1 = Math.min(TRAIL_NODES - 1, i0 + 1), fr = f - i0;
+                const px = trailX[i0] + (trailX[i1] - trailX[i0]) * fr;
+                const py = trailY[i0] + (trailY[i1] - trailY[i0]) * fr;
+                const pz = trailZ[i0] + (trailZ[i1] - trailZ[i0]) * fr;
+                const ip = Math.max(0, i0 - 1), inx = Math.min(TRAIL_NODES - 1, i0 + 2);
+                let tx = trailX[ip] - trailX[inx], ty = trailY[ip] - trailY[inx], tz = trailZ[ip] - trailZ[inx];
+                const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+                let nx = tz, nz = -tx, nl = Math.hypot(nx, nz);
+                if (nl < 0.001) { nx = 1; nz = 0; nl = 1; }
+                nx /= nl; nz /= nl;
+                const bx = ty * nz, by = tz * nx - tx * nz, bz = -ty * nx;
+                const r = uu < 0.14 ? 0.42 * Math.sin((uu / 0.14) * Math.PI * 0.5) : 0.42 * Math.pow(Math.max(0, 1 - (uu - 0.14) / 0.86), 1.38);
+                out.px = px; out.py = py; out.pz = pz; out.nx = nx; out.nz = nz; out.bx = bx; out.by = by; out.bz = bz; out.r = r;
+                out.tx = tx; out.ty = ty; out.tz = tz;
+            };
+            const spOut = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0, nx: 1, nz: 0, bx: 0, by: 1, bz: 0, r: 0 };
+            const cPos = rig.wraithConeGeo.attributes.position.array;
+            const cUv = rig.wraithConeGeo.attributes.uv.array;
+            for (let i = 0; i <= rig.CONE_LEN; i++) {
+                const u = i / rig.CONE_LEN;
+                sampleSpine(u, spOut);
+                for (let j = 0; j <= rig.CONE_RAD; j++) {
+                    const v = j / rig.CONE_RAD, ang = v * Math.PI * 2 + u * 5.2 - vortexSpin;
+                    const cs = Math.cos(ang), sn = Math.sin(ang);
+                    const vi = i * (rig.CONE_RAD + 1) + j;
+                    cPos[vi * 3] = spOut.px + (spOut.nx * cs + spOut.bx * sn) * spOut.r;
+                    cPos[vi * 3 + 1] = spOut.py + (spOut.by * sn) * spOut.r;
+                    cPos[vi * 3 + 2] = spOut.pz + (spOut.nz * cs + spOut.bz * sn) * spOut.r;
+                    cUv[vi * 2 + 1] = v + u * 1.4 - vortexSpin * 0.16;
+                }
+            }
+            rig.wraithConeGeo.attributes.position.needsUpdate = true;
+            rig.wraithConeGeo.attributes.uv.needsUpdate = true;
+
+            const fPos = rig.wraithFlipGeo.attributes.position.array;
+            for (let b = 0; b < rig.FLIP_BLADES; b++) {
+                const bAng = (b / rig.FLIP_BLADES) * Math.PI + vortexSpin * 0.25;
+                const cs = Math.cos(bAng), sn = Math.sin(bAng);
+                const base = b * (rig.FLIP_LEN + 1) * 2;
+                for (let i = 0; i <= rig.FLIP_LEN; i++) {
+                    sampleSpine(i / rig.FLIP_LEN, spOut);
+                    const w = Math.max(0.03, spOut.r * 1.24);
+                    const ox = (spOut.nx * cs + spOut.bx * sn) * w;
+                    const oy = (spOut.by * sn) * w;
+                    const oz = (spOut.nz * cs + spOut.bz * sn) * w;
+                    const vi = base + i * 2;
+                    fPos[vi * 3] = spOut.px - ox; fPos[vi * 3 + 1] = spOut.py - oy; fPos[vi * 3 + 2] = spOut.pz - oz;
+                    fPos[(vi + 1) * 3] = spOut.px + ox; fPos[(vi + 1) * 3 + 1] = spOut.py + oy; fPos[(vi + 1) * 3 + 2] = spOut.pz + oz;
+                }
+            }
+            rig.wraithFlipGeo.attributes.position.needsUpdate = true;
+
+            sampleSpine(0.14, spOut);
+            rig.wraithBurstMesh.position.set(spOut.px, spOut.py, spOut.pz);
+            rig.wraithBurstMesh.lookAt(spOut.px + spOut.tx, spOut.py + spOut.ty, spOut.pz + spOut.tz);
+            rig.wraithBurstMesh.rotateZ(-vortexSpin * 0.8);
+            rig.wraithBurstMesh.scale.setScalar(0.85 + Math.sin(tNow * 10) * 0.08);
+        }
     };
 
     setSurfaceMode(hState.surfaceMode);
@@ -729,9 +940,9 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         setWraithMorph(val) { hState.wraithMorph = kClamp(Number(val) || 0, 0, 1); return hState.wraithMorph; },
         setWraithOnRun(val) { hState.wraithOnRun = Boolean(val); return hState.wraithOnRun; },
         triggerSpinJump(dur = 1.75) { hState.testJumpTimer = dur; return true; },
-        triggerWraithSprint(dur = 2.2) {
+        triggerWraithSprint(dur = 2.2, preserveSurface = false) {
             hState.testWraithTimer = dur;
-            if (hState.surfaceMode !== 'smoke_fire') setSurfaceMode('smoke_fire');
+            if (!preserveSurface && hState.surfaceMode !== 'smoke_fire') setSurfaceMode('smoke_fire');
             return true;
         },
         triggerSlam(dur = 2.05) { hState.slamTimer = dur; return true; },
