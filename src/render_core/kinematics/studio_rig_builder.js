@@ -822,6 +822,45 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.chest.add(slagCanister);
     rig.slagCanisterMesh = slagCanister;
 
+    // Action & Carry Props (Recurve Bow, Heavy Crate, Shoulder-Carried Body)
+    const recurveBow = new THREE.Group();
+    const bowArc = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.016, 8, 22, Math.PI * 0.92), mats.wood);
+    bowArc.rotation.y = Math.PI * 0.5;
+    bowArc.rotation.z = -Math.PI * 0.46;
+    bowArc.position.set(0, 0, 0.06);
+    const bowString = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.88, 6), mats.trim);
+    bowString.position.set(0, 0, -0.04);
+    recurveBow.add(bowArc, bowString);
+    recurveBow.visible = false;
+    if (rig.leftArm?.hand) rig.leftArm.hand.add(recurveBow);
+    else rig.chest.add(recurveBow);
+    rig.recurveBowMesh = recurveBow;
+    rig.recurveBowString = bowString;
+
+    const carryCrate = new THREE.Group();
+    const crateBox = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.30, 0.32), mats.wood);
+    const crateBand = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.34), mats.steel);
+    const crateSigil = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.33), mats.trim);
+    carryCrate.add(crateBox, crateBand, crateSigil);
+    carryCrate.position.set(0, 0.02, 0.35);
+    carryCrate.visible = false;
+    rig.chest.add(carryCrate);
+    rig.carryCrateMesh = carryCrate;
+
+    const carryBodyDummy = new THREE.Group();
+    const cbTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.62, 10), mats.cloth);
+    cbTorso.rotation.x = Math.PI * 0.5;
+    const cbHead = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), mats.barbSkin || mats.skin);
+    cbHead.position.set(0, -0.05, -0.36);
+    const cbLegs = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.54, 8), mats.dark);
+    cbLegs.rotation.x = 0.65;
+    cbLegs.position.set(0, -0.18, 0.38);
+    carryBodyDummy.add(cbTorso, cbHead, cbLegs);
+    carryBodyDummy.position.set(-0.22, 0.24, 0.04);
+    carryBodyDummy.visible = false;
+    rig.chest.add(carryBodyDummy);
+    rig.carryBodyDummyMesh = carryBodyDummy;
+
     enableStudioShadows(rig.root);
     enableStudioShadows(rig.twoHandWeaponRoot);
     enableStudioShadows(rig.oneHandWeaponRoot);
@@ -1001,19 +1040,25 @@ export function applyKenshiGearSlots(rig, state) {
 export function updateStudioEquipmentVisibility(rig, state) {
     if (!rig || !state) return;
     const magicHide = Boolean(state.magic?.active && state.magic?.pose?.hideWeapons);
+    const carryHide = Boolean(state.carry?.active || state.crawling);
+    const bowHide = Boolean(state.actionAttack?.active && state.actionAttack?.pose?.bowVisible);
+    const hideAllWpn = magicHide || carryHide || bowHide;
     const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
     const isUnarmed = Boolean(wCfg.isUnarmed || state.weaponType === 'unarmed');
-    rig.twoHandWeaponRoot.visible = !magicHide && !isUnarmed && wCfg.isTwoHand;
-    rig.oneHandWeaponRoot.visible = !magicHide && !isUnarmed && !wCfg.isTwoHand;
-    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = !magicHide && !isUnarmed && k === state.weaponType; });
-    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = !magicHide && !isUnarmed && k === state.weaponType; });
-    const showOffHand = !magicHide && !isUnarmed && !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
+    rig.twoHandWeaponRoot.visible = !hideAllWpn && !isUnarmed && wCfg.isTwoHand;
+    rig.oneHandWeaponRoot.visible = !hideAllWpn && !isUnarmed && !wCfg.isTwoHand;
+    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = !hideAllWpn && !isUnarmed && k === state.weaponType; });
+    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = !hideAllWpn && !isUnarmed && k === state.weaponType; });
+    const showOffHand = !hideAllWpn && !isUnarmed && !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
         && (state.offHandType !== 'scabbard' || state.weaponType === 'sword_1h');
     rig.offHandRoot.visible = showOffHand;
     Object.keys(rig.offHandMeshes).forEach((k) => { rig.offHandMeshes[k].visible = k === state.offHandType; });
     if (rig.boltMesh) rig.boltMesh.visible = state.boltLoaded !== false;
     if (rig.tallyStickMesh) rig.tallyStickMesh.visible = Boolean(state.magic?.active && state.magic?.pose?.tallyStickVisible);
     if (rig.slagCanisterMesh) rig.slagCanisterMesh.visible = Boolean(state.magic?.active && state.magic?.pose?.canisterVisible);
+    if (rig.recurveBowMesh) rig.recurveBowMesh.visible = bowHide;
+    if (rig.carryCrateMesh) rig.carryCrateMesh.visible = Boolean(state.carry?.active && state.carry?.mode === 'object_front' && state.carry?.showDebugProp !== false);
+    if (rig.carryBodyDummyMesh) rig.carryBodyDummyMesh.visible = Boolean(state.carry?.active && state.carry?.mode === 'body_shoulder' && state.carry?.showDebugProp !== false);
 }
 
 export function updateWingKinematics(wingPair, timeNow, { isAirborne = false, isRunning = false, dodgeActive = false } = {}) {

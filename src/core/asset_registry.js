@@ -150,7 +150,13 @@ export const ROOT_TEXTURE_SHEETS = Object.freeze({
     MAGIC_CASTING_STRIP:   'Meshy_AI_Magic Casting Keyframes Strip.png',
     COLD_RESIN_KEYFRAMES:  'Meshy_AI_Cold Resin Synthesis Keyframes.png',
     SLAG_WEEVIL_SHEET:     'Meshy_AI_Slag Weevil Fluid Manipulation Sheet.png',
-    ELDER_FUTHARK_RITUALS: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png'
+    ELDER_FUTHARK_RITUALS: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png',
+    ANIME_WEAPON_LOCO_STRIP:   'Meshy_AI_Anime Weapon Locomotion Postures Strip.png',
+    COMBAT_ARCHERY_STRIP:      'Meshy_AI_Combat Melee and Archery Keyframes Strip.png',
+    LIGHT_MELEE_SPEAR_SHIELD:  'Meshy_AI_Light Melee Spear and Shield Keyframes.png',
+    LOCOMOTION_STEALTH_SHEET:  'Meshy_AI_Locomotion and Stealth Traversal.png',
+    PARKOUR_HEAVY_CARRY_SHEET: 'Meshy_AI_Parkour and Heavy Object Interaction.png',
+    SOULS_DODGE_JUMP_SHEET:    'Meshy_AI_Souls Like Dodge Roll Jump Keyframes.png'
 });
 
 export const SKY_TEXTURE_MANIFEST = Object.freeze({

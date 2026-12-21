@@ -1691,6 +1691,70 @@ const LabUI = {
         });
         this._syncMagicKinematicsUI = syncMagicUi;
         syncMagicUi();
+        this._initActionTraversalControls();
+    },
+
+    _initActionTraversalControls() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl || typeof document === 'undefined') return;
+        const syncActUi = () => {
+            const ac = ctrl.getActionState?.();
+            if (!ac) return;
+            const cb = document.getElementById('act-btn-crawl');
+            if (cb) { cb.textContent = ac.crawling ? '🐍 Crawl: ON' : '🐍 Crawl: OFF'; cb.classList?.toggle?.('active', ac.crawling); }
+            const ab = document.getElementById('act-btn-anime');
+            if (ab) { ab.textContent = ac.locomotionPostureStyle === 'anime' ? '⚡ Anime: ON' : '⚡ Anime: OFF'; ab.classList?.toggle?.('active', ac.locomotionPostureStyle === 'anime'); }
+            const crBtn = document.getElementById('act-btn-crate');
+            if (crBtn) crBtn.classList?.toggle?.('active', ac.carryMode === 'object_front');
+            const bdBtn = document.getElementById('act-btn-body');
+            if (bdBtn) bdBtn.classList?.toggle?.('active', ac.carryMode === 'body_shoulder');
+            document.querySelectorAll('.act-atk-btn').forEach((b) => {
+                b.classList?.toggle?.('active', ac.actionAttack.active && b.getAttribute('data-aamove') === ac.actionAttack.moveId);
+            });
+            const sb = document.getElementById('act-status-badge');
+            if (sb) {
+                const modeTag = ac.crawling ? 'PRONE CRAWL' : (ac.carryActive ? ac.carryMode.toUpperCase() : (ac.actionAttack.active ? ac.actionAttack.phase : 'FREE'));
+                sb.textContent = `${ac.locomotionPostureStyle.toUpperCase()} · ${modeTag}`;
+            }
+        };
+        document.getElementById('act-btn-roll')?.addEventListener('click', () => {
+            ctrl.triggerDodgeRoll?.();
+            syncActUi();
+        });
+        document.getElementById('act-btn-crawl')?.addEventListener('click', () => {
+            ctrl.setCrawling?.(!ctrl.state?.crawling);
+            syncActUi();
+        });
+        document.getElementById('act-btn-anime')?.addEventListener('click', () => {
+            const next = ctrl.state?.locomotionPostureStyle === 'anime' ? 'classic' : 'anime';
+            ctrl.setLocomotionPostureStyle?.(next);
+            syncActUi();
+            LabRig.u5ShowCallout?.(next === 'anime' ? '⚡ ANIME WEAPON GAIT ON' : 'CLASSIC GAIT RESTORED', 'rgba(88,28,135,0.92)');
+        });
+        document.getElementById('act-btn-crate')?.addEventListener('click', () => {
+            ctrl.setCarryMode?.('object_front');
+            syncActUi();
+        });
+        document.getElementById('act-btn-body')?.addEventListener('click', () => {
+            ctrl.setCarryMode?.('body_shoulder');
+            syncActUi();
+        });
+        document.getElementById('act-btn-drop')?.addEventListener('click', () => {
+            ctrl.setCarryMode?.('none');
+            syncActUi();
+        });
+        document.querySelectorAll('.act-atk-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mv = btn.getAttribute('data-aamove');
+                if (!mv) return;
+                ctrl.triggerActionAttack?.(mv);
+                this.setActiveGroup('.weapon-btn', 'data-weapon', ctrl.state.weaponType);
+                this.syncActionLabels?.();
+                syncActUi();
+            });
+        });
+        this._syncActionTraversalUI = syncActUi;
+        syncActUi();
     },
 
     syncMobRushUI() {
@@ -2109,7 +2173,7 @@ const LabUI = {
             },
             onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },
             onHudSync: () => {
-                this.syncHud(); this.syncMobRushUI?.(); this._syncMagicKinematicsUI?.();
+                this.syncHud(); this.syncMobRushUI?.(); this._syncMagicKinematicsUI?.(); this._syncActionTraversalUI?.();
                 if (typeof AssetRegistry !== 'undefined' && AssetRegistry.getRootTextureStatus) {
                     const ts = AssetRegistry.getRootTextureStatus();
                     const lb = document.getElementById('tex-load-badge');

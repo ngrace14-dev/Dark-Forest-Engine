@@ -6,6 +6,7 @@
 import { KINEMATICS_CONSTANTS, kClamp, kSmoothstep, kLerpAngle, solveAndApplyLeg, solveAndApplyArm } from './solver.js';
 import { WEAPON_CONFIGS } from './presets.js';
 import { computeMobilityModifiers } from './damage.js';
+import { evalDodgeRollKeyframes } from './action_poses.js';
 
 export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const { rig, state, lFoot, rFoot } = ctrl;
@@ -13,14 +14,69 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const dg = state.dodge;
     dg.time += clampedDt;
     dg.swirlAlpha = 0;
+    dg.iFramesActive = false;
+    dg.vulnerableRecovery = false;
 
     const dFwd = new THREE.Vector3(Math.sin(dg.baseYaw), 0, Math.cos(dg.baseYaw));
     const dRight = new THREE.Vector3(Math.cos(dg.baseYaw), 0, -Math.sin(dg.baseYaw));
     let dgHipDrop = 0, dgYaw = dg.baseYaw, dgTorsoPitch = 0.08, dgTorsoRoll = 0, dgTorsoTwist = 0, dgHeadLead = 0;
+    let dgRollSpin = 0, dgTuckBlend = 0;
     const dgOffset = new THREE.Vector3(), lTarget = new THREE.Vector3(), rTarget = new THREE.Vector3();
     let lStep = false, rStep = false, lPitchOv = 0, rPitchOv = 0;
 
-    if (dg.kind === 'back') {
+    if (dg.kind === 'roll') {
+        const rollDist = Number(dg.rollDist ?? 3.15);
+        const rollDur = Math.max(0.55, Number(dg.duration ?? 0.95));
+        const rk = evalDodgeRollKeyframes(dg.time, rollDur);
+        dg.phase = rk.phase;
+        dg.iFramesActive = rk.iFramesActive;
+        dg.vulnerableRecovery = rk.vulnerableRecovery;
+        dgHipDrop = rk.hipDrop;
+        dgTorsoPitch = rk.torsoPitch;
+        dgRollSpin = rk.rollSpinAngle;
+        dgTuckBlend = rk.tuckBlend;
+        const rollHeading = dg.rollYaw !== undefined ? dg.rollYaw : dg.baseYaw;
+        const rDir = new THREE.Vector3(Math.sin(rollHeading), 0, Math.cos(rollHeading));
+        dgYaw = rollHeading;
+        dgOffset.addScaledVector(rDir, rollDist * rk.fwdFrac);
+        dg.swirlAlpha = rk.iFramesActive ? 0.65 : 0;
+
+        const curXZ = new THREE.Vector3().addVectors(dg.startPos, dgOffset);
+        const curG = sampleHeight(curXZ.x, curXZ.z);
+        const tuckY = curG + Math.max(0.02, 0.36 * rk.tuckBlend);
+        lTarget.copy(curXZ).addScaledVector(dRight, KINEMATICS_CONSTANTS.HIP_HALF_WIDTH).addScaledVector(rDir, rk.tuckBlend > 0.3 ? -0.14 : 0.16);
+        rTarget.copy(curXZ).addScaledVector(dRight, -KINEMATICS_CONSTANTS.HIP_HALF_WIDTH).addScaledVector(rDir, rk.tuckBlend > 0.3 ? 0.12 : -0.12);
+        lTarget.y = rk.tuckBlend > 0.25 ? tuckY : sampleHeight(lTarget.x, lTarget.z);
+        rTarget.y = rk.tuckBlend > 0.25 ? tuckY + 0.06 : sampleHeight(rTarget.x, rTarget.z);
+        lStep = rk.tuckBlend > 0.25;
+        rStep = rk.tuckBlend > 0.25;
+
+        if (dg.time >= rollDur) {
+            dg.active = false; dg.phase = 'counter'; dg.counterTimer = 1.4; dg.counterBlend = 0.65;
+            dg.swirlAlpha = 0; dg.iFramesActive = false; dg.vulnerableRecovery = false;
+            state.yaw = rollHeading;
+            state.pos.set(curXZ.x, 0, curXZ.z);
+            state.posY = curG;
+            lFoot.isStepping = false; rFoot.isStepping = false;
+            lFoot.settleActive = false; rFoot.settleActive = false;
+            lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
+            lFoot.footPitch = 0; rFoot.footPitch = 0;
+            lTarget.y = sampleHeight(lTarget.x, lTarget.z);
+            rTarget.y = sampleHeight(rTarget.x, rTarget.z);
+            lFoot.plantedPos.copy(lTarget); rFoot.plantedPos.copy(rTarget);
+            lFoot.worldPos.copy(lTarget); rFoot.worldPos.copy(rTarget);
+            lFoot.pos.copy(lTarget); rFoot.pos.copy(rTarget);
+            lFoot.targetPos.copy(lTarget); rFoot.targetPos.copy(rTarget);
+            lFoot.plantedYaw = rollHeading; rFoot.plantedYaw = rollHeading;
+            lFoot.currentYaw = rollHeading; rFoot.currentYaw = rollHeading;
+            lFoot.yaw = rollHeading; rFoot.yaw = rollHeading;
+            rig.pelvis.rotation.order = 'YXZ';
+            if (rig.chest) rig.chest.rotation.set(0, 0, 0);
+            if (rig.spine) rig.spine.rotation.set(0, 0, 0);
+            return false;
+        }
+    } else if (dg.kind === 'back') {
+        dg.iFramesActive = dg.time >= 0.12 && dg.time <= 0.26;
         const backDist = 1.68;
         if (dg.time < 0.17) {
             const u = kSmoothstep(0, 0.17, dg.time);
@@ -79,6 +135,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             return false;
         }
     } else {
+        dg.iFramesActive = dg.time >= 0.12 && dg.time <= 0.26;
         const slipDir = dRight.clone().multiplyScalar(dg.dir);
         if (dg.time < 0.16) {
             const u = kSmoothstep(0, 0.16, dg.time);
@@ -163,8 +220,8 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 
     const curFwd = new THREE.Vector3(Math.sin(dgYaw), 0, Math.cos(dgYaw)), curRight = new THREE.Vector3(Math.cos(dgYaw), 0, -Math.sin(dgYaw));
     const studioRight = new THREE.Vector3(-Math.cos(dgYaw), 0, Math.sin(dgYaw));
-    const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgYaw).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.35));
-    state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
+    const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgYaw).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.35 + dgRollSpin));
+    state.smoothedQuats.pelvis.slerp(pelvisQuat, dgRollSpin !== 0 ? 1.0 : slerpAlpha);
     rig.pelvis.position.copy(pelvisWorldPos); rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
 
     lFoot.pos.copy(lTarget); rFoot.pos.copy(rTarget);
@@ -219,11 +276,22 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const rPole = curFwd.clone().multiplyScalar(0.35).addScaledVector(curRight, -0.55).add(new THREE.Vector3(0, -0.75, 0)).normalize();
     let lHandTarget = new THREE.Vector3(), rHandTarget = new THREE.Vector3();
 
-    if (wCfg.isTwoHand) {
+    if (wCfg.isTwoHand && dgTuckBlend < 0.25) {
         const gPos = new THREE.Vector3(-0.08, 0.06, 0.28).applyQuaternion(chestWQuat).add(chestWPos);
         const gQuat = chestWQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, 0.22)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dg.phase === 'spin' ? -0.95 : -0.62));
         rig.twoHandWeaponRoot.position.copy(gPos); rig.twoHandWeaponRoot.quaternion.copy(gQuat);
         rHandTarget.set(...wCfg.rGrip).applyQuaternion(gQuat).add(gPos); lHandTarget.set(...wCfg.lGrip).applyQuaternion(gQuat).add(gPos);
+    } else if (dgTuckBlend >= 0.25) {
+        // Tuck arms tight across chest/shins during Souls dodge roll somersault
+        rHandTarget = new THREE.Vector3(-0.14, -0.06, 0.22).applyQuaternion(chestWQuat).add(chestWPos);
+        lHandTarget = new THREE.Vector3(0.14, -0.06, 0.22).applyQuaternion(chestWQuat).add(chestWPos);
+        if (rig.twoHandWeaponRoot.visible) {
+            rig.twoHandWeaponRoot.position.copy(rHandTarget);
+            rig.twoHandWeaponRoot.quaternion.copy(chestWQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -1.2)));
+        } else if (rig.oneHandWeaponRoot.visible) {
+            rig.oneHandWeaponRoot.position.copy(rHandTarget);
+            rig.oneHandWeaponRoot.quaternion.copy(chestWQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -1.2)));
+        }
     } else {
         rHandTarget = new THREE.Vector3(-0.19, 0.02, 0.26).applyQuaternion(chestWQuat).add(chestWPos);
         lHandTarget = (dg.phase === 'brake' ? new THREE.Vector3(0.24, -0.14, 0.22) : new THREE.Vector3(0.18, 0.14, 0.28)).applyQuaternion(chestWQuat).add(chestWPos);

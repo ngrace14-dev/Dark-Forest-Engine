@@ -5,16 +5,16 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: c375ae47f88de25a
+STATE_SIGNATURE: a7e99b7e2fef9c38
 MODULES:
-  - 00_three_offline_bundle.js   | L1025..L81734 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L81736..L94477 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L94479..L119919 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L119921..L130954 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L130956..L136232 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L136234..L137105 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L137107..L139026 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L139028..L141181 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L1047..L81756 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L81758..L94499 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L94501..L120697 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L120699..L131732 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L131734..L137010 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L137012..L137883 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L137885..L139821 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L139823..L142040 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -826,6 +826,28 @@ MODULES:
       <div class="grid2" style="gap:4px;">
         <button id="mg-btn-loop" class="btn">🔁 Loop: AUTO</button>
         <button id="mg-btn-stop" class="btn rose">⏹ Stop Magic</button>
+      </div>
+    </div>
+    <div id="action-traversal-section" style="margin-top:10px;padding:8px;border:1px solid rgba(56,189,248,0.42);border-radius:10px;background:rgba(12,22,38,0.68);">
+      <div class="row" style="margin-bottom:5px;">
+        <span class="lbl" style="margin:0;color:#7dd3fc;">🏃 Roll · Crawl · Carry · Attacks</span>
+        <span id="act-status-badge" style="font-size:9px;color:#cbd5e1;font-family:monospace;">CLASSIC · FREE</span>
+      </div>
+      <div class="grid3" style="gap:4px;margin-bottom:5px;">
+        <button id="act-btn-roll" class="btn amber">🌀 Dodge Roll</button>
+        <button id="act-btn-crawl" class="btn">🐍 Crawl: OFF</button>
+        <button id="act-btn-anime" class="btn violet">⚡ Anime: OFF</button>
+        <button id="act-btn-crate" class="btn cyan">📦 Carry Crate</button>
+        <button id="act-btn-body" class="btn rose">🧍 Carry Body</button>
+        <button id="act-btn-drop" class="btn">⬇ Drop Carry</button>
+      </div>
+      <div class="grid3" style="gap:4px;">
+        <button class="btn amber act-atk-btn" data-aamove="heavy_overhead_cleave">🪓 Heavy Cleave</button>
+        <button class="btn amber act-atk-btn" data-aamove="heavy_horizontal_sweep">⚔️ Heavy Sweep</button>
+        <button class="btn emerald act-atk-btn" data-aamove="recurve_bow_archery">🏹 Recurve Bow</button>
+        <button class="btn cyan act-atk-btn" data-aamove="dual_daggers_cross">🗡️ Dual Daggers</button>
+        <button class="btn cyan act-atk-btn" data-aamove="spear_piston_thrust">🔱 Spear Thrust</button>
+        <button class="btn rose act-atk-btn" data-aamove="shield_bash_riposte">🛡️ Bash+Riposte</button>
       </div>
     </div>
     <div id="alaskan-sky-section" style="margin-top:10px;padding:8px;border:1px solid rgba(52,211,153,0.34);border-radius:10px;background:rgba(7,12,24,0.68);">
@@ -108831,6 +108853,45 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.chest.add(slagCanister);
     rig.slagCanisterMesh = slagCanister;
 
+    // Action & Carry Props (Recurve Bow, Heavy Crate, Shoulder-Carried Body)
+    const recurveBow = new THREE.Group();
+    const bowArc = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.016, 8, 22, Math.PI * 0.92), mats.wood);
+    bowArc.rotation.y = Math.PI * 0.5;
+    bowArc.rotation.z = -Math.PI * 0.46;
+    bowArc.position.set(0, 0, 0.06);
+    const bowString = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.88, 6), mats.trim);
+    bowString.position.set(0, 0, -0.04);
+    recurveBow.add(bowArc, bowString);
+    recurveBow.visible = false;
+    if (rig.leftArm?.hand) rig.leftArm.hand.add(recurveBow);
+    else rig.chest.add(recurveBow);
+    rig.recurveBowMesh = recurveBow;
+    rig.recurveBowString = bowString;
+
+    const carryCrate = new THREE.Group();
+    const crateBox = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.30, 0.32), mats.wood);
+    const crateBand = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.34), mats.steel);
+    const crateSigil = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.33), mats.trim);
+    carryCrate.add(crateBox, crateBand, crateSigil);
+    carryCrate.position.set(0, 0.02, 0.35);
+    carryCrate.visible = false;
+    rig.chest.add(carryCrate);
+    rig.carryCrateMesh = carryCrate;
+
+    const carryBodyDummy = new THREE.Group();
+    const cbTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.62, 10), mats.cloth);
+    cbTorso.rotation.x = Math.PI * 0.5;
+    const cbHead = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), mats.barbSkin || mats.skin);
+    cbHead.position.set(0, -0.05, -0.36);
+    const cbLegs = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.54, 8), mats.dark);
+    cbLegs.rotation.x = 0.65;
+    cbLegs.position.set(0, -0.18, 0.38);
+    carryBodyDummy.add(cbTorso, cbHead, cbLegs);
+    carryBodyDummy.position.set(-0.22, 0.24, 0.04);
+    carryBodyDummy.visible = false;
+    rig.chest.add(carryBodyDummy);
+    rig.carryBodyDummyMesh = carryBodyDummy;
+
     enableStudioShadows(rig.root);
     enableStudioShadows(rig.twoHandWeaponRoot);
     enableStudioShadows(rig.oneHandWeaponRoot);
@@ -109010,19 +109071,25 @@ function applyKenshiGearSlots(rig, state) {
 function updateStudioEquipmentVisibility(rig, state) {
     if (!rig || !state) return;
     const magicHide = Boolean(state.magic?.active && state.magic?.pose?.hideWeapons);
+    const carryHide = Boolean(state.carry?.active || state.crawling);
+    const bowHide = Boolean(state.actionAttack?.active && state.actionAttack?.pose?.bowVisible);
+    const hideAllWpn = magicHide || carryHide || bowHide;
     const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
     const isUnarmed = Boolean(wCfg.isUnarmed || state.weaponType === 'unarmed');
-    rig.twoHandWeaponRoot.visible = !magicHide && !isUnarmed && wCfg.isTwoHand;
-    rig.oneHandWeaponRoot.visible = !magicHide && !isUnarmed && !wCfg.isTwoHand;
-    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = !magicHide && !isUnarmed && k === state.weaponType; });
-    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = !magicHide && !isUnarmed && k === state.weaponType; });
-    const showOffHand = !magicHide && !isUnarmed && !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
+    rig.twoHandWeaponRoot.visible = !hideAllWpn && !isUnarmed && wCfg.isTwoHand;
+    rig.oneHandWeaponRoot.visible = !hideAllWpn && !isUnarmed && !wCfg.isTwoHand;
+    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = !hideAllWpn && !isUnarmed && k === state.weaponType; });
+    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = !hideAllWpn && !isUnarmed && k === state.weaponType; });
+    const showOffHand = !hideAllWpn && !isUnarmed && !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
         && (state.offHandType !== 'scabbard' || state.weaponType === 'sword_1h');
     rig.offHandRoot.visible = showOffHand;
     Object.keys(rig.offHandMeshes).forEach((k) => { rig.offHandMeshes[k].visible = k === state.offHandType; });
     if (rig.boltMesh) rig.boltMesh.visible = state.boltLoaded !== false;
     if (rig.tallyStickMesh) rig.tallyStickMesh.visible = Boolean(state.magic?.active && state.magic?.pose?.tallyStickVisible);
     if (rig.slagCanisterMesh) rig.slagCanisterMesh.visible = Boolean(state.magic?.active && state.magic?.pose?.canisterVisible);
+    if (rig.recurveBowMesh) rig.recurveBowMesh.visible = bowHide;
+    if (rig.carryCrateMesh) rig.carryCrateMesh.visible = Boolean(state.carry?.active && state.carry?.mode === 'object_front' && state.carry?.showDebugProp !== false);
+    if (rig.carryBodyDummyMesh) rig.carryBodyDummyMesh.visible = Boolean(state.carry?.active && state.carry?.mode === 'body_shoulder' && state.carry?.showDebugProp !== false);
 }
 
 function updateWingKinematics(wingPair, timeNow, { isAirborne = false, isRunning = false, dodgeActive = false } = {}) {
@@ -109244,20 +109311,76 @@ function animateStudioNpcRig(rig, opts = {}, time = 0) {
 
 
 
+
 function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const { rig, state, lFoot, rFoot } = ctrl;
     const { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD } = ctrl._internals;
     const dg = state.dodge;
     dg.time += clampedDt;
     dg.swirlAlpha = 0;
+    dg.iFramesActive = false;
+    dg.vulnerableRecovery = false;
 
     const dFwd = new THREE.Vector3(Math.sin(dg.baseYaw), 0, Math.cos(dg.baseYaw));
     const dRight = new THREE.Vector3(Math.cos(dg.baseYaw), 0, -Math.sin(dg.baseYaw));
     let dgHipDrop = 0, dgYaw = dg.baseYaw, dgTorsoPitch = 0.08, dgTorsoRoll = 0, dgTorsoTwist = 0, dgHeadLead = 0;
+    let dgRollSpin = 0, dgTuckBlend = 0;
     const dgOffset = new THREE.Vector3(), lTarget = new THREE.Vector3(), rTarget = new THREE.Vector3();
     let lStep = false, rStep = false, lPitchOv = 0, rPitchOv = 0;
 
-    if (dg.kind === 'back') {
+    if (dg.kind === 'roll') {
+        const rollDist = Number(dg.rollDist ?? 3.15);
+        const rollDur = Math.max(0.55, Number(dg.duration ?? 0.95));
+        const rk = evalDodgeRollKeyframes(dg.time, rollDur);
+        dg.phase = rk.phase;
+        dg.iFramesActive = rk.iFramesActive;
+        dg.vulnerableRecovery = rk.vulnerableRecovery;
+        dgHipDrop = rk.hipDrop;
+        dgTorsoPitch = rk.torsoPitch;
+        dgRollSpin = rk.rollSpinAngle;
+        dgTuckBlend = rk.tuckBlend;
+        const rollHeading = dg.rollYaw !== undefined ? dg.rollYaw : dg.baseYaw;
+        const rDir = new THREE.Vector3(Math.sin(rollHeading), 0, Math.cos(rollHeading));
+        dgYaw = rollHeading;
+        dgOffset.addScaledVector(rDir, rollDist * rk.fwdFrac);
+        dg.swirlAlpha = rk.iFramesActive ? 0.65 : 0;
+
+        const curXZ = new THREE.Vector3().addVectors(dg.startPos, dgOffset);
+        const curG = sampleHeight(curXZ.x, curXZ.z);
+        const tuckY = curG + Math.max(0.02, 0.36 * rk.tuckBlend);
+        lTarget.copy(curXZ).addScaledVector(dRight, KINEMATICS_CONSTANTS.HIP_HALF_WIDTH).addScaledVector(rDir, rk.tuckBlend > 0.3 ? -0.14 : 0.16);
+        rTarget.copy(curXZ).addScaledVector(dRight, -KINEMATICS_CONSTANTS.HIP_HALF_WIDTH).addScaledVector(rDir, rk.tuckBlend > 0.3 ? 0.12 : -0.12);
+        lTarget.y = rk.tuckBlend > 0.25 ? tuckY : sampleHeight(lTarget.x, lTarget.z);
+        rTarget.y = rk.tuckBlend > 0.25 ? tuckY + 0.06 : sampleHeight(rTarget.x, rTarget.z);
+        lStep = rk.tuckBlend > 0.25;
+        rStep = rk.tuckBlend > 0.25;
+
+        if (dg.time >= rollDur) {
+            dg.active = false; dg.phase = 'counter'; dg.counterTimer = 1.4; dg.counterBlend = 0.65;
+            dg.swirlAlpha = 0; dg.iFramesActive = false; dg.vulnerableRecovery = false;
+            state.yaw = rollHeading;
+            state.pos.set(curXZ.x, 0, curXZ.z);
+            state.posY = curG;
+            lFoot.isStepping = false; rFoot.isStepping = false;
+            lFoot.settleActive = false; rFoot.settleActive = false;
+            lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
+            lFoot.footPitch = 0; rFoot.footPitch = 0;
+            lTarget.y = sampleHeight(lTarget.x, lTarget.z);
+            rTarget.y = sampleHeight(rTarget.x, rTarget.z);
+            lFoot.plantedPos.copy(lTarget); rFoot.plantedPos.copy(rTarget);
+            lFoot.worldPos.copy(lTarget); rFoot.worldPos.copy(rTarget);
+            lFoot.pos.copy(lTarget); rFoot.pos.copy(rTarget);
+            lFoot.targetPos.copy(lTarget); rFoot.targetPos.copy(rTarget);
+            lFoot.plantedYaw = rollHeading; rFoot.plantedYaw = rollHeading;
+            lFoot.currentYaw = rollHeading; rFoot.currentYaw = rollHeading;
+            lFoot.yaw = rollHeading; rFoot.yaw = rollHeading;
+            rig.pelvis.rotation.order = 'YXZ';
+            if (rig.chest) rig.chest.rotation.set(0, 0, 0);
+            if (rig.spine) rig.spine.rotation.set(0, 0, 0);
+            return false;
+        }
+    } else if (dg.kind === 'back') {
+        dg.iFramesActive = dg.time >= 0.12 && dg.time <= 0.26;
         const backDist = 1.68;
         if (dg.time < 0.17) {
             const u = kSmoothstep(0, 0.17, dg.time);
@@ -109316,6 +109439,7 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             return false;
         }
     } else {
+        dg.iFramesActive = dg.time >= 0.12 && dg.time <= 0.26;
         const slipDir = dRight.clone().multiplyScalar(dg.dir);
         if (dg.time < 0.16) {
             const u = kSmoothstep(0, 0.16, dg.time);
@@ -109400,8 +109524,8 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 
     const curFwd = new THREE.Vector3(Math.sin(dgYaw), 0, Math.cos(dgYaw)), curRight = new THREE.Vector3(Math.cos(dgYaw), 0, -Math.sin(dgYaw));
     const studioRight = new THREE.Vector3(-Math.cos(dgYaw), 0, Math.sin(dgYaw));
-    const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgYaw).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.35));
-    state.smoothedQuats.pelvis.slerp(pelvisQuat, slerpAlpha);
+    const pelvisQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_UP, dgYaw).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dgTorsoPitch * 0.35 + dgRollSpin));
+    state.smoothedQuats.pelvis.slerp(pelvisQuat, dgRollSpin !== 0 ? 1.0 : slerpAlpha);
     rig.pelvis.position.copy(pelvisWorldPos); rig.pelvis.quaternion.copy(state.smoothedQuats.pelvis);
 
     lFoot.pos.copy(lTarget); rFoot.pos.copy(rTarget);
@@ -109456,11 +109580,22 @@ function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const rPole = curFwd.clone().multiplyScalar(0.35).addScaledVector(curRight, -0.55).add(new THREE.Vector3(0, -0.75, 0)).normalize();
     let lHandTarget = new THREE.Vector3(), rHandTarget = new THREE.Vector3();
 
-    if (wCfg.isTwoHand) {
+    if (wCfg.isTwoHand && dgTuckBlend < 0.25) {
         const gPos = new THREE.Vector3(-0.08, 0.06, 0.28).applyQuaternion(chestWQuat).add(chestWPos);
         const gQuat = chestWQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, 0.22)).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, dg.phase === 'spin' ? -0.95 : -0.62));
         rig.twoHandWeaponRoot.position.copy(gPos); rig.twoHandWeaponRoot.quaternion.copy(gQuat);
         rHandTarget.set(...wCfg.rGrip).applyQuaternion(gQuat).add(gPos); lHandTarget.set(...wCfg.lGrip).applyQuaternion(gQuat).add(gPos);
+    } else if (dgTuckBlend >= 0.25) {
+        // Tuck arms tight across chest/shins during Souls dodge roll somersault
+        rHandTarget = new THREE.Vector3(-0.14, -0.06, 0.22).applyQuaternion(chestWQuat).add(chestWPos);
+        lHandTarget = new THREE.Vector3(0.14, -0.06, 0.22).applyQuaternion(chestWQuat).add(chestWPos);
+        if (rig.twoHandWeaponRoot.visible) {
+            rig.twoHandWeaponRoot.position.copy(rHandTarget);
+            rig.twoHandWeaponRoot.quaternion.copy(chestWQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -1.2)));
+        } else if (rig.oneHandWeaponRoot.visible) {
+            rig.oneHandWeaponRoot.position.copy(rHandTarget);
+            rig.oneHandWeaponRoot.quaternion.copy(chestWQuat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, -1.2)));
+        }
     } else {
         rHandTarget = new THREE.Vector3(-0.19, 0.02, 0.26).applyQuaternion(chestWQuat).add(chestWPos);
         lHandTarget = (dg.phase === 'brake' ? new THREE.Vector3(0.24, -0.14, 0.22) : new THREE.Vector3(0.18, 0.14, 0.28)).applyQuaternion(chestWQuat).add(chestWPos);
@@ -114205,11 +114340,386 @@ const MagicPosesEngine = {
     evalVoidInversionWeight,
     evalMagicPoseState
 };
+// -- kinematics/action_poses.js --
+// ============================================================================
+// Dark Forest Engine - Action, Traversal, Carry, Roll & Combat Keyframe Kernel
+// Derived from Canonical Reference Sheets:
+//  1. Meshy_AI_Anime Weapon Locomotion Postures Strip.png
+//  2. Meshy_AI_Combat Melee and Archery Keyframes Strip.png
+//  3. Meshy_AI_Light Melee Spear and Shield Keyframes.png
+//  4. Meshy_AI_Locomotion and Stealth Traversal.png
+//  5. Meshy_AI_Parkour and Heavy Object Interaction.png
+//  6. Meshy_AI_Souls Like Dodge Roll Jump Keyframes.png
+// Pure JS / Zero DOM / Zero Three.js — Headless & Multi-Century Safe
+// File: src/render_core/kinematics/action_poses.js
+// ============================================================================
+
+function clamp01(v) {
+    return v < 0 ? 0 : (v > 1 ? 1 : v);
+}
+
+function lerpNum(a, b, t) {
+    return a + (b - a) * t;
+}
+
+function smooth01(t) {
+    const x = clamp01(t);
+    return x * x * (3 - 2 * x);
+}
+
+function lerp3(a, b, t) {
+    return [lerpNum(a[0], b[0], t), lerpNum(a[1], b[1], t), lerpNum(a[2], b[2], t)];
+}
+
+function sample3Keys(keys, u) {
+    if (!keys || !keys.length) return [0, 0, 0];
+    if (u <= keys[0][0]) return keys[0][1].slice();
+    const last = keys[keys.length - 1];
+    if (u >= last[0]) return last[1].slice();
+    for (let i = 0; i < keys.length - 1; i++) {
+        const [u0, v0] = keys[i];
+        const [u1, v1] = keys[i + 1];
+        if (u >= u0 && u <= u1) {
+            return lerp3(v0, v1, smooth01((u - u0) / Math.max(1e-5, u1 - u0)));
+        }
+    }
+    return last[1].slice();
+}
+
+const ACTION_ATTACK_CATALOG = Object.freeze({
+    heavy_overhead_cleave: {
+        id: 'heavy_overhead_cleave', label: 'Heavy Overhead Cleave',
+        weaponType: 'sword_2h', duration: 1.00, impactAt: 0.40, damage: 76,
+        sheetRef: 'Meshy_AI_Combat Melee and Archery Keyframes Strip.png'
+    },
+    heavy_horizontal_sweep: {
+        id: 'heavy_horizontal_sweep', label: 'Heavy Horizontal Sweep',
+        weaponType: 'sword_2h', duration: 1.00, impactAt: 0.40, damage: 70,
+        sheetRef: 'Meshy_AI_Combat Melee and Archery Keyframes Strip.png'
+    },
+    recurve_bow_archery: {
+        id: 'recurve_bow_archery', label: 'Recurve Bow Draw & Release',
+        weaponType: 'unarmed', duration: 0.85, impactAt: 0.51, damage: 64, bowVisible: true,
+        sheetRef: 'Meshy_AI_Combat Melee and Archery Keyframes Strip.png'
+    },
+    dual_daggers_cross: {
+        id: 'dual_daggers_cross', label: 'Dual Daggers Cross-Slash',
+        weaponType: 'dagger_1h', offHandType: 'dagger', duration: 0.45, impactAt: 0.33, damage: 46,
+        sheetRef: 'Meshy_AI_Light Melee Spear and Shield Keyframes.png'
+    },
+    spear_piston_thrust: {
+        id: 'spear_piston_thrust', label: 'Spear Piston Thrust',
+        weaponType: 'spear', duration: 0.55, impactAt: 0.35, damage: 58,
+        sheetRef: 'Meshy_AI_Light Melee Spear and Shield Keyframes.png'
+    },
+    shield_bash_riposte: {
+        id: 'shield_bash_riposte', label: 'Shield Bash + Riposte',
+        weaponType: 'sword_1h', offHandType: 'shield', duration: 0.80, impactAt: 0.25, damage: 54,
+        sheetRef: 'Meshy_AI_Light Melee Spear and Shield Keyframes.png'
+    }
+});
+
+const ANIME_LOCOMOTION_POSTURES = Object.freeze({
+    kirito_1h: {
+        id: 'kirito_1h', label: 'Kirito Aincrad 1H', walkLeanRad: 0.21, runLeanRad: 0.52,
+        walkHandR: [0.24, -0.28, -0.06], runHandR: [0.24, -0.18, -0.30],
+        walkBlade: [-0.22, -0.45, -0.86], runBlade: [-0.14, -0.12, -0.98], runHandL: [-0.22, -0.22, -0.24]
+    },
+    dual_wings_dagger: {
+        id: 'dual_wings_dagger', label: 'Black Swordsman Dual Wings', walkLeanRad: 0.22, runLeanRad: 0.54,
+        walkHandR: [0.26, -0.26, -0.08], runHandR: [0.30, -0.16, -0.32],
+        walkBlade: [0.24, -0.52, -0.82], runBlade: [0.22, -0.14, -0.96], runHandL: [-0.30, -0.16, -0.32]
+    },
+    heavy_2h_drag: {
+        id: 'heavy_2h_drag', label: '2H Shoulder / Low Drag', walkLeanRad: 0.20, runLeanRad: 0.44,
+        walkHandR: [0.20, 0.08, 0.14], runHandR: [0.24, -0.20, -0.18],
+        walkBlade: [-0.36, 0.52, -0.77], runBlade: [-0.24, -0.20, -0.95], runHandL: [-0.24, -0.14, 0.22]
+    },
+    spear_tuck: {
+        id: 'spear_tuck', label: 'Spear Low-Tuck Sprint', walkLeanRad: 0.21, runLeanRad: 0.52,
+        walkHandR: [0.20, -0.16, 0.22], runHandR: [0.22, -0.14, 0.10],
+        walkBlade: [0.02, -0.34, 0.94], runBlade: [0.02, -0.06, 0.99], runHandL: [-0.20, -0.12, 0.26]
+    },
+    shield_wedge: {
+        id: 'shield_wedge', label: 'Shield Wedge + Trail Blade', walkLeanRad: 0.21, runLeanRad: 0.50,
+        walkHandR: [0.24, -0.26, -0.04], runHandR: [0.26, -0.20, -0.26],
+        walkBlade: [-0.14, -0.40, -0.90], runBlade: [-0.16, -0.14, -0.97], runHandL: [-0.16, -0.04, 0.34]
+    }
+});
+
+function evalAnimeLocomotionPosture(weaponType = 'sword_1h', offHandType = 'none', runBlend = 0, speed = 0, phase = 0) {
+    let key = 'kirito_1h';
+    if (offHandType === 'shield') key = 'shield_wedge';
+    else if (offHandType === 'dagger' || weaponType === 'dagger_1h') key = 'dual_wings_dagger';
+    else if (weaponType === 'spear') key = 'spear_tuck';
+    else if (weaponType === 'sword_2h' || weaponType === 'axe_2h' || weaponType === 'warhammer_2h') key = 'heavy_2h_drag';
+    const p = ANIME_LOCOMOTION_POSTURES[key];
+    const rb = clamp01(runBlend);
+    const mv = clamp01(speed / 2.2);
+    const osc = Math.sin(phase) * 0.04 * mv;
+    return {
+        postureId: p.id,
+        leanRad: lerpNum(p.walkLeanRad * mv, p.runLeanRad, rb),
+        handR: lerp3(p.walkHandR, [p.runHandR[0], p.runHandR[1] + osc * 0.5, p.runHandR[2] - osc], rb),
+        handL: [p.runHandL[0], p.runHandL[1] - osc * 0.5, p.runHandL[2] + osc],
+        bladeDir: lerp3(p.walkBlade, p.runBlade, rb),
+        comDeltaY: lerpNum(0.02, 0.015, rb)
+    };
+}
+
+function evalActionAttackPose(moveId, tNorm) {
+    const def = ACTION_ATTACK_CATALOG[moveId] || ACTION_ATTACK_CATALOG.heavy_overhead_cleave;
+    const t = clamp01(tNorm);
+    const out = {
+        moveId: def.id, t, phaseLabel: def.label,
+        handR: [0.16, -0.08, 0.34], handL: [-0.16, -0.08, 0.32],
+        poleR: [0.68, -0.45, -0.25], poleL: [-0.68, -0.45, -0.25],
+        bladeDir: [0, 0.25, 0.96], twoHandW: 1.0,
+        bowVisible: Boolean(def.bowVisible), bowDrawFrac: 0,
+        shieldFwdPush: 0, offHandSlash: 0,
+        torsoPitch: 0.06, torsoYaw: 0, torsoRoll: 0, pelvisDrop: 0.04,
+        isImpact: false, isHitStop: false, eventTag: null
+    };
+
+    if (def.id === 'heavy_overhead_cleave') {
+        out.handR = sample3Keys([[0.00, [0.12, 0.36, -0.04]], [0.25, [0.06, 0.44, 0.04]], [0.40, [0.06, -0.18, 0.48]], [0.65, [0.08, -0.28, 0.42]], [1.00, [0.08, -0.08, 0.34]]], t);
+        out.bladeDir = sample3Keys([[0.00, [-0.1, 0.65, -0.75]], [0.25, [0, 0.92, 0.38]], [0.40, [0, -0.22, 0.97]], [0.65, [0, -0.52, 0.85]], [1.00, [-0.08, 0.34, 0.94]]], t);
+        out.torsoYaw = lerpNum(-0.32, 0.22, smooth01((t - 0.15) / 0.35));
+        out.torsoPitch = lerpNum(-0.14, 0.34, smooth01((t - 0.22) / 0.26));
+        out.pelvisDrop = t < 0.25 ? 0.10 : (t < 0.65 ? 0.14 : 0.04);
+        out.isHitStop = t >= 0.38 && t <= 0.43;
+        out.isImpact = t >= 0.40;
+        if (t >= 0.40) out.eventTag = 'ACTION_HEAVY_CLEAVE_IMPACT';
+        out.phaseLabel = t < 0.25 ? 'K1: COIL' : (t < 0.40 ? 'K2: RELEASE' : (t < 0.65 ? 'K3-4: IMPACT/OVERSHOOT' : 'K5: SETTLE'));
+    } else if (def.id === 'heavy_horizontal_sweep') {
+        out.handR = sample3Keys([[0.00, [0.34, 0.02, -0.06]], [0.25, [0.38, 0.06, 0.12]], [0.40, [-0.06, 0.04, 0.48]], [0.65, [-0.32, -0.04, 0.22]], [1.00, [0.08, -0.08, 0.34]]], t);
+        out.bladeDir = sample3Keys([[0.00, [0.85, 0.15, -0.50]], [0.25, [0.94, 0.05, 0.34]], [0.40, [-0.15, 0.02, 0.98]], [0.65, [-0.88, -0.08, 0.46]], [1.00, [-0.12, 0.34, 0.93]]], t);
+        out.torsoYaw = lerpNum(-0.48, 0.56, smooth01((t - 0.20) / 0.35));
+        out.torsoPitch = 0.14;
+        out.pelvisDrop = 0.08;
+        out.isHitStop = t >= 0.38 && t <= 0.43;
+        out.isImpact = t >= 0.40;
+        if (t >= 0.40) out.eventTag = 'ACTION_SWEEP_IMPACT';
+        out.phaseLabel = t < 0.25 ? 'K1: LATERAL COIL' : (t < 0.40 ? 'K2: UNWIND' : (t < 0.65 ? 'K3-4: SWEEP HIT' : 'K5: RECOVER'));
+    } else if (def.id === 'recurve_bow_archery') {
+        const draw = t < 0.50 ? smooth01(t / 0.50) : (t < 0.52 ? 1.0 - smooth01((t - 0.50) / 0.02) : 0);
+        const recoil = t >= 0.51 ? Math.exp(-(t - 0.51) * 9.5) * Math.sin((t - 0.51) * 18.0) : 0;
+        out.twoHandW = 0.0;
+        out.bowVisible = true;
+        out.bowDrawFrac = draw;
+        out.handL = [-0.04 + recoil * 0.04, 0.05 + recoil * 0.05, 0.52 - recoil * 0.05];
+        out.handR = [
+            lerpNum(0.06, 0.14, draw) + (t >= 0.51 ? 0.16 * Math.exp(-(t - 0.51) * 5.0) : 0),
+            lerpNum(0.02, 0.07, draw) + (t >= 0.51 ? 0.04 * Math.exp(-(t - 0.51) * 5.0) : 0),
+            lerpNum(0.46, 0.16, draw) - (t >= 0.51 ? 0.18 * Math.exp(-(t - 0.51) * 6.0) : 0)
+        ];
+        out.poleL = [-0.72, -0.18, 0.15];
+        out.poleR = [0.78, 0.18, -0.45];
+        out.torsoYaw = lerpNum(-0.18, -0.48, draw);
+        out.torsoPitch = 0.04 - recoil * 0.08;
+        out.isImpact = t >= 0.51;
+        if (t >= 0.51) out.eventTag = 'ARCHERY_ARROW_RELEASED';
+        out.phaseLabel = t < 0.48 ? `BOW: DRAW (${Math.round(draw * 100)}%)` : (t < 0.53 ? 'BOW: ZERO-DRIFT SNAP!' : 'BOW: RECOIL');
+    } else if (def.id === 'dual_daggers_cross') {
+        out.twoHandW = 0.0;
+        out.handR = sample3Keys([[0.00, [0.24, -0.16, 0.16]], [0.33, [0.06, -0.02, 0.54]], [0.66, [0.26, -0.10, 0.12]], [1.00, [0.22, -0.14, 0.24]]], t);
+        out.handL = sample3Keys([[0.00, [-0.24, -0.16, 0.16]], [0.33, [-0.30, -0.10, 0.06]], [0.66, [0.04, 0.06, 0.52]], [1.00, [-0.22, -0.14, 0.24]]], t);
+        out.bladeDir = sample3Keys([[0.00, [0.1, -0.2, 0.96]], [0.33, [0, 0, 1]], [0.66, [-0.4, 0.1, 0.9]], [1.00, [0, 0.15, 0.98]]], t);
+        out.torsoYaw = t < 0.5 ? lerpNum(-0.28, 0.34, t * 2) : lerpNum(0.34, -0.36, (t - 0.5) * 2);
+        out.torsoPitch = 0.22;
+        out.pelvisDrop = 0.14;
+        out.offHandSlash = t >= 0.45 && t <= 0.78 ? 1 : 0;
+        out.isImpact = t >= 0.33;
+        if (t >= 0.33) out.eventTag = 'DUAL_DAGGER_CROSS_HIT';
+        out.phaseLabel = t < 0.33 ? 'DAGGER: COIL/STAB' : (t < 0.68 ? 'DAGGER: CROSS-SLASH' : 'DAGGER: RESET');
+    } else if (def.id === 'spear_piston_thrust') {
+        out.twoHandW = 0.90;
+        out.handR = sample3Keys([[0.00, [0.18, -0.06, 0.02]], [0.36, [0.18, -0.06, -0.06]], [0.64, [0.06, -0.02, 0.52]], [1.00, [0.14, -0.08, 0.24]]], t);
+        out.handL = [out.handR[0] - 0.16, out.handR[1] + 0.02, out.handR[2] + 0.24];
+        out.bladeDir = [0.0, 0.02, 0.999];
+        out.torsoYaw = lerpNum(-0.34, 0.24, smooth01((t - 0.32) / 0.32));
+        out.torsoPitch = lerpNum(0.08, 0.24, smooth01((t - 0.32) / 0.32));
+        out.pelvisDrop = 0.09;
+        out.isHitStop = t >= 0.60 && t <= 0.66;
+        out.isImpact = t >= 0.62;
+        if (t >= 0.62) out.eventTag = 'SPEAR_PISTON_IMPACT';
+        out.phaseLabel = t < 0.36 ? 'SPEAR: RETRACT' : (t < 0.66 ? 'SPEAR: PISTON THRUST' : 'SPEAR: RECOVER');
+    } else if (def.id === 'shield_bash_riposte') {
+        out.twoHandW = 0.0;
+        out.handL = sample3Keys([[0.00, [-0.12, 0.02, 0.32]], [0.19, [-0.14, 0.04, 0.34]], [0.44, [-0.04, 0.06, 0.54]], [0.69, [-0.26, -0.04, 0.22]], [1.00, [-0.16, 0.02, 0.34]]], t);
+        out.handR = sample3Keys([[0.00, [0.22, -0.14, 0.12]], [0.44, [0.28, -0.08, -0.04]], [0.69, [0.02, 0.08, 0.52]], [1.00, [0.20, -0.12, 0.22]]], t);
+        out.bladeDir = sample3Keys([[0.00, [0.2, 0.2, 0.95]], [0.44, [0.3, -0.1, 0.94]], [0.69, [-0.35, 0.15, 0.92]], [1.00, [0.1, 0.3, 0.94]]], t);
+        out.shieldFwdPush = t >= 0.19 && t <= 0.48 ? 1.0 : 0.0;
+        out.torsoYaw = t < 0.44 ? -0.22 : lerpNum(-0.22, 0.34, smooth01((t - 0.44) / 0.25));
+        out.torsoPitch = 0.14;
+        out.pelvisDrop = 0.08;
+        out.isImpact = t >= 0.32;
+        if (t >= 0.32 && t < 0.55) out.eventTag = 'SHIELD_BASH_STUN';
+        else if (t >= 0.65) out.eventTag = 'SHIELD_RIPOSTE_HIT';
+        out.phaseLabel = t < 0.19 ? 'SHIELD: BRACE' : (t < 0.44 ? 'SHIELD: BASH STUN' : (t < 0.72 ? 'SHIELD: RIPOSTE' : 'SHIELD: PHALANX'));
+    }
+    return out;
+}
+
+function evalProneCrawlCycle(phase = 0, moveWeight = 0) {
+    const mw = clamp01(moveWeight);
+    const s = Math.sin(phase) * mw;
+    const c = Math.cos(phase) * mw;
+    return {
+        pelvisY: 0.25 + Math.abs(c) * 0.01,
+        pelvisPitch: 1.24,
+        pelvisRoll: s * 0.14,
+        pelvisYawOffset: -s * 0.12,
+        headLoSPitch: -0.78, // Raise head for Line-of-Sight (Sheet 4 Sec 3)
+        // Contralateral: L-Elbow Pull + R-Knee Drive <-> R-Elbow Pull + L-Knee Drive
+        lArmFwd: 0.34 + s * 0.22,
+        rArmFwd: 0.34 - s * 0.22,
+        lArmUp: 0.06 + Math.max(0, c) * 0.06,
+        rArmUp: 0.06 + Math.max(0, -c) * 0.06,
+        lKneeDrive: 0.16 - s * 0.24,
+        rKneeDrive: 0.16 + s * 0.24,
+        lFootLift: Math.max(0, -c) * 0.09,
+        rFootLift: Math.max(0, c) * 0.09
+    };
+}
+
+function evalWallRunCycle(phase = 0, wallSide = 1, bankRad = 0.436) {
+    const side = wallSide >= 0 ? 1 : -1;
+    const s = Math.sin(phase);
+    const c = Math.cos(phase);
+    return {
+        rollBankRad: -side * Math.abs(bankRad), // ~25 deg bank away from wall
+        torsoPitch: 0.24,
+        innerArmWallBrace: [side * 0.24, 0.12 + c * 0.08, 0.18 + s * 0.12],
+        outerArmSwing: [-side * 0.28, -0.14 - c * 0.12, 0.12 - s * 0.22],
+        lFootStrideZ: s * 0.42,
+        rFootStrideZ: -s * 0.42,
+        lFootLiftY: Math.max(0, c) * 0.22,
+        rFootLiftY: Math.max(0, -c) * 0.22,
+        footBankRoll: side * 0.55
+    };
+}
+
+const CARRY_MODES = Object.freeze({
+    NONE: 'none',
+    OBJECT_FRONT: 'object_front',
+    BODY_SHOULDER: 'body_shoulder'
+});
+
+function evalCarryLocomotion(mode = 'none', phase = 0, moveWeight = 0, pickupU = 1.0) {
+    const pU = clamp01(pickupU);
+    const mv = clamp01(moveWeight);
+    const s = Math.sin(phase) * mv;
+    const bounce = Math.abs(Math.cos(phase)) * 0.03 * mv; // Damped bounce (deltaY ~ 0.06m vs 0.18m free)
+    const inPickup = pU < 0.99;
+    const squatW = inPickup ? Math.sin(Math.PI * smooth01(pU)) : 0;
+
+    if (mode === CARRY_MODES.BODY_SHOULDER) {
+        return {
+            mode,
+            active: true,
+            speedMult: 0.62,
+            strideMult: 0.68,
+            pelvisDrop: 0.06 + squatW * 0.34,
+            torsoPitch: 0.18 + squatW * 0.38,
+            torsoRoll: -0.10, // Counter-balance weight on right shoulder
+            comRearShift: -0.05,
+            pelvisBounce: bounce,
+            handR: lerp3([0.22, 0.16, 0.08], [0.16, -0.44, 0.28], squatW), // Hooked over shoulder holding torso/legs
+            handL: lerp3([-0.14, 0.02, 0.24], [-0.16, -0.44, 0.28], squatW),
+            poleR: [0.76, 0.05, -0.25],
+            poleL: [-0.62, -0.45, -0.22],
+            armOsc: s * 0.02
+        };
+    }
+    if (mode === CARRY_MODES.OBJECT_FRONT) {
+        return {
+            mode,
+            active: true,
+            speedMult: 0.66,
+            strideMult: 0.72,
+            pelvisDrop: 0.05 + squatW * 0.38,
+            torsoPitch: 0.10 + squatW * 0.26, // Deadlift flat-back squat (0-15 deg)
+            torsoRoll: s * 0.04,
+            comRearShift: -0.04,
+            pelvisBounce: bounce,
+            handR: lerp3([0.16, -0.08, 0.32], [0.16, -0.46, 0.30], squatW),
+            handL: lerp3([-0.16, -0.08, 0.32], [-0.16, -0.46, 0.30], squatW),
+            poleR: [0.68, -0.42, -0.24],
+            poleL: [-0.68, -0.42, -0.24],
+            armOsc: s * 0.015
+        };
+    }
+    return { mode: CARRY_MODES.NONE, active: false, speedMult: 1.0, strideMult: 1.0, pelvisDrop: 0, torsoPitch: 0, torsoRoll: 0, comRearShift: 0, pelvisBounce: 0 };
+}
+
+function evalDodgeRollKeyframes(timeSec = 0, duration = 0.95) {
+    const dur = Math.max(0.45, Number(duration) || 0.95);
+    const t = clamp01(timeSec / dur);
+    const iFramesActive = timeSec >= 0.10 && timeSec <= 0.32; // 12f invulnerability window (0.10-0.32s)
+    const vulnerableRecovery = timeSec > 0.70;
+    let phase = 'anticipation', hipDrop = 0, rollSpinAngle = 0, torsoPitch = 0.2, fwdFrac = 0, tuckBlend = 0;
+
+    if (t < 0.11) {
+        const u = smooth01(t / 0.11);
+        phase = 'anticipation';
+        hipDrop = -0.34 * u;
+        torsoPitch = 0.55 * u;
+        fwdFrac = 0.06 * u;
+        tuckBlend = 0.45 * u;
+    } else if (t < 0.32) {
+        const u = (t - 0.11) / 0.21;
+        phase = 'roll_apex';
+        hipDrop = lerpNum(-0.34, -0.42, smooth01(u));
+        rollSpinAngle = u * Math.PI * 0.85;
+        torsoPitch = 1.25; // C-shape spine tuck (65-75 deg)
+        fwdFrac = lerpNum(0.06, 0.38, u);
+        tuckBlend = 1.0;
+    } else if (t < 0.53) {
+        const u = (t - 0.32) / 0.21;
+        phase = 'shoulder_roll';
+        hipDrop = lerpNum(-0.42, -0.44, Math.sin(Math.PI * u));
+        rollSpinAngle = lerpNum(Math.PI * 0.85, Math.PI * 1.85, u);
+        torsoPitch = 1.20;
+        fwdFrac = lerpNum(0.38, 0.78, u);
+        tuckBlend = 1.0;
+    } else if (t < 0.74) {
+        const u = smooth01((t - 0.53) / 0.21);
+        phase = 'uncoil_plant';
+        hipDrop = lerpNum(-0.42, -0.18, u);
+        rollSpinAngle = lerpNum(Math.PI * 1.85, Math.PI * 2.0, u);
+        torsoPitch = lerpNum(1.10, 0.34, u);
+        fwdFrac = lerpNum(0.78, 0.96, u);
+        tuckBlend = 1.0 - u;
+    } else {
+        const u = smooth01((t - 0.74) / 0.26);
+        phase = 'recovery_lag';
+        hipDrop = lerpNum(-0.18, -0.05, u);
+        rollSpinAngle = Math.PI * 2.0;
+        torsoPitch = lerpNum(0.34, 0.08, u);
+        fwdFrac = lerpNum(0.96, 1.00, u);
+        tuckBlend = 0;
+    }
+    return { t, phase, iFramesActive, vulnerableRecovery, hipDrop, rollSpinAngle, torsoPitch, fwdFrac, tuckBlend };
+}
+
+const ActionPosesEngine = {
+    ACTION_ATTACK_CATALOG,
+    ANIME_LOCOMOTION_POSTURES,
+    CARRY_MODES,
+    evalAnimeLocomotionPosture,
+    evalActionAttackPose,
+    evalProneCrawlCycle,
+    evalWallRunCycle,
+    evalCarryLocomotion,
+    evalDodgeRollKeyframes
+};
 // -- kinematics/bridge.js --
 // ============================================================================
 // Dark Forest Engine - Modular Kinematics Bridge & MotionRegistry Binding
 // File: src/render_core/kinematics/bridge.js
 // ============================================================================
+
 
 
 
@@ -114392,6 +114902,32 @@ function createKinematicsController(THREE, opts = {}) {
             lastEvent: null,
             firedEvents: {},
             pose: null
+        },
+        crawling: Boolean(opts.crawling),
+        locomotionPostureStyle: opts.locomotionPostureStyle || 'classic',
+        carry: {
+            mode: 'none',
+            active: false,
+            pickupTimer: 0,
+            pickupDur: 0.45,
+            showDebugProp: true,
+            evalPose: null
+        },
+        wallRun: {
+            active: false,
+            side: 1,
+            tilt: 0,
+            evalPose: null
+        },
+        actionAttack: {
+            active: false,
+            moveId: 'heavy_overhead_cleave',
+            time: 0,
+            duration: 1.0,
+            u: 0,
+            pose: null,
+            lastEvent: null,
+            firedEvents: {}
         },
         vault: {
             active: false, time: 0, duration: 0.62,
@@ -115081,6 +115617,88 @@ function createKinematicsController(THREE, opts = {}) {
         getMagicMoveCatalog() {
             return Object.values(MAGIC_POSE_CATALOG);
         },
+        setCrawling(enabled = false) {
+            state.crawling = Boolean(enabled);
+            if (state.crawling) {
+                state.crouchEnabled = false;
+                if (state.carry.active) ctrl.setCarryMode('none');
+            }
+            updateStudioEquipmentVisibility(rig, state);
+            return state.crawling;
+        },
+        setLocomotionPostureStyle(style = 'classic') {
+            state.locomotionPostureStyle = style === 'anime' ? 'anime' : 'classic';
+            return state.locomotionPostureStyle;
+        },
+        setCarryMode(mode = 'none', cOpts = {}) {
+            const norm = (mode === 'object_front' || mode === 'body_shoulder') ? mode : 'none';
+            const cr = state.carry;
+            if (norm === 'none') {
+                cr.mode = 'none'; cr.active = false; cr.pickupTimer = 0; cr.evalPose = null;
+            } else {
+                const changed = cr.mode !== norm || !cr.active;
+                cr.mode = norm;
+                cr.active = true;
+                cr.showDebugProp = cOpts.showDebugProp !== undefined ? Boolean(cOpts.showDebugProp) : true;
+                if (changed) {
+                    cr.pickupTimer = cOpts.skipPickup ? cr.pickupDur : 0;
+                    state.crawling = false;
+                    state.combo.active = false;
+                    if (state.weaponPhysics) state.weaponPhysics.active = false;
+                }
+            }
+            updateStudioEquipmentVisibility(rig, state);
+            return { mode: cr.mode, active: cr.active };
+        },
+        triggerDodgeRoll(yawOverride = null, rollDist = 3.15) {
+            const res = ctrl.triggerDodge(0, 'roll', false);
+            if (res === 'roll') {
+                state.dodge.rollDist = Number(rollDist) || 3.15;
+                state.dodge.rollYaw = (yawOverride !== null && yawOverride !== undefined) ? Number(yawOverride) : state.yaw;
+            }
+            return res;
+        },
+        triggerActionAttack(moveId = 'heavy_overhead_cleave', aOpts = {}) {
+            const def = ACTION_ATTACK_CATALOG[moveId] || ACTION_ATTACK_CATALOG.heavy_overhead_cleave;
+            const aa = state.actionAttack;
+            if (aOpts.autoSwitchWeapon !== false && def.weaponType && state.weaponType !== def.weaponType) {
+                ctrl.setWeapon(def.weaponType);
+            }
+            if (aOpts.autoSwitchWeapon !== false && def.offHandType && state.offHandType !== def.offHandType) {
+                ctrl.setOffHand(def.offHandType);
+            }
+            state.combo.active = false;
+            state.biomech.active = false;
+            if (state.weaponPhysics) state.weaponPhysics.active = false;
+            state.magic.active = false;
+            aa.active = true;
+            aa.moveId = def.id;
+            aa.time = 0;
+            aa.duration = Math.max(0.25, Number(aOpts.duration ?? def.duration));
+            aa.u = 0;
+            aa.lastEvent = null;
+            aa.firedEvents = {};
+            aa.pose = evalActionAttackPose(def.id, 0);
+            updateStudioEquipmentVisibility(rig, state);
+            return { moveId: aa.moveId, def, duration: aa.duration };
+        },
+        stopActionAttack() {
+            const aa = state.actionAttack;
+            aa.active = false; aa.time = 0; aa.u = 0; aa.pose = null;
+            updateStudioEquipmentVisibility(rig, state);
+            return true;
+        },
+        getActionState() {
+            return {
+                crawling: Boolean(state.crawling),
+                carryMode: state.carry.mode,
+                carryActive: Boolean(state.carry.active),
+                locomotionPostureStyle: state.locomotionPostureStyle,
+                wallRunActive: Boolean(state.wallRun.active),
+                dodgeIFramesActive: Boolean(state.dodge.active && state.dodge.iFramesActive),
+                actionAttack: { active: Boolean(state.actionAttack.active), moveId: state.actionAttack.moveId, u: state.actionAttack.u, phase: state.actionAttack.pose?.phaseLabel || 'IDLE' }
+            };
+        },
         attachGlbModel(gltf, savedMeta = null) {
             if (!state.glbTarget) state.glbTarget = createGlbRetargetState(THREE);
             if (state.glbTarget.root && opts.scene && state.glbTarget.root.parent !== opts.scene) opts.scene.add(state.glbTarget.root);
@@ -115225,12 +115843,14 @@ function createKinematicsController(THREE, opts = {}) {
             if (dg.active || state.parkour.active) return false;
             state.crouchEnabled = false;
             state.combo.active = false;
-            const isBack = forceKind === 'back' || (forceKind === 'auto' && holdingBack);
+            const isRoll = forceKind === 'roll';
+            const isBack = !isRoll && (forceKind === 'back' || (forceKind === 'auto' && holdingBack));
             const dir = preferredDir !== 0 ? preferredDir : (dg.dir === 1 ? -1 : 1);
-            dg.kind = isBack ? 'back' : 'side';
-            dg.dir = dir; dg.active = true; dg.phase = isBack ? 'coil' : 'drop';
-            dg.time = 0; dg.duration = isBack ? 1.12 : 1.15;
-            dg.baseYaw = state.yaw; dg.swirlAlpha = 0;
+            dg.kind = isRoll ? 'roll' : (isBack ? 'back' : 'side');
+            dg.dir = dir; dg.active = true; dg.phase = isRoll ? 'anticipation' : (isBack ? 'coil' : 'drop');
+            dg.time = 0; dg.duration = isRoll ? 0.95 : (isBack ? 1.12 : 1.15);
+            dg.baseYaw = state.yaw; dg.rollYaw = state.yaw; dg.swirlAlpha = 0;
+            dg.iFramesActive = false; dg.vulnerableRecovery = false;
             dg.startPos.set(state.pos.x, 0, state.pos.z);
             dg.anchorFootStart.copy(lFoot.worldPos || lFoot.pos); dg.leadFootStart.copy(rFoot.worldPos || rFoot.pos);
             lFoot.settleActive = false; rFoot.settleActive = false;
@@ -115488,6 +116108,40 @@ function createKinematicsController(THREE, opts = {}) {
             mg.voidInversion = mg.manualVoidInversion || 0;
         }
 
+        const aa = state.actionAttack;
+        aa.lastEvent = null;
+        if (aa.active) {
+            aa.time += clampedDt;
+            const aaDur = Math.max(0.25, aa.duration || 1.0);
+            const uAA = kClamp(aa.time / aaDur, 0, 1);
+            const aPose = evalActionAttackPose(aa.moveId, uAA);
+            aa.pose = aPose;
+            aa.u = uAA;
+            if (aPose.eventTag && !aa.firedEvents[aPose.eventTag]) {
+                aa.firedEvents[aPose.eventTag] = true;
+                aa.lastEvent = aPose.eventTag;
+                combo.impactTriggered = true;
+                combo.impactTimer = 0.36;
+                combo.hitDamage = ACTION_ATTACK_CATALOG[aa.moveId]?.damage || 56;
+                combo.lastImpactPos = state.pos.clone().addScaledVector(preFwd, 1.15).add(new THREE.Vector3(0, 1.0, 0));
+            }
+            comboTorsoPitch = aPose.torsoPitch || 0;
+            comboYawTorque = aPose.torsoYaw || 0;
+            comboHipDrop = aPose.pelvisDrop || 0;
+            if (uAA >= 1.0) ctrl.stopActionAttack();
+        }
+        const cr = state.carry;
+        if (cr.active) {
+            cr.pickupTimer = Math.min(cr.pickupDur, cr.pickupTimer + clampedDt);
+            const pU = cr.pickupDur > 1e-4 ? kClamp(cr.pickupTimer / cr.pickupDur, 0, 1) : 1;
+            const mvW = kClamp(state.vel.length() / 1.5, 0, 1);
+            cr.evalPose = evalCarryLocomotion(cr.mode, state.stridePhase, mvW, pU);
+        } else {
+            cr.evalPose = null;
+        }
+        const wr = state.wallRun;
+        wr.evalPose = wr.active ? evalWallRunCycle(state.stridePhase, wr.side, Math.abs(wr.tilt) || 0.436) : null;
+
         if (useWeighted && wp.active) {
             const cat = getWeaponCategoryForType(state.weaponType) || 'greatsword';
             let mv = getMoveDef(cat, wp.moveKey);
@@ -115716,7 +116370,9 @@ function createKinematicsController(THREE, opts = {}) {
                 wishMag = kClamp(Math.abs(fwdInput), 0, 1);
             }
             const injMult = state.injuredGait ? 0.78 : 1.0;
-            const spdScale = (state.targetSpeed / KINEMATICS_CONSTANTS.WALK_SPEED) * mob.speedMult * injMult * state.encumbranceMult;
+            const carrySpdMult = state.carry?.evalPose?.speedMult ?? 1.0;
+            const crawlSpdMult = state.crawling ? 0.42 : 1.0;
+            const spdScale = (state.targetSpeed / KINEMATICS_CONSTANTS.WALK_SPEED) * mob.speedMult * injMult * carrySpdMult * crawlSpdMult * state.encumbranceMult;
             const targetSpd = wishMag < 0.05 ? 0 : (
                 state.crouchEnabled
                     ? (isRunning
@@ -115772,7 +116428,8 @@ function createKinematicsController(THREE, opts = {}) {
         const isMenacingWalk = speed > 0.15 && !combo.active && !mob.crawling && inj < 0.25 && crouchCurve < 0.25 && runBlend < 0.25 && state.oneHandCarryStyle === 'ready' && (state.weaponType === 'sword_1h' || state.weaponType === 'mace_1h');
         state.isMenacingWalk = isMenacingWalk;
         if (speed > 0.12) {
-            const strideLen = (1.15 + 0.55 * runBlend - 0.25 * crouchCurve - 0.22 * inj + (isMenacingWalk ? 0.35 : 0)) * state.strideScale;
+            const carryStrideMult = state.carry?.evalPose?.strideMult ?? 1.0;
+            const strideLen = (1.15 + 0.55 * runBlend - 0.25 * crouchCurve - 0.22 * inj + (isMenacingWalk ? 0.35 : 0)) * carryStrideMult * state.strideScale;
             const effPhaseSpd = externalPos ? Math.min(speed, isRunning ? 5.2 : 2.95) : speed;
             state.stridePhase = (state.stridePhase + ((2 * Math.PI * effPhaseSpd) / Math.max(strideLen, 0.35)) * clampedDt) % (Math.PI * 2);
         } else { state.stridePhase *= Math.exp(-8.0 * clampedDt); }
@@ -115950,16 +116607,20 @@ function createKinematicsController(THREE, opts = {}) {
         };
         const magicActive = Boolean(state.magic?.active && state.magic?.pose);
         const magicPose = magicActive ? state.magic.pose : null;
-        const stPelvisDrop = magicActive ? comboHipDrop : (useWeighted ? (wp.active ? blendCombatScalar(-comboHipDrop, cEntry ? cEntry.pelvisDrop : 0, sb.pelvisDrop) : sb.pelvisDrop * stanceWeight) : 0);
-        const stShiftR = magicActive ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.shiftR : 0, sb.shiftR) : (sb.shiftR * stanceWeight + fidgetShift)) : 0);
-        const stBackZ = magicActive ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.backZ : 0, sb.backZ) : sb.backZ * stanceWeight) : 0);
-        const stObliq = magicActive ? (magicPose?.spineWave?.pelvisRoll || 0) : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.pelvisObliq : 0, sb.pelvisObliq) : sb.pelvisObliq * stanceWeight) : 0);
-        const stPelvisTwist = magicActive ? (comboYawTorque * 0.42) : (useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.38, cEntry ? cEntry.pelvisTwist : 0, sb.pelvisTwist) : sb.pelvisTwist * stanceWeight) : 0);
-        const stTorsoPitch = magicActive ? comboTorsoPitch : (useWeighted ? (wp.active ? blendCombatScalar(comboTorsoPitch, cEntry ? cEntry.torsoPitch : 0, sb.torsoPitch) : sb.torsoPitch * stanceWeight) : 0);
-        const stSpineTwist = magicActive ? (comboYawTorque * 0.72) : (useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.65, cEntry ? cEntry.spineTwist : 0, sb.spineTwist) : sb.spineTwist * stanceWeight) : 0);
-        const stSpineRoll = magicActive ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.spineRoll : 0, sb.spineRoll) : sb.spineRoll * stanceWeight) : 0);
-        const stHeadPitch = magicActive ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headPitch : 0, sb.headPitch) : sb.headPitch * stanceWeight) : 0);
-        const stHeadRoll = magicActive ? (magicPose?.spineWave?.cervicalRoll || 0) : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headRoll : 0, sb.headRoll) : sb.headRoll * stanceWeight) : 0);
+        const aaActive = Boolean(state.actionAttack?.active && state.actionAttack?.pose);
+        const carryEval = state.carry?.active ? state.carry.evalPose : null;
+        const wallEval = state.wallRun?.active ? state.wallRun.evalPose : null;
+        const overrideAct = magicActive || aaActive;
+        const stPelvisDrop = overrideAct ? comboHipDrop : (carryEval ? carryEval.pelvisDrop : (useWeighted ? (wp.active ? blendCombatScalar(-comboHipDrop, cEntry ? cEntry.pelvisDrop : 0, sb.pelvisDrop) : sb.pelvisDrop * stanceWeight) : 0));
+        const stShiftR = overrideAct ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.shiftR : 0, sb.shiftR) : (sb.shiftR * stanceWeight + fidgetShift)) : 0);
+        const stBackZ = overrideAct ? 0 : (carryEval ? carryEval.comRearShift : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.backZ : 0, sb.backZ) : sb.backZ * stanceWeight) : 0));
+        const stObliq = overrideAct ? (magicPose?.spineWave?.pelvisRoll || 0) : (carryEval ? carryEval.torsoRoll : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.pelvisObliq : 0, sb.pelvisObliq) : sb.pelvisObliq * stanceWeight) : 0));
+        const stPelvisTwist = overrideAct ? (comboYawTorque * 0.42) : (useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.38, cEntry ? cEntry.pelvisTwist : 0, sb.pelvisTwist) : sb.pelvisTwist * stanceWeight) : 0);
+        const stTorsoPitch = overrideAct ? comboTorsoPitch : (carryEval ? carryEval.torsoPitch : (wallEval ? wallEval.torsoPitch : (useWeighted ? (wp.active ? blendCombatScalar(comboTorsoPitch, cEntry ? cEntry.torsoPitch : 0, sb.torsoPitch) : sb.torsoPitch * stanceWeight) : 0)));
+        const stSpineTwist = overrideAct ? (comboYawTorque * 0.72) : (useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.65, cEntry ? cEntry.spineTwist : 0, sb.spineTwist) : sb.spineTwist * stanceWeight) : 0);
+        const stSpineRoll = overrideAct ? 0 : (wallEval ? wallEval.rollBankRad : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.spineRoll : 0, sb.spineRoll) : sb.spineRoll * stanceWeight) : 0));
+        const stHeadPitch = overrideAct ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headPitch : 0, sb.headPitch) : sb.headPitch * stanceWeight) : 0);
+        const stHeadRoll = overrideAct ? (magicPose?.spineWave?.cervicalRoll || 0) : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headRoll : 0, sb.headRoll) : sb.headRoll * stanceWeight) : 0);
         state.weaponStanceScratch = {
             useWeighted, activeStance, sb, isIdleWeapon, useStancePose, stanceWeight, breathWave, fidgetShift,
             cEntry, cWE, cWR, stPelvisDrop, stShiftR, stBackZ, stObliq, stPelvisTwist,
@@ -115979,16 +116640,22 @@ function createKinematicsController(THREE, opts = {}) {
         );
         const blkBlend = state.autoBlockBlend || 0;
 
+        const isCrawling = Boolean(mob.crawling || state.crawling);
+        const crawlEval = isCrawling ? evalProneCrawlCycle(state.stridePhase, moveWeight) : null;
         let pelvisPos, pelvisTwist = 0, pelvisObliquity = 0;
-        if (state.isMounted || mob.crawling) {
-            const effHipRest = mob.crawling ? (0.25 + Math.sin(animPhase) * 0.025) : 1.18;
+        if (state.isMounted || isCrawling) {
+            const effHipRest = isCrawling ? crawlEval.pelvisY : 1.18;
             state.effectiveHipRest = effHipRest;
-            const desiredY = state.isMounted ? (groundY + 1.18 + Math.abs(Math.sin(animPhase)) * 0.06 * kClamp(speed / 2.2, 0, 1) + vaultArc) : (lowestFootY + effHipRest);
+            const desiredY = state.isMounted ? (groundY + 1.18 + Math.abs(Math.sin(animPhase)) * 0.06 * kClamp(speed / 2.2, 0, 1) + vaultArc) : (groundY + effHipRest);
             pelvisPos = new THREE.Vector3(state.pos.x + (state.isMounted ? charFwd.x * 0.06 : 0), desiredY, state.pos.z + (state.isMounted ? charFwd.z * 0.06 : 0));
             state.pelvisWorldPos.copy(pelvisPos);
             rig.pelvis.position.copy(pelvisPos);
             rig.pelvis.rotation.order = 'YXZ';
-            rig.pelvis.rotation.set((state.isMounted ? 0.06 : 0.62) + comboHipDrop * 0.35, state.yaw + comboYawTorque * 0.45, 0);
+            rig.pelvis.rotation.set(
+                state.isMounted ? (0.06 + comboHipDrop * 0.35) : crawlEval.pelvisPitch,
+                state.yaw + (state.isMounted ? comboYawTorque * 0.45 : crawlEval.pelvisYawOffset),
+                state.isMounted ? 0 : crawlEval.pelvisRoll
+            );
         } else {
             const fig8Mult = (sp.figure8Amp ?? 1.0) * sScale;
             const swayAmp = THREE.MathUtils.lerp(0.018, 0.024, runBlend) * moveWeight * fig8Mult;
@@ -116022,9 +116689,10 @@ function createKinematicsController(THREE, opts = {}) {
             pelvisTwist = Math.cos(state.gearAngle) * THREE.MathUtils.lerp(0.085, 0.145, runBlend) * moveWeight * (wp.active ? 0 : 1);
             const blkPelvisTurn = (blkZoneActive.torsoTurnRad || 0.30) * 0.38 * blkBlend;
             const pelvisYRot = state.yaw + pelvisTwist + (st.useWeighted ? st.stPelvisTwist : comboYawTorque * 0.45) + (state.vault.active ? 0.24 * vaultBell : 0) + blkPelvisTurn;
+            const wallBank = wallEval ? wallEval.rollBankRad * 0.45 : 0;
             rig.pelvis.position.copy(pelvisPos);
             rig.pelvis.rotation.order = 'YXZ';
-            rig.pelvis.rotation.set(state.jumpTorsoPitch * 0.14 + state.accelDrive * 0.08 + crouchCurve * 0.14 + (state.vault.active ? 0.28 * vaultBell : 0) + 0.055 * blkBlend, pelvisYRot, state.bankRoll + pelvisObliquity);
+            rig.pelvis.rotation.set(state.jumpTorsoPitch * 0.14 + state.accelDrive * 0.08 + crouchCurve * 0.14 + (state.vault.active ? 0.28 * vaultBell : 0) + 0.055 * blkBlend, pelvisYRot, state.bankRoll + pelvisObliquity + wallBank);
             if (rig.hipGearL) rig.hipGearL.rotation.y = phiL;
             if (rig.hipGearR) rig.hipGearR.rotation.y = -phiR;
         }
@@ -116053,6 +116721,26 @@ function createKinematicsController(THREE, opts = {}) {
             lFoot.pos.copy(lFoot.worldPos); rFoot.pos.copy(rFoot.worldPos);
             lFoot.plantedPos.copy(lFoot.pos); rFoot.plantedPos.copy(rFoot.pos);
             lFoot.isStepping = false; rFoot.isStepping = false;
+        } else if (isCrawling) {
+            const lfCrawl = new THREE.Vector3(state.pos.x, 0, state.pos.z)
+                .addScaledVector(charRight, -0.18).addScaledVector(charFwd, -0.78 + crawlEval.lKneeDrive);
+            lfCrawl.y = sampleHeight(lfCrawl.x, lfCrawl.z) + crawlEval.lFootLift;
+            const rfCrawl = new THREE.Vector3(state.pos.x, 0, state.pos.z)
+                .addScaledVector(charRight, 0.18).addScaledVector(charFwd, -0.78 + crawlEval.rKneeDrive);
+            rfCrawl.y = sampleHeight(rfCrawl.x, rfCrawl.z) + crawlEval.rFootLift;
+            lFoot.worldPos.copy(lfCrawl); rFoot.worldPos.copy(rfCrawl);
+            lFoot.pos.copy(lfCrawl); rFoot.pos.copy(rfCrawl);
+            lFoot.plantedPos.copy(lfCrawl); rFoot.plantedPos.copy(rfCrawl);
+            lFoot.currentYaw = state.yaw; rFoot.currentYaw = state.yaw; lFoot.yaw = state.yaw; rFoot.yaw = state.yaw;
+            lFoot.footPitch = -0.65; rFoot.footPitch = -0.65;
+            lFoot.isStepping = crawlEval.lFootLift > 0.01; rFoot.isStepping = crawlEval.rFootLift > 0.01;
+        } else if (wallEval) {
+            lFoot.worldPos.copy(pelvisPos).addScaledVector(charRight, -0.14 - wallEval.rollBankRad * 0.25).addScaledVector(charFwd, wallEval.lFootStrideZ).add(new THREE.Vector3(0, -0.76 + wallEval.lFootLiftY, 0));
+            rFoot.worldPos.copy(pelvisPos).addScaledVector(charRight, 0.14 - wallEval.rollBankRad * 0.25).addScaledVector(charFwd, wallEval.rFootStrideZ).add(new THREE.Vector3(0, -0.76 + wallEval.rFootLiftY, 0));
+            lFoot.pos.copy(lFoot.worldPos); rFoot.pos.copy(rFoot.worldPos);
+            lFoot.currentYaw = state.yaw; rFoot.currentYaw = state.yaw; lFoot.yaw = state.yaw; rFoot.yaw = state.yaw;
+            lFoot.footPitch = -0.35; rFoot.footPitch = -0.35;
+            lFoot.isStepping = true; rFoot.isStepping = true;
         } else if (state.vault.active) {
             const sweep = vaultBell * 0.34, tuck = vaultBell * 0.48;
             lFoot.worldPos.copy(pelvisPos).addScaledVector(charRight, -0.10 - sweep).addScaledVector(charFwd, 0.18 * vaultBell).add(new THREE.Vector3(0, -0.88 + tuck, 0));
@@ -116134,8 +116822,11 @@ function createKinematicsController(THREE, opts = {}) {
         const standSprintLean = runBlend * (1.0 - effCrouchCurve) * 0.165;
         const crouchLean = effCrouchCurve * THREE.MathUtils.lerp(0.16, 0.295, state.crouchSprintBlend);
         const stanceBaseLean = state.stance === 'tactical' ? stanceCfg.baseLean * 0.35 : 0.0;
-        const baseFwdLean = (walkPoiseLean + standSprintLean + crouchLean + state.accelDrive * 0.12 + stanceBaseLean + inj * 0.14) * state.leanScale + (stS.useWeighted ? stS.stTorsoPitch : comboTorsoPitch) + stBreathPitch;
-        const totalSpinePitchCmd = (state.jumpPhase !== 'NONE' && !state.isMounted && !mob.crawling) ? (state.jumpTorsoPitch + comboTorsoPitch) : baseFwdLean;
+        const animeLeanExtra = (state.locomotionPostureStyle === 'anime' && speed > 0.15 && !state.carry?.active && !isCrawling && !overrideAct && !combo.active)
+            ? evalAnimeLocomotionPosture(state.weaponType, state.offHandType, runBlend, speed, animPhase).leanRad * 0.55
+            : 0;
+        const baseFwdLean = (walkPoiseLean + standSprintLean + crouchLean + state.accelDrive * 0.12 + stanceBaseLean + animeLeanExtra + inj * 0.14) * state.leanScale + (stS.useWeighted ? stS.stTorsoPitch : comboTorsoPitch) + stBreathPitch;
+        const totalSpinePitchCmd = isCrawling ? 0.05 : ((state.jumpPhase !== 'NONE' && !state.isMounted) ? (state.jumpTorsoPitch + comboTorsoPitch) : baseFwdLean);
         const tailAngle = softStopAsym(totalSpinePitchCmd * 0.22, -5 * Math.PI / 180, 18 * Math.PI / 180);
         if (rig.tailbone) rig.tailbone.rotation.x = tailAngle;
         if (rig.tailboneWheel) rig.tailboneWheel.rotation.x = tailAngle * 1.35;
@@ -116182,7 +116873,9 @@ function createKinematicsController(THREE, opts = {}) {
         if (rig.neckPitchWheel) rig.neckPitchWheel.rotation.x = neckPitch * 1.4;
         if (rig.neckRollWheel) rig.neckRollWheel.rotation.y = neckRoll * 1.4;
 
-        const headPitch = softStopAsym(-(accumPitch + neckPitch) * 0.65 * stab + (isMenacingWalk ? 0.12 : 0) + stS.stHeadPitch * 0.55, -12 * Math.PI / 180, 12 * Math.PI / 180);
+        const headPitch = isCrawling
+            ? crawlEval.headLoSPitch
+            : softStopAsym(-(accumPitch + neckPitch) * 0.65 * stab + (isMenacingWalk ? 0.12 : 0) + stS.stHeadPitch * 0.55, -12 * Math.PI / 180, 12 * Math.PI / 180);
         const headRoll = softStopAsym(-(accumRoll + neckRoll) * 0.65 * stab + stS.stHeadRoll * 0.55, -10 * Math.PI / 180, 10 * Math.PI / 180);
         const autoLookYaw = kClamp(state.yawVel * 0.085, -0.55, 0.55);
         const gazeLockYaw = (stS.useWeighted && (stS.isIdleWeapon || wp.active) && !wp.guardActive) ? -(stS.stPelvisTwist + stS.stSpineTwist * 0.65) * 0.85 : 0;
@@ -116581,7 +117274,7 @@ function createKinematicsController(THREE, opts = {}) {
         state.swordIsSheathed = false;
 
         const usePureStudioArms = (state.weaponType === 'unarmed' || weaponCfg.isUnarmed)
-            && !mob.crawling && !combo.active && !state.magic?.active && !state.vault.active && !state.parry.active && !state.isMounted;
+            && !mob.crawling && !state.crawling && !combo.active && !state.magic?.active && !state.actionAttack?.active && !state.carry?.active && !state.wallRun?.active && !state.vault.active && !state.parry.active && !state.isMounted;
         if (usePureStudioArms) {
             if (state.jumpPhase !== 'NONE') {
                 if (!dmgL.L_ARM.severed) {
@@ -116623,14 +117316,13 @@ function createKinematicsController(THREE, opts = {}) {
             return;
         }
 
-        if (mob.crawling) {
-            const reachL = 0.34 + Math.sin(animPhase) * 0.16 * moveAmp;
-            const reachR = 0.34 - Math.sin(animPhase) * 0.16 * moveAmp;
-            const lCrawl = state.pos.clone().addScaledVector(charRight, 0.22).addScaledVector(charFwd, reachL);
-            const rCrawl = state.pos.clone().addScaledVector(charRight, -0.22).addScaledVector(charFwd, reachR);
-            lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
-            rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
-            lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
+        const isCrawlingArms = Boolean(mob.crawling || state.crawling);
+        if (isCrawlingArms) {
+            const crA = evalProneCrawlCycle(animPhase, moveWeight);
+            lHandTarget = shRelArm(new THREE.Vector3(-0.24, -0.10 + crA.lArmUp, crA.lArmFwd));
+            rHandTarget = shRelArm(new THREE.Vector3(0.24, -0.10 + crA.rArmUp, crA.rArmFwd));
+            lPole.copy(shRelArm(new THREE.Vector3(-0.62, 0.25, -0.10)).sub(lShW).normalize());
+            rPole.copy(shRelArm(new THREE.Vector3(0.62, 0.25, -0.10)).sub(rShW).normalize());
         } else if (state.magic?.active && state.magic?.pose) {
             const mp = state.magic.pose;
             rHandTarget.copy(shRelArm(new THREE.Vector3(mp.handR[0], mp.handR[1], mp.handR[2])));
@@ -116644,6 +117336,59 @@ function createKinematicsController(THREE, opts = {}) {
             } else {
                 rPole.copy(rawPoleR);
                 lPole.copy(rawPoleL);
+            }
+        } else if (state.actionAttack?.active && state.actionAttack?.pose) {
+            const ap = state.actionAttack.pose;
+            rHandTarget.copy(shRelArm(new THREE.Vector3(ap.handR[0], ap.handR[1], ap.handR[2])));
+            lHandTarget.copy(shRelArm(new THREE.Vector3(ap.handL[0], ap.handL[1], ap.handL[2])));
+            rPole.copy(shRelArm(new THREE.Vector3(ap.poleR[0], ap.poleR[1], ap.poleR[2])).sub(rShW).normalize());
+            lPole.copy(shRelArm(new THREE.Vector3(ap.poleL[0], ap.poleL[1], ap.poleL[2])).sub(lShW).normalize());
+            if (rig.recurveBowString) rig.recurveBowString.position.z = -0.04 - 0.16 * (ap.bowDrawFrac || 0);
+            const bDirW = new THREE.Vector3().addScaledVector(trueCharRight, ap.bladeDir[0]).addScaledVector(WORLD_UP, ap.bladeDir[1]).addScaledVector(charFwd, ap.bladeDir[2]).normalize();
+            const bQuat = new THREE.Quaternion().setFromUnitVectors(LOCAL_FWD, bDirW);
+            if (rig.twoHandWeaponRoot.visible) {
+                rig.twoHandWeaponRoot.position.copy(rHandTarget);
+                rig.twoHandWeaponRoot.quaternion.copy(bQuat);
+                rig.twoHandWeaponRoot.updateMatrixWorld(true);
+                if (ap.twoHandW > 0.3 && rig.pommelGrip2H) {
+                    const pW = new THREE.Vector3(); rig.pommelGrip2H.getWorldPosition(pW);
+                    lHandTarget.lerp(pW, ap.twoHandW);
+                }
+            } else if (rig.oneHandWeaponRoot.visible) {
+                rig.oneHandWeaponRoot.position.copy(rHandTarget);
+                rig.oneHandWeaponRoot.quaternion.copy(bQuat);
+            }
+            if (rig.offHandRoot.visible) {
+                rig.offHandRoot.position.copy(lHandTarget);
+                const oQ = chestWorldQuat.clone();
+                if (state.offHandType === 'shield') oQ.multiply(new THREE.Quaternion().setFromAxisAngle(WORLD_UP, -0.18 + ap.shieldFwdPush * 0.18));
+                else if (state.offHandType === 'dagger') oQ.multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_RIGHT, ap.offHandSlash ? -0.35 : 0.25));
+                rig.offHandRoot.quaternion.copy(oQ);
+            }
+        } else if (state.carry?.active && state.carry?.evalPose) {
+            const cp = state.carry.evalPose;
+            rHandTarget.copy(shRelArm(new THREE.Vector3(cp.handR[0], cp.handR[1], cp.handR[2])));
+            lHandTarget.copy(shRelArm(new THREE.Vector3(cp.handL[0], cp.handL[1], cp.handL[2])));
+            rPole.copy(shRelArm(new THREE.Vector3(cp.poleR[0], cp.poleR[1], cp.poleR[2])).sub(rShW).normalize());
+            lPole.copy(shRelArm(new THREE.Vector3(cp.poleL[0], cp.poleL[1], cp.poleL[2])).sub(lShW).normalize());
+        } else if (state.wallRun?.active && state.wallRun?.evalPose) {
+            const wp2 = state.wallRun.evalPose;
+            const inIsR = state.wallRun.side >= 0;
+            const inV = new THREE.Vector3(wp2.innerArmWallBrace[0], wp2.innerArmWallBrace[1], wp2.innerArmWallBrace[2]);
+            const outV = new THREE.Vector3(wp2.outerArmSwing[0], wp2.outerArmSwing[1], wp2.outerArmSwing[2]);
+            rHandTarget.copy(shRelArm(inIsR ? inV : outV));
+            lHandTarget.copy(shRelArm(inIsR ? outV : inV));
+        } else if (state.locomotionPostureStyle === 'anime' && speed > 0.15 && !combo.active && !state.weaponPhysics?.active && !state.vault.active && !state.parry.active && !state.biomech.active && !state.guardHold && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02) {
+            const an = evalAnimeLocomotionPosture(state.weaponType, state.offHandType, runBlend, speed, animPhase);
+            rHandTarget.copy(shRelArm(new THREE.Vector3(an.handR[0], an.handR[1], an.handR[2])));
+            lHandTarget.copy(shRelArm(new THREE.Vector3(an.handL[0], an.handL[1], an.handL[2])));
+            const bDirA = new THREE.Vector3().addScaledVector(trueCharRight, an.bladeDir[0]).addScaledVector(WORLD_UP, an.bladeDir[1]).addScaledVector(charFwd, an.bladeDir[2]).normalize();
+            const qA = new THREE.Quaternion().setFromUnitVectors(LOCAL_FWD, bDirA);
+            if (rig.twoHandWeaponRoot.visible) { rig.twoHandWeaponRoot.position.copy(rHandTarget); rig.twoHandWeaponRoot.quaternion.copy(qA); }
+            if (rig.oneHandWeaponRoot.visible) { rig.oneHandWeaponRoot.position.copy(rHandTarget); rig.oneHandWeaponRoot.quaternion.copy(qA); }
+            if (rig.offHandRoot.visible) {
+                rig.offHandRoot.position.copy(lHandTarget);
+                rig.offHandRoot.quaternion.copy(state.offHandType === 'dagger' ? qA : chestWorldQuat);
             }
         } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !state.biomech.active && !state.guardHold && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02 && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
             solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, moveWeight, runBlend, effCrouchCurve, crouchRunBlend, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL });
@@ -117292,7 +118037,7 @@ function createKinematicsController(THREE, opts = {}) {
         return ctrl.getTelemetry();
     };
 
-    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false, isJump = false } = {}) {
+    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false, isJump = false, isWallRunning = false, wallSide = 1, wallTilt = 0, carryMode = null, isCrawling = null } = {}) {
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-14.0 * clampedDt);
@@ -117309,6 +118054,18 @@ function createKinematicsController(THREE, opts = {}) {
             return ctrl.getTelemetry();
         }
         state.crouchEnabled = Boolean(isCrouched);
+        if (isCrawling !== null && isCrawling !== undefined && state.crawling !== Boolean(isCrawling)) {
+            ctrl.setCrawling(Boolean(isCrawling));
+        }
+        if (carryMode !== null && carryMode !== undefined) {
+            const wantMode = carryMode || 'none';
+            if (state.carry.mode !== wantMode || (wantMode !== 'none' && !state.carry.active)) {
+                ctrl.setCarryMode(wantMode, { showDebugProp: false });
+            }
+        }
+        state.wallRun.active = Boolean(isWallRunning);
+        state.wallRun.side = wallSide >= 0 ? 1 : -1;
+        state.wallRun.tilt = Number(wallTilt) || 0;
         const externalPos = (x !== undefined && z !== undefined) ? { x, z } : null;
         const fwdMag = externalPos ? Math.hypot(externalPos.x - state.pos.x, externalPos.z - state.pos.z) / clampedDt : 0;
         const extRun = Boolean(isRunning || fwdMag > 11 || state.dashTimer > 0);
@@ -117364,11 +118121,17 @@ function createKinematicsController(THREE, opts = {}) {
             const pkMap = { approach: 'Parkour: Approach', takeoff: 'Parkour: Launch Jump', wall_contact: 'Parkour: Wall Plant', wall_run: 'Parkour: Wall Run', ledge_climb: 'Parkour: Ledge Climb' };
             gaitLabel = pkMap[state.parkour.phase] || 'Parkour';
         } else if (state.dodge.active) {
-            const dgMap = state.dodge.kind === 'back'
-                ? { coil: 'Backstep: Rear Coil', launch: 'Backstep: Launch', airborne: 'Backstep: Airborne', brake: 'Backstep: Landing Brake', counter: 'Backstep: Counter-Ready' }
-                : { drop: 'Dodge: CoM Drop', slip: 'Dodge: Evasive Slip', spin: 'Dodge: Pivot & Spin', brake: 'Dodge: Recovery Brake', counter: 'Dodge: Counter-Ready' };
+            const dgMap = state.dodge.kind === 'roll'
+                ? { anticipation: 'Roll: Anticipation', roll_apex: 'Roll: Apex (I-Frames)', shoulder_roll: 'Roll: Shoulder Contact', uncoil_plant: 'Roll: Uncoil & Plant', recovery_lag: 'Roll: Recovery Lag' }
+                : (state.dodge.kind === 'back'
+                    ? { coil: 'Backstep: Rear Coil', launch: 'Backstep: Launch', airborne: 'Backstep: Airborne', brake: 'Backstep: Landing Brake', counter: 'Backstep: Counter-Ready' }
+                    : { drop: 'Dodge: CoM Drop', slip: 'Dodge: Evasive Slip', spin: 'Dodge: Pivot & Spin', brake: 'Dodge: Recovery Brake', counter: 'Dodge: Counter-Ready' });
             gaitLabel = dgMap[state.dodge.phase] || 'Evasive Dodge';
-        } else if (mob.limpSide !== 0 && speed > 0.15) gaitLabel = mob.limpSide > 0 ? 'Limping (L Leg)' : 'Limping (R Leg)';
+        } else if (mob.crawling || state.crawling) gaitLabel = speed > 0.1 ? 'Prone Crawl (Contralateral)' : 'Prone Hold';
+        else if (state.wallRun?.active) gaitLabel = 'Parkour: Horizontal Wall-Run';
+        else if (state.carry?.active) gaitLabel = state.carry.mode === 'body_shoulder' ? 'Carry Body (Shoulder Lock)' : 'Carry Heavy Object (Chest)';
+        else if (state.actionAttack?.active) gaitLabel = state.actionAttack.pose?.phaseLabel || 'Action Strike';
+        else if (mob.limpSide !== 0 && speed > 0.15) gaitLabel = mob.limpSide > 0 ? 'Limping (L Leg)' : 'Limping (R Leg)';
         else if (state.injuredGait) gaitLabel = speed > 0.15 ? 'Injured Hurried Pace' : 'Injured Guard Stance';
         else if (state.dodge.counterBlend > 0.2) gaitLabel = 'Counter-Ready Stance';
         else if (state.magic?.active) gaitLabel = state.magic.pose?.phaseLabel || 'Magic Casting';
@@ -117439,6 +118202,14 @@ function createKinematicsController(THREE, opts = {}) {
             magicScalarScale: state.magic?.scalarScale ?? 1.0,
             magicVoidInversion: state.magic?.voidInversion || 0,
             magicLastEvent: state.magic?.lastEvent || null,
+            dodgeIFramesActive: Boolean(state.dodge?.active && state.dodge?.iFramesActive),
+            crawling: Boolean(state.crawling || mob.crawling),
+            carryMode: state.carry?.active ? state.carry.mode : 'none',
+            wallRunActive: Boolean(state.wallRun?.active),
+            locomotionPostureStyle: state.locomotionPostureStyle || 'classic',
+            actionAttackActive: Boolean(state.actionAttack?.active),
+            actionAttackPhase: state.actionAttack?.pose?.phaseLabel || 'IDLE',
+            actionAttackLastEvent: state.actionAttack?.lastEvent || null,
             shoulderExo: {
                 visible: Boolean(state.shoulderExo.visible),
                 mode: state.shoulderExo.mode,
@@ -117625,7 +118396,13 @@ const ROOT_TEXTURE_SHEETS = Object.freeze({
     MAGIC_CASTING_STRIP:   'Meshy_AI_Magic Casting Keyframes Strip.png',
     COLD_RESIN_KEYFRAMES:  'Meshy_AI_Cold Resin Synthesis Keyframes.png',
     SLAG_WEEVIL_SHEET:     'Meshy_AI_Slag Weevil Fluid Manipulation Sheet.png',
-    ELDER_FUTHARK_RITUALS: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png'
+    ELDER_FUTHARK_RITUALS: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png',
+    ANIME_WEAPON_LOCO_STRIP:   'Meshy_AI_Anime Weapon Locomotion Postures Strip.png',
+    COMBAT_ARCHERY_STRIP:      'Meshy_AI_Combat Melee and Archery Keyframes Strip.png',
+    LIGHT_MELEE_SPEAR_SHIELD:  'Meshy_AI_Light Melee Spear and Shield Keyframes.png',
+    LOCOMOTION_STEALTH_SHEET:  'Meshy_AI_Locomotion and Stealth Traversal.png',
+    PARKOUR_HEAVY_CARRY_SHEET: 'Meshy_AI_Parkour and Heavy Object Interaction.png',
+    SOULS_DODGE_JUMP_SHEET:    'Meshy_AI_Souls Like Dodge Roll Jump Keyframes.png'
 });
 
 const SKY_TEXTURE_MANIFEST = Object.freeze({
@@ -119870,7 +120647,7 @@ const AstronomyEngine = {
     getMoonPhaseName, bvToRGB, mulberry32, getSeasonLabel, formatHours,
     createAlaskanSkyState, updateEphemeris, buildSkyExportJson
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -119907,6 +120684,7 @@ const { RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, cr
 const { TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture } = DarkForestRenderCore;
 const { SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, ShoulderRcmEngine } = DarkForestRenderCore;
 const { MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine } = DarkForestRenderCore;
+const { ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine } = DarkForestRenderCore;
 const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, invertPoleVectorSafe, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } = AssetRegistry;
@@ -119915,7 +120693,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.MobRushVfx = MobRushVfx; window.MobRushEngine = MobRushEngine; window.AlaskanSkyVfx = AlaskanSkyVfx; window.RomanHighwayVfx = RomanHighwayVfx; window.TextureRemesher = TextureRemesher; window.remeshRigToTextures = remeshRigToTextures; window.AstronomyEngine = AstronomyEngine; window.KinematicsBridge = KinematicsBridge; window.MagicPosesEngine = MagicPosesEngine; window.ShoulderRcmEngine = ShoulderRcmEngine; window.BiomechMeleeEngine = BiomechMeleeEngine; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.MobRushVfx = MobRushVfx; window.MobRushEngine = MobRushEngine; window.AlaskanSkyVfx = AlaskanSkyVfx; window.RomanHighwayVfx = RomanHighwayVfx; window.TextureRemesher = TextureRemesher; window.remeshRigToTextures = remeshRigToTextures; window.AstronomyEngine = AstronomyEngine; window.KinematicsBridge = KinematicsBridge; window.MagicPosesEngine = MagicPosesEngine; window.ActionPosesEngine = ActionPosesEngine; window.ShoulderRcmEngine = ShoulderRcmEngine; window.BiomechMeleeEngine = BiomechMeleeEngine; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===
 globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = {
@@ -137895,6 +138673,23 @@ const LabRig = {
         } else if (ev === 'VOID_INVERSION_LOCKED') {
             this.u5ShowCallout?.('🕷️ VOID-TOUCH HINGE INVERTED!', 'rgba(153,27,27,0.94)');
         }
+        const aaEv = st?.actionAttack?.lastEvent;
+        if (aaEv && LabScene.scene) {
+            if (aaEv === 'ARCHERY_ARROW_RELEASED' && this.boltMesh && this.bolt?.pos && this.bolt?.vel) {
+                const fwd = new THREE.Vector3(Math.sin(yaw), 0.04, Math.cos(yaw)).normalize();
+                this.bolt.active = true;
+                this.bolt.pos.set(p.x + fwd.x * 0.45, gy + 1.38, p.z + fwd.z * 0.45);
+                this.bolt.vel.copy(fwd).multiplyScalar(24.0);
+                this.boltMesh.position.copy(this.bolt.pos);
+                this.boltMesh.visible = true;
+                this.u5ShowCallout?.('🏹 ARROW RELEASED!', 'rgba(6,78,59,0.94)');
+            } else if (aaEv === 'SHIELD_BASH_STUN') {
+                this.u5ShowCallout?.('🛡️ SHIELD BASH STUN!', 'rgba(180,83,9,0.94)');
+                this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.16);
+            } else if (aaEv === 'ACTION_HEAVY_CLEAVE_IMPACT' || aaEv === 'ACTION_SWEEP_IMPACT') {
+                this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.20);
+            }
+        }
     },
 
     u5State: {
@@ -140718,6 +141513,70 @@ const LabUI = {
         });
         this._syncMagicKinematicsUI = syncMagicUi;
         syncMagicUi();
+        this._initActionTraversalControls();
+    },
+
+    _initActionTraversalControls() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl || typeof document === 'undefined') return;
+        const syncActUi = () => {
+            const ac = ctrl.getActionState?.();
+            if (!ac) return;
+            const cb = document.getElementById('act-btn-crawl');
+            if (cb) { cb.textContent = ac.crawling ? '🐍 Crawl: ON' : '🐍 Crawl: OFF'; cb.classList?.toggle?.('active', ac.crawling); }
+            const ab = document.getElementById('act-btn-anime');
+            if (ab) { ab.textContent = ac.locomotionPostureStyle === 'anime' ? '⚡ Anime: ON' : '⚡ Anime: OFF'; ab.classList?.toggle?.('active', ac.locomotionPostureStyle === 'anime'); }
+            const crBtn = document.getElementById('act-btn-crate');
+            if (crBtn) crBtn.classList?.toggle?.('active', ac.carryMode === 'object_front');
+            const bdBtn = document.getElementById('act-btn-body');
+            if (bdBtn) bdBtn.classList?.toggle?.('active', ac.carryMode === 'body_shoulder');
+            document.querySelectorAll('.act-atk-btn').forEach((b) => {
+                b.classList?.toggle?.('active', ac.actionAttack.active && b.getAttribute('data-aamove') === ac.actionAttack.moveId);
+            });
+            const sb = document.getElementById('act-status-badge');
+            if (sb) {
+                const modeTag = ac.crawling ? 'PRONE CRAWL' : (ac.carryActive ? ac.carryMode.toUpperCase() : (ac.actionAttack.active ? ac.actionAttack.phase : 'FREE'));
+                sb.textContent = `${ac.locomotionPostureStyle.toUpperCase()} · ${modeTag}`;
+            }
+        };
+        document.getElementById('act-btn-roll')?.addEventListener('click', () => {
+            ctrl.triggerDodgeRoll?.();
+            syncActUi();
+        });
+        document.getElementById('act-btn-crawl')?.addEventListener('click', () => {
+            ctrl.setCrawling?.(!ctrl.state?.crawling);
+            syncActUi();
+        });
+        document.getElementById('act-btn-anime')?.addEventListener('click', () => {
+            const next = ctrl.state?.locomotionPostureStyle === 'anime' ? 'classic' : 'anime';
+            ctrl.setLocomotionPostureStyle?.(next);
+            syncActUi();
+            LabRig.u5ShowCallout?.(next === 'anime' ? '⚡ ANIME WEAPON GAIT ON' : 'CLASSIC GAIT RESTORED', 'rgba(88,28,135,0.92)');
+        });
+        document.getElementById('act-btn-crate')?.addEventListener('click', () => {
+            ctrl.setCarryMode?.('object_front');
+            syncActUi();
+        });
+        document.getElementById('act-btn-body')?.addEventListener('click', () => {
+            ctrl.setCarryMode?.('body_shoulder');
+            syncActUi();
+        });
+        document.getElementById('act-btn-drop')?.addEventListener('click', () => {
+            ctrl.setCarryMode?.('none');
+            syncActUi();
+        });
+        document.querySelectorAll('.act-atk-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mv = btn.getAttribute('data-aamove');
+                if (!mv) return;
+                ctrl.triggerActionAttack?.(mv);
+                this.setActiveGroup('.weapon-btn', 'data-weapon', ctrl.state.weaponType);
+                this.syncActionLabels?.();
+                syncActUi();
+            });
+        });
+        this._syncActionTraversalUI = syncActUi;
+        syncActUi();
     },
 
     syncMobRushUI() {
@@ -141136,7 +141995,7 @@ const LabUI = {
             },
             onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },
             onHudSync: () => {
-                this.syncHud(); this.syncMobRushUI?.(); this._syncMagicKinematicsUI?.();
+                this.syncHud(); this.syncMobRushUI?.(); this._syncMagicKinematicsUI?.(); this._syncActionTraversalUI?.();
                 if (typeof AssetRegistry !== 'undefined' && AssetRegistry.getRootTextureStatus) {
                     const ts = AssetRegistry.getRootTextureStatus();
                     const lb = document.getElementById('tex-load-badge');

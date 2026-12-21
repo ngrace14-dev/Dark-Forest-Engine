@@ -2010,13 +2010,20 @@ const World3D = {
                 this.playerKinematics.setAutoBlockThreat?.(null);
             }
             const wasDodging = Boolean(this.playerKinematics.state?.dodge?.active);
+            const isCarryingBody = typeof WorldNodesSystem !== 'undefined' && Boolean(WorldNodesSystem.carriedActorId);
+            const isCarryingObj = typeof HeraldSeedLifecycle !== 'undefined' && Boolean(HeraldSeedLifecycle.carryingSeed);
             this.playerKinematics.stepFromExternal(dt, {
                 x: GameState.x,
                 z: GameState.z,
                 yaw: GameState.heading,
                 isRunning: Boolean(GameState._sprinting || GameState.onWall || (GameState._dashTimer || 0) > 0),
                 isCrouched: Boolean(GameState._crouched),
-                isJump: !GameState.onGround
+                isJump: !GameState.onGround,
+                isWallRunning: Boolean(GameState.onWall),
+                wallSide: GameState.wallSide || 1,
+                wallTilt: GameState.wallTilt || 0,
+                carryMode: isCarryingBody ? 'body_shoulder' : (isCarryingObj ? 'object_front' : 'none'),
+                isCrawling: Boolean(GameState._crawling)
             });
             if (wasDodging && this.playerKinematics.state?.pos) {
                 const lim = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.WORLD_ROAM_LIMIT : 2000;
@@ -2110,8 +2117,11 @@ const World3D = {
                 if (!m) return;
                 if (a.carriedBy === 'player') {
                     m.visible = true;
-                    m.position.set(GameState.x + 0.35, 1.05, GameState.z);
-                    m.rotation.z = Math.PI * 0.5;
+                    const h = GameState.heading || 0;
+                    const rx = Math.cos(h), rz = -Math.sin(h);
+                    const pGy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+                    m.position.set(GameState.x - rx * 0.24, pGy + 1.18, GameState.z - rz * 0.24);
+                    m.rotation.set(0, h, Math.PI * 0.5);
                 } else if (a.containedIn || dP > 260) {
                     m.visible = false;
                 } else if (a.isKO || a.bound) {

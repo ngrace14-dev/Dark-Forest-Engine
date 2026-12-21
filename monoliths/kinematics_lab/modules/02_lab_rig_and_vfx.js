@@ -789,6 +789,23 @@ const LabRig = {
         } else if (ev === 'VOID_INVERSION_LOCKED') {
             this.u5ShowCallout?.('🕷️ VOID-TOUCH HINGE INVERTED!', 'rgba(153,27,27,0.94)');
         }
+        const aaEv = st?.actionAttack?.lastEvent;
+        if (aaEv && LabScene.scene) {
+            if (aaEv === 'ARCHERY_ARROW_RELEASED' && this.boltMesh && this.bolt?.pos && this.bolt?.vel) {
+                const fwd = new THREE.Vector3(Math.sin(yaw), 0.04, Math.cos(yaw)).normalize();
+                this.bolt.active = true;
+                this.bolt.pos.set(p.x + fwd.x * 0.45, gy + 1.38, p.z + fwd.z * 0.45);
+                this.bolt.vel.copy(fwd).multiplyScalar(24.0);
+                this.boltMesh.position.copy(this.bolt.pos);
+                this.boltMesh.visible = true;
+                this.u5ShowCallout?.('🏹 ARROW RELEASED!', 'rgba(6,78,59,0.94)');
+            } else if (aaEv === 'SHIELD_BASH_STUN') {
+                this.u5ShowCallout?.('🛡️ SHIELD BASH STUN!', 'rgba(180,83,9,0.94)');
+                this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.16);
+            } else if (aaEv === 'ACTION_HEAVY_CLEAVE_IMPACT' || aaEv === 'ACTION_SWEEP_IMPACT') {
+                this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.20);
+            }
+        }
     },
 
     u5State: {

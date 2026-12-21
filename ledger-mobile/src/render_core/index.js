@@ -47,6 +47,7 @@ import {
     BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine,
     SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, ShoulderRcmEngine,
     MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine,
+    ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } from '../core/asset_registry.js';
@@ -69,6 +70,7 @@ rootScope.Viewport3DCore = Viewport3DCore;
 rootScope.CameraRig3D = CameraRig3D;
 rootScope.KinematicsBridge = KinematicsBridge;
 rootScope.MagicPosesEngine = MagicPosesEngine;
+rootScope.ActionPosesEngine = ActionPosesEngine;
 rootScope.BiomechMeleeEngine = BiomechMeleeEngine;
 rootScope.WallRunEngine = WallRunEngine;
 rootScope.JumpPhysicsEngine = JumpPhysicsEngine;
@@ -372,6 +374,16 @@ export {
     evalVoidInversionWeight,
     evalMagicPoseState,
     MagicPosesEngine,
+    ACTION_ATTACK_CATALOG,
+    ANIME_LOCOMOTION_POSTURES,
+    CARRY_MODES,
+    evalAnimeLocomotionPosture,
+    evalActionAttackPose,
+    evalProneCrawlCycle,
+    evalWallRunCycle,
+    evalCarryLocomotion,
+    evalDodgeRollKeyframes,
+    ActionPosesEngine,
     createKinematicsController,
     KinematicsBridge,
     AssetRegistry,
