@@ -15,4 +15,5 @@ export * from './huntsman_swarm_rig.js';
 export * from './weapon_stances.js';
 export * from './biomech_melee.js';
 export * from './shoulder_rcm.js';
+export * from './magic_poses.js';
 export * from './bridge.js';

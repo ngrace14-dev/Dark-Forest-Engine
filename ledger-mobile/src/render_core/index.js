@@ -34,7 +34,7 @@ import { TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, ble
 import { AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson } from '../systems/astronomy_engine.js';
 import {
     KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
-    aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
+    aimBoneInParentSpace, solveTwoBoneIKWorld, invertPoleVectorSafe, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
     STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry,
     buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyBarbarianVisualState, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies,
     stepDodgeManeuver, stepParkourManeuver,
@@ -45,7 +45,8 @@ import {
     HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController,
     COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, slerpDir3, blendBladeDirSafe, blendRecoverBladeDir,
     BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine,
-    SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine,
+    SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, ShoulderRcmEngine,
+    MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
 import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } from '../core/asset_registry.js';
@@ -67,6 +68,7 @@ rootScope.RuntimeLoop = RuntimeLoop;
 rootScope.Viewport3DCore = Viewport3DCore;
 rootScope.CameraRig3D = CameraRig3D;
 rootScope.KinematicsBridge = KinematicsBridge;
+rootScope.MagicPosesEngine = MagicPosesEngine;
 rootScope.BiomechMeleeEngine = BiomechMeleeEngine;
 rootScope.WallRunEngine = WallRunEngine;
 rootScope.JumpPhysicsEngine = JumpPhysicsEngine;
@@ -242,6 +244,7 @@ export {
     kLerpAngle,
     aimBoneInParentSpace,
     solveTwoBoneIKWorld,
+    invertPoleVectorSafe,
     createFootState,
     snapFootState,
     updateFootStep,
@@ -351,7 +354,24 @@ export {
     updateScapulaSocket,
     solveShoulderScissorRCM,
     updateShoulderMechanism,
+    SHOULDER_TREMOR_DEFAULTS,
+    evalShoulderTremorOffset,
     ShoulderRcmEngine,
+    MAGIC_SCHOOL_CATEGORIES,
+    MAGIC_POSE_CATALOG,
+    MAGIC_SPELL_ANIM_MAP,
+    RUNE_TRACE_KEYFRAMES,
+    RUNE_LOCK_KEYFRAMES,
+    TALLY_GRIP_KEYFRAMES,
+    SPINE_WAVE_PHASE_OFFSETS,
+    getMagicAnimForSpell,
+    evalLogSpiralTarget,
+    evalViscousTensionCurve,
+    evalSerpentineSpineWave,
+    evalScalarFluxScale,
+    evalVoidInversionWeight,
+    evalMagicPoseState,
+    MagicPosesEngine,
     createKinematicsController,
     KinematicsBridge,
     AssetRegistry,

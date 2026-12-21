@@ -146,7 +146,11 @@ export const ROOT_TEXTURE_SHEETS = Object.freeze({
     BOG_BOARDWALK_ATLAS:   'Meshy_AI_Sunken Bog Boardwalk Texture Atlas.png',
     WATCHPOST_TIMBER_ATLAS:'Meshy_AI_Watch Post Hunter Blind Timber Atlas.png',
     WRAITH_ELEMENTAL_SHEET:'Meshy_AI_Wraith Droplet Elemental Shader Sheet.png',
-    WRAITH_FLIPBOOK_GRID:  'Meshy_AI_Wraith Droplet Wrap Flipbook Grid.png'
+    WRAITH_FLIPBOOK_GRID:  'Meshy_AI_Wraith Droplet Wrap Flipbook Grid.png',
+    MAGIC_CASTING_STRIP:   'Meshy_AI_Magic Casting Keyframes Strip.png',
+    COLD_RESIN_KEYFRAMES:  'Meshy_AI_Cold Resin Synthesis Keyframes.png',
+    SLAG_WEEVIL_SHEET:     'Meshy_AI_Slag Weevil Fluid Manipulation Sheet.png',
+    ELDER_FUTHARK_RITUALS: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png'
 });
 
 export const SKY_TEXTURE_MANIFEST = Object.freeze({

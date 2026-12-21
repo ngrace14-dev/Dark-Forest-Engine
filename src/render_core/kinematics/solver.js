@@ -523,3 +523,27 @@ export function buildLimbWorldQuat(THREE, startPos, endPos, poleDir) {
     const xAxis = new THREE.Vector3().crossVectors(yAxis, zAxis).normalize();
     return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis));
 }
+
+/**
+ * Procedurally inverts a 2-bone IK pole-target vector (P -> -P) across invWeight in [0, 1]
+ * while adding a smooth perpendicular epsilon-offset at invWeight = 0.5 to prevent 180-deg singularity.
+ */
+export function invertPoleVectorSafe(THREE, poleDir, limbAxis, invWeight = 0, epsilon = 0.16) {
+    const inv = kClamp(Number(invWeight) || 0, 0, 1);
+    const base = poleDir.clone();
+    if (base.lengthSq() < 1e-8) base.set(0, 0, 1);
+    base.normalize();
+    if (inv <= 1e-5) return base;
+    const axis = (limbAxis && limbAxis.lengthSq() > 1e-8) ? limbAxis.clone().normalize() : new THREE.Vector3(0, -1, 0);
+    let ortho = new THREE.Vector3().crossVectors(axis, base);
+    if (ortho.lengthSq() < 1e-6) {
+        const fallback = Math.abs(axis.x) < 0.85 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+        ortho.crossVectors(axis, fallback);
+    }
+    ortho.normalize();
+    const inverted = base.clone().negate();
+    const blended = base.clone().lerp(inverted, inv);
+    blended.addScaledVector(ortho, Math.sin(Math.PI * inv) * Math.max(0.05, epsilon));
+    if (blended.lengthSq() < 1e-8) return inverted;
+    return blended.normalize();
+}

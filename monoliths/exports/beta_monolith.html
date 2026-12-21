@@ -5,26 +5,26 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 7c332fb0eab3e232
+STATE_SIGNATURE: c6e05463a8b0a58d
 MODULES:
   - 00_three_offline_bundle.js   | L0323..L81032 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81034..L93775 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93777..L118503 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L118505..L129538 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L129540..L134816 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L134818..L135043 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L135045..L135339 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L135341..L135741 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L135743..L136175 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L136177..L136424 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L136426..L136771 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L136773..L137397 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L137399..L137913 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L137915..L138169 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L138171..L141144 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L141146..L143292 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 05b_oblivion_master_menu.js  | L143294..L143892 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
-  - 06_gameplay_loop_and_boot.js | L143894..L145000 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93777..L119217 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L119219..L130252 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L130254..L135530 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L135532..L135757 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L135759..L136053 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L136055..L136455 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L136457..L136889 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L136891..L137138 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L137140..L137485 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L137487..L138111 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L138113..L138627 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L138629..L138883 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L138885..L141859 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L141861..L144007 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 05b_oblivion_master_menu.js  | L144009..L144607 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
+  - 06_gameplay_loop_and_boot.js | L144609..L145719 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -107183,6 +107183,30 @@ function buildLimbWorldQuat(THREE, startPos, endPos, poleDir) {
     const xAxis = new THREE.Vector3().crossVectors(yAxis, zAxis).normalize();
     return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis));
 }
+
+/**
+ * Procedurally inverts a 2-bone IK pole-target vector (P -> -P) across invWeight in [0, 1]
+ * while adding a smooth perpendicular epsilon-offset at invWeight = 0.5 to prevent 180-deg singularity.
+ */
+function invertPoleVectorSafe(THREE, poleDir, limbAxis, invWeight = 0, epsilon = 0.16) {
+    const inv = kClamp(Number(invWeight) || 0, 0, 1);
+    const base = poleDir.clone();
+    if (base.lengthSq() < 1e-8) base.set(0, 0, 1);
+    base.normalize();
+    if (inv <= 1e-5) return base;
+    const axis = (limbAxis && limbAxis.lengthSq() > 1e-8) ? limbAxis.clone().normalize() : new THREE.Vector3(0, -1, 0);
+    let ortho = new THREE.Vector3().crossVectors(axis, base);
+    if (ortho.lengthSq() < 1e-6) {
+        const fallback = Math.abs(axis.x) < 0.85 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+        ortho.crossVectors(axis, fallback);
+    }
+    ortho.normalize();
+    const inverted = base.clone().negate();
+    const blended = base.clone().lerp(inverted, inv);
+    blended.addScaledVector(ortho, Math.sin(Math.PI * inv) * Math.max(0.05, epsilon));
+    if (blended.lengthSq() < 1e-8) return inverted;
+    return blended.normalize();
+}
 // -- kinematics/presets.js --
 // ============================================================================
 // Dark Forest Engine - Modular Kinematics Presets & Pluggable MotionRegistry
@@ -108074,6 +108098,37 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.offHandMeshes.scabbard = scabbard;
     rig.scabbardMesh = scabbard;
 
+    // Magic Casting Props (hidden by default; shown dynamically during tally_stick_grip & cauterization_tremor)
+    const tallyStick = new THREE.Group();
+    const tsShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.013, 0.32, 8), mats.barbBone || mats.trim);
+    tsShaft.position.set(0, 0.02, 0.02);
+    tsShaft.rotation.x = 0.32;
+    const tsNotchMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    for (let n = 0; n < 3; n++) {
+        const notch = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.008, 0.032), tsNotchMat);
+        notch.position.set(0, -0.05 + n * 0.06, 0.02 + n * 0.018);
+        notch.rotation.x = 0.32;
+        tallyStick.add(notch);
+    }
+    tallyStick.add(tsShaft);
+    tallyStick.visible = false;
+    if (rig.rightArm?.hand) rig.rightArm.hand.add(tallyStick);
+    else rig.chest.add(tallyStick);
+    rig.tallyStickMesh = tallyStick;
+
+    const slagCanister = new THREE.Group();
+    const canBody = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 }));
+    const canCore = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.16, 10), new THREE.MeshBasicMaterial({ color: 0x84cc16 }));
+    const canCapTop = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 10), mats.steel);
+    canCapTop.position.y = 0.125;
+    const canCapBot = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 10), mats.steel);
+    canCapBot.position.y = -0.125;
+    slagCanister.add(canBody, canCore, canCapTop, canCapBot);
+    slagCanister.position.set(0, 0.07, 0.36);
+    slagCanister.visible = false;
+    rig.chest.add(slagCanister);
+    rig.slagCanisterMesh = slagCanister;
+
     enableStudioShadows(rig.root);
     enableStudioShadows(rig.twoHandWeaponRoot);
     enableStudioShadows(rig.oneHandWeaponRoot);
@@ -108252,17 +108307,20 @@ function applyKenshiGearSlots(rig, state) {
 
 function updateStudioEquipmentVisibility(rig, state) {
     if (!rig || !state) return;
+    const magicHide = Boolean(state.magic?.active && state.magic?.pose?.hideWeapons);
     const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
     const isUnarmed = Boolean(wCfg.isUnarmed || state.weaponType === 'unarmed');
-    rig.twoHandWeaponRoot.visible = !isUnarmed && wCfg.isTwoHand;
-    rig.oneHandWeaponRoot.visible = !isUnarmed && !wCfg.isTwoHand;
-    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = !isUnarmed && k === state.weaponType; });
-    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = !isUnarmed && k === state.weaponType; });
-    const showOffHand = !isUnarmed && !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
+    rig.twoHandWeaponRoot.visible = !magicHide && !isUnarmed && wCfg.isTwoHand;
+    rig.oneHandWeaponRoot.visible = !magicHide && !isUnarmed && !wCfg.isTwoHand;
+    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = !magicHide && !isUnarmed && k === state.weaponType; });
+    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = !magicHide && !isUnarmed && k === state.weaponType; });
+    const showOffHand = !magicHide && !isUnarmed && !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
         && (state.offHandType !== 'scabbard' || state.weaponType === 'sword_1h');
     rig.offHandRoot.visible = showOffHand;
     Object.keys(rig.offHandMeshes).forEach((k) => { rig.offHandMeshes[k].visible = k === state.offHandType; });
     if (rig.boltMesh) rig.boltMesh.visible = state.boltLoaded !== false;
+    if (rig.tallyStickMesh) rig.tallyStickMesh.visible = Boolean(state.magic?.active && state.magic?.pose?.tallyStickVisible);
+    if (rig.slagCanisterMesh) rig.slagCanisterMesh.visible = Boolean(state.magic?.active && state.magic?.pose?.canisterVisible);
 }
 
 function updateWingKinematics(wingPair, timeNow, { isAirborne = false, isRunning = false, dodgeActive = false } = {}) {
@@ -112962,19 +113020,495 @@ function updateShoulderMechanism(THREE, exo, chestGroup, arm, isLeft, mode = 'sc
     };
 }
 
+const SHOULDER_TREMOR_DEFAULTS = Object.freeze({
+    freqHz: 28.0,        // 24-32 Hz high-frequency micro-oscillation (Slag-Weevil Spec Chart B/E)
+    ampScapula: 0.042,   // 0.02 - 0.06 rad (1.1 - 3.4 deg)
+    ampClavicle: 0.025,  // 0.015 - 0.035 rad (0.9 - 2.0 deg)
+    phaseLR: Math.PI     // L/R alternating phase (~180 deg)
+});
+
+function evalShoulderTremorOffset(clockSec = 0, isLeft = true, intensity = 1.0, opts = {}) {
+    const inten = Math.max(0, Math.min(2.0, Number(intensity) || 0));
+    if (inten <= 1e-5) return { dx: 0, dy: 0, dz: 0, rotScapula: 0, rotClavicle: 0 };
+    const freq = Number(opts.freqHz ?? SHOULDER_TREMOR_DEFAULTS.freqHz);
+    const ampSc = Number(opts.ampScapula ?? SHOULDER_TREMOR_DEFAULTS.ampScapula) * inten;
+    const ampCl = Number(opts.ampClavicle ?? SHOULDER_TREMOR_DEFAULTS.ampClavicle) * inten;
+    const phase = isLeft ? 0 : Number(opts.phaseLR ?? SHOULDER_TREMOR_DEFAULTS.phaseLR);
+    const w = 2 * Math.PI * freq * Number(clockSec || 0) + phase;
+    const s1 = Math.sin(w);
+    const c1 = Math.cos(w * 1.13 + phase * 0.5);
+    const rotScapula = ampSc * (0.76 * s1 + 0.24 * Math.sin(w * 1.7));
+    const rotClavicle = ampCl * c1;
+    // Map angular scapula/clavicle tremor (rad) into local socket meters (~0.18m clavicle lever)
+    return {
+        dx: rotClavicle * 0.14 * (isLeft ? 1 : -1),
+        dy: rotScapula * 0.20,
+        dz: rotClavicle * 0.12,
+        rotScapula,
+        rotClavicle
+    };
+}
+
 const ShoulderRcmEngine = {
     CONSTANTS: SHOULDER_EXO_CONSTANTS,
+    TREMOR_DEFAULTS: SHOULDER_TREMOR_DEFAULTS,
     BAR_PAIRS: SCISSOR_BAR_PAIRS,
     makeShoulderExoskeleton,
     updateScapulaSocket,
     solveShoulderScissorRCM,
-    updateShoulderMechanism
+    updateShoulderMechanism,
+    evalShoulderTremorOffset
+};
+// -- kinematics/magic_poses.js --
+// ============================================================================
+// Dark Forest Engine - Procedural Magic Casting & Grand Ritual Kinematics
+// Derived from Canonical Reference Sheets:
+//  1. Meshy_AI_Magic Casting Keyframes Strip.png (rune_tracing_linear, rune_lock_snap, tally_stick_grip)
+//  2. Meshy_AI_Cold Resin Synthesis Keyframes.png (resin_pull_vortex, viscous_tension_snapping)
+//  3. Meshy_AI_Slag Weevil Fluid Manipulation Sheet.png (fluid_flow_spine, cauterization_tremor)
+//  4. Meshy_AI_Elder Futhark Grand Rituals Sheet.png (scalar_flux_dilation, void_touch_inversion)
+// Pure JS / Zero DOM / Zero Three.js — Headless & Multi-Century Safe
+// File: src/render_core/kinematics/magic_poses.js
+// ============================================================================
+
+function clamp01(v) {
+    return v < 0 ? 0 : (v > 1 ? 1 : v);
+}
+
+function lerpNum(a, b, t) {
+    return a + (b - a) * t;
+}
+
+function smoothstep01(t) {
+    const x = clamp01(t);
+    return x * x * (3 - 2 * x);
+}
+
+function lerpVec3(a, b, t) {
+    return [lerpNum(a[0], b[0], t), lerpNum(a[1], b[1], t), lerpNum(a[2], b[2], t)];
+}
+
+function sampleVec3Keyframes(keys, u) {
+    if (!keys || !keys.length) return [0, 0, 0];
+    if (u <= keys[0][0]) return keys[0][1].slice();
+    const last = keys[keys.length - 1];
+    if (u >= last[0]) return last[1].slice();
+    for (let i = 0; i < keys.length - 1; i++) {
+        const [u0, v0] = keys[i];
+        const [u1, v1] = keys[i + 1];
+        if (u >= u0 && u <= u1) {
+            const span = Math.max(1e-5, u1 - u0);
+            const t = smoothstep01((u - u0) / span);
+            return lerpVec3(v0, v1, t);
+        }
+    }
+    return last[1].slice();
+}
+
+const MAGIC_SCHOOL_CATEGORIES = Object.freeze({
+    RUNIC: 'RUNIC',
+    SIPHON_RESIN: 'SIPHON_RESIN',
+    SLAG_FLUID: 'SLAG_FLUID',
+    GRAND_RITUAL: 'GRAND_RITUAL'
+});
+
+const MAGIC_POSE_CATALOG = Object.freeze({
+    rune_tracing_linear: {
+        id: 'rune_tracing_linear',
+        label: 'Rune Tracing (Linear)',
+        school: MAGIC_SCHOOL_CATEGORIES.RUNIC,
+        duration: 1.45,
+        loopDefault: false,
+        hideWeapons: true,
+        sheetRef: 'Meshy_AI_Magic Casting Keyframes Strip.png'
+    },
+    rune_lock_snap: {
+        id: 'rune_lock_snap',
+        label: 'Rune Lock Snap (PT Shift)',
+        school: MAGIC_SCHOOL_CATEGORIES.RUNIC,
+        duration: 1.15,
+        loopDefault: false,
+        hideWeapons: true,
+        sheetRef: 'Meshy_AI_Magic Casting Keyframes Strip.png'
+    },
+    tally_stick_grip: {
+        id: 'tally_stick_grip',
+        label: 'Tally Stick Cast Grip',
+        school: MAGIC_SCHOOL_CATEGORIES.RUNIC,
+        duration: 1.10,
+        loopDefault: false,
+        hideWeapons: true,
+        tallyStickVisible: true,
+        sheetRef: 'Meshy_AI_Magic Casting Keyframes Strip.png'
+    },
+    resin_pull_vortex: {
+        id: 'resin_pull_vortex',
+        label: 'Resin Pull Vortex (Log Spiral)',
+        school: MAGIC_SCHOOL_CATEGORIES.SIPHON_RESIN,
+        duration: 1.65,
+        loopDefault: false,
+        hideWeapons: true,
+        sheetRef: 'Meshy_AI_Cold Resin Synthesis Keyframes.png'
+    },
+    viscous_tension_snapping: {
+        id: 'viscous_tension_snapping',
+        label: 'Viscous Tension Snap',
+        school: MAGIC_SCHOOL_CATEGORIES.SIPHON_RESIN,
+        duration: 1.35,
+        loopDefault: false,
+        hideWeapons: true,
+        sheetRef: 'Meshy_AI_Cold Resin Synthesis Keyframes.png'
+    },
+    fluid_flow_spine: {
+        id: 'fluid_flow_spine',
+        label: 'Fluid Flow Spine (Serpentine)',
+        school: MAGIC_SCHOOL_CATEGORIES.SLAG_FLUID,
+        duration: 2.40,
+        loopDefault: true,
+        hideWeapons: true,
+        sheetRef: 'Meshy_AI_Slag Weevil Fluid Manipulation Sheet.png'
+    },
+    cauterization_tremor: {
+        id: 'cauterization_tremor',
+        label: 'Cauterization Tremor (28Hz)',
+        school: MAGIC_SCHOOL_CATEGORIES.SLAG_FLUID,
+        duration: 1.80,
+        loopDefault: true,
+        hideWeapons: true,
+        canisterVisible: true,
+        sheetRef: 'Meshy_AI_Slag Weevil Fluid Manipulation Sheet.png'
+    },
+    scalar_flux_dilation: {
+        id: 'scalar_flux_dilation',
+        label: 'Scalar Flux Dilation (4x -> 0.25x)',
+        school: MAGIC_SCHOOL_CATEGORIES.GRAND_RITUAL,
+        duration: 1.85,
+        loopDefault: false,
+        hideWeapons: true,
+        sheetRef: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png'
+    },
+    void_touch_inversion: {
+        id: 'void_touch_inversion',
+        label: 'Void-Touch Joint Inversion',
+        school: MAGIC_SCHOOL_CATEGORIES.GRAND_RITUAL,
+        duration: 2.10,
+        loopDefault: false,
+        hideWeapons: true,
+        sheetRef: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png'
+    }
+});
+
+const MAGIC_SPELL_ANIM_MAP = Object.freeze({
+    stroke:       'rune_lock_snap',
+    sky_bolt:     'rune_lock_snap',
+    cleave:       'rune_lock_snap',
+    illumination: 'tally_stick_grip',
+    weave_blue:   'tally_stick_grip',
+    weave_purple: 'rune_tracing_linear',
+    frost:        'viscous_tension_snapping',
+    earth:        'cauterization_tremor',
+    blast:        'scalar_flux_dilation',
+    singularity:  'void_touch_inversion',
+    shrine:       'scalar_flux_dilation',
+    shadow_blink: 'void_touch_inversion',
+    sensory_void: 'fluid_flow_spine'
+});
+
+function getMagicAnimForSpell(spellId) {
+    return MAGIC_SPELL_ANIM_MAP[String(spellId || '')] || 'rune_lock_snap';
+}
+
+const RUNE_TRACE_KEYFRAMES = Object.freeze([
+    [0.00, [ 0.08,  0.24, 0.44]], // 1: Start / Apex
+    [0.25, [ 0.24, -0.02, 0.45]], // 2: Trace 1 (Right vertex)
+    [0.50, [ 0.06, -0.02, 0.46]], // 3: Trace 2 (Cross center)
+    [0.75, [-0.10, -0.02, 0.45]], // 4: Trace 3 (Left vertex)
+    [1.00, [ 0.08, -0.18, 0.46]]  // 5: Trace End (Base stem)
+]);
+
+const RUNE_LOCK_KEYFRAMES = Object.freeze([
+    [0.00, [ 0.06,  0.14, 0.40]], // 1: Prepare
+    [0.20, [ 0.20, -0.02, 0.44]], // 2: Final Trace
+    [0.40, [ 0.14,  0.04, 0.45]], // 3: Accelerate
+    [0.55, [ 0.12,  0.02, 0.50]], // 4: Snap / PT Shift (arm snaps rigid forward)
+    [1.00, [ 0.12,  0.02, 0.52]]  // 5: Locked
+]);
+
+const TALLY_GRIP_KEYFRAMES = Object.freeze([
+    [0.00, [ 0.20, -0.16, 0.30]], // 1: Open / Reach
+    [0.25, [ 0.17, -0.08, 0.35]], // 2: Contact
+    [0.50, [ 0.15, -0.02, 0.38]], // 3: Grip
+    [0.75, [ 0.14,  0.02, 0.39]], // 4: Tighten
+    [1.00, [ 0.14,  0.03, 0.40]]  // 5: Cast Grip (Static)
+]);
+
+function evalLogSpiralTarget(tNorm, opts = {}) {
+    const t = clamp01(tNorm);
+    const b = Number(opts.spiralRate ?? 0.32);
+    const k = Number(opts.easingK ?? 2.9);
+    const gamma = Number(opts.easingGamma ?? 1.8);
+    const r0 = Number(opts.startRadius ?? 0.38);
+    const thetaMax = Number(opts.thetaMax ?? Math.PI * 3.8);
+
+    const theta = thetaMax * t;
+    const rDecay = Math.exp(-b * theta);
+    const rEase = Math.exp(-k * Math.pow(t, gamma));
+    const rNorm = clamp01(0.55 * rDecay + 0.45 * rEase);
+    const radius = r0 * rNorm;
+
+    const cx = 0.03;
+    const cy = -0.08;
+    const cz = 0.36;
+    const x = cx + Math.cos(theta) * radius;
+    const y = cy + Math.sin(theta) * radius * 0.78 - (1 - t) * 0.10;
+    const z = cz + Math.sin(theta * 0.5) * 0.07 + t * 0.04;
+    return { rNorm, radius, theta, x, y, z };
+}
+
+function evalViscousTensionCurve(tNorm, opts = {}) {
+    const t = clamp01(tNorm);
+    const peakT = Number(opts.peakT ?? 0.56);
+    const snapT = Number(opts.snapT ?? 0.60);
+    const settleVal = Number(opts.settleVal ?? 0.90);
+    const zeta = Number(opts.damping ?? 0.70);
+
+    let tension = 0;
+    let snapped = false;
+    let recoilOffset = 0;
+
+    if (t < peakT) {
+        const u = t / Math.max(1e-4, peakT);
+        tension = Math.pow(smoothstep01(u), 1.35);
+    } else if (t < snapT) {
+        const u = (t - peakT) / Math.max(1e-4, snapT - peakT);
+        tension = 1.0 - smoothstep01(u);
+        snapped = u >= 0.35;
+        recoilOffset = -0.14 * smoothstep01(u);
+    } else {
+        snapped = true;
+        const u = (t - snapT) / Math.max(1e-4, 1.0 - snapT);
+        const env = Math.exp(-zeta * 5.2 * u);
+        tension = settleVal * (1.0 - env * Math.cos(u * Math.PI * 3.0));
+        recoilOffset = -0.16 * env * Math.cos(u * Math.PI * 2.5);
+    }
+
+    return {
+        tension: Number(clamp01(tension).toFixed(4)),
+        snapped,
+        cavitationTriggered: t >= 0.58,
+        recoilOffset
+    };
+}
+
+const SPINE_WAVE_PHASE_OFFSETS = Object.freeze({
+    pelvis: 0.00,
+    lumbar: 0.15,
+    thoracic: 0.30,
+    cervical: 0.45
+});
+
+function evalSerpentineSpineWave(tNorm, opts = {}) {
+    const t = clamp01(tNorm);
+    const ampRad = Number(opts.ampRad ?? 0.52);
+    const waveAt = (phi) => Math.sin(2 * Math.PI * (t - phi));
+    return {
+        pelvisRoll: waveAt(SPINE_WAVE_PHASE_OFFSETS.pelvis) * ampRad * 0.45,
+        lumbarRoll: waveAt(SPINE_WAVE_PHASE_OFFSETS.lumbar) * ampRad * 0.85,
+        thoracicRoll: waveAt(SPINE_WAVE_PHASE_OFFSETS.thoracic) * ampRad * 1.00,
+        cervicalRoll: waveAt(SPINE_WAVE_PHASE_OFFSETS.cervical) * ampRad * 0.92,
+        lumbarPitch: Math.cos(2 * Math.PI * (t - SPINE_WAVE_PHASE_OFFSETS.lumbar)) * ampRad * 0.32,
+        thoracicPitch: Math.cos(2 * Math.PI * (t - SPINE_WAVE_PHASE_OFFSETS.thoracic)) * ampRad * 0.36
+    };
+}
+
+function evalScalarFluxScale(tNorm) {
+    const t = clamp01(tNorm);
+    if (t < 0.80) {
+        const s = Math.sin((Math.PI * t) / 0.80);
+        return 1.0 + 3.0 * s * s;
+    }
+    if (t <= 0.83) return 0.25;
+    const u = (t - 0.83) / 0.17;
+    return lerpNum(0.25, 1.00, smoothstep01(u));
+}
+
+function evalVoidInversionWeight(tNorm) {
+    const t = clamp01(tNorm);
+    return t <= 0.75 ? clamp01(t / 0.75) : 1.0;
+}
+
+function evalMagicPoseState(moveId, tNorm, clockSec = 0, opts = {}) {
+    const def = MAGIC_POSE_CATALOG[moveId] || MAGIC_POSE_CATALOG.rune_tracing_linear;
+    const t = clamp01(tNorm);
+    const clk = Number(clockSec || 0);
+
+    const out = {
+        moveId: def.id,
+        school: def.school,
+        t,
+        phaseLabel: def.label,
+        hideWeapons: Boolean(def.hideWeapons),
+        tallyStickVisible: Boolean(def.tallyStickVisible),
+        canisterVisible: Boolean(def.canisterVisible),
+        handR: [0.18, -0.18, 0.34],
+        handL: [-0.22, -0.24, 0.20],
+        poleR: [0.62, -0.58, -0.25],
+        poleL: [-0.62, -0.58, -0.25],
+        torsoPitch: 0.02,
+        torsoYaw: 0.0,
+        torsoRoll: 0.0,
+        pelvisDrop: 0.0,
+        pelvisHover: 0.0,
+        spineWave: null,
+        tremorActive: false,
+        tremorIntensity: 0.0,
+        scalarScale: 1.0,
+        voidInversion: 0.0,
+        tallyGripWeight: 0.0,
+        eventTag: null
+    };
+
+    if (def.id === 'rune_tracing_linear') {
+        const pt = sampleVec3Keyframes(RUNE_TRACE_KEYFRAMES, t);
+        const vibAmp = 0.0055 * (1.0 - 0.35 * t);
+        out.handR = [pt[0] + Math.sin(clk * 126.0) * vibAmp, pt[1] + Math.cos(clk * 144.0) * vibAmp, pt[2]];
+        out.handL = [-0.24, -0.34, 0.08];
+        out.poleR = [0.62, -0.58, -0.25];
+        out.phaseLabel = t < 0.25 ? 'RUNE: START' : (t < 0.75 ? 'RUNE: TRACING' : 'RUNE: COMPLETE');
+    } else if (def.id === 'rune_lock_snap') {
+        const pt = sampleVec3Keyframes(RUNE_LOCK_KEYFRAMES, t);
+        const snapBlend = smoothstep01((t - 0.50) / 0.07);
+        const vib = t < 0.52 ? Math.sin(clk * 132.0) * 0.004 : 0;
+        out.handR = [pt[0] + vib, pt[1], pt[2]];
+        out.handL = [-0.24, -0.22 - 0.08 * snapBlend, 0.16];
+        out.poleR = lerpVec3([0.62, -0.58, -0.25], [0.88, -0.06, -0.36], snapBlend);
+        out.torsoYaw = lerpNum(-0.08, 0.14, snapBlend);
+        out.torsoPitch = 0.06 * snapBlend;
+        if (t >= 0.55) out.eventTag = 'RUNE_LOCK_ACTIVATED';
+        out.phaseLabel = t < 0.40 ? 'RUNE: FINAL TRACE' : (t < 0.55 ? 'RUNE: ACCELERATE' : 'RUNE: PT LOCKED!');
+    } else if (def.id === 'tally_stick_grip') {
+        const pt = sampleVec3Keyframes(TALLY_GRIP_KEYFRAMES, t);
+        out.handR = pt;
+        out.handL = [-0.22, -0.30, 0.12];
+        out.poleR = [0.58, -0.52, -0.22];
+        out.tallyGripWeight = smoothstep01(t / 0.75);
+        out.tallyStickVisible = true;
+        out.torsoPitch = 0.04 * out.tallyGripWeight;
+        out.phaseLabel = t < 0.25 ? 'TALLY: REACH' : (t < 0.75 ? 'TALLY: GRIP TIGHTEN' : 'TALLY: STATIC CAST');
+    } else if (def.id === 'resin_pull_vortex') {
+        const sp = evalLogSpiralTarget(t, opts);
+        const coilW = Math.sin(Math.PI * t);
+        out.handR = [sp.x, sp.y, sp.z];
+        out.handL = [-sp.x * 0.85, sp.y - 0.04, sp.z - 0.04];
+        out.poleR = [0.68, -0.45 + 0.20 * coilW, -0.20];
+        out.poleL = [-0.68, -0.45 + 0.20 * coilW, -0.20];
+        out.torsoYaw = Math.sin(sp.theta * 0.5) * 0.24 * (1 - t * 0.6);
+        out.torsoPitch = 0.08 + 0.10 * coilW;
+        out.pelvisDrop = 0.05 * coilW;
+        if (t >= 0.72) out.eventTag = 'RESIN_VORTEX_COMPRESSED';
+        out.phaseLabel = t < 0.18 ? 'RESIN: ENGAGE' : (t < 0.72 ? 'RESIN: LOG SPIRAL' : 'RESIN: VORTEX HOLD');
+    } else if (def.id === 'viscous_tension_snapping') {
+        const vt = evalViscousTensionCurve(t, opts);
+        const pull = vt.tension;
+        out.handR = [
+            0.14 + 0.12 * pull + vt.recoilOffset * 0.4,
+            -0.24 + 0.30 * pull - vt.recoilOffset * 0.5,
+            0.46 - 0.26 * pull - vt.recoilOffset * 0.6
+        ];
+        out.handL = [
+            -0.14 - 0.10 * pull - vt.recoilOffset * 0.4,
+            -0.26 + 0.26 * pull - vt.recoilOffset * 0.4,
+            0.44 - 0.24 * pull - vt.recoilOffset * 0.5
+        ];
+        out.poleR = [0.74, -0.30 + 0.22 * pull, -0.35];
+        out.poleL = [-0.74, -0.30 + 0.22 * pull, -0.35];
+        out.torsoPitch = 0.18 - 0.36 * pull - vt.recoilOffset * 0.85;
+        out.pelvisDrop = 0.07 * pull;
+        if (vt.cavitationTriggered) out.eventTag = 'RESIN_CAVITATION_BURST';
+        out.phaseLabel = t < 0.56 ? `RESIN: STRAIN (${Math.round(pull * 100)}%)` : (t < 0.66 ? 'RESIN: SNAP / CAVITATION!' : 'RESIN: DAMPED SETTLE');
+    } else if (def.id === 'fluid_flow_spine') {
+        out.spineWave = evalSerpentineSpineWave(t, opts);
+        const armCycle = 2 * Math.PI * t;
+        out.handR = [0.22 + Math.sin(armCycle) * 0.14, 0.14 + Math.cos(armCycle) * 0.18, 0.32 + Math.sin(armCycle * 0.5) * 0.08];
+        out.handL = [-0.22 - Math.cos(armCycle) * 0.12, -0.06 + Math.sin(armCycle) * 0.18, 0.28];
+        out.poleR = [0.72, -0.18 + Math.sin(armCycle) * 0.20, -0.22];
+        out.poleL = [-0.72, -0.28 + Math.cos(armCycle) * 0.20, -0.22];
+        out.torsoYaw = Math.sin(armCycle) * 0.22;
+        out.phaseLabel = 'SLAG: SERPENTINE FLOW';
+    } else if (def.id === 'cauterization_tremor') {
+        out.tremorActive = true;
+        out.tremorIntensity = Number(opts.tremorIntensity ?? 1.0);
+        out.canisterVisible = true;
+        const jx = Math.sin(clk * 28.0 * Math.PI * 2) * 0.006 * out.tremorIntensity;
+        const jy = Math.cos(clk * 31.0 * Math.PI * 2) * 0.005 * out.tremorIntensity;
+        out.handR = [0.13 + jx, -0.05 + jy, 0.36];
+        out.handL = [-0.13 - jx, -0.05 - jy, 0.36];
+        out.poleR = [0.76, -0.40, -0.30];
+        out.poleL = [-0.76, -0.40, -0.30];
+        out.torsoPitch = 0.12;
+        out.pelvisDrop = 0.04;
+        out.phaseLabel = 'SLAG: 28Hz TREMOR';
+    } else if (def.id === 'scalar_flux_dilation') {
+        const s = evalScalarFluxScale(t);
+        out.scalarScale = s;
+        if (t < 0.80) {
+            const expU = Math.sin((Math.PI * t) / 0.80);
+            out.handR = [0.28 + 0.24 * expU, -0.08 + 0.30 * expU, 0.14 - 0.10 * expU];
+            out.handL = [-0.28 - 0.24 * expU, -0.08 + 0.30 * expU, 0.14 - 0.10 * expU];
+            out.poleR = [0.65, -0.25 + 0.35 * expU, -0.45];
+            out.poleL = [-0.65, -0.25 + 0.35 * expU, -0.45];
+            out.torsoPitch = -0.22 * expU;
+            out.pelvisHover = 0.12 * expU;
+            out.phaseLabel = `RITUAL: DILATE ${s.toFixed(2)}x`;
+        } else {
+            const colU = smoothstep01((t - 0.80) / 0.20);
+            out.handR = [0.10, -0.22, 0.24];
+            out.handL = [-0.10, -0.22, 0.24];
+            out.poleR = [0.52, -0.68, -0.15];
+            out.poleL = [-0.52, -0.68, -0.15];
+            out.torsoPitch = lerpNum(0.45, 0.32, colU);
+            out.pelvisDrop = lerpNum(0.28, 0.20, colU);
+            out.eventTag = 'SCALAR_COLLAPSE_IMPACT';
+            out.phaseLabel = t <= 0.84 ? 'RITUAL: 0.25x SNAP!' : 'RITUAL: FETAL IMPACT';
+        }
+    } else if (def.id === 'void_touch_inversion') {
+        const inv = evalVoidInversionWeight(t);
+        out.voidInversion = inv;
+        out.pelvisHover = 0.16 * inv;
+        out.handR = [0.24 + 0.12 * inv, -0.12 + 0.22 * inv, 0.20 + 0.08 * inv];
+        out.handL = [-0.24 - 0.12 * inv, -0.12 + 0.22 * inv, 0.20 + 0.08 * inv];
+        out.poleR = [0.64, -0.52, -0.28];
+        out.poleL = [-0.64, -0.52, -0.28];
+        out.torsoPitch = -0.14 * inv;
+        if (inv >= 0.99) out.eventTag = 'VOID_INVERSION_LOCKED';
+        out.phaseLabel = `VOID: INVERT ${Math.round(inv * 100)}%`;
+    }
+
+    return out;
+}
+
+const MagicPosesEngine = {
+    SCHOOLS: MAGIC_SCHOOL_CATEGORIES,
+    CATALOG: MAGIC_POSE_CATALOG,
+    SPELL_MAP: MAGIC_SPELL_ANIM_MAP,
+    RUNE_TRACE_KEYFRAMES,
+    RUNE_LOCK_KEYFRAMES,
+    TALLY_GRIP_KEYFRAMES,
+    SPINE_WAVE_PHASE_OFFSETS,
+    getMagicAnimForSpell,
+    evalLogSpiralTarget,
+    evalViscousTensionCurve,
+    evalSerpentineSpineWave,
+    evalScalarFluxScale,
+    evalVoidInversionWeight,
+    evalMagicPoseState
 };
 // -- kinematics/bridge.js --
 // ============================================================================
 // Dark Forest Engine - Modular Kinematics Bridge & MotionRegistry Binding
 // File: src/render_core/kinematics/bridge.js
 // ============================================================================
+
 
 
 
@@ -113138,6 +113672,24 @@ function createKinematicsController(THREE, opts = {}) {
             spring: { parryOffset: 0, parryVel: 0, bladeLagAngle: 0, bladeLagVel: 0 },
             recoilOffset: 0,
             recoilVel: 0
+        },
+        magic: {
+            active: false,
+            moveId: 'rune_tracing_linear',
+            time: 0,
+            clock: 0,
+            duration: 1.45,
+            loop: false,
+            u: 0,
+            holdTimer: 0,
+            tremorActive: false,
+            tremorIntensity: 1.0,
+            manualVoidInversion: 0,
+            scalarScale: 1.0,
+            voidInversion: 0,
+            lastEvent: null,
+            firedEvents: {},
+            pose: null
         },
         vault: {
             active: false, time: 0, duration: 0.62,
@@ -113753,6 +114305,80 @@ function createKinematicsController(THREE, opts = {}) {
                 frameData: getBiomechFrameData(bm.attackKey, prof.id, prof.speed)
             };
         },
+        triggerMagicCast(moveIdOrSpell = 'rune_tracing_linear', mOpts = {}) {
+            const resolvedId = MAGIC_POSE_CATALOG[moveIdOrSpell] ? moveIdOrSpell : getMagicAnimForSpell(moveIdOrSpell);
+            const def = MAGIC_POSE_CATALOG[resolvedId] || MAGIC_POSE_CATALOG.rune_tracing_linear;
+            const mg = state.magic;
+            state.combo.active = false;
+            state.combo.trailActive = false;
+            state.biomech.active = false;
+            if (state.weaponPhysics) {
+                state.weaponPhysics.active = false;
+                state.weaponPhysics.guardActive = false;
+            }
+            mg.active = true;
+            mg.moveId = def.id;
+            mg.time = 0;
+            mg.duration = Math.max(0.25, Number(mOpts.duration ?? def.duration));
+            mg.loop = mOpts.loop !== undefined ? Boolean(mOpts.loop) : Boolean(def.loopDefault);
+            mg.u = 0;
+            mg.holdTimer = Math.max(0, Number(mOpts.holdDuration ?? 0));
+            mg.lastEvent = null;
+            mg.firedEvents = {};
+            if (mOpts.tremorIntensity !== undefined) mg.tremorIntensity = kClamp(Number(mOpts.tremorIntensity) || 1.0, 0, 2.0);
+            mg.pose = evalMagicPoseState(mg.moveId, 0, mg.clock, { tremorIntensity: mg.tremorIntensity });
+            mg.scalarScale = mg.pose.scalarScale ?? 1.0;
+            mg.voidInversion = Math.max(mg.pose.voidInversion ?? 0, mg.manualVoidInversion || 0);
+            updateStudioEquipmentVisibility(rig, state);
+            return { moveId: mg.moveId, def, duration: mg.duration, loop: mg.loop };
+        },
+        stopMagicCast() {
+            const mg = state.magic;
+            mg.active = false;
+            mg.time = 0;
+            mg.u = 0;
+            mg.holdTimer = 0;
+            mg.pose = null;
+            mg.scalarScale = 1.0;
+            mg.voidInversion = mg.manualVoidInversion || 0;
+            rig.root.scale.set(1, 1, 1);
+            rig.root.position.set(0, 0, 0);
+            updateStudioEquipmentVisibility(rig, state);
+            return true;
+        },
+        setMagicLoop(moveId = null, loop = true) {
+            if (moveId) return ctrl.triggerMagicCast(moveId, { loop: Boolean(loop) });
+            state.magic.loop = Boolean(loop);
+            return state.magic.loop;
+        },
+        setMagicTremor(active = true, intensity = 1.0) {
+            state.magic.tremorActive = Boolean(active);
+            state.magic.tremorIntensity = kClamp(Number(intensity) ?? 1.0, 0, 2.0);
+            return { active: state.magic.tremorActive, intensity: state.magic.tremorIntensity };
+        },
+        setVoidInversion(weight = 0) {
+            state.magic.manualVoidInversion = kClamp(Number(weight) || 0, 0, 1);
+            if (!state.magic.active) state.magic.voidInversion = state.magic.manualVoidInversion;
+            return state.magic.manualVoidInversion;
+        },
+        getMagicState() {
+            const mg = state.magic;
+            return {
+                active: Boolean(mg.active),
+                moveId: mg.moveId,
+                u: mg.u,
+                duration: mg.duration,
+                loop: mg.loop,
+                scalarScale: mg.scalarScale,
+                voidInversion: mg.voidInversion,
+                tremorActive: Boolean(mg.tremorActive || mg.pose?.tremorActive),
+                lastEvent: mg.lastEvent,
+                phaseLabel: mg.pose?.phaseLabel || 'IDLE'
+            };
+        },
+        getMagicMoveCatalog() {
+            return Object.values(MAGIC_POSE_CATALOG);
+        },
         attachGlbModel(gltf, savedMeta = null) {
             if (!state.glbTarget) state.glbTarget = createGlbRetargetState(THREE);
             if (state.glbTarget.root && opts.scene && state.glbTarget.root.parent !== opts.scene) opts.scene.add(state.glbTarget.root);
@@ -114076,7 +114702,11 @@ function createKinematicsController(THREE, opts = {}) {
         const turnFlare = Math.abs(yawVel) > 0.35 ? foot.sideSign * Math.min(0.18, Math.abs(yawVel) * 0.04) : 0;
         const footFwd = new THREE.Vector3(Math.sin(foot.currentYaw), 0, Math.cos(foot.currentYaw));
         const kneeFwd = charFwd.clone().lerp(footFwd, 0.35).normalize();
-        const poleDir = kneeFwd.clone().addScaledVector(charRight, turnFlare).normalize();
+        const basePoleDir = kneeFwd.clone().addScaledVector(charRight, turnFlare).normalize();
+        const legVoidInv = state.magic?.voidInversion || 0;
+        const poleDir = legVoidInv > 0.001
+            ? invertPoleVectorSafe(THREE, basePoleDir, new THREE.Vector3().subVectors(ankleTarget, hipWorld), legVoidInv, 0.16)
+            : basePoleDir;
         let ik = solveTwoBoneIKStudio(THREE, hipWorld, ankleTarget, KINEMATICS_CONSTANTS.LEG_L1, KINEMATICS_CONSTANTS.LEG_L2, poleDir);
         if (Math.abs(yawVel) > 0.25) {
             const kneeSide = (ik.kneePos.x - pelvisPosXZ.x) * charRight.x + (ik.kneePos.z - pelvisPosXZ.z) * charRight.z;
@@ -114121,6 +114751,40 @@ function createKinematicsController(THREE, opts = {}) {
         const useWeighted = isWeightedWeaponActive();
         wp.idleClock += clampedDt;
         wp.hitStopDurPending = 0;
+
+        const mg = state.magic;
+        mg.clock += clampedDt;
+        mg.lastEvent = null;
+        if (mg.active) {
+            mg.time += clampedDt;
+            const dur = Math.max(0.25, mg.duration || 1.4);
+            let u = mg.loop ? ((mg.time / dur) % 1.0) : kClamp(mg.time / dur, 0, 1);
+            if (mg.loop && Math.floor(mg.time / dur) > Math.floor((mg.time - clampedDt) / dur)) {
+                mg.firedEvents = {};
+            }
+            const mPose = evalMagicPoseState(mg.moveId, u, mg.clock, { tremorIntensity: mg.tremorIntensity });
+            mg.pose = mPose;
+            mg.u = u;
+            mg.scalarScale = mPose.scalarScale ?? 1.0;
+            mg.voidInversion = Math.max(mPose.voidInversion ?? 0, mg.manualVoidInversion || 0);
+            if (mPose.eventTag && !mg.firedEvents[mPose.eventTag]) {
+                mg.firedEvents[mPose.eventTag] = true;
+                mg.lastEvent = mPose.eventTag;
+            }
+            comboTorsoPitch = mPose.torsoPitch || 0;
+            comboYawTorque = mPose.torsoYaw || 0;
+            comboHipDrop = (mPose.pelvisDrop || 0) - (mPose.pelvisHover || 0);
+            if (!mg.loop && u >= 1.0) {
+                if (mg.holdTimer > 0) {
+                    mg.holdTimer = Math.max(0, mg.holdTimer - clampedDt);
+                } else {
+                    ctrl.stopMagicCast();
+                }
+            }
+        } else {
+            mg.scalarScale = 1.0;
+            mg.voidInversion = mg.manualVoidInversion || 0;
+        }
 
         if (useWeighted && wp.active) {
             const cat = getWeaponCategoryForType(state.weaponType) || 'greatsword';
@@ -114582,16 +115246,18 @@ function createKinematicsController(THREE, opts = {}) {
             if (cWR > 0.001 && activeStance) v = THREE.MathUtils.lerp(v, stanceVal, cWR);
             return v;
         };
-        const stPelvisDrop = useWeighted ? (wp.active ? blendCombatScalar(-comboHipDrop, cEntry ? cEntry.pelvisDrop : 0, sb.pelvisDrop) : sb.pelvisDrop * stanceWeight) : 0;
-        const stShiftR = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.shiftR : 0, sb.shiftR) : (sb.shiftR * stanceWeight + fidgetShift)) : 0;
-        const stBackZ = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.backZ : 0, sb.backZ) : sb.backZ * stanceWeight) : 0;
-        const stObliq = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.pelvisObliq : 0, sb.pelvisObliq) : sb.pelvisObliq * stanceWeight) : 0;
-        const stPelvisTwist = useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.38, cEntry ? cEntry.pelvisTwist : 0, sb.pelvisTwist) : sb.pelvisTwist * stanceWeight) : 0;
-        const stTorsoPitch = useWeighted ? (wp.active ? blendCombatScalar(comboTorsoPitch, cEntry ? cEntry.torsoPitch : 0, sb.torsoPitch) : sb.torsoPitch * stanceWeight) : 0;
-        const stSpineTwist = useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.65, cEntry ? cEntry.spineTwist : 0, sb.spineTwist) : sb.spineTwist * stanceWeight) : 0;
-        const stSpineRoll = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.spineRoll : 0, sb.spineRoll) : sb.spineRoll * stanceWeight) : 0;
-        const stHeadPitch = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headPitch : 0, sb.headPitch) : sb.headPitch * stanceWeight) : 0;
-        const stHeadRoll = useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headRoll : 0, sb.headRoll) : sb.headRoll * stanceWeight) : 0;
+        const magicActive = Boolean(state.magic?.active && state.magic?.pose);
+        const magicPose = magicActive ? state.magic.pose : null;
+        const stPelvisDrop = magicActive ? comboHipDrop : (useWeighted ? (wp.active ? blendCombatScalar(-comboHipDrop, cEntry ? cEntry.pelvisDrop : 0, sb.pelvisDrop) : sb.pelvisDrop * stanceWeight) : 0);
+        const stShiftR = magicActive ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.shiftR : 0, sb.shiftR) : (sb.shiftR * stanceWeight + fidgetShift)) : 0);
+        const stBackZ = magicActive ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.backZ : 0, sb.backZ) : sb.backZ * stanceWeight) : 0);
+        const stObliq = magicActive ? (magicPose?.spineWave?.pelvisRoll || 0) : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.pelvisObliq : 0, sb.pelvisObliq) : sb.pelvisObliq * stanceWeight) : 0);
+        const stPelvisTwist = magicActive ? (comboYawTorque * 0.42) : (useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.38, cEntry ? cEntry.pelvisTwist : 0, sb.pelvisTwist) : sb.pelvisTwist * stanceWeight) : 0);
+        const stTorsoPitch = magicActive ? comboTorsoPitch : (useWeighted ? (wp.active ? blendCombatScalar(comboTorsoPitch, cEntry ? cEntry.torsoPitch : 0, sb.torsoPitch) : sb.torsoPitch * stanceWeight) : 0);
+        const stSpineTwist = magicActive ? (comboYawTorque * 0.72) : (useWeighted ? (wp.active ? blendCombatScalar(comboYawTorque * 0.65, cEntry ? cEntry.spineTwist : 0, sb.spineTwist) : sb.spineTwist * stanceWeight) : 0);
+        const stSpineRoll = magicActive ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.spineRoll : 0, sb.spineRoll) : sb.spineRoll * stanceWeight) : 0);
+        const stHeadPitch = magicActive ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headPitch : 0, sb.headPitch) : sb.headPitch * stanceWeight) : 0);
+        const stHeadRoll = magicActive ? (magicPose?.spineWave?.cervicalRoll || 0) : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.headRoll : 0, sb.headRoll) : sb.headRoll * stanceWeight) : 0);
         state.weaponStanceScratch = {
             useWeighted, activeStance, sb, isIdleWeapon, useStancePose, stanceWeight, breathWave, fidgetShift,
             cEntry, cWE, cWR, stPelvisDrop, stShiftR, stBackZ, stObliq, stPelvisTwist,
@@ -114661,6 +115327,14 @@ function createKinematicsController(THREE, opts = {}) {
             if (rig.hipGearR) rig.hipGearR.rotation.y = -phiR;
         }
         rig.pelvis.scale.set(1, 1, 1);
+        const magicScale = (state.magic?.active && state.magic.scalarScale !== undefined) ? state.magic.scalarScale : 1.0;
+        if (Math.abs(magicScale - 1.0) > 1e-4) {
+            rig.root.scale.setScalar(magicScale);
+            rig.root.position.set(state.pos.x * (1 - magicScale), state.posY * (1 - magicScale), state.pos.z * (1 - magicScale));
+        } else {
+            rig.root.scale.set(1, 1, 1);
+            rig.root.position.set(0, 0, 0);
+        }
 
         rig.root.updateMatrixWorld(true);
         const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
@@ -114769,13 +115443,16 @@ function createKinematicsController(THREE, opts = {}) {
         const nestCompress = kClamp(-state.landSpringY * 0.03, 0, 0.008) + state.jumpSpineWave * 0.004;
         if (rig.chest) rig.chest.rotation.set(0, 0, 0);
         if (Array.isArray(rig.spineSegs) && rig.spineSegs.length === 4) {
+            const mWave = state.magic?.active ? state.magic.pose?.spineWave : null;
             for (let k = 0; k < 4; k++) {
                 const seg = rig.spineSegs[k];
                 const lagPhi = state.gearAngle - (k + 1) * 0.22;
+                const waveRoll = mWave ? (k < 2 ? mWave.lumbarRoll * 0.55 : mWave.thoracicRoll * 0.55) : 0;
+                const wavePitch = mWave ? (k < 2 ? mWave.lumbarPitch * 0.45 : mWave.thoracicPitch * 0.45) : 0;
                 const swayCmd = (-Math.cos(lagPhi) * THREE.MathUtils.lerp(0.04, 0.06, runBlend) * moveWeight - state.bankRoll * 0.22 + comboTorsoRoll * 0.5) * (sp.spineCupSway ?? 1.0) + (stS.useWeighted ? stS.stSpineRoll * cupTwistShare[k] * 1.15 : 0) + (blkZoneActive.torsoTurnRad || 0.3) * 0.09 * blkBlend;
                 const swayLimRad = (cupSwayLim[k] * Math.PI) / 180;
-                const cupRoll = softStopAsym(swayCmd, -swayLimRad, swayLimRad);
-                const cupPitchRaw = (totalSpinePitchCmd - tailAngle) * cupPitchShare[k] * (1 + state.jumpSpineWave * 0.16 * (3 - k) / 3) + 0.032 * blkBlend;
+                const cupRoll = softStopAsym(swayCmd, -swayLimRad, swayLimRad) + waveRoll;
+                const cupPitchRaw = (totalSpinePitchCmd - tailAngle) * cupPitchShare[k] * (1 + state.jumpSpineWave * 0.16 * (3 - k) / 3) + 0.032 * blkBlend + wavePitch;
                 const cupPitch = softStopAsym(cupPitchRaw, -0.10, 0.30);
                 const yawBase = stS.useWeighted ? (-pelvisTwist * 1.9 * (wp.active ? 0 : 1) + stS.stSpineTwist) : (-pelvisTwist * 1.9 + comboYawTorque * 0.75);
                 const cupYaw = yawBase * cupTwistShare[k] * (0.6 + 0.4 * (sp.spineCupSway ?? 1.0)) + (blkZoneActive.torsoTurnRad || 0.3) * 0.24 * blkBlend;
@@ -115202,7 +115879,7 @@ function createKinematicsController(THREE, opts = {}) {
         state.swordIsSheathed = false;
 
         const usePureStudioArms = (state.weaponType === 'unarmed' || weaponCfg.isUnarmed)
-            && !mob.crawling && !combo.active && !state.vault.active && !state.parry.active && !state.isMounted;
+            && !mob.crawling && !combo.active && !state.magic?.active && !state.vault.active && !state.parry.active && !state.isMounted;
         if (usePureStudioArms) {
             if (state.jumpPhase !== 'NONE') {
                 if (!dmgL.L_ARM.severed) {
@@ -115252,6 +115929,20 @@ function createKinematicsController(THREE, opts = {}) {
             lCrawl.y = sampleHeight(lCrawl.x, lCrawl.z) + 0.04;
             rCrawl.y = sampleHeight(rCrawl.x, rCrawl.z) + 0.04;
             lHandTarget.copy(lCrawl); rHandTarget.copy(rCrawl);
+        } else if (state.magic?.active && state.magic?.pose) {
+            const mp = state.magic.pose;
+            rHandTarget.copy(shRelArm(new THREE.Vector3(mp.handR[0], mp.handR[1], mp.handR[2])));
+            lHandTarget.copy(shRelArm(new THREE.Vector3(mp.handL[0], mp.handL[1], mp.handL[2])));
+            const rawPoleR = shRelArm(new THREE.Vector3(mp.poleR[0], mp.poleR[1], mp.poleR[2])).sub(rShW).normalize();
+            const rawPoleL = shRelArm(new THREE.Vector3(mp.poleL[0], mp.poleL[1], mp.poleL[2])).sub(lShW).normalize();
+            const invW = state.magic.voidInversion || 0;
+            if (invW > 0.001) {
+                rPole.copy(invertPoleVectorSafe(THREE, rawPoleR, rHandTarget.clone().sub(rShW), invW, 0.16));
+                lPole.copy(invertPoleVectorSafe(THREE, rawPoleL, lHandTarget.clone().sub(lShW), invW, 0.16));
+            } else {
+                rPole.copy(rawPoleR);
+                lPole.copy(rawPoleL);
+            }
         } else if (isWeightedWeaponActive() && !state.vault.active && !state.parry.active && !state.biomech.active && !state.guardHold && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02 && !(weaponCfg.isTwoHand && !mob.canUseTwoHand) && !(!weaponCfg.isTwoHand && !mob.canUseMainHand)) {
             solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, moveWeight, runBlend, effCrouchCurve, crouchRunBlend, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL });
             const wOff = state.weaponOffset;
@@ -115631,6 +116322,16 @@ function createKinematicsController(THREE, opts = {}) {
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
             updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW);
             updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rHandTarget, state.shoulderExo.rhythmScale, dtStep, rShW);
+            if (state.magic?.tremorActive || state.magic?.pose?.tremorActive) {
+                const trL = evalShoulderTremorOffset(state.magic.clock, true, state.magic.tremorIntensity);
+                const trR = evalShoulderTremorOffset(state.magic.clock, false, state.magic.tremorIntensity);
+                state.shoulderExo.offL.x += trL.dx; state.shoulderExo.offL.y += trL.dy; state.shoulderExo.offL.z += trL.dz;
+                state.shoulderExo.offR.x += trR.dx; state.shoulderExo.offR.y += trR.dy; state.shoulderExo.offR.z += trR.dz;
+                rig.leftArm.shoulder.position.set(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH + state.shoulderExo.offL.x, 0.135 + state.shoulderExo.offL.y, state.shoulderExo.offL.z);
+                rig.rightArm.shoulder.position.set(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH + state.shoulderExo.offR.x, 0.135 + state.shoulderExo.offR.y, state.shoulderExo.offR.z);
+                if (rig.leftShoulderExo?.root) rig.leftShoulderExo.root.position.copy(rig.leftArm.shoulder.position);
+                if (rig.rightShoulderExo?.root) rig.rightShoulderExo.root.position.copy(rig.rightArm.shoulder.position);
+            }
             rig.chest.updateMatrixWorld(true);
         }
         if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
@@ -115968,6 +116669,7 @@ function createKinematicsController(THREE, opts = {}) {
         } else if (mob.limpSide !== 0 && speed > 0.15) gaitLabel = mob.limpSide > 0 ? 'Limping (L Leg)' : 'Limping (R Leg)';
         else if (state.injuredGait) gaitLabel = speed > 0.15 ? 'Injured Hurried Pace' : 'Injured Guard Stance';
         else if (state.dodge.counterBlend > 0.2) gaitLabel = 'Counter-Ready Stance';
+        else if (state.magic?.active) gaitLabel = state.magic.pose?.phaseLabel || 'Magic Casting';
         else if (state.combo.active) gaitLabel = `Sequence: ${state.combo.phase}`;
         else if (state.combo.stanceBlend > 0.2) gaitLabel = 'Active Combat Guard';
         else if (state.pivotFootSide !== 'none') gaitLabel = state.pivotFootSide === 'left' ? 'Pivot (L Plant)' : 'Pivot (R Plant)';
@@ -116028,6 +116730,13 @@ function createKinematicsController(THREE, opts = {}) {
             weaponStanceId: getActiveStanceDef()?.id || null,
             weaponStanceLabel: getActiveStanceDef()?.label || '—',
             hitStopDurPending: state.weaponPhysics?.hitStopDurPending || 0,
+            magicActive: Boolean(state.magic?.active),
+            magicMoveId: state.magic?.moveId || null,
+            magicPhase: state.magic?.pose?.phaseLabel || 'IDLE',
+            magicU: state.magic?.u || 0,
+            magicScalarScale: state.magic?.scalarScale ?? 1.0,
+            magicVoidInversion: state.magic?.voidInversion || 0,
+            magicLastEvent: state.magic?.lastEvent || null,
             shoulderExo: {
                 visible: Boolean(state.shoulderExo.visible),
                 mode: state.shoulderExo.mode,
@@ -116210,7 +116919,11 @@ const ROOT_TEXTURE_SHEETS = Object.freeze({
     BOG_BOARDWALK_ATLAS:   'Meshy_AI_Sunken Bog Boardwalk Texture Atlas.png',
     WATCHPOST_TIMBER_ATLAS:'Meshy_AI_Watch Post Hunter Blind Timber Atlas.png',
     WRAITH_ELEMENTAL_SHEET:'Meshy_AI_Wraith Droplet Elemental Shader Sheet.png',
-    WRAITH_FLIPBOOK_GRID:  'Meshy_AI_Wraith Droplet Wrap Flipbook Grid.png'
+    WRAITH_FLIPBOOK_GRID:  'Meshy_AI_Wraith Droplet Wrap Flipbook Grid.png',
+    MAGIC_CASTING_STRIP:   'Meshy_AI_Magic Casting Keyframes Strip.png',
+    COLD_RESIN_KEYFRAMES:  'Meshy_AI_Cold Resin Synthesis Keyframes.png',
+    SLAG_WEEVIL_SHEET:     'Meshy_AI_Slag Weevil Fluid Manipulation Sheet.png',
+    ELDER_FUTHARK_RITUALS: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png'
 });
 
 const SKY_TEXTURE_MANIFEST = Object.freeze({
@@ -118455,7 +119168,7 @@ const AstronomyEngine = {
     getMoonPhaseName, bvToRGB, mulberry32, getSeasonLabel, formatHours,
     createAlaskanSkyState, updateEphemeris, buildSkyExportJson
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, createKinematicsController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -118490,8 +119203,9 @@ const { MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, M
 const { AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson } = DarkForestRenderCore;
 const { RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway } = DarkForestRenderCore;
 const { TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture } = DarkForestRenderCore;
-const { SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, ShoulderRcmEngine } = DarkForestRenderCore;
+const { MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, invertPoleVectorSafe, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
@@ -118499,7 +119213,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.MobRushVfx = MobRushVfx; window.MobRushEngine = MobRushEngine; window.AlaskanSkyVfx = AlaskanSkyVfx; window.RomanHighwayVfx = RomanHighwayVfx; window.TextureRemesher = TextureRemesher; window.remeshRigToTextures = remeshRigToTextures; window.AstronomyEngine = AstronomyEngine; window.KinematicsBridge = KinematicsBridge; window.BiomechMeleeEngine = BiomechMeleeEngine; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.MobRushVfx = MobRushVfx; window.MobRushEngine = MobRushEngine; window.AlaskanSkyVfx = AlaskanSkyVfx; window.RomanHighwayVfx = RomanHighwayVfx; window.TextureRemesher = TextureRemesher; window.remeshRigToTextures = remeshRigToTextures; window.AstronomyEngine = AstronomyEngine; window.KinematicsBridge = KinematicsBridge; window.MagicPosesEngine = MagicPosesEngine; window.ShoulderRcmEngine = ShoulderRcmEngine; window.BiomechMeleeEngine = BiomechMeleeEngine; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===
 globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = {
@@ -139371,6 +140085,7 @@ const World3D = {
             if (nearHostile) { lockedTarget = nearHostile; targetPt = { x: nearHostile.x, y: this.sampleGroundHeight?.(nearHostile.x, nearHostile.z) || gy, z: nearHostile.z }; }
         }
         const kind = spellDef.vfxKind || spellDef.id;
+        this.playerKinematics?.triggerMagicCast?.(spellDef.id);
         if (kind === 'stroke') this._smallMagic?.castStroke(origin, targetPt, lockedTarget ? { crawlBody: targetPt } : {});
         else if (kind === 'blast') this._smallMagic?.castBlast(targetPt, 0.58);
         else if (kind === 'singularity') this._smallMagic?.castSingularity(targetPt);
@@ -144154,6 +144869,7 @@ function castPlayerSpell(spellId = null) {
         const res = typeof World3D !== 'undefined' ? World3D.spawnWeavePortal?.(sp.id === 'weave_blue' ? 'BLUE_TAVERN' : 'PURPLE_POCKET') : null;
         if (!res?.ok) { BetaUI.toast(res?.reason || 'Weave Portal locked.'); return { ok: false, reason: res?.reason }; }
         ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
+        World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         BetaSFX?.playSpellCast?.(sp.school);
         BetaUI.toast(`${sp.icon} Cast ${sp.name}! Press [E] to interact.`);
         BetaUI.syncHud();
@@ -144162,13 +144878,16 @@ function castPlayerSpell(spellId = null) {
     const spent = ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
     if (!spent.ok) { BetaUI.toast(spent.reason); return spent; }
     if (sp.id === 'shadow_blink') {
+        World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
         GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
         BetaSFX?.blink?.();
         BetaUI.toast(`${sp.icon} ${sp.name} executed!`);
     } else if (sp.id === 'sensory_void') {
+        World3D?.playerKinematics?.triggerMagicCast?.(sp.id, { loop: false });
         toggleSensoryVoid();
     } else if (sp.id === 'illumination') {
+        World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         BetaSFX?.playSpellCast?.(sp.school);
         BetaUI.toast(ld.illuminationActive ? '💡 Runic Illumination Aura: ACTIVE (Dagaz Wisp Lit)' : '💡 Runic Illumination Aura: DISMISSED');
     } else {

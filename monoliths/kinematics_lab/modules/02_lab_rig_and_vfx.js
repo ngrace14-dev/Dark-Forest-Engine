@@ -754,7 +754,41 @@ const LabRig = {
         this.stepUpdate5?.(dt);
         this.stepMovementUpdate?.(dt);
         this.stepSpeedSenseUpdate?.(dt);
+        this.stepMagicLabEvents?.(dt);
         this.animeOverlay?.step?.(dt);
+    },
+
+    stepMagicLabEvents() {
+        const st = this.ctrl?.state;
+        const ev = st?.magic?.lastEvent;
+        if (!ev || !LabScene.scene) return;
+        const p = st.pos || { x: 0, z: 0 };
+        const yaw = st.yaw || 0;
+        const gy = LabScene.sampleTerrainHeight ? LabScene.sampleTerrainHeight(p.x, p.z) : 0;
+        const ahead = { x: p.x + Math.sin(yaw) * 1.4, y: gy + 1.05, z: p.z + Math.cos(yaw) * 1.4 };
+        if (ev === 'RUNE_LOCK_ACTIVATED') {
+            this.u5ShowCallout?.('⚡ RUNE PT LOCKED!', 'rgba(14,116,144,0.94)');
+            if (typeof CombatVfxEngine !== 'undefined') {
+                const sw = CombatVfxEngine.spawnShockwave(THREE, LabScene.scene, ahead, 1.35, 0x38bdf8);
+                if (sw) this.shockwaves.push(sw);
+            }
+        } else if (ev === 'RESIN_CAVITATION_BURST') {
+            this.u5ShowCallout?.('💧 RESIN CAVITATION SNAP!', 'rgba(6,78,59,0.94)');
+            this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.14);
+            if (typeof CombatVfxEngine !== 'undefined') {
+                const sw = CombatVfxEngine.spawnShockwave(THREE, LabScene.scene, ahead, 1.65, 0x22d3ee);
+                if (sw) this.shockwaves.push(sw);
+            }
+        } else if (ev === 'SCALAR_COLLAPSE_IMPACT') {
+            this.u5ShowCallout?.('🌌 SCALAR COLLAPSE (0.25x)!', 'rgba(88,28,135,0.95)');
+            this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.28);
+            if (typeof CombatVfxEngine !== 'undefined') {
+                const sw = CombatVfxEngine.spawnShockwave(THREE, LabScene.scene, { x: p.x, y: gy + 0.15, z: p.z }, 3.2, 0xc084fc);
+                if (sw) this.shockwaves.push(sw);
+            }
+        } else if (ev === 'VOID_INVERSION_LOCKED') {
+            this.u5ShowCallout?.('🕷️ VOID-TOUCH HINGE INVERTED!', 'rgba(153,27,27,0.94)');
+        }
     },
 
     u5State: {
@@ -1428,8 +1462,10 @@ const LabRig = {
             this.u5PlayTone?.('clink', 0.65);
             if (cfg.landJuiceEnabled) this.shakeIntensity = Math.max(this.shakeIntensity || 0, 0.12 * (cfg.shakeAmount ?? 1.0));
         }
-        this.ctrl.rig.root.position.y = 0;
-        this.ctrl.rig.root.scale.set(1, 1, 1);
+        if (!st.magic?.active) {
+            this.ctrl.rig.root.position.y = 0;
+            this.ctrl.rig.root.scale.set(1, 1, 1);
+        }
 
         if (LabScene.mvrArcLine) {
             if (!this.mvrJump.grounded && cfg.arc) {

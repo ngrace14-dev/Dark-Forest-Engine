@@ -1644,6 +1644,53 @@ const LabUI = {
         this._syncTextureRemeshUI = syncTexUi;
         LabRig.applyAutoRemesh?.();
         syncTexUi();
+        this._initMagicKinematicsControls();
+    },
+
+    _initMagicKinematicsControls() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl || typeof document === 'undefined') return;
+        this._magicLoopOverride = null;
+        const syncMagicUi = () => {
+            const ms = ctrl.getMagicState?.();
+            if (!ms) return;
+            document.querySelectorAll('.mg-cast-btn').forEach((b) => {
+                b.classList?.toggle?.('active', ms.active && b.getAttribute('data-mgmove') === ms.moveId);
+            });
+            const lb = document.getElementById('mg-btn-loop');
+            if (lb) {
+                lb.textContent = this._magicLoopOverride === null ? '🔁 Loop: AUTO' : (this._magicLoopOverride ? '🔁 Loop: ON' : '🔁 Loop: OFF');
+                lb.classList?.toggle?.('active', Boolean(this._magicLoopOverride));
+            }
+            const pb = document.getElementById('mg-phase-badge');
+            if (pb) {
+                pb.textContent = ms.active
+                    ? `${ms.phaseLabel} · ${ms.scalarScale.toFixed(2)}x${ms.voidInversion > 0.01 ? ` · inv ${Math.round(ms.voidInversion * 100)}%` : ''}`
+                    : 'IDLE · 1.00x';
+            }
+        };
+        document.querySelectorAll('.mg-cast-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mv = btn.getAttribute('data-mgmove');
+                if (!mv) return;
+                const opts = this._magicLoopOverride === null ? {} : { loop: this._magicLoopOverride };
+                ctrl.triggerMagicCast?.(mv, opts);
+                syncMagicUi();
+            });
+        });
+        document.getElementById('mg-btn-loop')?.addEventListener('click', () => {
+            this._magicLoopOverride = this._magicLoopOverride === null ? true : (this._magicLoopOverride ? false : null);
+            if (ctrl.state?.magic?.active && this._magicLoopOverride !== null) {
+                ctrl.setMagicLoop?.(null, this._magicLoopOverride);
+            }
+            syncMagicUi();
+        });
+        document.getElementById('mg-btn-stop')?.addEventListener('click', () => {
+            ctrl.stopMagicCast?.();
+            syncMagicUi();
+        });
+        this._syncMagicKinematicsUI = syncMagicUi;
+        syncMagicUi();
     },
 
     syncMobRushUI() {
@@ -2062,7 +2109,7 @@ const LabUI = {
             },
             onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },
             onHudSync: () => {
-                this.syncHud(); this.syncMobRushUI?.();
+                this.syncHud(); this.syncMobRushUI?.(); this._syncMagicKinematicsUI?.();
                 if (typeof AssetRegistry !== 'undefined' && AssetRegistry.getRootTextureStatus) {
                     const ts = AssetRegistry.getRootTextureStatus();
                     const lb = document.getElementById('tex-load-badge');

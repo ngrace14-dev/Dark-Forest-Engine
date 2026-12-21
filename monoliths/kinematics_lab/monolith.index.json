@@ -4,17 +4,17 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "e9402ad6711e4909",
+  "stateSignature": "c375ae47f88de25a",
   "exportPath": "monoliths/exports/kinematics_lab.html",
-  "totalExportLines": 140046,
+  "totalExportLines": 141185,
   "modules": [
     {
       "file": "node_modules/three/",
       "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
       "sourceLines": 80710,
       "exportLineRange": [
-        1004,
-        81713
+        1025,
+        81734
       ]
     },
     {
@@ -22,17 +22,17 @@
       "summary": "Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)",
       "sourceLines": 12742,
       "exportLineRange": [
-        81715,
-        94456
+        81736,
+        94477
       ]
     },
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 24727,
+      "sourceLines": 25441,
       "exportLineRange": [
-        94458,
-        119184
+        94479,
+        119919
       ]
     },
     {
@@ -40,17 +40,17 @@
       "summary": "Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)",
       "sourceLines": 11034,
       "exportLineRange": [
-        119186,
-        130219
+        119921,
+        130954
       ]
     },
     {
       "file": "src/systems/",
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
-      "sourceLines": 4956,
+      "sourceLines": 5277,
       "exportLineRange": [
-        130221,
-        135176
+        130956,
+        136232
       ]
     },
     {
@@ -58,26 +58,26 @@
       "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays",
       "sourceLines": 871,
       "exportLineRange": [
-        135178,
-        136049
+        136234,
+        137105
       ]
     },
     {
       "file": "modules/02_lab_rig_and_vfx.js",
       "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks",
-      "sourceLines": 1883,
+      "sourceLines": 1919,
       "exportLineRange": [
-        136051,
-        137934
+        137107,
+        139026
       ]
     },
     {
       "file": "modules/03_lab_ui_and_loop.js",
       "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop",
-      "sourceLines": 2106,
+      "sourceLines": 2153,
       "exportLineRange": [
-        137936,
-        140042
+        139028,
+        141181
       ]
     }
   ]

@@ -373,13 +373,44 @@ export function updateShoulderMechanism(THREE, exo, chestGroup, arm, isLeft, mod
     };
 }
 
+export const SHOULDER_TREMOR_DEFAULTS = Object.freeze({
+    freqHz: 28.0,        // 24-32 Hz high-frequency micro-oscillation (Slag-Weevil Spec Chart B/E)
+    ampScapula: 0.042,   // 0.02 - 0.06 rad (1.1 - 3.4 deg)
+    ampClavicle: 0.025,  // 0.015 - 0.035 rad (0.9 - 2.0 deg)
+    phaseLR: Math.PI     // L/R alternating phase (~180 deg)
+});
+
+export function evalShoulderTremorOffset(clockSec = 0, isLeft = true, intensity = 1.0, opts = {}) {
+    const inten = Math.max(0, Math.min(2.0, Number(intensity) || 0));
+    if (inten <= 1e-5) return { dx: 0, dy: 0, dz: 0, rotScapula: 0, rotClavicle: 0 };
+    const freq = Number(opts.freqHz ?? SHOULDER_TREMOR_DEFAULTS.freqHz);
+    const ampSc = Number(opts.ampScapula ?? SHOULDER_TREMOR_DEFAULTS.ampScapula) * inten;
+    const ampCl = Number(opts.ampClavicle ?? SHOULDER_TREMOR_DEFAULTS.ampClavicle) * inten;
+    const phase = isLeft ? 0 : Number(opts.phaseLR ?? SHOULDER_TREMOR_DEFAULTS.phaseLR);
+    const w = 2 * Math.PI * freq * Number(clockSec || 0) + phase;
+    const s1 = Math.sin(w);
+    const c1 = Math.cos(w * 1.13 + phase * 0.5);
+    const rotScapula = ampSc * (0.76 * s1 + 0.24 * Math.sin(w * 1.7));
+    const rotClavicle = ampCl * c1;
+    // Map angular scapula/clavicle tremor (rad) into local socket meters (~0.18m clavicle lever)
+    return {
+        dx: rotClavicle * 0.14 * (isLeft ? 1 : -1),
+        dy: rotScapula * 0.20,
+        dz: rotClavicle * 0.12,
+        rotScapula,
+        rotClavicle
+    };
+}
+
 export const ShoulderRcmEngine = {
     CONSTANTS: SHOULDER_EXO_CONSTANTS,
+    TREMOR_DEFAULTS: SHOULDER_TREMOR_DEFAULTS,
     BAR_PAIRS: SCISSOR_BAR_PAIRS,
     makeShoulderExoskeleton,
     updateScapulaSocket,
     solveShoulderScissorRCM,
-    updateShoulderMechanism
+    updateShoulderMechanism,
+    evalShoulderTremorOffset
 };
 
 export default ShoulderRcmEngine;

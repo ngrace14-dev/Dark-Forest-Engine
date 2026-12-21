@@ -1201,6 +1201,7 @@ const World3D = {
             if (nearHostile) { lockedTarget = nearHostile; targetPt = { x: nearHostile.x, y: this.sampleGroundHeight?.(nearHostile.x, nearHostile.z) || gy, z: nearHostile.z }; }
         }
         const kind = spellDef.vfxKind || spellDef.id;
+        this.playerKinematics?.triggerMagicCast?.(spellDef.id);
         if (kind === 'stroke') this._smallMagic?.castStroke(origin, targetPt, lockedTarget ? { crawlBody: targetPt } : {});
         else if (kind === 'blast') this._smallMagic?.castBlast(targetPt, 0.58);
         else if (kind === 'singularity') this._smallMagic?.castSingularity(targetPt);

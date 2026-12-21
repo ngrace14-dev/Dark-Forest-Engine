@@ -791,6 +791,37 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.offHandMeshes.scabbard = scabbard;
     rig.scabbardMesh = scabbard;
 
+    // Magic Casting Props (hidden by default; shown dynamically during tally_stick_grip & cauterization_tremor)
+    const tallyStick = new THREE.Group();
+    const tsShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.013, 0.32, 8), mats.barbBone || mats.trim);
+    tsShaft.position.set(0, 0.02, 0.02);
+    tsShaft.rotation.x = 0.32;
+    const tsNotchMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    for (let n = 0; n < 3; n++) {
+        const notch = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.008, 0.032), tsNotchMat);
+        notch.position.set(0, -0.05 + n * 0.06, 0.02 + n * 0.018);
+        notch.rotation.x = 0.32;
+        tallyStick.add(notch);
+    }
+    tallyStick.add(tsShaft);
+    tallyStick.visible = false;
+    if (rig.rightArm?.hand) rig.rightArm.hand.add(tallyStick);
+    else rig.chest.add(tallyStick);
+    rig.tallyStickMesh = tallyStick;
+
+    const slagCanister = new THREE.Group();
+    const canBody = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 }));
+    const canCore = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.16, 10), new THREE.MeshBasicMaterial({ color: 0x84cc16 }));
+    const canCapTop = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 10), mats.steel);
+    canCapTop.position.y = 0.125;
+    const canCapBot = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 10), mats.steel);
+    canCapBot.position.y = -0.125;
+    slagCanister.add(canBody, canCore, canCapTop, canCapBot);
+    slagCanister.position.set(0, 0.07, 0.36);
+    slagCanister.visible = false;
+    rig.chest.add(slagCanister);
+    rig.slagCanisterMesh = slagCanister;
+
     enableStudioShadows(rig.root);
     enableStudioShadows(rig.twoHandWeaponRoot);
     enableStudioShadows(rig.oneHandWeaponRoot);
@@ -969,17 +1000,20 @@ export function applyKenshiGearSlots(rig, state) {
 
 export function updateStudioEquipmentVisibility(rig, state) {
     if (!rig || !state) return;
+    const magicHide = Boolean(state.magic?.active && state.magic?.pose?.hideWeapons);
     const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
     const isUnarmed = Boolean(wCfg.isUnarmed || state.weaponType === 'unarmed');
-    rig.twoHandWeaponRoot.visible = !isUnarmed && wCfg.isTwoHand;
-    rig.oneHandWeaponRoot.visible = !isUnarmed && !wCfg.isTwoHand;
-    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = !isUnarmed && k === state.weaponType; });
-    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = !isUnarmed && k === state.weaponType; });
-    const showOffHand = !isUnarmed && !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
+    rig.twoHandWeaponRoot.visible = !magicHide && !isUnarmed && wCfg.isTwoHand;
+    rig.oneHandWeaponRoot.visible = !magicHide && !isUnarmed && !wCfg.isTwoHand;
+    Object.keys(rig.twoHandMeshes).forEach((k) => { rig.twoHandMeshes[k].visible = !magicHide && !isUnarmed && k === state.weaponType; });
+    Object.keys(rig.oneHandMeshes).forEach((k) => { rig.oneHandMeshes[k].visible = !magicHide && !isUnarmed && k === state.weaponType; });
+    const showOffHand = !magicHide && !isUnarmed && !wCfg.isTwoHand && state.offHandType && state.offHandType !== 'none'
         && (state.offHandType !== 'scabbard' || state.weaponType === 'sword_1h');
     rig.offHandRoot.visible = showOffHand;
     Object.keys(rig.offHandMeshes).forEach((k) => { rig.offHandMeshes[k].visible = k === state.offHandType; });
     if (rig.boltMesh) rig.boltMesh.visible = state.boltLoaded !== false;
+    if (rig.tallyStickMesh) rig.tallyStickMesh.visible = Boolean(state.magic?.active && state.magic?.pose?.tallyStickVisible);
+    if (rig.slagCanisterMesh) rig.slagCanisterMesh.visible = Boolean(state.magic?.active && state.magic?.pose?.canisterVisible);
 }
 
 export function updateWingKinematics(wingPair, timeNow, { isAirborne = false, isRunning = false, dodgeActive = false } = {}) {

@@ -37,6 +37,7 @@ const files = [
     'render_core/kinematics/weapon_stances.js',
     'render_core/kinematics/biomech_melee.js',
     'render_core/kinematics/shoulder_rcm.js',
+    'render_core/kinematics/magic_poses.js',
     'systems/spline_pathing_engine.js',
     'systems/resource_gathering_and_hitbox.js',
     'systems/speed_sense.js',
