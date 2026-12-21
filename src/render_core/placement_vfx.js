@@ -48,6 +48,28 @@ export function getPlacementSharedMaterials(THREE) {
         ghostValid: new THREE.MeshStandardMaterial({ color: 0x5be37d, emissive: 0x1d7a36, emissiveIntensity: 0.45, transparent: true, opacity: 0.52, roughness: 0.4, depthWrite: false }),
         ghostInvalid: new THREE.MeshStandardMaterial({ color: 0xf25244, emissive: 0x8c1912, emissiveIntensity: 0.5, transparent: true, opacity: 0.52, roughness: 0.4, depthWrite: false })
     };
+    const reg = globalThis?.AssetRegistry || null;
+    if (reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.ROOT_TEXTURE_SHEETS) {
+        const bindRoot = (mat, sheetKey, opts) => {
+            const fname = reg.ROOT_TEXTURE_SHEETS[sheetKey];
+            if (!fname || !mat) return;
+            reg.loadRootTextureImage(fname, (r) => {
+                if (!r?.ok || !r.image) return;
+                const tex = reg.sliceAtlasTileTexture(THREE, r.image, opts);
+                if (tex) {
+                    mat.map = tex;
+                    mat.color.setHex(opts.tint ?? 0xffffff);
+                    mat.needsUpdate = true;
+                }
+            });
+        };
+        bindRoot(mats.adobe, 'VILLAGE_HOUSE_STRIP', { crop: [0.02, 0.04, 0.96, 0.44], outWidth: 512, outHeight: 256, repeat: 2, srgb: true, tint: 0xe6d6c3 });
+        bindRoot(mats.concrete, 'VILLAGE_WALL_4X4', { cols: 4, rows: 4, mosaic: [[0, 0], [1, 0], [2, 0], [3, 0]], tileSize: 512, repeat: 2, srgb: true, tint: 0xcbd5e1 });
+        bindRoot(mats.rust, 'VILLAGE_HOUSE_STRIP', { crop: [0.02, 0.50, 0.96, 0.46], outWidth: 512, outHeight: 256, repeat: 2, srgb: true, tint: 0xd9a88f });
+        bindRoot(mats.wood, 'WATCHPOST_TIMBER_ATLAS', { cols: 2, rows: 2, col: 0, row: 0, tileSize: 512, repeat: 2, srgb: true, tint: 0xd6bfa6 });
+        bindRoot(mats.tarp, 'BOG_BOARDWALK_ATLAS', { cols: 2, rows: 2, col: 0, row: 0, tileSize: 512, repeat: 2, srgb: true, tint: 0xd4b48c });
+        bindRoot(mats.darkIron, 'CRYPT_STAIRS_TRIM', { cols: 2, rows: 2, col: 0, row: 0, tileSize: 512, repeat: 2, srgb: true, tint: 0x64748b });
+    }
     _PLACE_MAT_CACHE.set(THREE, mats);
     return mats;
 }

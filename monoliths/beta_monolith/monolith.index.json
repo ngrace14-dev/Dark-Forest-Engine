@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "a93c44eb85ddbf16",
+  "stateSignature": "f5492aeebaa6be37",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 143163,
+  "totalExportLines": 144175,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -29,19 +29,19 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 23373,
+      "sourceLines": 24219,
       "exportLineRange": [
         93777,
-        117149
+        117995
       ]
     },
     {
       "file": "src/procedural_assets/",
       "summary": "Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)",
-      "sourceLines": 10961,
+      "sourceLines": 11034,
       "exportLineRange": [
-        117151,
-        128111
+        117997,
+        129030
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 4956,
       "exportLineRange": [
-        128113,
-        133068
+        129032,
+        133987
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix",
       "sourceLines": 225,
       "exportLineRange": [
-        133070,
-        133295
+        133989,
+        134214
       ]
     },
     {
@@ -67,17 +67,17 @@
       "summary": "5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine",
       "sourceLines": 294,
       "exportLineRange": [
-        133297,
-        133591
+        134216,
+        134510
       ]
     },
     {
       "file": "modules/03_game_state_and_audio.js",
       "summary": "Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX",
-      "sourceLines": 398,
+      "sourceLines": 400,
       "exportLineRange": [
-        133593,
-        133991
+        134512,
+        134912
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void",
       "sourceLines": 432,
       "exportLineRange": [
-        133993,
-        134425
+        134914,
+        135346
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle",
       "sourceLines": 247,
       "exportLineRange": [
-        134427,
-        134674
+        135348,
+        135595
       ]
     },
     {
@@ -103,8 +103,8 @@
       "summary": "Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync",
       "sourceLines": 345,
       "exportLineRange": [
-        134676,
-        135021
+        135597,
+        135942
       ]
     },
     {
@@ -112,8 +112,8 @@
       "summary": "Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation",
       "sourceLines": 624,
       "exportLineRange": [
-        135023,
-        135647
+        135944,
+        136568
       ]
     },
     {
@@ -121,8 +121,8 @@
       "summary": "Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave",
       "sourceLines": 514,
       "exportLineRange": [
-        135649,
-        136163
+        136570,
+        137084
       ]
     },
     {
@@ -130,26 +130,26 @@
       "summary": "Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation",
       "sourceLines": 254,
       "exportLineRange": [
-        136165,
-        136419
+        137086,
+        137340
       ]
     },
     {
       "file": "modules/04_three_world_viewport.js",
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
-      "sourceLines": 2892,
+      "sourceLines": 2973,
       "exportLineRange": [
-        136421,
-        139313
+        137342,
+        140315
       ]
     },
     {
       "file": "modules/05_ui_panels_and_modals.js",
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
-      "sourceLines": 2136,
+      "sourceLines": 2146,
       "exportLineRange": [
-        139315,
-        141451
+        140317,
+        142463
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 598,
       "exportLineRange": [
-        141453,
-        142051
+        142465,
+        143063
       ]
     },
     {
@@ -166,8 +166,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1106,
       "exportLineRange": [
-        142053,
-        143159
+        143065,
+        144171
       ]
     }
   ]

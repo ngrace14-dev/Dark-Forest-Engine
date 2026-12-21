@@ -11,9 +11,20 @@ const World3D = {
         const grp = new THREE.Group();
         grp.name = `job_board_${board?.id || 'village'}`;
 
-        const timberMat = new THREE.MeshLambertMaterial({ color: 0x3f2a1d });
-        const slateMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-        const backingMat = new THREE.MeshLambertMaterial({ color: 0x5c3d28 });
+        const timberMat = new THREE.MeshLambertMaterial({ color: 0x6b4b34 });
+        const slateMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+        const backingMat = new THREE.MeshLambertMaterial({ color: 0x855c3e });
+        if (typeof AssetRegistry !== 'undefined' && AssetRegistry.loadBuildingTrimTexture && AssetRegistry.applyTriplanarTextureToMaterial) {
+            AssetRegistry.loadBuildingTrimTexture(THREE, 'WATCHPOST_TIMBER_ATLAS', (tex) => {
+                if (tex) {
+                    AssetRegistry.applyTriplanarTextureToMaterial(THREE, timberMat, tex, { scale: 0.65, mix: 0.85 });
+                    AssetRegistry.applyTriplanarTextureToMaterial(THREE, backingMat, tex, { scale: 0.65, mix: 0.80 });
+                }
+            });
+            AssetRegistry.loadBuildingTrimTexture(THREE, 'VILLAGE_WALL_4X4', (tex) => {
+                if (tex) AssetRegistry.applyTriplanarTextureToMaterial(THREE, slateMat, tex, { scale: 0.55, mix: 0.84 });
+            });
+        }
         const paperMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
         const sealMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
         const lanternMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
@@ -163,9 +174,17 @@ const World3D = {
         this.procLoader = (typeof BlueprintLoader !== 'undefined') ? new BlueprintLoader() : null;
 
         // Sliding ground plane, basin grid, and biome horizon so WebGL float32 stays crisp across 36,000,000u
+        const dunesMat = new THREE.MeshLambertMaterial({ color: 0x7c6844 });
+        if (typeof AssetRegistry !== 'undefined' && AssetRegistry.loadRootTextureImage && AssetRegistry.sliceAtlasTileTexture && AssetRegistry.ROOT_TEXTURE_SHEETS) {
+            AssetRegistry.loadRootTextureImage(AssetRegistry.ROOT_TEXTURE_SHEETS.TERRAIN_OZARK_4X4, (r) => {
+                if (!r?.ok || !r.image) return;
+                const dTex = AssetRegistry.sliceAtlasTileTexture(THREE, r.image, { cols: 4, rows: 4, col: 3, row: 3, tileSize: 256, repeat: 180, srgb: true });
+                if (dTex) { dunesMat.map = dTex; dunesMat.color.setHex(0xb89b6a); dunesMat.needsUpdate = true; }
+            });
+        }
         const dunesPlane = new THREE.Mesh(
             new THREE.PlaneGeometry(8000, 8000, 16, 16),
-            new THREE.MeshLambertMaterial({ color: 0x5c4d32 })
+            dunesMat
         );
         dunesPlane.rotation.x = -Math.PI * 0.5;
         dunesPlane.position.y = -0.15;
@@ -351,7 +370,14 @@ const World3D = {
 
         // 100-Mile Mountain Ring sentinel peaks & North Gate Pass at Terminus
         const mtnGeom = new THREE.ConeGeometry(42, 110, 5);
-        const mtnMat = new THREE.MeshLambertMaterial({ color: 0x3b4252, flatShading: true });
+        const mtnMat = new THREE.MeshLambertMaterial({ color: 0x5c6473, flatShading: true });
+        if (typeof AssetRegistry !== 'undefined' && AssetRegistry.loadRootTextureImage && AssetRegistry.sliceAtlasTileTexture && AssetRegistry.applyTriplanarTextureToMaterial && AssetRegistry.ROOT_TEXTURE_SHEETS) {
+            AssetRegistry.loadRootTextureImage(AssetRegistry.ROOT_TEXTURE_SHEETS.TERRAIN_OZARK_4X4, (r) => {
+                if (!r?.ok || !r.image) return;
+                const mTex = AssetRegistry.sliceAtlasTileTexture(THREE, r.image, { cols: 4, rows: 4, mosaic: [[0, 2], [1, 2], [2, 2], [3, 2]], tileSize: 512, repeat: 1, srgb: true });
+                if (mTex) AssetRegistry.applyTriplanarTextureToMaterial(THREE, mtnMat, mTex, { scale: 0.045, mix: 0.85 });
+            });
+        }
         const mtnInst = new THREE.InstancedMesh(mtnGeom, mtnMat, 240);
         const mtnDummy = new THREE.Object3D();
         let mIdx = 0;
@@ -565,9 +591,25 @@ const World3D = {
         this.beaconMesh = this.makeLandmark(SANCTUARIES.beacon_city.x, SANCTUARIES.beacon_city.z, 0xf43f5e, 10, 'ICO');
 
         const wt = new THREE.Group();
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.2, 24, 7), new THREE.MeshLambertMaterial({ color: 0x3f2e21 }));
+        const wtTrunkMat = new THREE.MeshLambertMaterial({ color: 0x5a3e2b });
+        const wtCrownMat = new THREE.MeshLambertMaterial({ color: 0x26733b, flatShading: true });
+        if (typeof AssetRegistry !== 'undefined' && AssetRegistry.loadRootTextureImage && AssetRegistry.ROOT_TEXTURE_SHEETS) {
+            AssetRegistry.loadRootTextureImage(AssetRegistry.ROOT_TEXTURE_SHEETS.REDWOOD_BARK_TEX, (r) => {
+                if (!r?.ok || !r.image) return;
+                const bTex = AssetRegistry.sliceAtlasTileTexture?.(THREE, r.image, { crop: [0, 0, 1, 1], outWidth: 512, outHeight: 512, repeatX: 3, repeatY: 6, srgb: true });
+                if (bTex) { wtTrunkMat.map = bTex; wtTrunkMat.color.setHex(0xd6bfa6); wtTrunkMat.needsUpdate = true; }
+            });
+            AssetRegistry.loadRootTextureImage(AssetRegistry.ROOT_TEXTURE_SHEETS.FOREST_REDWOOD_4X4, (r) => {
+                if (!r?.ok || !r.image) return;
+                const cTex = AssetRegistry.sliceAtlasTileTexture?.(THREE, r.image, { cols: 4, rows: 4, col: 0, row: 1, tileSize: 256, repeat: 2, srgb: true });
+                if (cTex && AssetRegistry.applyTriplanarTextureToMaterial) {
+                    AssetRegistry.applyTriplanarTextureToMaterial(THREE, wtCrownMat, cTex, { scale: 0.25, mix: 0.78 });
+                }
+            });
+        }
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.2, 24, 10), wtTrunkMat);
         trunk.position.y = 12;
-        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(12, 0), new THREE.MeshLambertMaterial({ color: 0x166534, flatShading: true }));
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(12, 1), wtCrownMat);
         crown.position.y = 26;
         wt.add(trunk, crown);
         wt.position.set(SANCTUARIES.world_tree.x, 0, SANCTUARIES.world_tree.z);
@@ -1101,7 +1143,32 @@ const World3D = {
             boots: boots?.rigValue || 'sandals'
         });
         if (pal?.rigValue && pk.state?.paletteId !== pal.rigValue) pk.setPalette?.(pal.rigValue);
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+        pk.setAutoRemesh?.(fx.autoRemeshTextures !== false, {
+            displacementScale: fx.remeshDisplacement ?? 0.022,
+            maxPasses: 2,
+            detailThreshold: 0.06,
+            maxVertices: 4500
+        });
         return true;
+    },
+
+    applyBetaAutoRemesh(enabled = null) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
+        const on = typeof enabled === 'boolean' ? enabled : (fx.autoRemeshTextures !== false);
+        const disp = fx.remeshDisplacement ?? 0.022;
+        this.playerKinematics?.setAutoRemesh?.(on, { displacementScale: disp, maxPasses: 2, detailThreshold: 0.06, maxVertices: 4500 });
+        if (typeof TextureRemesher !== 'undefined') {
+            const worldTargets = [this.epitaphMesh, this.aegisMesh, this.beaconMesh, ...(this.jobBoardMeshes || []).slice(0, 6)];
+            for (const wt of worldTargets) {
+                if (!wt) continue;
+                TextureRemesher.remeshMeshToTexture(wt, {
+                    enabled: on,
+                    params: { maxPasses: 1, detailThreshold: 0.08, displacementScale: disp * 1.15, minEdgeLength: 0.14, maxVertices: 6000 }
+                });
+            }
+        }
+        return on;
     },
 
     castSmallMagicSpell(kind = 'stroke') {
@@ -1205,8 +1272,15 @@ const World3D = {
     },
 
     makeLandmark(x, z, hex, h, kind) {
-        const geom = kind === 'OCT' ? new THREE.OctahedronGeometry(3.2, 0) : (kind === 'ICO' ? new THREE.IcosahedronGeometry(3.5, 0) : new THREE.CylinderGeometry(2.2, 2.8, h, 8));
-        const m = new THREE.Mesh(geom, new THREE.MeshPhongMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.22, flatShading: true }));
+        const geom = kind === 'OCT' ? new THREE.OctahedronGeometry(3.2, 1) : (kind === 'ICO' ? new THREE.IcosahedronGeometry(3.5, 1) : new THREE.CylinderGeometry(2.2, 2.8, h, 10));
+        const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.22, roughness: 0.65, metalness: 0.18, flatShading: true });
+        if (typeof AssetRegistry !== 'undefined' && AssetRegistry.loadBuildingTrimTexture && AssetRegistry.applyTriplanarTextureToMaterial) {
+            const sKey = kind === 'OCT' ? 'MAUSOLEUM_STELE_ATLAS' : (kind === 'ICO' ? 'CRYPT_STAIRS_TRIM' : 'VIADUCT_ASHLAR_ATLAS');
+            AssetRegistry.loadBuildingTrimTexture(THREE, sKey, (tex) => {
+                if (tex) AssetRegistry.applyTriplanarTextureToMaterial(THREE, mat, tex, { scale: 0.28, mix: 0.80 });
+            });
+        }
+        const m = new THREE.Mesh(geom, mat);
         m.position.set(x, h * 0.5 + 1.5, z);
         this.scene.add(m);
         return m;
@@ -2510,6 +2584,13 @@ const World3D = {
                 if (this._lastNebulaMode !== (fxSky.skyNebulaMode || 'equi')) {
                     this._lastNebulaMode = fxSky.skyNebulaMode || 'equi';
                     this._alaskanSky.setNebulaMode?.(this._lastNebulaMode);
+                }
+                if (typeof AssetRegistry !== 'undefined' && AssetRegistry.getRootTextureStatus) {
+                    const loadedNow = AssetRegistry.getRootTextureStatus().loaded || 0;
+                    if (loadedNow > (this._lastBetaTexLoadedCount || 0)) {
+                        this._lastBetaTexLoadedCount = loadedNow;
+                        this.applyBetaAutoRemesh?.();
+                    }
                 }
                 const skyOut = this._alaskanSky.update(dt, this.camera, { x: this.camera.position.x, y: 0, z: this.camera.position.z });
                 const flash = typeof RelativityTimeSystem !== 'undefined' && RelativityTimeSystem.visualShiftFlashTimer > 0;

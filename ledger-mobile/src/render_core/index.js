@@ -30,12 +30,13 @@ import { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL
 import { MobRushVfx, createMobRushArena3D } from './mob_rush_vfx.js';
 import { AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem } from './alaskan_sky_vfx.js';
 import { RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway } from './roman_highway_vfx.js';
+import { TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture } from './texture_remesher.js';
 import { AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson } from '../systems/astronomy_engine.js';
 import {
     KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
     STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MotionRegistry,
-    buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyBarbarianVisualState, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies,
+    buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyBarbarianVisualState, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies,
     stepDodgeManeuver, stepParkourManeuver,
     SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry,
     createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames,
@@ -84,6 +85,7 @@ rootScope.SmallMagicVfx = SmallMagicVfx;
 rootScope.MobRushVfx = MobRushVfx;
 rootScope.AlaskanSkyVfx = AlaskanSkyVfx;
 rootScope.RomanHighwayVfx = RomanHighwayVfx;
+rootScope.TextureRemesher = TextureRemesher;
 rootScope.AstronomyEngine = AstronomyEngine;
 rootScope.AssetRegistry = AssetRegistry;
 
@@ -216,6 +218,13 @@ export {
     ROMAN_HIGHWAY_DEFAULTS,
     createRomanHighwayTreadmill,
     createBetaKingsChainHighway,
+    TextureRemesher,
+    RemeshWrapMode,
+    REMESH_DEFAULTS,
+    CpuTextureBuffer,
+    blendSkinInfluences,
+    remeshGeometryToTexture,
+    remeshMeshToTexture,
     AstronomyEngine,
     ALASKAN_LOCATIONS,
     AURORA_PALETTES_HEX,
@@ -252,6 +261,7 @@ export {
     applyArmorPalette,
     applyKenshiGearSlots,
     animateStudioNpcRig,
+    remeshRigToTextures,
     buildWingPair,
     updateWingKinematics,
     buildQuadrupedRig,

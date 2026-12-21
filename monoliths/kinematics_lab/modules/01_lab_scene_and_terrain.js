@@ -170,9 +170,11 @@ const LabScene = {
         this.rebuildTerrainGeometry();
 
         const wallGroup = new THREE.Group();
-        const wallBlock = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.65, 2.6), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.12 }));
+        const dojoWallMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, metalness: 0.12 });
+        const dojoTrimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65, metalness: 0.25 });
+        const wallBlock = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.65, 2.6), dojoWallMat);
         wallBlock.position.set(0, 1.325, 5.5); wallBlock.castShadow = true; wallBlock.receiveShadow = true;
-        const ledgeTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.09, 2.66), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.25 }));
+        const ledgeTrim = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.09, 2.66), dojoTrimMat);
         ledgeTrim.position.set(0, 2.62, 5.5); ledgeTrim.castShadow = true; ledgeTrim.receiveShadow = true;
         const ledgeMarker = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.14), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
         ledgeMarker.position.set(0, 2.67, 4.22);
@@ -180,8 +182,8 @@ const LabScene = {
         this.wallGroup = wallGroup;
         this.scene.add(wallGroup);
 
-        const tMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.78, metalness: 0.12 });
-        const trimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.68, metalness: 0.18 });
+        const tMat = new THREE.MeshStandardMaterial({ color: 0x737d8c, roughness: 0.78, metalness: 0.12 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.68, metalness: 0.18 });
         const hurdleMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55, metalness: 0.22 });
         const terrace = new THREE.Mesh(new THREE.BoxGeometry(6.0, 1.05, 9.0), tMat);
         terrace.position.set(7.2, 0.525, 0); terrace.castShadow = true; terrace.receiveShadow = true;
@@ -214,8 +216,8 @@ const LabScene = {
 
         const toriiGroup = new THREE.Group();
         toriiGroup.position.set(0, 0, -9.5);
-        const toriiRed = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45, metalness: 0.12 });
-        const toriiDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+        const toriiRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45, metalness: 0.12 });
+        const toriiDark = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 });
         [-2.4, 2.4].forEach((px) => {
             const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 4.6, 16), toriiRed);
             pillar.position.set(px, 2.3, 0); pillar.castShadow = true;
@@ -268,7 +270,25 @@ const LabScene = {
             color: 0xfbbf24, size: 0.06, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending
         })));
 
-        const flankRamp = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.12, 6.08), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }));
+        const flankRampMat = new THREE.MeshStandardMaterial({ color: 0x6b533b, roughness: 0.78 });
+        this._dojoTexturedMats = { dojoWallMat, dojoTrimMat, tMat, trimMat, hurdleMat, toriiRed, toriiDark, stoneMat, flankRampMat };
+        if (typeof AssetRegistry !== 'undefined' && AssetRegistry.loadBuildingTrimTexture && AssetRegistry.applyTriplanarTextureToMaterial) {
+            const bindTri = (mat, key, scale = 0.48, mix = 0.82) => {
+                AssetRegistry.loadBuildingTrimTexture(THREE, key, (tex) => {
+                    if (tex) AssetRegistry.applyTriplanarTextureToMaterial(THREE, mat, tex, { scale, mix });
+                });
+            };
+            bindTri(dojoWallMat, 'VILLAGE_WALL_4X4', 0.42, 0.84);
+            bindTri(dojoTrimMat, 'VIADUCT_ASHLAR_ATLAS', 0.45, 0.80);
+            bindTri(tMat, 'CRYPT_STAIRS_TRIM', 0.40, 0.84);
+            bindTri(trimMat, 'VIADUCT_ASHLAR_ATLAS', 0.48, 0.82);
+            bindTri(hurdleMat, 'PALISADE_STAKE_ATLAS', 0.52, 0.78);
+            bindTri(toriiRed, 'WATCHPOST_TIMBER_ATLAS', 0.48, 0.62);
+            bindTri(toriiDark, 'CRYPT_STAIRS_TRIM', 0.48, 0.78);
+            bindTri(stoneMat, 'MAUSOLEUM_STELE_ATLAS', 0.55, 0.82);
+            bindTri(flankRampMat, 'BOG_BOARDWALK_ATLAS', 0.45, 0.84);
+        }
+        const flankRamp = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.12, 6.08), flankRampMat || new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }));
         flankRamp.position.set(-5.65, 0.315, 1.0);
         flankRamp.rotation.x = -Math.atan2(0.75, 6.0);
         flankRamp.receiveShadow = true; flankRamp.castShadow = true;
@@ -561,6 +581,64 @@ const LabScene = {
         if (typeof RomanHighwayVfx !== 'undefined') {
             this.romanHighway = RomanHighwayVfx.createRomanHighwayTreadmill(THREE, this.scene, { enabled: false });
         }
+        this.textureShowcaseVisible = true;
+        this.buildTextureShowcase(true);
+    },
+
+    buildTextureShowcase(visible = true) {
+        this.textureShowcaseVisible = Boolean(visible);
+        if (!this.scene || typeof BlueprintLoader === 'undefined') return null;
+        if (!this.textureShowcaseGroup) {
+            this.textureShowcaseGroup = new THREE.Group();
+            this.textureShowcaseGroup.name = 'studio_texture_showcase';
+            this.scene.add(this.textureShowcaseGroup);
+            try {
+                const loader = new BlueprintLoader();
+                const slots = [
+                    { id: 'sunken_townhouse_facade', x: -12.5, z: -12.5, ry: 0.65, sc: 0.72 },
+                    { id: 'spiral_stone_staircase', x: 12.5, z: -12.5, ry: -0.65, sc: 0.75 },
+                    { id: 'domed_mausoleum_tomb', x: -14.5, z: 4.5, ry: 1.45, sc: 0.68 },
+                    { id: 'aqueduct_pillar_arch', x: 14.5, z: -2.0, ry: -1.55, sc: 0.68 },
+                    { id: 'dry_timber_barricade', x: -7.5, z: 11.5, ry: 0.25, sc: 1.05 },
+                    { id: 'slime_inspection_walkway', x: 7.5, z: 11.5, ry: -0.35, sc: 0.85 },
+                    { id: 'garrison_watchtower', x: -14.0, z: -4.0, ry: 1.25, sc: 0.62 }
+                ];
+                for (const s of slots) {
+                    const m = loader.instantiate(s.id, { lod: 'TACTICAL' });
+                    if (m) {
+                        m.position.set(s.x, this.sampleTerrainHeight(s.x, s.z), s.z);
+                        m.rotation.y = s.ry;
+                        m.scale.setScalar(s.sc);
+                        this.textureShowcaseGroup.add(m);
+                        if (this.planarShadows) this.planarShadows.registerStaticObject(`showcase_${s.id}`, m);
+                    }
+                }
+            } catch (_e) {}
+        }
+        this.textureShowcaseGroup.visible = this.textureShowcaseVisible;
+        return this.textureShowcaseGroup;
+    },
+
+    remeshDojoAndShowcase(remeshCfg = {}) {
+        if (typeof TextureRemesher === 'undefined') return { meshesRemeshed: 0, deltaTris: 0, totalTris: 0 };
+        const enabled = remeshCfg.enabled !== false;
+        const params = {
+            maxPasses: remeshCfg.maxPasses ?? 1,
+            detailThreshold: remeshCfg.detailThreshold ?? 0.08,
+            displacementScale: remeshCfg.displacementScale ?? 0.025,
+            minEdgeLength: remeshCfg.minEdgeLength ?? 0.14,
+            maxVertices: 9000
+        };
+        let meshesRemeshed = 0, deltaTris = 0, totalTris = 0;
+        const targets = [this.wallGroup, this.terraceMesh, this.toriiGroup, this.flankRamp, this.textureShowcaseGroup];
+        for (const t of targets) {
+            if (!t) continue;
+            const r = TextureRemesher.remeshMeshToTexture(t, { enabled, params });
+            meshesRemeshed += r.meshesRemeshed;
+            deltaTris += r.deltaTris;
+            totalTris += r.totalTris;
+        }
+        return { meshesRemeshed, deltaTris, totalTris };
     },
 
     setHighwayTreadmillEnabled(flag) {

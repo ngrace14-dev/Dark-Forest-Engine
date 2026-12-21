@@ -13,7 +13,7 @@ import {
 import { STANCE_CONFIGS, WEAPON_CONFIGS, QUAD_PROPS, MotionRegistry } from './presets.js';
 import {
     buildStudioCharacterRig, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots,
-    buildQuadrupedRig, configureQuadrupedSpecies, updateWingKinematics
+    remeshRigToTextures, buildQuadrupedRig, configureQuadrupedSpecies, updateWingKinematics
 } from './studio_rig_builder.js';
 import { stepDodgeManeuver, stepParkourManeuver } from './maneuvers.js';
 import {
@@ -648,6 +648,18 @@ export function createKinematicsController(THREE, opts = {}) {
             state.encumbranceKg = enc.totalKg;
             state.encumbrancePct = enc.speedPct;
             return enc;
+        },
+        setAutoRemesh(enabled = true, params = null) {
+            if (!rig) return null;
+            rig._autoRemesh = Boolean(enabled);
+            if (params) rig._remeshOpts = { ...(rig._remeshOpts || {}), enabled: rig._autoRemesh, params };
+            else rig._remeshOpts = { ...(rig._remeshOpts || {}), enabled: rig._autoRemesh };
+            return remeshRigToTextures(rig, rig._remeshOpts);
+        },
+        remeshToTextures(opts = {}) {
+            if (!rig) return null;
+            rig._remeshOpts = opts;
+            return remeshRigToTextures(rig, opts);
         },
         getEncumbrance() {
             return { totalKg: state.encumbranceKg, speedPct: state.encumbrancePct, encumbranceMult: state.encumbranceMult };

@@ -1618,9 +1618,19 @@ const BetaUI = {
                 this.toast('Copied live Alaskan Skybox & Ephemeris JSON!');
             }
         };
+        const remeshBtn = document.createElement('button');
+        const tsInfo = (typeof AssetRegistry !== 'undefined' && AssetRegistry.getRootTextureStatus) ? AssetRegistry.getRootTextureStatus() : { loaded: 0, total: 19, isFileProtocol: false };
+        remeshBtn.className = `btn-ui ${fx.autoRemeshTextures !== false ? 'active' : ''}`;
+        remeshBtn.textContent = `🎨 Remesh: ${fx.autoRemeshTextures !== false ? 'ON' : 'OFF'} (${tsInfo.isFileProtocol ? 'file://' : `${tsInfo.loaded}/${tsInfo.total}`})`;
+        remeshBtn.onclick = () => {
+            fx.autoRemeshTextures = !(fx.autoRemeshTextures !== false);
+            FxSettingsStore?.save?.();
+            if (typeof World3D !== 'undefined') World3D.applyBetaAutoRemesh?.(fx.autoRemeshTextures);
+            this.renderModal();
+        };
         footRow.append(
             testBtn, parryBtn, autoBlkBtn, gatherBtn, luBtn, spdBuffBtn, testDlgBtn, logBtn,
-            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, qualSel, skyPalSel, nebSel, hwSel, exoModeSel, skyCopyBtn,
+            planarBtn, dbgGridBtn, stampFrostBtn, stampFireBtn, fCamBtn, fCamDbgBtn, remeshBtn, qualSel, skyPalSel, nebSel, hwSel, exoModeSel, skyCopyBtn,
             mkSpellBtn('⚡ STROKE', 'stroke'),
             mkSpellBtn('💥 6-SIGIL BLAST', 'blast', 'amber'),
             mkSpellBtn('🕳️ SINGULARITY', 'singularity'),

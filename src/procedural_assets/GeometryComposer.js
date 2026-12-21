@@ -28,6 +28,34 @@ const _opaqueMat = new THREE.MeshStandardMaterial({
     metalness: 0.05
 });
 
+const _industrySheetMatCache = new Map();
+
+function _resolveIndustrySheetKey(name = '') {
+    const n = String(name || '').toLowerCase();
+    if (/(stonemason|blacksmith|mason)/.test(n)) return 'VIADUCT_ASHLAR_ATLAS';
+    if (/(sawmill|cooper|fishery|watermill|windmill)/.test(n)) return 'WATCHPOST_TIMBER_ATLAS';
+    return 'VILLAGE_HOUSE_STRIP';
+}
+
+function _getIndustryOpaqueMaterial(name = '') {
+    const sheetKey = _resolveIndustrySheetKey(name);
+    if (_industrySheetMatCache.has(sheetKey)) return _industrySheetMatCache.get(sheetKey);
+    const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        flatShading: true,
+        roughness: 0.88,
+        metalness: 0.05
+    });
+    const reg = globalThis?.AssetRegistry || null;
+    if (reg?.loadBuildingTrimTexture && reg?.applyTriplanarTextureToMaterial) {
+        reg.loadBuildingTrimTexture(THREE, sheetKey, (tex) => {
+            if (tex) reg.applyTriplanarTextureToMaterial(THREE, mat, tex, { scale: 0.34, mix: 0.82 });
+        });
+    }
+    _industrySheetMatCache.set(sheetKey, mat);
+    return mat;
+}
+
 function _createIndustryEmissiveMaterial() {
     const mat = new THREE.MeshStandardMaterial({
         vertexColors: true,
@@ -243,7 +271,7 @@ export class GeometryCollector {
                 throw new Error(`mergeGeometries failed for opaque buffers in ${groupName}`);
             }
             assertNoNaN(mergedOpaque, `${groupName}:opaque`);
-            const mesh = new THREE.Mesh(mergedOpaque, _opaqueMat);
+            const mesh = new THREE.Mesh(mergedOpaque, _getIndustryOpaqueMaterial(groupName || this.name));
             mesh.name = `${groupName}_StaticOpaque`;
             mesh.userData.materialSlot = 'opaque';
             mesh.castShadow = true;

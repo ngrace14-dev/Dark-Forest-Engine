@@ -122,7 +122,9 @@ const GameState = {
         aspectStrength: 1.0,
         aspectSouthHemi: false,
         aspectDebug: false,
-        skyNebulaMode: 'equi'
+        skyNebulaMode: 'equi',
+        autoRemeshTextures: true,
+        remeshDisplacement: 0.022
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,

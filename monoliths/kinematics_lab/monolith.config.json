@@ -8,7 +8,9 @@
   "sunset": true,
   "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
   "bundleThree": true,
+  "bundleThreeAddons": true,
   "sharedRenderCore": true,
+  "bundleProceduralAssets": true,
   "bundleInfoEconomy": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
   "modules": [

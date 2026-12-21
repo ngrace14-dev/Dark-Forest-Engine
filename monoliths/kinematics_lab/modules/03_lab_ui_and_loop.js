@@ -267,7 +267,12 @@ const LabUI = {
             const arch = e.target.value;
             ctrl.setArchetype(arch);
             document.getElementById('huntsman-panel')?.classList.toggle('hidden', arch !== 'huntsman');
-            if (arch === 'hunter') {
+            if (arch === 'barbarian') {
+                ctrl.setPalette('barbarian');
+                ctrl.setGearSlots({ head: 'none', chest: 'barbarian', pack: 'none', legs: 'loincloth', boots: 'sandals' });
+                ctrl.setWeapon('sword_1h'); ctrl.setOffHand('scabbard');
+                LabRig.applyAutoRemesh?.();
+            } else if (arch === 'hunter') {
                 ctrl.setGearSlots({ head: 'hood', chest: 'dustcoat', pack: 'thief', legs: 'cargo' });
                 ctrl.setWeapon('crossbow');
             } else if (arch === 'villager') {
@@ -1566,6 +1571,65 @@ const LabUI = {
         });
         this._syncShoulderExoUI = syncExoUi;
         syncExoUi();
+        this._initTextureAndRemeshControls();
+    },
+
+    _initTextureAndRemeshControls() {
+        const cfg = LabRig.remeshConfig;
+        if (!cfg || typeof document === 'undefined') return;
+        const syncTexUi = () => {
+            const rb = document.getElementById('tex-btn-remesh');
+            if (rb) { rb.textContent = cfg.enabled ? 'Auto-Remesh: ON' : 'Auto-Remesh: OFF'; rb.classList?.toggle?.('active', cfg.enabled); }
+            const sb = document.getElementById('tex-btn-showcase');
+            if (sb) { const sv = LabScene.textureShowcaseVisible !== false; sb.textContent = sv ? 'Structures: ON' : 'Structures: OFF'; sb.classList?.toggle?.('active', sv); }
+            const pb = document.getElementById('tex-btn-passes');
+            if (pb) pb.textContent = `Passes: ${cfg.maxPasses}`;
+            this.hudCache?.setText('tex-val-detail', cfg.detailThreshold.toFixed(2));
+            this.hudCache?.setText('tex-val-disp', `${cfg.displacementScale.toFixed(3)}m`);
+            const sum = LabRig._lastRemeshSummary;
+            const stEl = document.getElementById('tex-remesh-stats');
+            if (stEl && sum) stEl.textContent = `Remesh: ${sum.meshesRemeshed} meshes · ${sum.deltaTris >= 0 ? '+' : ''}${sum.deltaTris} tris (${sum.totalTris} total)`;
+            if (typeof AssetRegistry !== 'undefined' && AssetRegistry.getRootTextureStatus) {
+                const ts = AssetRegistry.getRootTextureStatus();
+                const lb = document.getElementById('tex-load-badge');
+                if (lb) {
+                    lb.textContent = ts.isFileProtocol ? 'file:// (Use HTTP)' : `${ts.loaded}/${ts.total} Loaded`;
+                    if (lb.style) lb.style.color = ts.isFileProtocol ? '#fbbf24' : (ts.loaded > 0 ? '#34d399' : '#94a3b8');
+                }
+            }
+        };
+        document.getElementById('tex-btn-remesh')?.addEventListener('click', () => {
+            cfg.enabled = !cfg.enabled;
+            LabRig.applyAutoRemesh?.();
+            syncTexUi();
+        });
+        document.getElementById('tex-btn-showcase')?.addEventListener('click', () => {
+            LabScene.buildTextureShowcase?.(!(LabScene.textureShowcaseVisible !== false));
+            syncTexUi();
+        });
+        document.getElementById('tex-btn-passes')?.addEventListener('click', () => {
+            cfg.maxPasses = cfg.maxPasses >= 2 ? 1 : 2;
+            LabRig.applyAutoRemesh?.();
+            syncTexUi();
+        });
+        document.getElementById('tex-btn-rebake')?.addEventListener('click', () => {
+            LabRig.applyAutoRemesh?.();
+            syncTexUi();
+            LabRig.u5ShowCallout?.('🎨 RE-BAKED TEXTURE REMESH!', 'rgba(14,116,144,0.94)');
+        });
+        document.getElementById('tex-sl-detail')?.addEventListener('input', (e) => {
+            cfg.detailThreshold = parseFloat(e.target.value);
+            LabRig.applyAutoRemesh?.();
+            syncTexUi();
+        });
+        document.getElementById('tex-sl-disp')?.addEventListener('input', (e) => {
+            cfg.displacementScale = parseFloat(e.target.value);
+            LabRig.applyAutoRemesh?.();
+            syncTexUi();
+        });
+        this._syncTextureRemeshUI = syncTexUi;
+        LabRig.applyAutoRemesh?.();
+        syncTexUi();
     },
 
     syncMobRushUI() {
@@ -1985,6 +2049,19 @@ const LabUI = {
             onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },
             onHudSync: () => {
                 this.syncHud(); this.syncMobRushUI?.();
+                if (typeof AssetRegistry !== 'undefined' && AssetRegistry.getRootTextureStatus) {
+                    const ts = AssetRegistry.getRootTextureStatus();
+                    const lb = document.getElementById('tex-load-badge');
+                    if (lb) {
+                        lb.textContent = ts.isFileProtocol ? 'file:// (Use HTTP)' : `${ts.loaded}/${ts.total} Loaded`;
+                        if (lb.style) lb.style.color = ts.isFileProtocol ? '#fbbf24' : (ts.loaded > 0 ? '#34d399' : '#94a3b8');
+                    }
+                    if (ts.loaded > (this._lastLoadedTexCount || 0)) {
+                        this._lastLoadedTexCount = ts.loaded;
+                        LabRig.applyAutoRemesh?.();
+                        this._syncTextureRemeshUI?.();
+                    }
+                }
                 const hw = LabScene.romanHighway;
                 if (hw?.state?.enabled) {
                     const b = document.getElementById('hw-badge');

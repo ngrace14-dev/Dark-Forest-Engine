@@ -6,6 +6,7 @@
 import { KINEMATICS_CONSTANTS } from './solver.js';
 import { WEAPON_CONFIGS, ARMOR_PALETTES, GEAR_SLOT_WEIGHTS, QUAD_PROPS } from './presets.js';
 import { makeShoulderExoskeleton } from './shoulder_rcm.js';
+import { remeshMeshToTexture } from '../texture_remesher.js';
 
 const _studioBumpCache = new Map();
 
@@ -90,6 +91,25 @@ export function buildStudioMaterials(THREE, palette = {}) {
     const barbBone = new THREE.MeshStandardMaterial({ color: 0xd6cab4, roughness: 0.52, metalness: 0.06 });
 
     const reg = globalThis?.AssetRegistry || null;
+    if (reg?.loadStudioCharacterTextures) {
+        reg.loadStudioCharacterTextures(THREE, (st) => {
+            if (!st) return;
+            const bindDetail = (mat, tex) => {
+                if (!mat || !tex) return;
+                mat.map = tex;
+                mat.needsUpdate = true;
+            };
+            bindDetail(cloth, st.clothMap);
+            bindDetail(slate, st.clothMap);
+            bindDetail(leather, st.leatherMap);
+            bindDetail(scabbard, st.leatherMap);
+            bindDetail(primary, st.armorMap);
+            bindDetail(blueMid, st.armorMap);
+            bindDetail(dark, st.armorMap);
+            bindDetail(cyan, st.armorMap);
+            bindDetail(skin, st.skinMap);
+        });
+    }
     if (reg?.loadBarbarianTextureSlices) {
         reg.loadBarbarianTextureSlices(THREE, (s) => {
             if (!s) return;
@@ -107,6 +127,9 @@ export function buildStudioMaterials(THREE, palette = {}) {
             bind(barbPelt, s.peltMap);
             bind(barbStrap, s.strapMap);
             bind(barbBone, s.boneMap);
+            if (typeof remeshStudioRigMaterialsReady === 'function') {
+                remeshStudioRigMaterialsReady(THREE, s);
+            }
         });
     }
 
@@ -775,6 +798,45 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     return rig;
 }
 
+const _trackedAutoRemeshRigs = new Set();
+
+export function remeshRigToTextures(rig, opts = {}) {
+    if (!rig || typeof remeshMeshToTexture !== 'function') return { meshesRemeshed: 0, deltaTris: 0, totalTris: 0 };
+    _trackedAutoRemeshRigs.add(rig);
+    const enabled = opts.enabled !== false;
+    const params = {
+        maxPasses: 2,
+        minEdgeLength: 0.025,
+        detailThreshold: 0.06,
+        displacementScale: 0.012,
+        maxVertices: 4500,
+        ...(opts.params || {})
+    };
+    const bm = rig.bodyMeshes || {};
+    const gm = rig.gearMeshes || {};
+    const targets = [
+        bm.chestBox, bm.pelvisBox, bm.headBox,
+        gm.barbarianLoinclothGroup, gm.barbarianHarnessGroup, gm.barbarianHairGroup,
+        gm.chestPlate, gm.dustcoatTails, gm.ashHoodGroup
+    ];
+    let meshesRemeshed = 0, deltaTris = 0, totalTris = 0;
+    for (const t of targets) {
+        if (!t) continue;
+        const r = remeshMeshToTexture(t, { enabled, params });
+        meshesRemeshed += r.meshesRemeshed;
+        deltaTris += r.deltaTris;
+        totalTris += r.totalTris;
+    }
+    rig._lastRemeshStats = { meshesRemeshed, deltaTris, totalTris };
+    return rig._lastRemeshStats;
+}
+
+function remeshStudioRigMaterialsReady(_THREE, _slices) {
+    for (const r of _trackedAutoRemeshRigs) {
+        if (r && r._autoRemesh !== false) remeshRigToTextures(r, r._remeshOpts || {});
+    }
+}
+
 export function applyBarbarianVisualState(rig, enabled = false) {
     const bm = rig?.bodyMeshes;
     const m = rig?.materials;
@@ -831,6 +893,7 @@ export function applyBarbarianVisualState(rig, enabled = false) {
         if (gm.barbarianLoinclothGroup) gm.barbarianLoinclothGroup.visible = on && (rig._gearLegs === 'loincloth' || rig._paletteId === 'barbarian');
         if (gm.barbarianHairGroup) gm.barbarianHairGroup.visible = on && (!rig._gearHead || rig._gearHead === 'none');
     }
+    if (rig._autoRemesh !== false) remeshRigToTextures(rig, rig._remeshOpts || {});
     return on;
 }
 

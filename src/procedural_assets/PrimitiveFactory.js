@@ -88,17 +88,26 @@ export function getSharedMaterial(colorOrId, options = {}) {
         const reg = globalThis?.AssetRegistry || null;
         if (!translucent && reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.applyTriplanarTextureToMaterial && reg?.ROOT_TEXTURE_SHEETS) {
             const wallTileMap = {
-                [PALETTE.STONE_BASE]:  { mosaic: [[0, 0], [1, 0], [2, 0], [3, 0]], scale: 0.32, mix: 0.86 },
-                [PALETTE.STONE_BRICK]: { mosaic: [[0, 3], [1, 3], [2, 3], [3, 3]], scale: 0.34, mix: 0.88 },
-                [PALETTE.CLOTH]:       { mosaic: [[0, 1], [2, 1], [0, 1], [3, 1]], scale: 0.36, mix: 0.82 },
-                [PALETTE.WOOD_LIGHT]:  { mosaic: [[0, 2], [1, 2], [2, 2], [3, 2]], scale: 0.42, mix: 0.84 },
-                [PALETTE.WOOD_DARK]:   { mosaic: [[2, 2], [3, 2], [0, 2], [1, 2]], scale: 0.42, mix: 0.78 }
+                [PALETTE.STONE_BASE]:  { sheet: 'VILLAGE_WALL_4X4', mosaic: [[0, 0], [1, 0], [2, 0], [3, 0]], scale: 0.32, mix: 0.86 },
+                [PALETTE.STONE_BRICK]: { sheet: 'VIADUCT_ASHLAR_ATLAS', cols: 2, rows: 2, col: 0, row: 0, scale: 0.34, mix: 0.88 },
+                [PALETTE.ROOF_TILE]:   { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.50, 0.96, 0.46], scale: 0.38, mix: 0.86 },
+                [PALETTE.THATCH]:      { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.50, 0.96, 0.46], scale: 0.40, mix: 0.82 },
+                [PALETTE.BRICK]:       { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.04, 0.96, 0.44], scale: 0.36, mix: 0.84 },
+                [PALETTE.CLOTH]:       { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.04, 0.96, 0.44], scale: 0.36, mix: 0.82 },
+                [PALETTE.WOOD_LIGHT]:  { sheet: 'WATCHPOST_TIMBER_ATLAS', cols: 2, rows: 2, col: 0, row: 0, scale: 0.42, mix: 0.84 },
+                [PALETTE.WOOD_DARK]:   { sheet: 'PALISADE_STAKE_ATLAS', cols: 2, rows: 2, col: 0, row: 0, scale: 0.42, mix: 0.80 },
+                [PALETTE.LEATHER]:     { sheet: 'PALISADE_STAKE_ATLAS', cols: 2, rows: 2, col: 1, row: 0, scale: 0.45, mix: 0.78 },
+                [PALETTE.IRON_METAL]:  { sheet: 'CRYPT_STAIRS_TRIM', cols: 2, rows: 2, col: 0, row: 0, scale: 0.45, mix: 0.72 },
+                [PALETTE.COPPER]:      { sheet: 'MAUSOLEUM_STELE_ATLAS', cols: 2, rows: 2, col: 0, row: 0, scale: 0.45, mix: 0.74 }
             };
             const spec = wallTileMap[hex];
             if (spec) {
-                reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.VILLAGE_WALL_4X4, (r) => {
+                const fname = reg.ROOT_TEXTURE_SHEETS[spec.sheet] || reg.ROOT_TEXTURE_SHEETS.VILLAGE_WALL_4X4;
+                reg.loadRootTextureImage(fname, (r) => {
                     if (!r?.ok || !r.image) return;
-                    const tex = reg.sliceAtlasTileTexture(THREE, r.image, { cols: 4, rows: 4, mosaic: spec.mosaic, tileSize: 512, repeat: 1, srgb: true });
+                    const tex = spec.crop
+                        ? reg.sliceAtlasTileTexture(THREE, r.image, { crop: spec.crop, outWidth: 512, outHeight: 256, repeat: 1, srgb: true })
+                        : reg.sliceAtlasTileTexture(THREE, r.image, { cols: spec.cols || 4, rows: spec.rows || 4, mosaic: spec.mosaic, col: spec.col ?? 0, row: spec.row ?? 0, tileSize: 512, repeat: 1, srgb: true });
                     if (tex) reg.applyTriplanarTextureToMaterial(THREE, mat, tex, { scale: spec.scale, mix: spec.mix });
                 });
             }

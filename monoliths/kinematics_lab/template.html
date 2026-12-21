@@ -248,7 +248,8 @@
     <span class="lbl" style="color:#a5f3fc;">Default Model / Archetype</span>
     <div class="stat-card" style="margin-bottom:6px;">
       <select id="archetype-select" style="width:100%;background:transparent;color:#a5f3fc;border:0;font-size:11px;font-weight:700;">
-        <option value="samurai" selected>Biped: Armored Samurai</option>
+        <option value="barbarian" selected>Biped: Tribal Barbarian (Textured)</option>
+        <option value="samurai">Biped: Armored Samurai</option>
         <option value="huntsman">Huntsman: Black Smoke &amp; Fire (Leafborn)</option>
         <option value="hunter">Biped: Medieval Hunter</option>
         <option value="villager">Biped: Townsfolk / Villager</option>
@@ -423,10 +424,10 @@
     </div>
     <div class="grid2" style="margin-top:6px;font-size:10px;">
       <div class="stat-card"><div class="stat-lbl">Headgear</div><select id="slot-head" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="none" selected>Visor (Studio Default)</option><option value="kabuto">Samurai Kabuto</option><option value="topknot">Topknot</option><option value="strawhat">Straw Hat</option><option value="hood">Ashlander Hood</option></select></div>
-      <div class="stat-card"><div class="stat-lbl">Body Armor</div><select id="slot-chest" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="gi" selected>Studio Chassis</option><option value="barbarian">Tribal Barbarian Harness</option><option value="plate">Samurai Plate</option><option value="dustcoat">Drifter Dustcoat</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Body Armor</div><select id="slot-chest" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="gi">Studio Chassis</option><option value="barbarian" selected>Tribal Barbarian Harness</option><option value="plate">Samurai Plate</option><option value="dustcoat">Drifter Dustcoat</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Backpack</div><select id="slot-pack" style="width:100%;background:transparent;color:#fcd34d;border:0;font-size:11px;font-weight:600;"><option value="none" selected>None (Light)</option><option value="thief">Thieves Pack</option><option value="trader">Trader Pack</option></select></div>
-      <div class="stat-card"><div class="stat-lbl">Legwear</div><select id="slot-legs" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="cargo" selected>Studio Legs</option><option value="loincloth">Frayed Pelt Loincloth</option><option value="hakama">Armored Greaves</option><option value="plated">Samurai Legplates</option></select></div>
-      <div class="stat-card"><div class="stat-lbl">Armor Palette</div><select id="palette-select" style="width:100%;background:transparent;color:#fde68a;border:0;font-size:11px;font-weight:600;"><option value="studio" selected>Locomotion Studio</option><option value="barbarian">Tribal Barbarian</option><option value="vermilion">Concept Vermilion</option><option value="teal">Vanguard Teal</option><option value="crimson">Crimson Ronin</option><option value="obsidian">Shadow Steel</option><option value="cobalt">Royal Cobalt</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Legwear</div><select id="slot-legs" style="width:100%;background:transparent;color:#7dd3fc;border:0;font-size:11px;font-weight:600;"><option value="cargo">Studio Legs</option><option value="loincloth" selected>Frayed Pelt Loincloth</option><option value="hakama">Armored Greaves</option><option value="plated">Samurai Legplates</option></select></div>
+      <div class="stat-card"><div class="stat-lbl">Armor Palette</div><select id="palette-select" style="width:100%;background:transparent;color:#fde68a;border:0;font-size:11px;font-weight:600;"><option value="studio">Locomotion Studio</option><option value="barbarian" selected>Tribal Barbarian</option><option value="vermilion">Concept Vermilion</option><option value="teal">Vanguard Teal</option><option value="crimson">Crimson Ronin</option><option value="obsidian">Shadow Steel</option><option value="cobalt">Royal Cobalt</option></select></div>
       <div class="stat-card"><div class="stat-lbl">Camera Angle</div><select id="camera-select" style="width:100%;background:transparent;color:#a5f3fc;border:0;font-size:11px;font-weight:600;"><option value="orbit" selected>Free Orbit</option><option value="side">Side Profile</option><option value="front">Front 3/4</option><option value="rear">Over Shoulder</option></select></div>
     </div>
     <div id="smooth-cam-panel" style="margin-top:8px;padding:7px;border:1px solid rgba(56,189,248,0.34);border-radius:10px;background:rgba(15,23,42,0.58);">
@@ -891,6 +892,23 @@
         <label for="hw-strip-input" class="btn cyan" style="text-align:center;cursor:pointer;">Upload Strip</label>
         <input id="hw-strip-input" type="file" accept="image/*" class="hidden" />
       </div>
+    </div>
+    <div id="texture-remesh-section" style="margin-top:10px;padding:8px;border:1px solid rgba(56,189,248,0.42);border-radius:10px;background:rgba(15,23,42,0.72);">
+      <div class="row" style="margin-bottom:5px;">
+        <span class="lbl" style="margin:0;color:#67e8f9;">🎨 Textures &amp; Auto-Remesh (19 Sheets)</span>
+        <span id="tex-load-badge" style="font-size:9px;color:#34d399;font-family:monospace;">Checking...</span>
+      </div>
+      <div class="grid2" style="margin-bottom:5px;">
+        <button id="tex-btn-remesh" class="btn emerald active">Auto-Remesh: ON</button>
+        <button id="tex-btn-showcase" class="btn cyan active">Structures: ON</button>
+        <button id="tex-btn-passes" class="btn">Passes: 2</button>
+        <button id="tex-btn-rebake" class="btn amber">⚡ Re-Bake Mesh</button>
+      </div>
+      <div style="font-size:10px;display:flex;flex-direction:column;gap:4px;">
+        <div><div class="row"><span>Detail Threshold</span><span id="tex-val-detail" style="color:#67e8f9;">0.06</span></div><input id="tex-sl-detail" type="range" min="0.02" max="0.20" step="0.01" value="0.06" class="slider" /></div>
+        <div><div class="row"><span>Height Displacement</span><span id="tex-val-disp" style="color:#fde68a;">0.022m</span></div><input id="tex-sl-disp" type="range" min="0.000" max="0.060" step="0.002" value="0.022" class="slider" /></div>
+      </div>
+      <div id="tex-remesh-stats" style="margin-top:4px;font-size:9px;color:#94a3b8;font-family:monospace;">Remesh: Ready</div>
     </div>
     <div id="shoulder-rcm-section" style="margin-top:10px;padding:8px;border:1px solid rgba(249,115,22,0.42);border-radius:10px;background:rgba(15,23,42,0.72);">
       <div class="row" style="margin-bottom:5px;">

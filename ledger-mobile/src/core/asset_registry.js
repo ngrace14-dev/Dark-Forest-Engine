@@ -137,7 +137,14 @@ export const ROOT_TEXTURE_SHEETS = Object.freeze({
     REDWOOD_BRANCH_ATLAS:'Meshy_AI_RedwoodBranchAtlas.png',
     TERRAIN_OZARK_4X4:  'Meshy_AI_ozark_textures_sheet_4x4.png',
     VILLAGE_WALL_4X4:   'Meshy_AI_Medieval Village Wall Texture Sheet.png',
-    TRIBAL_BARBARIAN_ATLAS: 'Meshy_AI_Tribal Barbarian Character Texture Sheet.png'
+    TRIBAL_BARBARIAN_ATLAS: 'Meshy_AI_Tribal Barbarian Character Texture Sheet.png',
+    VILLAGE_HOUSE_STRIP:   'Meshy_AI_Village House Wall Roof Texture Strip.png',
+    CRYPT_STAIRS_TRIM:     'Meshy_AI_Crypt Stairs Modular Trim Sheet.png',
+    MAUSOLEUM_STELE_ATLAS: 'Meshy_AI_Mausoleum Gravestone Inscribed Atlas.png',
+    VIADUCT_ASHLAR_ATLAS:  'Meshy_AI_Ruined Stone Viaduct Ashlar Atlas.png',
+    PALISADE_STAKE_ATLAS:  'Meshy_AI_Sharpened Stake Palisade Texture Atlas.png',
+    BOG_BOARDWALK_ATLAS:   'Meshy_AI_Sunken Bog Boardwalk Texture Atlas.png',
+    WATCHPOST_TIMBER_ATLAS:'Meshy_AI_Watch Post Hunter Blind Timber Atlas.png'
 });
 
 export const SKY_TEXTURE_MANIFEST = Object.freeze({
@@ -177,6 +184,7 @@ export const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
 const _memoryOverrides = new Map();
 const _rootImageCache = new Map();
 const _rootImagePending = new Map();
+const _rootTextureStatus = new Map();
 
 function _openAssetDb() {
     if (typeof indexedDB === 'undefined') return Promise.resolve(null);
@@ -230,15 +238,18 @@ export const AssetRegistry = {
         const proto = window.location?.protocol || '';
         if (proto && !/^https?:$/i.test(proto)) {
             _rootImageCache.set(filename, null);
-            onDone?.({ ok: false, name: filename });
+            _rootTextureStatus.set(filename, 'FILE_BLOCKED');
+            onDone?.({ ok: false, name: filename, reason: 'file_protocol' });
             return false;
         }
+        _rootTextureStatus.set(filename, 'LOADING');
         const callbacks = onDone ? [onDone] : [];
         _rootImagePending.set(filename, callbacks);
         const urls = this.resolveRootTextureUrls(filename);
         let idx = 0;
         const finish = (ok, img = null) => {
             _rootImageCache.set(filename, ok ? img : null);
+            _rootTextureStatus.set(filename, ok ? 'LOADED' : 'ERROR');
             const cbs = _rootImagePending.get(filename) || [];
             _rootImagePending.delete(filename);
             for (const cb of cbs) cb({ ok, image: img, name: filename });
@@ -332,6 +343,91 @@ export const AssetRegistry = {
         return this._barbarianSlicesCache || null;
     },
 
+    getRootTextureStatus() {
+        const entries = Object.entries(ROOT_TEXTURE_SHEETS);
+        let loaded = 0, failed = 0, loading = 0, fileBlocked = 0;
+        const byKey = {};
+        for (const [key, fname] of entries) {
+            const st = _rootTextureStatus.get(fname) || (_rootImageCache.has(fname) ? (_rootImageCache.get(fname) ? 'LOADED' : 'ERROR') : 'UNLOADED');
+            byKey[key] = { file: fname, status: st };
+            if (st === 'LOADED') loaded++;
+            else if (st === 'LOADING') loading++;
+            else if (st === 'FILE_BLOCKED') fileBlocked++;
+            else if (st === 'ERROR') failed++;
+        }
+        const proto = typeof window !== 'undefined' ? (window.location?.protocol || '') : 'headless';
+        return { total: entries.length, loaded, failed, loading, fileBlocked, protocol: proto, isFileProtocol: proto === 'file:', byKey };
+    },
+
+    loadStudioCharacterTextures(THREE, onReady = null) {
+        if (!THREE) return null;
+        if (this._studioCharTexCache) {
+            onReady?.(this._studioCharTexCache);
+            return this._studioCharTexCache;
+        }
+        const out = { clothMap: null, leatherMap: null, armorMap: null, woodMap: null, skinMap: null };
+        let pending = 3;
+        const finishOne = () => {
+            pending--;
+            if (pending <= 0) {
+                this._studioCharTexCache = out;
+                onReady?.(out);
+            }
+        };
+        this.loadRootTextureImage(ROOT_TEXTURE_SHEETS.TRIBAL_BARBARIAN_ATLAS, (r) => {
+            if (r?.ok && r.image) {
+                out.skinMap = this.sliceAtlasTileTexture(THREE, r.image, { crop: [0.735, 0.445, 0.080, 0.032], tileSize: 256, repeat: 1, srgb: true });
+                out.leatherMap = this.sliceAtlasTileTexture(THREE, r.image, { crop: [0.688, 0.088, 0.275, 0.038], outWidth: 256, outHeight: 128, repeatX: 2, repeatY: 1, srgb: true });
+                out.clothMap = this.sliceAtlasTileTexture(THREE, r.image, { crop: [0.688, 0.180, 0.275, 0.032], outWidth: 256, outHeight: 128, repeatX: 2, repeatY: 2, srgb: true });
+            }
+            finishOne();
+        });
+        this.loadRootTextureImage(ROOT_TEXTURE_SHEETS.VIADUCT_ASHLAR_ATLAS, (r) => {
+            if (r?.ok && r.image) {
+                out.armorMap = this.sliceAtlasTileTexture(THREE, r.image, { cols: 2, rows: 2, col: 0, row: 0, tileSize: 256, repeat: 2, srgb: true });
+            }
+            finishOne();
+        });
+        this.loadRootTextureImage(ROOT_TEXTURE_SHEETS.WATCHPOST_TIMBER_ATLAS, (r) => {
+            if (r?.ok && r.image) {
+                out.woodMap = this.sliceAtlasTileTexture(THREE, r.image, { cols: 2, rows: 2, col: 0, row: 0, tileSize: 256, repeat: 2, srgb: true });
+            }
+            finishOne();
+        });
+        return null;
+    },
+
+    loadBuildingTrimTexture(THREE, sheetKey, onReady = null) {
+        if (!THREE || !sheetKey) return null;
+        this._trimTexCache = this._trimTexCache || new Map();
+        if (this._trimTexCache.has(sheetKey)) {
+            const cached = this._trimTexCache.get(sheetKey);
+            onReady?.(cached);
+            return cached;
+        }
+        const fname = ROOT_TEXTURE_SHEETS[sheetKey];
+        if (!fname) return null;
+        this.loadRootTextureImage(fname, (r) => {
+            if (!r?.ok || !r.image) return;
+            const imgW = r.image.naturalWidth || r.image.width || 1024;
+            const imgH = r.image.naturalHeight || r.image.height || 1024;
+            const cols = imgW > imgH * 1.3 ? 4 : 2;
+            const rows = imgW > imgH * 1.3 ? 2 : 2;
+            const tex = this.sliceAtlasTileTexture(THREE, r.image, {
+                crop: [0.02, 0.02, 0.96, 0.96],
+                outWidth: Math.min(1024, imgW),
+                outHeight: Math.min(1024, imgH),
+                repeat: 1,
+                srgb: true
+            }) || this.sliceAtlasTileTexture(THREE, r.image, { cols, rows, col: 0, row: 0, tileSize: 512, repeat: 1, srgb: true });
+            if (tex) {
+                this._trimTexCache.set(sheetKey, tex);
+                onReady?.(tex);
+            }
+        });
+        return null;
+    },
+
     applyTriplanarTextureToMaterial(THREE, mat, tex, opts = {}) {
         if (!THREE || !mat || !tex) return false;
         const uTri = mat.userData || (mat.userData = {});
@@ -339,7 +435,9 @@ export const AssetRegistry = {
             uTri._triUniforms = {
                 uTriMap: { value: tex },
                 uTriScale: { value: opts.scale ?? 0.38 },
-                uTriMix: { value: opts.mix ?? 0.85 }
+                uTriMix: { value: opts.mix ?? 0.85 },
+                uUVScale: { value: opts.uvScale ? new THREE.Vector2(opts.uvScale[0] ?? 1, opts.uvScale[1] ?? 1) : new THREE.Vector2(1, 1) },
+                uUVOffset: { value: opts.uvOffset ? new THREE.Vector2(opts.uvOffset[0] ?? 0, opts.uvOffset[1] ?? 0) : new THREE.Vector2(0, 0) }
             };
             const prevCompile = mat.onBeforeCompile;
             mat.onBeforeCompile = (shader, renderer) => {
@@ -347,14 +445,16 @@ export const AssetRegistry = {
                 shader.uniforms.uTriMap = uTri._triUniforms.uTriMap;
                 shader.uniforms.uTriScale = uTri._triUniforms.uTriScale;
                 shader.uniforms.uTriMix = uTri._triUniforms.uTriMix;
+                shader.uniforms.uUVScale = uTri._triUniforms.uUVScale;
+                shader.uniforms.uUVOffset = uTri._triUniforms.uUVOffset;
                 shader.vertexShader = shader.vertexShader
                     .replace('#include <common>', '#include <common>\nvarying vec3 vTriPos;\nvarying vec3 vTriNorm;')
                     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTriPos = position;\nvTriNorm = normal;');
                 shader.fragmentShader = shader.fragmentShader
-                    .replace('#include <common>', '#include <common>\nuniform sampler2D uTriMap;\nuniform float uTriScale;\nuniform float uTriMix;\nvarying vec3 vTriPos;\nvarying vec3 vTriNorm;')
-                    .replace('#include <map_fragment>', '#include <map_fragment>\n{\n  vec3 an = abs(normalize(vTriNorm));\n  vec2 tuv = (an.y > an.x && an.y > an.z) ? vTriPos.xz : ((an.x > an.z) ? vTriPos.zy : vTriPos.xy);\n  vec3 tCol = texture2D(uTriMap, tuv * uTriScale).rgb;\n  diffuseColor.rgb = mix(diffuseColor.rgb, tCol * mix(vec3(1.0), diffuseColor.rgb * 1.45, 0.38), uTriMix);\n}');
+                    .replace('#include <common>', '#include <common>\nuniform sampler2D uTriMap;\nuniform float uTriScale;\nuniform float uTriMix;\nuniform vec2 uUVScale;\nuniform vec2 uUVOffset;\nvarying vec3 vTriPos;\nvarying vec3 vTriNorm;')
+                    .replace('#include <map_fragment>', '#include <map_fragment>\n{\n  vec3 an = abs(normalize(vTriNorm));\n  vec2 tuv = (an.y > an.x && an.y > an.z) ? vTriPos.xz : ((an.x > an.z) ? vTriPos.zy : vTriPos.xy);\n  vec2 stuv = tuv * uTriScale * uUVScale + uUVOffset;\n  vec3 tCol = texture2D(uTriMap, stuv).rgb;\n  float tLuma = dot(tCol, vec3(0.299, 0.587, 0.114));\n  vec3 modulated = diffuseColor.rgb * (0.55 + tLuma * 0.95);\n  vec3 tintedTex = mix(tCol, modulated, 0.58);\n  diffuseColor.rgb = mix(diffuseColor.rgb, tintedTex, uTriMix);\n}');
             };
-            mat.customProgramCacheKey = () => 'df_triplanar_v1';
+            mat.customProgramCacheKey = () => 'df_triplanar_v2';
             mat.needsUpdate = true;
         } else {
             uTri._triUniforms.uTriMap.value = tex;

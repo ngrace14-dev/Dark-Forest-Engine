@@ -133,8 +133,8 @@ for (const fname of ['beta_monolith.html', 'kinematics_lab.html']) {
     assert.ok(html.includes('barbarianLoinclothGroup'), `${fname} must bundle Barbarian loincloth rig`);
 }
 const klHtml = fs.readFileSync(path.join(ROOT, 'monoliths', 'exports', 'kinematics_lab.html'), 'utf8');
-assert.ok(klHtml.includes('<option value="barbarian">Tribal Barbarian</option>'));
-assert.ok(klHtml.includes('<option value="loincloth">Frayed Pelt Loincloth</option>'));
+assert.ok(klHtml.includes('value="barbarian" selected>Tribal Barbarian</option>'));
+assert.ok(klHtml.includes('value="loincloth" selected>Frayed Pelt Loincloth</option>'));
 
 const bmHtml = fs.readFileSync(path.join(ROOT, 'monoliths', 'exports', 'beta_monolith.html'), 'utf8');
 const m = bmHtml.match(/<script>([\s\S]*)<\/script>/);

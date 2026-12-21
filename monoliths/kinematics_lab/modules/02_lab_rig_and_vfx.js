@@ -47,11 +47,39 @@ const LabRig = {
             offHandType: 'scabbard',
             weaponStanceEnabled: true,
             stance: 'athletic',
-            paletteId: 'studio',
-            palette: 'studio',
+            paletteId: 'barbarian',
+            gearHead: 'none',
+            gearChest: 'barbarian',
+            gearLegs: 'loincloth',
+            gearBoots: 'sandals',
+            palette: 'barbarian',
             showGizmos: true,
             enableAutoParkour: true
         });
+        this.remeshConfig = {
+            enabled: true,
+            maxPasses: 2,
+            detailThreshold: 0.06,
+            displacementScale: 0.022,
+            minEdgeLength: 0.022
+        };
+        this.applyAutoRemesh = () => {
+            if (!this.ctrl?.setAutoRemesh) return null;
+            const r1 = this.ctrl.setAutoRemesh(this.remeshConfig.enabled, {
+                maxPasses: this.remeshConfig.maxPasses,
+                detailThreshold: this.remeshConfig.detailThreshold,
+                displacementScale: this.remeshConfig.displacementScale,
+                minEdgeLength: this.remeshConfig.minEdgeLength,
+                maxVertices: 5500
+            });
+            const r2 = LabScene.remeshDojoAndShowcase?.(this.remeshConfig) || { meshesRemeshed: 0, deltaTris: 0, totalTris: 0 };
+            this._lastRemeshSummary = {
+                meshesRemeshed: (r1?.meshesRemeshed || 0) + (r2.meshesRemeshed || 0),
+                deltaTris: (r1?.deltaTris || 0) + (r2.deltaTris || 0),
+                totalTris: (r1?.totalTris || 0) + (r2.totalTris || 0)
+            };
+            return this._lastRemeshSummary;
+        };
 
         const mats = this.ctrl.rig.materials;
         const bolt = new THREE.Group();

@@ -330,6 +330,39 @@ const _metalFacetMat = new THREE.MeshStandardMaterial({
     metalness: 0.82
 });
 
+const _archSheetMatCache = new Map();
+
+export function resolveArchitectureSheetKey(name = '') {
+    const n = String(name || '').toLowerCase();
+    if (/(townhouse|apothecary|infirmary|bakery|weaver|alchemist|brewery|tannery)/.test(n)) return 'VILLAGE_HOUSE_STRIP';
+    if (/(crypt|stair|sarcophag|ossuary|burial)/.test(n)) return 'CRYPT_STAIRS_TRIM';
+    if (/(mausoleum|gravestone|stele|saint|penitential|altar|relic|effigy)/.test(n)) return 'MAUSOLEUM_STELE_ATLAS';
+    if (/(viaduct|aqueduct|drawbridge|flagstone|cobble|paving|drain)/.test(n)) return 'VIADUCT_ASHLAR_ATLAS';
+    if (/(palisade|barricade|stake|kneeling)/.test(n)) return 'PALISADE_STAKE_ATLAS';
+    if (/(boardwalk|walkway|cart_track|platform|sluice)/.test(n)) return 'BOG_BOARDWALK_ATLAS';
+    if (/(watchtower|watch_post|crate|barrel|cask|brazier|lamp|shackle|cell)/.test(n)) return 'WATCHPOST_TIMBER_ATLAS';
+    return 'VILLAGE_WALL_4X4';
+}
+
+export function getArchitectureFacetMaterial(sheetKey = 'VILLAGE_WALL_4X4', isMetal = false) {
+    const key = `${sheetKey}_${isMetal ? 'M' : 'O'}`;
+    if (_archSheetMatCache.has(key)) return _archSheetMatCache.get(key);
+    const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        flatShading: true,
+        roughness: isMetal ? 0.26 : 0.88,
+        metalness: isMetal ? 0.78 : 0.05
+    });
+    const reg = globalThis?.AssetRegistry || null;
+    if (reg?.loadBuildingTrimTexture && reg?.applyTriplanarTextureToMaterial) {
+        reg.loadBuildingTrimTexture(THREE, sheetKey, (tex) => {
+            if (tex) reg.applyTriplanarTextureToMaterial(THREE, mat, tex, { scale: 0.34, mix: 0.82 });
+        });
+    }
+    _archSheetMatCache.set(key, mat);
+    return mat;
+}
+
 function _createVertexEmissiveGlassMaterial() {
     const mat = new THREE.MeshStandardMaterial({
         vertexColors: true,
@@ -518,9 +551,12 @@ export class FacetCollector {
         let meshCount = 0;
         let triangleCount = 0;
 
+        const sheetKey = resolveArchitectureSheetKey(groupName || this.name);
+        const matteMat = getArchitectureFacetMaterial(sheetKey, false);
+        const metalMat = getArchitectureFacetMaterial(sheetKey, true);
         const defs = [
-            ['matte', _matteFacetMat, false],
-            ['metal', _metalFacetMat, false],
+            ['matte', matteMat, false],
+            ['metal', metalMat, false],
             ['glass', _glassFacetMat, true]
         ];
 
