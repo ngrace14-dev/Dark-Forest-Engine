@@ -5,26 +5,26 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: b17f04219736ca60
+STATE_SIGNATURE: a93c44eb85ddbf16
 MODULES:
   - 00_three_offline_bundle.js   | L0323..L81032 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81034..L93775 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93777..L116915 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L116917..L127877 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L127879..L132831 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L132833..L133058 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L133060..L133354 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L133356..L133754 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L133756..L134188 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L134190..L134437 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L134439..L134784 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L134786..L135410 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L135412..L135926 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L135928..L136182 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L136184..L139074 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L139076..L141212 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 05b_oblivion_master_menu.js  | L141214..L141812 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
-  - 06_gameplay_loop_and_boot.js | L141814..L142920 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93777..L117149 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L117151..L128111 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L128113..L133068 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L133070..L133295 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L133297..L133591 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L133593..L133991 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L133993..L134425 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L134427..L134674 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L134676..L135021 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L135023..L135647 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L135649..L136163 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L136165..L136419 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L136421..L139313 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L139315..L141451 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 05b_oblivion_master_menu.js  | L141453..L142051 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
+  - 06_gameplay_loop_and_boot.js | L142053..L143159 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -106531,6 +106531,7 @@ const WEAPON_CONFIGS = Object.freeze({
 });
 
 const ARMOR_PALETTES = Object.freeze({
+    barbarian:{ label: 'Tribal Barbarian',  primary: 0xb98562, dark: 0x4a3828, trim: 0xd6cab4, cloth: 0x6b5644, scarf: 0x5c4330, skin: 0xc28a66 },
     vermilion:{ label: 'Concept Vermilion', primary: 0xb94a3e, dark: 0x3b4d5e, trim: 0xd4a857, cloth: 0x4b5d6e, scarf: 0xe6dec8, skin: 0x67a3a1 },
     teal:     { label: 'Vanguard Teal',     primary: 0x33656c, dark: 0x1e293b, trim: 0xd97706, cloth: 0x1e293b, scarf: 0xb91c1c, skin: 0xe2e8f0 },
     crimson:  { label: 'Crimson Ronin',     primary: 0x881337, dark: 0x18181b, trim: 0xf59e0b, cloth: 0x1c1917, scarf: 0xfbbf24, skin: 0xe2e8f0 },
@@ -106557,9 +106558,9 @@ const HUNTSMAN_SWARM_PROPS = Object.freeze({
 
 const GEAR_SLOT_WEIGHTS = Object.freeze({
     head:  { kabuto: 3.5, topknot: 0.0, strawhat: 0.8, hood: 1.0, none: 0 },
-    chest: { plate: 8.0, dustcoat: 3.5, gi: 1.5 },
+    chest: { plate: 8.0, dustcoat: 3.5, gi: 1.5, barbarian: 0.8 },
     pack:  { none: 0, thief: 4.5, trader: 14.0 },
-    legs:  { plated: 5.5, hakama: 2.5, cargo: 1.2 },
+    legs:  { plated: 5.5, hakama: 2.5, cargo: 1.2, loincloth: 0.6 },
     boots: { plated: 3.0, sandals: 0.8 }
 });
 
@@ -106682,9 +106683,41 @@ function buildStudioMaterials(THREE, palette = {}) {
     const slate = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.25 });
     const cyan = new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.34, metalness: 0.16 });
     const amber = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.34, metalness: 0.16 });
+
+    const barbSkin = new THREE.MeshStandardMaterial({ color: 0xc28a66, roughness: 0.62, metalness: 0.04 });
+    const barbTorsoFront = new THREE.MeshStandardMaterial({ color: 0xb97d58, roughness: 0.60, metalness: 0.05 });
+    const barbTorsoBack = new THREE.MeshStandardMaterial({ color: 0xb17652, roughness: 0.60, metalness: 0.05 });
+    const barbFace = new THREE.MeshStandardMaterial({ color: 0xb47c58, roughness: 0.58, metalness: 0.04 });
+    const barbHair = new THREE.MeshStandardMaterial({ color: 0x2d231d, roughness: 0.88, metalness: 0.02 });
+    const barbPelt = new THREE.MeshStandardMaterial({ color: 0x6b5644, roughness: 0.92, metalness: 0.02, bumpMap: clothBump || null, bumpScale: 0.028 });
+    const barbStrap = new THREE.MeshStandardMaterial({ color: 0x5b3c28, roughness: 0.72, metalness: 0.08 });
+    const barbBone = new THREE.MeshStandardMaterial({ color: 0xd6cab4, roughness: 0.52, metalness: 0.06 });
+
+    const reg = globalThis?.AssetRegistry || null;
+    if (reg?.loadBarbarianTextureSlices) {
+        reg.loadBarbarianTextureSlices(THREE, (s) => {
+            if (!s) return;
+            const bind = (mat, tex) => {
+                if (!mat || !tex) return;
+                mat.map = tex;
+                mat.color.setHex(0xffffff);
+                mat.needsUpdate = true;
+            };
+            bind(barbSkin, s.skinMap);
+            bind(barbTorsoFront, s.torsoFrontMap || s.skinMap);
+            bind(barbTorsoBack, s.torsoBackMap || s.skinMap);
+            bind(barbFace, s.faceMap || s.skinMap);
+            bind(barbHair, s.hairMap);
+            bind(barbPelt, s.peltMap);
+            bind(barbStrap, s.strapMap);
+            bind(barbBone, s.boneMap);
+        });
+    }
+
     return {
         primary, dark, trim, skin, leather, steel, hamon, scabbard, eyeGlow, cloth,
         blueMid, slate, cyan, amber,
+        barbSkin, barbTorsoFront, barbTorsoBack, barbFace, barbHair, barbPelt, barbStrap, barbBone,
         tunic: primary, pants: dark, boot: leather, helm: dark, wood: leather, gold: trim
     };
 }
@@ -106762,6 +106795,8 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     const cupHeights = [0.068, 0.072, 0.078, 0.084];
     const cupRadiiBot = [0.082, 0.095, 0.110, 0.128];
     const cupRadiiTop = [0.095, 0.110, 0.128, 0.146];
+    const spineCups = [];
+    const spineRims = [];
     let parentNode = rig.tailbone;
     let stackOffset = 0.02;
     for (let i = 0; i < 4; i++) {
@@ -106778,6 +106813,8 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         rim.scale.set(1.18, 0.72, 1.0);
         rim.position.y = cupHeights[i];
         seg.add(rim);
+        spineCups.push({ mesh: cupMesh, defaultMat: cupColors[i] });
+        spineRims.push(rim);
         rig.spineSegs.push(seg);
         parentNode = seg;
         stackOffset = cupHeights[i] - 0.006;
@@ -106911,7 +106948,8 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         const shinGroup = new THREE.Group();
         const footGroup = new THREE.Group();
         rig.root.add(hipGroup, shinGroup, footGroup);
-        hipGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), matCharcoal));
+        const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), matCharcoal);
+        hipGroup.add(hipJoint);
         const thighMesh = new THREE.Mesh(new THREE.BoxGeometry(0.095, LEG_L1 * 0.94, 0.095), thighMat);
         thighMesh.position.y = -LEG_L1 * 0.5; thighMesh.castShadow = true;
         hipGroup.add(thighMesh);
@@ -106919,13 +106957,18 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         upperCollar.position.y = -LEG_L1 * 0.78;
         hipGroup.add(upperCollar);
 
-        shinGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), matCharcoal));
+        const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), matCharcoal);
+        shinGroup.add(kneeJoint);
         const lowerCollar = createToothedGear(THREE, 0.052, 0.018, 8, 0x94a3b8, 0.7);
         lowerCollar.position.y = -0.048;
         shinGroup.add(lowerCollar);
         const shinMesh = new THREE.Mesh(new THREE.BoxGeometry(0.082, LEG_L2 * 0.96, 0.082), matCharcoal);
         shinMesh.position.y = -LEG_L2 * 0.5; shinMesh.castShadow = true;
         shinGroup.add(shinMesh);
+        const sandalWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.044, 0.14, 8), mats.barbStrap || mats.leather);
+        sandalWrap.position.y = -LEG_L2 * 0.76;
+        sandalWrap.visible = false;
+        shinGroup.add(sandalWrap);
 
         const bootBody = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.055, 0.22), bootMat);
         bootBody.position.set(0, -ANKLE_HEIGHT + 0.0275, 0.058); bootBody.castShadow = true;
@@ -106939,7 +106982,7 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         );
         ring.rotation.x = Math.PI * 0.5;
         rig.root.add(ring);
-        return { hipGroup, shinGroup, footGroup, upperCollar, lowerCollar, ring };
+        return { hipGroup, shinGroup, footGroup, hipJoint, kneeJoint, thighMesh, shinMesh, bootBody, toeCap, sandalWrap, upperCollar, lowerCollar, ring, defaultThighMat: thighMat, defaultBootMat: bootMat };
     };
 
     const lLeg = buildLeg(true), rLeg = buildLeg(false);
@@ -106949,29 +106992,104 @@ function buildStudioCharacterRig(THREE, opts = {}) {
 
     const buildArm = (isLeft) => {
         const sign = isLeft ? 1 : -1;
+        const upperMat = isLeft ? matCyan : matAmber;
+        const forearmMat = isLeft ? matBlueMid : matYellow;
         const shoulder = new THREE.Group();
         shoulder.position.set(sign * 0.215, 0.135, 0);
         rig.chest.add(shoulder);
         const sJoint = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), matCharcoal);
         sJoint.castShadow = true;
         shoulder.add(sJoint);
-        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.072, ARM_L1, 0.072), isLeft ? matCyan : matAmber);
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.072, ARM_L1, 0.072), upperMat);
         upper.position.y = -ARM_L1 * 0.5; upper.castShadow = true;
         shoulder.add(upper);
         const elbow = new THREE.Group();
         elbow.position.y = -ARM_L1;
         shoulder.add(elbow);
         const eJoint = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), matCharcoal);
-        const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.062, ARM_L2, 0.062), isLeft ? matBlueMid : matYellow);
+        const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.062, ARM_L2, 0.062), forearmMat);
         forearm.position.y = -ARM_L2 * 0.5; forearm.castShadow = true;
+        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.037, 0.13, 8), mats.barbStrap || mats.leather);
+        bracer.position.y = -ARM_L2 * 0.65;
+        bracer.visible = false;
         const hand = new THREE.Group();
         hand.position.set(0, -ARM_L2, 0);
-        elbow.add(eJoint, forearm, hand);
-        return { shoulder, elbow, hand };
+        elbow.add(eJoint, forearm, bracer, hand);
+        return { shoulder, elbow, hand, sJoint, upper, eJoint, forearm, bracer, defaultUpperMat: upperMat, defaultForearmMat: forearmMat };
     };
 
     rig.leftArm = buildArm(true);
     rig.rightArm = buildArm(false);
+
+    // Tribal Barbarian Gear Meshes (low-profile, IK-safe, hidden unless 'barbarian' palette/slots active)
+    const barbarianHarnessGroup = new THREE.Group();
+    for (const side of [-1, 1]) {
+        const strapF = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.24, 0.014), mats.barbStrap || mats.leather);
+        strapF.position.set(0, 0.088, 0.098);
+        strapF.rotation.z = side * 0.62;
+        const strapB = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.24, 0.014), mats.barbStrap || mats.leather);
+        strapB.position.set(0, 0.088, -0.098);
+        strapB.rotation.z = side * -0.62;
+        const shoulderStrap = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.016, 0.21), mats.barbStrap || mats.leather);
+        shoulderStrap.position.set(side * 0.115, 0.172, 0);
+        barbarianHarnessGroup.add(strapF, strapB, shoulderStrap);
+    }
+    const chestBoneToggle = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.028, 0.020), mats.barbBone || mats.trim);
+    chestBoneToggle.position.set(0, 0.092, 0.104);
+    barbarianHarnessGroup.add(chestBoneToggle);
+    barbarianHarnessGroup.visible = false;
+    rig.chest.add(barbarianHarnessGroup);
+
+    const barbarianLoinclothGroup = new THREE.Group();
+    const waistBelt = new THREE.Mesh(new THREE.BoxGeometry(0.295, 0.052, 0.175), mats.barbStrap || mats.leather);
+    waistBelt.position.set(0, 0.022, 0);
+    const beltBoneClasp = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.038, 0.022), mats.barbBone || mats.trim);
+    beltBoneClasp.position.set(0, 0.022, 0.094);
+    const frontPelt = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.24, 0.018), mats.barbPelt || mats.cloth);
+    frontPelt.position.set(0, -0.10, 0.094);
+    frontPelt.rotation.x = -0.14;
+    const backPelt = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.26, 0.018), mats.barbPelt || mats.cloth);
+    backPelt.position.set(0, -0.11, -0.094);
+    backPelt.rotation.x = 0.14;
+    const sidePeltL = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.18, 0.13), mats.barbPelt || mats.cloth);
+    sidePeltL.position.set(0.148, -0.075, 0);
+    sidePeltL.rotation.z = 0.18;
+    const sidePeltR = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.18, 0.13), mats.barbPelt || mats.cloth);
+    sidePeltR.position.set(-0.148, -0.075, 0);
+    sidePeltR.rotation.z = -0.18;
+    barbarianLoinclothGroup.add(waistBelt, beltBoneClasp, frontPelt, backPelt, sidePeltL, sidePeltR);
+    barbarianLoinclothGroup.visible = false;
+    rig.pelvis.add(barbarianLoinclothGroup);
+
+    const barbarianHairGroup = new THREE.Group();
+    const browCord = new THREE.Mesh(new THREE.BoxGeometry(0.218, 0.024, 0.218), mats.barbStrap || mats.leather);
+    browCord.position.set(0, 0.175, 0);
+    const hairCrown = new THREE.Mesh(new THREE.BoxGeometry(0.222, 0.046, 0.224), mats.barbHair || mats.dark);
+    hairCrown.position.set(0, 0.208, -0.008);
+    barbarianHairGroup.add(browCord, hairCrown);
+    for (let d = 0; d < 4; d++) {
+        const lock = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.19, 0.034), mats.barbHair || mats.dark);
+        lock.position.set(-0.066 + d * 0.044, 0.095, -0.116);
+        lock.rotation.x = 0.12;
+        barbarianHairGroup.add(lock);
+    }
+    barbarianHairGroup.visible = false;
+    rig.head.add(barbarianHairGroup);
+
+    rig.gearMeshes.barbarianHarnessGroup = barbarianHarnessGroup;
+    rig.gearMeshes.barbarianLoinclothGroup = barbarianLoinclothGroup;
+    rig.gearMeshes.barbarianHairGroup = barbarianHairGroup;
+
+    rig.bodyMeshes = {
+        pelvisBox, hipGearL, hipGearR, tailboneWheel,
+        spineCups, spineRims,
+        chestBox, chestEmblem,
+        neckPitchWheel, neckRollWheel, neckShaft, skullCollar,
+        headBox, visor,
+        lLeg, rLeg,
+        lArm: rig.leftArm, rArm: rig.rightArm
+    };
+
     rig.leftShoulderExo = makeShoulderExoskeleton(THREE, true, rig.chest);
     rig.rightShoulderExo = makeShoulderExoskeleton(THREE, false, rig.chest);
     rig.leftShoulderExo.root.visible = Boolean(opts.showShoulderExo);
@@ -107261,18 +107379,84 @@ function buildStudioArsenal(THREE, rig, mountParent = null) {
     return rig;
 }
 
+function applyBarbarianVisualState(rig, enabled = false) {
+    const bm = rig?.bodyMeshes;
+    const m = rig?.materials;
+    const gm = rig?.gearMeshes;
+    if (!bm || !m) return false;
+    const on = Boolean(enabled);
+    rig._barbarianActive = on;
+
+    const headMats = on
+        ? [m.barbHair, m.barbHair, m.barbHair, m.barbSkin, m.barbFace, m.barbHair]
+        : m.primary;
+    const chestMats = on
+        ? [m.barbSkin, m.barbSkin, m.barbSkin, m.barbSkin, m.barbTorsoFront, m.barbTorsoBack]
+        : m.primary;
+
+    if (bm.headBox) bm.headBox.material = headMats;
+    if (bm.chestBox) bm.chestBox.material = chestMats;
+    if (bm.pelvisBox) bm.pelvisBox.material = on ? m.barbSkin : m.dark;
+    if (bm.skullCollar) bm.skullCollar.material = on ? m.barbSkin : m.dark;
+    if (bm.neckShaft) bm.neckShaft.material = on ? m.barbSkin : m.steel;
+
+    if (Array.isArray(bm.spineCups)) {
+        bm.spineCups.forEach((sc) => { sc.mesh.material = on ? m.barbSkin : sc.defaultMat; });
+    }
+    if (Array.isArray(bm.spineRims)) {
+        bm.spineRims.forEach((r) => { r.visible = !on; });
+    }
+    for (const key of ['visor', 'chestEmblem', 'hipGearL', 'hipGearR', 'tailboneWheel', 'neckPitchWheel', 'neckRollWheel']) {
+        if (bm[key]) bm[key].visible = !on;
+    }
+
+    for (const leg of [bm.lLeg, bm.rLeg]) {
+        if (!leg) continue;
+        if (leg.hipJoint) leg.hipJoint.material = on ? m.barbSkin : m.dark;
+        if (leg.kneeJoint) leg.kneeJoint.material = on ? m.barbSkin : m.dark;
+        if (leg.thighMesh) leg.thighMesh.material = on ? m.barbSkin : leg.defaultThighMat;
+        if (leg.shinMesh) leg.shinMesh.material = on ? m.barbSkin : m.dark;
+        if (leg.bootBody) leg.bootBody.material = on ? m.barbStrap : leg.defaultBootMat;
+        if (leg.toeCap) leg.toeCap.material = on ? m.barbSkin : m.dark;
+        if (leg.sandalWrap) leg.sandalWrap.visible = on;
+        if (leg.upperCollar) leg.upperCollar.visible = !on;
+        if (leg.lowerCollar) leg.lowerCollar.visible = !on;
+    }
+    for (const arm of [bm.lArm, bm.rArm]) {
+        if (!arm) continue;
+        if (arm.sJoint) arm.sJoint.material = on ? m.barbSkin : m.dark;
+        if (arm.eJoint) arm.eJoint.material = on ? m.barbSkin : m.dark;
+        if (arm.upper) arm.upper.material = on ? m.barbSkin : arm.defaultUpperMat;
+        if (arm.forearm) arm.forearm.material = on ? m.barbSkin : arm.defaultForearmMat;
+        if (arm.bracer) arm.bracer.visible = on;
+    }
+    if (gm) {
+        if (gm.barbarianHarnessGroup) gm.barbarianHarnessGroup.visible = on && (rig._gearChest === 'barbarian' || rig._paletteId === 'barbarian');
+        if (gm.barbarianLoinclothGroup) gm.barbarianLoinclothGroup.visible = on && (rig._gearLegs === 'loincloth' || rig._paletteId === 'barbarian');
+        if (gm.barbarianHairGroup) gm.barbarianHairGroup.visible = on && (!rig._gearHead || rig._gearHead === 'none');
+    }
+    return on;
+}
+
 function applyArmorPalette(rig, paletteId = 'studio') {
-    if (!paletteId || paletteId === 'studio') return { primary: 0x29a3e8, dark: 0x0f172a, trim: 0xfacc15 };
+    if (rig) rig._paletteId = paletteId || 'studio';
+    const wantBarb = paletteId === 'barbarian' || rig?._gearChest === 'barbarian' || rig?._gearLegs === 'loincloth';
+    if (!paletteId || paletteId === 'studio') {
+        applyBarbarianVisualState(rig, wantBarb);
+        return { primary: 0x29a3e8, dark: 0x0f172a, trim: 0xfacc15 };
+    }
     const p = ARMOR_PALETTES[paletteId] || ARMOR_PALETTES.teal;
     const m = rig?.materials;
-    if (!m) return p;
-    m.primary?.color?.setHex?.(p.primary);
-    m.dark?.color?.setHex?.(p.dark);
-    m.trim?.color?.setHex?.(p.trim);
-    if (p.cloth !== undefined) m.cloth?.color?.setHex?.(p.cloth);
-    if (p.skin !== undefined) m.skin?.color?.setHex?.(p.skin);
-    m.eyeGlow?.color?.setHex?.(p.trim);
-    m.eyeGlow?.emissive?.setHex?.(p.trim);
+    if (m) {
+        m.primary?.color?.setHex?.(p.primary);
+        m.dark?.color?.setHex?.(p.dark);
+        m.trim?.color?.setHex?.(p.trim);
+        if (p.cloth !== undefined) m.cloth?.color?.setHex?.(p.cloth);
+        if (p.skin !== undefined) m.skin?.color?.setHex?.(p.skin);
+        m.eyeGlow?.color?.setHex?.(p.trim);
+        m.eyeGlow?.emissive?.setHex?.(p.trim);
+    }
+    applyBarbarianVisualState(rig, wantBarb);
     return p;
 }
 
@@ -107283,6 +107467,12 @@ function applyKenshiGearSlots(rig, state) {
     const pack = state?.gearPack || 'none';
     const legs = state?.gearLegs || 'cargo';
     const boots = state?.gearBoots || 'sandals';
+    if (rig) {
+        rig._gearHead = head;
+        rig._gearChest = chest;
+        rig._gearLegs = legs;
+        if (state?.paletteId) rig._paletteId = state.paletteId;
+    }
     if (gm) {
         const isKabuto = head === 'kabuto';
         if (gm.helmCap) gm.helmCap.visible = isKabuto;
@@ -107302,6 +107492,8 @@ function applyKenshiGearSlots(rig, state) {
         if (Array.isArray(gm.tassets)) gm.tassets.forEach((t) => { t.visible = chest === 'plate'; });
         if (Array.isArray(gm.legPlates)) gm.legPlates.forEach((p) => { p.visible = legs === 'plated'; });
     }
+    const wantBarb = (rig?._paletteId === 'barbarian') || chest === 'barbarian' || legs === 'loincloth';
+    applyBarbarianVisualState(rig, wantBarb);
     const wCfg = WEAPON_CONFIGS[state?.weaponType] || WEAPON_CONFIGS.sword_2h;
     let totalKg = 2.0
         + (GEAR_SLOT_WEIGHTS.head[head] ?? 0)
@@ -111938,6 +112130,7 @@ function createKinematicsController(THREE, opts = {}) {
     };
     updateStudioEquipmentVisibility(rig, state);
     applyArmorPalette(rig, state.paletteId);
+    applyKenshiGearSlots(rig, state);
 
     function getActiveStanceDef() {
         const cat = getWeaponCategoryForType(state.weaponType);
@@ -114888,7 +115081,8 @@ const ROOT_TEXTURE_SHEETS = Object.freeze({
     REDWOOD_BARK_TEX:   'Meshy_AI_RedwoodBarkTexture.png',
     REDWOOD_BRANCH_ATLAS:'Meshy_AI_RedwoodBranchAtlas.png',
     TERRAIN_OZARK_4X4:  'Meshy_AI_ozark_textures_sheet_4x4.png',
-    VILLAGE_WALL_4X4:   'Meshy_AI_Medieval Village Wall Texture Sheet.png'
+    VILLAGE_WALL_4X4:   'Meshy_AI_Medieval Village Wall Texture Sheet.png',
+    TRIBAL_BARBARIAN_ATLAS: 'Meshy_AI_Tribal Barbarian Character Texture Sheet.png'
 });
 
 const SKY_TEXTURE_MANIFEST = Object.freeze({
@@ -114921,7 +115115,8 @@ const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
     actor_preset_bandit_brigand:     { id: 'actor_preset_bandit_brigand',     label: 'Preset: Hostile Brigand (1H)',                          category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_bandit_brigand.glb' },
     actor_preset_bandit_raider:      { id: 'actor_preset_bandit_raider',      label: 'Preset: Hostile Bandit Raider (2H)',                    category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_bandit_raider.glb' },
     actor_preset_monster_wendigo:    { id: 'actor_preset_monster_wendigo',    label: 'Preset: Feral Wendigo',                                 category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_wendigo.glb' },
-    actor_preset_monster_huntsman:   { id: 'actor_preset_monster_huntsman',   label: 'Preset: The Bound Huntsman',                            category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_huntsman.glb' }
+    actor_preset_monster_huntsman:   { id: 'actor_preset_monster_huntsman',   label: 'Preset: The Bound Huntsman',                            category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_huntsman.glb' },
+    actor_preset_barbarian_starter:  { id: 'actor_preset_barbarian_starter',  label: 'Preset: Tribal Barbarian Starter (Loincloth)',          category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_barbarian_starter.glb' }
 });
 
 const _memoryOverrides = new Map();
@@ -115007,33 +115202,46 @@ const AssetRegistry = {
 
     sliceAtlasTileTexture(THREE, img, opts = {}) {
         if (!THREE || !img || typeof document === 'undefined' || !THREE.CanvasTexture) return null;
-        const cols = opts.cols || 4, rows = opts.rows || 4;
-        const sw = Math.floor((img.naturalWidth || img.width || 1024) / cols);
-        const sh = Math.floor((img.naturalHeight || img.height || 1024) / rows);
-        if (sw < 8 || sh < 8) return null;
+        const imgW = img.naturalWidth || img.width || 1024;
+        const imgH = img.naturalHeight || img.height || 1024;
         const tileSize = opts.tileSize || (opts.mosaic ? 512 : 256);
+        const outW = opts.outWidth || tileSize;
+        const outH = opts.outHeight || tileSize;
         const c = document.createElement('canvas');
-        c.width = tileSize; c.height = tileSize;
+        c.width = outW; c.height = outH;
         const ctx = c.getContext?.('2d');
         if (!ctx || typeof ctx.drawImage !== 'function') return null;
-        const pad = opts.pad ?? 4;
         try {
-            if (Array.isArray(opts.mosaic) && opts.mosaic.length >= 4) {
-                const half = tileSize * 0.5;
-                for (let k = 0; k < 4; k++) {
-                    const [mc, mr] = opts.mosaic[k];
-                    const dx = (k % 2) * half, dy = Math.floor(k / 2) * half;
-                    ctx.drawImage(img, mc * sw + pad, mr * sh + pad, sw - pad * 2, sh - pad * 2, dx, dy, half, half);
-                }
+            if (Array.isArray(opts.crop) && opts.crop.length >= 4) {
+                const sx = Math.max(0, Math.floor(opts.crop[0] * imgW));
+                const sy = Math.max(0, Math.floor(opts.crop[1] * imgH));
+                const sw = Math.max(4, Math.min(imgW - sx, Math.floor(opts.crop[2] * imgW)));
+                const sh = Math.max(4, Math.min(imgH - sy, Math.floor(opts.crop[3] * imgH)));
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
             } else {
-                const col = opts.col ?? 0, row = opts.row ?? 0;
-                ctx.drawImage(img, col * sw + pad, row * sh + pad, sw - pad * 2, sh - pad * 2, 0, 0, tileSize, tileSize);
+                const cols = opts.cols || 4, rows = opts.rows || 4;
+                const sw = Math.floor(imgW / cols);
+                const sh = Math.floor(imgH / rows);
+                if (sw < 8 || sh < 8) return null;
+                const pad = opts.pad ?? 4;
+                if (Array.isArray(opts.mosaic) && opts.mosaic.length >= 4) {
+                    const half = tileSize * 0.5;
+                    for (let k = 0; k < 4; k++) {
+                        const [mc, mr] = opts.mosaic[k];
+                        const dx = (k % 2) * half, dy = Math.floor(k / 2) * half;
+                        ctx.drawImage(img, mc * sw + pad, mr * sh + pad, sw - pad * 2, sh - pad * 2, dx, dy, half, half);
+                    }
+                } else {
+                    const col = opts.col ?? 0, row = opts.row ?? 0;
+                    ctx.drawImage(img, col * sw + pad, row * sh + pad, sw - pad * 2, sh - pad * 2, 0, 0, outW, outH);
+                }
             }
         } catch (_e) { return null; }
         const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.wrapS = opts.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        tex.wrapT = opts.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
         const rep = opts.repeat ?? 1;
-        tex.repeat.set(rep, rep);
+        tex.repeat.set(opts.repeatX ?? rep, opts.repeatY ?? rep);
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.magFilter = THREE.LinearFilter;
         tex.anisotropy = 8;
@@ -115041,6 +115249,32 @@ const AssetRegistry = {
         if (opts.srgb !== false && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
         tex.needsUpdate = true;
         return tex;
+    },
+
+    loadBarbarianTextureSlices(THREE, onReady = null) {
+        if (!THREE) return null;
+        if (this._barbarianSlicesCache) {
+            onReady?.(this._barbarianSlicesCache);
+            return this._barbarianSlicesCache;
+        }
+        this.loadRootTextureImage(ROOT_TEXTURE_SHEETS.TRIBAL_BARBARIAN_ATLAS, (r) => {
+            if (!r?.ok || !r.image) return;
+            const img = r.image;
+            const slices = {
+                skinMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.735, 0.445, 0.080, 0.032], tileSize: 256, repeat: 1, srgb: true }),
+                torsoFrontMap: this.sliceAtlasTileTexture(THREE, img, { crop: [0.727, 0.578, 0.056, 0.165], outWidth: 256, outHeight: 384, clamp: true, srgb: true }),
+                torsoBackMap:  this.sliceAtlasTileTexture(THREE, img, { crop: [0.788, 0.578, 0.056, 0.165], outWidth: 256, outHeight: 384, clamp: true, srgb: true }),
+                faceMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.865, 0.578, 0.072, 0.088], tileSize: 256, clamp: true, srgb: true }),
+                hairMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.938, 0.578, 0.048, 0.105], tileSize: 256, repeat: 1, srgb: true }),
+                peltMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.688, 0.285, 0.275, 0.062], outWidth: 512, outHeight: 256, repeatX: 1, repeatY: 1, srgb: true }),
+                strapMap:      this.sliceAtlasTileTexture(THREE, img, { crop: [0.688, 0.088, 0.275, 0.038], outWidth: 512, outHeight: 128, repeatX: 2, repeatY: 1, srgb: true }),
+                stitchMap:     this.sliceAtlasTileTexture(THREE, img, { crop: [0.688, 0.180, 0.275, 0.032], outWidth: 512, outHeight: 128, repeatX: 2, repeatY: 1, srgb: true }),
+                boneMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.688, 0.365, 0.275, 0.045], outWidth: 512, outHeight: 128, clamp: true, srgb: true })
+            };
+            this._barbarianSlicesCache = slices;
+            onReady?.(slices);
+        });
+        return this._barbarianSlicesCache || null;
     },
 
     applyTriplanarTextureToMaterial(THREE, mat, tex, opts = {}) {
@@ -132562,14 +132796,17 @@ const MASTER_ITEM_CATALOG = Object.freeze([
     { id: 'arm_chest_plate', name: 'Chain-Warden Faceted Plate', category: ITEM_CATEGORIES.APPAREL, slot: 'chest', rigKey: 'gearChest', rigValue: 'plate', icon: '🦺', weight: 8.0, value: 110, armor: 24, houseOrigin: 'House Aethel', lore: 'Beveled obsidian-iron cuirass with 3-tier sode shoulder pauldrons.', stackable: false, starterQty: 1 },
     { id: 'arm_chest_dustcoat', name: 'Dunes-Drifter Heavy Dustcoat', category: ITEM_CATEGORIES.APPAREL, slot: 'chest', rigKey: 'gearChest', rigValue: 'dustcoat', icon: '🧥', weight: 3.5, value: 64, armor: 12, houseOrigin: 'House Wraith', lore: 'Leviathan-hide longcoat resisting sand-scour and freezing forest drizzle.', stackable: false, starterQty: 1 },
     { id: 'arm_chest_gi', name: 'Kinetic-Silk Seeker Gi', category: ITEM_CATEGORIES.APPAREL, slot: 'chest', rigKey: 'gearChest', rigValue: 'gi', icon: '🥋', weight: 1.5, value: 42, armor: 7, houseOrigin: 'House Dusken', lore: 'Supple Gloom-Weaver textile allowing full athletic stride and rapid sword stances.', stackable: false, starterQty: 1 },
+    { id: 'arm_chest_barbarian', name: 'Tribal Cross-Strap Harness', category: ITEM_CATEGORIES.APPAREL, slot: 'chest', rigKey: 'gearChest', rigValue: 'barbarian', icon: '🦴', weight: 0.8, value: 14, armor: 5, houseOrigin: 'Unaligned', lore: 'Rough-cut resin-stitched leather cross-harness worn by Wasteland & Forest wanderers.', stackable: false, starterQty: 1 },
     { id: 'arm_pack_thief', name: 'Rookery Courier Satchel', category: ITEM_CATEGORIES.APPAREL, slot: 'pack', rigKey: 'gearPack', rigValue: 'thief', icon: '🎒', weight: 4.5, value: 46, armor: 2, carryBonus: 30, houseOrigin: 'House Crow', lore: 'Low-profile leather pack adding +30 kg carry capacity with minimal sprint penalty.', stackable: false, starterQty: 1 },
     { id: 'arm_pack_trader', name: 'Factor Barrier-Fuel Frame Pack', category: ITEM_CATEGORIES.APPAREL, slot: 'pack', rigKey: 'gearPack', rigValue: 'trader', icon: '🧳', weight: 14.0, value: 75, armor: 4, carryBonus: 75, houseOrigin: 'House Shadowfen', lore: 'Heavy timber-and-chain cargo frame (+75 kg carry capacity) built for King\'s Chain hauls.', stackable: false, starterQty: 0 },
     { id: 'arm_legs_plated', name: 'Kusazuri Plated Greaves', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'plated', icon: '🦵', weight: 5.5, value: 72, armor: 15, houseOrigin: 'House Grim', lore: 'Three-tier articulated iron tassets guarding thighs against severing strikes.', stackable: false, starterQty: 1 },
     { id: 'arm_legs_hakama', name: 'Velvet-Keep Pleated Hakama', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'hakama', icon: '👖', weight: 2.5, value: 44, armor: 8, houseOrigin: 'House Dusken', lore: 'Flowing armored pleats obscuring footwork telemetry from rival duelists.', stackable: false, starterQty: 1 },
     { id: 'arm_legs_cargo', name: 'Mire-Stalker Field Trousers', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'cargo', icon: '🩳', weight: 1.2, value: 24, armor: 4, houseOrigin: 'House Mire', lore: 'Waxed swamp-cloth legwear fitted with reagent specimen pouches.', stackable: false, starterQty: 1 },
+    { id: 'arm_legs_loincloth', name: 'Frayed Hide Loincloth', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'loincloth', icon: '🐺', weight: 0.6, value: 10, armor: 3, houseOrigin: 'Unaligned', lore: 'Frayed animal pelt loincloth bound with a carved bone clasp and leather waist belt.', stackable: false, starterQty: 1 },
     { id: 'arm_boots_plated', name: 'Iron-Shod Sabatons', category: ITEM_CATEGORIES.APPAREL, slot: 'boots', rigKey: 'gearBoots', rigValue: 'plated', icon: '🥾', weight: 3.0, value: 45, armor: 8, houseOrigin: 'House Terminus', lore: 'Hobnailed iron boots offering solid footing on wet cobblestones and alpine scree.', stackable: false, starterQty: 1 },
     { id: 'arm_boots_sandals', name: 'Ghost-Pine Ash Sandals', category: ITEM_CATEGORIES.APPAREL, slot: 'boots', rigKey: 'gearBoots', rigValue: 'sandals', icon: '🩴', weight: 0.8, value: 16, armor: 2, houseOrigin: 'House Oakheart', lore: 'Feather-light woven sandals ideal for silent stealth and wall-running sprints.', stackable: false, starterQty: 1 },
     // --- HOUSE ARMOR PALETTES ---
+    { id: 'pal_barbarian', name: 'Tribal Barbarian Skin & Pelt', category: ITEM_CATEGORIES.APPAREL, slot: 'palette', rigKey: 'paletteId', rigValue: 'barbarian', icon: '🪵', weight: 0.0, value: 15, armor: 0, houseOrigin: 'Unaligned', lore: 'Weathered bare-chested barbarian complexion paired with frayed fur pelt and bone toggles.', stackable: false, starterQty: 1 },
     { id: 'pal_obsidian', name: 'Shadow Steel Livery', category: ITEM_CATEGORIES.APPAREL, slot: 'palette', rigKey: 'paletteId', rigValue: 'obsidian', icon: '🎨', weight: 0.0, value: 30, armor: 0, houseOrigin: 'House Terminus', lore: 'Dark slate steel finish trimmed with cyan runic frost.', stackable: false, starterQty: 1 },
     { id: 'pal_vermilion', name: 'Concept Vermilion Livery', category: ITEM_CATEGORIES.APPAREL, slot: 'palette', rigKey: 'paletteId', rigValue: 'vermilion', icon: '🎨', weight: 0.0, value: 30, armor: 0, houseOrigin: 'House Aethel', lore: 'Burnished vermilion lacquer and antique gold trim.', stackable: false, starterQty: 1 },
     { id: 'pal_crimson', name: 'Crimson Ronin Livery', category: ITEM_CATEGORIES.APPAREL, slot: 'palette', rigKey: 'paletteId', rigValue: 'crimson', icon: '🎨', weight: 0.0, value: 30, armor: 0, houseOrigin: 'House Cull', lore: 'Deep blood-lacquer armor with amber heraldic cords.', stackable: false, starterQty: 1 },
@@ -132635,11 +132872,11 @@ function createDefaultLoadoutState() {
             weapon: 'wpn_ironbark_greatsword',
             offhand: null,
             head: null,
-            chest: 'arm_chest_gi',
+            chest: 'arm_chest_barbarian',
             pack: null,
-            legs: 'arm_legs_cargo',
+            legs: 'arm_legs_loincloth',
             boots: 'arm_boots_sandals',
-            palette: 'pal_obsidian'
+            palette: 'pal_barbarian'
         },
         activeSpellId: 'stroke',
         knownSpells: MASTER_MAGIC_CATALOG.map(s => s.id),
@@ -136771,8 +137008,10 @@ const World3D = {
                 weaponType: 'sword_2h',
                 weaponStanceEnabled: true,
                 stance: 'athletic',
-                paletteId: 'studio',
-                palette: 'studio',
+                paletteId: 'barbarian',
+                gearChest: 'barbarian',
+                gearLegs: 'loincloth',
+                palette: 'barbarian',
                 showGizmos: false,
                 sampleHeight: (wx, wz) => ((this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0) + (typeof GameState !== 'undefined' ? (GameState.y || 0) : 0))
             });

@@ -588,8 +588,10 @@ const World3D = {
                 weaponType: 'sword_2h',
                 weaponStanceEnabled: true,
                 stance: 'athletic',
-                paletteId: 'studio',
-                palette: 'studio',
+                paletteId: 'barbarian',
+                gearChest: 'barbarian',
+                gearLegs: 'loincloth',
+                palette: 'barbarian',
                 showGizmos: false,
                 sampleHeight: (wx, wz) => ((this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0) + (typeof GameState !== 'undefined' ? (GameState.y || 0) : 0))
             });

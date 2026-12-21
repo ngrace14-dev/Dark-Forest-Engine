@@ -24,6 +24,7 @@ export const WEAPON_CONFIGS = Object.freeze({
 });
 
 export const ARMOR_PALETTES = Object.freeze({
+    barbarian:{ label: 'Tribal Barbarian',  primary: 0xb98562, dark: 0x4a3828, trim: 0xd6cab4, cloth: 0x6b5644, scarf: 0x5c4330, skin: 0xc28a66 },
     vermilion:{ label: 'Concept Vermilion', primary: 0xb94a3e, dark: 0x3b4d5e, trim: 0xd4a857, cloth: 0x4b5d6e, scarf: 0xe6dec8, skin: 0x67a3a1 },
     teal:     { label: 'Vanguard Teal',     primary: 0x33656c, dark: 0x1e293b, trim: 0xd97706, cloth: 0x1e293b, scarf: 0xb91c1c, skin: 0xe2e8f0 },
     crimson:  { label: 'Crimson Ronin',     primary: 0x881337, dark: 0x18181b, trim: 0xf59e0b, cloth: 0x1c1917, scarf: 0xfbbf24, skin: 0xe2e8f0 },
@@ -50,9 +51,9 @@ export const HUNTSMAN_SWARM_PROPS = Object.freeze({
 
 export const GEAR_SLOT_WEIGHTS = Object.freeze({
     head:  { kabuto: 3.5, topknot: 0.0, strawhat: 0.8, hood: 1.0, none: 0 },
-    chest: { plate: 8.0, dustcoat: 3.5, gi: 1.5 },
+    chest: { plate: 8.0, dustcoat: 3.5, gi: 1.5, barbarian: 0.8 },
     pack:  { none: 0, thief: 4.5, trader: 14.0 },
-    legs:  { plated: 5.5, hakama: 2.5, cargo: 1.2 },
+    legs:  { plated: 5.5, hakama: 2.5, cargo: 1.2, loincloth: 0.6 },
     boots: { plated: 3.0, sandals: 0.8 }
 });
 

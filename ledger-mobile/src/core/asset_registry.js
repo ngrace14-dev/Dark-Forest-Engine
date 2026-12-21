@@ -136,7 +136,8 @@ export const ROOT_TEXTURE_SHEETS = Object.freeze({
     REDWOOD_BARK_TEX:   'Meshy_AI_RedwoodBarkTexture.png',
     REDWOOD_BRANCH_ATLAS:'Meshy_AI_RedwoodBranchAtlas.png',
     TERRAIN_OZARK_4X4:  'Meshy_AI_ozark_textures_sheet_4x4.png',
-    VILLAGE_WALL_4X4:   'Meshy_AI_Medieval Village Wall Texture Sheet.png'
+    VILLAGE_WALL_4X4:   'Meshy_AI_Medieval Village Wall Texture Sheet.png',
+    TRIBAL_BARBARIAN_ATLAS: 'Meshy_AI_Tribal Barbarian Character Texture Sheet.png'
 });
 
 export const SKY_TEXTURE_MANIFEST = Object.freeze({
@@ -169,7 +170,8 @@ export const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
     actor_preset_bandit_brigand:     { id: 'actor_preset_bandit_brigand',     label: 'Preset: Hostile Brigand (1H)',                          category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_bandit_brigand.glb' },
     actor_preset_bandit_raider:      { id: 'actor_preset_bandit_raider',      label: 'Preset: Hostile Bandit Raider (2H)',                    category: 'HOSTILE_BANDIT',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_bandit_raider.glb' },
     actor_preset_monster_wendigo:    { id: 'actor_preset_monster_wendigo',    label: 'Preset: Feral Wendigo',                                 category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_wendigo.glb' },
-    actor_preset_monster_huntsman:   { id: 'actor_preset_monster_huntsman',   label: 'Preset: The Bound Huntsman',                            category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_huntsman.glb' }
+    actor_preset_monster_huntsman:   { id: 'actor_preset_monster_huntsman',   label: 'Preset: The Bound Huntsman',                            category: 'MONSTER',               chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_monster_huntsman.glb' },
+    actor_preset_barbarian_starter:  { id: 'actor_preset_barbarian_starter',  label: 'Preset: Tribal Barbarian Starter (Loincloth)',          category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_barbarian_starter.glb' }
 });
 
 const _memoryOverrides = new Map();
@@ -255,33 +257,46 @@ export const AssetRegistry = {
 
     sliceAtlasTileTexture(THREE, img, opts = {}) {
         if (!THREE || !img || typeof document === 'undefined' || !THREE.CanvasTexture) return null;
-        const cols = opts.cols || 4, rows = opts.rows || 4;
-        const sw = Math.floor((img.naturalWidth || img.width || 1024) / cols);
-        const sh = Math.floor((img.naturalHeight || img.height || 1024) / rows);
-        if (sw < 8 || sh < 8) return null;
+        const imgW = img.naturalWidth || img.width || 1024;
+        const imgH = img.naturalHeight || img.height || 1024;
         const tileSize = opts.tileSize || (opts.mosaic ? 512 : 256);
+        const outW = opts.outWidth || tileSize;
+        const outH = opts.outHeight || tileSize;
         const c = document.createElement('canvas');
-        c.width = tileSize; c.height = tileSize;
+        c.width = outW; c.height = outH;
         const ctx = c.getContext?.('2d');
         if (!ctx || typeof ctx.drawImage !== 'function') return null;
-        const pad = opts.pad ?? 4;
         try {
-            if (Array.isArray(opts.mosaic) && opts.mosaic.length >= 4) {
-                const half = tileSize * 0.5;
-                for (let k = 0; k < 4; k++) {
-                    const [mc, mr] = opts.mosaic[k];
-                    const dx = (k % 2) * half, dy = Math.floor(k / 2) * half;
-                    ctx.drawImage(img, mc * sw + pad, mr * sh + pad, sw - pad * 2, sh - pad * 2, dx, dy, half, half);
-                }
+            if (Array.isArray(opts.crop) && opts.crop.length >= 4) {
+                const sx = Math.max(0, Math.floor(opts.crop[0] * imgW));
+                const sy = Math.max(0, Math.floor(opts.crop[1] * imgH));
+                const sw = Math.max(4, Math.min(imgW - sx, Math.floor(opts.crop[2] * imgW)));
+                const sh = Math.max(4, Math.min(imgH - sy, Math.floor(opts.crop[3] * imgH)));
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
             } else {
-                const col = opts.col ?? 0, row = opts.row ?? 0;
-                ctx.drawImage(img, col * sw + pad, row * sh + pad, sw - pad * 2, sh - pad * 2, 0, 0, tileSize, tileSize);
+                const cols = opts.cols || 4, rows = opts.rows || 4;
+                const sw = Math.floor(imgW / cols);
+                const sh = Math.floor(imgH / rows);
+                if (sw < 8 || sh < 8) return null;
+                const pad = opts.pad ?? 4;
+                if (Array.isArray(opts.mosaic) && opts.mosaic.length >= 4) {
+                    const half = tileSize * 0.5;
+                    for (let k = 0; k < 4; k++) {
+                        const [mc, mr] = opts.mosaic[k];
+                        const dx = (k % 2) * half, dy = Math.floor(k / 2) * half;
+                        ctx.drawImage(img, mc * sw + pad, mr * sh + pad, sw - pad * 2, sh - pad * 2, dx, dy, half, half);
+                    }
+                } else {
+                    const col = opts.col ?? 0, row = opts.row ?? 0;
+                    ctx.drawImage(img, col * sw + pad, row * sh + pad, sw - pad * 2, sh - pad * 2, 0, 0, outW, outH);
+                }
             }
         } catch (_e) { return null; }
         const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.wrapS = opts.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        tex.wrapT = opts.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
         const rep = opts.repeat ?? 1;
-        tex.repeat.set(rep, rep);
+        tex.repeat.set(opts.repeatX ?? rep, opts.repeatY ?? rep);
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.magFilter = THREE.LinearFilter;
         tex.anisotropy = 8;
@@ -289,6 +304,32 @@ export const AssetRegistry = {
         if (opts.srgb !== false && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
         tex.needsUpdate = true;
         return tex;
+    },
+
+    loadBarbarianTextureSlices(THREE, onReady = null) {
+        if (!THREE) return null;
+        if (this._barbarianSlicesCache) {
+            onReady?.(this._barbarianSlicesCache);
+            return this._barbarianSlicesCache;
+        }
+        this.loadRootTextureImage(ROOT_TEXTURE_SHEETS.TRIBAL_BARBARIAN_ATLAS, (r) => {
+            if (!r?.ok || !r.image) return;
+            const img = r.image;
+            const slices = {
+                skinMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.735, 0.445, 0.080, 0.032], tileSize: 256, repeat: 1, srgb: true }),
+                torsoFrontMap: this.sliceAtlasTileTexture(THREE, img, { crop: [0.727, 0.578, 0.056, 0.165], outWidth: 256, outHeight: 384, clamp: true, srgb: true }),
+                torsoBackMap:  this.sliceAtlasTileTexture(THREE, img, { crop: [0.788, 0.578, 0.056, 0.165], outWidth: 256, outHeight: 384, clamp: true, srgb: true }),
+                faceMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.865, 0.578, 0.072, 0.088], tileSize: 256, clamp: true, srgb: true }),
+                hairMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.938, 0.578, 0.048, 0.105], tileSize: 256, repeat: 1, srgb: true }),
+                peltMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.688, 0.285, 0.275, 0.062], outWidth: 512, outHeight: 256, repeatX: 1, repeatY: 1, srgb: true }),
+                strapMap:      this.sliceAtlasTileTexture(THREE, img, { crop: [0.688, 0.088, 0.275, 0.038], outWidth: 512, outHeight: 128, repeatX: 2, repeatY: 1, srgb: true }),
+                stitchMap:     this.sliceAtlasTileTexture(THREE, img, { crop: [0.688, 0.180, 0.275, 0.032], outWidth: 512, outHeight: 128, repeatX: 2, repeatY: 1, srgb: true }),
+                boneMap:       this.sliceAtlasTileTexture(THREE, img, { crop: [0.688, 0.365, 0.275, 0.045], outWidth: 512, outHeight: 128, clamp: true, srgb: true })
+            };
+            this._barbarianSlicesCache = slices;
+            onReady?.(slices);
+        });
+        return this._barbarianSlicesCache || null;
     },
 
     applyTriplanarTextureToMaterial(THREE, mat, tex, opts = {}) {

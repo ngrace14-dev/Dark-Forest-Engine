@@ -280,6 +280,7 @@ export function createKinematicsController(THREE, opts = {}) {
     };
     updateStudioEquipmentVisibility(rig, state);
     applyArmorPalette(rig, state.paletteId);
+    applyKenshiGearSlots(rig, state);
 
     function getActiveStanceDef() {
         const cat = getWeaponCategoryForType(state.weaponType);

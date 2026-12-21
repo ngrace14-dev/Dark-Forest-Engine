@@ -79,9 +79,41 @@ export function buildStudioMaterials(THREE, palette = {}) {
     const slate = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.25 });
     const cyan = new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.34, metalness: 0.16 });
     const amber = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.34, metalness: 0.16 });
+
+    const barbSkin = new THREE.MeshStandardMaterial({ color: 0xc28a66, roughness: 0.62, metalness: 0.04 });
+    const barbTorsoFront = new THREE.MeshStandardMaterial({ color: 0xb97d58, roughness: 0.60, metalness: 0.05 });
+    const barbTorsoBack = new THREE.MeshStandardMaterial({ color: 0xb17652, roughness: 0.60, metalness: 0.05 });
+    const barbFace = new THREE.MeshStandardMaterial({ color: 0xb47c58, roughness: 0.58, metalness: 0.04 });
+    const barbHair = new THREE.MeshStandardMaterial({ color: 0x2d231d, roughness: 0.88, metalness: 0.02 });
+    const barbPelt = new THREE.MeshStandardMaterial({ color: 0x6b5644, roughness: 0.92, metalness: 0.02, bumpMap: clothBump || null, bumpScale: 0.028 });
+    const barbStrap = new THREE.MeshStandardMaterial({ color: 0x5b3c28, roughness: 0.72, metalness: 0.08 });
+    const barbBone = new THREE.MeshStandardMaterial({ color: 0xd6cab4, roughness: 0.52, metalness: 0.06 });
+
+    const reg = globalThis?.AssetRegistry || null;
+    if (reg?.loadBarbarianTextureSlices) {
+        reg.loadBarbarianTextureSlices(THREE, (s) => {
+            if (!s) return;
+            const bind = (mat, tex) => {
+                if (!mat || !tex) return;
+                mat.map = tex;
+                mat.color.setHex(0xffffff);
+                mat.needsUpdate = true;
+            };
+            bind(barbSkin, s.skinMap);
+            bind(barbTorsoFront, s.torsoFrontMap || s.skinMap);
+            bind(barbTorsoBack, s.torsoBackMap || s.skinMap);
+            bind(barbFace, s.faceMap || s.skinMap);
+            bind(barbHair, s.hairMap);
+            bind(barbPelt, s.peltMap);
+            bind(barbStrap, s.strapMap);
+            bind(barbBone, s.boneMap);
+        });
+    }
+
     return {
         primary, dark, trim, skin, leather, steel, hamon, scabbard, eyeGlow, cloth,
         blueMid, slate, cyan, amber,
+        barbSkin, barbTorsoFront, barbTorsoBack, barbFace, barbHair, barbPelt, barbStrap, barbBone,
         tunic: primary, pants: dark, boot: leather, helm: dark, wood: leather, gold: trim
     };
 }
@@ -159,6 +191,8 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     const cupHeights = [0.068, 0.072, 0.078, 0.084];
     const cupRadiiBot = [0.082, 0.095, 0.110, 0.128];
     const cupRadiiTop = [0.095, 0.110, 0.128, 0.146];
+    const spineCups = [];
+    const spineRims = [];
     let parentNode = rig.tailbone;
     let stackOffset = 0.02;
     for (let i = 0; i < 4; i++) {
@@ -175,6 +209,8 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         rim.scale.set(1.18, 0.72, 1.0);
         rim.position.y = cupHeights[i];
         seg.add(rim);
+        spineCups.push({ mesh: cupMesh, defaultMat: cupColors[i] });
+        spineRims.push(rim);
         rig.spineSegs.push(seg);
         parentNode = seg;
         stackOffset = cupHeights[i] - 0.006;
@@ -308,7 +344,8 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         const shinGroup = new THREE.Group();
         const footGroup = new THREE.Group();
         rig.root.add(hipGroup, shinGroup, footGroup);
-        hipGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), matCharcoal));
+        const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), matCharcoal);
+        hipGroup.add(hipJoint);
         const thighMesh = new THREE.Mesh(new THREE.BoxGeometry(0.095, LEG_L1 * 0.94, 0.095), thighMat);
         thighMesh.position.y = -LEG_L1 * 0.5; thighMesh.castShadow = true;
         hipGroup.add(thighMesh);
@@ -316,13 +353,18 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         upperCollar.position.y = -LEG_L1 * 0.78;
         hipGroup.add(upperCollar);
 
-        shinGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), matCharcoal));
+        const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), matCharcoal);
+        shinGroup.add(kneeJoint);
         const lowerCollar = createToothedGear(THREE, 0.052, 0.018, 8, 0x94a3b8, 0.7);
         lowerCollar.position.y = -0.048;
         shinGroup.add(lowerCollar);
         const shinMesh = new THREE.Mesh(new THREE.BoxGeometry(0.082, LEG_L2 * 0.96, 0.082), matCharcoal);
         shinMesh.position.y = -LEG_L2 * 0.5; shinMesh.castShadow = true;
         shinGroup.add(shinMesh);
+        const sandalWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.044, 0.14, 8), mats.barbStrap || mats.leather);
+        sandalWrap.position.y = -LEG_L2 * 0.76;
+        sandalWrap.visible = false;
+        shinGroup.add(sandalWrap);
 
         const bootBody = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.055, 0.22), bootMat);
         bootBody.position.set(0, -ANKLE_HEIGHT + 0.0275, 0.058); bootBody.castShadow = true;
@@ -336,7 +378,7 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         );
         ring.rotation.x = Math.PI * 0.5;
         rig.root.add(ring);
-        return { hipGroup, shinGroup, footGroup, upperCollar, lowerCollar, ring };
+        return { hipGroup, shinGroup, footGroup, hipJoint, kneeJoint, thighMesh, shinMesh, bootBody, toeCap, sandalWrap, upperCollar, lowerCollar, ring, defaultThighMat: thighMat, defaultBootMat: bootMat };
     };
 
     const lLeg = buildLeg(true), rLeg = buildLeg(false);
@@ -346,29 +388,104 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
 
     const buildArm = (isLeft) => {
         const sign = isLeft ? 1 : -1;
+        const upperMat = isLeft ? matCyan : matAmber;
+        const forearmMat = isLeft ? matBlueMid : matYellow;
         const shoulder = new THREE.Group();
         shoulder.position.set(sign * 0.215, 0.135, 0);
         rig.chest.add(shoulder);
         const sJoint = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), matCharcoal);
         sJoint.castShadow = true;
         shoulder.add(sJoint);
-        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.072, ARM_L1, 0.072), isLeft ? matCyan : matAmber);
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.072, ARM_L1, 0.072), upperMat);
         upper.position.y = -ARM_L1 * 0.5; upper.castShadow = true;
         shoulder.add(upper);
         const elbow = new THREE.Group();
         elbow.position.y = -ARM_L1;
         shoulder.add(elbow);
         const eJoint = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), matCharcoal);
-        const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.062, ARM_L2, 0.062), isLeft ? matBlueMid : matYellow);
+        const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.062, ARM_L2, 0.062), forearmMat);
         forearm.position.y = -ARM_L2 * 0.5; forearm.castShadow = true;
+        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.037, 0.13, 8), mats.barbStrap || mats.leather);
+        bracer.position.y = -ARM_L2 * 0.65;
+        bracer.visible = false;
         const hand = new THREE.Group();
         hand.position.set(0, -ARM_L2, 0);
-        elbow.add(eJoint, forearm, hand);
-        return { shoulder, elbow, hand };
+        elbow.add(eJoint, forearm, bracer, hand);
+        return { shoulder, elbow, hand, sJoint, upper, eJoint, forearm, bracer, defaultUpperMat: upperMat, defaultForearmMat: forearmMat };
     };
 
     rig.leftArm = buildArm(true);
     rig.rightArm = buildArm(false);
+
+    // Tribal Barbarian Gear Meshes (low-profile, IK-safe, hidden unless 'barbarian' palette/slots active)
+    const barbarianHarnessGroup = new THREE.Group();
+    for (const side of [-1, 1]) {
+        const strapF = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.24, 0.014), mats.barbStrap || mats.leather);
+        strapF.position.set(0, 0.088, 0.098);
+        strapF.rotation.z = side * 0.62;
+        const strapB = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.24, 0.014), mats.barbStrap || mats.leather);
+        strapB.position.set(0, 0.088, -0.098);
+        strapB.rotation.z = side * -0.62;
+        const shoulderStrap = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.016, 0.21), mats.barbStrap || mats.leather);
+        shoulderStrap.position.set(side * 0.115, 0.172, 0);
+        barbarianHarnessGroup.add(strapF, strapB, shoulderStrap);
+    }
+    const chestBoneToggle = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.028, 0.020), mats.barbBone || mats.trim);
+    chestBoneToggle.position.set(0, 0.092, 0.104);
+    barbarianHarnessGroup.add(chestBoneToggle);
+    barbarianHarnessGroup.visible = false;
+    rig.chest.add(barbarianHarnessGroup);
+
+    const barbarianLoinclothGroup = new THREE.Group();
+    const waistBelt = new THREE.Mesh(new THREE.BoxGeometry(0.295, 0.052, 0.175), mats.barbStrap || mats.leather);
+    waistBelt.position.set(0, 0.022, 0);
+    const beltBoneClasp = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.038, 0.022), mats.barbBone || mats.trim);
+    beltBoneClasp.position.set(0, 0.022, 0.094);
+    const frontPelt = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.24, 0.018), mats.barbPelt || mats.cloth);
+    frontPelt.position.set(0, -0.10, 0.094);
+    frontPelt.rotation.x = -0.14;
+    const backPelt = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.26, 0.018), mats.barbPelt || mats.cloth);
+    backPelt.position.set(0, -0.11, -0.094);
+    backPelt.rotation.x = 0.14;
+    const sidePeltL = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.18, 0.13), mats.barbPelt || mats.cloth);
+    sidePeltL.position.set(0.148, -0.075, 0);
+    sidePeltL.rotation.z = 0.18;
+    const sidePeltR = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.18, 0.13), mats.barbPelt || mats.cloth);
+    sidePeltR.position.set(-0.148, -0.075, 0);
+    sidePeltR.rotation.z = -0.18;
+    barbarianLoinclothGroup.add(waistBelt, beltBoneClasp, frontPelt, backPelt, sidePeltL, sidePeltR);
+    barbarianLoinclothGroup.visible = false;
+    rig.pelvis.add(barbarianLoinclothGroup);
+
+    const barbarianHairGroup = new THREE.Group();
+    const browCord = new THREE.Mesh(new THREE.BoxGeometry(0.218, 0.024, 0.218), mats.barbStrap || mats.leather);
+    browCord.position.set(0, 0.175, 0);
+    const hairCrown = new THREE.Mesh(new THREE.BoxGeometry(0.222, 0.046, 0.224), mats.barbHair || mats.dark);
+    hairCrown.position.set(0, 0.208, -0.008);
+    barbarianHairGroup.add(browCord, hairCrown);
+    for (let d = 0; d < 4; d++) {
+        const lock = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.19, 0.034), mats.barbHair || mats.dark);
+        lock.position.set(-0.066 + d * 0.044, 0.095, -0.116);
+        lock.rotation.x = 0.12;
+        barbarianHairGroup.add(lock);
+    }
+    barbarianHairGroup.visible = false;
+    rig.head.add(barbarianHairGroup);
+
+    rig.gearMeshes.barbarianHarnessGroup = barbarianHarnessGroup;
+    rig.gearMeshes.barbarianLoinclothGroup = barbarianLoinclothGroup;
+    rig.gearMeshes.barbarianHairGroup = barbarianHairGroup;
+
+    rig.bodyMeshes = {
+        pelvisBox, hipGearL, hipGearR, tailboneWheel,
+        spineCups, spineRims,
+        chestBox, chestEmblem,
+        neckPitchWheel, neckRollWheel, neckShaft, skullCollar,
+        headBox, visor,
+        lLeg, rLeg,
+        lArm: rig.leftArm, rArm: rig.rightArm
+    };
+
     rig.leftShoulderExo = makeShoulderExoskeleton(THREE, true, rig.chest);
     rig.rightShoulderExo = makeShoulderExoskeleton(THREE, false, rig.chest);
     rig.leftShoulderExo.root.visible = Boolean(opts.showShoulderExo);
@@ -658,18 +775,84 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     return rig;
 }
 
+export function applyBarbarianVisualState(rig, enabled = false) {
+    const bm = rig?.bodyMeshes;
+    const m = rig?.materials;
+    const gm = rig?.gearMeshes;
+    if (!bm || !m) return false;
+    const on = Boolean(enabled);
+    rig._barbarianActive = on;
+
+    const headMats = on
+        ? [m.barbHair, m.barbHair, m.barbHair, m.barbSkin, m.barbFace, m.barbHair]
+        : m.primary;
+    const chestMats = on
+        ? [m.barbSkin, m.barbSkin, m.barbSkin, m.barbSkin, m.barbTorsoFront, m.barbTorsoBack]
+        : m.primary;
+
+    if (bm.headBox) bm.headBox.material = headMats;
+    if (bm.chestBox) bm.chestBox.material = chestMats;
+    if (bm.pelvisBox) bm.pelvisBox.material = on ? m.barbSkin : m.dark;
+    if (bm.skullCollar) bm.skullCollar.material = on ? m.barbSkin : m.dark;
+    if (bm.neckShaft) bm.neckShaft.material = on ? m.barbSkin : m.steel;
+
+    if (Array.isArray(bm.spineCups)) {
+        bm.spineCups.forEach((sc) => { sc.mesh.material = on ? m.barbSkin : sc.defaultMat; });
+    }
+    if (Array.isArray(bm.spineRims)) {
+        bm.spineRims.forEach((r) => { r.visible = !on; });
+    }
+    for (const key of ['visor', 'chestEmblem', 'hipGearL', 'hipGearR', 'tailboneWheel', 'neckPitchWheel', 'neckRollWheel']) {
+        if (bm[key]) bm[key].visible = !on;
+    }
+
+    for (const leg of [bm.lLeg, bm.rLeg]) {
+        if (!leg) continue;
+        if (leg.hipJoint) leg.hipJoint.material = on ? m.barbSkin : m.dark;
+        if (leg.kneeJoint) leg.kneeJoint.material = on ? m.barbSkin : m.dark;
+        if (leg.thighMesh) leg.thighMesh.material = on ? m.barbSkin : leg.defaultThighMat;
+        if (leg.shinMesh) leg.shinMesh.material = on ? m.barbSkin : m.dark;
+        if (leg.bootBody) leg.bootBody.material = on ? m.barbStrap : leg.defaultBootMat;
+        if (leg.toeCap) leg.toeCap.material = on ? m.barbSkin : m.dark;
+        if (leg.sandalWrap) leg.sandalWrap.visible = on;
+        if (leg.upperCollar) leg.upperCollar.visible = !on;
+        if (leg.lowerCollar) leg.lowerCollar.visible = !on;
+    }
+    for (const arm of [bm.lArm, bm.rArm]) {
+        if (!arm) continue;
+        if (arm.sJoint) arm.sJoint.material = on ? m.barbSkin : m.dark;
+        if (arm.eJoint) arm.eJoint.material = on ? m.barbSkin : m.dark;
+        if (arm.upper) arm.upper.material = on ? m.barbSkin : arm.defaultUpperMat;
+        if (arm.forearm) arm.forearm.material = on ? m.barbSkin : arm.defaultForearmMat;
+        if (arm.bracer) arm.bracer.visible = on;
+    }
+    if (gm) {
+        if (gm.barbarianHarnessGroup) gm.barbarianHarnessGroup.visible = on && (rig._gearChest === 'barbarian' || rig._paletteId === 'barbarian');
+        if (gm.barbarianLoinclothGroup) gm.barbarianLoinclothGroup.visible = on && (rig._gearLegs === 'loincloth' || rig._paletteId === 'barbarian');
+        if (gm.barbarianHairGroup) gm.barbarianHairGroup.visible = on && (!rig._gearHead || rig._gearHead === 'none');
+    }
+    return on;
+}
+
 export function applyArmorPalette(rig, paletteId = 'studio') {
-    if (!paletteId || paletteId === 'studio') return { primary: 0x29a3e8, dark: 0x0f172a, trim: 0xfacc15 };
+    if (rig) rig._paletteId = paletteId || 'studio';
+    const wantBarb = paletteId === 'barbarian' || rig?._gearChest === 'barbarian' || rig?._gearLegs === 'loincloth';
+    if (!paletteId || paletteId === 'studio') {
+        applyBarbarianVisualState(rig, wantBarb);
+        return { primary: 0x29a3e8, dark: 0x0f172a, trim: 0xfacc15 };
+    }
     const p = ARMOR_PALETTES[paletteId] || ARMOR_PALETTES.teal;
     const m = rig?.materials;
-    if (!m) return p;
-    m.primary?.color?.setHex?.(p.primary);
-    m.dark?.color?.setHex?.(p.dark);
-    m.trim?.color?.setHex?.(p.trim);
-    if (p.cloth !== undefined) m.cloth?.color?.setHex?.(p.cloth);
-    if (p.skin !== undefined) m.skin?.color?.setHex?.(p.skin);
-    m.eyeGlow?.color?.setHex?.(p.trim);
-    m.eyeGlow?.emissive?.setHex?.(p.trim);
+    if (m) {
+        m.primary?.color?.setHex?.(p.primary);
+        m.dark?.color?.setHex?.(p.dark);
+        m.trim?.color?.setHex?.(p.trim);
+        if (p.cloth !== undefined) m.cloth?.color?.setHex?.(p.cloth);
+        if (p.skin !== undefined) m.skin?.color?.setHex?.(p.skin);
+        m.eyeGlow?.color?.setHex?.(p.trim);
+        m.eyeGlow?.emissive?.setHex?.(p.trim);
+    }
+    applyBarbarianVisualState(rig, wantBarb);
     return p;
 }
 
@@ -680,6 +863,12 @@ export function applyKenshiGearSlots(rig, state) {
     const pack = state?.gearPack || 'none';
     const legs = state?.gearLegs || 'cargo';
     const boots = state?.gearBoots || 'sandals';
+    if (rig) {
+        rig._gearHead = head;
+        rig._gearChest = chest;
+        rig._gearLegs = legs;
+        if (state?.paletteId) rig._paletteId = state.paletteId;
+    }
     if (gm) {
         const isKabuto = head === 'kabuto';
         if (gm.helmCap) gm.helmCap.visible = isKabuto;
@@ -699,6 +888,8 @@ export function applyKenshiGearSlots(rig, state) {
         if (Array.isArray(gm.tassets)) gm.tassets.forEach((t) => { t.visible = chest === 'plate'; });
         if (Array.isArray(gm.legPlates)) gm.legPlates.forEach((p) => { p.visible = legs === 'plated'; });
     }
+    const wantBarb = (rig?._paletteId === 'barbarian') || chest === 'barbarian' || legs === 'loincloth';
+    applyBarbarianVisualState(rig, wantBarb);
     const wCfg = WEAPON_CONFIGS[state?.weaponType] || WEAPON_CONFIGS.sword_2h;
     let totalKg = 2.0
         + (GEAR_SLOT_WEIGHTS.head[head] ?? 0)
