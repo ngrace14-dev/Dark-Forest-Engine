@@ -2082,6 +2082,12 @@ const LabUI = {
             e.currentTarget.textContent = on ? 'Gizmos: ON' : 'Gizmos: OFF';
             e.currentTarget.classList?.toggle('active', Boolean(on));
         });
+        document.getElementById('btn-loomis-ruler')?.addEventListener('click', (e) => {
+            const on = ctrl?.setLoomisRulerVisible?.(!ctrl.state.loomisRulerOn);
+            e.currentTarget.textContent = on ? '📏 8-Head: ON' : '📏 8-Head: OFF';
+            e.currentTarget.classList?.toggle('active', Boolean(on));
+            e.currentTarget.classList?.toggle('amber', Boolean(on));
+        });
 
         const syncSlides = () => {
             document.querySelectorAll('.slide-btn').forEach(b => b.classList?.toggle('active', Number(b.getAttribute('data-slide')) === this.demoState.activeSlide));

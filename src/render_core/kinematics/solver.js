@@ -3,12 +3,37 @@
 // File: src/render_core/kinematics/solver.js
 // ============================================================================
 
+export const LOOMIS_8_HEAD_CANON = Object.freeze({
+    HEAD_UNIT: 0.225,        // 1 head (crown to chin) = 0.225m -> 8 heads = 1.800m
+    TOTAL_HEIGHT: 1.800,
+    MALE_SHOULDER_HEADS: 2.0,
+    FEMALE_SHOULDER_HEADS: 1.625,
+    HAND_FACE_RATIO: 0.78,   // ~1 face length (chin to hairline) = 0.175m
+    FOOT_HEAD_RATIO: 1.0,    // ~1 full head length = 0.225m
+    MARKS: Object.freeze([
+        Object.freeze({ mark: 0, y: 1.800, label: '0: Crown' }),
+        Object.freeze({ mark: 1, y: 1.575, label: '1: Chin' }),
+        Object.freeze({ mark: 1.33, y: 1.500, label: '1⅓: Collarbones' }),
+        Object.freeze({ mark: 2, y: 1.350, label: '2: Nipples / Chest' }),
+        Object.freeze({ mark: 3, y: 1.125, label: '3: Navel & Elbows' }),
+        Object.freeze({ mark: 4, y: 0.900, label: '4: Crotch / Pelvis (1/2)' }),
+        Object.freeze({ mark: 5, y: 0.675, label: '5: Mid-Thigh & Fingertips' }),
+        Object.freeze({ mark: 6, y: 0.450, label: '6: Bottom of Kneecaps' }),
+        Object.freeze({ mark: 7, y: 0.225, label: '7: Mid-Shin (Calf Taper)' }),
+        Object.freeze({ mark: 8, y: 0.000, label: '8: Soles of Feet' })
+    ])
+});
+
 export const KINEMATICS_CONSTANTS = Object.freeze({
-    LEG_L1: 0.44,
-    LEG_L2: 0.44,
+    HEAD_UNIT: 0.225,
+    TOTAL_HEIGHT: 1.800,
+    LEG_L1: 0.485,           // Femur slightly longer than lower leg (Mark 4 hip -> Mark 6 knee)
+    LEG_L2: 0.445,           // Tibia/fibula (Mark 6 knee -> ankle; soft-knee lands sole flush on y=0)
     ANKLE_HEIGHT: 0.055,
-    ARM_L1: 0.28,
-    ARM_L2: 0.27,
+    ARM_L1: 0.305,           // Shoulder (~1.448m) -> Mark 3 Navel/Elbow (~1.143m)
+    ARM_L2: 0.265,           // Mark 3 Elbow -> Mark 4 Wrist (~0.878m)
+    HAND_LENGTH: 0.175,      // ~1 face length -> fingertips reach Mark 5 Mid-Thigh (~0.70m)
+    FOOT_LENGTH: 0.225,      // ~1 full head length
     HIP_HALF_WIDTH: 0.112,
     HIP_SOCKET_OFFSET_Y: -0.02,
     SHOULDER_HALF_WIDTH: 0.215,

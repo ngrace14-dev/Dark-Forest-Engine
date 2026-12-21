@@ -8,19 +8,19 @@ import { KINEMATICS_CONSTANTS, kClamp } from './solver.js';
 export const SEVERABLE_LIMBS = Object.freeze(['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
 export const ALL_LIMB_ZONES = Object.freeze(['HEAD', 'CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
 
-// Tight 1:1 anatomical hitbox specs matching studio_seeker_rig bone dimensions
+// Tight 1:1 anatomical hitbox specs matching 8-head studio_seeker_rig bone dimensions
 export const LIMB_HITBOX_SPECS = Object.freeze([
-    Object.freeze({ id: 'hb_head',    limbId: 'HEAD',    bone: 'head',      size: [0.19, 0.21, 0.19], offset: [0, 0.11, 0],  a: [0, 0.02, 0],  b: [0, 0.20, 0],  radius: 0.105, dmgMult: 1.50 }),
-    Object.freeze({ id: 'hb_chest',   limbId: 'CHEST',   bone: 'chest',     size: [0.35, 0.19, 0.20], offset: [0, 0.09, 0],  a: [-0.12, 0.09, 0], b: [0.12, 0.09, 0], radius: 0.135, dmgMult: 1.00 }),
-    Object.freeze({ id: 'hb_stomach', limbId: 'STOMACH', bone: 'spineMid',  size: [0.27, 0.22, 0.18], offset: [0, 0.08, 0],  a: [0, -0.02, 0], b: [0, 0.18, 0],  radius: 0.125, dmgMult: 1.05 }),
-    Object.freeze({ id: 'hb_l_uarm',  limbId: 'L_ARM',   bone: 'lShoulder', size: [0.082, 0.28, 0.082], offset: [0, -0.14, 0], a: [0, -0.02, 0], b: [0, -0.27, 0], radius: 0.052, dmgMult: 0.85 }),
-    Object.freeze({ id: 'hb_l_farm',  limbId: 'L_ARM',   bone: 'lElbow',    size: [0.072, 0.26, 0.072], offset: [0, -0.13, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.046, dmgMult: 0.85 }),
-    Object.freeze({ id: 'hb_r_uarm',  limbId: 'R_ARM',   bone: 'rShoulder', size: [0.082, 0.28, 0.082], offset: [0, -0.14, 0], a: [0, -0.02, 0], b: [0, -0.27, 0], radius: 0.052, dmgMult: 0.85 }),
-    Object.freeze({ id: 'hb_r_farm',  limbId: 'R_ARM',   bone: 'rElbow',    size: [0.072, 0.26, 0.072], offset: [0, -0.13, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.046, dmgMult: 0.85 }),
-    Object.freeze({ id: 'hb_l_thigh', limbId: 'L_LEG',   bone: 'lHip',      size: [0.104, 0.42, 0.104], offset: [0, -0.21, 0], a: [0, -0.03, 0], b: [0, -0.40, 0], radius: 0.064, dmgMult: 0.90 }),
-    Object.freeze({ id: 'hb_l_shin',  limbId: 'L_LEG',   bone: 'lShin',     size: [0.090, 0.41, 0.090], offset: [0, -0.20, 0], a: [0, -0.03, 0], b: [0, -0.39, 0], radius: 0.056, dmgMult: 0.90 }),
-    Object.freeze({ id: 'hb_r_thigh', limbId: 'R_LEG',   bone: 'rHip',      size: [0.104, 0.42, 0.104], offset: [0, -0.21, 0], a: [0, -0.03, 0], b: [0, -0.40, 0], radius: 0.064, dmgMult: 0.90 }),
-    Object.freeze({ id: 'hb_r_shin',  limbId: 'R_LEG',   bone: 'rShin',     size: [0.090, 0.41, 0.090], offset: [0, -0.20, 0], a: [0, -0.03, 0], b: [0, -0.39, 0], radius: 0.056, dmgMult: 0.90 })
+    Object.freeze({ id: 'hb_head',    limbId: 'HEAD',    bone: 'head',      size: [0.165, 0.225, 0.195], offset: [0, 0.10, 0],   a: [0, 0.00, 0],  b: [0, 0.20, 0],  radius: 0.098, dmgMult: 1.50 }),
+    Object.freeze({ id: 'hb_chest',   limbId: 'CHEST',   bone: 'chest',     size: [0.34, 0.30, 0.21],    offset: [0, 0.02, 0],   a: [-0.12, 0.04, 0], b: [0.12, 0.04, 0], radius: 0.145, dmgMult: 1.00 }),
+    Object.freeze({ id: 'hb_stomach', limbId: 'STOMACH', bone: 'spineMid',  size: [0.24, 0.22, 0.18],    offset: [0, 0.06, 0],   a: [0, -0.02, 0], b: [0, 0.16, 0],  radius: 0.120, dmgMult: 1.05 }),
+    Object.freeze({ id: 'hb_l_uarm',  limbId: 'L_ARM',   bone: 'lShoulder', size: [0.088, 0.305, 0.088], offset: [0, -0.152, 0], a: [0, -0.02, 0], b: [0, -0.29, 0], radius: 0.050, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_l_farm',  limbId: 'L_ARM',   bone: 'lElbow',    size: [0.072, 0.265, 0.072], offset: [0, -0.132, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.042, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_r_uarm',  limbId: 'R_ARM',   bone: 'rShoulder', size: [0.088, 0.305, 0.088], offset: [0, -0.152, 0], a: [0, -0.02, 0], b: [0, -0.29, 0], radius: 0.050, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_r_farm',  limbId: 'R_ARM',   bone: 'rElbow',    size: [0.072, 0.265, 0.072], offset: [0, -0.132, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.042, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_l_thigh', limbId: 'L_LEG',   bone: 'lHip',      size: [0.118, 0.47, 0.124],  offset: [0, -0.24, 0],  a: [0, -0.03, 0], b: [0, -0.45, 0], radius: 0.066, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_l_shin',  limbId: 'L_LEG',   bone: 'lShin',     size: [0.092, 0.43, 0.102],  offset: [0, -0.22, 0],  a: [0, -0.03, 0], b: [0, -0.41, 0], radius: 0.052, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_r_thigh', limbId: 'R_LEG',   bone: 'rHip',      size: [0.118, 0.47, 0.124],  offset: [0, -0.24, 0],  a: [0, -0.03, 0], b: [0, -0.45, 0], radius: 0.066, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_r_shin',  limbId: 'R_LEG',   bone: 'rShin',     size: [0.092, 0.43, 0.102],  offset: [0, -0.22, 0],  a: [0, -0.03, 0], b: [0, -0.41, 0], radius: 0.052, dmgMult: 0.90 })
 ]);
 
 function resolveHitboxBoneNode(rig, boneKey) {
@@ -248,13 +248,13 @@ export function buildSeveredLimbDropMesh(THREE, limbId, mats = {}) {
     const matBlood = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.4 });
 
     const cap = new THREE.Mesh(new THREE.SphereGeometry(isLeg ? 0.052 : 0.04, 8, 6), matBlood);
-    const seg1 = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.10 : 0.08, L1, isLeg ? 0.10 : 0.08), matMain);
+    const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(isLeg ? 0.062 : 0.044, isLeg ? 0.044 : 0.034, L1, 10), matMain);
     seg1.position.y = -L1 * 0.5;
-    const seg2 = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.088 : 0.072, L2, isLeg ? 0.09 : 0.072), matMain);
+    const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(isLeg ? 0.046 : 0.036, isLeg ? 0.030 : 0.025, L2, 10), matMain);
     seg2.position.set(0, -L1 - L2 * 0.45, 0.05);
     seg2.rotation.x = 0.25;
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.095 : 0.068, 0.065, isLeg ? 0.20 : 0.07), matTip);
-    tip.position.set(0, -L1 - L2, isLeg ? 0.09 : 0.08);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.090 : 0.056, isLeg ? 0.055 : 0.12, isLeg ? 0.22 : 0.030), matTip);
+    tip.position.set(0, -L1 - L2, isLeg ? 0.09 : 0.07);
 
     grp.add(cap, seg1, seg2, tip);
     grp.traverse((ch) => { if (ch.isMesh) { ch.castShadow = true; ch.receiveShadow = true; } });

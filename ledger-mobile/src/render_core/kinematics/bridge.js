@@ -55,7 +55,7 @@ export function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
     const sampleHeight = opts.sampleHeight || (() => 0);
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
-    const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, showGizmos: opts.showGizmos, showShoulderExo: opts.showShoulderExo });
+    const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, bodyFrame: opts.bodyFrame, showGizmos: opts.showGizmos, showShoulderExo: opts.showShoulderExo });
     if (rig) attachBodyPartHitboxMeshes(THREE, rig, { visible: Boolean(opts.showBodyHitboxes) });
     const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
     const huntsmanRig = opts.huntsmanRig || (opts.withHuntsmanSwarm !== false ? createHuntsmanSwarmController(THREE, { scene: opts.scene, visible: opts.archetype === 'huntsman' }) : null);
@@ -504,6 +504,11 @@ export function createKinematicsController(THREE, opts = {}) {
             state.gizmosOn = Boolean(vis);
             rig.setGizmosVisible?.(state.gizmosOn);
             return state.gizmosOn;
+        },
+        setLoomisRulerVisible(vis) {
+            state.loomisRulerOn = Boolean(vis);
+            rig.setLoomisRulerVisible?.(state.loomisRulerOn);
+            return state.loomisRulerOn;
         },
         setResolveMoveXZ(fn) {
             state.resolveMoveXZ = typeof fn === 'function' ? fn : null;
@@ -2326,6 +2331,21 @@ export function createKinematicsController(THREE, opts = {}) {
             }
             gz.spineLine.geometry.attributes.position.needsUpdate = true;
         }
+        if (rig.gizmos?.loomisRulerGroup?.visible) {
+            const gz = rig.gizmos;
+            if (gz.loomisTicksGroup) {
+                gz.loomisTicksGroup.position.set(state.pos.x, state.posY, state.pos.z);
+                gz.loomisTicksGroup.rotation.y = state.yaw;
+            }
+            if (gz.neckPlumbLine && gz.neckPlumbPos && rig.neck) {
+                const nPos = new THREE.Vector3();
+                rig.neck.getWorldPosition(nPos);
+                const gY = sampleHeight(nPos.x, nPos.z);
+                gz.neckPlumbPos[0] = nPos.x; gz.neckPlumbPos[1] = nPos.y; gz.neckPlumbPos[2] = nPos.z;
+                gz.neckPlumbPos[3] = nPos.x; gz.neckPlumbPos[4] = gY;     gz.neckPlumbPos[5] = nPos.z;
+                gz.neckPlumbLine.geometry.attributes.position.needsUpdate = true;
+            }
+        }
         return { crouchCurve, effCrouchCurve, crouchRunBlend, charFwd, charRight: charRight.clone().negate(), speed, weaponCfg, inj, animPhase, accumPitch, moveWeight, runBlend };
     }
 
@@ -2403,17 +2423,33 @@ export function createKinematicsController(THREE, opts = {}) {
         const p = basePoleW.clone();
         if (p.lengthSq() < 1e-6) p.copy(charLeft).multiplyScalar(isLeft ? 0.72 : -0.72).addScaledVector(WORLD_UP, -0.62).addScaledVector(charFwd, 0.14);
         p.normalize();
+        const handCross = (handW.x - shW.x) * charLeft.x + (handW.z - shW.z) * charLeft.z;
+        const crossNeed = isLeft ? Math.max(0, -handCross - 0.08) : Math.max(0, handCross - 0.08);
+        if (crossNeed > 0.01) {
+            const sideDir = charLeft.clone().multiplyScalar(isLeft ? 1 : -1);
+            const uArm = handW.clone().sub(shW);
+            if (uArm.lengthSq() > 1e-6) {
+                uArm.normalize();
+                const outOrtho = sideDir.clone().addScaledVector(uArm, -sideDir.dot(uArm));
+                if (outOrtho.lengthSq() > 1e-5) {
+                    outOrtho.normalize().addScaledVector(WORLD_UP, -0.18).normalize();
+                    p.lerp(outOrtho, Math.min(0.95, crossNeed * 2.6)).normalize();
+                } else {
+                    p.lerp(sideDir, Math.min(0.95, crossNeed * 2.4)).normalize();
+                }
+            }
+        }
         const lat = p.dot(charLeft);
         if (isLeft && lat < 0.36) p.addScaledVector(charLeft, (0.44 - lat));
         else if (!isLeft && lat > -0.36) p.addScaledVector(charLeft, (-0.44 - lat));
         const handFwd = (handW.x - shW.x) * charFwd.x + (handW.z - shW.z) * charFwd.z;
         const handUp = handW.y - shW.y;
         const poleFwd = p.dot(charFwd);
-        if (handFwd > -0.06 && handUp < 0.24 && poleFwd < 0.04) {
+        if (crossNeed <= 0.05 && handFwd > -0.06 && handUp < 0.24 && poleFwd < 0.04) {
             p.addScaledVector(charFwd, (0.18 - poleFwd));
         }
         const poleUp = p.dot(WORLD_UP);
-        if (handUp < 0.14 && poleUp > 0.22) {
+        if (crossNeed <= 0.05 && handUp < 0.14 && poleUp > 0.22) {
             p.addScaledVector(WORLD_UP, (-0.38 - poleUp));
         }
         return p.normalize();
@@ -3630,6 +3666,8 @@ export function createKinematicsController(THREE, opts = {}) {
             mobility: mob,
             telPhase: state.telPhase,
             pelvisY: rig.pelvis.position.y,
+            headUnit: KINEMATICS_CONSTANTS.HEAD_UNIT,
+            canonHeight: KINEMATICS_CONSTANTS.TOTAL_HEIGHT,
             lSlipMm: lFoot.lastSlipMm || 0,
             rSlipMm: rFoot.lastSlipMm || 0,
             spinePitchDeg: state.telSpinePitchDeg || 0,

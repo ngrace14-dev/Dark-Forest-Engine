@@ -34,9 +34,10 @@ import { MapleAutumnVfx, MAPLE_AUTUMN_PALETTE, MAPLE_ABILITY_CATALOG, evalSWaveD
 import { TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture } from './texture_remesher.js';
 import { AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson } from '../systems/astronomy_engine.js';
 import {
-    KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
+    KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle,
     aimBoneInParentSpace, solveTwoBoneIKWorld, invertPoleVectorSafe, createFootState, snapFootState, updateFootStep, solveAndApplyLeg, solveAndApplyArm,
     STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry,
+    createLoomisHeadGeometry, createLoomisRibcageGeometry, createLoomisPelvisGeometry, createAnatomicalCalfGeometry, createDoorstopFootGeometry,
     buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyBarbarianVisualState, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies,
     stepDodgeManeuver, stepParkourManeuver,
     SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry,
@@ -251,6 +252,7 @@ export {
     updateEphemeris,
     buildSkyExportJson,
     KINEMATICS_CONSTANTS,
+    LOOMIS_8_HEAD_CANON,
     STUDIO_SOLVER_DEFAULTS,
     kClamp,
     kSmoothstep,
@@ -271,6 +273,11 @@ export {
     MASTER_KEYFRAME_SHEETS,
     CONFLICTING_RELIC_ANIMS,
     MotionRegistry,
+    createLoomisHeadGeometry,
+    createLoomisRibcageGeometry,
+    createLoomisPelvisGeometry,
+    createAnatomicalCalfGeometry,
+    createDoorstopFootGeometry,
     buildStudioMaterials,
     buildStudioCharacterRig,
     enableStudioShadows,

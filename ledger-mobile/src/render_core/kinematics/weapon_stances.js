@@ -604,8 +604,8 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         },
         {
             id: 'hasso', label: 'HASSŌ', twoHandW: 1.0,
-            handR: [0.22, 0.16, 0.22], blade: [0.10, 0.94, -0.32], edge: [0.0, 0.32, 0.94],
-            freeLeft: [-0.28, -0.34, 0.10], elPoleL: [-0.92, -0.35, 0.22], elLift: 0.36, elOutR: 0.18,
+            handR: [0.18, 0.16, 0.22], blade: [0.10, 0.94, -0.32], edge: [0.0, 0.32, 0.94],
+            freeLeft: [-0.28, -0.34, 0.10], elPoleL: [-0.92, -0.22, 0.34], elLift: 0.36, elOutR: 0.18,
             pelvisDrop: 0.058, shiftR: 0.036, backZ: -0.01, pelvisObliq: -0.04, pelvisTwist: -0.44,
             torsoPitch: 0.04, spineTwist: -0.20, spineRoll: 0.04, headPitch: -0.02, headRoll: 0.0,
             latW: 0.19, staggerL: 0.26, staggerR: -0.22, yawL: 0.08, yawR: -0.58,

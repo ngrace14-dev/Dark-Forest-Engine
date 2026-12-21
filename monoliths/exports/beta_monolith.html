@@ -5,26 +5,26 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 61ae739fdcfe8bed
+STATE_SIGNATURE: 99f5a43c9ab918b6
 MODULES:
   - 00_three_offline_bundle.js   | L0323..L81032 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81034..L93775 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93777..L120706 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L120708..L131741 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L131743..L137019 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L137021..L137246 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L137248..L137542 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L137544..L137944 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L137946..L138378 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L138380..L138627 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L138629..L138974 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L138976..L139600 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L139602..L140116 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L140118..L140372 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L140374..L143364 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L143366..L145512 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 05b_oblivion_master_menu.js  | L145514..L146112 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
-  - 06_gameplay_loop_and_boot.js | L146114..L147224 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93777..L120999 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L121001..L132034 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L132036..L137312 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L137314..L137539 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L137541..L137835 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L137837..L138237 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L138239..L138671 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L138673..L138920 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L138922..L139267 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L139269..L139893 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L139895..L140409 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L140411..L140665 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L140667..L143657 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L143659..L145805 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 05b_oblivion_master_menu.js  | L145807..L146405 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
+  - 06_gameplay_loop_and_boot.js | L146407..L147517 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -107176,12 +107176,37 @@ const TextureRemesher = {
 // File: src/render_core/kinematics/solver.js
 // ============================================================================
 
+const LOOMIS_8_HEAD_CANON = Object.freeze({
+    HEAD_UNIT: 0.225,        // 1 head (crown to chin) = 0.225m -> 8 heads = 1.800m
+    TOTAL_HEIGHT: 1.800,
+    MALE_SHOULDER_HEADS: 2.0,
+    FEMALE_SHOULDER_HEADS: 1.625,
+    HAND_FACE_RATIO: 0.78,   // ~1 face length (chin to hairline) = 0.175m
+    FOOT_HEAD_RATIO: 1.0,    // ~1 full head length = 0.225m
+    MARKS: Object.freeze([
+        Object.freeze({ mark: 0, y: 1.800, label: '0: Crown' }),
+        Object.freeze({ mark: 1, y: 1.575, label: '1: Chin' }),
+        Object.freeze({ mark: 1.33, y: 1.500, label: '1⅓: Collarbones' }),
+        Object.freeze({ mark: 2, y: 1.350, label: '2: Nipples / Chest' }),
+        Object.freeze({ mark: 3, y: 1.125, label: '3: Navel & Elbows' }),
+        Object.freeze({ mark: 4, y: 0.900, label: '4: Crotch / Pelvis (1/2)' }),
+        Object.freeze({ mark: 5, y: 0.675, label: '5: Mid-Thigh & Fingertips' }),
+        Object.freeze({ mark: 6, y: 0.450, label: '6: Bottom of Kneecaps' }),
+        Object.freeze({ mark: 7, y: 0.225, label: '7: Mid-Shin (Calf Taper)' }),
+        Object.freeze({ mark: 8, y: 0.000, label: '8: Soles of Feet' })
+    ])
+});
+
 const KINEMATICS_CONSTANTS = Object.freeze({
-    LEG_L1: 0.44,
-    LEG_L2: 0.44,
+    HEAD_UNIT: 0.225,
+    TOTAL_HEIGHT: 1.800,
+    LEG_L1: 0.485,           // Femur slightly longer than lower leg (Mark 4 hip -> Mark 6 knee)
+    LEG_L2: 0.445,           // Tibia/fibula (Mark 6 knee -> ankle; soft-knee lands sole flush on y=0)
     ANKLE_HEIGHT: 0.055,
-    ARM_L1: 0.28,
-    ARM_L2: 0.27,
+    ARM_L1: 0.305,           // Shoulder (~1.448m) -> Mark 3 Navel/Elbow (~1.143m)
+    ARM_L2: 0.265,           // Mark 3 Elbow -> Mark 4 Wrist (~0.878m)
+    HAND_LENGTH: 0.175,      // ~1 face length -> fingertips reach Mark 5 Mid-Thigh (~0.70m)
+    FOOT_LENGTH: 0.225,      // ~1 full head length
     HIP_HALF_WIDTH: 0.112,
     HIP_SOCKET_OFFSET_Y: -0.02,
     SHOULDER_HALF_WIDTH: 0.215,
@@ -107876,6 +107901,150 @@ const MotionRegistry = {
 
 
 
+function _morphSixGroupBox(THREE, segs, warpFn) {
+    const geo = new THREE.BoxGeometry(1, 1, 1, segs, segs, segs);
+    const pos = geo.attributes.position;
+    const out = [0, 0, 0];
+    for (let i = 0; i < pos.count; i++) {
+        warpFn(pos.getX(i), pos.getY(i), pos.getZ(i), out);
+        pos.setXYZ(i, out[0], out[1], out[2]);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
+    return geo;
+}
+
+function _cubeToSphereDir(nx, ny, nz) {
+    const x2 = nx * nx, y2 = ny * ny, z2 = nz * nz;
+    return [
+        nx * Math.sqrt(Math.max(0, 1 - y2 * 0.5 - z2 * 0.5 + (y2 * z2) / 3)),
+        ny * Math.sqrt(Math.max(0, 1 - z2 * 0.5 - x2 * 0.5 + (z2 * x2) / 3)),
+        nz * Math.sqrt(Math.max(0, 1 - x2 * 0.5 - y2 * 0.5 + (x2 * y2) / 3))
+    ];
+}
+
+// Loomis Head: Sphere with sliced cranium sides + tapering jaw wedge (height = 0.225m = 1 Head Unit)
+function createLoomisHeadGeometry(THREE) {
+    const segs = 6;
+    return _morphSixGroupBox(THREE, segs, (px, py, pz, out) => {
+        const nx = px * 2, ny = py * 2, nz = pz * 2;
+        const [sx, sy, sz] = _cubeToSphereDir(nx, ny, nz);
+        const bx = sx * 0.80 + nx * 0.20;
+        const by = sy * 0.82 + ny * 0.18;
+        const bz = sz * 0.80 + nz * 0.20;
+        const v = Math.max(-1, Math.min(1, by));
+        const jawT = Math.max(0, Math.min(1, (0.08 - v) / 1.08));
+        const browRidge = Math.exp(-Math.pow((v - 0.16) * 5.0, 2)) * Math.max(0, bz);
+        const widthBase = 0.084 * (1.0 - 0.58 * Math.pow(jawT, 1.35));
+        let x = bx * widthBase;
+        const sliceLimit = 0.072 * (1.0 - 0.50 * Math.pow(jawT, 1.35));
+        if (Math.abs(x) > sliceLimit) x = Math.sign(x) * (sliceLimit + (Math.abs(x) - sliceLimit) * 0.25);
+        const depthScale = 0.098 * (1.0 - 0.42 * Math.pow(jawT, 1.4));
+        const zShift = 0.022 * jawT - 0.006 * (1 - jawT) + browRidge * 0.010;
+        const z = bz * depthScale + zShift;
+        const underCut = jawT * Math.max(0, -bz) * 0.036;
+        const y = 0.0995 + v * 0.1125 + underCut;
+        out[0] = x; out[1] = y; out[2] = z;
+    });
+}
+
+// Loomis Ribcage: Egg / Oval Barrel tilted slightly backward at top, widest at 8th rib, inverted-U thoracic arch
+function createLoomisRibcageGeometry(THREE, widthScale = 1.0) {
+    const segs = 6;
+    return _morphSixGroupBox(THREE, segs, (px, py, pz, out) => {
+        const nx = px * 2, ny = py * 2, nz = pz * 2;
+        const [sx, sy, sz] = _cubeToSphereDir(nx, ny, nz);
+        const bx = sx * 0.72 + nx * 0.28;
+        const by = sy * 0.78 + ny * 0.22;
+        const bz = sz * 0.72 + nz * 0.28;
+        const v = Math.max(-1, Math.min(1, by));
+        const ribCurve = 0.80 + 0.20 * Math.cos((v + 0.10) * 1.45);
+        const topClavicleTaper = v > 0.35 ? 1.0 - 0.12 * ((v - 0.35) / 0.65) : 1.0;
+        const halfW = 0.172 * widthScale * ribCurve * topClavicleTaper;
+        const halfD = 0.104 * (0.76 + 0.24 * Math.cos((v - 0.12) * 1.55));
+        const x = bx * halfW;
+        let z = bz * halfD - 0.014 * v;
+        let y = 0.010 + v * 0.155;
+        if (bz > 0.18 && v < -0.12 && Math.abs(bx) < 0.62) {
+            const archSpan = Math.max(0, 1.0 - Math.pow(bx / 0.62, 2));
+            const archDepth = Math.max(0, (-0.12 - v) / 0.88);
+            const archCut = archSpan * archDepth;
+            z -= archCut * 0.032;
+            y += archCut * 0.026;
+        }
+        if (bz > 0.25 && v > -0.05 && v < 0.58) {
+            const pec = Math.sin(((v + 0.05) / 0.63) * Math.PI) * (1.0 - Math.pow(Math.abs(bx) * 0.5, 2));
+            z += pec * 0.012;
+        }
+        out[0] = x; out[1] = y; out[2] = z;
+    });
+}
+
+// Loomis Pelvis: Box / "Underwear Wedge" (tapered briefs volume down to Mark 4 crotch)
+function createLoomisPelvisGeometry(THREE, widthScale = 1.0) {
+    const segs = 4;
+    return _morphSixGroupBox(THREE, segs, (px, py, pz, out) => {
+        const nx = px * 2, ny = py * 2, nz = pz * 2;
+        const v = Math.max(-1, Math.min(1, ny));
+        const crotchT = Math.max(0, Math.min(1, (0.35 - v) / 1.35));
+        const halfW = 0.144 * widthScale * (1.0 - 0.68 * Math.pow(crotchT, 1.25));
+        const halfD = 0.086 * (1.0 - 0.36 * Math.pow(crotchT, 1.35));
+        const glute = nz < 0 ? 0.010 * Math.sin((1 - crotchT) * Math.PI * 0.8) : 0;
+        out[0] = nx * halfW;
+        out[1] = 0.0085 + v * 0.0635;
+        out[2] = nz * halfD - glute;
+    });
+}
+
+// Anatomical calf/shin tapering cylinder with gastrocnemius belly & Achilles taper at Mark 7
+function createAnatomicalCalfGeometry(THREE, length) {
+    const pts = [
+        new THREE.Vector2(0.030, -length),
+        new THREE.Vector2(0.032, -length * 0.78),
+        new THREE.Vector2(0.045, -length * 0.50),
+        new THREE.Vector2(0.051, -length * 0.30),
+        new THREE.Vector2(0.046, -length * 0.10),
+        new THREE.Vector2(0.042, 0.0)
+    ];
+    const geo = new THREE.LatheGeometry(pts, 14);
+    geo.scale(0.94, 1.0, 1.08);
+    geo.computeVertexNormals();
+    return geo;
+}
+
+// Doorstop-style triangular wedge foot (1 full head length = 0.225m)
+function createDoorstopFootGeometry(THREE, ankleH = 0.055, footLen = 0.225) {
+    if (typeof THREE.Shape === 'function' && typeof THREE.ExtrudeGeometry === 'function') {
+        const shape = new THREE.Shape();
+        const zBack = -0.045;
+        const zToe = zBack + footLen;
+        const yBot = -ankleH;
+        shape.moveTo(zBack, yBot);
+        shape.lineTo(zToe, yBot);
+        shape.lineTo(zToe, yBot + 0.017);
+        shape.lineTo(zBack + footLen * 0.36, yBot + ankleH * 0.86);
+        shape.lineTo(zBack + 0.012, yBot + ankleH);
+        shape.lineTo(zBack, yBot + ankleH * 0.82);
+        shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, {
+            depth: 0.088,
+            bevelEnabled: true,
+            bevelThickness: 0.005,
+            bevelSize: 0.004,
+            bevelSegments: 2
+        });
+        geo.translate(0, 0, -0.044);
+        geo.rotateY(-Math.PI * 0.5);
+        geo.computeVertexNormals();
+        return geo;
+    }
+    const fallback = new THREE.BoxGeometry(0.094, ankleH, footLen);
+    fallback.translate(0, -ankleH * 0.5, footLen * 0.5 - 0.045);
+    return fallback;
+}
+
 const _studioBumpCache = new Map();
 
 function createStudioBumpTexture(THREE, type = 'cloth') {
@@ -108012,6 +108181,8 @@ function buildStudioMaterials(THREE, palette = {}) {
 function buildStudioCharacterRig(THREE, opts = {}) {
     if (!THREE) return null;
     const { LEG_L1, LEG_L2, ANKLE_HEIGHT, ARM_L1, ARM_L2 } = KINEMATICS_CONSTANTS;
+    const bodyWidthScale = opts.bodyFrame === 'female' ? 0.86 : 1.0;
+    const pelvisWidthScale = opts.bodyFrame === 'female' ? 1.06 : 1.0;
     const mats = opts.materials || buildStudioMaterials(THREE, opts.palette);
     const matSky = mats.primary;
     const matBlueMid = mats.blueMid || mats.primary;
@@ -108049,7 +108220,7 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     rig.root.name = opts.name || 'studio_seeker_rig';
     rig.root.add(rig.pelvis);
 
-    const pelvisBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.16), matCharcoal);
+    const pelvisBox = new THREE.Mesh(createLoomisPelvisGeometry(THREE, pelvisWidthScale), matCharcoal);
     pelvisBox.castShadow = true;
     rig.pelvis.add(pelvisBox);
 
@@ -108078,10 +108249,11 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     rig.tailbone.add(tailboneWheel);
     rig.tailboneWheel = tailboneWheel;
 
+    // "The Bean" abdominal/waist connection between Pelvis wedge and Ribcage barrel
     const cupColors = [matSlate, matSky, matBlueMid, matSlate];
     const cupHeights = [0.068, 0.072, 0.078, 0.084];
-    const cupRadiiBot = [0.082, 0.095, 0.110, 0.128];
-    const cupRadiiTop = [0.095, 0.110, 0.128, 0.146];
+    const cupRadiiBot = [0.098, 0.094, 0.104, 0.116];
+    const cupRadiiTop = [0.094, 0.104, 0.116, 0.128];
     const spineCups = [];
     const spineRims = [];
     let parentNode = rig.tailbone;
@@ -108090,14 +108262,14 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         const seg = new THREE.Group();
         seg.position.set(0, stackOffset, 0);
         parentNode.add(seg);
-        const cupMesh = new THREE.Mesh(new THREE.CylinderGeometry(cupRadiiTop[i], cupRadiiBot[i], cupHeights[i], 10), cupColors[i]);
-        cupMesh.scale.set(1.18, 1.0, 0.72);
+        const cupMesh = new THREE.Mesh(new THREE.CylinderGeometry(cupRadiiTop[i], cupRadiiBot[i], cupHeights[i], 14), cupColors[i]);
+        cupMesh.scale.set(1.16, 1.0, 0.78);
         cupMesh.position.y = cupHeights[i] * 0.5;
         cupMesh.castShadow = true;
         seg.add(cupMesh);
         const rim = new THREE.Mesh(new THREE.TorusGeometry(cupRadiiTop[i] * 0.96, 0.004, 6, 16), i % 2 === 0 ? matCyan : matSteel);
         rim.rotation.x = Math.PI * 0.5;
-        rim.scale.set(1.18, 0.72, 1.0);
+        rim.scale.set(1.16, 0.78, 1.0);
         rim.position.y = cupHeights[i];
         seg.add(rim);
         spineCups.push({ mesh: cupMesh, defaultMat: cupColors[i] });
@@ -108110,11 +108282,10 @@ function buildStudioCharacterRig(THREE, opts = {}) {
 
     rig.chest.position.set(0, stackOffset + 0.015, 0);
     rig.spineSegs[3].add(rig.chest);
-    const chestBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.17, 0.19), matSky);
-    chestBox.position.y = 0.085;
+    const chestBox = new THREE.Mesh(createLoomisRibcageGeometry(THREE, bodyWidthScale), matSky);
     chestBox.castShadow = true;
     const chestEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.068, 0.018), matYellow);
-    chestEmblem.position.set(0, 0.085, 0.095);
+    chestEmblem.position.set(0, 0.075, 0.104);
     rig.chest.add(chestBox, chestEmblem);
 
     const scarfRoot = new THREE.Group();
@@ -108166,32 +108337,59 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     rig.head.rotation.order = 'YXZ';
     rig.neckRollGroup.add(rig.head);
     const skullCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.022, 12), matCharcoal);
-    const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.21, 0.21), matSky);
-    headBox.position.y = 0.11;
+    const headBox = new THREE.Mesh(createLoomisHeadGeometry(THREE), matSky);
     headBox.castShadow = true;
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.048, 0.024), matYellow);
-    visor.position.set(0, 0.125, 0.102);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.036, 0.022), matYellow);
+    visor.position.set(0, 0.118, 0.095);
     rig.head.add(skullCollar, headBox, visor);
+
+    // Loomis Head Center Cross-Line & Sliced Cranium Temporal Ovals
+    const loomisHeadGuides = new THREE.Group();
+    const guideMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+    const centerArcPts = [];
+    for (let i = 0; i <= 12; i++) {
+        const u = i / 12;
+        const y = -0.013 + u * 0.225;
+        const z = u < 0.45 ? (0.072 + (u / 0.45) * 0.028) : (0.100 * Math.cos(((u - 0.45) / 0.55) * Math.PI * 0.5));
+        centerArcPts.push(new THREE.Vector3(0, y, z + 0.004));
+    }
+    loomisHeadGuides.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(centerArcPts), guideMat));
+    const browPts = [];
+    for (let i = 0; i <= 14; i++) {
+        const a = -Math.PI * 0.48 + (i / 14) * Math.PI * 0.96;
+        browPts.push(new THREE.Vector3(Math.sin(a) * 0.076, 0.108, Math.cos(a) * 0.100));
+    }
+    loomisHeadGuides.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(browPts), guideMat));
+    for (const sSide of [-1, 1]) {
+        const earPts = [];
+        for (let i = 0; i <= 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            earPts.push(new THREE.Vector3(sSide * 0.073, 0.125 + Math.sin(a) * 0.056, Math.cos(a) * 0.064));
+        }
+        loomisHeadGuides.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(earPts), guideMat));
+    }
+    rig.head.add(loomisHeadGuides);
+    rig.loomisHeadGuides = loomisHeadGuides;
 
     const strawHatGroup = new THREE.Group();
     const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.125, 20), mats.leather);
-    hatCone.position.set(0, 0.24, 0);
+    hatCone.position.set(0, 0.228, 0);
     const hatRim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.012, 8, 24), mats.trim);
-    hatRim.rotation.x = Math.PI / 2; hatRim.position.set(0, 0.185, 0);
+    hatRim.rotation.x = Math.PI / 2; hatRim.position.set(0, 0.174, 0);
     strawHatGroup.add(hatCone, hatRim); strawHatGroup.visible = false;
     rig.head.add(strawHatGroup);
 
     const ashHoodGroup = new THREE.Group();
-    const hoodCowl = new THREE.Mesh(new THREE.BoxGeometry(0.235, 0.235, 0.235), mats.cloth);
-    hoodCowl.position.set(0, 0.11, -0.012);
+    const hoodCowl = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.235, 0.225), mats.cloth);
+    hoodCowl.position.set(0, 0.102, -0.008);
     ashHoodGroup.add(hoodCowl); ashHoodGroup.visible = false;
     rig.head.add(ashHoodGroup);
 
     const topknotGroup = new THREE.Group();
     const bunTie = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.020, 8), mats.primary);
-    bunTie.position.set(0, 0.23, -0.02);
+    bunTie.position.set(0, 0.220, -0.02);
     const topBun = new THREE.Mesh(new THREE.DodecahedronGeometry(0.042, 0), mats.dark);
-    topBun.position.set(0, 0.26, -0.028);
+    topBun.position.set(0, 0.250, -0.028);
     topknotGroup.add(bunTie, topBun); topknotGroup.visible = false;
     rig.head.add(topknotGroup);
 
@@ -108235,33 +108433,40 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         const shinGroup = new THREE.Group();
         const footGroup = new THREE.Group();
         rig.root.add(hipGroup, shinGroup, footGroup);
-        const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), matCharcoal);
+        const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.050, 12, 12), matCharcoal);
         hipGroup.add(hipJoint);
-        const thighMesh = new THREE.Mesh(new THREE.BoxGeometry(0.095, LEG_L1 * 0.94, 0.095), thighMat);
+        // Tapering anatomical femur cylinder (Mark 4 hip -> Mark 6 knee)
+        const thighMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.045, LEG_L1 * 0.94, 14), thighMat);
+        thighMesh.scale.set(0.98, 1.0, 1.08);
         thighMesh.position.y = -LEG_L1 * 0.5; thighMesh.castShadow = true;
         hipGroup.add(thighMesh);
         const upperCollar = createToothedGear(THREE, 0.056, 0.018, 8, ringHex, 0.6);
         upperCollar.position.y = -LEG_L1 * 0.78;
         hipGroup.add(upperCollar);
 
-        const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), matCharcoal);
-        shinGroup.add(kneeJoint);
+        const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.043, 12, 12), matCharcoal);
+        const patellaMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.020, 0.048, 6), thighMat);
+        patellaMesh.scale.set(1.12, 1.0, 0.48);
+        patellaMesh.position.set(0, -0.008, 0.036);
+        shinGroup.add(kneeJoint, patellaMesh);
         const lowerCollar = createToothedGear(THREE, 0.052, 0.018, 8, 0x94a3b8, 0.7);
         lowerCollar.position.y = -0.048;
         shinGroup.add(lowerCollar);
-        const shinMesh = new THREE.Mesh(new THREE.BoxGeometry(0.082, LEG_L2 * 0.96, 0.082), matCharcoal);
-        shinMesh.position.y = -LEG_L2 * 0.5; shinMesh.castShadow = true;
+        // Anatomical calf/shin (gastrocnemius swell tapering into Achilles at Mark 7)
+        const shinMesh = new THREE.Mesh(createAnatomicalCalfGeometry(THREE, LEG_L2), matCharcoal);
+        shinMesh.castShadow = true;
         shinGroup.add(shinMesh);
-        const sandalWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.044, 0.14, 8), mats.barbStrap || mats.leather);
+        const sandalWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.038, 0.14, 10), mats.barbStrap || mats.leather);
         sandalWrap.position.y = -LEG_L2 * 0.76;
         sandalWrap.visible = false;
         shinGroup.add(sandalWrap);
 
-        const bootBody = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.055, 0.22), bootMat);
-        bootBody.position.set(0, -ANKLE_HEIGHT + 0.0275, 0.058); bootBody.castShadow = true;
-        const toeCap = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.036, 0.055), matCharcoal);
-        toeCap.position.set(0, -ANKLE_HEIGHT + 0.019, 0.148);
-        footGroup.add(bootBody, toeCap);
+        const ankleJoint = new THREE.Mesh(new THREE.SphereGeometry(0.031, 10, 10), matCharcoal);
+        const bootBody = new THREE.Mesh(createDoorstopFootGeometry(THREE, ANKLE_HEIGHT, KINEMATICS_CONSTANTS.FOOT_LENGTH || 0.225), bootMat);
+        bootBody.castShadow = true;
+        const toeCap = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.020, 0.048), matCharcoal);
+        toeCap.position.set(0, -ANKLE_HEIGHT + 0.010, 0.156);
+        footGroup.add(ankleJoint, bootBody, toeCap);
 
         const ring = new THREE.Mesh(
             new THREE.TorusGeometry(0.085, 0.012, 8, 24),
@@ -108269,7 +108474,7 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         );
         ring.rotation.x = Math.PI * 0.5;
         rig.root.add(ring);
-        return { hipGroup, shinGroup, footGroup, hipJoint, kneeJoint, thighMesh, shinMesh, bootBody, toeCap, sandalWrap, upperCollar, lowerCollar, ring, defaultThighMat: thighMat, defaultBootMat: bootMat };
+        return { hipGroup, shinGroup, footGroup, hipJoint, kneeJoint, patellaMesh, ankleJoint, thighMesh, shinMesh, bootBody, toeCap, sandalWrap, upperCollar, lowerCollar, ring, defaultThighMat: thighMat, defaultBootMat: bootMat };
     };
 
     const lLeg = buildLeg(true), rLeg = buildLeg(false);
@@ -108284,25 +108489,43 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         const shoulder = new THREE.Group();
         shoulder.position.set(sign * 0.215, 0.135, 0);
         rig.chest.add(shoulder);
-        const sJoint = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), matCharcoal);
+        const sJoint = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), matCharcoal);
+        sJoint.scale.set(0.96 * bodyWidthScale, 1.14, 1.04);
         sJoint.castShadow = true;
         shoulder.add(sJoint);
-        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.072, ARM_L1, 0.072), upperMat);
+        // Tapering upper arm cylinder (Shoulder -> Mark 3 Navel/Elbow)
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * bodyWidthScale, 0.034, ARM_L1 * 0.94, 12), upperMat);
         upper.position.y = -ARM_L1 * 0.5; upper.castShadow = true;
         shoulder.add(upper);
         const elbow = new THREE.Group();
         elbow.position.y = -ARM_L1;
         shoulder.add(elbow);
-        const eJoint = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), matCharcoal);
-        const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.062, ARM_L2, 0.062), forearmMat);
+        const eJoint = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), matCharcoal);
+        // Tapering forearm cylinder (Mark 3 Elbow -> Mark 4 Wrist)
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.025, ARM_L2 * 0.94, 12), forearmMat);
         forearm.position.y = -ARM_L2 * 0.5; forearm.castShadow = true;
-        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.037, 0.13, 8), mats.barbStrap || mats.leather);
+        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.030, 0.13, 10), mats.barbStrap || mats.leather);
         bracer.position.y = -ARM_L2 * 0.65;
         bracer.visible = false;
         const hand = new THREE.Group();
         hand.position.set(0, -ARM_L2, 0);
+        // Loomis Mitten + Palm Wedge Hand (~0.175m = 1 face length, reaching Mark 5 mid-thigh)
+        const wristJoint = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), matCharcoal);
+        const palmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.082, 0.056), forearmMat);
+        palmMesh.position.set(0, -0.041, 0.004);
+        palmMesh.castShadow = true;
+        const mittenMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.018, 0.086, 4), forearmMat);
+        mittenMesh.rotation.y = Math.PI * 0.25;
+        mittenMesh.scale.set(0.42, 1.0, 1.08);
+        mittenMesh.position.set(sign * -0.005, -0.120, 0.006);
+        mittenMesh.rotation.z = sign * -0.14;
+        mittenMesh.castShadow = true;
+        const thumbMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.008, 0.050, 6), forearmMat);
+        thumbMesh.position.set(sign * -0.012, -0.054, 0.032);
+        thumbMesh.rotation.x = 0.42;
+        hand.add(wristJoint, palmMesh, mittenMesh, thumbMesh);
         elbow.add(eJoint, forearm, bracer, hand);
-        return { shoulder, elbow, hand, sJoint, upper, eJoint, forearm, bracer, defaultUpperMat: upperMat, defaultForearmMat: forearmMat };
+        return { shoulder, elbow, hand, sJoint, upper, eJoint, forearm, bracer, wristJoint, palmMesh, mittenMesh, thumbMesh, defaultUpperMat: upperMat, defaultForearmMat: forearmMat };
     };
 
     rig.leftArm = buildArm(true);
@@ -108312,52 +108535,52 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     const barbarianHarnessGroup = new THREE.Group();
     for (const side of [-1, 1]) {
         const strapF = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.24, 0.014), mats.barbStrap || mats.leather);
-        strapF.position.set(0, 0.088, 0.098);
+        strapF.position.set(0, 0.058, 0.104);
         strapF.rotation.z = side * 0.62;
         const strapB = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.24, 0.014), mats.barbStrap || mats.leather);
-        strapB.position.set(0, 0.088, -0.098);
+        strapB.position.set(0, 0.058, -0.104);
         strapB.rotation.z = side * -0.62;
-        const shoulderStrap = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.016, 0.21), mats.barbStrap || mats.leather);
-        shoulderStrap.position.set(side * 0.115, 0.172, 0);
+        const shoulderStrap = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.016, 0.20), mats.barbStrap || mats.leather);
+        shoulderStrap.position.set(side * 0.112, 0.158, -0.012);
         barbarianHarnessGroup.add(strapF, strapB, shoulderStrap);
     }
     const chestBoneToggle = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.028, 0.020), mats.barbBone || mats.trim);
-    chestBoneToggle.position.set(0, 0.092, 0.104);
+    chestBoneToggle.position.set(0, 0.068, 0.110);
     barbarianHarnessGroup.add(chestBoneToggle);
     barbarianHarnessGroup.visible = false;
     rig.chest.add(barbarianHarnessGroup);
 
     const barbarianLoinclothGroup = new THREE.Group();
-    const waistBelt = new THREE.Mesh(new THREE.BoxGeometry(0.295, 0.052, 0.175), mats.barbStrap || mats.leather);
-    waistBelt.position.set(0, 0.022, 0);
+    const waistBelt = new THREE.Mesh(new THREE.BoxGeometry(0.290, 0.048, 0.176), mats.barbStrap || mats.leather);
+    waistBelt.position.set(0, 0.042, 0);
     const beltBoneClasp = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.038, 0.022), mats.barbBone || mats.trim);
-    beltBoneClasp.position.set(0, 0.022, 0.094);
-    const frontPelt = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.24, 0.018), mats.barbPelt || mats.cloth);
-    frontPelt.position.set(0, -0.10, 0.094);
+    beltBoneClasp.position.set(0, 0.042, 0.094);
+    const frontPelt = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.018), mats.barbPelt || mats.cloth);
+    frontPelt.position.set(0, -0.085, 0.092);
     frontPelt.rotation.x = -0.14;
-    const backPelt = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.26, 0.018), mats.barbPelt || mats.cloth);
-    backPelt.position.set(0, -0.11, -0.094);
+    const backPelt = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.26, 0.018), mats.barbPelt || mats.cloth);
+    backPelt.position.set(0, -0.095, -0.094);
     backPelt.rotation.x = 0.14;
     const sidePeltL = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.18, 0.13), mats.barbPelt || mats.cloth);
-    sidePeltL.position.set(0.148, -0.075, 0);
+    sidePeltL.position.set(0.145, -0.060, 0);
     sidePeltL.rotation.z = 0.18;
     const sidePeltR = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.18, 0.13), mats.barbPelt || mats.cloth);
-    sidePeltR.position.set(-0.148, -0.075, 0);
+    sidePeltR.position.set(-0.145, -0.060, 0);
     sidePeltR.rotation.z = -0.18;
     barbarianLoinclothGroup.add(waistBelt, beltBoneClasp, frontPelt, backPelt, sidePeltL, sidePeltR);
     barbarianLoinclothGroup.visible = false;
     rig.pelvis.add(barbarianLoinclothGroup);
 
     const barbarianHairGroup = new THREE.Group();
-    const browCord = new THREE.Mesh(new THREE.BoxGeometry(0.218, 0.024, 0.218), mats.barbStrap || mats.leather);
-    browCord.position.set(0, 0.175, 0);
-    const hairCrown = new THREE.Mesh(new THREE.BoxGeometry(0.222, 0.046, 0.224), mats.barbHair || mats.dark);
-    hairCrown.position.set(0, 0.208, -0.008);
+    const browCord = new THREE.Mesh(new THREE.BoxGeometry(0.174, 0.022, 0.194), mats.barbStrap || mats.leather);
+    browCord.position.set(0, 0.154, 0.002);
+    const hairCrown = new THREE.Mesh(new THREE.BoxGeometry(0.178, 0.042, 0.198), mats.barbHair || mats.dark);
+    hairCrown.position.set(0, 0.186, -0.008);
     barbarianHairGroup.add(browCord, hairCrown);
     for (let d = 0; d < 4; d++) {
-        const lock = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.19, 0.034), mats.barbHair || mats.dark);
-        lock.position.set(-0.066 + d * 0.044, 0.095, -0.116);
-        lock.rotation.x = 0.12;
+        const lock = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.18, 0.030), mats.barbHair || mats.dark);
+        lock.position.set(-0.054 + d * 0.036, 0.088, -0.106);
+        lock.rotation.x = 0.14;
         barbarianHairGroup.add(lock);
     }
     barbarianHairGroup.visible = false;
@@ -108415,7 +108638,32 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     const neckRingRoll = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.003, 6, 20), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.7 }));
     rig.neck.add(neckRingRoll);
 
-    rig.gizmos = { gizmoGroup, fig8Line, fig8DotL, fig8DotR, tailArc, spineLine, spineLinePos, neckRingPitch, neckRingRoll };
+    // 8-Head Andrew Loomis Proportion Ruler + Neck-Pit Plumb Line
+    const loomisRulerGroup = new THREE.Group();
+    const loomisTicksGroup = new THREE.Group();
+    loomisRulerGroup.add(loomisTicksGroup);
+    const rulerMat = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.72 });
+    const halfMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.88 });
+    const plumbMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 });
+    const polePts = [new THREE.Vector3(-0.46, 0, 0), new THREE.Vector3(-0.46, LOOMIS_8_HEAD_CANON.TOTAL_HEIGHT, 0)];
+    loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(polePts), rulerMat));
+    for (const mk of LOOMIS_8_HEAD_CANON.MARKS) {
+        const isHalf = mk.mark === 4;
+        const tickPts = [new THREE.Vector3(-0.52, mk.y, 0), new THREE.Vector3(isHalf ? 0.30 : 0.24, mk.y, 0)];
+        loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(tickPts), isHalf ? halfMat : rulerMat));
+    }
+    const neckPlumbPos = new Float32Array(6);
+    const neckPlumbGeo = new THREE.BufferGeometry();
+    neckPlumbGeo.setAttribute('position', new THREE.BufferAttribute(neckPlumbPos, 3));
+    const neckPlumbLine = new THREE.Line(neckPlumbGeo, plumbMat);
+    loomisRulerGroup.add(neckPlumbLine);
+    loomisRulerGroup.visible = false;
+    rig.root.add(loomisRulerGroup);
+
+    rig.gizmos = { gizmoGroup, fig8Line, fig8DotL, fig8DotR, tailArc, spineLine, spineLinePos, neckRingPitch, neckRingRoll, loomisRulerGroup, loomisTicksGroup, neckPlumbLine, neckPlumbPos };
+    rig.setLoomisRulerVisible = (vis) => {
+        loomisRulerGroup.visible = Boolean(vis);
+    };
     rig.setGizmosVisible = (vis) => {
         const v = Boolean(vis);
         gizmoGroup.visible = v;
@@ -108424,6 +108672,7 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         neckRingRoll.visible = v;
         lLeg.ring.visible = v;
         rLeg.ring.visible = v;
+        if (rig.loomisHeadGuides) rig.loomisHeadGuides.visible = v;
         if (rig.leftShoulderExo?.rcmGizmo) rig.leftShoulderExo.rcmGizmo.visible = v;
         if (rig.rightShoulderExo?.rcmGizmo) rig.rightShoulderExo.rcmGizmo.visible = v;
     };
@@ -108810,6 +109059,8 @@ function applyBarbarianVisualState(rig, enabled = false) {
         if (!leg) continue;
         if (leg.hipJoint) leg.hipJoint.material = on ? m.barbSkin : m.dark;
         if (leg.kneeJoint) leg.kneeJoint.material = on ? m.barbSkin : m.dark;
+        if (leg.patellaMesh) leg.patellaMesh.material = on ? m.barbSkin : leg.defaultThighMat;
+        if (leg.ankleJoint) leg.ankleJoint.material = on ? m.barbSkin : m.dark;
         if (leg.thighMesh) leg.thighMesh.material = on ? m.barbSkin : leg.defaultThighMat;
         if (leg.shinMesh) leg.shinMesh.material = on ? m.barbSkin : m.dark;
         if (leg.bootBody) leg.bootBody.material = on ? m.barbStrap : leg.defaultBootMat;
@@ -108822,8 +109073,12 @@ function applyBarbarianVisualState(rig, enabled = false) {
         if (!arm) continue;
         if (arm.sJoint) arm.sJoint.material = on ? m.barbSkin : m.dark;
         if (arm.eJoint) arm.eJoint.material = on ? m.barbSkin : m.dark;
+        if (arm.wristJoint) arm.wristJoint.material = on ? m.barbSkin : m.dark;
         if (arm.upper) arm.upper.material = on ? m.barbSkin : arm.defaultUpperMat;
         if (arm.forearm) arm.forearm.material = on ? m.barbSkin : arm.defaultForearmMat;
+        if (arm.palmMesh) arm.palmMesh.material = on ? m.barbSkin : arm.defaultForearmMat;
+        if (arm.mittenMesh) arm.mittenMesh.material = on ? m.barbSkin : arm.defaultForearmMat;
+        if (arm.thumbMesh) arm.thumbMesh.material = on ? m.barbSkin : arm.defaultForearmMat;
         if (arm.bracer) arm.bracer.visible = on;
     }
     if (gm) {
@@ -109605,19 +109860,19 @@ function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 const SEVERABLE_LIMBS = Object.freeze(['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
 const ALL_LIMB_ZONES = Object.freeze(['HEAD', 'CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG']);
 
-// Tight 1:1 anatomical hitbox specs matching studio_seeker_rig bone dimensions
+// Tight 1:1 anatomical hitbox specs matching 8-head studio_seeker_rig bone dimensions
 const LIMB_HITBOX_SPECS = Object.freeze([
-    Object.freeze({ id: 'hb_head',    limbId: 'HEAD',    bone: 'head',      size: [0.19, 0.21, 0.19], offset: [0, 0.11, 0],  a: [0, 0.02, 0],  b: [0, 0.20, 0],  radius: 0.105, dmgMult: 1.50 }),
-    Object.freeze({ id: 'hb_chest',   limbId: 'CHEST',   bone: 'chest',     size: [0.35, 0.19, 0.20], offset: [0, 0.09, 0],  a: [-0.12, 0.09, 0], b: [0.12, 0.09, 0], radius: 0.135, dmgMult: 1.00 }),
-    Object.freeze({ id: 'hb_stomach', limbId: 'STOMACH', bone: 'spineMid',  size: [0.27, 0.22, 0.18], offset: [0, 0.08, 0],  a: [0, -0.02, 0], b: [0, 0.18, 0],  radius: 0.125, dmgMult: 1.05 }),
-    Object.freeze({ id: 'hb_l_uarm',  limbId: 'L_ARM',   bone: 'lShoulder', size: [0.082, 0.28, 0.082], offset: [0, -0.14, 0], a: [0, -0.02, 0], b: [0, -0.27, 0], radius: 0.052, dmgMult: 0.85 }),
-    Object.freeze({ id: 'hb_l_farm',  limbId: 'L_ARM',   bone: 'lElbow',    size: [0.072, 0.26, 0.072], offset: [0, -0.13, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.046, dmgMult: 0.85 }),
-    Object.freeze({ id: 'hb_r_uarm',  limbId: 'R_ARM',   bone: 'rShoulder', size: [0.082, 0.28, 0.082], offset: [0, -0.14, 0], a: [0, -0.02, 0], b: [0, -0.27, 0], radius: 0.052, dmgMult: 0.85 }),
-    Object.freeze({ id: 'hb_r_farm',  limbId: 'R_ARM',   bone: 'rElbow',    size: [0.072, 0.26, 0.072], offset: [0, -0.13, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.046, dmgMult: 0.85 }),
-    Object.freeze({ id: 'hb_l_thigh', limbId: 'L_LEG',   bone: 'lHip',      size: [0.104, 0.42, 0.104], offset: [0, -0.21, 0], a: [0, -0.03, 0], b: [0, -0.40, 0], radius: 0.064, dmgMult: 0.90 }),
-    Object.freeze({ id: 'hb_l_shin',  limbId: 'L_LEG',   bone: 'lShin',     size: [0.090, 0.41, 0.090], offset: [0, -0.20, 0], a: [0, -0.03, 0], b: [0, -0.39, 0], radius: 0.056, dmgMult: 0.90 }),
-    Object.freeze({ id: 'hb_r_thigh', limbId: 'R_LEG',   bone: 'rHip',      size: [0.104, 0.42, 0.104], offset: [0, -0.21, 0], a: [0, -0.03, 0], b: [0, -0.40, 0], radius: 0.064, dmgMult: 0.90 }),
-    Object.freeze({ id: 'hb_r_shin',  limbId: 'R_LEG',   bone: 'rShin',     size: [0.090, 0.41, 0.090], offset: [0, -0.20, 0], a: [0, -0.03, 0], b: [0, -0.39, 0], radius: 0.056, dmgMult: 0.90 })
+    Object.freeze({ id: 'hb_head',    limbId: 'HEAD',    bone: 'head',      size: [0.165, 0.225, 0.195], offset: [0, 0.10, 0],   a: [0, 0.00, 0],  b: [0, 0.20, 0],  radius: 0.098, dmgMult: 1.50 }),
+    Object.freeze({ id: 'hb_chest',   limbId: 'CHEST',   bone: 'chest',     size: [0.34, 0.30, 0.21],    offset: [0, 0.02, 0],   a: [-0.12, 0.04, 0], b: [0.12, 0.04, 0], radius: 0.145, dmgMult: 1.00 }),
+    Object.freeze({ id: 'hb_stomach', limbId: 'STOMACH', bone: 'spineMid',  size: [0.24, 0.22, 0.18],    offset: [0, 0.06, 0],   a: [0, -0.02, 0], b: [0, 0.16, 0],  radius: 0.120, dmgMult: 1.05 }),
+    Object.freeze({ id: 'hb_l_uarm',  limbId: 'L_ARM',   bone: 'lShoulder', size: [0.088, 0.305, 0.088], offset: [0, -0.152, 0], a: [0, -0.02, 0], b: [0, -0.29, 0], radius: 0.050, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_l_farm',  limbId: 'L_ARM',   bone: 'lElbow',    size: [0.072, 0.265, 0.072], offset: [0, -0.132, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.042, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_r_uarm',  limbId: 'R_ARM',   bone: 'rShoulder', size: [0.088, 0.305, 0.088], offset: [0, -0.152, 0], a: [0, -0.02, 0], b: [0, -0.29, 0], radius: 0.050, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_r_farm',  limbId: 'R_ARM',   bone: 'rElbow',    size: [0.072, 0.265, 0.072], offset: [0, -0.132, 0], a: [0, -0.02, 0], b: [0, -0.25, 0], radius: 0.042, dmgMult: 0.85 }),
+    Object.freeze({ id: 'hb_l_thigh', limbId: 'L_LEG',   bone: 'lHip',      size: [0.118, 0.47, 0.124],  offset: [0, -0.24, 0],  a: [0, -0.03, 0], b: [0, -0.45, 0], radius: 0.066, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_l_shin',  limbId: 'L_LEG',   bone: 'lShin',     size: [0.092, 0.43, 0.102],  offset: [0, -0.22, 0],  a: [0, -0.03, 0], b: [0, -0.41, 0], radius: 0.052, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_r_thigh', limbId: 'R_LEG',   bone: 'rHip',      size: [0.118, 0.47, 0.124],  offset: [0, -0.24, 0],  a: [0, -0.03, 0], b: [0, -0.45, 0], radius: 0.066, dmgMult: 0.90 }),
+    Object.freeze({ id: 'hb_r_shin',  limbId: 'R_LEG',   bone: 'rShin',     size: [0.092, 0.43, 0.102],  offset: [0, -0.22, 0],  a: [0, -0.03, 0], b: [0, -0.41, 0], radius: 0.052, dmgMult: 0.90 })
 ]);
 
 function resolveHitboxBoneNode(rig, boneKey) {
@@ -109845,13 +110100,13 @@ function buildSeveredLimbDropMesh(THREE, limbId, mats = {}) {
     const matBlood = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.4 });
 
     const cap = new THREE.Mesh(new THREE.SphereGeometry(isLeg ? 0.052 : 0.04, 8, 6), matBlood);
-    const seg1 = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.10 : 0.08, L1, isLeg ? 0.10 : 0.08), matMain);
+    const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(isLeg ? 0.062 : 0.044, isLeg ? 0.044 : 0.034, L1, 10), matMain);
     seg1.position.y = -L1 * 0.5;
-    const seg2 = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.088 : 0.072, L2, isLeg ? 0.09 : 0.072), matMain);
+    const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(isLeg ? 0.046 : 0.036, isLeg ? 0.030 : 0.025, L2, 10), matMain);
     seg2.position.set(0, -L1 - L2 * 0.45, 0.05);
     seg2.rotation.x = 0.25;
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.095 : 0.068, 0.065, isLeg ? 0.20 : 0.07), matTip);
-    tip.position.set(0, -L1 - L2, isLeg ? 0.09 : 0.08);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(isLeg ? 0.090 : 0.056, isLeg ? 0.055 : 0.12, isLeg ? 0.22 : 0.030), matTip);
+    tip.position.set(0, -L1 - L2, isLeg ? 0.09 : 0.07);
 
     grp.add(cap, seg1, seg2, tip);
     grp.traverse((ch) => { if (ch.isMesh) { ch.castShadow = true; ch.receiveShadow = true; } });
@@ -112449,8 +112704,8 @@ const WEAPON_IDLE_STANCES = Object.freeze({
         },
         {
             id: 'hasso', label: 'HASSŌ', twoHandW: 1.0,
-            handR: [0.22, 0.16, 0.22], blade: [0.10, 0.94, -0.32], edge: [0.0, 0.32, 0.94],
-            freeLeft: [-0.28, -0.34, 0.10], elPoleL: [-0.92, -0.35, 0.22], elLift: 0.36, elOutR: 0.18,
+            handR: [0.18, 0.16, 0.22], blade: [0.10, 0.94, -0.32], edge: [0.0, 0.32, 0.94],
+            freeLeft: [-0.28, -0.34, 0.10], elPoleL: [-0.92, -0.22, 0.34], elLift: 0.36, elOutR: 0.18,
             pelvisDrop: 0.058, shiftR: 0.036, backZ: -0.01, pelvisObliq: -0.04, pelvisTwist: -0.44,
             torsoPitch: 0.04, spineTwist: -0.20, spineRoll: 0.04, headPitch: -0.02, headRoll: 0.0,
             latW: 0.19, staggerL: 0.26, staggerR: -0.22, yawL: 0.08, yawR: -0.58,
@@ -114598,7 +114853,7 @@ function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
     const sampleHeight = opts.sampleHeight || (() => 0);
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
-    const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, showGizmos: opts.showGizmos, showShoulderExo: opts.showShoulderExo });
+    const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, bodyFrame: opts.bodyFrame, showGizmos: opts.showGizmos, showShoulderExo: opts.showShoulderExo });
     if (rig) attachBodyPartHitboxMeshes(THREE, rig, { visible: Boolean(opts.showBodyHitboxes) });
     const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
     const huntsmanRig = opts.huntsmanRig || (opts.withHuntsmanSwarm !== false ? createHuntsmanSwarmController(THREE, { scene: opts.scene, visible: opts.archetype === 'huntsman' }) : null);
@@ -115047,6 +115302,11 @@ function createKinematicsController(THREE, opts = {}) {
             state.gizmosOn = Boolean(vis);
             rig.setGizmosVisible?.(state.gizmosOn);
             return state.gizmosOn;
+        },
+        setLoomisRulerVisible(vis) {
+            state.loomisRulerOn = Boolean(vis);
+            rig.setLoomisRulerVisible?.(state.loomisRulerOn);
+            return state.loomisRulerOn;
         },
         setResolveMoveXZ(fn) {
             state.resolveMoveXZ = typeof fn === 'function' ? fn : null;
@@ -116869,6 +117129,21 @@ function createKinematicsController(THREE, opts = {}) {
             }
             gz.spineLine.geometry.attributes.position.needsUpdate = true;
         }
+        if (rig.gizmos?.loomisRulerGroup?.visible) {
+            const gz = rig.gizmos;
+            if (gz.loomisTicksGroup) {
+                gz.loomisTicksGroup.position.set(state.pos.x, state.posY, state.pos.z);
+                gz.loomisTicksGroup.rotation.y = state.yaw;
+            }
+            if (gz.neckPlumbLine && gz.neckPlumbPos && rig.neck) {
+                const nPos = new THREE.Vector3();
+                rig.neck.getWorldPosition(nPos);
+                const gY = sampleHeight(nPos.x, nPos.z);
+                gz.neckPlumbPos[0] = nPos.x; gz.neckPlumbPos[1] = nPos.y; gz.neckPlumbPos[2] = nPos.z;
+                gz.neckPlumbPos[3] = nPos.x; gz.neckPlumbPos[4] = gY;     gz.neckPlumbPos[5] = nPos.z;
+                gz.neckPlumbLine.geometry.attributes.position.needsUpdate = true;
+            }
+        }
         return { crouchCurve, effCrouchCurve, crouchRunBlend, charFwd, charRight: charRight.clone().negate(), speed, weaponCfg, inj, animPhase, accumPitch, moveWeight, runBlend };
     }
 
@@ -116946,17 +117221,33 @@ function createKinematicsController(THREE, opts = {}) {
         const p = basePoleW.clone();
         if (p.lengthSq() < 1e-6) p.copy(charLeft).multiplyScalar(isLeft ? 0.72 : -0.72).addScaledVector(WORLD_UP, -0.62).addScaledVector(charFwd, 0.14);
         p.normalize();
+        const handCross = (handW.x - shW.x) * charLeft.x + (handW.z - shW.z) * charLeft.z;
+        const crossNeed = isLeft ? Math.max(0, -handCross - 0.08) : Math.max(0, handCross - 0.08);
+        if (crossNeed > 0.01) {
+            const sideDir = charLeft.clone().multiplyScalar(isLeft ? 1 : -1);
+            const uArm = handW.clone().sub(shW);
+            if (uArm.lengthSq() > 1e-6) {
+                uArm.normalize();
+                const outOrtho = sideDir.clone().addScaledVector(uArm, -sideDir.dot(uArm));
+                if (outOrtho.lengthSq() > 1e-5) {
+                    outOrtho.normalize().addScaledVector(WORLD_UP, -0.18).normalize();
+                    p.lerp(outOrtho, Math.min(0.95, crossNeed * 2.6)).normalize();
+                } else {
+                    p.lerp(sideDir, Math.min(0.95, crossNeed * 2.4)).normalize();
+                }
+            }
+        }
         const lat = p.dot(charLeft);
         if (isLeft && lat < 0.36) p.addScaledVector(charLeft, (0.44 - lat));
         else if (!isLeft && lat > -0.36) p.addScaledVector(charLeft, (-0.44 - lat));
         const handFwd = (handW.x - shW.x) * charFwd.x + (handW.z - shW.z) * charFwd.z;
         const handUp = handW.y - shW.y;
         const poleFwd = p.dot(charFwd);
-        if (handFwd > -0.06 && handUp < 0.24 && poleFwd < 0.04) {
+        if (crossNeed <= 0.05 && handFwd > -0.06 && handUp < 0.24 && poleFwd < 0.04) {
             p.addScaledVector(charFwd, (0.18 - poleFwd));
         }
         const poleUp = p.dot(WORLD_UP);
-        if (handUp < 0.14 && poleUp > 0.22) {
+        if (crossNeed <= 0.05 && handUp < 0.14 && poleUp > 0.22) {
             p.addScaledVector(WORLD_UP, (-0.38 - poleUp));
         }
         return p.normalize();
@@ -118173,6 +118464,8 @@ function createKinematicsController(THREE, opts = {}) {
             mobility: mob,
             telPhase: state.telPhase,
             pelvisY: rig.pelvis.position.y,
+            headUnit: KINEMATICS_CONSTANTS.HEAD_UNIT,
+            canonHeight: KINEMATICS_CONSTANTS.TOTAL_HEIGHT,
             lSlipMm: lFoot.lastSlipMm || 0,
             rSlipMm: rFoot.lastSlipMm || 0,
             spinePitchDeg: state.telSpinePitchDeg || 0,
@@ -120655,7 +120948,7 @@ const AstronomyEngine = {
     getMoonPhaseName, bvToRGB, mulberry32, getSeasonLabel, formatHours,
     createAlaskanSkyState, updateEphemeris, buildSkyExportJson
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, MapleAutumnVfx, MAPLE_AUTUMN_PALETTE, MAPLE_ABILITY_CATALOG, evalSWaveDisplacement, evalDissolveMask, evalMapleColorRamp, createMapleLeafGeo, createMapleAutumnSystem, MAPLE_SWAVE_BEAM_VERT, MAPLE_SWAVE_BEAM_FRAG, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, MapleAutumnVfx, MAPLE_AUTUMN_PALETTE, MAPLE_ABILITY_CATALOG, evalSWaveDisplacement, evalDissolveMask, evalMapleColorRamp, createMapleLeafGeo, createMapleAutumnSystem, MAPLE_SWAVE_BEAM_VERT, MAPLE_SWAVE_BEAM_FRAG, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, createLoomisHeadGeometry, createLoomisRibcageGeometry, createLoomisPelvisGeometry, createAnatomicalCalfGeometry, createDoorstopFootGeometry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -120694,7 +120987,7 @@ const { TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blen
 const { SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, ShoulderRcmEngine } = DarkForestRenderCore;
 const { MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine } = DarkForestRenderCore;
 const { ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, invertPoleVectorSafe, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, createLoomisHeadGeometry, createLoomisRibcageGeometry, createLoomisPelvisGeometry, createAnatomicalCalfGeometry, createDoorstopFootGeometry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, invertPoleVectorSafe, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
