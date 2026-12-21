@@ -1321,6 +1321,26 @@ const LabUI = {
             ctrl.setHuntsmanWraithMorph?.(parseFloat(e.target.value));
             syncHm();
         });
+        document.getElementById('hm-btn-maple-mode')?.addEventListener('click', () => {
+            const archSel = document.getElementById('archetype-select');
+            if (archSel) archSel.value = 'huntsman';
+            ctrl.setArchetype?.('huntsman');
+            ctrl.setHuntsmanSurfaceMode?.('leaves');
+            ctrl.setHuntsmanPalette?.('autumn');
+            syncHm();
+            LabRig.u5ShowCallout?.('🍁 MAPLE AUTUMN LEAFBORN ACTIVE!', 'rgba(180,83,9,0.95)');
+        });
+        document.querySelectorAll('.hm-maple-btn').forEach(b => b.addEventListener('click', () => {
+            const abId = b.getAttribute('data-maple') || 'maple_beam';
+            const st = ctrl.state;
+            const origin = { x: st.pos.x, y: LabScene.sampleTerrainHeight(st.pos.x, st.pos.z), z: st.pos.z };
+            if (st.archetype === 'huntsman' && ctrl.triggerHuntsmanMapleAbility) {
+                ctrl.triggerHuntsmanMapleAbility(abId, { origin, yaw: st.yaw });
+            } else {
+                LabRig.mapleSys?.trigger?.(abId, { origin, yaw: st.yaw });
+            }
+            LabRig.u5ShowCallout?.(`🍁 ${abId.replace('_', ' ').toUpperCase()}!`, 'rgba(180,83,9,0.95)');
+        }));
         syncHm();
     },
 
@@ -1700,6 +1720,13 @@ const LabUI = {
         const syncActUi = () => {
             const ac = ctrl.getActionState?.();
             if (!ac) return;
+            const mb = document.getElementById('act-btn-master');
+            if (mb) {
+                const on = ac.canonicalMotionMode !== false;
+                mb.textContent = on ? '👑 Master Keyframes: ON (Relics OFF)' : '👑 Master Keyframes: OFF (Legacy ON)';
+                mb.classList?.toggle?.('active', on);
+                mb.classList?.toggle?.('emerald', on);
+            }
             const cb = document.getElementById('act-btn-crawl');
             if (cb) { cb.textContent = ac.crawling ? '🐍 Crawl: ON' : '🐍 Crawl: OFF'; cb.classList?.toggle?.('active', ac.crawling); }
             const ab = document.getElementById('act-btn-anime');
@@ -1714,9 +1741,17 @@ const LabUI = {
             const sb = document.getElementById('act-status-badge');
             if (sb) {
                 const modeTag = ac.crawling ? 'PRONE CRAWL' : (ac.carryActive ? ac.carryMode.toUpperCase() : (ac.actionAttack.active ? ac.actionAttack.phase : 'FREE'));
-                sb.textContent = `${ac.locomotionPostureStyle.toUpperCase()} · ${modeTag}`;
+                const mPrefix = ac.canonicalMotionMode !== false ? 'MASTER' : 'LEGACY';
+                sb.textContent = `${mPrefix} · ${ac.locomotionPostureStyle.toUpperCase()} · ${modeTag}`;
             }
         };
+        document.getElementById('act-btn-master')?.addEventListener('click', () => {
+            const next = !(ctrl.isCanonicalMotionMode?.() ?? true);
+            ctrl.setCanonicalMotionMode?.(next);
+            MotionRegistry?.setCanonicalMotionMode?.(next);
+            syncActUi();
+            LabRig.u5ShowCallout?.(next ? '👑 MASTER KEYFRAMES ON (RELICS OFF)' : '⚠️ LEGACY RELIC ANIMATIONS RESTORED', next ? 'rgba(6,78,59,0.95)' : 'rgba(180,83,9,0.95)');
+        });
         document.getElementById('act-btn-roll')?.addEventListener('click', () => {
             ctrl.triggerDodgeRoll?.();
             syncActUi();

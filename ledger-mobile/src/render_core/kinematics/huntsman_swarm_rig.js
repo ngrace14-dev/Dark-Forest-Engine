@@ -6,6 +6,7 @@
 // ============================================================================
 
 import { kClamp, kSmoothstep } from './solver.js';
+import { createMapleLeafGeo, createMapleAutumnSystem } from '../maple_autumn_vfx.js';
 
 export const HUNTSMAN_SWARM_CONSTANTS = Object.freeze({
     BODY_INSTANCES: 2400,
@@ -413,7 +414,8 @@ export function buildHuntsmanSwarmRig(THREE, opts = {}) {
     const fireLight = (opts.withLight && THREE.PointLight) ? new THREE.PointLight(0xff7b1a, 2.2, 12, 1.5) : null;
     if (fireLight) { fireLight.position.set(0, 0.18, 0.15); bones.chest.add(fireLight); }
 
-    const leafGeo = createSculpted3DLeafGeo(THREE), smokeGeo = createSmokeCardGeo(THREE), boltGeo = createBoltCardGeo(THREE), iceGeo = createIceCrystalGeo(THREE);
+    const leafGeo = createSculpted3DLeafGeo(THREE), mapleLeafGeo = createMapleLeafGeo(THREE), smokeGeo = createSmokeCardGeo(THREE), boltGeo = createBoltCardGeo(THREE), iceGeo = createIceCrystalGeo(THREE);
+    const mapleVfx = scene ? createMapleAutumnSystem(THREE, scene, opts) : null;
     const smokeTex = createBlackSmokeTexture(THREE), lightningFrames = createLightningBoltFrames(THREE);
     const smokeMat = new THREE.MeshBasicMaterial({ map: smokeTex || null, color: 0xffffff, transparent: true, alphaTest: 0.04, opacity: 0.92, depthWrite: true, side: THREE.DoubleSide });
     const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.02, side: THREE.DoubleSide });
@@ -433,7 +435,7 @@ export function buildHuntsmanSwarmRig(THREE, opts = {}) {
 
     return {
         root, bones, coreMeshes, flameCoreGroup, skullFlameGroup, emberCoreMesh, fireLight,
-        flameUniforms, leafGeo, smokeGeo, boltGeo, iceGeo, smokeMat, leafMat, iceMat, lightningMat, lightningFrames,
+        flameUniforms, leafGeo, mapleLeafGeo, mapleVfx, smokeGeo, boltGeo, iceGeo, smokeMat, leafMat, iceMat, lightningMat, lightningFrames,
         ...shells,
         bodyMesh, wakeMesh, shockRing1, shockRing2, shockMat, boneSpec, BODY_LEAVES, WAKE_LEAVES, TRAIL_NODES
     };
@@ -533,12 +535,18 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         wraithMorph: 0, spinBallFactor: 0, wraithFactor: 0, spinAngle: 0, vortexAngle: 0,
         sprintBlend: 0, wraithOnRun: opts.wraithOnRun !== false,
         testJumpTimer: 0, testWraithTimer: 0, slamTimer: 0, time: 0, phase: 0,
+        lastX: 0, lastY: 0, lastZ: 0, lastYaw: 0,
         showCoreSkel: Boolean(opts.showCoreSkel), visible: opts.visible !== false
     };
 
     const applyPalette = (pal = hState.palette) => {
         hState.palette = pal;
         const mode = hState.surfaceMode;
+        if (mode === 'leaves') {
+            const useMaple = pal === 'autumn' && rig.mapleLeafGeo;
+            rig.bodyMesh.geometry = useMaple ? rig.mapleLeafGeo : rig.leafGeo;
+            rig.wakeMesh.geometry = rig.bodyMesh.geometry;
+        }
         const hexes = mode === 'lightning'
             ? (HUNTSMAN_SWARM_CONSTANTS.LIGHTNING_PALETTES[pal] || HUNTSMAN_SWARM_CONSTANTS.LIGHTNING_PALETTES.ember)
             : (HUNTSMAN_SWARM_CONSTANTS.PALETTES[pal] || HUNTSMAN_SWARM_CONSTANTS.PALETTES.ember);
@@ -613,6 +621,8 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         const cz = Number(kState.z ?? kState.pos?.z ?? 0);
         const gy = Number(kState.groundY ?? 0);
         const yaw = Number(kState.yaw ?? 0);
+        hState.lastX = cx; hState.lastY = gy; hState.lastZ = cz; hState.lastYaw = yaw;
+        rig.mapleVfx?.update?.(clampedDt);
         const speed = Number(kState.speed ?? 0);
         const moveRatio = kClamp(speed / 2.2, 0.08, 1.0);
         const strideScale = kState.strideScale ?? 1.0;
@@ -945,7 +955,21 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
             if (!preserveSurface && hState.surfaceMode !== 'smoke_fire') setSurfaceMode('smoke_fire');
             return true;
         },
-        triggerSlam(dur = 2.05) { hState.slamTimer = dur; return true; },
+        triggerSlam(dur = 2.05) {
+            hState.slamTimer = dur;
+            if (hState.surfaceMode === 'leaves' && hState.palette === 'autumn') {
+                rig.mapleVfx?.trigger?.('autumn_tempest', { origin: { x: hState.lastX, y: hState.lastY, z: hState.lastZ }, yaw: hState.lastYaw });
+            }
+            return true;
+        },
+        triggerMapleAbility(abilityId = 'maple_beam', aOpts = {}) {
+            if (!rig.mapleVfx) return { ok: false, reason: 'No scene attached' };
+            return rig.mapleVfx.trigger(abilityId, {
+                origin: aOpts.origin || { x: hState.lastX, y: hState.lastY, z: hState.lastZ },
+                yaw: aOpts.yaw ?? hState.lastYaw,
+                duration: aOpts.duration
+            });
+        },
         update
     };
 }

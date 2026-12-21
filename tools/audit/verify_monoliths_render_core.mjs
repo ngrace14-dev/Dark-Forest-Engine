@@ -662,7 +662,7 @@ assert.ok(mockCam.position.x > 0.3 && mockCam.position.z > 3.5, 'CameraRig3D OTS
 // 6. Verify Modular KinematicsBridge, MotionRegistry & Studio Character Rig in Headless Three.js
 assert.ok(MotionRegistry.list().includes('studio_ik_v1'), 'MotionRegistry must register studio_ik_v1 default');
 assert.ok(MotionRegistry.list().includes('combat_juice_v2'), 'MotionRegistry must register combat_juice_v2 weapon animation source');
-assert.equal(MotionRegistry.weaponSource, 'combat_juice_studio', 'combat_juice_studio must be the single source of weapon animations');
+assert.equal(MotionRegistry.weaponSource, 'master_keyframes_v3', 'Master Keyframes v3 must be the canonical source of motion animations');
 const kScene = new ctxObj.THREE.Scene();
 const kCtrl = KinematicsBridge.createController(ctxObj.THREE, { scene: kScene, weaponType: 'sword_2h', stance: 'athletic' });
 assert.equal(kCtrl.rig.root.name, 'studio_seeker_rig', 'Studio character rig must instantiate cleanly');
@@ -671,16 +671,20 @@ const telWalk = kCtrl.stepFromInput(0.016, { fwdInput: 1, turnInput: 0, isRunnin
 assert.ok(telWalk.speed > 0, 'stepFromInput must accelerate forward velocity');
 const telExt = kCtrl.stepFromExternal(0.016, { x: 0.4, z: 14.2, yaw: 0.5, isRunning: true });
 assert.ok(telExt.pelvisPct > 0 && kCtrl.rig.pelvis.position.y > 0.4, 'stepFromExternal must drive pelvis and 2-bone IK limbs');
-assert.equal(kCtrl.triggerAction(), 'juicy_sword', '2H sword triggerAction must use combat_juice_studio juicy_sword');
-assert.equal(kCtrl.state.combo.active, true, 'triggerAction must initiate weapon combo');
+const sw2h1 = kCtrl.triggerAction();
+assert.ok(sw2h1 === 'heavy_overhead_cleave' || sw2h1 === 'heavy_horizontal_sweep', '2H sword triggerAction must use Master Keyframes attack');
+assert.equal(kCtrl.state.actionAttack.active, true, 'triggerAction must initiate Master Keyframes actionAttack');
 const dir1 = kCtrl.state.combo.swingDir;
-kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
-kCtrl.triggerAction();
-assert.equal(kCtrl.state.combo.swingDir, -dir1, 'Subsequent juicy_sword swings must alternate swingDir');
-kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
-assert.equal(kCtrl.triggerDodge(-1, 'auto', false), 'side', 'triggerDodge must enter side slip-spin');
+kCtrl.stopActionAttack(); kCtrl.state.combo.recoveryTimer = 0;
+const sw2h2 = kCtrl.triggerAction();
+assert.notEqual(sw2h2, sw2h1, 'Subsequent 2H Master Keyframe swings must alternate cleave and sweep');
+assert.equal(kCtrl.state.combo.swingDir, -dir1, 'Subsequent swings must alternate swingDir');
+kCtrl.stopActionAttack(); kCtrl.state.combo.recoveryTimer = 0;
+assert.equal(kCtrl.triggerDodge(-1, 'auto', false), 'roll', 'Master Keyframes default auto dodge must enter Souls Dodge Roll');
 const dgTel = kCtrl.stepFromInput(0.20, {});
-assert.ok(dgTel.gaitLabel.includes('Dodge:'), 'Dodge telemetry must report active phase');
+assert.ok(dgTel.gaitLabel.includes('Roll:'), 'Master Dodge Roll telemetry must report active Roll phase');
+kCtrl.state.dodge.active = false;
+assert.equal(kCtrl.triggerDodge(-1, 'side', false), 'side', 'Explicit side dodge must still be reachable');
 kCtrl.state.dodge.active = false;
 assert.equal(kCtrl.triggerDodge(0, 'back', true), 'back', 'triggerDodge with back flag must enter backstep');
 kCtrl.state.dodge.active = false;
@@ -716,12 +720,11 @@ for (let i = 0; i < 24; i++) kCtrl.stepFromInput(0.04, {});
 assert.equal(kCtrl.state.boltLoaded, true, 'Crossbow reload phase must restore boltLoaded');
 kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
 kCtrl.setWeapon('warhammer_2h');
-assert.equal(kCtrl.triggerAction(), 'juicy_hammer', 'Warhammer must use combat_juice_studio juicy_hammer slam');
+const whKind = kCtrl.triggerAction();
+assert.ok(whKind === 'heavy_overhead_cleave' || whKind === 'heavy_horizontal_sweep', 'Master Keyframes 2H must override relic hammer swing');
 kCtrl.stepFromInput(0.05, {});
-assert.equal(kCtrl.state.combo.phase, 'windup');
-for (let i = 0; i < 12; i++) kCtrl.stepFromInput(0.05, {});
-assert.equal(kCtrl.state.combo.phase, 'slam', 'Juicy hammer must transition into explosive slam');
-kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
+assert.equal(kCtrl.state.actionAttack.active, true);
+kCtrl.stopActionAttack();
 kCtrl.setWeapon('sword_2h');
 
 kCtrl.setWeapon('unarmed');
@@ -733,10 +736,10 @@ assert.ok(kCtrl.state.combo.phase === 'jab' || kCtrl.state.combo.phase === 'cros
 kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
 
 kCtrl.setWeapon('spear');
-assert.equal(kCtrl.triggerAction(), 'juicy_spear', 'Spear triggerAction must launch juicy_spear lunge');
+assert.equal(kCtrl.triggerAction(), 'spear_piston_thrust', 'Master Keyframes Spear must override relic spear lunge');
 kCtrl.stepFromInput(0.04, {});
-assert.equal(kCtrl.state.combo.phase, 'thrust');
-kCtrl.state.combo.active = false; kCtrl.state.combo.recoveryTimer = 0;
+assert.equal(kCtrl.state.actionAttack.moveId, 'spear_piston_thrust');
+kCtrl.stopActionAttack();
 kCtrl.setWeapon('dagger_1h');
 assert.equal(kCtrl.rig.oneHandMeshes.dagger_1h.visible, true, 'dagger_1h mesh must display when equipped');
 kCtrl.setWeapon('sword_1h');

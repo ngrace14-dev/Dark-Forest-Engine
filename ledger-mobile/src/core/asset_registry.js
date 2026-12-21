@@ -156,7 +156,8 @@ export const ROOT_TEXTURE_SHEETS = Object.freeze({
     LIGHT_MELEE_SPEAR_SHIELD:  'Meshy_AI_Light Melee Spear and Shield Keyframes.png',
     LOCOMOTION_STEALTH_SHEET:  'Meshy_AI_Locomotion and Stealth Traversal.png',
     PARKOUR_HEAVY_CARRY_SHEET: 'Meshy_AI_Parkour and Heavy Object Interaction.png',
-    SOULS_DODGE_JUMP_SHEET:    'Meshy_AI_Souls Like Dodge Roll Jump Keyframes.png'
+    SOULS_DODGE_JUMP_SHEET:    'Meshy_AI_Souls Like Dodge Roll Jump Keyframes.png',
+    MAPLE_AUTUMN_VFX_SHEET:    'Meshy_AI_Maple Autumn Elemental VFX Technical.png'
 });
 
 export const SKY_TEXTURE_MANIFEST = Object.freeze({

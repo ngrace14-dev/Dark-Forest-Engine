@@ -55,6 +55,7 @@ const ctrl = KinematicsBridge.createController(THREE, {
     scene: new THREE.Scene(),
     weaponType: 'sword_2h',
     weaponStanceEnabled: true,
+    canonicalMotionMode: false,
     sampleHeight: () => 0
 });
 assert.equal(ctrl.getWeaponStances().length, 15);
@@ -121,7 +122,7 @@ assert.ok(ctrl.state.vel.length() > 4.5, 'Sprint velocity preserved with weapon 
 
 // Regression check: stationary idle across all 30 stances (flat + curb/slope) must settle cleanly with zero repeated tiptoe stepping
 for (const sampleH of [() => 0, (x) => (x > 0.12 ? 0.50 : 0)]) {
-    const idleCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), weaponType: 'sword_1h', weaponStanceEnabled: true, sampleHeight: sampleH });
+    const idleCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), weaponType: 'sword_1h', weaponStanceEnabled: true, canonicalMotionMode: false, sampleHeight: sampleH });
     for (const [wType, cat] of [['sword_1h', 'katana'], ['sword_2h', 'greatsword']]) {
         idleCtrl.setWeapon(wType);
         for (const st of WEAPON_IDLE_STANCES[cat]) {

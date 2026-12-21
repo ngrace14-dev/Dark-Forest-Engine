@@ -11,6 +11,9 @@ import * as THREE from 'three';
 
 import {
     KinematicsBridge,
+    MASTER_KEYFRAME_SHEETS,
+    CONFLICTING_RELIC_ANIMS,
+    MotionRegistry,
     ACTION_ATTACK_CATALOG,
     ANIME_LOCOMOTION_POSTURES,
     CARRY_MODES,
@@ -153,7 +156,34 @@ for (const def of Object.values(ACTION_ATTACK_CATALOG)) {
     assert.ok(seen.size >= 1, `${def.id} must emit actionAttackLastEvent`);
     assert.equal(ctrl.rig.recurveBowMesh.visible, false, 'Bow must hide after attack finishes');
 }
-console.log('  [PASS] Live KinematicsBridge passed Roll, Crawl, Carry Crate/Body, Wall-Run, Anime Postures & 6 Action Attacks.');
+
+// 3g. Master Keyframe List & Relic Toggle Verification
+assert.equal(MASTER_KEYFRAME_SHEETS.length, 11, 'Master Keyframe List must track all 11 canonical Meshy AI sheets');
+assert.ok(Object.keys(CONFLICTING_RELIC_ANIMS).length >= 7, 'Conflicting relic animations must be explicitly cataloged');
+assert.equal(MotionRegistry.isCanonicalMotionMode(), true, 'MotionRegistry must default to canonicalMotionMode = true');
+const mCtrl = KinematicsBridge.createController(THREE, { scene: new THREE.Scene(), weaponType: 'sword_2h', weaponStanceEnabled: true, sampleHeight: () => 0 });
+assert.equal(mCtrl.isCanonicalMotionMode(), true);
+assert.equal(mCtrl.state.locomotionPostureStyle, 'anime', 'Master mode must default locomotionPostureStyle to anime');
+assert.equal(mCtrl.triggerDodge(-1, 'auto', false), 'roll', 'Master mode auto dodge must use Souls Dodge Roll (relic side-slip OFF)');
+mCtrl.state.dodge.active = false;
+mCtrl.setWeapon('sword_2h');
+const atk2h = mCtrl.triggerAction();
+assert.ok(atk2h === 'heavy_overhead_cleave' || atk2h === 'heavy_horizontal_sweep', 'Master mode 2H must route to Combat Strip keyframe attack');
+mCtrl.stopActionAttack();
+mCtrl.setWeapon('spear');
+assert.equal(mCtrl.triggerAction(), 'spear_piston_thrust', 'Master mode spear must route to Spear Keyframe thrust');
+mCtrl.stopActionAttack();
+mCtrl.setWeapon('dagger_1h');
+assert.equal(mCtrl.triggerAction(), 'dual_daggers_cross', 'Master mode dagger must route to Dual Daggers Cross');
+mCtrl.stopActionAttack();
+mCtrl.setWeapon('sword_1h'); mCtrl.setOffHand('shield');
+assert.equal(mCtrl.triggerAction(), 'shield_bash_riposte', 'Master mode shield must route to Shield Bash + Riposte');
+mCtrl.stopActionAttack();
+mCtrl.setCanonicalMotionMode(false);
+assert.equal(mCtrl.state.locomotionPostureStyle, 'classic', 'Disabling Master mode restores classic locomotion');
+assert.equal(mCtrl.triggerDodge(-1, 'auto', false), 'side', 'Disabling Master mode restores legacy side dodge');
+mCtrl.setCanonicalMotionMode(true);
+console.log('  [PASS] Live KinematicsBridge passed Roll, Crawl, Carry Crate/Body, Wall-Run, Anime Postures, 6 Action Attacks & Master Keyframe Relic Toggle.');
 
 // 4. Compiled monolith VM checks (kinematics_lab.html + beta_monolith.html)
 for (const mName of ['kinematics_lab.html', 'beta_monolith.html']) {

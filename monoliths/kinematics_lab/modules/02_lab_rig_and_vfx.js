@@ -264,6 +264,9 @@ const LabRig = {
             this.followCam.snapTo(this.ctrl.state.pos, LabScene.camOrbit.yaw, LabScene.camOrbit.pitch);
         }
         this._initTraversalOverlays(scene);
+        if (typeof MapleAutumnVfx !== 'undefined' && MapleAutumnVfx.createMapleAutumnSystem) {
+            this.mapleSys = MapleAutumnVfx.createMapleAutumnSystem(THREE, scene, { sampleHeight: LabScene.sampleTerrainHeight });
+        }
     },
 
     getActiveBladeSegment() {
@@ -755,6 +758,7 @@ const LabRig = {
         this.stepMovementUpdate?.(dt);
         this.stepSpeedSenseUpdate?.(dt);
         this.stepMagicLabEvents?.(dt);
+        this.mapleSys?.update?.(dt);
         this.animeOverlay?.step?.(dt);
     },
 

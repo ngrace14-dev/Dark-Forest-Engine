@@ -59,11 +59,55 @@ export const GEAR_SLOT_WEIGHTS = Object.freeze({
 
 export const OFFHAND_OPTIONS = Object.freeze(['none', 'scabbard', 'shield', 'torch', 'dagger']);
 
+export const MASTER_KEYFRAME_SHEETS = Object.freeze([
+    { id: 'MAGIC_CASTING_STRIP',       file: 'Meshy_AI_Magic Casting Keyframes Strip.png',             engine: 'MagicPosesEngine' },
+    { id: 'COLD_RESIN_KEYFRAMES',      file: 'Meshy_AI_Cold Resin Synthesis Keyframes.png',            engine: 'MagicPosesEngine' },
+    { id: 'SLAG_WEEVIL_SHEET',         file: 'Meshy_AI_Slag Weevil Fluid Manipulation Sheet.png',      engine: 'MagicPosesEngine' },
+    { id: 'ELDER_FUTHARK_RITUALS',     file: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png',         engine: 'MagicPosesEngine' },
+    { id: 'ANIME_WEAPON_LOCO_STRIP',   file: 'Meshy_AI_Anime Weapon Locomotion Postures Strip.png',    engine: 'ActionPosesEngine' },
+    { id: 'COMBAT_ARCHERY_STRIP',      file: 'Meshy_AI_Combat Melee and Archery Keyframes Strip.png',  engine: 'ActionPosesEngine' },
+    { id: 'LIGHT_MELEE_SPEAR_SHIELD',  file: 'Meshy_AI_Light Melee Spear and Shield Keyframes.png',    engine: 'ActionPosesEngine' },
+    { id: 'LOCOMOTION_STEALTH_SHEET',  file: 'Meshy_AI_Locomotion and Stealth Traversal.png',          engine: 'ActionPosesEngine' },
+    { id: 'PARKOUR_HEAVY_CARRY_SHEET', file: 'Meshy_AI_Parkour and Heavy Object Interaction.png',      engine: 'ActionPosesEngine' },
+    { id: 'SOULS_DODGE_JUMP_SHEET',    file: 'Meshy_AI_Souls Like Dodge Roll Jump Keyframes.png',      engine: 'ActionPosesEngine' },
+    { id: 'MAPLE_AUTUMN_VFX_SHEET',    file: 'Meshy_AI_Maple Autumn Elemental VFX Technical.png',      engine: 'MapleAutumnVfx' }
+]);
+
+export const CONFLICTING_RELIC_ANIMS = Object.freeze({
+    classic_locomotion_carry: { replacedBy: 'ANIME_LOCOMOTION_POSTURES', reason: 'Superseded by 5 Anime Weapon Locomotion Postures (Kirito 1H, Dual Wings, 2H Drag, Spear Tuck, Shield Wedge)' },
+    legacy_2h_swing:          { replacedBy: 'heavy_overhead_cleave / heavy_horizontal_sweep', reason: 'Superseded by Meshy_AI_Combat Melee and Archery Keyframes Strip' },
+    legacy_spear_lunge:       { replacedBy: 'spear_piston_thrust', reason: 'Superseded by Meshy_AI_Light Melee Spear and Shield Keyframes' },
+    legacy_dagger_slash:      { replacedBy: 'dual_daggers_cross', reason: 'Superseded by Meshy_AI_Light Melee Spear and Shield Keyframes' },
+    legacy_shield_slash:      { replacedBy: 'shield_bash_riposte', reason: 'Superseded by Meshy_AI_Light Melee Spear and Shield Keyframes' },
+    legacy_side_slip_dodge:   { replacedBy: 'souls_dodge_roll', reason: 'Superseded by Meshy_AI_Souls Like Dodge Roll Jump Keyframes (0.95s 5-phase roll + i-frames)' },
+    legacy_magic_pulse:       { replacedBy: 'MAGIC_POSE_CATALOG (9 animations)', reason: 'Superseded by 4 Magic Casting & Grand Ritual Keyframe Sheets' }
+});
+
 export const MotionRegistry = {
     modules: new Map(),
     defaultId: 'studio_ik_v1',
-    weaponSource: 'combat_juice_studio',
-    weaponAnimVersion: '2.0.0',
+    canonicalMotionMode: true,
+    weaponSource: 'master_keyframes_v3',
+    weaponAnimVersion: '3.0.0',
+
+    setCanonicalMotionMode(enabled = true) {
+        this.canonicalMotionMode = Boolean(enabled);
+        this.weaponSource = this.canonicalMotionMode ? 'master_keyframes_v3' : 'combat_juice_studio';
+        this.weaponAnimVersion = this.canonicalMotionMode ? '3.0.0' : '2.0.0';
+        return this.canonicalMotionMode;
+    },
+
+    isCanonicalMotionMode() {
+        return Boolean(this.canonicalMotionMode);
+    },
+
+    listMasterKeyframeSheets() {
+        return MASTER_KEYFRAME_SHEETS.slice();
+    },
+
+    listConflictingRelics() {
+        return Object.keys(CONFLICTING_RELIC_ANIMS);
+    },
 
     register(id, moduleDef) {
         if (!id || !moduleDef) return null;

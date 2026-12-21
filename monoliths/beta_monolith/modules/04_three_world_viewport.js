@@ -1063,6 +1063,11 @@ const World3D = {
                 isMuted: () => typeof BetaSFX !== 'undefined' && !BetaSFX.enabled
             });
         }
+        if (typeof MapleAutumnVfx !== 'undefined' && MapleAutumnVfx.createMapleAutumnSystem) {
+            this._mapleAutumnVfx = MapleAutumnVfx.createMapleAutumnSystem(THREE, this.scene, {
+                sampleHeight: (wx, wz) => (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)
+            });
+        }
         if (typeof THREE !== 'undefined' && this.scene) {
             this._playerIllumLight = new THREE.PointLight(0xfde68a, 0, 24, 1.4);
             this._playerIllumLight.position.set(GameState.x, 2.4, GameState.z);
@@ -1203,12 +1208,12 @@ const World3D = {
         const kind = spellDef.vfxKind || spellDef.id;
         this.playerKinematics?.triggerMagicCast?.(spellDef.id);
         if (kind === 'stroke') this._smallMagic?.castStroke(origin, targetPt, lockedTarget ? { crawlBody: targetPt } : {});
-        else if (kind === 'blast') this._smallMagic?.castBlast(targetPt, 0.58);
+        else if (kind === 'blast') { this._smallMagic?.castBlast(targetPt, 0.58); this._mapleAutumnVfx?.trigger?.('maple_beam', { origin, yaw }); }
         else if (kind === 'singularity') this._smallMagic?.castSingularity(targetPt);
-        else if (kind === 'cleave') this._smallMagic?.castCleave(origin, yaw, false);
-        else if (kind === 'shrine') this._smallMagic?.castShrine(origin, spellDef.radius || 14);
+        else if (kind === 'cleave') { this._smallMagic?.castCleave(origin, yaw, false); this._mapleAutumnVfx?.trigger?.('autumn_cleaver', { origin, yaw }); }
+        else if (kind === 'shrine') { this._smallMagic?.castShrine(origin, spellDef.radius || 14); this._mapleAutumnVfx?.trigger?.('autumn_tempest', { origin, yaw }); }
         else if (kind === 'frost') this._smallMagic?.castFrost(targetPt, Math.min(4.2, spellDef.radius || 3.2));
-        else if (kind === 'earth') this._earthMagicSys?.cast(origin, targetPt);
+        else if (kind === 'earth') { this._earthMagicSys?.cast(origin, targetPt); this._mapleAutumnVfx?.trigger?.('maple_thornfall', { origin, yaw }); }
         else if (kind === 'sky_bolt' && typeof CombatVfxEngine !== 'undefined') {
             const sky = { x: targetPt.x + (Math.random() - 0.5) * 0.6, y: targetPt.y + 8.5, z: targetPt.z + (Math.random() - 0.5) * 0.6 };
             const lb = CombatVfxEngine.spawnLightningBolt(THREE, this.scene, this.camera, sky, { x: targetPt.x, y: targetPt.y + 0.6, z: targetPt.z });
@@ -1864,6 +1869,7 @@ const World3D = {
             }
         }
         this._animeOverlay?.step?.(dt);
+        this._mapleAutumnVfx?.update?.(dt);
         this._transientFx?.step?.(dt, this.camera, typeof GameState !== 'undefined' ? { x: GameState.x, z: GameState.z } : null);
         if (this._luState?.active && typeof GatheringAndHitboxEngine !== 'undefined') {
             const lStep = GatheringAndHitboxEngine.stepLevelUpState(this._luState, dt);

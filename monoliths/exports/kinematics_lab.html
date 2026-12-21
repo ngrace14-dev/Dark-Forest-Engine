@@ -5,16 +5,16 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: a7e99b7e2fef9c38
+STATE_SIGNATURE: 9a77acea006eba91
 MODULES:
-  - 00_three_offline_bundle.js   | L1047..L81756 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L81758..L94499 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L94501..L120697 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L120699..L131732 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L131734..L137010 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L137012..L137883 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L137885..L139821 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L139823..L142040 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L1058..L81767 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L81769..L94510 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L94512..L121363 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L121365..L132398 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L132400..L137676 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L137678..L138549 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L138551..L140491 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L140493..L142745 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -300,6 +300,14 @@ MODULES:
       </div>
       <div class="row" style="font-size:9px;"><span>Wraith Droplet Morph</span><span id="hm-val-morph" style="color:#c084fc;">0%</span></div>
       <input id="hm-sl-morph" type="range" min="0" max="1" step="0.02" value="0" class="slider" />
+      <div class="row" style="margin-top:5px;margin-bottom:4px;"><strong style="font-size:9px;color:#f59e0b;">🍁 Maple Autumn Leafborn VFX (5)</strong><button id="hm-btn-maple-mode" class="btn amber" style="padding:2px 6px;font-size:9px;">🍁 Maple Preset</button></div>
+      <div class="grid3" style="gap:3px;">
+        <button class="btn amber hm-maple-btn" data-maple="maple_beam" style="padding:3px 2px;font-size:9px;">🔥 Beam</button>
+        <button class="btn amber hm-maple-btn" data-maple="autumn_tempest" style="padding:3px 2px;font-size:9px;">🌪️ Tempest</button>
+        <button class="btn rose hm-maple-btn" data-maple="autumn_cleaver" style="padding:3px 2px;font-size:9px;">⚔️ Cleaver</button>
+        <button class="btn amber hm-maple-btn" data-maple="maple_aegis" style="padding:3px 2px;font-size:9px;">🛡️ Aegis</button>
+        <button class="btn rose hm-maple-btn" data-maple="maple_thornfall" style="padding:3px 2px;font-size:9px;grid-column:span 2;">🌵 Thornfall (7 Spires)</button>
+      </div>
     </div>
     <span class="lbl">Terrain Surface</span>
     <div class="grid3">
@@ -831,12 +839,15 @@ MODULES:
     <div id="action-traversal-section" style="margin-top:10px;padding:8px;border:1px solid rgba(56,189,248,0.42);border-radius:10px;background:rgba(12,22,38,0.68);">
       <div class="row" style="margin-bottom:5px;">
         <span class="lbl" style="margin:0;color:#7dd3fc;">🏃 Roll · Crawl · Carry · Attacks</span>
-        <span id="act-status-badge" style="font-size:9px;color:#cbd5e1;font-family:monospace;">CLASSIC · FREE</span>
+        <span id="act-status-badge" style="font-size:9px;color:#cbd5e1;font-family:monospace;">MASTER · ANIME · FREE</span>
+      </div>
+      <div class="row" style="margin-bottom:5px;">
+        <button id="act-btn-master" class="btn emerald active" style="width:100%;font-size:10px;">👑 Master Keyframes: ON (Relics OFF)</button>
       </div>
       <div class="grid3" style="gap:4px;margin-bottom:5px;">
         <button id="act-btn-roll" class="btn amber">🌀 Dodge Roll</button>
         <button id="act-btn-crawl" class="btn">🐍 Crawl: OFF</button>
-        <button id="act-btn-anime" class="btn violet">⚡ Anime: OFF</button>
+        <button id="act-btn-anime" class="btn violet active">⚡ Anime: ON</button>
         <button id="act-btn-crate" class="btn cyan">📦 Carry Crate</button>
         <button id="act-btn-body" class="btn rose">🧍 Carry Body</button>
         <button id="act-btn-drop" class="btn">⬇ Drop Carry</button>
@@ -106733,6 +106744,519 @@ const RomanHighwayVfx = {
     createRomanHighwayTreadmill,
     createBetaKingsChainHighway
 };
+// -- maple_autumn_vfx.js --
+// ============================================================================
+// Dark Forest Engine - Maple / Autumn Elemental Leafborn VFX & Shader System
+// Derived from: Meshy_AI_Maple Autumn Elemental VFX Technical.png
+// 5 Spell Mechanics: Maple Beam, Autumn Tempest, Autumn Cleaver, Maple Aegis, Maple Thornfall
+// File: src/render_core/maple_autumn_vfx.js
+// ============================================================================
+
+const MAPLE_AUTUMN_PALETTE = Object.freeze({
+    whiteHot: 0xfffbeb,
+    gold:     0xfacc15,
+    amber:    0xf97316,
+    crimson:  0xb91c1c,
+    rimSmoke: 0x1c1410
+});
+
+const MAPLE_ABILITY_CATALOG = Object.freeze({
+    maple_beam: {
+        id: 'maple_beam',
+        label: 'Maple Beam (S-Wave)',
+        duration: 2.85,
+        sheetDuration: 5.250,
+        waveFreq: 10.0,
+        waveSpeed: 15.0,
+        waveAmp: 0.14,
+        damage: 78
+    },
+    autumn_tempest: {
+        id: 'autumn_tempest',
+        label: 'Autumn Tempest (3-Beat Vortex)',
+        duration: 3.20,
+        sheetDuration: 5.584,
+        beatInterval: 0.0833,
+        emberCount: 30,
+        damage: 86
+    },
+    autumn_cleaver: {
+        id: 'autumn_cleaver',
+        label: 'Autumn Cleaver (2-Piece Breakup)',
+        duration: 1.85,
+        sheetDuration: 3.250,
+        revealTime: 0.16,
+        tileK: 2.6,
+        damage: 72
+    },
+    maple_aegis: {
+        id: 'maple_aegis',
+        label: 'Maple Aegis (Starburst + Ringlet)',
+        duration: 3.00,
+        sheetDuration: 5.500,
+        ringletDelay: 0.0833,
+        damage: 54
+    },
+    maple_thornfall: {
+        id: 'maple_thornfall',
+        label: 'Maple Thornfall (7 Linear Spires)',
+        duration: 2.80,
+        sheetDuration: 5.083,
+        spireCount: 7,
+        spireStagger: 0.0833,
+        damage: 88
+    }
+});
+
+function evalSWaveDisplacement(z = 0, timeSec = 0, freq = 10.0, speed = 15.0, amp = 0.14) {
+    return Math.sin(Number(z) * Number(freq) - Number(timeSec) * Number(speed)) * Number(amp);
+}
+
+function evalDissolveMask(noiseVal = 0.5, tNorm = 0, th = 0.55) {
+    const raw = 1.0 - Number(noiseVal) - Number(tNorm) * Number(th);
+    return raw < 0 ? 0 : (raw > 1 ? 1 : raw);
+}
+
+function evalMapleColorRamp(heat01 = 0.5) {
+    const h = heat01 < 0 ? 0 : (heat01 > 1 ? 1 : heat01);
+    if (h < 0.35) {
+        const u = h / 0.35;
+        return [0.73 + 0.25 * u, 0.11 + 0.34 * u, 0.11 - 0.02 * u]; // Crimson -> Amber
+    }
+    if (h < 0.72) {
+        const u = (h - 0.35) / 0.37;
+        return [0.98, 0.45 + 0.35 * u, 0.09 - 0.01 * u]; // Amber -> Gold
+    }
+    const u = (h - 0.72) / 0.28;
+    return [0.98 + 0.02 * u, 0.80 + 0.18 * u, 0.08 + 0.82 * u]; // Gold -> White-hot
+}
+
+const MAPLE_SWAVE_BEAM_VERT = `
+uniform float uTime;
+uniform float uFreq;
+uniform float uSpeed;
+uniform float uAmp;
+varying vec2 vUv;
+void main() {
+    vUv = uv;
+    vec3 p = position;
+    float env = smoothstep(0.0, 0.12, uv.x) * (1.0 - 0.25 * uv.x);
+    p.y += sin(p.z * uFreq - uTime * uSpeed) * uAmp * env;
+    p.x += cos(p.z * uFreq * 0.75 - uTime * uSpeed * 0.9) * uAmp * 0.55 * env;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+
+const MAPLE_SWAVE_BEAM_FRAG = `
+uniform float uTime;
+uniform float uReveal;
+uniform float uDissolve;
+uniform float uTileK;
+varying vec2 vUv;
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+float vNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+    if (vUv.x > uReveal) discard;
+    float core = 1.0 - abs(vUv.y - 0.5) * 2.0;
+    float n = vNoise(vUv * vec2(uTileK * 2.2, uTileK) - vec2(uTime * 2.4, 0.0));
+    float mask = clamp(1.0 - n * uDissolve - (uDissolve * 0.55), 0.0, 1.0);
+    float alpha = pow(max(0.0, core), 1.35) * mask * (1.0 - uDissolve * 0.75);
+    if (alpha < 0.03) discard;
+    vec3 crimson = vec3(0.73, 0.11, 0.11);
+    vec3 amber   = vec3(0.98, 0.45, 0.09);
+    vec3 gold    = vec3(0.98, 0.80, 0.08);
+    vec3 whiteH  = vec3(1.00, 0.98, 0.90);
+    vec3 col = mix(crimson, amber, smoothstep(0.15, 0.45, core));
+    col = mix(col, gold, smoothstep(0.45, 0.75, core));
+    col = mix(col, whiteH, smoothstep(0.78, 0.98, core));
+    gl_FragColor = vec4(col * (1.15 + core * 0.65), alpha);
+}`;
+
+function createMapleLeafGeo(THREE) {
+    const g = new THREE.BufferGeometry();
+    // 5-lobed sculpted autumn maple leaf silhouette
+    const verts = new Float32Array([
+         0.000,  0.000,  0.012, // 0: center hub
+         0.000, -0.095, -0.005, // 1: stem base
+        -0.072, -0.035, -0.010, // 2: lower-L lobe
+        -0.092,  0.030,  0.006, // 3: mid-L lobe
+        -0.044,  0.085, -0.008, // 4: upper-L shoulder
+         0.000,  0.125, -0.016, // 5: apex tip
+         0.044,  0.085, -0.008, // 6: upper-R shoulder
+         0.092,  0.030,  0.006, // 7: mid-R lobe
+         0.072, -0.035, -0.010  // 8: lower-R lobe
+    ]);
+    g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    g.setIndex([
+        0, 1, 2,  0, 2, 3,  0, 3, 4,  0, 4, 5,
+        0, 5, 6,  0, 6, 7,  0, 7, 8,  0, 8, 1
+    ]);
+    g.computeVertexNormals();
+    return g;
+}
+
+function createMapleAutumnSystem(THREE, scene, opts = {}) {
+    if (!THREE || !scene) return null;
+    const sampleHeight = opts.sampleHeight || (() => 0);
+    const meshGroup = new THREE.Group();
+    meshGroup.name = 'maple_autumn_vfx_group';
+    scene.add(meshGroup);
+
+    const leafGeo = createMapleLeafGeo(THREE);
+    const addBlend = THREE.AdditiveBlending || THREE.NormalBlending;
+    const active = [];
+
+    const makeShaderMat = (uInit = {}) => {
+        if (!THREE.ShaderMaterial) {
+            return new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.amber, transparent: true, opacity: 0.85, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        }
+        return new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: { value: 0 },
+                uFreq: { value: uInit.freq ?? 10.0 },
+                uSpeed: { value: uInit.speed ?? 15.0 },
+                uAmp: { value: uInit.amp ?? 0.14 },
+                uReveal: { value: uInit.reveal ?? 1.0 },
+                uDissolve: { value: uInit.dissolve ?? 0.0 },
+                uTileK: { value: uInit.tileK ?? 2.5 }
+            },
+            vertexShader: MAPLE_SWAVE_BEAM_VERT,
+            fragmentShader: MAPLE_SWAVE_BEAM_FRAG,
+            transparent: true,
+            depthWrite: false,
+            blending: addBlend,
+            side: THREE.DoubleSide
+        });
+    };
+
+    const spawnMapleBeam = (origin, yaw, duration) => {
+        const grp = new THREE.Group();
+        grp.position.set(origin.x, origin.y + 1.05, origin.z);
+        grp.rotation.y = yaw;
+        meshGroup.add(grp);
+
+        const wreathOuter = new THREE.Group();
+        const wreathInner = new THREE.Group();
+        const petalMatGold = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.gold, transparent: true, opacity: 0.92, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        const petalMatCrim = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.crimson, transparent: true, opacity: 0.85, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            const pO = new THREE.Mesh(leafGeo, petalMatGold);
+            pO.position.set(Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0.25);
+            pO.rotation.z = a - Math.PI * 0.5; pO.scale.setScalar(1.8);
+            wreathOuter.add(pO);
+            const pI = new THREE.Mesh(leafGeo, petalMatCrim);
+            pI.position.set(Math.cos(a) * 0.26, Math.sin(a) * 0.26, 0.30);
+            pI.rotation.z = a + Math.PI * 0.5; pI.scale.setScalar(1.3);
+            wreathInner.add(pI);
+        }
+        grp.add(wreathOuter, wreathInner);
+
+        const beamGeo = new THREE.PlaneGeometry(0.75, 8.5, 4, 28);
+        beamGeo.rotateX(Math.PI * 0.5);
+        beamGeo.translate(0, 0, 4.55);
+        const bUv = beamGeo.attributes.uv;
+        for (let i = 0; i < bUv.count; i++) {
+            const u = bUv.getX(i), v = bUv.getY(i);
+            bUv.setXY(i, v, u);
+        }
+        const beamMat = makeShaderMat({ freq: 10.0, speed: 15.0, amp: 0.16, reveal: 0.0 });
+        const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+        const beamMeshCross = new THREE.Mesh(beamGeo, beamMat);
+        beamMeshCross.rotation.z = Math.PI * 0.5;
+        grp.add(beamMesh, beamMeshCross);
+
+        const shockMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.whiteHot, transparent: true, opacity: 0, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.85, 24), shockMat);
+        shockRing.position.set(0, 0, 8.6);
+        const smokeMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.rimSmoke, transparent: true, opacity: 0, depthWrite: false });
+        const smokeL = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), smokeMat);
+        const smokeR = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 1), smokeMat);
+        smokeL.position.set(-0.45, 0.15, 8.7); smokeR.position.set(0.45, -0.10, 8.7);
+        grp.add(shockRing, smokeL, smokeR);
+
+        return {
+            id: 'maple_beam', grp, t: 0, duration,
+            step(dt, u) {
+                if (beamMat.uniforms) {
+                    beamMat.uniforms.uTime.value = this.t;
+                    beamMat.uniforms.uReveal.value = Math.min(1.0, u / 0.18);
+                    beamMat.uniforms.uDissolve.value = u > 0.72 ? Math.min(1.0, (u - 0.72) / 0.28) : 0.0;
+                }
+                const bloom = u < 0.12 ? (u / 0.12) : (u > 0.82 ? Math.max(0, 1 - (u - 0.82) / 0.18) : 1.0);
+                wreathOuter.rotation.z += dt * 4.5;
+                wreathInner.rotation.z -= dt * 6.2;
+                wreathOuter.scale.setScalar(0.35 + bloom * 0.85);
+                wreathInner.scale.setScalar(0.35 + bloom * 0.75);
+                petalMatGold.opacity = bloom * 0.92;
+                petalMatCrim.opacity = bloom * 0.85;
+                if (u >= 0.78) {
+                    const impU = (u - 0.78) / 0.22;
+                    shockRing.scale.setScalar(0.6 + impU * 2.4);
+                    shockMat.opacity = Math.sin(impU * Math.PI) * 0.9;
+                    smokeMat.opacity = Math.sin(impU * Math.PI) * 0.52;
+                    smokeL.position.x = -0.45 - impU * 0.9;
+                    smokeR.position.x = 0.45 + impU * 0.9;
+                }
+            }
+        };
+    };
+    const spawnAutumnTempest = (origin, duration) => {
+        const grp = new THREE.Group();
+        grp.position.set(origin.x, origin.y + 0.04, origin.z);
+        meshGroup.add(grp);
+
+        const floorMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.gold, transparent: true, opacity: 0.9, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        const floorRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.35, 28), floorMat);
+        floorRing.rotation.x = -Math.PI * 0.5;
+        const pillarMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.whiteHot, transparent: true, opacity: 0.85, blending: addBlend, depthWrite: false });
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 4.2, 12, 1, true), pillarMat);
+        pillar.position.y = 2.1;
+
+        const bowlMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.amber, transparent: true, opacity: 0.65, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        const vortexBowl = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 0.55, 3.4, 20, 4, true), bowlMat);
+        vortexBowl.position.y = 1.7;
+        const rimSmokeMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.rimSmoke, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+        const rimSmoke = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.28, 8, 24), rimSmokeMat);
+        rimSmoke.rotation.x = Math.PI * 0.5; rimSmoke.position.y = 3.2;
+
+        const embers = [];
+        const embMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.gold, transparent: true, opacity: 0.9, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        for (let i = 0; i < 30; i++) {
+            const m = new THREE.Mesh(leafGeo, embMat);
+            m.scale.setScalar(1.1);
+            grp.add(m);
+            embers.push({ m, ang: (i / 30) * Math.PI * 2 * 3, h: (i / 30) * 3.4, rad: 0.45 + (i / 30) * 1.45 });
+        }
+        grp.add(floorRing, pillar, vortexBowl, rimSmoke);
+
+        return {
+            id: 'autumn_tempest', grp, t: 0, duration,
+            step(dt, u) {
+                const grow = u < 0.25 ? (u / 0.25) : (u > 0.82 ? Math.max(0, 1 - (u - 0.82) / 0.18) : 1.0);
+                const beat = this.t < 0.25 ? (0.65 + 0.35 * Math.abs(Math.sin((this.t / 0.0833) * Math.PI))) : 1.0;
+                floorRing.scale.setScalar((0.5 + grow * 1.2) * beat);
+                floorMat.opacity = grow * 0.85;
+                pillar.scale.set(grow * 0.9, grow, grow * 0.9);
+                pillarMat.opacity = u < 0.35 ? 0.88 * (1 - u / 0.35) : 0;
+                vortexBowl.rotation.y += dt * 4.8;
+                vortexBowl.scale.setScalar(0.35 + grow * 0.72);
+                bowlMat.opacity = grow * 0.58;
+                rimSmoke.rotation.z -= dt * 2.6;
+                rimSmoke.scale.setScalar(0.4 + grow * 0.65);
+                rimSmokeMat.opacity = grow * 0.42;
+                embMat.opacity = grow * 0.92;
+                for (let i = 0; i < embers.length; i++) {
+                    const e = embers[i];
+                    e.ang += dt * (4.5 + (i % 4));
+                    const r = e.rad * (0.4 + grow * 0.65);
+                    e.m.position.set(Math.cos(e.ang) * r, ((e.h + this.t * 1.6) % 3.4) * grow + 0.15, Math.sin(e.ang) * r);
+                    e.m.rotation.set(this.t * 4 + i, e.ang, i);
+                }
+            }
+        };
+    };
+
+    const spawnAutumnCleaver = (origin, yaw, duration) => {
+        const grp = new THREE.Group();
+        grp.position.set(origin.x, origin.y + 1.08, origin.z);
+        grp.rotation.y = yaw;
+        meshGroup.add(grp);
+
+        const arcGeo = new THREE.RingGeometry(1.15, 2.35, 32, 1, -Math.PI * 0.42, Math.PI * 0.92);
+        arcGeo.rotateX(-Math.PI * 0.5);
+        const arcMat = makeShaderMat({ freq: 4.0, speed: 6.0, amp: 0.02, reveal: 0.1, tileK: 2.6 });
+        const arcMesh = new THREE.Mesh(arcGeo, arcMat);
+        arcMesh.rotation.z = 0.22;
+        const seedMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.whiteHot, transparent: true, opacity: 0.95, blending: addBlend, depthWrite: false });
+        const seed = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), seedMat);
+        seed.position.set(0, 0, 1.75);
+        grp.add(arcMesh, seed);
+
+        return {
+            id: 'autumn_cleaver', grp, t: 0, duration,
+            step(dt, u) {
+                if (arcMat.uniforms) {
+                    arcMat.uniforms.uTime.value = this.t;
+                    arcMat.uniforms.uReveal.value = u < 0.24 ? (0.10 + 0.90 * (u / 0.24)) : 1.0;
+                    arcMat.uniforms.uDissolve.value = u > 0.48 ? Math.min(1.0, (u - 0.48) / 0.52) : 0.0;
+                }
+                arcMesh.rotation.y = -0.35 + u * 0.65;
+                seed.visible = u < 0.24;
+                seed.scale.setScalar(1.0 + Math.sin(u * 25) * 0.2);
+                grp.position.x += Math.sin(yaw) * dt * 2.2;
+                grp.position.z += Math.cos(yaw) * dt * 2.2;
+            }
+        };
+    };
+
+    const spawnMapleAegis = (origin, duration) => {
+        const grp = new THREE.Group();
+        grp.position.set(origin.x, origin.y + 0.04, origin.z);
+        meshGroup.add(grp);
+
+        const floorMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.gold, transparent: true, opacity: 0.9, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        const floorRing = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.85, 32), floorMat);
+        floorRing.rotation.x = -Math.PI * 0.5;
+        const domeMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.amber, transparent: true, opacity: 0.34, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(1.75, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), domeMat);
+        const starMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.whiteHot, transparent: true, opacity: 0, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        const starburst = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), starMat);
+        starburst.position.set(0, 1.25, 1.45);
+        const ringletMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.crimson, transparent: true, opacity: 0, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        const ringlet = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.98, 28), ringletMat);
+        ringlet.position.set(0, 1.25, 1.50);
+        grp.add(floorRing, dome, starburst, ringlet);
+
+        return {
+            id: 'maple_aegis', grp, t: 0, duration,
+            step(dt, u) {
+                const floorScale = u < 0.08 ? (0.85 + 0.15 * (u / 0.08)) : 1.0;
+                const inf = u < 0.18 ? (u / 0.18) : (u > 0.84 ? Math.max(0, 1 - (u - 0.84) / 0.16) : 1.0);
+                floorRing.scale.setScalar(floorScale);
+                floorMat.opacity = inf * 0.85;
+                dome.scale.setScalar(0.25 + inf * 0.75);
+                dome.rotation.y += dt * 1.4;
+                domeMat.opacity = inf * 0.34;
+                if (u >= 0.36 && u <= 0.55) {
+                    const su = (u - 0.36) / 0.19;
+                    starMat.opacity = Math.sin(su * Math.PI) * 0.95;
+                    starburst.scale.setScalar(0.6 + su * 1.2);
+                    starburst.rotation.z += dt * 8.0;
+                } else {
+                    starMat.opacity = 0;
+                }
+                if (u >= 0.41 && u <= 0.86) {
+                    const ru = (u - 0.41) / 0.45;
+                    ringlet.scale.setScalar(0.4 + ru * 2.2);
+                    ringletMat.opacity = (1 - ru) * 0.88;
+                } else {
+                    ringletMat.opacity = 0;
+                }
+            }
+        };
+    };
+
+    const spawnMapleThornfall = (origin, yaw, duration) => {
+        const grp = new THREE.Group();
+        grp.position.set(origin.x, origin.y, origin.z);
+        grp.rotation.y = yaw;
+        meshGroup.add(grp);
+
+        const spires = [];
+        const spireGeo = new THREE.ConeGeometry(0.28, 2.25, 5);
+        spireGeo.translate(0, 1.125, 0);
+        for (let i = 0; i < 7; i++) {
+            const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? MAPLE_AUTUMN_PALETTE.amber : MAPLE_AUTUMN_PALETTE.crimson, transparent: true, opacity: 0.92, blending: addBlend, depthWrite: false });
+            const sp = new THREE.Mesh(spireGeo, mat);
+            const dist = 1.2 + i * 1.05;
+            sp.position.set(((i % 3) - 1) * 0.28, 0, dist);
+            sp.rotation.set(0.16, i * 0.5, ((i % 2) * 2 - 1) * 0.14);
+            sp.scale.set(1, 0.01, 1);
+            grp.add(sp);
+            spires.push({ sp, mat, delay: i * 0.0833 });
+        }
+        const bouquet = new THREE.Group();
+        bouquet.position.set(0, 0.1, 4.5);
+        const shardMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.gold, transparent: true, opacity: 0, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
+        for (let j = 0; j < 10; j++) {
+            const sh = new THREE.Mesh(leafGeo, shardMat);
+            const a = (j / 10) * Math.PI * 2;
+            sh.position.set(Math.cos(a) * 0.65, 0.5 + (j % 3) * 0.45, Math.sin(a) * 0.65);
+            sh.rotation.set(0.5, a, 0.4);
+            sh.scale.setScalar(2.6);
+            bouquet.add(sh);
+        }
+        grp.add(bouquet);
+
+        return {
+            id: 'maple_thornfall', grp, t: 0, duration,
+            step(dt, u) {
+                const fadeOut = u > 0.72 ? Math.max(0, 1 - (u - 0.72) / 0.28) : 1.0;
+                for (let i = 0; i < spires.length; i++) {
+                    const s = spires[i];
+                    const localT = Math.max(0, this.t - s.delay);
+                    const rise = Math.min(1, localT / 0.14);
+                    const hScale = rise * (0.75 + i * 0.08);
+                    s.sp.scale.set(1, Math.max(0.01, hScale * fadeOut), 1);
+                    s.mat.opacity = rise * fadeOut * 0.92;
+                }
+                if (u >= 0.46) {
+                    const bu = Math.min(1, (u - 0.46) / 0.22);
+                    bouquet.scale.setScalar(0.4 + bu * 1.15);
+                    bouquet.rotation.y += dt * 3.0;
+                    shardMat.opacity = Math.min(1, bu * 1.2) * fadeOut * 0.9;
+                }
+            }
+        };
+    };
+
+    const trigger = (abilityId = 'maple_beam', tOpts = {}) => {
+        const def = MAPLE_ABILITY_CATALOG[abilityId] || MAPLE_ABILITY_CATALOG.maple_beam;
+        const pos = tOpts.origin || tOpts.pos || { x: 0, y: 0, z: 0 };
+        const gy = pos.y !== undefined ? pos.y : sampleHeight(pos.x || 0, pos.z || 0);
+        const origin = { x: pos.x || 0, y: gy, z: pos.z || 0 };
+        const yaw = Number(tOpts.yaw ?? 0);
+        const dur = Number(tOpts.duration ?? def.duration);
+        let inst = null;
+        if (def.id === 'maple_beam') inst = spawnMapleBeam(origin, yaw, dur);
+        else if (def.id === 'autumn_tempest') inst = spawnAutumnTempest(origin, dur);
+        else if (def.id === 'autumn_cleaver') inst = spawnAutumnCleaver(origin, yaw, dur);
+        else if (def.id === 'maple_aegis') inst = spawnMapleAegis(origin, dur);
+        else inst = spawnMapleThornfall(origin, yaw, dur);
+        if (inst) active.push(inst);
+        return { ok: true, id: def.id, duration: dur, damage: def.damage };
+    };
+
+    const update = (dt = 0.016) => {
+        const stepDt = Math.max(0.0001, Math.min(0.06, Number(dt) || 0.016));
+        for (let i = active.length - 1; i >= 0; i--) {
+            const it = active[i];
+            it.t += stepDt;
+            const u = Math.max(0, Math.min(1, it.t / Math.max(0.1, it.duration)));
+            it.step(stepDt, u);
+            if (it.t >= it.duration) {
+                meshGroup.remove(it.grp);
+                active.splice(i, 1);
+            }
+        }
+        return active.length;
+    };
+
+    const clear = () => {
+        while (active.length) {
+            const it = active.pop();
+            meshGroup.remove(it.grp);
+        }
+    };
+
+    return {
+        meshGroup,
+        trigger,
+        update,
+        clear,
+        getActiveCount: () => active.length,
+        listAbilities: () => Object.values(MAPLE_ABILITY_CATALOG)
+    };
+}
+
+const MapleAutumnVfx = {
+    PALETTE: MAPLE_AUTUMN_PALETTE,
+    CATALOG: MAPLE_ABILITY_CATALOG,
+    evalSWaveDisplacement,
+    evalDissolveMask,
+    evalMapleColorRamp,
+    createMapleLeafGeo,
+    createMapleAutumnSystem
+};
 // -- texture_remesher.js --
 // ============================================================================
 // Dark Forest Engine - Crack-Free Texture-Driven Mesh & Skinned Rig Remesher
@@ -107993,11 +108517,55 @@ const GEAR_SLOT_WEIGHTS = Object.freeze({
 
 const OFFHAND_OPTIONS = Object.freeze(['none', 'scabbard', 'shield', 'torch', 'dagger']);
 
+const MASTER_KEYFRAME_SHEETS = Object.freeze([
+    { id: 'MAGIC_CASTING_STRIP',       file: 'Meshy_AI_Magic Casting Keyframes Strip.png',             engine: 'MagicPosesEngine' },
+    { id: 'COLD_RESIN_KEYFRAMES',      file: 'Meshy_AI_Cold Resin Synthesis Keyframes.png',            engine: 'MagicPosesEngine' },
+    { id: 'SLAG_WEEVIL_SHEET',         file: 'Meshy_AI_Slag Weevil Fluid Manipulation Sheet.png',      engine: 'MagicPosesEngine' },
+    { id: 'ELDER_FUTHARK_RITUALS',     file: 'Meshy_AI_Elder Futhark Grand Rituals Sheet.png',         engine: 'MagicPosesEngine' },
+    { id: 'ANIME_WEAPON_LOCO_STRIP',   file: 'Meshy_AI_Anime Weapon Locomotion Postures Strip.png',    engine: 'ActionPosesEngine' },
+    { id: 'COMBAT_ARCHERY_STRIP',      file: 'Meshy_AI_Combat Melee and Archery Keyframes Strip.png',  engine: 'ActionPosesEngine' },
+    { id: 'LIGHT_MELEE_SPEAR_SHIELD',  file: 'Meshy_AI_Light Melee Spear and Shield Keyframes.png',    engine: 'ActionPosesEngine' },
+    { id: 'LOCOMOTION_STEALTH_SHEET',  file: 'Meshy_AI_Locomotion and Stealth Traversal.png',          engine: 'ActionPosesEngine' },
+    { id: 'PARKOUR_HEAVY_CARRY_SHEET', file: 'Meshy_AI_Parkour and Heavy Object Interaction.png',      engine: 'ActionPosesEngine' },
+    { id: 'SOULS_DODGE_JUMP_SHEET',    file: 'Meshy_AI_Souls Like Dodge Roll Jump Keyframes.png',      engine: 'ActionPosesEngine' },
+    { id: 'MAPLE_AUTUMN_VFX_SHEET',    file: 'Meshy_AI_Maple Autumn Elemental VFX Technical.png',      engine: 'MapleAutumnVfx' }
+]);
+
+const CONFLICTING_RELIC_ANIMS = Object.freeze({
+    classic_locomotion_carry: { replacedBy: 'ANIME_LOCOMOTION_POSTURES', reason: 'Superseded by 5 Anime Weapon Locomotion Postures (Kirito 1H, Dual Wings, 2H Drag, Spear Tuck, Shield Wedge)' },
+    legacy_2h_swing:          { replacedBy: 'heavy_overhead_cleave / heavy_horizontal_sweep', reason: 'Superseded by Meshy_AI_Combat Melee and Archery Keyframes Strip' },
+    legacy_spear_lunge:       { replacedBy: 'spear_piston_thrust', reason: 'Superseded by Meshy_AI_Light Melee Spear and Shield Keyframes' },
+    legacy_dagger_slash:      { replacedBy: 'dual_daggers_cross', reason: 'Superseded by Meshy_AI_Light Melee Spear and Shield Keyframes' },
+    legacy_shield_slash:      { replacedBy: 'shield_bash_riposte', reason: 'Superseded by Meshy_AI_Light Melee Spear and Shield Keyframes' },
+    legacy_side_slip_dodge:   { replacedBy: 'souls_dodge_roll', reason: 'Superseded by Meshy_AI_Souls Like Dodge Roll Jump Keyframes (0.95s 5-phase roll + i-frames)' },
+    legacy_magic_pulse:       { replacedBy: 'MAGIC_POSE_CATALOG (9 animations)', reason: 'Superseded by 4 Magic Casting & Grand Ritual Keyframe Sheets' }
+});
+
 const MotionRegistry = {
     modules: new Map(),
     defaultId: 'studio_ik_v1',
-    weaponSource: 'combat_juice_studio',
-    weaponAnimVersion: '2.0.0',
+    canonicalMotionMode: true,
+    weaponSource: 'master_keyframes_v3',
+    weaponAnimVersion: '3.0.0',
+
+    setCanonicalMotionMode(enabled = true) {
+        this.canonicalMotionMode = Boolean(enabled);
+        this.weaponSource = this.canonicalMotionMode ? 'master_keyframes_v3' : 'combat_juice_studio';
+        this.weaponAnimVersion = this.canonicalMotionMode ? '3.0.0' : '2.0.0';
+        return this.canonicalMotionMode;
+    },
+
+    isCanonicalMotionMode() {
+        return Boolean(this.canonicalMotionMode);
+    },
+
+    listMasterKeyframeSheets() {
+        return MASTER_KEYFRAME_SHEETS.slice();
+    },
+
+    listConflictingRelics() {
+        return Object.keys(CONFLICTING_RELIC_ANIMS);
+    },
 
     register(id, moduleDef) {
         if (!id || !moduleDef) return null;
@@ -111039,6 +111607,7 @@ const JumpPhysicsEngine = {
 // ============================================================================
 
 
+
 const HUNTSMAN_SWARM_CONSTANTS = Object.freeze({
     BODY_INSTANCES: 2400,
     WAKE_INSTANCES: 360,
@@ -111445,7 +112014,8 @@ function buildHuntsmanSwarmRig(THREE, opts = {}) {
     const fireLight = (opts.withLight && THREE.PointLight) ? new THREE.PointLight(0xff7b1a, 2.2, 12, 1.5) : null;
     if (fireLight) { fireLight.position.set(0, 0.18, 0.15); bones.chest.add(fireLight); }
 
-    const leafGeo = createSculpted3DLeafGeo(THREE), smokeGeo = createSmokeCardGeo(THREE), boltGeo = createBoltCardGeo(THREE), iceGeo = createIceCrystalGeo(THREE);
+    const leafGeo = createSculpted3DLeafGeo(THREE), mapleLeafGeo = createMapleLeafGeo(THREE), smokeGeo = createSmokeCardGeo(THREE), boltGeo = createBoltCardGeo(THREE), iceGeo = createIceCrystalGeo(THREE);
+    const mapleVfx = scene ? createMapleAutumnSystem(THREE, scene, opts) : null;
     const smokeTex = createBlackSmokeTexture(THREE), lightningFrames = createLightningBoltFrames(THREE);
     const smokeMat = new THREE.MeshBasicMaterial({ map: smokeTex || null, color: 0xffffff, transparent: true, alphaTest: 0.04, opacity: 0.92, depthWrite: true, side: THREE.DoubleSide });
     const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.02, side: THREE.DoubleSide });
@@ -111465,7 +112035,7 @@ function buildHuntsmanSwarmRig(THREE, opts = {}) {
 
     return {
         root, bones, coreMeshes, flameCoreGroup, skullFlameGroup, emberCoreMesh, fireLight,
-        flameUniforms, leafGeo, smokeGeo, boltGeo, iceGeo, smokeMat, leafMat, iceMat, lightningMat, lightningFrames,
+        flameUniforms, leafGeo, mapleLeafGeo, mapleVfx, smokeGeo, boltGeo, iceGeo, smokeMat, leafMat, iceMat, lightningMat, lightningFrames,
         ...shells,
         bodyMesh, wakeMesh, shockRing1, shockRing2, shockMat, boneSpec, BODY_LEAVES, WAKE_LEAVES, TRAIL_NODES
     };
@@ -111565,12 +112135,18 @@ function createHuntsmanSwarmController(THREE, opts = {}) {
         wraithMorph: 0, spinBallFactor: 0, wraithFactor: 0, spinAngle: 0, vortexAngle: 0,
         sprintBlend: 0, wraithOnRun: opts.wraithOnRun !== false,
         testJumpTimer: 0, testWraithTimer: 0, slamTimer: 0, time: 0, phase: 0,
+        lastX: 0, lastY: 0, lastZ: 0, lastYaw: 0,
         showCoreSkel: Boolean(opts.showCoreSkel), visible: opts.visible !== false
     };
 
     const applyPalette = (pal = hState.palette) => {
         hState.palette = pal;
         const mode = hState.surfaceMode;
+        if (mode === 'leaves') {
+            const useMaple = pal === 'autumn' && rig.mapleLeafGeo;
+            rig.bodyMesh.geometry = useMaple ? rig.mapleLeafGeo : rig.leafGeo;
+            rig.wakeMesh.geometry = rig.bodyMesh.geometry;
+        }
         const hexes = mode === 'lightning'
             ? (HUNTSMAN_SWARM_CONSTANTS.LIGHTNING_PALETTES[pal] || HUNTSMAN_SWARM_CONSTANTS.LIGHTNING_PALETTES.ember)
             : (HUNTSMAN_SWARM_CONSTANTS.PALETTES[pal] || HUNTSMAN_SWARM_CONSTANTS.PALETTES.ember);
@@ -111645,6 +112221,8 @@ function createHuntsmanSwarmController(THREE, opts = {}) {
         const cz = Number(kState.z ?? kState.pos?.z ?? 0);
         const gy = Number(kState.groundY ?? 0);
         const yaw = Number(kState.yaw ?? 0);
+        hState.lastX = cx; hState.lastY = gy; hState.lastZ = cz; hState.lastYaw = yaw;
+        rig.mapleVfx?.update?.(clampedDt);
         const speed = Number(kState.speed ?? 0);
         const moveRatio = kClamp(speed / 2.2, 0.08, 1.0);
         const strideScale = kState.strideScale ?? 1.0;
@@ -111977,7 +112555,21 @@ function createHuntsmanSwarmController(THREE, opts = {}) {
             if (!preserveSurface && hState.surfaceMode !== 'smoke_fire') setSurfaceMode('smoke_fire');
             return true;
         },
-        triggerSlam(dur = 2.05) { hState.slamTimer = dur; return true; },
+        triggerSlam(dur = 2.05) {
+            hState.slamTimer = dur;
+            if (hState.surfaceMode === 'leaves' && hState.palette === 'autumn') {
+                rig.mapleVfx?.trigger?.('autumn_tempest', { origin: { x: hState.lastX, y: hState.lastY, z: hState.lastZ }, yaw: hState.lastYaw });
+            }
+            return true;
+        },
+        triggerMapleAbility(abilityId = 'maple_beam', aOpts = {}) {
+            if (!rig.mapleVfx) return { ok: false, reason: 'No scene attached' };
+            return rig.mapleVfx.trigger(abilityId, {
+                origin: aOpts.origin || { x: hState.lastX, y: hState.lastY, z: hState.lastZ },
+                yaw: aOpts.yaw ?? hState.lastYaw,
+                duration: aOpts.duration
+            });
+        },
         update
     };
 }
@@ -114904,7 +115496,8 @@ function createKinematicsController(THREE, opts = {}) {
             pose: null
         },
         crawling: Boolean(opts.crawling),
-        locomotionPostureStyle: opts.locomotionPostureStyle || 'classic',
+        canonicalMotionMode: opts.canonicalMotionMode !== undefined ? Boolean(opts.canonicalMotionMode) : (MotionRegistry.canonicalMotionMode !== false),
+        locomotionPostureStyle: opts.locomotionPostureStyle || ((opts.canonicalMotionMode !== undefined ? Boolean(opts.canonicalMotionMode) : (MotionRegistry.canonicalMotionMode !== false)) ? 'anime' : 'classic'),
         carry: {
             mode: 'none',
             active: false,
@@ -115147,6 +115740,7 @@ function createKinematicsController(THREE, opts = {}) {
         setHuntsmanWraithOnRun(val) { return huntsmanRig ? huntsmanRig.setWraithOnRun(val) : false; },
         setHuntsmanCoreSkel(v) { return huntsmanRig ? huntsmanRig.setCoreSkeletonVisible(v) : null; },
         triggerHuntsmanSlam() { return huntsmanRig ? huntsmanRig.triggerSlam() : false; },
+        triggerHuntsmanMapleAbility(abilityId = 'maple_beam', mOpts = {}) { return huntsmanRig ? huntsmanRig.triggerMapleAbility?.(abilityId, mOpts) : null; },
         triggerHuntsmanSpinJump(dur = 1.75) { return huntsmanRig ? huntsmanRig.triggerSpinJump(dur) : false; },
         triggerHuntsmanWraithSprint(dur = 2.2, preserveSurface = false) { return huntsmanRig ? huntsmanRig.triggerWraithSprint(dur, preserveSurface) : false; },
         triggerJump(dur = 1.75) {
@@ -115630,6 +116224,29 @@ function createKinematicsController(THREE, opts = {}) {
             state.locomotionPostureStyle = style === 'anime' ? 'anime' : 'classic';
             return state.locomotionPostureStyle;
         },
+        setCanonicalMotionMode(enabled = true) {
+            state.canonicalMotionMode = Boolean(enabled);
+            state.locomotionPostureStyle = state.canonicalMotionMode ? 'anime' : 'classic';
+            if (state.canonicalMotionMode && state.combo?.active) {
+                state.combo.active = false;
+                state.combo.trailActive = false;
+            }
+            if (state.canonicalMotionMode && state.weaponPhysics?.active) {
+                state.weaponPhysics.active = false;
+            }
+            return state.canonicalMotionMode;
+        },
+        isCanonicalMotionMode() {
+            return Boolean(state.canonicalMotionMode);
+        },
+        getMasterMotionConfig() {
+            return {
+                canonicalMotionMode: Boolean(state.canonicalMotionMode),
+                locomotionPostureStyle: state.locomotionPostureStyle,
+                masterKeyframeSheets: MASTER_KEYFRAME_SHEETS,
+                disabledRelics: state.canonicalMotionMode ? Object.keys(CONFLICTING_RELIC_ANIMS) : []
+            };
+        },
         setCarryMode(mode = 'none', cOpts = {}) {
             const norm = (mode === 'object_front' || mode === 'body_shoulder') ? mode : 'none';
             const cr = state.carry;
@@ -115679,6 +116296,12 @@ function createKinematicsController(THREE, opts = {}) {
             aa.lastEvent = null;
             aa.firedEvents = {};
             aa.pose = evalActionAttackPose(def.id, 0);
+            state.combo.kind = def.id;
+            state.combo.duration = aa.duration;
+            state.combo.hitDamage = def.damage || 56;
+            state.combo.swingDir = -(state.combo.swingDir || 1);
+            state.combo.step = 1;
+            state.combo.phase = def.id;
             updateStudioEquipmentVisibility(rig, state);
             return { moveId: aa.moveId, def, duration: aa.duration };
         },
@@ -115690,6 +116313,7 @@ function createKinematicsController(THREE, opts = {}) {
         },
         getActionState() {
             return {
+                canonicalMotionMode: Boolean(state.canonicalMotionMode),
                 crawling: Boolean(state.crawling),
                 carryMode: state.carry.mode,
                 carryActive: Boolean(state.carry.active),
@@ -115748,6 +116372,39 @@ function createKinematicsController(THREE, opts = {}) {
             }
             const c = state.combo;
             const isQuad = !state.glbTarget?.active && (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin');
+            const isSpecialArch = !state.glbTarget?.active && (state.archetype === 'huntsman' || state.archetype === 'winged_valkyrie');
+
+            // Master Keyframe Override: toggle off conflicting relic attacks when canonicalMotionMode is active
+            if (state.canonicalMotionMode && !forceMove && !isQuad && !isSpecialArch) {
+                const isShieldOff = state.offHandType === 'shield';
+                const isDaggerDual = state.weaponType === 'dagger_1h' || state.offHandType === 'dagger';
+                const isHeavy2H = state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h' || state.weaponType === 'warhammer_2h';
+                const isSpearWpn = state.weaponType === 'spear';
+                const isBowWpn = state.weaponType === 'bow' || state.weaponType === 'recurve_bow';
+                let masterMove = null;
+                if (isShieldOff) masterMove = 'shield_bash_riposte';
+                else if (isDaggerDual) masterMove = 'dual_daggers_cross';
+                else if (isSpearWpn) masterMove = 'spear_piston_thrust';
+                else if (isHeavy2H) masterMove = (c.swingDir > 0) ? 'heavy_overhead_cleave' : 'heavy_horizontal_sweep';
+                else if (isBowWpn) masterMove = 'recurve_bow_archery';
+
+                if (masterMove) {
+                    if (state.actionAttack.active) {
+                        if (isHeavy2H && state.actionAttack.u >= 0.48 && !state.actionAttack._chainedOnce) {
+                            const nextMove = state.actionAttack.moveId === 'heavy_overhead_cleave' ? 'heavy_horizontal_sweep' : 'heavy_overhead_cleave';
+                            const resAA = ctrl.triggerActionAttack(nextMove, { autoSwitchWeapon: false });
+                            state.actionAttack._chainedOnce = true;
+                            return resAA.moveId;
+                        }
+                        return false;
+                    }
+                    if ((c.recoveryTimer || 0) > 0) return false;
+                    state.crouchEnabled = false;
+                    const resAA = ctrl.triggerActionAttack(masterMove, { autoSwitchWeapon: false });
+                    state.actionAttack._chainedOnce = false;
+                    return resAA.moveId;
+                }
+            }
 
             if (isWeightedWeaponActive() || forceMove) {
                 const wp = state.weaponPhysics;
@@ -115843,13 +116500,19 @@ function createKinematicsController(THREE, opts = {}) {
             if (dg.active || state.parkour.active) return false;
             state.crouchEnabled = false;
             state.combo.active = false;
-            const isRoll = forceKind === 'roll';
+            const useMasterRoll = state.canonicalMotionMode && forceKind === 'auto';
+            const isRoll = forceKind === 'roll' || useMasterRoll;
             const isBack = !isRoll && (forceKind === 'back' || (forceKind === 'auto' && holdingBack));
             const dir = preferredDir !== 0 ? preferredDir : (dg.dir === 1 ? -1 : 1);
             dg.kind = isRoll ? 'roll' : (isBack ? 'back' : 'side');
             dg.dir = dir; dg.active = true; dg.phase = isRoll ? 'anticipation' : (isBack ? 'coil' : 'drop');
             dg.time = 0; dg.duration = isRoll ? 0.95 : (isBack ? 1.12 : 1.15);
-            dg.baseYaw = state.yaw; dg.rollYaw = state.yaw; dg.swirlAlpha = 0;
+            dg.baseYaw = state.yaw;
+            dg.rollYaw = isRoll
+                ? (holdingBack ? kNormalizeAngle(state.yaw + Math.PI) : (preferredDir !== 0 ? kNormalizeAngle(state.yaw + preferredDir * Math.PI * 0.5) : state.yaw))
+                : state.yaw;
+            dg.rollDist = Number(dg.rollDist ?? 3.15);
+            dg.swirlAlpha = 0;
             dg.iFramesActive = false; dg.vulnerableRecovery = false;
             dg.startPos.set(state.pos.x, 0, state.pos.z);
             dg.anchorFootStart.copy(lFoot.worldPos || lFoot.pos); dg.leadFootStart.copy(rFoot.worldPos || rFoot.pos);
@@ -116822,7 +117485,7 @@ function createKinematicsController(THREE, opts = {}) {
         const standSprintLean = runBlend * (1.0 - effCrouchCurve) * 0.165;
         const crouchLean = effCrouchCurve * THREE.MathUtils.lerp(0.16, 0.295, state.crouchSprintBlend);
         const stanceBaseLean = state.stance === 'tactical' ? stanceCfg.baseLean * 0.35 : 0.0;
-        const animeLeanExtra = (state.locomotionPostureStyle === 'anime' && speed > 0.15 && !state.carry?.active && !isCrawling && !overrideAct && !combo.active)
+        const animeLeanExtra = (state.locomotionPostureStyle === 'anime' && !weaponCfg.isUnarmed && state.weaponType !== 'unarmed' && speed > 0.15 && !state.carry?.active && !isCrawling && !overrideAct && !combo.active)
             ? evalAnimeLocomotionPosture(state.weaponType, state.offHandType, runBlend, speed, animPhase).leanRad * 0.55
             : 0;
         const baseFwdLean = (walkPoiseLean + standSprintLean + crouchLean + state.accelDrive * 0.12 + stanceBaseLean + animeLeanExtra + inj * 0.14) * state.leanScale + (stS.useWeighted ? stS.stTorsoPitch : comboTorsoPitch) + stBreathPitch;
@@ -118206,6 +118869,7 @@ function createKinematicsController(THREE, opts = {}) {
             crawling: Boolean(state.crawling || mob.crawling),
             carryMode: state.carry?.active ? state.carry.mode : 'none',
             wallRunActive: Boolean(state.wallRun?.active),
+            canonicalMotionMode: Boolean(state.canonicalMotionMode),
             locomotionPostureStyle: state.locomotionPostureStyle || 'classic',
             actionAttackActive: Boolean(state.actionAttack?.active),
             actionAttackPhase: state.actionAttack?.pose?.phaseLabel || 'IDLE',
@@ -118402,7 +119066,8 @@ const ROOT_TEXTURE_SHEETS = Object.freeze({
     LIGHT_MELEE_SPEAR_SHIELD:  'Meshy_AI_Light Melee Spear and Shield Keyframes.png',
     LOCOMOTION_STEALTH_SHEET:  'Meshy_AI_Locomotion and Stealth Traversal.png',
     PARKOUR_HEAVY_CARRY_SHEET: 'Meshy_AI_Parkour and Heavy Object Interaction.png',
-    SOULS_DODGE_JUMP_SHEET:    'Meshy_AI_Souls Like Dodge Roll Jump Keyframes.png'
+    SOULS_DODGE_JUMP_SHEET:    'Meshy_AI_Souls Like Dodge Roll Jump Keyframes.png',
+    MAPLE_AUTUMN_VFX_SHEET:    'Meshy_AI_Maple Autumn Elemental VFX Technical.png'
 });
 
 const SKY_TEXTURE_MANIFEST = Object.freeze({
@@ -120647,7 +121312,7 @@ const AstronomyEngine = {
     getMoonPhaseName, bvToRGB, mulberry32, getSeasonLabel, formatHours,
     createAlaskanSkyState, updateEphemeris, buildSkyExportJson
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, MapleAutumnVfx, MAPLE_AUTUMN_PALETTE, MAPLE_ABILITY_CATALOG, evalSWaveDisplacement, evalDissolveMask, evalMapleColorRamp, createMapleLeafGeo, createMapleAutumnSystem, MAPLE_SWAVE_BEAM_VERT, MAPLE_SWAVE_BEAM_FRAG, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -120681,11 +121346,12 @@ const { SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_
 const { MobRushVfx, createMobRushArena3D, MobRushEngine, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena } = DarkForestRenderCore;
 const { AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson } = DarkForestRenderCore;
 const { RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway } = DarkForestRenderCore;
+const { MapleAutumnVfx, MAPLE_AUTUMN_PALETTE, MAPLE_ABILITY_CATALOG, evalSWaveDisplacement, evalDissolveMask, evalMapleColorRamp, createMapleLeafGeo, createMapleAutumnSystem, MAPLE_SWAVE_BEAM_VERT, MAPLE_SWAVE_BEAM_FRAG } = DarkForestRenderCore;
 const { TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture } = DarkForestRenderCore;
 const { SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, ShoulderRcmEngine } = DarkForestRenderCore;
 const { MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine } = DarkForestRenderCore;
 const { ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, invertPoleVectorSafe, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { KINEMATICS_CONSTANTS, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, invertPoleVectorSafe, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
@@ -120693,7 +121359,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.MobRushVfx = MobRushVfx; window.MobRushEngine = MobRushEngine; window.AlaskanSkyVfx = AlaskanSkyVfx; window.RomanHighwayVfx = RomanHighwayVfx; window.TextureRemesher = TextureRemesher; window.remeshRigToTextures = remeshRigToTextures; window.AstronomyEngine = AstronomyEngine; window.KinematicsBridge = KinematicsBridge; window.MagicPosesEngine = MagicPosesEngine; window.ActionPosesEngine = ActionPosesEngine; window.ShoulderRcmEngine = ShoulderRcmEngine; window.BiomechMeleeEngine = BiomechMeleeEngine; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.MobRushVfx = MobRushVfx; window.MobRushEngine = MobRushEngine; window.AlaskanSkyVfx = AlaskanSkyVfx; window.RomanHighwayVfx = RomanHighwayVfx; window.MapleAutumnVfx = MapleAutumnVfx; window.TextureRemesher = TextureRemesher; window.remeshRigToTextures = remeshRigToTextures; window.AstronomyEngine = AstronomyEngine; window.KinematicsBridge = KinematicsBridge; window.MagicPosesEngine = MagicPosesEngine; window.ActionPosesEngine = ActionPosesEngine; window.ShoulderRcmEngine = ShoulderRcmEngine; window.BiomechMeleeEngine = BiomechMeleeEngine; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===
 globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = {
@@ -138148,6 +138814,9 @@ const LabRig = {
             this.followCam.snapTo(this.ctrl.state.pos, LabScene.camOrbit.yaw, LabScene.camOrbit.pitch);
         }
         this._initTraversalOverlays(scene);
+        if (typeof MapleAutumnVfx !== 'undefined' && MapleAutumnVfx.createMapleAutumnSystem) {
+            this.mapleSys = MapleAutumnVfx.createMapleAutumnSystem(THREE, scene, { sampleHeight: LabScene.sampleTerrainHeight });
+        }
     },
 
     getActiveBladeSegment() {
@@ -138639,6 +139308,7 @@ const LabRig = {
         this.stepMovementUpdate?.(dt);
         this.stepSpeedSenseUpdate?.(dt);
         this.stepMagicLabEvents?.(dt);
+        this.mapleSys?.update?.(dt);
         this.animeOverlay?.step?.(dt);
     },
 
@@ -141143,6 +141813,26 @@ const LabUI = {
             ctrl.setHuntsmanWraithMorph?.(parseFloat(e.target.value));
             syncHm();
         });
+        document.getElementById('hm-btn-maple-mode')?.addEventListener('click', () => {
+            const archSel = document.getElementById('archetype-select');
+            if (archSel) archSel.value = 'huntsman';
+            ctrl.setArchetype?.('huntsman');
+            ctrl.setHuntsmanSurfaceMode?.('leaves');
+            ctrl.setHuntsmanPalette?.('autumn');
+            syncHm();
+            LabRig.u5ShowCallout?.('🍁 MAPLE AUTUMN LEAFBORN ACTIVE!', 'rgba(180,83,9,0.95)');
+        });
+        document.querySelectorAll('.hm-maple-btn').forEach(b => b.addEventListener('click', () => {
+            const abId = b.getAttribute('data-maple') || 'maple_beam';
+            const st = ctrl.state;
+            const origin = { x: st.pos.x, y: LabScene.sampleTerrainHeight(st.pos.x, st.pos.z), z: st.pos.z };
+            if (st.archetype === 'huntsman' && ctrl.triggerHuntsmanMapleAbility) {
+                ctrl.triggerHuntsmanMapleAbility(abId, { origin, yaw: st.yaw });
+            } else {
+                LabRig.mapleSys?.trigger?.(abId, { origin, yaw: st.yaw });
+            }
+            LabRig.u5ShowCallout?.(`🍁 ${abId.replace('_', ' ').toUpperCase()}!`, 'rgba(180,83,9,0.95)');
+        }));
         syncHm();
     },
 
@@ -141522,6 +142212,13 @@ const LabUI = {
         const syncActUi = () => {
             const ac = ctrl.getActionState?.();
             if (!ac) return;
+            const mb = document.getElementById('act-btn-master');
+            if (mb) {
+                const on = ac.canonicalMotionMode !== false;
+                mb.textContent = on ? '👑 Master Keyframes: ON (Relics OFF)' : '👑 Master Keyframes: OFF (Legacy ON)';
+                mb.classList?.toggle?.('active', on);
+                mb.classList?.toggle?.('emerald', on);
+            }
             const cb = document.getElementById('act-btn-crawl');
             if (cb) { cb.textContent = ac.crawling ? '🐍 Crawl: ON' : '🐍 Crawl: OFF'; cb.classList?.toggle?.('active', ac.crawling); }
             const ab = document.getElementById('act-btn-anime');
@@ -141536,9 +142233,17 @@ const LabUI = {
             const sb = document.getElementById('act-status-badge');
             if (sb) {
                 const modeTag = ac.crawling ? 'PRONE CRAWL' : (ac.carryActive ? ac.carryMode.toUpperCase() : (ac.actionAttack.active ? ac.actionAttack.phase : 'FREE'));
-                sb.textContent = `${ac.locomotionPostureStyle.toUpperCase()} · ${modeTag}`;
+                const mPrefix = ac.canonicalMotionMode !== false ? 'MASTER' : 'LEGACY';
+                sb.textContent = `${mPrefix} · ${ac.locomotionPostureStyle.toUpperCase()} · ${modeTag}`;
             }
         };
+        document.getElementById('act-btn-master')?.addEventListener('click', () => {
+            const next = !(ctrl.isCanonicalMotionMode?.() ?? true);
+            ctrl.setCanonicalMotionMode?.(next);
+            MotionRegistry?.setCanonicalMotionMode?.(next);
+            syncActUi();
+            LabRig.u5ShowCallout?.(next ? '👑 MASTER KEYFRAMES ON (RELICS OFF)' : '⚠️ LEGACY RELIC ANIMATIONS RESTORED', next ? 'rgba(6,78,59,0.95)' : 'rgba(180,83,9,0.95)');
+        });
         document.getElementById('act-btn-roll')?.addEventListener('click', () => {
             ctrl.triggerDodgeRoll?.();
             syncActUi();

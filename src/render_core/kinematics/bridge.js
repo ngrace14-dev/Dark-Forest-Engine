@@ -11,7 +11,7 @@ import {
     resolveSafeFootTarget, computeIdealStudioFootTarget, evaluateStudioFootSwingCurve, solveTwoBoneIKStudio, buildLimbWorldQuat,
     invertPoleVectorSafe
 } from './solver.js';
-import { STANCE_CONFIGS, WEAPON_CONFIGS, QUAD_PROPS, MotionRegistry } from './presets.js';
+import { STANCE_CONFIGS, WEAPON_CONFIGS, QUAD_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry } from './presets.js';
 import {
     buildStudioCharacterRig, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots,
     remeshRigToTextures, buildQuadrupedRig, configureQuadrupedSpecies, updateWingKinematics
@@ -222,7 +222,8 @@ export function createKinematicsController(THREE, opts = {}) {
             pose: null
         },
         crawling: Boolean(opts.crawling),
-        locomotionPostureStyle: opts.locomotionPostureStyle || 'classic',
+        canonicalMotionMode: opts.canonicalMotionMode !== undefined ? Boolean(opts.canonicalMotionMode) : (MotionRegistry.canonicalMotionMode !== false),
+        locomotionPostureStyle: opts.locomotionPostureStyle || ((opts.canonicalMotionMode !== undefined ? Boolean(opts.canonicalMotionMode) : (MotionRegistry.canonicalMotionMode !== false)) ? 'anime' : 'classic'),
         carry: {
             mode: 'none',
             active: false,
@@ -465,6 +466,7 @@ export function createKinematicsController(THREE, opts = {}) {
         setHuntsmanWraithOnRun(val) { return huntsmanRig ? huntsmanRig.setWraithOnRun(val) : false; },
         setHuntsmanCoreSkel(v) { return huntsmanRig ? huntsmanRig.setCoreSkeletonVisible(v) : null; },
         triggerHuntsmanSlam() { return huntsmanRig ? huntsmanRig.triggerSlam() : false; },
+        triggerHuntsmanMapleAbility(abilityId = 'maple_beam', mOpts = {}) { return huntsmanRig ? huntsmanRig.triggerMapleAbility?.(abilityId, mOpts) : null; },
         triggerHuntsmanSpinJump(dur = 1.75) { return huntsmanRig ? huntsmanRig.triggerSpinJump(dur) : false; },
         triggerHuntsmanWraithSprint(dur = 2.2, preserveSurface = false) { return huntsmanRig ? huntsmanRig.triggerWraithSprint(dur, preserveSurface) : false; },
         triggerJump(dur = 1.75) {
@@ -948,6 +950,29 @@ export function createKinematicsController(THREE, opts = {}) {
             state.locomotionPostureStyle = style === 'anime' ? 'anime' : 'classic';
             return state.locomotionPostureStyle;
         },
+        setCanonicalMotionMode(enabled = true) {
+            state.canonicalMotionMode = Boolean(enabled);
+            state.locomotionPostureStyle = state.canonicalMotionMode ? 'anime' : 'classic';
+            if (state.canonicalMotionMode && state.combo?.active) {
+                state.combo.active = false;
+                state.combo.trailActive = false;
+            }
+            if (state.canonicalMotionMode && state.weaponPhysics?.active) {
+                state.weaponPhysics.active = false;
+            }
+            return state.canonicalMotionMode;
+        },
+        isCanonicalMotionMode() {
+            return Boolean(state.canonicalMotionMode);
+        },
+        getMasterMotionConfig() {
+            return {
+                canonicalMotionMode: Boolean(state.canonicalMotionMode),
+                locomotionPostureStyle: state.locomotionPostureStyle,
+                masterKeyframeSheets: MASTER_KEYFRAME_SHEETS,
+                disabledRelics: state.canonicalMotionMode ? Object.keys(CONFLICTING_RELIC_ANIMS) : []
+            };
+        },
         setCarryMode(mode = 'none', cOpts = {}) {
             const norm = (mode === 'object_front' || mode === 'body_shoulder') ? mode : 'none';
             const cr = state.carry;
@@ -997,6 +1022,12 @@ export function createKinematicsController(THREE, opts = {}) {
             aa.lastEvent = null;
             aa.firedEvents = {};
             aa.pose = evalActionAttackPose(def.id, 0);
+            state.combo.kind = def.id;
+            state.combo.duration = aa.duration;
+            state.combo.hitDamage = def.damage || 56;
+            state.combo.swingDir = -(state.combo.swingDir || 1);
+            state.combo.step = 1;
+            state.combo.phase = def.id;
             updateStudioEquipmentVisibility(rig, state);
             return { moveId: aa.moveId, def, duration: aa.duration };
         },
@@ -1008,6 +1039,7 @@ export function createKinematicsController(THREE, opts = {}) {
         },
         getActionState() {
             return {
+                canonicalMotionMode: Boolean(state.canonicalMotionMode),
                 crawling: Boolean(state.crawling),
                 carryMode: state.carry.mode,
                 carryActive: Boolean(state.carry.active),
@@ -1066,6 +1098,39 @@ export function createKinematicsController(THREE, opts = {}) {
             }
             const c = state.combo;
             const isQuad = !state.glbTarget?.active && (state.archetype === 'wolf' || state.archetype === 'horse' || state.archetype === 'winged_griffin');
+            const isSpecialArch = !state.glbTarget?.active && (state.archetype === 'huntsman' || state.archetype === 'winged_valkyrie');
+
+            // Master Keyframe Override: toggle off conflicting relic attacks when canonicalMotionMode is active
+            if (state.canonicalMotionMode && !forceMove && !isQuad && !isSpecialArch) {
+                const isShieldOff = state.offHandType === 'shield';
+                const isDaggerDual = state.weaponType === 'dagger_1h' || state.offHandType === 'dagger';
+                const isHeavy2H = state.weaponType === 'sword_2h' || state.weaponType === 'axe_2h' || state.weaponType === 'warhammer_2h';
+                const isSpearWpn = state.weaponType === 'spear';
+                const isBowWpn = state.weaponType === 'bow' || state.weaponType === 'recurve_bow';
+                let masterMove = null;
+                if (isShieldOff) masterMove = 'shield_bash_riposte';
+                else if (isDaggerDual) masterMove = 'dual_daggers_cross';
+                else if (isSpearWpn) masterMove = 'spear_piston_thrust';
+                else if (isHeavy2H) masterMove = (c.swingDir > 0) ? 'heavy_overhead_cleave' : 'heavy_horizontal_sweep';
+                else if (isBowWpn) masterMove = 'recurve_bow_archery';
+
+                if (masterMove) {
+                    if (state.actionAttack.active) {
+                        if (isHeavy2H && state.actionAttack.u >= 0.48 && !state.actionAttack._chainedOnce) {
+                            const nextMove = state.actionAttack.moveId === 'heavy_overhead_cleave' ? 'heavy_horizontal_sweep' : 'heavy_overhead_cleave';
+                            const resAA = ctrl.triggerActionAttack(nextMove, { autoSwitchWeapon: false });
+                            state.actionAttack._chainedOnce = true;
+                            return resAA.moveId;
+                        }
+                        return false;
+                    }
+                    if ((c.recoveryTimer || 0) > 0) return false;
+                    state.crouchEnabled = false;
+                    const resAA = ctrl.triggerActionAttack(masterMove, { autoSwitchWeapon: false });
+                    state.actionAttack._chainedOnce = false;
+                    return resAA.moveId;
+                }
+            }
 
             if (isWeightedWeaponActive() || forceMove) {
                 const wp = state.weaponPhysics;
@@ -1161,13 +1226,19 @@ export function createKinematicsController(THREE, opts = {}) {
             if (dg.active || state.parkour.active) return false;
             state.crouchEnabled = false;
             state.combo.active = false;
-            const isRoll = forceKind === 'roll';
+            const useMasterRoll = state.canonicalMotionMode && forceKind === 'auto';
+            const isRoll = forceKind === 'roll' || useMasterRoll;
             const isBack = !isRoll && (forceKind === 'back' || (forceKind === 'auto' && holdingBack));
             const dir = preferredDir !== 0 ? preferredDir : (dg.dir === 1 ? -1 : 1);
             dg.kind = isRoll ? 'roll' : (isBack ? 'back' : 'side');
             dg.dir = dir; dg.active = true; dg.phase = isRoll ? 'anticipation' : (isBack ? 'coil' : 'drop');
             dg.time = 0; dg.duration = isRoll ? 0.95 : (isBack ? 1.12 : 1.15);
-            dg.baseYaw = state.yaw; dg.rollYaw = state.yaw; dg.swirlAlpha = 0;
+            dg.baseYaw = state.yaw;
+            dg.rollYaw = isRoll
+                ? (holdingBack ? kNormalizeAngle(state.yaw + Math.PI) : (preferredDir !== 0 ? kNormalizeAngle(state.yaw + preferredDir * Math.PI * 0.5) : state.yaw))
+                : state.yaw;
+            dg.rollDist = Number(dg.rollDist ?? 3.15);
+            dg.swirlAlpha = 0;
             dg.iFramesActive = false; dg.vulnerableRecovery = false;
             dg.startPos.set(state.pos.x, 0, state.pos.z);
             dg.anchorFootStart.copy(lFoot.worldPos || lFoot.pos); dg.leadFootStart.copy(rFoot.worldPos || rFoot.pos);
@@ -2140,7 +2211,7 @@ export function createKinematicsController(THREE, opts = {}) {
         const standSprintLean = runBlend * (1.0 - effCrouchCurve) * 0.165;
         const crouchLean = effCrouchCurve * THREE.MathUtils.lerp(0.16, 0.295, state.crouchSprintBlend);
         const stanceBaseLean = state.stance === 'tactical' ? stanceCfg.baseLean * 0.35 : 0.0;
-        const animeLeanExtra = (state.locomotionPostureStyle === 'anime' && speed > 0.15 && !state.carry?.active && !isCrawling && !overrideAct && !combo.active)
+        const animeLeanExtra = (state.locomotionPostureStyle === 'anime' && !weaponCfg.isUnarmed && state.weaponType !== 'unarmed' && speed > 0.15 && !state.carry?.active && !isCrawling && !overrideAct && !combo.active)
             ? evalAnimeLocomotionPosture(state.weaponType, state.offHandType, runBlend, speed, animPhase).leanRad * 0.55
             : 0;
         const baseFwdLean = (walkPoiseLean + standSprintLean + crouchLean + state.accelDrive * 0.12 + stanceBaseLean + animeLeanExtra + inj * 0.14) * state.leanScale + (stS.useWeighted ? stS.stTorsoPitch : comboTorsoPitch) + stBreathPitch;
@@ -3524,6 +3595,7 @@ export function createKinematicsController(THREE, opts = {}) {
             crawling: Boolean(state.crawling || mob.crawling),
             carryMode: state.carry?.active ? state.carry.mode : 'none',
             wallRunActive: Boolean(state.wallRun?.active),
+            canonicalMotionMode: Boolean(state.canonicalMotionMode),
             locomotionPostureStyle: state.locomotionPostureStyle || 'classic',
             actionAttackActive: Boolean(state.actionAttack?.active),
             actionAttackPhase: state.actionAttack?.pose?.phaseLabel || 'IDLE',
