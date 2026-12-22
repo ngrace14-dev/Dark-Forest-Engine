@@ -124,7 +124,11 @@ const GameState = {
         aspectDebug: false,
         skyNebulaMode: 'equi',
         autoRemeshTextures: true,
-        remeshDisplacement: 0.022
+        remeshDisplacement: 0.022,
+        playerBodyFrame: 'standard',
+        femaleShaderMode: 'carbonMode',
+        femaleLoopsVisible: false,
+        femaleStruct: null
     },
     mode: 'OVERWORLD', // 'OVERWORLD' | 'QUARRY'
     day: 1, clock: 8.0, sunsetAuditedDay: 0, shiftCount: 0,

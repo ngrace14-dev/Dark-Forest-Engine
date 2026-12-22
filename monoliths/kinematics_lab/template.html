@@ -260,6 +260,33 @@
         <option value="winged_griffin">Quadruped: Winged Griffin</option>
       </select>
     </div>
+    <span class="lbl" style="color:#f472b6;">Actor Body Frame</span>
+    <div class="grid2" style="margin-bottom:6px;">
+      <button id="frame-btn-standard" class="btn active">Standard (8H)</button>
+      <button id="frame-btn-female" class="btn rose">♀ Female (Sculpted)</button>
+    </div>
+    <div id="female-sculpt-panel" class="hidden" style="margin-bottom:8px;padding:8px;border:1px solid rgba(244,114,182,0.48);border-radius:10px;background:rgba(30,12,32,0.72);">
+      <div class="row" style="margin-bottom:5px;">
+        <strong style="font-size:10px;color:#f9a8d4;">♀ Female Sculpt (Pass 6 Glutes · Locked Chest)</strong>
+        <button id="fem-btn-loops" class="btn" style="padding:2px 6px;font-size:9px;">Loops: OFF</button>
+      </div>
+      <div class="row" style="gap:4px;margin-bottom:6px;">
+        <select id="fem-shader-select" style="flex:1;background:#0f172a;color:#f9a8d4;border:1px solid #475569;border-radius:6px;padding:3px 5px;font-size:10px;font-weight:600;">
+          <option value="carbonMode" selected>Carbon Mode (Default)</option>
+          <option value="neonSlate">Neon Slate</option>
+          <option value="woodMannequin">Beechwood Base</option>
+          <option value="pureClay">Z-Sculpt Clay</option>
+          <option value="redWax">Sculpt Wax</option>
+          <option value="holoWire">Cyber Hologram</option>
+          <option value="palette">Armor / Barbarian Palette</option>
+        </select>
+        <button id="fem-btn-reset" class="btn" style="padding:3px 7px;font-size:9px;">↺ Reset</button>
+        <button id="fem-btn-copy" class="btn cyan" style="padding:3px 7px;font-size:9px;">JSON</button>
+      </div>
+      <div id="female-body-sliders" style="display:flex;flex-direction:column;gap:4px;font-size:10px;"></div>
+      <button id="fem-face-toggle" class="btn" style="width:100%;margin-top:6px;font-size:9px;">Face Symmetry Landmarks (7) ▾</button>
+      <div id="female-face-sliders" class="hidden" style="margin-top:5px;display:flex;flex-direction:column;gap:4px;font-size:10px;"></div>
+    </div>
     <div id="huntsman-panel" class="hidden" style="margin-bottom:8px;padding:8px;border:1px solid rgba(251,146,60,0.45);border-radius:10px;background:rgba(24,24,27,0.72);">
       <div class="row" style="margin-bottom:5px;"><strong style="font-size:10px;color:#fb923c;">🔥 HUNTSMAN SWARM (2,400 + 360)</strong><button id="hm-core-btn" class="btn" style="padding:2px 6px;font-size:9px;">Core: OFF</button></div>
       <div class="grid4" style="margin-bottom:5px;">

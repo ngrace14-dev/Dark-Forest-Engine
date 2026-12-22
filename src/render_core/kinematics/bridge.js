@@ -55,7 +55,12 @@ export function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
     const sampleHeight = opts.sampleHeight || (() => 0);
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
-    const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, bodyFrame: opts.bodyFrame, showGizmos: opts.showGizmos, showShoulderExo: opts.showShoulderExo });
+    const rig = opts.rig || buildStudioCharacterRig(THREE, {
+        scene: opts.scene, palette: opts.palette, bodyFrame: opts.bodyFrame,
+        femaleStruct: opts.femaleStruct, femaleShaderMode: opts.femaleShaderMode, femaleLoopsVisible: opts.femaleLoopsVisible,
+        showGizmos: opts.showGizmos, showShoulderExo: opts.showShoulderExo
+    });
+    const getKM = () => rig?.kinematicsMetrics || KINEMATICS_CONSTANTS;
     if (rig) attachBodyPartHitboxMeshes(THREE, rig, { visible: Boolean(opts.showBodyHitboxes) });
     const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
     const huntsmanRig = opts.huntsmanRig || (opts.withHuntsmanSwarm !== false ? createHuntsmanSwarmController(THREE, { scene: opts.scene, visible: opts.archetype === 'huntsman' }) : null);
@@ -259,8 +264,9 @@ export function createKinematicsController(THREE, opts = {}) {
         prevYaw: initYaw,
         moveBlend: 0,
         pivotFootSide: 'none',
-        pelvisWorldPos: new THREE.Vector3(initX, KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, initZ),
-        effectiveHipRest: KINEMATICS_CONSTANTS.REST_HIP_HEIGHT,
+        pelvisWorldPos: new THREE.Vector3(initX, getKM().REST_HIP_HEIGHT, initZ),
+        effectiveHipRest: getKM().REST_HIP_HEIGHT,
+        bodyFrame: rig?.bodyFrame || (opts.bodyFrame === 'female' ? 'female' : 'standard'),
         runBlend: 0,
         bothAirborne: false,
         enableAutoParkour: Boolean(opts.enableAutoParkour),
@@ -705,6 +711,60 @@ export function createKinematicsController(THREE, opts = {}) {
             state.paletteId = paletteId;
             return applyArmorPalette(rig, paletteId);
         },
+        setBodyFrame(frame = 'standard', frameOpts = {}) {
+            const nextFrame = frame === 'female' ? 'female' : 'standard';
+            if (!rig) return nextFrame;
+            const prevHitboxesVis = Boolean(rig._bodyHitboxesVisible);
+            if (rig.twoHandWeaponRoot?.parent && rig.twoHandWeaponRoot.parent !== rig.root) rig.twoHandWeaponRoot.parent.remove(rig.twoHandWeaponRoot);
+            if (rig.oneHandWeaponRoot?.parent && rig.oneHandWeaponRoot.parent !== rig.root) rig.oneHandWeaponRoot.parent.remove(rig.oneHandWeaponRoot);
+            if (rig.offHandRoot?.parent && rig.offHandRoot.parent !== rig.root) rig.offHandRoot.parent.remove(rig.offHandRoot);
+            const nextRig = buildStudioCharacterRig(THREE, {
+                scene: opts.scene,
+                existingRoot: rig.root,
+                materials: rig.materials,
+                palette: state.paletteId,
+                bodyFrame: nextFrame,
+                femaleStruct: frameOpts.femaleStruct || rig.femaleStruct || opts.femaleStruct,
+                femaleShaderMode: frameOpts.femaleShaderMode || rig.femaleMaterials?.mode || opts.femaleShaderMode || 'carbonMode',
+                femaleLoopsVisible: frameOpts.femaleLoopsVisible ?? rig._femaleLoopsVisible ?? false,
+                showGizmos: state.gizmosOn,
+                showShoulderExo: state.shoulderExo.visible
+            });
+            Object.keys(rig).forEach((k) => { if (k !== 'root') delete rig[k]; });
+            Object.assign(rig, nextRig);
+            state.bodyFrame = nextFrame;
+            attachBodyPartHitboxMeshes(THREE, rig, { visible: prevHitboxesVis });
+            if (prevHitboxesVis) syncBodyPartHitboxColors(rig, state.damage);
+            rig.setLoomisRulerVisible?.(Boolean(state.loomisRulerOn));
+            applyArmorPalette(rig, state.paletteId);
+            applyKenshiGearSlots(rig, state);
+            updateStudioEquipmentVisibility(rig, state);
+            const km = getKM();
+            state.effectiveHipRest = km.REST_HIP_HEIGHT;
+            ctrl.snapTo(state.pos.x, state.pos.z, state.yaw);
+            return nextFrame;
+        },
+        getBodyFrame() {
+            return state.bodyFrame || rig?.bodyFrame || 'standard';
+        },
+        setFemaleStruct(partialStruct = {}) {
+            if (!rig?.isFemaleMannequin || typeof rig.rebuildFemaleGeometry !== 'function') return null;
+            const kmn = rig.rebuildFemaleGeometry(partialStruct);
+            state.effectiveHipRest = kmn.REST_HIP_HEIGHT;
+            return { ...rig.femaleStruct };
+        },
+        getFemaleStruct() {
+            return rig?.femaleStruct ? { ...rig.femaleStruct } : null;
+        },
+        setFemaleShaderMode(mode = 'carbonMode') {
+            if (!rig?.isFemaleMannequin || typeof rig.setFemaleShaderMode !== 'function') return null;
+            const res = rig.setFemaleShaderMode(mode);
+            applyArmorPalette(rig, state.paletteId);
+            return res;
+        },
+        setFemaleWireLoopsVisible(vis) {
+            return rig?.setFemaleWireLoopsVisible ? rig.setFemaleWireLoopsVisible(vis) : false;
+        },
         setGearSlots(slots = {}) {
             if (slots.head !== undefined) state.gearHead = slots.head;
             if (slots.chest !== undefined) state.gearChest = slots.chest;
@@ -1088,8 +1148,9 @@ export function createKinematicsController(THREE, opts = {}) {
             state.grounded = true;
             state.jumpPhase = 'NONE';
             state.yaw = yaw;
-            snapFootState(lFoot, x + r.x * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, y, z + r.z * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, yaw);
-            snapFootState(rFoot, x - r.x * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, y, z - r.z * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, yaw);
+            const kmSnap = getKM();
+            snapFootState(lFoot, x + r.x * kmSnap.HIP_HALF_WIDTH, y, z + r.z * kmSnap.HIP_HALF_WIDTH, yaw);
+            snapFootState(rFoot, x - r.x * kmSnap.HIP_HALF_WIDTH, y, z - r.z * kmSnap.HIP_HALF_WIDTH, yaw);
         },
         triggerAction(forceMove = null) {
             const isUnarmed = state.weaponType === 'unarmed';
@@ -1404,9 +1465,10 @@ export function createKinematicsController(THREE, opts = {}) {
         }
         if (inSwing) {
             if (!foot.isStepping) { foot.isStepping = true; foot.startPos.copy(foot.worldPos); }
-            const ideal = computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, foot.sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeight, sp);
+            const kmFoot = getKM();
+            const ideal = computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, foot.sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeight, sp, kmFoot);
             foot.targetPos.lerp(ideal, Math.min(1, dt * 28));
-            const evalRes = evaluateStudioFootSwingCurve(THREE, foot.startPos, foot.targetPos, hipWorld, charFwd, charRight, foot.sideSign, swingProgress, runBlend, stoppingBlend, speed, sp, crouchRunBlend);
+            const evalRes = evaluateStudioFootSwingCurve(THREE, foot.startPos, foot.targetPos, hipWorld, charFwd, charRight, foot.sideSign, swingProgress, runBlend, stoppingBlend, speed, sp, crouchRunBlend, kmFoot);
             const swingPos = evalRes.pos;
             if (Math.abs(yawVel) > 0.35) {
                 const distXZ = Math.hypot(swingPos.x - otherFoot.worldPos.x, swingPos.z - otherFoot.worldPos.z);
@@ -1442,8 +1504,9 @@ export function createKinematicsController(THREE, opts = {}) {
 
     function solveAndApplyStudioLeg(legRig, foot, hipWorld, charFwd, charRight, pelvisPosXZ, yawVel, thetaGear, dt) {
         if (!legRig) return;
+        const km = getKM();
         const heelPeelLift = foot.footPitch < -0.02 ? Math.sin(-foot.footPitch) * 0.12 : 0;
-        const ankleTarget = new THREE.Vector3(foot.worldPos.x, foot.worldPos.y + KINEMATICS_CONSTANTS.ANKLE_HEIGHT + heelPeelLift, foot.worldPos.z);
+        const ankleTarget = new THREE.Vector3(foot.worldPos.x, foot.worldPos.y + km.ANKLE_HEIGHT + heelPeelLift, foot.worldPos.z);
         const twistAmp = state.solverParams?.femurTwistMult ?? 1.0;
         const turnYawDelta = shortestAngleDiff(foot.currentYaw, state.yaw);
         const alphaFemur = (foot.sideSign * (-0.11 * Math.sin(thetaGear)) + 0.65 * turnYawDelta) * twistAmp;
@@ -1456,12 +1519,12 @@ export function createKinematicsController(THREE, opts = {}) {
         const poleDir = legVoidInv > 0.001
             ? invertPoleVectorSafe(THREE, basePoleDir, new THREE.Vector3().subVectors(ankleTarget, hipWorld), legVoidInv, 0.16)
             : basePoleDir;
-        let ik = solveTwoBoneIKStudio(THREE, hipWorld, ankleTarget, KINEMATICS_CONSTANTS.LEG_L1, KINEMATICS_CONSTANTS.LEG_L2, poleDir);
+        let ik = solveTwoBoneIKStudio(THREE, hipWorld, ankleTarget, km.LEG_L1, km.LEG_L2, poleDir);
         if (Math.abs(yawVel) > 0.25) {
             const kneeSide = (ik.kneePos.x - pelvisPosXZ.x) * charRight.x + (ik.kneePos.z - pelvisPosXZ.z) * charRight.z;
             if (kneeSide * foot.sideSign < 0.062) {
                 const extraOut = Math.min(0.65, (0.062 - kneeSide * foot.sideSign) * 4.5);
-                ik = solveTwoBoneIKStudio(THREE, hipWorld, ankleTarget, KINEMATICS_CONSTANTS.LEG_L1, KINEMATICS_CONSTANTS.LEG_L2, poleDir.clone().addScaledVector(charRight, foot.sideSign * extraOut).normalize());
+                ik = solveTwoBoneIKStudio(THREE, hipWorld, ankleTarget, km.LEG_L1, km.LEG_L2, poleDir.clone().addScaledVector(charRight, foot.sideSign * extraOut).normalize());
             }
         }
         const thighQuat = buildLimbWorldQuat(THREE, hipWorld, ik.kneePos, poleDir);
@@ -2102,7 +2165,8 @@ export function createKinematicsController(THREE, opts = {}) {
             const stanceHipDrop = state.stance === 'tactical' ? stanceCfg.hipDrop : stanceCfg.hipDrop * runBlend * 0.35;
             const blkPelvisDrop = (blkZoneActive.pelvisDrop || 0.075) * blkBlend;
             const blkBraceBack = -(blkZoneActive.braceRecoil || 0.085) * 0.55 * blkBlend;
-            const baseHipY = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - locoHipDrop - state.accelDrive * 0.022 - stanceHipDrop + limpDrop - stEffDrop - blkPelvisDrop;
+            const kmRoot = getKM();
+            const baseHipY = kmRoot.REST_HIP_HEIGHT - locoHipDrop - state.accelDrive * 0.022 - stanceHipDrop + limpDrop - stEffDrop - blkPelvisDrop;
             state.effectiveHipRest = baseHipY;
             pelvisPos = new THREE.Vector3(
                 state.pos.x + charRight.x * (latSway + st.stShiftR) + charFwd.x * (state.jumpPelvisOffsetZ + st.stBackZ + blkBraceBack),
@@ -2134,8 +2198,9 @@ export function createKinematicsController(THREE, opts = {}) {
         }
 
         rig.root.updateMatrixWorld(true);
-        const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
-        const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+        const kmHip = getKM();
+        const lHipW = new THREE.Vector3(kmHip.HIP_HALF_WIDTH, kmHip.HIP_SOCKET_OFFSET_Y ?? -0.02, 0);
+        const rHipW = new THREE.Vector3(-kmHip.HIP_HALF_WIDTH, kmHip.HIP_SOCKET_OFFSET_Y ?? -0.02, 0);
         rig.pelvis.localToWorld(lHipW);
         rig.pelvis.localToWorld(rHipW);
         const lSocketXZ = new THREE.Vector3(lHipW.x, state.posY, lHipW.z);
@@ -2179,7 +2244,7 @@ export function createKinematicsController(THREE, opts = {}) {
             if (wishMag < 0.06 && speed < 0.35 && state.jumpPhase === 'NONE' && !mob.crawling) {
                 const stSet = state.weaponStanceScratch;
                 const activeStFoot = (stSet.useWeighted && !wp.active && !wp.guardActive) ? stSet.activeStance : null;
-                const latW = activeStFoot ? (activeStFoot.latW ?? KINEMATICS_CONSTANTS.HIP_HALF_WIDTH) : KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
+                const latW = activeStFoot ? (activeStFoot.latW ?? kmHip.HIP_HALF_WIDTH) : kmHip.HIP_HALF_WIDTH;
                 const stagL = activeStFoot ? (activeStFoot.staggerL || 0) : 0;
                 const stagR = activeStFoot ? (activeStFoot.staggerR || 0) : 0;
                 const yawTargetL = state.yaw + (activeStFoot ? (activeStFoot.yawL || 0) : 0);
@@ -2278,7 +2343,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 const cupYaw = yawBase * cupTwistShare[k] * (0.6 + 0.4 * (sp.spineCupSway ?? 1.0)) + (blkZoneActive.torsoTurnRad || 0.3) * 0.24 * blkBlend;
                 seg.rotation.order = 'YXZ';
                 seg.rotation.set(cupPitch, cupYaw, cupRoll);
-                if (k > 0) seg.position.y = [0.068, 0.072, 0.078][k - 1] - 0.006 - nestCompress;
+                if (k > 0 && !rig.isFemaleMannequin) seg.position.y = [0.068, 0.072, 0.078][k - 1] - 0.006 - nestCompress;
                 accumPitch += cupPitch; accumRoll += cupRoll;
             }
         }
@@ -2456,8 +2521,9 @@ export function createKinematicsController(THREE, opts = {}) {
     }
 
     function solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, moveWeight = moveAmp, runBlend, effCrouchCurve = 0, crouchRunBlend = 0, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL }) {
+        const kmArm = getKM();
         const trueCharRight = charRight.clone().negate();
-        const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, 0.135, 0).applyQuaternion(chestWorldQuat));
+        const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, kmArm.SHOULDER_Y_LOCAL ?? 0.135, kmArm.SHOULDER_Z_LOCAL ?? 0).applyQuaternion(chestWorldQuat));
         const shRel = (r, u, f) => shMid.clone().addScaledVector(trueCharRight, r).addScaledVector(WORLD_UP, u).addScaledVector(charFwd, f);
         const toWDir = (r, u, f) => new THREE.Vector3().addScaledVector(trueCharRight, r).addScaledVector(WORLD_UP, u).addScaledVector(charFwd, f).normalize();
 
@@ -2586,13 +2652,13 @@ export function createKinematicsController(THREE, opts = {}) {
         const edgeDesW = toWDir(edgeRelDes.x, edgeRelDes.y, edgeRelDes.z);
         const poleElbR = computeSafeArmPole(rShW, rHandDesW, charFwd, charRight, rawPoleElbR, false);
 
-        keepHandOutsideTorso(rHandDesW, rig.pelvis.position, 0.24);
+        keepHandOutsideTorso(rHandDesW, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
             updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rHandDesW, state.shoulderExo.rhythmScale, dtStep, rShW);
             rig.chest.updateMatrixWorld(true);
         }
         if (!dmgL.R_ARM.severed) {
-            solveAndApplyArm(THREE, rig.rightArm, rShW, rHandDesW, poleElbR, chestWorldQuat, state.smoothedQuats.rArm, Math.min(1, Math.max(0.68, dtStep * 38)));
+            solveAndApplyArm(THREE, rig.rightArm, rShW, rHandDesW, poleElbR, chestWorldQuat, state.smoothedQuats.rArm, Math.min(1, Math.max(0.68, dtStep * 38)), kmArm);
         }
         rig.rightArm.shoulder.updateMatrixWorld(true);
         if (rig.rightShoulderExo) {
@@ -2692,14 +2758,14 @@ export function createKinematicsController(THREE, opts = {}) {
         const rawPoleElbL = toWDir(elPoleLRel.x, elPoleLRel.y, elPoleLRel.z);
         const poleElbL = computeSafeArmPole(lShW, lHandTarget, charFwd, charRight, rawPoleElbL, true);
         if (effTwoHand <= 0.35) {
-            keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.24);
+            keepHandOutsideTorso(lHandTarget, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
         }
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
             updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW);
             rig.chest.updateMatrixWorld(true);
         }
         if (!dmgL.L_ARM.severed) {
-            solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, poleElbL, chestWorldQuat, state.smoothedQuats.lArm, effTwoHand > 0.05 ? 0.96 : Math.min(1, Math.max(0.60, dtStep * 28)));
+            solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, poleElbL, chestWorldQuat, state.smoothedQuats.lArm, effTwoHand > 0.05 ? 0.96 : Math.min(1, Math.max(0.60, dtStep * 28)), kmArm);
         }
         rig.leftArm.shoulder.updateMatrixWorld(true);
         if (rig.leftShoulderExo) {
@@ -2744,14 +2810,17 @@ export function createKinematicsController(THREE, opts = {}) {
     function solveArmsAndWeapons(slerpAlpha, { crouchCurve, effCrouchCurve = crouchCurve, crouchRunBlend = 0, charFwd, charRight, speed, weaponCfg, inj = 0, animPhase = state.stridePhase, accumPitch = 0, moveWeight = 0, runBlend = state.runBlend }, dtStep = 0.016) {
         const mob = computeMobilityModifiers(state.damage);
         const dmgL = state.damage.limbs;
+        const kmArm = getKM();
         const chestWorldPos = new THREE.Vector3(), chestWorldQuat = new THREE.Quaternion();
         rig.chest.getWorldPosition(chestWorldPos);
         rig.chest.getWorldQuaternion(chestWorldQuat);
-        const lShW = new THREE.Vector3(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-        const rShW = new THREE.Vector3(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+        const shY = kmArm.SHOULDER_Y_LOCAL ?? 0.135;
+        const shZ = kmArm.SHOULDER_Z_LOCAL ?? 0;
+        const lShW = new THREE.Vector3(kmArm.SHOULDER_HALF_WIDTH, shY, shZ).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+        const rShW = new THREE.Vector3(-kmArm.SHOULDER_HALF_WIDTH, shY, shZ).applyQuaternion(chestWorldQuat).add(chestWorldPos);
         const moveAmp = kClamp(speed / 2.0, 0, 1);
         const trueCharRight = charRight.clone().negate();
-        const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, 0.135, 0).applyQuaternion(chestWorldQuat));
+        const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, shY, shZ).applyQuaternion(chestWorldQuat));
         const shRelArm = (v) => shMid.clone().addScaledVector(trueCharRight, v.x).addScaledVector(WORLD_UP, v.y).addScaledVector(charFwd, v.z);
         const natArms = computeNaturalWalkRunArms({ speed, moveWeight, runBlend, crouchRunBlend, effCrouchCurve, breathWave: state.weaponStanceScratch?.breathWave || 0 });
         const lPole = shRelArm(natArms.lPolePosRel).sub(lShW).normalize();
@@ -2778,15 +2847,15 @@ export function createKinematicsController(THREE, opts = {}) {
                 if (inj > 0.05) {
                     lArmW.lerp(shRelArm(new THREE.Vector3(-0.08, -0.06, 0.22)), inj);
                 }
-                keepHandOutsideTorso(lArmW, rig.pelvis.position, 0.24);
-                keepHandOutsideTorso(rArmW, rig.pelvis.position, 0.24);
+                keepHandOutsideTorso(lArmW, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
+                keepHandOutsideTorso(rArmW, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
                 if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
                     updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lArmW, state.shoulderExo.rhythmScale, dtStep, lShW);
                     updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rArmW, state.shoulderExo.rhythmScale, dtStep, rShW);
                     rig.chest.updateMatrixWorld(true);
                 }
-                if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lArmW, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
-                if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rArmW, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+                if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lArmW, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha, kmArm);
+                if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rArmW, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha, kmArm);
             }
             rig.chest.updateMatrixWorld(true);
             if (rig.leftShoulderExo) {
@@ -3147,8 +3216,8 @@ export function createKinematicsController(THREE, opts = {}) {
             rig.pelvis.updateWorldMatrix(true, true);
             rig.chest.getWorldPosition(chestWorldPos);
             chestWorldQuat.copy(thoraxQ);
-            lShW.set(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            rShW.set(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            lShW.set(kmArm.SHOULDER_HALF_WIDTH, shY, shZ).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            rShW.set(-kmArm.SHOULDER_HALF_WIDTH, shY, shZ).applyQuaternion(chestWorldQuat).add(chestWorldPos);
 
             const planeRad = (pose.armPlane - 90) * deg, elevRad = (pose.armElev - 90) * deg;
             const reach = 0.54 * (1.0 - 0.34 * Math.sin(kClamp(pose.elbowFlex, 4, 128) * 0.5 * deg));
@@ -3261,8 +3330,8 @@ export function createKinematicsController(THREE, opts = {}) {
 
         stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
         const keepTwoHandPommel = Boolean(state.actionAttack?.active && state.actionAttack?.pose?.twoHandW > 0.3) || Boolean(weaponCfg.isTwoHand && !state.carry?.active && !state.crawling && state.twoHandCarryStyle !== 'back_stowed');
-        if (!state.swordIsSheathed) keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.24);
-        if (!keepTwoHandPommel && !state.swordIsSheathed) keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.24);
+        if (!state.swordIsSheathed) keepHandOutsideTorso(rHandTarget, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
+        if (!keepTwoHandPommel && !state.swordIsSheathed) keepHandOutsideTorso(lHandTarget, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
         lPole.copy(computeSafeArmPole(lShW, lHandTarget, charFwd, charRight, lPole, true));
         rPole.copy(computeSafeArmPole(rShW, rHandTarget, charFwd, charRight, rPole, false));
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
@@ -3273,15 +3342,15 @@ export function createKinematicsController(THREE, opts = {}) {
                 const trR = evalShoulderTremorOffset(state.magic.clock, false, state.magic.tremorIntensity);
                 state.shoulderExo.offL.x += trL.dx; state.shoulderExo.offL.y += trL.dy; state.shoulderExo.offL.z += trL.dz;
                 state.shoulderExo.offR.x += trR.dx; state.shoulderExo.offR.y += trR.dy; state.shoulderExo.offR.z += trR.dz;
-                rig.leftArm.shoulder.position.set(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH + state.shoulderExo.offL.x, 0.135 + state.shoulderExo.offL.y, state.shoulderExo.offL.z);
-                rig.rightArm.shoulder.position.set(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH + state.shoulderExo.offR.x, 0.135 + state.shoulderExo.offR.y, state.shoulderExo.offR.z);
+                rig.leftArm.shoulder.position.set(kmArm.SHOULDER_HALF_WIDTH + state.shoulderExo.offL.x, shY + state.shoulderExo.offL.y, shZ + state.shoulderExo.offL.z);
+                rig.rightArm.shoulder.position.set(-kmArm.SHOULDER_HALF_WIDTH + state.shoulderExo.offR.x, shY + state.shoulderExo.offR.y, shZ + state.shoulderExo.offR.z);
                 if (rig.leftShoulderExo?.root) rig.leftShoulderExo.root.position.copy(rig.leftArm.shoulder.position);
                 if (rig.rightShoulderExo?.root) rig.rightShoulderExo.root.position.copy(rig.rightArm.shoulder.position);
             }
             rig.chest.updateMatrixWorld(true);
         }
-        if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
-        if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+        if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha, kmArm);
+        if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha, kmArm);
         rig.chest.updateMatrixWorld(true);
         if (rig.leftShoulderExo) {
             rig.leftShoulderExo.root.visible = Boolean(state.shoulderExo.visible);
@@ -3648,15 +3717,17 @@ export function createKinematicsController(THREE, opts = {}) {
         const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
         const actionLabel = state.combo.active ? state.combo.kind : ((wCfg.isUnarmed || state.weaponType === 'unarmed') ? 'unarmed' : (wCfg.isTwoHand ? state.twoHandCarryStyle : state.oneHandCarryStyle));
 
+        const kmTel = getKM();
         return {
             speed,
             gaitLabel,
             phaseLabel,
             actionLabel,
+            bodyFrame: state.bodyFrame || rig?.bodyFrame || 'standard',
             injuredGait: state.injuredGait,
             boltLoaded: state.boltLoaded,
             swordIsSheathed: state.swordIsSheathed,
-            pelvisPct: Math.round((state.effectiveHipRest / KINEMATICS_CONSTANTS.REST_HIP_HEIGHT) * 100),
+            pelvisPct: Math.round((state.effectiveHipRest / kmTel.REST_HIP_HEIGHT) * 100),
             leanDeg: (state.currentTorsoPitch * (180 / Math.PI)).toFixed(1),
             hipLead: state.currentHipLead,
             lFootLabel: dmgL.L_LEG.severed ? 'SEVERED' : (lFoot.isStepping ? 'Swing' : (lFoot.isPivotLeg ? 'Pivot' : 'Plant')),
@@ -3666,8 +3737,8 @@ export function createKinematicsController(THREE, opts = {}) {
             mobility: mob,
             telPhase: state.telPhase,
             pelvisY: rig.pelvis.position.y,
-            headUnit: KINEMATICS_CONSTANTS.HEAD_UNIT,
-            canonHeight: KINEMATICS_CONSTANTS.TOTAL_HEIGHT,
+            headUnit: kmTel.HEAD_UNIT,
+            canonHeight: kmTel.TOTAL_HEIGHT,
             lSlipMm: lFoot.lastSlipMm || 0,
             rSlipMm: rFoot.lastSlipMm || 0,
             spinePitchDeg: state.telSpinePitchDeg || 0,

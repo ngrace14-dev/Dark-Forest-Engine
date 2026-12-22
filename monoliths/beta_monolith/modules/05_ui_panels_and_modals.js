@@ -1297,6 +1297,65 @@ const BetaUI = {
                     if (res) this.toast(`Stance -> ${res.label}`);
                 });
             }
+            const curFrame = pkRef.getBodyFrame?.() || fx.playerBodyFrame || 'standard';
+            const frameRow = document.createElement('div');
+            frameRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:7px; font-size:11px; color:#f9a8d4; flex-wrap:wrap;';
+            frameRow.innerHTML = `<span>Actor Body Frame</span><div style="display:flex;gap:4px;"><button id="set-frame-std" class="btn-ui ${curFrame !== 'female' ? 'active' : ''}" style="padding:3px 8px;font-size:10px;">Standard (8H)</button><button id="set-frame-fem" class="btn-ui ${curFrame === 'female' ? 'active' : ''}" style="padding:3px 8px;font-size:10px;">♀ Female (Sculpted)</button></div>`;
+            fxCard.appendChild(frameRow);
+            frameRow.querySelector('#set-frame-std')?.addEventListener('click', () => {
+                World3D?.setPlayerBodyFrame?.('standard');
+                this.toast('Actor Frame -> Standard (8-Head Loomis)');
+                this.renderModal();
+            });
+            frameRow.querySelector('#set-frame-fem')?.addEventListener('click', () => {
+                World3D?.setPlayerBodyFrame?.('female');
+                this.toast('Actor Frame -> Female (Sculpted Pass 6)');
+                this.renderModal();
+            });
+            if (curFrame === 'female' && typeof FEMALE_PROPORTION_SLIDER_DEFS !== 'undefined') {
+                const femCard = document.createElement('div');
+                femCard.className = 'sub-card';
+                femCard.style.cssText = 'width:100%; margin-bottom:7px; border-color:rgba(244,114,182,0.45);';
+                const fStruct = pkRef.getFemaleStruct?.() || fx.femaleStruct || FEMALE_STRUCT_DEFAULTS;
+                const fMode = pkRef.rig?.femaleMaterials?.mode || fx.femaleShaderMode || 'carbonMode';
+                const fLoops = Boolean(pkRef.rig?._femaleLoopsVisible || fx.femaleLoopsVisible);
+                femCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;"><span style="color:#f9a8d4;font-weight:700;font-size:11px;">♀ FEMALE PROPORTIONS &amp; SCULPT (PASS 6)</span><div style="display:flex;gap:4px;"><select id="set-fem-shader" class="btn-ui" style="font-size:10px;padding:2px 5px;"><option value="carbonMode">Carbon Mode</option><option value="palette">Armor / Barbarian</option><option value="neonSlate">Neon Slate</option><option value="pureClay">Z-Clay</option><option value="woodMannequin">Beechwood</option><option value="redWax">Sculpt Wax</option></select><button id="set-fem-loops" class="btn-ui ${fLoops ? 'active' : ''}" style="font-size:10px;padding:2px 6px;">Loops: ${fLoops ? 'ON' : 'OFF'}</button><button id="set-fem-reset" class="btn-ui" style="font-size:10px;padding:2px 6px;">↺ Reset</button></div></div>`;
+                const sSel = femCard.querySelector('#set-fem-shader');
+                if (sSel) {
+                    sSel.value = fMode;
+                    sSel.addEventListener('change', (e) => {
+                        World3D?.setPlayerFemaleShaderMode?.(e.target.value);
+                        this.toast(`Female Shader -> ${e.target.value}`);
+                    });
+                }
+                femCard.querySelector('#set-fem-loops')?.addEventListener('click', () => {
+                    World3D?.setPlayerFemaleLoops?.(!fLoops);
+                    this.renderModal();
+                });
+                femCard.querySelector('#set-fem-reset')?.addEventListener('click', () => {
+                    World3D?.setPlayerFemaleStruct?.({ ...FEMALE_STRUCT_DEFAULTS });
+                    this.toast('Reset Female Proportions to 95-pt Baseline.');
+                    this.renderModal();
+                });
+                const slGrid = document.createElement('div');
+                slGrid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;';
+                FEMALE_PROPORTION_SLIDER_DEFS.body.forEach((def) => {
+                    const v = fStruct[def.k] ?? FEMALE_STRUCT_DEFAULTS[def.k];
+                    const wrap = document.createElement('div');
+                    wrap.style.cssText = 'font-size:10px;color:#cbd5e1;';
+                    wrap.innerHTML = `<div style="display:flex;justify-content:space-between;"><span>${def.lbl}</span><b style="color:#f9a8d4;font-family:monospace;">${Math.round(v * 100)}%</b></div><input type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${v}" style="width:100%;accent-color:#f472b6;" />`;
+                    const inp = wrap.querySelector('input');
+                    const valB = wrap.querySelector('b');
+                    inp?.addEventListener('input', (e) => {
+                        const nv = parseFloat(e.target.value);
+                        if (valB) valB.textContent = `${Math.round(nv * 100)}%`;
+                        World3D?.setPlayerFemaleStruct?.({ [def.k]: nv });
+                    });
+                    slGrid.appendChild(wrap);
+                });
+                femCard.appendChild(slGrid);
+                fxCard.appendChild(femCard);
+            }
         }
 
         const footRow = document.createElement('div');

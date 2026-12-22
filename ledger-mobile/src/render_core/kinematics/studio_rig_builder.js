@@ -7,6 +7,7 @@ import { KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON } from './solver.js';
 import { WEAPON_CONFIGS, ARMOR_PALETTES, GEAR_SLOT_WEIGHTS, QUAD_PROPS } from './presets.js';
 import { makeShoulderExoskeleton } from './shoulder_rcm.js';
 import { remeshMeshToTexture } from '../texture_remesher.js';
+import { mountFemaleMannequinToRig, applyFemaleShaderMode } from './female_mannequin_builder.js';
 
 function _morphSixGroupBox(THREE, segs, warpFn) {
     const geo = new THREE.BoxGeometry(1, 1, 1, segs, segs, segs);
@@ -288,8 +289,9 @@ export function buildStudioMaterials(THREE, palette = {}) {
 export function buildStudioCharacterRig(THREE, opts = {}) {
     if (!THREE) return null;
     const { LEG_L1, LEG_L2, ANKLE_HEIGHT, ARM_L1, ARM_L2 } = KINEMATICS_CONSTANTS;
-    const bodyWidthScale = opts.bodyFrame === 'female' ? 0.86 : 1.0;
-    const pelvisWidthScale = opts.bodyFrame === 'female' ? 1.06 : 1.0;
+    const isFemaleFrame = opts.bodyFrame === 'female';
+    const bodyWidthScale = isFemaleFrame ? 0.86 : 1.0;
+    const pelvisWidthScale = isFemaleFrame ? 1.06 : 1.0;
     const mats = opts.materials || buildStudioMaterials(THREE, opts.palette);
     const matSky = mats.primary;
     const matBlueMid = mats.blueMid || mats.primary;
@@ -300,8 +302,15 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     const matCyan = mats.cyan || mats.primary;
     const matAmber = mats.amber || mats.trim;
 
+    const rootGroup = opts.existingRoot || new THREE.Group();
+    if (opts.existingRoot && Array.isArray(rootGroup.children)) {
+        while (rootGroup.children.length > 0) rootGroup.remove(rootGroup.children[0]);
+    }
+
     const rig = {
-        root: new THREE.Group(),
+        root: rootGroup,
+        bodyFrame: isFemaleFrame ? 'female' : 'standard',
+        isFemaleMannequin: isFemaleFrame,
         pelvis: new THREE.Group(),
         tailbone: new THREE.Group(),
         spine: null,
@@ -325,6 +334,10 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         materials: mats
     };
     rig.root.name = opts.name || 'studio_seeker_rig';
+    if (isFemaleFrame) {
+        mountFemaleMannequinToRig(THREE, rig, opts);
+        return _finalizeStudioCharacterRig(THREE, rig, opts);
+    }
     rig.root.add(rig.pelvis);
 
     const pelvisBox = new THREE.Mesh(createLoomisPelvisGeometry(THREE, pelvisWidthScale), matCharcoal);
@@ -706,9 +719,21 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         lLeg, rLeg,
         lArm: rig.leftArm, rArm: rig.rightArm
     };
+    return _finalizeStudioCharacterRig(THREE, rig, opts);
+}
+
+function _finalizeStudioCharacterRig(THREE, rig, opts = {}) {
+    const mats = rig.materials;
+    const km = rig.kinematicsMetrics || KINEMATICS_CONSTANTS;
+    const lLeg = rig.leftLeg;
+    const rLeg = rig.rightLeg;
 
     rig.leftShoulderExo = makeShoulderExoskeleton(THREE, true, rig.chest);
     rig.rightShoulderExo = makeShoulderExoskeleton(THREE, false, rig.chest);
+    if (rig.isFemaleMannequin) {
+        if (rig.leftShoulderExo?.root) rig.leftShoulderExo.root.position.set(km.SHOULDER_HALF_WIDTH, km.SHOULDER_Y_LOCAL, km.SHOULDER_Z_LOCAL);
+        if (rig.rightShoulderExo?.root) rig.rightShoulderExo.root.position.set(-km.SHOULDER_HALF_WIDTH, km.SHOULDER_Y_LOCAL, km.SHOULDER_Z_LOCAL);
+    }
     rig.leftShoulderExo.root.visible = Boolean(opts.showShoulderExo);
     rig.rightShoulderExo.root.visible = Boolean(opts.showShoulderExo);
 
@@ -730,6 +755,7 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
         tailArcPts.push(new THREE.Vector3(0, -Math.cos(a) * 0.095, Math.sin(a) * 0.095));
     }
     const tailArc = new THREE.Line(new THREE.BufferGeometry().setFromPoints(tailArcPts), new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+    if (rig.isFemaleMannequin) tailArc.visible = false;
     rig.tailbone.add(tailArc);
 
     const spineLinePos = new Float32Array(7 * 3);
@@ -739,10 +765,10 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     spineLine.renderOrder = 999;
     gizmoGroup.add(spineLine);
 
-    const neckRingPitch = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.003, 6, 20), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.7 }));
+    const neckRingPitch = new THREE.Mesh(new THREE.TorusGeometry(rig.isFemaleMannequin ? 0.048 : 0.056, 0.003, 6, 20), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.7 }));
     neckRingPitch.rotation.y = Math.PI * 0.5;
     rig.neck.add(neckRingPitch);
-    const neckRingRoll = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.003, 6, 20), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.7 }));
+    const neckRingRoll = new THREE.Mesh(new THREE.TorusGeometry(rig.isFemaleMannequin ? 0.054 : 0.062, 0.003, 6, 20), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.7 }));
     rig.neck.add(neckRingRoll);
 
     // 8-Head Andrew Loomis Proportion Ruler + Neck-Pit Plumb Line
@@ -752,12 +778,22 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     const rulerMat = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.72 });
     const halfMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.88 });
     const plumbMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 });
-    const polePts = [new THREE.Vector3(-0.46, 0, 0), new THREE.Vector3(-0.46, LOOMIS_8_HEAD_CANON.TOTAL_HEIGHT, 0)];
+    const rulerH = rig.isFemaleMannequin ? km.TOTAL_HEIGHT : LOOMIS_8_HEAD_CANON.TOTAL_HEIGHT;
+    const polePts = [new THREE.Vector3(-0.46, 0, 0), new THREE.Vector3(-0.46, rulerH, 0)];
     loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(polePts), rulerMat));
-    for (const mk of LOOMIS_8_HEAD_CANON.MARKS) {
-        const isHalf = mk.mark === 4;
-        const tickPts = [new THREE.Vector3(-0.52, mk.y, 0), new THREE.Vector3(isHalf ? 0.30 : 0.24, mk.y, 0)];
-        loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(tickPts), isHalf ? halfMat : rulerMat));
+    if (rig.isFemaleMannequin) {
+        const fUnit = rulerH / 8.0;
+        for (let m = 0; m <= 8; m++) {
+            const my = rulerH - m * fUnit;
+            const isHalf = m === 4;
+            loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.52, my, 0), new THREE.Vector3(isHalf ? 0.30 : 0.24, my, 0)]), isHalf ? halfMat : rulerMat));
+        }
+    } else {
+        for (const mk of LOOMIS_8_HEAD_CANON.MARKS) {
+            const isHalf = mk.mark === 4;
+            const tickPts = [new THREE.Vector3(-0.52, mk.y, 0), new THREE.Vector3(isHalf ? 0.30 : 0.24, mk.y, 0)];
+            loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(tickPts), isHalf ? halfMat : rulerMat));
+        }
     }
     const neckPlumbPos = new Float32Array(6);
     const neckPlumbGeo = new THREE.BufferGeometry();
@@ -774,7 +810,7 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     rig.setGizmosVisible = (vis) => {
         const v = Boolean(vis);
         gizmoGroup.visible = v;
-        tailArc.visible = v;
+        tailArc.visible = v && !rig.isFemaleMannequin;
         neckRingPitch.visible = v;
         neckRingRoll.visible = v;
         lLeg.ring.visible = v;
@@ -785,9 +821,9 @@ export function buildStudioCharacterRig(THREE, opts = {}) {
     };
     rig.setGizmosVisible(Boolean(opts.showGizmos));
 
-    rig.wings = buildWingPair(THREE, rig.chest, 1.05, mats.cloth, mats.trim);
+    rig.wings = buildWingPair(THREE, rig.chest, rig.isFemaleMannequin ? 0.92 : 1.05, mats.cloth, mats.trim);
     rig.wings.setVisible(false);
-    if (opts.scene) opts.scene.add(rig.root);
+    if (opts.scene && !opts.existingRoot) opts.scene.add(rig.root);
     if (opts.withArsenal !== false) buildStudioArsenal(THREE, rig, opts.scene || rig.root);
     return rig;
 }
@@ -1108,14 +1144,16 @@ export function remeshRigToTextures(rig, opts = {}) {
     };
     const bm = rig.bodyMeshes || {};
     const gm = rig.gearMeshes || {};
-    const targets = [
-        bm.chestBox, bm.pelvisBox, bm.headBox,
-        gm.barbarianLoinclothGroup, gm.barbarianHarnessGroup, gm.barbarianHairGroup,
-        gm.chestPlate, gm.dustcoatTails, gm.ashHoodGroup
-    ];
+    const targets = rig.isFemaleMannequin
+        ? [gm.barbarianLoinclothGroup, gm.barbarianHarnessGroup, gm.barbarianHairGroup, gm.chestPlate, gm.dustcoatTails, gm.ashHoodGroup]
+        : [
+            bm.chestBox, bm.pelvisBox, bm.headBox,
+            gm.barbarianLoinclothGroup, gm.barbarianHarnessGroup, gm.barbarianHairGroup,
+            gm.chestPlate, gm.dustcoatTails, gm.ashHoodGroup
+        ];
     let meshesRemeshed = 0, deltaTris = 0, totalTris = 0;
     for (const t of targets) {
-        if (!t) continue;
+        if (!t || t.userData?.skipRemesh) continue;
         const r = remeshMeshToTexture(t, { enabled, params });
         meshesRemeshed += r.meshesRemeshed;
         deltaTris += r.deltaTris;
@@ -1138,6 +1176,42 @@ export function applyBarbarianVisualState(rig, enabled = false) {
     if (!bm || !m) return false;
     const on = Boolean(enabled);
     rig._barbarianActive = on;
+
+    if (rig.isFemaleMannequin) {
+        const femMode = rig.femaleMaterials?.mode || 'carbonMode';
+        const femBodyMat = rig.femaleMaterials?.body || m.primary;
+        const skinTarget = (on && femMode === 'palette') ? m.barbSkin : femBodyMat;
+        if (bm.headBox) bm.headBox.material = skinTarget;
+        if (bm.chestBox) bm.chestBox.material = skinTarget;
+        if (bm.pelvisBox) bm.pelvisBox.material = skinTarget;
+        if (bm.waistBox) bm.waistBox.material = skinTarget;
+        if (bm.neckShaft) bm.neckShaft.material = skinTarget;
+        [bm.earL, bm.earR].forEach((ear) => ear?.traverse?.((ch) => { if (ch.isMesh) ch.material = skinTarget; }));
+        for (const leg of [bm.lLeg, bm.rLeg]) {
+            if (!leg) continue;
+            if (leg.thighMesh) leg.thighMesh.material = skinTarget;
+            if (leg.shinMesh) leg.shinMesh.material = skinTarget;
+            if (leg.bootBody) leg.bootBody.material = (on && femMode === 'palette') ? m.barbStrap : femBodyMat;
+            if (leg.sandalWrap) leg.sandalWrap.visible = on && femMode === 'palette';
+        }
+        for (const arm of [bm.lArm, bm.rArm]) {
+            if (!arm) continue;
+            if (arm.upper) arm.upper.material = skinTarget;
+            if (arm.forearm) arm.forearm.material = skinTarget;
+            if (arm.palmMesh) arm.palmMesh.material = skinTarget;
+            if (arm.mittenMesh) arm.mittenMesh.material = skinTarget;
+            if (arm.thumbMesh) arm.thumbMesh.material = skinTarget;
+            if (arm.bracer) arm.bracer.visible = on && femMode === 'palette';
+        }
+        if (gm) {
+            const showBarbGear = on && femMode === 'palette';
+            if (gm.barbarianHarnessGroup) gm.barbarianHarnessGroup.visible = showBarbGear && (rig._gearChest === 'barbarian' || rig._paletteId === 'barbarian');
+            if (gm.barbarianLoinclothGroup) gm.barbarianLoinclothGroup.visible = showBarbGear && (rig._gearLegs === 'loincloth' || rig._paletteId === 'barbarian');
+            if (gm.barbarianHairGroup) gm.barbarianHairGroup.visible = showBarbGear && (!rig._gearHead || rig._gearHead === 'none');
+        }
+        if (rig._autoRemesh !== false) remeshRigToTextures(rig, rig._remeshOpts || {});
+        return on;
+    }
 
     const headMats = on
         ? [m.barbHair, m.barbHair, m.barbHair, m.barbSkin, m.barbFace, m.barbHair]
@@ -1201,6 +1275,11 @@ export function applyArmorPalette(rig, paletteId = 'studio') {
     if (rig) rig._paletteId = paletteId || 'studio';
     const wantBarb = paletteId === 'barbarian' || rig?._gearChest === 'barbarian' || rig?._gearLegs === 'loincloth';
     if (!paletteId || paletteId === 'studio') {
+        if (rig?.materials?.primary?.color) rig.materials.primary.color.setHex(0x29a3e8);
+        if (rig?.materials?.dark?.color) rig.materials.dark.color.setHex(0x0f172a);
+        if (rig?.isFemaleMannequin && rig.femaleMaterials?.mode === 'palette') {
+            applyFemaleShaderMode(null, rig.femaleMaterials, 'palette');
+        }
         applyBarbarianVisualState(rig, wantBarb);
         return { primary: 0x29a3e8, dark: 0x0f172a, trim: 0xfacc15 };
     }
@@ -1214,6 +1293,9 @@ export function applyArmorPalette(rig, paletteId = 'studio') {
         if (p.skin !== undefined) m.skin?.color?.setHex?.(p.skin);
         m.eyeGlow?.color?.setHex?.(p.trim);
         m.eyeGlow?.emissive?.setHex?.(p.trim);
+    }
+    if (rig?.isFemaleMannequin && rig.femaleMaterials?.mode === 'palette') {
+        applyFemaleShaderMode(null, rig.femaleMaterials, 'palette');
     }
     applyBarbarianVisualState(rig, wantBarb);
     return p;

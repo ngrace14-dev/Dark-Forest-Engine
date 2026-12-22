@@ -48,11 +48,12 @@ export function attachBodyPartHitboxMeshes(THREE, rig, opts = {}) {
         const sp = LIMB_HITBOX_SPECS[i];
         const node = resolveHitboxBoneNode(rig, sp.bone);
         if (!node) continue;
+        const offY = (rig.isFemaleMannequin && sp.id === 'hb_chest') ? 0.24 : (rig.isFemaleMannequin && sp.id === 'hb_stomach' ? 0.03 : sp.offset[1]);
         const geo = new THREE.BoxGeometry(sp.size[0], sp.size[1], sp.size[2]);
         const mat = new THREE.MeshBasicMaterial({ color: sp.limbId === 'HEAD' ? 0x34d399 : 0x22d3ee, wireframe: true, transparent: true, opacity: 0.78 });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.name = sp.id;
-        mesh.position.set(sp.offset[0], sp.offset[1], sp.offset[2]);
+        mesh.position.set(sp.offset[0], offY, sp.offset[2]);
         mesh.visible = visible;
         mesh.userData.isHitboxMesh = true;
         mesh.userData.limbId = sp.limbId;
@@ -263,10 +264,11 @@ export function buildSeveredLimbDropMesh(THREE, limbId, mats = {}) {
 
 export function resolveLimbSocket(rig, limbId) {
     if (!rig) return null;
-    if (limbId === 'L_ARM') return { group: rig.leftArm?.shoulder, parent: rig.chest, offset: [KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0] };
-    if (limbId === 'R_ARM') return { group: rig.rightArm?.shoulder, parent: rig.chest, offset: [-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0] };
-    if (limbId === 'L_LEG') return { group: rig.lHip, extras: [rig.lShin, rig.lFoot], parent: rig.pelvis, offset: [KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.02, 0] };
-    if (limbId === 'R_LEG') return { group: rig.rHip, extras: [rig.rShin, rig.rFoot], parent: rig.pelvis, offset: [-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.02, 0] };
+    const km = rig.kinematicsMetrics || KINEMATICS_CONSTANTS;
+    if (limbId === 'L_ARM') return { group: rig.leftArm?.shoulder, parent: rig.chest, offset: [km.SHOULDER_HALF_WIDTH, km.SHOULDER_Y_LOCAL ?? 0.135, km.SHOULDER_Z_LOCAL ?? 0] };
+    if (limbId === 'R_ARM') return { group: rig.rightArm?.shoulder, parent: rig.chest, offset: [-km.SHOULDER_HALF_WIDTH, km.SHOULDER_Y_LOCAL ?? 0.135, km.SHOULDER_Z_LOCAL ?? 0] };
+    if (limbId === 'L_LEG') return { group: rig.lHip, extras: [rig.lShin, rig.lFoot], parent: rig.pelvis, offset: [km.HIP_HALF_WIDTH, km.HIP_SOCKET_OFFSET_Y ?? -0.02, 0] };
+    if (limbId === 'R_LEG') return { group: rig.rHip, extras: [rig.rShin, rig.rFoot], parent: rig.pelvis, offset: [-km.HIP_HALF_WIDTH, km.HIP_SOCKET_OFFSET_Y ?? -0.02, 0] };
     return null;
 }
 

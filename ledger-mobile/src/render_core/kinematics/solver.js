@@ -257,11 +257,11 @@ export function snapFootState(foot, x, y, z, yaw = 0) {
     foot.stepProgress = 0;
 }
 
-export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null, curveMode = 'spline') {
+export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null, curveMode = 'spline', km = KINEMATICS_CONSTANTS) {
     const speed = velXZ.length();
     const fwdDir = charFwd || new THREE.Vector3(Math.sin(bodyYaw), 0, Math.cos(bodyYaw));
-    const homeOffset = charRight.clone().multiplyScalar(foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH);
-    const maxLegReach = (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * (0.48 + 0.16 * runBlend - 0.10 * crouchCurve) * kClamp(strideScale, 0.75, 1.25);
+    const homeOffset = charRight.clone().multiplyScalar(foot.sign * km.HIP_HALF_WIDTH);
+    const maxLegReach = (km.LEG_L1 + km.LEG_L2) * (0.48 + 0.16 * runBlend - 0.10 * crouchCurve) * kClamp(strideScale, 0.75, 1.25);
     const clampedLead = kClamp(speed * (0.21 - 0.04 * crouchCurve) * strideScale, 0, maxLegReach);
     const velDir = speed > 1e-4 ? velXZ.clone().divideScalar(speed) : fwdDir;
     const idealXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z).add(homeOffset).addScaledVector(velDir, clampedLead);
@@ -297,7 +297,7 @@ export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charR
                 : kClamp((0.30 - 0.10 * runBlend) / Math.max(strideScale, 0.75), 0.13, 0.34);
             const landingLead = kClamp(speed * (baseDur * 0.56 + 0.10 * strideScale), 0, maxLegReach);
             const landingXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
-                .addScaledVector(predRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
+                .addScaledVector(predRight, foot.sign * km.HIP_HALF_WIDTH)
                 .addScaledVector(velDir, landingLead);
             const latCheck = new THREE.Vector3().subVectors(landingXZ, new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)).dot(predRight) * foot.sign;
             if (latCheck < 0.065) landingXZ.addScaledVector(predRight, foot.sign * (0.065 - latCheck));
@@ -317,7 +317,7 @@ export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charR
             const remTime = (1 - kClamp(foot.stepProgress, 0, 1)) * foot.stepDuration;
             const liveLead = kClamp(speed * (remTime * 0.56 + 0.10 * strideScale), 0, maxLegReach);
             const liveIdeal = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
-                .addScaledVector(charRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
+                .addScaledVector(charRight, foot.sign * km.HIP_HALF_WIDTH)
                 .addScaledVector(velDir, liveLead);
             const follow = 1 - Math.exp(-14.0 * dt);
             foot.targetPos.x = foot.targetPos.x + (liveIdeal.x - foot.targetPos.x) * follow;
@@ -342,7 +342,7 @@ export function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charR
         }
     }
 }
-export function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footState, hipWorldPos, charFwd, charRight, pelvisQuat, smoothedSet, slerpAlpha, isLeft, sampleNormalFn) {
+export function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footState, hipWorldPos, charFwd, charRight, pelvisQuat, smoothedSet, slerpAlpha, isLeft, sampleNormalFn, km = KINEMATICS_CONSTANTS) {
     if (!hipGroup || !shinGroup || !footGroup) {
         return { rootPos: hipWorldPos.clone(), midPos: hipWorldPos.clone(), endPos: footState.pos.clone() };
     }
@@ -356,7 +356,7 @@ export function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footStat
     const kneeFwd = charFwd.clone().lerp(footFwd, 0.55).normalize();
     const poleDir = kneeFwd.clone().multiplyScalar(0.88).addScaledVector(charRight, (isLeft ? 1 : -1) * 0.22).normalize();
 
-    const ik = solveTwoBoneIKWorld(THREE, hipWorldPos, footState.pos, KINEMATICS_CONSTANTS.LEG_L1, KINEMATICS_CONSTANTS.LEG_L2, poleDir);
+    const ik = solveTwoBoneIKWorld(THREE, hipWorldPos, footState.pos, km.LEG_L1, km.LEG_L2, poleDir);
     const thighDir = new THREE.Vector3().subVectors(ik.midPos, ik.rootPos).normalize();
     const shinDir = new THREE.Vector3().subVectors(ik.endPos, ik.midPos).normalize();
     const downAxis = new THREE.Vector3(0, -1, 0);
@@ -396,12 +396,12 @@ export function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footStat
     return ik;
 }
 
-export function solveAndApplyArm(THREE, armGroup, shoulderWorldPos, handTargetWorld, poleDir, shoulderParentQuat, smoothedSet, slerpAlpha) {
+export function solveAndApplyArm(THREE, armGroup, shoulderWorldPos, handTargetWorld, poleDir, shoulderParentQuat, smoothedSet, slerpAlpha, km = KINEMATICS_CONSTANTS) {
     const safeSmoothed = smoothedSet || {};
     if (!safeSmoothed.upperArm) safeSmoothed.upperArm = new THREE.Quaternion();
     if (!safeSmoothed.foreArm) safeSmoothed.foreArm = new THREE.Quaternion();
 
-    const ik = solveTwoBoneIKWorld(THREE, shoulderWorldPos, handTargetWorld, KINEMATICS_CONSTANTS.ARM_L1, KINEMATICS_CONSTANTS.ARM_L2, poleDir);
+    const ik = solveTwoBoneIKWorld(THREE, shoulderWorldPos, handTargetWorld, km.ARM_L1, km.ARM_L2, poleDir);
     const upperDir = new THREE.Vector3().subVectors(ik.midPos, ik.rootPos).normalize();
     const foreDir = new THREE.Vector3().subVectors(ik.endPos, ik.midPos).normalize();
     const downAxis = new THREE.Vector3(0, -1, 0);
@@ -433,7 +433,7 @@ export function resolveSafeFootTarget(THREE, hipSocketXZ, candidateXZ, rootGroun
     return new THREE.Vector3(hipSocketXZ.x, rootGroundY, hipSocketXZ.z);
 }
 
-export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeightFn, solverParams = STUDIO_SOLVER_DEFAULTS) {
+export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeightFn, solverParams = STUDIO_SOLVER_DEFAULTS, km = KINEMATICS_CONSTANTS) {
     const turnRateAbs = Math.abs(yawVel);
     const turnCompact = 1.0 / (1.0 + turnRateAbs * 0.24);
     const diffBias = THREE.MathUtils.clamp(sideSign * yawVel * 0.045, -0.18, 0.18);
@@ -455,18 +455,18 @@ export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, y
     }
     const moveConverge = THREE.MathUtils.clamp((speed - 0.15) / 1.15, 0, 1) * (1.0 / (1.0 + turnRateAbs * 0.65)) * (1.0 - stoppingBlend * 0.75);
     const adductionFactor = THREE.MathUtils.lerp(0.48, 0.32, runBlend);
-    const adductionInward = KINEMATICS_CONSTANTS.HIP_HALF_WIDTH * adductionFactor * moveConverge;
+    const adductionInward = km.HIP_HALF_WIDTH * adductionFactor * moveConverge;
     const stanceExtra = Math.min(0.06, turnRateAbs * 0.015);
     ideal.addScaledVector(charRight, sideSign * (stanceExtra - adductionInward));
-    const pelvisCenterX = hipSocketXZ.x - charRight.x * sideSign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
-    const pelvisCenterZ = hipSocketXZ.z - charRight.z * sideSign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
+    const pelvisCenterX = hipSocketXZ.x - charRight.x * sideSign * km.HIP_HALF_WIDTH;
+    const pelvisCenterZ = hipSocketXZ.z - charRight.z * sideSign * km.HIP_HALF_WIDTH;
     const relSide = (ideal.x - pelvisCenterX) * charRight.x + (ideal.z - pelvisCenterZ) * charRight.z;
     const minSide = THREE.MathUtils.lerp(0.054, 0.074, runBlend) + Math.min(0.03, turnRateAbs * 0.012);
     if (relSide * sideSign < minSide) ideal.addScaledVector(charRight, (minSide - relSide * sideSign) * sideSign);
     return resolveSafeFootTarget(THREE, hipSocketXZ, ideal, rootGroundY, sampleHeightFn);
 }
 
-export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorld, charFwd, charRight, sideSign, t, runBlend, stoppingBlend, speed, solverParams = STUDIO_SOLVER_DEFAULTS, crouchRunBlend = 0) {
+export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorld, charFwd, charRight, sideSign, t, runBlend, stoppingBlend, speed, solverParams = STUDIO_SOLVER_DEFAULTS, crouchRunBlend = 0, km = KINEMATICS_CONSTANTS) {
     const liftScale = solverParams.kneeDriveLift ?? 1.0;
     const walkT = t * t * (3 - 2 * t);
     const walkPos = new THREE.Vector3().lerpVectors(startPos, targetPos, walkT);
@@ -494,7 +494,7 @@ export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorl
     const hipBaseY = THREE.MathUtils.lerp(startPos.y, targetPos.y, THREE.MathUtils.smoothstep(t, 0.15, 0.85));
     const sprintOvalPos = new THREE.Vector3(hipWorld.x, hipBaseY + ovalUp, hipWorld.z)
         .addScaledVector(charFwd, ovalFwd)
-        .addScaledVector(charRight, sideSign * (0.076 - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH));
+        .addScaledVector(charRight, sideSign * (0.076 - km.HIP_HALF_WIDTH));
 
     const blendIn = THREE.MathUtils.smoothstep(t, 0.0, 0.22);
     const blendOut = THREE.MathUtils.smoothstep(t, 0.78, 1.0);

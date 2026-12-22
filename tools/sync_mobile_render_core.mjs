@@ -26,6 +26,7 @@ const files = [
     'render_core/env_master_shaders.js',
     'render_core/kinematics/presets.js',
     'render_core/kinematics/glb_retargeter.js',
+    'render_core/kinematics/female_mannequin_builder.js',
     'render_core/kinematics/studio_rig_builder.js',
     'render_core/kinematics/bridge.js',
     'render_core/kinematics/index.js',

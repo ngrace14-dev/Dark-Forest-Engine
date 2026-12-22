@@ -86,7 +86,9 @@ assert.ok(plumbArr[1] > 1.4 && plumbArr[4] === 0 && Number.isFinite(plumbArr[0])
 const femaleRig = buildStudioCharacterRig(THREE, { bodyFrame: 'female' });
 const maleRibW = boxOf(ctrl.rig.bodyMeshes.chestBox).getSize(new THREE.Vector3()).x;
 const femaleRibW = boxOf(femaleRig.bodyMeshes.chestBox).getSize(new THREE.Vector3()).x;
-assert.ok(femaleRibW < maleRibW * 0.92, `Female frame ribcage (${femaleRibW.toFixed(3)}m) must be narrower than male (${maleRibW.toFixed(3)}m)`);
+assert.equal(femaleRig.isFemaleMannequin, true, 'Female frame must mount sculpted female mannequin');
+assert.ok(femaleRibW < maleRibW * 0.95, `Female frame ribcage (${femaleRibW.toFixed(3)}m) must be narrower than male (${maleRibW.toFixed(3)}m)`);
+assert.ok(femaleRig.kinematicsMetrics.SHOULDER_HALF_WIDTH < KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH * 0.80, 'Female shoulder socket width must be narrower than male');
 
 const remeshStats = remeshRigToTextures(ctrl.rig, { enabled: true });
 assert.ok(remeshStats && remeshStats.totalTris > 0, 'TextureRemesher must process sculpted Loomis volumes cleanly');

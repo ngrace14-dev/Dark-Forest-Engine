@@ -5,6 +5,7 @@
 
 export * from './solver.js';
 export * from './presets.js';
+export * from './female_mannequin_builder.js';
 export * from './studio_rig_builder.js';
 export * from './maneuvers.js';
 export * from './damage.js';

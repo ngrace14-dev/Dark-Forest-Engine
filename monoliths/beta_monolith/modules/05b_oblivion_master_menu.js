@@ -148,8 +148,20 @@ const OblivionMasterMenu = {
         });
         card.appendChild(grid);
         const stFoot = document.createElement('div');
-        stFoot.style.cssText = 'font-size:10px;color:#94a3b8;margin-top:5px;display:flex;justify-content:space-between;';
+        stFoot.style.cssText = 'font-size:10px;color:#94a3b8;margin-top:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;';
+        const curFrame = pk?.getBodyFrame?.() || GameState.fxSettings?.playerBodyFrame || 'standard';
         stFoot.innerHTML = `<span>Stance: <b style="color:#67e8f9;">${stLbl}</b></span><span>Spell: <b style="color:#c7d2fe;">${ItemAndMagicCatalog.getSpellById(ld.activeSpellId)?.name || 'None'}</b></span>`;
+        const frmBtn = document.createElement('button');
+        frmBtn.className = `btn-ui ${curFrame === 'female' ? 'active' : ''}`;
+        frmBtn.style.cssText = 'padding:2px 7px;font-size:10px;';
+        frmBtn.textContent = curFrame === 'female' ? '♀ Frame: FEMALE' : '👤 Frame: STANDARD';
+        frmBtn.onclick = () => {
+            const next = curFrame === 'female' ? 'standard' : 'female';
+            World3D?.setPlayerBodyFrame?.(next);
+            BetaUI.toast(`Body Frame -> ${next.toUpperCase()}`);
+            BetaUI.renderModal();
+        };
+        stFoot.appendChild(frmBtn);
         card.appendChild(stFoot);
         return card;
     },

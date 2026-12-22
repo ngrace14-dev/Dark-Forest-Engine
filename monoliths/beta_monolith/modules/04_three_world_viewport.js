@@ -622,6 +622,7 @@ const World3D = {
 
         const pGroup = new THREE.Group();
         if (typeof KinematicsBridge !== 'undefined') {
+            const fxInit = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
             this.playerKinematics = KinematicsBridge.createController(THREE, {
                 scene: this.scene,
                 x: GameState.x,
@@ -634,6 +635,10 @@ const World3D = {
                 gearChest: 'barbarian',
                 gearLegs: 'loincloth',
                 palette: 'barbarian',
+                bodyFrame: fxInit.playerBodyFrame === 'female' ? 'female' : 'standard',
+                femaleStruct: fxInit.femaleStruct || undefined,
+                femaleShaderMode: fxInit.femaleShaderMode || 'carbonMode',
+                femaleLoopsVisible: Boolean(fxInit.femaleLoopsVisible),
                 showGizmos: false,
                 sampleHeight: (wx, wz) => ((this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0) + (typeof GameState !== 'undefined' ? (GameState.y || 0) : 0))
             });
@@ -731,7 +736,8 @@ const World3D = {
             }
             if (typeof buildStudioCharacterRig === 'function') {
                 const sc = preset?.studioConfig || { paletteId: 'studio', gearHead: 'none', gearChest: 'gi', gearPack: 'none', gearLegs: 'cargo', weaponType: 'unarmed' };
-                const rig = buildStudioCharacterRig(THREE, { withArsenal: false, showGizmos: false, name: `actor_studio_${a.id}` });
+                const npcFrame = cls?.bodyFrame === 'female' || a.bodyFrame === 'female' ? 'female' : 'standard';
+                const rig = buildStudioCharacterRig(THREE, { withArsenal: false, showGizmos: false, bodyFrame: npcFrame, femaleShaderMode: 'palette', name: `actor_studio_${a.id}` });
                 if (rig?.root) {
                     if (typeof applyArmorPalette === 'function') applyArmorPalette(rig, sc.paletteId || 'studio');
                     if (typeof applyKenshiGearSlots === 'function') applyKenshiGearSlots(rig, sc);
@@ -1122,6 +1128,49 @@ const World3D = {
             this.renderer.setPixelRatio(Math.min(q.ratio || 1.5, window.devicePixelRatio || 1) * (q.scale || 1));
         }
         return q;
+    },
+
+    setPlayerBodyFrame(frame = 'standard') {
+        const nextFrame = frame === 'female' ? 'female' : 'standard';
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        if (fx) fx.playerBodyFrame = nextFrame;
+        if (this.playerKinematics?.setBodyFrame) {
+            this.playerKinematics.setBodyFrame(nextFrame, {
+                femaleStruct: fx?.femaleStruct || undefined,
+                femaleShaderMode: fx?.femaleShaderMode || 'carbonMode',
+                femaleLoopsVisible: Boolean(fx?.femaleLoopsVisible)
+            });
+            this.syncPlayerEquipmentFromLoadout?.();
+        }
+        if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save?.();
+        return nextFrame;
+    },
+
+    setPlayerFemaleStruct(partial = {}) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        const updated = this.playerKinematics?.setFemaleStruct?.(partial);
+        if (fx && updated) {
+            fx.femaleStruct = { ...updated };
+            if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save?.();
+        }
+        return updated;
+    },
+
+    setPlayerFemaleShaderMode(mode = 'carbonMode') {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        if (fx) fx.femaleShaderMode = mode;
+        const res = this.playerKinematics?.setFemaleShaderMode?.(mode);
+        if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save?.();
+        return res;
+    },
+
+    setPlayerFemaleLoops(vis) {
+        const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
+        const next = Boolean(vis);
+        if (fx) fx.femaleLoopsVisible = next;
+        const res = this.playerKinematics?.setFemaleWireLoopsVisible?.(next);
+        if (typeof FxSettingsStore !== 'undefined') FxSettingsStore.save?.();
+        return res;
     },
 
     syncPlayerEquipmentFromLoadout() {

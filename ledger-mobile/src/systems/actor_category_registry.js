@@ -22,6 +22,11 @@ export const LAYOUT_SLUG_MAP = Object.freeze({
     mire: 'mires_edge'
 });
 
+export const ACTOR_BODY_FRAMES = Object.freeze({
+    STANDARD: 'standard',
+    FEMALE: 'female'
+});
+
 export const ACTOR_CATEGORY_ORDER = Object.freeze([
     'MAIN_KEY_ACTOR',
     'VILLAGER',
@@ -282,10 +287,11 @@ export function classifyActor(actor) {
     const cat = ACTOR_CATEGORIES[categoryId];
     const preset = ACTOR_MODEL_PRESETS[presetId] || Object.values(ACTOR_MODEL_PRESETS).find(p => p.categoryId === categoryId);
     const isHumanoid = typeof actor.isHumanoid === 'boolean' ? actor.isHumanoid : cat.isHumanoid;
+    const bodyFrame = actor.bodyFrame === 'female' ? 'female' : (preset?.bodyFrame === 'female' ? 'female' : 'standard');
 
     return {
         categoryId: cat.id, category: cat, presetId: preset.id, preset,
-        sortOrder: cat.sortOrder, isHumanoid, barrierAllowed: Boolean(isHumanoid && cat.barrierAllowed),
+        sortOrder: cat.sortOrder, isHumanoid, bodyFrame, barrierAllowed: Boolean(isHumanoid && cat.barrierAllowed),
         modelSlotId: preset.frameSlotId, categorySlotId: cat.categoryFrameSlotId
     };
 }
@@ -402,6 +408,7 @@ const ActorCategorySystem = {
     BARRIER_WALL_EXTENSION_M,
     SETTLEMENT_WALL_RADII,
     LAYOUT_SLUG_MAP,
+    ACTOR_BODY_FRAMES,
     ACTOR_CATEGORY_ORDER,
     ACTOR_CATEGORIES,
     ACTOR_MODEL_PRESETS,

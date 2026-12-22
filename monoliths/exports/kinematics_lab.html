@@ -5,16 +5,16 @@ TITLE: DARK FOREST // Procedural Locomotion & Combat Kinematics Lab
 VERSION: 1.0.0
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: KinematicsBridge (src/render_core/kinematics/)
-STATE_SIGNATURE: 676330fd13870ce3
+STATE_SIGNATURE: 70972dc1b003cb05
 MODULES:
-  - 00_three_offline_bundle.js   | L1059..L81768 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
-  - 00_three_addons_offline.js   | L81770..L94511 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L94513..L121735 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L121737..L132770 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L132772..L138048 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_lab_scene_and_terrain.js  | L138050..L138921 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
-  - 02_lab_rig_and_vfx.js        | L138923..L140863 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
-  - 03_lab_ui_and_loop.js        | L140865..L143123 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
+  - 00_three_offline_bundle.js   | L1086..L81795 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
+  - 00_three_addons_offline.js   | L81797..L94538 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
+  - 00_shared_render_core.js     | L94540..L123416 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L123418..L134451 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L134453..L139736 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_lab_scene_and_terrain.js  | L139738..L140609 | Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays
+  - 02_lab_rig_and_vfx.js        | L140611..L142551 | Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks
+  - 03_lab_ui_and_loop.js        | L142553..L144915 | InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -277,6 +277,33 @@ MODULES:
         <option value="horse">Quadruped: Warhorse</option>
         <option value="winged_griffin">Quadruped: Winged Griffin</option>
       </select>
+    </div>
+    <span class="lbl" style="color:#f472b6;">Actor Body Frame</span>
+    <div class="grid2" style="margin-bottom:6px;">
+      <button id="frame-btn-standard" class="btn active">Standard (8H)</button>
+      <button id="frame-btn-female" class="btn rose">♀ Female (Sculpted)</button>
+    </div>
+    <div id="female-sculpt-panel" class="hidden" style="margin-bottom:8px;padding:8px;border:1px solid rgba(244,114,182,0.48);border-radius:10px;background:rgba(30,12,32,0.72);">
+      <div class="row" style="margin-bottom:5px;">
+        <strong style="font-size:10px;color:#f9a8d4;">♀ Female Sculpt (Pass 6 Glutes · Locked Chest)</strong>
+        <button id="fem-btn-loops" class="btn" style="padding:2px 6px;font-size:9px;">Loops: OFF</button>
+      </div>
+      <div class="row" style="gap:4px;margin-bottom:6px;">
+        <select id="fem-shader-select" style="flex:1;background:#0f172a;color:#f9a8d4;border:1px solid #475569;border-radius:6px;padding:3px 5px;font-size:10px;font-weight:600;">
+          <option value="carbonMode" selected>Carbon Mode (Default)</option>
+          <option value="neonSlate">Neon Slate</option>
+          <option value="woodMannequin">Beechwood Base</option>
+          <option value="pureClay">Z-Sculpt Clay</option>
+          <option value="redWax">Sculpt Wax</option>
+          <option value="holoWire">Cyber Hologram</option>
+          <option value="palette">Armor / Barbarian Palette</option>
+        </select>
+        <button id="fem-btn-reset" class="btn" style="padding:3px 7px;font-size:9px;">↺ Reset</button>
+        <button id="fem-btn-copy" class="btn cyan" style="padding:3px 7px;font-size:9px;">JSON</button>
+      </div>
+      <div id="female-body-sliders" style="display:flex;flex-direction:column;gap:4px;font-size:10px;"></div>
+      <button id="fem-face-toggle" class="btn" style="width:100%;margin-top:6px;font-size:9px;">Face Symmetry Landmarks (7) ▾</button>
+      <div id="female-face-sliders" class="hidden" style="margin-top:5px;display:flex;flex-direction:column;gap:4px;font-size:10px;"></div>
     </div>
     <div id="huntsman-panel" class="hidden" style="margin-bottom:8px;padding:8px;border:1px solid rgba(251,146,60,0.45);border-radius:10px;background:rgba(24,24,27,0.72);">
       <div class="row" style="margin-bottom:5px;"><strong style="font-size:10px;color:#fb923c;">🔥 HUNTSMAN SWARM (2,400 + 360)</strong><button id="hm-core-btn" class="btn" style="padding:2px 6px;font-size:9px;">Core: OFF</button></div>
@@ -108166,11 +108193,11 @@ function snapFootState(foot, x, y, z, yaw = 0) {
     foot.stepProgress = 0;
 }
 
-function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null, curveMode = 'spline') {
+function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, bodyYaw, yawVel, dt, runBlend, crouchCurve, strideScale, sampleHeightFn, charFwd = null, curveMode = 'spline', km = KINEMATICS_CONSTANTS) {
     const speed = velXZ.length();
     const fwdDir = charFwd || new THREE.Vector3(Math.sin(bodyYaw), 0, Math.cos(bodyYaw));
-    const homeOffset = charRight.clone().multiplyScalar(foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH);
-    const maxLegReach = (KINEMATICS_CONSTANTS.LEG_L1 + KINEMATICS_CONSTANTS.LEG_L2) * (0.48 + 0.16 * runBlend - 0.10 * crouchCurve) * kClamp(strideScale, 0.75, 1.25);
+    const homeOffset = charRight.clone().multiplyScalar(foot.sign * km.HIP_HALF_WIDTH);
+    const maxLegReach = (km.LEG_L1 + km.LEG_L2) * (0.48 + 0.16 * runBlend - 0.10 * crouchCurve) * kClamp(strideScale, 0.75, 1.25);
     const clampedLead = kClamp(speed * (0.21 - 0.04 * crouchCurve) * strideScale, 0, maxLegReach);
     const velDir = speed > 1e-4 ? velXZ.clone().divideScalar(speed) : fwdDir;
     const idealXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z).add(homeOffset).addScaledVector(velDir, clampedLead);
@@ -108206,7 +108233,7 @@ function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, b
                 : kClamp((0.30 - 0.10 * runBlend) / Math.max(strideScale, 0.75), 0.13, 0.34);
             const landingLead = kClamp(speed * (baseDur * 0.56 + 0.10 * strideScale), 0, maxLegReach);
             const landingXZ = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
-                .addScaledVector(predRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
+                .addScaledVector(predRight, foot.sign * km.HIP_HALF_WIDTH)
                 .addScaledVector(velDir, landingLead);
             const latCheck = new THREE.Vector3().subVectors(landingXZ, new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)).dot(predRight) * foot.sign;
             if (latCheck < 0.065) landingXZ.addScaledVector(predRight, foot.sign * (0.065 - latCheck));
@@ -108226,7 +108253,7 @@ function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, b
             const remTime = (1 - kClamp(foot.stepProgress, 0, 1)) * foot.stepDuration;
             const liveLead = kClamp(speed * (remTime * 0.56 + 0.10 * strideScale), 0, maxLegReach);
             const liveIdeal = new THREE.Vector3(hipWorldPos.x, 0, hipWorldPos.z)
-                .addScaledVector(charRight, foot.sign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH)
+                .addScaledVector(charRight, foot.sign * km.HIP_HALF_WIDTH)
                 .addScaledVector(velDir, liveLead);
             const follow = 1 - Math.exp(-14.0 * dt);
             foot.targetPos.x = foot.targetPos.x + (liveIdeal.x - foot.targetPos.x) * follow;
@@ -108251,7 +108278,7 @@ function updateFootStep(THREE, foot, otherFoot, hipWorldPos, velXZ, charRight, b
         }
     }
 }
-function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footState, hipWorldPos, charFwd, charRight, pelvisQuat, smoothedSet, slerpAlpha, isLeft, sampleNormalFn) {
+function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footState, hipWorldPos, charFwd, charRight, pelvisQuat, smoothedSet, slerpAlpha, isLeft, sampleNormalFn, km = KINEMATICS_CONSTANTS) {
     if (!hipGroup || !shinGroup || !footGroup) {
         return { rootPos: hipWorldPos.clone(), midPos: hipWorldPos.clone(), endPos: footState.pos.clone() };
     }
@@ -108265,7 +108292,7 @@ function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footState, hipW
     const kneeFwd = charFwd.clone().lerp(footFwd, 0.55).normalize();
     const poleDir = kneeFwd.clone().multiplyScalar(0.88).addScaledVector(charRight, (isLeft ? 1 : -1) * 0.22).normalize();
 
-    const ik = solveTwoBoneIKWorld(THREE, hipWorldPos, footState.pos, KINEMATICS_CONSTANTS.LEG_L1, KINEMATICS_CONSTANTS.LEG_L2, poleDir);
+    const ik = solveTwoBoneIKWorld(THREE, hipWorldPos, footState.pos, km.LEG_L1, km.LEG_L2, poleDir);
     const thighDir = new THREE.Vector3().subVectors(ik.midPos, ik.rootPos).normalize();
     const shinDir = new THREE.Vector3().subVectors(ik.endPos, ik.midPos).normalize();
     const downAxis = new THREE.Vector3(0, -1, 0);
@@ -108305,12 +108332,12 @@ function solveAndApplyLeg(THREE, hipGroup, shinGroup, footGroup, footState, hipW
     return ik;
 }
 
-function solveAndApplyArm(THREE, armGroup, shoulderWorldPos, handTargetWorld, poleDir, shoulderParentQuat, smoothedSet, slerpAlpha) {
+function solveAndApplyArm(THREE, armGroup, shoulderWorldPos, handTargetWorld, poleDir, shoulderParentQuat, smoothedSet, slerpAlpha, km = KINEMATICS_CONSTANTS) {
     const safeSmoothed = smoothedSet || {};
     if (!safeSmoothed.upperArm) safeSmoothed.upperArm = new THREE.Quaternion();
     if (!safeSmoothed.foreArm) safeSmoothed.foreArm = new THREE.Quaternion();
 
-    const ik = solveTwoBoneIKWorld(THREE, shoulderWorldPos, handTargetWorld, KINEMATICS_CONSTANTS.ARM_L1, KINEMATICS_CONSTANTS.ARM_L2, poleDir);
+    const ik = solveTwoBoneIKWorld(THREE, shoulderWorldPos, handTargetWorld, km.ARM_L1, km.ARM_L2, poleDir);
     const upperDir = new THREE.Vector3().subVectors(ik.midPos, ik.rootPos).normalize();
     const foreDir = new THREE.Vector3().subVectors(ik.endPos, ik.midPos).normalize();
     const downAxis = new THREE.Vector3(0, -1, 0);
@@ -108342,7 +108369,7 @@ function resolveSafeFootTarget(THREE, hipSocketXZ, candidateXZ, rootGroundY, sam
     return new THREE.Vector3(hipSocketXZ.x, rootGroundY, hipSocketXZ.z);
 }
 
-function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeightFn, solverParams = STUDIO_SOLVER_DEFAULTS) {
+function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeightFn, solverParams = STUDIO_SOLVER_DEFAULTS, km = KINEMATICS_CONSTANTS) {
     const turnRateAbs = Math.abs(yawVel);
     const turnCompact = 1.0 / (1.0 + turnRateAbs * 0.24);
     const diffBias = THREE.MathUtils.clamp(sideSign * yawVel * 0.045, -0.18, 0.18);
@@ -108364,18 +108391,18 @@ function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, 
     }
     const moveConverge = THREE.MathUtils.clamp((speed - 0.15) / 1.15, 0, 1) * (1.0 / (1.0 + turnRateAbs * 0.65)) * (1.0 - stoppingBlend * 0.75);
     const adductionFactor = THREE.MathUtils.lerp(0.48, 0.32, runBlend);
-    const adductionInward = KINEMATICS_CONSTANTS.HIP_HALF_WIDTH * adductionFactor * moveConverge;
+    const adductionInward = km.HIP_HALF_WIDTH * adductionFactor * moveConverge;
     const stanceExtra = Math.min(0.06, turnRateAbs * 0.015);
     ideal.addScaledVector(charRight, sideSign * (stanceExtra - adductionInward));
-    const pelvisCenterX = hipSocketXZ.x - charRight.x * sideSign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
-    const pelvisCenterZ = hipSocketXZ.z - charRight.z * sideSign * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
+    const pelvisCenterX = hipSocketXZ.x - charRight.x * sideSign * km.HIP_HALF_WIDTH;
+    const pelvisCenterZ = hipSocketXZ.z - charRight.z * sideSign * km.HIP_HALF_WIDTH;
     const relSide = (ideal.x - pelvisCenterX) * charRight.x + (ideal.z - pelvisCenterZ) * charRight.z;
     const minSide = THREE.MathUtils.lerp(0.054, 0.074, runBlend) + Math.min(0.03, turnRateAbs * 0.012);
     if (relSide * sideSign < minSide) ideal.addScaledVector(charRight, (minSide - relSide * sideSign) * sideSign);
     return resolveSafeFootTarget(THREE, hipSocketXZ, ideal, rootGroundY, sampleHeightFn);
 }
 
-function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorld, charFwd, charRight, sideSign, t, runBlend, stoppingBlend, speed, solverParams = STUDIO_SOLVER_DEFAULTS, crouchRunBlend = 0) {
+function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorld, charFwd, charRight, sideSign, t, runBlend, stoppingBlend, speed, solverParams = STUDIO_SOLVER_DEFAULTS, crouchRunBlend = 0, km = KINEMATICS_CONSTANTS) {
     const liftScale = solverParams.kneeDriveLift ?? 1.0;
     const walkT = t * t * (3 - 2 * t);
     const walkPos = new THREE.Vector3().lerpVectors(startPos, targetPos, walkT);
@@ -108403,7 +108430,7 @@ function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorld, char
     const hipBaseY = THREE.MathUtils.lerp(startPos.y, targetPos.y, THREE.MathUtils.smoothstep(t, 0.15, 0.85));
     const sprintOvalPos = new THREE.Vector3(hipWorld.x, hipBaseY + ovalUp, hipWorld.z)
         .addScaledVector(charFwd, ovalFwd)
-        .addScaledVector(charRight, sideSign * (0.076 - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH));
+        .addScaledVector(charRight, sideSign * (0.076 - km.HIP_HALF_WIDTH));
 
     const blendIn = THREE.MathUtils.smoothstep(t, 0.0, 0.22);
     const blendOut = THREE.MathUtils.smoothstep(t, 0.78, 1.0);
@@ -108627,11 +108654,1511 @@ const MotionRegistry = {
         return Array.from(this.modules.keys());
     }
 };
+// -- kinematics/female_mannequin_builder.js --
+// ============================================================================
+// Dark Forest Engine - Sculpted Female Parametric Mannequin (KineWrap + Pass 6)
+// File: src/render_core/kinematics/female_mannequin_builder.js
+// Pure ES Module (Zero-DOM safe for Node.js headless audits)
+// Scope Lock: buildFemaleMannequinChestGeometry() preserves KineWrap chest 100%
+// ============================================================================
+
+const FEMALE_STRUCT_DEFAULTS = Object.freeze({
+    headScale: 0.99,
+    shoulderWidth: 0.96,
+    chestMass: 0.36,
+    bustCurve: 1.08,
+    waistTaper: 0.72,
+    hipWidth: 1.10,
+    gluteMass: 1.10,
+    abDefinition: 0.58,
+    armWidth: 0.78,
+    legWidth: 1.05,
+    bodyDepth: 0.65,
+    muscleTone: 0.36,
+    torsoLength: 1.00,
+    legLength: 1.00,
+
+    craniumWidth: 0.92,
+    jawTaper: 0.46,
+    browRidge: 0.12,
+    cheekbones: 0.42,
+    chinBoss: 0.22,
+    noseProj: 0.52,
+    smile: 0.12,
+    jawDrop: 0.0,
+    browTilt: 0.0
+});
+
+const FEMALE_PROPORTION_SLIDER_DEFS = Object.freeze({
+    body: Object.freeze([
+        { k: 'bustCurve', lbl: 'Breast Size', min: 0.0, max: 1.85, step: 0.02 },
+        { k: 'gluteMass', lbl: 'Buttocks Size', min: 0.15, max: 1.85, step: 0.02 },
+        { k: 'abDefinition', lbl: 'Ab & Oblique V-Tone', min: 0.0, max: 1.2, step: 0.02 },
+        { k: 'hipWidth', lbl: 'Hip / Pelvis Width', min: 0.78, max: 1.25, step: 0.01 },
+        { k: 'waistTaper', lbl: 'Waist Width', min: 0.60, max: 1.12, step: 0.01 },
+        { k: 'legWidth', lbl: 'Quad & Thigh Sweep', min: 0.72, max: 1.25, step: 0.01 },
+        { k: 'shoulderWidth', lbl: 'Shoulder Width', min: 0.76, max: 1.28, step: 0.01 },
+        { k: 'chestMass', lbl: 'Upper Pectoral Tie-In', min: 0.0, max: 1.0, step: 0.02 },
+        { k: 'armWidth', lbl: 'Arm & Deltoid Tone', min: 0.62, max: 1.22, step: 0.01 },
+        { k: 'headScale', lbl: 'Head Scale (1H)', min: 0.82, max: 1.18, step: 0.01 },
+        { k: 'bodyDepth', lbl: 'Sagittal Z-Depth', min: 0.44, max: 0.78, step: 0.01 }
+    ]),
+    face: Object.freeze([
+        { k: 'craniumWidth', lbl: 'Cranium Width', min: 0.82, max: 1.14, step: 0.01 },
+        { k: 'jawTaper', lbl: 'Jaw Taper', min: 0.45, max: 1.0, step: 0.01 },
+        { k: 'browRidge', lbl: 'Brow & Eye Planes', min: 0.0, max: 0.9, step: 0.02 },
+        { k: 'cheekbones', lbl: 'Cheekbone Arch', min: 0.0, max: 0.9, step: 0.02 },
+        { k: 'noseProj', lbl: 'Nasal Projection', min: 0.0, max: 0.9, step: 0.02 },
+        { k: 'chinBoss', lbl: 'Chin Block', min: 0.0, max: 0.9, step: 0.02 },
+        { k: 'jawDrop', lbl: 'Jaw Open', min: 0.0, max: 0.6, step: 0.02 }
+    ])
+});
+
+function _smoothstep(e0, e1, x) {
+    const d = e1 - e0;
+    if (Math.abs(d) < 1e-8) return x >= e1 ? 1 : 0;
+    const t = Math.max(0, Math.min(1, (x - e0) / d));
+    return t * t * (3 - 2 * t);
+}
+
+function _lerp(a, b, t) { return a + (b - a) * t; }
+function _clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function _degToRad(d) { return d * (Math.PI / 180); }
+
+function getFemaleSegmentLengths(s = FEMALE_STRUCT_DEFAULTS) {
+    const st = { ...FEMALE_STRUCT_DEFAULTS, ...(s || {}) };
+    const headH = 0.218 * st.headScale;
+    const neckH = 0.056 * st.headScale;
+    const torsoH = 0.430 * st.torsoLength;
+    const pelvisH = 0.198 * st.torsoLength;
+    const thighL = 0.435 * st.legLength;
+    const calfL = 0.415 * st.legLength;
+    const footH = 0.062;
+    const upperArmL = 0.292 * (0.45 + 0.55 * st.torsoLength);
+    const forearmL = 0.252 * (0.45 + 0.55 * st.torsoLength);
+    const totalH = pelvisH * 0.22 + thighL + calfL + footH + pelvisH * 0.49 + torsoH * 0.98 + neckH * 0.98 + (headH - 0.016);
+    return { headH, neckH, torsoH, pelvisH, thighL, calfL, footH, upperArmL, forearmL, totalH };
+}
+
+function computeFemaleKinematicsMetrics(s = FEMALE_STRUCT_DEFAULTS) {
+    const st = { ...FEMALE_STRUCT_DEFAULTS, ...(s || {}) };
+    const L = getFemaleSegmentLengths(st);
+    return {
+        HEAD_UNIT: L.headH,
+        TOTAL_HEIGHT: L.totalH,
+        LEG_L1: L.thighL,
+        LEG_L2: L.calfL,
+        ANKLE_HEIGHT: L.footH,
+        ARM_L1: L.upperArmL,
+        ARM_L2: L.forearmL,
+        HAND_LENGTH: 0.145,
+        FOOT_LENGTH: 0.215,
+        HIP_HALF_WIDTH: 0.072 * st.hipWidth,
+        HIP_SOCKET_OFFSET_Y: -L.pelvisH * 0.22,
+        SHOULDER_HALF_WIDTH: 0.160 * st.shoulderWidth,
+        SHOULDER_Y_LOCAL: L.torsoH * 0.85,
+        SHOULDER_Z_LOCAL: -0.008,
+        REST_HIP_HEIGHT: L.pelvisH * 0.22 + L.thighL + L.calfL + L.footH,
+        HAND_TORSO_CLEARANCE: 0.195
+    };
+}
+
+
+let _carbonTexCache = null;
+let _beechTexCache = null;
+
+function _createCarbonTexture(THREE) {
+    if (_carbonTexCache) return _carbonTexCache;
+    if (!THREE || typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext?.('2d');
+    if (ctx?.fillRect) {
+        ctx.fillStyle = '#363d52';
+        ctx.fillRect(0, 0, 256, 256);
+        const step = 8;
+        for (let y = 0; y < 256; y += step) {
+            for (let x = 0; x < 256; x += step) {
+                const even = ((x / step) + (y / step)) % 2 === 0;
+                ctx.fillStyle = even ? 'rgba(255, 255, 255, 0.035)' : 'rgba(8, 12, 22, 0.065)';
+                ctx.fillRect(x, y, step, step);
+            }
+        }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(10, 10);
+    _carbonTexCache = tex;
+    return tex;
+}
+
+function _createBeechwoodTexture(THREE) {
+    if (_beechTexCache) return _beechTexCache;
+    if (!THREE || typeof document === 'undefined' || !THREE.CanvasTexture) return null;
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext?.('2d');
+    if (ctx?.fillRect) {
+        ctx.fillStyle = '#d9b992';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 240; i++) {
+            const x = ((i * 73) % 512);
+            const w = 1 + ((i * 31) % 45) * 0.1;
+            ctx.fillStyle = (i % 3 === 0) ? 'rgba(146, 102, 62, 0.09)' : 'rgba(246, 224, 194, 0.10)';
+            ctx.fillRect(x, 0, w, 512);
+        }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1.5, 1.5);
+    _beechTexCache = tex;
+    return tex;
+}
+
+function _edgeKey(a, b) {
+    return a < b ? `${a}_${b}` : `${b}_${a}`;
+}
+
+function _computeQuadCageNormals(verts, quads) {
+    const norms = verts.map(() => [0, 0, 0]);
+    for (let i = 0; i < quads.length; i++) {
+        const [a, b, c, d] = quads[i];
+        const va = verts[a], vb = verts[b], vc = verts[c], vd = verts[d];
+        const ux = vc[0] - va[0], uy = vc[1] - va[1], uz = vc[2] - va[2];
+        const vx = vd[0] - vb[0], vy = vd[1] - vb[1], vz = vd[2] - vb[2];
+        const nx = uy * vz - uz * vy;
+        const ny = uz * vx - ux * vz;
+        const nz = ux * vy - uy * vx;
+        norms[a][0] += nx; norms[a][1] += ny; norms[a][2] += nz;
+        norms[b][0] += nx; norms[b][1] += ny; norms[b][2] += nz;
+        norms[c][0] += nx; norms[c][1] += ny; norms[c][2] += nz;
+        norms[d][0] += nx; norms[d][1] += ny; norms[d][2] += nz;
+    }
+    for (let i = 0; i < norms.length; i++) {
+        const len = Math.hypot(norms[i][0], norms[i][1], norms[i][2]) || 1;
+        norms[i][0] /= len; norms[i][1] /= len; norms[i][2] /= len;
+    }
+    return norms;
+}
+
+function _extractQuadLoopSegments(verts, quads, featureEdgeSet, offset = 0.0014) {
+    const norms = _computeQuadCageNormals(verts, quads);
+    const seen = new Set();
+    const basePos = [];
+    const featPos = [];
+    for (let qi = 0; qi < quads.length; qi++) {
+        const q = quads[qi];
+        for (let k = 0; k < 4; k++) {
+            const a = q[k];
+            const b = q[(k + 1) & 3];
+            const ek = _edgeKey(a, b);
+            if (seen.has(ek)) continue;
+            seen.add(ek);
+            const target = (featureEdgeSet && featureEdgeSet.has(ek)) ? featPos : basePos;
+            const va = verts[a], na = norms[a];
+            const vb = verts[b], nb = norms[b];
+            target.push(
+                va[0] + na[0] * offset, va[1] + na[1] * offset, va[2] + na[2] * offset,
+                vb[0] + nb[0] * offset, vb[1] + nb[1] * offset, vb[2] + nb[2] * offset
+            );
+        }
+    }
+    return {
+        quadLoopEdges: new Float32Array(basePos),
+        featureLoopEdges: featPos.length ? new Float32Array(featPos) : null
+    };
+}
+
+function _subdivideCatmullClark(inVerts, inQuads, iterations = 2, inFeatureEdges = null) {
+    let verts = inVerts.map(v => [v[0], v[1], v[2]]);
+    let quads = inQuads.map(q => [q[0], q[1], q[2], q[3]]);
+    let featEdges = inFeatureEdges ? new Set(inFeatureEdges) : new Set();
+    let loopSnapshot = null;
+
+    for (let it = 0; it < iterations; it++) {
+        const vCount = verts.length, fCount = quads.length;
+        const facePts = new Array(fCount);
+        const vFaces = Array.from({ length: vCount }, () => []);
+        const vEdges = Array.from({ length: vCount }, () => []);
+        const edgeMap = new Map(), edgeList = [];
+
+        for (let fi = 0; fi < fCount; fi++) {
+            const [a, b, c, d] = quads[fi];
+            const va = verts[a], vb = verts[b], vc = verts[c], vd = verts[d];
+            facePts[fi] = [(va[0] + vb[0] + vc[0] + vd[0]) * 0.25, (va[1] + vb[1] + vc[1] + vd[1]) * 0.25, (va[2] + vb[2] + vc[2] + vd[2]) * 0.25];
+            vFaces[a].push(fi); vFaces[b].push(fi); vFaces[c].push(fi); vFaces[d].push(fi);
+            const pairs = [[a, b], [b, c], [c, d], [d, a]];
+            for (let p = 0; p < 4; p++) {
+                const u = pairs[p][0], w = pairs[p][1], ek = _edgeKey(u, w);
+                let e = edgeMap.get(ek);
+                if (!e) {
+                    const vu = verts[u], vw = verts[w];
+                    e = { a: u, b: w, idx: edgeList.length, faces: [], mid: [(vu[0] + vw[0]) * 0.5, (vu[1] + vw[1]) * 0.5, (vu[2] + vw[2]) * 0.5], pt: [0, 0, 0], isFeat: featEdges.has(ek) };
+                    edgeMap.set(ek, e); edgeList.push(e); vEdges[u].push(e); vEdges[w].push(e);
+                }
+                e.faces.push(fi);
+            }
+        }
+        const fOffset = vCount, eOffset = vCount + fCount;
+        for (let ei = 0; ei < edgeList.length; ei++) {
+            const e = edgeList[ei], va = verts[e.a], vb = verts[e.b];
+            if (e.faces.length === 2) {
+                const f0 = facePts[e.faces[0]], f1 = facePts[e.faces[1]];
+                e.pt = [(va[0] + vb[0] + f0[0] + f1[0]) * 0.25, (va[1] + vb[1] + f0[1] + f1[1]) * 0.25, (va[2] + vb[2] + f0[2] + f1[2]) * 0.25];
+            } else { e.pt = [e.mid[0], e.mid[1], e.mid[2]]; }
+        }
+        const nextVerts = new Array(eOffset + edgeList.length);
+        for (let vi = 0; vi < vCount; vi++) {
+            const V = verts[vi], incEdges = vEdges[vi], bEdges = [];
+            for (let k = 0; k < incEdges.length; k++) if (incEdges[k].faces.length === 1) bEdges.push(incEdges[k]);
+            if (bEdges.length > 0) {
+                if (bEdges.length === 2) {
+                    const n0 = verts[bEdges[0].a === vi ? bEdges[0].b : bEdges[0].a], n1 = verts[bEdges[1].a === vi ? bEdges[1].b : bEdges[1].a];
+                    nextVerts[vi] = [(6 * V[0] + n0[0] + n1[0]) * 0.125, (6 * V[1] + n0[1] + n1[1]) * 0.125, (6 * V[2] + n0[2] + n1[2]) * 0.125];
+                } else { nextVerts[vi] = [V[0], V[1], V[2]]; }
+            } else {
+                const adjF = vFaces[vi], n = adjF.length;
+                if (n === 0 || incEdges.length === 0) { nextVerts[vi] = [V[0], V[1], V[2]]; }
+                else {
+                    let fx = 0, fy = 0, fz = 0, rx = 0, ry = 0, rz = 0;
+                    for (let k = 0; k < n; k++) { const fp = facePts[adjF[k]]; fx += fp[0]; fy += fp[1]; fz += fp[2]; }
+                    fx /= n; fy /= n; fz /= n;
+                    const m = incEdges.length;
+                    for (let k = 0; k < m; k++) { const em = incEdges[k].mid; rx += em[0]; ry += em[1]; rz += em[2]; }
+                    rx /= m; ry /= m; rz /= m;
+                    const wV = n - 3;
+                    nextVerts[vi] = [(fx + 2 * rx + wV * V[0]) / n, (fy + 2 * ry + wV * V[1]) / n, (fz + 2 * rz + wV * V[2]) / n];
+                }
+            }
+        }
+        for (let fi = 0; fi < fCount; fi++) nextVerts[fOffset + fi] = facePts[fi];
+        for (let ei = 0; ei < edgeList.length; ei++) nextVerts[eOffset + ei] = edgeList[ei].pt;
+        const nextQuads = new Array(fCount * 4), nextFeat = new Set();
+        for (let fi = 0; fi < fCount; fi++) {
+            const [v0, v1, v2, v3] = quads[fi], fIdx = fOffset + fi;
+            const e01 = edgeMap.get(_edgeKey(v0, v1)), e12 = edgeMap.get(_edgeKey(v1, v2)), e23 = edgeMap.get(_edgeKey(v2, v3)), e30 = edgeMap.get(_edgeKey(v3, v0));
+            const i01 = eOffset + e01.idx, i12 = eOffset + e12.idx, i23 = eOffset + e23.idx, i30 = eOffset + e30.idx;
+            const baseQ = fi * 4;
+            nextQuads[baseQ] = [v0, i01, fIdx, i30]; nextQuads[baseQ + 1] = [i01, v1, i12, fIdx];
+            nextQuads[baseQ + 2] = [fIdx, i12, v2, i23]; nextQuads[baseQ + 3] = [i30, fIdx, i23, v3];
+            if (e01.isFeat) { nextFeat.add(_edgeKey(v0, i01)); nextFeat.add(_edgeKey(i01, v1)); }
+            if (e12.isFeat) { nextFeat.add(_edgeKey(v1, i12)); nextFeat.add(_edgeKey(i12, v2)); }
+            if (e23.isFeat) { nextFeat.add(_edgeKey(v2, i23)); nextFeat.add(_edgeKey(i23, v3)); }
+            if (e30.isFeat) { nextFeat.add(_edgeKey(v3, i30)); nextFeat.add(_edgeKey(i30, v0)); }
+        }
+        verts = nextVerts; quads = nextQuads; featEdges = nextFeat;
+        if (it === 0) loopSnapshot = { verts, quads, featEdges };
+    }
+    return { verts, quads, featEdges, loopSnapshot: loopSnapshot || { verts, quads, featEdges } };
+}
+
+function _buildBufferGeometryFromQuadMesh(THREE, subdivResult) {
+    const finalVerts = subdivResult.verts;
+    const positions = new Float32Array(finalVerts.length * 3);
+    const uvs = new Float32Array(finalVerts.length * 2);
+    for (let i = 0; i < finalVerts.length; i++) {
+        const v = finalVerts[i];
+        positions[i * 3]     = v[0];
+        positions[i * 3 + 1] = v[1];
+        positions[i * 3 + 2] = v[2];
+        const th = Math.atan2(v[0], v[2]);
+        uvs[i * 2]     = (th / (Math.PI * 2)) + 0.5;
+        uvs[i * 2 + 1] = v[1] * 2.2;
+    }
+    const indices = new Uint32Array(subdivResult.quads.length * 6);
+    for (let qi = 0; qi < subdivResult.quads.length; qi++) {
+        const [a, b, c, d] = subdivResult.quads[qi];
+        const o = qi * 6;
+        indices[o]     = a; indices[o + 1] = b; indices[o + 2] = c;
+        indices[o + 3] = a; indices[o + 4] = c; indices[o + 5] = d;
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geom.setIndex(new THREE.BufferAttribute(indices, 1));
+    geom.computeVertexNormals();
+    geom.computeBoundingBox();
+    geom.computeBoundingSphere();
+
+    const snap = subdivResult.loopSnapshot;
+    const loopData = _extractQuadLoopSegments(snap.verts, snap.quads, snap.featEdges, 0.0018);
+    geom.userData.quadLoopEdges = loopData.quadLoopEdges;
+    geom.userData.featureLoopEdges = loopData.featureLoopEdges;
+    return geom;
+}
+
+function _relaxQuadCageVertices(verts, quads, weightMap, passes = 2) {
+    if (!weightMap || weightMap.size === 0) return;
+    const adj = Array.from({ length: verts.length }, () => new Set());
+    for (let qi = 0; qi < quads.length; qi++) {
+        const q = quads[qi];
+        for (let k = 0; k < 4; k++) {
+            const a = q[k];
+            const b = q[(k + 1) & 3];
+            adj[a].add(b);
+            adj[b].add(a);
+        }
+    }
+    for (let p = 0; p < passes; p++) {
+        const nextPos = new Map();
+        weightMap.forEach((w, vi) => {
+            const nbs = adj[vi];
+            if (!nbs || nbs.size === 0 || w <= 0) return;
+            let sx = 0, sy = 0, sz = 0;
+            nbs.forEach(ni => { sx += verts[ni][0]; sy += verts[ni][1]; sz += verts[ni][2]; });
+            const inv = 1 / nbs.size;
+            const v = verts[vi];
+            nextPos.set(vi, [_lerp(v[0], sx * inv, w), _lerp(v[1], sy * inv, w), _lerp(v[2], sz * inv, w)]);
+        });
+        nextPos.forEach((pt, vi) => { verts[vi] = pt; });
+    }
+}
+
+function _insertConcentricQuadDome(verts, quads, featureEdges, boundaryIds, evalRingPtFn, evalCapPtFn, ringCount = 5) {
+    const rings = [boundaryIds];
+    for (let k = 0; k < 12; k++) featureEdges.add(_edgeKey(boundaryIds[k], boundaryIds[(k + 1) % 12]));
+    let prevRing = boundaryIds;
+    for (let r = 1; r <= ringCount; r++) {
+        const currRing = new Array(12);
+        for (let k = 0; k < 12; k++) {
+            currRing[k] = verts.length;
+            verts.push(evalRingPtFn(r, k));
+        }
+        rings.push(currRing);
+        for (let k = 0; k < 12; k++) {
+            const kNext = (k + 1) % 12;
+            quads.push([prevRing[k], prevRing[kNext], currRing[kNext], currRing[k]]);
+            if (r === 2 || r === ringCount) featureEdges.add(_edgeKey(currRing[k], currRing[kNext]));
+        }
+        prevRing = currRing;
+    }
+    const grid = [
+        [prevRing[0], prevRing[1], prevRing[2], prevRing[3]],
+        [prevRing[11], -1, -1, prevRing[4]],
+        [prevRing[10], -1, -1, prevRing[5]],
+        [prevRing[9], prevRing[8], prevRing[7], prevRing[6]]
+    ];
+    for (let gy = 1; gy <= 2; gy++) {
+        for (let gx = 1; gx <= 2; gx++) {
+            grid[gy][gx] = verts.length;
+            verts.push(evalCapPtFn(gx, gy));
+        }
+    }
+    for (let gy = 0; gy < 3; gy++) {
+        for (let gx = 0; gx < 3; gx++) {
+            quads.push([grid[gy][gx], grid[gy][gx + 1], grid[gy + 1][gx + 1], grid[gy + 1][gx]]);
+        }
+    }
+    return rings;
+}
+
+function _buildParametricShellGeometry(THREE, uSegs, vSegs, evalFn) {
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    for (let iv = 0; iv <= vSegs; iv++) {
+        const v = iv / vSegs;
+        for (let iu = 0; iu <= uSegs; iu++) {
+            const u = iu / uSegs;
+            const theta = (u - 0.5) * Math.PI * 2;
+            const p = evalFn(theta, v);
+            positions.push(p.x, p.y, p.z);
+            uvs.push(u, v);
+        }
+    }
+    const cols = uSegs + 1;
+    for (let iv = 0; iv < vSegs; iv++) {
+        for (let iu = 0; iu < uSegs; iu++) {
+            const a = iv * cols + iu, b = a + 1, c = (iv + 1) * cols + iu, d = c + 1;
+            indices.push(a, b, d, a, d, c);
+        }
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geom.setIndex(indices);
+    geom.computeVertexNormals();
+    geom.computeBoundingBox();
+    geom.computeBoundingSphere();
+
+    const normAttr = geom.getAttribute('normal');
+    const uStep = Math.max(1, Math.round(uSegs / 16));
+    const vStep = Math.max(1, Math.round(vSegs / 14));
+    const loopPos = [];
+    const pushOff = (idx) => {
+        loopPos.push(
+            positions[idx * 3] + normAttr.array[idx * 3] * 0.0014,
+            positions[idx * 3 + 1] + normAttr.array[idx * 3 + 1] * 0.0014,
+            positions[idx * 3 + 2] + normAttr.array[idx * 3 + 2] * 0.0014
+        );
+    };
+    for (let iv = 0; iv <= vSegs; iv += vStep) {
+        for (let iu = 0; iu < uSegs; iu++) { pushOff(iv * cols + iu); pushOff(iv * cols + iu + 1); }
+    }
+    for (let iu = 0; iu <= uSegs; iu += uStep) {
+        for (let iv = 0; iv < vSegs; iv++) { pushOff(iv * cols + iu); pushOff((iv + 1) * cols + iu); }
+    }
+    geom.userData.quadLoopEdges = new Float32Array(loopPos);
+    return geom;
+}
+
+// PART 1 (SCOPE LOCKED 100%): UPPER TORSO / CHEST — DYNAMIC QUAD-LOOP TEARDROP BREASTS
+function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_DEFAULTS, poseCtx = {}) {
+    const s = { ...FEMALE_STRUCT_DEFAULTS, ...(struct || {}) };
+    const L = getFemaleSegmentLengths(s);
+    const yBottom = L.torsoH * 0.135;
+    const chestH = L.torsoH - yBottom;
+
+    const shRotL = poseCtx.shRotL || { x: 0, z: 0 };
+    const shRotR = poseCtx.shRotR || { x: 0, z: 0 };
+    const armLiftL = _clamp((Math.max(0, shRotL.z - 0.16) * 0.55) + (Math.max(0, -shRotL.x) * 0.45), 0, 1.0);
+    const armLiftR = _clamp((Math.max(0, -shRotR.z - 0.16) * 0.55) + (Math.max(0, -shRotR.x) * 0.45), 0, 1.0);
+
+    const bRaw = Math.max(0, s.bustCurve);
+    const bVol = bRaw <= 1.15 ? Math.pow(bRaw, 0.90) : 1.135 + 0.50 * Math.tanh((bRaw - 1.15) * 1.15);
+
+    const vBot = _clamp(0.355 - 0.048 * bVol, 0.245, 0.365);
+    const vTop = _clamp(0.740 + 0.036 * bVol, 0.735, 0.805);
+
+    const uCols = 24;
+    const vVals = [
+        0.00, vBot * 0.24, vBot * 0.48, vBot * 0.72, vBot * 0.89, vBot,
+        _lerp(vBot, vTop, 1 / 3), _lerp(vBot, vTop, 2 / 3), vTop,
+        _lerp(vTop, 1.0, 0.22), _lerp(vTop, 1.0, 0.42), _lerp(vTop, 1.0, 0.58),
+        _lerp(vTop, 1.0, 0.72), _lerp(vTop, 1.0, 0.84), _lerp(vTop, 1.0, 0.92), _lerp(vTop, 1.0, 0.965), 1.00
+    ];
+    const vRows = vVals.length - 1;
+
+    const medDeg = _clamp(4.6 - 0.85 * Math.min(1.4, bVol), 3.3, 4.8);
+    const latDeg = _clamp(68.0 + 7.5 * bVol, 68.0, 79.5);
+    const halfDeg = [
+        0, medDeg, _lerp(medDeg, latDeg, 0.32), _lerp(medDeg, latDeg, 0.66), latDeg,
+        _lerp(latDeg, 180, 0.16), _lerp(latDeg, 180, 0.31), _lerp(latDeg, 180, 0.46),
+        _lerp(latDeg, 180, 0.61), _lerp(latDeg, 180, 0.75), _lerp(latDeg, 180, 0.87), _lerp(latDeg, 180, 0.945)
+    ];
+    const thetaVals = new Array(uCols);
+    thetaVals[0] = -Math.PI;
+    thetaVals[12] = 0;
+    for (let d = 1; d <= 11; d++) {
+        const rad = _degToRad(halfDeg[d]);
+        thetaVals[12 + d] = rad;
+        thetaVals[12 - d] = -rad;
+    }
+
+    const depthScale = s.bodyDepth / 0.60;
+    const waistMatchR = 0.094 * s.waistTaper;
+    const underBustR  = (0.128 + 0.005 * Math.max(0, bVol - 0.85)) * (0.48 * s.waistTaper + 0.52 * s.shoulderWidth);
+    const shR         = 0.166 * s.shoulderWidth;
+    const neckR       = 0.042 * s.headScale;
+
+    function evalRibcageRadiusX(v) {
+        if (v < vBot) return _lerp(waistMatchR, underBustR, _smoothstep(0.0, vBot, v));
+        if (v < 0.79) return _lerp(underBustR, shR, Math.pow(_smoothstep(vBot, 0.79, v), 0.82));
+        if (v < 0.90) return _lerp(shR, shR * 0.78, _smoothstep(0.79, 0.90, v));
+        return _lerp(shR * 0.78, neckR, Math.pow(_smoothstep(0.90, 1.0, v), 0.85));
+    }
+
+    function evalRibcagePoint(theta, v) {
+        const sinT = Math.sin(theta), cosT = Math.cos(theta), absSin = Math.abs(sinT);
+        const frontMask = _smoothstep(-0.04, 0.38, cosT);
+        const backMask  = _smoothstep(0.06, 0.46, -cosT);
+        const fbBlend   = _smoothstep(-0.35, 0.35, cosT);
+        const sideLift  = sinT >= 0 ? armLiftL : armLiftR;
+        const rx = evalRibcageRadiusX(v);
+        const waistMatchZ = 0.0645 * depthScale;
+        let rzFront;
+        if (v < 0.48) rzFront = _lerp(waistMatchZ, 0.0755 * depthScale, _smoothstep(0.0, 0.48, v));
+        else if (v < 0.86) rzFront = _lerp(0.0755 * depthScale, 0.0575 * depthScale, _smoothstep(0.48, 0.86, v));
+        else rzFront = _lerp(0.0575 * depthScale, 0.0405 * s.headScale, _smoothstep(0.86, 1.0, v));
+
+        let rzBack;
+        if (v < 0.88) {
+            const ribTaperB = _smoothstep(0.0, 0.44, v);
+            const ribSwellB = Math.exp(-Math.pow((v - 0.58) / 0.30, 2)) * 0.011;
+            rzBack = _lerp(waistMatchZ, 0.080 * depthScale, ribTaperB) + ribSwellB * depthScale;
+        } else {
+            rzBack = _lerp(0.074 * depthScale, 0.041 * s.headScale, _smoothstep(0.88, 1.0, v));
+        }
+        const rz = _lerp(rzBack, rzFront, fbBlend);
+        const spineCurveZ = _smoothstep(0.0, 0.24, v) * (Math.sin((v - 0.20) * Math.PI) * -0.007);
+        const clavV = 0.855 + absSin * 0.026;
+        const clavBar = frontMask * Math.exp(-Math.pow((v - clavV) / 0.038, 2)) * _smoothstep(0.16, 0.34, absSin) * _smoothstep(0.90, 0.66, absSin) * 0.0016;
+        const jugular = frontMask * Math.exp(-Math.pow((v - 0.875) / 0.040, 2)) * Math.exp(-Math.pow(absSin / 0.13, 2)) * 0.0014;
+        const cleavageBridge = frontMask * Math.exp(-Math.pow((v - 0.48) / 0.15, 2)) * Math.exp(-Math.pow(absSin / 0.085, 2)) * (0.0036 * Math.max(0, bVol - 0.45));
+        const axilla = frontMask * Math.exp(-Math.pow((v - (0.76 + sideLift * 0.025)) / 0.13, 2)) * Math.exp(-Math.pow((absSin - 0.78) / 0.24, 2)) * (0.0038 + 0.0024 * s.chestMass);
+        const abMask = frontMask * _smoothstep(vBot * 0.92, 0.03, v);
+        const abSemi = abMask * Math.exp(-Math.pow((absSin - 0.36) / 0.13, 2)) * 0.0020 * s.abDefinition;
+        const abCenter = abMask * Math.exp(-Math.pow(absSin / 0.11, 2)) * 0.0011 * s.abDefinition;
+        const scapPlane = backMask * Math.exp(-Math.pow((v - 0.70) / 0.19, 2)) * Math.exp(-Math.pow((absSin - 0.48) / 0.28, 2)) * 0.0066;
+        const spineGroove = backMask * Math.exp(-Math.pow((v - 0.48) / 0.45, 2)) * Math.exp(-Math.pow(absSin / 0.13, 2)) * 0.0070;
+        const upperBackRound = -backMask * Math.exp(-Math.pow((v - 0.66) / 0.28, 2)) * 0.0090;
+        return [
+            sinT * rx, yBottom + v * chestH,
+            cosT * rz + spineCurveZ + upperBackRound - scapPlane + spineGroove + clavBar - jugular + cleavageBridge + axilla - abSemi - abCenter
+        ];
+    }
+
+
+    const verts = [], quads = [], featureEdges = new Set(), smoothWeights = new Map();
+    const vid = (iu, iv) => iv * uCols + ((iu + uCols) % uCols);
+    for (let iv = 0; iv <= vRows; iv++) for (let iu = 0; iu < uCols; iu++) verts.push(evalRibcagePoint(thetaVals[iu], vVals[iv]));
+    for (let iv = 0; iv < vRows; iv++) {
+        featureEdges.add(_edgeKey(vid(12, iv), vid(12, iv + 1)));
+        featureEdges.add(_edgeKey(vid(0, iv), vid(0, iv + 1)));
+    }
+    for (let iv = 0; iv < vRows; iv++) {
+        for (let iu = 0; iu < uCols; iu++) {
+            if ((iu >= 13 && iu <= 15 && iv >= 5 && iv <= 7) || (iu >= 8 && iu <= 10 && iv >= 5 && iv <= 7)) continue;
+            quads.push([vid(iu, iv), vid(iu + 1, iv), vid(iu + 1, iv + 1), vid(iu, iv + 1)]);
+        }
+    }
+
+    const circleAngles = [];
+    for (let k = 0; k < 12; k++) circleAngles.push(-Math.PI * 0.75 + k * (Math.PI / 6));
+    const ringCount = 5, ringArcs = [1.0, 0.83, 0.66, 0.50, 0.35, 0.21];
+
+    [-1, 1].forEach(sideSign => {
+        const u0 = sideSign > 0 ? 13 : 8, v0 = 5, lift = sideSign > 0 ? armLiftL : armLiftR;
+        const bIds = [
+            vid(u0, v0), vid(u0 + 1, v0), vid(u0 + 2, v0), vid(u0 + 3, v0),
+            vid(u0 + 3, v0 + 1), vid(u0 + 3, v0 + 2), vid(u0 + 3, v0 + 3),
+            vid(u0 + 2, v0 + 3), vid(u0 + 1, v0 + 3), vid(u0, v0 + 3),
+            vid(u0, v0 + 2), vid(u0, v0 + 1)
+        ];
+        const vMid = 0.5 * (vBot + vTop), rxRibMid = evalRibcageRadiusX(vMid);
+        const xMed = Math.max(0.0068, rxRibMid * Math.sin(_degToRad(medDeg)));
+        const xLat = rxRibMid * Math.sin(_degToRad(latDeg)) + 0.006 * Math.max(0, bVol - 0.85);
+        const cxAbs = 0.5 * (xMed + xLat), cx = sideSign * cxAbs, radX = 0.5 * (xLat - xMed);
+        const yHoleBot = yBottom + (vBot + lift * 0.014) * chestH;
+        const yHoleTop = yBottom + Math.min(0.825, vTop + lift * 0.014) * chestH;
+        const cy = 0.5 * (yHoleBot + yHoleTop), radY = 0.5 * (yHoleTop - yHoleBot);
+
+        const evalBaseOval = (ang) => {
+            const ux = Math.cos(ang), uy = Math.sin(ang);
+            const bx = cx + ux * radX, by = cy + uy * radY;
+            const vEst = _clamp((by - yBottom) / chestH, 0.14, 0.88);
+            const ribR = Math.max(0.085, evalRibcageRadiusX(vEst));
+            const thEst = Math.asin(_clamp(bx / ribR, -0.96, 0.96));
+            const ribPt = evalRibcagePoint(thEst, vEst);
+            const imfTuck = Math.pow(Math.max(0, -uy), 1.85) * 0.0020 * Math.min(1.35, bVol);
+            return [bx, by, ribPt[2] - imfTuck];
+        };
+        for (let k = 0; k < 12; k++) verts[bIds[k]] = evalBaseOval(circleAngles[k]);
+
+        const centerTh = Math.asin(_clamp(cx / Math.max(0.09, rxRibMid), -0.88, 0.88));
+        const centerWallZ = evalRibcagePoint(centerTh, vMid)[2];
+        const avgBaseR = 0.5 * (radX + radY);
+        const projDepth = Math.min(avgBaseR * 0.85, 0.0038 * s.chestMass + 0.045 * bVol);
+        const apexCenterX = sideSign * (cxAbs + (0.0055 + 0.0045 * bVol));
+        const apexCenterY = cy - radY * (0.20 + 0.075 * Math.min(1.45, bVol)) + lift * 0.007;
+
+        const evalDomeAtAngle = (sArc, ang) => {
+            const uy = Math.sin(ang), upperT = 0.5 + 0.5 * uy, basePt = evalBaseOval(ang);
+            const rXY = Math.pow(sArc, _lerp(0.78, 0.98, upperT));
+            const domeExp = _lerp(0.76, 1.68, Math.pow(upperT, 1.15));
+            const hZ = Math.pow(Math.max(0.0, Math.cos(sArc * Math.PI * 0.5)), domeExp);
+            let px = _lerp(apexCenterX, basePt[0], rXY);
+            px = sideSign > 0 ? Math.max(0.0058, px) : Math.min(-0.0058, px);
+            const lowerCupY = -(1.0 - upperT) * Math.sin(sArc * Math.PI) * (0.0035 + 0.0042 * bVol);
+            const py = _lerp(apexCenterY, basePt[1], rXY) + lowerCupY;
+            const zWall = _lerp(centerWallZ, basePt[2], sArc * sArc);
+            return [px, py, zWall + hZ * projDepth];
+        };
+
+        const rings = _insertConcentricQuadDome(
+            verts, quads, featureEdges, bIds,
+            (r, k) => evalDomeAtAngle(ringArcs[r], circleAngles[k]),
+            (gx, gy) => evalDomeAtAngle(0.098, Math.atan2(gy === 1 ? -1 : 1, gx === 1 ? -1 : 1)),
+            ringCount
+        );
+        for (let k = 0; k < 12; k++) {
+            const upperW = _smoothstep(0.05, 0.85, Math.sin(circleAngles[k]));
+            if (upperW > 0.02) { smoothWeights.set(rings[0][k], upperW * 0.32); smoothWeights.set(rings[1][k], upperW * 0.16); }
+        }
+        for (let du = 0; du <= 3; du++) smoothWeights.set(vid(u0 + du, v0 + 4), 0.24);
+    });
+
+    _relaxQuadCageVertices(verts, quads, smoothWeights, 2);
+    return _buildBufferGeometryFromQuadMesh(THREE, _subdivideCatmullClark(verts, quads, 2, featureEdges));
+}
+
+// PART 3 (PASS 6): REFERENCE-MATCHED DUAL-SPHERE GLUTES & CONTINUOUS PELVIS (96x64)
+function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT_DEFAULTS, poseCtx = {}) {
+    const s = { ...FEMALE_STRUCT_DEFAULTS, ...(struct || {}) };
+    const L = getFemaleSegmentLengths(s);
+    const depthScale = s.bodyDepth / 0.60;
+    const waistRx = 0.0920 * s.waistTaper;
+
+    const gRaw = Math.max(0.15, s.gluteMass);
+    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.90) : 1.135 + 0.42 * Math.tanh((gRaw - 1.15) * 1.15);
+    const gSpread = Math.pow(gRaw, 0.45);
+    const gluteHamScale = Math.max(0, gProj - 0.55);
+
+    const hpX = 0.072 * s.hipWidth;
+    const thighRTop = 0.0815 * s.legWidth * (0.94 + 0.06 * (s.hipWidth / 1.10));
+    const thighOuterX = hpX + thighRTop + 0.0095 * s.legWidth * (s.hipWidth / 1.06);
+    const hipCrownR = Math.max(0.148 * s.hipWidth, thighOuterX * 1.010) + 0.0085 * Math.max(0, gSpread - 0.80);
+
+    const hipLRotX = poseCtx.hipLRotX || 0;
+    const hipRRotX = poseCtx.hipRRotX || 0;
+    const trailingL = _clamp(hipLRotX * 1.4, 0, 1);
+    const trailingR = _clamp(hipRRotX * 1.4, 0, 1);
+
+    const vGluteEnd = _clamp(0.86 + 0.03 * Math.min(1.4, gProj), 0.84, 0.90);
+    const yTop = 0.62 * L.pelvisH;
+    const phiCenterBase = _degToRad(31.0 - 1.2 * Math.min(1.4, gProj));
+    const wPhiMed = Math.max(0.18, phiCenterBase - _degToRad(2.2));
+    const wPhiLat = _degToRad(62.0 + 8.0 * Math.min(1.4, gSpread));
+
+    const uSegs = 96, vSegs = 64;
+    const geom = _buildParametricShellGeometry(THREE, uSegs, vSegs, (theta, v) => {
+        const sinT = Math.abs(Math.sin(theta)) < 1e-7 ? 0 : Math.sin(theta);
+        const cosT = Math.cos(theta);
+        const ux = _clamp(Math.abs(sinT), 0, 1);
+        const sqrtOneMinusUx2 = Math.sqrt(Math.max(0, 1.0 - ux * ux));
+        const frontMask = _smoothstep(0.05, 0.45, cosT);
+        const backMask = _smoothstep(0.08, -0.32, cosT);
+        const fbBlend = _smoothstep(-0.28, 0.30, cosT);
+        const phiBack = Math.PI - Math.abs(theta);
+        const trail = sinT >= 0 ? trailingL : trailingR;
+        const gluteFirm = 1.0 - trail * 0.06;
+
+        // 1. BOTTOM-UP VERTICAL ANCHOR
+        const backPerinealArch = Math.exp(-Math.pow(ux / 0.34, 2));
+        const backUnderGluteLobe = Math.exp(-Math.pow((ux - 0.54) / 0.42, 2));
+        const yBotGlute = (-0.455 - 0.016 * Math.min(1.4, gProj)) * L.pelvisH;
+        const yBotSide = -0.395 * L.pelvisH;
+        const yBotPerineum = -0.255 * L.pelvisH;
+        const yBotBack = _lerp(_lerp(yBotSide, yBotGlute, backUnderGluteLobe), yBotPerineum, backPerinealArch);
+
+        const frontPubicArch = Math.exp(-Math.pow(ux / 0.28, 2));
+        const yBotFront = _lerp(-0.390 * L.pelvisH, -0.335 * L.pelvisH, frontPubicArch) + _smoothstep(0.24, 0.78, ux) * 0.012 * (L.pelvisH / 0.198);
+        const yBot = _lerp(yBotBack, yBotFront, fbBlend);
+
+        // 2. CONTINUOUS WIDTH PROFILE (flush outer-thigh nest -> high hip -> waist)
+        const rxBotMedial = 0.022 * s.hipWidth;
+        const rxBotSeat = thighOuterX * 0.92;
+        const rxBot = _lerp(rxBotMedial, rxBotSeat, _smoothstep(0.18, 0.76, ux));
+        const mediusHighLift = _smoothstep(0.26, 0.58, v) * (1.0 - _smoothstep(0.64, 0.96, v)) * _smoothstep(0.15, -0.45, cosT) * (0.0064 * gSpread);
+        const rx = (v < 0.42
+            ? _lerp(rxBot, hipCrownR, Math.pow(_smoothstep(0.0, 0.42, v), 0.54))
+            : _lerp(hipCrownR, waistRx, Math.pow(_smoothstep(0.42, 1.0, v), 1.28))) + mediusHighLift;
+
+        // 3. FRONT PELVIS & INGUINAL CONTOUR
+        const botTaperF = _smoothstep(0.0, 0.28, v);
+        const topMatchF = _smoothstep(0.54, 1.0, v);
+        const iliacFrontPad = _smoothstep(0.04, 0.18, v) * _smoothstep(0.48, 0.22, v) * Math.exp(-Math.pow((ux - 0.48) / 0.26, 2)) * 0.0046;
+        const rzFront = _lerp(_lerp(0.048, 0.070, Math.pow(botTaperF, 0.56)), 0.0645, topMatchF) * depthScale + iliacFrontPad;
+        const lowerBelly = frontMask * Math.exp(-Math.pow((v - 0.62) / 0.28, 2)) * Math.exp(-Math.pow(ux / 0.38, 2)) * 0.0018;
+        const vLineCenter = 0.26 + Math.max(0, v - 0.24) * 0.72;
+        const inguinalFurrow = frontMask * _smoothstep(0.18, 0.48, v) * _smoothstep(0.94, 0.60, v) * Math.exp(-Math.pow((ux - vLineCenter) / 0.115, 2)) * (0.0012 + 0.0016 * s.abDefinition);
+
+
+        // 4. TRUE DUAL-ELLIPSOID 3D CHEEK GLOBES + DIAGONAL LOWER-OUTER SWEEP
+        const uV = _clamp(v / vGluteEnd, 0, 1);
+        const latTiltT = _smoothstep(_degToRad(40), _degToRad(95), phiBack);
+        const vPeak = 0.50 + 0.065 * latTiltT;
+        const wVTop = Math.max(0.14, (1.0 - vPeak) * 1.04);
+        const wVBot = Math.max(0.14, vPeak * (0.96 - 0.14 * latTiltT));
+
+        const dPhi = phiBack < phiCenterBase ? (phiCenterBase - phiBack) / wPhiMed : (phiBack - phiCenterBase) / wPhiLat;
+        const dV = uV >= vPeak ? (uV - vPeak) / wVTop : (vPeak - uV) / wVBot;
+        const rc = Math.hypot(dPhi, dV);
+        const sRad = _clamp(rc, 0, 1);
+        const rimFeather = 1.0 - _smoothstep(0.54, 1.0, sRad);
+        const radialDome = (rc < 1.0) ? Math.sqrt(Math.max(0.0, 1.0 - 0.70 * sRad * sRad)) * rimFeather : 0.0;
+
+        // High-shelf gluteus medius fullness immediately below narrow waist
+        const mediusShelf = _smoothstep(0.45, 0.86, uV) * (1.0 - _smoothstep(0.86, 1.0, uV))
+            * _smoothstep(_degToRad(18), _degToRad(62), phiBack)
+            * (1.0 - _smoothstep(_degToRad(75), _degToRad(115), phiBack)) * 0.22;
+
+        // Tangential kissing intergluteal seam + gentle upper sacral Y-yoke
+        const yokeFlare = 1.0 + 1.15 * Math.pow(_smoothstep(0.60, 0.96, uV), 1.5);
+        const cleftW = _degToRad(6.8 - 0.8 * Math.min(1.4, gProj)) * yokeFlare;
+        const cleftV = _smoothstep(0.02, 0.14, uV) * (1.0 - _smoothstep(0.70, 0.94, uV));
+        const seamKiss = Math.exp(-Math.pow(phiBack / Math.max(0.04, cleftW), 1.45));
+        const cheekMod = 1.0 - cleftV * (0.60 + 0.08 * Math.min(1.4, gProj)) * seamKiss;
+
+        const projAmp = (0.017 + 0.048 * gProj) * gluteFirm;
+        const gluteProjZ = backMask * Math.min(1.22, radialDome + mediusShelf) * cheekMod * projAmp;
+
+        const foldLatFade = 1.0 - _smoothstep(_degToRad(44), _degToRad(78), phiBack);
+        const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.44, 0, 1) * Math.PI) * (1.0 - seamKiss * 0.88) * foldLatFade * (0.0044 + 0.0048 * Math.min(1.45, gProj));
+
+        const baseX = sinT * rx;
+        const kissRaw = backMask * Math.sin(_clamp(phiBack / _degToRad(36), 0, 1) * Math.PI) * radialDome * cleftV * (0.0048 * Math.min(1.45, gProj));
+        const x = baseX - Math.sign(sinT) * Math.min(kissRaw, Math.abs(baseX) * 0.24);
+        const y = _lerp(yBot, yTop, v) + gluteCupY;
+
+        let z;
+        if (cosT >= 0) {
+            z = cosT * rzFront + lowerBelly - inguinalFurrow;
+        } else {
+            const hamLobe = Math.exp(-Math.pow((ux - 0.48) / 0.38, 2));
+            const rzBotCore = _lerp(0.036 * depthScale, (0.072 * (0.40 + 0.60 * s.legWidth) + 0.005 * gluteHamScale), hamLobe);
+            const rzMidCore = 0.068 * depthScale;
+            const rzTopCore = 0.0645 * depthScale;
+            const rzCore = v < 0.44
+                ? _lerp(rzBotCore, rzMidCore, Math.pow(_smoothstep(0.0, 0.44, v), 0.65))
+                : _lerp(rzMidCore, rzTopCore, _smoothstep(0.44, 1.0, v));
+
+            // Matched athletic lumbar S-curve (0.0112m matched 1:1 with waist ball at v=1)
+            const lumbarW = Math.pow(_smoothstep(0.60, 1.0, v), 1.30);
+            const lumbarArchZ = lumbarW * (Math.exp(-Math.pow(ux / 0.66, 2)) * 0.0112 + Math.exp(-Math.pow(ux / 0.18, 2)) * 0.0020);
+            const cleftRecess = cleftV * seamKiss * (0.0052 + 0.0048 * Math.min(1.4, gProj));
+            z = -sqrtOneMinusUx2 * rzCore - gluteProjZ + lumbarArchZ + cleftRecess;
+        }
+        return { x, y, z };
+    });
+
+    const posAttr = geom.getAttribute('position');
+    const normAttr = geom.getAttribute('normal');
+    const cols = uSegs + 1;
+    const featPts = [];
+    const pushFeat = (idx) => {
+        featPts.push(
+            posAttr.array[idx * 3] + normAttr.array[idx * 3] * 0.0018,
+            posAttr.array[idx * 3 + 1] + normAttr.array[idx * 3 + 1] * 0.0018,
+            posAttr.array[idx * 3 + 2] + normAttr.array[idx * 3 + 2] * 0.0018
+        );
+    };
+    for (let iv = 0; iv < vSegs; iv++) {
+        pushFeat(iv * cols); pushFeat((iv + 1) * cols);
+        pushFeat(iv * cols + 48); pushFeat((iv + 1) * cols + 48);
+    }
+    [4, 24, 50].forEach(iv => {
+        for (let iu = 0; iu < uSegs; iu++) { pushFeat(iv * cols + iu); pushFeat(iv * cols + iu + 1); }
+    });
+    geom.userData.featureLoopEdges = new Float32Array(featPts);
+    return geom;
+}
+
+// PART 2 (PASS 6): ATHLETIC MIDRIFF — MATCHED 0.0112m LUMBAR S-CURVE & FLUSH CHEST/PELVIS SEAMS
+function buildFemaleMannequinWaistBallGeometry(THREE, struct = FEMALE_STRUCT_DEFAULTS) {
+    const s = { ...FEMALE_STRUCT_DEFAULTS, ...(struct || {}) };
+    const L = getFemaleSegmentLengths(s);
+    const domeH = L.torsoH * 0.31;
+    const rxTop = 0.094 * s.waistTaper;
+    const rxMid = 0.0920 * s.waistTaper;
+    const rxBot = 0.094 * s.waistTaper;
+    const rzBase = 0.0645 * (s.bodyDepth / 0.60);
+
+    return _buildParametricShellGeometry(THREE, 64, 32, (theta, v) => {
+        const sinT = Math.sin(theta), cosT = Math.cos(theta), absSin = Math.abs(sinT);
+        const front = _smoothstep(0.05, 0.45, cosT);
+        const back = _smoothstep(0.05, 0.45, -cosT);
+        const upperTuck = Math.pow(_smoothstep(0.84, 1.0, v), 1.6) * 0.0030;
+        const rx = (v < 0.46
+            ? _lerp(rxBot, rxMid, _smoothstep(0.0, 0.46, v))
+            : _lerp(rxMid, rxTop, _smoothstep(0.46, 0.80, v))) - upperTuck;
+
+        const abTone = s.abDefinition;
+        const rectusPanel = front * _smoothstep(0.42, 0.16, absSin) * 0.0016 * abTone;
+        const semilunaris = front * Math.exp(-Math.pow((absSin - 0.36) / 0.115, 2)) * 0.0020 * abTone;
+        const lineaAlba = front * _smoothstep(0.35, 0.95, v) * Math.exp(-Math.pow(absSin / 0.090, 2)) * 0.0013 * abTone;
+        const navel = front * Math.exp(-Math.pow((v - 0.34) / 0.088, 2)) * Math.exp(-Math.pow(absSin / 0.078, 2)) * (0.0014 + 0.0015 * abTone);
+        const obliqueFlank = Math.pow(absSin, 2.2) * Math.sin(v * Math.PI) * 0.0022 * _smoothstep(0.46, 0.64, v);
+
+        const lumbarBroad = _smoothstep(0.14, 0.435, v) * (1.0 - _smoothstep(0.46, 0.66, v));
+        const spinalFurrow = Math.exp(-Math.pow(absSin / 0.18, 2)) * _lerp(0.0020, 0.0016, _smoothstep(0.44, 0.72, v));
+        const lumbarLordosis = back * (lumbarBroad * Math.exp(-Math.pow(absSin / 0.66, 2)) * 0.0112 + spinalFurrow);
+
+        return {
+            x: sinT * (rx + obliqueFlank),
+            y: -L.torsoH * 0.075 + v * domeH,
+            z: cosT * (rzBase - upperTuck) + rectusPanel - semilunaris - lineaAlba - navel + lumbarLordosis
+        };
+    });
+}
+
+// PART 4: SLENDER FEMININE CERVICAL NECK WITH TRAPEZIUS COLLAR & SCM CONTOUR
+function buildFemaleMannequinNeckGeometry(THREE, struct = FEMALE_STRUCT_DEFAULTS) {
+    const s = { ...FEMALE_STRUCT_DEFAULTS, ...(struct || {}) };
+    const L = getFemaleSegmentLengths(s);
+    const yBottom = -0.024;
+    const neckSpan = L.neckH * 1.48;
+
+    return _buildParametricShellGeometry(THREE, 48, 24, (theta, v) => {
+        const sinT = Math.sin(theta), cosT = Math.cos(theta), absSin = Math.abs(sinT);
+        const frontMask = _smoothstep(0.05, 0.48, cosT);
+        const baseFlare = Math.pow(1.0 - _smoothstep(0.0, 0.38, v), 1.5);
+        const rx = (_lerp(0.0385, 0.0355, _smoothstep(0.2, 0.85, v)) + baseFlare * 0.0085) * s.headScale;
+        const rz = (_lerp(0.0380, 0.0355, _smoothstep(0.2, 0.85, v)) + baseFlare * 0.0065) * s.headScale;
+        const scmV = 0.10 + v * 0.42;
+        const scmRidge = frontMask * Math.exp(-Math.pow((absSin - scmV) / 0.14, 2)) * (1.0 - v * 0.35) * 0.0011;
+        const throatHollow = frontMask * _smoothstep(0.45, 0.0, v) * Math.exp(-Math.pow(absSin / 0.16, 2)) * 0.0013;
+        const forwardLeanZ = v * 0.0065 * s.headScale;
+        return { x: sinT * rx, y: yBottom + v * neckSpan, z: cosT * rz + forwardLeanZ + scmRidge - throatHollow };
+    });
+}
+
+// PART 5: FEMININE HEART / V-LINE OVAL FACE, ALMOND EYES, SLENDER NOSE & CUPID'S-BOW LIPS
+function buildFemaleSculptedHeadGeometry(THREE, struct = FEMALE_STRUCT_DEFAULTS) {
+    const s = { ...FEMALE_STRUCT_DEFAULTS, ...(struct || {}) };
+    const L = getFemaleSegmentLengths(s);
+    const headH = L.headH;
+    const rxBase = 0.0725 * s.headScale * s.craniumWidth;
+    const rzBase = 0.093 * s.headScale;
+
+    return _buildParametricShellGeometry(THREE, 84, 68, (theta, v) => {
+        const sinT = Math.sin(theta), cosT = Math.cos(theta), absSin = Math.abs(sinT);
+        const frontMask = _smoothstep(0.10, 0.46, cosT);
+        const jawBaseW = 0.50 + 0.18 * s.jawTaper;
+        let widthEnv;
+        if (v > 0.60) {
+            const t = (v - 0.60) / 0.40;
+            widthEnv = Math.sqrt(Math.max(0.001, 1.0 - t * t));
+        } else if (v > 0.42) {
+            widthEnv = _lerp(0.95, 1.0, _smoothstep(0.42, 0.60, v));
+        } else if (v > 0.18) {
+            widthEnv = _lerp(jawBaseW, 0.95, Math.pow(_smoothstep(0.18, 0.42, v), 0.82));
+        } else {
+            widthEnv = jawBaseW * Math.pow(Math.max(0.001, v / 0.18), 0.68);
+        }
+        const vLineFrontTaper = frontMask * _smoothstep(0.40, 0.10, v) * Math.pow(absSin, 1.6) * 0.0048;
+        const templeFlat = Math.exp(-Math.pow((v - 0.64) / 0.19, 2)) * Math.pow(absSin, 3.0) * 0.0075;
+
+        let zFrontEnv;
+        if (v > 0.73) zFrontEnv = 0.88 * Math.sqrt(Math.max(0.001, 1.0 - Math.pow((v - 0.73) / 0.27, 2)));
+        else if (v > 0.11) zFrontEnv = _lerp(0.80, 0.88, Math.pow((v - 0.11) / 0.62, 0.92));
+        else zFrontEnv = 0.80 * Math.pow(Math.max(0.001, v / 0.11), 0.56);
+
+        let zBackEnv;
+        if (v > 0.58) zBackEnv = 0.96 * Math.sqrt(Math.max(0.001, 1.0 - Math.pow((v - 0.58) / 0.42, 2)));
+        else if (v > 0.26) zBackEnv = _lerp(0.46, 0.96, Math.pow(_smoothstep(0.26, 0.58, v), 0.78));
+        else zBackEnv = 0.46 * Math.pow(Math.max(0.001, v / 0.26), 0.65);
+
+        const baseZ = cosT * rzBase * (cosT >= 0 ? zFrontEnv : zBackEnv);
+        const browV = 0.618 + absSin * (0.018 + s.browTilt * 0.02);
+        const browShelf = frontMask * Math.exp(-Math.pow((v - browV) / 0.034, 2)) * Math.exp(-Math.pow((absSin - 0.22) / 0.34, 2)) * (0.0014 + 0.0042 * s.browRidge);
+        const nasionIndent = frontMask * Math.exp(-Math.pow((v - 0.580) / 0.024, 2)) * Math.exp(-Math.pow(absSin / 0.12, 2)) * 0.0026;
+        const eyeTiltV = 0.546 + (absSin - 0.27) * 0.045;
+        const eyeSocket = frontMask * Math.exp(-Math.pow((v - eyeTiltV) / 0.044, 2)) * Math.exp(-Math.pow((absSin - 0.275) / 0.165, 2)) * (0.0038 + 0.0038 * s.browRidge);
+        const eyeballMound = frontMask * Math.exp(-Math.pow((v - eyeTiltV) / 0.026, 2)) * Math.exp(-Math.pow((absSin - 0.272) / 0.115, 2)) * 0.0030;
+        const upperLidRim = frontMask * Math.exp(-Math.pow((v - (eyeTiltV + 0.015)) / 0.011, 2)) * Math.exp(-Math.pow((absSin - 0.275) / 0.125, 2)) * 0.0016;
+        const cheekArch = frontMask * Math.exp(-Math.pow((v - 0.455 + s.smile * 0.018) / 0.095, 2)) * Math.exp(-Math.pow((absSin - 0.42) / 0.26, 2)) * (0.0026 + 0.0052 * s.cheekbones);
+        const cheekApple = frontMask * Math.exp(-Math.pow((v - 0.435 + s.smile * 0.015) / 0.092, 2)) * Math.exp(-Math.pow((absSin - 0.25) / 0.20, 2)) * (0.0018 + 0.0020 * s.cheekbones);
+
+        let noseProfile = 0;
+        if (v > 0.395 && v < 0.590) {
+            const bridgeRamp = v >= 0.436 ? _smoothstep(0.590, 0.436, v) : _smoothstep(0.398, 0.436, v);
+            const bridgeW = _lerp(0.068, 0.082, _smoothstep(0.56, 0.43, v));
+            const dorsum = bridgeRamp * Math.exp(-Math.pow(absSin / bridgeW, 2)) * (0.0054 + 0.0105 * s.noseProj);
+            const tipButton = Math.exp(-Math.pow((v - 0.438) / 0.034, 2)) * Math.exp(-Math.pow(absSin / 0.082, 2)) * (0.0014 + 0.0020 * s.noseProj);
+            const alarWing = Math.exp(-Math.pow((v - 0.424) / 0.030, 2)) * Math.exp(-Math.pow((absSin - 0.092) / 0.052, 2)) * (0.0012 + 0.0014 * s.noseProj);
+            noseProfile = dorsum + tipButton + alarWing;
+        }
+        const philtrumIndent = frontMask * Math.exp(-Math.pow((v - 0.372) / 0.032, 2)) * Math.exp(-Math.pow(absSin / 0.068, 2)) * 0.0012;
+        const smileCornerLift = Math.pow(_clamp(absSin / 0.18, 0, 1), 2.0) * s.smile * 0.012;
+        const cupidsBowArch = Math.exp(-Math.pow((absSin - 0.052) / 0.038, 2)) * 0.004 - Math.exp(-Math.pow(absSin / 0.024, 2)) * 0.003;
+        const upperLip = frontMask * Math.exp(-Math.pow((v - (0.330 + cupidsBowArch + smileCornerLift)) / 0.018, 2)) * Math.exp(-Math.pow(absSin / 0.165, 2)) * 0.0058;
+        const mouthCrease = frontMask * Math.exp(-Math.pow((v - (0.305 + smileCornerLift)) / 0.009, 2)) * Math.exp(-Math.pow(absSin / 0.175, 2)) * 0.0030;
+        const mouthCornerDimple = frontMask * Math.exp(-Math.pow((v - (0.308 + smileCornerLift)) / 0.018, 2)) * Math.exp(-Math.pow((absSin - 0.185) / 0.036, 2)) * 0.0016;
+        const lowerLip = frontMask * Math.exp(-Math.pow((v - (0.278 + smileCornerLift * 0.5)) / 0.020, 2)) * Math.exp(-Math.pow(absSin / 0.148, 2)) * 0.0060;
+        const mentoFold = frontMask * Math.exp(-Math.pow((v - 0.228) / 0.022, 2)) * Math.exp(-Math.pow(absSin / 0.17, 2)) * 0.0026;
+        const chin = frontMask * Math.exp(-Math.pow((v - 0.146) / 0.044, 2)) * Math.exp(-Math.pow(absSin / 0.155, 2)) * (0.0028 + 0.0062 * s.chinBoss);
+        const jawShiftY = (v < 0.22) ? -s.jawDrop * 0.018 * (1 - v / 0.22) : 0;
+        const rx = Math.max(0.002, rxBase * widthEnv - templeFlat - vLineFrontTaper);
+
+        return {
+            x: sinT * rx,
+            y: -0.016 + v * headH + jawShiftY,
+            z: baseZ + frontMask * (
+                browShelf - nasionIndent - eyeSocket + eyeballMound + upperLidRim
+                + cheekArch + cheekApple + noseProfile - philtrumIndent
+                + upperLip - mouthCrease - mouthCornerDimple + lowerLip - mentoFold + chin
+            ) + 0.006
+        };
+    });
+}
+
+function createFemaleSculptedEar(THREE, sideSign, mat, struct = FEMALE_STRUCT_DEFAULTS) {
+    const s = { ...FEMALE_STRUCT_DEFAULTS, ...(struct || {}) };
+    const L = getFemaleSegmentLengths(s);
+    const g = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.017 * s.headScale, 16, 12), mat);
+    shell.scale.set(0.28, 1.48, 0.84);
+    shell.castShadow = true;
+    g.add(shell);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0145 * s.headScale, 0.0035 * s.headScale, 10, 20), mat);
+    rim.scale.set(0.74, 1.38, 0.50);
+    rim.rotation.y = Math.PI / 2;
+    rim.position.x = sideSign * 0.0025 * s.headScale;
+    g.add(rim);
+    g.position.set(sideSign * 0.066 * s.headScale * s.craniumWidth, -0.016 + L.headH * 0.48, -0.010 * s.headScale);
+    g.rotation.y = -sideSign * 0.26;
+    g.rotation.z = sideSign * 0.10;
+    return g;
+}
+
+// PART 7 (PASS 6): SCULPTED LIMB SEGMENTS — TONED HAMSTRING CONTRAST & SEAMLESS OUTER-THIGH ARC
+function buildFemaleLimbGeometry(THREE, kind, length, sideSign, struct = FEMALE_STRUCT_DEFAULTS) {
+    const s = { ...FEMALE_STRUCT_DEFAULTS, ...(struct || {}) };
+    const isArm = (kind === 'upperArm' || kind === 'forearm');
+    const isThigh = (kind === 'thigh');
+    const wMul = isArm ? s.armWidth : s.legWidth;
+    const padTop = isArm ? 0.020 : (isThigh ? -0.052 : 0.028);
+    const padBot = isArm ? 0.020 : 0.024;
+    const effLen = Math.max(0.08, length - padTop - padBot);
+
+    const gRaw = Math.max(0.15, s.gluteMass);
+    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.90) : 1.135 + 0.42 * Math.tanh((gRaw - 1.15) * 1.15);
+    const gSpread = Math.pow(gRaw, 0.45);
+
+    return _buildParametricShellGeometry(THREE, 48, 40, (theta, v) => {
+        const sinT = Math.sin(theta), cosT = Math.cos(theta);
+        const front = Math.max(0, cosT), back = Math.max(0, -cosT);
+        const outerSide = Math.max(0, sideSign * sinT), innerSide = Math.max(0, -sideSign * sinT);
+        const endCap = isThigh
+            ? (v > 0.74
+                ? _lerp(Math.pow(Math.sin(0.74 * Math.PI), 0.14), Math.pow(Math.sin(_clamp(v, 0.90, 0.992) * Math.PI), 0.14), _smoothstep(0.86, 0.992, v))
+                : Math.pow(Math.sin(_clamp(v, 0.008, 0.74) * Math.PI), 0.14))
+            : Math.pow(Math.sin(_clamp(v, 0.008, 0.992) * Math.PI), 0.18);
+
+        let rx, rz, shiftX = 0, shiftZ = 0;
+        if (kind === 'upperArm') {
+            const rTop = 0.043 * wMul, rBot = 0.031 * wMul;
+            const deltoidCap = outerSide * Math.exp(-Math.pow((v - 0.80) / 0.20, 2)) * 0.0065 * wMul;
+            const belly = Math.sin(v * Math.PI) * 0.005 * wMul;
+            rx = (_lerp(rBot, rTop, v) + belly + deltoidCap) * endCap;
+            rz = (_lerp(rBot, rTop, v) + belly) * 1.06 * endCap;
+        } else if (kind === 'forearm') {
+            const rTop = 0.034 * wMul, rBot = 0.020 * wMul;
+            const swell = Math.exp(-Math.pow((v - 0.72) / 0.28, 2)) * 0.006 * wMul;
+            rx = (_lerp(rBot, rTop, v) + swell) * endCap;
+            rz = rx * 0.94;
+        } else if (kind === 'thigh') {
+            const rTop = 0.0815 * wMul * (0.94 + 0.06 * (s.hipWidth / 1.10));
+            const rBot = 0.046 * wMul;
+            const gluteHamScale = Math.max(0, gProj - 0.55);
+
+            const quadSweep = front * Math.exp(-Math.pow((v - 0.46) / 0.34, 2)) * 0.0145 * wMul;
+            const frontHipTuck = front * _smoothstep(0.66, 0.94, v) * (0.0145 * wMul);
+            const vmoTeardrop = front * innerSide * Math.exp(-Math.pow((v - 0.22) / 0.20, 2)) * 0.0042 * wMul;
+
+            // Toned hamstring recessed cleanly under the rounded infragluteal peach cup (zero shelf)
+            const hamBelly = Math.exp(-Math.pow((v - 0.52) / 0.32, 2)) * (0.0105 * wMul + 0.0038 * gluteHamScale);
+            const backSocketTuck = _smoothstep(0.74, 0.98, v) * (0.024 * wMul + 0.004 * gluteHamScale);
+            const ham = back * (hamBelly - backSocketTuck);
+
+            // Smooth upper-outer vastus lateralis arc (v = 0.64 -> 0.88) locking waist -> hip -> thigh
+            const outerHipBlend = _smoothstep(0.64, 0.88, v) * (1.0 - _smoothstep(0.88, 0.99, v));
+            const vastusLateralis = outerSide * (
+                Math.exp(-Math.pow((v - 0.58) / 0.36, 2)) * 0.0125 * wMul * (s.hipWidth / 1.06)
+                + outerHipBlend * (0.0052 * Math.max(0, gSpread - 0.78))
+            );
+            const innerAdductor = innerSide * Math.exp(-Math.pow((v - 0.64) / 0.34, 2)) * 0.0098 * wMul;
+            const topCrown = 1.0 - Math.pow(_smoothstep(0.84, 1.0, v), 1.55) * 0.30;
+
+            rx = (_lerp(rBot, rTop, Math.pow(v, 0.64)) + vastusLateralis + innerAdductor + vmoTeardrop) * endCap * topCrown;
+            rz = Math.max(0.025, (_lerp(rBot * 1.02, rTop * 1.01, Math.pow(v, 0.66)) + quadSweep - frontHipTuck + ham) * endCap * topCrown);
+            shiftX = sideSign * (outerHipBlend * 0.0032 - (1 - v) * 0.005);
+            shiftZ = Math.sin(v * Math.PI) * 0.0045;
+        } else {
+            const rTop = 0.048 * wMul, rBot = 0.028 * wMul;
+            const gastroc = back * Math.exp(-Math.pow((v - 0.68) / 0.32, 2)) * 0.0135 * wMul;
+            const sideCalf = Math.exp(-Math.pow((v - 0.66) / 0.32, 2)) * 0.0062 * wMul;
+            rx = (_lerp(rBot, rTop, Math.pow(v, 0.75)) + sideCalf) * endCap;
+            rz = (_lerp(rBot * 1.05, rTop * 1.04, Math.pow(v, 0.75)) + gastroc) * endCap;
+            shiftZ = -Math.sin(v * Math.PI) * 0.006;
+        }
+        const y = -(padTop + (1 - v) * effLen);
+        return { x: sinT * rx + shiftX, y, z: cosT * rz + shiftZ };
+    });
+}
+
+function buildFemaleSculptedHandGroup(THREE, sideSign, mat, struct = FEMALE_STRUCT_DEFAULTS) {
+    const s = { ...FEMALE_STRUCT_DEFAULTS, ...(struct || {}) };
+    const g = new THREE.Group();
+    const sc = 0.80 + 0.20 * s.armWidth;
+
+    const palmMesh = new THREE.Mesh(new THREE.SphereGeometry(0.030 * sc, 16, 14), mat);
+    palmMesh.scale.set(0.42, 1.38, 0.88);
+    palmMesh.position.set(0, -0.044 * sc, 0.004 * sc);
+    palmMesh.castShadow = true;
+    g.add(palmMesh);
+
+    const mittenMesh = new THREE.Mesh(new THREE.SphereGeometry(0.026 * sc, 16, 14), mat);
+    mittenMesh.scale.set(0.32, 1.55, 0.78);
+    mittenMesh.position.set(-sideSign * 0.005 * sc, -0.098 * sc, 0.006 * sc);
+    mittenMesh.rotation.z = -sideSign * 0.10;
+    mittenMesh.castShadow = true;
+    g.add(mittenMesh);
+
+    const thumbMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0065 * sc, 0.009 * sc, 0.044 * sc, 12), mat);
+    thumbMesh.position.set(-sideSign * 0.005 * sc, -0.054 * sc, 0.028 * sc);
+    thumbMesh.rotation.x = 0.46;
+    thumbMesh.rotation.z = -sideSign * 0.22;
+    thumbMesh.castShadow = true;
+    g.add(thumbMesh);
+
+    return { group: g, palmMesh, mittenMesh, thumbMesh };
+}
+
+function buildFemaleSculptedFootGeometry(THREE) {
+    return _buildParametricShellGeometry(THREE, 32, 22, (theta, v) => {
+        const sinT = Math.sin(theta), cosT = Math.cos(theta);
+        const dome = Math.sin(_clamp(v, 0.015, 0.985) * Math.PI);
+        const length = 0.215;
+        const zPos = -0.056 + v * length;
+        const widthProfile = _lerp(0.028, 0.039, Math.sin(v * Math.PI * 0.72));
+        const rx = widthProfile * Math.pow(dome, 0.30);
+        const archHeight = _lerp(0.056, 0.020, Math.pow(v, 0.78)) * Math.pow(dome, 0.28);
+        const yBottom = -0.062;
+        const yVal = cosT >= 0 ? yBottom + cosT * archHeight : yBottom + cosT * 0.004;
+        return { x: sinT * rx, y: yVal, z: zPos };
+    });
+}
+
+function createFemaleBallJoint(THREE, radius, jointMat, slotMat, accentMat, brassMat) {
+    const g = new THREE.Group();
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 16), jointMat);
+    ball.castShadow = true;
+    ball.receiveShadow = true;
+    g.add(ball);
+
+    const slotRing = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.015, radius * 1.015, radius * 0.22, 20), slotMat);
+    slotRing.rotation.z = Math.PI / 2;
+    g.add(slotRing);
+
+    const accentBand = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.012, Math.max(0.0018, radius * 0.045), 8, 24), accentMat);
+    accentBand.rotation.y = Math.PI / 2;
+    g.add(accentBand);
+
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.17, radius * 0.17, radius * 2.02, 10), brassMat);
+    pin.rotation.x = Math.PI / 2;
+    g.add(pin);
+    return g;
+}
+
+function createFemaleSculptMaterials(THREE, baseMats = null) {
+    const carbonTex = _createCarbonTexture(THREE);
+    const beechTex = _createBeechwoodTexture(THREE);
+    const body = new THREE.MeshStandardMaterial({
+        map: carbonTex,
+        color: 0xaab6cc,
+        roughness: 0.56,
+        metalness: 0.12
+    });
+    const joint = new THREE.MeshStandardMaterial({ color: 0x22293a, roughness: 0.48, metalness: 0.16 });
+    const slot = new THREE.MeshStandardMaterial({ color: 0x0b101c, roughness: 0.72, metalness: 0.18 });
+    const accent = new THREE.MeshBasicMaterial({ color: 0x22e8ff, transparent: true, opacity: 0.84 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.28, metalness: 0.84 });
+    return { body, joint, slot, accent, brass, carbonTex, beechTex, baseMats, mode: 'carbonMode' };
+}
+
+function applyFemaleShaderMode(THREE, femMats, mode = 'carbonMode') {
+    if (!femMats || !femMats.body) return mode;
+    femMats.mode = mode;
+    const b = femMats.body;
+    const j = femMats.joint;
+    femMats.accent.opacity = (mode === 'carbonMode' || mode === 'neonSlate' || mode === 'holoWire') ? 0.84 : 0.0;
+
+    if (mode === 'neonSlate') {
+        b.map = null; b.color.setHex(0x3a4358); b.roughness = 0.40; b.metalness = 0.16;
+        j.map = null; j.color.setHex(0x262e40);
+    } else if (mode === 'woodMannequin') {
+        b.map = femMats.beechTex; b.color.setHex(0xebd2b0); b.roughness = 0.52; b.metalness = 0.04;
+        j.map = femMats.beechTex; j.color.setHex(0xdcb98f);
+    } else if (mode === 'holoWire') {
+        b.map = null; b.color.setHex(0x092438); b.roughness = 0.25; b.metalness = 0.45;
+        j.map = null; j.color.setHex(0x00f5ff);
+    } else if (mode === 'pureClay') {
+        b.map = null; b.color.setHex(0xd6d9e0); b.roughness = 0.68; b.metalness = 0.02;
+        j.map = null; j.color.setHex(0xb8bec9);
+    } else if (mode === 'redWax') {
+        b.map = null; b.color.setHex(0x8e3a32); b.roughness = 0.34; b.metalness = 0.08;
+        j.map = null; j.color.setHex(0x6b2822);
+    } else if (mode === 'palette' && femMats.baseMats?.primary) {
+        const pCol = femMats.baseMats.primary.color?.getHex?.() ?? 0x29a3e8;
+        b.map = femMats.baseMats.primary.map || null;
+        b.color.setHex(pCol); b.roughness = 0.42; b.metalness = 0.12;
+        j.map = null; j.color.setHex(femMats.baseMats.dark?.color?.getHex?.() ?? 0x1e293b);
+    } else {
+        b.map = femMats.carbonTex; b.color.setHex(0xaab6cc); b.roughness = 0.56; b.metalness = 0.12;
+        j.map = null; j.color.setHex(0x22293a);
+    }
+    b.needsUpdate = true;
+    j.needsUpdate = true;
+    return mode;
+}
+
+function _makeFemaleWireOverlay(THREE, geom, visible = false) {
+    if (!geom?.userData?.quadLoopEdges) return null;
+    const grp = new THREE.Group();
+    const baseGeo = new THREE.BufferGeometry();
+    baseGeo.setAttribute('position', new THREE.BufferAttribute(geom.userData.quadLoopEdges, 3));
+    grp.add(new THREE.LineSegments(
+        baseGeo,
+        new THREE.LineBasicMaterial({ color: 0x00f5ff, transparent: true, opacity: 0.42, depthWrite: false })
+    ));
+    if (geom.userData.featureLoopEdges) {
+        const featGeo = new THREE.BufferGeometry();
+        featGeo.setAttribute('position', new THREE.BufferAttribute(geom.userData.featureLoopEdges, 3));
+        grp.add(new THREE.LineSegments(
+            featGeo,
+            new THREE.LineBasicMaterial({ color: 0xff1ea6, transparent: true, opacity: 0.88, depthWrite: false })
+        ));
+    }
+    grp.visible = Boolean(visible);
+    grp.userData.isFemaleWireOverlay = true;
+    return grp;
+}
+
+function mountFemaleMannequinToRig(THREE, rig, opts = {}) {
+    if (!THREE || !rig) return rig;
+    const s = { ...FEMALE_STRUCT_DEFAULTS, ...(opts.femaleStruct || {}) };
+    rig.femaleStruct = s;
+    rig.isFemaleMannequin = true;
+    rig.bodyFrame = 'female';
+    rig.kinematicsMetrics = computeFemaleKinematicsMetrics(s);
+
+    const mats = rig.materials;
+    const femMats = createFemaleSculptMaterials(THREE, mats);
+    applyFemaleShaderMode(THREE, femMats, opts.femaleShaderMode || 'carbonMode');
+    rig.femaleMaterials = femMats;
+    rig.femaleWireOverlays = [];
+    rig._femaleLoopsVisible = Boolean(opts.femaleLoopsVisible);
+
+    const L = getFemaleSegmentLengths(s);
+    const km = rig.kinematicsMetrics;
+
+    // 1. Pelvis & 4 Spine Segments (aligned 1:1 with KineWrap spineGroup pivot at L.pelvisH * 0.49)
+    rig.root.add(rig.pelvis);
+    const pelvisGeo = buildFemaleMannequinPelvisGeometry(THREE, s);
+    const pelvisBox = new THREE.Mesh(pelvisGeo, femMats.body);
+    pelvisBox.castShadow = true; pelvisBox.receiveShadow = true;
+    pelvisBox.userData.skipRemesh = true;
+    rig.pelvis.add(pelvisBox);
+
+    rig.tailbone.position.set(0, L.pelvisH * 0.49, 0);
+    rig.pelvis.add(rig.tailbone);
+
+    let parentNode = rig.tailbone;
+    for (let i = 0; i < 4; i++) {
+        const seg = new THREE.Group();
+        seg.position.set(0, 0, 0);
+        parentNode.add(seg);
+        rig.spineSegs.push(seg);
+        parentNode = seg;
+    }
+    rig.spine = rig.spineSegs[0];
+
+    const waistGeo = buildFemaleMannequinWaistBallGeometry(THREE, s);
+    const waistBox = new THREE.Mesh(waistGeo, femMats.body);
+    waistBox.castShadow = true; waistBox.receiveShadow = true;
+    waistBox.userData.skipRemesh = true;
+    rig.spineSegs[1].add(waistBox);
+
+    // 2. Chest, Neck & Head (100% locked KineWrap chest/breasts & feminine V-line oval face)
+    rig.chest.position.set(0, 0, 0);
+    rig.spineSegs[3].add(rig.chest);
+    const chestGeo = buildFemaleMannequinChestGeometry(THREE, s);
+    const chestBox = new THREE.Mesh(chestGeo, femMats.body);
+    chestBox.castShadow = true; chestBox.receiveShadow = true;
+    chestBox.userData.skipRemesh = true;
+    rig.chest.add(chestBox);
+
+    rig.neck.position.set(0, L.torsoH * 0.98, 0);
+    rig.chest.add(rig.neck);
+    rig.neck.add(rig.neckPitchGroup);
+    rig.neckPitchGroup.add(rig.neckRollGroup);
+    const neckGeo = buildFemaleMannequinNeckGeometry(THREE, s);
+    const neckShaft = new THREE.Mesh(neckGeo, femMats.body);
+    neckShaft.castShadow = true; neckShaft.receiveShadow = true;
+    neckShaft.userData.skipRemesh = true;
+    rig.neckRollGroup.add(neckShaft);
+
+    rig.head.position.set(0, L.neckH * 0.98, 0);
+    rig.head.rotation.order = 'YXZ';
+    rig.neckRollGroup.add(rig.head);
+    const headGeo = buildFemaleSculptedHeadGeometry(THREE, s);
+    const headBox = new THREE.Mesh(headGeo, femMats.body);
+    headBox.castShadow = true; headBox.receiveShadow = true;
+    headBox.userData.skipRemesh = true;
+    const earL = createFemaleSculptedEar(THREE, 1, femMats.body, s);
+    const earR = createFemaleSculptedEar(THREE, -1, femMats.body, s);
+    earL.userData.skipRemesh = true; earR.userData.skipRemesh = true;
+    rig.head.add(headBox, earL, earR);
+
+    // 3. Articulated Legs (Pass 6 thigh-glute nest, gastroc calves, grounded wedge feet)
+    const buildFemLeg = (isLeft) => {
+        const sign = isLeft ? 1 : -1;
+        const ringHex = isLeft ? 0x22d3ee : 0xf59e0b;
+        const hipGroup = new THREE.Group();
+        const shinGroup = new THREE.Group();
+        const footGroup = new THREE.Group();
+        rig.root.add(hipGroup, shinGroup, footGroup);
+
+        const hipJoint = createFemaleBallJoint(THREE, 0.032 * s.legWidth, femMats.joint, femMats.slot, femMats.accent, femMats.brass);
+        hipGroup.add(hipJoint);
+        const thighGeo = buildFemaleLimbGeometry(THREE, 'thigh', L.thighL, sign, s);
+        const thighMesh = new THREE.Mesh(thighGeo, femMats.body);
+        thighMesh.castShadow = true; thighMesh.receiveShadow = true; thighMesh.userData.skipRemesh = true;
+        hipGroup.add(thighMesh);
+
+        const kneeJoint = createFemaleBallJoint(THREE, 0.036 * s.legWidth, femMats.joint, femMats.slot, femMats.accent, femMats.brass);
+        shinGroup.add(kneeJoint);
+        const shinGeo = buildFemaleLimbGeometry(THREE, 'calf', L.calfL, sign, s);
+        const shinMesh = new THREE.Mesh(shinGeo, femMats.body);
+        shinMesh.castShadow = true; shinMesh.receiveShadow = true; shinMesh.userData.skipRemesh = true;
+        shinGroup.add(shinMesh);
+
+        const sandalWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.033, 0.13, 10), mats.barbStrap || mats.leather);
+        sandalWrap.position.y = -L.calfL * 0.76;
+        sandalWrap.visible = false;
+        shinGroup.add(sandalWrap);
+
+        const ankleJoint = createFemaleBallJoint(THREE, 0.024 * s.legWidth, femMats.joint, femMats.slot, femMats.accent, femMats.brass);
+        const footGeo = buildFemaleSculptedFootGeometry(THREE);
+        const bootBody = new THREE.Mesh(footGeo, femMats.body);
+        bootBody.castShadow = true; bootBody.receiveShadow = true; bootBody.userData.skipRemesh = true;
+        footGroup.add(ankleJoint, bootBody);
+
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.010, 8, 24), new THREE.MeshBasicMaterial({ color: ringHex, transparent: true, opacity: 0.9 }));
+        ring.rotation.x = Math.PI * 0.5;
+        rig.root.add(ring);
+        return {
+            hipGroup, shinGroup, footGroup, hipJoint, kneeJoint, ankleJoint,
+            thighMesh, shinMesh, bootBody, sandalWrap, ring,
+            defaultThighMat: femMats.body, defaultBootMat: femMats.body
+        };
+    };
+    const lLeg = buildFemLeg(true), rLeg = buildFemLeg(false);
+    rig.leftLeg = lLeg; rig.rightLeg = rLeg;
+    rig.lHip = lLeg.hipGroup; rig.lShin = lLeg.shinGroup; rig.lFoot = lLeg.footGroup;
+    rig.rHip = rLeg.hipGroup; rig.rShin = rLeg.shinGroup; rig.rFoot = rLeg.footGroup;
+
+
+    // 4. Articulated Arms & Sculpted Tapered Hands
+    const buildFemArm = (isLeft) => {
+        const sign = isLeft ? 1 : -1;
+        const shoulder = new THREE.Group();
+        shoulder.position.set(sign * km.SHOULDER_HALF_WIDTH, km.SHOULDER_Y_LOCAL, km.SHOULDER_Z_LOCAL);
+        rig.chest.add(shoulder);
+
+        const sJoint = createFemaleBallJoint(THREE, 0.036 * s.armWidth, femMats.joint, femMats.slot, femMats.accent, femMats.brass);
+        shoulder.add(sJoint);
+        const upperGeo = buildFemaleLimbGeometry(THREE, 'upperArm', L.upperArmL, sign, s);
+        const upper = new THREE.Mesh(upperGeo, femMats.body);
+        upper.castShadow = true; upper.receiveShadow = true; upper.userData.skipRemesh = true;
+        shoulder.add(upper);
+
+        const elbow = new THREE.Group();
+        elbow.position.y = -L.upperArmL;
+        shoulder.add(elbow);
+        const eJoint = createFemaleBallJoint(THREE, 0.027 * s.armWidth, femMats.joint, femMats.slot, femMats.accent, femMats.brass);
+        const foreGeo = buildFemaleLimbGeometry(THREE, 'forearm', L.forearmL, sign, s);
+        const forearm = new THREE.Mesh(foreGeo, femMats.body);
+        forearm.castShadow = true; forearm.receiveShadow = true; forearm.userData.skipRemesh = true;
+
+        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.025, 0.12, 10), mats.barbStrap || mats.leather);
+        bracer.position.y = -L.forearmL * 0.65;
+        bracer.visible = false;
+
+        const hand = new THREE.Group();
+        hand.position.set(0, -L.forearmL, 0);
+        const wristJoint = createFemaleBallJoint(THREE, 0.017 * s.armWidth, femMats.joint, femMats.slot, femMats.accent, femMats.brass);
+        const handParts = buildFemaleSculptedHandGroup(THREE, sign, femMats.body, s);
+        handParts.palmMesh.userData.skipRemesh = true;
+        handParts.mittenMesh.userData.skipRemesh = true;
+        handParts.thumbMesh.userData.skipRemesh = true;
+        hand.add(wristJoint, handParts.group);
+        elbow.add(eJoint, forearm, bracer, hand);
+
+        return {
+            shoulder, elbow, hand, sJoint, upper, eJoint, forearm, bracer, wristJoint,
+            palmMesh: handParts.palmMesh, mittenMesh: handParts.mittenMesh, thumbMesh: handParts.thumbMesh,
+            handGroup: handParts.group,
+            defaultUpperMat: femMats.body, defaultForearmMat: femMats.body
+        };
+    };
+    rig.leftArm = buildFemArm(true);
+    rig.rightArm = buildFemArm(false);
+
+    // 5. Compatible Head/Gear Slots (scaled cleanly for female frame, hidden by default)
+    const strawHatGroup = new THREE.Group();
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.115, 20), mats.leather);
+    hatCone.position.set(0, 0.215, 0);
+    const hatRim = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.010, 8, 24), mats.trim);
+    hatRim.rotation.x = Math.PI / 2; hatRim.position.set(0, 0.165, 0);
+    strawHatGroup.add(hatCone, hatRim); strawHatGroup.visible = false;
+    rig.head.add(strawHatGroup);
+
+    const ashHoodGroup = new THREE.Group();
+    const hoodCowl = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.215, 0.205), mats.cloth);
+    hoodCowl.position.set(0, 0.098, -0.006);
+    ashHoodGroup.add(hoodCowl); ashHoodGroup.visible = false;
+    rig.head.add(ashHoodGroup);
+
+    const topknotGroup = new THREE.Group();
+    const bunTie = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.024, 0.018, 8), mats.primary);
+    bunTie.position.set(0, 0.205, -0.02);
+    const topBun = new THREE.Mesh(new THREE.DodecahedronGeometry(0.038, 0), mats.dark);
+    topBun.position.set(0, 0.232, -0.028);
+    topknotGroup.add(bunTie, topBun); topknotGroup.visible = false;
+    rig.head.add(topknotGroup);
+
+    const dustcoatTails = new THREE.Group();
+    [-1, 1].forEach((side) => {
+        const coatFlap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, 0.022), mats.cloth);
+        coatFlap.position.set(side * 0.11, -0.14, -0.13); coatFlap.rotation.x = 0.14; coatFlap.rotation.z = side * -0.08;
+        dustcoatTails.add(coatFlap);
+    });
+    dustcoatTails.visible = false;
+    rig.pelvis.add(dustcoatTails);
+
+    const thiefPackGroup = new THREE.Group();
+    const thiefBag = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.27, 0.11), mats.dark);
+    thiefBag.position.set(0, 0.26, -0.16);
+    thiefPackGroup.add(thiefBag); thiefPackGroup.visible = false;
+    rig.chest.add(thiefPackGroup);
+
+    const traderPackGroup = new THREE.Group();
+    const woodFrame = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.38, 0.15), mats.leather);
+    woodFrame.position.set(0, 0.28, -0.18);
+    traderPackGroup.add(woodFrame); traderPackGroup.visible = false;
+    rig.chest.add(traderPackGroup);
+
+    const barbarianHarnessGroup = new THREE.Group();
+    for (const side of [-1, 1]) {
+        const strapF = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.22, 0.012), mats.barbStrap || mats.leather);
+        strapF.position.set(0, 0.27, 0.088); strapF.rotation.z = side * 0.62;
+        const strapB = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.22, 0.012), mats.barbStrap || mats.leather);
+        strapB.position.set(0, 0.27, -0.088); strapB.rotation.z = side * -0.62;
+        barbarianHarnessGroup.add(strapF, strapB);
+    }
+    barbarianHarnessGroup.visible = false;
+    rig.chest.add(barbarianHarnessGroup);
+
+    const barbarianLoinclothGroup = new THREE.Group();
+    const waistBelt = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.036, 0.145), mats.barbStrap || mats.leather);
+    waistBelt.position.set(0, 0.095, 0);
+    const frontPelt = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.20, 0.015), mats.barbPelt || mats.cloth);
+    frontPelt.position.set(0, -0.03, 0.088); frontPelt.rotation.x = -0.14;
+    const backPelt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.015), mats.barbPelt || mats.cloth);
+    backPelt.position.set(0, -0.04, -0.096); backPelt.rotation.x = 0.14;
+    barbarianLoinclothGroup.add(waistBelt, frontPelt, backPelt);
+    barbarianLoinclothGroup.visible = false;
+    rig.pelvis.add(barbarianLoinclothGroup);
+
+    const barbarianHairGroup = new THREE.Group();
+    const browCord = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.018, 0.175), mats.barbStrap || mats.leather);
+    browCord.position.set(0, 0.145, 0.002);
+    barbarianHairGroup.add(browCord); barbarianHairGroup.visible = false;
+    rig.head.add(barbarianHairGroup);
+
+    rig.gearMeshes = {
+        strawHatGroup, ashHoodGroup, topknotGroup,
+        dustcoatTails, thiefPackGroup, traderPackGroup,
+        barbarianHarnessGroup, barbarianLoinclothGroup, barbarianHairGroup,
+        tassets: [], legPlates: []
+    };
+
+    rig.bodyMeshes = {
+        pelvisBox, waistBox, chestBox, neckShaft, headBox, earL, earR,
+        lLeg, rLeg, lArm: rig.leftArm, rArm: rig.rightArm
+    };
+
+    const syncWireOverlays = () => {
+        for (const w of rig.femaleWireOverlays) {
+            if (w?.parent) w.parent.remove(w);
+        }
+        rig.femaleWireOverlays = [];
+        const pairs = [
+            [rig.pelvis, pelvisBox.geometry],
+            [rig.spineSegs[1], waistBox.geometry],
+            [rig.chest, chestBox.geometry],
+            [rig.neckRollGroup, neckShaft.geometry],
+            [rig.head, headBox.geometry],
+            [lLeg.hipGroup, lLeg.thighMesh.geometry],
+            [rLeg.hipGroup, rLeg.thighMesh.geometry],
+            [lLeg.shinGroup, lLeg.shinMesh.geometry],
+            [rLeg.shinGroup, rLeg.shinMesh.geometry],
+            [lLeg.footGroup, lLeg.bootBody.geometry],
+            [rLeg.footGroup, rLeg.bootBody.geometry],
+            [rig.leftArm.shoulder, rig.leftArm.upper.geometry],
+            [rig.rightArm.shoulder, rig.rightArm.upper.geometry],
+            [rig.leftArm.elbow, rig.leftArm.forearm.geometry],
+            [rig.rightArm.elbow, rig.rightArm.forearm.geometry]
+        ];
+        for (const [parent, g] of pairs) {
+            const ov = _makeFemaleWireOverlay(THREE, g, rig._femaleLoopsVisible);
+            if (ov && parent) {
+                parent.add(ov);
+                rig.femaleWireOverlays.push(ov);
+            }
+        }
+    };
+    syncWireOverlays();
+
+    rig.setFemaleWireLoopsVisible = (vis) => {
+        rig._femaleLoopsVisible = Boolean(vis);
+        for (const w of rig.femaleWireOverlays) {
+            if (w) w.visible = rig._femaleLoopsVisible;
+        }
+        return rig._femaleLoopsVisible;
+    };
+
+    rig.setFemaleShaderMode = (mode = 'carbonMode') => {
+        return applyFemaleShaderMode(THREE, femMats, mode);
+    };
+
+    rig.rebuildFemaleGeometry = (partialStruct = {}, poseCtx = {}) => {
+        Object.assign(rig.femaleStruct, partialStruct || {});
+        const st = rig.femaleStruct;
+        const Ln = getFemaleSegmentLengths(st);
+        const kmn = computeFemaleKinematicsMetrics(st);
+        rig.kinematicsMetrics = kmn;
+
+        const swapGeo = (mesh, newGeo) => {
+            if (!mesh || !newGeo) return;
+            const old = mesh.geometry;
+            mesh.geometry = newGeo;
+            if (old && old.dispose) old.dispose();
+        };
+
+        rig.tailbone.position.set(0, Ln.pelvisH * 0.49, 0);
+        rig.neck.position.set(0, Ln.torsoH * 0.98, 0);
+        rig.head.position.set(0, Ln.neckH * 0.98, 0);
+        rig.leftArm.shoulder.position.set(kmn.SHOULDER_HALF_WIDTH, kmn.SHOULDER_Y_LOCAL, kmn.SHOULDER_Z_LOCAL);
+        rig.rightArm.shoulder.position.set(-kmn.SHOULDER_HALF_WIDTH, kmn.SHOULDER_Y_LOCAL, kmn.SHOULDER_Z_LOCAL);
+        rig.leftArm.elbow.position.y = -Ln.upperArmL;
+        rig.rightArm.elbow.position.y = -Ln.upperArmL;
+        rig.leftArm.hand.position.y = -Ln.forearmL;
+        rig.rightArm.hand.position.y = -Ln.forearmL;
+
+        swapGeo(pelvisBox, buildFemaleMannequinPelvisGeometry(THREE, st, poseCtx));
+        swapGeo(waistBox, buildFemaleMannequinWaistBallGeometry(THREE, st));
+        swapGeo(chestBox, buildFemaleMannequinChestGeometry(THREE, st, poseCtx));
+        swapGeo(neckShaft, buildFemaleMannequinNeckGeometry(THREE, st));
+        swapGeo(headBox, buildFemaleSculptedHeadGeometry(THREE, st));
+        earL.position.set(0.066 * st.headScale * st.craniumWidth, -0.016 + Ln.headH * 0.48, -0.010 * st.headScale);
+        earR.position.set(-0.066 * st.headScale * st.craniumWidth, -0.016 + Ln.headH * 0.48, -0.010 * st.headScale);
+
+        swapGeo(lLeg.thighMesh, buildFemaleLimbGeometry(THREE, 'thigh', Ln.thighL, 1, st));
+        swapGeo(rLeg.thighMesh, buildFemaleLimbGeometry(THREE, 'thigh', Ln.thighL, -1, st));
+        swapGeo(lLeg.shinMesh, buildFemaleLimbGeometry(THREE, 'calf', Ln.calfL, 1, st));
+        swapGeo(rLeg.shinMesh, buildFemaleLimbGeometry(THREE, 'calf', Ln.calfL, -1, st));
+        swapGeo(rig.leftArm.upper, buildFemaleLimbGeometry(THREE, 'upperArm', Ln.upperArmL, 1, st));
+        swapGeo(rig.rightArm.upper, buildFemaleLimbGeometry(THREE, 'upperArm', Ln.upperArmL, -1, st));
+        swapGeo(rig.leftArm.forearm, buildFemaleLimbGeometry(THREE, 'forearm', Ln.forearmL, 1, st));
+        swapGeo(rig.rightArm.forearm, buildFemaleLimbGeometry(THREE, 'forearm', Ln.forearmL, -1, st));
+        syncWireOverlays();
+        return kmn;
+    };
+
+    return rig;
+}
 // -- kinematics/studio_rig_builder.js --
 // ============================================================================
 // Dark Forest Engine - Movement Studio Character Rig & Arsenal Builder
 // File: src/render_core/kinematics/studio_rig_builder.js
 // ============================================================================
+
 
 
 
@@ -108917,8 +110444,9 @@ function buildStudioMaterials(THREE, palette = {}) {
 function buildStudioCharacterRig(THREE, opts = {}) {
     if (!THREE) return null;
     const { LEG_L1, LEG_L2, ANKLE_HEIGHT, ARM_L1, ARM_L2 } = KINEMATICS_CONSTANTS;
-    const bodyWidthScale = opts.bodyFrame === 'female' ? 0.86 : 1.0;
-    const pelvisWidthScale = opts.bodyFrame === 'female' ? 1.06 : 1.0;
+    const isFemaleFrame = opts.bodyFrame === 'female';
+    const bodyWidthScale = isFemaleFrame ? 0.86 : 1.0;
+    const pelvisWidthScale = isFemaleFrame ? 1.06 : 1.0;
     const mats = opts.materials || buildStudioMaterials(THREE, opts.palette);
     const matSky = mats.primary;
     const matBlueMid = mats.blueMid || mats.primary;
@@ -108929,8 +110457,15 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     const matCyan = mats.cyan || mats.primary;
     const matAmber = mats.amber || mats.trim;
 
+    const rootGroup = opts.existingRoot || new THREE.Group();
+    if (opts.existingRoot && Array.isArray(rootGroup.children)) {
+        while (rootGroup.children.length > 0) rootGroup.remove(rootGroup.children[0]);
+    }
+
     const rig = {
-        root: new THREE.Group(),
+        root: rootGroup,
+        bodyFrame: isFemaleFrame ? 'female' : 'standard',
+        isFemaleMannequin: isFemaleFrame,
         pelvis: new THREE.Group(),
         tailbone: new THREE.Group(),
         spine: null,
@@ -108954,6 +110489,10 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         materials: mats
     };
     rig.root.name = opts.name || 'studio_seeker_rig';
+    if (isFemaleFrame) {
+        mountFemaleMannequinToRig(THREE, rig, opts);
+        return _finalizeStudioCharacterRig(THREE, rig, opts);
+    }
     rig.root.add(rig.pelvis);
 
     const pelvisBox = new THREE.Mesh(createLoomisPelvisGeometry(THREE, pelvisWidthScale), matCharcoal);
@@ -109335,9 +110874,21 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         lLeg, rLeg,
         lArm: rig.leftArm, rArm: rig.rightArm
     };
+    return _finalizeStudioCharacterRig(THREE, rig, opts);
+}
+
+function _finalizeStudioCharacterRig(THREE, rig, opts = {}) {
+    const mats = rig.materials;
+    const km = rig.kinematicsMetrics || KINEMATICS_CONSTANTS;
+    const lLeg = rig.leftLeg;
+    const rLeg = rig.rightLeg;
 
     rig.leftShoulderExo = makeShoulderExoskeleton(THREE, true, rig.chest);
     rig.rightShoulderExo = makeShoulderExoskeleton(THREE, false, rig.chest);
+    if (rig.isFemaleMannequin) {
+        if (rig.leftShoulderExo?.root) rig.leftShoulderExo.root.position.set(km.SHOULDER_HALF_WIDTH, km.SHOULDER_Y_LOCAL, km.SHOULDER_Z_LOCAL);
+        if (rig.rightShoulderExo?.root) rig.rightShoulderExo.root.position.set(-km.SHOULDER_HALF_WIDTH, km.SHOULDER_Y_LOCAL, km.SHOULDER_Z_LOCAL);
+    }
     rig.leftShoulderExo.root.visible = Boolean(opts.showShoulderExo);
     rig.rightShoulderExo.root.visible = Boolean(opts.showShoulderExo);
 
@@ -109359,6 +110910,7 @@ function buildStudioCharacterRig(THREE, opts = {}) {
         tailArcPts.push(new THREE.Vector3(0, -Math.cos(a) * 0.095, Math.sin(a) * 0.095));
     }
     const tailArc = new THREE.Line(new THREE.BufferGeometry().setFromPoints(tailArcPts), new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+    if (rig.isFemaleMannequin) tailArc.visible = false;
     rig.tailbone.add(tailArc);
 
     const spineLinePos = new Float32Array(7 * 3);
@@ -109368,10 +110920,10 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     spineLine.renderOrder = 999;
     gizmoGroup.add(spineLine);
 
-    const neckRingPitch = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.003, 6, 20), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.7 }));
+    const neckRingPitch = new THREE.Mesh(new THREE.TorusGeometry(rig.isFemaleMannequin ? 0.048 : 0.056, 0.003, 6, 20), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.7 }));
     neckRingPitch.rotation.y = Math.PI * 0.5;
     rig.neck.add(neckRingPitch);
-    const neckRingRoll = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.003, 6, 20), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.7 }));
+    const neckRingRoll = new THREE.Mesh(new THREE.TorusGeometry(rig.isFemaleMannequin ? 0.054 : 0.062, 0.003, 6, 20), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.7 }));
     rig.neck.add(neckRingRoll);
 
     // 8-Head Andrew Loomis Proportion Ruler + Neck-Pit Plumb Line
@@ -109381,12 +110933,22 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     const rulerMat = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.72 });
     const halfMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.88 });
     const plumbMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 });
-    const polePts = [new THREE.Vector3(-0.46, 0, 0), new THREE.Vector3(-0.46, LOOMIS_8_HEAD_CANON.TOTAL_HEIGHT, 0)];
+    const rulerH = rig.isFemaleMannequin ? km.TOTAL_HEIGHT : LOOMIS_8_HEAD_CANON.TOTAL_HEIGHT;
+    const polePts = [new THREE.Vector3(-0.46, 0, 0), new THREE.Vector3(-0.46, rulerH, 0)];
     loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(polePts), rulerMat));
-    for (const mk of LOOMIS_8_HEAD_CANON.MARKS) {
-        const isHalf = mk.mark === 4;
-        const tickPts = [new THREE.Vector3(-0.52, mk.y, 0), new THREE.Vector3(isHalf ? 0.30 : 0.24, mk.y, 0)];
-        loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(tickPts), isHalf ? halfMat : rulerMat));
+    if (rig.isFemaleMannequin) {
+        const fUnit = rulerH / 8.0;
+        for (let m = 0; m <= 8; m++) {
+            const my = rulerH - m * fUnit;
+            const isHalf = m === 4;
+            loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.52, my, 0), new THREE.Vector3(isHalf ? 0.30 : 0.24, my, 0)]), isHalf ? halfMat : rulerMat));
+        }
+    } else {
+        for (const mk of LOOMIS_8_HEAD_CANON.MARKS) {
+            const isHalf = mk.mark === 4;
+            const tickPts = [new THREE.Vector3(-0.52, mk.y, 0), new THREE.Vector3(isHalf ? 0.30 : 0.24, mk.y, 0)];
+            loomisTicksGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(tickPts), isHalf ? halfMat : rulerMat));
+        }
     }
     const neckPlumbPos = new Float32Array(6);
     const neckPlumbGeo = new THREE.BufferGeometry();
@@ -109403,7 +110965,7 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     rig.setGizmosVisible = (vis) => {
         const v = Boolean(vis);
         gizmoGroup.visible = v;
-        tailArc.visible = v;
+        tailArc.visible = v && !rig.isFemaleMannequin;
         neckRingPitch.visible = v;
         neckRingRoll.visible = v;
         lLeg.ring.visible = v;
@@ -109414,9 +110976,9 @@ function buildStudioCharacterRig(THREE, opts = {}) {
     };
     rig.setGizmosVisible(Boolean(opts.showGizmos));
 
-    rig.wings = buildWingPair(THREE, rig.chest, 1.05, mats.cloth, mats.trim);
+    rig.wings = buildWingPair(THREE, rig.chest, rig.isFemaleMannequin ? 0.92 : 1.05, mats.cloth, mats.trim);
     rig.wings.setVisible(false);
-    if (opts.scene) opts.scene.add(rig.root);
+    if (opts.scene && !opts.existingRoot) opts.scene.add(rig.root);
     if (opts.withArsenal !== false) buildStudioArsenal(THREE, rig, opts.scene || rig.root);
     return rig;
 }
@@ -109737,14 +111299,16 @@ function remeshRigToTextures(rig, opts = {}) {
     };
     const bm = rig.bodyMeshes || {};
     const gm = rig.gearMeshes || {};
-    const targets = [
-        bm.chestBox, bm.pelvisBox, bm.headBox,
-        gm.barbarianLoinclothGroup, gm.barbarianHarnessGroup, gm.barbarianHairGroup,
-        gm.chestPlate, gm.dustcoatTails, gm.ashHoodGroup
-    ];
+    const targets = rig.isFemaleMannequin
+        ? [gm.barbarianLoinclothGroup, gm.barbarianHarnessGroup, gm.barbarianHairGroup, gm.chestPlate, gm.dustcoatTails, gm.ashHoodGroup]
+        : [
+            bm.chestBox, bm.pelvisBox, bm.headBox,
+            gm.barbarianLoinclothGroup, gm.barbarianHarnessGroup, gm.barbarianHairGroup,
+            gm.chestPlate, gm.dustcoatTails, gm.ashHoodGroup
+        ];
     let meshesRemeshed = 0, deltaTris = 0, totalTris = 0;
     for (const t of targets) {
-        if (!t) continue;
+        if (!t || t.userData?.skipRemesh) continue;
         const r = remeshMeshToTexture(t, { enabled, params });
         meshesRemeshed += r.meshesRemeshed;
         deltaTris += r.deltaTris;
@@ -109767,6 +111331,42 @@ function applyBarbarianVisualState(rig, enabled = false) {
     if (!bm || !m) return false;
     const on = Boolean(enabled);
     rig._barbarianActive = on;
+
+    if (rig.isFemaleMannequin) {
+        const femMode = rig.femaleMaterials?.mode || 'carbonMode';
+        const femBodyMat = rig.femaleMaterials?.body || m.primary;
+        const skinTarget = (on && femMode === 'palette') ? m.barbSkin : femBodyMat;
+        if (bm.headBox) bm.headBox.material = skinTarget;
+        if (bm.chestBox) bm.chestBox.material = skinTarget;
+        if (bm.pelvisBox) bm.pelvisBox.material = skinTarget;
+        if (bm.waistBox) bm.waistBox.material = skinTarget;
+        if (bm.neckShaft) bm.neckShaft.material = skinTarget;
+        [bm.earL, bm.earR].forEach((ear) => ear?.traverse?.((ch) => { if (ch.isMesh) ch.material = skinTarget; }));
+        for (const leg of [bm.lLeg, bm.rLeg]) {
+            if (!leg) continue;
+            if (leg.thighMesh) leg.thighMesh.material = skinTarget;
+            if (leg.shinMesh) leg.shinMesh.material = skinTarget;
+            if (leg.bootBody) leg.bootBody.material = (on && femMode === 'palette') ? m.barbStrap : femBodyMat;
+            if (leg.sandalWrap) leg.sandalWrap.visible = on && femMode === 'palette';
+        }
+        for (const arm of [bm.lArm, bm.rArm]) {
+            if (!arm) continue;
+            if (arm.upper) arm.upper.material = skinTarget;
+            if (arm.forearm) arm.forearm.material = skinTarget;
+            if (arm.palmMesh) arm.palmMesh.material = skinTarget;
+            if (arm.mittenMesh) arm.mittenMesh.material = skinTarget;
+            if (arm.thumbMesh) arm.thumbMesh.material = skinTarget;
+            if (arm.bracer) arm.bracer.visible = on && femMode === 'palette';
+        }
+        if (gm) {
+            const showBarbGear = on && femMode === 'palette';
+            if (gm.barbarianHarnessGroup) gm.barbarianHarnessGroup.visible = showBarbGear && (rig._gearChest === 'barbarian' || rig._paletteId === 'barbarian');
+            if (gm.barbarianLoinclothGroup) gm.barbarianLoinclothGroup.visible = showBarbGear && (rig._gearLegs === 'loincloth' || rig._paletteId === 'barbarian');
+            if (gm.barbarianHairGroup) gm.barbarianHairGroup.visible = showBarbGear && (!rig._gearHead || rig._gearHead === 'none');
+        }
+        if (rig._autoRemesh !== false) remeshRigToTextures(rig, rig._remeshOpts || {});
+        return on;
+    }
 
     const headMats = on
         ? [m.barbHair, m.barbHair, m.barbHair, m.barbSkin, m.barbFace, m.barbHair]
@@ -109830,6 +111430,11 @@ function applyArmorPalette(rig, paletteId = 'studio') {
     if (rig) rig._paletteId = paletteId || 'studio';
     const wantBarb = paletteId === 'barbarian' || rig?._gearChest === 'barbarian' || rig?._gearLegs === 'loincloth';
     if (!paletteId || paletteId === 'studio') {
+        if (rig?.materials?.primary?.color) rig.materials.primary.color.setHex(0x29a3e8);
+        if (rig?.materials?.dark?.color) rig.materials.dark.color.setHex(0x0f172a);
+        if (rig?.isFemaleMannequin && rig.femaleMaterials?.mode === 'palette') {
+            applyFemaleShaderMode(null, rig.femaleMaterials, 'palette');
+        }
         applyBarbarianVisualState(rig, wantBarb);
         return { primary: 0x29a3e8, dark: 0x0f172a, trim: 0xfacc15 };
     }
@@ -109843,6 +111448,9 @@ function applyArmorPalette(rig, paletteId = 'studio') {
         if (p.skin !== undefined) m.skin?.color?.setHex?.(p.skin);
         m.eyeGlow?.color?.setHex?.(p.trim);
         m.eyeGlow?.emissive?.setHex?.(p.trim);
+    }
+    if (rig?.isFemaleMannequin && rig.femaleMaterials?.mode === 'palette') {
+        applyFemaleShaderMode(null, rig.femaleMaterials, 'palette');
     }
     applyBarbarianVisualState(rig, wantBarb);
     return p;
@@ -110636,11 +112244,12 @@ function attachBodyPartHitboxMeshes(THREE, rig, opts = {}) {
         const sp = LIMB_HITBOX_SPECS[i];
         const node = resolveHitboxBoneNode(rig, sp.bone);
         if (!node) continue;
+        const offY = (rig.isFemaleMannequin && sp.id === 'hb_chest') ? 0.24 : (rig.isFemaleMannequin && sp.id === 'hb_stomach' ? 0.03 : sp.offset[1]);
         const geo = new THREE.BoxGeometry(sp.size[0], sp.size[1], sp.size[2]);
         const mat = new THREE.MeshBasicMaterial({ color: sp.limbId === 'HEAD' ? 0x34d399 : 0x22d3ee, wireframe: true, transparent: true, opacity: 0.78 });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.name = sp.id;
-        mesh.position.set(sp.offset[0], sp.offset[1], sp.offset[2]);
+        mesh.position.set(sp.offset[0], offY, sp.offset[2]);
         mesh.visible = visible;
         mesh.userData.isHitboxMesh = true;
         mesh.userData.limbId = sp.limbId;
@@ -110851,10 +112460,11 @@ function buildSeveredLimbDropMesh(THREE, limbId, mats = {}) {
 
 function resolveLimbSocket(rig, limbId) {
     if (!rig) return null;
-    if (limbId === 'L_ARM') return { group: rig.leftArm?.shoulder, parent: rig.chest, offset: [KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0] };
-    if (limbId === 'R_ARM') return { group: rig.rightArm?.shoulder, parent: rig.chest, offset: [-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0] };
-    if (limbId === 'L_LEG') return { group: rig.lHip, extras: [rig.lShin, rig.lFoot], parent: rig.pelvis, offset: [KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.02, 0] };
-    if (limbId === 'R_LEG') return { group: rig.rHip, extras: [rig.rShin, rig.rFoot], parent: rig.pelvis, offset: [-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, -0.02, 0] };
+    const km = rig.kinematicsMetrics || KINEMATICS_CONSTANTS;
+    if (limbId === 'L_ARM') return { group: rig.leftArm?.shoulder, parent: rig.chest, offset: [km.SHOULDER_HALF_WIDTH, km.SHOULDER_Y_LOCAL ?? 0.135, km.SHOULDER_Z_LOCAL ?? 0] };
+    if (limbId === 'R_ARM') return { group: rig.rightArm?.shoulder, parent: rig.chest, offset: [-km.SHOULDER_HALF_WIDTH, km.SHOULDER_Y_LOCAL ?? 0.135, km.SHOULDER_Z_LOCAL ?? 0] };
+    if (limbId === 'L_LEG') return { group: rig.lHip, extras: [rig.lShin, rig.lFoot], parent: rig.pelvis, offset: [km.HIP_HALF_WIDTH, km.HIP_SOCKET_OFFSET_Y ?? -0.02, 0] };
+    if (limbId === 'R_LEG') return { group: rig.rHip, extras: [rig.rShin, rig.rFoot], parent: rig.pelvis, offset: [-km.HIP_HALF_WIDTH, km.HIP_SOCKET_OFFSET_Y ?? -0.02, 0] };
     return null;
 }
 
@@ -115589,7 +117199,12 @@ function createKinematicsController(THREE, opts = {}) {
     if (!THREE) return null;
     const sampleHeight = opts.sampleHeight || (() => 0);
     const sampleNormal = opts.sampleNormal || (() => new THREE.Vector3(0, 1, 0));
-    const rig = opts.rig || buildStudioCharacterRig(THREE, { scene: opts.scene, palette: opts.palette, bodyFrame: opts.bodyFrame, showGizmos: opts.showGizmos, showShoulderExo: opts.showShoulderExo });
+    const rig = opts.rig || buildStudioCharacterRig(THREE, {
+        scene: opts.scene, palette: opts.palette, bodyFrame: opts.bodyFrame,
+        femaleStruct: opts.femaleStruct, femaleShaderMode: opts.femaleShaderMode, femaleLoopsVisible: opts.femaleLoopsVisible,
+        showGizmos: opts.showGizmos, showShoulderExo: opts.showShoulderExo
+    });
+    const getKM = () => rig?.kinematicsMetrics || KINEMATICS_CONSTANTS;
     if (rig) attachBodyPartHitboxMeshes(THREE, rig, { visible: Boolean(opts.showBodyHitboxes) });
     const quadRig = opts.quadRig || (opts.withQuadruped !== false ? buildQuadrupedRig(THREE, rig?.materials, { scene: opts.scene }) : null);
     const huntsmanRig = opts.huntsmanRig || (opts.withHuntsmanSwarm !== false ? createHuntsmanSwarmController(THREE, { scene: opts.scene, visible: opts.archetype === 'huntsman' }) : null);
@@ -115793,8 +117408,9 @@ function createKinematicsController(THREE, opts = {}) {
         prevYaw: initYaw,
         moveBlend: 0,
         pivotFootSide: 'none',
-        pelvisWorldPos: new THREE.Vector3(initX, KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, initZ),
-        effectiveHipRest: KINEMATICS_CONSTANTS.REST_HIP_HEIGHT,
+        pelvisWorldPos: new THREE.Vector3(initX, getKM().REST_HIP_HEIGHT, initZ),
+        effectiveHipRest: getKM().REST_HIP_HEIGHT,
+        bodyFrame: rig?.bodyFrame || (opts.bodyFrame === 'female' ? 'female' : 'standard'),
         runBlend: 0,
         bothAirborne: false,
         enableAutoParkour: Boolean(opts.enableAutoParkour),
@@ -116239,6 +117855,60 @@ function createKinematicsController(THREE, opts = {}) {
             state.paletteId = paletteId;
             return applyArmorPalette(rig, paletteId);
         },
+        setBodyFrame(frame = 'standard', frameOpts = {}) {
+            const nextFrame = frame === 'female' ? 'female' : 'standard';
+            if (!rig) return nextFrame;
+            const prevHitboxesVis = Boolean(rig._bodyHitboxesVisible);
+            if (rig.twoHandWeaponRoot?.parent && rig.twoHandWeaponRoot.parent !== rig.root) rig.twoHandWeaponRoot.parent.remove(rig.twoHandWeaponRoot);
+            if (rig.oneHandWeaponRoot?.parent && rig.oneHandWeaponRoot.parent !== rig.root) rig.oneHandWeaponRoot.parent.remove(rig.oneHandWeaponRoot);
+            if (rig.offHandRoot?.parent && rig.offHandRoot.parent !== rig.root) rig.offHandRoot.parent.remove(rig.offHandRoot);
+            const nextRig = buildStudioCharacterRig(THREE, {
+                scene: opts.scene,
+                existingRoot: rig.root,
+                materials: rig.materials,
+                palette: state.paletteId,
+                bodyFrame: nextFrame,
+                femaleStruct: frameOpts.femaleStruct || rig.femaleStruct || opts.femaleStruct,
+                femaleShaderMode: frameOpts.femaleShaderMode || rig.femaleMaterials?.mode || opts.femaleShaderMode || 'carbonMode',
+                femaleLoopsVisible: frameOpts.femaleLoopsVisible ?? rig._femaleLoopsVisible ?? false,
+                showGizmos: state.gizmosOn,
+                showShoulderExo: state.shoulderExo.visible
+            });
+            Object.keys(rig).forEach((k) => { if (k !== 'root') delete rig[k]; });
+            Object.assign(rig, nextRig);
+            state.bodyFrame = nextFrame;
+            attachBodyPartHitboxMeshes(THREE, rig, { visible: prevHitboxesVis });
+            if (prevHitboxesVis) syncBodyPartHitboxColors(rig, state.damage);
+            rig.setLoomisRulerVisible?.(Boolean(state.loomisRulerOn));
+            applyArmorPalette(rig, state.paletteId);
+            applyKenshiGearSlots(rig, state);
+            updateStudioEquipmentVisibility(rig, state);
+            const km = getKM();
+            state.effectiveHipRest = km.REST_HIP_HEIGHT;
+            ctrl.snapTo(state.pos.x, state.pos.z, state.yaw);
+            return nextFrame;
+        },
+        getBodyFrame() {
+            return state.bodyFrame || rig?.bodyFrame || 'standard';
+        },
+        setFemaleStruct(partialStruct = {}) {
+            if (!rig?.isFemaleMannequin || typeof rig.rebuildFemaleGeometry !== 'function') return null;
+            const kmn = rig.rebuildFemaleGeometry(partialStruct);
+            state.effectiveHipRest = kmn.REST_HIP_HEIGHT;
+            return { ...rig.femaleStruct };
+        },
+        getFemaleStruct() {
+            return rig?.femaleStruct ? { ...rig.femaleStruct } : null;
+        },
+        setFemaleShaderMode(mode = 'carbonMode') {
+            if (!rig?.isFemaleMannequin || typeof rig.setFemaleShaderMode !== 'function') return null;
+            const res = rig.setFemaleShaderMode(mode);
+            applyArmorPalette(rig, state.paletteId);
+            return res;
+        },
+        setFemaleWireLoopsVisible(vis) {
+            return rig?.setFemaleWireLoopsVisible ? rig.setFemaleWireLoopsVisible(vis) : false;
+        },
         setGearSlots(slots = {}) {
             if (slots.head !== undefined) state.gearHead = slots.head;
             if (slots.chest !== undefined) state.gearChest = slots.chest;
@@ -116622,8 +118292,9 @@ function createKinematicsController(THREE, opts = {}) {
             state.grounded = true;
             state.jumpPhase = 'NONE';
             state.yaw = yaw;
-            snapFootState(lFoot, x + r.x * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, y, z + r.z * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, yaw);
-            snapFootState(rFoot, x - r.x * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, y, z - r.z * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, yaw);
+            const kmSnap = getKM();
+            snapFootState(lFoot, x + r.x * kmSnap.HIP_HALF_WIDTH, y, z + r.z * kmSnap.HIP_HALF_WIDTH, yaw);
+            snapFootState(rFoot, x - r.x * kmSnap.HIP_HALF_WIDTH, y, z - r.z * kmSnap.HIP_HALF_WIDTH, yaw);
         },
         triggerAction(forceMove = null) {
             const isUnarmed = state.weaponType === 'unarmed';
@@ -116938,9 +118609,10 @@ function createKinematicsController(THREE, opts = {}) {
         }
         if (inSwing) {
             if (!foot.isStepping) { foot.isStepping = true; foot.startPos.copy(foot.worldPos); }
-            const ideal = computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, foot.sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeight, sp);
+            const kmFoot = getKM();
+            const ideal = computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, yawVel, charFwd, charRight, foot.sideSign, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, sampleHeight, sp, kmFoot);
             foot.targetPos.lerp(ideal, Math.min(1, dt * 28));
-            const evalRes = evaluateStudioFootSwingCurve(THREE, foot.startPos, foot.targetPos, hipWorld, charFwd, charRight, foot.sideSign, swingProgress, runBlend, stoppingBlend, speed, sp, crouchRunBlend);
+            const evalRes = evaluateStudioFootSwingCurve(THREE, foot.startPos, foot.targetPos, hipWorld, charFwd, charRight, foot.sideSign, swingProgress, runBlend, stoppingBlend, speed, sp, crouchRunBlend, kmFoot);
             const swingPos = evalRes.pos;
             if (Math.abs(yawVel) > 0.35) {
                 const distXZ = Math.hypot(swingPos.x - otherFoot.worldPos.x, swingPos.z - otherFoot.worldPos.z);
@@ -116976,8 +118648,9 @@ function createKinematicsController(THREE, opts = {}) {
 
     function solveAndApplyStudioLeg(legRig, foot, hipWorld, charFwd, charRight, pelvisPosXZ, yawVel, thetaGear, dt) {
         if (!legRig) return;
+        const km = getKM();
         const heelPeelLift = foot.footPitch < -0.02 ? Math.sin(-foot.footPitch) * 0.12 : 0;
-        const ankleTarget = new THREE.Vector3(foot.worldPos.x, foot.worldPos.y + KINEMATICS_CONSTANTS.ANKLE_HEIGHT + heelPeelLift, foot.worldPos.z);
+        const ankleTarget = new THREE.Vector3(foot.worldPos.x, foot.worldPos.y + km.ANKLE_HEIGHT + heelPeelLift, foot.worldPos.z);
         const twistAmp = state.solverParams?.femurTwistMult ?? 1.0;
         const turnYawDelta = shortestAngleDiff(foot.currentYaw, state.yaw);
         const alphaFemur = (foot.sideSign * (-0.11 * Math.sin(thetaGear)) + 0.65 * turnYawDelta) * twistAmp;
@@ -116990,12 +118663,12 @@ function createKinematicsController(THREE, opts = {}) {
         const poleDir = legVoidInv > 0.001
             ? invertPoleVectorSafe(THREE, basePoleDir, new THREE.Vector3().subVectors(ankleTarget, hipWorld), legVoidInv, 0.16)
             : basePoleDir;
-        let ik = solveTwoBoneIKStudio(THREE, hipWorld, ankleTarget, KINEMATICS_CONSTANTS.LEG_L1, KINEMATICS_CONSTANTS.LEG_L2, poleDir);
+        let ik = solveTwoBoneIKStudio(THREE, hipWorld, ankleTarget, km.LEG_L1, km.LEG_L2, poleDir);
         if (Math.abs(yawVel) > 0.25) {
             const kneeSide = (ik.kneePos.x - pelvisPosXZ.x) * charRight.x + (ik.kneePos.z - pelvisPosXZ.z) * charRight.z;
             if (kneeSide * foot.sideSign < 0.062) {
                 const extraOut = Math.min(0.65, (0.062 - kneeSide * foot.sideSign) * 4.5);
-                ik = solveTwoBoneIKStudio(THREE, hipWorld, ankleTarget, KINEMATICS_CONSTANTS.LEG_L1, KINEMATICS_CONSTANTS.LEG_L2, poleDir.clone().addScaledVector(charRight, foot.sideSign * extraOut).normalize());
+                ik = solveTwoBoneIKStudio(THREE, hipWorld, ankleTarget, km.LEG_L1, km.LEG_L2, poleDir.clone().addScaledVector(charRight, foot.sideSign * extraOut).normalize());
             }
         }
         const thighQuat = buildLimbWorldQuat(THREE, hipWorld, ik.kneePos, poleDir);
@@ -117636,7 +119309,8 @@ function createKinematicsController(THREE, opts = {}) {
             const stanceHipDrop = state.stance === 'tactical' ? stanceCfg.hipDrop : stanceCfg.hipDrop * runBlend * 0.35;
             const blkPelvisDrop = (blkZoneActive.pelvisDrop || 0.075) * blkBlend;
             const blkBraceBack = -(blkZoneActive.braceRecoil || 0.085) * 0.55 * blkBlend;
-            const baseHipY = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - locoHipDrop - state.accelDrive * 0.022 - stanceHipDrop + limpDrop - stEffDrop - blkPelvisDrop;
+            const kmRoot = getKM();
+            const baseHipY = kmRoot.REST_HIP_HEIGHT - locoHipDrop - state.accelDrive * 0.022 - stanceHipDrop + limpDrop - stEffDrop - blkPelvisDrop;
             state.effectiveHipRest = baseHipY;
             pelvisPos = new THREE.Vector3(
                 state.pos.x + charRight.x * (latSway + st.stShiftR) + charFwd.x * (state.jumpPelvisOffsetZ + st.stBackZ + blkBraceBack),
@@ -117668,8 +119342,9 @@ function createKinematicsController(THREE, opts = {}) {
         }
 
         rig.root.updateMatrixWorld(true);
-        const lHipW = new THREE.Vector3(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
-        const rHipW = new THREE.Vector3(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, KINEMATICS_CONSTANTS.HIP_SOCKET_OFFSET_Y, 0);
+        const kmHip = getKM();
+        const lHipW = new THREE.Vector3(kmHip.HIP_HALF_WIDTH, kmHip.HIP_SOCKET_OFFSET_Y ?? -0.02, 0);
+        const rHipW = new THREE.Vector3(-kmHip.HIP_HALF_WIDTH, kmHip.HIP_SOCKET_OFFSET_Y ?? -0.02, 0);
         rig.pelvis.localToWorld(lHipW);
         rig.pelvis.localToWorld(rHipW);
         const lSocketXZ = new THREE.Vector3(lHipW.x, state.posY, lHipW.z);
@@ -117713,7 +119388,7 @@ function createKinematicsController(THREE, opts = {}) {
             if (wishMag < 0.06 && speed < 0.35 && state.jumpPhase === 'NONE' && !mob.crawling) {
                 const stSet = state.weaponStanceScratch;
                 const activeStFoot = (stSet.useWeighted && !wp.active && !wp.guardActive) ? stSet.activeStance : null;
-                const latW = activeStFoot ? (activeStFoot.latW ?? KINEMATICS_CONSTANTS.HIP_HALF_WIDTH) : KINEMATICS_CONSTANTS.HIP_HALF_WIDTH;
+                const latW = activeStFoot ? (activeStFoot.latW ?? kmHip.HIP_HALF_WIDTH) : kmHip.HIP_HALF_WIDTH;
                 const stagL = activeStFoot ? (activeStFoot.staggerL || 0) : 0;
                 const stagR = activeStFoot ? (activeStFoot.staggerR || 0) : 0;
                 const yawTargetL = state.yaw + (activeStFoot ? (activeStFoot.yawL || 0) : 0);
@@ -117812,7 +119487,7 @@ function createKinematicsController(THREE, opts = {}) {
                 const cupYaw = yawBase * cupTwistShare[k] * (0.6 + 0.4 * (sp.spineCupSway ?? 1.0)) + (blkZoneActive.torsoTurnRad || 0.3) * 0.24 * blkBlend;
                 seg.rotation.order = 'YXZ';
                 seg.rotation.set(cupPitch, cupYaw, cupRoll);
-                if (k > 0) seg.position.y = [0.068, 0.072, 0.078][k - 1] - 0.006 - nestCompress;
+                if (k > 0 && !rig.isFemaleMannequin) seg.position.y = [0.068, 0.072, 0.078][k - 1] - 0.006 - nestCompress;
                 accumPitch += cupPitch; accumRoll += cupRoll;
             }
         }
@@ -117990,8 +119665,9 @@ function createKinematicsController(THREE, opts = {}) {
     }
 
     function solveWeightedWeaponArms({ charFwd, charRight, speed, weaponCfg, animPhase, moveAmp, moveWeight = moveAmp, runBlend, effCrouchCurve = 0, crouchRunBlend = 0, dtStep, chestWorldPos, chestWorldQuat, lShW, rShW, lHandTarget, mob, dmgL }) {
+        const kmArm = getKM();
         const trueCharRight = charRight.clone().negate();
-        const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, 0.135, 0).applyQuaternion(chestWorldQuat));
+        const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, kmArm.SHOULDER_Y_LOCAL ?? 0.135, kmArm.SHOULDER_Z_LOCAL ?? 0).applyQuaternion(chestWorldQuat));
         const shRel = (r, u, f) => shMid.clone().addScaledVector(trueCharRight, r).addScaledVector(WORLD_UP, u).addScaledVector(charFwd, f);
         const toWDir = (r, u, f) => new THREE.Vector3().addScaledVector(trueCharRight, r).addScaledVector(WORLD_UP, u).addScaledVector(charFwd, f).normalize();
 
@@ -118120,13 +119796,13 @@ function createKinematicsController(THREE, opts = {}) {
         const edgeDesW = toWDir(edgeRelDes.x, edgeRelDes.y, edgeRelDes.z);
         const poleElbR = computeSafeArmPole(rShW, rHandDesW, charFwd, charRight, rawPoleElbR, false);
 
-        keepHandOutsideTorso(rHandDesW, rig.pelvis.position, 0.24);
+        keepHandOutsideTorso(rHandDesW, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
             updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rHandDesW, state.shoulderExo.rhythmScale, dtStep, rShW);
             rig.chest.updateMatrixWorld(true);
         }
         if (!dmgL.R_ARM.severed) {
-            solveAndApplyArm(THREE, rig.rightArm, rShW, rHandDesW, poleElbR, chestWorldQuat, state.smoothedQuats.rArm, Math.min(1, Math.max(0.68, dtStep * 38)));
+            solveAndApplyArm(THREE, rig.rightArm, rShW, rHandDesW, poleElbR, chestWorldQuat, state.smoothedQuats.rArm, Math.min(1, Math.max(0.68, dtStep * 38)), kmArm);
         }
         rig.rightArm.shoulder.updateMatrixWorld(true);
         if (rig.rightShoulderExo) {
@@ -118226,14 +119902,14 @@ function createKinematicsController(THREE, opts = {}) {
         const rawPoleElbL = toWDir(elPoleLRel.x, elPoleLRel.y, elPoleLRel.z);
         const poleElbL = computeSafeArmPole(lShW, lHandTarget, charFwd, charRight, rawPoleElbL, true);
         if (effTwoHand <= 0.35) {
-            keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.24);
+            keepHandOutsideTorso(lHandTarget, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
         }
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
             updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW);
             rig.chest.updateMatrixWorld(true);
         }
         if (!dmgL.L_ARM.severed) {
-            solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, poleElbL, chestWorldQuat, state.smoothedQuats.lArm, effTwoHand > 0.05 ? 0.96 : Math.min(1, Math.max(0.60, dtStep * 28)));
+            solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, poleElbL, chestWorldQuat, state.smoothedQuats.lArm, effTwoHand > 0.05 ? 0.96 : Math.min(1, Math.max(0.60, dtStep * 28)), kmArm);
         }
         rig.leftArm.shoulder.updateMatrixWorld(true);
         if (rig.leftShoulderExo) {
@@ -118278,14 +119954,17 @@ function createKinematicsController(THREE, opts = {}) {
     function solveArmsAndWeapons(slerpAlpha, { crouchCurve, effCrouchCurve = crouchCurve, crouchRunBlend = 0, charFwd, charRight, speed, weaponCfg, inj = 0, animPhase = state.stridePhase, accumPitch = 0, moveWeight = 0, runBlend = state.runBlend }, dtStep = 0.016) {
         const mob = computeMobilityModifiers(state.damage);
         const dmgL = state.damage.limbs;
+        const kmArm = getKM();
         const chestWorldPos = new THREE.Vector3(), chestWorldQuat = new THREE.Quaternion();
         rig.chest.getWorldPosition(chestWorldPos);
         rig.chest.getWorldQuaternion(chestWorldQuat);
-        const lShW = new THREE.Vector3(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-        const rShW = new THREE.Vector3(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+        const shY = kmArm.SHOULDER_Y_LOCAL ?? 0.135;
+        const shZ = kmArm.SHOULDER_Z_LOCAL ?? 0;
+        const lShW = new THREE.Vector3(kmArm.SHOULDER_HALF_WIDTH, shY, shZ).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+        const rShW = new THREE.Vector3(-kmArm.SHOULDER_HALF_WIDTH, shY, shZ).applyQuaternion(chestWorldQuat).add(chestWorldPos);
         const moveAmp = kClamp(speed / 2.0, 0, 1);
         const trueCharRight = charRight.clone().negate();
-        const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, 0.135, 0).applyQuaternion(chestWorldQuat));
+        const shMid = chestWorldPos.clone().add(new THREE.Vector3(0, shY, shZ).applyQuaternion(chestWorldQuat));
         const shRelArm = (v) => shMid.clone().addScaledVector(trueCharRight, v.x).addScaledVector(WORLD_UP, v.y).addScaledVector(charFwd, v.z);
         const natArms = computeNaturalWalkRunArms({ speed, moveWeight, runBlend, crouchRunBlend, effCrouchCurve, breathWave: state.weaponStanceScratch?.breathWave || 0 });
         const lPole = shRelArm(natArms.lPolePosRel).sub(lShW).normalize();
@@ -118312,15 +119991,15 @@ function createKinematicsController(THREE, opts = {}) {
                 if (inj > 0.05) {
                     lArmW.lerp(shRelArm(new THREE.Vector3(-0.08, -0.06, 0.22)), inj);
                 }
-                keepHandOutsideTorso(lArmW, rig.pelvis.position, 0.24);
-                keepHandOutsideTorso(rArmW, rig.pelvis.position, 0.24);
+                keepHandOutsideTorso(lArmW, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
+                keepHandOutsideTorso(rArmW, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
                 if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
                     updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lArmW, state.shoulderExo.rhythmScale, dtStep, lShW);
                     updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rArmW, state.shoulderExo.rhythmScale, dtStep, rShW);
                     rig.chest.updateMatrixWorld(true);
                 }
-                if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lArmW, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
-                if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rArmW, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+                if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lArmW, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha, kmArm);
+                if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rArmW, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha, kmArm);
             }
             rig.chest.updateMatrixWorld(true);
             if (rig.leftShoulderExo) {
@@ -118681,8 +120360,8 @@ function createKinematicsController(THREE, opts = {}) {
             rig.pelvis.updateWorldMatrix(true, true);
             rig.chest.getWorldPosition(chestWorldPos);
             chestWorldQuat.copy(thoraxQ);
-            lShW.set(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
-            rShW.set(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH, 0.135, 0).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            lShW.set(kmArm.SHOULDER_HALF_WIDTH, shY, shZ).applyQuaternion(chestWorldQuat).add(chestWorldPos);
+            rShW.set(-kmArm.SHOULDER_HALF_WIDTH, shY, shZ).applyQuaternion(chestWorldQuat).add(chestWorldPos);
 
             const planeRad = (pose.armPlane - 90) * deg, elevRad = (pose.armElev - 90) * deg;
             const reach = 0.54 * (1.0 - 0.34 * Math.sin(kClamp(pose.elbowFlex, 4, 128) * 0.5 * deg));
@@ -118795,8 +120474,8 @@ function createKinematicsController(THREE, opts = {}) {
 
         stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
         const keepTwoHandPommel = Boolean(state.actionAttack?.active && state.actionAttack?.pose?.twoHandW > 0.3) || Boolean(weaponCfg.isTwoHand && !state.carry?.active && !state.crawling && state.twoHandCarryStyle !== 'back_stowed');
-        if (!state.swordIsSheathed) keepHandOutsideTorso(rHandTarget, rig.pelvis.position, 0.24);
-        if (!keepTwoHandPommel && !state.swordIsSheathed) keepHandOutsideTorso(lHandTarget, rig.pelvis.position, 0.24);
+        if (!state.swordIsSheathed) keepHandOutsideTorso(rHandTarget, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
+        if (!keepTwoHandPommel && !state.swordIsSheathed) keepHandOutsideTorso(lHandTarget, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
         lPole.copy(computeSafeArmPole(lShW, lHandTarget, charFwd, charRight, lPole, true));
         rPole.copy(computeSafeArmPole(rShW, rHandTarget, charFwd, charRight, rPole, false));
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
@@ -118807,15 +120486,15 @@ function createKinematicsController(THREE, opts = {}) {
                 const trR = evalShoulderTremorOffset(state.magic.clock, false, state.magic.tremorIntensity);
                 state.shoulderExo.offL.x += trL.dx; state.shoulderExo.offL.y += trL.dy; state.shoulderExo.offL.z += trL.dz;
                 state.shoulderExo.offR.x += trR.dx; state.shoulderExo.offR.y += trR.dy; state.shoulderExo.offR.z += trR.dz;
-                rig.leftArm.shoulder.position.set(KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH + state.shoulderExo.offL.x, 0.135 + state.shoulderExo.offL.y, state.shoulderExo.offL.z);
-                rig.rightArm.shoulder.position.set(-KINEMATICS_CONSTANTS.SHOULDER_HALF_WIDTH + state.shoulderExo.offR.x, 0.135 + state.shoulderExo.offR.y, state.shoulderExo.offR.z);
+                rig.leftArm.shoulder.position.set(kmArm.SHOULDER_HALF_WIDTH + state.shoulderExo.offL.x, shY + state.shoulderExo.offL.y, shZ + state.shoulderExo.offL.z);
+                rig.rightArm.shoulder.position.set(-kmArm.SHOULDER_HALF_WIDTH + state.shoulderExo.offR.x, shY + state.shoulderExo.offR.y, shZ + state.shoulderExo.offR.z);
                 if (rig.leftShoulderExo?.root) rig.leftShoulderExo.root.position.copy(rig.leftArm.shoulder.position);
                 if (rig.rightShoulderExo?.root) rig.rightShoulderExo.root.position.copy(rig.rightArm.shoulder.position);
             }
             rig.chest.updateMatrixWorld(true);
         }
-        if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha);
-        if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha);
+        if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lHandTarget, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha, kmArm);
+        if (!dmgL.R_ARM.severed) solveAndApplyArm(THREE, rig.rightArm, rShW, rHandTarget, rPole, chestWorldQuat, state.smoothedQuats.rArm, slerpAlpha, kmArm);
         rig.chest.updateMatrixWorld(true);
         if (rig.leftShoulderExo) {
             rig.leftShoulderExo.root.visible = Boolean(state.shoulderExo.visible);
@@ -119182,15 +120861,17 @@ function createKinematicsController(THREE, opts = {}) {
         const wCfg = WEAPON_CONFIGS[state.weaponType] || WEAPON_CONFIGS.sword_2h;
         const actionLabel = state.combo.active ? state.combo.kind : ((wCfg.isUnarmed || state.weaponType === 'unarmed') ? 'unarmed' : (wCfg.isTwoHand ? state.twoHandCarryStyle : state.oneHandCarryStyle));
 
+        const kmTel = getKM();
         return {
             speed,
             gaitLabel,
             phaseLabel,
             actionLabel,
+            bodyFrame: state.bodyFrame || rig?.bodyFrame || 'standard',
             injuredGait: state.injuredGait,
             boltLoaded: state.boltLoaded,
             swordIsSheathed: state.swordIsSheathed,
-            pelvisPct: Math.round((state.effectiveHipRest / KINEMATICS_CONSTANTS.REST_HIP_HEIGHT) * 100),
+            pelvisPct: Math.round((state.effectiveHipRest / kmTel.REST_HIP_HEIGHT) * 100),
             leanDeg: (state.currentTorsoPitch * (180 / Math.PI)).toFixed(1),
             hipLead: state.currentHipLead,
             lFootLabel: dmgL.L_LEG.severed ? 'SEVERED' : (lFoot.isStepping ? 'Swing' : (lFoot.isPivotLeg ? 'Pivot' : 'Plant')),
@@ -119200,8 +120881,8 @@ function createKinematicsController(THREE, opts = {}) {
             mobility: mob,
             telPhase: state.telPhase,
             pelvisY: rig.pelvis.position.y,
-            headUnit: KINEMATICS_CONSTANTS.HEAD_UNIT,
-            canonHeight: KINEMATICS_CONSTANTS.TOTAL_HEIGHT,
+            headUnit: kmTel.HEAD_UNIT,
+            canonHeight: kmTel.TOTAL_HEIGHT,
             lSlipMm: lFoot.lastSlipMm || 0,
             rSlipMm: rFoot.lastSlipMm || 0,
             spinePitchDeg: state.telSpinePitchDeg || 0,
@@ -121684,7 +123365,7 @@ const AstronomyEngine = {
     getMoonPhaseName, bvToRGB, mulberry32, getSeasonLabel, formatHours,
     createAlaskanSkyState, updateEphemeris, buildSkyExportJson
 };
-return { RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, MapleAutumnVfx, MAPLE_AUTUMN_PALETTE, MAPLE_ABILITY_CATALOG, evalSWaveDisplacement, evalDissolveMask, evalMapleColorRamp, createMapleLeafGeo, createMapleAutumnSystem, MAPLE_SWAVE_BEAM_VERT, MAPLE_SWAVE_BEAM_FRAG, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, createLoomisHeadGeometry, createLoomisRibcageGeometry, createLoomisPelvisGeometry, createAnatomicalCalfGeometry, createDoorstopFootGeometry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
+return { FEMALE_STRUCT_DEFAULTS, FEMALE_PROPORTION_SLIDER_DEFS, getFemaleSegmentLengths, computeFemaleKinematicsMetrics, buildFemaleMannequinChestGeometry, buildFemaleMannequinPelvisGeometry, buildFemaleMannequinWaistBallGeometry, buildFemaleMannequinNeckGeometry, buildFemaleSculptedHeadGeometry, createFemaleSculptedEar, buildFemaleLimbGeometry, buildFemaleSculptedHandGroup, buildFemaleSculptedFootGeometry, createFemaleBallJoint, createFemaleSculptMaterials, applyFemaleShaderMode, mountFemaleMannequinToRig, RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, MapleAutumnVfx, MAPLE_AUTUMN_PALETTE, MAPLE_ABILITY_CATALOG, evalSWaveDisplacement, evalDissolveMask, evalMapleColorRamp, createMapleLeafGeo, createMapleAutumnSystem, MAPLE_SWAVE_BEAM_VERT, MAPLE_SWAVE_BEAM_FRAG, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, createLoomisHeadGeometry, createLoomisRibcageGeometry, createLoomisPelvisGeometry, createAnatomicalCalfGeometry, createDoorstopFootGeometry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
@@ -121723,7 +123404,7 @@ const { TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blen
 const { SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, ShoulderRcmEngine } = DarkForestRenderCore;
 const { MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine } = DarkForestRenderCore;
 const { ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine } = DarkForestRenderCore;
-const { KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, createLoomisHeadGeometry, createLoomisRibcageGeometry, createLoomisPelvisGeometry, createAnatomicalCalfGeometry, createDoorstopFootGeometry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, invertPoleVectorSafe, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
+const { FEMALE_STRUCT_DEFAULTS, FEMALE_PROPORTION_SLIDER_DEFS, getFemaleSegmentLengths, computeFemaleKinematicsMetrics, buildFemaleMannequinChestGeometry, buildFemaleMannequinPelvisGeometry, buildFemaleMannequinWaistBallGeometry, buildFemaleMannequinNeckGeometry, buildFemaleSculptedHeadGeometry, createFemaleSculptedEar, buildFemaleLimbGeometry, buildFemaleSculptedHandGroup, buildFemaleSculptedFootGeometry, createFemaleBallJoint, createFemaleSculptMaterials, applyFemaleShaderMode, mountFemaleMannequinToRig, KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, createLoomisHeadGeometry, createLoomisRibcageGeometry, createLoomisPelvisGeometry, createAnatomicalCalfGeometry, createDoorstopFootGeometry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, invertPoleVectorSafe, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
 const { ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
@@ -121731,7 +123412,7 @@ const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
 const { TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline } = DarkForestRenderCore;
 const RenderHooks = DarkForestRenderCore.RenderHooks;
-if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.MobRushVfx = MobRushVfx; window.MobRushEngine = MobRushEngine; window.AlaskanSkyVfx = AlaskanSkyVfx; window.RomanHighwayVfx = RomanHighwayVfx; window.MapleAutumnVfx = MapleAutumnVfx; window.TextureRemesher = TextureRemesher; window.remeshRigToTextures = remeshRigToTextures; window.AstronomyEngine = AstronomyEngine; window.KinematicsBridge = KinematicsBridge; window.MagicPosesEngine = MagicPosesEngine; window.ActionPosesEngine = ActionPosesEngine; window.ShoulderRcmEngine = ShoulderRcmEngine; window.BiomechMeleeEngine = BiomechMeleeEngine; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
+if (typeof window !== "undefined") { window.DarkForestRenderer = RendererCore; window.UltraHD4KRenderer = UltraHD4KRenderer; window.ProceduralSurfaceManager = ProceduralSurfaceManager; window.ProceduralForestSystem = ProceduralForestSystem; window.RigController = RigController; window.InputManager = InputManager; window.RuntimeLoop = RuntimeLoop; window.Viewport3DCore = Viewport3DCore; window.CameraRig3D = CameraRig3D; window.CombatVfxEngine = CombatVfxEngine; window.MotionBlocksEngine = MotionBlocksEngine; window.CoopNetworkManager = CoopNetworkManager; window.WeatherAndGrassVfx = WeatherAndGrassVfx; window.GatheringAndHitboxVfx = GatheringAndHitboxVfx; window.PlacementVfx = PlacementVfx; window.CampgroundVfx = CampgroundVfx; window.IsometricProxyVfx = IsometricProxyVfx; window.PlanarShadowVfx = PlanarShadowVfx; window.GroundEffectVfx = GroundEffectVfx; window.GroundEffectEngine = GroundEffectEngine; window.SmallMagicPerf = SmallMagicPerf; window.SmallMagicVfx = SmallMagicVfx; window.MobRushVfx = MobRushVfx; window.MobRushEngine = MobRushEngine; window.AlaskanSkyVfx = AlaskanSkyVfx; window.RomanHighwayVfx = RomanHighwayVfx; window.MapleAutumnVfx = MapleAutumnVfx; window.TextureRemesher = TextureRemesher; window.remeshRigToTextures = remeshRigToTextures; window.AstronomyEngine = AstronomyEngine; window.KinematicsBridge = KinematicsBridge; window.MagicPosesEngine = MagicPosesEngine; window.ActionPosesEngine = ActionPosesEngine; window.ShoulderRcmEngine = ShoulderRcmEngine; window.BiomechMeleeEngine = BiomechMeleeEngine; window.WallRunEngine = WallRunEngine; window.JumpPhysicsEngine = JumpPhysicsEngine; window.MotionRegistry = MotionRegistry; window.FEMALE_STRUCT_DEFAULTS = FEMALE_STRUCT_DEFAULTS; window.FEMALE_PROPORTION_SLIDER_DEFS = FEMALE_PROPORTION_SLIDER_DEFS; window.mountFemaleMannequinToRig = mountFemaleMannequinToRig; window.buildStudioCharacterRig = buildStudioCharacterRig; window.createHuntsmanSwarmController = createHuntsmanSwarmController; window.buildHuntsmanSwarmRig = buildHuntsmanSwarmRig; window.HUNTSMAN_SWARM_CONSTANTS = HUNTSMAN_SWARM_CONSTANTS; window.AssetRegistry = AssetRegistry; window.StructuralProjection = StructuralProjection; window.TomographicLayer1Atlas = TomographicLayer1Atlas; window.TomographicLayer2GpuSlicer = TomographicLayer2GpuSlicer; window.TomographicLayer3Shader = TomographicLayer3Shader; window.TomographicPipeline = TomographicPipeline; window.RenderHooks = RenderHooks; }
 
 // === [MODULE: 00_procedural_assets_bundle.js] — Bundled src/procedural_assets/ & 98 Blueprints ===
 globalThis.__EMBEDDED_BLUEPRINT_MANIFEST = {
@@ -137303,6 +138984,11 @@ const LAYOUT_SLUG_MAP = Object.freeze({
     mire: 'mires_edge'
 });
 
+const ACTOR_BODY_FRAMES = Object.freeze({
+    STANDARD: 'standard',
+    FEMALE: 'female'
+});
+
 const ACTOR_CATEGORY_ORDER = Object.freeze([
     'MAIN_KEY_ACTOR',
     'VILLAGER',
@@ -137563,10 +139249,11 @@ function classifyActor(actor) {
     const cat = ACTOR_CATEGORIES[categoryId];
     const preset = ACTOR_MODEL_PRESETS[presetId] || Object.values(ACTOR_MODEL_PRESETS).find(p => p.categoryId === categoryId);
     const isHumanoid = typeof actor.isHumanoid === 'boolean' ? actor.isHumanoid : cat.isHumanoid;
+    const bodyFrame = actor.bodyFrame === 'female' ? 'female' : (preset?.bodyFrame === 'female' ? 'female' : 'standard');
 
     return {
         categoryId: cat.id, category: cat, presetId: preset.id, preset,
-        sortOrder: cat.sortOrder, isHumanoid, barrierAllowed: Boolean(isHumanoid && cat.barrierAllowed),
+        sortOrder: cat.sortOrder, isHumanoid, bodyFrame, barrierAllowed: Boolean(isHumanoid && cat.barrierAllowed),
         modelSlotId: preset.frameSlotId, categorySlotId: cat.categoryFrameSlotId
     };
 }
@@ -137683,6 +139370,7 @@ const ActorCategorySystem = {
     BARRIER_WALL_EXTENSION_M,
     SETTLEMENT_WALL_RADII,
     LAYOUT_SLUG_MAP,
+    ACTOR_BODY_FRAMES,
     ACTOR_CATEGORY_ORDER,
     ACTOR_CATEGORIES,
     ACTOR_MODEL_PRESETS,
@@ -137702,9 +139390,9 @@ if (typeof window !== 'undefined') {
 }
 
 
-return { BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, LAYOUT_SLUG_MAP, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, default: ActorCategorySystem };
+return { BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, LAYOUT_SLUG_MAP, ACTOR_BODY_FRAMES, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, default: ActorCategorySystem };
 })();
-const { BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion } = _acMod;
+const { BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_BODY_FRAMES, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion } = _acMod;
 const ActorCategorySystem = _acMod.default;
 const _imMod = (() => {
 
@@ -138041,10 +139729,10 @@ return { ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS
 })();
 const { ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS, MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, createDefaultLoadoutState } = _imMod;
 const ItemAndMagicCatalog = _imMod.default;
-return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, ItemAndMagicCatalog, ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS, MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, createDefaultLoadoutState, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
+return { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_BODY_FRAMES, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, ItemAndMagicCatalog, ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS, MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, createDefaultLoadoutState, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES };
 })();
-const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, ItemAndMagicCatalog, ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS, MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, createDefaultLoadoutState, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
-if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.WeaveEngine = WeaveEngine; window.WEAVE_PORTAL_TYPES = WEAVE_PORTAL_TYPES; window.StoryLoopEngine = StoryLoopEngine; window.LOOP_QUADRANTS = LOOP_QUADRANTS; window.HEAD_FAKE_TYPES = HEAD_FAKE_TYPES; window.QUESTION_FRAMES = QUESTION_FRAMES; window.ESCALATION_AXES = ESCALATION_AXES; window.FORMAT_PACING_PROFILES = FORMAT_PACING_PROFILES; window.ActorCategorySystem = ActorCategorySystem; window.ACTOR_CATEGORY_ORDER = ACTOR_CATEGORY_ORDER; window.ACTOR_CATEGORIES = ACTOR_CATEGORIES; window.ACTOR_MODEL_PRESETS = ACTOR_MODEL_PRESETS; window.ItemAndMagicCatalog = ItemAndMagicCatalog; window.ITEM_CATEGORIES = ITEM_CATEGORIES; window.MAGIC_SCHOOLS = MAGIC_SCHOOLS; window.MASTER_ITEM_CATALOG = MASTER_ITEM_CATALOG; window.MASTER_MAGIC_CATALOG = MASTER_MAGIC_CATALOG; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
+const { GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine, SplinePathingEngine, TEMPER_PROFILES, GatheringAndHitboxEngine, GATHERING_NODE_TYPES, UPDATE5_DEFAULT_LAYERS, SpeedSenseEngine, SPEED_ILLUSION_DEFAULTS, ProceduralPlacementEngine, PLACEMENT_STEPS_DEFAULT, PLACEMENT_STRUCTURE_DEFS, DialogueJuiceEngine, DIALOGUE_STEPS_DEFAULT, DIALOGUE_MOODS, DIALOGUE_TEXT_COLORS, VOICE_PROFILES_BY_ROLE, WeaveEngine, WEAVE_RANDOM_DOOR_COUNT, WEAVE_POPULATED_BIAS, WEAVE_INNKEEPER_SKILL_ID, WEAVE_UNLOCK_POINTS, ANCIENT_TOME_ITEM_ID, WEAVE_PORTAL_TYPES, StoryLoopEngine, LOOP_QUADRANTS, QUESTION_FRAMES, HEAD_FAKE_TYPES, REHOOK_CONNECTORS, ESCALATION_AXES, TRUTH_LAYERS, FORMAT_PACING_PROFILES, ActorCategorySystem, BARRIER_WALL_EXTENSION_M, SETTLEMENT_WALL_RADII, ACTOR_BODY_FRAMES, ACTOR_CATEGORY_ORDER, ACTOR_CATEGORIES, ACTOR_MODEL_PRESETS, createModelModeCorrectorStub, classifyActor, sortActorsByCategory, groupActorsByCategory, getSettlementWallRadius, getSettlementBarrierRadius, isPointInsideSettlementBarrier, evaluateBarrierPermission, enforceBarrierExclusion, ItemAndMagicCatalog, ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS, MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, createDefaultLoadoutState, PACKET_ALIGNMENT, PACKET_TYPES, CLAIM_STATES, createFactPacket, propagatePacketAlongPath, calibrateFactPacket, toRealityVaultFact, CANONICAL_GRAPH_NODES } = DarkForestInfoEconomy;
+if (typeof window !== "undefined") { window.GraphEngine = GraphEngine; window.NarrativeManifestEngine = NarrativeManifestEngine; window.CaravanLogisticsEngine = CaravanLogisticsEngine; window.SplinePathingEngine = SplinePathingEngine; window.TEMPER_PROFILES = TEMPER_PROFILES; window.GatheringAndHitboxEngine = GatheringAndHitboxEngine; window.GATHERING_NODE_TYPES = GATHERING_NODE_TYPES; window.UPDATE5_DEFAULT_LAYERS = UPDATE5_DEFAULT_LAYERS; window.SpeedSenseEngine = SpeedSenseEngine; window.SPEED_ILLUSION_DEFAULTS = SPEED_ILLUSION_DEFAULTS; window.ProceduralPlacementEngine = ProceduralPlacementEngine; window.PLACEMENT_STEPS_DEFAULT = PLACEMENT_STEPS_DEFAULT; window.PLACEMENT_STRUCTURE_DEFS = PLACEMENT_STRUCTURE_DEFS; window.DialogueJuiceEngine = DialogueJuiceEngine; window.DIALOGUE_STEPS_DEFAULT = DIALOGUE_STEPS_DEFAULT; window.DIALOGUE_MOODS = DIALOGUE_MOODS; window.DIALOGUE_TEXT_COLORS = DIALOGUE_TEXT_COLORS; window.VOICE_PROFILES_BY_ROLE = VOICE_PROFILES_BY_ROLE; window.WeaveEngine = WeaveEngine; window.WEAVE_PORTAL_TYPES = WEAVE_PORTAL_TYPES; window.StoryLoopEngine = StoryLoopEngine; window.LOOP_QUADRANTS = LOOP_QUADRANTS; window.HEAD_FAKE_TYPES = HEAD_FAKE_TYPES; window.QUESTION_FRAMES = QUESTION_FRAMES; window.ESCALATION_AXES = ESCALATION_AXES; window.FORMAT_PACING_PROFILES = FORMAT_PACING_PROFILES; window.ActorCategorySystem = ActorCategorySystem; window.ACTOR_BODY_FRAMES = ACTOR_BODY_FRAMES; window.ACTOR_CATEGORY_ORDER = ACTOR_CATEGORY_ORDER; window.ACTOR_CATEGORIES = ACTOR_CATEGORIES; window.ACTOR_MODEL_PRESETS = ACTOR_MODEL_PRESETS; window.ItemAndMagicCatalog = ItemAndMagicCatalog; window.ITEM_CATEGORIES = ITEM_CATEGORIES; window.MAGIC_SCHOOLS = MAGIC_SCHOOLS; window.MASTER_ITEM_CATALOG = MASTER_ITEM_CATALOG; window.MASTER_MAGIC_CATALOG = MASTER_MAGIC_CATALOG; window.calibrateFactPacket = calibrateFactPacket; window.toRealityVaultFact = toRealityVaultFact; window.PACKET_ALIGNMENT = PACKET_ALIGNMENT; window.PACKET_TYPES = PACKET_TYPES; window.CLAIM_STATES = CLAIM_STATES; }
 
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays ===
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js Viewport, Terrain & Debug Vectors ===
@@ -141124,6 +142812,7 @@ const LabUI = {
         this._initEnvAndWeatherControls();
         this._initUpdate5Controls();
         this._initHuntsmanSwarmControls?.();
+        this._initFemaleSculptControls?.();
         this._initWeavePortalControls?.();
         this._initLocomotionStudioControls?.();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
@@ -142206,6 +143895,109 @@ const LabUI = {
             LabRig.u5ShowCallout?.(`🍁 ${abId.replace('_', ' ').toUpperCase()}!`, 'rgba(180,83,9,0.95)');
         }));
         syncHm();
+    },
+
+    _initFemaleSculptControls() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl || typeof FEMALE_PROPORTION_SLIDER_DEFS === 'undefined') return;
+        const panel = document.getElementById('female-sculpt-panel');
+        const btnStd = document.getElementById('frame-btn-standard');
+        const btnFem = document.getElementById('frame-btn-female');
+        const shaderSel = document.getElementById('fem-shader-select');
+        const loopsBtn = document.getElementById('fem-btn-loops');
+        const faceToggle = document.getElementById('fem-face-toggle');
+        const faceHost = document.getElementById('female-face-sliders');
+        const bodyHost = document.getElementById('female-body-sliders');
+        const inputs = [];
+
+        const mountGroup = (host, list) => {
+            if (!host || !list) return;
+            host.innerHTML = '';
+            list.forEach((def) => {
+                const row = document.createElement('div');
+                const val = (ctrl.getFemaleStruct?.() || FEMALE_STRUCT_DEFAULTS)[def.k] ?? FEMALE_STRUCT_DEFAULTS[def.k];
+                const hdr = document.createElement('div'); hdr.className = 'row';
+                const lbl = document.createElement('span'); lbl.textContent = def.lbl;
+                const valEl = document.createElement('span');
+                if (valEl.style) valEl.style.cssText = 'color:#f9a8d4;font-family:monospace;';
+                valEl.textContent = `${Math.round(val * 100)}%`;
+                hdr.appendChild?.(lbl); hdr.appendChild?.(valEl);
+                const rng = document.createElement('input');
+                rng.type = 'range'; rng.min = String(def.min); rng.max = String(def.max); rng.step = String(def.step); rng.value = String(val); rng.className = 'slider';
+                rng.addEventListener?.('input', () => {
+                    const nv = parseFloat(rng.value);
+                    ctrl.setFemaleStruct?.({ [def.k]: nv });
+                    valEl.textContent = `${Math.round(nv * 100)}%`;
+                });
+                row.appendChild?.(hdr); row.appendChild?.(rng);
+                host.appendChild?.(row);
+                inputs.push({ def, rng, valEl });
+            });
+        };
+
+        const syncFrameUI = () => {
+            const isFem = ctrl.getBodyFrame?.() === 'female';
+            btnStd?.classList?.toggle?.('active', !isFem);
+            btnFem?.classList?.toggle?.('active', isFem);
+            panel?.classList?.toggle?.('hidden', !isFem);
+            if (isFem && inputs.length === 0) {
+                mountGroup(bodyHost, FEMALE_PROPORTION_SLIDER_DEFS.body);
+                mountGroup(faceHost, FEMALE_PROPORTION_SLIDER_DEFS.face);
+            }
+            const cur = ctrl.getFemaleStruct?.() || FEMALE_STRUCT_DEFAULTS;
+            inputs.forEach(({ def, rng, valEl }) => {
+                const v = cur[def.k] ?? FEMALE_STRUCT_DEFAULTS[def.k];
+                if (rng) rng.value = String(v);
+                if (valEl) valEl.textContent = `${Math.round(v * 100)}%`;
+            });
+            if (loopsBtn) {
+                const on = Boolean(ctrl.rig?._femaleLoopsVisible);
+                loopsBtn.textContent = on ? 'Loops: ON' : 'Loops: OFF';
+                loopsBtn.classList?.toggle?.('active', on);
+            }
+            if (shaderSel && ctrl.rig?.femaleMaterials?.mode) {
+                shaderSel.value = ctrl.rig.femaleMaterials.mode;
+            }
+        };
+
+        btnStd?.addEventListener('click', () => {
+            ctrl.setBodyFrame?.('standard');
+            syncFrameUI();
+            this.syncActionLabels?.();
+            LabRig.u5ShowCallout?.('👤 STANDARD (8H) FRAME ACTIVE', 'rgba(14,116,144,0.94)');
+        });
+        btnFem?.addEventListener('click', () => {
+            const mode = shaderSel?.value || 'carbonMode';
+            ctrl.setBodyFrame?.('female', { femaleShaderMode: mode });
+            syncFrameUI();
+            this.syncActionLabels?.();
+            LabRig.u5ShowCallout?.('♀ FEMALE SCULPTED FRAME ACTIVE (PASS 6)', 'rgba(157,23,77,0.94)');
+        });
+        shaderSel?.addEventListener('change', (e) => {
+            ctrl.setFemaleShaderMode?.(e.target.value);
+        });
+        loopsBtn?.addEventListener('click', () => {
+            const next = !Boolean(ctrl.rig?._femaleLoopsVisible);
+            ctrl.setFemaleWireLoopsVisible?.(next);
+            syncFrameUI();
+        });
+        faceToggle?.addEventListener('click', () => {
+            const hidden = faceHost?.classList?.toggle?.('hidden');
+            faceToggle.textContent = hidden ? 'Face Symmetry Landmarks (7) ▾' : 'Face Symmetry Landmarks (7) ▴';
+        });
+        document.getElementById('fem-btn-reset')?.addEventListener('click', () => {
+            ctrl.setFemaleStruct?.({ ...FEMALE_STRUCT_DEFAULTS });
+            syncFrameUI();
+            LabRig.u5ShowCallout?.('↺ Female Proportions Reset to 95-pt Baseline!', 'rgba(157,23,77,0.92)');
+        });
+        document.getElementById('fem-btn-copy')?.addEventListener('click', () => {
+            const cur = ctrl.getFemaleStruct?.();
+            if (cur && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(JSON.stringify(cur, null, 2)).catch(() => {});
+            }
+            LabRig.u5ShowCallout?.('📋 Copied Female Proportions JSON!', 'rgba(14,116,144,0.92)');
+        });
+        syncFrameUI();
     },
 
     _initWeavePortalControls() {

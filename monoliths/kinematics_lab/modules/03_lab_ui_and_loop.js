@@ -260,6 +260,7 @@ const LabUI = {
         this._initEnvAndWeatherControls();
         this._initUpdate5Controls();
         this._initHuntsmanSwarmControls?.();
+        this._initFemaleSculptControls?.();
         this._initWeavePortalControls?.();
         this._initLocomotionStudioControls?.();
         document.getElementById('archetype-select')?.addEventListener('change', (e) => {
@@ -1342,6 +1343,109 @@ const LabUI = {
             LabRig.u5ShowCallout?.(`🍁 ${abId.replace('_', ' ').toUpperCase()}!`, 'rgba(180,83,9,0.95)');
         }));
         syncHm();
+    },
+
+    _initFemaleSculptControls() {
+        const ctrl = LabRig.ctrl;
+        if (!ctrl || typeof FEMALE_PROPORTION_SLIDER_DEFS === 'undefined') return;
+        const panel = document.getElementById('female-sculpt-panel');
+        const btnStd = document.getElementById('frame-btn-standard');
+        const btnFem = document.getElementById('frame-btn-female');
+        const shaderSel = document.getElementById('fem-shader-select');
+        const loopsBtn = document.getElementById('fem-btn-loops');
+        const faceToggle = document.getElementById('fem-face-toggle');
+        const faceHost = document.getElementById('female-face-sliders');
+        const bodyHost = document.getElementById('female-body-sliders');
+        const inputs = [];
+
+        const mountGroup = (host, list) => {
+            if (!host || !list) return;
+            host.innerHTML = '';
+            list.forEach((def) => {
+                const row = document.createElement('div');
+                const val = (ctrl.getFemaleStruct?.() || FEMALE_STRUCT_DEFAULTS)[def.k] ?? FEMALE_STRUCT_DEFAULTS[def.k];
+                const hdr = document.createElement('div'); hdr.className = 'row';
+                const lbl = document.createElement('span'); lbl.textContent = def.lbl;
+                const valEl = document.createElement('span');
+                if (valEl.style) valEl.style.cssText = 'color:#f9a8d4;font-family:monospace;';
+                valEl.textContent = `${Math.round(val * 100)}%`;
+                hdr.appendChild?.(lbl); hdr.appendChild?.(valEl);
+                const rng = document.createElement('input');
+                rng.type = 'range'; rng.min = String(def.min); rng.max = String(def.max); rng.step = String(def.step); rng.value = String(val); rng.className = 'slider';
+                rng.addEventListener?.('input', () => {
+                    const nv = parseFloat(rng.value);
+                    ctrl.setFemaleStruct?.({ [def.k]: nv });
+                    valEl.textContent = `${Math.round(nv * 100)}%`;
+                });
+                row.appendChild?.(hdr); row.appendChild?.(rng);
+                host.appendChild?.(row);
+                inputs.push({ def, rng, valEl });
+            });
+        };
+
+        const syncFrameUI = () => {
+            const isFem = ctrl.getBodyFrame?.() === 'female';
+            btnStd?.classList?.toggle?.('active', !isFem);
+            btnFem?.classList?.toggle?.('active', isFem);
+            panel?.classList?.toggle?.('hidden', !isFem);
+            if (isFem && inputs.length === 0) {
+                mountGroup(bodyHost, FEMALE_PROPORTION_SLIDER_DEFS.body);
+                mountGroup(faceHost, FEMALE_PROPORTION_SLIDER_DEFS.face);
+            }
+            const cur = ctrl.getFemaleStruct?.() || FEMALE_STRUCT_DEFAULTS;
+            inputs.forEach(({ def, rng, valEl }) => {
+                const v = cur[def.k] ?? FEMALE_STRUCT_DEFAULTS[def.k];
+                if (rng) rng.value = String(v);
+                if (valEl) valEl.textContent = `${Math.round(v * 100)}%`;
+            });
+            if (loopsBtn) {
+                const on = Boolean(ctrl.rig?._femaleLoopsVisible);
+                loopsBtn.textContent = on ? 'Loops: ON' : 'Loops: OFF';
+                loopsBtn.classList?.toggle?.('active', on);
+            }
+            if (shaderSel && ctrl.rig?.femaleMaterials?.mode) {
+                shaderSel.value = ctrl.rig.femaleMaterials.mode;
+            }
+        };
+
+        btnStd?.addEventListener('click', () => {
+            ctrl.setBodyFrame?.('standard');
+            syncFrameUI();
+            this.syncActionLabels?.();
+            LabRig.u5ShowCallout?.('👤 STANDARD (8H) FRAME ACTIVE', 'rgba(14,116,144,0.94)');
+        });
+        btnFem?.addEventListener('click', () => {
+            const mode = shaderSel?.value || 'carbonMode';
+            ctrl.setBodyFrame?.('female', { femaleShaderMode: mode });
+            syncFrameUI();
+            this.syncActionLabels?.();
+            LabRig.u5ShowCallout?.('♀ FEMALE SCULPTED FRAME ACTIVE (PASS 6)', 'rgba(157,23,77,0.94)');
+        });
+        shaderSel?.addEventListener('change', (e) => {
+            ctrl.setFemaleShaderMode?.(e.target.value);
+        });
+        loopsBtn?.addEventListener('click', () => {
+            const next = !Boolean(ctrl.rig?._femaleLoopsVisible);
+            ctrl.setFemaleWireLoopsVisible?.(next);
+            syncFrameUI();
+        });
+        faceToggle?.addEventListener('click', () => {
+            const hidden = faceHost?.classList?.toggle?.('hidden');
+            faceToggle.textContent = hidden ? 'Face Symmetry Landmarks (7) ▾' : 'Face Symmetry Landmarks (7) ▴';
+        });
+        document.getElementById('fem-btn-reset')?.addEventListener('click', () => {
+            ctrl.setFemaleStruct?.({ ...FEMALE_STRUCT_DEFAULTS });
+            syncFrameUI();
+            LabRig.u5ShowCallout?.('↺ Female Proportions Reset to 95-pt Baseline!', 'rgba(157,23,77,0.92)');
+        });
+        document.getElementById('fem-btn-copy')?.addEventListener('click', () => {
+            const cur = ctrl.getFemaleStruct?.();
+            if (cur && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(JSON.stringify(cur, null, 2)).catch(() => {});
+            }
+            LabRig.u5ShowCallout?.('📋 Copied Female Proportions JSON!', 'rgba(14,116,144,0.92)');
+        });
+        syncFrameUI();
     },
 
     _initWeavePortalControls() {
