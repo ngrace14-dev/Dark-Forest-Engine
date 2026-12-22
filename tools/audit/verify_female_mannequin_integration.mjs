@@ -121,19 +121,28 @@ assert.ok(!Array.isArray(ctrl.rig.bodyMeshes.chestBox.material), 'Female chestBo
 
 // Verify Female Slider Updates (15% -> 185% Glute & Breast)
 const gluteDefault = ctrl.rig.bodyMeshes.pelvisBox.geometry.boundingBox.min.z;
-assert.ok(gluteDefault > -0.118 && gluteDefault < -0.092, `Default female glute profile (${gluteDefault.toFixed(4)}m) must be naturally athletic (not over-inflated)`);
+assert.ok(gluteDefault > -0.112 && gluteDefault < -0.088, `Default female glute profile (${gluteDefault.toFixed(4)}m) must be realistically proportioned`);
 ctrl.setFemaleStruct({ gluteMass: 1.85, bustCurve: 1.85, hipWidth: 1.22 });
 const gluteMax = ctrl.rig.bodyMeshes.pelvisBox.geometry.boundingBox.min.z;
-assert.ok(gluteMax < gluteDefault - 0.008, `Increasing gluteMass to 185% must increase posterior projection (${gluteDefault.toFixed(4)} -> ${gluteMax.toFixed(4)})`);
+assert.ok(gluteMax < gluteDefault - 0.007, `Increasing gluteMass to 185% must increase posterior projection (${gluteDefault.toFixed(4)} -> ${gluteMax.toFixed(4)})`);
 assertFiniteGeometry(ctrl.rig.bodyMeshes.chestBox.geometry, 'FemaleChest185');
 assertFiniteGeometry(ctrl.rig.bodyMeshes.pelvisBox.geometry, 'FemalePelvis185');
 ctrl.setFemaleStruct({ gluteMass: 1.10, bustCurve: 1.08, hipWidth: 1.10 });
 
-// Verify Female WALK Arm IK (no hyperextension/dislocation) + Rigid Hip Scabbard
+// Verify Arm Bone Mapping (wrist + hand alias + wristJoint) & Shoulder Exo Lockstep
+assert.ok(ctrl.rig.leftArm.hand && ctrl.rig.leftArm.wrist === ctrl.rig.leftArm.hand && ctrl.rig.leftArm.wristJoint, 'Female arm must expose both wrist and hand + wristJoint');
+ctrl.setShoulderExoVisible(true);
 ctrl.setWeapon('sword_1h');
 ctrl.setOffHand('scabbard');
 ctrl.setCarryStyle('low_carry');
 ctrl.setCanonicalMotionMode(true);
+for (let f = 0; f < 20; f++) ctrl.stepFromInput(1 / 60, {});
+assert.ok(ctrl.rig.leftArm.shoulder.position.y > 0.30 && ctrl.rig.leftArm.shoulder.position.x < 0.18, 'Female shoulder socket must remain anchored to collarbone (never teleported to male 0.215/0.135)');
+const rWrIdle = new THREE.Vector3();
+ctrl.rig.rightArm.hand.getWorldPosition(rWrIdle);
+assert.ok(Math.hypot(rWrIdle.x - ctrl.rig.pelvis.position.x, rWrIdle.z - ctrl.rig.pelvis.position.z) >= 0.20, 'Idle right wrist must clear hip/pelvis cleanly without poking into torso');
+
+// Verify Female WALK Arm IK (no hyperextension/dislocation) + Rigid Hip Scabbard
 for (let f = 0; f < 40; f++) ctrl.stepFromInput(1 / 60, { fwdInput: 1, isRunning: false });
 const lShPos = new THREE.Vector3(), lWrPos = new THREE.Vector3(), rShPos = new THREE.Vector3(), rWrPos = new THREE.Vector3();
 ctrl.rig.leftArm.shoulder.getWorldPosition(lShPos); ctrl.rig.leftArm.hand.getWorldPosition(lWrPos);

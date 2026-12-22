@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T22:36:19.702Z",
+  "generatedAt": "2026-12-22T23:45:04.599Z",
   "productionStatus": {
     "phase": "JULY_BETA_PUSH",
     "betaLocked": true,
@@ -17,7 +17,7 @@
       "version": "2.6.0-beta",
       "status": "BETA_PUSH_ACTIVE",
       "sunset": false,
-      "stateSignature": "f3bb9e5ea17e7e91",
+      "stateSignature": "82db76c594f5d68a",
       "exportFile": "beta_monolith.html",
       "rosterHidden": true
     },
@@ -103,7 +103,7 @@
       "status": "SUNSET",
       "sunset": true,
       "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-      "stateSignature": "b3df926864d5ab58",
+      "stateSignature": "cb9047fcaffff98f",
       "exportFile": "kinematics_lab.html"
     },
     {

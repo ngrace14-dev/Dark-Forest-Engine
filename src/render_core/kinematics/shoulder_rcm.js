@@ -176,18 +176,20 @@ export function makeShoulderExoskeleton(THREE, isLeft, chestGroup, customMats = 
     return exo;
 }
 
-export function updateScapulaSocket(THREE, chestGroup, sCapMesh, exo, shOffState, isLeft, handTargetWorld, rhythmScale, dt, outShoulderWorld) {
+export function updateScapulaSocket(THREE, chestGroup, sCapMesh, exo, shOffState, isLeft, handTargetWorld, rhythmScale, dt, outShoulderWorld, kmOverride = null) {
     const S = _getShScratch(THREE);
     const s = isLeft ? 1 : -1;
     const C = SHOULDER_EXO_CONSTANTS;
-    const baseX = s * C.SHOULDER_HALF_W;
-    const baseY = C.SHOULDER_Y_LOCAL;
+    const km = kmOverride || chestGroup?.userData?.kinematicsMetrics || null;
+    const baseX = s * (km?.SHOULDER_HALF_WIDTH ?? C.SHOULDER_HALF_W);
+    const baseY = km?.SHOULDER_Y_LOCAL ?? C.SHOULDER_Y_LOCAL;
+    const baseZ = km?.SHOULDER_Z_LOCAL ?? 0;
 
     S.localTgt.copy(handTargetWorld);
     chestGroup.worldToLocal(S.localTgt);
     const dx = S.localTgt.x - baseX;
     const dy = S.localTgt.y - baseY;
-    const dz = S.localTgt.z;
+    const dz = S.localTgt.z - baseZ;
     const dist = Math.max(1e-4, Math.hypot(dx, dy, dz));
 
     const alpha = Math.acos(THREE.MathUtils.clamp(-dy / dist, -1, 1));
@@ -205,7 +207,7 @@ export function updateScapulaSocket(THREE, chestGroup, sCapMesh, exo, shOffState
 
     const curX = baseX + shOffState.x;
     const curY = baseY + shOffState.y;
-    const curZ = shOffState.z;
+    const curZ = baseZ + shOffState.z;
 
     if (sCapMesh) sCapMesh.position.set(curX, curY, curZ);
     if (exo && exo.root) exo.root.position.set(curX, curY, curZ);

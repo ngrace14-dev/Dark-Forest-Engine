@@ -787,6 +787,9 @@ export function createKinematicsController(THREE, opts = {}) {
             if (!rig?.isFemaleMannequin || typeof rig.rebuildFemaleGeometry !== 'function') return null;
             const kmn = rig.rebuildFemaleGeometry(partialStruct);
             state.effectiveHipRest = kmn.REST_HIP_HEIGHT;
+            if (rig.chest) rig.chest.userData.kinematicsMetrics = kmn;
+            if (rig.leftShoulderExo?.root) rig.leftShoulderExo.root.position.set(kmn.SHOULDER_HALF_WIDTH, kmn.SHOULDER_Y_LOCAL, kmn.SHOULDER_Z_LOCAL || 0);
+            if (rig.rightShoulderExo?.root) rig.rightShoulderExo.root.position.set(-kmn.SHOULDER_HALF_WIDTH, kmn.SHOULDER_Y_LOCAL, kmn.SHOULDER_Z_LOCAL || 0);
             return { ...rig.femaleStruct };
         },
         getFemaleStruct() {
@@ -2858,7 +2861,7 @@ export function createKinematicsController(THREE, opts = {}) {
             keepHandOutsideTorso(lHandTarget, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
         }
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
-            updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW);
+            updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW, kmArm);
             rig.chest.updateMatrixWorld(true);
         }
         if (!dmgL.L_ARM.severed) {
@@ -2943,8 +2946,8 @@ export function createKinematicsController(THREE, opts = {}) {
                 keepHandOutsideTorso(lArmW, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
                 keepHandOutsideTorso(rArmW, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
                 if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
-                    updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lArmW, state.shoulderExo.rhythmScale, dtStep, lShW);
-                    updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rArmW, state.shoulderExo.rhythmScale, dtStep, rShW);
+                    updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lArmW, state.shoulderExo.rhythmScale, dtStep, lShW, kmArm);
+                    updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rArmW, state.shoulderExo.rhythmScale, dtStep, rShW, kmArm);
                     rig.chest.updateMatrixWorld(true);
                 }
                 if (!dmgL.L_ARM.severed) solveAndApplyArm(THREE, rig.leftArm, lShW, lArmW, lPole, chestWorldQuat, state.smoothedQuats.lArm, slerpAlpha, kmArm);
@@ -3449,13 +3452,13 @@ export function createKinematicsController(THREE, opts = {}) {
 
         stepWeaponMassAndParrySpring(bm.spring, bmDt, { yawDelta: bmYawDelta, isActive: bmIsActive, inertiaScale: bmCfg.inertiaScale, massScale: bmMass });
         const keepTwoHandPommel = Boolean(state.actionAttack?.active && state.actionAttack?.pose?.twoHandW > 0.3) || Boolean(weaponCfg.isTwoHand && !state.carry?.active && !state.crawling && state.twoHandCarryStyle !== 'back_stowed');
-        if (!state.swordIsSheathed) keepHandOutsideTorso(rHandTarget, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
-        if (!keepTwoHandPommel && !state.swordIsSheathed) keepHandOutsideTorso(lHandTarget, rig.pelvis.position, kmArm.HAND_TORSO_CLEARANCE || 0.24);
+        keepHandOutsideTorso(rHandTarget, rig.pelvis.position, Math.max(0.225, kmArm.HAND_TORSO_CLEARANCE || 0.24));
+        if (!keepTwoHandPommel && !state.swordIsSheathed) keepHandOutsideTorso(lHandTarget, rig.pelvis.position, Math.max(0.225, kmArm.HAND_TORSO_CLEARANCE || 0.24));
         lPole.copy(computeSafeArmPole(lShW, lHandTarget, charFwd, charRight, lPole, true));
         rPole.copy(computeSafeArmPole(rShW, rHandTarget, charFwd, charRight, rPole, false));
         if (rig.leftShoulderExo || state.shoulderExo.rhythmScale > 0.001) {
-            updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW);
-            updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rHandTarget, state.shoulderExo.rhythmScale, dtStep, rShW);
+            updateScapulaSocket(THREE, rig.chest, rig.leftArm.shoulder, rig.leftShoulderExo, state.shoulderExo.offL, true, lHandTarget, state.shoulderExo.rhythmScale, dtStep, lShW, kmArm);
+            updateScapulaSocket(THREE, rig.chest, rig.rightArm.shoulder, rig.rightShoulderExo, state.shoulderExo.offR, false, rHandTarget, state.shoulderExo.rhythmScale, dtStep, rShW, kmArm);
             if (state.magic?.tremorActive || state.magic?.pose?.tremorActive) {
                 const trL = evalShoulderTremorOffset(state.magic.clock, true, state.magic.tremorIntensity);
                 const trR = evalShoulderTremorOffset(state.magic.clock, false, state.magic.tremorIntensity);
