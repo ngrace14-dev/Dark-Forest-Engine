@@ -148,8 +148,8 @@ const LabUI = {
             onWheel: (e) => { orb.distance = kClamp(orb.distance + e.deltaY * 0.002, 1.7, 7.5); }
         })
             .bindAction('Space', () => { LabRig.triggerMovementJump?.(true); })
-            .bindAction('KeyJ', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); })
-            .bindAction('KeyK', () => { LabRig.trailHistory = []; ctrl?.triggerAction('diving_slam'); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); })
+            .bindAction('KeyJ', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.syncCrouchRunButtons(); })
+            .bindAction('KeyK', () => { LabRig.trailHistory = []; ctrl?.triggerAction('diving_slam'); this.syncCrouchRunButtons(); })
             .bindAction('KeyN', () => { ctrl?.cycleWeaponStance?.(1); this.syncWeaponStanceUI?.(); })
             .bindAction('KeyU', () => { ctrl?.setWeaponGuard?.(!ctrl.state.weaponPhysics?.guardActive); this.syncWeaponStanceUI?.(); })
             .bindAction('KeyE', () => { ctrl?.triggerDodge(-1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
@@ -207,8 +207,8 @@ const LabUI = {
             e.currentTarget.textContent = this.mobilePadsVisible ? 'Pads: ON' : 'Pads: OFF';
         });
 
-        document.getElementById('btn-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
-        document.getElementById('btn-slam')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction('diving_slam'); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-slam')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction('diving_slam'); this.syncCrouchRunButtons(); });
         document.getElementById('btn-stance-cycle')?.addEventListener('click', () => { ctrl?.cycleWeaponStance?.(1); this.syncWeaponStanceUI?.(); });
         document.getElementById('btn-drawer-cycle-stance')?.addEventListener('click', () => { ctrl?.cycleWeaponStance?.(1); this.syncWeaponStanceUI?.(); });
         document.getElementById('weapon-stance-select')?.addEventListener('change', (e) => { ctrl?.setWeaponStance?.(e.target.value); this.syncWeaponStanceUI?.(); });
@@ -226,7 +226,7 @@ const LabUI = {
         bindCombatSl('sl-combat-intent', 'val-combat-intent', 'intent');
         bindCombatSl('sl-idle-exp', 'val-idle-exp', 'idleExperience');
         bindCombatSl('sl-glide-stab', 'val-glide-stab', 'combatGlideStab');
-        document.getElementById('pad-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); LabRig.triggerSwipeEffect?.(); this.syncCrouchRunButtons(); });
+        document.getElementById('pad-combo')?.addEventListener('click', () => { LabRig.trailHistory = []; ctrl?.triggerAction(); this.syncCrouchRunButtons(); });
         document.getElementById('btn-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });
         document.getElementById('pad-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });
         document.getElementById('btn-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
@@ -2265,7 +2265,7 @@ const LabUI = {
         gp.sprint = Boolean(btns[7]?.pressed || btns[10]?.pressed);
         if (bA && !gp.prevA) LabRig.triggerMovementJump?.(true); else if (!bA && gp.prevA) LabRig.triggerMovementJump?.(false);
         if (bB && !gp.prevB) LabRig.ctrl?.triggerDodge?.(0, 'auto', false);
-        if (bX && !gp.prevX) { LabRig.trailHistory = []; LabRig.ctrl?.triggerAction?.(); LabRig.triggerSwipeEffect?.(); }
+        if (bX && !gp.prevX) { LabRig.trailHistory = []; LabRig.ctrl?.triggerAction?.(); }
         if (bY && !gp.prevY && LabRig.ctrl) { LabRig.ctrl.state.crouchEnabled = !LabRig.ctrl.state.crouchEnabled; this.syncCrouchRunButtons(); }
         if (bLB && !gp.prevLB) { LabRig.ctrl?.triggerParry?.(); LabRig.u5TriggerParry?.('auto-perfect'); }
         gp.prevA = bA; gp.prevB = bB; gp.prevX = bX; gp.prevY = bY; gp.prevLB = bLB;

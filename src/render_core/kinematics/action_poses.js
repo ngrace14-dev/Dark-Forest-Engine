@@ -78,29 +78,34 @@ export const ACTION_ATTACK_CATALOG = Object.freeze({
 
 export const ANIME_LOCOMOTION_POSTURES = Object.freeze({
     kirito_1h: {
-        id: 'kirito_1h', label: 'Kirito Aincrad 1H', walkLeanRad: 0.21, runLeanRad: 0.52,
-        walkHandR: [0.24, -0.28, -0.06], runHandR: [0.24, -0.18, -0.30],
-        walkBlade: [-0.22, -0.45, -0.86], runBlade: [-0.14, -0.12, -0.98], runHandL: [-0.22, -0.22, -0.24]
+        id: 'kirito_1h', label: 'Kirito Aincrad 1H', walkLeanRad: 0.14, runLeanRad: 0.50,
+        walkHandR: [0.23, -0.34, 0.04], runHandR: [0.24, -0.18, -0.30],
+        walkHandL: [-0.23, -0.36, 0.06], runHandL: [-0.22, -0.22, -0.24],
+        walkBlade: [-0.18, -0.45, -0.86], runBlade: [-0.14, -0.12, -0.98]
     },
     dual_wings_dagger: {
-        id: 'dual_wings_dagger', label: 'Black Swordsman Dual Wings', walkLeanRad: 0.22, runLeanRad: 0.54,
-        walkHandR: [0.26, -0.26, -0.08], runHandR: [0.30, -0.16, -0.32],
-        walkBlade: [0.24, -0.52, -0.82], runBlade: [0.22, -0.14, -0.96], runHandL: [-0.30, -0.16, -0.32]
+        id: 'dual_wings_dagger', label: 'Black Swordsman Dual Wings', walkLeanRad: 0.16, runLeanRad: 0.52,
+        walkHandR: [0.25, -0.30, -0.02], runHandR: [0.30, -0.16, -0.32],
+        walkHandL: [-0.25, -0.30, -0.02], runHandL: [-0.30, -0.16, -0.32],
+        walkBlade: [0.24, -0.52, -0.82], runBlade: [0.22, -0.14, -0.96]
     },
     heavy_2h_drag: {
-        id: 'heavy_2h_drag', label: '2H Shoulder / Low Drag', walkLeanRad: 0.20, runLeanRad: 0.44,
-        walkHandR: [0.20, 0.08, 0.14], runHandR: [0.24, -0.20, -0.18],
-        walkBlade: [-0.36, 0.52, -0.77], runBlade: [-0.24, -0.20, -0.95], runHandL: [-0.24, -0.14, 0.22]
+        id: 'heavy_2h_drag', label: '2H Shoulder / Low Drag', walkLeanRad: 0.14, runLeanRad: 0.44,
+        walkHandR: [0.20, 0.04, 0.14], runHandR: [0.24, -0.20, -0.18],
+        walkHandL: [-0.22, -0.32, 0.10], runHandL: [-0.24, -0.14, 0.22],
+        walkBlade: [-0.36, 0.52, -0.77], runBlade: [-0.24, -0.20, -0.95]
     },
     spear_tuck: {
-        id: 'spear_tuck', label: 'Spear Low-Tuck Sprint', walkLeanRad: 0.21, runLeanRad: 0.52,
-        walkHandR: [0.20, -0.16, 0.22], runHandR: [0.22, -0.14, 0.10],
-        walkBlade: [0.02, -0.34, 0.94], runBlade: [0.02, -0.06, 0.99], runHandL: [-0.20, -0.12, 0.26]
+        id: 'spear_tuck', label: 'Spear Low-Tuck Sprint', walkLeanRad: 0.15, runLeanRad: 0.50,
+        walkHandR: [0.20, -0.18, 0.22], runHandR: [0.22, -0.14, 0.10],
+        walkHandL: [-0.20, -0.14, 0.26], runHandL: [-0.20, -0.12, 0.26],
+        walkBlade: [0.02, -0.34, 0.94], runBlade: [0.02, -0.06, 0.99]
     },
     shield_wedge: {
-        id: 'shield_wedge', label: 'Shield Wedge + Trail Blade', walkLeanRad: 0.21, runLeanRad: 0.50,
-        walkHandR: [0.24, -0.26, -0.04], runHandR: [0.26, -0.20, -0.26],
-        walkBlade: [-0.14, -0.40, -0.90], runBlade: [-0.16, -0.14, -0.97], runHandL: [-0.16, -0.04, 0.34]
+        id: 'shield_wedge', label: 'Shield Wedge + Trail Blade', walkLeanRad: 0.15, runLeanRad: 0.48,
+        walkHandR: [0.24, -0.30, 0.00], runHandR: [0.26, -0.20, -0.26],
+        walkHandL: [-0.18, -0.08, 0.30], runHandL: [-0.16, -0.04, 0.34],
+        walkBlade: [-0.14, -0.40, -0.90], runBlade: [-0.16, -0.14, -0.97]
     }
 });
 
@@ -113,12 +118,17 @@ export function evalAnimeLocomotionPosture(weaponType = 'sword_1h', offHandType 
     const p = ANIME_LOCOMOTION_POSTURES[key];
     const rb = clamp01(runBlend);
     const mv = clamp01(speed / 2.2);
-    const osc = Math.sin(phase) * 0.04 * mv;
+    const osc = Math.sin(phase) * 0.055 * mv;
+    const walkHL = p.walkHandL || [-0.23, -0.36, 0.06];
+    const handR = lerp3([p.walkHandR[0], p.walkHandR[1] + osc * 0.3, p.walkHandR[2] - osc], [p.runHandR[0], p.runHandR[1] + osc * 0.5, p.runHandR[2] - osc], rb);
+    const handL = lerp3([walkHL[0], walkHL[1] - osc * 0.3, walkHL[2] + osc], [p.runHandL[0], p.runHandL[1] - osc * 0.5, p.runHandL[2] + osc], rb);
     return {
         postureId: p.id,
         leanRad: lerpNum(p.walkLeanRad * mv, p.runLeanRad, rb),
-        handR: lerp3(p.walkHandR, [p.runHandR[0], p.runHandR[1] + osc * 0.5, p.runHandR[2] - osc], rb),
-        handL: [p.runHandL[0], p.runHandL[1] - osc * 0.5, p.runHandL[2] + osc],
+        handR,
+        handL,
+        poleR: [0.68, -0.42, -0.58],
+        poleL: [-0.68, -0.42, -0.58],
         bladeDir: lerp3(p.walkBlade, p.runBlade, rb),
         comDeltaY: lerpNum(0.02, 0.015, rb)
     };

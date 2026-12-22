@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "70972dc1b003cb05",
+  "stateSignature": "b3df926864d5ab58",
   "exportPath": "monoliths/exports/kinematics_lab.html",
-  "totalExportLines": 144919,
+  "totalExportLines": 145188,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -29,10 +29,10 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 28877,
+      "sourceLines": 29137,
       "exportLineRange": [
         94540,
-        123416
+        123676
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)",
       "sourceLines": 11034,
       "exportLineRange": [
-        123418,
-        134451
+        123678,
+        134711
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 5284,
       "exportLineRange": [
-        134453,
-        139736
+        134713,
+        139996
       ]
     },
     {
@@ -58,17 +58,17 @@
       "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays",
       "sourceLines": 871,
       "exportLineRange": [
-        139738,
-        140609
+        139998,
+        140869
       ]
     },
     {
       "file": "modules/02_lab_rig_and_vfx.js",
       "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks",
-      "sourceLines": 1940,
+      "sourceLines": 1949,
       "exportLineRange": [
-        140611,
-        142551
+        140871,
+        142820
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop",
       "sourceLines": 2362,
       "exportLineRange": [
-        142553,
-        144915
+        142822,
+        145184
       ]
     }
   ]

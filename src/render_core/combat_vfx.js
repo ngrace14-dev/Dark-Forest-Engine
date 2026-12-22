@@ -203,14 +203,21 @@ export function createSeamlessSlashTexture(THREE) {
     return tex;
 }
 
+export const SLASH_PARAM_DEFAULTS = Object.freeze({
+    arcAngle: 1.55, arcWidth: 0.78, reach: 1.05, swingDur: 0.26, lingerDur: 0.20,
+    impactAt: 0.44, hdrBoost: 1.35, windScale: 1.12, isCrit: false, palette: 'gold'
+});
+
 export const CombatVfxEngine = {
     JUICY_WEAPON_ANIMS,
+    SLASH_PARAM_DEFAULTS,
     evaluateJuicyWeaponSwing,
     createSwipeRig(THREE, parentGroup, opts = {}) {
         if (!THREE || !parentGroup) return null;
         const arcSegs = opts.arcSegs || 32, radSegs = opts.radSegs || 5;
         const vCount = (arcSegs + 1) * (radSegs + 1);
         const posArr = new Float32Array(vCount * 3), uvArr = new Float32Array(vCount * 2), idxArr = [];
+        const windPosArr = new Float32Array(vCount * 3);
         for (let i = 0; i <= arcSegs; i++) {
             for (let j = 0; j <= radSegs; j++) {
                 const ptr = (i * (radSegs + 1) + j) * 2;
@@ -227,14 +234,19 @@ export const CombatVfxEngine = {
         geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
         geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
         geo.setIndex(idxArr);
+        const windGeo = new THREE.BufferGeometry();
+        windGeo.setAttribute('position', new THREE.BufferAttribute(windPosArr, 3));
+        windGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr.slice(), 2));
+        windGeo.setIndex(idxArr.slice());
         const slashTex = createSeamlessSlashTexture(THREE), checkerTex = createUVCheckerTexture(THREE);
         const pal = SWIPE_PALETTE_DEFS[opts.palette || 'gold'] || SWIPE_PALETTE_DEFS.gold;
-        let mat, uniforms = null;
+        let mat, uniforms = null, windMat = null, windUniforms = null;
         if (THREE.ShaderMaterial && slashTex && checkerTex) {
             uniforms = {
                 uSlashTex: { value: slashTex }, uCheckerTex: { value: checkerTex },
                 uStep4Fade: { value: 1.0 }, uStep5Slash: { value: 1.0 }, uTileRepeat: { value: opts.tileRepeat ?? 2.2 },
-                uPan: { value: 0.8 }, uLingerFade: { value: 1.0 }, uOpacityScale: { value: 1.0 },
+                uPan: { value: 1.0 }, uErosion: { value: 0.0 }, uHdrBoost: { value: 1.35 },
+                uLingerFade: { value: 1.0 }, uOpacityScale: { value: 1.0 },
                 uColorCore: { value: new THREE.Color(pal.core) }, uColorMid: { value: new THREE.Color(pal.mid) }, uColorEdge: { value: new THREE.Color(pal.edge) }
             };
             mat = new THREE.ShaderMaterial({
@@ -243,9 +255,12 @@ export const CombatVfxEngine = {
                 fragmentShader: `
                     uniform sampler2D uSlashTex; uniform sampler2D uCheckerTex;
                     uniform float uStep4Fade; uniform float uStep5Slash; uniform float uTileRepeat;
-                    uniform float uPan; uniform float uLingerFade; uniform float uOpacityScale;
+                    uniform float uPan; uniform float uErosion; uniform float uHdrBoost;
+                    uniform float uLingerFade; uniform float uOpacityScale;
                     uniform vec3 uColorCore; uniform vec3 uColorMid; uniform vec3 uColorEdge;
                     varying vec2 vUv;
+                    float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+                    float sN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y); }
                     void main(){
                         if(uStep4Fade<0.5 && uStep5Slash<0.5){
                             vec4 chk=texture2D(uCheckerTex, vec2(vUv.x*3.0, vUv.y*1.5));
@@ -256,36 +271,85 @@ export const CombatVfxEngine = {
                             float rim=0.84+0.16*smoothstep(0.7,1.0,vUv.y);
                             gl_FragColor=vec4(vec3(rim), tailMask*uLingerFade*0.92*uOpacityScale); return;
                         }
-                        vec2 tiledUv=vec2(vUv.x*uTileRepeat - uPan*0.85, vUv.y);
+                        vec2 tiledUv=vec2(vUv.x*uTileRepeat + uPan*0.92, vUv.y);
                         float slashTex=texture2D(uSlashTex, tiledUv).r;
-                        float outerRim=smoothstep(0.78,0.98,vUv.y);
+                        float nVal=0.65*sN(vec2(vUv.x*8.5, vUv.y*5.0))+0.35*sN(vec2(vUv.x*18.0, vUv.y*10.0));
+                        float erosionMask=smoothstep(uErosion-0.16, uErosion+0.14, nVal + vUv.y*0.24);
+                        float outerRim=smoothstep(0.80,0.985,vUv.y);
                         float innerSoft=smoothstep(0.0,0.16,vUv.y);
-                        float streaks=max(slashTex, outerRim*0.96)*innerSoft;
-                        float maskWindow=smoothstep(uPan-0.92,uPan-0.06,vUv.x)*(1.0-smoothstep(0.97,1.005,vUv.x));
-                        float energy=streaks*maskWindow*tailMask;
+                        float streaks=max(slashTex, outerRim*0.98)*innerSoft;
+                        float sweepWin=smoothstep(max(0.0, 1.0-uPan-0.10), 1.0-uPan+0.12, 1.0-vUv.x) * smoothstep(0.0, 0.14, vUv.x);
+                        float energy=streaks*tailMask*erosionMask*max(0.22, 1.0-uPan*0.35)*sweepWin;
                         vec3 col=mix(uColorEdge, uColorMid, smoothstep(0.10,0.52,energy));
-                        col=mix(col, uColorCore, smoothstep(0.48,0.86,energy+outerRim*0.24));
-                        float alpha=clamp(energy*1.5,0.0,1.0)*uLingerFade*uOpacityScale;
+                        col=mix(col, uColorCore*uHdrBoost, smoothstep(0.45,0.86,energy+outerRim*0.32));
+                        float alpha=clamp(energy*1.65,0.0,1.0)*uLingerFade*uOpacityScale;
                         if(alpha<0.01) discard;
                         gl_FragColor=vec4(col, alpha);
                     }`,
                 side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
             });
+            windUniforms = { uWindPan: { value: 1.0 }, uWindErosion: { value: 0.0 }, uWindFade: { value: 1.0 }, uColorMid: { value: new THREE.Color(pal.mid) }, uColorCore: { value: new THREE.Color(pal.core) } };
+            windMat = new THREE.ShaderMaterial({
+                uniforms: windUniforms,
+                vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+                fragmentShader: `
+                    uniform float uWindPan; uniform float uWindErosion; uniform float uWindFade;
+                    uniform vec3 uColorMid; uniform vec3 uColorCore; varying vec2 vUv;
+                    float h21(vec2 p){ p=fract(p*vec2(127.1,311.7)); p+=dot(p,p+19.19); return fract(p.x*p.y); }
+                    float wn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y); }
+                    void main(){
+                        float softV=smoothstep(0.0,0.28,vUv.y)*(1.0-smoothstep(0.72,1.0,vUv.y));
+                        float band=wn(vec2(vUv.x*3.6 + uWindPan*1.1, vUv.y*12.0));
+                        float er=smoothstep(uWindErosion-0.18, uWindErosion+0.18, band);
+                        float a=softV*er*smoothstep(0.05,0.65,vUv.x)*uWindFade*0.42;
+                        if(a<0.01) discard;
+                        gl_FragColor=vec4(mix(uColorMid, uColorCore, 0.35), a);
+                    }`,
+                side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+            });
         } else {
             mat = new THREE.MeshBasicMaterial({ color: pal.mid, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false });
+            windMat = new THREE.MeshBasicMaterial({ color: pal.core, side: THREE.DoubleSide, transparent: true, opacity: 0.25, depthWrite: false });
         }
         const root = new THREE.Group();
         root.position.set(0, opts.heightOffset ?? 1.05, 0);
         const mesh = new THREE.Mesh(geo, mat);
         mesh.frustumCulled = false; mesh.visible = false;
-        root.add(mesh); parentGroup.add(root);
-        return { root, mesh, geo, mat, uniforms, posArr, arcSegs, radSegs, anim: { active: false, timer: 0, swingDur: 0.24, lingerDur: 0.18, startAng: 1.55, endAng: -1.55, swingDir: 1, reach: 1.0 } };
+        const windMesh = new THREE.Mesh(windGeo, windMat);
+        windMesh.frustumCulled = false; windMesh.visible = false;
+        root.add(mesh, windMesh);
+
+        const sparks = [];
+        const spGeo = new THREE.BoxGeometry(0.024, 0.024, 0.065);
+        const spMat = new THREE.MeshBasicMaterial({ color: pal.core, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+        for (let i = 0; i < 14; i++) {
+            const sm = new THREE.Mesh(spGeo, spMat.clone());
+            sm.visible = false;
+            root.add(sm);
+            sparks.push({ mesh: sm, vel: new THREE.Vector3(), life: 0, maxLife: 0.24 });
+        }
+        const impMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+        const impactLineMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 1.55), impMat);
+        impactLineMesh.rotation.x = -Math.PI * 0.5;
+        impactLineMesh.visible = false;
+        root.add(impactLineMesh);
+
+        parentGroup.add(root);
+        return {
+            root, mesh, windMesh, geo, windGeo, mat, windMat, uniforms, windUniforms,
+            posArr, windPosArr, arcSegs, radSegs, sparks, impactLineMesh,
+            anim: { active: false, timer: 0, swingDur: 0.24, lingerDur: 0.18, impactAt: 0.44, impactFired: false, impactTimer: 0, sparksSpawned: false, isCrit: false, hdrBoost: 1.35, startAng: 1.55, endAng: -1.55, swingDir: 1, reach: 1.0 }
+        };
     },
     triggerSwipe(rig, opts = {}) {
         if (!rig?.anim) return;
         const a = rig.anim;
         a.active = true; a.timer = 0;
-        a.swingDur = opts.swingDur ?? 0.24; a.lingerDur = opts.lingerDur ?? 0.18;
+        a.swingDur = opts.swingDur ?? 0.24; a.lingerDur = opts.lingerDur ?? 0.20;
+        a.impactAt = opts.impactAt ?? 0.42;
+        a.impactFired = false; a.impactTimer = 0; a.sparksSpawned = false;
+        a.isCrit = Boolean(opts.isCrit);
+        a.hdrBoost = opts.hdrBoost ?? (a.isCrit ? 1.95 : 1.35);
         a.swingDir = opts.swingDir ?? ((a.swingDir || 1) * -1);
         a.startAng = (opts.arcRad ?? 1.55) * a.swingDir; a.endAng = -(opts.arcRad ?? 1.55) * a.swingDir;
         a.reach = opts.reach ?? 1.0;
@@ -296,10 +360,23 @@ export const CombatVfxEngine = {
     updateSwipe(THREE, rig, dt, cfg = {}) {
         if (!rig?.mesh || !rig.anim) return;
         const a = rig.anim;
-        if (!a.active || cfg.enabled === false) { rig.mesh.visible = false; return; }
+        if (!a.active || cfg.enabled === false) {
+            rig.mesh.visible = false;
+            if (rig.windMesh) rig.windMesh.visible = false;
+            if (rig.impactLineMesh) rig.impactLineMesh.visible = false;
+            if (Array.isArray(rig.sparks)) rig.sparks.forEach((sp) => { sp.mesh.visible = false; });
+            return;
+        }
         a.timer += dt;
         const total = a.swingDur + a.lingerDur;
-        if (a.timer >= total) { a.active = false; rig.mesh.visible = false; return; }
+        if (a.timer >= total) {
+            a.active = false; rig.mesh.visible = false;
+            if (rig.windMesh) rig.windMesh.visible = false;
+            if (rig.impactLineMesh) rig.impactLineMesh.visible = false;
+            if (Array.isArray(rig.sparks)) rig.sparks.forEach((sp) => { sp.mesh.visible = false; });
+            return;
+        }
+        const lifeFrac = Math.min(1, a.timer / Math.max(0.001, total));
         const inSwing = a.timer <= a.swingDur;
         const tSwing = inSwing ? (a.timer / Math.max(0.001, a.swingDur)) : 1.0;
         const tLinger = inSwing ? 0.0 : ((a.timer - a.swingDur) / Math.max(0.001, a.lingerDur));
@@ -308,22 +385,26 @@ export const CombatVfxEngine = {
         const reach = cfg.reach ?? a.reach ?? 1.0;
         const arcWidth = cfg.arcWidth ?? 0.78;
         const s2 = cfg.s2 !== false;
-        let vPtr = 0;
+        let vPtr = 0, wPtr = 0;
         for (let i = 0; i <= rig.arcSegs; i++) {
             const u = i / rig.arcSegs;
             const ang = a.startAng + (currAng - a.startAng) * u;
             const cosA = Math.cos(ang), sinA = Math.sin(ang);
             const rOuter = (1.65 + 0.08 * Math.sin(u * Math.PI)) * reach;
             const rInner = s2 ? Math.max(0.32 * reach, rOuter - (1.22 * arcWidth) * (0.22 + 0.78 * Math.pow(Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.5), 0.55)) * reach) : Math.max(0.2, rOuter - 0.08 * reach);
+            const wOuter = rOuter * 1.12, wInner = Math.max(0.22 * reach, rInner * 0.90);
             for (let j = 0; j <= rig.radSegs; j++) {
-                const v = j / rig.radSegs, r = rInner + (rOuter - rInner) * v;
+                const v = j / rig.radSegs, r = rInner + (rOuter - rInner) * v, rw = wInner + (wOuter - wInner) * v;
                 rig.posArr[vPtr++] = r * cosA; rig.posArr[vPtr++] = 0; rig.posArr[vPtr++] = -r * sinA;
+                if (rig.windPosArr) { rig.windPosArr[wPtr++] = rw * cosA; rig.windPosArr[wPtr++] = 0; rig.windPosArr[wPtr++] = -rw * sinA; }
             }
         }
         rig.geo.attributes.position.needsUpdate = true;
-        const panProgress = inSwing ? (0.28 + 0.72 * ease) : (1.0 + tLinger * 0.92);
-        const lingerAlpha = inSwing ? 1.0 : (1.0 - tLinger);
-        const pal = SWIPE_PALETTE_DEFS[cfg.palette || 'gold'] || SWIPE_PALETTE_DEFS.gold;
+        if (rig.windGeo) rig.windGeo.attributes.position.needsUpdate = true;
+        const panProgress = Math.max(0.0, 1.0 - Math.min(1.0, lifeFrac * 1.9));
+        const erosionVal = lifeFrac < 0.32 ? 0.0 : Math.min(1.0, ((lifeFrac - 0.32) / 0.68) * 0.75 + 0.25);
+        const lingerAlpha = inSwing ? 1.0 : Math.max(0.0, 1.0 - tLinger);
+        const pal = SWIPE_PALETTE_DEFS[a.isCrit ? 'gold' : (cfg.palette || 'gold')] || SWIPE_PALETTE_DEFS.gold;
         if (rig.uniforms) {
             const wantAdd = cfg.s5 !== false;
             const targetBlend = wantAdd ? THREE.AdditiveBlending : THREE.NormalBlending;
@@ -332,6 +413,8 @@ export const CombatVfxEngine = {
             rig.uniforms.uStep5Slash.value = wantAdd ? 1.0 : 0.0;
             rig.uniforms.uTileRepeat.value = cfg.tileRepeat ?? 2.2;
             rig.uniforms.uPan.value = panProgress;
+            rig.uniforms.uErosion.value = erosionVal;
+            rig.uniforms.uHdrBoost.value = a.hdrBoost;
             rig.uniforms.uLingerFade.value = wantAdd ? Math.max(0.0, 1.0 - tLinger * 0.65) : lingerAlpha;
             rig.uniforms.uOpacityScale.value = Math.min(2.0, Math.max(0.0, cfg.opacityScale ?? 1.0));
             rig.uniforms.uColorCore.value.setHex(pal.core);
@@ -342,6 +425,55 @@ export const CombatVfxEngine = {
             rig.mat.opacity = 0.78 * lingerAlpha * (cfg.opacityScale ?? 1.0);
         }
         rig.mesh.visible = true;
+        if (rig.windMesh && rig.windUniforms) {
+            rig.windUniforms.uWindPan.value = panProgress;
+            rig.windUniforms.uWindErosion.value = Math.min(1.0, erosionVal * 1.15);
+            rig.windUniforms.uWindFade.value = lingerAlpha * (cfg.opacityScale ?? 1.0);
+            rig.windUniforms.uColorMid.value.setHex(pal.mid);
+            rig.windUniforms.uColorCore.value.setHex(pal.core);
+            rig.windMesh.visible = cfg.s5 !== false;
+        }
+        if (Array.isArray(rig.sparks)) {
+            if (!a.sparksSpawned && tSwing >= 0.20) {
+                a.sparksSpawned = true;
+                for (let k = 0; k < rig.sparks.length; k++) {
+                    const sp = rig.sparks[k], u = (k + 0.5) / rig.sparks.length;
+                    const ang = a.startAng + (a.endAng - a.startAng) * u, r = (1.35 + (k % 3) * 0.14) * reach;
+                    const cosA = Math.cos(ang), sinA = Math.sin(ang);
+                    const tanX = sinA * a.swingDir, tanZ = cosA * a.swingDir, spd = 2.4 + (k % 4) * 0.65;
+                    sp.mesh.position.set(r * cosA, (k % 2 === 0 ? 0.03 : -0.03), -r * sinA);
+                    sp.mesh.rotation.y = Math.atan2(tanX, tanZ);
+                    sp.mesh.material.color.setHex(k % 2 === 0 ? pal.core : pal.mid);
+                    sp.vel.set(tanX * spd, ((k % 3) - 1) * 0.45, tanZ * spd);
+                    sp.life = 0; sp.maxLife = 0.22; sp.mesh.visible = true;
+                }
+            }
+            for (let k = 0; k < rig.sparks.length; k++) {
+                const sp = rig.sparks[k];
+                if (!sp.mesh.visible) continue;
+                sp.life += dt;
+                if (sp.life >= sp.maxLife) { sp.mesh.visible = false; continue; }
+                sp.mesh.position.addScaledVector(sp.vel, dt);
+                sp.mesh.material.opacity = 0.92 * (1.0 - sp.life / sp.maxLife);
+            }
+        }
+        if (rig.impactLineMesh) {
+            if (!a.impactFired && tSwing >= a.impactAt) {
+                a.impactFired = true; a.impactTimer = 0.13;
+                const impAng = a.startAng + (a.endAng - a.startAng) * a.impactAt, rImp = 1.48 * reach;
+                rig.impactLineMesh.position.set(rImp * Math.cos(impAng), 0.01, -rImp * Math.sin(impAng));
+                rig.impactLineMesh.rotation.set(-Math.PI * 0.5, 0, impAng);
+                rig.impactLineMesh.scale.set(a.isCrit ? 1.45 : 1.0, reach * (a.isCrit ? 1.35 : 1.0), 1);
+                rig.impactLineMesh.material.color.setHex(pal.core);
+                rig.impactLineMesh.visible = true;
+            }
+            if (a.impactTimer > 0) {
+                a.impactTimer = Math.max(0, a.impactTimer - dt);
+                const pImp = a.impactTimer / 0.13;
+                rig.impactLineMesh.material.opacity = pImp * 0.95;
+                rig.impactLineMesh.visible = pImp > 0.02;
+            } else { rig.impactLineMesh.visible = false; }
+        }
     },
     buildTaperedRibbon(THREE, points, radii, camera, colorHex, opacity = 1.0) {
         if (!THREE || !points || points.length < 2) return null;

@@ -330,21 +330,24 @@ const LabRig = {
         return Boolean(on);
     },
 
-    triggerSwipeEffect() {
+    triggerSwipeEffect(ev = null) {
         const fx = this.fxSettings;
         if (!this.ctrl || !this.swipeRig || typeof CombatVfxEngine === 'undefined' || !fx.enabled || !fx.swipeEnabled) return;
         const st = this.ctrl.state;
         const p = st.pos;
         const cb = st.combo || {};
-        if (cb.kind === 'juicy_firearm' || cb.kind === 'juicy_unarmed') return;
+        if (!ev && (cb.kind === 'juicy_firearm' || cb.kind === 'juicy_unarmed')) return;
         CombatVfxEngine.triggerSwipe(this.swipeRig, {
             worldPos: { x: p.x, y: LabScene.sampleTerrainHeight(p.x, p.z), z: p.z },
             yaw: st.yaw,
-            swingDir: cb.swingDir ?? 1,
-            swingDur: cb.step === 3 ? 0.36 : 0.27,
-            lingerDur: 0.14,
-            arcRad: cb.step === 3 ? 2.5 : 1.62,
-            reach: cb.step === 3 ? 1.32 : 1.05
+            swingDir: ev?.swingDir ?? cb.swingDir ?? 1,
+            swingDur: ev?.swingDur ?? (cb.step === 3 ? 0.34 : 0.25),
+            lingerDur: ev?.lingerDur ?? 0.18,
+            impactAt: ev?.impactAt ?? 0.42,
+            arcRad: ev?.arcRad ?? (cb.step === 3 ? 2.45 : 1.60),
+            reach: ev?.reach ?? (cb.step === 3 ? 1.28 : 1.05),
+            tilt: ev?.tilt ?? 0.16,
+            isCrit: Boolean(ev?.isCrit)
         });
     },
 
@@ -395,7 +398,13 @@ const LabRig = {
             this.hitStopTimer = Math.max(this.hitStopTimer || 0, wp.hitStopDurPending);
             wp.hitStopDurPending = 0;
         }
-        if (c.trailActive && this.fxSettings.enabled && this.fxSettings.trailsEnabled) {
+        const slashEv = this.ctrl.consumeSlashEvent?.();
+        if (slashEv) {
+            this.trailHistory = [];
+            this.triggerSwipeEffect(slashEv);
+        }
+        const useSwipeOverlay = Boolean(this.fxSettings.enabled && this.fxSettings.swipeEnabled && this.swipeRig);
+        if (c.trailActive && this.fxSettings.enabled && this.fxSettings.trailsEnabled && !useSwipeOverlay) {
             let basePt, tipPt;
             if (wp && wp.tipWorld && wp.baseWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(this.ctrl.state.weaponType)) {
                 basePt = wp.baseWorld.clone();
@@ -412,7 +421,7 @@ const LabRig = {
         }
 
         const segs = Math.max(0, this.trailHistory.length - 1);
-        this.trailMesh.visible = this.fxSettings.enabled && this.fxSettings.trailsEnabled && segs > 0;
+        this.trailMesh.visible = this.fxSettings.enabled && this.fxSettings.trailsEnabled && !useSwipeOverlay && segs > 0;
         if (this.trailMesh.material) {
             this.trailMesh.material.opacity = Math.min(1.0, 0.72 * (this.fxSettings.trailIntensity ?? 1.0));
         }

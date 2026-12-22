@@ -1560,19 +1560,6 @@ const World3D = {
         if (typeof BetaSFX !== 'undefined' && BetaSFX.playSwing) {
             BetaSFX.playSwing(comboStep === 3 ? 0.80 : (comboStep === 2 ? 1.02 : 0.92), !fx || (fx.enabled && fx.swipeEnabled));
         }
-        if (this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
-            const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
-            const sDir = this.playerKinematics?.state?.combo?.swingDir ?? 1;
-            CombatVfxEngine.triggerSwipe(this._swipeRig, {
-                worldPos: { x: GameState.x, y: gy, z: GameState.z },
-                yaw: GameState.heading,
-                swingDir: sDir,
-                reach: (comboStep === 3 ? 1.45 : 1.15) * (fx?.effectScale ?? 1.0),
-                arcRad: comboStep === 3 ? 2.6 : 1.62,
-                swingDur: Math.max(0.32, swingDur * 0.56),
-                lingerDur: 0.22
-            });
-        }
         return { started: true, queued: false, kind: this.playerKinematics?.state?.combo?.kind || 'juicy_sword', step: comboStep, duration: swingDur };
     },
 
@@ -1826,8 +1813,26 @@ const World3D = {
             this._hitStopTimer = Math.max(this._hitStopTimer || 0, wp.hitStopDurPending);
             wp.hitStopDurPending = 0;
         }
+        const slashEv = this.playerKinematics?.consumeSlashEvent?.();
+        if (slashEv && this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled !== false))) {
+            const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+            this._fxTrailHistory = [];
+            CombatVfxEngine.triggerSwipe(this._swipeRig, {
+                worldPos: { x: GameState.x, y: gy, z: GameState.z },
+                yaw: GameState.heading,
+                swingDir: slashEv.swingDir ?? 1,
+                reach: (slashEv.reach ?? 1.15) * (fx?.effectScale ?? 1.0),
+                arcRad: slashEv.arcRad ?? 1.60,
+                swingDur: slashEv.swingDur ?? 0.26,
+                lingerDur: slashEv.lingerDur ?? 0.20,
+                impactAt: slashEv.impactAt ?? 0.42,
+                tilt: slashEv.tilt ?? 0.16,
+                isCrit: Boolean(slashEv.isCrit)
+            });
+        }
+        const useSwipeOverlay = Boolean(active && fx.swipeEnabled !== false && this._swipeRig);
         if (this._fxTrailMesh && this._fxTrailGeo) {
-            if (active && fx.trailsEnabled && c?.trailActive && this.playerKinematics?.rig) {
+            if (active && fx.trailsEnabled && !useSwipeOverlay && c?.trailActive && this.playerKinematics?.rig) {
                 if (wp && wp.baseWorld && wp.tipWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(this.playerKinematics.state.weaponType)) {
                     this._fxTrailHistory.unshift({ base: wp.baseWorld.clone(), tip: wp.tipWorld.clone() });
                     if (this._fxTrailHistory.length > this._fxMaxSegs + 1) this._fxTrailHistory.pop();
@@ -1845,7 +1850,7 @@ const World3D = {
                 this._fxTrailHistory.pop();
             }
             const segs = Math.max(0, (this._fxTrailHistory?.length || 0) - 1);
-            this._fxTrailMesh.visible = active && fx.trailsEnabled && segs > 0;
+            this._fxTrailMesh.visible = active && fx.trailsEnabled && !useSwipeOverlay && segs > 0;
             if (this._fxTrailMesh.visible) {
                 const tInt = Math.min(2.0, (fx.trailIntensity ?? 1.0) * (fx.effectScale ?? 1.0));
                 this._fxTrailMat.opacity = Math.min(1.0, 0.72 * tInt);

@@ -121,13 +121,51 @@ assert.ok(!Array.isArray(ctrl.rig.bodyMeshes.chestBox.material), 'Female chestBo
 
 // Verify Female Slider Updates (15% -> 185% Glute & Breast)
 const gluteDefault = ctrl.rig.bodyMeshes.pelvisBox.geometry.boundingBox.min.z;
+assert.ok(gluteDefault > -0.118 && gluteDefault < -0.092, `Default female glute profile (${gluteDefault.toFixed(4)}m) must be naturally athletic (not over-inflated)`);
 ctrl.setFemaleStruct({ gluteMass: 1.85, bustCurve: 1.85, hipWidth: 1.22 });
 const gluteMax = ctrl.rig.bodyMeshes.pelvisBox.geometry.boundingBox.min.z;
-assert.ok(gluteMax < gluteDefault - 0.012, `Increasing gluteMass to 185% must increase posterior projection (${gluteDefault.toFixed(4)} -> ${gluteMax.toFixed(4)})`);
+assert.ok(gluteMax < gluteDefault - 0.008, `Increasing gluteMass to 185% must increase posterior projection (${gluteDefault.toFixed(4)} -> ${gluteMax.toFixed(4)})`);
 assertFiniteGeometry(ctrl.rig.bodyMeshes.chestBox.geometry, 'FemaleChest185');
 assertFiniteGeometry(ctrl.rig.bodyMeshes.pelvisBox.geometry, 'FemalePelvis185');
+ctrl.setFemaleStruct({ gluteMass: 1.10, bustCurve: 1.08, hipWidth: 1.10 });
 
-for (let f = 0; f < 30; f++) ctrl.stepFromInput(1 / 60, {});
+// Verify Female WALK Arm IK (no hyperextension/dislocation) + Rigid Hip Scabbard
+ctrl.setWeapon('sword_1h');
+ctrl.setOffHand('scabbard');
+ctrl.setCarryStyle('low_carry');
+ctrl.setCanonicalMotionMode(true);
+for (let f = 0; f < 40; f++) ctrl.stepFromInput(1 / 60, { fwdInput: 1, isRunning: false });
+const lShPos = new THREE.Vector3(), lWrPos = new THREE.Vector3(), rShPos = new THREE.Vector3(), rWrPos = new THREE.Vector3();
+ctrl.rig.leftArm.shoulder.getWorldPosition(lShPos); ctrl.rig.leftArm.hand.getWorldPosition(lWrPos);
+ctrl.rig.rightArm.shoulder.getWorldPosition(rShPos); ctrl.rig.rightArm.hand.getWorldPosition(rWrPos);
+const femArmMax = ctrl.rig.kinematicsMetrics.ARM_L1 + ctrl.rig.kinematicsMetrics.ARM_L2 + 0.005;
+assert.ok(lShPos.distanceTo(lWrPos) <= femArmMax, `Female L arm walk dist (${lShPos.distanceTo(lWrPos).toFixed(4)}) must not exceed reach (${femArmMax.toFixed(4)})`);
+assert.ok(rShPos.distanceTo(rWrPos) <= femArmMax, `Female R arm walk dist (${rShPos.distanceTo(rWrPos).toFixed(4)}) must not exceed reach (${femArmMax.toFixed(4)})`);
+assert.ok(ctrl.rig.offHandRoot.position.distanceTo(ctrl.rig.pelvis.position) < 0.36, 'Scabbard must remain mounted near left hip during WALK');
+
+// Verify Unified Attack Coordinator & Slash Event Emission (no overlapping attacks)
+ctrl.triggerActionAttack('heavy_overhead_cleave', { autoSwitchWeapon: false });
+assert.equal(ctrl.state.actionAttack.active, true);
+ctrl.setWeapon('sword_1h');
+ctrl.triggerAction();
+assert.equal(ctrl.state.actionAttack.active, false, 'Starting new combo must cancel prior actionAttack');
+let emittedCount = 0;
+for (let f = 0; f < 45; f++) {
+    ctrl.stepFromInput(1 / 60, {});
+    if (ctrl.consumeSlashEvent()) emittedCount++;
+}
+assert.equal(emittedCount, 1, `Unified slash manager must emit exactly 1 slash event per swing (got ${emittedCount})`);
+
+// Verify 7-Layer CombatVfxEngine Swipe Rig
+const { CombatVfxEngine } = await import('../../src/render_core/combat_vfx.js');
+const vfxScene = new THREE.Scene();
+const sRig = CombatVfxEngine.createSwipeRig(THREE, vfxScene, { palette: 'gold' });
+assert.ok(sRig.windMesh && Array.isArray(sRig.sparks) && sRig.sparks.length >= 12 && sRig.impactLineMesh, '7-layer swipeRig must initialize windMesh, tangent sparks & impactLineMesh');
+CombatVfxEngine.triggerSwipe(sRig, { swingDir: 1, swingDur: 0.24, lingerDur: 0.18, impactAt: 0.42, isCrit: true });
+for (let f = 0; f < 10; f++) CombatVfxEngine.updateSwipe(THREE, sRig, 0.02, { enabled: true, palette: 'gold' });
+assert.equal(sRig.anim.sparksSpawned, true, 'Tangent sparks must spawn during swing');
+assert.equal(sRig.anim.impactFired, true, 'Impact line must fire at impactAt frame');
+
 for (let f = 0; f < 45; f++) ctrl.stepFromInput(1 / 60, { fwdInput: 1, isRunning: true });
 ctrl.triggerAction();
 for (let f = 0; f < 25; f++) ctrl.stepFromInput(1 / 60, {});

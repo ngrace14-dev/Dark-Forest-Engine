@@ -700,18 +700,6 @@ function stepSimulation(dt) {
             GameState._pendingStrikeHit = { step: activeCombo.step, fired: false };
             const fx = GameState.fxSettings || null;
             BetaSFX?.playSwing?.(activeCombo.step === 3 ? 0.80 : 1.02, !fx || (fx.enabled && fx.swipeEnabled));
-            if (World3D?._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled))) {
-                const gy = World3D.sampleGroundHeight ? World3D.sampleGroundHeight(GameState.x, GameState.z) : 0;
-                CombatVfxEngine.triggerSwipe(World3D._swipeRig, {
-                    worldPos: { x: GameState.x, y: gy, z: GameState.z },
-                    yaw: GameState.heading,
-                    swingDir: activeCombo.swingDir ?? 1,
-                    reach: (activeCombo.step === 3 ? 1.45 : 1.15) * (fx?.effectScale ?? 1.0),
-                    arcRad: activeCombo.step === 3 ? 2.6 : 1.62,
-                    swingDur: Math.max(0.32, (activeCombo.duration || 0.75) * 0.56),
-                    lingerDur: 0.22
-                });
-            }
         }
         if (GameState._pendingStrikeHit && !GameState._pendingStrikeHit.fired) {
             if (activeCombo.pose?.isImpact || activeCombo.time >= activeCombo.duration * 0.42) {
