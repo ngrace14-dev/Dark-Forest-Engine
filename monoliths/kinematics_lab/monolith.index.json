@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "cb9047fcaffff98f",
+  "stateSignature": "ad81c47276303730",
   "exportPath": "monoliths/exports/kinematics_lab.html",
-  "totalExportLines": 145197,
+  "totalExportLines": 145198,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -29,10 +29,10 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 29146,
+      "sourceLines": 29147,
       "exportLineRange": [
         94540,
-        123685
+        123686
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)",
       "sourceLines": 11034,
       "exportLineRange": [
-        123687,
-        134720
+        123688,
+        134721
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 5284,
       "exportLineRange": [
-        134722,
-        140005
+        134723,
+        140006
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays",
       "sourceLines": 871,
       "exportLineRange": [
-        140007,
-        140878
+        140008,
+        140879
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks",
       "sourceLines": 1949,
       "exportLineRange": [
-        140880,
-        142829
+        140881,
+        142830
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop",
       "sourceLines": 2362,
       "exportLineRange": [
-        142831,
-        145193
+        142832,
+        145194
       ]
     }
   ]
