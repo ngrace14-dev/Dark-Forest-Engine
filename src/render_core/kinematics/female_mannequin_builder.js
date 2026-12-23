@@ -654,8 +654,8 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
 
     const vGluteEnd = _clamp(0.88 + 0.03 * Math.min(1.4, gProj), 0.85, 0.92);
     const yTop = 0.62 * L.pelvisH;
-    const phiCenterBase = _degToRad(31.0 - 1.0 * Math.min(1.4, gProj));
-    const wPhiMed = Math.max(0.30, phiCenterBase + _degToRad(10.0));
+    const phiCenterBase = _degToRad(26.0 - 0.8 * Math.min(1.4, gProj));
+    const wPhiMed = Math.max(0.28, phiCenterBase + _degToRad(11.0));
     const wPhiLat = _degToRad(76.0 + 6.0 * Math.min(1.4, gSpread));
 
     const uSegs = 96, vSegs = 64;
@@ -703,42 +703,42 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
         const inguinalFurrow = frontMask * _smoothstep(0.18, 0.48, v) * _smoothstep(0.94, 0.60, v) * Math.exp(-Math.pow((ux - vLineCenter) / 0.115, 2)) * (0.0012 + 0.0016 * s.abDefinition);
 
 
-        // 4. SMOOTH C-INF GAUSSIAN TEARDROP GLUTES (no vertical outer cliff or horizontal shelf)
+        // 4. BROAD ROUNDED SPHERICAL GLUTES + CLOSED MEDIAL KISSING CLEFT (no midline cave-in or wide gap)
         const uV = _clamp(v / vGluteEnd, 0, 1);
         const latTiltT = _smoothstep(_degToRad(36), _degToRad(95), phiBack);
         const vPeak = 0.44 + 0.055 * latTiltT;
-        const wVTop = Math.max(0.20, (1.0 - vPeak) * 1.12);
-        const wVBot = Math.max(0.22, vPeak * 1.15);
+        const wVTop = Math.max(0.22, (1.0 - vPeak) * 1.15);
+        const wVBot = Math.max(0.26, vPeak * 1.24);
 
-        const medialT = _smoothstep(0.0, _degToRad(30), phiCenterBase - phiBack);
-        const phiStretch = 1.0 + 0.5 * medialT;
+        const medialT = _smoothstep(0.0, _degToRad(26), phiCenterBase - phiBack);
+        const phiStretch = 1.0 + 0.45 * medialT;
         const dPhi = phiBack < phiCenterBase
             ? (phiCenterBase - phiBack) / (wPhiMed * phiStretch)
             : (phiBack - phiCenterBase) / wPhiLat;
         const dV = uV >= vPeak ? (uV - vPeak) / wVTop : (vPeak - uV) / wVBot;
         const rc = Math.hypot(dPhi, dV);
-        const radialDome = Math.exp(-rc * rc * 1.25) * (1.0 - _smoothstep(0.78, 1.25, rc));
+        const radialDome = Math.pow(Math.max(0, 1.0 - rc * rc), 1.55);
 
         const mediusShelf = _smoothstep(0.45, 0.86, uV) * (1.0 - _smoothstep(0.86, 1.0, uV))
             * _smoothstep(_degToRad(18), _degToRad(62), phiBack)
             * (1.0 - _smoothstep(_degToRad(75), _degToRad(115), phiBack)) * 0.14;
 
-        // Soft tangential kissing intergluteal furrow + gentle sacral Y-yoke (full medial cushion, U-profile valley)
-        const yokeFlare = 1.0 + 1.15 * Math.pow(_smoothstep(0.58, 0.96, uV), 1.5);
-        const cleftW = _degToRad(10.8 - 0.6 * Math.min(1.8, gProj)) * yokeFlare;
-        const cleftV = _smoothstep(0.05, 0.22, uV) * (1.0 - _smoothstep(0.68, 0.92, uV));
-        const seamKiss = Math.exp(-Math.pow(phiBack / Math.max(0.06, cleftW), 2.0));
-        const cheekMod = 1.0 - cleftV * (0.42 + 0.04 * Math.min(1.8, gProj)) * seamKiss;
+        // Tight tangential kissing intergluteal furrow closing gap between rounded cheeks
+        const yokeFlare = 1.0 + 0.65 * Math.pow(_smoothstep(0.62, 0.96, uV), 1.5);
+        const cleftW = _degToRad(7.4 - 0.4 * Math.min(1.6, gProj)) * yokeFlare;
+        const cleftV = _smoothstep(0.04, 0.20, uV) * (1.0 - _smoothstep(0.70, 0.92, uV));
+        const seamKiss = Math.exp(-Math.pow(phiBack / Math.max(0.05, cleftW), 2.0));
+        const cheekMod = 1.0 - cleftV * (0.40 + 0.04 * Math.min(1.6, gProj)) * seamKiss;
 
         const upperLumbarFade = 1.0 - _smoothstep(0.76, 0.96, v);
-        const projAmp = (0.010 + 0.022 * gProj) * gluteFirm;
+        const projAmp = (0.011 + 0.023 * gProj) * gluteFirm;
         const gluteProjZ = backMask * upperLumbarFade * Math.min(1.12, radialDome + mediusShelf) * cheekMod * projAmp;
 
         const foldLatFade = 1.0 - _smoothstep(_degToRad(44), _degToRad(78), phiBack);
         const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.44, 0, 1) * Math.PI) * (1.0 - seamKiss * 0.88) * foldLatFade * (0.0018 + 0.0020 * Math.min(1.6, gProj));
 
         const baseX = sinT * rx;
-        const kissBlend = seamKiss * cleftV * 0.16;
+        const kissBlend = seamKiss * cleftV * 0.12;
         const x = baseX * (1.0 - kissBlend);
         const y = _lerp(yBot, yTop, v) + gluteCupY;
 
@@ -758,8 +758,9 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
             const lumbarW = Math.pow(_smoothstep(0.60, 1.0, v), 1.30);
             const lumbarArchZ = lumbarW * (Math.exp(-Math.pow(ux / 0.66, 2)) * 0.0112 + Math.exp(-Math.pow(ux / 0.18, 2)) * 0.0020);
             const gluteProjAtMidline = gluteProjZ * (1.0 - seamKiss * cleftV * 0.05);
-            const cleftRecess = cleftV * seamKiss * (0.0012 + 0.0010 * Math.min(1.6, gProj));
-            z = -sqrtOneMinusUx2 * rzCore - gluteProjAtMidline + lumbarArchZ + cleftRecess;
+            const cleftRecessRaw = cleftV * seamKiss * (0.008 + 0.006 * Math.min(1.4, gProj));
+            const cleftFloorSupport = Math.min(cleftRecessRaw, gluteProjAtMidline * 0.85);
+            z = -sqrtOneMinusUx2 * rzCore - (gluteProjAtMidline - cleftFloorSupport) + lumbarArchZ;
         }
         return { x, y, z };
     });
