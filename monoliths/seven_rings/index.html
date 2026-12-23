@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Seven Rings — Royal Capital Blueprint</title>
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="top-hud">
+            <div class="brand-block">
+                <h1>The Seven Rings — Capital Blueprint</h1>
+                <p>2000×2000 Polar-to-Cartesian Survey · Central 700ft Gothic Citadel &amp; Outer Wall</p>
+            </div>
+            <div class="hud-controls">
+                <div class="pop-control">
+                    <label for="pop-slider"><strong>Population:</strong></label>
+                    <button id="btn-pop-500" class="hud-btn active" type="button">500</button>
+                    <input id="pop-slider" type="range" min="500" max="1000" step="10" value="500">
+                    <button id="btn-pop-1000" class="hud-btn" type="button">1,000</button>
+                    <span id="hud-pop-readout" class="hud-stat-pill">500 residents</span>
+                    <span id="hud-bldg-readout" class="hud-stat-pill">146 structures</span>
+                </div>
+                <div class="layer-toggles">
+                    <label><input id="chk-labels" type="checkbox" checked> Labels</label>
+                    <label><input id="chk-plots" type="checkbox" checked> Building Plots</label>
+                    <label><input id="chk-guides" type="checkbox" checked> Ring Guides</label>
+                </div>
+                <div class="btn-group">
+                    <button id="btn-zoom-in" class="hud-btn" type="button" title="Zoom In">＋</button>
+                    <button id="btn-zoom-out" class="hud-btn" type="button" title="Zoom Out">－</button>
+                    <button id="btn-zoom-reset" class="hud-btn" type="button" title="Reset View">Reset</button>
+                    <span id="hud-zoom-readout" class="hud-stat-pill">1.0x</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-workspace">
+            <section class="map-viewport">
+                <svg id="city-map-svg" viewBox="0 0 2000 2000" role="img" aria-label="The Seven Rings Medieval Capital Map"></svg>
+                <div class="viewport-hint">Scroll to Zoom · Drag to Pan · Hover/Click Any Ring to Inspect</div>
+            </section>
+
+            <aside class="sidebar-panel">
+                <section class="panel-section">
+                    <h2>Seven Rings Legend</h2>
+                    <div id="legend-list" class="legend-list"></div>
+                </section>
+                <section class="panel-section">
+                    <h2 id="inspector-title">Ring Inspector</h2>
+                    <div id="inspector-content" class="inspector-body"></div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <script src="./cityData.js"></script>
+    <script src="./mapRenderer.js"></script>
+    <script>
+        (() => {
+            const cfg = window.SEVEN_RINGS_CONFIG;
+            const computeMetrics = window.computeSevenRingsMetrics;
+            const popSlider = document.getElementById('pop-slider');
+            const popReadout = document.getElementById('hud-pop-readout');
+            const bldgReadout = document.getElementById('hud-bldg-readout');
+            const zoomReadout = document.getElementById('hud-zoom-readout');
+            const btn500 = document.getElementById('btn-pop-500');
+            const btn1000 = document.getElementById('btn-pop-1000');
+            const legendList = document.getElementById('legend-list');
+            const inspTitle = document.getElementById('inspector-title');
+            const inspBody = document.getElementById('inspector-content');
+
+            let activeRingId = 'ring1';
+            let lastMetrics = computeMetrics(500);
+
+            function renderLegend() {
+                legendList.innerHTML = '';
+                cfg.rings.forEach((ring, idx) => {
+                    const st = lastMetrics.ringStats[idx];
+                    const item = document.createElement('div');
+                    item.className = 'legend-item' + (ring.id === activeRingId ? ' active' : '');
+                    item.innerHTML = `
+                        <span class="legend-swatch" style="background:${ring.color}"></span>
+                        <span class="legend-name">${ring.number}. ${ring.shortName}</span>
+                        <span class="legend-pop">${st ? st.population : 0} pop</span>
+                    `;
+                    item.addEventListener('click', () => renderer?.selectRing(ring.id));
+                    legendList.appendChild(item);
+                });
+            }
+
+            function renderInspector(ringId) {
+                const ring = cfg.rings.find(r => r.id === ringId) || cfg.rings[0];
+                const st = lastMetrics.ringStats.find(s => s.id === ring.id) || { population: 0, buildings: 0, sharePct: 0 };
+                inspTitle.textContent = ring.name;
+                inspBody.innerHTML = `
+                    <div class="inspector-meta">
+                        <div class="inspector-stat">Radius: r=${ring.rMin}–${ring.rMax}px</div>
+                        <div class="inspector-stat">Pop Share: ${st.population} (${st.sharePct}%)</div>
+                        <div class="inspector-stat">Structures: ${st.buildings}</div>
+                        <div class="inspector-stat">City Total: ${lastMetrics.population}</div>
+                    </div>
+                    <p><strong>Purpose:</strong> ${ring.purpose}</p>
+                    <p><strong>Key Structures:</strong></p>
+                    <ul>${ring.structures.map(s => `<li>${s}</li>`).join('')}</ul>
+                    <p class="inspector-lore">${ring.lore}</p>
+                `;
+            }
+
+            const renderer = window.createSevenRingsRenderer({
+                config: cfg,
+                computeMetrics,
+                onZoomChange: (z) => { zoomReadout.textContent = `${z.toFixed(1)}x`; },
+                onRingSelect: (rid) => {
+                    activeRingId = rid;
+                    renderLegend();
+                    renderInspector(rid);
+                },
+                onMetricsUpdate: (m) => {
+                    lastMetrics = m;
+                    popReadout.textContent = `${m.population.toLocaleString()} residents`;
+                    bldgReadout.textContent = `${m.totalBuildings} structures`;
+                    btn500.classList.toggle('active', m.population === 500);
+                    btn1000.classList.toggle('active', m.population === 1000);
+                    renderLegend();
+                    renderInspector(activeRingId);
+                }
+            });
+
+            renderer?.init();
+            popSlider.addEventListener('input', () => renderer?.setPopulation(Number(popSlider.value)));
+            btn500.addEventListener('click', () => { popSlider.value = '500'; renderer?.setPopulation(500); });
+            btn1000.addEventListener('click', () => { popSlider.value = '1000'; renderer?.setPopulation(1000); });
+            document.getElementById('chk-labels').addEventListener('change', (e) => renderer?.setLayerVisibility('labels', e.target.checked));
+            document.getElementById('chk-plots').addEventListener('change', (e) => renderer?.setLayerVisibility('plots', e.target.checked));
+            document.getElementById('chk-guides').addEventListener('change', (e) => renderer?.setLayerVisibility('guides', e.target.checked));
+            document.getElementById('btn-zoom-in').addEventListener('click', () => renderer?.zoomBy(1.22));
+            document.getElementById('btn-zoom-out').addEventListener('click', () => renderer?.zoomBy(1 / 1.22));
+            document.getElementById('btn-zoom-reset').addEventListener('click', () => renderer?.resetView());
+        })();
+    </script>
+</body>
+</html>

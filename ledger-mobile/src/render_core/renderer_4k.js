@@ -514,6 +514,37 @@ export const ProceduralSurfaceManager = {
                 }`
         });
         if (!opts.noCache) this._materialCache.set(cacheKey, mat);
+        const reg = (typeof AssetRegistry !== 'undefined' ? AssetRegistry : globalThis?.AssetRegistry) || null;
+        if (reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.ROOT_TEXTURE_SHEETS) {
+            if (opts.atlasSheet && reg.ROOT_TEXTURE_SHEETS[opts.atlasSheet]) {
+                const cols = opts.atlasCols || (opts.atlasSheet === 'VIADUCT_ASHLAR_ATLAS' ? 2 : 4);
+                const rows = opts.atlasRows || (opts.atlasSheet === 'VIADUCT_ASHLAR_ATLAS' ? 2 : 4);
+                const mosaic = opts.atlasMosaic || [[0, 0], [1, 0], [0, 1], [1, 1]];
+                reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS[opts.atlasSheet], (r) => {
+                    if (!r?.ok || !r.image) return;
+                    const tex = reg.sliceAtlasTileTexture(THREE, r.image, {
+                        cols, rows, mosaic, tileSize: 512, repeat: 1, srgb: true
+                    });
+                    if (tex && mat.uniforms?.uAlbedoMap) { mat.uniforms.uAlbedoMap.value = tex; mat.needsUpdate = true; }
+                });
+            } else if (cacheKey.includes('sidewalk')) {
+                reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.VILLAGE_WALL_4X4, (r) => {
+                    if (!r?.ok || !r.image) return;
+                    const tex = reg.sliceAtlasTileTexture(THREE, r.image, {
+                        cols: 4, rows: 4, mosaic: [[0, 3], [1, 3], [2, 3], [3, 3]], tileSize: 512, repeat: 1, srgb: true
+                    });
+                    if (tex && mat.uniforms?.uAlbedoMap) { mat.uniforms.uAlbedoMap.value = tex; mat.needsUpdate = true; }
+                });
+            } else if (cacheKey.includes('cobble')) {
+                reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.FOREST_REDWOOD_4X4, (r) => {
+                    if (!r?.ok || !r.image) return;
+                    const tex = reg.sliceAtlasTileTexture(THREE, r.image, {
+                        cols: 4, rows: 4, mosaic: [[0, 3], [1, 3], [2, 3], [3, 3]], tileSize: 512, repeat: 1, srgb: true
+                    });
+                    if (tex && mat.uniforms?.uAlbedoMap) { mat.uniforms.uAlbedoMap.value = tex; mat.needsUpdate = true; }
+                });
+            }
+        }
         return mat;
     },
 

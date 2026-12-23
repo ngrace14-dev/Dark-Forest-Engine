@@ -247,6 +247,8 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
         verts.push({ x: Math.cos(ang) * rad, z: Math.sin(ang) * rad });
     }
 
+    const onRunePath = (cand) => Boolean(index.overlapsAny(cand, 0.04, (b) => b.tag === 'main_rune_path' || b.tag === 'capital_slot'));
+
     // Place corner bastions / watchtowers & gatehouses + curtain wall segments
     for (let i = 0; i < sides; i++) {
         const a = verts[i];
@@ -261,17 +263,20 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
         const nZ = fz * inwardSign;
 
         // Corner Bastion
-        buildings.push({
-            assetId: i % 2 === 0 ? 'battlement_corner_bastion' : 'garrison_watchtower',
-            zoneType: 'PERIMETER_BASTION',
-            x: a.x,
-            z: a.z,
-            forwardNormal: { x: -a.x, z: -a.z },
-            width: 5.5,
-            depth: 5.5,
-            corruptionScalar: 1.0
-        });
-        index.insert(new OBB2D(a.x, a.z, nX, nZ, 3.6, 3.6, 'perimeter_wall'));
+        const bastionOBB = new OBB2D(a.x, a.z, nX, nZ, 3.6, 3.6, 'perimeter_wall');
+        if (!onRunePath(bastionOBB)) {
+            buildings.push({
+                assetId: i % 2 === 0 ? 'battlement_corner_bastion' : 'garrison_watchtower',
+                zoneType: 'PERIMETER_BASTION',
+                x: a.x,
+                z: a.z,
+                forwardNormal: { x: -a.x, z: -a.z },
+                width: 5.5,
+                depth: 5.5,
+                corruptionScalar: 1.0
+            });
+            index.insert(bastionOBB);
+        }
 
         const segLen = 6.0;
         const count = Math.max(2, Math.floor((edgeLen - 6.0) / segLen));
@@ -282,30 +287,36 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
             const wz = a.z + dz * t;
             const isGate = (s === midIdx) && (sides === 4 || (sides === 12 ? (i % 3 === 0) : (i % 2 === 0)));
             if (isGate) {
-                buildings.push({
-                    assetId: 'barbican_gatehouse',
-                    zoneType: 'PERIMETER_GATE',
-                    x: wx,
-                    z: wz,
-                    forwardNormal: { x: nX, z: nZ },
-                    width: 7.4,
-                    depth: 3.6,
-                    corruptionScalar: 1.0
-                });
-                gatePositions.push({ x: wx, z: wz, nx: nX, nz: nZ });
-                index.insert(new OBB2D(wx, wz, nX, nZ, 4.2, 3.0, 'perimeter_gate'));
+                const gateOBB = new OBB2D(wx, wz, nX, nZ, 4.2, 3.0, 'perimeter_gate');
+                if (!onRunePath(gateOBB)) {
+                    buildings.push({
+                        assetId: 'barbican_gatehouse',
+                        zoneType: 'PERIMETER_GATE',
+                        x: wx,
+                        z: wz,
+                        forwardNormal: { x: nX, z: nZ },
+                        width: 7.4,
+                        depth: 3.6,
+                        corruptionScalar: 1.0
+                    });
+                    gatePositions.push({ x: wx, z: wz, nx: nX, nz: nZ });
+                    index.insert(gateOBB);
+                }
             } else {
-                buildings.push({
-                    assetId: 'spiked_curtain_wall',
-                    zoneType: 'PERIMETER_WALL',
-                    x: wx,
-                    z: wz,
-                    forwardNormal: { x: nX, z: nZ },
-                    width: 6.0,
-                    depth: 2.2,
-                    corruptionScalar: 1.0
-                });
-                index.insert(new OBB2D(wx, wz, nX, nZ, 3.2, 2.4, 'perimeter_wall'));
+                const wallOBB = new OBB2D(wx, wz, nX, nZ, 3.2, 2.4, 'perimeter_wall');
+                if (!onRunePath(wallOBB)) {
+                    buildings.push({
+                        assetId: 'spiked_curtain_wall',
+                        zoneType: 'PERIMETER_WALL',
+                        x: wx,
+                        z: wz,
+                        forwardNormal: { x: nX, z: nZ },
+                        width: 6.0,
+                        depth: 2.2,
+                        corruptionScalar: 1.0
+                    });
+                    index.insert(wallOBB);
+                }
             }
         }
     }
@@ -533,11 +544,34 @@ function buildOrganicGravityWellsAndRoads(config, index, perimeterInfo, river, b
 
         const cand = new OBB2D(ax, az, fx, fz, w * 0.5 + 1.5, d * 0.5 + 1.5, 'industry_anchor');
         if (index.overlapsAny(cand, 0.04)) {
-            ax += fx * -6.0;
-            az += fz * -6.0;
+            let shifted = false;
+            const baseR = Math.max(perimeterInfo.plazaRadius + 10, Math.min(R - 12, Math.hypot(ax, az)));
+            const baseAng = Math.atan2(az, ax);
+            for (let step = 1; step <= 10; step++) {
+                const testAng = baseAng + (step % 2 === 0 ? 1 : -1) * Math.ceil(step * 0.5) * 0.36;
+                const tx = Math.cos(testAng) * baseR;
+                const tz = Math.sin(testAng) * baseR;
+                const tfx = -Math.cos(testAng);
+                const tfz = -Math.sin(testAng);
+                const tryOBB = new OBB2D(tx, tz, tfx, tfz, w * 0.5 + 1.5, d * 0.5 + 1.5, 'industry_anchor');
+                if (!index.overlapsAny(tryOBB, 0.04)) {
+                    ax = tx; az = tz; fx = tfx; fz = tfz;
+                    shifted = true;
+                    break;
+                }
+            }
+            if (!shifted) {
+                const fallbackOBB = new OBB2D(ax + fx * -6.0, az + fz * -6.0, fx, fz, w * 0.5 + 1.0, d * 0.5 + 1.0, 'industry_anchor');
+                if (index.overlapsAny(fallbackOBB, 0.04, (b) => b.tag === 'main_rune_path')) {
+                    continue;
+                }
+                ax += fx * -6.0;
+                az += fz * -6.0;
+            }
         }
 
         const finalOBB = new OBB2D(ax, az, fx, fz, w * 0.5 + 1.0, d * 0.5 + 1.0, 'industry_anchor');
+        if (index.overlapsAny(finalOBB, 0.04, (b) => b.tag === 'main_rune_path')) continue;
         index.insert(finalOBB);
         const corruptionScalar = getCorruptionScalar(ax, az, 0, 0, perimeterInfo.plazaRadius, R);
 
@@ -913,6 +947,40 @@ export const VillageLayoutEngine = {
             index.insertPolyline(river.points, river.width, 1.5, 'river');
         }
 
+        // Step 1.5: Main Rune Path / External King's Chain Highway Exclusion Corridors
+        if (Array.isArray(config.externalHighways)) {
+            const R = config.perimeterRadius ?? 120;
+            const plazaR = config.plazaRadius ?? 22;
+            for (const hw of config.externalHighways) {
+                if (!hw) continue;
+                const w = hw.width ?? 26.5;
+                if (Array.isArray(hw.points) && hw.points.length >= 2) {
+                    index.insertPolyline(hw.points, w, 1.5, 'main_rune_path');
+                } else if (typeof hw.dirX === 'number' && typeof hw.dirZ === 'number') {
+                    const len = Math.hypot(hw.dirX, hw.dirZ) || 1;
+                    const dx = hw.dirX / len, dz = hw.dirZ / len;
+                    const r0 = hw.rStart ?? Math.max(8, plazaR * 0.60);
+                    const r1 = hw.rEnd ?? (R + 48);
+                    index.insertPolyline([
+                        { x: dx * r0, z: dz * r0 },
+                        { x: dx * r1, z: dz * r1 }
+                    ], w, 1.5, 'main_rune_path');
+                }
+            }
+        }
+
+        // Step 1.75: Reserved Hero/Capital District Building Slots (Simple Placeholders -> GLB Paste-Over)
+        if (Array.isArray(config.reservedSlots)) {
+            for (const rs of config.reservedSlots) {
+                if (!rs) continue;
+                const fx = rs.fx ?? 0;
+                const fz = rs.fz ?? 1;
+                const halfW = Math.max(1.2, (rs.width || 6.0) * 0.5 + 0.85);
+                const halfD = Math.max(1.2, (rs.depth || 6.0) * 0.5 + 0.85);
+                index.insert(new OBB2D(rs.x || 0, rs.z || 0, fx, fz, halfW, halfD, rs.tag || 'capital_slot'));
+            }
+        }
+
         // Step 2: Anchor-Stone at (0,0) & Perimeter Wall Polygon
         const perimeterInfo = buildAnchorAndPerimeter({ ...config, mode }, index, buildings, rng);
 
@@ -950,7 +1018,7 @@ export const VillageLayoutEngine = {
             rng
         );
 
-        return {
+        const layoutOut = {
             id: config.id || 'unnamed_settlement',
             name: config.name || 'Unnamed Settlement',
             mode,
@@ -966,6 +1034,44 @@ export const VillageLayoutEngine = {
             corruptionOverlays,
             spatialIndex: index
         };
+        layoutOut.solidColliders = this.extractSolidColliders(layoutOut);
+        return layoutOut;
+    },
+
+    extractSolidColliders(layout) {
+        const colliders = [];
+        const list = layout?.buildings || [];
+        for (let i = 0; i < list.length; i++) {
+            const b = list[i];
+            if (!b) continue;
+            const fxRaw = b.forwardNormal?.x ?? 0;
+            const fzRaw = b.forwardNormal?.z ?? 1;
+            const fLen = Math.hypot(fxRaw, fzRaw) || 1;
+            const fx = fxRaw / fLen;
+            const fz = fzRaw / fLen;
+            const ux = fz;
+            const uz = -fx;
+
+            if (b.zoneType === 'PLAZA_ANCHOR') {
+                colliders.push({ cx: b.x, cz: b.z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: 2.0, halfD: 2.0, topY: 9.0, tag: 'plaza_anchor' });
+            } else if (b.zoneType === 'PERIMETER_GATE') {
+                colliders.push({ cx: b.x - ux * 2.45, cz: b.z - uz * 2.45, ux, uz, fx, fz, halfW: 1.30, halfD: 1.70, topY: 6.0, tag: 'perimeter_gate_tower' });
+                colliders.push({ cx: b.x + ux * 2.45, cz: b.z + uz * 2.45, ux, uz, fx, fz, halfW: 1.30, halfD: 1.70, topY: 6.0, tag: 'perimeter_gate_tower' });
+            } else if (b.zoneType === 'PERIMETER_WALL') {
+                colliders.push({ cx: b.x, cz: b.z, ux, uz, fx, fz, halfW: Math.max(1.5, (b.width || 6.0) * 0.50), halfD: Math.max(0.95, (b.depth || 2.2) * 0.48), topY: 4.8, tag: 'perimeter_wall' });
+            } else if (b.zoneType === 'PERIMETER_BASTION') {
+                colliders.push({ cx: b.x, cz: b.z, ux, uz, fx, fz, halfW: Math.max(1.8, (b.width || 5.5) * 0.45), halfD: Math.max(1.8, (b.depth || 5.5) * 0.45), topY: 8.5, tag: 'perimeter_bastion' });
+            } else {
+                colliders.push({
+                    cx: b.x, cz: b.z, ux, uz, fx, fz,
+                    halfW: Math.max(1.2, (b.width || 5.0) * 0.46),
+                    halfD: Math.max(1.2, (b.depth || 4.8) * 0.46),
+                    topY: 6.5,
+                    tag: 'building'
+                });
+            }
+        }
+        return colliders;
     },
 
     /**
@@ -976,7 +1082,7 @@ export const VillageLayoutEngine = {
             new OBB2D(p.center.x, p.center.z, p.forwardNormal.x, p.forwardNormal.z, p.width * 0.48, p.depth * 0.48, `parcel_${idx}`)
         );
         const infraBoxes = (layout.spatialIndex?.boxes || []).filter(
-            (b) => b.tag === 'road' || b.tag === 'alley' || b.tag === 'river' || b.tag === 'industry_anchor' || b.tag === 'plaza_anchor'
+            (b) => b.tag === 'road' || b.tag === 'alley' || b.tag === 'river' || b.tag === 'industry_anchor' || b.tag === 'plaza_anchor' || b.tag === 'main_rune_path' || b.tag === 'capital_slot'
         );
         for (let i = 0; i < parcelOBBs.length; i++) {
             for (let j = i + 1; j < parcelOBBs.length; j++) {
@@ -1011,7 +1117,7 @@ export const VillageLayoutEngine = {
         const useInstancing = options.useInstancing !== false;
         const maxBuildings = options.maxBuildings ?? layout.buildings.length;
 
-        const protoCache = new Map();
+        const protoCache = options.protoCache || new Map();
         const getPrototype = (assetId) => {
             const key = `${assetId}_${lodTier}`;
             if (!protoCache.has(key)) {
@@ -1035,11 +1141,12 @@ export const VillageLayoutEngine = {
             });
         }
         for (const pr of layout.props) {
-            addPlacement(pr.assetId, pr.x, pr.z, pr.rotY, { corruptionScalar: pr.corruptionScalar });
+            addPlacement(pr.assetId, pr.x, pr.z, pr.rotY, { corruptionScalar: pr.corruptionScalar, isProp: true });
         }
         for (const ov of layout.corruptionOverlays) {
             addPlacement(ov.assetId, ov.x, ov.z, Math.atan2(ov.forwardNormal.x, ov.forwardNormal.z), {
-                corruptionScalar: ov.corruptionScalar
+                corruptionScalar: ov.corruptionScalar,
+                isOverlay: true
             });
         }
 
@@ -1063,6 +1170,7 @@ export const VillageLayoutEngine = {
                 for (const srcMesh of directMeshes) {
                     const inst = new THREE.InstancedMesh(srcMesh.geometry, srcMesh.material, list.length);
                     inst.name = `Instanced_${assetId}_${srcMesh.userData.materialSlot || 'slot'}`;
+                    inst.userData.isSolid = !list[0]?.isProp && !list[0]?.isOverlay;
                     inst.castShadow = srcMesh.castShadow;
                     inst.receiveShadow = srcMesh.receiveShadow;
                     for (let i = 0; i < list.length; i++) {
@@ -1086,6 +1194,7 @@ export const VillageLayoutEngine = {
                     clone.rotation.y = p.rotY;
                     clone.userData.zoneType = p.zoneType;
                     clone.userData.corruptionScalar = p.corruptionScalar;
+                    clone.userData.isSolid = !p.isProp && !p.isOverlay;
                     clone.traverse((ch) => {
                         if (ch.isMesh) drawCallCount++;
                     });

@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "c3e9bf57d25789bf",
+  "stateSignature": "a687466eda8a2256",
   "exportPath": "monoliths/exports/kinematics_lab.html",
-  "totalExportLines": 145235,
+  "totalExportLines": 145665,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -29,19 +29,19 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 29184,
+      "sourceLines": 29517,
       "exportLineRange": [
         94540,
-        123723
+        124056
       ]
     },
     {
       "file": "src/procedural_assets/",
       "summary": "Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)",
-      "sourceLines": 11034,
+      "sourceLines": 11131,
       "exportLineRange": [
-        123725,
-        134758
+        124058,
+        135188
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 5284,
       "exportLineRange": [
-        134760,
-        140043
+        135190,
+        140473
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays",
       "sourceLines": 871,
       "exportLineRange": [
-        140045,
-        140916
+        140475,
+        141346
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks",
       "sourceLines": 1949,
       "exportLineRange": [
-        140918,
-        142867
+        141348,
+        143297
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop",
       "sourceLines": 2362,
       "exportLineRange": [
-        142869,
-        145231
+        143299,
+        145661
       ]
     }
   ]

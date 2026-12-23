@@ -88,8 +88,8 @@ export function getSharedMaterial(colorOrId, options = {}) {
         const reg = globalThis?.AssetRegistry || null;
         if (!translucent && reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.applyTriplanarTextureToMaterial && reg?.ROOT_TEXTURE_SHEETS) {
             const wallTileMap = {
-                [PALETTE.STONE_BASE]:  { sheet: 'VILLAGE_WALL_4X4', mosaic: [[0, 0], [1, 0], [2, 0], [3, 0]], scale: 0.32, mix: 0.86 },
-                [PALETTE.STONE_BRICK]: { sheet: 'VIADUCT_ASHLAR_ATLAS', cols: 2, rows: 2, col: 0, row: 0, scale: 0.34, mix: 0.88 },
+                [PALETTE.STONE_BASE]:  { sheet: 'VILLAGE_WALL_4X4', mosaic: [[0, 3], [1, 3], [2, 3], [3, 3]], scale: 0.32, mix: 0.86 },
+                [PALETTE.STONE_BRICK]: { sheet: 'VIADUCT_ASHLAR_ATLAS', cols: 2, rows: 2, mosaic: [[0, 0], [1, 0], [0, 1], [1, 1]], scale: 0.34, mix: 0.88 },
                 [PALETTE.ROOF_TILE]:   { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.50, 0.96, 0.46], scale: 0.38, mix: 0.86 },
                 [PALETTE.THATCH]:      { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.50, 0.96, 0.46], scale: 0.40, mix: 0.82 },
                 [PALETTE.BRICK]:       { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.04, 0.96, 0.44], scale: 0.36, mix: 0.84 },

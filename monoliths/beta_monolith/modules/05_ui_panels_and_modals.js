@@ -942,7 +942,7 @@ const BetaUI = {
                 <input id="betaGlbFile" type="file" accept=".glb,.gltf" class="hidden">
             </div>
             <div class="grid-3" style="margin-top:10px;">
-                <div><div style="font-size:10px; color:#94a3b8;">Target Frame / Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined' ? `<optgroup label="Actor Category &amp; Preset Frames (Sorted)">${Object.values(ACTOR_CATEGORY_FRAME_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}<optgroup label="Characters, Dragons &amp; Siege">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
+                <div><div style="font-size:10px; color:#94a3b8;">Target Frame / Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${typeof CAPITAL_BUILDING_MANIFEST !== 'undefined' ? `<optgroup label="Capital City 1 — 7-Ring District Slots (10)">${Object.values(CAPITAL_BUILDING_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}${typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined' ? `<optgroup label="Actor Category &amp; Preset Frames (Sorted)">${Object.values(ACTOR_CATEGORY_FRAME_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}<optgroup label="Characters, Dragons &amp; Siege">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
             </div>
@@ -956,6 +956,40 @@ const BetaUI = {
             <div id="betaPushedList" style="margin-top:8px; padding-top:8px; border-top:1px solid #1e293b; font-size:10px; color:#94a3b8;">Checking IndexedDB pushed overrides...</div>
         `;
         bodyEl.appendChild(box);
+        if (typeof CAPITAL_BUILDING_MANIFEST !== 'undefined') {
+            const capWrap = document.createElement('div');
+            capWrap.className = 'sub-card';
+            const capSlots = Object.values(CAPITAL_BUILDING_MANIFEST);
+            capWrap.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                    <div style="color:#38bdf8; font-weight:700;">CAPITAL CITY 1 — 7-RING PLACEHOLDER SLOTS (10) → .GLB PASTE-OVER</div>
+                    <button id="betaLoadAllCapGlb" class="btn-ui amber" style="padding:3px 8px; font-size:10px;">⚡ LOAD ALL LOCAL CAPITAL .GLBS</button>
+                </div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">Simple geometric shape placeholders match each model's true proportions and footprint inside Aethelgard Rings 1–7. Loading a local or uploaded .glb pastes it directly over that slot's placeholder.</div>
+                <div class="grid-2">
+                    ${capSlots.map(s => {
+                        const ctr = World3D?.capitalSlotContainers?.[s.id];
+                        const loaded = Boolean(ctr?.userData?.hasLoadedGlb);
+                        const srcBadge = loaded
+                            ? `<span class="badge" style="color:#34d399; border-color:#10b981;">GLB LOADED (${ctr.userData.sourceType || 'ACTIVE'})</span>`
+                            : `<span class="badge" style="color:#fde68a; border-color:#d97706;">SIMPLE PLACEHOLDER (${s.placeholderShape})</span>`;
+                        return `<div class="sub-card" style="border-color:${loaded ? 'rgba(52,211,153,0.45)' : 'rgba(56,189,248,0.35)'};">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap;">
+                                <b style="color:#e2e8f0; font-size:11px;">${s.label}</b>
+                                ${srcBadge}
+                            </div>
+                            <div style="font-size:9px; color:#94a3b8; margin:3px 0;">Quarter: <b>${s.quarter}</b> · Slot Size: <b>${s.targetSize.join('×')}m</b></div>
+                            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;">
+                                <button class="btn-ui cap-load-local-btn" data-slot="${s.id}" style="padding:2px 6px; font-size:9px;">📦 LOAD LOCAL .GLB</button>
+                                <button class="btn-ui frame-upload-btn" data-slot="${s.id}" style="padding:2px 6px; font-size:9px;">📁 UPLOAD .GLB</button>
+                                <button class="btn-ui cap-revert-btn" data-slot="${s.id}" style="padding:2px 6px; font-size:9px;">↩ PLACEHOLDER</button>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            `;
+            bodyEl.appendChild(capWrap);
+        }
         if (typeof ActorCategorySystem !== 'undefined') {
             const catWrap = document.createElement('div');
             catWrap.className = 'sub-card';
@@ -1053,9 +1087,36 @@ const BetaUI = {
                 World3D.playerKinematics.clearGlbModel();
             } else if (targetSlot.startsWith('actor_cat_') || targetSlot.startsWith('actor_preset_')) {
                 World3D?.restoreDefaultActorFrame?.(targetSlot);
+            } else if (typeof CAPITAL_BUILDING_MANIFEST !== 'undefined' && CAPITAL_BUILDING_MANIFEST[targetSlot]) {
+                World3D?.revertCapitalSlot?.(targetSlot);
             }
             this.toast(`Cleared ${targetSlot} -> Default Model active.`);
             this.renderModal();
+        });
+        bodyEl.querySelector('#betaLoadAllCapGlb')?.addEventListener('click', async () => {
+            this.toast('Resolving & pasting all 10 Capital City 1 .glb models...');
+            await World3D?.hydrateCapitalBuildingSlots?.();
+            this.renderModal();
+        });
+        bodyEl.querySelectorAll('.cap-load-local-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const targetSlot = btn.getAttribute('data-slot');
+                if (slotEl && targetSlot) slotEl.value = targetSlot;
+                const res = await World3D?.loadSlotFromRegistry?.(targetSlot);
+                this.toast(res?.sourceType === 'PROCEDURAL_FALLBACK'
+                    ? `No local .glb served at ${CAPITAL_BUILDING_MANIFEST?.[targetSlot]?.localPath || targetSlot} — placeholder kept.`
+                    : `Loaded ${targetSlot} (${res?.sourceType}) over placeholder!`);
+                this.renderModal();
+            });
+        });
+        bodyEl.querySelectorAll('.cap-revert-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const targetSlot = btn.getAttribute('data-slot');
+                await AssetRegistry.deleteGlbOverride(targetSlot);
+                World3D?.revertCapitalSlot?.(targetSlot);
+                this.toast(`Reverted ${targetSlot} -> Simple Shape Placeholder.`);
+                this.renderModal();
+            });
         });
         bodyEl.querySelectorAll('.frame-select-btn').forEach(btn => {
             btn.addEventListener('click', () => {

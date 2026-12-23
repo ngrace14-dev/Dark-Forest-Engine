@@ -199,6 +199,171 @@ export function raycastSettlementWalls(ox, oy, oz, dx, dz, maxDist, houseNodes =
     return best || { hit: false, dist: Infinity, nx: 0, nz: 0 };
 }
 
+export function resolveCircleObbPushOut(px, pz, radius, obb) {
+    if (!obb) return null;
+    const ux = obb.ux ?? 1, uz = obb.uz ?? 0;
+    const fx = obb.fx ?? 0, fz = obb.fz ?? 1;
+    const dx = px - obb.cx, dz = pz - obb.cz;
+    const u = dx * ux + dz * uz;
+    const f = dx * fx + dz * fz;
+    const hw = obb.halfW ?? 1.0, hd = obb.halfD ?? 1.0;
+
+    const cu = Math.max(-hw, Math.min(hw, u));
+    const cf = Math.max(-hd, Math.min(hd, f));
+    const du = u - cu;
+    const df = f - cf;
+    const d2 = du * du + df * df;
+    if (d2 >= radius * radius) return null;
+
+    let nu = 0, nf = 0, pen = 0;
+    if (d2 > 1e-8) {
+        const d = Math.sqrt(d2);
+        pen = radius - d;
+        nu = du / d;
+        nf = df / d;
+    } else {
+        const penU = hw - Math.abs(u);
+        const penF = hd - Math.abs(f);
+        if (penU < penF) {
+            nu = u >= 0 ? 1 : -1;
+            pen = penU + radius;
+        } else {
+            nf = f >= 0 ? 1 : -1;
+            pen = penF + radius;
+        }
+    }
+    const nx = nu * ux + nf * fx;
+    const nz = nu * uz + nf * fz;
+    const nLen = Math.hypot(nx, nz) || 1;
+    const unx = nx / nLen, unz = nz / nLen;
+    return { x: px + unx * pen, z: pz + unz * pen, nx: unx, nz: unz, pen, tag: obb.tag || 'solid' };
+}
+
+export function resolveSolidBuildingCollisions(pos, vel = null, opts = {}) {
+    if (!pos) return { collided: false, x: 0, z: 0 };
+    let x = pos.x ?? 0;
+    const y = pos.y ?? 0;
+    let z = pos.z ?? 0;
+    const radius = opts.radius ?? 0.42;
+    const houseNodes = opts.houseNodes || [];
+    const extraObstacles = opts.extraObstacles || [];
+    let collided = false;
+    let lastNormal = null;
+
+    const clipVel = (nx, nz) => {
+        if (!vel) return;
+        const dot = (vel.x || 0) * nx + (vel.z || 0) * nz;
+        if (dot < 0) {
+            vel.x -= nx * dot;
+            vel.z -= nz * dot;
+        }
+    };
+
+    for (let pass = 0; pass < 3; pass++) {
+        let movedThisPass = false;
+        for (let i = 0; i < houseNodes.length; i++) {
+            const hn = houseNodes[i];
+            if (!hn?.house) continue;
+            const hx = hn.house.x, hz = hn.house.z;
+            const R = hn.perimeterRadius || 52;
+            if (Math.hypot(x - hx, z - hz) > R + 14) continue;
+            const boxes = hn.solidBoxes || hn.wallBoxes || [];
+            let lx = x - hx, lz = z - hz;
+            for (let j = 0; j < boxes.length; j++) {
+                const b = boxes[j];
+                if (y >= (b.topY ?? 6.5) - 0.15) continue;
+                const maxR = Math.max(b.halfW ?? 2, b.halfD ?? 2) + radius + 1.5;
+                if (Math.hypot(lx - b.cx, lz - b.cz) > maxR) continue;
+                const hit = resolveCircleObbPushOut(lx, lz, radius, b);
+                if (hit) {
+                    lx = hit.x; lz = hit.z;
+                    x = hx + lx; z = hz + lz;
+                    collided = true;
+                    movedThisPass = true;
+                    lastNormal = { x: hit.nx, z: hit.nz };
+                    clipVel(hit.nx, hit.nz);
+                }
+            }
+        }
+        for (let k = 0; k < extraObstacles.length; k++) {
+            const ob = extraObstacles[k];
+            if (!ob || y >= (ob.topY ?? 5.5) - 0.15) continue;
+            if (ob.kind === 'circle' || typeof ob.r === 'number' || typeof ob.radius === 'number') {
+                const ox = ob.x ?? ob.cx ?? 0, oz = ob.z ?? ob.cz ?? 0;
+                const orad = ob.r ?? ob.radius ?? 1.2;
+                const dx = x - ox, dz = z - oz;
+                const d = Math.hypot(dx, dz);
+                const minDist = orad + radius;
+                if (d < minDist) {
+                    const nx = d > 1e-5 ? dx / d : 1;
+                    const nz = d > 1e-5 ? dz / d : 0;
+                    x = ox + nx * minDist;
+                    z = oz + nz * minDist;
+                    collided = true;
+                    movedThisPass = true;
+                    lastNormal = { x: nx, z: nz };
+                    clipVel(nx, nz);
+                }
+            } else {
+                const maxR = Math.max(ob.halfW ?? 2, ob.halfD ?? 2) + radius + 1.5;
+                if (Math.hypot(x - ob.cx, z - ob.cz) > maxR) continue;
+                const hit = resolveCircleObbPushOut(x, z, radius, ob);
+                if (hit) {
+                    x = hit.x; z = hit.z;
+                    collided = true;
+                    movedThisPass = true;
+                    lastNormal = { x: hit.nx, z: hit.nz };
+                    clipVel(hit.nx, hit.nz);
+                }
+            }
+        }
+        if (!movedThisPass) break;
+    }
+
+    pos.x = x;
+    pos.z = z;
+    return { collided, x, z, normal: lastNormal };
+}
+
+export function sampleSolidBuildingTopHeight(x, z, worldY = 0, houseNodes = [], extraObstacles = []) {
+    let bestTop = 0;
+    for (let i = 0; i < houseNodes.length; i++) {
+        const hn = houseNodes[i];
+        if (!hn?.house) continue;
+        const hx = hn.house.x, hz = hn.house.z;
+        const R = hn.perimeterRadius || 52;
+        if (Math.hypot(x - hx, z - hz) > R + 14) continue;
+        const boxes = hn.solidBoxes || hn.wallBoxes || [];
+        const lx = x - hx, lz = z - hz;
+        for (let j = 0; j < boxes.length; j++) {
+            const b = boxes[j];
+            const topY = b.topY ?? 6.5;
+            if (worldY < topY - 0.45 || topY <= bestTop) continue;
+            const ux = b.ux ?? 1, uz = b.uz ?? 0, fx = b.fx ?? 0, fz = b.fz ?? 1;
+            const dx = lx - b.cx, dz = lz - b.cz;
+            const u = Math.abs(dx * ux + dz * uz);
+            const f = Math.abs(dx * fx + dz * fz);
+            if (u <= (b.halfW ?? 1) + 0.25 && f <= (b.halfD ?? 1) + 0.25) {
+                bestTop = topY;
+            }
+        }
+    }
+    for (let k = 0; k < extraObstacles.length; k++) {
+        const ob = extraObstacles[k];
+        if (!ob) continue;
+        const topY = ob.topY ?? 5.5;
+        if (worldY < topY - 0.45 || topY <= bestTop) continue;
+        if (ob.kind === 'circle' || typeof ob.r === 'number' || typeof ob.radius === 'number') {
+            if (Math.hypot(x - (ob.x ?? 0), z - (ob.z ?? 0)) <= (ob.r ?? ob.radius ?? 1.2) + 0.25) bestTop = topY;
+        } else {
+            const ux = ob.ux ?? 1, uz = ob.uz ?? 0, fx = ob.fx ?? 0, fz = ob.fz ?? 1;
+            const dx = x - ob.cx, dz = z - ob.cz;
+            if (Math.abs(dx * ux + dz * uz) <= (ob.halfW ?? 1) + 0.25 && Math.abs(dx * fx + dz * fz) <= (ob.halfD ?? 1) + 0.25) bestTop = topY;
+        }
+    }
+    return bestTop;
+}
+
 export const WallRunEngine = {
     DEFAULTS: WALL_RUN_DEFAULTS,
     detectLateralWall,
@@ -207,7 +372,10 @@ export const WallRunEngine = {
     stepCoyoteTimer,
     computeSpeedFov,
     raycastObbWall,
-    raycastSettlementWalls
+    raycastSettlementWalls,
+    resolveCircleObbPushOut,
+    resolveSolidBuildingCollisions,
+    sampleSolidBuildingTopHeight
 };
 
 export default WallRunEngine;

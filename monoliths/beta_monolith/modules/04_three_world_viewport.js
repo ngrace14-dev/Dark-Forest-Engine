@@ -236,11 +236,10 @@ const World3D = {
         };
 
         this.sampleGroundHeight = (wx, wz) => {
-            if (typeof ProceduralForestSystem === 'undefined') return 0;
+            const hwY = this._kingsChainHighway ? this._kingsChainHighway.sampleRoadSurfaceHeight(wx, wz) : 0;
+            if (hwY > 0) return hwY;
             if (this.isPointInSettlementPlaza(wx, wz)) return 0;
-            if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) {
-                return this._kingsChainHighway ? this._kingsChainHighway.sampleRoadSurfaceHeight(wx, wz) : 0;
-            }
+            if (typeof ProceduralForestSystem === 'undefined') return 0;
             const biome = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(wx, wz) : 'DARK_FOREST';
             const fRad = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.FOREST_RADIUS : 7200000;
             const mWid = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.MOUNTAIN_WIDTH : 1800000;
@@ -251,6 +250,15 @@ const World3D = {
                 mountainWidth: mWid,
                 greatLakeSink: typeof OrphicHydrology !== 'undefined' ? OrphicHydrology.greatLakeSink : null
             });
+        };
+
+        this.sampleSolidSupportHeight = (wx, wz, worldY = 0) => {
+            const base = this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0;
+            if (typeof WallRunEngine !== 'undefined' && WallRunEngine.sampleSolidBuildingTopHeight) {
+                const top = WallRunEngine.sampleSolidBuildingTopHeight(wx, wz, worldY, this.houseNodes || [], this.getExtraSolidObstacles?.() || []);
+                if (top > base) return top;
+            }
+            return base;
         };
 
         if (typeof ProceduralForestSystem !== 'undefined') {
@@ -409,6 +417,28 @@ const World3D = {
                 useLocalXZ: true, localTileScale: 0.25, bumpStrength: 1.05, cacheKey: 'ashlar_sidewalk_wall_world_v1'
             })
             : new THREE.MeshLambertMaterial({ color: 0x5c6472 });
+        this.capitalCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
+                useLocalXZ: true,
+                localTileScale: 0.24,
+                bumpStrength: 1.35,
+                cacheKey: 'capital_cobble_ground_v1',
+                atlasSheet: 'VILLAGE_WALL_4X4',
+                atlasMosaic: [[0, 0], [1, 0], [2, 0], [3, 0]]
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x3a404a });
+        this.capitalSidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
+                useLocalXZ: true,
+                localTileScale: 0.25,
+                bumpStrength: 1.05,
+                cacheKey: 'capital_ashlar_sidewalk_v1',
+                atlasSheet: 'VIADUCT_ASHLAR_ATLAS',
+                atlasCols: 2,
+                atlasRows: 2,
+                atlasMosaic: [[0, 0], [1, 0], [0, 1], [1, 1]]
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x6b7280 });
         this.highwaySidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
             ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
                 useLocalXZ: false, tileScale: 1.0, bumpStrength: 1.05, cacheKey: 'highway_sidewalk_v1'
@@ -425,11 +455,20 @@ const World3D = {
             return geo;
         };
 
-        const chainPoints = CHAINED_SETTLEMENTS_20.map(s => new THREE.Vector3(s.x, 0.14, s.z));
+        const chainWithRadii = CHAINED_SETTLEMENTS_20.map((s) => {
+            const slug = layoutSlugMap[s.id];
+            const cfg = slug ? layoutCfgs[slug] : null;
+            return {
+                ...s,
+                perimeterRadius: cfg?.perimeterRadius || 52,
+                plazaRadius: cfg?.plazaRadius || 15
+            };
+        });
+        const chainPoints = chainWithRadii.map(s => new THREE.Vector3(s.x, 0.14, s.z));
         if (typeof RomanHighwayVfx !== 'undefined') {
-            this._kingsChainHighway = RomanHighwayVfx.createBetaKingsChainHighway(THREE, this.scene, CHAINED_SETTLEMENTS_20, {
-                macroRoadMat: this.highwayCobbleMat,
+            this._kingsChainHighway = RomanHighwayVfx.createBetaKingsChainHighway(THREE, this.scene, chainWithRadii, {
                 macroSidewalkMat: this.highwaySidewalkMat,
+                rampLength: 12.0,
                 stoneType: (typeof GameState !== 'undefined' && GameState.fxSettings?.highwayStoneType) || 'runic_strip'
             });
         } else {
@@ -475,6 +514,7 @@ const World3D = {
         };
 
         this.villageGroundMeshes = [];
+        const sharedLayoutProtoCache = new Map();
         this.villageCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
             ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
                 useLocalXZ: true,
@@ -516,7 +556,7 @@ const World3D = {
             }
             const cobbleDisc = new THREE.Mesh(
                 cobbleGeo,
-                this.villageCobbleMat || new THREE.MeshLambertMaterial({ color: 0x1e2530 })
+                (isCap ? this.capitalCobbleMat : this.villageCobbleMat) || new THREE.MeshLambertMaterial({ color: 0x1e2530 })
             );
             cobbleDisc.position.y = 0.018;
             cobbleDisc.receiveShadow = true;
@@ -524,14 +564,42 @@ const World3D = {
             this.villageGroundMeshes.push(cobbleDisc);
 
             let wallBoxes = [];
+            let solidBoxes = [];
+            const capitalPlacements = (isCap && typeof computeCapitalSlotPlacements === 'function')
+                ? computeCapitalSlotPlacements(cfg)
+                : [];
+            const externalHighways = [];
+            if (sIdx > 0) {
+                const prevH = CHAINED_SETTLEMENTS_20[sIdx - 1];
+                externalHighways.push({ dirX: prevH.x - h.x, dirZ: prevH.z - h.z, rStart: Math.max(8, (cfg.plazaRadius || 15) * 0.65), rEnd: R + 48, width: 26.5 });
+            }
+            if (sIdx < CHAINED_SETTLEMENTS_20.length - 1) {
+                const nextH = CHAINED_SETTLEMENTS_20[sIdx + 1];
+                externalHighways.push({ dirX: nextH.x - h.x, dirZ: nextH.z - h.z, rStart: Math.max(8, (cfg.plazaRadius || 15) * 0.65), rEnd: R + 48, width: 26.5 });
+            }
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
-                const layout = VillageLayoutEngine.generate(cfg);
-                wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor');
+                const layout = VillageLayoutEngine.generate({ ...cfg, externalHighways, reservedSlots: capitalPlacements });
+                wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor' || b.tag === 'capital_slot');
+                solidBoxes = layout.solidColliders || VillageLayoutEngine.extractSolidColliders?.(layout) || [];
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
                     lod: isCap ? 'TACTICAL' : 'LOW',
-                    sidewalkMaterial: this.sidewalkMat
+                    protoCache: sharedLayoutProtoCache,
+                    sidewalkMaterial: isCap ? (this.capitalSidewalkMat || this.sidewalkMat) : this.sidewalkMat
                 });
                 g.add(instCity);
+                if (isCap && capitalPlacements.length > 0 && typeof createCapitalSlotContainer === 'function' && typeof CAPITAL_BUILDING_MANIFEST !== 'undefined') {
+                    this.capitalSlotContainers = this.capitalSlotContainers || {};
+                    for (const cp of capitalPlacements) {
+                        const slotDef = CAPITAL_BUILDING_MANIFEST[cp.slotId];
+                        if (!slotDef) continue;
+                        const slotRoot = createCapitalSlotContainer(THREE, slotDef, cp);
+                        g.add(slotRoot);
+                        this.capitalSlotContainers[cp.slotId] = slotRoot;
+                    }
+                    if (typeof extractCapitalSlotSolidColliders === 'function') {
+                        solidBoxes = solidBoxes.concat(extractCapitalSlotSolidColliders(capitalPlacements));
+                    }
+                }
                 mono = getProto('runic_waypoint_obelisk', 'HERO');
                 if (mono) {
                     mono.scale.setScalar(isCap ? 1.85 : 1.35);
@@ -583,7 +651,7 @@ const World3D = {
             g.add(barrierRing);
             g.position.set(h.x, 0, h.z);
             this.scene.add(g);
-            this.houseNodes.push({ house: h, group: g, mono, dome, barrierRing, perimeterRadius: R, barrierRadius, wallBoxes });
+            this.houseNodes.push({ house: h, group: g, mono, dome, barrierRing, perimeterRadius: R, barrierRadius, wallBoxes, solidBoxes });
         });
 
         this.epitaphMesh = this.makeLandmark(SANCTUARIES.epitaph.x, SANCTUARIES.epitaph.z, 0xfbbf24, 9, 'OCT');
@@ -640,7 +708,7 @@ const World3D = {
                 femaleShaderMode: fxInit.femaleShaderMode || 'carbonMode',
                 femaleLoopsVisible: Boolean(fxInit.femaleLoopsVisible),
                 showGizmos: false,
-                sampleHeight: (wx, wz) => ((this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0) + (typeof GameState !== 'undefined' ? (GameState.y || 0) : 0))
+                sampleHeight: (wx, wz) => ((this.sampleSolidSupportHeight ? this.sampleSolidSupportHeight(wx, wz, GameState?._lastWorldY ?? 0) : (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)) + (typeof GameState !== 'undefined' ? ((GameState.y || 0) + (GameState._stepVisualOffset || 0)) : 0))
             });
             if (typeof GameState !== 'undefined' && GameState.fxSettings?.traversalPreset && this.playerKinematics?.setTraversalPreset) {
                 this.playerKinematics.setTraversalPreset(GameState.fxSettings.traversalPreset);
@@ -2009,27 +2077,65 @@ const World3D = {
         return { hit: false, dist: Infinity, nx: 0, nz: 0 };
     },
 
-    getCameraMoveBasis() {
-        const mode = (typeof GameState !== 'undefined' && GameState.camMode === 'OTS') ? 'OTS' : 'ISO';
-        let yaw = mode === 'ISO'
-            ? (-Math.PI * 0.75)
-            : (typeof GameState?.camYaw === 'number' ? GameState.camYaw : (GameState?.heading || 0));
-        if (this.camera && typeof this.camera.getWorldDirection === 'function') {
-            const dir = new THREE.Vector3();
-            this.camera.getWorldDirection(dir);
-            const len = Math.hypot(dir.x, dir.z);
-            if (len > 1e-4) {
-                const fwdX = dir.x / len, fwdZ = dir.z / len;
-                return { mode, yaw: Math.atan2(fwdX, fwdZ), fwdX, fwdZ, rightX: -fwdZ, rightZ: fwdX };
+    getExtraSolidObstacles() {
+        const obs = [];
+        if (this._outpostState?.structures?.length) {
+            for (const st of this._outpostState.structures) {
+                if (!st?.position) continue;
+                obs.push({ kind: 'circle', x: st.position.x, z: st.position.z, r: Math.max(0.9, (st.def?.radius || 2.0) * 0.85), topY: 5.5, tag: 'outpost' });
             }
         }
+        if (typeof WorldNodesSystem !== 'undefined') {
+            for (const c of (WorldNodesSystem.cages || [])) {
+                obs.push({ cx: c.x, cz: c.z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: 1.25, halfD: 1.25, topY: 3.0, tag: 'cage' });
+            }
+            for (const b of (WorldNodesSystem.questBoards || [])) {
+                obs.push({ cx: b.x, cz: b.z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: 0.90, halfD: 0.35, topY: 2.5, tag: 'job_board' });
+            }
+        }
+        if (typeof SANCTUARIES !== 'undefined') {
+            if (SANCTUARIES.world_tree) obs.push({ kind: 'circle', x: SANCTUARIES.world_tree.x, z: SANCTUARIES.world_tree.z, r: 3.4, topY: 24.0, tag: 'world_tree' });
+            if (SANCTUARIES.epitaph) obs.push({ kind: 'circle', x: SANCTUARIES.epitaph.x, z: SANCTUARIES.epitaph.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
+            if (SANCTUARIES.aegis_rest) obs.push({ kind: 'circle', x: SANCTUARIES.aegis_rest.x, z: SANCTUARIES.aegis_rest.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
+            if (SANCTUARIES.beacon_city) obs.push({ kind: 'circle', x: SANCTUARIES.beacon_city.x, z: SANCTUARIES.beacon_city.z, r: 2.6, topY: 10.0, tag: 'sanctuary' });
+        }
+        return obs;
+    },
+
+    resolveSolidCollisions(pos, vel = null, radius = 0.42) {
+        if (typeof WallRunEngine === 'undefined' || !WallRunEngine.resolveSolidBuildingCollisions) {
+            return { collided: false, x: pos?.x ?? 0, z: pos?.z ?? 0 };
+        }
+        return WallRunEngine.resolveSolidBuildingCollisions(pos, vel, {
+            radius,
+            houseNodes: this.houseNodes || [],
+            extraObstacles: this.getExtraSolidObstacles()
+        });
+    },
+
+    getCameraMoveBasis() {
+        const mode = (typeof GameState !== 'undefined' && GameState.camMode === 'OTS') ? 'OTS' : 'ISO';
+        const yaw = mode === 'ISO'
+            ? (-Math.PI * 0.75)
+            : (typeof GameState?.camYaw === 'number' ? GameState.camYaw : (GameState?.heading || 0));
         const fwdX = Math.sin(yaw), fwdZ = Math.cos(yaw);
         return { mode, yaw, fwdX, fwdZ, rightX: -fwdZ, rightZ: fwdX };
     },
 
     updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
-        const groundY = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        const stepVis = (typeof GameState !== 'undefined' && typeof GameState._stepVisualOffset === 'number') ? GameState._stepVisualOffset : 0;
+        const rawGroundY = this.sampleSolidSupportHeight
+            ? this.sampleSolidSupportHeight(GameState.x, GameState.z, (GameState._lastWorldY ?? 0))
+            : (this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0);
+        const groundY = rawGroundY + stepVis;
+        if (typeof GameState !== 'undefined') {
+            GameState._lastWorldY = rawGroundY + (GameState.y || 0);
+            if (Math.abs(stepVis) > 1e-4) {
+                GameState._stepVisualOffset *= Math.exp(-16.0 * Math.max(0.001, dt));
+                if (Math.abs(GameState._stepVisualOffset) < 1e-3) GameState._stepVisualOffset = 0;
+            }
+        }
         this.playerMesh.position.set(GameState.x, groundY + (GameState.y || 0), GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.playerMesh.rotation.z = GameState.wallTilt || 0;
@@ -2087,8 +2193,16 @@ const World3D = {
             });
             if (wasDodging && this.playerKinematics.state?.pos) {
                 const lim = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.WORLD_ROAM_LIMIT : 2000;
-                GameState.x = Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.x));
-                GameState.z = Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.z));
+                const dPos = {
+                    x: Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.x)),
+                    y: rawGroundY + (GameState.y || 0),
+                    z: Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.z))
+                };
+                this.resolveSolidCollisions?.(dPos, null, 0.42);
+                GameState.x = dPos.x;
+                GameState.z = dPos.z;
+                this.playerKinematics.state.pos.x = dPos.x;
+                this.playerKinematics.state.pos.z = dPos.z;
                 this.playerMesh.position.set(GameState.x, (this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0) + (GameState.y || 0), GameState.z);
             }
             if (GameState.wallTilt && this.playerKinematics.rig?.pelvis) {
@@ -2271,7 +2385,9 @@ const World3D = {
                 fogDensity: this.scene?.fog?.density
             };
             if (this.villageCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.villageCobbleMat, uSyncOpts);
+            if (this.capitalCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.capitalCobbleMat, uSyncOpts);
             if (this.sidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.sidewalkMat, uSyncOpts);
+            if (this.capitalSidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.capitalSidewalkMat, uSyncOpts);
             if (this.highwayCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwayCobbleMat, uSyncOpts);
             if (this.highwaySidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwaySidewalkMat, uSyncOpts);
         }
@@ -2976,6 +3092,7 @@ const World3D = {
         if (resolved.sourceType === 'PROCEDURAL_FALLBACK') return resolved;
 
         const isActorFrame = slotId.startsWith('actor_cat_') || slotId.startsWith('actor_preset_');
+        const isCapitalBuilding = typeof CAPITAL_BUILDING_MANIFEST !== 'undefined' && Boolean(CAPITAL_BUILDING_MANIFEST[slotId]);
         const applyGltf = (gltf) => {
             if (isActorFrame) {
                 this.applyActorFrameOverrideToActors(slotId, gltf, resolved);
@@ -2983,6 +3100,20 @@ const World3D = {
             }
             const ov = resolved.override || {};
             const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
+            if (isCapitalBuilding) {
+                const slotRoot = this.capitalSlotContainers?.[slotId];
+                if (slotRoot && typeof pasteGlbIntoCapitalSlot === 'function') {
+                    const pasted = pasteGlbIntoCapitalSlot(THREE, slotRoot, gltf, {
+                        scale: ov.scale || resolved.slot?.defaultScale || 1.0,
+                        rotationYDeg: ov.rotationYDeg || 0,
+                        sourceType: resolved.sourceType
+                    });
+                    if (pasted) {
+                        this.customBindings[slotId] = { root: pasted, slotRoot, isCapitalBuilding: true, sourceType: resolved.sourceType };
+                    }
+                }
+                return;
+            }
             if (slotId === 'seeker_player' && this.playerKinematics?.attachGlbModel && gltf?.scene) {
                 if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
                 if (tint || (ov.titanStage && ov.titanStage > 1)) {
@@ -3039,6 +3170,34 @@ const World3D = {
                 results.push(await this.loadSlotFromRegistry(slotId));
             }
         }
+        if (typeof CAPITAL_BUILDING_MANIFEST !== 'undefined') {
+            for (const slotId of Object.keys(CAPITAL_BUILDING_MANIFEST)) {
+                const ov = await AssetRegistry.loadGlbOverride(slotId);
+                if (ov && ov.buffer) {
+                    results.push(await this.loadSlotFromRegistry(slotId));
+                }
+            }
+        }
         return results;
+    },
+
+    revertCapitalSlot(slotId) {
+        const slotRoot = this.capitalSlotContainers?.[slotId];
+        if (slotRoot && typeof revertCapitalSlotToPlaceholder === 'function') {
+            revertCapitalSlotToPlaceholder(slotRoot);
+        }
+        if (this.customBindings?.[slotId]?.isCapitalBuilding) {
+            delete this.customBindings[slotId];
+        }
+        return true;
+    },
+
+    async hydrateCapitalBuildingSlots() {
+        if (typeof CAPITAL_BUILDING_MANIFEST === 'undefined') return [];
+        const out = [];
+        for (const slotId of Object.keys(CAPITAL_BUILDING_MANIFEST)) {
+            out.push(await this.loadSlotFromRegistry(slotId));
+        }
+        return out;
     }
 };

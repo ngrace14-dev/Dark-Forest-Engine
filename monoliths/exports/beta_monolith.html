@@ -5,26 +5,26 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 26acf78cf418f53d
+STATE_SIGNATURE: 5a95d82d6379eb32
 MODULES:
   - 00_three_offline_bundle.js   | L0323..L81032 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81034..L93775 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93777..L122960 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L122962..L133995 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L133997..L139280 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L139282..L139507 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L139509..L139803 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L139805..L140209 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L140211..L140643 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L140645..L140892 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L140894..L141239 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L141241..L141865 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L141867..L142381 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L142383..L142637 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L142639..L145683 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L145685..L147890 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 05b_oblivion_master_menu.js  | L147892..L148502 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
-  - 06_gameplay_loop_and_boot.js | L148504..L149602 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93777..L123293 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L123295..L134425 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L134427..L139710 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L139712..L139937 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L139939..L140233 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L140235..L140639 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L140641..L141081 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L141083..L141330 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L141332..L141677 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L141679..L142303 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L142305..L142819 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L142821..L143075 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L143077..L146221 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L146223..L148428 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 05b_oblivion_master_menu.js  | L148430..L149040 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
+  - 06_gameplay_loop_and_boot.js | L149042..L150205 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -94720,7 +94720,18 @@ const ProceduralSurfaceManager = {
         if (!opts.noCache) this._materialCache.set(cacheKey, mat);
         const reg = (typeof AssetRegistry !== 'undefined' ? AssetRegistry : globalThis?.AssetRegistry) || null;
         if (reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.ROOT_TEXTURE_SHEETS) {
-            if (cacheKey.includes('sidewalk')) {
+            if (opts.atlasSheet && reg.ROOT_TEXTURE_SHEETS[opts.atlasSheet]) {
+                const cols = opts.atlasCols || (opts.atlasSheet === 'VIADUCT_ASHLAR_ATLAS' ? 2 : 4);
+                const rows = opts.atlasRows || (opts.atlasSheet === 'VIADUCT_ASHLAR_ATLAS' ? 2 : 4);
+                const mosaic = opts.atlasMosaic || [[0, 0], [1, 0], [0, 1], [1, 1]];
+                reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS[opts.atlasSheet], (r) => {
+                    if (!r?.ok || !r.image) return;
+                    const tex = reg.sliceAtlasTileTexture(THREE, r.image, {
+                        cols, rows, mosaic, tileSize: 512, repeat: 1, srgb: true
+                    });
+                    if (tex && mat.uniforms?.uAlbedoMap) { mat.uniforms.uAlbedoMap.value = tex; mat.needsUpdate = true; }
+                });
+            } else if (cacheKey.includes('sidewalk')) {
                 reg.loadRootTextureImage(reg.ROOT_TEXTURE_SHEETS.VILLAGE_WALL_4X4, (r) => {
                     if (!r?.ok || !r.image) return;
                     const tex = reg.sliceAtlasTileTexture(THREE, r.image, {
@@ -105146,10 +105157,101 @@ function sampleHighwayHeight(x, cfg = ROMAN_HIGHWAY_DEFAULTS) {
         const norm = x / halfRoad;
         return camber * (1.0 - norm * norm);
     }
+    if (cfg.showCurbs !== false && ax <= halfRoad + 0.34) {
+        return 0.36;
+    }
     if (cfg.showCurbs !== false && ax <= halfRoad + 0.34 + swW) {
         return 0.26;
     }
     return 0;
+}
+
+function createHighwayRampGeometry(THREE, w, camber, rampLen, baseOffsetY = 0.03, flipDir = false, stripOpts = null) {
+    const segX = 20;
+    const segZ = 6;
+    const halfW = w * 0.5;
+    const halfL = rampLen * 0.5;
+    const bottomY = -0.18;
+    const positions = [];
+    const uvs = [];
+    const stripCount = stripOpts?.stripCount ?? 1;
+    const stripIndex = stripOpts?.stripIndex ?? 0;
+    const rowFromBottom = (stripCount - 1) - (stripIndex % stripCount);
+    const vPad = stripCount > 1 ? 0.006 : 0.004;
+    const vMin = rowFromBottom / stripCount + vPad;
+    const vSpan = 1.0 / stripCount - vPad * 2;
+
+    const topAt = (u, v) => {
+        const x = -halfW + u * w;
+        const z = -halfL + v * rampLen;
+        const rampT = flipDir ? (1.0 - v) : v;
+        const norm = (u - 0.5) * 2.0;
+        const h = (camber * (1.0 - norm * norm) + baseOffsetY) * rampT;
+        return [x, h, z];
+    };
+    const pushTri = (a, b, c, ua, ub, uc) => {
+        positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        uvs.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+    };
+    const uvAt = (u, v) => [v, vMin + u * vSpan];
+
+    for (let iz = 0; iz < segZ; iz++) {
+        const v0 = iz / segZ, v1 = (iz + 1) / segZ;
+        for (let ix = 0; ix < segX; ix++) {
+            const u0 = ix / segX, u1 = (ix + 1) / segX;
+            const p00 = topAt(u0, v0), p10 = topAt(u1, v0), p11 = topAt(u1, v1), p01 = topAt(u0, v1);
+            const uv00 = uvAt(u0, v0), uv10 = uvAt(u1, v0), uv11 = uvAt(u1, v1), uv01 = uvAt(u0, v1);
+            pushTri(p00, p01, p11, uv00, uv01, uv11);
+            pushTri(p00, p11, p10, uv00, uv11, uv10);
+        }
+        // Left & right solid side skirts
+        const l0 = topAt(0, v0), l1 = topAt(0, v1);
+        const lb0 = [-halfW, bottomY, l0[2]], lb1 = [-halfW, bottomY, l1[2]];
+        pushTri(lb0, lb1, l1, [0, 0], [1, 0], [1, 1]);
+        pushTri(lb0, l1, l0, [0, 0], [1, 1], [0, 1]);
+
+        const r0 = topAt(1, v0), r1 = topAt(1, v1);
+        const rb0 = [halfW, bottomY, r0[2]], rb1 = [halfW, bottomY, r1[2]];
+        pushTri(rb0, r0, r1, [0, 0], [0, 1], [1, 1]);
+        pushTri(rb0, r1, rb1, [0, 0], [1, 1], [1, 0]);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
+    geo.computeVertexNormals();
+    return geo;
+}
+
+function createSidewalkRampGeometry(THREE, w, topHeight, rampLen, flipDir = false) {
+    const halfW = w * 0.5;
+    const halfL = rampLen * 0.5;
+    const bottomY = -0.15;
+    const y0 = flipDir ? topHeight : 0.015;
+    const y1 = flipDir ? 0.015 : topHeight;
+    const positions = [];
+    const uvs = [];
+    const pushTri = (a, b, c) => {
+        positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        uvs.push(0, 0, 1, 0, 1, 1);
+    };
+    const tFL = [-halfW, y0, -halfL], tFR = [halfW, y0, -halfL];
+    const tBL = [-halfW, y1,  halfL], tBR = [halfW, y1,  halfL];
+    const bFL = [-halfW, bottomY, -halfL], bFR = [halfW, bottomY, -halfL];
+    const bBL = [-halfW, bottomY,  halfL], bBR = [halfW, bottomY,  halfL];
+    // Top sloped face
+    pushTri(tFL, tBL, tBR); pushTri(tFL, tBR, tFR);
+    // Left face
+    pushTri(bFL, bBL, tBL); pushTri(bFL, tBL, tFL);
+    // Right face
+    pushTri(bFR, tFR, tBR); pushTri(bFR, tBR, bBR);
+    // High end cap
+    if (flipDir) { pushTri(bFL, tFL, tFR); pushTri(bFL, tFR, bFR); }
+    else { pushTri(bBL, bBR, tBR); pushTri(bBL, tBR, tBL); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
+    geo.computeVertexNormals();
+    return geo;
 }
 
 function generateSummaCrustaTextures(THREE, state = ROMAN_HIGHWAY_DEFAULTS) {
@@ -105919,6 +106021,25 @@ function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}) {
     const macroRoadMat = opts.macroRoadMat || mats.summaCrusta;
     const macroSidewalkMat = opts.macroSidewalkMat || mats.curb;
     const usingRunicMacro = !opts.macroRoadMat && (state.stoneType === 'runic_strip' || state.stoneType === 'runic_seamless');
+    const defaultRampLen = opts.rampLength ?? 12.0;
+    const resolvePlazaR = (sObj) => {
+        if (typeof opts.getSettlementPlazaRadius === 'function') return opts.getSettlementPlazaRadius(sObj);
+        if (typeof sObj?.plazaRadius === 'number') return sObj.plazaRadius;
+        if (sObj?.id === 'aethel') return 28;
+        if (sObj?.id === 'terminus') return 24;
+        if (sObj?.id === 'thorn' || sObj?.id === 'shadowfen' || sObj?.id === 'mire') return 20;
+        return 15;
+    };
+
+    const swOff = halfRoad + 0.34 + state.sidewalkWidth * 0.5;
+    const curbOff = halfRoad + 0.18;
+    const rampStripOpts = { stripIndex: 0, stripCount: state.stoneType === 'runic_seamless' ? 1 : 5 };
+    const sharedStartRampRoadGeo = createHighwayRampGeometry(THREE, roadW, camber, defaultRampLen, 0.03, false, rampStripOpts);
+    const sharedEndRampRoadGeo = createHighwayRampGeometry(THREE, roadW, camber, defaultRampLen, 0.03, true, rampStripOpts);
+    const sharedStartRampSwGeo = createSidewalkRampGeometry(THREE, state.sidewalkWidth, 0.29, defaultRampLen, false);
+    const sharedEndRampSwGeo = createSidewalkRampGeometry(THREE, state.sidewalkWidth, 0.29, defaultRampLen, true);
+    const sharedStartRampCurbGeo = createSidewalkRampGeometry(THREE, 0.36, 0.39, defaultRampLen, false);
+    const sharedEndRampCurbGeo = createSidewalkRampGeometry(THREE, 0.36, 0.39, defaultRampLen, true);
 
     for (let i = 0; i < settlements.length - 1; i++) {
         const a = settlements[i], b = settlements[i + 1];
@@ -105926,44 +106047,68 @@ function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}) {
         const dist = Math.hypot(dx, dz);
         if (dist <= 1) continue;
         const yaw = Math.atan2(dx, dz);
-        segments.push({ index: i, ax: a.x, az: a.z, bx: b.x, bz: b.z, dx, dz, len: dist, len2: dx * dx + dz * dz, dirX: dx / dist, dirZ: dz / dist, yaw });
+        const dirX = dx / dist, dirZ = dz / dist;
+        const startPlazaR = Math.min(dist * 0.18, resolvePlazaR(a));
+        const endPlazaR = Math.min(dist * 0.18, resolvePlazaR(b));
+        const rampLen = Math.min(defaultRampLen, Math.max(4.0, (dist - startPlazaR - endPlazaR) * 0.25));
+        const startRampEnd = startPlazaR + rampLen;
+        const endRampStart = dist - endPlazaR - rampLen;
+        const macroSpan = Math.max(2.0, endRampStart - startRampEnd);
+        segments.push({
+            index: i, ax: a.x, az: a.z, bx: b.x, bz: b.z, dx, dz, len: dist, len2: dx * dx + dz * dz,
+            dirX, dirZ, yaw, startPlazaR, endPlazaR, rampLen, startRampEnd, endRampStart
+        });
 
+        const midAlong = (startRampEnd + endRampStart) * 0.5;
         const roadGrp = new THREE.Group();
-        roadGrp.position.set((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5);
+        roadGrp.position.set(a.x + dirX * midAlong, 0, a.z + dirZ * midAlong);
         roadGrp.rotation.y = yaw;
+        roadGrp.userData.isSolid = true;
 
-        const mainGeo = new THREE.PlaneGeometry(roadW, dist);
-        if (usingRunicMacro) {
+        const macroStripOpts = usingRunicMacro
+            ? { stripIndex: 0, stripCount: state.stoneType === 'runic_seamless' ? 1 : 5, uStart: 0, uEnd: Math.max(1, macroSpan / (CHUNK_LENGTH * 3)), vPad: 0.006 }
+            : null;
+        const mainGeo = createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, macroSpan, 18, macroStripOpts);
+        if (!usingRunicMacro) {
             const uv = mainGeo.getAttribute('uv');
             if (uv) {
-                const uRepeat = Math.max(1, dist / (CHUNK_LENGTH * 3));
-                const vBase = state.stoneType === 'runic_seamless' ? 0.004 : 0.806;
-                const vSpan = state.stoneType === 'runic_seamless' ? 0.992 : 0.188;
-                for (let k = 0; k < uv.count; k++) {
-                    const across = uv.getX(k);
-                    const along = uv.getY(k);
-                    uv.setXY(k, along * uRepeat, vBase + across * vSpan);
-                }
+                const vMul = Math.max(1, macroSpan / CHUNK_LENGTH);
+                for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k), uv.getY(k) * vMul);
                 uv.needsUpdate = true;
             }
-        } else {
-            scalePlaneUvs(mainGeo, 1.0, Math.max(1, dist / CHUNK_LENGTH));
         }
-        mainGeo.rotateX(-Math.PI * 0.5);
         const roadSeg = new THREE.Mesh(mainGeo, macroRoadMat);
-        roadSeg.position.y = 0.012;
-        roadSeg.receiveShadow = true;
-
-        const swOff = halfRoad + 0.34 + state.sidewalkWidth * 0.5;
-        const swGeoL = scalePlaneUvs(new THREE.PlaneGeometry(state.sidewalkWidth, dist), 0.55, Math.max(1, dist / CHUNK_LENGTH));
-        swGeoL.rotateX(-Math.PI * 0.5);
-        const swGeoR = scalePlaneUvs(new THREE.PlaneGeometry(state.sidewalkWidth, dist), 0.55, Math.max(1, dist / CHUNK_LENGTH));
-        swGeoR.rotateX(-Math.PI * 0.5);
-        const swL = new THREE.Mesh(swGeoL, macroSidewalkMat); swL.position.set(-swOff, 0.04, 0); swL.receiveShadow = true;
-        const swR = new THREE.Mesh(swGeoR, macroSidewalkMat); swR.position.set(swOff, 0.04, 0); swR.receiveShadow = true;
-
-        roadGrp.add(roadSeg, swL, swR);
+        roadSeg.position.y = 0.025; roadSeg.receiveShadow = true; roadSeg.userData.isSolid = true;
+        const swL = new THREE.Mesh(new THREE.BoxGeometry(state.sidewalkWidth, 0.44, macroSpan), macroSidewalkMat);
+        swL.position.set(-swOff, 0.065, 0); swL.receiveShadow = true; swL.userData.isSolid = true;
+        const swR = new THREE.Mesh(new THREE.BoxGeometry(state.sidewalkWidth, 0.44, macroSpan), macroSidewalkMat);
+        swR.position.set(swOff, 0.065, 0); swR.receiveShadow = true; swR.userData.isSolid = true;
+        const cbL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.56, macroSpan), macroSidewalkMat);
+        cbL.position.set(-curbOff, 0.105, 0); cbL.userData.isSolid = true;
+        const cbR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.56, macroSpan), macroSidewalkMat);
+        cbR.position.set(curbOff, 0.105, 0); cbR.userData.isSolid = true;
+        roadGrp.add(roadSeg, swL, swR, cbL, cbR);
         macroRoot.add(roadGrp);
+        for (const [alongC, isEnd] of [[startPlazaR + rampLen * 0.5, false], [endRampStart + rampLen * 0.5, true]]) {
+            const rampGrp = new THREE.Group();
+            rampGrp.name = isEnd ? `highway_end_ramp_${i}` : `highway_start_ramp_${i}`;
+            rampGrp.position.set(a.x + dirX * alongC, 0, a.z + dirZ * alongC);
+            rampGrp.rotation.y = yaw;
+            rampGrp.userData.isSolid = true;
+            if (Math.abs(rampLen - defaultRampLen) > 0.05) rampGrp.scale.z = rampLen / defaultRampLen;
+            const rRoad = new THREE.Mesh(isEnd ? sharedEndRampRoadGeo : sharedStartRampRoadGeo, macroRoadMat);
+            rRoad.receiveShadow = true; rRoad.userData.isSolid = true;
+            const rSwL = new THREE.Mesh(isEnd ? sharedEndRampSwGeo : sharedStartRampSwGeo, macroSidewalkMat);
+            rSwL.position.set(-swOff, 0, 0); rSwL.receiveShadow = true; rSwL.userData.isSolid = true;
+            const rSwR = new THREE.Mesh(isEnd ? sharedEndRampSwGeo : sharedStartRampSwGeo, macroSidewalkMat);
+            rSwR.position.set(swOff, 0, 0); rSwR.receiveShadow = true; rSwR.userData.isSolid = true;
+            const rCbL = new THREE.Mesh(isEnd ? sharedEndRampCurbGeo : sharedStartRampCurbGeo, macroSidewalkMat);
+            rCbL.position.set(-curbOff, 0, 0); rCbL.userData.isSolid = true;
+            const rCbR = new THREE.Mesh(isEnd ? sharedEndRampCurbGeo : sharedStartRampCurbGeo, macroSidewalkMat);
+            rCbR.position.set(curbOff, 0, 0); rCbR.userData.isSolid = true;
+            rampGrp.add(rRoad, rSwL, rSwR, rCbL, rCbR);
+            macroRoot.add(rampGrp);
+        }
     }
 
     const stripGeos = [];
@@ -106072,7 +106217,7 @@ function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}) {
             const worldIdx = baseChunkIdx + (i - halfChunks);
             const c = detailChunks[i];
             const alongDist = (worldIdx + 0.5) * CHUNK_LENGTH;
-            if (alongDist < 12 || alongDist > s.len - 12) {
+            if (alongDist < s.startRampEnd + CHUNK_LENGTH * 0.45 || alongDist > s.endRampStart - CHUNK_LENGTH * 0.45) {
                 c.g.visible = false;
                 continue;
             }
@@ -106094,8 +106239,18 @@ function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}) {
     function sampleRoadSurfaceHeight(wx, wz) {
         const hit = findNearestSegment(wx, wz);
         if (!hit || hit.dist > halfRoad + 0.34 + state.sidewalkWidth) return 0;
-        const signedX = (wx - hit.px) * hit.seg.dirZ - (wz - hit.pz) * hit.seg.dirX;
-        return sampleHighwayHeight(signedX, state);
+        const s = hit.seg;
+        if (hit.along < s.startPlazaR || hit.along > s.len - s.endPlazaR) return 0;
+        let rampT = 1.0;
+        if (hit.along < s.startRampEnd) {
+            rampT = Math.max(0, Math.min(1, (hit.along - s.startPlazaR) / Math.max(0.01, s.rampLen)));
+        } else if (hit.along > s.endRampStart) {
+            rampT = Math.max(0, Math.min(1, (s.len - s.endPlazaR - hit.along) / Math.max(0.01, s.rampLen)));
+        }
+        const signedX = (wx - hit.px) * s.dirZ - (wz - hit.pz) * s.dirX;
+        const baseH = sampleHighwayHeight(signedX, state);
+        if (baseH <= 0) return 0;
+        return (baseH + 0.03) * rampT;
     }
 
     function loadStripFromUrl(url, onDone = null) {
@@ -106137,6 +106292,8 @@ const RomanHighwayVfx = {
     generateSummaCrustaTextures,
     generateRunicStripTextures,
     createCamberedLayerGeometry,
+    createHighwayRampGeometry,
+    createSidewalkRampGeometry,
     createEarthTrenchGeometry,
     createRomanHighwayTreadmill,
     createBetaKingsChainHighway
@@ -112684,6 +112841,171 @@ function raycastSettlementWalls(ox, oy, oz, dx, dz, maxDist, houseNodes = []) {
     return best || { hit: false, dist: Infinity, nx: 0, nz: 0 };
 }
 
+function resolveCircleObbPushOut(px, pz, radius, obb) {
+    if (!obb) return null;
+    const ux = obb.ux ?? 1, uz = obb.uz ?? 0;
+    const fx = obb.fx ?? 0, fz = obb.fz ?? 1;
+    const dx = px - obb.cx, dz = pz - obb.cz;
+    const u = dx * ux + dz * uz;
+    const f = dx * fx + dz * fz;
+    const hw = obb.halfW ?? 1.0, hd = obb.halfD ?? 1.0;
+
+    const cu = Math.max(-hw, Math.min(hw, u));
+    const cf = Math.max(-hd, Math.min(hd, f));
+    const du = u - cu;
+    const df = f - cf;
+    const d2 = du * du + df * df;
+    if (d2 >= radius * radius) return null;
+
+    let nu = 0, nf = 0, pen = 0;
+    if (d2 > 1e-8) {
+        const d = Math.sqrt(d2);
+        pen = radius - d;
+        nu = du / d;
+        nf = df / d;
+    } else {
+        const penU = hw - Math.abs(u);
+        const penF = hd - Math.abs(f);
+        if (penU < penF) {
+            nu = u >= 0 ? 1 : -1;
+            pen = penU + radius;
+        } else {
+            nf = f >= 0 ? 1 : -1;
+            pen = penF + radius;
+        }
+    }
+    const nx = nu * ux + nf * fx;
+    const nz = nu * uz + nf * fz;
+    const nLen = Math.hypot(nx, nz) || 1;
+    const unx = nx / nLen, unz = nz / nLen;
+    return { x: px + unx * pen, z: pz + unz * pen, nx: unx, nz: unz, pen, tag: obb.tag || 'solid' };
+}
+
+function resolveSolidBuildingCollisions(pos, vel = null, opts = {}) {
+    if (!pos) return { collided: false, x: 0, z: 0 };
+    let x = pos.x ?? 0;
+    const y = pos.y ?? 0;
+    let z = pos.z ?? 0;
+    const radius = opts.radius ?? 0.42;
+    const houseNodes = opts.houseNodes || [];
+    const extraObstacles = opts.extraObstacles || [];
+    let collided = false;
+    let lastNormal = null;
+
+    const clipVel = (nx, nz) => {
+        if (!vel) return;
+        const dot = (vel.x || 0) * nx + (vel.z || 0) * nz;
+        if (dot < 0) {
+            vel.x -= nx * dot;
+            vel.z -= nz * dot;
+        }
+    };
+
+    for (let pass = 0; pass < 3; pass++) {
+        let movedThisPass = false;
+        for (let i = 0; i < houseNodes.length; i++) {
+            const hn = houseNodes[i];
+            if (!hn?.house) continue;
+            const hx = hn.house.x, hz = hn.house.z;
+            const R = hn.perimeterRadius || 52;
+            if (Math.hypot(x - hx, z - hz) > R + 14) continue;
+            const boxes = hn.solidBoxes || hn.wallBoxes || [];
+            let lx = x - hx, lz = z - hz;
+            for (let j = 0; j < boxes.length; j++) {
+                const b = boxes[j];
+                if (y >= (b.topY ?? 6.5) - 0.15) continue;
+                const maxR = Math.max(b.halfW ?? 2, b.halfD ?? 2) + radius + 1.5;
+                if (Math.hypot(lx - b.cx, lz - b.cz) > maxR) continue;
+                const hit = resolveCircleObbPushOut(lx, lz, radius, b);
+                if (hit) {
+                    lx = hit.x; lz = hit.z;
+                    x = hx + lx; z = hz + lz;
+                    collided = true;
+                    movedThisPass = true;
+                    lastNormal = { x: hit.nx, z: hit.nz };
+                    clipVel(hit.nx, hit.nz);
+                }
+            }
+        }
+        for (let k = 0; k < extraObstacles.length; k++) {
+            const ob = extraObstacles[k];
+            if (!ob || y >= (ob.topY ?? 5.5) - 0.15) continue;
+            if (ob.kind === 'circle' || typeof ob.r === 'number' || typeof ob.radius === 'number') {
+                const ox = ob.x ?? ob.cx ?? 0, oz = ob.z ?? ob.cz ?? 0;
+                const orad = ob.r ?? ob.radius ?? 1.2;
+                const dx = x - ox, dz = z - oz;
+                const d = Math.hypot(dx, dz);
+                const minDist = orad + radius;
+                if (d < minDist) {
+                    const nx = d > 1e-5 ? dx / d : 1;
+                    const nz = d > 1e-5 ? dz / d : 0;
+                    x = ox + nx * minDist;
+                    z = oz + nz * minDist;
+                    collided = true;
+                    movedThisPass = true;
+                    lastNormal = { x: nx, z: nz };
+                    clipVel(nx, nz);
+                }
+            } else {
+                const maxR = Math.max(ob.halfW ?? 2, ob.halfD ?? 2) + radius + 1.5;
+                if (Math.hypot(x - ob.cx, z - ob.cz) > maxR) continue;
+                const hit = resolveCircleObbPushOut(x, z, radius, ob);
+                if (hit) {
+                    x = hit.x; z = hit.z;
+                    collided = true;
+                    movedThisPass = true;
+                    lastNormal = { x: hit.nx, z: hit.nz };
+                    clipVel(hit.nx, hit.nz);
+                }
+            }
+        }
+        if (!movedThisPass) break;
+    }
+
+    pos.x = x;
+    pos.z = z;
+    return { collided, x, z, normal: lastNormal };
+}
+
+function sampleSolidBuildingTopHeight(x, z, worldY = 0, houseNodes = [], extraObstacles = []) {
+    let bestTop = 0;
+    for (let i = 0; i < houseNodes.length; i++) {
+        const hn = houseNodes[i];
+        if (!hn?.house) continue;
+        const hx = hn.house.x, hz = hn.house.z;
+        const R = hn.perimeterRadius || 52;
+        if (Math.hypot(x - hx, z - hz) > R + 14) continue;
+        const boxes = hn.solidBoxes || hn.wallBoxes || [];
+        const lx = x - hx, lz = z - hz;
+        for (let j = 0; j < boxes.length; j++) {
+            const b = boxes[j];
+            const topY = b.topY ?? 6.5;
+            if (worldY < topY - 0.45 || topY <= bestTop) continue;
+            const ux = b.ux ?? 1, uz = b.uz ?? 0, fx = b.fx ?? 0, fz = b.fz ?? 1;
+            const dx = lx - b.cx, dz = lz - b.cz;
+            const u = Math.abs(dx * ux + dz * uz);
+            const f = Math.abs(dx * fx + dz * fz);
+            if (u <= (b.halfW ?? 1) + 0.25 && f <= (b.halfD ?? 1) + 0.25) {
+                bestTop = topY;
+            }
+        }
+    }
+    for (let k = 0; k < extraObstacles.length; k++) {
+        const ob = extraObstacles[k];
+        if (!ob) continue;
+        const topY = ob.topY ?? 5.5;
+        if (worldY < topY - 0.45 || topY <= bestTop) continue;
+        if (ob.kind === 'circle' || typeof ob.r === 'number' || typeof ob.radius === 'number') {
+            if (Math.hypot(x - (ob.x ?? 0), z - (ob.z ?? 0)) <= (ob.r ?? ob.radius ?? 1.2) + 0.25) bestTop = topY;
+        } else {
+            const ux = ob.ux ?? 1, uz = ob.uz ?? 0, fx = ob.fx ?? 0, fz = ob.fz ?? 1;
+            const dx = x - ob.cx, dz = z - ob.cz;
+            if (Math.abs(dx * ux + dz * uz) <= (ob.halfW ?? 1) + 0.25 && Math.abs(dx * fx + dz * fz) <= (ob.halfD ?? 1) + 0.25) bestTop = topY;
+        }
+    }
+    return bestTop;
+}
+
 const WallRunEngine = {
     DEFAULTS: WALL_RUN_DEFAULTS,
     detectLateralWall,
@@ -112692,7 +113014,10 @@ const WallRunEngine = {
     stepCoyoteTimer,
     computeSpeedFov,
     raycastObbWall,
-    raycastSettlementWalls
+    raycastSettlementWalls,
+    resolveCircleObbPushOut,
+    resolveSolidBuildingCollisions,
+    sampleSolidBuildingTopHeight
 };
 // -- kinematics/jump_physics.js --
 // ============================================================================
@@ -120931,15 +121256,23 @@ const AssetRegistry = {
             if (!r?.ok || !r.image) return;
             const imgW = r.image.naturalWidth || r.image.width || 1024;
             const imgH = r.image.naturalHeight || r.image.height || 1024;
-            const cols = imgW > imgH * 1.3 ? 4 : 2;
-            const rows = imgW > imgH * 1.3 ? 2 : 2;
-            const tex = this.sliceAtlasTileTexture(THREE, r.image, {
-                crop: [0.02, 0.02, 0.96, 0.96],
-                outWidth: Math.min(1024, imgW),
-                outHeight: Math.min(1024, imgH),
-                repeat: 1,
-                srgb: true
-            }) || this.sliceAtlasTileTexture(THREE, r.image, { cols, rows, col: 0, row: 0, tileSize: 512, repeat: 1, srgb: true });
+            let tex = null;
+            if (sheetKey === 'VILLAGE_WALL_4X4') {
+                // Use strictly the dressed ashlar stone masonry row (row 3) so timber/plaster rows never bleed onto stone walls
+                tex = this.sliceAtlasTileTexture(THREE, r.image, {
+                    cols: 4, rows: 4, mosaic: [[0, 3], [1, 3], [2, 3], [3, 3]], tileSize: 512, repeat: 1, srgb: true
+                });
+            } else {
+                const cols = imgW > imgH * 1.3 ? 4 : 2;
+                const rows = imgW > imgH * 1.3 ? 2 : 2;
+                tex = this.sliceAtlasTileTexture(THREE, r.image, {
+                    crop: [0.02, 0.02, 0.96, 0.96],
+                    outWidth: Math.min(1024, imgW),
+                    outHeight: Math.min(1024, imgH),
+                    repeat: 1,
+                    srgb: true
+                }) || this.sliceAtlasTileTexture(THREE, r.image, { cols, rows, col: 0, row: 0, tileSize: 512, repeat: 1, srgb: true });
+            }
             if (tex) {
                 this._trimTexCache.set(sheetKey, tex);
                 onReady?.(tex);
@@ -124297,8 +124630,8 @@ function getSharedMaterial(colorOrId, options = {}) {
         const reg = globalThis?.AssetRegistry || null;
         if (!translucent && reg?.loadRootTextureImage && reg?.sliceAtlasTileTexture && reg?.applyTriplanarTextureToMaterial && reg?.ROOT_TEXTURE_SHEETS) {
             const wallTileMap = {
-                [PALETTE.STONE_BASE]:  { sheet: 'VILLAGE_WALL_4X4', mosaic: [[0, 0], [1, 0], [2, 0], [3, 0]], scale: 0.32, mix: 0.86 },
-                [PALETTE.STONE_BRICK]: { sheet: 'VIADUCT_ASHLAR_ATLAS', cols: 2, rows: 2, col: 0, row: 0, scale: 0.34, mix: 0.88 },
+                [PALETTE.STONE_BASE]:  { sheet: 'VILLAGE_WALL_4X4', mosaic: [[0, 3], [1, 3], [2, 3], [3, 3]], scale: 0.32, mix: 0.86 },
+                [PALETTE.STONE_BRICK]: { sheet: 'VIADUCT_ASHLAR_ATLAS', cols: 2, rows: 2, mosaic: [[0, 0], [1, 0], [0, 1], [1, 1]], scale: 0.34, mix: 0.88 },
                 [PALETTE.ROOF_TILE]:   { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.50, 0.96, 0.46], scale: 0.38, mix: 0.86 },
                 [PALETTE.THATCH]:      { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.50, 0.96, 0.46], scale: 0.40, mix: 0.82 },
                 [PALETTE.BRICK]:       { sheet: 'VILLAGE_HOUSE_STRIP', crop: [0.02, 0.04, 0.96, 0.44], scale: 0.36, mix: 0.84 },
@@ -133023,6 +133356,8 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
         verts.push({ x: Math.cos(ang) * rad, z: Math.sin(ang) * rad });
     }
 
+    const onRunePath = (cand) => Boolean(index.overlapsAny(cand, 0.04, (b) => b.tag === 'main_rune_path'));
+
     // Place corner bastions / watchtowers & gatehouses + curtain wall segments
     for (let i = 0; i < sides; i++) {
         const a = verts[i];
@@ -133037,17 +133372,20 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
         const nZ = fz * inwardSign;
 
         // Corner Bastion
-        buildings.push({
-            assetId: i % 2 === 0 ? 'battlement_corner_bastion' : 'garrison_watchtower',
-            zoneType: 'PERIMETER_BASTION',
-            x: a.x,
-            z: a.z,
-            forwardNormal: { x: -a.x, z: -a.z },
-            width: 5.5,
-            depth: 5.5,
-            corruptionScalar: 1.0
-        });
-        index.insert(new OBB2D(a.x, a.z, nX, nZ, 3.6, 3.6, 'perimeter_wall'));
+        const bastionOBB = new OBB2D(a.x, a.z, nX, nZ, 3.6, 3.6, 'perimeter_wall');
+        if (!onRunePath(bastionOBB)) {
+            buildings.push({
+                assetId: i % 2 === 0 ? 'battlement_corner_bastion' : 'garrison_watchtower',
+                zoneType: 'PERIMETER_BASTION',
+                x: a.x,
+                z: a.z,
+                forwardNormal: { x: -a.x, z: -a.z },
+                width: 5.5,
+                depth: 5.5,
+                corruptionScalar: 1.0
+            });
+            index.insert(bastionOBB);
+        }
 
         const segLen = 6.0;
         const count = Math.max(2, Math.floor((edgeLen - 6.0) / segLen));
@@ -133058,30 +133396,36 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
             const wz = a.z + dz * t;
             const isGate = (s === midIdx) && (sides === 4 || (sides === 12 ? (i % 3 === 0) : (i % 2 === 0)));
             if (isGate) {
-                buildings.push({
-                    assetId: 'barbican_gatehouse',
-                    zoneType: 'PERIMETER_GATE',
-                    x: wx,
-                    z: wz,
-                    forwardNormal: { x: nX, z: nZ },
-                    width: 7.4,
-                    depth: 3.6,
-                    corruptionScalar: 1.0
-                });
-                gatePositions.push({ x: wx, z: wz, nx: nX, nz: nZ });
-                index.insert(new OBB2D(wx, wz, nX, nZ, 4.2, 3.0, 'perimeter_gate'));
+                const gateOBB = new OBB2D(wx, wz, nX, nZ, 4.2, 3.0, 'perimeter_gate');
+                if (!onRunePath(gateOBB)) {
+                    buildings.push({
+                        assetId: 'barbican_gatehouse',
+                        zoneType: 'PERIMETER_GATE',
+                        x: wx,
+                        z: wz,
+                        forwardNormal: { x: nX, z: nZ },
+                        width: 7.4,
+                        depth: 3.6,
+                        corruptionScalar: 1.0
+                    });
+                    gatePositions.push({ x: wx, z: wz, nx: nX, nz: nZ });
+                    index.insert(gateOBB);
+                }
             } else {
-                buildings.push({
-                    assetId: 'spiked_curtain_wall',
-                    zoneType: 'PERIMETER_WALL',
-                    x: wx,
-                    z: wz,
-                    forwardNormal: { x: nX, z: nZ },
-                    width: 6.0,
-                    depth: 2.2,
-                    corruptionScalar: 1.0
-                });
-                index.insert(new OBB2D(wx, wz, nX, nZ, 3.2, 2.4, 'perimeter_wall'));
+                const wallOBB = new OBB2D(wx, wz, nX, nZ, 3.2, 2.4, 'perimeter_wall');
+                if (!onRunePath(wallOBB)) {
+                    buildings.push({
+                        assetId: 'spiked_curtain_wall',
+                        zoneType: 'PERIMETER_WALL',
+                        x: wx,
+                        z: wz,
+                        forwardNormal: { x: nX, z: nZ },
+                        width: 6.0,
+                        depth: 2.2,
+                        corruptionScalar: 1.0
+                    });
+                    index.insert(wallOBB);
+                }
             }
         }
     }
@@ -133309,11 +133653,34 @@ function buildOrganicGravityWellsAndRoads(config, index, perimeterInfo, river, b
 
         const cand = new OBB2D(ax, az, fx, fz, w * 0.5 + 1.5, d * 0.5 + 1.5, 'industry_anchor');
         if (index.overlapsAny(cand, 0.04)) {
-            ax += fx * -6.0;
-            az += fz * -6.0;
+            let shifted = false;
+            const baseR = Math.max(perimeterInfo.plazaRadius + 10, Math.min(R - 12, Math.hypot(ax, az)));
+            const baseAng = Math.atan2(az, ax);
+            for (let step = 1; step <= 10; step++) {
+                const testAng = baseAng + (step % 2 === 0 ? 1 : -1) * Math.ceil(step * 0.5) * 0.36;
+                const tx = Math.cos(testAng) * baseR;
+                const tz = Math.sin(testAng) * baseR;
+                const tfx = -Math.cos(testAng);
+                const tfz = -Math.sin(testAng);
+                const tryOBB = new OBB2D(tx, tz, tfx, tfz, w * 0.5 + 1.5, d * 0.5 + 1.5, 'industry_anchor');
+                if (!index.overlapsAny(tryOBB, 0.04)) {
+                    ax = tx; az = tz; fx = tfx; fz = tfz;
+                    shifted = true;
+                    break;
+                }
+            }
+            if (!shifted) {
+                const fallbackOBB = new OBB2D(ax + fx * -6.0, az + fz * -6.0, fx, fz, w * 0.5 + 1.0, d * 0.5 + 1.0, 'industry_anchor');
+                if (index.overlapsAny(fallbackOBB, 0.04, (b) => b.tag === 'main_rune_path')) {
+                    continue;
+                }
+                ax += fx * -6.0;
+                az += fz * -6.0;
+            }
         }
 
         const finalOBB = new OBB2D(ax, az, fx, fz, w * 0.5 + 1.0, d * 0.5 + 1.0, 'industry_anchor');
+        if (index.overlapsAny(finalOBB, 0.04, (b) => b.tag === 'main_rune_path')) continue;
         index.insert(finalOBB);
         const corruptionScalar = getCorruptionScalar(ax, az, 0, 0, perimeterInfo.plazaRadius, R);
 
@@ -133689,6 +134056,28 @@ const VillageLayoutEngine = {
             index.insertPolyline(river.points, river.width, 1.5, 'river');
         }
 
+        // Step 1.5: Main Rune Path / External King's Chain Highway Exclusion Corridors
+        if (Array.isArray(config.externalHighways)) {
+            const R = config.perimeterRadius ?? 120;
+            const plazaR = config.plazaRadius ?? 22;
+            for (const hw of config.externalHighways) {
+                if (!hw) continue;
+                const w = hw.width ?? 26.5;
+                if (Array.isArray(hw.points) && hw.points.length >= 2) {
+                    index.insertPolyline(hw.points, w, 1.5, 'main_rune_path');
+                } else if (typeof hw.dirX === 'number' && typeof hw.dirZ === 'number') {
+                    const len = Math.hypot(hw.dirX, hw.dirZ) || 1;
+                    const dx = hw.dirX / len, dz = hw.dirZ / len;
+                    const r0 = hw.rStart ?? Math.max(8, plazaR * 0.60);
+                    const r1 = hw.rEnd ?? (R + 48);
+                    index.insertPolyline([
+                        { x: dx * r0, z: dz * r0 },
+                        { x: dx * r1, z: dz * r1 }
+                    ], w, 1.5, 'main_rune_path');
+                }
+            }
+        }
+
         // Step 2: Anchor-Stone at (0,0) & Perimeter Wall Polygon
         const perimeterInfo = buildAnchorAndPerimeter({ ...config, mode }, index, buildings, rng);
 
@@ -133726,7 +134115,7 @@ const VillageLayoutEngine = {
             rng
         );
 
-        return {
+        const layoutOut = {
             id: config.id || 'unnamed_settlement',
             name: config.name || 'Unnamed Settlement',
             mode,
@@ -133742,6 +134131,44 @@ const VillageLayoutEngine = {
             corruptionOverlays,
             spatialIndex: index
         };
+        layoutOut.solidColliders = this.extractSolidColliders(layoutOut);
+        return layoutOut;
+    },
+
+    extractSolidColliders(layout) {
+        const colliders = [];
+        const list = layout?.buildings || [];
+        for (let i = 0; i < list.length; i++) {
+            const b = list[i];
+            if (!b) continue;
+            const fxRaw = b.forwardNormal?.x ?? 0;
+            const fzRaw = b.forwardNormal?.z ?? 1;
+            const fLen = Math.hypot(fxRaw, fzRaw) || 1;
+            const fx = fxRaw / fLen;
+            const fz = fzRaw / fLen;
+            const ux = fz;
+            const uz = -fx;
+
+            if (b.zoneType === 'PLAZA_ANCHOR') {
+                colliders.push({ cx: b.x, cz: b.z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: 2.0, halfD: 2.0, topY: 9.0, tag: 'plaza_anchor' });
+            } else if (b.zoneType === 'PERIMETER_GATE') {
+                colliders.push({ cx: b.x - ux * 2.45, cz: b.z - uz * 2.45, ux, uz, fx, fz, halfW: 1.30, halfD: 1.70, topY: 6.0, tag: 'perimeter_gate_tower' });
+                colliders.push({ cx: b.x + ux * 2.45, cz: b.z + uz * 2.45, ux, uz, fx, fz, halfW: 1.30, halfD: 1.70, topY: 6.0, tag: 'perimeter_gate_tower' });
+            } else if (b.zoneType === 'PERIMETER_WALL') {
+                colliders.push({ cx: b.x, cz: b.z, ux, uz, fx, fz, halfW: Math.max(1.5, (b.width || 6.0) * 0.50), halfD: Math.max(0.95, (b.depth || 2.2) * 0.48), topY: 4.8, tag: 'perimeter_wall' });
+            } else if (b.zoneType === 'PERIMETER_BASTION') {
+                colliders.push({ cx: b.x, cz: b.z, ux, uz, fx, fz, halfW: Math.max(1.8, (b.width || 5.5) * 0.45), halfD: Math.max(1.8, (b.depth || 5.5) * 0.45), topY: 8.5, tag: 'perimeter_bastion' });
+            } else {
+                colliders.push({
+                    cx: b.x, cz: b.z, ux, uz, fx, fz,
+                    halfW: Math.max(1.2, (b.width || 5.0) * 0.46),
+                    halfD: Math.max(1.2, (b.depth || 4.8) * 0.46),
+                    topY: 6.5,
+                    tag: 'building'
+                });
+            }
+        }
+        return colliders;
     },
 
     /**
@@ -133752,7 +134179,7 @@ const VillageLayoutEngine = {
             new OBB2D(p.center.x, p.center.z, p.forwardNormal.x, p.forwardNormal.z, p.width * 0.48, p.depth * 0.48, `parcel_${idx}`)
         );
         const infraBoxes = (layout.spatialIndex?.boxes || []).filter(
-            (b) => b.tag === 'road' || b.tag === 'alley' || b.tag === 'river' || b.tag === 'industry_anchor' || b.tag === 'plaza_anchor'
+            (b) => b.tag === 'road' || b.tag === 'alley' || b.tag === 'river' || b.tag === 'industry_anchor' || b.tag === 'plaza_anchor' || b.tag === 'main_rune_path'
         );
         for (let i = 0; i < parcelOBBs.length; i++) {
             for (let j = i + 1; j < parcelOBBs.length; j++) {
@@ -133787,7 +134214,7 @@ const VillageLayoutEngine = {
         const useInstancing = options.useInstancing !== false;
         const maxBuildings = options.maxBuildings ?? layout.buildings.length;
 
-        const protoCache = new Map();
+        const protoCache = options.protoCache || new Map();
         const getPrototype = (assetId) => {
             const key = `${assetId}_${lodTier}`;
             if (!protoCache.has(key)) {
@@ -133811,11 +134238,12 @@ const VillageLayoutEngine = {
             });
         }
         for (const pr of layout.props) {
-            addPlacement(pr.assetId, pr.x, pr.z, pr.rotY, { corruptionScalar: pr.corruptionScalar });
+            addPlacement(pr.assetId, pr.x, pr.z, pr.rotY, { corruptionScalar: pr.corruptionScalar, isProp: true });
         }
         for (const ov of layout.corruptionOverlays) {
             addPlacement(ov.assetId, ov.x, ov.z, Math.atan2(ov.forwardNormal.x, ov.forwardNormal.z), {
-                corruptionScalar: ov.corruptionScalar
+                corruptionScalar: ov.corruptionScalar,
+                isOverlay: true
             });
         }
 
@@ -133839,6 +134267,7 @@ const VillageLayoutEngine = {
                 for (const srcMesh of directMeshes) {
                     const inst = new THREE.InstancedMesh(srcMesh.geometry, srcMesh.material, list.length);
                     inst.name = `Instanced_${assetId}_${srcMesh.userData.materialSlot || 'slot'}`;
+                    inst.userData.isSolid = !list[0]?.isProp && !list[0]?.isOverlay;
                     inst.castShadow = srcMesh.castShadow;
                     inst.receiveShadow = srcMesh.receiveShadow;
                     for (let i = 0; i < list.length; i++) {
@@ -133862,6 +134291,7 @@ const VillageLayoutEngine = {
                     clone.rotation.y = p.rotY;
                     clone.userData.zoneType = p.zoneType;
                     clone.userData.corruptionScalar = p.corruptionScalar;
+                    clone.userData.isSolid = !p.isProp && !p.isOverlay;
                     clone.traverse((ch) => {
                         if (ch.isMesh) drawCallCount++;
                     });
@@ -140346,13 +140776,21 @@ const FloraSystem = {
         const seed = GameState.shiftCount * 131 + 17;
         for (let i = 0; i < 140; i++) {
             const sp = this.species[i % this.species.length];
-            const ang = ((i * 137.5 + seed) % 360) * Math.PI / 180;
-            const rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % (WORLD_SCALE.FOREST_RADIUS - 300)));
+            let ang = ((i * 137.5 + seed) % 360) * Math.PI / 180;
+            let rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % (WORLD_SCALE.FOREST_RADIUS - 300)));
+            let fx = Math.round(Math.cos(ang) * rad);
+            let fz = Math.round(Math.sin(ang) * rad);
+            for (let attempt = 0; attempt < 24 && TileGrid5x5.isPointOnAnchoredRoad(fx, fz); attempt++) {
+                ang += 0.42;
+                rad += 18;
+                fx = Math.round(Math.cos(ang) * rad);
+                fz = Math.round(Math.sin(ang) * rad);
+            }
             this.nodes.push({
                 id: `FLORA-${i + 1}`, ...sp,
                 typeId: sp.id,
-                x: Math.round(Math.cos(ang) * rad),
-                z: Math.round(Math.sin(ang) * rad),
+                x: fx,
+                z: fz,
                 hp: 100, maxHp: 100, maxHits: 4, crackStage: 0, mercyTimer: 0,
                 harvested: false
             });
@@ -142874,11 +143312,10 @@ const World3D = {
         };
 
         this.sampleGroundHeight = (wx, wz) => {
-            if (typeof ProceduralForestSystem === 'undefined') return 0;
+            const hwY = this._kingsChainHighway ? this._kingsChainHighway.sampleRoadSurfaceHeight(wx, wz) : 0;
+            if (hwY > 0) return hwY;
             if (this.isPointInSettlementPlaza(wx, wz)) return 0;
-            if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) {
-                return this._kingsChainHighway ? this._kingsChainHighway.sampleRoadSurfaceHeight(wx, wz) : 0;
-            }
+            if (typeof ProceduralForestSystem === 'undefined') return 0;
             const biome = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(wx, wz) : 'DARK_FOREST';
             const fRad = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.FOREST_RADIUS : 7200000;
             const mWid = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.MOUNTAIN_WIDTH : 1800000;
@@ -142889,6 +143326,15 @@ const World3D = {
                 mountainWidth: mWid,
                 greatLakeSink: typeof OrphicHydrology !== 'undefined' ? OrphicHydrology.greatLakeSink : null
             });
+        };
+
+        this.sampleSolidSupportHeight = (wx, wz, worldY = 0) => {
+            const base = this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0;
+            if (typeof WallRunEngine !== 'undefined' && WallRunEngine.sampleSolidBuildingTopHeight) {
+                const top = WallRunEngine.sampleSolidBuildingTopHeight(wx, wz, worldY, this.houseNodes || [], this.getExtraSolidObstacles?.() || []);
+                if (top > base) return top;
+            }
+            return base;
         };
 
         if (typeof ProceduralForestSystem !== 'undefined') {
@@ -143047,6 +143493,28 @@ const World3D = {
                 useLocalXZ: true, localTileScale: 0.25, bumpStrength: 1.05, cacheKey: 'ashlar_sidewalk_wall_world_v1'
             })
             : new THREE.MeshLambertMaterial({ color: 0x5c6472 });
+        this.capitalCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
+                useLocalXZ: true,
+                localTileScale: 0.24,
+                bumpStrength: 1.35,
+                cacheKey: 'capital_cobble_ground_v1',
+                atlasSheet: 'VILLAGE_WALL_4X4',
+                atlasMosaic: [[0, 0], [1, 0], [2, 0], [3, 0]]
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x3a404a });
+        this.capitalSidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
+            ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
+                useLocalXZ: true,
+                localTileScale: 0.25,
+                bumpStrength: 1.05,
+                cacheKey: 'capital_ashlar_sidewalk_v1',
+                atlasSheet: 'VIADUCT_ASHLAR_ATLAS',
+                atlasCols: 2,
+                atlasRows: 2,
+                atlasMosaic: [[0, 0], [1, 0], [0, 1], [1, 1]]
+            })
+            : new THREE.MeshLambertMaterial({ color: 0x6b7280 });
         this.highwaySidewalkMat = (typeof ProceduralSurfaceManager !== 'undefined')
             ? ProceduralSurfaceManager.createSidewalkMaterial(THREE, {
                 useLocalXZ: false, tileScale: 1.0, bumpStrength: 1.05, cacheKey: 'highway_sidewalk_v1'
@@ -143063,11 +143531,20 @@ const World3D = {
             return geo;
         };
 
-        const chainPoints = CHAINED_SETTLEMENTS_20.map(s => new THREE.Vector3(s.x, 0.14, s.z));
+        const chainWithRadii = CHAINED_SETTLEMENTS_20.map((s) => {
+            const slug = layoutSlugMap[s.id];
+            const cfg = slug ? layoutCfgs[slug] : null;
+            return {
+                ...s,
+                perimeterRadius: cfg?.perimeterRadius || 52,
+                plazaRadius: cfg?.plazaRadius || 15
+            };
+        });
+        const chainPoints = chainWithRadii.map(s => new THREE.Vector3(s.x, 0.14, s.z));
         if (typeof RomanHighwayVfx !== 'undefined') {
-            this._kingsChainHighway = RomanHighwayVfx.createBetaKingsChainHighway(THREE, this.scene, CHAINED_SETTLEMENTS_20, {
-                macroRoadMat: this.highwayCobbleMat,
+            this._kingsChainHighway = RomanHighwayVfx.createBetaKingsChainHighway(THREE, this.scene, chainWithRadii, {
                 macroSidewalkMat: this.highwaySidewalkMat,
+                rampLength: 12.0,
                 stoneType: (typeof GameState !== 'undefined' && GameState.fxSettings?.highwayStoneType) || 'runic_strip'
             });
         } else {
@@ -143113,6 +143590,7 @@ const World3D = {
         };
 
         this.villageGroundMeshes = [];
+        const sharedLayoutProtoCache = new Map();
         this.villageCobbleMat = (typeof ProceduralSurfaceManager !== 'undefined')
             ? ProceduralSurfaceManager.createWetCobbleMaterial(THREE, {
                 useLocalXZ: true,
@@ -143154,7 +143632,7 @@ const World3D = {
             }
             const cobbleDisc = new THREE.Mesh(
                 cobbleGeo,
-                this.villageCobbleMat || new THREE.MeshLambertMaterial({ color: 0x1e2530 })
+                (isCap ? this.capitalCobbleMat : this.villageCobbleMat) || new THREE.MeshLambertMaterial({ color: 0x1e2530 })
             );
             cobbleDisc.position.y = 0.018;
             cobbleDisc.receiveShadow = true;
@@ -143162,12 +143640,24 @@ const World3D = {
             this.villageGroundMeshes.push(cobbleDisc);
 
             let wallBoxes = [];
+            let solidBoxes = [];
+            const externalHighways = [];
+            if (sIdx > 0) {
+                const prevH = CHAINED_SETTLEMENTS_20[sIdx - 1];
+                externalHighways.push({ dirX: prevH.x - h.x, dirZ: prevH.z - h.z, rStart: Math.max(8, (cfg.plazaRadius || 15) * 0.65), rEnd: R + 48, width: 26.5 });
+            }
+            if (sIdx < CHAINED_SETTLEMENTS_20.length - 1) {
+                const nextH = CHAINED_SETTLEMENTS_20[sIdx + 1];
+                externalHighways.push({ dirX: nextH.x - h.x, dirZ: nextH.z - h.z, rStart: Math.max(8, (cfg.plazaRadius || 15) * 0.65), rEnd: R + 48, width: 26.5 });
+            }
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
-                const layout = VillageLayoutEngine.generate(cfg);
+                const layout = VillageLayoutEngine.generate({ ...cfg, externalHighways });
                 wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor');
+                solidBoxes = layout.solidColliders || VillageLayoutEngine.extractSolidColliders?.(layout) || [];
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
                     lod: isCap ? 'TACTICAL' : 'LOW',
-                    sidewalkMaterial: this.sidewalkMat
+                    protoCache: sharedLayoutProtoCache,
+                    sidewalkMaterial: isCap ? (this.capitalSidewalkMat || this.sidewalkMat) : this.sidewalkMat
                 });
                 g.add(instCity);
                 mono = getProto('runic_waypoint_obelisk', 'HERO');
@@ -143221,7 +143711,7 @@ const World3D = {
             g.add(barrierRing);
             g.position.set(h.x, 0, h.z);
             this.scene.add(g);
-            this.houseNodes.push({ house: h, group: g, mono, dome, barrierRing, perimeterRadius: R, barrierRadius, wallBoxes });
+            this.houseNodes.push({ house: h, group: g, mono, dome, barrierRing, perimeterRadius: R, barrierRadius, wallBoxes, solidBoxes });
         });
 
         this.epitaphMesh = this.makeLandmark(SANCTUARIES.epitaph.x, SANCTUARIES.epitaph.z, 0xfbbf24, 9, 'OCT');
@@ -143278,7 +143768,7 @@ const World3D = {
                 femaleShaderMode: fxInit.femaleShaderMode || 'carbonMode',
                 femaleLoopsVisible: Boolean(fxInit.femaleLoopsVisible),
                 showGizmos: false,
-                sampleHeight: (wx, wz) => ((this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0) + (typeof GameState !== 'undefined' ? (GameState.y || 0) : 0))
+                sampleHeight: (wx, wz) => ((this.sampleSolidSupportHeight ? this.sampleSolidSupportHeight(wx, wz, GameState?._lastWorldY ?? 0) : (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)) + (typeof GameState !== 'undefined' ? ((GameState.y || 0) + (GameState._stepVisualOffset || 0)) : 0))
             });
             if (typeof GameState !== 'undefined' && GameState.fxSettings?.traversalPreset && this.playerKinematics?.setTraversalPreset) {
                 this.playerKinematics.setTraversalPreset(GameState.fxSettings.traversalPreset);
@@ -144647,27 +145137,65 @@ const World3D = {
         return { hit: false, dist: Infinity, nx: 0, nz: 0 };
     },
 
-    getCameraMoveBasis() {
-        const mode = (typeof GameState !== 'undefined' && GameState.camMode === 'OTS') ? 'OTS' : 'ISO';
-        let yaw = mode === 'ISO'
-            ? (-Math.PI * 0.75)
-            : (typeof GameState?.camYaw === 'number' ? GameState.camYaw : (GameState?.heading || 0));
-        if (this.camera && typeof this.camera.getWorldDirection === 'function') {
-            const dir = new THREE.Vector3();
-            this.camera.getWorldDirection(dir);
-            const len = Math.hypot(dir.x, dir.z);
-            if (len > 1e-4) {
-                const fwdX = dir.x / len, fwdZ = dir.z / len;
-                return { mode, yaw: Math.atan2(fwdX, fwdZ), fwdX, fwdZ, rightX: -fwdZ, rightZ: fwdX };
+    getExtraSolidObstacles() {
+        const obs = [];
+        if (this._outpostState?.structures?.length) {
+            for (const st of this._outpostState.structures) {
+                if (!st?.position) continue;
+                obs.push({ kind: 'circle', x: st.position.x, z: st.position.z, r: Math.max(0.9, (st.def?.radius || 2.0) * 0.85), topY: 5.5, tag: 'outpost' });
             }
         }
+        if (typeof WorldNodesSystem !== 'undefined') {
+            for (const c of (WorldNodesSystem.cages || [])) {
+                obs.push({ cx: c.x, cz: c.z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: 1.25, halfD: 1.25, topY: 3.0, tag: 'cage' });
+            }
+            for (const b of (WorldNodesSystem.questBoards || [])) {
+                obs.push({ cx: b.x, cz: b.z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: 0.90, halfD: 0.35, topY: 2.5, tag: 'job_board' });
+            }
+        }
+        if (typeof SANCTUARIES !== 'undefined') {
+            if (SANCTUARIES.world_tree) obs.push({ kind: 'circle', x: SANCTUARIES.world_tree.x, z: SANCTUARIES.world_tree.z, r: 3.4, topY: 24.0, tag: 'world_tree' });
+            if (SANCTUARIES.epitaph) obs.push({ kind: 'circle', x: SANCTUARIES.epitaph.x, z: SANCTUARIES.epitaph.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
+            if (SANCTUARIES.aegis_rest) obs.push({ kind: 'circle', x: SANCTUARIES.aegis_rest.x, z: SANCTUARIES.aegis_rest.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
+            if (SANCTUARIES.beacon_city) obs.push({ kind: 'circle', x: SANCTUARIES.beacon_city.x, z: SANCTUARIES.beacon_city.z, r: 2.6, topY: 10.0, tag: 'sanctuary' });
+        }
+        return obs;
+    },
+
+    resolveSolidCollisions(pos, vel = null, radius = 0.42) {
+        if (typeof WallRunEngine === 'undefined' || !WallRunEngine.resolveSolidBuildingCollisions) {
+            return { collided: false, x: pos?.x ?? 0, z: pos?.z ?? 0 };
+        }
+        return WallRunEngine.resolveSolidBuildingCollisions(pos, vel, {
+            radius,
+            houseNodes: this.houseNodes || [],
+            extraObstacles: this.getExtraSolidObstacles()
+        });
+    },
+
+    getCameraMoveBasis() {
+        const mode = (typeof GameState !== 'undefined' && GameState.camMode === 'OTS') ? 'OTS' : 'ISO';
+        const yaw = mode === 'ISO'
+            ? (-Math.PI * 0.75)
+            : (typeof GameState?.camYaw === 'number' ? GameState.camYaw : (GameState?.heading || 0));
         const fwdX = Math.sin(yaw), fwdZ = Math.cos(yaw);
         return { mode, yaw, fwdX, fwdZ, rightX: -fwdZ, rightZ: fwdX };
     },
 
     updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
-        const groundY = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
+        const stepVis = (typeof GameState !== 'undefined' && typeof GameState._stepVisualOffset === 'number') ? GameState._stepVisualOffset : 0;
+        const rawGroundY = this.sampleSolidSupportHeight
+            ? this.sampleSolidSupportHeight(GameState.x, GameState.z, (GameState._lastWorldY ?? 0))
+            : (this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0);
+        const groundY = rawGroundY + stepVis;
+        if (typeof GameState !== 'undefined') {
+            GameState._lastWorldY = rawGroundY + (GameState.y || 0);
+            if (Math.abs(stepVis) > 1e-4) {
+                GameState._stepVisualOffset *= Math.exp(-16.0 * Math.max(0.001, dt));
+                if (Math.abs(GameState._stepVisualOffset) < 1e-3) GameState._stepVisualOffset = 0;
+            }
+        }
         this.playerMesh.position.set(GameState.x, groundY + (GameState.y || 0), GameState.z);
         this.playerMesh.rotation.y = GameState.heading;
         this.playerMesh.rotation.z = GameState.wallTilt || 0;
@@ -144725,8 +145253,16 @@ const World3D = {
             });
             if (wasDodging && this.playerKinematics.state?.pos) {
                 const lim = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.WORLD_ROAM_LIMIT : 2000;
-                GameState.x = Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.x));
-                GameState.z = Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.z));
+                const dPos = {
+                    x: Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.x)),
+                    y: rawGroundY + (GameState.y || 0),
+                    z: Math.max(-lim, Math.min(lim, this.playerKinematics.state.pos.z))
+                };
+                this.resolveSolidCollisions?.(dPos, null, 0.42);
+                GameState.x = dPos.x;
+                GameState.z = dPos.z;
+                this.playerKinematics.state.pos.x = dPos.x;
+                this.playerKinematics.state.pos.z = dPos.z;
                 this.playerMesh.position.set(GameState.x, (this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0) + (GameState.y || 0), GameState.z);
             }
             if (GameState.wallTilt && this.playerKinematics.rig?.pelvis) {
@@ -144909,7 +145445,9 @@ const World3D = {
                 fogDensity: this.scene?.fog?.density
             };
             if (this.villageCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.villageCobbleMat, uSyncOpts);
+            if (this.capitalCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.capitalCobbleMat, uSyncOpts);
             if (this.sidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.sidewalkMat, uSyncOpts);
+            if (this.capitalSidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.capitalSidewalkMat, uSyncOpts);
             if (this.highwayCobbleMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwayCobbleMat, uSyncOpts);
             if (this.highwaySidewalkMat) ProceduralSurfaceManager.syncVillageGroundUniforms(this.highwaySidewalkMat, uSyncOpts);
         }
@@ -148566,6 +149104,11 @@ function triggerCrowShadowBlink() {
     }
     GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
     GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
+    if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
+        const bPos = { x: GameState.x, y: GameState._lastWorldY ?? 0, z: GameState.z };
+        World3D.resolveSolidCollisions(bPos, null, 0.45);
+        GameState.x = bPos.x; GameState.z = bPos.z;
+    }
     SkillEngine.evolveInField('shadow_blink_ambush', 2.0);
     BetaSFX.blink();
     BetaUI.toast('House Crow Spatial-Fold Shadow-Blink [X] executed!');
@@ -148776,6 +149319,11 @@ function castPlayerSpell(spellId = null) {
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
         GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
+        if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
+            const bPos = { x: GameState.x, y: GameState._lastWorldY ?? 0, z: GameState.z };
+            World3D.resolveSolidCollisions(bPos, null, 0.45);
+            GameState.x = bPos.x; GameState.z = bPos.z;
+        }
         BetaSFX?.blink?.();
         BetaUI.toast(`${sp.icon} ${sp.name} executed!`);
     } else if (sp.id === 'sensory_void') {
@@ -149221,6 +149769,12 @@ function stepSimulation(dt) {
 
     if (!GameState.activeModal) {
         pollBetaGamepad(dt);
+        const stepSampleY = (wx, wz, wY) => (typeof World3D !== 'undefined' && World3D.sampleSolidSupportHeight)
+            ? World3D.sampleSolidSupportHeight(wx, wz, wY)
+            : ((typeof World3D !== 'undefined' && World3D.sampleGroundHeight) ? World3D.sampleGroundHeight(wx, wz) : 0);
+        const prevX = GameState.x, prevZ = GameState.z;
+        const prevFloorY = stepSampleY(prevX, prevZ, GameState._lastWorldY ?? 0);
+        const prevWorldY = prevFloorY + (GameState.y || 0);
         let fwdIn = 0, rightIn = 0;
         if (keys['KeyW'] || keys['ArrowUp']) fwdIn += 1;
         if (keys['KeyS'] || keys['ArrowDown']) fwdIn -= 1;
@@ -149301,10 +149855,39 @@ function stepSimulation(dt) {
             GameState.vz = Math.cos(GameState.heading) * dashSpd;
         }
         if (mag === 0 && GameState.onGround && !(GameState._dashTimer > 0)) { GameState.vx = 0; GameState.vz = 0; }
+        if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
+            const gPos = { x: GameState.x, y: prevWorldY, z: GameState.z };
+            const gVel = { x: GameState.vx || 0, z: GameState.vz || 0 };
+            if (World3D.resolveSolidCollisions(gPos, gVel, 0.42).collided) {
+                GameState.x = gPos.x; GameState.z = gPos.z;
+                GameState.vx = gVel.x; GameState.vz = gVel.z;
+            }
+        }
+        let curFloorY = stepSampleY(GameState.x, GameState.z, prevWorldY);
+        const dFloorInit = curFloorY - prevFloorY;
+        if (GameState.onGround) {
+            if (dFloorInit > 0.55) {
+                GameState.x = prevX; GameState.z = prevZ;
+                GameState.vx = 0; GameState.vz = 0;
+                curFloorY = prevFloorY;
+            } else if (dFloorInit > 0.04) {
+                GameState._stepVisualOffset = (GameState._stepVisualOffset || 0) - dFloorInit;
+            } else if (dFloorInit < -0.14) {
+                GameState.y = Math.max(0, (GameState.y || 0) - dFloorInit);
+                GameState.onGround = false;
+                GameState.vy = Math.min(GameState.vy || 0, -0.5);
+            }
+        } else if (curFloorY > prevWorldY + 0.15) {
+            GameState.x = prevX; GameState.z = prevZ;
+            GameState.vx = 0; GameState.vz = 0;
+            curFloorY = prevFloorY;
+        } else {
+            GameState.y = Math.max(0, prevWorldY - curFloorY);
+        }
         if (typeof WallRunEngine !== 'undefined') {
             const rayFn = (typeof World3D !== 'undefined' && World3D.sampleWallRay) ? World3D.sampleWallRay.bind(World3D) : null;
             const wrRes = !GameState.onGround && rayFn
-                ? WallRunEngine.detectLateralWall({ x: GameState.x, y: GameState.y || 0, z: GameState.z }, GameState.heading, rayFn)
+                ? WallRunEngine.detectLateralWall({ x: GameState.x, y: curFloorY + (GameState.y || 0), z: GameState.z }, GameState.heading, rayFn)
                 : { wallFound: false, wallNormal: { x: 0, z: 0 }, wallSide: 0 };
             if (wrRes.wallFound) {
                 if (!GameState.onWall) BetaSFX.coin?.();
@@ -149386,10 +149969,30 @@ function stepSimulation(dt) {
             }
 
             if (!GameState.onGround) {
+                const airPrevX = GameState.x, airPrevZ = GameState.z;
+                const airPrevWorldY = curFloorY + (GameState.y || 0);
                 GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + velObj.x * dt));
                 GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + velObj.z * dt));
+                if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
+                    const aPos = { x: GameState.x, y: airPrevWorldY, z: GameState.z };
+                    if (World3D.resolveSolidCollisions(aPos, velObj, 0.42).collided) {
+                        GameState.x = aPos.x; GameState.z = aPos.z;
+                    }
+                }
+                const airFloorY = stepSampleY(GameState.x, GameState.z, airPrevWorldY);
+                if (airFloorY > airPrevWorldY + 0.15) {
+                    GameState.x = airPrevX; GameState.z = airPrevZ;
+                    velObj.x = 0; velObj.z = 0;
+                } else {
+                    GameState.y = Math.max(0, airPrevWorldY - airFloorY);
+                    curFloorY = airFloorY;
+                    if (GameState.y <= 0 && velObj.y <= 0) {
+                        GameState.y = 0; velObj.y = 0; GameState.onGround = true; GameState.onWall = false;
+                    }
+                }
             }
             if (GameState.onGround) GameState.onWall = false;
+            GameState._lastWorldY = curFloorY + (GameState.y || 0);
             GameState.vx = velObj.x; GameState.vy = velObj.y; GameState.vz = velObj.z;
             const spdNow = Math.hypot(GameState.vx, GameState.vz);
             GameState.speedFov = WallRunEngine.computeSpeedFov(spdNow, GameState.speedFov || 60, dt, 60, 78).fov;

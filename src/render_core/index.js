@@ -47,7 +47,7 @@ import {
     stepDodgeManeuver, stepParkourManeuver,
     SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry,
     createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames,
-    WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine,
+    WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, resolveCircleObbPushOut, resolveSolidBuildingCollisions, sampleSolidBuildingTopHeight, WallRunEngine,
     JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine,
     HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController,
     COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, slerpDir3, blendBladeDirSafe, blendRecoverBladeDir,
@@ -57,7 +57,17 @@ import {
     ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
-import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } from '../core/asset_registry.js';
+import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, CAPITAL_BUILDING_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } from '../core/asset_registry.js';
+import {
+    CAPITAL_RING_SLOT_SPECS,
+    computeCapitalSlotPlacements,
+    buildCapitalSlotPlaceholderMesh,
+    createCapitalSlotContainer,
+    normalizeCapitalGlbToSlot,
+    pasteGlbIntoCapitalSlot,
+    revertCapitalSlotToPlaceholder,
+    CapitalPlaceholderSlots
+} from './capital_placeholder_slots.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 rootScope.DarkForestRenderer = RendererCore;
@@ -100,6 +110,8 @@ rootScope.MapleAutumnVfx = MapleAutumnVfx;
 rootScope.TextureRemesher = TextureRemesher;
 rootScope.AstronomyEngine = AstronomyEngine;
 rootScope.AssetRegistry = AssetRegistry;
+rootScope.CAPITAL_BUILDING_MANIFEST = CAPITAL_BUILDING_MANIFEST;
+rootScope.CapitalPlaceholderSlots = CapitalPlaceholderSlots;
 
 export {
     RendererCore,
@@ -349,6 +361,9 @@ export {
     computeSpeedFov,
     raycastObbWall,
     raycastSettlementWalls,
+    resolveCircleObbPushOut,
+    resolveSolidBuildingCollisions,
+    sampleSolidBuildingTopHeight,
     WallRunEngine,
     JUMP_PRESETS,
     createJumpState,
@@ -433,10 +448,20 @@ export {
     ASSET_MANIFEST,
     AAA_ENV_MANIFEST,
     ACTOR_CATEGORY_FRAME_MANIFEST,
+    CAPITAL_BUILDING_MANIFEST,
     SKY_TEXTURE_MANIFEST,
     ROOT_TEXTURE_SHEETS,
     BLOODLINE_TINTS,
     LOCAL_ASSET_ROOT,
+    CAPITAL_RING_SLOT_SPECS,
+    computeCapitalSlotPlacements,
+    buildCapitalSlotPlaceholderMesh,
+    createCapitalSlotContainer,
+    normalizeCapitalGlbToSlot,
+    pasteGlbIntoCapitalSlot,
+    revertCapitalSlotToPlaceholder,
+    extractCapitalSlotSolidColliders,
+    CapitalPlaceholderSlots,
     StructuralProjection,
     STRUCTURAL_SCALE,
     STRUCTURAL_CATALOG_64,

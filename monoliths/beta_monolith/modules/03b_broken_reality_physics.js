@@ -136,13 +136,21 @@ const FloraSystem = {
         const seed = GameState.shiftCount * 131 + 17;
         for (let i = 0; i < 140; i++) {
             const sp = this.species[i % this.species.length];
-            const ang = ((i * 137.5 + seed) % 360) * Math.PI / 180;
-            const rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % (WORLD_SCALE.FOREST_RADIUS - 300)));
+            let ang = ((i * 137.5 + seed) % 360) * Math.PI / 180;
+            let rad = i < 28 ? (36 + ((i * 23 + seed) % 240)) : (260 + ((i * 97 + seed) % (WORLD_SCALE.FOREST_RADIUS - 300)));
+            let fx = Math.round(Math.cos(ang) * rad);
+            let fz = Math.round(Math.sin(ang) * rad);
+            for (let attempt = 0; attempt < 24 && TileGrid5x5.isPointOnAnchoredRoad(fx, fz); attempt++) {
+                ang += 0.42;
+                rad += 18;
+                fx = Math.round(Math.cos(ang) * rad);
+                fz = Math.round(Math.sin(ang) * rad);
+            }
             this.nodes.push({
                 id: `FLORA-${i + 1}`, ...sp,
                 typeId: sp.id,
-                x: Math.round(Math.cos(ang) * rad),
-                z: Math.round(Math.sin(ang) * rad),
+                x: fx,
+                z: fz,
                 hp: 100, maxHp: 100, maxHits: 4, crackStage: 0, mercyTimer: 0,
                 harvested: false
             });

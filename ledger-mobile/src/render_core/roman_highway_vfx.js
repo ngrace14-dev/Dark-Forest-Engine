@@ -180,10 +180,101 @@ export function sampleHighwayHeight(x, cfg = ROMAN_HIGHWAY_DEFAULTS) {
         const norm = x / halfRoad;
         return camber * (1.0 - norm * norm);
     }
+    if (cfg.showCurbs !== false && ax <= halfRoad + 0.34) {
+        return 0.36;
+    }
     if (cfg.showCurbs !== false && ax <= halfRoad + 0.34 + swW) {
         return 0.26;
     }
     return 0;
+}
+
+export function createHighwayRampGeometry(THREE, w, camber, rampLen, baseOffsetY = 0.03, flipDir = false, stripOpts = null) {
+    const segX = 20;
+    const segZ = 6;
+    const halfW = w * 0.5;
+    const halfL = rampLen * 0.5;
+    const bottomY = -0.18;
+    const positions = [];
+    const uvs = [];
+    const stripCount = stripOpts?.stripCount ?? 1;
+    const stripIndex = stripOpts?.stripIndex ?? 0;
+    const rowFromBottom = (stripCount - 1) - (stripIndex % stripCount);
+    const vPad = stripCount > 1 ? 0.006 : 0.004;
+    const vMin = rowFromBottom / stripCount + vPad;
+    const vSpan = 1.0 / stripCount - vPad * 2;
+
+    const topAt = (u, v) => {
+        const x = -halfW + u * w;
+        const z = -halfL + v * rampLen;
+        const rampT = flipDir ? (1.0 - v) : v;
+        const norm = (u - 0.5) * 2.0;
+        const h = (camber * (1.0 - norm * norm) + baseOffsetY) * rampT;
+        return [x, h, z];
+    };
+    const pushTri = (a, b, c, ua, ub, uc) => {
+        positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        uvs.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+    };
+    const uvAt = (u, v) => [v, vMin + u * vSpan];
+
+    for (let iz = 0; iz < segZ; iz++) {
+        const v0 = iz / segZ, v1 = (iz + 1) / segZ;
+        for (let ix = 0; ix < segX; ix++) {
+            const u0 = ix / segX, u1 = (ix + 1) / segX;
+            const p00 = topAt(u0, v0), p10 = topAt(u1, v0), p11 = topAt(u1, v1), p01 = topAt(u0, v1);
+            const uv00 = uvAt(u0, v0), uv10 = uvAt(u1, v0), uv11 = uvAt(u1, v1), uv01 = uvAt(u0, v1);
+            pushTri(p00, p01, p11, uv00, uv01, uv11);
+            pushTri(p00, p11, p10, uv00, uv11, uv10);
+        }
+        // Left & right solid side skirts
+        const l0 = topAt(0, v0), l1 = topAt(0, v1);
+        const lb0 = [-halfW, bottomY, l0[2]], lb1 = [-halfW, bottomY, l1[2]];
+        pushTri(lb0, lb1, l1, [0, 0], [1, 0], [1, 1]);
+        pushTri(lb0, l1, l0, [0, 0], [1, 1], [0, 1]);
+
+        const r0 = topAt(1, v0), r1 = topAt(1, v1);
+        const rb0 = [halfW, bottomY, r0[2]], rb1 = [halfW, bottomY, r1[2]];
+        pushTri(rb0, r0, r1, [0, 0], [0, 1], [1, 1]);
+        pushTri(rb0, r1, rb1, [0, 0], [1, 1], [1, 0]);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
+    geo.computeVertexNormals();
+    return geo;
+}
+
+export function createSidewalkRampGeometry(THREE, w, topHeight, rampLen, flipDir = false) {
+    const halfW = w * 0.5;
+    const halfL = rampLen * 0.5;
+    const bottomY = -0.15;
+    const y0 = flipDir ? topHeight : 0.015;
+    const y1 = flipDir ? 0.015 : topHeight;
+    const positions = [];
+    const uvs = [];
+    const pushTri = (a, b, c) => {
+        positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        uvs.push(0, 0, 1, 0, 1, 1);
+    };
+    const tFL = [-halfW, y0, -halfL], tFR = [halfW, y0, -halfL];
+    const tBL = [-halfW, y1,  halfL], tBR = [halfW, y1,  halfL];
+    const bFL = [-halfW, bottomY, -halfL], bFR = [halfW, bottomY, -halfL];
+    const bBL = [-halfW, bottomY,  halfL], bBR = [halfW, bottomY,  halfL];
+    // Top sloped face
+    pushTri(tFL, tBL, tBR); pushTri(tFL, tBR, tFR);
+    // Left face
+    pushTri(bFL, bBL, tBL); pushTri(bFL, tBL, tFL);
+    // Right face
+    pushTri(bFR, tFR, tBR); pushTri(bFR, tBR, bBR);
+    // High end cap
+    if (flipDir) { pushTri(bFL, tFL, tFR); pushTri(bFL, tFR, bFR); }
+    else { pushTri(bBL, bBR, tBR); pushTri(bBL, tBR, tBL); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
+    geo.computeVertexNormals();
+    return geo;
 }
 
 export function generateSummaCrustaTextures(THREE, state = ROMAN_HIGHWAY_DEFAULTS) {
@@ -953,6 +1044,25 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
     const macroRoadMat = opts.macroRoadMat || mats.summaCrusta;
     const macroSidewalkMat = opts.macroSidewalkMat || mats.curb;
     const usingRunicMacro = !opts.macroRoadMat && (state.stoneType === 'runic_strip' || state.stoneType === 'runic_seamless');
+    const defaultRampLen = opts.rampLength ?? 12.0;
+    const resolvePlazaR = (sObj) => {
+        if (typeof opts.getSettlementPlazaRadius === 'function') return opts.getSettlementPlazaRadius(sObj);
+        if (typeof sObj?.plazaRadius === 'number') return sObj.plazaRadius;
+        if (sObj?.id === 'aethel') return 28;
+        if (sObj?.id === 'terminus') return 24;
+        if (sObj?.id === 'thorn' || sObj?.id === 'shadowfen' || sObj?.id === 'mire') return 20;
+        return 15;
+    };
+
+    const swOff = halfRoad + 0.34 + state.sidewalkWidth * 0.5;
+    const curbOff = halfRoad + 0.18;
+    const rampStripOpts = { stripIndex: 0, stripCount: state.stoneType === 'runic_seamless' ? 1 : 5 };
+    const sharedStartRampRoadGeo = createHighwayRampGeometry(THREE, roadW, camber, defaultRampLen, 0.03, false, rampStripOpts);
+    const sharedEndRampRoadGeo = createHighwayRampGeometry(THREE, roadW, camber, defaultRampLen, 0.03, true, rampStripOpts);
+    const sharedStartRampSwGeo = createSidewalkRampGeometry(THREE, state.sidewalkWidth, 0.29, defaultRampLen, false);
+    const sharedEndRampSwGeo = createSidewalkRampGeometry(THREE, state.sidewalkWidth, 0.29, defaultRampLen, true);
+    const sharedStartRampCurbGeo = createSidewalkRampGeometry(THREE, 0.36, 0.39, defaultRampLen, false);
+    const sharedEndRampCurbGeo = createSidewalkRampGeometry(THREE, 0.36, 0.39, defaultRampLen, true);
 
     for (let i = 0; i < settlements.length - 1; i++) {
         const a = settlements[i], b = settlements[i + 1];
@@ -960,44 +1070,68 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
         const dist = Math.hypot(dx, dz);
         if (dist <= 1) continue;
         const yaw = Math.atan2(dx, dz);
-        segments.push({ index: i, ax: a.x, az: a.z, bx: b.x, bz: b.z, dx, dz, len: dist, len2: dx * dx + dz * dz, dirX: dx / dist, dirZ: dz / dist, yaw });
+        const dirX = dx / dist, dirZ = dz / dist;
+        const startPlazaR = Math.min(dist * 0.18, resolvePlazaR(a));
+        const endPlazaR = Math.min(dist * 0.18, resolvePlazaR(b));
+        const rampLen = Math.min(defaultRampLen, Math.max(4.0, (dist - startPlazaR - endPlazaR) * 0.25));
+        const startRampEnd = startPlazaR + rampLen;
+        const endRampStart = dist - endPlazaR - rampLen;
+        const macroSpan = Math.max(2.0, endRampStart - startRampEnd);
+        segments.push({
+            index: i, ax: a.x, az: a.z, bx: b.x, bz: b.z, dx, dz, len: dist, len2: dx * dx + dz * dz,
+            dirX, dirZ, yaw, startPlazaR, endPlazaR, rampLen, startRampEnd, endRampStart
+        });
 
+        const midAlong = (startRampEnd + endRampStart) * 0.5;
         const roadGrp = new THREE.Group();
-        roadGrp.position.set((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5);
+        roadGrp.position.set(a.x + dirX * midAlong, 0, a.z + dirZ * midAlong);
         roadGrp.rotation.y = yaw;
+        roadGrp.userData.isSolid = true;
 
-        const mainGeo = new THREE.PlaneGeometry(roadW, dist);
-        if (usingRunicMacro) {
+        const macroStripOpts = usingRunicMacro
+            ? { stripIndex: 0, stripCount: state.stoneType === 'runic_seamless' ? 1 : 5, uStart: 0, uEnd: Math.max(1, macroSpan / (CHUNK_LENGTH * 3)), vPad: 0.006 }
+            : null;
+        const mainGeo = createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, macroSpan, 18, macroStripOpts);
+        if (!usingRunicMacro) {
             const uv = mainGeo.getAttribute('uv');
             if (uv) {
-                const uRepeat = Math.max(1, dist / (CHUNK_LENGTH * 3));
-                const vBase = state.stoneType === 'runic_seamless' ? 0.004 : 0.806;
-                const vSpan = state.stoneType === 'runic_seamless' ? 0.992 : 0.188;
-                for (let k = 0; k < uv.count; k++) {
-                    const across = uv.getX(k);
-                    const along = uv.getY(k);
-                    uv.setXY(k, along * uRepeat, vBase + across * vSpan);
-                }
+                const vMul = Math.max(1, macroSpan / CHUNK_LENGTH);
+                for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k), uv.getY(k) * vMul);
                 uv.needsUpdate = true;
             }
-        } else {
-            scalePlaneUvs(mainGeo, 1.0, Math.max(1, dist / CHUNK_LENGTH));
         }
-        mainGeo.rotateX(-Math.PI * 0.5);
         const roadSeg = new THREE.Mesh(mainGeo, macroRoadMat);
-        roadSeg.position.y = 0.012;
-        roadSeg.receiveShadow = true;
-
-        const swOff = halfRoad + 0.34 + state.sidewalkWidth * 0.5;
-        const swGeoL = scalePlaneUvs(new THREE.PlaneGeometry(state.sidewalkWidth, dist), 0.55, Math.max(1, dist / CHUNK_LENGTH));
-        swGeoL.rotateX(-Math.PI * 0.5);
-        const swGeoR = scalePlaneUvs(new THREE.PlaneGeometry(state.sidewalkWidth, dist), 0.55, Math.max(1, dist / CHUNK_LENGTH));
-        swGeoR.rotateX(-Math.PI * 0.5);
-        const swL = new THREE.Mesh(swGeoL, macroSidewalkMat); swL.position.set(-swOff, 0.04, 0); swL.receiveShadow = true;
-        const swR = new THREE.Mesh(swGeoR, macroSidewalkMat); swR.position.set(swOff, 0.04, 0); swR.receiveShadow = true;
-
-        roadGrp.add(roadSeg, swL, swR);
+        roadSeg.position.y = 0.025; roadSeg.receiveShadow = true; roadSeg.userData.isSolid = true;
+        const swL = new THREE.Mesh(new THREE.BoxGeometry(state.sidewalkWidth, 0.44, macroSpan), macroSidewalkMat);
+        swL.position.set(-swOff, 0.065, 0); swL.receiveShadow = true; swL.userData.isSolid = true;
+        const swR = new THREE.Mesh(new THREE.BoxGeometry(state.sidewalkWidth, 0.44, macroSpan), macroSidewalkMat);
+        swR.position.set(swOff, 0.065, 0); swR.receiveShadow = true; swR.userData.isSolid = true;
+        const cbL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.56, macroSpan), macroSidewalkMat);
+        cbL.position.set(-curbOff, 0.105, 0); cbL.userData.isSolid = true;
+        const cbR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.56, macroSpan), macroSidewalkMat);
+        cbR.position.set(curbOff, 0.105, 0); cbR.userData.isSolid = true;
+        roadGrp.add(roadSeg, swL, swR, cbL, cbR);
         macroRoot.add(roadGrp);
+        for (const [alongC, isEnd] of [[startPlazaR + rampLen * 0.5, false], [endRampStart + rampLen * 0.5, true]]) {
+            const rampGrp = new THREE.Group();
+            rampGrp.name = isEnd ? `highway_end_ramp_${i}` : `highway_start_ramp_${i}`;
+            rampGrp.position.set(a.x + dirX * alongC, 0, a.z + dirZ * alongC);
+            rampGrp.rotation.y = yaw;
+            rampGrp.userData.isSolid = true;
+            if (Math.abs(rampLen - defaultRampLen) > 0.05) rampGrp.scale.z = rampLen / defaultRampLen;
+            const rRoad = new THREE.Mesh(isEnd ? sharedEndRampRoadGeo : sharedStartRampRoadGeo, macroRoadMat);
+            rRoad.receiveShadow = true; rRoad.userData.isSolid = true;
+            const rSwL = new THREE.Mesh(isEnd ? sharedEndRampSwGeo : sharedStartRampSwGeo, macroSidewalkMat);
+            rSwL.position.set(-swOff, 0, 0); rSwL.receiveShadow = true; rSwL.userData.isSolid = true;
+            const rSwR = new THREE.Mesh(isEnd ? sharedEndRampSwGeo : sharedStartRampSwGeo, macroSidewalkMat);
+            rSwR.position.set(swOff, 0, 0); rSwR.receiveShadow = true; rSwR.userData.isSolid = true;
+            const rCbL = new THREE.Mesh(isEnd ? sharedEndRampCurbGeo : sharedStartRampCurbGeo, macroSidewalkMat);
+            rCbL.position.set(-curbOff, 0, 0); rCbL.userData.isSolid = true;
+            const rCbR = new THREE.Mesh(isEnd ? sharedEndRampCurbGeo : sharedStartRampCurbGeo, macroSidewalkMat);
+            rCbR.position.set(curbOff, 0, 0); rCbR.userData.isSolid = true;
+            rampGrp.add(rRoad, rSwL, rSwR, rCbL, rCbR);
+            macroRoot.add(rampGrp);
+        }
     }
 
     const stripGeos = [];
@@ -1106,7 +1240,7 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
             const worldIdx = baseChunkIdx + (i - halfChunks);
             const c = detailChunks[i];
             const alongDist = (worldIdx + 0.5) * CHUNK_LENGTH;
-            if (alongDist < 12 || alongDist > s.len - 12) {
+            if (alongDist < s.startRampEnd + CHUNK_LENGTH * 0.45 || alongDist > s.endRampStart - CHUNK_LENGTH * 0.45) {
                 c.g.visible = false;
                 continue;
             }
@@ -1128,8 +1262,18 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
     function sampleRoadSurfaceHeight(wx, wz) {
         const hit = findNearestSegment(wx, wz);
         if (!hit || hit.dist > halfRoad + 0.34 + state.sidewalkWidth) return 0;
-        const signedX = (wx - hit.px) * hit.seg.dirZ - (wz - hit.pz) * hit.seg.dirX;
-        return sampleHighwayHeight(signedX, state);
+        const s = hit.seg;
+        if (hit.along < s.startPlazaR || hit.along > s.len - s.endPlazaR) return 0;
+        let rampT = 1.0;
+        if (hit.along < s.startRampEnd) {
+            rampT = Math.max(0, Math.min(1, (hit.along - s.startPlazaR) / Math.max(0.01, s.rampLen)));
+        } else if (hit.along > s.endRampStart) {
+            rampT = Math.max(0, Math.min(1, (s.len - s.endPlazaR - hit.along) / Math.max(0.01, s.rampLen)));
+        }
+        const signedX = (wx - hit.px) * s.dirZ - (wz - hit.pz) * s.dirX;
+        const baseH = sampleHighwayHeight(signedX, state);
+        if (baseH <= 0) return 0;
+        return (baseH + 0.03) * rampT;
     }
 
     function loadStripFromUrl(url, onDone = null) {
@@ -1171,6 +1315,8 @@ export const RomanHighwayVfx = {
     generateSummaCrustaTextures,
     generateRunicStripTextures,
     createCamberedLayerGeometry,
+    createHighwayRampGeometry,
+    createSidewalkRampGeometry,
     createEarthTrenchGeometry,
     createRomanHighwayTreadmill,
     createBetaKingsChainHighway

@@ -424,15 +424,23 @@ export const AssetRegistry = {
             if (!r?.ok || !r.image) return;
             const imgW = r.image.naturalWidth || r.image.width || 1024;
             const imgH = r.image.naturalHeight || r.image.height || 1024;
-            const cols = imgW > imgH * 1.3 ? 4 : 2;
-            const rows = imgW > imgH * 1.3 ? 2 : 2;
-            const tex = this.sliceAtlasTileTexture(THREE, r.image, {
-                crop: [0.02, 0.02, 0.96, 0.96],
-                outWidth: Math.min(1024, imgW),
-                outHeight: Math.min(1024, imgH),
-                repeat: 1,
-                srgb: true
-            }) || this.sliceAtlasTileTexture(THREE, r.image, { cols, rows, col: 0, row: 0, tileSize: 512, repeat: 1, srgb: true });
+            let tex = null;
+            if (sheetKey === 'VILLAGE_WALL_4X4') {
+                // Use strictly the dressed ashlar stone masonry row (row 3) so timber/plaster rows never bleed onto stone walls
+                tex = this.sliceAtlasTileTexture(THREE, r.image, {
+                    cols: 4, rows: 4, mosaic: [[0, 3], [1, 3], [2, 3], [3, 3]], tileSize: 512, repeat: 1, srgb: true
+                });
+            } else {
+                const cols = imgW > imgH * 1.3 ? 4 : 2;
+                const rows = imgW > imgH * 1.3 ? 2 : 2;
+                tex = this.sliceAtlasTileTexture(THREE, r.image, {
+                    crop: [0.02, 0.02, 0.96, 0.96],
+                    outWidth: Math.min(1024, imgW),
+                    outHeight: Math.min(1024, imgH),
+                    repeat: 1,
+                    srgb: true
+                }) || this.sliceAtlasTileTexture(THREE, r.image, { cols, rows, col: 0, row: 0, tileSize: 512, repeat: 1, srgb: true });
+            }
             if (tex) {
                 this._trimTexCache.set(sheetKey, tex);
                 onReady?.(tex);

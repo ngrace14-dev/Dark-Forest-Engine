@@ -21,6 +21,7 @@ const files = [
     'render_core/roman_highway_vfx.js',
     'render_core/maple_autumn_vfx.js',
     'render_core/texture_remesher.js',
+    'render_core/capital_placeholder_slots.js',
     'render_core/campground_vfx.js',
     'render_core/procedural_forest.js',
     'render_core/env_master_shaders.js',

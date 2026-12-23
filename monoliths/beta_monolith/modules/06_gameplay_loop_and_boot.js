@@ -63,6 +63,11 @@ function triggerCrowShadowBlink() {
     }
     GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
     GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
+    if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
+        const bPos = { x: GameState.x, y: GameState._lastWorldY ?? 0, z: GameState.z };
+        World3D.resolveSolidCollisions(bPos, null, 0.45);
+        GameState.x = bPos.x; GameState.z = bPos.z;
+    }
     SkillEngine.evolveInField('shadow_blink_ambush', 2.0);
     BetaSFX.blink();
     BetaUI.toast('House Crow Spatial-Fold Shadow-Blink [X] executed!');
@@ -273,6 +278,11 @@ function castPlayerSpell(spellId = null) {
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
         GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
+        if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
+            const bPos = { x: GameState.x, y: GameState._lastWorldY ?? 0, z: GameState.z };
+            World3D.resolveSolidCollisions(bPos, null, 0.45);
+            GameState.x = bPos.x; GameState.z = bPos.z;
+        }
         BetaSFX?.blink?.();
         BetaUI.toast(`${sp.icon} ${sp.name} executed!`);
     } else if (sp.id === 'sensory_void') {
@@ -718,6 +728,12 @@ function stepSimulation(dt) {
 
     if (!GameState.activeModal) {
         pollBetaGamepad(dt);
+        const stepSampleY = (wx, wz, wY) => (typeof World3D !== 'undefined' && World3D.sampleSolidSupportHeight)
+            ? World3D.sampleSolidSupportHeight(wx, wz, wY)
+            : ((typeof World3D !== 'undefined' && World3D.sampleGroundHeight) ? World3D.sampleGroundHeight(wx, wz) : 0);
+        const prevX = GameState.x, prevZ = GameState.z;
+        const prevFloorY = stepSampleY(prevX, prevZ, GameState._lastWorldY ?? 0);
+        const prevWorldY = prevFloorY + (GameState.y || 0);
         let fwdIn = 0, rightIn = 0;
         if (keys['KeyW'] || keys['ArrowUp']) fwdIn += 1;
         if (keys['KeyS'] || keys['ArrowDown']) fwdIn -= 1;
@@ -798,10 +814,39 @@ function stepSimulation(dt) {
             GameState.vz = Math.cos(GameState.heading) * dashSpd;
         }
         if (mag === 0 && GameState.onGround && !(GameState._dashTimer > 0)) { GameState.vx = 0; GameState.vz = 0; }
+        if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
+            const gPos = { x: GameState.x, y: prevWorldY, z: GameState.z };
+            const gVel = { x: GameState.vx || 0, z: GameState.vz || 0 };
+            if (World3D.resolveSolidCollisions(gPos, gVel, 0.42).collided) {
+                GameState.x = gPos.x; GameState.z = gPos.z;
+                GameState.vx = gVel.x; GameState.vz = gVel.z;
+            }
+        }
+        let curFloorY = stepSampleY(GameState.x, GameState.z, prevWorldY);
+        const dFloorInit = curFloorY - prevFloorY;
+        if (GameState.onGround) {
+            if (dFloorInit > 0.55) {
+                GameState.x = prevX; GameState.z = prevZ;
+                GameState.vx = 0; GameState.vz = 0;
+                curFloorY = prevFloorY;
+            } else if (dFloorInit > 0.04) {
+                GameState._stepVisualOffset = (GameState._stepVisualOffset || 0) - dFloorInit;
+            } else if (dFloorInit < -0.14) {
+                GameState.y = Math.max(0, (GameState.y || 0) - dFloorInit);
+                GameState.onGround = false;
+                GameState.vy = Math.min(GameState.vy || 0, -0.5);
+            }
+        } else if (curFloorY > prevWorldY + 0.15) {
+            GameState.x = prevX; GameState.z = prevZ;
+            GameState.vx = 0; GameState.vz = 0;
+            curFloorY = prevFloorY;
+        } else {
+            GameState.y = Math.max(0, prevWorldY - curFloorY);
+        }
         if (typeof WallRunEngine !== 'undefined') {
             const rayFn = (typeof World3D !== 'undefined' && World3D.sampleWallRay) ? World3D.sampleWallRay.bind(World3D) : null;
             const wrRes = !GameState.onGround && rayFn
-                ? WallRunEngine.detectLateralWall({ x: GameState.x, y: GameState.y || 0, z: GameState.z }, GameState.heading, rayFn)
+                ? WallRunEngine.detectLateralWall({ x: GameState.x, y: curFloorY + (GameState.y || 0), z: GameState.z }, GameState.heading, rayFn)
                 : { wallFound: false, wallNormal: { x: 0, z: 0 }, wallSide: 0 };
             if (wrRes.wallFound) {
                 if (!GameState.onWall) BetaSFX.coin?.();
@@ -883,10 +928,30 @@ function stepSimulation(dt) {
             }
 
             if (!GameState.onGround) {
+                const airPrevX = GameState.x, airPrevZ = GameState.z;
+                const airPrevWorldY = curFloorY + (GameState.y || 0);
                 GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + velObj.x * dt));
                 GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + velObj.z * dt));
+                if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
+                    const aPos = { x: GameState.x, y: airPrevWorldY, z: GameState.z };
+                    if (World3D.resolveSolidCollisions(aPos, velObj, 0.42).collided) {
+                        GameState.x = aPos.x; GameState.z = aPos.z;
+                    }
+                }
+                const airFloorY = stepSampleY(GameState.x, GameState.z, airPrevWorldY);
+                if (airFloorY > airPrevWorldY + 0.15) {
+                    GameState.x = airPrevX; GameState.z = airPrevZ;
+                    velObj.x = 0; velObj.z = 0;
+                } else {
+                    GameState.y = Math.max(0, airPrevWorldY - airFloorY);
+                    curFloorY = airFloorY;
+                    if (GameState.y <= 0 && velObj.y <= 0) {
+                        GameState.y = 0; velObj.y = 0; GameState.onGround = true; GameState.onWall = false;
+                    }
+                }
             }
             if (GameState.onGround) GameState.onWall = false;
+            GameState._lastWorldY = curFloorY + (GameState.y || 0);
             GameState.vx = velObj.x; GameState.vy = velObj.y; GameState.vz = velObj.z;
             const spdNow = Math.hypot(GameState.vx, GameState.vz);
             GameState.speedFov = WallRunEngine.computeSpeedFov(spdNow, GameState.speedFov || 60, dt, 60, 78).fov;
