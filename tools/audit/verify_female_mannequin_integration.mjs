@@ -90,6 +90,9 @@ assert.ok(Math.abs(pelvisBackTopZ - waistBackZ) < 0.0025,
 
 const thighGeoL = buildFemaleLimbGeometry(THREE, 'thigh', L.thighL, 1, FEMALE_STRUCT_DEFAULTS);
 assertFiniteGeometry(thighGeoL, 'FemaleThighPass6');
+const { buildFemaleSculptedHeadGeometry } = await import('../../src/render_core/kinematics/female_mannequin_builder.js');
+const headGeo = buildFemaleSculptedHeadGeometry(THREE, FEMALE_STRUCT_DEFAULTS);
+assertFiniteGeometry(headGeo, 'FemaleSmoothMannequinHead');
 console.log(`  [PASS] Pass 6 geometry verified (CheekZ=${rightCheekZ.toFixed(4)}m vs CleftZ=${cleftZ.toFixed(4)}m, Lumbar seam diff=${Math.abs(pelvisBackTopZ - waistBackZ).toFixed(4)}m).`);
 
 

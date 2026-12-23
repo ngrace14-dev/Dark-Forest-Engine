@@ -866,7 +866,7 @@ export function buildFemaleMannequinNeckGeometry(THREE, struct = FEMALE_STRUCT_D
     });
 }
 
-// PART 5: FEMININE HEART / V-LINE OVAL FACE, ALMOND EYES, SLENDER NOSE & CUPID'S-BOW LIPS
+// PART 5: SMOOTH SCULPTED MANNEQUIN FACE — SOFT BROW/ORBITAL PLANES, GENTLE NOSE RIDGE & FEATURELESS LOWER FACE
 export function buildFemaleSculptedHeadGeometry(THREE, struct = FEMALE_STRUCT_DEFAULTS) {
     const s = { ...FEMALE_STRUCT_DEFAULTS, ...(struct || {}) };
     const L = getFemaleSegmentLengths(s);
@@ -876,8 +876,8 @@ export function buildFemaleSculptedHeadGeometry(THREE, struct = FEMALE_STRUCT_DE
 
     return _buildParametricShellGeometry(THREE, 84, 68, (theta, v) => {
         const sinT = Math.sin(theta), cosT = Math.cos(theta), absSin = Math.abs(sinT);
-        const frontMask = _smoothstep(0.10, 0.46, cosT);
-        const jawBaseW = 0.50 + 0.18 * s.jawTaper;
+        const frontMask = _smoothstep(0.06, 0.48, cosT);
+        const jawBaseW = 0.52 + 0.18 * s.jawTaper;
         let widthEnv;
         if (v > 0.60) {
             const t = (v - 0.60) / 0.40;
@@ -885,17 +885,17 @@ export function buildFemaleSculptedHeadGeometry(THREE, struct = FEMALE_STRUCT_DE
         } else if (v > 0.42) {
             widthEnv = _lerp(0.95, 1.0, _smoothstep(0.42, 0.60, v));
         } else if (v > 0.18) {
-            widthEnv = _lerp(jawBaseW, 0.95, Math.pow(_smoothstep(0.18, 0.42, v), 0.82));
+            widthEnv = _lerp(jawBaseW, 0.95, Math.pow(_smoothstep(0.18, 0.42, v), 0.85));
         } else {
-            widthEnv = jawBaseW * Math.pow(Math.max(0.001, v / 0.18), 0.68);
+            widthEnv = jawBaseW * Math.pow(Math.max(0.001, v / 0.18), 0.70);
         }
-        const vLineFrontTaper = frontMask * _smoothstep(0.40, 0.10, v) * Math.pow(absSin, 1.6) * 0.0048;
-        const templeFlat = Math.exp(-Math.pow((v - 0.64) / 0.19, 2)) * Math.pow(absSin, 3.0) * 0.0075;
+        const vLineFrontTaper = frontMask * _smoothstep(0.42, 0.10, v) * Math.pow(absSin, 1.6) * 0.0030;
+        const templeFlat = Math.exp(-Math.pow((v - 0.64) / 0.22, 2)) * Math.pow(absSin, 3.0) * 0.0038;
 
         let zFrontEnv;
-        if (v > 0.73) zFrontEnv = 0.88 * Math.sqrt(Math.max(0.001, 1.0 - Math.pow((v - 0.73) / 0.27, 2)));
-        else if (v > 0.11) zFrontEnv = _lerp(0.80, 0.88, Math.pow((v - 0.11) / 0.62, 0.92));
-        else zFrontEnv = 0.80 * Math.pow(Math.max(0.001, v / 0.11), 0.56);
+        if (v > 0.72) zFrontEnv = 0.88 * Math.sqrt(Math.max(0.001, 1.0 - Math.pow((v - 0.72) / 0.28, 2)));
+        else if (v > 0.11) zFrontEnv = _lerp(0.80, 0.88, Math.pow((v - 0.11) / 0.61, 0.92));
+        else zFrontEnv = 0.80 * Math.pow(Math.max(0.001, v / 0.11), 0.58);
 
         let zBackEnv;
         if (v > 0.58) zBackEnv = 0.96 * Math.sqrt(Math.max(0.001, 1.0 - Math.pow((v - 0.58) / 0.42, 2)));
@@ -903,45 +903,34 @@ export function buildFemaleSculptedHeadGeometry(THREE, struct = FEMALE_STRUCT_DE
         else zBackEnv = 0.46 * Math.pow(Math.max(0.001, v / 0.26), 0.65);
 
         const baseZ = cosT * rzBase * (cosT >= 0 ? zFrontEnv : zBackEnv);
-        const browV = 0.618 + absSin * (0.018 + s.browTilt * 0.02);
-        const browShelf = frontMask * Math.exp(-Math.pow((v - browV) / 0.034, 2)) * Math.exp(-Math.pow((absSin - 0.22) / 0.34, 2)) * (0.0014 + 0.0042 * s.browRidge);
-        const nasionIndent = frontMask * Math.exp(-Math.pow((v - 0.580) / 0.024, 2)) * Math.exp(-Math.pow(absSin / 0.12, 2)) * 0.0026;
-        const eyeTiltV = 0.546 + (absSin - 0.27) * 0.045;
-        const eyeSocket = frontMask * Math.exp(-Math.pow((v - eyeTiltV) / 0.044, 2)) * Math.exp(-Math.pow((absSin - 0.275) / 0.165, 2)) * (0.0038 + 0.0038 * s.browRidge);
-        const eyeballMound = frontMask * Math.exp(-Math.pow((v - eyeTiltV) / 0.026, 2)) * Math.exp(-Math.pow((absSin - 0.272) / 0.115, 2)) * 0.0030;
-        const upperLidRim = frontMask * Math.exp(-Math.pow((v - (eyeTiltV + 0.015)) / 0.011, 2)) * Math.exp(-Math.pow((absSin - 0.275) / 0.125, 2)) * 0.0016;
-        const cheekArch = frontMask * Math.exp(-Math.pow((v - 0.455 + s.smile * 0.018) / 0.095, 2)) * Math.exp(-Math.pow((absSin - 0.42) / 0.26, 2)) * (0.0026 + 0.0052 * s.cheekbones);
-        const cheekApple = frontMask * Math.exp(-Math.pow((v - 0.435 + s.smile * 0.015) / 0.092, 2)) * Math.exp(-Math.pow((absSin - 0.25) / 0.20, 2)) * (0.0018 + 0.0020 * s.cheekbones);
 
-        let noseProfile = 0;
-        if (v > 0.395 && v < 0.590) {
-            const bridgeRamp = v >= 0.436 ? _smoothstep(0.590, 0.436, v) : _smoothstep(0.398, 0.436, v);
-            const bridgeW = _lerp(0.068, 0.082, _smoothstep(0.56, 0.43, v));
-            const dorsum = bridgeRamp * Math.exp(-Math.pow(absSin / bridgeW, 2)) * (0.0054 + 0.0105 * s.noseProj);
-            const tipButton = Math.exp(-Math.pow((v - 0.438) / 0.034, 2)) * Math.exp(-Math.pow(absSin / 0.082, 2)) * (0.0014 + 0.0020 * s.noseProj);
-            const alarWing = Math.exp(-Math.pow((v - 0.424) / 0.030, 2)) * Math.exp(-Math.pow((absSin - 0.092) / 0.052, 2)) * (0.0012 + 0.0014 * s.noseProj);
-            noseProfile = dorsum + tipButton + alarWing;
+        // Soft mannequin brow plane & gentle orbital shadow (zero sharp eyelids/eyeball ridges)
+        const browV = 0.615 + absSin * (0.014 + s.browTilt * 0.016);
+        const browPlane = frontMask * Math.exp(-Math.pow((v - browV) / 0.068, 2)) * Math.exp(-Math.pow((absSin - 0.22) / 0.38, 2)) * (0.0010 + 0.0024 * s.browRidge);
+        const orbitalPlane = frontMask * Math.exp(-Math.pow((v - 0.545) / 0.072, 2)) * Math.exp(-Math.pow((absSin - 0.27) / 0.22, 2)) * (0.0018 + 0.0018 * s.browRidge);
+
+        // Broad, silky cheekbone blend
+        const cheekPlane = frontMask * Math.exp(-Math.pow((v - 0.445) / 0.125, 2)) * Math.exp(-Math.pow((absSin - 0.38) / 0.30, 2)) * (0.0016 + 0.0032 * s.cheekbones);
+
+        // Smooth continuous mannequin nasal bridge (no pinched nostrils or philtrum crease)
+        let noseSmooth = 0;
+        if (v > 0.385 && v < 0.610) {
+            const bridgeRamp = v >= 0.442 ? _smoothstep(0.610, 0.442, v) : _smoothstep(0.385, 0.442, v);
+            const bridgeW = _lerp(0.095, 0.118, _smoothstep(0.58, 0.43, v));
+            const dorsum = bridgeRamp * Math.exp(-Math.pow(absSin / bridgeW, 2)) * (0.0028 + 0.0062 * s.noseProj);
+            const tipSoft = Math.exp(-Math.pow((v - 0.442) / 0.055, 2)) * Math.exp(-Math.pow(absSin / 0.115, 2)) * (0.0008 + 0.0014 * s.noseProj);
+            noseSmooth = dorsum + tipSoft;
         }
-        const philtrumIndent = frontMask * Math.exp(-Math.pow((v - 0.372) / 0.032, 2)) * Math.exp(-Math.pow(absSin / 0.068, 2)) * 0.0012;
-        const smileCornerLift = Math.pow(_clamp(absSin / 0.18, 0, 1), 2.0) * s.smile * 0.012;
-        const cupidsBowArch = Math.exp(-Math.pow((absSin - 0.052) / 0.038, 2)) * 0.004 - Math.exp(-Math.pow(absSin / 0.024, 2)) * 0.003;
-        const upperLip = frontMask * Math.exp(-Math.pow((v - (0.330 + cupidsBowArch + smileCornerLift)) / 0.018, 2)) * Math.exp(-Math.pow(absSin / 0.165, 2)) * 0.0058;
-        const mouthCrease = frontMask * Math.exp(-Math.pow((v - (0.305 + smileCornerLift)) / 0.009, 2)) * Math.exp(-Math.pow(absSin / 0.175, 2)) * 0.0030;
-        const mouthCornerDimple = frontMask * Math.exp(-Math.pow((v - (0.308 + smileCornerLift)) / 0.018, 2)) * Math.exp(-Math.pow((absSin - 0.185) / 0.036, 2)) * 0.0016;
-        const lowerLip = frontMask * Math.exp(-Math.pow((v - (0.278 + smileCornerLift * 0.5)) / 0.020, 2)) * Math.exp(-Math.pow(absSin / 0.148, 2)) * 0.0060;
-        const mentoFold = frontMask * Math.exp(-Math.pow((v - 0.228) / 0.022, 2)) * Math.exp(-Math.pow(absSin / 0.17, 2)) * 0.0026;
-        const chin = frontMask * Math.exp(-Math.pow((v - 0.146) / 0.044, 2)) * Math.exp(-Math.pow(absSin / 0.155, 2)) * (0.0028 + 0.0062 * s.chinBoss);
+
+        // Smooth, featureless mannequin lower face with subtle rounded chin oval
+        const chinOval = frontMask * Math.exp(-Math.pow((v - 0.155) / 0.075, 2)) * Math.exp(-Math.pow(absSin / 0.22, 2)) * (0.0016 + 0.0036 * s.chinBoss);
         const jawShiftY = (v < 0.22) ? -s.jawDrop * 0.018 * (1 - v / 0.22) : 0;
         const rx = Math.max(0.002, rxBase * widthEnv - templeFlat - vLineFrontTaper);
 
         return {
             x: sinT * rx,
             y: -0.016 + v * headH + jawShiftY,
-            z: baseZ + frontMask * (
-                browShelf - nasionIndent - eyeSocket + eyeballMound + upperLidRim
-                + cheekArch + cheekApple + noseProfile - philtrumIndent
-                + upperLip - mouthCrease - mouthCornerDimple + lowerLip - mentoFold + chin
-            ) + 0.006
+            z: baseZ + frontMask * (browPlane - orbitalPlane + cheekPlane + noseSmooth + chinOval) + 0.006
         };
     });
 }
