@@ -66,6 +66,7 @@ import {
     normalizeCapitalGlbToSlot,
     pasteGlbIntoCapitalSlot,
     revertCapitalSlotToPlaceholder,
+    extractCapitalSlotSolidColliders,
     CapitalPlaceholderSlots
 } from './capital_placeholder_slots.js';
 

@@ -194,6 +194,172 @@ export const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
     actor_preset_barbarian_starter:  { id: 'actor_preset_barbarian_starter',  label: 'Preset: Tribal Barbarian Starter (Loincloth)',          category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_barbarian_starter.glb' }
 });
 
+export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
+    cap_castle_citadel: {
+        id: 'cap_castle_citadel',
+        label: 'Ring 1: Royal Citadel Castle (Castle)',
+        quarter: 'Castle',
+        ringNumber: 1,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'castle_keep',
+        accentColor: 0x6d28d9,
+        baseColor: 0x475569,
+        rawSize: [1.833, 1.849, 1.901],
+        targetSize: [18.0, 18.2, 18.6],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Castle/Capital castle.glb',
+        path: './assets/capital/Capital castle.glb'
+    },
+    cap_noble_house: {
+        id: 'cap_noble_house',
+        label: 'Ring 2: Capital Noble House (Noble Quarter)',
+        quarter: 'Noble Quater',
+        ringNumber: 2,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'noble_manor',
+        accentColor: 0xb45309,
+        baseColor: 0x64748b,
+        rawSize: [1.341, 1.902, 1.435],
+        targetSize: [6.8, 9.6, 7.3],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Noble Quater/Capital Noble house.glb',
+        path: './assets/capital/Capital Noble house.glb'
+    },
+    cap_merchant_tavern: {
+        id: 'cap_merchant_tavern',
+        label: 'Ring 3/4: Neighborhood Tavern & Inn (Merchant & Residential)',
+        quarter: 'Merchant quarter',
+        ringNumber: 3,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'tavern_inn',
+        accentColor: 0xca8a04,
+        baseColor: 0x78624d,
+        rawSize: [1.861, 1.903, 1.167],
+        targetSize: [7.8, 8.0, 4.9],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Merchant quarter/Meshy_AI_Neighborhood_Tavern_and_Inn_20261223_image-to-3d-texture.glb',
+        altLocalPaths: [
+            './assets-local/models/Capital city 1 building models/Residental Quarter/Meshy_AI_Neighborhood_Tavern_and_Inn_20261223_image-to-3d-texture.glb'
+        ],
+        path: './assets/capital/Meshy_AI_Neighborhood_Tavern_and_Inn_20261223_image-to-3d-texture.glb'
+    },
+    cap_merchant_stall: {
+        id: 'cap_merchant_stall',
+        label: 'Ring 3: Medieval Merchant Stall (Merchant Quarter)',
+        quarter: 'Merchant quarter',
+        ringNumber: 3,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'merchant_stall',
+        accentColor: 0xd97706,
+        baseColor: 0x92400e,
+        rawSize: [1.714, 1.902, 1.409],
+        targetSize: [4.8, 5.3, 3.9],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Merchant quarter/_Medieval_Merchant_Stall.glb',
+        path: './assets/capital/_Medieval_Merchant_Stall.glb'
+    },
+    cap_residential_house: {
+        id: 'cap_residential_house',
+        label: 'Ring 4: Medieval Village House (Residential Quarter)',
+        quarter: 'Residental Quarter',
+        ringNumber: 4,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'village_cottage',
+        accentColor: 0x15803d,
+        baseColor: 0x7c6f64,
+        rawSize: [1.600, 1.903, 1.206],
+        targetSize: [5.6, 6.6, 4.2],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Residental Quarter/Capital Medieval_Village_House.glb',
+        path: './assets/capital/Capital Medieval_Village_House.glb'
+    },
+    cap_industry_forge: {
+        id: 'cap_industry_forge',
+        label: 'Ring 5: Medieval Blacksmith Forge (Industry Quarter)',
+        quarter: 'Industry Quarter',
+        ringNumber: 5,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'forge_chimney',
+        accentColor: 0xc2410c,
+        baseColor: 0x57534e,
+        rawSize: [1.868, 1.772, 1.341],
+        targetSize: [7.6, 7.2, 5.4],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Industry Quarter/Capital_Medieval_Blacksmith_Forge.glb',
+        path: './assets/capital/Capital_Medieval_Blacksmith_Forge.glb'
+    },
+    cap_industry_warehouse: {
+        id: 'cap_industry_warehouse',
+        label: 'Ring 5: Medieval Industrial Warehouse (Industry Quarter)',
+        quarter: 'Industry Quarter',
+        ringNumber: 5,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'warehouse_gabled',
+        accentColor: 0xea580c,
+        baseColor: 0x6b5b4b,
+        rawSize: [1.918, 1.718, 1.480],
+        targetSize: [8.0, 7.2, 6.2],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Industry Quarter/Capital_Medieval_Industrial_Warehouse.glb',
+        path: './assets/capital/Capital_Medieval_Industrial_Warehouse.glb'
+    },
+    cap_guard_armory: {
+        id: 'cap_guard_armory',
+        label: 'Ring 6: City Guard Armory (Guard Quarter)',
+        quarter: 'Guard Quarter',
+        ringNumber: 6,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'gabled_hall',
+        accentColor: 0x991b1b,
+        baseColor: 0x525866,
+        rawSize: [1.903, 1.552, 0.992],
+        targetSize: [8.4, 6.8, 4.4],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Guard Quarter/Capital_City_Guard_Armory.glb',
+        path: './assets/capital/Capital_City_Guard_Armory.glb'
+    },
+    cap_guard_barracks: {
+        id: 'cap_guard_barracks',
+        label: 'Ring 6: City Guard Barracks (Guard Quarter)',
+        quarter: 'Guard Quarter',
+        ringNumber: 6,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'long_barracks',
+        accentColor: 0xb91c1c,
+        baseColor: 0x5b6270,
+        rawSize: [1.902, 1.359, 0.914],
+        targetSize: [9.2, 6.6, 4.4],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Guard Quarter/Capital_City_Guard_Barracks.glb',
+        path: './assets/capital/Capital_City_Guard_Barracks.glb'
+    },
+    cap_defensive_gatehouse: {
+        id: 'cap_defensive_gatehouse',
+        label: 'Ring 7: Fortified Gatehouse (Defensive Wall)',
+        quarter: 'Defensive wall',
+        ringNumber: 7,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'gatehouse_twin_tower',
+        accentColor: 0x38bdf8,
+        baseColor: 0x475569,
+        rawSize: [1.904, 1.717, 1.304],
+        targetSize: [10.0, 9.0, 6.8],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Defensive wall/Capital_Fortified_Gatehouse_.glb',
+        path: './assets/capital/Capital_Fortified_Gatehouse_.glb'
+    }
+});
+
 const _memoryOverrides = new Map();
 const _rootImageCache = new Map();
 const _rootImagePending = new Map();
@@ -221,6 +387,7 @@ export const AssetRegistry = {
     ASSET_MANIFEST,
     AAA_ENV_MANIFEST,
     ACTOR_CATEGORY_FRAME_MANIFEST,
+    CAPITAL_BUILDING_MANIFEST,
     SKY_TEXTURE_MANIFEST,
     ROOT_TEXTURE_SHEETS,
     BLOODLINE_TINTS,
@@ -619,10 +786,11 @@ export const AssetRegistry = {
 
 
     getLocalAssetCandidates(slotId) {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || SKY_TEXTURE_MANIFEST[slotId] || null;
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || CAPITAL_BUILDING_MANIFEST[slotId] || SKY_TEXTURE_MANIFEST[slotId] || null;
         const isEnv = Boolean(AAA_ENV_MANIFEST[slotId]);
         const list = [];
         if (slot?.localPath) list.push(slot.localPath);
+        if (Array.isArray(slot?.altLocalPaths)) list.push(...slot.altLocalPaths);
         if (isEnv) {
             list.push(`${LOCAL_ASSET_ROOT}/env/${slotId}.glb`);
             list.push(`${LOCAL_ASSET_ROOT}/env/${slotId}.gltf`);
@@ -636,7 +804,7 @@ export const AssetRegistry = {
     },
 
     async saveGlbOverride(slotId, buffer, meta = {}) {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || CAPITAL_BUILDING_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
         const correctorMeta = meta.modelModeCorrector && typeof meta.modelModeCorrector === 'object'
             ? { ...meta.modelModeCorrector }
             : {
@@ -734,7 +902,7 @@ export const AssetRegistry = {
     },
 
     async resolveAssetSource(slotId, customUrl = '') {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || CAPITAL_BUILDING_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
         const override = await this.loadGlbOverride(slotId);
         if (override && override.buffer) {
             return { sourceType: 'INDEXED_DB', slot, override, url: null };
@@ -761,14 +929,20 @@ export const AssetRegistry = {
             ...(slot.path ? [slot.path] : [])
         ];
         if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol)) {
+            const pName = window.location.pathname || '';
+            const prefix = (pName.includes('/monoliths/exports/') || pName.includes('\\monoliths\\exports\\')) ? '../../' : './';
             for (const candidateUrl of candidateUrls) {
-                try {
-                    const head = await fetch(candidateUrl, { method: 'HEAD' });
-                    if (head.ok) {
-                        const isLocal = candidateUrl.startsWith(LOCAL_ASSET_ROOT);
-                        return { sourceType: isLocal ? 'LOCAL_ASSET_CACHE' : 'URL_OR_LOCAL', slot, override: null, url: candidateUrl };
-                    }
-                } catch (_e) {}
+                const relClean = candidateUrl.startsWith('./') ? `${prefix}${candidateUrl.slice(2)}` : candidateUrl;
+                const tryUrls = Array.from(new Set([encodeURI(relClean), candidateUrl, encodeURI(candidateUrl)]));
+                for (const u of tryUrls) {
+                    try {
+                        const head = await fetch(u, { method: 'HEAD' });
+                        if (head.ok) {
+                            const isLocal = candidateUrl.startsWith(LOCAL_ASSET_ROOT);
+                            return { sourceType: isLocal ? 'LOCAL_ASSET_CACHE' : 'URL_OR_LOCAL', slot, override: null, url: u };
+                        }
+                    } catch (_e) {}
+                }
             }
         }
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };

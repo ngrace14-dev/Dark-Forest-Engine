@@ -5,26 +5,26 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 5a95d82d6379eb32
+STATE_SIGNATURE: 70d2617f1fd60291
 MODULES:
   - 00_three_offline_bundle.js   | L0323..L81032 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81034..L93775 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93777..L123293 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L123295..L134425 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L134427..L139710 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L139712..L139937 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L139939..L140233 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L140235..L140639 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L140641..L141081 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L141083..L141330 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L141332..L141677 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L141679..L142303 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L142305..L142819 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L142821..L143075 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L143077..L146221 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L146223..L148428 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 05b_oblivion_master_menu.js  | L148430..L149040 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
-  - 06_gameplay_loop_and_boot.js | L149042..L150205 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93777..L123783 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L123785..L134927 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L134929..L140212 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L140214..L140439 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L140441..L140735 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L140737..L141141 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L141143..L141583 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L141585..L141832 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L141834..L142179 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L142181..L142805 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L142807..L143321 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L143323..L143577 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L143579..L146782 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L146784..L149050 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 05b_oblivion_master_menu.js  | L149052..L149662 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
+  - 06_gameplay_loop_and_boot.js | L149664..L150827 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -107459,6 +107459,319 @@ const TextureRemesher = {
     remeshMeshToTexture,
     clearCache() { _remeshGeoCache.clear(); }
 };
+// -- capital_placeholder_slots.js --
+// ============================================================================
+// Dark Forest Engine — Capital City 1 Simple Shape Placeholders & GLB Slot Swap
+// File: src/render_core/capital_placeholder_slots.js
+// ============================================================================
+
+
+const CAPITAL_RING_SLOT_SPECS = Object.freeze([
+    { slotId: 'cap_castle_citadel',      radius: 15.0,   angleDeg: 15,  faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_noble_house',         radius: 49.25,  angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_merchant_tavern',     radius: 69.75,  angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_merchant_stall',      radius: 69.75,  angleDeg: 30,  faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_residential_house',   radius: 90.25,  angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_industry_forge',      radius: 110.75, angleDeg: 210, faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_industry_warehouse',  radius: 131.25, angleDeg: 210, faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_guard_armory',        radius: 151.75, angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_guard_barracks',      radius: 172.25, angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_defensive_gatehouse', radius: 188.4,  angleDeg: 30,  faceCenter: true,  blockTag: 'capital_slot', isGate: true }
+]);
+
+function computeCapitalSlotPlacements(layoutConfig = {}) {
+    const baseR = Number(layoutConfig.perimeterRadius || 195);
+    const scaleR = baseR / 195;
+    return CAPITAL_RING_SLOT_SPECS.map((spec) => {
+        const def = CAPITAL_BUILDING_MANIFEST[spec.slotId];
+        const rad = spec.radius * scaleR;
+        const ang = (spec.angleDeg * Math.PI) / 180;
+        const x = Number((Math.cos(ang) * rad).toFixed(3));
+        const z = Number((Math.sin(ang) * rad).toFixed(3));
+        const fx = spec.faceCenter ? -Math.cos(ang) : Math.cos(ang);
+        const fz = spec.faceCenter ? -Math.sin(ang) : Math.sin(ang);
+        const rotY = Math.atan2(fx, fz);
+        const [w, h, d] = def?.targetSize || [6, 6, 6];
+        return {
+            slotId: spec.slotId,
+            label: def?.label || spec.slotId,
+            quarter: def?.quarter || 'Capital',
+            ringNumber: def?.ringNumber || 1,
+            x,
+            y: 0,
+            z,
+            fx,
+            fz,
+            rotY,
+            width: w,
+            height: h,
+            depth: d,
+            isGate: Boolean(spec.isGate),
+            tag: spec.blockTag || 'capital_slot'
+        };
+    });
+}
+
+function _addBox(THREE, grp, w, h, d, x, y, z, mat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.isSolid = true;
+    grp.add(m);
+    return m;
+}
+
+function _addCyl(THREE, grp, rt, rb, h, segs, x, y, z, mat) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segs), mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.isSolid = true;
+    grp.add(m);
+    return m;
+}
+
+function _addRoofPrism(THREE, grp, w, h, d, x, y, z, mat) {
+    const geo = new THREE.ConeGeometry(1, h, 4);
+    geo.rotateY(Math.PI * 0.25);
+    const m = new THREE.Mesh(geo, mat);
+    m.scale.set(w * Math.SQRT1_2, 1, d * Math.SQRT1_2);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.isSolid = true;
+    grp.add(m);
+    return m;
+}
+
+function buildCapitalSlotPlaceholderMesh(THREE, slotDef) {
+    const [W, H, D] = slotDef?.targetSize || [6.0, 6.0, 6.0];
+    const shape = slotDef?.placeholderShape || 'village_cottage';
+    const baseHex = slotDef?.baseColor ?? 0x475569;
+    const accentHex = slotDef?.accentColor ?? 0x38bdf8;
+
+    const grp = new THREE.Group();
+    grp.name = `Placeholder_${slotDef?.id || 'capital_slot'}`;
+
+    const bodyMat = new THREE.MeshLambertMaterial({ color: baseHex });
+    const roofMat = new THREE.MeshLambertMaterial({ color: accentHex });
+    const trimMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: accentHex, wireframe: true, transparent: true, opacity: 0.28 });
+
+    _addBox(THREE, grp, W, 0.24, D, 0, 0.12, 0, trimMat);
+    const frameCage = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), glowMat);
+    frameCage.position.y = H * 0.5;
+    frameCage.userData.isPlaceholderCage = true;
+    grp.add(frameCage);
+
+    if (shape === 'castle_keep') {
+        const keepH = H * 0.60;
+        _addBox(THREE, grp, W * 0.72, keepH, D * 0.72, 0, keepH * 0.5 + 0.12, 0, bodyMat);
+        const coreH = H * 0.66;
+        const spireH = H * 0.34;
+        _addBox(THREE, grp, W * 0.34, coreH, D * 0.34, 0, coreH * 0.5, 0, trimMat);
+        _addRoofPrism(THREE, grp, W * 0.38, spireH, D * 0.38, 0, coreH + spireH * 0.5, 0, roofMat);
+        const tOffX = W * 0.36, tOffZ = D * 0.36, turH = H * 0.74, capH = H * 0.24;
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+            _addCyl(THREE, grp, W * 0.11, W * 0.13, turH, 8, sx * tOffX, turH * 0.5, sz * tOffZ, bodyMat);
+            _addCyl(THREE, grp, 0.05, W * 0.14, capH, 8, sx * tOffX, turH + capH * 0.5, sz * tOffZ, roofMat);
+        }
+    } else if (shape === 'gatehouse_twin_tower') {
+        const twW = W * 0.29, twH = H * 0.84, twD = D * 0.88;
+        _addBox(THREE, grp, twW, twH, twD, -W * 0.34, twH * 0.5, 0, bodyMat);
+        _addBox(THREE, grp, twW, twH, twD, W * 0.34, twH * 0.5, 0, bodyMat);
+        _addRoofPrism(THREE, grp, twW * 1.06, H * 0.16, twD * 1.04, -W * 0.34, twH + H * 0.08, 0, roofMat);
+        _addRoofPrism(THREE, grp, twW * 1.06, H * 0.16, twD * 1.04, W * 0.34, twH + H * 0.08, 0, roofMat);
+        _addBox(THREE, grp, W * 0.42, H * 0.26, D * 0.74, 0, H * 0.68, 0, trimMat);
+    } else if (shape === 'gabled_hall' || shape === 'long_barracks') {
+        const bodyH = H * 0.64;
+        _addBox(THREE, grp, W * 0.94, bodyH, D * 0.88, 0, bodyH * 0.5 + 0.12, 0, bodyMat);
+        const roofH = H - bodyH - 0.12;
+        _addRoofPrism(THREE, grp, W * 0.98, roofH, D * 0.96, 0, bodyH + 0.12 + roofH * 0.5, 0, roofMat);
+        if (shape === 'gabled_hall') {
+            _addBox(THREE, grp, W * 0.14, bodyH * 0.9, D * 0.96, -W * 0.34, bodyH * 0.45 + 0.12, 0, trimMat);
+            _addBox(THREE, grp, W * 0.14, bodyH * 0.9, D * 0.96, W * 0.34, bodyH * 0.45 + 0.12, 0, trimMat);
+        }
+    } else if (shape === 'forge_chimney') {
+        const bodyH = H * 0.54;
+        _addBox(THREE, grp, W * 0.76, bodyH, D * 0.84, -W * 0.08, bodyH * 0.5 + 0.12, 0, bodyMat);
+        _addRoofPrism(THREE, grp, W * 0.82, H * 0.24, D * 0.90, -W * 0.08, bodyH + 0.12 + H * 0.12, 0, roofMat);
+        _addCyl(THREE, grp, W * 0.10, W * 0.15, H * 0.96, 8, W * 0.32, H * 0.48, -D * 0.20, trimMat);
+    } else if (shape === 'warehouse_gabled') {
+        const bodyH = H * 0.62;
+        _addBox(THREE, grp, W * 0.94, bodyH, D * 0.90, 0, bodyH * 0.5 + 0.12, 0, bodyMat);
+        const roofH = H - bodyH - 0.12;
+        _addRoofPrism(THREE, grp, W * 0.98, roofH, D * 0.94, 0, bodyH + 0.12 + roofH * 0.5, 0, roofMat);
+        _addBox(THREE, grp, W * 0.26, H * 0.14, D * 0.24, 0, bodyH * 0.92, D * 0.36, trimMat);
+    } else if (shape === 'merchant_stall') {
+        _addBox(THREE, grp, W * 0.86, H * 0.28, D * 0.62, 0, H * 0.18, 0, trimMat);
+        const postH = H * 0.72;
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+            _addBox(THREE, grp, 0.22, postH, 0.22, sx * W * 0.40, postH * 0.5 + 0.1, sz * D * 0.38, trimMat);
+        }
+        _addRoofPrism(THREE, grp, W * 0.96, H * 0.30, D * 0.92, 0, H * 0.84, 0, roofMat);
+    } else if (shape === 'noble_manor') {
+        const bodyH = H * 0.64;
+        const roofH = H * 0.34;
+        _addBox(THREE, grp, W * 0.82, bodyH, D * 0.82, -W * 0.04, bodyH * 0.5, 0, bodyMat);
+        _addRoofPrism(THREE, grp, W * 0.88, roofH, D * 0.88, -W * 0.04, bodyH + roofH * 0.5, 0, roofMat);
+        _addCyl(THREE, grp, W * 0.13, W * 0.15, H * 0.76, 8, W * 0.32, H * 0.38, D * 0.26, trimMat);
+        _addCyl(THREE, grp, 0.04, W * 0.16, H * 0.20, 8, W * 0.32, H * 0.86, D * 0.26, roofMat);
+    } else {
+        const bodyH = H * 0.58;
+        _addBox(THREE, grp, W * 0.88, bodyH, D * 0.86, 0, bodyH * 0.5 + 0.12, 0, bodyMat);
+        const roofH = H - bodyH - 0.12;
+        _addRoofPrism(THREE, grp, W * 0.94, roofH, D * 0.92, 0, bodyH + 0.12 + roofH * 0.5, 0, roofMat);
+        _addBox(THREE, grp, W * 0.14, H * 0.88, D * 0.18, W * 0.30, H * 0.44, -D * 0.24, trimMat);
+    }
+
+    grp.userData = {
+        isCapitalPlaceholder: true,
+        capitalSlotId: slotDef?.id || null,
+        placeholderShape: shape,
+        targetSize: [W, H, D]
+    };
+    return grp;
+}
+function createCapitalSlotContainer(THREE, slotDef, placement = {}) {
+    const slotRoot = new THREE.Group();
+    slotRoot.name = `CapitalSlot_${slotDef?.id || placement.slotId || 'slot'}`;
+    slotRoot.position.set(placement.x || 0, placement.y || 0, placement.z || 0);
+    slotRoot.rotation.y = placement.rotY || 0;
+
+    const placeholderGroup = buildCapitalSlotPlaceholderMesh(THREE, slotDef);
+    slotRoot.add(placeholderGroup);
+
+    slotRoot.userData = {
+        isCapitalSlot: true,
+        slotId: slotDef?.id || placement.slotId,
+        label: slotDef?.label || placement.label || '',
+        quarter: slotDef?.quarter || placement.quarter || '',
+        ringNumber: slotDef?.ringNumber || placement.ringNumber || 1,
+        targetSize: [...(slotDef?.targetSize || [6, 6, 6])],
+        hasLoadedGlb: false,
+        sourceType: 'PLACEHOLDER',
+        placeholderGroup,
+        glbGroup: null,
+        slotDef
+    };
+    return slotRoot;
+}
+
+function normalizeCapitalGlbToSlot(THREE, gltfScene, slotDef = {}, opts = {}) {
+    if (!THREE || !gltfScene) return null;
+    const pivot = new THREE.Group();
+    pivot.name = `CapitalGLB_${slotDef.id || 'model'}`;
+
+    const rotDeg = Number(opts.rotationYDeg || 0);
+    if (rotDeg) gltfScene.rotation.y += (rotDeg * Math.PI) / 180;
+    pivot.add(gltfScene);
+
+    const box = new THREE.Box3().setFromObject(pivot);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const [tW, tH, tD] = slotDef.targetSize || [6.0, 6.0, 6.0];
+    const sx = size.x > 1e-4 ? (tW / size.x) : 1.0;
+    const sy = size.y > 1e-4 ? (tH / size.y) : 1.0;
+    const sz = size.z > 1e-4 ? (tD / size.z) : 1.0;
+    const fitScale = Math.min(sx, sy, sz) * Number(opts.scale || slotDef.defaultScale || 1.0);
+
+    gltfScene.scale.multiplyScalar(fitScale);
+    gltfScene.position.set(-center.x * fitScale, -box.min.y * fitScale, -center.z * fitScale);
+
+    pivot.traverse((ch) => {
+        if (ch.isMesh) {
+            ch.castShadow = true;
+            ch.receiveShadow = true;
+            ch.userData.isSolid = true;
+        }
+    });
+    pivot.userData = {
+        isCapitalGlb: true,
+        capitalSlotId: slotDef.id || null,
+        fitScale,
+        targetSize: [tW, tH, tD]
+    };
+    return pivot;
+}
+
+function pasteGlbIntoCapitalSlot(THREE, slotRoot, gltf, opts = {}) {
+    if (!THREE || !slotRoot) return null;
+    const rawScene = gltf?.scene || gltf;
+    if (!rawScene) return null;
+    const slotDef = slotRoot.userData?.slotDef || CAPITAL_BUILDING_MANIFEST[slotRoot.userData?.slotId] || {};
+    const glbGroup = normalizeCapitalGlbToSlot(THREE, rawScene, slotDef, opts);
+    if (!glbGroup) return null;
+
+    if (slotRoot.userData.glbGroup) {
+        slotRoot.remove(slotRoot.userData.glbGroup);
+    }
+    const ph = slotRoot.userData.placeholderGroup;
+    if (ph) {
+        ph.visible = false;
+        if (ph.parent === slotRoot) slotRoot.remove(ph);
+    }
+
+    slotRoot.add(glbGroup);
+    slotRoot.userData.glbGroup = glbGroup;
+    slotRoot.userData.hasLoadedGlb = true;
+    slotRoot.userData.sourceType = opts.sourceType || 'GLB_LOADED';
+    return glbGroup;
+}
+
+function revertCapitalSlotToPlaceholder(slotRoot) {
+    if (!slotRoot) return false;
+    if (slotRoot.userData?.glbGroup) {
+        slotRoot.remove(slotRoot.userData.glbGroup);
+        slotRoot.userData.glbGroup = null;
+    }
+    const ph = slotRoot.userData?.placeholderGroup;
+    if (ph) {
+        ph.visible = true;
+        if (ph.parent !== slotRoot) slotRoot.add(ph);
+    }
+    if (slotRoot.userData) {
+        slotRoot.userData.hasLoadedGlb = false;
+        slotRoot.userData.sourceType = 'PLACEHOLDER';
+    }
+    return true;
+}
+
+function extractCapitalSlotSolidColliders(placements = []) {
+    const out = [];
+    for (const p of placements) {
+        const fxRaw = p.fx ?? 0, fzRaw = p.fz ?? 1;
+        const fLen = Math.hypot(fxRaw, fzRaw) || 1;
+        const fx = fxRaw / fLen, fz = fzRaw / fLen;
+        const ux = fz, uz = -fx;
+        const w = p.width || 6.0, d = p.depth || 6.0, h = p.height || 7.0;
+        if (p.isGate) {
+            out.push({ cx: p.x - ux * (w * 0.34), cz: p.z - uz * (w * 0.34), ux, uz, fx, fz, halfW: w * 0.16, halfD: d * 0.46, topY: h, tag: 'capital_slot_gate_tower' });
+            out.push({ cx: p.x + ux * (w * 0.34), cz: p.z + uz * (w * 0.34), ux, uz, fx, fz, halfW: w * 0.16, halfD: d * 0.46, topY: h, tag: 'capital_slot_gate_tower' });
+        } else {
+            out.push({ cx: p.x, cz: p.z, ux, uz, fx, fz, halfW: w * 0.48, halfD: d * 0.48, topY: h, tag: 'capital_slot' });
+        }
+    }
+    return out;
+}
+
+const CapitalPlaceholderSlots = {
+    CAPITAL_RING_SLOT_SPECS,
+    computeCapitalSlotPlacements,
+    buildCapitalSlotPlaceholderMesh,
+    createCapitalSlotContainer,
+    normalizeCapitalGlbToSlot,
+    pasteGlbIntoCapitalSlot,
+    revertCapitalSlotToPlaceholder,
+    extractCapitalSlotSolidColliders
+};
+
+const _capScope = typeof window !== 'undefined' ? window : globalThis;
+if (_capScope) _capScope.CapitalPlaceholderSlots = CapitalPlaceholderSlots;
 // -- kinematics/solver.js --
 // ============================================================================
 // Dark Forest Engine - Modular Procedural Kinematics: 2-Bone IK & Foot Solver
@@ -121026,6 +121339,172 @@ const ACTOR_CATEGORY_FRAME_MANIFEST = Object.freeze({
     actor_preset_barbarian_starter:  { id: 'actor_preset_barbarian_starter',  label: 'Preset: Tribal Barbarian Starter (Loincloth)',          category: 'MAIN_KEY_ACTOR',        chassis: 'HUMANOID',  defaultScale: 1.0, path: './assets/actor_preset_barbarian_starter.glb' }
 });
 
+const CAPITAL_BUILDING_MANIFEST = Object.freeze({
+    cap_castle_citadel: {
+        id: 'cap_castle_citadel',
+        label: 'Ring 1: Royal Citadel Castle (Castle)',
+        quarter: 'Castle',
+        ringNumber: 1,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'castle_keep',
+        accentColor: 0x6d28d9,
+        baseColor: 0x475569,
+        rawSize: [1.833, 1.849, 1.901],
+        targetSize: [18.0, 18.2, 18.6],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Castle/Capital castle.glb',
+        path: './assets/capital/Capital castle.glb'
+    },
+    cap_noble_house: {
+        id: 'cap_noble_house',
+        label: 'Ring 2: Capital Noble House (Noble Quarter)',
+        quarter: 'Noble Quater',
+        ringNumber: 2,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'noble_manor',
+        accentColor: 0xb45309,
+        baseColor: 0x64748b,
+        rawSize: [1.341, 1.902, 1.435],
+        targetSize: [6.8, 9.6, 7.3],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Noble Quater/Capital Noble house.glb',
+        path: './assets/capital/Capital Noble house.glb'
+    },
+    cap_merchant_tavern: {
+        id: 'cap_merchant_tavern',
+        label: 'Ring 3/4: Neighborhood Tavern & Inn (Merchant & Residential)',
+        quarter: 'Merchant quarter',
+        ringNumber: 3,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'tavern_inn',
+        accentColor: 0xca8a04,
+        baseColor: 0x78624d,
+        rawSize: [1.861, 1.903, 1.167],
+        targetSize: [7.8, 8.0, 4.9],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Merchant quarter/Meshy_AI_Neighborhood_Tavern_and_Inn_20261223_image-to-3d-texture.glb',
+        altLocalPaths: [
+            './assets-local/models/Capital city 1 building models/Residental Quarter/Meshy_AI_Neighborhood_Tavern_and_Inn_20261223_image-to-3d-texture.glb'
+        ],
+        path: './assets/capital/Meshy_AI_Neighborhood_Tavern_and_Inn_20261223_image-to-3d-texture.glb'
+    },
+    cap_merchant_stall: {
+        id: 'cap_merchant_stall',
+        label: 'Ring 3: Medieval Merchant Stall (Merchant Quarter)',
+        quarter: 'Merchant quarter',
+        ringNumber: 3,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'merchant_stall',
+        accentColor: 0xd97706,
+        baseColor: 0x92400e,
+        rawSize: [1.714, 1.902, 1.409],
+        targetSize: [4.8, 5.3, 3.9],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Merchant quarter/_Medieval_Merchant_Stall.glb',
+        path: './assets/capital/_Medieval_Merchant_Stall.glb'
+    },
+    cap_residential_house: {
+        id: 'cap_residential_house',
+        label: 'Ring 4: Medieval Village House (Residential Quarter)',
+        quarter: 'Residental Quarter',
+        ringNumber: 4,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'village_cottage',
+        accentColor: 0x15803d,
+        baseColor: 0x7c6f64,
+        rawSize: [1.600, 1.903, 1.206],
+        targetSize: [5.6, 6.6, 4.2],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Residental Quarter/Capital Medieval_Village_House.glb',
+        path: './assets/capital/Capital Medieval_Village_House.glb'
+    },
+    cap_industry_forge: {
+        id: 'cap_industry_forge',
+        label: 'Ring 5: Medieval Blacksmith Forge (Industry Quarter)',
+        quarter: 'Industry Quarter',
+        ringNumber: 5,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'forge_chimney',
+        accentColor: 0xc2410c,
+        baseColor: 0x57534e,
+        rawSize: [1.868, 1.772, 1.341],
+        targetSize: [7.6, 7.2, 5.4],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Industry Quarter/Capital_Medieval_Blacksmith_Forge.glb',
+        path: './assets/capital/Capital_Medieval_Blacksmith_Forge.glb'
+    },
+    cap_industry_warehouse: {
+        id: 'cap_industry_warehouse',
+        label: 'Ring 5: Medieval Industrial Warehouse (Industry Quarter)',
+        quarter: 'Industry Quarter',
+        ringNumber: 5,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'warehouse_gabled',
+        accentColor: 0xea580c,
+        baseColor: 0x6b5b4b,
+        rawSize: [1.918, 1.718, 1.480],
+        targetSize: [8.0, 7.2, 6.2],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Industry Quarter/Capital_Medieval_Industrial_Warehouse.glb',
+        path: './assets/capital/Capital_Medieval_Industrial_Warehouse.glb'
+    },
+    cap_guard_armory: {
+        id: 'cap_guard_armory',
+        label: 'Ring 6: City Guard Armory (Guard Quarter)',
+        quarter: 'Guard Quarter',
+        ringNumber: 6,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'gabled_hall',
+        accentColor: 0x991b1b,
+        baseColor: 0x525866,
+        rawSize: [1.903, 1.552, 0.992],
+        targetSize: [8.4, 6.8, 4.4],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Guard Quarter/Capital_City_Guard_Armory.glb',
+        path: './assets/capital/Capital_City_Guard_Armory.glb'
+    },
+    cap_guard_barracks: {
+        id: 'cap_guard_barracks',
+        label: 'Ring 6: City Guard Barracks (Guard Quarter)',
+        quarter: 'Guard Quarter',
+        ringNumber: 6,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'long_barracks',
+        accentColor: 0xb91c1c,
+        baseColor: 0x5b6270,
+        rawSize: [1.902, 1.359, 0.914],
+        targetSize: [9.2, 6.6, 4.4],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Guard Quarter/Capital_City_Guard_Barracks.glb',
+        path: './assets/capital/Capital_City_Guard_Barracks.glb'
+    },
+    cap_defensive_gatehouse: {
+        id: 'cap_defensive_gatehouse',
+        label: 'Ring 7: Fortified Gatehouse (Defensive Wall)',
+        quarter: 'Defensive wall',
+        ringNumber: 7,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'gatehouse_twin_tower',
+        accentColor: 0x38bdf8,
+        baseColor: 0x475569,
+        rawSize: [1.904, 1.717, 1.304],
+        targetSize: [10.0, 9.0, 6.8],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/Capital city 1 building models/Defensive wall/Capital_Fortified_Gatehouse_.glb',
+        path: './assets/capital/Capital_Fortified_Gatehouse_.glb'
+    }
+});
+
 const _memoryOverrides = new Map();
 const _rootImageCache = new Map();
 const _rootImagePending = new Map();
@@ -121053,6 +121532,7 @@ const AssetRegistry = {
     ASSET_MANIFEST,
     AAA_ENV_MANIFEST,
     ACTOR_CATEGORY_FRAME_MANIFEST,
+    CAPITAL_BUILDING_MANIFEST,
     SKY_TEXTURE_MANIFEST,
     ROOT_TEXTURE_SHEETS,
     BLOODLINE_TINTS,
@@ -121451,10 +121931,11 @@ const AssetRegistry = {
 
 
     getLocalAssetCandidates(slotId) {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || SKY_TEXTURE_MANIFEST[slotId] || null;
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || CAPITAL_BUILDING_MANIFEST[slotId] || SKY_TEXTURE_MANIFEST[slotId] || null;
         const isEnv = Boolean(AAA_ENV_MANIFEST[slotId]);
         const list = [];
         if (slot?.localPath) list.push(slot.localPath);
+        if (Array.isArray(slot?.altLocalPaths)) list.push(...slot.altLocalPaths);
         if (isEnv) {
             list.push(`${LOCAL_ASSET_ROOT}/env/${slotId}.glb`);
             list.push(`${LOCAL_ASSET_ROOT}/env/${slotId}.gltf`);
@@ -121468,7 +121949,7 @@ const AssetRegistry = {
     },
 
     async saveGlbOverride(slotId, buffer, meta = {}) {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || CAPITAL_BUILDING_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: meta.chassis || 'PROP', defaultScale: 1.0 };
         const correctorMeta = meta.modelModeCorrector && typeof meta.modelModeCorrector === 'object'
             ? { ...meta.modelModeCorrector }
             : {
@@ -121566,7 +122047,7 @@ const AssetRegistry = {
     },
 
     async resolveAssetSource(slotId, customUrl = '') {
-        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
+        const slot = ASSET_MANIFEST[slotId] || AAA_ENV_MANIFEST[slotId] || ACTOR_CATEGORY_FRAME_MANIFEST[slotId] || CAPITAL_BUILDING_MANIFEST[slotId] || { id: slotId, label: slotId, chassis: 'PROP', defaultScale: 1.0, path: `./assets/${slotId}.glb` };
         const override = await this.loadGlbOverride(slotId);
         if (override && override.buffer) {
             return { sourceType: 'INDEXED_DB', slot, override, url: null };
@@ -121593,14 +122074,20 @@ const AssetRegistry = {
             ...(slot.path ? [slot.path] : [])
         ];
         if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol)) {
+            const pName = window.location.pathname || '';
+            const prefix = (pName.includes('/monoliths/exports/') || pName.includes('\\monoliths\\exports\\')) ? '../../' : './';
             for (const candidateUrl of candidateUrls) {
-                try {
-                    const head = await fetch(candidateUrl, { method: 'HEAD' });
-                    if (head.ok) {
-                        const isLocal = candidateUrl.startsWith(LOCAL_ASSET_ROOT);
-                        return { sourceType: isLocal ? 'LOCAL_ASSET_CACHE' : 'URL_OR_LOCAL', slot, override: null, url: candidateUrl };
-                    }
-                } catch (_e) {}
+                const relClean = candidateUrl.startsWith('./') ? `${prefix}${candidateUrl.slice(2)}` : candidateUrl;
+                const tryUrls = Array.from(new Set([encodeURI(relClean), candidateUrl, encodeURI(candidateUrl)]));
+                for (const u of tryUrls) {
+                    try {
+                        const head = await fetch(u, { method: 'HEAD' });
+                        if (head.ok) {
+                            const isLocal = candidateUrl.startsWith(LOCAL_ASSET_ROOT);
+                            return { sourceType: isLocal ? 'LOCAL_ASSET_CACHE' : 'URL_OR_LOCAL', slot, override: null, url: u };
+                        }
+                    } catch (_e) {}
+                }
             }
         }
         return { sourceType: 'PROCEDURAL_FALLBACK', slot, override: null, url: null };
@@ -123244,6 +123731,9 @@ const AstronomyEngine = {
 };
 return { FEMALE_STRUCT_DEFAULTS, FEMALE_PROPORTION_SLIDER_DEFS, getFemaleSegmentLengths, computeFemaleKinematicsMetrics, buildFemaleMannequinChestGeometry, buildFemaleMannequinPelvisGeometry, buildFemaleMannequinWaistBallGeometry, buildFemaleMannequinNeckGeometry, buildFemaleSculptedHeadGeometry, createFemaleSculptedEar, buildFemaleLimbGeometry, buildFemaleSculptedHandGroup, buildFemaleSculptedFootGeometry, createFemaleBallJoint, createFemaleSculptMaterials, applyFemaleShaderMode, mountFemaleMannequinToRig, RendererCore, UltraHD4KRenderer, ProceduralSurfaceManager, ProceduralForestSystem, makeForestSeededRandom, hash2, valueNoise2D, fbm2D, ridgedNoise2D, SLOPE_ASPECT_DEFAULTS, sampleTerrainNormal, computeSlopeAspectFactor, EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS, RigController, BODY_PLANS, BONE_ALIASES, AnimationClipRegistry, animateChassis, animateWithClipOrChassis, getRequiredNodesForPlan, bindExternalGlbToChassis, buildKenshiAnatomyHitboxes, normalizeGlbToUnitBox, injectCreatureVertexShader, applyBloodlineTintAndTitanGlow, bindMeshyGlb, InputManager, createInputManager, RuntimeLoop, createGameLoop, createHudDiffCache, Viewport3DCore, CameraRig3D, createContactShadowFactory, FOLLOW_CAMERA_MODES, FOLLOW_CAMERA_PROFILES, smoothDampVec3, createSmoothFollowCamera, CombatVfxEngine, SWIPE_PALETTE_DEFS, JUICY_WEAPON_ANIMS, evaluateJuicyWeaponSwing, MotionBlocksEngine, MOTION_BLOCK_LIBRARY, ROLE_MOTION_PRESETS, COOP_NET_PROTOCOL, CoopNetworkManager, WeatherAndGrassVfx, WEATHER_MODES, WEATHER_AND_GRASS_DEFAULTS, createWeatherAudioEngine, createGrassBladeGeo, createGpuGrassMaterials, createGpuGrassField, createWeatherSystem, stepWeatherSystem, createExplodingBarrel, stepExplodingBarrel, GatheringAndHitboxVfx, createGatherableNodeMesh, syncGatherableNodeVisuals, stepGatherableNodeJuice, createHitboxDebugPair, createLavaCoreGolemRig, createTransientFxManager, PlacementVfx, getPlacementSharedMaterials, buildKenshiStructureMesh, createGhostPreview, updateGhostPreview, createPlacementEffectsManager, createWeavePortalMesh, updateWeavePortalMesh, createGrimoireTomeMesh, updateGrimoireTomeMesh, CampgroundVfx, EARTH_STEPS_DEFAULT, FIRE_STEPS_DEFAULT, WATER_STEPS_DEFAULT, createEarthMagicSystem, createCampfireSystem, createWaterJumpSystem, IsometricProxyVfx, ISOMETRIC_ART_DEFAULTS, projectIsometricUV, createIllustratedProxyTexture, createIsometricProxyMaterial, createIsometricProxyProp, PlanarShadowVfx, PLANAR_SHADOW_DEFAULTS, GLSL_PLANAR_SHADOW_WPO, computePlanarShadowWPO, createPlanarShadowMaterial, createPlanarShadowManager, GroundEffectVfx, GROUND_RT_DEFAULTS, evaluateTexelMask, createGroundEffectRenderer, GroundEffectEngine, GROUND_EFFECT_DEFAULTS, CANONICAL_SURFACE_EFFECTS, GroundEffectSubsystem, createGroundEffectSubsystem, SmallMagicPerf, SMALL_MAGIC_QUALITY_SETS, SMALL_MAGIC_GRADES, SMALL_MAGIC_BUDGET_MOST, gradeNamed, qualityOf, createCullView, freezeStaticObject, onlyShownObject, createFrameBudget, SmallMagicVfx, SMALL_MAGIC_SIGIL_GLSL, SMALL_MAGIC_BLAST_HEIGHTS, SMALL_MAGIC_BLAST_RADII, SMALL_MAGIC_BLAST_SIDES, createRuneAtlasTexture, strokeGlare, createSmallMagicStrokes, createProceduralWildflowers, createSmallMagicSpells, MobRushVfx, createMobRushArena3D, MobRushEngine, AlaskanSkyVfx, ALASKAN_SKY_LOD, generateProceduralStarAtlas, createAlaskanSkySystem, RomanHighwayVfx, ROMAN_HIGHWAY_DEFAULTS, createRomanHighwayTreadmill, createBetaKingsChainHighway, MapleAutumnVfx, MAPLE_AUTUMN_PALETTE, MAPLE_ABILITY_CATALOG, evalSWaveDisplacement, evalDissolveMask, evalMapleColorRamp, createMapleLeafGeo, createMapleAutumnSystem, MAPLE_SWAVE_BEAM_VERT, MAPLE_SWAVE_BEAM_FRAG, TextureRemesher, RemeshWrapMode, REMESH_DEFAULTS, CpuTextureBuffer, blendSkinInfluences, remeshGeometryToTexture, remeshMeshToTexture, AstronomyEngine, ALASKAN_LOCATIONS, AURORA_PALETTES_HEX, STAR_CATALOG, CONSTELLATION_LINES, CONSTELLATION_NAMES, createAlaskanSkyState, updateEphemeris, buildSkyExportJson, WEAPON_COMBAT_RANGES, MOB_ARCHETYPES, getWeaponCombatRange, computeOrientedHitbox, segmentToSegmentDistSq, computeBladeWrappedHitbox, evaluateBladeAgainstBodyParts, evaluateArenaStrike, createMobRushState, getSortedLockCandidates, cycleLockTarget, resolveLockedTarget, spawnMobWave, applyPlayerStrikeToArena, stepMobRushArena, KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, createLoomisHeadGeometry, createLoomisRibcageGeometry, createLoomisPelvisGeometry, createAnatomicalCalfGeometry, createDoorstopFootGeometry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, SHOULDER_EXO_CONSTANTS, SCISSOR_BAR_PAIRS, makeShoulderExoskeleton, updateScapulaSocket, solveShoulderScissorRCM, updateShoulderMechanism, ShoulderRcmEngine, SHOULDER_TREMOR_DEFAULTS, evalShoulderTremorOffset, invertPoleVectorSafe, MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_TRACE_KEYFRAMES, RUNE_LOCK_KEYFRAMES, TALLY_GRIP_KEYFRAMES, SPINE_WAVE_PHASE_OFFSETS, getMagicAnimForSpell, evalLogSpiralTarget, evalViscousTensionCurve, evalSerpentineSpineWave, evalScalarFluxScale, evalVoidInversionWeight, evalMagicPoseState, MagicPosesEngine, ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine, createKinematicsController, KinematicsBridge, AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, BLOODLINE_TINTS, StructuralProjection, STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup, TomographicLayer1Atlas, TomographicLayer2GpuSlicer, TomographicLayer3Shader, TomographicPipeline, RenderHooks, PaletteManager, SpriteCache, createRenderHooks, createSpriteCache };
 })();
+const CapitalPlaceholderSlots = (typeof window !== "undefined" ? window : globalThis).CapitalPlaceholderSlots || DarkForestRenderCore.CapitalPlaceholderSlots;
+if (CapitalPlaceholderSlots) { DarkForestRenderCore.CapitalPlaceholderSlots = CapitalPlaceholderSlots; }
+const { CAPITAL_RING_SLOT_SPECS, computeCapitalSlotPlacements, buildCapitalSlotPlaceholderMesh, createCapitalSlotContainer, normalizeCapitalGlbToSlot, pasteGlbIntoCapitalSlot, revertCapitalSlotToPlaceholder, extractCapitalSlotSolidColliders } = CapitalPlaceholderSlots;
 const RendererCore = DarkForestRenderCore.RendererCore;
 const UltraHD4KRenderer = DarkForestRenderCore.UltraHD4KRenderer;
 const ProceduralSurfaceManager = DarkForestRenderCore.ProceduralSurfaceManager;
@@ -123283,7 +123773,7 @@ const { MAGIC_SCHOOL_CATEGORIES, MAGIC_POSE_CATALOG, MAGIC_SPELL_ANIM_MAP, RUNE_
 const { ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine } = DarkForestRenderCore;
 const { FEMALE_STRUCT_DEFAULTS, FEMALE_PROPORTION_SLIDER_DEFS, getFemaleSegmentLengths, computeFemaleKinematicsMetrics, buildFemaleMannequinChestGeometry, buildFemaleMannequinPelvisGeometry, buildFemaleMannequinWaistBallGeometry, buildFemaleMannequinNeckGeometry, buildFemaleSculptedHeadGeometry, createFemaleSculptedEar, buildFemaleLimbGeometry, buildFemaleSculptedHandGroup, buildFemaleSculptedFootGeometry, createFemaleBallJoint, createFemaleSculptMaterials, applyFemaleShaderMode, mountFemaleMannequinToRig, KINEMATICS_CONSTANTS, LOOMIS_8_HEAD_CANON, STUDIO_SOLVER_DEFAULTS, kClamp, kSmoothstep, kNormalizeAngle, kLerpAngle, STANCE_CONFIGS, WEAPON_CONFIGS, OFFHAND_OPTIONS, QUAD_PROPS, HUNTSMAN_SWARM_PROPS, MASTER_KEYFRAME_SHEETS, CONFLICTING_RELIC_ANIMS, MotionRegistry, createLoomisHeadGeometry, createLoomisRibcageGeometry, createLoomisPelvisGeometry, createAnatomicalCalfGeometry, createDoorstopFootGeometry, buildStudioMaterials, buildStudioCharacterRig, enableStudioShadows, buildStudioArsenal, updateStudioEquipmentVisibility, applyArmorPalette, applyKenshiGearSlots, animateStudioNpcRig, remeshRigToTextures, buildWingPair, updateWingKinematics, buildQuadrupedRig, configureQuadrupedSpecies, stepDodgeManeuver, stepParkourManeuver, SEVERABLE_LIMBS, ALL_LIMB_ZONES, LIMB_HITBOX_SPECS, createDamageState, computeMobilityModifiers, attachBodyPartHitboxMeshes, setBodyHitboxesVisible, syncBodyPartHitboxColors, extractRigBodyPartCapsules, severLimb, applyLimbDamage, attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood, DamageRegistry, createGlbRetargetState, mapHumanoidBones, buildBindDataFromMapped, attachGltfToRetargetState, clearGlbRetargetState, retargetProceduralPoseToGlb, keepHandOutsideTorso, exportBoneMappingNames, applyBoneMappingByNames, WALL_RUN_DEFAULTS, detectLateralWall, applyWallRunVelocity, executeWallJump, stepCoyoteTimer, computeSpeedFov, raycastObbWall, raycastSettlementWalls, WallRunEngine, JUMP_PRESETS, createJumpState, stepJumpPhysics, computeFourStepFootIK, JumpPhysicsEngine, HUNTSMAN_SWARM_CONSTANTS, createBlackSmokeTexture, createSculpted3DLeafGeo, createSmokeCardGeo, createBoltCardGeo, createLightningBoltFrames, buildHuntsmanSwarmRig, createHuntsmanSwarmController, COMBAT_STYLE_DEFAULTS, WEAPON_IDLE_STANCES, COMBAT_SETS, STANCE_OPENERS, WeaponStancesEngine, getWeaponCategoryForType, getMoveDef, makeDefaultPoseSnapshot, BIOMECH_WEAPON_CLASSES, BIOMECH_WEIGHT_PROFILES, SWEEP_EDGE_ROLL, BIOMECH_CONFIG_DEFAULTS, BIOMECH_ATTACK_LIBRARY, BIOMECH_KEYFRAMES, getBiomechEffectiveDuration, getBiomechFrameData, remapHeavyCombatTime, evalPlateauWindow, evalBiomechMeleePose, stepWeaponMassAndParrySpring, computeKenshiBlockStats, evaluateKenshiBlockAttempt, computeAutoBlockGuardZone, evaluateSteelClash, computeTipLeadMetrics, computeBallisticTrajectory, BiomechMeleeEngine, invertPoleVectorSafe, createKinematicsController, KinematicsBridge } = DarkForestRenderCore;
 const AssetRegistry = DarkForestRenderCore.AssetRegistry;
-const { ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } = AssetRegistry;
+const { ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, CAPITAL_BUILDING_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } = AssetRegistry;
 const { EnvMasterShaders, ENV_TECH_STANDARDS, LANDSCAPE_LAYER_DEFS } = DarkForestRenderCore;
 const StructuralProjection = DarkForestRenderCore.StructuralProjection;
 const { STRUCTURAL_SCALE, STRUCTURAL_CATALOG_64, buildCapitalCoreLayout, projectGridTo64BitGroup } = StructuralProjection;
@@ -133356,7 +133846,7 @@ function buildAnchorAndPerimeter(config, index, buildings, rng) {
         verts.push({ x: Math.cos(ang) * rad, z: Math.sin(ang) * rad });
     }
 
-    const onRunePath = (cand) => Boolean(index.overlapsAny(cand, 0.04, (b) => b.tag === 'main_rune_path'));
+    const onRunePath = (cand) => Boolean(index.overlapsAny(cand, 0.04, (b) => b.tag === 'main_rune_path' || b.tag === 'capital_slot'));
 
     // Place corner bastions / watchtowers & gatehouses + curtain wall segments
     for (let i = 0; i < sides; i++) {
@@ -134078,6 +134568,18 @@ const VillageLayoutEngine = {
             }
         }
 
+        // Step 1.75: Reserved Hero/Capital District Building Slots (Simple Placeholders -> GLB Paste-Over)
+        if (Array.isArray(config.reservedSlots)) {
+            for (const rs of config.reservedSlots) {
+                if (!rs) continue;
+                const fx = rs.fx ?? 0;
+                const fz = rs.fz ?? 1;
+                const halfW = Math.max(1.2, (rs.width || 6.0) * 0.5 + 0.85);
+                const halfD = Math.max(1.2, (rs.depth || 6.0) * 0.5 + 0.85);
+                index.insert(new OBB2D(rs.x || 0, rs.z || 0, fx, fz, halfW, halfD, rs.tag || 'capital_slot'));
+            }
+        }
+
         // Step 2: Anchor-Stone at (0,0) & Perimeter Wall Polygon
         const perimeterInfo = buildAnchorAndPerimeter({ ...config, mode }, index, buildings, rng);
 
@@ -134179,7 +134681,7 @@ const VillageLayoutEngine = {
             new OBB2D(p.center.x, p.center.z, p.forwardNormal.x, p.forwardNormal.z, p.width * 0.48, p.depth * 0.48, `parcel_${idx}`)
         );
         const infraBoxes = (layout.spatialIndex?.boxes || []).filter(
-            (b) => b.tag === 'road' || b.tag === 'alley' || b.tag === 'river' || b.tag === 'industry_anchor' || b.tag === 'plaza_anchor' || b.tag === 'main_rune_path'
+            (b) => b.tag === 'road' || b.tag === 'alley' || b.tag === 'river' || b.tag === 'industry_anchor' || b.tag === 'plaza_anchor' || b.tag === 'main_rune_path' || b.tag === 'capital_slot'
         );
         for (let i = 0; i < parcelOBBs.length; i++) {
             for (let j = i + 1; j < parcelOBBs.length; j++) {
@@ -143641,6 +144143,9 @@ const World3D = {
 
             let wallBoxes = [];
             let solidBoxes = [];
+            const capitalPlacements = (isCap && typeof computeCapitalSlotPlacements === 'function')
+                ? computeCapitalSlotPlacements(cfg)
+                : [];
             const externalHighways = [];
             if (sIdx > 0) {
                 const prevH = CHAINED_SETTLEMENTS_20[sIdx - 1];
@@ -143651,8 +144156,8 @@ const World3D = {
                 externalHighways.push({ dirX: nextH.x - h.x, dirZ: nextH.z - h.z, rStart: Math.max(8, (cfg.plazaRadius || 15) * 0.65), rEnd: R + 48, width: 26.5 });
             }
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
-                const layout = VillageLayoutEngine.generate({ ...cfg, externalHighways });
-                wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor');
+                const layout = VillageLayoutEngine.generate({ ...cfg, externalHighways, reservedSlots: capitalPlacements });
+                wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor' || b.tag === 'capital_slot');
                 solidBoxes = layout.solidColliders || VillageLayoutEngine.extractSolidColliders?.(layout) || [];
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
                     lod: isCap ? 'TACTICAL' : 'LOW',
@@ -143660,6 +144165,19 @@ const World3D = {
                     sidewalkMaterial: isCap ? (this.capitalSidewalkMat || this.sidewalkMat) : this.sidewalkMat
                 });
                 g.add(instCity);
+                if (isCap && capitalPlacements.length > 0 && typeof createCapitalSlotContainer === 'function' && typeof CAPITAL_BUILDING_MANIFEST !== 'undefined') {
+                    this.capitalSlotContainers = this.capitalSlotContainers || {};
+                    for (const cp of capitalPlacements) {
+                        const slotDef = CAPITAL_BUILDING_MANIFEST[cp.slotId];
+                        if (!slotDef) continue;
+                        const slotRoot = createCapitalSlotContainer(THREE, slotDef, cp);
+                        g.add(slotRoot);
+                        this.capitalSlotContainers[cp.slotId] = slotRoot;
+                    }
+                    if (typeof extractCapitalSlotSolidColliders === 'function') {
+                        solidBoxes = solidBoxes.concat(extractCapitalSlotSolidColliders(capitalPlacements));
+                    }
+                }
                 mono = getProto('runic_waypoint_obelisk', 'HERO');
                 if (mono) {
                     mono.scale.setScalar(isCap ? 1.85 : 1.35);
@@ -146152,6 +146670,7 @@ const World3D = {
         if (resolved.sourceType === 'PROCEDURAL_FALLBACK') return resolved;
 
         const isActorFrame = slotId.startsWith('actor_cat_') || slotId.startsWith('actor_preset_');
+        const isCapitalBuilding = typeof CAPITAL_BUILDING_MANIFEST !== 'undefined' && Boolean(CAPITAL_BUILDING_MANIFEST[slotId]);
         const applyGltf = (gltf) => {
             if (isActorFrame) {
                 this.applyActorFrameOverrideToActors(slotId, gltf, resolved);
@@ -146159,6 +146678,20 @@ const World3D = {
             }
             const ov = resolved.override || {};
             const tint = (typeof BLOODLINE_TINTS !== 'undefined' && BLOODLINE_TINTS[ov.bloodline]) || null;
+            if (isCapitalBuilding) {
+                const slotRoot = this.capitalSlotContainers?.[slotId];
+                if (slotRoot && typeof pasteGlbIntoCapitalSlot === 'function') {
+                    const pasted = pasteGlbIntoCapitalSlot(THREE, slotRoot, gltf, {
+                        scale: ov.scale || resolved.slot?.defaultScale || 1.0,
+                        rotationYDeg: ov.rotationYDeg || 0,
+                        sourceType: resolved.sourceType
+                    });
+                    if (pasted) {
+                        this.customBindings[slotId] = { root: pasted, slotRoot, isCapitalBuilding: true, sourceType: resolved.sourceType };
+                    }
+                }
+                return;
+            }
             if (slotId === 'seeker_player' && this.playerKinematics?.attachGlbModel && gltf?.scene) {
                 if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
                 if (tint || (ov.titanStage && ov.titanStage > 1)) {
@@ -146215,7 +146748,35 @@ const World3D = {
                 results.push(await this.loadSlotFromRegistry(slotId));
             }
         }
+        if (typeof CAPITAL_BUILDING_MANIFEST !== 'undefined') {
+            for (const slotId of Object.keys(CAPITAL_BUILDING_MANIFEST)) {
+                const ov = await AssetRegistry.loadGlbOverride(slotId);
+                if (ov && ov.buffer) {
+                    results.push(await this.loadSlotFromRegistry(slotId));
+                }
+            }
+        }
         return results;
+    },
+
+    revertCapitalSlot(slotId) {
+        const slotRoot = this.capitalSlotContainers?.[slotId];
+        if (slotRoot && typeof revertCapitalSlotToPlaceholder === 'function') {
+            revertCapitalSlotToPlaceholder(slotRoot);
+        }
+        if (this.customBindings?.[slotId]?.isCapitalBuilding) {
+            delete this.customBindings[slotId];
+        }
+        return true;
+    },
+
+    async hydrateCapitalBuildingSlots() {
+        if (typeof CAPITAL_BUILDING_MANIFEST === 'undefined') return [];
+        const out = [];
+        for (const slotId of Object.keys(CAPITAL_BUILDING_MANIFEST)) {
+            out.push(await this.loadSlotFromRegistry(slotId));
+        }
+        return out;
     }
 };
 
@@ -147164,7 +147725,7 @@ const BetaUI = {
                 <input id="betaGlbFile" type="file" accept=".glb,.gltf" class="hidden">
             </div>
             <div class="grid-3" style="margin-top:10px;">
-                <div><div style="font-size:10px; color:#94a3b8;">Target Frame / Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined' ? `<optgroup label="Actor Category &amp; Preset Frames (Sorted)">${Object.values(ACTOR_CATEGORY_FRAME_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}<optgroup label="Characters, Dragons &amp; Siege">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
+                <div><div style="font-size:10px; color:#94a3b8;">Target Frame / Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${typeof CAPITAL_BUILDING_MANIFEST !== 'undefined' ? `<optgroup label="Capital City 1 — 7-Ring District Slots (10)">${Object.values(CAPITAL_BUILDING_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}${typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined' ? `<optgroup label="Actor Category &amp; Preset Frames (Sorted)">${Object.values(ACTOR_CATEGORY_FRAME_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}<optgroup label="Characters, Dragons &amp; Siege">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
                 <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
             </div>
@@ -147178,6 +147739,40 @@ const BetaUI = {
             <div id="betaPushedList" style="margin-top:8px; padding-top:8px; border-top:1px solid #1e293b; font-size:10px; color:#94a3b8;">Checking IndexedDB pushed overrides...</div>
         `;
         bodyEl.appendChild(box);
+        if (typeof CAPITAL_BUILDING_MANIFEST !== 'undefined') {
+            const capWrap = document.createElement('div');
+            capWrap.className = 'sub-card';
+            const capSlots = Object.values(CAPITAL_BUILDING_MANIFEST);
+            capWrap.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                    <div style="color:#38bdf8; font-weight:700;">CAPITAL CITY 1 — 7-RING PLACEHOLDER SLOTS (10) → .GLB PASTE-OVER</div>
+                    <button id="betaLoadAllCapGlb" class="btn-ui amber" style="padding:3px 8px; font-size:10px;">⚡ LOAD ALL LOCAL CAPITAL .GLBS</button>
+                </div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">Simple geometric shape placeholders match each model's true proportions and footprint inside Aethelgard Rings 1–7. Loading a local or uploaded .glb pastes it directly over that slot's placeholder.</div>
+                <div class="grid-2">
+                    ${capSlots.map(s => {
+                        const ctr = World3D?.capitalSlotContainers?.[s.id];
+                        const loaded = Boolean(ctr?.userData?.hasLoadedGlb);
+                        const srcBadge = loaded
+                            ? `<span class="badge" style="color:#34d399; border-color:#10b981;">GLB LOADED (${ctr.userData.sourceType || 'ACTIVE'})</span>`
+                            : `<span class="badge" style="color:#fde68a; border-color:#d97706;">SIMPLE PLACEHOLDER (${s.placeholderShape})</span>`;
+                        return `<div class="sub-card" style="border-color:${loaded ? 'rgba(52,211,153,0.45)' : 'rgba(56,189,248,0.35)'};">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap;">
+                                <b style="color:#e2e8f0; font-size:11px;">${s.label}</b>
+                                ${srcBadge}
+                            </div>
+                            <div style="font-size:9px; color:#94a3b8; margin:3px 0;">Quarter: <b>${s.quarter}</b> · Slot Size: <b>${s.targetSize.join('×')}m</b></div>
+                            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;">
+                                <button class="btn-ui cap-load-local-btn" data-slot="${s.id}" style="padding:2px 6px; font-size:9px;">📦 LOAD LOCAL .GLB</button>
+                                <button class="btn-ui frame-upload-btn" data-slot="${s.id}" style="padding:2px 6px; font-size:9px;">📁 UPLOAD .GLB</button>
+                                <button class="btn-ui cap-revert-btn" data-slot="${s.id}" style="padding:2px 6px; font-size:9px;">↩ PLACEHOLDER</button>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            `;
+            bodyEl.appendChild(capWrap);
+        }
         if (typeof ActorCategorySystem !== 'undefined') {
             const catWrap = document.createElement('div');
             catWrap.className = 'sub-card';
@@ -147275,9 +147870,36 @@ const BetaUI = {
                 World3D.playerKinematics.clearGlbModel();
             } else if (targetSlot.startsWith('actor_cat_') || targetSlot.startsWith('actor_preset_')) {
                 World3D?.restoreDefaultActorFrame?.(targetSlot);
+            } else if (typeof CAPITAL_BUILDING_MANIFEST !== 'undefined' && CAPITAL_BUILDING_MANIFEST[targetSlot]) {
+                World3D?.revertCapitalSlot?.(targetSlot);
             }
             this.toast(`Cleared ${targetSlot} -> Default Model active.`);
             this.renderModal();
+        });
+        bodyEl.querySelector('#betaLoadAllCapGlb')?.addEventListener('click', async () => {
+            this.toast('Resolving & pasting all 10 Capital City 1 .glb models...');
+            await World3D?.hydrateCapitalBuildingSlots?.();
+            this.renderModal();
+        });
+        bodyEl.querySelectorAll('.cap-load-local-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const targetSlot = btn.getAttribute('data-slot');
+                if (slotEl && targetSlot) slotEl.value = targetSlot;
+                const res = await World3D?.loadSlotFromRegistry?.(targetSlot);
+                this.toast(res?.sourceType === 'PROCEDURAL_FALLBACK'
+                    ? `No local .glb served at ${CAPITAL_BUILDING_MANIFEST?.[targetSlot]?.localPath || targetSlot} — placeholder kept.`
+                    : `Loaded ${targetSlot} (${res?.sourceType}) over placeholder!`);
+                this.renderModal();
+            });
+        });
+        bodyEl.querySelectorAll('.cap-revert-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const targetSlot = btn.getAttribute('data-slot');
+                await AssetRegistry.deleteGlbOverride(targetSlot);
+                World3D?.revertCapitalSlot?.(targetSlot);
+                this.toast(`Reverted ${targetSlot} -> Simple Shape Placeholder.`);
+                this.renderModal();
+            });
         });
         bodyEl.querySelectorAll('.frame-select-btn').forEach(btn => {
             btn.addEventListener('click', () => {

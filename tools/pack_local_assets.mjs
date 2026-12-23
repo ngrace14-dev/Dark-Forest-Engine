@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST } from '../src/core/asset_registry.js';
+import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, CAPITAL_BUILDING_MANIFEST } from '../src/core/asset_registry.js';
 
 const ROOT = process.cwd();
 const LOCAL_ROOT = path.resolve(ROOT, 'assets-local');
@@ -35,7 +35,7 @@ const localFiles = walkFiles(LOCAL_ROOT).map((abs) => {
     return { id, relPath: rel, ext, bytes: stat.size, sizeMB: Number((stat.size / (1024 * 1024)).toFixed(2)) };
 });
 
-const allSlots = { ...ASSET_MANIFEST, ...AAA_ENV_MANIFEST, ...ACTOR_CATEGORY_FRAME_MANIFEST };
+const allSlots = { ...ASSET_MANIFEST, ...AAA_ENV_MANIFEST, ...ACTOR_CATEGORY_FRAME_MANIFEST, ...CAPITAL_BUILDING_MANIFEST };
 const slotStatus = {};
 for (const slotId of Object.keys(allSlots)) {
     const resolved = await AssetRegistry.resolveAssetSource(slotId);

@@ -72,9 +72,10 @@ function _addCyl(THREE, grp, rt, rb, h, segs, x, y, z, mat) {
 }
 
 function _addRoofPrism(THREE, grp, w, h, d, x, y, z, mat) {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(1, h, 4), mat);
-    m.rotation.y = Math.PI * 0.25;
-    m.scale.set(w / Math.SQRT2, 1, d / Math.SQRT2);
+    const geo = new THREE.ConeGeometry(1, h, 4);
+    geo.rotateY(Math.PI * 0.25);
+    const m = new THREE.Mesh(geo, mat);
+    m.scale.set(w * Math.SQRT1_2, 1, d * Math.SQRT1_2);
     m.position.set(x, y, z);
     m.castShadow = true;
     m.receiveShadow = true;
@@ -104,11 +105,12 @@ export function buildCapitalSlotPlaceholderMesh(THREE, slotDef) {
     grp.add(frameCage);
 
     if (shape === 'castle_keep') {
-        const keepH = H * 0.62;
-        _addBox(THREE, grp, W * 0.72, keepH, D * 0.72, 0, keepH * 0.5 + 0.2, 0, bodyMat);
-        const spireH = H * 0.36;
-        _addBox(THREE, grp, W * 0.34, H * 0.76, D * 0.34, 0, H * 0.38, 0, trimMat);
-        _addRoofPrism(THREE, grp, W * 0.38, spireH, D * 0.38, 0, H * 0.76 + spireH * 0.5 - 0.3, 0, roofMat);
+        const keepH = H * 0.60;
+        _addBox(THREE, grp, W * 0.72, keepH, D * 0.72, 0, keepH * 0.5 + 0.12, 0, bodyMat);
+        const coreH = H * 0.66;
+        const spireH = H * 0.34;
+        _addBox(THREE, grp, W * 0.34, coreH, D * 0.34, 0, coreH * 0.5, 0, trimMat);
+        _addRoofPrism(THREE, grp, W * 0.38, spireH, D * 0.38, 0, coreH + spireH * 0.5, 0, roofMat);
         const tOffX = W * 0.36, tOffZ = D * 0.36, turH = H * 0.74, capH = H * 0.24;
         for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
             _addCyl(THREE, grp, W * 0.11, W * 0.13, turH, 8, sx * tOffX, turH * 0.5, sz * tOffZ, bodyMat);
@@ -140,7 +142,7 @@ export function buildCapitalSlotPlaceholderMesh(THREE, slotDef) {
         _addBox(THREE, grp, W * 0.94, bodyH, D * 0.90, 0, bodyH * 0.5 + 0.12, 0, bodyMat);
         const roofH = H - bodyH - 0.12;
         _addRoofPrism(THREE, grp, W * 0.98, roofH, D * 0.94, 0, bodyH + 0.12 + roofH * 0.5, 0, roofMat);
-        _addBox(THREE, grp, W * 0.26, H * 0.14, D * 0.24, 0, bodyH * 0.92, D * 0.48, trimMat);
+        _addBox(THREE, grp, W * 0.26, H * 0.14, D * 0.24, 0, bodyH * 0.92, D * 0.36, trimMat);
     } else if (shape === 'merchant_stall') {
         _addBox(THREE, grp, W * 0.86, H * 0.28, D * 0.62, 0, H * 0.18, 0, trimMat);
         const postH = H * 0.72;
@@ -149,11 +151,12 @@ export function buildCapitalSlotPlaceholderMesh(THREE, slotDef) {
         }
         _addRoofPrism(THREE, grp, W * 0.96, H * 0.30, D * 0.92, 0, H * 0.84, 0, roofMat);
     } else if (shape === 'noble_manor') {
-        const bodyH = H * 0.66;
-        _addBox(THREE, grp, W * 0.82, bodyH, D * 0.82, -W * 0.04, bodyH * 0.5 + 0.12, 0, bodyMat);
-        _addRoofPrism(THREE, grp, W * 0.88, H * 0.32, D * 0.88, -W * 0.04, bodyH + 0.12 + H * 0.16, 0, roofMat);
-        _addCyl(THREE, grp, W * 0.14, W * 0.16, H * 0.78, 8, W * 0.34, H * 0.39, D * 0.28, trimMat);
-        _addCyl(THREE, grp, 0.04, W * 0.18, H * 0.20, 8, W * 0.34, H * 0.88, D * 0.28, roofMat);
+        const bodyH = H * 0.64;
+        const roofH = H * 0.34;
+        _addBox(THREE, grp, W * 0.82, bodyH, D * 0.82, -W * 0.04, bodyH * 0.5, 0, bodyMat);
+        _addRoofPrism(THREE, grp, W * 0.88, roofH, D * 0.88, -W * 0.04, bodyH + roofH * 0.5, 0, roofMat);
+        _addCyl(THREE, grp, W * 0.13, W * 0.15, H * 0.76, 8, W * 0.32, H * 0.38, D * 0.26, trimMat);
+        _addCyl(THREE, grp, 0.04, W * 0.16, H * 0.20, 8, W * 0.32, H * 0.86, D * 0.26, roofMat);
     } else {
         const bodyH = H * 0.58;
         _addBox(THREE, grp, W * 0.88, bodyH, D * 0.86, 0, bodyH * 0.5 + 0.12, 0, bodyMat);

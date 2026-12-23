@@ -57,7 +57,18 @@ import {
     ACTION_ATTACK_CATALOG, ANIME_LOCOMOTION_POSTURES, CARRY_MODES, evalAnimeLocomotionPosture, evalActionAttackPose, evalProneCrawlCycle, evalWallRunCycle, evalCarryLocomotion, evalDodgeRollKeyframes, ActionPosesEngine,
     createKinematicsController, KinematicsBridge
 } from './kinematics/index.js';
-import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } from '../core/asset_registry.js';
+import { AssetRegistry, ASSET_MANIFEST, AAA_ENV_MANIFEST, ACTOR_CATEGORY_FRAME_MANIFEST, CAPITAL_BUILDING_MANIFEST, SKY_TEXTURE_MANIFEST, ROOT_TEXTURE_SHEETS, BLOODLINE_TINTS, LOCAL_ASSET_ROOT } from '../core/asset_registry.js';
+import {
+    CAPITAL_RING_SLOT_SPECS,
+    computeCapitalSlotPlacements,
+    buildCapitalSlotPlaceholderMesh,
+    createCapitalSlotContainer,
+    normalizeCapitalGlbToSlot,
+    pasteGlbIntoCapitalSlot,
+    revertCapitalSlotToPlaceholder,
+    extractCapitalSlotSolidColliders,
+    CapitalPlaceholderSlots
+} from './capital_placeholder_slots.js';
 
 const rootScope = typeof window !== 'undefined' ? window : globalThis;
 rootScope.DarkForestRenderer = RendererCore;
@@ -100,6 +111,8 @@ rootScope.MapleAutumnVfx = MapleAutumnVfx;
 rootScope.TextureRemesher = TextureRemesher;
 rootScope.AstronomyEngine = AstronomyEngine;
 rootScope.AssetRegistry = AssetRegistry;
+rootScope.CAPITAL_BUILDING_MANIFEST = CAPITAL_BUILDING_MANIFEST;
+rootScope.CapitalPlaceholderSlots = CapitalPlaceholderSlots;
 
 export {
     RendererCore,
@@ -436,10 +449,20 @@ export {
     ASSET_MANIFEST,
     AAA_ENV_MANIFEST,
     ACTOR_CATEGORY_FRAME_MANIFEST,
+    CAPITAL_BUILDING_MANIFEST,
     SKY_TEXTURE_MANIFEST,
     ROOT_TEXTURE_SHEETS,
     BLOODLINE_TINTS,
     LOCAL_ASSET_ROOT,
+    CAPITAL_RING_SLOT_SPECS,
+    computeCapitalSlotPlacements,
+    buildCapitalSlotPlaceholderMesh,
+    createCapitalSlotContainer,
+    normalizeCapitalGlbToSlot,
+    pasteGlbIntoCapitalSlot,
+    revertCapitalSlotToPlaceholder,
+    extractCapitalSlotSolidColliders,
+    CapitalPlaceholderSlots,
     StructuralProjection,
     STRUCTURAL_SCALE,
     STRUCTURAL_CATALOG_64,
