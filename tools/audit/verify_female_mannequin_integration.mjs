@@ -73,8 +73,8 @@ const midRow = Math.round(64 * 0.43);
 const cleftZ = pPos.getZ(midRow * cols + 0);
 const rightCheekZ = pPos.getZ(midRow * cols + 9);
 const leftCheekZ = pPos.getZ(midRow * cols + (96 - 9));
-assert.ok(rightCheekZ < cleftZ - 0.015 && leftCheekZ < cleftZ - 0.015,
-    `Dual-sphere cheek globes (${rightCheekZ.toFixed(4)}m / ${leftCheekZ.toFixed(4)}m) must project markedly behind cleft (${cleftZ.toFixed(4)}m)`);
+assert.ok(rightCheekZ < cleftZ - 0.009 && leftCheekZ < cleftZ - 0.009 && cleftZ < -0.070,
+    `Dual-sphere cheek globes (${rightCheekZ.toFixed(4)}m / ${leftCheekZ.toFixed(4)}m) must form a distinct yet supported U-cleft (${cleftZ.toFixed(4)}m)`);
 assert.ok(Math.abs(rightCheekZ - leftCheekZ) < 1e-4, 'Left/right glute globes must be bilaterally symmetric');
 
 // Verify Matched 0.0112m Lumbar S-Curve Seam between Pelvis Top (v=1) & Waist Ball (v=0.435)
@@ -119,14 +119,25 @@ applyKenshiGearSlots(ctrl.rig, { gearChest: 'barbarian', gearLegs: 'loincloth', 
 assert.ok(!Array.isArray(ctrl.rig.bodyMeshes.headBox.material), 'Female headBox must always have single Material (never blank out)');
 assert.ok(!Array.isArray(ctrl.rig.bodyMeshes.chestBox.material), 'Female chestBox must always have single Material (never blank out)');
 
-// Verify Female Slider Updates (15% -> 185% Glute & Breast)
+// Verify Female Slider Updates (15% -> 185% -> 400% Stress Test Glute & Breast)
 const gluteDefault = ctrl.rig.bodyMeshes.pelvisBox.geometry.boundingBox.min.z;
+const bustDefault = ctrl.rig.bodyMeshes.chestBox.geometry.boundingBox.max.z;
 assert.ok(gluteDefault > -0.112 && gluteDefault < -0.088, `Default female glute profile (${gluteDefault.toFixed(4)}m) must be realistically proportioned`);
 ctrl.setFemaleStruct({ gluteMass: 1.85, bustCurve: 1.85, hipWidth: 1.22 });
-const gluteMax = ctrl.rig.bodyMeshes.pelvisBox.geometry.boundingBox.min.z;
-assert.ok(gluteMax < gluteDefault - 0.007, `Increasing gluteMass to 185% must increase posterior projection (${gluteDefault.toFixed(4)} -> ${gluteMax.toFixed(4)})`);
+const gluteMid = ctrl.rig.bodyMeshes.pelvisBox.geometry.boundingBox.min.z;
+const bustMid = ctrl.rig.bodyMeshes.chestBox.geometry.boundingBox.max.z;
+assert.ok(gluteMid < gluteDefault - 0.007, `Increasing gluteMass to 185% must increase posterior projection (${gluteDefault.toFixed(4)} -> ${gluteMid.toFixed(4)})`);
 assertFiniteGeometry(ctrl.rig.bodyMeshes.chestBox.geometry, 'FemaleChest185');
 assertFiniteGeometry(ctrl.rig.bodyMeshes.pelvisBox.geometry, 'FemalePelvis185');
+
+// Stress test 400% sliders (4.0)
+ctrl.setFemaleStruct({ gluteMass: 4.0, bustCurve: 4.0, hipWidth: 1.22 });
+const glute400 = ctrl.rig.bodyMeshes.pelvisBox.geometry.boundingBox.min.z;
+const bust400 = ctrl.rig.bodyMeshes.chestBox.geometry.boundingBox.max.z;
+assert.ok(glute400 < gluteMid - 0.008, `400% gluteMass must scale cleanly past 185% (${gluteMid.toFixed(4)} -> ${glute400.toFixed(4)})`);
+assert.ok(bust400 > bustMid + 0.008, `400% bustCurve must scale cleanly past 185% (${bustMid.toFixed(4)} -> ${bust400.toFixed(4)})`);
+assertFiniteGeometry(ctrl.rig.bodyMeshes.chestBox.geometry, 'FemaleChest400');
+assertFiniteGeometry(ctrl.rig.bodyMeshes.pelvisBox.geometry, 'FemalePelvis400');
 ctrl.setFemaleStruct({ gluteMass: 1.10, bustCurve: 1.08, hipWidth: 1.10 });
 
 // Verify Arm Bone Mapping (wrist + hand alias + wristJoint) & Shoulder Exo Lockstep

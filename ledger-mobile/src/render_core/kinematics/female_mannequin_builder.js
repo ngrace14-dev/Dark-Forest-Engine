@@ -34,8 +34,8 @@ export const FEMALE_STRUCT_DEFAULTS = Object.freeze({
 
 export const FEMALE_PROPORTION_SLIDER_DEFS = Object.freeze({
     body: Object.freeze([
-        { k: 'bustCurve', lbl: 'Breast Size', min: 0.0, max: 1.85, step: 0.02 },
-        { k: 'gluteMass', lbl: 'Buttocks Size', min: 0.15, max: 1.85, step: 0.02 },
+        { k: 'bustCurve', lbl: 'Breast Size', min: 0.0, max: 4.0, step: 0.02 },
+        { k: 'gluteMass', lbl: 'Buttocks Size', min: 0.15, max: 4.0, step: 0.02 },
         { k: 'abDefinition', lbl: 'Ab & Oblique V-Tone', min: 0.0, max: 1.2, step: 0.02 },
         { k: 'hipWidth', lbl: 'Hip / Pelvis Width', min: 0.78, max: 1.25, step: 0.01 },
         { k: 'waistTaper', lbl: 'Waist Width', min: 0.60, max: 1.12, step: 0.01 },
@@ -459,8 +459,9 @@ export function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_
     const armLiftL = _clamp((Math.max(0, shRotL.z - 0.16) * 0.55) + (Math.max(0, -shRotL.x) * 0.45), 0, 1.0);
     const armLiftR = _clamp((Math.max(0, -shRotR.z - 0.16) * 0.55) + (Math.max(0, -shRotR.x) * 0.45), 0, 1.0);
 
-    const bRaw = Math.max(0, s.bustCurve);
-    const bVol = bRaw <= 1.15 ? Math.pow(bRaw, 0.90) : 1.135 + 0.50 * Math.tanh((bRaw - 1.15) * 1.15);
+    const bRaw = _clamp(s.bustCurve, 0, 4.0);
+    const bBase = Math.pow(1.15, 0.90);
+    const bVol = bRaw <= 1.15 ? Math.pow(bRaw, 0.90) : bBase + 1.08 * Math.tanh((bRaw - 1.15) * 0.52);
 
     const vBot = _clamp(0.355 - 0.048 * bVol, 0.245, 0.365);
     const vTop = _clamp(0.740 + 0.036 * bVol, 0.735, 0.805);
@@ -593,7 +594,8 @@ export function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_
         const centerTh = Math.asin(_clamp(cx / Math.max(0.09, rxRibMid), -0.88, 0.88));
         const centerWallZ = evalRibcagePoint(centerTh, vMid)[2];
         const avgBaseR = 0.5 * (radX + radY);
-        const projDepth = Math.min(avgBaseR * 0.85, 0.0038 * s.chestMass + 0.045 * bVol);
+        const maxDomeScale = 0.85 + 0.75 * Math.max(0, bVol - 1.15);
+        const projDepth = Math.min(avgBaseR * maxDomeScale, 0.0038 * s.chestMass + 0.045 * bVol);
         const apexCenterX = sideSign * (cxAbs + (0.0055 + 0.0045 * bVol));
         const apexCenterY = cy - radY * (0.20 + 0.075 * Math.min(1.45, bVol)) + lift * 0.007;
 
@@ -634,10 +636,10 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
     const depthScale = s.bodyDepth / 0.60;
     const waistRx = 0.0980 * s.waistTaper;
 
-    const gRaw = Math.max(0.15, s.gluteMass);
+    const gRaw = _clamp(s.gluteMass, 0.15, 4.0);
     const gBase = Math.pow(1.15, 0.80);
-    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.80) : gBase + 0.58 * Math.tanh((gRaw - 1.15) * 1.05);
-    const gSpread = Math.pow(gRaw, 0.42);
+    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.80) : gBase + 1.35 * Math.tanh((gRaw - 1.15) * 0.45);
+    const gSpread = Math.pow(Math.min(2.2, gRaw), 0.42);
     const gluteHamScale = Math.max(0, gProj - 0.55);
 
     const hpX = 0.072 * s.hipWidth;
@@ -708,30 +710,35 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
         const wVTop = Math.max(0.20, (1.0 - vPeak) * 1.12);
         const wVBot = Math.max(0.22, vPeak * 1.15);
 
-        const dPhi = phiBack < phiCenterBase ? (phiCenterBase - phiBack) / wPhiMed : (phiBack - phiCenterBase) / wPhiLat;
+        const medialT = _smoothstep(0.0, _degToRad(30), phiCenterBase - phiBack);
+        const phiStretch = 1.0 + 0.5 * medialT;
+        const dPhi = phiBack < phiCenterBase
+            ? (phiCenterBase - phiBack) / (wPhiMed * phiStretch)
+            : (phiBack - phiCenterBase) / wPhiLat;
         const dV = uV >= vPeak ? (uV - vPeak) / wVTop : (vPeak - uV) / wVBot;
         const rc = Math.hypot(dPhi, dV);
-        const radialDome = Math.exp(-rc * rc * 1.45) * (1.0 - _smoothstep(0.75, 1.22, rc));
+        const radialDome = Math.exp(-rc * rc * 1.25) * (1.0 - _smoothstep(0.78, 1.25, rc));
 
         const mediusShelf = _smoothstep(0.45, 0.86, uV) * (1.0 - _smoothstep(0.86, 1.0, uV))
             * _smoothstep(_degToRad(18), _degToRad(62), phiBack)
             * (1.0 - _smoothstep(_degToRad(75), _degToRad(115), phiBack)) * 0.14;
 
-        // Soft tangential kissing intergluteal furrow + gentle sacral Y-yoke (U-profile valley, no midline collapse)
+        // Soft tangential kissing intergluteal furrow + gentle sacral Y-yoke (full medial cushion, U-profile valley)
         const yokeFlare = 1.0 + 1.15 * Math.pow(_smoothstep(0.58, 0.96, uV), 1.5);
-        const cleftW = _degToRad(10.5 - 0.8 * Math.min(1.4, gProj)) * yokeFlare;
+        const cleftW = _degToRad(10.8 - 0.6 * Math.min(1.8, gProj)) * yokeFlare;
         const cleftV = _smoothstep(0.05, 0.22, uV) * (1.0 - _smoothstep(0.68, 0.92, uV));
         const seamKiss = Math.exp(-Math.pow(phiBack / Math.max(0.06, cleftW), 2.0));
-        const cheekMod = 1.0 - cleftV * (0.42 + 0.04 * Math.min(1.4, gProj)) * seamKiss;
+        const cheekMod = 1.0 - cleftV * (0.42 + 0.04 * Math.min(1.8, gProj)) * seamKiss;
 
+        const upperLumbarFade = 1.0 - _smoothstep(0.76, 0.96, v);
         const projAmp = (0.010 + 0.022 * gProj) * gluteFirm;
-        const gluteProjZ = backMask * Math.min(1.12, radialDome + mediusShelf) * cheekMod * projAmp;
+        const gluteProjZ = backMask * upperLumbarFade * Math.min(1.12, radialDome + mediusShelf) * cheekMod * projAmp;
 
         const foldLatFade = 1.0 - _smoothstep(_degToRad(44), _degToRad(78), phiBack);
-        const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.44, 0, 1) * Math.PI) * (1.0 - seamKiss * 0.88) * foldLatFade * (0.0018 + 0.0020 * Math.min(1.45, gProj));
+        const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.44, 0, 1) * Math.PI) * (1.0 - seamKiss * 0.88) * foldLatFade * (0.0018 + 0.0020 * Math.min(1.6, gProj));
 
         const baseX = sinT * rx;
-        const kissBlend = seamKiss * cleftV * 0.25;
+        const kissBlend = seamKiss * cleftV * 0.16;
         const x = baseX * (1.0 - kissBlend);
         const y = _lerp(yBot, yTop, v) + gluteCupY;
 
@@ -750,8 +757,8 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
             // Matched athletic lumbar S-curve (0.0112m matched 1:1 with waist ball at v=1)
             const lumbarW = Math.pow(_smoothstep(0.60, 1.0, v), 1.30);
             const lumbarArchZ = lumbarW * (Math.exp(-Math.pow(ux / 0.66, 2)) * 0.0112 + Math.exp(-Math.pow(ux / 0.18, 2)) * 0.0020);
-            const gluteProjAtMidline = gluteProjZ * (1.0 - seamKiss * cleftV * 0.15);
-            const cleftRecess = cleftV * seamKiss * (0.0014 + 0.0012 * Math.min(1.4, gProj));
+            const gluteProjAtMidline = gluteProjZ * (1.0 - seamKiss * cleftV * 0.05);
+            const cleftRecess = cleftV * seamKiss * (0.0012 + 0.0010 * Math.min(1.6, gProj));
             z = -sqrtOneMinusUx2 * rzCore - gluteProjAtMidline + lumbarArchZ + cleftRecess;
         }
         return { x, y, z };
@@ -948,10 +955,10 @@ export function buildFemaleLimbGeometry(THREE, kind, length, sideSign, struct = 
     const padBot = isArm ? 0.010 : 0.018;
     const effLen = Math.max(0.08, length - padTop - padBot);
 
-    const gRaw = Math.max(0.15, s.gluteMass);
+    const gRaw = _clamp(s.gluteMass, 0.15, 4.0);
     const gBase = Math.pow(1.15, 0.80);
-    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.80) : gBase + 0.58 * Math.tanh((gRaw - 1.15) * 1.05);
-    const gSpread = Math.pow(gRaw, 0.42);
+    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.80) : gBase + 1.35 * Math.tanh((gRaw - 1.15) * 0.45);
+    const gSpread = Math.pow(Math.min(2.2, gRaw), 0.42);
 
     return _buildParametricShellGeometry(THREE, 48, 40, (theta, v) => {
         const sinT = Math.sin(theta), cosT = Math.cos(theta);
@@ -1456,6 +1463,16 @@ export function mountFemaleMannequinToRig(THREE, rig, opts = {}) {
 
     rig.rebuildFemaleGeometry = (partialStruct = {}, poseCtx = {}) => {
         Object.assign(rig.femaleStruct, partialStruct || {});
+        for (const def of FEMALE_PROPORTION_SLIDER_DEFS.body) {
+            if (typeof rig.femaleStruct[def.k] === 'number') {
+                rig.femaleStruct[def.k] = _clamp(rig.femaleStruct[def.k], def.min, def.max);
+            }
+        }
+        for (const def of FEMALE_PROPORTION_SLIDER_DEFS.face) {
+            if (typeof rig.femaleStruct[def.k] === 'number') {
+                rig.femaleStruct[def.k] = _clamp(rig.femaleStruct[def.k], def.min, def.max);
+            }
+        }
         const st = rig.femaleStruct;
         const Ln = getFemaleSegmentLengths(st);
         const kmn = computeFemaleKinematicsMetrics(st);

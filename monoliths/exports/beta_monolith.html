@@ -5,26 +5,26 @@ TITLE: DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)
 VERSION: 2.6.0-beta
 OFFLINE_FIRST: true
 ENGINE_BRIDGE: beta-master-codex-2.6
-STATE_SIGNATURE: 970ea60cbbcdf5a7
+STATE_SIGNATURE: f082e409daad9461
 MODULES:
   - 00_three_offline_bundle.js   | L0323..L81032 | Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)
   - 00_three_addons_offline.js   | L81034..L93775 | Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)
-  - 00_shared_render_core.js     | L93777..L122923 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
-  - 00_procedural_assets_bundle.js | L122925..L133958 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
-  - 00_info_economy_bundle.js    | L133960..L139243 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
-  - 01_codex_registries.js       | L139245..L139470 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
-  - 02_epistemic_and_runes.js    | L139472..L139766 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
-  - 03_game_state_and_audio.js   | L139768..L140172 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
-  - 03b_broken_reality_physics.js | L140174..L140606 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
-  - 03c_guild_politics_and_korvan.js | L140608..L140855 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
-  - 03d_overworld_tactical_td_sync.js | L140857..L141202 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
-  - 03e_living_world_nodes_and_dialogue.js | L141204..L141828 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
-  - 03f_kenshi_emergent_agents_and_shift_wave.js | L141830..L142344 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
-  - 03g_physical_threats_hunters_and_flora.js | L142346..L142600 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
-  - 04_three_world_viewport.js   | L142602..L145646 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
-  - 05_ui_panels_and_modals.js   | L145648..L147853 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
-  - 05b_oblivion_master_menu.js  | L147855..L148465 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
-  - 06_gameplay_loop_and_boot.js | L148467..L149565 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
+  - 00_shared_render_core.js     | L93777..L122940 | Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)
+  - 00_procedural_assets_bundle.js | L122942..L133975 | Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)
+  - 00_info_economy_bundle.js    | L133977..L139260 | Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)
+  - 01_codex_registries.js       | L139262..L139487 | Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix
+  - 02_epistemic_and_runes.js    | L139489..L139783 | 5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine
+  - 03_game_state_and_audio.js   | L139785..L140189 | Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX
+  - 03b_broken_reality_physics.js | L140191..L140623 | Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void
+  - 03c_guild_politics_and_korvan.js | L140625..L140872 | Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle
+  - 03d_overworld_tactical_td_sync.js | L140874..L141219 | Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync
+  - 03e_living_world_nodes_and_dialogue.js | L141221..L141845 | Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation
+  - 03f_kenshi_emergent_agents_and_shift_wave.js | L141847..L142361 | Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave
+  - 03g_physical_threats_hunters_and_flora.js | L142363..L142617 | Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation
+  - 04_three_world_viewport.js   | L142619..L145663 | Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs
+  - 05_ui_panels_and_modals.js   | L145665..L147870 | HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal
+  - 05b_oblivion_master_menu.js  | L147872..L148482 | Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD
+  - 06_gameplay_loop_and_boot.js | L148484..L149582 | Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap
 [/INDEXED_KEY]
 -->
 <!DOCTYPE html>
@@ -108060,8 +108060,8 @@ const FEMALE_STRUCT_DEFAULTS = Object.freeze({
 
 const FEMALE_PROPORTION_SLIDER_DEFS = Object.freeze({
     body: Object.freeze([
-        { k: 'bustCurve', lbl: 'Breast Size', min: 0.0, max: 1.85, step: 0.02 },
-        { k: 'gluteMass', lbl: 'Buttocks Size', min: 0.15, max: 1.85, step: 0.02 },
+        { k: 'bustCurve', lbl: 'Breast Size', min: 0.0, max: 4.0, step: 0.02 },
+        { k: 'gluteMass', lbl: 'Buttocks Size', min: 0.15, max: 4.0, step: 0.02 },
         { k: 'abDefinition', lbl: 'Ab & Oblique V-Tone', min: 0.0, max: 1.2, step: 0.02 },
         { k: 'hipWidth', lbl: 'Hip / Pelvis Width', min: 0.78, max: 1.25, step: 0.01 },
         { k: 'waistTaper', lbl: 'Waist Width', min: 0.60, max: 1.12, step: 0.01 },
@@ -108485,8 +108485,9 @@ function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_DEFAULT
     const armLiftL = _clamp((Math.max(0, shRotL.z - 0.16) * 0.55) + (Math.max(0, -shRotL.x) * 0.45), 0, 1.0);
     const armLiftR = _clamp((Math.max(0, -shRotR.z - 0.16) * 0.55) + (Math.max(0, -shRotR.x) * 0.45), 0, 1.0);
 
-    const bRaw = Math.max(0, s.bustCurve);
-    const bVol = bRaw <= 1.15 ? Math.pow(bRaw, 0.90) : 1.135 + 0.50 * Math.tanh((bRaw - 1.15) * 1.15);
+    const bRaw = _clamp(s.bustCurve, 0, 4.0);
+    const bBase = Math.pow(1.15, 0.90);
+    const bVol = bRaw <= 1.15 ? Math.pow(bRaw, 0.90) : bBase + 1.08 * Math.tanh((bRaw - 1.15) * 0.52);
 
     const vBot = _clamp(0.355 - 0.048 * bVol, 0.245, 0.365);
     const vTop = _clamp(0.740 + 0.036 * bVol, 0.735, 0.805);
@@ -108619,7 +108620,8 @@ function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_DEFAULT
         const centerTh = Math.asin(_clamp(cx / Math.max(0.09, rxRibMid), -0.88, 0.88));
         const centerWallZ = evalRibcagePoint(centerTh, vMid)[2];
         const avgBaseR = 0.5 * (radX + radY);
-        const projDepth = Math.min(avgBaseR * 0.85, 0.0038 * s.chestMass + 0.045 * bVol);
+        const maxDomeScale = 0.85 + 0.75 * Math.max(0, bVol - 1.15);
+        const projDepth = Math.min(avgBaseR * maxDomeScale, 0.0038 * s.chestMass + 0.045 * bVol);
         const apexCenterX = sideSign * (cxAbs + (0.0055 + 0.0045 * bVol));
         const apexCenterY = cy - radY * (0.20 + 0.075 * Math.min(1.45, bVol)) + lift * 0.007;
 
@@ -108660,10 +108662,10 @@ function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT_DEFAUL
     const depthScale = s.bodyDepth / 0.60;
     const waistRx = 0.0980 * s.waistTaper;
 
-    const gRaw = Math.max(0.15, s.gluteMass);
+    const gRaw = _clamp(s.gluteMass, 0.15, 4.0);
     const gBase = Math.pow(1.15, 0.80);
-    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.80) : gBase + 0.58 * Math.tanh((gRaw - 1.15) * 1.05);
-    const gSpread = Math.pow(gRaw, 0.42);
+    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.80) : gBase + 1.35 * Math.tanh((gRaw - 1.15) * 0.45);
+    const gSpread = Math.pow(Math.min(2.2, gRaw), 0.42);
     const gluteHamScale = Math.max(0, gProj - 0.55);
 
     const hpX = 0.072 * s.hipWidth;
@@ -108734,30 +108736,35 @@ function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT_DEFAUL
         const wVTop = Math.max(0.20, (1.0 - vPeak) * 1.12);
         const wVBot = Math.max(0.22, vPeak * 1.15);
 
-        const dPhi = phiBack < phiCenterBase ? (phiCenterBase - phiBack) / wPhiMed : (phiBack - phiCenterBase) / wPhiLat;
+        const medialT = _smoothstep(0.0, _degToRad(30), phiCenterBase - phiBack);
+        const phiStretch = 1.0 + 0.5 * medialT;
+        const dPhi = phiBack < phiCenterBase
+            ? (phiCenterBase - phiBack) / (wPhiMed * phiStretch)
+            : (phiBack - phiCenterBase) / wPhiLat;
         const dV = uV >= vPeak ? (uV - vPeak) / wVTop : (vPeak - uV) / wVBot;
         const rc = Math.hypot(dPhi, dV);
-        const radialDome = Math.exp(-rc * rc * 1.45) * (1.0 - _smoothstep(0.75, 1.22, rc));
+        const radialDome = Math.exp(-rc * rc * 1.25) * (1.0 - _smoothstep(0.78, 1.25, rc));
 
         const mediusShelf = _smoothstep(0.45, 0.86, uV) * (1.0 - _smoothstep(0.86, 1.0, uV))
             * _smoothstep(_degToRad(18), _degToRad(62), phiBack)
             * (1.0 - _smoothstep(_degToRad(75), _degToRad(115), phiBack)) * 0.14;
 
-        // Soft tangential kissing intergluteal furrow + gentle sacral Y-yoke (U-profile valley, no midline collapse)
+        // Soft tangential kissing intergluteal furrow + gentle sacral Y-yoke (full medial cushion, U-profile valley)
         const yokeFlare = 1.0 + 1.15 * Math.pow(_smoothstep(0.58, 0.96, uV), 1.5);
-        const cleftW = _degToRad(10.5 - 0.8 * Math.min(1.4, gProj)) * yokeFlare;
+        const cleftW = _degToRad(10.8 - 0.6 * Math.min(1.8, gProj)) * yokeFlare;
         const cleftV = _smoothstep(0.05, 0.22, uV) * (1.0 - _smoothstep(0.68, 0.92, uV));
         const seamKiss = Math.exp(-Math.pow(phiBack / Math.max(0.06, cleftW), 2.0));
-        const cheekMod = 1.0 - cleftV * (0.42 + 0.04 * Math.min(1.4, gProj)) * seamKiss;
+        const cheekMod = 1.0 - cleftV * (0.42 + 0.04 * Math.min(1.8, gProj)) * seamKiss;
 
+        const upperLumbarFade = 1.0 - _smoothstep(0.76, 0.96, v);
         const projAmp = (0.010 + 0.022 * gProj) * gluteFirm;
-        const gluteProjZ = backMask * Math.min(1.12, radialDome + mediusShelf) * cheekMod * projAmp;
+        const gluteProjZ = backMask * upperLumbarFade * Math.min(1.12, radialDome + mediusShelf) * cheekMod * projAmp;
 
         const foldLatFade = 1.0 - _smoothstep(_degToRad(44), _degToRad(78), phiBack);
-        const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.44, 0, 1) * Math.PI) * (1.0 - seamKiss * 0.88) * foldLatFade * (0.0018 + 0.0020 * Math.min(1.45, gProj));
+        const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.44, 0, 1) * Math.PI) * (1.0 - seamKiss * 0.88) * foldLatFade * (0.0018 + 0.0020 * Math.min(1.6, gProj));
 
         const baseX = sinT * rx;
-        const kissBlend = seamKiss * cleftV * 0.25;
+        const kissBlend = seamKiss * cleftV * 0.16;
         const x = baseX * (1.0 - kissBlend);
         const y = _lerp(yBot, yTop, v) + gluteCupY;
 
@@ -108776,8 +108783,8 @@ function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT_DEFAUL
             // Matched athletic lumbar S-curve (0.0112m matched 1:1 with waist ball at v=1)
             const lumbarW = Math.pow(_smoothstep(0.60, 1.0, v), 1.30);
             const lumbarArchZ = lumbarW * (Math.exp(-Math.pow(ux / 0.66, 2)) * 0.0112 + Math.exp(-Math.pow(ux / 0.18, 2)) * 0.0020);
-            const gluteProjAtMidline = gluteProjZ * (1.0 - seamKiss * cleftV * 0.15);
-            const cleftRecess = cleftV * seamKiss * (0.0014 + 0.0012 * Math.min(1.4, gProj));
+            const gluteProjAtMidline = gluteProjZ * (1.0 - seamKiss * cleftV * 0.05);
+            const cleftRecess = cleftV * seamKiss * (0.0012 + 0.0010 * Math.min(1.6, gProj));
             z = -sqrtOneMinusUx2 * rzCore - gluteProjAtMidline + lumbarArchZ + cleftRecess;
         }
         return { x, y, z };
@@ -108974,10 +108981,10 @@ function buildFemaleLimbGeometry(THREE, kind, length, sideSign, struct = FEMALE_
     const padBot = isArm ? 0.010 : 0.018;
     const effLen = Math.max(0.08, length - padTop - padBot);
 
-    const gRaw = Math.max(0.15, s.gluteMass);
+    const gRaw = _clamp(s.gluteMass, 0.15, 4.0);
     const gBase = Math.pow(1.15, 0.80);
-    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.80) : gBase + 0.58 * Math.tanh((gRaw - 1.15) * 1.05);
-    const gSpread = Math.pow(gRaw, 0.42);
+    const gProj = gRaw <= 1.15 ? Math.pow(gRaw, 0.80) : gBase + 1.35 * Math.tanh((gRaw - 1.15) * 0.45);
+    const gSpread = Math.pow(Math.min(2.2, gRaw), 0.42);
 
     return _buildParametricShellGeometry(THREE, 48, 40, (theta, v) => {
         const sinT = Math.sin(theta), cosT = Math.cos(theta);
@@ -109482,6 +109489,16 @@ function mountFemaleMannequinToRig(THREE, rig, opts = {}) {
 
     rig.rebuildFemaleGeometry = (partialStruct = {}, poseCtx = {}) => {
         Object.assign(rig.femaleStruct, partialStruct || {});
+        for (const def of FEMALE_PROPORTION_SLIDER_DEFS.body) {
+            if (typeof rig.femaleStruct[def.k] === 'number') {
+                rig.femaleStruct[def.k] = _clamp(rig.femaleStruct[def.k], def.min, def.max);
+            }
+        }
+        for (const def of FEMALE_PROPORTION_SLIDER_DEFS.face) {
+            if (typeof rig.femaleStruct[def.k] === 'number') {
+                rig.femaleStruct[def.k] = _clamp(rig.femaleStruct[def.k], def.min, def.max);
+            }
+        }
         const st = rig.femaleStruct;
         const Ln = getFemaleSegmentLengths(st);
         const kmn = computeFemaleKinematicsMetrics(st);
