@@ -67,6 +67,13 @@ See also `.cline/token_preservation.md`.
 - **No Full-File Rewrites on Monoliths:** Never rewrite an entire compiled monolith HTML file by hand. Always patch the targeted module and rebuild via `build_monolith.mjs`.
 - **Summary-First Responses & Milestone Memory Updates:** Summarize large outputs concisely; update `memory-bank/` at completed milestones rather than after trivial edits.
 
+## 03-Mode Safety & Triple-Confirm Protocol (MANDATORY)
+Before calling ANY file-modifying tool (`editor`) or state-changing shell command (`Set-Content`, `Out-File`, `node tools/...`, `git`, etc.), ALWAYS perform this 3-step check:
+1. **Check 1 — Mode Tag Verification:** Inspect the newest `<user_input mode="...">` / `<mode_notice>` block in the current turn. Confirm explicitly that the active mode is `act` (never assume `act` from earlier turns if the user switched to `plan`).
+2. **Check 2 — Tool & Guardrail Verification:** Confirm `editor` is available in this turn and no Plan-Mode guardrail applies. Never attempt to bypass a Plan-Mode block by using `run_commands` (`Set-Content` / `Out-File` / redirection) to modify files.
+3. **Check 3 — Explicit Authorization & Scope Check:** Confirm the user explicitly approved edits for the target file(s) in this session. If ANY of Checks 1–3 fails or is ambiguous, treat the turn as **PLAN MODE** (read-only analysis + plan output only, zero edits).
+- Start every Act-mode implementation response/thought trace with `[MODE_CHECK: ACT]` after verifying all 3 checks pass.
+
 
 
 
