@@ -423,6 +423,25 @@ function _buildParametricShellGeometry(THREE, uSegs, vSegs, evalFn) {
     geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geom.setIndex(indices);
     geom.computeVertexNormals();
+    // Weld UV-seam normals at iu = 0 and iu = uSegs (theta = -PI / +PI) to eliminate vertical shading crease
+    const weldNorm = geom.getAttribute('normal');
+    const weldPos = geom.getAttribute('position');
+    if (weldNorm && weldPos) {
+        for (let iv = 0; iv <= vSegs; iv++) {
+            const i0 = iv * cols;
+            const i1 = iv * cols + uSegs;
+            const nx0 = weldNorm.getX(i0), ny0 = weldNorm.getY(i0), nz0 = weldNorm.getZ(i0);
+            const nx1 = weldNorm.getX(i1), ny1 = weldNorm.getY(i1), nz1 = weldNorm.getZ(i1);
+            let nx = (Math.abs(weldPos.getX(i0)) < 1e-4) ? 0 : (nx0 + nx1) * 0.5;
+            let ny = (ny0 + ny1) * 0.5;
+            let nz = (nz0 + nz1) * 0.5;
+            const len = Math.hypot(nx, ny, nz) || 1;
+            nx /= len; ny /= len; nz /= len;
+            weldNorm.setXYZ(i0, nx, ny, nz);
+            weldNorm.setXYZ(i1, nx, ny, nz);
+        }
+        weldNorm.needsUpdate = true;
+    }
     geom.computeBoundingBox();
     geom.computeBoundingSphere();
 
@@ -703,64 +722,58 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
         const inguinalFurrow = frontMask * _smoothstep(0.18, 0.48, v) * _smoothstep(0.94, 0.60, v) * Math.exp(-Math.pow((ux - vLineCenter) / 0.115, 2)) * (0.0012 + 0.0016 * s.abDefinition);
 
 
-        // 4. BROAD ROUNDED SPHERICAL GLUTES + CLOSED MEDIAL KISSING CLEFT (no midline cave-in or wide gap)
+        // 4. NATURAL S-CURVE SIDE PROFILE + FULL ROUNDED INNER CHEEKS
         const uV = _clamp(v / vGluteEnd, 0, 1);
         const latTiltT = _smoothstep(_degToRad(36), _degToRad(95), phiBack);
-        const vPeak = 0.44 + 0.055 * latTiltT;
-        const wVTop = Math.max(0.22, (1.0 - vPeak) * 1.15);
-        const wVBot = Math.max(0.26, vPeak * 1.24);
 
-        const medialT = _smoothstep(0.0, _degToRad(26), phiCenterBase - phiBack);
-        const phiStretch = 1.0 + 0.45 * medialT;
+        // Side profile: peak sits slightly lower with a LONG, gradual upper slope from the lumbar
+        const vPeak = 0.40 + 0.04 * latTiltT;
+        const wVTop = Math.max(0.32, (1.0 - vPeak) * 1.85); // gentle upper ramp (no bubble shelf)
+        const wVBot = Math.max(0.28, vPeak * 1.55);         // softer taper into hamstring
+
+        // Inner cheeks: stay full medially, only taper off gently toward the outer hip
+        const medialT = _smoothstep(0.0, _degToRad(38), phiCenterBase - phiBack);
+        const phiStretch = 1.0 + 0.85 * medialT;
         const dPhi = phiBack < phiCenterBase
             ? (phiCenterBase - phiBack) / (wPhiMed * phiStretch)
             : (phiBack - phiCenterBase) / wPhiLat;
         const dV = uV >= vPeak ? (uV - vPeak) / wVTop : (vPeak - uV) / wVBot;
+
+        // Broader, flatter cheek crown (no pointy dome)
         const rc = Math.hypot(dPhi, dV);
-        const radialDome = Math.pow(Math.max(0, 1.0 - rc * rc), 1.55);
+        const radialDome = Math.pow(Math.max(0, 1.0 - rc * rc), 1.35);
 
-        const mediusShelf = _smoothstep(0.45, 0.86, uV) * (1.0 - _smoothstep(0.86, 1.0, uV))
-            * _smoothstep(_degToRad(18), _degToRad(62), phiBack)
-            * (1.0 - _smoothstep(_degToRad(75), _degToRad(115), phiBack)) * 0.14;
+        // Shallow, wide U-groove down the middle (no sharp wall / trench)
+        const cleftW = _degToRad(14.0);
+        const cleftV = _smoothstep(0.06, 0.25, uV) * (1.0 - _smoothstep(0.68, 0.94, uV));
+        const seamKiss = Math.exp(-Math.pow(phiBack / cleftW, 1.8));
+        const cleftDepth = 0.56; // soft rounded U-groove without razor slit
+        const cheekMod = 1.0 - cleftV * cleftDepth * seamKiss;
 
-        // Tight tangential kissing intergluteal furrow closing gap between rounded cheeks
-        const yokeFlare = 1.0 + 0.65 * Math.pow(_smoothstep(0.62, 0.96, uV), 1.5);
-        const cleftW = _degToRad(7.4 - 0.4 * Math.min(1.6, gProj)) * yokeFlare;
-        const cleftV = _smoothstep(0.04, 0.20, uV) * (1.0 - _smoothstep(0.70, 0.92, uV));
-        const seamKiss = Math.exp(-Math.pow(phiBack / Math.max(0.05, cleftW), 2.0));
-        const cheekMod = 1.0 - cleftV * (0.40 + 0.04 * Math.min(1.6, gProj)) * seamKiss;
+        const upperLumbarFade = 1.0 - _smoothstep(0.78, 0.97, v);
+        const projAmp = (0.011 + 0.022 * gProj) * gluteFirm;
+        const gluteProjZ = backMask * upperLumbarFade * radialDome * cheekMod * projAmp;
 
-        const upperLumbarFade = 1.0 - _smoothstep(0.76, 0.96, v);
-        const projAmp = (0.011 + 0.023 * gProj) * gluteFirm;
-        const gluteProjZ = backMask * upperLumbarFade * Math.min(1.12, radialDome + mediusShelf) * cheekMod * projAmp;
-
-        const foldLatFade = 1.0 - _smoothstep(_degToRad(44), _degToRad(78), phiBack);
-        const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.44, 0, 1) * Math.PI) * (1.0 - seamKiss * 0.88) * foldLatFade * (0.0018 + 0.0020 * Math.min(1.6, gProj));
-
-        const baseX = sinT * rx;
-        const kissBlend = seamKiss * cleftV * 0.12;
-        const x = baseX * (1.0 - kissBlend);
-        const y = _lerp(yBot, yTop, v) + gluteCupY;
+        // Do NOT pinch X toward the midline — keep natural cheek width
+        const x = sinT * rx;
+        const y = _lerp(yBot, yTop, v);
 
         let z;
         if (cosT >= 0) {
             z = cosT * rzFront + lowerBelly - inguinalFurrow;
         } else {
             const hamLobe = Math.exp(-Math.pow((ux - 0.48) / 0.38, 2));
-            const rzBotCore = _lerp(0.044 * depthScale, (0.072 * (0.40 + 0.60 * s.legWidth) + 0.003 * gluteHamScale), hamLobe);
+            // Slightly fuller upper hamstring so the bottom of the glute doesn't overhang a flat tube
+            const rzBotCore = _lerp(0.048 * depthScale, (0.078 * (0.40 + 0.60 * s.legWidth) + 0.004 * gluteHamScale), hamLobe);
             const rzMidCore = 0.066 * depthScale;
             const rzTopCore = 0.0645 * depthScale;
             const rzCore = v < 0.44
-                ? _lerp(rzBotCore, rzMidCore, Math.pow(_smoothstep(0.0, 0.44, v), 0.65))
+                ? _lerp(rzBotCore, rzMidCore, Math.pow(_smoothstep(0.0, 0.44, v), 0.75))
                 : _lerp(rzMidCore, rzTopCore, _smoothstep(0.44, 1.0, v));
 
-            // Matched athletic lumbar S-curve (0.0112m matched 1:1 with waist ball at v=1)
-            const lumbarW = Math.pow(_smoothstep(0.60, 1.0, v), 1.30);
+            const lumbarW = Math.pow(_smoothstep(0.55, 1.0, v), 1.35);
             const lumbarArchZ = lumbarW * (Math.exp(-Math.pow(ux / 0.66, 2)) * 0.0112 + Math.exp(-Math.pow(ux / 0.18, 2)) * 0.0020);
-            const gluteProjAtMidline = gluteProjZ * (1.0 - seamKiss * cleftV * 0.05);
-            const cleftRecessRaw = cleftV * seamKiss * (0.008 + 0.006 * Math.min(1.4, gProj));
-            const cleftFloorSupport = Math.min(cleftRecessRaw, gluteProjAtMidline * 0.85);
-            z = -sqrtOneMinusUx2 * rzCore - (gluteProjAtMidline - cleftFloorSupport) + lumbarArchZ;
+            z = -sqrtOneMinusUx2 * rzCore - gluteProjZ + lumbarArchZ;
         }
         return { x, y, z };
     });
