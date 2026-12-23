@@ -741,6 +741,10 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
         // Smooth rounded dome (not flat-topped like low-exp polynomial)
         const radialDome = Math.exp(-rc * rc * 1.55);
 
+        const mediusShelf = _smoothstep(0.45, 0.86, uV) * (1.0 - _smoothstep(0.86, 1.0, uV)) *
+            _smoothstep(_degToRad(18), _degToRad(62), phiBack) *
+            (1.0 - _smoothstep(_degToRad(75), _degToRad(115), phiBack)) * 0.14;
+
         // Clean, soft U-shaped cleft (no sharp slit, no flattened pancake)
         const cleftW = _degToRad(11.5);
         const cleftV = _smoothstep(0.05, 0.24, uV) * (1.0 - _smoothstep(0.72, 0.96, uV));
@@ -748,14 +752,13 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
         const cheekMod = 1.0 - cleftV * 0.42 * seamKiss;
 
         const upperLumbarFade = 1.0 - _smoothstep(0.72, 0.98, v);
-        const projAmp = (0.009 + 0.020 * gProj) * gluteFirm;
-        const gluteProjZ = backMask * upperLumbarFade * radialDome * cheekMod * projAmp;
+        const projAmp = (0.010 + 0.022 * gProj) * gluteFirm;
+        const gluteProjZ = backMask * upperLumbarFade * radialDome * (mediusShelf + 1.0) * cheekMod * projAmp;
 
         // Gentle upward arc on the underside so it doesn't cut straight across horizontally
         const foldLatFade = 1.0 - _smoothstep(_degToRad(46), _degToRad(82), phiBack);
-        const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.45, 0, 1) * Math.PI)
-            * (1.0 - seamKiss * 0.85) * foldLatFade
-            * (0.0022 + 0.0022 * Math.min(1.45, gProj));
+        const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.45, 0, 1) * Math.PI) *
+            (1.0 - seamKiss * 0.85) * foldLatFade * (0.0022 + 0.0022 * Math.min(1.45, gProj));
 
         // Leave X unpinched so the midline doesn't collapse into a wall
         const x = sinT * rx;
