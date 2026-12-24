@@ -493,4 +493,4 @@ const WorldMapView = {
     }
 };
 const KINEMATICS_JOG = 3.6;
-if (typeof window !== 'undefined') setInterval(() => { if (typeof GameState !== 'undefined') WorldMapView.visit(); }, 500);
+if (typeof window !== 'undefined' && typeof setInterval === 'function') setInterval(() => { if (typeof GameState !== 'undefined') WorldMapView.visit(); }, 500);
