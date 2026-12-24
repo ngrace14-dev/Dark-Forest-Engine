@@ -139,6 +139,14 @@ const BetaUI = {
     },
 
     openModal(kind, tab) {
+        // [M] opens the world map; the older text atlas stays reachable from it as 'Dreams & news'
+        if (kind === 'ATLAS' && tab !== 'LORE' && typeof WorldMapView !== 'undefined') {
+            this.closeModal();
+            GameState.activeModal = 'WORLD_MAP';
+            WorldMapView.open();
+            return;
+        }
+        if (typeof WorldMapView !== 'undefined') WorldMapView.close();
         GameState.activeModal = kind;
         if (tab) GameState.activeTab = tab;
         document.getElementById('master-modal').classList.remove('hidden');
@@ -146,6 +154,7 @@ const BetaUI = {
     },
 
     closeModal() {
+        if (typeof WorldMapView !== 'undefined') WorldMapView.close();
         GameState.activeModal = null;
         document.getElementById('master-modal').classList.add('hidden');
         document.getElementById('modal-pillars')?.classList.add('hidden');
