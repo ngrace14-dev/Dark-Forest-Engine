@@ -1629,7 +1629,7 @@ const GAITS = [
       arm: [-0.62, 0.30, 1.30, 1.52, 0.22, -0.05] },
     { speed: 6.15, level: 0.08, period: 0.6, stance: 0.25, front: 0.32, toeOff: 0.2, drop: 0.11, bob: -0.035, lean: 0.95, look: 0.24, twist: 0.22, wide: 0.085,
       swing: [[0.0, 0, 0.2, 0.8], [0.25, -0.70, 0.56, 1.5], [0.5, -0.12, 0.58, 0.9], [0.74, 0.46, 0.40, 0.0], [1.0, 0, 0, -0.1]],
-      arm: [-1.15, 0.78, 0.45, 1.95, 0.46, -0.22] }
+      arm: [-1.35, 0.78, 1.45, 1.95, 0.46, -0.22] }
 ];
 const PIVOT_TIME = 0.95;
 // time, hip height, hip ahead, lean, roll, right foot (ahead, up, left), left foot, left hand, right hand.
@@ -1671,6 +1671,12 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
     [[b.neck, 0.55], [b.head, 0.45]].forEach(([bone, share]) => { if (bone) rotateWorld(THREE, bone, Q().slerp(unturn.clone().multiply(gaze), share)); });
     b.hips.position.copy(b.hips.parent.worldToLocal(hips.clone()));
     b.hips.updateWorldMatrix(true, true);
+    // leaning far over, the shoulders' turn swings the head from side to side: bring the trunk back over the path
+    if (fig.steady && b.spine && b.neck) {
+        const lever = wp(b.neck).sub(wp(b.spine)), off = wp(b.neck).sub(hips).dot(left);
+        rotateWorld(THREE, b.spine, spin(ahead, fig.steady * off / Math.max(0.2, lever.length())));
+        b.spine.updateWorldMatrix(true, true);
+    }
     // the eyes hold the line ahead: the trunk's twist and roll reach the head only faintly
     if (glbState.headRest) {
         const steady = spin(left, fig.look || 0).multiply(spin(up, state.yaw)).multiply(glbState.headRest).slerp(b.head.getWorldQuaternion(Q()), 0.2);
@@ -1786,7 +1792,7 @@ function poseGait(THREE, glbState, rig, state) {
     poseFigure(THREE, glbState, rig, state, {
         hipHeight: 1 - mix(A.drop, B.drop) + mix(A.bob, B.bob) * Math.cos((phase - stance / 2) * Math.PI * 4),
         lean: mix(A.lean, B.lean), look: mix(A.look, B.look), yaw: -twist, counter: twist * 1.9,
-        roll: 0.035 * Math.sin(phase * Math.PI * 2), counterRoll: mix(A.level, B.level) * Math.sin(phase * Math.PI * 2), stride: true,
+        roll: 0.035 * Math.sin(phase * Math.PI * 2), counterRoll: mix(A.level, B.level) * Math.sin(phase * Math.PI * 2), stride: true, steady: 0.75 * k * i,
         feet: [footAt(phase, 1), footAt((phase + 0.5) % 1, -1)],
         arms: armed ? null : [arm(phase), arm((phase + 0.5) % 1)]
     }, weight);
