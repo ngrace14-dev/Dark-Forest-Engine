@@ -7,6 +7,7 @@ const SaveSystem = {
     armed: false,       // nothing is written until the player has chosen to continue or start anew
     screen: null,
     lastError: '',
+    lastWrite: 0,
 
     // GameState fields that describe the moment rather than the game
     TRANSIENT: ['activeModal', 'activeTab', 'masterSection', 'charSubTab', 'itemFilter', 'itemSearch', 'magicFilter', 'skillFilter',
@@ -153,7 +154,8 @@ const SaveSystem = {
             const old = localStorage.getItem(this.KEY);
             localStorage.setItem(this.KEY, text);
             // the save before this one is kept if there is room for it
-            try { if (old) localStorage.setItem(this.KEY + '_backup', old); } catch (_) {}
+            try { if (old && Date.now() - this.lastWrite > 10000) localStorage.setItem(this.KEY + '_backup', old); } catch (_) {}
+            this.lastWrite = Date.now();
             this.lastError = '';
             if (!quiet) BetaUI.toast('Game saved.');
             return true;
@@ -234,6 +236,8 @@ const SaveSystem = {
         else this.armed = true;
         if (typeof setInterval === 'function') setInterval(() => this.save(true), this.AUTOSAVE_MS);
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.save(true); });
+        // beforeunload runs while the browser still waits for the page; pagehide can be cut short on a busy one
+        window.addEventListener('beforeunload', () => { this.save(true); });
         window.addEventListener('pagehide', () => this.save(true));
     }
 };

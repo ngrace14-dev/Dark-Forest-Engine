@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "1d44e90e9a51e44b",
+  "stateSignature": "f3d6ed0df3950846",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 153533,
+  "totalExportLines": 153537,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -173,10 +173,10 @@
     {
       "file": "modules/05d_save_system.js",
       "summary": "Save system: autosave, continue screen, save files",
-      "sourceLines": 239,
+      "sourceLines": 243,
       "exportLineRange": [
         152121,
-        152360
+        152364
       ]
     },
     {
@@ -184,8 +184,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1167,
       "exportLineRange": [
-        152362,
-        153529
+        152366,
+        153533
       ]
     }
   ]
