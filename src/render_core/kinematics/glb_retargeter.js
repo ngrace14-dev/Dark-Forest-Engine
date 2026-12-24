@@ -938,8 +938,29 @@ function setGrip(glbState, shutL, shutR) {
     });
 }
 
+// Roll forearm and hand together until the palm faces in, the way arms swing: thumb forward when the
+// arm hangs, up when the elbow is bent. "out" points away from the body on this side.
+function turnThumb(THREE, glbState, S, out, weight) {
+    const hand = glbState.bones[S + 'Hand'], fore = glbState.bones[S + 'ForeArm'];
+    if (!glbState.grips?.thumb[S] || !hand || !fore || weight <= 0.001) return;
+    const along = hand.getWorldPosition(new THREE.Vector3()).sub(fore.getWorldPosition(new THREE.Vector3())).normalize();
+    const thumb = glbState.grips.thumb[S].clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()));
+    const a = thumb.addScaledVector(along, -thumb.dot(along));
+    const b = along.clone().cross(out).multiplyScalar(S === 'l' ? 1 : -1);
+    if (a.lengthSq() < 0.01 || b.lengthSq() < 0.01) return;
+    // carry on from last frame's angle, so a half-turn can't flip from one side to the other
+    let angle = Math.atan2(a.clone().cross(b).dot(along), a.dot(b));
+    const key = 'roll' + S, last = glbState[key];
+    if (last !== undefined) angle += Math.PI * 2 * Math.round((last - angle) / (Math.PI * 2));
+    if (Math.abs(angle) > 3.6) angle -= Math.PI * 2 * Math.sign(angle);
+    glbState[key] = angle;
+    const roll = THREE.MathUtils.clamp(angle, -2.6, 2.6) * weight;
+    rotateWorld(THREE, fore, new THREE.Quaternion().setFromAxisAngle(along, roll * 0.5));
+    rotateWorld(THREE, hand, new THREE.Quaternion().setFromAxisAngle(along, roll * 0.5));
+}
+
 // Turn a fist so the hilt runs through it, thumb toward the blade. The forearm takes half the twist.
-function wrapHilt(THREE, glbState, S, axis) {
+function wrapHilt(THREE, glbState, S, axis, weight = 1) {
     const hand = glbState.bones[S + 'Hand'], fore = glbState.bones[S + 'ForeArm'];
     if (!glbState.grips?.thumb[S] || !hand || !fore) return;
     const wrist = () => hand.getWorldPosition(new THREE.Vector3());
@@ -948,13 +969,13 @@ function wrapHilt(THREE, glbState, S, axis) {
     const a = thumb().addScaledVector(along, -thumb().dot(along)), b = axis.clone().addScaledVector(along, -axis.dot(along));
     if (a.lengthSq() > 0.01 && b.lengthSq() > 0.01) {
         const roll = Math.atan2(a.clone().cross(b).dot(along), a.dot(b));
-        const twist = THREE.MathUtils.clamp(roll, -1.9, 1.9) * Math.min(1, b.length() * 1.6);
+        const twist = THREE.MathUtils.clamp(roll, -1.9, 1.9) * Math.min(1, b.length() * 1.6) * weight;
         rotateWorld(THREE, fore, new THREE.Quaternion().setFromAxisAngle(along, twist * 0.5));
         rotateWorld(THREE, hand, new THREE.Quaternion().setFromAxisAngle(along, twist * 0.5));
     }
     const t = thumb(), tilt = new THREE.Quaternion().setFromUnitVectors(t, axis);
     const angle = 2 * Math.acos(Math.min(1, Math.abs(tilt.w)));
-    rotateWorld(THREE, hand, new THREE.Quaternion().slerp(tilt, angle > 0.8 ? 0.8 / angle : 1));
+    rotateWorld(THREE, hand, new THREE.Quaternion().slerp(tilt, (angle > 0.8 ? 0.8 / angle : 1) * weight));
 }
 
 // World position of the middle of the fist (the wrist if the character has no hand mesh).
@@ -1028,6 +1049,34 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
         }
     }
 
+    // ordinary walking and running, with nothing else asking for the arms
+    const striding = state.jumpPhase === 'NONE' && !state.combo?.active && !state.dodge?.active && !state.wallRun?.active
+        && !state.vault?.active && !state.parkour?.active && !state.pickup?.active && !state.parry?.active;
+    const swingPhase = Math.cos(state.gearAngle - 0.16); // +1: left arm fully forward
+    const running = striding ? (glbState.runBlend || 0) : 0;
+    const atRest = striding && rig.leftArm.hand && rig.offHandRoot?.visible
+        && wp(rig.leftArm.hand).distanceTo(wp(rig.offHandRoot)) < 0.15;
+    const sayaWant = striding && state.swordIsSheathed && state.offHandType === 'scabbard' && rig.offHandRoot?.visible
+        ? Math.max(running, atRest ? 1 - running : 0) : 0;
+    // ease the hand on and off the scabbard rather than snapping it there
+    const sayaStep = (glbState.dt || 1 / 60) * 3.5;
+    const sayaHold = glbState.sayaW = !striding || !state.swordIsSheathed ? 0
+        : (glbState.sayaW || 0) + THREE.MathUtils.clamp(sayaWant - (glbState.sayaW || 0), -sayaStep, sayaStep);
+    if (running > 0.001) {
+        // the lean belongs to the whole trunk: open the rounded upper back, keep the head up
+        const pitch = up.clone().cross(V().set(Math.sin(state.yaw), 0, Math.cos(state.yaw))).normalize();
+        [[b.spine, 0.07], [b.chest, -0.24], [b.neck, -0.06], [b.head, 0.03]].forEach(([bone, angle]) => {
+            if (bone) rotateWorld(THREE, bone, Q().setFromAxisAngle(pitch, angle * running));
+        });
+    }
+    if (running > 0.001 && (!gripHands || state.swordIsSheathed)) {
+        // shoulders turn against the hips; the head stays on the path
+        const turn = -0.11 * swingPhase * running * (sayaHold ? 0.55 : 1);
+        [[b.spine, 0.5], [b.chest, 0.5], [b.neck, -1]].forEach(([bone, share]) => {
+            if (bone) rotateWorld(THREE, bone, Q().setFromAxisAngle(up, turn * share));
+        });
+    }
+
     root.updateWorldMatrix(true, true);
     const belt = wearScabbard(THREE, glbState, rig, state);
     // a sheathed sword is no longer in a hand, so the hands don't chase it
@@ -1079,12 +1128,17 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
             if (b[S + 'UpperArm'] && b[S + 'ForeArm'] && b[S + 'Hand']) {
                 // a free right hand swings naturally; the left goes with the scabbard it is resting on
                 const free = state.swordIsSheathed && S === 'r';
-                const onBelt = belt && S === 'l' && arm.hand && wp(arm.hand).distanceTo(rig.offHandRoot.position.clone().sub(belt)) < 0.3;
-                const grip = gripHands && arm.hand && !free ? (onBelt ? 1 : 1 - hang) : 0;
+                const onBelt = S === 'l' && sayaHold > 0;
+                const grip = !gripHands || !arm.hand || free || (state.swordIsSheathed && !onBelt && striding) ? 0
+                    : onBelt ? sayaHold : 1 - hang;
                 const sh = wp(b[S + 'UpperArm']), el = wp(b[S + 'ForeArm']), ha = wp(b[S + 'Hand']);
                 const a1 = sh.distanceTo(el), a2 = el.distanceTo(ha);
                 const want = ha.clone();
-                if (grip > 0.001) want.lerp(wp(arm.hand).addScaledVector(wp(arm.hand).sub(wp(arm.elbow)).normalize(), -0.065).add(onBelt ? belt : clear.shift), grip);
+                if (grip > 0.001 && !onBelt) want.lerp(wp(arm.hand).addScaledVector(wp(arm.hand).sub(wp(arm.elbow)).normalize(), -0.065).add(clear.shift), grip);
+                // the left fist sits just below the guard, on the mouth of the scabbard
+                const sayaAxis = onBelt ? V().set(0, 0, 1).applyQuaternion(rig.offHandRoot.quaternion).normalize() : null;
+                const sayaAt = onBelt ? rig.offHandRoot.position.clone().addScaledVector(sayaAxis, 0.05) : null;
+                if (onBelt) want.lerp(sayaAt.clone().add(V().set(0, 0.07, 0)), grip);
                 if (S === 'r' && belt) {
                     // reach to the hilt before a draw, then carry on from there
                     const reaching = state.combo?.active && state.swordIsSheathed ? 1 : 0, rate = (glbState.dt || 1 / 60) * (reaching ? 9 : 5);
@@ -1176,6 +1230,48 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
                         aimBone(THREE, b[S + 'ForeArm'], b[S + 'Hand'], b[S + 'ForeArm'].quaternion.clone(), sh.clone().addScaledVector(to, len).sub(wp(b[S + 'ForeArm'])).normalize());
                     }
                 }
+                if (onBelt) {
+                    for (let pass = 0; pass < 3; pass++) {
+                        wrapHilt(THREE, glbState, S, sayaAxis.clone().negate(), pass ? 0 : grip); // thumb up by the guard
+                        const aim = wp(b[S + 'Hand']).add(sayaAt.clone().sub(gripPoint(THREE, glbState, S)).multiplyScalar(grip));
+                        const to = aim.sub(sh), len = THREE.MathUtils.clamp(to.length(), Math.abs(a1 - a2) + 0.02, (a1 + a2) * 0.999);
+                        to.normalize();
+                        const bend = side.clone().multiplyScalar(sgn * 0.45).addScaledVector(fwd, -0.9); // elbow back, close to the ribs
+                        bend.addScaledVector(to, -bend.dot(to)).normalize();
+                        const k = THREE.MathUtils.clamp((a1 * a1 + len * len - a2 * a2) / (2 * a1 * len), -1, 1);
+                        aimBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'UpperArm'].quaternion.clone(), to.clone().multiplyScalar(k).addScaledVector(bend, Math.sqrt(1 - k * k)));
+                        aimBone(THREE, b[S + 'ForeArm'], b[S + 'Hand'], b[S + 'ForeArm'].quaternion.clone(), sh.clone().addScaledVector(to, len).sub(wp(b[S + 'ForeArm'])).normalize());
+                    }
+                }
+                const loose = !striding ? 0 : 1 - grip;
+                if (loose > 0.001) {
+                    const torso = (b.neck && b.spine ? wp(b.neck).sub(wp(b.spine)).normalize() : up.clone());
+                    const ahead = V().set(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+                    ahead.addScaledVector(torso, -ahead.dot(torso)).normalize();
+                    const out = side.clone().multiplyScalar(sgn);
+                    const swing = S === 'l' ? swingPhase : -swingPhase, w = loose * running;
+                    if (w > 0.001) {
+                        const flex = -0.02 + 0.72 * swing;             // upper arm against the leaning torso: elbow drives 42 deg back, 40 forward
+                        const bend = 1.72 + 0.26 * swing;              // elbow stays folded: 84 deg behind, 113 in front
+                        const limb = (angle, lateral) => torso.clone().multiplyScalar(-Math.cos(angle))
+                            .addScaledVector(ahead, Math.sin(angle)).addScaledVector(out, lateral).normalize();
+                        const nowUpper = wp(b[S + 'ForeArm']).sub(wp(b[S + 'UpperArm'])).normalize();
+                        const nowFore = wp(b[S + 'Hand']).sub(wp(b[S + 'ForeArm'])).normalize();
+                        const upperTo = nowUpper.lerp(limb(flex, 0.17), w).normalize();
+                        const foreTo = nowFore.lerp(limb(flex + bend, 0.05 - 0.2 * Math.max(0, swing)), w).normalize();
+                        aimBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'UpperArm'].quaternion.clone(), upperTo);
+                        const fold = foreTo.clone().addScaledVector(upperTo, -foreTo.dot(upperTo));
+                        if (hinge && fold.lengthSq() > 0.01) {
+                            const now = hinge.clone().applyQuaternion(wq(b[S + 'UpperArm']));
+                            now.addScaledVector(upperTo, -now.dot(upperTo)).normalize();
+                            fold.normalize();
+                            const roll = Math.atan2(now.clone().cross(fold).dot(upperTo), now.dot(fold));
+                            rotateWorld(THREE, b[S + 'UpperArm'], Q().setFromAxisAngle(upperTo, THREE.MathUtils.clamp(roll, -0.9, 0.9) * w));
+                        }
+                        aimBone(THREE, b[S + 'ForeArm'], b[S + 'Hand'], b[S + 'ForeArm'].quaternion.clone(), foreTo);
+                    }
+                    turnThumb(THREE, glbState, S, out, loose);
+                }
             }
         });
 
@@ -1253,7 +1349,9 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         // The free hand stays open unless it is on the same weapon or carrying something of its own
         const bothOn = armed && rig.leftArm.hand && rig.rightArm.hand
             && rig.leftArm.hand.getWorldPosition(new THREE.Vector3()).distanceTo(rig.rightArm.hand.getWorldPosition(new THREE.Vector3())) < 0.42;
-        setGrip(glbState, Boolean(bothOn || (rig.offHandRoot?.visible && state.offHandType !== 'scabbard')), (armed && !state.swordIsSheathed) || Boolean(state.pickup?.active && evalPickup(state.pickup.time).holding));
+        const onSaya = state.swordIsSheathed && state.offHandType === 'scabbard' && (glbState.runBlend || 0) > 0.4;
+        setGrip(glbState, Boolean(onSaya || bothOn || (rig.offHandRoot?.visible && state.offHandType !== 'scabbard')), (armed && !state.swordIsSheathed) || (glbState.runBlend || 0) > 0.6
+            || Boolean(state.pickup?.active && evalPickup(state.pickup.time).holding));
         glbState.runBlend = Math.min(1, state.runBlend || 0);
         glbState.dt = opts.dt;
         glbState.groundY = Number.isFinite(state.posY) ? state.posY : undefined;
