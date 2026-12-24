@@ -1393,8 +1393,7 @@ function poseVault(THREE, glbState, rig, state) {
 
     // how high she is: just clear of the block while passing over it, a soft dip on landing
     const over = ramp(0.0, 0.28) * (1 - ramp(0.66, 0.96));
-    const dip = u > 0.8 ? Math.sin((u - 0.8) / 0.2 * Math.PI) * 0.14 : 0;
-    const hipY = ground + THREE.MathUtils.lerp(stand - 0.08, vt.barrierTop + 0.40, over) - dip;
+    const hipY = ground + THREE.MathUtils.lerp(stand - 0.08, vt.barrierTop + 0.40, over);
     const hips = V(vt.hipsX ?? state.pos.x, hipY, state.pos.z).addScaledVector(left, -0.14 * over);
     // The trunk tips over the planting hand, and each part of it moves on its own beat:
     // hips turn first, the chest counters them, the head picks out the landing.
@@ -1422,10 +1421,10 @@ function poseVault(THREE, glbState, rig, state) {
     // Scissor the legs so they never share a path: the right leads, high and out in front,
     // the left trails behind and lower, then steps through once the right is down.
     const path = (rows) => { const [x, y, f] = keyed(rows, u); return floor(near(x, y, f)); };
-    const rFootAt = path([[0.00, -0.14, -0.70, -0.10], [0.16, -0.46, -0.30, -0.12], [0.36, -0.68, -0.05, 0.28],
-        [0.56, -0.62, -0.08, 0.58], [0.72, -0.34, -0.55, 0.58], [0.86, -0.15, -0.82, 0.40], [1.00, -0.12, -0.84, 0.24]]);
-    const lFootAt = path([[0.00, 0.12, -0.80, -0.36], [0.18, 0.02, -0.62, -0.50], [0.38, -0.30, -0.14, -0.48],
-        [0.56, -0.38, -0.08, -0.36], [0.72, -0.16, -0.30, -0.28], [0.86, 0.14, -0.66, -0.10], [1.00, 0.13, -0.82, 0.10]]);
+    const rFootAt = path([[0.00, -0.14, -0.70, -0.10], [0.16, -0.46, -0.30, -0.12], [0.36, -0.66, -0.06, 0.34],
+        [0.54, -0.54, -0.06, 0.70], [0.70, -0.30, -0.34, 0.74], [0.86, -0.15, -0.76, 0.46], [1.00, -0.12, -0.84, 0.24]]);
+    const lFootAt = path([[0.00, 0.12, -0.80, -0.36], [0.18, 0.02, -0.62, -0.50], [0.38, -0.28, -0.14, -0.44],
+        [0.54, -0.34, -0.18, 0.00], [0.70, -0.12, -0.30, 0.36], [0.86, 0.13, -0.62, 0.14], [1.00, 0.13, -0.82, 0.02]]);
     const out = bulge(0.12, 0.88);
     reach(b.lUpLeg, b.lLeg, b.lFoot, lFootAt, fwd.clone().addScaledVector(up, -0.5 * out).addScaledVector(left, 0.1));
     reach(b.rUpLeg, b.rLeg, b.rFoot, rFootAt, fwd.clone().addScaledVector(up, 0.8 * out).addScaledVector(left, -0.35 * out));
@@ -1491,8 +1490,8 @@ function poseClimb(THREE, glbState, rig, state) {
 
     // hips: height above the start, distance from the wall face, forward lean
     const [hy, hz, lean] = keyed([
-        [0.00, stand - 0.16, -1.00, 0.30], [0.25, rise - 1.20, -0.46, 0.08], [0.48, rise - 1.02, -0.38, -0.04],
-        [0.80, rise - 0.70, -0.37, 0.10], [1.15, rise - 0.02, -0.34, 0.50], [1.42, rise + 0.36, -0.06, 0.85],
+        [0.00, stand - 0.16, -1.00, 0.30], [0.25, rise - 1.20, -0.50, 0.08], [0.48, rise - 1.02, -0.46, -0.04],
+        [0.80, rise - 0.70, -0.50, 0.14], [1.15, rise - 0.02, -0.42, 0.50], [1.42, rise + 0.36, -0.06, 0.85],
         [1.62, rise + 0.52, 0.30, 0.55], [CLIMB_TIME, rise + stand, 0.52, 0.05]], t);
     const hips = V(x, G + hy, W + hz);
     const turn = Q().setFromAxisAngle(left, lean);
@@ -1514,13 +1513,14 @@ function poseClimb(THREE, glbState, rig, state) {
         const [fy, fz] = keyed(rows, t);
         return V(x + side * 0.13, G + fy, W + fz);
     };
-    const rFoot = foot([[0.00, 0.10, -0.80], [0.24, 0.80, -0.17], [0.55, 0.82, -0.17], [0.85, 1.05, -0.17], [1.15, rise - 0.75, -0.18],
-        [1.42, rise + 0.10, 0.10], [1.62, rise + 0.08, 0.34], [CLIMB_TIME, rise + 0.08, 0.52]], -1);
-    const lFoot = foot([[0.00, 0.10, -1.20], [0.24, 0.34, -0.66], [0.55, 0.55, -0.18], [0.85, 1.00, -0.18], [1.15, rise - 1.05, -0.20],
-        [1.42, rise - 0.50, -0.20], [1.62, rise + 0.12, 0.16], [CLIMB_TIME, rise + 0.08, 0.48]], 1);
+    const rFoot = foot([[0.00, 0.10, -0.80], [0.24, rise - 1.45, -0.17], [0.50, rise - 1.28, -0.17], [0.85, rise - 1.05, -0.18],
+        [1.15, rise - 0.45, -0.18], [1.42, rise + 0.10, 0.10], [1.62, rise + 0.08, 0.34], [CLIMB_TIME, rise + 0.08, 0.52]], -1);
+    const lFoot = foot([[0.00, 0.10, -1.20], [0.24, 0.34, -0.66], [0.50, rise - 1.80, -0.20], [0.85, rise - 1.25, -0.18],
+        [1.15, rise - 0.80, -0.20], [1.42, rise - 0.15, -0.18], [1.62, rise + 0.12, 0.16], [CLIMB_TIME, rise + 0.08, 0.48]], 1);
     const knee = fwd.clone().addScaledVector(up, 0.25);
-    twoBone(THREE, b.rUpLeg, b.rLeg, b.rFoot, rFoot, knee.clone().addScaledVector(left, -0.35));
-    twoBone(THREE, b.lUpLeg, b.lLeg, b.lFoot, lFoot, knee.clone().addScaledVector(left, 0.35));
+    const open = 0.35 + 0.9 * THREE.MathUtils.smoothstep(t, 0.55, 0.85) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 1.6));
+    twoBone(THREE, b.rUpLeg, b.rLeg, b.rFoot, rFoot, knee.clone().addScaledVector(left, -open));
+    twoBone(THREE, b.lUpLeg, b.lLeg, b.lFoot, lFoot, knee.clone().addScaledVector(left, open));
 
     // hands: up to the edge, stay on it through the pull and press, then let go to stand
     [['r', -1, 0.04], ['l', 1, 0]].forEach(([S, side, late]) => {
@@ -1538,6 +1538,52 @@ function poseClimb(THREE, glbState, rig, state) {
     if (weight < 0.999) {
         before.forEach(([bone, q, p]) => { bone.quaternion.copy(q.slerp(bone.quaternion, weight)); bone.position.copy(p.lerp(bone.position, weight)); });
     }
+    glbState.root.updateWorldMatrix(true, true);
+    if (state.swordIsSheathed) wearScabbard(THREE, glbState, rig, state);
+}
+
+// Knees take the weight: sink before a climb and hard on landing, with the feet staying where they are.
+function crouchImpact(THREE, glbState, rig, state) {
+    const b = glbState.bones;
+    if (!b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
+    const dt = glbState.dt || 1 / 60, pk = state.parkour, vt = state.vault;
+    const landing = (vt?.active && vt.time / vt.duration > 0.8) || (pk?.active && pk.time - pk.approachDur > CLIMB_TIME - 0.3);
+    if (landing && !glbState.wasLanding) glbState.impact = { t: 0, depth: pk?.active ? 0.46 : 0.40, hold: pk?.active ? 0.34 : 0.16 };
+    glbState.wasLanding = landing;
+    let drop = 0, plant = 0;
+    const hit = glbState.impact;
+    if (hit) {
+        hit.t += dt;
+        const ease = THREE.MathUtils.smoothstep;
+        drop = hit.depth * ease(hit.t, 0, 0.17) * (1 - ease(hit.t, 0.17 + hit.hold, 0.45 + hit.hold));
+        plant = drop / hit.depth; // both feet come under her to take it
+        if (hit.t > 0.5 + hit.hold) glbState.impact = null;
+    }
+    // going straight into the next vault takes over from the last landing
+    if (vt?.active && vt.time / vt.duration < 0.8) {
+        const gone = 1 - THREE.MathUtils.smoothstep(vt.time / vt.duration, 0, 0.14);
+        drop *= gone; plant *= gone;
+    }
+    // loading the legs just before jumping at the wall
+    const toTake = pk?.active ? pk.time - pk.approachDur : 9;
+    if (toTake > -0.22 && toTake < 0.14) drop = Math.max(drop, 0.22 * Math.sin((toTake + 0.22) / 0.36 * Math.PI));
+    if (drop < 0.005) return;
+    glbState.root.updateWorldMatrix(true, true);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    const feet = [wp(b.lFoot), wp(b.rFoot)], turns = [b.lFoot, b.rFoot].map((f) => f.getWorldQuaternion(new THREE.Quaternion()));
+    const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(0, 1, 0).cross(fwd);
+    const hips = wp(b.hips);
+    hips.y -= drop; hips.addScaledVector(fwd, -0.3 * drop);
+    b.hips.position.copy(b.hips.parent.worldToLocal(hips.clone()));
+    b.hips.updateWorldMatrix(true, true);
+    [['l', 1], ['r', -1]].forEach(([S, side], i) => {
+        const under = hips.clone().addScaledVector(left, 0.16 * side).addScaledVector(fwd, 0.3 * drop + 0.14 * side);
+        under.y = (pk?.active && pk.time - pk.approachDur > 1 ? pk.ledgeY : state.pos.y) + 0.09;
+        feet[i].lerp(under, 0.85 * plant);
+        twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], feet[i], fwd.clone().addScaledVector(left, 0.35 * side));
+        const foot = b[S + 'Foot'];
+        foot.quaternion.copy(foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turns[i]));
+    });
     glbState.root.updateWorldMatrix(true, true);
     if (state.swordIsSheathed) wearScabbard(THREE, glbState, rig, state);
 }
@@ -1562,6 +1608,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (bb.lHand) applyAdditiveBoneEuler(THREE, bb.lHand, bb.lHand.quaternion.clone(), 0.08, 0, 0.06);
         if (state.vault?.active) poseVault(THREE, glbState, rig, state);
         if (state.parkour?.active) poseClimb(THREE, glbState, rig, state);
+        crouchImpact(THREE, glbState, rig, state);
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
         return {
