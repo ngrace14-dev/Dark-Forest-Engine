@@ -2032,6 +2032,68 @@ function poseGait(THREE, glbState, rig, state) {
     }, weight);
 }
 
+// Standing and sneaking: a settled stance that breathes and shifts its weight, steps round when turning on the
+// spot, and a low guarded walk whose planted foot stays where it was put.
+const SNEAK_CYCLE = 1.15, SNEAK_STANCE = 0.62;
+function poseStance(THREE, glbState, rig, state) {
+    if (!canPose(glbState)) return;
+    const dt = glbState.dt || 1 / 60, ease = THREE.MathUtils.smoothstep;
+    const speed = Math.hypot(state.vel.x, state.vel.z);
+    const busy = state.isMounted || state.jumpPhase !== 'NONE' || !state.grounded || state.combo?.active || state.dodge?.active
+        || state.vault?.active || state.parkour?.active || state.pivot?.active || state.pickup?.active || state.parry?.active
+        || state.wallRun?.active || state.injuredGait;
+    const crouch = busy ? 0 : THREE.MathUtils.clamp(state.crouchBlend || 0, 0, 1);
+    const still = busy ? 0 : (1 - ease(speed, 0.06, 0.5)) * (1 - crouch);
+    glbState.stillW = (glbState.stillW || 0) + THREE.MathUtils.clamp(still - (glbState.stillW || 0), -dt * 7, dt * 2.6);
+    const weight = Math.max(crouch, glbState.stillW);
+    let turned = state.yaw - (glbState.lastYaw ?? state.yaw);
+    turned = Math.atan2(Math.sin(turned), Math.cos(turned));
+    glbState.lastYaw = state.yaw;
+    const turning = ease(Math.abs(turned) / dt, 0.25, 0.9) * (1 - ease(speed, 0.2, 0.6));
+    glbState.turnW = (glbState.turnW || 0) + (turning - (glbState.turnW || 0)) * (1 - Math.exp(-10 * dt));
+    glbState.turnPhase = glbState.turnW > 0.02 ? (glbState.turnPhase || 0) + dt * 2 * Math.PI * 1.5 : 0;
+    if (weight <= 0.001) return;
+
+    const t = glbState.breath = (glbState.breath || 0) + dt;
+    const breath = Math.sin(t * 2 * Math.PI / 3.8), shift = Math.sin(t * 2 * Math.PI / 9.5), glance = Math.sin(t * 2 * Math.PI / 13);
+    const low = crouch / Math.max(weight, 1e-3), walking = ease(speed, 0.08, 0.6) * low;
+    const forward = state.vel.x * Math.sin(state.yaw) + state.vel.z * Math.cos(state.yaw) < -0.1 ? -1 : 1;
+    const cycle = SNEAK_CYCLE * (1 + 0.5 * ease(speed, 1.8, 4));
+    glbState.sneak = walking > 0.01 ? (((glbState.sneak || 0) + forward * speed * dt / cycle) % 1 + 1) % 1 : 0;
+
+    const foot = (side, offset) => {
+        const u = (glbState.sneak + offset) % 1, reach = cycle * SNEAK_STANCE / 2;
+        const swing = u < SNEAK_STANCE ? 0 : (u - SNEAK_STANCE) / (1 - SNEAK_STANCE);
+        const f = u < SNEAK_STANCE ? reach - u * cycle : -reach + 2 * reach * ease(swing, 0, 1);
+        const lift = 0.13 * Math.sin(Math.PI * swing) * walking
+            + 0.075 * Math.max(0, side * Math.sin(glbState.turnPhase)) * glbState.turnW;
+        const rest = THREE.MathUtils.lerp(side * 0.04, side * 0.20, low);
+        return {
+            f: THREE.MathUtils.lerp(rest, f, walking), h: lift, l: side * THREE.MathUtils.lerp(0.13, 0.17, low),
+            pitch: lift > 0.02 ? 0.25 : 0, open: 0.12 + 0.18 * low, knee: 0
+        };
+    };
+    const bob = 0.018 * Math.cos(glbState.sneak * 4 * Math.PI) * walking;
+    const hand = (side) => {
+        const swing = 0.10 * Math.sin((glbState.sneak + (side > 0 ? 0.5 : 0)) * 2 * Math.PI) * walking;
+        return { at: [
+            THREE.MathUtils.lerp(0.04, 0.34 + swing, low),
+            THREE.MathUtils.lerp(0.86 + 0.008 * breath, 0.66, low),
+            side * THREE.MathUtils.lerp(0.29, 0.27, low)
+        ] };
+    };
+    const armed = !state.swordIsSheathed && state.weaponType !== 'unarmed';
+    poseFigure(THREE, glbState, rig, state, {
+        hipHeight: THREE.MathUtils.lerp(0.99 + 0.003 * breath, 0.62 + bob, low),
+        hipAhead: -0.05 * low,
+        hipLeft: (0.022 * shift * (1 - low) + 0.03 * Math.sin(glbState.sneak * 2 * Math.PI) * walking),
+        lean: THREE.MathUtils.lerp(0.05 + 0.022 * breath, 0.78, low),
+        roll: 0.015 * shift * (1 - low), look: 0.06 * low, counter: 0.05 * glance * (1 - low),
+        feet: [foot(1, 0), foot(-1, 0.5)],
+        arms: armed ? null : [hand(1), hand(-1)]
+    }, ease(weight, 0, 1));
+}
+
 // Brake, drop with a hand to the ground, swing round and drive off the other way.
 function posePivot(THREE, glbState, rig, state) {
     const pv = state.pivot;
@@ -2072,6 +2134,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (bb.rHand) applyAdditiveBoneEuler(THREE, bb.rHand, bb.rHand.quaternion.clone(), 0.08, 0, -0.06);
         if (bb.lHand) applyAdditiveBoneEuler(THREE, bb.lHand, bb.lHand.quaternion.clone(), 0.08, 0, 0.06);
         poseGait(THREE, glbState, rig, state);
+        poseStance(THREE, glbState, rig, state);
         posePivot(THREE, glbState, rig, state);
         poseAir(THREE, glbState, rig, state);
         if (state.dodge?.active && state.dodge.kind === 'roll') poseRoll(THREE, glbState, rig, state);
