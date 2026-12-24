@@ -1565,6 +1565,59 @@ function poseAir(THREE, glbState, rig, state) {
     if (state.swordIsSheathed) wearScabbard(THREE, glbState, rig, state);
 }
 
+// A shoulder roll: reach for the ground, tuck, go over the shoulder and back, come up onto the feet.
+// Rows are [share of the move, hip height, how far the body has turned over (radians), spine curl,
+// then feet and hands as out/up/ahead from the hips IN THE BODY'S OWN FRAME, left then right].
+const ROLL = [
+    [0.00, 0.90, 0.25, 0.10, 0.10, -0.82, 0.28, 0.10, -0.80, -0.30, 0.26, 0.02, 0.16, 0.26, 0.02, 0.16],
+    [0.14, 0.60, 1.20, 0.45, 0.12, -0.62, 0.12, 0.12, -0.66, -0.26, 0.18, 0.40, 0.56, 0.20, 0.36, 0.52],
+    [0.30, 0.52, 2.45, 0.90, 0.13, -0.36, 0.34, 0.12, -0.34, 0.26, 0.26, 0.20, 0.44, 0.22, 0.18, 0.42],
+    [0.46, 0.20, 3.80, 1.00, 0.13, -0.30, 0.32, 0.13, -0.32, 0.30, 0.20, 0.00, 0.40, 0.20, 0.02, 0.40],
+    [0.62, 0.32, 5.20, 0.70, 0.14, -0.38, 0.22, 0.13, -0.30, 0.34, 0.24, 0.02, 0.42, 0.24, 0.00, 0.40],
+    [0.76, 0.55, 6.55, 0.30, 0.16, -0.46, 0.14, 0.14, -0.44, -0.16, 0.30, 0.00, 0.34, 0.30, -0.02, 0.30],
+    [1.00, 0.90, 6.46, 0.08, 0.12, -0.86, 0.16, 0.12, -0.86, -0.12, 0.27, 0.00, 0.14, 0.27, 0.00, 0.14]
+];
+function poseRoll(THREE, glbState, rig, state) {
+    const b = glbState.bones, bp = glbState.bindPose, dg = state.dodge;
+    if (!b.hips || !bp || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot', 'UpperArm', 'ForeArm', 'Hand'].some((k) => !b[S + k]))) return;
+    const u = THREE.MathUtils.clamp(dg.time / dg.duration, 0, 1);
+    const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
+    const wp = (n) => n.getWorldPosition(V()), spin = (axis, angle) => Q().setFromAxisAngle(axis, angle);
+    const up = V(0, 1, 0), yaw = dg.rollYaw ?? state.yaw, fwd = V(Math.sin(yaw), 0, Math.cos(yaw)), left = up.clone().cross(fwd).normalize();
+    glbState.root.updateWorldMatrix(true, true);
+    const at = wp(b.hips), ground = glbState.groundY ?? state.pos.y;
+    Object.entries(bp).forEach(([slot, p]) => { if (b[slot]) { b[slot].quaternion.copy(p.quat); b[slot].position.copy(p.pos); } });
+    glbState.root.quaternion.copy(spin(up, yaw));
+    if (glbState.root.parent) glbState.root.quaternion.premultiply(glbState.root.parent.getWorldQuaternion(Q()).invert());
+    glbState.root.updateWorldMatrix(true, true);
+    const k = keyed(ROLL, u), [hipY, over, curl] = k;
+    // the body turns about a line tipped towards one shoulder, so the head passes beside the ground, not onto it
+    const tipped = left.clone().addScaledVector(fwd, 0.22 * Math.sin(THREE.MathUtils.clamp(u / 0.62, 0, 1) * Math.PI)).normalize();
+    const turn = spin(tipped, over);
+    rotateWorld(THREE, b.hips, turn);
+    const bodyLeft = left.clone().applyQuaternion(turn);
+    [[b.spine, 0.45], [b.chest, 0.55], [b.neck, 0.35], [b.head, 0.25]].forEach(([bone, share]) => { if (bone) rotateWorld(THREE, bone, spin(bodyLeft, curl * share)); });
+    const hips = V(at.x, ground + hipY, at.z);
+    b.hips.position.copy(b.hips.parent.worldToLocal(hips.clone()));
+    b.hips.updateWorldMatrix(true, true);
+    const local = (x, y, z) => V().addScaledVector(left, x).addScaledVector(up, y).addScaledVector(fwd, z).applyQuaternion(turn).add(hips);
+    [['l', 1, 3], ['r', -1, 6]].forEach(([S, side, i], n) => {
+        const foot = local(k[i] * side, k[i + 1], k[i + 2]);
+        foot.y = Math.max(foot.y, ground + 0.09);
+        twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], foot, fwd.clone().addScaledVector(up, 0.4).addScaledVector(left, 0.25 * side).applyQuaternion(turn));
+        const j = 9 + n * 3, hand = local(k[j] * side, k[j + 1], k[j + 2]);
+        hand.y = Math.max(hand.y, ground + 0.07);
+        twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], hand, left.clone().multiplyScalar(side).addScaledVector(fwd, -0.4).applyQuaternion(turn));
+    });
+    // nothing sinks into the floor: lift the whole body by however far the lowest part would go under
+    glbState.root.updateWorldMatrix(true, true);
+    const low = Math.max(...[[b.head, 0.13], [b.chest, 0.15], [b.hips, 0.14], [b.lFoot, 0.08], [b.rFoot, 0.08], [b.lLeg, 0.07], [b.rLeg, 0.07]]
+        .map(([bone, room]) => (bone ? ground + room - wp(bone).y : -1)));
+    if (low > 0) glbState.root.position.y += low;
+    glbState.root.updateWorldMatrix(true, true);
+    if (state.swordIsSheathed) wearScabbard(THREE, glbState, rig, state);
+}
+
 // Jump at the wall, one foot on it, catch the edge, pull up, get a knee over and rise.
 const CLIMB_TIME = 1.84;
 function poseClimb(THREE, glbState, rig, state) {
@@ -1984,6 +2037,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         poseGait(THREE, glbState, rig, state);
         posePivot(THREE, glbState, rig, state);
         poseAir(THREE, glbState, rig, state);
+        if (state.dodge?.active && state.dodge.kind === 'roll') poseRoll(THREE, glbState, rig, state);
         if (state.vault?.active) poseVault(THREE, glbState, rig, state);
         if (state.parkour?.active) poseClimb(THREE, glbState, rig, state);
         crouchImpact(THREE, glbState, rig, state);
