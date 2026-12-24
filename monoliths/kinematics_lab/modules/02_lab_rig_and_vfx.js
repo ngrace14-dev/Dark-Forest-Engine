@@ -697,7 +697,7 @@ const LabRig = {
                 if (!orb.dragging && this.camPreset === 'orbit') {
                     orb.yaw = kLerpAngle(orb.yaw, mrOut.locked.cameraYaw, 1 - Math.exp(-7.5 * dt));
                 }
-                if (st.combo?.active || st.biomech?.active || st.vel.length() < 3.6) {
+                if (!st.pivot?.active && (st.combo?.active || st.biomech?.active || st.vel.length() < 3.6)) {
                     st.yaw = kLerpAngle(st.yaw, mrOut.locked.facingYaw, 1 - Math.exp(-12.0 * dt));
                 }
             }

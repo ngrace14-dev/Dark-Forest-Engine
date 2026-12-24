@@ -1995,10 +1995,24 @@ export function createKinematicsController(THREE, opts = {}) {
                     : (isRunning ? KINEMATICS_CONSTANTS.SPRINT_SPEED * spdScale : KINEMATICS_CONSTANTS.WALK_SPEED * spdScale * kClamp(wishMag / 0.82, 0, 1))
             );
             let tgtVx = 0, tgtVz = 0;
+            // a sprint builds out of a walk through a jog instead of arriving at once
+            const nowSpd = Math.hypot(state.vel.x, state.vel.z);
+            const goSpd = isRunning && !state.crouchEnabled ? Math.min(targetSpd, Math.max(nowSpd, 1.2) + 0.34) : targetSpd;
             if (wishMag > 0.05) {
                 const m = Math.hypot(wishWorldX, wishWorldZ) || 1;
-                tgtVx = (wishWorldX / m) * targetSpd; tgtVz = (wishWorldZ / m) * targetSpd;
-                if (cameraYaw !== null && cameraYaw !== undefined && !combo.active) {
+                tgtVx = (wishWorldX / m) * goSpd; tgtVz = (wishWorldZ / m) * goSpd;
+                // reversing at a run is a braced pivot, not a slide round on the spot
+                // remember the run for a moment: changing keys leaves a short gap with nothing held
+                const flatSpd = Math.hypot(state.vel.x, state.vel.z);
+                state.runMemo = flatSpd > 4.2 ? { speed: flatSpd, left: 0.3 } : state.runMemo;
+                if (cameraYaw !== null && cameraYaw !== undefined && !state.pivot?.active && !combo.active && state.grounded && state.jumpPhase === 'NONE'
+                    && !state.vault.active && !state.parkour.active && !state.crouchEnabled && (state.pivotWait || 0) <= 0 && state.runMemo?.left > 0) {
+                    const to = Math.atan2(wishWorldX, wishWorldZ), diff = shortestAngleDiff(state.yaw, to);
+                    if (Math.abs(diff) > 2.0) {
+                        state.pivot = { active: true, time: 0, duration: 0.95, from: state.yaw, diff, side: diff >= 0 ? 1 : -1, speed: Math.max(flatSpd, state.runMemo.speed * 0.7), topSpeed: targetSpd };
+                    }
+                }
+                if (cameraYaw !== null && cameraYaw !== undefined && !combo.active && !state.pivot?.active) {
                     const desiredYaw = Math.atan2(wishWorldX, wishWorldZ);
                     const yawDiff = shortestAngleDiff(state.yaw, desiredYaw);
                     if (Math.abs(yawDiff) > 1.15 && Math.hypot(state.vel.x, state.vel.z) > 2.8) {
@@ -2013,6 +2027,23 @@ export function createKinematicsController(THREE, opts = {}) {
                 state.yawVel = THREE.MathUtils.lerp(state.yawVel, 0, Math.min(1, clampedDt * 14));
             }
             if (combo.lungeVel) { tgtVx += preFwd.x * combo.lungeVel * mob.speedMult; tgtVz += preFwd.z * combo.lungeVel * mob.speedMult; }
+            state.pivotWait = (state.pivotWait || 0) - clampedDt;
+            if (state.runMemo) state.runMemo.left -= clampedDt;
+            if (state.pivot?.active) {
+                const pv = state.pivot, ease = THREE.MathUtils.smoothstep;
+                pv.time += clampedDt;
+                // slide to a stop along the old line, turn while low, then push off along the new one
+                const turned = ease(pv.time, 0.32, 0.76), out = ease(pv.time, 0.66, pv.duration);
+                state.yaw = kNormalizeAngle(pv.from + pv.diff * turned);
+                state.yawVel = 0;
+                const slide = pv.speed * (1 - ease(pv.time, 0.0, 0.5)) * (1 - 0.35 * ease(pv.time, 0, 0.2));
+                const drive = wishMag > 0.05 ? Math.min(pv.topSpeed, 5.2) * out : 0;
+                const to = pv.from + pv.diff;
+                tgtVx = Math.sin(pv.from) * slide + Math.sin(to) * drive; tgtVz = Math.cos(pv.from) * slide + Math.cos(to) * drive;
+                state.vel.x = tgtVx; state.vel.z = tgtVz;
+                if (pv.time >= pv.duration) state.runMemo = null;
+                if (pv.time >= pv.duration || !state.grounded || state.jumpPhase !== 'NONE' || combo.active || state.dodge.active || state.vault.active || state.parkour.active) { pv.active = false; state.pivotWait = 0.5; }
+            }
             const accelRate = state.grounded ? (wishMag > 0.05 ? (isRunning ? 10.5 : 9.0) : 11.5) : 2.8;
             state.vel.x = THREE.MathUtils.lerp(state.vel.x, tgtVx, Math.min(1, clampedDt * accelRate));
             state.vel.z = THREE.MathUtils.lerp(state.vel.z, tgtVz, Math.min(1, clampedDt * accelRate));
