@@ -197,7 +197,12 @@ const LabScene = {
             mat.map = floor; mat.metalness = 0; mat.needsUpdate = true;
             this.alaskanSky = null;
             // start behind the runner, looking down the course
-            this.camOrbit.yaw = Math.PI; this.camOrbit.pitch = 0.34; this.camOrbit.distance = 5.0;
+            this.camOrbit.yaw = Math.PI; this.camOrbit.pitch = 0.24; this.camOrbit.distance = 4.6;
+            // a low chase view that opens up as she picks up speed
+            if (this.speedConfig) {
+                this._gymSaved.lens = { baseFov: this.speedConfig.baseFov, maxBoostFov: this.speedConfig.maxBoostFov };
+                Object.assign(this.speedConfig, { baseFov: 52, maxBoostFov: 32 });
+            }
             if (this.envConfig) this.envConfig.grassEnabled = false;
             this.scene.background = new THREE.Color(0x9a90bd);
             if (this.scene.fog) { this.scene.fog.color.setHex(0x9a90bd); this.scene.fog.density = 0.006; }
@@ -209,6 +214,7 @@ const LabScene = {
             if (this.scene.fog) { this.scene.fog.color.setHex(was.fog); this.scene.fog.density = was.density; }
             this.alaskanSky = was.sky;
             if (this.envConfig) this.envConfig.grassEnabled = was.grass;
+            if (was.lens) Object.assign(this.speedConfig, was.lens);
             this._gymSaved = null;
         }
     },

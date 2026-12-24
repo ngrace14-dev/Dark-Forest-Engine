@@ -1065,7 +1065,7 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
     if (running > 0.001) {
         // the lean belongs to the whole trunk: open the rounded upper back, keep the head up
         const pitch = up.clone().cross(V().set(Math.sin(state.yaw), 0, Math.cos(state.yaw))).normalize();
-        [[b.spine, 0.07], [b.chest, -0.24], [b.neck, -0.06], [b.head, 0.03]].forEach(([bone, angle]) => {
+        [[b.spine, 0.17], [b.chest, -0.14], [b.neck, -0.14], [b.head, -0.05]].forEach(([bone, angle]) => {
             if (bone) rotateWorld(THREE, bone, Q().setFromAxisAngle(pitch, angle * running));
         });
     }
@@ -1278,13 +1278,13 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
                     const out = side.clone().multiplyScalar(sgn);
                     const swing = S === 'l' ? swingPhase : -swingPhase, w = loose * running;
                     if (w > 0.001) {
-                        const flex = -0.02 + 0.72 * swing;             // upper arm against the leaning torso: elbow drives 42 deg back, 40 forward
-                        const bend = 1.72 + 0.26 * swing;              // elbow stays folded: 84 deg behind, 113 in front
+                        const flex = -0.10 + 0.92 * swing;             // upper arm against the leaning torso: a long drive back and forward
+                        const bend = 1.52 + 0.34 * swing;              // the elbow opens a little as it swings back
                         const limb = (angle, lateral) => torso.clone().multiplyScalar(-Math.cos(angle))
                             .addScaledVector(ahead, Math.sin(angle)).addScaledVector(out, lateral).normalize();
                         const nowUpper = wp(b[S + 'ForeArm']).sub(wp(b[S + 'UpperArm'])).normalize();
                         const nowFore = wp(b[S + 'Hand']).sub(wp(b[S + 'ForeArm'])).normalize();
-                        const upperTo = nowUpper.lerp(limb(flex, 0.17), w).normalize();
+                        const upperTo = nowUpper.lerp(limb(flex, 0.23), w).normalize();
                         const foreTo = nowFore.lerp(limb(flex + bend, 0.05 - 0.2 * Math.max(0, swing)), w).normalize();
                         aimBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'UpperArm'].quaternion.clone(), upperTo);
                         const fold = foreTo.clone().addScaledVector(upperTo, -foreTo.dot(upperTo));
@@ -1302,10 +1302,37 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
             }
         });
 
+    // in the air, a free arm goes out wide for balance
+    const flying = !state.vault?.active && !state.parkour?.active && state.jumpPhase !== 'NONE' && state.jumpPhase !== 'LAND';
+    const step = (glbState.dt || 1 / 60) * 6;
+    const airW = glbState.airW = (glbState.airW || 0) + THREE.MathUtils.clamp((flying ? 1 : 0) - (glbState.airW || 0), -step, step);
+    if (airW > 0.001 && (!gripHands || state.swordIsSheathed)) {
+        const ahead = V().set(Math.sin(state.yaw), 0, Math.cos(state.yaw)), out = up.clone().cross(ahead).normalize();
+        [['l', 1], ['r', -1]].forEach(([S, sgn]) => {
+            const a = b[S + 'UpperArm'], e = b[S + 'ForeArm'], h = b[S + 'Hand'];
+            if (!a || !e || !h) return;
+            const wide = out.clone().multiplyScalar(sgn).addScaledVector(up, S === 'r' ? 0.25 : 0.05).addScaledVector(ahead, S === 'r' ? 0.3 : -0.35).normalize();
+            const upperTo = wp(e).sub(wp(a)).normalize().lerp(wide, airW * 0.85).normalize();
+            aimBone(THREE, a, e, a.quaternion.clone(), upperTo);
+            aimBone(THREE, e, h, e.quaternion.clone(), wp(h).sub(wp(e)).normalize().lerp(wide.clone().addScaledVector(ahead, 0.45).normalize(), airW * 0.7).normalize());
+        });
+    }
+
     // Legs: two-bone IK to the rig's ankle positions, knee bending the way the rig's knee does
     const L1 = m.thigh, L2 = m.shin;
     const targets = rigFeet.map((f) => f.clone().addScaledVector(up, m.ankle - RIG_ANKLE));
     const sockets = [b.lUpLeg, b.rUpLeg];
+    const sprint = state.jumpPhase === 'NONE' ? glbState.runBlend || 0 : 0;
+    if (sprint > 0.001) {
+        // a foot that is off the ground is thrown further: heel up to the seat behind, knee driven ahead
+        const ahead = V().set(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+        targets.forEach((t, i) => {
+            const air = THREE.MathUtils.smoothstep(rigFeet[i].y - (state.pos.y + RIG_ANKLE), 0.02, 0.2) * sprint;
+            const h = wp(sockets[i]), along = t.clone().sub(h).dot(ahead);
+            const behind = THREE.MathUtils.smoothstep(-along, -0.05, 0.35), front = THREE.MathUtils.smoothstep(along, 0.0, 0.35);
+            t.addScaledVector(up, air * (0.34 * behind + 0.13 * front)).addScaledVector(ahead, air * along * 0.14);
+        });
+    }
     let sink = 0;
     targets.forEach((t, i) => {
         const h = wp(sockets[i]), flat = Math.hypot(h.x - t.x, h.z - t.z), reach = (L1 + L2) * 0.998;

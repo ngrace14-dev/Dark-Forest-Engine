@@ -526,6 +526,9 @@ const LabRig = {
         }
         if (this.dummy?.enabled) {
             const dm = this.dummy;
+            // on the gym course it stands off to one side, out of the chase camera's way
+            if (LabScene.terrainType === 'gym') dm.group.position.set(-4.2, 0, 1.0);
+            else dm.group.position.set(0, 0, -3.6);
             dm.velX += (-dm.rotX * 48 - dm.velX * 6.5) * dt;
             dm.velZ += (-dm.rotZ * 48 - dm.velZ * 6.5) * dt;
             dm.rotX += dm.velX * dt; dm.rotZ += dm.velZ * dt;
