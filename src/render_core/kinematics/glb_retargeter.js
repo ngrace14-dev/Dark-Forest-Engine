@@ -1621,8 +1621,8 @@ const GAITS = [
     { speed: 1.65, period: 1.0, stance: 0.58, front: 0.42, toeOff: 0.09, drop: 0.05, bob: 0.022, lean: 0.06, look: 0.0, twist: 0.07, wide: 0.095,
       swing: [[0.0, 0, 0.09, 0.55], [0.3, -0.30, 0.14, 0.45], [0.62, 0.08, 0.09, 0.0], [1.0, 0, 0, -0.25]],
       arm: [-0.30, 0.40, 0.18, 0.55, 0.13, 0.11] },
-    { speed: 3.6, period: 0.76, stance: 0.36, front: 0.36, toeOff: 0.16, drop: 0.09, bob: -0.035, lean: 0.28, look: 0.08, twist: 0.11, wide: 0.09,
-      swing: [[0.0, 0, 0.16, 0.7], [0.28, -0.50, 0.44, 1.2], [0.55, -0.04, 0.42, 0.45], [0.8, 0.40, 0.24, -0.1], [1.0, 0, 0, -0.15]],
+    { speed: 3.6, period: 0.76, stance: 0.31, front: 0.31, toeOff: 0.16, drop: 0.09, bob: -0.035, lean: 0.28, look: 0.08, twist: 0.11, wide: 0.09,
+      swing: [[0.0, 0, 0.16, 0.7], [0.28, -0.50, 0.44, 1.2], [0.55, -0.08, 0.34, 0.45], [0.8, 0.30, 0.16, -0.1], [1.0, 0, 0, -0.15]],
       arm: [-0.62, 0.50, 1.30, 1.70, 0.22, -0.05] },
     { speed: 6.15, period: 0.6, stance: 0.25, front: 0.32, toeOff: 0.2, drop: 0.14, bob: -0.035, lean: 0.84, look: 0.24, twist: 0.16, wide: 0.085,
       swing: [[0.0, 0, 0.2, 0.8], [0.25, -0.70, 0.56, 1.5], [0.5, -0.12, 0.58, 0.9], [0.74, 0.46, 0.40, 0.0], [1.0, 0, 0, -0.1]],
@@ -1669,7 +1669,10 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
 
     [['l', 1], ['r', -1]].forEach(([S, side], i) => {
         const foot = fig.feet[i], target = at(foot.f, foot.h + glbState.biped.ankle, foot.l);
-        const pole = ahead.clone().addScaledVector(left, side * 0.12 + (foot.open || 0) * side).addScaledVector(up, foot.knee || 0);
+        // the knee points square off the hip-to-foot line, so a heel kicked up behind never throws it sideways
+        const reach = target.clone().sub(wp(b[S + 'UpLeg'])), fwd = reach.dot(ahead), rise = reach.y;
+        const pole = ahead.clone().multiplyScalar(-rise).addScaledVector(up, fwd).normalize()
+            .addScaledVector(left, side * 0.12 + (foot.open || 0) * side).addScaledVector(up, foot.knee || 0);
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], target, pole);
         const bone = b[S + 'Foot'];
         bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(spin(left, foot.pitch).multiply(footBind[i])));
