@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "73b72373809a053c",
+  "stateSignature": "daf6b33813bd14b4",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 153255,
+  "totalExportLines": 153287,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -164,10 +164,10 @@
     {
       "file": "modules/05c_world_map.js",
       "summary": "World map [M]: tilted relief, cloud, place markers",
-      "sourceLines": 464,
+      "sourceLines": 496,
       "exportLineRange": [
         151619,
-        152083
+        152115
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1166,
       "exportLineRange": [
-        152085,
-        153251
+        152117,
+        153283
       ]
     }
   ]

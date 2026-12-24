@@ -62,7 +62,7 @@ const WorldMapView = {
     owned() { return (GameState.surveys = GameState.surveys || []); },
     // what a merchant has to sell: the ground around the capital, then the next few places along the road
     forSale() {
-        const left = this.surveys().filter((s) => !this.owned().includes(s.id));
+        const left = this.surveys().filter((s) => !this.owned().includes(s.id) && !(GameState.visitedPlaces || []).includes(s.id));
         return left.filter((s) => s.id.startsWith('land_')).concat(left.filter((s) => !s.id.startsWith('land_')).slice(0, 3));
     },
     buy(id) {
@@ -74,10 +74,47 @@ const WorldMapView = {
         return { ok: true, msg: `Survey bought: ${s.name}. It is now on your map.` };
     },
     areas() {
-        const have = this.owned();
-        return [{ x: 0, z: 0, r: 700 }].concat(this.surveys().filter((s) => have.includes(s.id)));
+        const have = this.owned(), been = GameState.visitedPlaces || [];
+        const known = this.surveys().filter((s) => have.includes(s.id) || (been.includes(s.id) && !s.id.startsWith('land_')));
+        return [{ x: 0, z: 0, r: 700 }].concat(known, (GameState.trail || []).map(([x, z]) => ({ x, z, r: 250 })));
     },
     isRevealed(x, z) { return this.areas().some((a) => Math.hypot(x - a.x, z - a.z) < a.r); },
+
+    // called while playing: walking the land charts it, and standing in a town makes it known
+    visit() {
+        const x = GameState.x, z = GameState.z;
+        if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+        const been = (GameState.visitedPlaces = GameState.visitedPlaces || ['aethel']);
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            if (!been.includes(s.id) && Math.hypot(s.x - x, s.z - z) < 600) been.push(s.id);
+        }
+        const trail = (GameState.trail = GameState.trail || []);
+        if (Math.hypot(x, z) > 450 && !trail.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 100)) trail.push([Math.round(x), Math.round(z)]);
+    },
+
+    // the known ground, drawn once into a picture that covers the land now on screen
+    paintMask() {
+        const b = this.built, span = b.dist * 6000, size = 1024, g = this.maskCanvas.getContext('2d');
+        const areas = this.areas(), key = [b.x, b.z, b.dist, areas.length].join();
+        if (key === this.maskKey) return;
+        this.maskKey = key;
+        g.fillStyle = '#000';
+        g.fillRect(0, 0, size, size);
+        g.globalCompositeOperation = 'lighten';
+        for (const a of areas) {
+            const px = ((a.x - b.x * 1000) / span + 0.5) * size, py = ((a.z - b.z * 1000) / span + 0.5) * size;
+            const pr = Math.max(1.5, a.r / span * size);
+            if (px < -pr || py < -pr || px > size + pr || py > size + pr) continue;
+            const fade = g.createRadialGradient(px, py, pr * 0.75, px, py, pr * 1.08);
+            fade.addColorStop(0, '#fff');
+            fade.addColorStop(1, '#000');
+            g.fillStyle = fade;
+            g.fillRect(px - pr * 1.1, py - pr * 1.1, pr * 2.2, pr * 2.2);
+        }
+        g.globalCompositeOperation = 'source-over';
+        this.fogUniforms.uRect.value.set(b.x, b.z, b.dist * 6);
+        this.maskTex.needsUpdate = true;
+    },
 
     // every surface on the map is painted over with mist outside the surveyed circles
     veil(material) {
@@ -95,8 +132,8 @@ const WorldMapView = {
             shader.fragmentShader = shader.fragmentShader
                 .replace('#include <common>', `#include <common>
                     varying vec2 vLand;
-                    uniform vec3 uAreas[32];
-                    uniform int uCount;
+                    uniform sampler2D uMask;
+                    uniform vec3 uRect;
                     uniform float uDrift, uGrain;
                     float mist(vec2 p) {
                         vec2 i = floor(p), f = fract(p);
@@ -107,12 +144,8 @@ const WorldMapView = {
                 .replace('#include <dithering_fragment>', `#include <dithering_fragment>
                     vec2 q = vLand / uGrain + vec2(uDrift, uDrift * 0.4);
                     float n = mist(q) * 0.65 + mist(q * 2.7 - uDrift) * 0.35;
-                    float clear = 0.0;
-                    for (int k = 0; k < 32; k++) {
-                        if (k >= uCount) break;
-                        float d = distance(vLand, uAreas[k].xy) / uAreas[k].z + (n - 0.5) * 0.3;
-                        clear = max(clear, 1.0 - smoothstep(0.78, 1.04, d));
-                    }
+                    vec2 at = (vLand + (vec2(n, mist(q * 1.3 + 7.0)) - 0.5) * uGrain * 0.9 - uRect.xy) / uRect.z + 0.5;
+                    float clear = all(equal(at, clamp(at, 0.0, 1.0))) ? texture2D(uMask, at).r : 0.0;
                     gl_FragColor.rgb = mix(vec3(0.20, 0.23, 0.27) + (n - 0.5) * 0.11, gl_FragColor.rgb, clear);`);
         };
         return material;
@@ -156,7 +189,11 @@ const WorldMapView = {
         el.prepend(renderer.domElement);
         const scene = this.scene = new THREE.Scene();
         scene.background = new THREE.Color(0x333b45);
-        this.fogUniforms = { uAreas: { value: Array.from({ length: 32 }, () => new THREE.Vector3()) }, uCount: { value: 0 }, uDrift: { value: 0 }, uGrain: { value: 1 } };
+        this.maskCanvas = document.createElement('canvas');
+        this.maskCanvas.width = this.maskCanvas.height = 1024;
+        this.maskTex = new THREE.CanvasTexture(this.maskCanvas);
+        this.maskTex.flipY = false;
+        this.fogUniforms = { uMask: { value: this.maskTex }, uRect: { value: new THREE.Vector3(0, 0, 1) }, uDrift: { value: 0 }, uGrain: { value: 1 } };
         this.camera = new THREE.PerspectiveCamera(35, 1, 0.05, 20000);
         scene.add(new THREE.HemisphereLight(0xdfe8f0, 0x2a2f33, 0.75));
         const sun = new THREE.DirectionalLight(0xfff2dc, 0.9); sun.position.set(-1, 0.8, -0.3); scene.add(sun);
@@ -387,9 +424,8 @@ const WorldMapView = {
         this.cloudTex.repeat.set(2.5, 2.5);
         this.cloudTex.offset.set((v.x / v.dist) * 0.5 + t * 0.000004, -(v.z / v.dist) * 0.5);
         this.clouds.material.opacity = 0.04 + 0.2 * Math.min(1, v.dist / 300);
-        const areas = this.areas().slice(0, 32), fog = this.fogUniforms;
-        areas.forEach((a, i) => fog.uAreas.value[i].set(a.x / 1000, a.z / 1000, a.r / 1000));
-        fog.uCount.value = areas.length;
+        const fog = this.fogUniforms;
+        this.paintMask();
         fog.uGrain.value = v.dist * 0.09;
         fog.uDrift.value = t * 0.00004;
 
@@ -434,15 +470,10 @@ const WorldMapView = {
         this.raf = requestAnimationFrame((n) => this.frame(n));
     },
 
-    // places stood in are filled on the map
-    note() {
-        this.seen = this.seen || new Set(GameState.visitedPlaces || ['aethel']);
-        for (const s of CHAINED_SETTLEMENTS_20) if (Math.hypot(s.x - GameState.x, s.z - GameState.z) < 600) this.seen.add(s.id);
-        GameState.visitedPlaces = [...this.seen];
-    },
-
     open() {
-        this.note();
+        this.visit();
+        this.seen = new Set(GameState.visitedPlaces);
+        this.maskKey = null;
         if (!this.el) this.build();
         this.el.style.display = '';
         this.isOpen = true;
@@ -462,3 +493,4 @@ const WorldMapView = {
     }
 };
 const KINEMATICS_JOG = 3.6;
+if (typeof window !== 'undefined') setInterval(() => { if (typeof GameState !== 'undefined') WorldMapView.visit(); }, 500);
