@@ -285,6 +285,9 @@ export function attachGltfToRetargetState(THREE, glbState, gltf, savedMeta = nul
     let rigMap = mapHumanoidBones(THREE, model, glbState);
     glbState.bones = rigMap ? rigMap.mapped : null;
     glbState.bindPose = rigMap ? rigMap.bindPose : null;
+    // how the head sits when the figure stands facing +Z, taken while the model is still in its bind pose
+    model.updateMatrixWorld(true);
+    glbState.headRest = glbState.bones?.head ? glbState.bones.head.getWorldQuaternion(new THREE.Quaternion()) : null;
     glbState.bindAxes = rigMap ? rigMap.bindAxes : null;
     if (savedMeta?.boneMapping) {
         const customMap = applyBoneMappingByNames(THREE, glbState, savedMeta.boneMapping);
@@ -1666,6 +1669,12 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
     [[b.neck, 0.55], [b.head, 0.45]].forEach(([bone, share]) => { if (bone) rotateWorld(THREE, bone, Q().slerp(unturn.clone().multiply(gaze), share)); });
     b.hips.position.copy(b.hips.parent.worldToLocal(hips.clone()));
     b.hips.updateWorldMatrix(true, true);
+    // the eyes hold the line ahead: the trunk's twist and roll reach the head only faintly
+    if (glbState.headRest) {
+        const steady = spin(left, fig.look || 0).multiply(spin(up, state.yaw)).multiply(glbState.headRest).slerp(b.head.getWorldQuaternion(Q()), 0.2);
+        b.head.quaternion.copy(b.head.parent.getWorldQuaternion(Q()).invert().multiply(steady));
+        b.head.updateWorldMatrix(false, true);
+    }
 
     [['l', 1], ['r', -1]].forEach(([S, side], i) => {
         const foot = fig.feet[i], target = at(foot.f, foot.h + glbState.biped.ankle, foot.l);
