@@ -1608,9 +1608,9 @@ function poseClimb(THREE, glbState, rig, state) {
         return V(x + side * 0.13, G + fy, W + fz);
     };
     const rFoot = foot([[0.00, 0.10, -0.80], [0.24, rise - 1.45, -0.17], [0.50, rise - 1.28, -0.17], [0.85, rise - 1.05, -0.18],
-        [1.15, rise - 0.45, -0.18], [1.42, rise + 0.10, 0.10], [1.62, rise + 0.08, 0.34], [CLIMB_TIME, rise + 0.08, 0.52]], -1);
+        [1.15, rise - 0.45, -0.18], [1.30, rise - 0.02, -0.25], [1.44, rise + 0.16, 0.08], [1.62, rise + 0.08, 0.34], [CLIMB_TIME, rise + 0.08, 0.52]], -1);
     const lFoot = foot([[0.00, 0.10, -1.20], [0.24, 0.34, -0.66], [0.50, rise - 1.80, -0.20], [0.85, rise - 1.25, -0.18],
-        [1.15, rise - 0.80, -0.20], [1.42, rise - 0.15, -0.18], [1.62, rise + 0.12, 0.16], [CLIMB_TIME, rise + 0.08, 0.48]], 1);
+        [1.15, rise - 0.80, -0.20], [1.42, rise - 0.15, -0.18], [1.52, rise + 0.20, -0.12], [1.62, rise + 0.16, 0.16], [CLIMB_TIME, rise + 0.08, 0.48]], 1);
     const knee = fwd.clone().addScaledVector(up, 0.25);
     const open = 0.35 + 0.9 * THREE.MathUtils.smoothstep(t, 0.55, 0.85) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 1.6));
     twoBone(THREE, b.rUpLeg, b.rLeg, b.rFoot, rFoot, knee.clone().addScaledVector(left, -open));
@@ -1621,9 +1621,9 @@ function poseClimb(THREE, glbState, rig, state) {
         const shoulder = b[S + 'UpperArm'].getWorldPosition(V());
         const edge = V(x + side * 0.24, H + 0.04, W + 0.05);
         const loose = shoulder.clone().add(V(side * 0.16, -0.46, 0.08));
-        const on = THREE.MathUtils.smoothstep(t, 0.10 + late, 0.44 + late) * (1 - THREE.MathUtils.smoothstep(t, 1.50, 1.74));
+        const on = THREE.MathUtils.smoothstep(t, late, 0.28 + late) * (1 - THREE.MathUtils.smoothstep(t, 1.50, 1.74));
         const raise = shoulder.clone().add(V(side * 0.10, 0.40, 0.30));
-        const target = loose.lerp(t < 1.0 ? raise.lerp(edge, THREE.MathUtils.smoothstep(t, 0.3 + late, 0.48 + late)) : edge, on);
+        const target = loose.lerp(t < 1.0 ? raise.lerp(edge, THREE.MathUtils.smoothstep(t, 0.24 + late, 0.46 + late)) : edge, on);
         // elbows out and down while hanging, back while pressing up
         const pole = left.clone().multiplyScalar(side).addScaledVector(fwd, -0.7).addScaledVector(up, -0.3);
         twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], target, pole);
