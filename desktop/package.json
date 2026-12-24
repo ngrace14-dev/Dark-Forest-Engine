@@ -1,0 +1,48 @@
+{
+  "name": "dark-forest",
+  "productName": "Dark Forest",
+  "version": "0.1.0",
+  "description": "Dark Forest",
+  "author": "ngrace14-dev",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "game": "node make-game.mjs",
+    "start": "npm run game && electron .",
+    "dist": "npm run game && electron-builder --win --publish never",
+    "release": "npm run game && electron-builder --win --publish always"
+  },
+  "build": {
+    "appId": "com.ngrace14.darkforest",
+    "productName": "Dark Forest",
+    "files": [
+      "main.cjs",
+      "game/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "artifactName": "DarkForestSetup-${version}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "ngrace14-dev",
+      "repo": "Dark-Forest-Engine",
+      "releaseType": "release"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -1,0 +1,23 @@
+# Builds the Windows installer and publishes it. Installed copies pick the new version up by themselves.
+# To ship an update: raise "version" in desktop/package.json, commit, then push a tag such as v0.1.1.
+name: Release game
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run release
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
