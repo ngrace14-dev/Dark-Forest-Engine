@@ -61,8 +61,8 @@ function triggerCrowShadowBlink() {
         BetaUI.toast('Huntsman Wraith Sprint Dash [X] engaged!');
         return;
     }
-    GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
-    GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
+    GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (Math.sin(GameState.heading) * 12) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
+    GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (Math.cos(GameState.heading) * 12) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
     if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
         const bPos = { x: GameState.x, y: GameState._lastWorldY ?? 0, z: GameState.z };
         World3D.resolveSolidCollisions(bPos, null, 0.45);
@@ -164,7 +164,8 @@ const betaGamepadState = { x: 0, z: 0, sprint: false, prevA: false, prevB: false
 
 function pollBetaGamepad(dt = 0.016) {
     if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
-    const pads = navigator.getGamepads();
+    let pads = [];
+    try { pads = navigator.getGamepads() || []; } catch (e) { return; } // blocked in some embedded previews
     let active = null;
     for (let i = 0; i < pads.length; i++) { if (pads[i] && pads[i].connected) { active = pads[i]; break; } }
     if (!active) { betaGamepadState.x = 0; betaGamepadState.z = 0; betaGamepadState.sprint = false; return; }
@@ -276,8 +277,8 @@ function castPlayerSpell(spellId = null) {
     if (!spent.ok) { BetaUI.toast(spent.reason); return spent; }
     if (sp.id === 'shadow_blink') {
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
-        GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * 12));
-        GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * 12));
+        GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (Math.sin(GameState.heading) * 12) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
+        GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (Math.cos(GameState.heading) * 12) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
         if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
             const bPos = { x: GameState.x, y: GameState._lastWorldY ?? 0, z: GameState.z };
             World3D.resolveSolidCollisions(bPos, null, 0.45);
@@ -769,8 +770,8 @@ function stepSimulation(dt) {
             const athPts = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('ATHLETICS')?.points : 0) || 0;
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
-            // Grounded walk speed (2.35 m/s) matched to 1.75m rig step stride to prevent ice-skating
-            const spd = 2.35 * sprint * cultMult * buffMult * mobMult * swingMoveMult;
+            // Walk 1.65 m/s; sprint keeps its 4.6 m/s
+            const spd = (sprint > 1 ? 4.58 : 1.65) * cultMult * buffMult * mobMult * swingMoveMult;
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;
@@ -779,8 +780,8 @@ function stepSimulation(dt) {
             while (GameState.heading > Math.PI) GameState.heading -= Math.PI * 2;
             while (GameState.heading < -Math.PI) GameState.heading += Math.PI * 2;
             if (GameState.onGround) {
-                GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (ix / mag) * spd * dt));
-                GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (iz / mag) * spd * dt));
+                GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + ((ix / mag) * spd * dt) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
+                GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + ((iz / mag) * spd * dt) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
                 GameState.vx = (ix / mag) * spd;
                 GameState.vz = (iz / mag) * spd;
             } else {
@@ -808,8 +809,8 @@ function stepSimulation(dt) {
         if (GameState._dashTimer > 0) {
             GameState._dashTimer = Math.max(0, GameState._dashTimer - dt);
             const dashSpd = 22.0;
-            GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + Math.sin(GameState.heading) * dashSpd * dt));
-            GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + Math.cos(GameState.heading) * dashSpd * dt));
+            GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (Math.sin(GameState.heading) * dashSpd * dt) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
+            GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (Math.cos(GameState.heading) * dashSpd * dt) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
             GameState.vx = Math.sin(GameState.heading) * dashSpd;
             GameState.vz = Math.cos(GameState.heading) * dashSpd;
         }
@@ -930,8 +931,8 @@ function stepSimulation(dt) {
             if (!GameState.onGround) {
                 const airPrevX = GameState.x, airPrevZ = GameState.z;
                 const airPrevWorldY = curFloorY + (GameState.y || 0);
-                GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + velObj.x * dt));
-                GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + velObj.z * dt));
+                GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (velObj.x * dt) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
+                GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + (velObj.z * dt) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
                 if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
                     const aPos = { x: GameState.x, y: airPrevWorldY, z: GameState.z };
                     if (World3D.resolveSolidCollisions(aPos, velObj, 0.42).collided) {
@@ -1127,6 +1128,8 @@ const BetaMonolith = {
             });
             CaravanLogisticsEngine.advanceNetworkTick(1.0);
         }
+        // The shipped game has no loose model files to look for.
+        window.DFE_NO_ASSET_PROBE = true;
         World3D.init();
         World3D.syncPlayerEquipmentFromLoadout?.();
         World3D.hydrateAllRegistrySlots?.();

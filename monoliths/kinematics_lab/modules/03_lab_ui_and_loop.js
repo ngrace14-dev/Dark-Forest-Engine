@@ -155,6 +155,7 @@ const LabUI = {
             .bindAction('KeyE', () => { ctrl?.triggerDodge(-1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyQ', () => { ctrl?.triggerDodge(1, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); })
             .bindAction('KeyR', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); })
+            .bindAction('KeyX', () => { ctrl?.triggerPickup?.(); this.syncCrouchRunButtons(); })
             .bindAction('KeyF', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); })
             .bindAction('KeyG', () => { if (ctrl) { ctrl.setFlightMode(!ctrl.state.isFlying); this.syncCrouchRunButtons(); } })
             .bindAction('KeyP', () => { ctrl?.triggerParry(); LabRig.u5TriggerParry?.(LabScene.u5Config?.parryMode === 'off' ? 'auto-perfect' : LabScene.u5Config.parryMode); this.syncCrouchRunButtons(); })
@@ -231,6 +232,7 @@ const LabUI = {
         document.getElementById('pad-dodge')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'auto', this.input.anyDown(['KeyS', 'ArrowDown'])); this.syncCrouchRunButtons(); });
         document.getElementById('btn-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
         document.getElementById('pad-backstep')?.addEventListener('click', () => { ctrl?.triggerDodge(0, 'back', true); this.syncCrouchRunButtons(); });
+        document.getElementById('btn-grab')?.addEventListener('click', () => { ctrl?.triggerPickup?.(); this.syncCrouchRunButtons(); });
         document.getElementById('btn-parkour')?.addEventListener('click', () => { ctrl?.triggerParkour(false); this.syncCrouchRunButtons(); });
         document.getElementById('btn-parry')?.addEventListener('click', () => { ctrl?.triggerParry(); LabRig.u5TriggerParry?.(LabScene.u5Config?.parryMode === 'off' ? 'auto-perfect' : LabScene.u5Config.parryMode); this.syncCrouchRunButtons(); });
         document.getElementById('btn-dummy')?.addEventListener('click', (e) => {
@@ -1070,7 +1072,7 @@ const LabUI = {
         });
         document.getElementById('spd-sl-buff')?.addEventListener('input', (e) => {
             scfg.buffMult = parseFloat(e.target.value);
-            if (LabRig.ctrl?.state) LabRig.ctrl.state.targetSpeed = 1.95 * scfg.buffMult;
+            if (LabRig.ctrl?.state) LabRig.ctrl.state.targetSpeed = 1.53 * scfg.buffMult;
             syncSpd();
         });
         document.getElementById('spd-spawn-wagon')?.addEventListener('click', () => {
@@ -2251,7 +2253,8 @@ const LabUI = {
     pollGamepad(dt) {
         const gp = this.gpState;
         if (!gp || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
-        const pads = navigator.getGamepads();
+        let pads = [];
+        try { pads = navigator.getGamepads() || []; } catch (e) { return; } // blocked in some embedded previews
         let active = null;
         for (let i = 0; i < pads.length; i++) { if (pads[i] && pads[i].connected) { active = pads[i]; break; } }
         if (!active) { gp.x = 0; gp.y = 0; gp.sprint = false; return; }

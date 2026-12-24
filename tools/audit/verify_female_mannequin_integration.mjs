@@ -39,7 +39,7 @@ assert.equal(FEMALE_STRUCT_DEFAULTS.bustCurve, 1.08);
 assert.equal(FEMALE_STRUCT_DEFAULTS.gluteMass, 1.10);
 assert.equal(MOBILE_FEMALE_DEFAULTS.gluteMass, FEMALE_STRUCT_DEFAULTS.gluteMass);
 assert.equal(typeof mobileBuildPelvis, 'function');
-assert.equal(FEMALE_PROPORTION_SLIDER_DEFS.body.length, 11);
+assert.equal(FEMALE_PROPORTION_SLIDER_DEFS.body.length, 12);
 assert.equal(FEMALE_PROPORTION_SLIDER_DEFS.face.length, 7);
 assert.equal(ACTOR_BODY_FRAMES.FEMALE, 'female');
 assert.equal(classifyActor({ role: 'VILLAGER', bodyFrame: 'female' }).bodyFrame, 'female');

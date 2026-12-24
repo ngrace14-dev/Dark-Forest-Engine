@@ -7,17 +7,18 @@
 
 export const FEMALE_STRUCT_DEFAULTS = Object.freeze({
     headScale: 0.99,
-    shoulderWidth: 0.96,
+    shoulderWidth: 1.08,
     chestMass: 0.36,
     bustCurve: 1.08,
-    waistTaper: 0.72,
-    hipWidth: 1.10,
+    waistTaper: 0.94,
+    hipWidth: 0.90,
     gluteMass: 1.10,
-    abDefinition: 0.58,
-    armWidth: 0.78,
-    legWidth: 1.05,
+    gluteLift: 1.0,
+    abDefinition: 1.20,
+    armWidth: 1.02,
+    legWidth: 0.93,
     bodyDepth: 0.65,
-    muscleTone: 0.36,
+    muscleTone: 0.85,
     torsoLength: 1.00,
     legLength: 1.00,
 
@@ -36,6 +37,7 @@ export const FEMALE_PROPORTION_SLIDER_DEFS = Object.freeze({
     body: Object.freeze([
         { k: 'bustCurve', lbl: 'Breast Size', min: 0.0, max: 4.0, step: 0.02 },
         { k: 'gluteMass', lbl: 'Buttocks Size', min: 0.15, max: 4.0, step: 0.02 },
+        { k: 'gluteLift', lbl: 'Buttocks Lift', min: 0.0, max: 1.6, step: 0.05 },
         { k: 'abDefinition', lbl: 'Ab & Oblique V-Tone', min: 0.0, max: 1.2, step: 0.02 },
         { k: 'hipWidth', lbl: 'Hip / Pelvis Width', min: 0.78, max: 1.25, step: 0.01 },
         { k: 'waistTaper', lbl: 'Waist Width', min: 0.60, max: 1.12, step: 0.01 },
@@ -482,8 +484,8 @@ export function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_
     const bBase = Math.pow(1.15, 0.90);
     const bVol = bRaw <= 1.15 ? Math.pow(bRaw, 0.90) : bBase + 1.08 * Math.tanh((bRaw - 1.15) * 0.52);
 
-    const vBot = _clamp(0.355 - 0.048 * bVol, 0.245, 0.365);
-    const vTop = _clamp(0.740 + 0.036 * bVol, 0.735, 0.805);
+    const vBot = _clamp(0.405 - 0.048 * bVol, 0.295, 0.415);
+    const vTop = _clamp(0.765 + 0.036 * bVol, 0.760, 0.820);
 
     const uCols = 24;
     const vVals = [
@@ -494,7 +496,7 @@ export function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_
     ];
     const vRows = vVals.length - 1;
 
-    const medDeg = _clamp(4.6 - 0.85 * Math.min(1.4, bVol), 3.3, 4.8);
+    const medDeg = _clamp(7.4 - 0.85 * Math.min(1.4, bVol), 6.0, 7.6);
     const latDeg = _clamp(68.0 + 7.5 * bVol, 68.0, 79.5);
     const halfDeg = [
         0, medDeg, _lerp(medDeg, latDeg, 0.32), _lerp(medDeg, latDeg, 0.66), latDeg,
@@ -552,14 +554,15 @@ export function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_
         const cleavageBridge = frontMask * Math.exp(-Math.pow((v - 0.48) / 0.15, 2)) * Math.exp(-Math.pow(absSin / 0.085, 2)) * (0.0036 * Math.max(0, bVol - 0.45));
         const axilla = frontMask * Math.exp(-Math.pow((v - (0.76 + sideLift * 0.025)) / 0.13, 2)) * Math.exp(-Math.pow((absSin - 0.78) / 0.24, 2)) * (0.0038 + 0.0024 * s.chestMass);
         const abMask = frontMask * _smoothstep(vBot * 0.92, 0.03, v);
-        const abSemi = abMask * Math.exp(-Math.pow((absSin - 0.36) / 0.13, 2)) * 0.0020 * s.abDefinition;
-        const abCenter = abMask * Math.exp(-Math.pow(absSin / 0.11, 2)) * 0.0011 * s.abDefinition;
+        const abSemi = abMask * Math.exp(-Math.pow((absSin - 0.36) / 0.13, 2)) * 0.0042 * s.abDefinition;
+        const abCenter = abMask * Math.exp(-Math.pow(absSin / 0.11, 2)) * 0.0028 * s.abDefinition;
+        const ribArch = frontMask * Math.exp(-Math.pow((v - (vBot * 0.80 - absSin * absSin * 0.22)) / 0.045, 2)) * _smoothstep(0.80, 0.55, absSin) * 0.0042;
         const scapPlane = backMask * Math.exp(-Math.pow((v - 0.70) / 0.19, 2)) * Math.exp(-Math.pow((absSin - 0.48) / 0.28, 2)) * 0.0066;
         const spineGroove = backMask * Math.exp(-Math.pow((v - 0.48) / 0.45, 2)) * Math.exp(-Math.pow(absSin / 0.13, 2)) * 0.0070;
         const upperBackRound = -backMask * Math.exp(-Math.pow((v - 0.66) / 0.28, 2)) * 0.0090;
         return [
             sinT * rx, yBottom + v * chestH,
-            cosT * rz + spineCurveZ + upperBackRound - scapPlane + spineGroove + clavBar - jugular + cleavageBridge + axilla - abSemi - abCenter
+            cosT * rz + spineCurveZ + upperBackRound - scapPlane + spineGroove + clavBar - jugular + cleavageBridge + axilla - abSemi - abCenter - ribArch
         ];
     }
 
@@ -605,7 +608,7 @@ export function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_
             const ribR = Math.max(0.085, evalRibcageRadiusX(vEst));
             const thEst = Math.asin(_clamp(bx / ribR, -0.96, 0.96));
             const ribPt = evalRibcagePoint(thEst, vEst);
-            const imfTuck = Math.pow(Math.max(0, -uy), 1.85) * 0.0020 * Math.min(1.35, bVol);
+            const imfTuck = Math.pow(Math.max(0, -uy), 1.85) * 0.0055 * Math.min(1.35, bVol);
             return [bx, by, ribPt[2] - imfTuck];
         };
         for (let k = 0; k < 12; k++) verts[bIds[k]] = evalBaseOval(circleAngles[k]);
@@ -613,15 +616,15 @@ export function buildFemaleMannequinChestGeometry(THREE, struct = FEMALE_STRUCT_
         const centerTh = Math.asin(_clamp(cx / Math.max(0.09, rxRibMid), -0.88, 0.88));
         const centerWallZ = evalRibcagePoint(centerTh, vMid)[2];
         const avgBaseR = 0.5 * (radX + radY);
-        const maxDomeScale = 0.85 + 0.75 * Math.max(0, bVol - 1.15);
-        const projDepth = Math.min(avgBaseR * maxDomeScale, 0.0038 * s.chestMass + 0.045 * bVol);
+        const maxDomeScale = 1.00 + 0.75 * Math.max(0, bVol - 1.15);
+        const projDepth = Math.min(avgBaseR * maxDomeScale, 0.0038 * s.chestMass + 0.052 * bVol);
         const apexCenterX = sideSign * (cxAbs + (0.0055 + 0.0045 * bVol));
-        const apexCenterY = cy - radY * (0.20 + 0.075 * Math.min(1.45, bVol)) + lift * 0.007;
+        const apexCenterY = cy - radY * (0.12 + 0.060 * Math.min(1.45, bVol)) + lift * 0.007;
 
         const evalDomeAtAngle = (sArc, ang) => {
             const uy = Math.sin(ang), upperT = 0.5 + 0.5 * uy, basePt = evalBaseOval(ang);
             const rXY = Math.pow(sArc, _lerp(0.78, 0.98, upperT));
-            const domeExp = _lerp(0.76, 1.68, Math.pow(upperT, 1.15));
+            const domeExp = _lerp(0.58, 1.45, Math.pow(upperT, 1.15));
             const hZ = Math.pow(Math.max(0.0, Math.cos(sArc * Math.PI * 0.5)), domeExp);
             let px = _lerp(apexCenterX, basePt[0], rXY);
             px = sideSign > 0 ? Math.max(0.0058, px) : Math.min(-0.0058, px);
@@ -691,11 +694,11 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
         const gluteFirm = 1.0 - trail * 0.06;
 
         // 1. BOTTOM-UP VERTICAL ANCHOR (smooth glute-to-thigh transition without low overhang)
-        const backPerinealArch = Math.exp(-Math.pow(ux / 0.34, 2));
+        const backPerinealArch = Math.exp(-Math.pow(ux / 0.30, 2));
         const backUnderGluteLobe = Math.exp(-Math.pow((ux - 0.54) / 0.42, 2));
         const yBotGlute = (-0.365 - 0.008 * Math.min(1.4, gProj)) * L.pelvisH;
         const yBotSide = -0.340 * L.pelvisH;
-        const yBotPerineum = -0.250 * L.pelvisH;
+        const yBotPerineum = -0.338 * L.pelvisH;
         const yBotBack = _lerp(_lerp(yBotSide, yBotGlute, backUnderGluteLobe), yBotPerineum, backPerinealArch);
 
         const frontPubicArch = Math.exp(-Math.pow(ux / 0.28, 2));
@@ -703,7 +706,7 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
         const yBot = _lerp(yBotBack, yBotFront, fbBlend);
 
         // 2. CONTINUOUS WIDTH PROFILE (flush outer-thigh -> trochanter -> smooth iliac S-curve -> waist)
-        const rxBotMedial = 0.024 * s.hipWidth;
+        const rxBotMedial = 0.040 * s.hipWidth;
         const rxBotSeat = thighOuterX * 0.92;
         const rxBot = _lerp(rxBotMedial, rxBotSeat, _smoothstep(0.16, 0.74, ux));
         const mediusHighLift = _smoothstep(0.22, 0.56, v) * (1.0 - _smoothstep(0.62, 0.96, v)) * _smoothstep(0.15, -0.45, cosT) * (0.0030 * gSpread);
@@ -727,7 +730,7 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
         const latTiltT = _smoothstep(_degToRad(36), _degToRad(95), phiBack);
 
         // Peak sits low enough to avoid a flat tabletop shelf at the waist
-        const vPeak = 0.40 + 0.04 * latTiltT;
+        const vPeak = 0.40 + 0.04 * latTiltT + 0.09 * _clamp(s.gluteLift ?? 0, 0, 1.6);
         const wVTop = Math.max(0.26, (1.0 - vPeak) * 1.35);
         const wVBot = Math.max(0.24, vPeak * 1.25);
 
@@ -739,26 +742,26 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
         const rc = Math.hypot(dPhi, dV);
 
         // Smooth rounded dome (not flat-topped like low-exp polynomial)
-        const radialDome = Math.exp(-rc * rc * 1.55);
+        const radialDome = Math.exp(-rc * rc * 1.60);
 
         const mediusShelf = _smoothstep(0.45, 0.86, uV) * (1.0 - _smoothstep(0.86, 1.0, uV)) *
             _smoothstep(_degToRad(18), _degToRad(62), phiBack) *
-            (1.0 - _smoothstep(_degToRad(75), _degToRad(115), phiBack)) * 0.14;
+            (1.0 - _smoothstep(_degToRad(75), _degToRad(115), phiBack)) * 0.04;
 
         // Clean, soft U-shaped cleft (no sharp slit, no flattened pancake)
         const cleftW = _degToRad(11.5);
         const cleftV = _smoothstep(0.05, 0.24, uV) * (1.0 - _smoothstep(0.72, 0.96, uV));
-        const seamKiss = Math.exp(-Math.pow(phiBack / cleftW, 1.8));
-        const cheekMod = 1.0 - cleftV * 0.42 * seamKiss;
+        const seamKiss = Math.exp(-Math.pow(phiBack / cleftW, 2.0));
+        const cheekMod = 1.0 - cleftV * 0.34 * seamKiss;
 
         const upperLumbarFade = 1.0 - _smoothstep(0.72, 0.98, v);
-        const projAmp = (0.010 + 0.022 * gProj) * gluteFirm;
+        const projAmp = (0.010 + 0.022 * gProj) * gluteFirm * (1.0 + 0.36 * _clamp(s.gluteLift ?? 0, 0, 1.6));
         const gluteProjZ = backMask * upperLumbarFade * radialDome * (mediusShelf + 1.0) * cheekMod * projAmp;
 
         // Gentle upward arc on the underside so it doesn't cut straight across horizontally
         const foldLatFade = 1.0 - _smoothstep(_degToRad(46), _degToRad(82), phiBack);
         const gluteCupY = -backMask * Math.sin(_clamp(uV / 0.45, 0, 1) * Math.PI) *
-            (1.0 - seamKiss * 0.85) * foldLatFade * (0.0022 + 0.0022 * Math.min(1.45, gProj));
+            (1.0 - seamKiss * 0.35) * foldLatFade * (0.0022 + 0.0022 * Math.min(1.45, gProj));
 
         // Leave X unpinched so the midline doesn't collapse into a wall
         const x = sinT * rx;
@@ -769,7 +772,7 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
             z = cosT * rzFront + lowerBelly - inguinalFurrow;
         } else {
             const hamLobe = Math.exp(-Math.pow((ux - 0.48) / 0.38, 2));
-            const rzBotCore = _lerp(0.048 * depthScale, (0.076 * (0.40 + 0.60 * s.legWidth) + 0.003 * gluteHamScale), hamLobe);
+            const rzBotCore = _lerp(0.048 * depthScale, (0.066 * (0.40 + 0.60 * s.legWidth) + 0.003 * gluteHamScale), hamLobe);
             const rzMidCore = 0.066 * depthScale;
             const rzTopCore = 0.0645 * depthScale;
             const rzCore = v < 0.44
@@ -779,7 +782,10 @@ export function buildFemaleMannequinPelvisGeometry(THREE, struct = FEMALE_STRUCT
             // Softer lumbar blend to remove the flat top ledge
             const lumbarW = Math.pow(_smoothstep(0.50, 1.0, v), 1.65);
             const lumbarArchZ = lumbarW * (Math.exp(-Math.pow(ux / 0.66, 2)) * 0.0112 + Math.exp(-Math.pow(ux / 0.18, 2)) * 0.0020);
-            z = -sqrtOneMinusUx2 * rzCore - gluteProjZ + lumbarArchZ;
+            const midGroove = Math.exp(-Math.pow(phiBack / _degToRad(9.0), 2)) * _smoothstep(0.30, 0.60, v) * (1.0 - _smoothstep(0.66, 0.86, v)) * 0.0038;
+            z = -sqrtOneMinusUx2 * rzCore - gluteProjZ + lumbarArchZ + midGroove;
+            const underTuck = 1.0 - _smoothstep(0.0, 0.34, v);
+            z = _lerp(z, Math.max(z, -0.058 * depthScale * sqrtOneMinusUx2), underTuck * underTuck * (3.0 - 2.0 * underTuck));
         }
         return { x, y, z };
     });
@@ -960,7 +966,7 @@ export function buildFemaleLimbGeometry(THREE, kind, length, sideSign, struct = 
     const isArm = (kind === 'upperArm' || kind === 'forearm');
     const isThigh = (kind === 'thigh');
     const wMul = isArm ? s.armWidth : s.legWidth;
-    const padTop = isArm ? (kind === 'upperArm' ? 0.004 : 0.010) : (isThigh ? -0.056 : 0.018);
+    const padTop = isArm ? (kind === 'upperArm' ? 0.004 : 0.010) : (isThigh ? -0.036 : 0.018);
     const padBot = isArm ? 0.010 : 0.018;
     const effLen = Math.max(0.08, length - padTop - padBot);
 
@@ -1002,7 +1008,7 @@ export function buildFemaleLimbGeometry(THREE, kind, length, sideSign, struct = 
 
             // Smooth hamstring flowing seamlessly up into the rounded glute without pinching
             const hamBelly = Math.exp(-Math.pow((v - 0.56) / 0.34, 2)) * (0.0105 * wMul + 0.0028 * gluteHamScale);
-            const backSocketTuck = _smoothstep(0.84, 0.99, v) * (0.005 * wMul);
+            const backSocketTuck = _smoothstep(0.62, 0.98, v) * (0.030 * wMul);
             const ham = back * (hamBelly - backSocketTuck);
 
             const outerHipBlend = _smoothstep(0.64, 0.88, v) * (1.0 - _smoothstep(0.88, 0.99, v));
@@ -1019,8 +1025,8 @@ export function buildFemaleLimbGeometry(THREE, kind, length, sideSign, struct = 
             shiftZ = Math.sin(v * Math.PI) * 0.0045;
         } else {
             const rTop = 0.048 * wMul, rBot = 0.028 * wMul;
-            const gastroc = back * Math.exp(-Math.pow((v - 0.68) / 0.32, 2)) * 0.0135 * wMul;
-            const sideCalf = Math.exp(-Math.pow((v - 0.66) / 0.32, 2)) * 0.0062 * wMul;
+            const gastroc = back * Math.exp(-Math.pow((v - 0.68) / 0.32, 2)) * 0.0210 * wMul;
+            const sideCalf = Math.exp(-Math.pow((v - 0.66) / 0.32, 2)) * 0.0095 * wMul;
             rx = (_lerp(rBot, rTop, Math.pow(v, 0.75)) + sideCalf) * endCap;
             rz = (_lerp(rBot * 1.05, rTop * 1.04, Math.pow(v, 0.75)) + gastroc) * endCap;
             shiftZ = -Math.sin(v * Math.PI) * 0.006;

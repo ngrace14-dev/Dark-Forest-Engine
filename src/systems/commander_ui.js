@@ -1506,7 +1506,8 @@ export const CommanderUI = {
                 if (ovw?.localTacticalMap?.active && typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
                     const now = Date.now();
                     if (now - (this._lastGamepadActMs || 0) >= 165) {
-                        const pads = navigator.getGamepads() || [];
+                        let pads = [];
+                        try { pads = navigator.getGamepads() || []; } catch (e) { return; }
                         const gp = pads[0] || pads[1] || pads[2] || pads[3];
                         if (gp) {
                             const axX = gp.axes?.[0] || 0;

@@ -43,7 +43,7 @@ export const KINEMATICS_CONSTANTS = Object.freeze({
     SPRINT_HIP_DROP: 0.168,
     CROUCH_HIP_DROP: 0.28,
     CROUCH_RUN_HIP_DROP: 0.238,
-    WALK_SPEED: 2.35,
+    WALK_SPEED: 1.53, // 1.65 m/s on the ground with a light load (+8%)
     SPRINT_SPEED: 6.15,
     CROUCH_RUN_SPEED: 4.95,
     MAX_STEP_UP: 0.34,
@@ -148,8 +148,8 @@ export const SPRINT_FOOT_PITCH = Object.freeze([[0.00, -0.28], [0.30, -0.34], [0
 
 // Standing sprint oval (taller athletic stride, figure-4 heel-to-glute recovery, forward knee drive & rear extension)
 export const STAND_SPRINT_OVAL_FWD   = Object.freeze([[0.00, -0.34], [0.16, -0.44], [0.36, -0.14], [0.56, 0.34], [0.72, 0.54], [0.88, 0.45], [1.00, 0.37]]);
-export const STAND_SPRINT_OVAL_UP    = Object.freeze([[0.00,  0.00], [0.18,  0.29], [0.36,  0.40], [0.56, 0.30], [0.72, 0.20], [0.88, 0.08], [1.00, 0.00]]);
-export const STAND_SPRINT_FOOT_PITCH = Object.freeze([[0.00, -0.58], [0.16, -0.45], [0.40, -0.18], [0.58, -0.28], [0.72, -0.38], [0.88, -0.18], [1.00, -0.02]]);
+export const STAND_SPRINT_OVAL_UP    = Object.freeze([[0.00,  0.00], [0.18,  0.27], [0.36,  0.36], [0.56, 0.21], [0.72, 0.12], [0.88, 0.05], [1.00, 0.00]]);
+export const STAND_SPRINT_FOOT_PITCH = Object.freeze([[0.00, -0.58], [0.16, -0.45], [0.40, -0.18], [0.58, -0.22], [0.72, -0.28], [0.88, -0.24], [1.00, -0.20]]);
 
 // Low-slung bounding crouch-run oval
 export const CROUCH_OVAL_FWD   = Object.freeze([[0.00, -0.34], [0.16, -0.44], [0.34, -0.14], [0.54, 0.36], [0.72, 0.72], [0.88, 0.58], [1.00, 0.48]]);
@@ -448,7 +448,7 @@ export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, y
     }
     const ideal = hipSocketXZ.clone().addScaledVector(predVel, predictTime);
     const delta = ideal.clone().sub(hipSocketXZ);
-    const maxRadius = THREE.MathUtils.lerp(0.41, 0.51, runBlend) * (1.0 - stoppingBlend * 0.45);
+    const maxRadius = THREE.MathUtils.lerp(0.41, 0.28, runBlend) * (1.0 - stoppingBlend * 0.45);
     if (delta.length() > maxRadius) {
         delta.setLength(maxRadius);
         ideal.copy(hipSocketXZ).add(delta);
@@ -460,6 +460,8 @@ export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, y
     ideal.addScaledVector(charRight, sideSign * (stanceExtra - adductionInward));
     const pelvisCenterX = hipSocketXZ.x - charRight.x * sideSign * km.HIP_HALF_WIDTH;
     const pelvisCenterZ = hipSocketXZ.z - charRight.z * sideSign * km.HIP_HALF_WIDTH;
+    // crouched walking keeps a wide base
+    ideal.addScaledVector(charRight, sideSign * 0.09 * crouchBlend * (1.0 - runBlend));
     const relSide = (ideal.x - pelvisCenterX) * charRight.x + (ideal.z - pelvisCenterZ) * charRight.z;
     const minSide = THREE.MathUtils.lerp(0.054, 0.074, runBlend) + Math.min(0.03, turnRateAbs * 0.012);
     if (relSide * sideSign < minSide) ideal.addScaledVector(charRight, (minSide - relSide * sideSign) * sideSign);
@@ -468,7 +470,9 @@ export function computeIdealStudioFootTarget(THREE, hipSocketXZ, velXZ, speed, y
 
 export function evaluateStudioFootSwingCurve(THREE, startPos, targetPos, hipWorld, charFwd, charRight, sideSign, t, runBlend, stoppingBlend, speed, solverParams = STUDIO_SOLVER_DEFAULTS, crouchRunBlend = 0, km = KINEMATICS_CONSTANTS) {
     const liftScale = solverParams.kneeDriveLift ?? 1.0;
-    const walkT = t * t * (3 - 2 * t);
+    // smooth start and stop, finished a touch early so the foot is still at touchdown
+    const walkU = Math.min(1, t / 0.96);
+    const walkT = walkU * walkU * (3 - 2 * walkU);
     const walkPos = new THREE.Vector3().lerpVectors(startPos, targetPos, walkT);
     const walkSpeedNorm = THREE.MathUtils.clamp(speed / KINEMATICS_CONSTANTS.WALK_SPEED, 0, 1);
     const walkLift = sampleHermiteTrack(WALK_SWING_UP, t) * THREE.MathUtils.lerp(0.044, 0.068, walkSpeedNorm) * liftScale;

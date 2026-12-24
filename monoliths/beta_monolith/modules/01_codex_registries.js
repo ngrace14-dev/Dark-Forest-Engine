@@ -1,12 +1,12 @@
 // === [MODULE: 01_codex_registries.js] — Pipe-Delimited Master Codex Registries (Phases 1–6 + 2.1–2.3) ===
 
 const WORLD_SCALE = {
-    UNITS_PER_MILE: 18000,           // 30 u/s walk speed * 600s (10 min) = 18,000 u/mile
-    MAP_SCALE_MULT: 3600,            // 18000 / 5.0 relative to legacy 5 u/mi baseline
-    FOREST_RADIUS: 7200000,          // 400 miles radius (~500,000 sq mi Dark Forest basin)
-    MOUNTAIN_WIDTH: 1800000,         // 100-mile wide Mountain Ring (r = 7,200,000..9,000,000)
-    MOUNTAIN_OUTER_RADIUS: 9000000,  // Beyond r = 9,000,000 opens the Truly Endless Dunes
-    WORLD_ROAM_LIMIT: 36000000       // Unclamped deep Dunes roaming horizon (2,000 mi)
+    UNITS_PER_MILE: 1609,            // 1 unit = 1 m, matching the walk (1.65 m/s) and sprint speeds
+    MAP_SCALE_MULT: 321.8,           // 1609 / 5.0 relative to legacy 5 u/mi baseline
+    FOREST_RADIUS: 643600,           // 400 miles radius (~500,000 sq mi Dark Forest basin)
+    MOUNTAIN_WIDTH: 160900,          // 100-mile wide Mountain Ring (r = 643,600..804,500)
+    MOUNTAIN_OUTER_RADIUS: 804500,   // Beyond r = 804,500 opens the Truly Endless Dunes
+    WORLD_ROAM_LIMIT: 3218000        // Unclamped deep Dunes roaming horizon (2,000 mi)
 };
 
 const CHAIN_ORDER_IDS = [
@@ -18,10 +18,10 @@ const CHAIN_ORDER_IDS = [
 function computeLinearChainCoords(orderIdx, totalCount = 20) {
     if (orderIdx <= 0) return { x: 0, z: 0 };
     const t = orderIdx / (totalCount - 1);
-    const minR = Math.round(WORLD_SCALE.FOREST_RADIUS * 0.12); // 864,000 (48 mi)
-    const maxR = Math.round(WORLD_SCALE.FOREST_RADIUS * 0.99); // 7,128,000 (396 mi)
+    const minR = Math.round(WORLD_SCALE.FOREST_RADIUS * 0.12); // 77,232 (48 mi)
+    const maxR = Math.round(WORLD_SCALE.FOREST_RADIUS * 0.99); // 637,164 (396 mi)
     const radius = Math.round(minR + ((orderIdx - 1) / (totalCount - 2)) * (maxR - minR));
-    const theta = 1.5 * Math.PI - t * 2.0 * Math.PI; // Single non-branching outward spiral ending at North Gate (0, -7128000)
+    const theta = 1.5 * Math.PI - t * 2.0 * Math.PI; // Single non-branching outward spiral ending at North Gate (0, -637164)
     return {
         x: Math.round(Math.cos(theta) * radius),
         z: Math.round(Math.sin(theta) * radius)

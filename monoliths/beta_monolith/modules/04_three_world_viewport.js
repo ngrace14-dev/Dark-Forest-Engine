@@ -241,8 +241,8 @@ const World3D = {
             if (this.isPointInSettlementPlaza(wx, wz)) return 0;
             if (typeof ProceduralForestSystem === 'undefined') return 0;
             const biome = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(wx, wz) : 'DARK_FOREST';
-            const fRad = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.FOREST_RADIUS : 7200000;
-            const mWid = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.MOUNTAIN_WIDTH : 1800000;
+            const fRad = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.FOREST_RADIUS : 643600;
+            const mWid = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.MOUNTAIN_WIDTH : 160900;
             return ProceduralForestSystem.getZoneTerrainHeight(wx, wz, biome, {
                 seed: 1042 + (typeof GameState !== 'undefined' ? (GameState.shiftCount || 0) * 17 : 0),
                 clearings: typeof CHAINED_SETTLEMENTS_20 !== 'undefined' ? CHAINED_SETTLEMENTS_20 : null,
@@ -587,6 +587,7 @@ const World3D = {
                     sidewalkMaterial: isCap ? (this.capitalSidewalkMat || this.sidewalkMat) : this.sidewalkMat
                 });
                 g.add(instCity);
+                if (isCap) { this.capitalLayout = layout; this.capitalCity = g; }
                 if (isCap && capitalPlacements.length > 0 && typeof createCapitalSlotContainer === 'function' && typeof CAPITAL_BUILDING_MANIFEST !== 'undefined') {
                     this.capitalSlotContainers = this.capitalSlotContainers || {};
                     for (const cp of capitalPlacements) {
@@ -2554,7 +2555,7 @@ const World3D = {
             const fx = GameState.fxSettings || {};
             const spdNow = Math.hypot(GameState.vx || 0, GameState.vz || 0);
             const prof = SpeedSenseEngine.computeActorSpeedProfile({
-                baseSpeed: 2.35, maxSpeed: 10.5, actualSpeed: spdNow, isMoving: Boolean(GameState._moving)
+                baseSpeed: 1.65, maxSpeed: 10.5, actualSpeed: spdNow, isMoving: Boolean(GameState._moving)
             });
             const ill = SpeedSenseEngine.computeSpeedIllusions(prof.speedNorm, 0, {
                 fov: fx.speedFovEnabled !== false,
@@ -3116,9 +3117,6 @@ const World3D = {
             }
             if (slotId === 'seeker_player' && this.playerKinematics?.attachGlbModel && gltf?.scene) {
                 if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
-                if (tint || (ov.titanStage && ov.titanStage > 1)) {
-                    RigController.applyBloodlineTintAndTitanGlow?.(gltf.scene, tint, ov.titanStage || 1);
-                }
                 const map = this.playerKinematics.attachGlbModel(gltf, ov);
                 this.customBindings[slotId] = { root: this.playerKinematics.state.glbTarget?.root || gltf.scene, map, retargeted: true };
                 return;
@@ -3159,10 +3157,182 @@ const World3D = {
         return resolved;
     },
 
+    // One baked mesh from a packed kit model, resized so it can stand in for a placeholder piece.
+    async loadKitMesh(id, size) {
+        const packed = globalThis.DFE_EMBEDDED_ASSETS?.[id];
+        if (!packed) return null;
+        const buffer = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0)).buffer;
+        const gltf = await new Promise((ok, no) => new GLTFLoader().parse(buffer, '', ok, no));
+        gltf.scene.updateMatrixWorld(true);
+        let mesh = null;
+        gltf.scene.traverse((n) => { if (n.isMesh && !mesh) mesh = n; });
+        if (!mesh) return null;
+        const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+        geo.computeBoundingBox();
+        let box = geo.boundingBox;
+        if (size.longSideX && box.max.z - box.min.z > box.max.x - box.min.x) {
+            geo.rotateY(Math.PI / 2);
+            geo.computeBoundingBox();
+            box = geo.boundingBox;
+        }
+        geo.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+        const w = box.max.x - box.min.x, h = box.max.y - box.min.y, d = box.max.z - box.min.z;
+        const k = size.width ? size.width / w : size.height / h;
+        geo.scale(k, size.flat ? size.flat / h : k, size.depth ? size.depth / d : k);
+        geo.computeBoundingSphere();
+        return { geometry: geo, material: mesh.material };
+    },
+
+    // Cobbles drawn in code, so the ground looks right without any texture sheets.
+    paveCapitalGround() {
+        const size = 512, cells = 12, step = size / cells;
+        const hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const img = ctx.createImageData(size, size);
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const cx = Math.floor(x / step), cy = Math.floor(y / step);
+                let d1 = 1e9, d2 = 1e9, id = 0;
+                for (let a = -1; a < 2; a++) {
+                    for (let b = -1; b < 2; b++) {
+                        const i = (cx + a + cells) % cells, j = (cy + b + cells) % cells;
+                        const d = Math.hypot(x - (cx + a + 0.15 + 0.7 * hash(i, j)) * step, y - (cy + b + 0.15 + 0.7 * hash(j + 9, i)) * step);
+                        if (d < d1) { d2 = d1; d1 = d; id = hash(i + 5, j + 7); } else if (d < d2) d2 = d;
+                    }
+                }
+                const stone = Math.min(1, Math.max(0, (d2 - d1 - 2) / 6));
+                const v = (58 + id * 34 + hash(x, y) * 14) * stone + (30 + hash(y, x) * 8) * (1 - stone);
+                img.data.set([v, v * 0.95, v * 0.87, 255], (y * size + x) * 4);
+            }
+        }
+        ctx.putImageData(img, 0, 0);
+        const map = new THREE.CanvasTexture(canvas);
+        map.wrapS = map.wrapT = THREE.RepeatWrapping;
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.anisotropy = 8;
+        const material = new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
+        this.capitalCity.updateMatrixWorld(true);
+        let paved = 0;
+        this.scene.traverse((n) => {
+            if (!n.isMesh || n.material !== this.capitalCobbleMat) return;
+            n.geometry = n.geometry.clone();
+            const pos = n.geometry.getAttribute('position');
+            const uv = new Float32Array(pos.count * 2);
+            const p = new THREE.Vector3();
+            for (let i = 0; i < pos.count; i++) {
+                p.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld);
+                uv.set([p.x / 6, p.z / 6], i * 2);
+            }
+            n.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+            n.material = material;
+            paved++;
+        });
+        return paved;
+    },
+
+    async dressCapital() {
+        const city = this.capitalCity, layout = this.capitalLayout;
+        if (!city || !layout || this.capitalDressed || !globalThis.DFE_EMBEDDED_ASSETS) return;
+        this.capitalDressed = true;
+
+        const swap = async (assetIds, kit, size) => {
+            const piece = await this.loadKitMesh(kit, size);
+            if (!piece) return;
+            for (const assetId of assetIds) {
+                const parts = [];
+                city.traverse((n) => { if (n.isInstancedMesh && n.name.startsWith(`Instanced_${assetId}_`)) parts.push(n); });
+                parts.forEach((inst, i) => {
+                    if (i > 0) { inst.visible = false; return; }
+                    inst.geometry = piece.geometry;
+                    inst.material = piece.material;
+                    inst.computeBoundingBox();
+                    inst.computeBoundingSphere();
+                });
+            }
+        };
+        // Wall pieces are as wide as the gap between neighbours, so the ring closes.
+        const walls = layout.buildings.filter((b) => b.assetId === 'spiked_curtain_wall');
+        const gaps = walls.slice(1).map((w, i) => Math.hypot(w.x - walls[i].x, w.z - walls[i].z)).sort((a, b) => a - b);
+        const span = gaps[Math.floor(gaps.length / 2)] || 6;
+        await swap(['spiked_curtain_wall'], 'kit_wall', { width: span + 0.15, longSideX: true });
+        // Towers are wide enough to meet the first wall piece on each side.
+        const towers = layout.buildings.filter((b) => /bastion|watchtower/.test(b.assetId));
+        const reachOf = towers.map((t) => Math.min(...walls.map((w) => Math.hypot(w.x - t.x, w.z - t.z))));
+        const towerWidth = Math.min(10, Math.max(5.8, 2 * (Math.max(...reachOf) - span / 2) + 0.6));
+        await swap(['battlement_corner_bastion', 'garrison_watchtower'], 'kit_tower', { width: towerWidth });
+        this.paveCapitalGround();
+
+        await swap(['barbican_gatehouse'], 'cap_defensive_gatehouse', { width: span * 1.15, longSideX: true });
+
+        const dummy = new THREE.Object3D();
+        const scatter = (piece, spots, name) => {
+            if (!piece || !spots.length) return;
+            const inst = new THREE.InstancedMesh(piece.geometry, piece.material, spots.length);
+            inst.name = name;
+            inst.receiveShadow = true;
+            spots.forEach((p, i) => {
+                dummy.position.set(p.x, p.y || 0, p.z);
+                dummy.rotation.set(0, p.rotY || 0, 0);
+                dummy.updateMatrix();
+                inst.setMatrixAt(i, dummy.matrix);
+            });
+            inst.computeBoundingBox();
+            inst.computeBoundingSphere();
+            city.add(inst);
+        };
+
+        // Paving and torches follow the two avenues.
+        const tiles = [], torches = [];
+        const reach = 180;
+        for (const road of layout.roads.filter((r) => r.type === 'AVENUE')) {
+            for (let i = 1; i < road.points.length; i++) {
+                const a = road.points[i - 1], b = road.points[i];
+                const len = Math.hypot(b.x - a.x, b.z - a.z);
+                const ux = (b.x - a.x) / len, uz = (b.z - a.z) / len;
+                for (let t = 0; t < len; t += 4) {
+                    const x = a.x + ux * t, z = a.z + uz * t;
+                    if (Math.hypot(x, z) > reach) continue;
+                    tiles.push({ x: x - uz * 2, z: z + ux * 2, y: 0.02 }, { x: x + uz * 2, z: z - ux * 2, y: 0.02 });
+                    if (Math.round(t / 4) % 4 === 0 && Math.hypot(x, z) > 20) {
+                        const off = road.width / 2 + 0.6;
+                        torches.push({ x: x - uz * off, z: z + ux * off }, { x: x + uz * off, z: z - ux * off });
+                    }
+                }
+            }
+        }
+        scatter(await this.loadKitMesh('kit_road', { width: 4.05, flat: 0.08 }), tiles, 'capital_paving');
+        scatter(await this.loadKitMesh('kit_torch', { height: 3.6 }), torches, 'capital_torches');
+        const braziers = [[7, 20], [-7, 20], [7, -20], [-7, -20]].map(([x, z]) => ({ x, z }));
+        scatter(await this.loadKitMesh('kit_brazier', { height: 1.5 }), braziers, 'capital_braziers');
+
+        // A handful of real lights move to whichever flames are nearest the player.
+        const flames = torches.map((p) => ({ x: p.x, y: 3.5, z: p.z })).concat(braziers.map((p) => ({ x: p.x, y: 1.7, z: p.z })));
+        const lights = Array.from({ length: 6 }, () => {
+            const light = new THREE.PointLight(0xff8a35, 28, 16, 1.6);
+            city.add(light);
+            return light;
+        });
+        const follow = () => {
+            const px = GameState.x, pz = GameState.z;
+            flames.slice().sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))
+                .slice(0, lights.length).forEach((f, i) => lights[i].position.set(f.x, f.y, f.z));
+        };
+        follow();
+        setInterval(follow, 500);
+    },
+
     async hydrateAllRegistrySlots() {
         if (typeof ASSET_MANIFEST === 'undefined') return [];
         const results = [];
-        for (const slotId of Object.keys(ASSET_MANIFEST)) {
+        // What ships in the file loads first: the player, then the Capital.
+        const packed = Object.keys(globalThis.DFE_EMBEDDED_ASSETS || {}).filter((id) => id !== 'seeker_player' && !id.startsWith('kit_'));
+        this.dressCapital().catch((e) => console.warn('Capital set dressing skipped', e));
+        for (const slotId of ['seeker_player', ...packed]) {
+            results.push(await this.loadSlotFromRegistry(slotId));
+        }
+        for (const slotId of Object.keys(ASSET_MANIFEST).filter((id) => id !== 'seeker_player')) {
             results.push(await this.loadSlotFromRegistry(slotId));
         }
         if (typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined') {

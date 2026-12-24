@@ -907,6 +907,11 @@ export const AssetRegistry = {
         if (override && override.buffer) {
             return { sourceType: 'INDEXED_DB', slot, override, url: null };
         }
+        const packed = globalThis.DFE_EMBEDDED_ASSETS?.[slotId];
+        if (packed) {
+            const buffer = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0)).buffer;
+            return { sourceType: 'EMBEDDED', slot, override: { buffer }, url: null };
+        }
         const localCandidates = this.getLocalAssetCandidates(slotId);
         if (typeof process !== 'undefined' && process.versions?.node && typeof process.getBuiltinModule === 'function') {
             try {
@@ -928,7 +933,7 @@ export const AssetRegistry = {
             ...localCandidates,
             ...(slot.path ? [slot.path] : [])
         ];
-        if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol)) {
+        if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol) && !window.DFE_NO_ASSET_PROBE) {
             const pName = window.location.pathname || '';
             const prefix = (pName.includes('/monoliths/exports/') || pName.includes('\\monoliths\\exports\\')) ? '../../' : './';
             for (const candidateUrl of candidateUrls) {

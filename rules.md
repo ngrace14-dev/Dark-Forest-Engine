@@ -19,6 +19,29 @@ Rendering exists to visualize simulation.
 
 Rendering must never become the source of simulation truth.
 
+Co-op Authority Chain (up to 4 players):
+
+1. Host: the master. Runs the simulation, quests, clock, Shift and saves.
+2. Joined players: followers. They send requests; the host accepts or refuses.
+
+The host wins every disagreement, and joined games correct to match it.
+Solo play is a host with nobody joined.
+The world runs from the host's save. If the host leaves, the session ends.
+Joined players control the host's companions, with gear and stats scaled to the host. No character gear or stats carry in or out.
+Players may act independently; the host simulates the world around every player. Never assume there is only one player position.
+
+Lent Authority (the one exception to the chain):
+
+The host alone decides. It lends a far-away area to a joined game only when ALL are true:
+- The joined player is beyond the handover distance from the host (start at 120 m, tune by test).
+- No other joined game already runs that area.
+- Their connection and frame rate are healthy.
+The joined game settles moment-to-moment events there and reports them.
+The host validates every report before saving it.
+The host takes the area back within 90 m, on disconnect, or on reports that fail validation.
+Quests, rewards, deaths, the clock and the save never leave the host.
+A joined game must never become the source of simulation truth.
+
 ---
 
 # SECTION 0: ACTIVE RUNTIME PATH RULE

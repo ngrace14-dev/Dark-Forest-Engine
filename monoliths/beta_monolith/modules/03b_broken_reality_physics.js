@@ -75,18 +75,22 @@ const TileGrid5x5 = {
         return false;
     },
 
-    computeDenaryDrift(x, z) {
-        const onRoad = this.isPointOnAnchoredRoad(x, z);
-        this.onRoad = onRoad;
-        if (onRoad) {
-            this.currentDenaryDrift = 1.0;
-            return 1.0;
+    // The Forest stretches the protected road: between settlements every step gains a tenth of
+    // the ground. The woods and the settlements themselves are true distance.
+    roadStretch(x, z) {
+        if (!this.isPointOnAnchoredRoad(x, z)) return 1.0;
+        const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            const br = (typeof ActorCategorySystem !== 'undefined') ? ActorCategorySystem.getSettlementBarrierRadius(s, layoutCfgs) : 70;
+            if (Math.hypot(x - s.x, z - s.z) <= br) return 1.0;
         }
-        const nav = SkillEngine.getSkill('navigator')?.points || 0;
-        const cart = SkillEngine.getSkill('cartographer')?.points || 0;
-        const mitigated = Math.max(1.0, Number((10.0 - (nav + cart) * 0.04).toFixed(2)));
-        this.currentDenaryDrift = mitigated;
-        return mitigated;
+        return 10.0;
+    },
+
+    computeDenaryDrift(x, z) {
+        this.onRoad = this.isPointOnAnchoredRoad(x, z);
+        this.currentDenaryDrift = this.roadStretch(x, z);
+        return this.currentDenaryDrift;
     },
 
     evaluateTileEntry(tx, tz, rngVal = Math.random()) {

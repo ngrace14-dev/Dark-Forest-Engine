@@ -170,7 +170,7 @@ export const ProceduralForestSystem = {
         return gentleRoll * clearingBlend;
     },
 
-    getMountainRingFactor(x, z, forestRadius = 7200000, mountainWidth = 1800000) {
+    getMountainRingFactor(x, z, forestRadius = 643600, mountainWidth = 160900) {
         const r = Math.hypot(x, z);
         if (r <= forestRadius) return 0;
         const t = Math.max(0, Math.min(1, (r - forestRadius) / Math.max(1, mountainWidth)));
@@ -187,8 +187,8 @@ export const ProceduralForestSystem = {
 
     sampleElevation(wx, wz, biome = 'DARK_FOREST', opts = {}) {
         const seed = opts.seed ?? 1042;
-        const forestRadius = opts.forestRadius ?? 7200000;
-        const mountainWidth = opts.mountainWidth ?? 1800000;
+        const forestRadius = opts.forestRadius ?? 643600;
+        const mountainWidth = opts.mountainWidth ?? 160900;
         const freq = opts.noiseFreq ?? 0.014;
         const sx = wx * freq, sz = wz * freq;
 
@@ -229,8 +229,8 @@ export const ProceduralForestSystem = {
 
     getZoneTerrainHeight(x, z, biome = 'DARK_FOREST', opts = {}) {
         const clearings = opts.clearings || null;
-        const forestRadius = opts.forestRadius ?? 7200000;
-        const mountainWidth = opts.mountainWidth ?? 1800000;
+        const forestRadius = opts.forestRadius ?? 643600;
+        const mountainWidth = opts.mountainWidth ?? 160900;
         const mountainOuter = forestRadius + mountainWidth;
 
         let minClearingDist = Math.hypot(x, z);

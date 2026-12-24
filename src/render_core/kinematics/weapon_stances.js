@@ -582,11 +582,26 @@ export function getMoveDef(weaponCat, moveKey) {
 }
 
 // 30 Distinct Full-Body Martial & Resting Idle Stance Postures (15 Katana + 15 Greatsword)
+// Default guard for one-handed weapons that are not a two-handed-capable sword
+const oneHandReady = (handR, blade, edge) => Object.freeze({
+    id: 'one_hand_ready', label: 'READY', twoHandW: 0.0,
+    handR, blade, edge, freeLeft: [-0.26, -0.46, 0.06], elLift: 0.0, elOutR: 0.0,
+    pelvisDrop: 0.040, shiftR: 0.012, backZ: 0.0, pelvisObliq: -0.015, pelvisTwist: -0.18,
+    torsoPitch: 0.08, spineTwist: 0.05, spineRoll: 0.0, headPitch: -0.02, headRoll: 0.0,
+    latW: 0.16, staggerL: 0.15, staggerR: -0.13, yawL: 0.06, yawR: -0.28,
+    clampTip: 0.0, carryScale: 0.90, breathScale: 0.70, fidgetScale: 0.40
+});
+export const ONE_HAND_DEFAULTS = Object.freeze({
+    dagger_1h: oneHandReady([0.19, -0.30, 0.30], [-0.10, 0.28, 0.95], [0.0, -0.96, 0.28]),
+    axe_1h: oneHandReady([0.24, -0.34, 0.22], [0.08, 0.80, 0.60], [0.0, -0.60, 0.80]),
+    mace_1h: oneHandReady([0.24, -0.34, 0.22], [0.08, 0.80, 0.60], [0.0, -0.60, 0.80])
+});
+
 export const WEAPON_IDLE_STANCES = Object.freeze({
     katana: [
         {
             id: 'chudan', label: 'CHŪDAN', twoHandW: 1.0,
-            handR: [0.05, -0.13, 0.34], blade: [-0.04, 0.34, 0.94], edge: [0.0, -0.92, 0.36],
+            handR: [0.02, -0.33, 0.33], blade: [-0.03, 0.55, 0.84], edge: [0.0, -0.84, 0.55],
             freeLeft: [-0.28, -0.34, 0.10], elLift: 0.0, elOutR: -0.06,
             pelvisDrop: 0.044, shiftR: 0.014, backZ: 0.0, pelvisObliq: -0.015, pelvisTwist: -0.14,
             torsoPitch: 0.10, spineTwist: 0.06, spineRoll: 0.0, headPitch: -0.04, headRoll: 0.0,
@@ -741,7 +756,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         },
         {
             id: 'ox_guard', label: 'OX GUARD', twoHandW: 1.0,
-            handR: [0.08, 0.26, 0.32], blade: [-0.34, -0.22, 0.91], edge: [0.08, 0.96, 0.22],
+            handR: [0.20, 0.24, 0.30], blade: [-0.34, -0.22, 0.91], edge: [0.08, 0.96, 0.22],
             freeLeft: [-0.30, -0.38, 0.08], elLift: 0.44, elOutR: 0.12,
             pelvisDrop: 0.072, shiftR: -0.024, backZ: 0.02, pelvisObliq: 0.03, pelvisTwist: 0.24,
             torsoPitch: 0.12, spineTwist: 0.14, spineRoll: -0.03, headPitch: -0.08, headRoll: 0.0,
@@ -759,7 +774,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         },
         {
             id: 'planted', label: 'PLANTED', twoHandW: 1.0,
-            handR: [0.03, 0.01, 0.35], blade: [0.01, -0.97, 0.24], edge: [0.96, 0.0, -0.04],
+            handR: [0.03, -0.10, 0.36], blade: [0.01, -0.97, 0.24], edge: [0.96, 0.0, -0.04],
             freeLeft: [-0.28, -0.34, 0.10], elLift: -0.04, elOutR: 0.04,
             pelvisDrop: 0.018, shiftR: 0.0, backZ: 0.0, pelvisObliq: 0.0, pelvisTwist: 0.0,
             torsoPitch: 0.05, spineTwist: 0.0, spineRoll: 0.0, headPitch: 0.06, headRoll: 0.0,
@@ -786,7 +801,7 @@ export const WEAPON_IDLE_STANCES = Object.freeze({
         },
         {
             id: 'execution', label: 'EXECUTION', twoHandW: 1.0,
-            handR: [0.16, 0.34, 0.18], blade: [0.06, 0.96, -0.28], edge: [0.0, 0.28, 0.96],
+            handR: [0.20, 0.34, 0.26], blade: [0.06, 0.96, -0.28], edge: [0.0, 0.28, 0.96],
             freeLeft: [-0.28, -0.34, 0.10], elPoleL: [-0.76, -0.45, 0.32], elLift: 0.56, elOutR: 0.18,
             pelvisDrop: 0.048, shiftR: 0.010, backZ: -0.01, pelvisObliq: -0.015, pelvisTwist: -0.26,
             torsoPitch: -0.06, spineTwist: -0.14, spineRoll: 0.02, headPitch: 0.04, headRoll: 0.0,
