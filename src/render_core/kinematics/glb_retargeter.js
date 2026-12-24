@@ -1761,6 +1761,84 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
     if (state.swordIsSheathed) wearScabbard(THREE, glbState, rig, state);
 }
 
+// Going into or out of a move never snaps: the difference from the last pose is faded out over a few frames.
+// Arms also have a top turning speed during moves, which catches elbows flipping over mid-move.
+const BLEND_TIME = 0.16, ARM_TURN = 20 * 60 * Math.PI / 180, LEG_TURN = 30 * 60 * Math.PI / 180;
+function smoothTransitions(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    const move = state.vault?.active ? 'vault' : state.parkour?.active ? 'climb' : state.dodge?.active ? state.dodge.kind
+        : state.jumpPhase !== 'NONE' ? state.jumpPhase : 'run';
+    const mem = glbState.smooth || (glbState.smooth = { move, pose: {}, off: null, t: 0, hold: 0 });
+    const bones = Object.entries(b).filter(([, bone]) => bone?.isObject3D);
+    // which way the whole body faces, in the world: a move may swing the heading round in one frame
+    const root = glbState.root, face = root.quaternion.clone();
+    // some poses let go a frame after the move ends, so a sudden jump of the hips counts as a change too
+    let jumped = false;
+    if (b.hips) {
+        root.updateMatrixWorld(true);
+        const target = b.hips.getWorldPosition(new THREE.Vector3());
+        jumped = mem.hold > 0 && Boolean(mem.target) && target.distanceTo(mem.target) > 0.18;
+        mem.target = target;
+    }
+    if ((move !== mem.move || jumped) && b.hips && mem.pose.hips) {
+        const turned = mem.face.clone().multiply(face.clone().invert());
+        if (turned.w < 0) turned.set(-turned.x, -turned.y, -turned.z, -turned.w);
+        root.updateMatrixWorld(true);
+        const gap = mem.at.clone().add(mem.vel).sub(b.hips.getWorldPosition(new THREE.Vector3()));
+        // a real teleport is not a pose change
+        mem.shift = { p: gap.length() < 1 ? gap : gap.set(0, 0, 0), q: turned };
+        mem.off = {};
+        bones.forEach(([k, bone]) => {
+            const last = mem.pose[k];
+            if (!last) return;
+            const q = last.q.clone().multiply(bone.quaternion.clone().invert());
+            if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+            mem.off[k] = q;
+        });
+        mem.t = 0;
+        mem.move = move;
+    }
+    // attacks keep their full speed
+    mem.hold = state.combo?.active ? 0 : move !== 'run' ? 0.3 : Math.max(0, mem.hold - dt);
+    if (mem.off) {
+        mem.t += dt;
+        const w = 1 - THREE.MathUtils.smoothstep(mem.t, 0, BLEND_TIME);
+        bones.forEach(([k, bone]) => {
+            const o = mem.off[k];
+            if (!o) return;
+            bone.quaternion.premultiply(new THREE.Quaternion().slerp(o, w));
+        });
+        face.premultiply(new THREE.Quaternion().slerp(mem.shift.q, w));
+        root.position.addScaledVector(mem.shift.p, w);
+        root.quaternion.copy(face);
+        // a half-faded pose must not push a foot through the floor
+        if (b.lFoot && b.rFoot) {
+            root.updateMatrixWorld(true);
+            const low = Math.min(b.lFoot.getWorldPosition(new THREE.Vector3()).y, b.rFoot.getWorldPosition(new THREE.Vector3()).y);
+            const floor = (glbState.groundY ?? state.pos.y) + 0.09;
+            if (low < floor) root.position.y += floor - low;
+        }
+        if (w <= 0) mem.off = null;
+    }
+    if (b.hips) {
+        root.updateMatrixWorld(true);
+        const now = b.hips.getWorldPosition(new THREE.Vector3());
+        mem.vel = mem.at ? now.clone().sub(mem.at) : new THREE.Vector3();
+        if (mem.vel.length() > 0.3) mem.vel.set(0, 0, 0);
+        mem.at = now;
+    }
+    mem.face = face;
+    bones.forEach(([k, bone]) => {
+        const last = mem.pose[k] || (mem.pose[k] = { q: bone.quaternion.clone() });
+        const limit = /Shoulder|UpperArm|ForeArm/.test(k) ? ARM_TURN : /UpLeg|Leg$/.test(k) ? LEG_TURN : 0;
+        if (mem.hold > 0 && limit) {
+            const turn = last.q.angleTo(bone.quaternion), most = limit * dt;
+            if (turn > most) bone.quaternion.copy(last.q.clone().slerp(bone.quaternion, most / turn));
+        }
+        last.q.copy(bone.quaternion);
+    });
+}
+
 function canPose(glbState) {
     const b = glbState.bones;
     return Boolean(b.hips && glbState.bindPose && glbState.biped && ['l', 'r'].every((S) => ['UpLeg', 'Leg', 'Foot'].every((k) => b[S + k])));
@@ -1860,6 +1938,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (state.vault?.active) poseVault(THREE, glbState, rig, state);
         if (state.parkour?.active) poseClimb(THREE, glbState, rig, state);
         crouchImpact(THREE, glbState, rig, state);
+        smoothTransitions(THREE, glbState, state);
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
         return {

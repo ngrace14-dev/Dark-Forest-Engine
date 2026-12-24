@@ -2122,7 +2122,8 @@ export function createKinematicsController(THREE, opts = {}) {
                     state.posY = groundY; state.vy = 0; state.grounded = true; state.justLanded = true;
                     state.landSpringVel = -Math.min(3.5, impactSpeed * 0.32);
                     state.neckPitchVel += Math.min(8.5, impactSpeed * 0.72);
-                    state.jumpPhase = 'LAND'; state.jumpTimerVal = 0;
+                    // landing on the run carries straight on: holding her feet for a crouch would leave them behind the body
+                    state.jumpPhase = !state.jumpWasStationary && wishMag > 0.25 ? 'NONE' : 'LAND'; state.jumpTimerVal = 0;
                     state.jumpLandDur = kClamp(0.42 + impactSpeed * 0.015, 0.42, 0.56);
                     const leadOff = state.jumpWasStationary ? 0 : 0.07;
                     const lLand = resolveSafeFootTarget(THREE, new THREE.Vector3(state.pos.x, 0, state.pos.z), new THREE.Vector3(state.pos.x, groundY, state.pos.z).addScaledVector(charRight, -KINEMATICS_CONSTANTS.HIP_HALF_WIDTH).addScaledVector(charFwd, leadOff), groundY, sampleHeight);
