@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "8941cd183087246e",
+  "stateSignature": "37d4faadbe4b3f17",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 153692,
+  "totalExportLines": 153693,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -182,10 +182,10 @@
     {
       "file": "modules/05e_old_growth.js",
       "summary": "Old growth redwoods streamed around the player",
-      "sourceLines": 147,
+      "sourceLines": 148,
       "exportLineRange": [
         152372,
-        152519
+        152520
       ]
     },
     {
@@ -193,8 +193,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1167,
       "exportLineRange": [
-        152521,
-        153688
+        152522,
+        153689
       ]
     }
   ]

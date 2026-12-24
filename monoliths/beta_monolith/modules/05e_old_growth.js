@@ -30,7 +30,8 @@ const OldGrowth = {
                         vec3 toHero = uHero - cameraPosition;
                         float t = clamp(dot(vGrowth - cameraPosition, toHero) / dot(toHero, toHero), 0.0, 1.0);
                         float line = length(vGrowth - cameraPosition - toHero * t);
-                        float hide = t < 0.97 ? 1.0 - smoothstep(5.0, 9.0, line) : 0.0;
+                        // roots stay whole: only bark and leaves high enough to block the view are cut
+                        float hide = t < 0.97 ? (1.0 - smoothstep(5.0, 9.0, line)) * smoothstep(3.0, 5.0, vGrowth.y - uHero.y) : 0.0;
                         float overhead = smoothstep(9.0, 13.0, vGrowth.y - uHero.y) * (1.0 - smoothstep(26.0, 36.0, length(vGrowth.xz - uHero.xz)));
                         float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
                         if (max(hide, overhead) > dither) discard;
