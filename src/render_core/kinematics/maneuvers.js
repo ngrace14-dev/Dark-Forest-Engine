@@ -8,11 +8,13 @@ import { WEAPON_CONFIGS } from './presets.js';
 import { computeMobilityModifiers } from './damage.js';
 import { evalDodgeRollKeyframes } from './action_poses.js';
 
+const DODGE_PACE = 1.45;
 export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const { rig, state, lFoot, rFoot } = ctrl;
     const { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD } = ctrl._internals;
     const dg = state.dodge;
-    dg.time += clampedDt;
+    // the side and back steps play quicker than they were written, so they answer the button
+    dg.time += clampedDt * (dg.kind === 'roll' ? 1 : DODGE_PACE);
     dg.swirlAlpha = 0;
     dg.iFramesActive = false;
     dg.vulnerableRecovery = false;
@@ -161,7 +163,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
         } else if (dg.time < 0.76) {
             const u = kSmoothstep(0.44, 0.76, dg.time), spinEase = kSmoothstep(0, 1, u);
             dg.phase = 'spin'; dgHipDrop = -0.15 * (1 - 0.3 * Math.sin(Math.PI * u));
-            dgYaw = dg.baseYaw + dg.dir * (0.28 + (Math.PI * 2 - 0.28) * spinEase);
+            dgYaw = dg.baseYaw + dg.dir * 0.28 * (1 - spinEase); // eyes stay on the threat: no full spin
             dgTorsoPitch = 0.14; dgTorsoRoll = 0.12 * dg.dir * (1 - u); dgTorsoTwist = 0.35 * dg.dir * Math.sin(Math.PI * u);
             dgHeadLead = dg.dir * (0.68 * (1 - u) + Math.sin(Math.PI * u) * 0.22);
             dgOffset.addScaledVector(slipDir, THREE.MathUtils.lerp(0.56, 0.86, u)).addScaledVector(dFwd, Math.sin(Math.PI * u) * 0.10);

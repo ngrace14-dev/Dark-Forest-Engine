@@ -1618,6 +1618,42 @@ function poseRoll(THREE, glbState, rig, state) {
     if (state.swordIsSheathed) wearScabbard(THREE, glbState, rig, state);
 }
 
+// Dodges: load, push off, plant and recover. Rows are [share of the move, hip height, hips ahead, hips left,
+// lean, roll, right foot (ahead, up, left), left foot, left hand, right hand].
+// The side step is written for a move to the left; to the right is the mirror image.
+const DODGE_SIDE = [
+    [0.00, 0.95, 0, 0.00, 0.12, 0.00, 0.02, 0, -0.13, 0.02, 0, 0.13, 0.24, 1.04, 0.24, 0.26, 1.04, -0.20],
+    [0.18, 0.78, 0, -0.07, 0.30, -0.16, 0.00, 0, -0.24, 0.02, 0, 0.16, 0.30, 0.95, 0.30, 0.30, 0.95, -0.24],
+    [0.42, 0.82, 0, 0.12, 0.22, 0.30, -0.04, 0.03, -0.42, 0.06, 0.14, 0.46, 0.16, 0.98, 0.60, 0.36, 1.10, 0.02],
+    [0.68, 0.70, 0, 0.02, 0.36, -0.20, -0.02, 0.05, -0.14, 0.08, 0, 0.44, 0.34, 0.88, 0.40, 0.24, 0.92, -0.38],
+    [1.00, 0.95, 0, 0.00, 0.12, 0.00, 0.02, 0, -0.14, 0.04, 0, 0.14, 0.24, 1.02, 0.24, 0.26, 1.02, -0.20]
+];
+const DODGE_BACK = [
+    [0.00, 0.95, 0.00, 0, 0.12, 0, 0.00, 0, -0.13, 0.04, 0, 0.13, 0.24, 1.04, 0.22, 0.26, 1.04, -0.20],
+    [0.18, 0.76, 0.06, 0, 0.38, 0, -0.08, 0, -0.15, 0.10, 0, 0.15, 0.18, 0.80, 0.30, 0.18, 0.80, -0.28],
+    [0.45, 0.88, -0.12, 0, 0.42, 0, -0.26, 0.14, -0.15, 0.34, 0.16, 0.15, 0.46, 1.16, 0.22, 0.42, 1.12, -0.20],
+    [0.70, 0.66, -0.04, 0, 0.48, 0, -0.34, 0, -0.17, 0.24, 0, 0.17, 0.42, 0.92, 0.30, 0.34, 0.86, -0.30],
+    [1.00, 0.94, 0.00, 0, 0.14, 0, -0.10, 0, -0.14, 0.08, 0, 0.14, 0.26, 1.02, 0.24, 0.26, 1.02, -0.20]
+];
+function poseDodge(THREE, glbState, rig, state) {
+    const dg = state.dodge;
+    if (!canPose(glbState)) return;
+    const u = THREE.MathUtils.clamp(dg.time / dg.duration, 0, 1), ease = THREE.MathUtils.smoothstep;
+    const weight = ease(u, 0, 0.14) * (1 - ease(u, 0.86, 1));
+    if (weight <= 0.001) return;
+    const back = dg.kind === 'back', m = back || dg.dir > 0 ? 1 : -1;
+    const v = keyed(back ? DODGE_BACK : DODGE_SIDE, u);
+    const foot = (j) => ({ f: v[j], h: Math.max(0, v[j + 1]), l: v[j + 2] * m, pitch: v[j + 1] > 0.05 ? 0.4 : 0 });
+    const hand = (j) => ({ at: [v[j], v[j + 1], v[j + 2] * m] });
+    const right = foot(5), leftFoot = foot(8);
+    const armed = !state.swordIsSheathed && state.weaponType !== 'unarmed';
+    poseFigure(THREE, glbState, rig, state, {
+        hipHeight: v[0], hipAhead: v[1], hipLeft: v[2] * m, lean: v[3], roll: v[4] * m, look: 0,
+        feet: m > 0 ? [leftFoot, right] : [right, leftFoot],
+        arms: armed ? null : (m > 0 ? [hand(11), hand(14)] : [hand(14), hand(11)])
+    }, weight);
+}
+
 // Jump at the wall, one foot on it, catch the edge, pull up, get a knee over and rise.
 const CLIMB_TIME = 1.84;
 function poseClimb(THREE, glbState, rig, state) {
@@ -2038,6 +2074,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         posePivot(THREE, glbState, rig, state);
         poseAir(THREE, glbState, rig, state);
         if (state.dodge?.active && state.dodge.kind === 'roll') poseRoll(THREE, glbState, rig, state);
+        else if (state.dodge?.active) poseDodge(THREE, glbState, rig, state);
         if (state.vault?.active) poseVault(THREE, glbState, rig, state);
         if (state.parkour?.active) poseClimb(THREE, glbState, rig, state);
         crouchImpact(THREE, glbState, rig, state);
