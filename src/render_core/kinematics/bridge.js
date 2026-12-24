@@ -17,6 +17,7 @@ import {
     remeshRigToTextures, buildQuadrupedRig, configureQuadrupedSpecies, updateWingKinematics
 } from './studio_rig_builder.js';
 import { stepDodgeManeuver, stepParkourManeuver } from './maneuvers.js';
+import { stepWallMoves, tryWallJump } from './wall_moves.js';
 import {
     createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage,
     attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood,
@@ -142,6 +143,7 @@ export function createKinematicsController(THREE, opts = {}) {
         solverParams: { ...STUDIO_SOLVER_DEFAULTS, ...(opts.solverParams || {}) },
         resolveMoveXZ: typeof opts.resolveMoveXZ === 'function' ? opts.resolveMoveXZ : null,
         telPhase: 'IDLE',
+        stamina: 100, parkourWalls: [], wallMove: null, wallOut: null, wallPrev: null, wallCooldown: 0,
         telSpinePitchDeg: 0,
         telSpineSwayDeg: 0,
         telNeckPitchDeg: 0,
@@ -532,6 +534,7 @@ export function createKinematicsController(THREE, opts = {}) {
             if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
                 return ctrl.triggerHuntsmanSpinJump(1.75);
             }
+            if (tryWallJump(state)) return true;
             if (state.grounded && (state.jumpPhase === 'NONE' || state.jumpPhase === 'LAND')) {
                 state.jumpPhase = 'ANTIC';
                 state.jumpTimerVal = 0;
@@ -560,6 +563,10 @@ export function createKinematicsController(THREE, opts = {}) {
             state.loomisRulerOn = Boolean(vis);
             rig.setLoomisRulerVisible?.(state.loomisRulerOn);
             return state.loomisRulerOn;
+        },
+        setParkourWalls(list) {
+            state.parkourWalls = Array.isArray(list) ? list : [];
+            state.wallMove = null; state.wallOut = null; state.wallPrev = null;
         },
         setResolveMoveXZ(fn) {
             state.resolveMoveXZ = typeof fn === 'function' ? fn : null;
@@ -1937,7 +1944,7 @@ export function createKinematicsController(THREE, opts = {}) {
             }
         }
         const sp = state.solverParams || STUDIO_SOLVER_DEFAULTS;
-        let wishMag = 0;
+        let wishMag = 0, wishX = 0, wishZ = 0;
         if (externalPos) {
             const dx = externalPos.x - state.pos.x, dz = externalPos.z - state.pos.z;
             if (Math.hypot(dx, dz) > 4.0) ctrl.snapTo(externalPos.x, externalPos.z, externalYaw ?? state.yaw);
@@ -1983,6 +1990,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 wishWorldX = Math.sin(state.yaw) * fwdInput; wishWorldZ = Math.cos(state.yaw) * fwdInput;
                 wishMag = kClamp(Math.abs(fwdInput), 0, 1);
             }
+            wishX = wishWorldX; wishZ = wishWorldZ;
             const injMult = state.injuredGait ? 0.78 : 1.0;
             const carrySpdMult = state.carry?.evalPose?.speedMult ?? 1.0;
             const crawlSpdMult = state.crawling ? 0.42 : 1.0;
@@ -2103,7 +2111,10 @@ export function createKinematicsController(THREE, opts = {}) {
                 state.telPhase = u < 0.72 ? 'JUMP: ANTIC' : 'JUMP: PUSH-OFF';
                 if (u >= 1.0) { state.jumpPhase = 'AIR'; state.jumpTimerVal = 0; state.grounded = false; state.vy = 6.2; }
             }
-            if (!state.grounded) {
+            stepWallMoves(state, clampedDt, wishX, wishZ, groundY);
+            if (state.wallMove) {
+                state.telPhase = state.wallMove.kind === 'wallrun' ? 'WALL RUN' : 'WALL PLANT';
+            } else if (!state.grounded) {
                 const g = state.vy > 1.15 ? 15.0 : (state.vy > -0.85 ? 5.6 : 36.0);
                 state.vy -= g * clampedDt;
                 state.posY += state.vy * clampedDt;
@@ -3941,6 +3952,7 @@ export function createKinematicsController(THREE, opts = {}) {
                     : { drop: 'Dodge: CoM Drop', slip: 'Dodge: Evasive Slip', spin: 'Dodge: Pivot & Spin', brake: 'Dodge: Recovery Brake', counter: 'Dodge: Counter-Ready' });
             gaitLabel = dgMap[state.dodge.phase] || 'Evasive Dodge';
         } else if (mob.crawling || state.crawling) gaitLabel = speed > 0.1 ? 'Prone Crawl (Contralateral)' : 'Prone Hold';
+        else if (state.wallMove) gaitLabel = `${state.wallMove.kind === 'wallrun' ? 'Wall Run' : 'Wall Bounce'} (stamina ${Math.round(state.stamina)})`;
         else if (state.wallRun?.active) gaitLabel = 'Parkour: Horizontal Wall-Run';
         else if (state.carry?.active) gaitLabel = state.carry.mode === 'body_shoulder' ? 'Carry Body (Shoulder Lock)' : 'Carry Heavy Object (Chest)';
         else if (state.actionAttack?.active) gaitLabel = state.actionAttack.pose?.phaseLabel || 'Action Strike';

@@ -2313,6 +2313,18 @@ const LabUI = {
                     const spdNow = LabRig.ctrl.state.vel.length();
                     ap.textContent = (analogMag || 0) < 0.05 && spdNow < 0.25 ? 'ANALOG · IDLE' : (run || LabRig.ctrl.state.runBlend > 0.45 ? `ANALOG · SPRINT ${Math.round((analogMag || 1) * 100)}%` : `ANALOG · WALK ${Math.round((analogMag || 1) * 100)}%`);
                 }
+                // two practice walls off to the side: run along the long one, spring off the short one
+                if (!LabScene.practiceWalls && LabScene.scene) {
+                    LabScene.practiceWalls = [{ cx: -9, cz: 8, halfW: 0.4, halfD: 9 }, { cx: 9, cz: 8, halfW: 3, halfD: 0.4 }]
+                        .map((w) => ({ ...w, ux: 1, uz: 0, fx: 0, fz: 1, topY: 4.5 }));
+                    const stone = new THREE.MeshStandardMaterial({ color: 0x5b6472, roughness: 0.9 });
+                    for (const w of LabScene.practiceWalls) {
+                        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w.halfW * 2, w.topY, w.halfD * 2), stone);
+                        mesh.position.set(w.cx, w.topY / 2, w.cz); mesh.castShadow = true; mesh.receiveShadow = true;
+                        LabScene.scene.add(mesh);
+                    }
+                }
+                if (LabScene.practiceWalls && LabRig.ctrl.state.parkourWalls !== LabScene.practiceWalls) LabRig.ctrl.setParkourWalls?.(LabScene.practiceWalls);
                 LabRig.ctrl.stepFromInput(dt, { fwdInput: fwd, rightInput: right, cameraYaw: LabScene.camOrbit.yaw, isRunning: run, analogMag });
                 if (LabScene.romanHighway?.state?.enabled && LabScene.romanHighway?.state?.syncHeroGait && LabRig.ctrl?.state?.pos) {
                     LabRig.ctrl.state.pos.z *= Math.exp(-6.0 * dt);

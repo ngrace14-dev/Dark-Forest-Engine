@@ -1346,7 +1346,7 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
         // a foot that is off the ground is thrown further: heel up to the seat behind, knee driven ahead
         const ahead = V().set(Math.sin(state.yaw), 0, Math.cos(state.yaw));
         targets.forEach((t, i) => {
-            const air = THREE.MathUtils.smoothstep(rigFeet[i].y - (state.pos.y + RIG_ANKLE), 0.02, 0.2) * sprint;
+            const air = THREE.MathUtils.smoothstep(rigFeet[i].y - ((glbState.groundY ?? state.pos.y) + RIG_ANKLE), 0.02, 0.2) * sprint;
             const h = wp(sockets[i]), along = t.clone().sub(h).dot(ahead);
             const behind = THREE.MathUtils.smoothstep(-along, -0.05, 0.35), front = THREE.MathUtils.smoothstep(along, 0.0, 0.35);
             t.addScaledVector(up, air * (0.34 * behind + 0.13 * front)).addScaledVector(ahead, air * along * 0.14);
@@ -1761,7 +1761,7 @@ function crouchImpact(THREE, glbState, rig, state) {
     b.hips.updateWorldMatrix(true, true);
     [['l', 1], ['r', -1]].forEach(([S, side], i) => {
         const under = hips.clone().addScaledVector(left, 0.16 * side).addScaledVector(fwd, 0.3 * drop + 0.14 * side);
-        under.y = (pk?.active && pk.time - pk.approachDur > 1 ? pk.ledgeY : state.pos.y) + 0.09;
+        under.y = (pk?.active && pk.time - pk.approachDur > 1 ? pk.ledgeY : (glbState.groundY ?? state.pos.y)) + 0.09;
         feet[i].lerp(under, 0.85 * plant);
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], feet[i], fwd.clone().addScaledVector(left, 0.35 * side));
         const foot = b[S + 'Foot'];
@@ -1804,7 +1804,7 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
     const up = V(0, 1, 0), ahead = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(ahead).normalize();
     glbState.root.updateWorldMatrix(true, true);
     const before = Object.values(b).filter((bone) => bone?.isObject3D).map((bone) => [bone, bone.quaternion.clone(), bone.position.clone()]);
-    const origin = wp(b.hips), ground = state.pos.y;
+    const origin = wp(b.hips), ground = glbState.groundY ?? state.pos.y; // posY carries the height; pos.y stays 0
     Object.entries(bp).forEach(([slot, p]) => { if (b[slot]) { b[slot].quaternion.copy(p.quat); b[slot].position.copy(p.pos); } });
     glbState.root.updateWorldMatrix(true, true);
     const footBind = [b.lFoot, b.rFoot].map((f) => f.getWorldQuaternion(Q()));
@@ -1903,7 +1903,7 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
 const BLEND_TIME = 0.16, ARM_TURN = 20 * 60 * Math.PI / 180, LEG_TURN = 30 * 60 * Math.PI / 180;
 function smoothTransitions(THREE, glbState, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
-    const move = state.vault?.active ? 'vault' : state.parkour?.active ? 'climb' : state.dodge?.active ? state.dodge.kind : state.pivot?.active ? 'pivot'
+    const move = state.vault?.active ? 'vault' : state.parkour?.active ? 'climb' : state.dodge?.active ? state.dodge.kind : state.pivot?.active ? 'pivot' : state.wallMove ? state.wallMove.kind
         : state.jumpPhase !== 'NONE' ? state.jumpPhase : 'run';
     const mem = glbState.smooth || (glbState.smooth = { move, pose: {}, off: null, t: 0, hold: 0 });
     const bones = Object.entries(b).filter(([, bone]) => bone?.isObject3D);
@@ -2094,6 +2094,40 @@ function poseStance(THREE, glbState, rig, state) {
     }, ease(weight, 0, 1));
 }
 
+// On a wall: running along it with the feet on the face, or planting one foot to spring back off it.
+function poseWall(THREE, glbState, rig, state) {
+    const move = state.wallMove, dt = glbState.dt || 1 / 60;
+    if (!move || !canPose(glbState)) return;
+    const armed = !state.swordIsSheathed && state.weaponType !== 'unarmed';
+    const weight = THREE.MathUtils.smoothstep(move.time, 0, move.kind === 'wallrun' ? 0.12 : 0.06);
+    if (weight <= 0.001) return;
+    if (move.kind === 'wallplant') {
+        const u = Math.min(1, move.time / move.duration);
+        poseFigure(THREE, glbState, rig, state, {
+            hipHeight: 0.92 - 0.12 * Math.sin(Math.PI * u), hipAhead: -0.06, lean: -0.12, look: 0.1,
+            feet: [{ f: 0.05, h: 0.12, l: 0.15, pitch: 0.4 }, { f: 0.48, h: 0.55, l: -0.12, pitch: -0.5 }],
+            arms: armed ? null : [{ at: [0.42, 1.18, 0.30] }, { at: [0.10, 1.12, -0.46] }]
+        }, weight);
+        return;
+    }
+    const m = move.side, stride = (glbState.wallStride = ((glbState.wallStride || 0) + dt * 2.6) % 1);
+    const foot = (side, offset) => {
+        const u = (stride + offset) % 1, on = u < 0.55, t = on ? u / 0.55 : (u - 0.55) / 0.45;
+        return {
+            f: on ? 0.34 - 0.72 * t : -0.38 + 0.72 * t,
+            h: (side === m ? 0.30 : 0.14) + (on ? 0 : 0.22 * Math.sin(Math.PI * t)),
+            l: side * 0.08 + m * (on ? 0.36 : 0.26), pitch: on ? 0 : 0.5
+        };
+    };
+    const reach = { at: [0.14 + 0.16 * Math.sin(stride * 2 * Math.PI), 1.22, m * 0.56] };
+    const free = { at: [0.22 - 0.30 * Math.sin(stride * 2 * Math.PI), 1.16, -m * 0.52] };
+    poseFigure(THREE, glbState, rig, state, {
+        hipHeight: 0.93 + 0.03 * Math.cos(stride * 4 * Math.PI), hipLeft: -m * 0.04, lean: 0.34, roll: -0.42 * m, counterRoll: 0.2 * m, look: 0.1,
+        feet: [foot(1, 0), foot(-1, 0.5)],
+        arms: armed ? null : (m > 0 ? [reach, free] : [free, reach])
+    }, weight);
+}
+
 // Brake, drop with a hand to the ground, swing round and drive off the other way.
 function posePivot(THREE, glbState, rig, state) {
     const pv = state.pivot;
@@ -2137,6 +2171,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         poseStance(THREE, glbState, rig, state);
         posePivot(THREE, glbState, rig, state);
         poseAir(THREE, glbState, rig, state);
+        poseWall(THREE, glbState, rig, state);
         if (state.dodge?.active && state.dodge.kind === 'roll') poseRoll(THREE, glbState, rig, state);
         else if (state.dodge?.active) poseDodge(THREE, glbState, rig, state);
         if (state.vault?.active) poseVault(THREE, glbState, rig, state);
