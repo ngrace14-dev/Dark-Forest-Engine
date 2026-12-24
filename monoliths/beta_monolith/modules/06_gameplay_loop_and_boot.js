@@ -1154,6 +1154,7 @@ const BetaMonolith = {
             };
             requestAnimationFrame(loop);
         }
+        if (typeof SaveSystem !== 'undefined') SaveSystem.boot();
     }
 };
 

@@ -560,6 +560,9 @@ const OblivionMasterMenu = {
         titleEl.textContent = 'WORLD ATLAS, CODEX & SYSTEM HUB // ORGANIZED TOOLS';
         subEl.textContent = 'Direct access to all simulation panels, world instruments, and visual controls';
         const cards = [
+            ['💾 Save Game', 'The game also saves itself every minute and when you leave.', () => SaveSystem.save(), 'SAVE NOW'],
+            ['📤 Save to File', 'Keep a copy you can move to another computer.', () => SaveSystem.exportFile(), 'DOWNLOAD'],
+            ['📥 Load from File', 'Replace the current game with a saved copy.', () => SaveSystem.importFile(), 'CHOOSE FILE'],
             ['🗺️ World Map [M]', 'The lands you have surveyed, with dreams and news.', () => BetaUI.openModal('ATLAS')],
             ['🏰 Current Settlement [SITE]', 'Inspect nearest House Seat, 8-Stage Fuel Pipeline, 56-Skill Academy & Politics.', () => BetaUI.openModal('SITE', 'OVERVIEW')],
             ['📜 Master Codex [L]', 'Verbatim 11 Folk Poems, Compacted History, Runakefli Tallies & Story Loops.', () => BetaUI.openModal('CODEX', 'POEMS')],
@@ -570,14 +573,14 @@ const OblivionMasterMenu = {
         ];
         const g = document.createElement('div');
         g.className = 'grid-2';
-        cards.forEach(([title, desc, fn]) => {
+        cards.forEach(([title, desc, fn, label]) => {
             const c = document.createElement('div');
             c.className = 'sub-card';
             c.style.borderColor = '#57442d';
             c.innerHTML = `<div class="font-display" style="color:#fde68a;font-weight:700;font-size:12px;">${title}</div><div style="font-size:11px;color:#94a3b8;margin:4px 0 7px;">${desc}</div>`;
             const b = document.createElement('button');
             b.className = 'btn-ui amber';
-            b.textContent = 'OPEN PANEL';
+            b.textContent = label || 'OPEN PANEL';
             b.onclick = fn;
             c.appendChild(b);
             g.appendChild(c);
