@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "b3c2049b13cce5cd",
+  "stateSignature": "74479c135c466066",
   "exportPath": "monoliths/exports/kinematics_lab.html",
   "totalExportLines": 148214,
   "modules": [

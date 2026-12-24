@@ -1438,7 +1438,7 @@ function poseVault(THREE, glbState, rig, state) {
     glbState.root.updateWorldMatrix(true, true);
 
     // how high she is: just clear of the block while passing over it, a soft dip on landing
-    const over = ramp(0.0, 0.28) * (1 - ramp(0.66, 0.96));
+    const over = ramp(0.0, 0.34) * (1 - ramp(0.64, 0.98));
     const hipY = ground + THREE.MathUtils.lerp(stand - 0.08, vt.barrierTop + 0.40, over);
     const hips = V(vt.hipsX ?? state.pos.x, hipY, state.pos.z).addScaledVector(left, -0.14 * over);
     // The trunk tips over the planting hand, and each part of it moves on its own beat:
@@ -1642,7 +1642,7 @@ function crouchImpact(THREE, glbState, rig, state) {
     if (!b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
     const dt = glbState.dt || 1 / 60, pk = state.parkour, vt = state.vault;
     const landing = (vt?.active && vt.time / vt.duration > 0.8) || (pk?.active && pk.time - pk.approachDur > CLIMB_TIME - 0.3);
-    if (landing && !glbState.wasLanding) glbState.impact = { t: 0, depth: pk?.active ? 0.46 : 0.40, hold: pk?.active ? 0.34 : 0.16 };
+    if (landing && !glbState.wasLanding) glbState.impact = { t: 0, depth: pk?.active ? 0.34 : 0.17, hold: pk?.active ? 0.2 : 0.02 };
     glbState.wasLanding = landing;
     let drop = 0, plant = 0;
     const hit = glbState.impact;
