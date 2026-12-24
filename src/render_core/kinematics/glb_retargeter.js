@@ -1069,6 +1069,33 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
             if (bone) rotateWorld(THREE, bone, Q().setFromAxisAngle(pitch, angle * running));
         });
     }
+    if (striding) {
+        // Nothing is held rigid: shoulders counter the hips, the trunk sways over the standing
+        // leg, the head trails the chest, leads into turns and drifts when she stands.
+        const dt = glbState.dt || 1 / 60, ease = (key, want, rate) => (glbState[key] = (glbState[key] || 0) + (want - (glbState[key] || 0)) * Math.min(1, dt * rate));
+        const clock = glbState.clock = (glbState.clock || 0) + dt;
+        const moving = ease('moveW', THREE.MathUtils.clamp((state.vel?.length() || 0) / 1.4, 0, 1), 6);
+        const still = 1 - moving;
+        const yawStep = Math.atan2(Math.sin(state.yaw - (glbState.lastYaw ?? state.yaw)), Math.cos(state.yaw - (glbState.lastYaw ?? state.yaw)));
+        glbState.lastYaw = state.yaw;
+        const lead = ease('lookYaw', THREE.MathUtils.clamp(yawStep / dt * 0.16, -0.45, 0.45), 7);
+        const armed = gripHands && !state.swordIsSheathed;
+        const loose = (armed ? 0.4 : 1) * (state.isCrouching ? 0.5 : 1);
+        const lag = Math.cos(state.gearAngle - 0.95);
+        const breath = Math.sin(clock * 1.7);
+        const twist = -(0.10 + 0.05 * running) * swingPhase * moving * loose;
+        const sway = 0.075 * Math.sin(state.gearAngle - 0.16) * moving * loose;
+        const nod = (0.035 + 0.025 * running) * Math.cos(2 * state.gearAngle - 0.9) * moving;
+        const glance = still * (0.13 * Math.sin(clock * 0.55) + 0.07 * Math.sin(clock * 1.31)) * (armed ? 0.3 : 1);
+        const ahead = V().set(Math.sin(state.yaw), 0, Math.cos(state.yaw)), across = up.clone().cross(ahead).normalize();
+        const spin = (axis, angle) => Q().setFromAxisAngle(axis, angle);
+        const part = (bone, yaw, roll, pitch) => { if (bone) rotateWorld(THREE, bone, spin(up, yaw).multiply(spin(ahead, roll)).multiply(spin(across, pitch))); };
+        part(b.spine, twist * 0.45 + lead * 0.08, sway * 0.6, 0.010 * breath * still);
+        part(b.chest, twist * 0.55 + lead * 0.14 + 0.02 * Math.sin(clock * 0.8) * still, sway * 0.4, -0.024 * breath * still);
+        const headYaw = -twist * 0.7 + 0.04 * lag * moving * loose + glance + lead * 0.45;
+        part(b.neck, headYaw * 0.5, -sway * 0.3, nod * 0.5 + 0.012 * breath * still);
+        part(b.head, headYaw * 0.5, -sway * 0.3, nod * 0.5 + 0.02 * Math.sin(clock * 0.73) * still);
+    }
     if (running > 0.001 && (!gripHands || state.swordIsSheathed)) {
         // shoulders turn against the hips; the head stays on the path
         const turn = -0.11 * swingPhase * running * (sayaHold ? 0.55 : 1);
@@ -1349,7 +1376,7 @@ function poseVault(THREE, glbState, rig, state) {
     if (!b.hips || !bp || ['l', 'r'].some((S) => [...legs, ...arms].some((k) => !b[S + k]))) return;
     const u = THREE.MathUtils.clamp(vt.time / vt.duration, 0, 1);
     const ramp = (a, z) => THREE.MathUtils.smoothstep(u, a, z);
-    const weight = ramp(0, 0.16) * (1 - ramp(0.84, 1));
+    const weight = ramp(0, 0.10) * (1 - ramp(0.84, 1));
     if (weight <= 0.001) return;
     const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
     const wp = (n) => n.getWorldPosition(V());
@@ -1365,40 +1392,53 @@ function poseVault(THREE, glbState, rig, state) {
     glbState.root.updateWorldMatrix(true, true);
 
     // how high she is: just clear of the block while passing over it, a soft dip on landing
-    const over = ramp(0.02, 0.36) * (1 - ramp(0.66, 0.96));
+    const over = ramp(0.0, 0.28) * (1 - ramp(0.66, 0.96));
     const dip = u > 0.8 ? Math.sin((u - 0.8) / 0.2 * Math.PI) * 0.14 : 0;
     const hipY = ground + THREE.MathUtils.lerp(stand - 0.08, vt.barrierTop + 0.40, over) - dip;
     const hips = V(vt.hipsX ?? state.pos.x, hipY, state.pos.z).addScaledVector(left, -0.14 * over);
-    // the trunk tips over the planting hand
-    const lean = 0.42 * over, pitch = 0.30 + 0.34 * over - 0.1 * ramp(0.7, 1);
-    const turn = Q().setFromAxisAngle(fwd, -lean).multiply(Q().setFromAxisAngle(left, pitch));
+    // The trunk tips over the planting hand, and each part of it moves on its own beat:
+    // hips turn first, the chest counters them, the head picks out the landing.
+    const lean = 0.42 * over, pitch = 0.30 + 0.34 * over - 0.12 * ramp(0.7, 1);
+    const twist = 0.34 * ramp(0.08, 0.4) * (1 - ramp(0.6, 0.92));
+    const spin = (axis, angle) => Q().setFromAxisAngle(axis, angle);
+    const turn = spin(up, twist).multiply(spin(fwd, -lean)).multiply(spin(left, pitch));
     rotateWorld(THREE, b.hips, turn);
-    // chest stays propped up over the arm instead of lying along the block
-    if (b.chest) rotateWorld(THREE, b.chest, Q().setFromAxisAngle(fwd, 0.08 * over));
-    // head stays level and looking where she is going
-    if (b.neck) rotateWorld(THREE, b.neck, Q().slerp(turn.clone().invert(), 0.55));
-    if (b.head) rotateWorld(THREE, b.head, Q().slerp(turn.clone().invert(), 0.3));
+    const bulge = (a, z) => Math.sin(ramp(a, z) * Math.PI);
+    const curl = 0.16 * bulge(0.05, 0.45) - 0.20 * bulge(0.45, 0.8) + 0.22 * bulge(0.78, 1);
+    [[b.spine, 0.35], [b.chest, 0.65]].forEach(([bone, share]) => {
+        if (bone) rotateWorld(THREE, bone, spin(up, -twist * share).multiply(spin(fwd, 0.14 * over * share)).multiply(spin(left, curl * share)));
+    });
+    // eyes go to the block, then to the floor beyond it, then up the run; the head tips a little with the body
+    const look = 0.22 * bulge(0.0, 0.34) + 0.30 * bulge(0.36, 0.95);
+    const level = Q().slerp(turn.clone().invert(), 0.62).premultiply(spin(left, look));
+    if (b.neck) rotateWorld(THREE, b.neck, Q().slerp(level, 0.55));
+    if (b.head) rotateWorld(THREE, b.head, Q().slerp(level, 0.45));
     b.hips.position.copy(b.hips.parent.worldToLocal(hips.clone()));
     b.hips.updateWorldMatrix(true, true);
 
     const reach = (upper, lower, end, target, pole) => twoBone(THREE, upper, lower, end, target, pole);
     const near = (x, up_, f) => hips.clone().addScaledVector(left, x).addScaledVector(up, up_).addScaledVector(fwd, f);
     const floor = (p) => { p.y = Math.max(p.y, ground + 0.08); return p; };
-    // feet: push off, tuck out to the free side over the block, then reach for the floor one after the other
-    const swing = ramp(0.1, 0.4) * (1 - ramp(0.62, 0.9));
-    const through = -0.3 + 0.95 * ramp(0.36, 0.72); // the legs travel from behind her to in front
-    const lFootAt = floor(near(0.12, -0.80, -0.30).lerp(near(-0.50, -0.24, through + 0.1), swing).lerp(near(0.12, -0.82, -0.12), ramp(0.72, 0.96)));
-    const rFootAt = floor(near(-0.12, -0.72, 0.28).lerp(near(-0.66, -0.16, through - 0.18), swing).lerp(near(-0.12, -0.84, 0.34), ramp(0.6, 0.86)));
-    const kneeOut = fwd.clone().addScaledVector(up, 0.5 * swing);
-    reach(b.lUpLeg, b.lLeg, b.lFoot, lFootAt, kneeOut.clone().addScaledVector(left, -0.3 * swing));
-    reach(b.rUpLeg, b.rLeg, b.rFoot, rFootAt, kneeOut);
+    // Scissor the legs so they never share a path: the right leads, high and out in front,
+    // the left trails behind and lower, then steps through once the right is down.
+    const path = (rows) => { const [x, y, f] = keyed(rows, u); return floor(near(x, y, f)); };
+    const rFootAt = path([[0.00, -0.14, -0.70, -0.10], [0.16, -0.46, -0.30, -0.12], [0.36, -0.68, -0.05, 0.28],
+        [0.56, -0.62, -0.08, 0.58], [0.72, -0.34, -0.55, 0.58], [0.86, -0.15, -0.82, 0.40], [1.00, -0.12, -0.84, 0.24]]);
+    const lFootAt = path([[0.00, 0.12, -0.80, -0.36], [0.18, 0.02, -0.62, -0.50], [0.38, -0.30, -0.14, -0.48],
+        [0.56, -0.38, -0.08, -0.36], [0.72, -0.16, -0.30, -0.28], [0.86, 0.14, -0.66, -0.10], [1.00, 0.13, -0.82, 0.10]]);
+    const out = bulge(0.12, 0.88);
+    reach(b.lUpLeg, b.lLeg, b.lFoot, lFootAt, fwd.clone().addScaledVector(up, -0.5 * out).addScaledVector(left, 0.1));
+    reach(b.rUpLeg, b.rLeg, b.rFoot, rFootAt, fwd.clone().addScaledVector(up, 0.8 * out).addScaledVector(left, -0.35 * out));
 
     // lead hand flat on the top of the block; it stays put while the body passes
     const planted = ramp(0.04, 0.24) * (1 - ramp(0.62, 0.8));
     const hand = vt.handPlantPos.clone();
     const lHandAt = near(0.34, 0.05, 0.2).lerp(hand, planted);
     reach(b.lUpperArm, b.lForeArm, b.lHand, lHandAt, left.clone().addScaledVector(fwd, -0.5));
-    const rHandAt = near(-0.50, 0.24, 0.02).lerp(near(-0.34, 0.10, 0.22), ramp(0.7, 0.95));
+    // the free arm sweeps up and over for balance, then comes down to the run
+    const [ax, ay, af] = keyed([[0.00, -0.30, 0.05, 0.20], [0.20, -0.42, 0.10, -0.20], [0.42, -0.56, 0.46, -0.02],
+        [0.64, -0.60, 0.34, 0.30], [0.84, -0.40, 0.04, 0.34], [1.00, -0.30, 0.00, 0.18]], u);
+    const rHandAt = near(ax, ay, af);
     reach(b.rUpperArm, b.rForeArm, b.rHand, rHandAt, left.clone().multiplyScalar(-1).addScaledVector(fwd, -0.6).addScaledVector(up, -0.4));
 
     if (weight < 0.999) {
@@ -1457,8 +1497,15 @@ function poseClimb(THREE, glbState, rig, state) {
     const hips = V(x, G + hy, W + hz);
     const turn = Q().setFromAxisAngle(left, lean);
     rotateWorld(THREE, b.hips, turn);
-    if (b.neck) rotateWorld(THREE, b.neck, Q().slerp(turn.clone().invert(), 0.5));
-    if (b.head) rotateWorld(THREE, b.head, Q().slerp(turn.clone().invert(), 0.3));
+    // back arches into the reach, rounds over the edge; eyes go up to the ledge, then down over it
+    const [arch, look, tip] = keyed([[0.00, 0.06, -0.24, 0.0], [0.25, -0.20, -0.38, 0.05], [0.50, -0.14, -0.22, -0.07],
+        [0.80, 0.10, -0.26, 0.08], [1.15, 0.22, 0.20, 0.10], [1.45, 0.14, 0.34, -0.08], [CLIMB_TIME, 0.0, 0.0, 0.0]], t);
+    [[b.spine, 0.45], [b.chest, 0.55]].forEach(([bone, share]) => {
+        if (bone) rotateWorld(THREE, bone, Q().setFromAxisAngle(left, arch * share).multiply(Q().setFromAxisAngle(fwd, tip * share)));
+    });
+    const level = Q().slerp(turn.clone().invert(), 0.6).premultiply(Q().setFromAxisAngle(left, look - arch * 0.5));
+    if (b.neck) rotateWorld(THREE, b.neck, Q().slerp(level, 0.55));
+    if (b.head) rotateWorld(THREE, b.head, Q().slerp(level, 0.45));
     b.hips.position.copy(b.hips.parent.worldToLocal(hips.clone()));
     b.hips.updateWorldMatrix(true, true);
 
