@@ -595,22 +595,23 @@ export function createKinematicsController(THREE, opts = {}) {
         triggerVault(barrier = { x: 0, z: 3.4, halfW: 1.35, halfD: 0.22, h: 0.58 }) {
             if (state.vault.active || state.dodge.active || state.parkour.active) return false;
             const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
-            const rightV = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+            const rightV = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw)); // +X when facing +Z: her left
             const toB = barrier.z - state.pos.z;
             const crossDir = Math.sign(toB) || Math.sign(fwd.z) || 1;
-            const exitZ = barrier.z + crossDir * ((barrier.halfD || 0.22) + 0.62);
+            const exitZ = barrier.z + crossDir * ((barrier.halfD || 0.22) + 0.9);
             const exitX = kClamp(state.pos.x + fwd.x * 0.45, barrier.x - (barrier.halfW || 1.35) + 0.15, barrier.x + (barrier.halfW || 1.35) - 0.15);
             state.vault.active = true;
             state.vault.time = 0;
-            state.vault.duration = state.runBlend > 0.35 ? 0.54 : 0.66;
+            // long enough to plant a hand, short enough to keep the running speed
+            state.vault.duration = kClamp(Math.hypot(exitX - state.pos.x, exitZ - state.pos.z) / Math.max(3.0, state.vel.length() * 0.8), 0.6, 0.9);
             state.vault.startPos.copy(state.pos);
             state.vault.endPos.set(exitX, sampleHeight(exitX, exitZ), exitZ);
             state.vault.barrierTop = barrier.h || 0.58;
-            state.vault.peakY = (barrier.h || 0.58) + 0.22;
+            state.vault.peakY = Math.max(0.2, (barrier.h || 0.58) - 0.65);
             state.vault.handPlantPos.set(
-                kClamp(state.pos.x + rightV.x * 0.22, barrier.x - (barrier.halfW || 1.35) + 0.1, barrier.x + (barrier.halfW || 1.35) - 0.1),
-                (barrier.h || 0.58) + 0.02,
-                barrier.z
+                kClamp(state.pos.x + rightV.x * 0.30, barrier.x - (barrier.halfW || 1.35) + 0.1, barrier.x + (barrier.halfW || 1.35) - 0.1),
+                sampleHeight(state.pos.x, state.pos.z) + (barrier.h || 0.58) + 0.04,
+                barrier.z - crossDir * (barrier.halfD || 0.22) * 0.4
             );
             return true;
         },
@@ -1407,17 +1408,18 @@ export function createKinematicsController(THREE, opts = {}) {
         triggerParkour(fromSprintAuto = false) {
             const pk = state.parkour;
             if (pk.active) return false;
-            state.crouchEnabled = false; state.combo.active = false; state.dodge.active = false;
+            state.crouchEnabled = false; state.combo.active = false; state.dodge.active = false; state.vault.active = false;
             pk.active = true; pk.phase = 'approach'; pk.time = 0;
-            const nearRunway = Math.abs(state.pos.x) <= 2.35 && state.pos.z >= 0.4 && state.pos.z <= 3.9;
+            const nearRunway = Math.abs(state.pos.x) <= 2.35 && state.pos.z >= pk.wallZ - 3.8 && state.pos.z <= pk.wallZ - 0.3;
             if (!nearRunway && !fromSprintAuto) {
-                state.pos.set(0, sampleHeight(0, 1.2), 1.2); state.yaw = 0;
-                lFoot.plantedPos.set(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, state.pos.y, 1.2);
-                rFoot.plantedPos.set(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, state.pos.y, 1.2);
+                const runUp = pk.wallZ - 3.0;
+                state.pos.set(0, sampleHeight(0, runUp), runUp); state.yaw = 0;
+                lFoot.plantedPos.set(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, state.pos.y, runUp);
+                rFoot.plantedPos.set(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, state.pos.y, runUp);
             }
             pk.startPos.copy(state.pos); pk.startYaw = state.yaw;
             pk.targetX = kClamp(state.pos.x, -1.9, 1.9);
-            const takeoffZ = 3.15, tGY = sampleHeight(pk.targetX, takeoffZ);
+            const takeoffZ = pk.wallZ - 1.05, tGY = sampleHeight(pk.targetX, takeoffZ);
             pk.takeoffPos.set(pk.targetX, tGY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - 0.08, takeoffZ);
             pk.contactPos.set(pk.targetX, tGY + 1.38, pk.wallZ - 0.52);
             pk.ledgePos.set(pk.targetX, pk.ledgeY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, pk.wallZ + 0.52);
@@ -1927,7 +1929,7 @@ export function createKinematicsController(THREE, opts = {}) {
         }
         if (state.vault.active) {
             state.vault.time += clampedDt;
-            const vu = kSmoothstep(0, state.vault.duration, state.vault.time);
+            const vu = kClamp(state.vault.time / state.vault.duration, 0, 1);
             state.pos.lerpVectors(state.vault.startPos, state.vault.endPos, vu);
             if (state.vault.time >= state.vault.duration) {
                 state.vault.active = false;
@@ -3765,7 +3767,7 @@ export function createKinematicsController(THREE, opts = {}) {
 
         if (state.enableAutoParkour && !state.parkour.active && !state.combo.active && fwdInput > 0.5 && runActive) {
             const pFwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
-            if (Math.abs(state.pos.x) < 2.35 && state.pos.z > 2.3 && state.pos.z < 3.85 && pFwd.z > 0.55) {
+            if (Math.abs(state.pos.x) < 2.35 && state.pos.z > state.parkour.wallZ - 1.9 && state.pos.z < state.parkour.wallZ - 0.35 && pFwd.z > 0.55) {
                 ctrl.triggerParkour(true);
             }
         }

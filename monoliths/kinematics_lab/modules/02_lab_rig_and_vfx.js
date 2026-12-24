@@ -54,7 +54,9 @@ const LabRig = {
             gearBoots: 'sandals',
             palette: 'barbarian',
             showGizmos: true,
-            enableAutoParkour: true
+            enableAutoParkour: true,
+            parkourWallZ: LAB_GYM.wallZ,
+            parkourLedgeY: 2.5
         });
         this.remeshConfig = {
             enabled: true,
@@ -555,10 +557,10 @@ const LabRig = {
             this.companion.root.position.set(this.companion.pos.x, this.companion.pos.y + 0.62 + cBob, this.companion.pos.z);
             this.companion.root.rotation.set(0, this.companion.yaw, 0);
         }
-        if (LabScene.vaultBarriers && !this.ctrl.state.vault.active && this.ctrl.state.vel.length() > 1.45) {
+        if (LabScene.vaultBarriers && !this.ctrl.state.parkour.active && !this.ctrl.state.vault.active && this.ctrl.state.vel.length() > 1.45) {
             const p = this.ctrl.state.pos;
-            for (const b of LabScene.vaultBarriers) {
-                if (Math.abs(p.x - b.x) < b.halfW + 0.24 && Math.abs(p.z - b.z) < b.halfD + 0.34) {
+            for (const b of (LabScene.terrainType === 'gym' ? LAB_GYM.blocks.filter((g) => g.vault) : LabScene.vaultBarriers)) {
+                if (Math.abs(p.x - b.x) < b.halfW + 0.24 && Math.abs(p.z - b.z) < b.halfD + (LabScene.terrainType === 'gym' ? 0.75 : 0.34)) {
                     this.ctrl.triggerVault(b); break;
                 }
             }
@@ -722,8 +724,10 @@ const LabRig = {
             const autoModeHint = (stCam.parkour?.active || stCam.vault?.active || stCam.dodge?.active || this._lastLockedTarget?.target || stCam.crouchBlend > 0.5)
                 ? 'center'
                 : ((stCam.isMounted || stCam.isFlying || stCam.runBlend > 0.55 || spdCam > 4.2) ? 'fast' : 'default');
+            // in the gym, keep her in frame while she is off the ground
+            const lift = LabScene.terrainType === 'gym' ? Math.max(0, pPos.y - 1.0 - stCam.posY) : 0;
             const fcRes = this.followCam.step(LabScene.camera, dt, {
-                targetPos: { x: stCam.pos.x, y: LabScene.sampleTerrainHeight(stCam.pos.x, stCam.pos.z) + Math.max(0, stCam.posY - LabScene.sampleTerrainHeight(stCam.pos.x, stCam.pos.z)), z: stCam.pos.z },
+                targetPos: { x: stCam.pos.x, y: LabScene.sampleTerrainHeight(stCam.pos.x, stCam.pos.z) + Math.max(0, stCam.posY - LabScene.sampleTerrainHeight(stCam.pos.x, stCam.pos.z)) + lift, z: stCam.pos.z },
                 velocity: { x: stCam.vel.x, y: stCam.vy || 0, z: stCam.vel.z },
                 desiredYaw: orb.yaw,
                 desiredPitch: orb.pitch,

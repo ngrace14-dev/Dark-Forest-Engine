@@ -1,12 +1,29 @@
 // === [MODULE: 01_lab_scene_and_terrain.js] — Three.js Viewport, Terrain & Debug Vectors ===
 
+// Training gym: every block is sized in real metres and labelled, so moves can be judged against it.
+// Orange = vault or climb, blue = doorway width, red = something to interact with.
+const LAB_GYM = {
+    wallZ: 10.0,   // near face of the climb wall
+    // x, z = centre; halfW/halfD = half size; h = height; vault = hurdled when run at; climb = has a top you stand on
+    blocks: [
+        { x: 0, z: 3.4, halfW: 1.2, halfD: 0.40, h: 1.0, vault: true, label: '1 M' },
+        { x: 0, z: 6.8, halfW: 1.2, halfD: 0.40, h: 1.0, vault: true, label: '1 M' },
+        { x: 0, z: 11.3, halfW: 2.0, halfD: 1.3, h: 2.5, climb: true, label: '2,5 M' },
+        { x: -6.0, z: 2.0, halfW: 0.6, halfD: 0.6, h: 0.5, label: '0,5 M' },
+        { x: -6.0, z: 4.4, halfW: 0.6, halfD: 0.6, h: 1.0, label: '1 M' },
+        { x: -6.0, z: 6.8, halfW: 0.6, halfD: 0.6, h: 1.5, label: '1,5 M' },
+        { x: -6.0, z: 9.2, halfW: 0.6, halfD: 0.6, h: 2.0, label: '2 M' }
+    ],
+    doors: [{ x: 6.0, z: 3.0, width: 0.9 }, { x: 6.0, z: 6.5, width: 1.2 }, { x: 6.0, z: 10.0, width: 1.8 }]
+};
+
 const LabScene = {
     viewport: null,
     scene: null,
     camera: null,
     renderer: null,
     dirLight: null,
-    terrainType: 'flat',
+    terrainType: 'gym',
     terrainGeo: null,
     gridHelper: null,
     showVectors: true,
@@ -16,6 +33,11 @@ const LabScene = {
     sampleTerrainHeight(x, z) {
         if (LabScene.romanHighway?.state?.enabled) {
             return LabScene.romanHighway.sampleHeight(x, z);
+        }
+        if (LabScene.terrainType === 'gym') {
+            // only the climb wall has a top to stand on; the other blocks are solid obstacles
+            for (const b of LAB_GYM.blocks) if (b.climb && Math.abs(x - b.x) <= b.halfW && Math.abs(z - b.z) <= b.halfD) return b.h;
+            return 0;
         }
         let baseH = 0;
         if (LabScene.terrainType === 'ramp') {
@@ -38,6 +60,7 @@ const LabScene = {
     },
 
     sampleTerrainNormal(x, z) {
+        if (LabScene.terrainType === 'gym') return new THREE.Vector3(0, 1, 0);
         if (Math.abs(x) <= 2.55 && z >= 4.25 && z <= 6.75) return new THREE.Vector3(0, 1, 0);
         const eps = 0.08;
         const hC = LabScene.sampleTerrainHeight(x, z);
@@ -60,6 +83,8 @@ const LabScene = {
         const pts = [[x, z], [x + r, z], [x - r, z], [x, z + r], [x, z - r]];
         for (let i = 0; i < pts.length; i++) {
             if (LabScene.sampleTerrainHeight(pts[i][0], pts[i][1]) > maxAllowed) return false;
+            if (LabScene.terrainType === 'gym' && LabScene.gymSolids.some((b) => b.h > maxAllowed
+                && Math.abs(pts[i][0] - b.x) < b.halfW && Math.abs(pts[i][1] - b.z) < b.halfD)) return false;
         }
         return true;
     },
@@ -87,6 +112,105 @@ const LabScene = {
         if (this.gridHelper) this.gridHelper.visible = this.terrainType === 'flat';
         if (this.flankRamp) this.flankRamp.visible = this.terrainType === 'flat';
         if (this.dojoRings) this.dojoRings.visible = this.terrainType === 'flat';
+        if (this._sceneReady) this.applyGym(this.terrainType === 'gym');
+    },
+
+    gymSolids: [],
+
+    // A light grid panel with the height painted on it.
+    gymTexture(colour, wm, hm, label) {
+        const c = document.createElement('canvas');
+        c.width = Math.round(wm * 128); c.height = Math.round(hm * 128);
+        const g = c.getContext('2d');
+        g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height);
+        g.strokeStyle = 'rgba(255,255,255,0.28)';
+        for (let v = 0, i = 0; v <= Math.max(c.width, c.height); v += 32, i++) {
+            g.lineWidth = i % 4 === 0 ? 3 : 1;
+            g.beginPath(); g.moveTo(v, 0); g.lineTo(v, c.height); g.moveTo(0, c.height - v); g.lineTo(c.width, c.height - v); g.stroke();
+        }
+        if (label) {
+            g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.font = `bold ${Math.round(Math.min(c.height * 0.36, c.width * 0.22))}px sans-serif`;
+            g.fillText(label, c.width / 2, c.height / 2);
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace || t.colorSpace;
+        t.anisotropy = 4;
+        return t;
+    },
+
+    buildGym() {
+        const group = new THREE.Group();
+        group.name = 'lab_gym';
+        const box = (x, y, z, w, h, d, colour, label) => {
+            const mat = (fw, fh, text) => new THREE.MeshStandardMaterial({ map: this.gymTexture(colour, fw, fh, text), roughness: 0.85, metalness: 0 });
+            const side = mat(d, h), front = mat(w, h, label);
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, mat(w, d), side, front, front]);
+            m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+            group.add(m);
+            return m;
+        };
+        const solids = [];
+        for (const b of LAB_GYM.blocks) {
+            box(b.x, b.h / 2, b.z, b.halfW * 2, b.h, b.halfD * 2, '#e0915f', b.label);
+            if (!b.climb) solids.push(b);
+        }
+        for (const d of LAB_GYM.doors) {
+            for (const s of [-1, 1]) {
+                const x = d.x + s * (d.width / 2 + 0.15);
+                box(x, 1.2, d.z, 0.3, 2.4, 0.3, '#3f6fd1');
+                solids.push({ x, z: d.z, halfW: 0.15, halfD: 0.15, h: 2.4 });
+            }
+            box(d.x, 2.55, d.z, d.width + 0.6, 0.3, 0.3, '#3f6fd1', `${String(d.width).replace('.', ',')} M`);
+        }
+        // the running lane, and a red marker where the climb starts
+        const flat = (x, z, w, d, colour) => {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: this.gymTexture(colour, w, d), roughness: 0.9 }));
+            m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); m.receiveShadow = true;
+            group.add(m);
+        };
+        flat(0, 4.0, 2.4, 12.0, '#c9c9d4');
+        flat(0, LAB_GYM.wallZ - 1.05, 2.4, 0.3, '#cf4763');
+        group.add(new THREE.HemisphereLight(0xffffff, 0x8d84b8, 1.25));
+        this.gymSolids = solids;
+        return group;
+    },
+
+    // Swaps the dojo scenery for the gym and back.
+    applyGym(on) {
+        if (!this.scene || typeof document === 'undefined') return;
+        if (on && !this.gymGroup) { this.gymGroup = this.buildGym(); this.scene.add(this.gymGroup); }
+        if (this.gymGroup) this.gymGroup.visible = on;
+        if (on === Boolean(this._gymSaved)) return;
+        if (on) {
+            const keep = new Set([this.terrainMesh, this.debug?.group, this.mvrArcLine, this.gymGroup]);
+            const hidden = this._dojoScenery.filter((o) => !o.isLight && !keep.has(o) && o.visible);
+            const lamps = this._dojoScenery.filter((o) => o.isPointLight && o.visible);
+            [...hidden, ...lamps].forEach((o) => { o.visible = false; });
+            const floor = this.gymTexture('#a79fd0', 4, 4);
+            floor.wrapS = floor.wrapT = THREE.RepeatWrapping; floor.repeat.set(14, 14);
+            const mat = this.terrainMesh.material;
+            this._gymSaved = {
+                hidden: [...hidden, ...lamps], map: mat.map, background: this.scene.background, fog: this.scene.fog?.color.getHex(),
+                density: this.scene.fog?.density, sky: this.alaskanSky, grass: this.envConfig?.grassEnabled
+            };
+            mat.map = floor; mat.metalness = 0; mat.needsUpdate = true;
+            this.alaskanSky = null;
+            // start behind the runner, looking down the course
+            this.camOrbit.yaw = Math.PI; this.camOrbit.pitch = 0.34; this.camOrbit.distance = 5.0;
+            if (this.envConfig) this.envConfig.grassEnabled = false;
+            this.scene.background = new THREE.Color(0x9a90bd);
+            if (this.scene.fog) { this.scene.fog.color.setHex(0x9a90bd); this.scene.fog.density = 0.006; }
+        } else {
+            const was = this._gymSaved;
+            was.hidden.forEach((o) => { o.visible = true; });
+            this.terrainMesh.material.map = was.map; this.terrainMesh.material.metalness = 0.16; this.terrainMesh.material.needsUpdate = true;
+            this.scene.background = was.background;
+            if (this.scene.fog) { this.scene.fog.color.setHex(was.fog); this.scene.fog.density = was.density; }
+            this.alaskanSky = was.sky;
+            if (this.envConfig) this.envConfig.grassEnabled = was.grass;
+            this._gymSaved = null;
+        }
     },
 
     createArenaTileTexture() {
@@ -583,6 +707,9 @@ const LabScene = {
         }
         this.textureShowcaseVisible = true;
         this.buildTextureShowcase(true);
+        this._dojoScenery = [...this.scene.children];
+        this._sceneReady = true;
+        this.applyGym(this.terrainType === 'gym');
     },
 
     buildTextureShowcase(visible = true) {
