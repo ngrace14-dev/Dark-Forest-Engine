@@ -1768,12 +1768,14 @@ function canPose(glbState) {
 
 function poseGait(THREE, glbState, rig, state) {
     if (!canPose(glbState)) return;
-    const dt = glbState.dt || 1 / 60, speed = Math.hypot(state.vel.x, state.vel.z);
+    const dt = glbState.dt || 1 / 60, moved = Math.hypot(state.vel.x, state.vel.z);
+    // the stride eases into a change of pace; following the speed exactly throws the feet about
+    const speed = glbState.gaitSpeed = (glbState.gaitSpeed ?? moved) + (moved - (glbState.gaitSpeed ?? moved)) * (1 - Math.exp(-6 * dt));
     const free = !state.isCrouching && !state.isMounted && state.jumpPhase === 'NONE' && !state.combo?.active && !state.dodge?.active
         && !state.wallRun?.active && !state.vault?.active && !state.parkour?.active && !state.pickup?.active && !state.parry?.active
         && !state.pivot?.active && !state.injuredGait;
     const want = free ? THREE.MathUtils.smoothstep(speed, 0.12, 0.85) : 0;
-    const step = dt * 7;
+    const step = dt * 4.5;
     const weight = glbState.gaitW = (glbState.gaitW || 0) + THREE.MathUtils.clamp(want - (glbState.gaitW || 0), -step, step);
     if (weight <= 0.001) { glbState.gaitPhase = 0; return; }
     const i = speed < GAITS[1].speed ? 0 : 1, A = GAITS[i], B = GAITS[i + 1];
