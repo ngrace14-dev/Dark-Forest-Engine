@@ -1,5 +1,5 @@
 # Makes the game copies of a full-detail model; the original is never changed.
-# Usage: python3 tools/assets/slim_model.py <master.glb> <near.glb> <far.glb>   (needs: pip install bpy)
+# Usage: python3 tools/assets/slim_model.py <master.glb> <near.glb> <far.glb> [triangles texture_size]   (needs: pip install bpy)
 # For richer visuals later, raise the triangle counts and texture sizes on the last two lines and re-run.
 # Models above about 3 million triangles need a first pass: npx gltfpack -i master.glb -o smaller.glb -si 0.06 -sa -noq
 import bpy,sys,bmesh
@@ -28,5 +28,6 @@ for mat in o.data.materials:
     for name in ('Normal','Metallic','Roughness','Emission Color'):
         for l in list(b.inputs[name].links): nt.links.remove(l)
     b.inputs['Metallic'].default_value=0; b.inputs['Roughness'].default_value=0.95
-cut(200000); cut(16000); export(near,1024)
+tris,tex=(int(sys.argv[4]),int(sys.argv[5])) if len(sys.argv)>4 else (16000,1024)
+cut(200000); cut(tris); export(near,tex)
 cut(2500); export(far,256)

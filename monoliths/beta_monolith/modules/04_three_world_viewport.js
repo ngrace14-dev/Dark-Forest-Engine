@@ -580,7 +580,9 @@ const World3D = {
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
                 const layout = VillageLayoutEngine.generate({ ...cfg, externalHighways, reservedSlots: isCap
                     // keep a clear walk from the square to the castle bridge
-                    ? [...capitalPlacements, { slotId: 'castle_approach', x: 0, z: -51, fx: 0, fz: 1, width: 14, depth: 46 }]
+                    ? [...capitalPlacements, { slotId: 'castle_approach', x: 0, z: -51, fx: 0, fz: 1, width: 14, depth: 46 },
+                        // and an open forecourt before the guild hall
+                        { slotId: 'guild_forecourt', x: -23.4, z: -13.5, fx: 0.866, fz: 0.5, width: 16, depth: 28 }]
                     : capitalPlacements });
                 wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor' || b.tag === 'capital_slot');
                 solidBoxes = layout.solidColliders || VillageLayoutEngine.extractSolidColliders?.(layout) || [];

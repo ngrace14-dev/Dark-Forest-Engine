@@ -227,6 +227,22 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         localPath: './assets-local/models/Capital city 1 building models/Noble Quater/Capital Noble house.glb',
         path: './assets/capital/Capital Noble house.glb'
     },
+    cap_guild_hall: {
+        id: 'cap_guild_hall',
+        label: "Ring 2: Adventurers' Guild Hall (Capital square)",
+        quarter: 'Noble Quater',
+        ringNumber: 2,
+        category: 'CAPITAL_BUILDING',
+        chassis: 'STRUCTURE',
+        placeholderShape: 'gabled_hall',
+        accentColor: 0x991b1b,
+        baseColor: 0x57534e,
+        rawSize: [1.47, 1.9, 1.9],
+        targetSize: [10.1, 13.0, 13.0],
+        defaultScale: 1.0,
+        localPath: './assets-local/models/capital/cap_guild_hall.glb',
+        path: './assets/capital/cap_guild_hall.glb'
+    },
     cap_merchant_tavern: {
         id: 'cap_merchant_tavern',
         label: 'Ring 3/4: Neighborhood Tavern & Inn (Merchant & Residential)',

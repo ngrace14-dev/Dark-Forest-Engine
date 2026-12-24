@@ -8,6 +8,7 @@ import { CAPITAL_BUILDING_MANIFEST } from '../core/asset_registry.js';
 export const CAPITAL_RING_SLOT_SPECS = Object.freeze([
     { slotId: 'cap_castle_citadel',      radius: 180.0,  angleDeg: 270,  faceCenter: true,  blockTag: 'capital_slot' },
     { slotId: 'cap_noble_house',         radius: 49.25,  angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_guild_hall',          radius: 49.25,  angleDeg: 210,  faceCenter: true,  blockTag: 'capital_slot' },
     { slotId: 'cap_merchant_tavern',     radius: 69.75,  angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
     { slotId: 'cap_merchant_stall',      radius: 69.75,  angleDeg: 30,  faceCenter: true,  blockTag: 'capital_slot' },
     { slotId: 'cap_residential_house',   radius: 90.25,  angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
