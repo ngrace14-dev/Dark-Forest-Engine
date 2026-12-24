@@ -1793,7 +1793,7 @@ const PIVOT = [
     [0.37, 0.40, -0.04, 1.80, 0.36, 0.68, 0.00, -0.32, -0.40, 0.03, 0.18, 0.40, 0.04, 0.34, -0.25, 0.78, -0.55],
     [0.57, 0.37, 0.00, 1.92, 0.30, 0.50, 0.00, -0.34, -0.42, 0.03, 0.20, 0.46, 0.04, 0.30, -0.38, 0.72, -0.40],
     [0.75, 0.52, 0.08, 1.10, 0.05, 0.20, 0.00, -0.22, -0.36, 0.03, 0.14, 0.44, 0.28, 0.34, -0.30, 0.66, -0.34],
-    [PIVOT_TIME, 0.80, 0.12, 0.72, 0.00, -0.30, 0.12, -0.12, 0.36, 0.06, 0.12, -0.30, 0.98, 0.32, 0.44, 1.05, -0.24]
+    [PIVOT_TIME, 0.74, 0.16, 0.95, 0.00, -0.30, 0.12, -0.12, 0.36, 0.06, 0.12, -0.30, 0.98, 0.32, 0.44, 1.05, -0.24]
 ];
 
 // Pose the whole body from a description of it: hips, trunk, feet and arms or hands.
@@ -1903,7 +1903,7 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
 const BLEND_TIME = 0.16, ARM_TURN = 20 * 60 * Math.PI / 180, LEG_TURN = 30 * 60 * Math.PI / 180;
 function smoothTransitions(THREE, glbState, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
-    const move = state.vault?.active ? 'vault' : state.parkour?.active ? 'climb' : state.dodge?.active ? state.dodge.kind
+    const move = state.vault?.active ? 'vault' : state.parkour?.active ? 'climb' : state.dodge?.active ? state.dodge.kind : state.pivot?.active ? 'pivot'
         : state.jumpPhase !== 'NONE' ? state.jumpPhase : 'run';
     const mem = glbState.smooth || (glbState.smooth = { move, pose: {}, off: null, t: 0, hold: 0 });
     const bones = Object.entries(b).filter(([, bone]) => bone?.isObject3D);
@@ -1985,10 +1985,11 @@ function poseGait(THREE, glbState, rig, state) {
     if (!canPose(glbState)) return;
     const dt = glbState.dt || 1 / 60, moved = Math.hypot(state.vel.x, state.vel.z);
     // the stride eases into a change of pace; following the speed exactly throws the feet about
+    if (state.pivot?.active) glbState.gaitSpeed = moved;
     const speed = glbState.gaitSpeed = (glbState.gaitSpeed ?? moved) + (moved - (glbState.gaitSpeed ?? moved)) * (1 - Math.exp(-6 * dt));
     const free = !state.isCrouching && !state.isMounted && state.jumpPhase === 'NONE' && !state.combo?.active && !state.dodge?.active
         && !state.wallRun?.active && !state.vault?.active && !state.parkour?.active && !state.pickup?.active && !state.parry?.active
-        && !state.pivot?.active && !state.injuredGait;
+        && !state.injuredGait;
     const want = free ? THREE.MathUtils.smoothstep(speed, 0.12, 0.85) : 0;
     const step = dt * 4.5;
     const weight = glbState.gaitW = (glbState.gaitW || 0) + THREE.MathUtils.clamp(want - (glbState.gaitW || 0), -step, step);
