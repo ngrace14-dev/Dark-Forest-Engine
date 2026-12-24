@@ -794,7 +794,7 @@ function palmNormal(THREE, mesh, hand, d, fallback, scale) {
 
 // Bend the fingers at three joints, each pivoting inside the finger itself, so a hand that
 // already rests half curled closes further without folding through itself.
-function curlFingers(THREE, mesh, hand, { wrist, d, n, scale }) {
+function curlFingers(THREE, mesh, hand, { wrist, d, n, scale, amount: much = 1 }) {
     const axis = d.clone().cross(n).normalize();
     const lateral = (v) => v.rel.dot(axis);
     const parts = findThumb(mesh, hand, 0.097 * scale);
@@ -844,7 +844,7 @@ function curlFingers(THREE, mesh, hand, { wrist, d, n, scale }) {
             const amount = THREE.MathUtils.smoothstep(v.t, t - 0.01 * scale, t + 0.01 * scale);
             if (amount <= 0) continue;
             const at = pivot(x);
-            p.sub(at).applyAxisAngle(axis, angle * more * amount).add(at);
+            p.sub(at).applyAxisAngle(axis, angle * more * much * amount).add(at);
             moved = true;
         }
         if (moved) out.push({ i: v.i, p });
@@ -866,10 +866,11 @@ export function buildGripHands(THREE, model, bones) {
         mesh.geometry = mesh.geometry.clone();
         const pos = mesh.geometry.attributes.position, ji = mesh.geometry.attributes.skinIndex, wt = mesh.geometry.attributes.skinWeight;
         const open = Float32Array.from({ length: pos.count * 3 }, (_, i) => pos.getComponent(Math.floor(i / 3), i % 3));
-        const closed = open.slice(), side = new Uint8Array(pos.count);
+        const closed = open.slice(), rest = open.slice(), run = open.slice(), side = new Uint8Array(pos.count);
         const unbind = mesh.bindMatrix.clone().invert(), hips = bindPos(bones.hips), v = new THREE.Vector3();
         const bindScale = bindPos(bones.lHand).distanceTo(bindPos(bones.lForeArm)) / 0.25; // forearm ~0.25 m
-        ['l', 'r'].forEach((S) => {
+        let sure = null; // a palm direction read from a thumb, to mirror onto a hand whose thumb can't be picked out
+        ['r', 'l'].forEach((S) => {
             const id = list.indexOf(bones[S + 'Hand']), wrist = bindPos(bones[S + 'Hand']);
             const d = wrist.clone().sub(bindPos(bones[S + 'ForeArm'])).normalize();
             const n = hips.clone().sub(wrist).setY(0).normalize(); // palms face the body at rest
@@ -883,29 +884,45 @@ export function buildGripHands(THREE, model, bones) {
                 const rel = p.clone().sub(wrist);
                 hand.push({ i, p, t: rel.dot(d), rel });
             }
-            const palm = palmNormal(THREE, mesh, hand, d, n, bindScale);
+            let palm = palmNormal(THREE, mesh, hand, d, n, bindScale);
+            // the shape of a flat hand can't tell palm from back, but which side the thumb is on can
+            const parts = findThumb(mesh, hand, 0.097 * bindScale);
+            if (parts) {
+                const mean = (list) => list.reduce((sum, v) => sum.add(v.rel), new THREE.Vector3()).divideScalar(list.length);
+                const side = mean(parts.thumb).sub(mean(parts.fingers));
+                side.addScaledVector(d, -side.dot(d));
+                const faces = S === 'r' ? side.clone().cross(d) : d.clone().cross(side);
+                if (faces.dot(palm) < 0) palm = palm.clone().negate();
+                sure = palm;
+            } else if (sure) {
+                const across = bindPos(bones.lHand).sub(bindPos(bones.rHand)).setY(0).normalize();
+                if (sure.clone().addScaledVector(across, -2 * sure.dot(across)).dot(palm) < 0) palm = palm.clone().negate();
+            }
             const centre = wrist.clone().addScaledVector(d, 0.085 * bindScale).addScaledVector(palm, 0.026 * bindScale);
             grips.centre[S] = centre.clone().applyMatrix4(inv[id]); // in the hand bone's own space
             const thumb = S === 'r' ? d.clone().cross(palm) : palm.clone().cross(d); // palms face in at rest
             grips.thumb[S] = thumb.normalize().add(centre).applyMatrix4(inv[id]).sub(grips.centre[S]).normalize();
-            curlFingers(THREE, mesh, hand, { wrist, d, n: palm, scale: bindScale }).forEach(({ i, p }) => {
-                p.applyMatrix4(unbind).toArray(closed, i * 3);
-                side[i] = S === 'l' ? 1 : 2;
+            // the fist, a relaxed curl for standing and walking, and a loose fist for running
+            [[closed, 1], [rest, 0.3], [run, 0.62]].forEach(([shape, amount]) => {
+                curlFingers(THREE, mesh, hand, { wrist, d, n: palm, scale: bindScale, amount }).forEach(({ i, p }) => {
+                    p.applyMatrix4(unbind).toArray(shape, i * 3);
+                    side[i] = S === 'l' ? 1 : 2;
+                });
             });
         });
-        grips.meshes.push({ mesh, open, closed, side, shut: 'falsefalse' });
+        grips.meshes.push({ mesh, open, closed, rest, run, side, shut: '' });
     });
     return grips.meshes.length ? grips : null;
 }
 
-function setGrip(glbState, shutL, shutR) {
+function setGrip(glbState, shutL, shutR, running) {
     glbState.grips?.meshes.forEach((g) => {
-        const want = `${shutL}${shutR}`;
+        const want = `${shutL}${shutR}${running}`;
         if (g.shut === want) return;
         g.shut = want;
         const pos = g.mesh.geometry.attributes.position;
         for (let i = 0; i < pos.count; i++) {
-            const left = g.side[i] === 1, src = (left ? shutL : shutR) ? g.closed : g.open;
+            const left = g.side[i] === 1, src = (left ? shutL : shutR) ? g.closed : (running ? g.run : g.rest);
             pos.setXYZ(i, src[i * 3], src[i * 3 + 1], src[i * 3 + 2]);
         }
         pos.needsUpdate = true;
@@ -933,8 +950,7 @@ function setGrip(glbState, shutL, shutR) {
             });
             // recomputed normals break along UV seams, so keep the originals everywhere but the fists
             for (let i = 0; i < pos.count; i++) {
-                const curled = g.side[i] && (g.side[i] === 1 ? shutL : shutR);
-                if (!curled) fresh.setXYZ(i, g.baseNormals[i * 3], g.baseNormals[i * 3 + 1], g.baseNormals[i * 3 + 2]);
+                if (!g.side[i]) fresh.setXYZ(i, g.baseNormals[i * 3], g.baseNormals[i * 3 + 1], g.baseNormals[i * 3 + 2]);
             }
             fresh.needsUpdate = true;
         }
@@ -1786,7 +1802,7 @@ function poseGait(THREE, glbState, rig, state) {
     const armed = !state.swordIsSheathed && state.weaponType !== 'unarmed';
     const arm = (p) => {
         const q = (1 - Math.cos(p * Math.PI * 2)) / 2, v = A.arm.map((x, n) => mix(x, B.arm[n]));
-        return { flex: v[0] + (v[1] - v[0]) * q, bend: v[2] + (v[3] - v[2]) * q, lat: v[4] + (v[5] - v[4]) * q, raise: 0.12 * k * i * (1 - q) };
+        return { flex: v[0] + (v[1] - v[0]) * q, bend: v[2] + (v[3] - v[2]) * q + 0.35 * k * i * Math.sin(q * Math.PI), lat: v[4] + (v[5] - v[4]) * q, raise: 0.12 * k * i * (1 - q) };
     };
     const twist = mix(A.twist, B.twist) * swing;
     poseFigure(THREE, glbState, rig, state, {
@@ -1827,8 +1843,8 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         const bothOn = armed && rig.leftArm.hand && rig.rightArm.hand
             && rig.leftArm.hand.getWorldPosition(new THREE.Vector3()).distanceTo(rig.rightArm.hand.getWorldPosition(new THREE.Vector3())) < 0.42;
         const onSaya = state.swordIsSheathed && state.offHandType === 'scabbard' && (glbState.runBlend || 0) > 0.4;
-        setGrip(glbState, Boolean(onSaya || bothOn || (rig.offHandRoot?.visible && state.offHandType !== 'scabbard')), (armed && !state.swordIsSheathed) || (glbState.runBlend || 0) > 0.6
-            || Boolean(state.pickup?.active && evalPickup(state.pickup.time).holding));
+        setGrip(glbState, Boolean(onSaya || bothOn || (rig.offHandRoot?.visible && state.offHandType !== 'scabbard')), (armed && !state.swordIsSheathed)
+            || Boolean(state.pickup?.active && evalPickup(state.pickup.time).holding), (glbState.runBlend || 0) > 0.6);
         glbState.runBlend = Math.min(1, state.runBlend || 0);
         glbState.dt = opts.dt;
         glbState.groundY = Number.isFinite(state.posY) ? state.posY : undefined;
