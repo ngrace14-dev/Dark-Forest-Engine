@@ -237,9 +237,9 @@ const BetaUI = {
     },
 
     renderAtlasModal(titleEl, subEl, bodyEl) {
-        titleEl.textContent = "CROW'S EYE LIVING ATLAS [M] // 56x18 & SYMBOLIC DREAMS";
-        subEl.textContent = 'Observatory & Living Atlas driven by Curiosity & Story Density';
-        bodyEl.innerHTML = `<div class="ascii-atlas">${this.buildAsciiAtlas()}</div>`;
+        titleEl.textContent = 'DREAMS & NEWS';
+        subEl.textContent = 'What the crows have seen';
+        bodyEl.innerHTML = '';
         if (typeof NavigationAgendaSystem !== 'undefined') {
             const feedCard = document.createElement('div');
             feedCard.className = 'sub-card';
@@ -2075,6 +2075,25 @@ const BetaUI = {
             b.onclick = () => { const r = TradeWindowSystem.buyItem(m.id, k); this.toast(r.msg); this.renderModal(); };
             row.appendChild(b); buyCard.appendChild(row);
         });
+
+        if (typeof WorldMapView !== 'undefined') {
+            const mapCard = document.createElement('div');
+            mapCard.className = 'sub-card';
+            mapCard.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:6px;">MAP SURVEYS</div>`;
+            const sale = WorldMapView.forSale();
+            if (!sale.length) mapCard.innerHTML += '<div style="font-size:11px; color:#94a3b8;">You own every survey there is.</div>';
+            sale.forEach((s) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; font-size:11px;';
+                row.innerHTML = `<span>${s.name}</span>`;
+                const b = document.createElement('button');
+                b.className = 'btn-ui';
+                b.textContent = `BUY (${s.price}T)`;
+                b.onclick = () => { this.toast(WorldMapView.buy(s.id).msg); this.renderModal(); };
+                row.appendChild(b); mapCard.appendChild(row);
+            });
+            bodyEl.appendChild(mapCard);
+        }
 
         const sellCard = document.createElement('div');
         sellCard.className = 'sub-card';

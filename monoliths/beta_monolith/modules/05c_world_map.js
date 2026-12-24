@@ -3,10 +3,11 @@
 const WorldMapView = {
     isOpen: false,
     el: null,
-    view: { x: 0, z: 0, dist: 4, yaw: 0 },
+    view: { x: 0, z: 0, dist: 1.05, yaw: 0 },
     target: null,       // marker placed by the player, in world metres
     seen: null,         // ids of places the player has stood in
-    MIN: 1.2,
+    MIN: 0.3,
+    OPEN: 1.05,         // close enough that the capital fills the view
     MAX: 2300,
 
     noise(x, z) {
@@ -50,6 +51,73 @@ const WorldMapView = {
         return list;
     },
 
+    // Land is hidden until its survey is bought. The capital is known from the start.
+    surveys() {
+        const local = [['north', 'North of the Citadel', 0, -1350], ['east', 'East of the Citadel', 1350, 0],
+            ['south', 'South of the Citadel', 0, 1350], ['west', 'West of the Citadel', -1350, 0]]
+            .map(([id, name, x, z]) => ({ id: 'land_' + id, name, x, z, r: 900, price: 6 }));
+        const towns = this.places().slice(1).map((p, i) => ({ id: p.id, name: p.name, x: p.x, z: p.z, r: 1500, price: 12 + i * 2 }));
+        return local.concat(towns);
+    },
+    owned() { return (GameState.surveys = GameState.surveys || []); },
+    // what a merchant has to sell: the ground around the capital, then the next few places along the road
+    forSale() {
+        const left = this.surveys().filter((s) => !this.owned().includes(s.id));
+        return left.filter((s) => s.id.startsWith('land_')).concat(left.filter((s) => !s.id.startsWith('land_')).slice(0, 3));
+    },
+    buy(id) {
+        const s = this.forSale().find((q) => q.id === id);
+        if (!s) return { ok: false, msg: 'That survey is not for sale.' };
+        if (GameState.tallies < s.price) return { ok: false, msg: `Need ${s.price} Tallies.` };
+        GameState.tallies -= s.price;
+        this.owned().push(s.id);
+        return { ok: true, msg: `Survey bought: ${s.name}. It is now on your map.` };
+    },
+    areas() {
+        const have = this.owned();
+        return [{ x: 0, z: 0, r: 700 }].concat(this.surveys().filter((s) => have.includes(s.id)));
+    },
+    isRevealed(x, z) { return this.areas().some((a) => Math.hypot(x - a.x, z - a.z) < a.r); },
+
+    // every surface on the map is painted over with mist outside the surveyed circles
+    veil(material) {
+        const fog = this.fogUniforms;
+        material.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, fog);
+            shader.vertexShader = shader.vertexShader
+                .replace('#include <common>', '#include <common>\nvarying vec2 vLand;')
+                .replace('#include <project_vertex>', `#include <project_vertex>
+                    vec4 land = vec4(transformed, 1.0);
+                    #ifdef USE_INSTANCING
+                        land = instanceMatrix * land;
+                    #endif
+                    vLand = (modelMatrix * land).xz;`);
+            shader.fragmentShader = shader.fragmentShader
+                .replace('#include <common>', `#include <common>
+                    varying vec2 vLand;
+                    uniform vec3 uAreas[32];
+                    uniform int uCount;
+                    uniform float uDrift, uGrain;
+                    float mist(vec2 p) {
+                        vec2 i = floor(p), f = fract(p);
+                        f = f * f * (3.0 - 2.0 * f);
+                        vec4 h = fract(sin(vec4(0.0, 1.0, 57.0, 58.0) + dot(i, vec2(1.0, 57.0))) * 43758.5453);
+                        return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+                    }`)
+                .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+                    vec2 q = vLand / uGrain + vec2(uDrift, uDrift * 0.4);
+                    float n = mist(q) * 0.65 + mist(q * 2.7 - uDrift) * 0.35;
+                    float clear = 0.0;
+                    for (int k = 0; k < 32; k++) {
+                        if (k >= uCount) break;
+                        float d = distance(vLand, uAreas[k].xy) / uAreas[k].z + (n - 0.5) * 0.3;
+                        clear = max(clear, 1.0 - smoothstep(0.78, 1.04, d));
+                    }
+                    gl_FragColor.rgb = mix(vec3(0.20, 0.23, 0.27) + (n - 0.5) * 0.11, gl_FragColor.rgb, clear);`);
+        };
+        return material;
+    },
+
     icon(kind, visited) {
         const fill = visited ? '#f4efe2' : 'none';
         const shapes = {
@@ -79,7 +147,7 @@ const WorldMapView = {
 #world-map .wm-info b{display:block;font-size:19px;letter-spacing:2px}
 #world-map .wm-north{position:absolute;right:26px;top:64px;width:44px;height:44px;border:1px solid #8d877a;border-radius:50%;text-align:center;line-height:44px;pointer-events:none}
 </style><div class="wm-marks"></div><div class="wm-bar wm-top"></div><div class="wm-north"><div>&#9650;<br></div></div><div class="wm-info"></div>
-<div class="wm-bar wm-bottom"><span>Drag to move</span><span>Wheel to zoom</span><span>Right-drag to turn</span><span>Click to set a marker</span>
+<div class="wm-bar wm-bottom"><span>Merchants sell surveys of uncharted land</span><span>Drag to move</span><span>Wheel to zoom</span><span>Right-drag to turn</span><span>Click to set a marker</span>
 <button data-a="me">Find me [Space]</button><button data-a="land">Whole land [Z]</button><button data-a="dreams">Dreams &amp; news</button><button data-a="close">Close [M]</button></div>`;
         document.body.appendChild(el);
 
@@ -87,7 +155,8 @@ const WorldMapView = {
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
         el.prepend(renderer.domElement);
         const scene = this.scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x3a434c);
+        scene.background = new THREE.Color(0x333b45);
+        this.fogUniforms = { uAreas: { value: Array.from({ length: 32 }, () => new THREE.Vector3()) }, uCount: { value: 0 }, uDrift: { value: 0 }, uGrain: { value: 1 } };
         this.camera = new THREE.PerspectiveCamera(35, 1, 0.05, 20000);
         scene.add(new THREE.HemisphereLight(0xdfe8f0, 0x2a2f33, 0.75));
         const sun = new THREE.DirectionalLight(0xfff2dc, 0.9); sun.position.set(-1, 0.8, -0.3); scene.add(sun);
@@ -171,7 +240,7 @@ const WorldMapView = {
         });
     },
 
-    findMe() { Object.assign(this.view, { x: GameState.x / 1000, z: GameState.z / 1000, dist: 3.5 }); },
+    findMe() { Object.assign(this.view, { x: GameState.x / 1000, z: GameState.z / 1000, dist: this.OPEN }); },
     wholeLand() { Object.assign(this.view, { x: 0, z: 0, dist: this.MAX, yaw: 0 }); },
 
     setMarker(e) {
@@ -214,14 +283,14 @@ const WorldMapView = {
         }
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         geo.computeVertexNormals();
-        this.terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        this.terrain = new THREE.Mesh(geo, this.veil(new THREE.MeshLambertMaterial({ vertexColors: true })));
         this.scene.add(this.terrain);
 
         const inTown = (x, z) => CHAINED_SETTLEMENTS_20.some((s) => Math.hypot(x - s.x / 1000, z - s.z / 1000) < (s.id === 'aethel' ? 0.37 : 0.12));
         if (v.dist < 400) {
             // tree cover, thinning into cloud at the edges
             const count = 16000, step = span * 0.6 / Math.sqrt(count), size = step * 0.42;
-            const mesh = new THREE.InstancedMesh(new THREE.ConeGeometry(size * 0.55, size * 1.5, 5), new THREE.MeshLambertMaterial({ color: 0x1c2b22 }), count);
+            const mesh = new THREE.InstancedMesh(new THREE.ConeGeometry(size * 0.55, size * 1.5, 5), this.veil(new THREE.MeshLambertMaterial({ color: 0x1c2b22 })), count);
             const m4 = new THREE.Matrix4(), side = Math.floor(Math.sqrt(count));
             let n = 0;
             for (let i = 0; i < side; i++) for (let j = 0; j < side; j++) {
@@ -249,13 +318,13 @@ const WorldMapView = {
                 }
             }
         }
-        this.road = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xd8c79a }));
+        this.road = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), this.veil(new THREE.LineBasicMaterial({ color: 0xd8c79a })));
         this.scene.add(this.road);
 
         // close in, the capital shows its real buildings
         const boxes = typeof World3D !== 'undefined' ? World3D.houseNodes?.[0]?.solidBoxes : null;
         if (boxes && v.dist < 8 && Math.hypot(v.x, v.z) < 6) {
-            const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), boxes.length);
+            const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.veil(new THREE.MeshLambertMaterial({ color: 0xffffff })), boxes.length);
             const m4 = new THREE.Matrix4(), tint = new THREE.Color();
             let n = 0;
             for (const bx of boxes) {
@@ -270,7 +339,7 @@ const WorldMapView = {
             // the Citadel reads as a keep and its towers, not a block
             const keep = boxes.find((b) => b.halfW > 50);
             if (keep) {
-                const stone = new THREE.MeshLambertMaterial({ color: 0x3a3542 });
+                const stone = this.veil(new THREE.MeshLambertMaterial({ color: 0x3a3542 }));
                 const tower = (dx, dz, r, tall) => {
                     const t = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r, tall, 8), stone);
                     t.position.set((keep.cx + dx) / 1000, tall / 2, (keep.cz + dz) / 1000);
@@ -309,7 +378,7 @@ const WorldMapView = {
         this.camera.lookAt(v.x, ground, v.z);
         this.camera.near = v.dist * 0.02; this.camera.far = v.dist * 12;
         this.camera.updateProjectionMatrix();
-        this.scene.fog = this.scene.fog || new THREE.Fog(0x3a434c, 1, 2);
+        this.scene.fog = this.scene.fog || new THREE.Fog(0x333b45, 1, 2);
         this.scene.fog.near = v.dist * 1.3; this.scene.fog.far = v.dist * 3.6;
 
         // a thin cloud deck between the eye and the land, sliding slowly
@@ -317,7 +386,12 @@ const WorldMapView = {
         this.clouds.scale.set(v.dist * 5, v.dist * 5, 1);
         this.cloudTex.repeat.set(2.5, 2.5);
         this.cloudTex.offset.set((v.x / v.dist) * 0.5 + t * 0.000004, -(v.z / v.dist) * 0.5);
-        this.clouds.material.opacity = 0.16 + 0.2 * Math.min(1, v.dist / 300);
+        this.clouds.material.opacity = 0.04 + 0.2 * Math.min(1, v.dist / 300);
+        const areas = this.areas().slice(0, 32), fog = this.fogUniforms;
+        areas.forEach((a, i) => fog.uAreas.value[i].set(a.x / 1000, a.z / 1000, a.r / 1000));
+        fog.uCount.value = areas.length;
+        fog.uGrain.value = v.dist * 0.09;
+        fog.uDrift.value = t * 0.00004;
 
         const me = new THREE.Vector3(GameState.x / 1000, 0, GameState.z / 1000);
         me.y = this.height(me.x, me.z, Math.max(0.05, v.dist / 40)) + v.dist * 0.012;
@@ -337,9 +411,9 @@ const WorldMapView = {
         for (const mk of this.marks) {
             const p = mk.p, visited = this.seen.has(p.id);
             p3.set(p.x / 1000, v.dist * 0.01, p.z / 1000).project(this.camera);
-            const on = p3.z < 1 && Math.abs(p3.x) < 1.05 && Math.abs(p3.y) < 1.05;
+            const on = p3.z < 1 && Math.abs(p3.x) < 1.05 && Math.abs(p3.y) < 1.05 && this.isRevealed(p.x, p.z);
             mk.m.style.display = on ? '' : 'none';
-            if (!on) continue;
+            if (!on) { if (this.hover === p) this.hover = null; continue; }
             const sx = (p3.x + 1) / 2 * w, sy = (1 - p3.y) / 2 * h;
             // names give way where they would pile up
             const label = p.kind === 'capital' || !used.some(([x, y]) => Math.abs(x - sx) < 90 && Math.abs(y - sy) < 34);
@@ -355,7 +429,7 @@ const WorldMapView = {
         if (info !== this.lastInfo) el.querySelector('.wm-info').innerHTML = this.lastInfo = info;
         el.querySelector('.wm-north div').style.transform = `rotate(${v.yaw}rad)`;
         const r = Math.hypot(v.x, v.z) * 1000;
-        const title = v.dist > 900 ? 'THE KNOWN LANDS' : (r > WORLD_SCALE.MOUNTAIN_OUTER_RADIUS ? 'THE ENDLESS DUNES' : (r > WORLD_SCALE.FOREST_RADIUS ? 'THE MOUNTAIN RING' : (r < 500 && v.dist < 10 ? 'THE OBSIDIAN CITADEL' : 'THE DARK FOREST')));
+        const title = v.dist > 900 ? 'THE KNOWN LANDS' : (!this.isRevealed(v.x * 1000, v.z * 1000) ? 'UNCHARTED' : (r > WORLD_SCALE.MOUNTAIN_OUTER_RADIUS ? 'THE ENDLESS DUNES' : (r > WORLD_SCALE.FOREST_RADIUS ? 'THE MOUNTAIN RING' : (r < 500 && v.dist < 10 ? 'THE OBSIDIAN CITADEL' : 'THE DARK FOREST'))));
         if (title !== this.lastTitle) el.querySelector('.wm-top').textContent = this.lastTitle = title;
         this.raf = requestAnimationFrame((n) => this.frame(n));
     },

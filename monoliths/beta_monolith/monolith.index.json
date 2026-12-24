@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "a91b9fe15530a36d",
+  "stateSignature": "73b72373809a053c",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 153162,
+  "totalExportLines": 153255,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -146,10 +146,10 @@
     {
       "file": "modules/05_ui_panels_and_modals.js",
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
-      "sourceLines": 2275,
+      "sourceLines": 2294,
       "exportLineRange": [
         148711,
-        150986
+        151005
       ]
     },
     {
@@ -157,17 +157,17 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 610,
       "exportLineRange": [
-        150988,
-        151598
+        151007,
+        151617
       ]
     },
     {
       "file": "modules/05c_world_map.js",
       "summary": "World map [M]: tilted relief, cloud, place markers",
-      "sourceLines": 390,
+      "sourceLines": 464,
       "exportLineRange": [
-        151600,
-        151990
+        151619,
+        152083
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1166,
       "exportLineRange": [
-        151992,
-        153158
+        152085,
+        153251
       ]
     }
   ]
