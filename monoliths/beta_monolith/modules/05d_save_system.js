@@ -3,7 +3,7 @@
 const SaveSystem = {
     KEY: 'dark_forest_save_v1',
     VERSION: 1,
-    AUTOSAVE_MS: 60000,
+    AUTOSAVE_MS: 15 * 60000,
     armed: false,       // nothing is written until the player has chosen to continue or start anew
     screen: null,
     lastError: '',
