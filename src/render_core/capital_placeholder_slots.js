@@ -6,7 +6,7 @@
 import { CAPITAL_BUILDING_MANIFEST } from '../core/asset_registry.js';
 
 export const CAPITAL_RING_SLOT_SPECS = Object.freeze([
-    { slotId: 'cap_castle_citadel',      radius: 15.0,   angleDeg: 15,  faceCenter: true,  blockTag: 'capital_slot' },
+    { slotId: 'cap_castle_citadel',      radius: 180.0,  angleDeg: 270,  faceCenter: true,  blockTag: 'capital_slot' },
     { slotId: 'cap_noble_house',         radius: 49.25,  angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
     { slotId: 'cap_merchant_tavern',     radius: 69.75,  angleDeg: 330, faceCenter: true,  blockTag: 'capital_slot' },
     { slotId: 'cap_merchant_stall',      radius: 69.75,  angleDeg: 30,  faceCenter: true,  blockTag: 'capital_slot' },
@@ -23,7 +23,8 @@ export function computeCapitalSlotPlacements(layoutConfig = {}) {
     const scaleR = baseR / 195;
     return CAPITAL_RING_SLOT_SPECS.map((spec) => {
         const def = CAPITAL_BUILDING_MANIFEST[spec.slotId];
-        const rad = spec.radius * scaleR;
+        // only the gatehouse sits on the wall; the rest keep their distance from the square
+        const rad = spec.isGate ? spec.radius * scaleR : spec.radius;
         const ang = (spec.angleDeg * Math.PI) / 180;
         const x = Number((Math.cos(ang) * rad).toFixed(3));
         const z = Number((Math.sin(ang) * rad).toFixed(3));
@@ -292,7 +293,9 @@ export function extractCapitalSlotSolidColliders(placements = []) {
             out.push({ cx: p.x - ux * (w * 0.34), cz: p.z - uz * (w * 0.34), ux, uz, fx, fz, halfW: w * 0.16, halfD: d * 0.46, topY: h, tag: 'capital_slot_gate_tower' });
             out.push({ cx: p.x + ux * (w * 0.34), cz: p.z + uz * (w * 0.34), ux, uz, fx, fz, halfW: w * 0.16, halfD: d * 0.46, topY: h, tag: 'capital_slot_gate_tower' });
         } else {
-            out.push({ cx: p.x, cz: p.z, ux, uz, fx, fz, halfW: w * 0.48, halfD: d * 0.48, topY: h, tag: 'capital_slot' });
+            // the castle is closed: solid right out to its moat wall and the head of the bridge
+            const k = p.slotId === 'cap_castle_citadel' ? 0.5 : 0.48;
+            out.push({ cx: p.x, cz: p.z, ux, uz, fx, fz, halfW: w * k, halfD: d * k, topY: h, tag: 'capital_slot' });
         }
     }
     return out;

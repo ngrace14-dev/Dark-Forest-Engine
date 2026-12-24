@@ -7,7 +7,7 @@
       "name": "The Capital (House Aethel / Obsidian Citadel)",
       "mode": "CYRODIIL",
       "seed": 6001,
-      "perimeterRadius": 195,
+      "perimeterRadius": 330,
       "plazaRadius": 28,
       "anchorAssetId": "runic_waypoint_obelisk",
       "blockW": 24,

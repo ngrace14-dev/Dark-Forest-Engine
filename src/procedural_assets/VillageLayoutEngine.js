@@ -169,7 +169,15 @@ export function samplePoissonClutter2D(centerX, centerZ, radius, minDist, rng, m
 /**
  * Physical (width, depth) footprints on (x, z) ground plane for layout OBB sizing.
  */
-export const ASSET_FOOTPRINTS = Object.freeze({
+// The house and workshop recipes were modelled with doors about 1.5 m high. Characters are 1.72 m,
+// so anything with a door is placed this much larger (footprint and collider included).
+export const ARCH_SCALE = 1.35;
+const HAS_DOOR = new Set(['watermill', 'weathered_stone_watermill', 'tannery', 'blacksmith', 'blacksmith_forge_smelter', 'sawmill',
+    'stonemason', 'brewery', 'bakery', 'weaver', 'alchemist', 'cooperage', 'fishery', 'windmill', 'timber_apothecary',
+    'plague_infirmary', 'sunken_townhouse_facade']);
+const scaleOf = (assetId) => (HAS_DOOR.has(assetId) ? ARCH_SCALE : 1);
+
+const BASE_FOOTPRINTS = {
     watermill: [10.0, 8.0],
     weathered_stone_watermill: [6.0, 5.5],
     tannery: [7.6, 6.2],
@@ -196,7 +204,10 @@ export const ASSET_FOOTPRINTS = Object.freeze({
     sunken_townhouse_facade: [5.0, 3.2],
     runic_waypoint_obelisk: [2.6, 2.6],
     iron_brazier: [1.4, 1.4]
-});
+};
+
+export const ASSET_FOOTPRINTS = Object.freeze(Object.fromEntries(Object.entries(BASE_FOOTPRINTS)
+    .map(([id, fp]) => [id, fp.map((v) => Number((v * scaleOf(id)).toFixed(2)))])));
 
 function buildRiverSpline(config, perimeterRadius, rng) {
     const riverCfg = config.river || {};
@@ -1154,7 +1165,20 @@ export const VillageLayoutEngine = {
         let drawCallCount = 0;
         const dummy = new THREE.Object3D();
 
+        // Houses are pooled by 80 m block so the renderer can skip the blocks that are out of view.
+        const pools = [];
         for (const [assetId, list] of placementsByAsset.entries()) {
+            if (!HAS_DOOR.has(assetId)) { pools.push([assetId, list]); continue; }
+            const blocks = new Map();
+            for (const p of list) {
+                const key = `${Math.floor(p.x / 80)}_${Math.floor(p.z / 80)}`;
+                if (!blocks.has(key)) blocks.set(key, []);
+                blocks.get(key).push(p);
+            }
+            for (const block of blocks.values()) pools.push([assetId, block]);
+        }
+
+        for (const [assetId, list] of pools) {
             const proto = getPrototype(assetId);
             let hasKinematic = false;
             const directMeshes = [];
@@ -1176,7 +1200,7 @@ export const VillageLayoutEngine = {
                     for (let i = 0; i < list.length; i++) {
                         dummy.position.set(list[i].x, 0, list[i].z);
                         dummy.rotation.set(0, list[i].rotY, 0);
-                        dummy.scale.set(1, 1, 1);
+                        dummy.scale.setScalar(scaleOf(assetId));
                         dummy.updateMatrix();
                         inst.setMatrixAt(i, dummy.matrix);
                     }
@@ -1192,6 +1216,7 @@ export const VillageLayoutEngine = {
                     const clone = proto.clone(true);
                     clone.position.set(p.x, 0, p.z);
                     clone.rotation.y = p.rotY;
+                    clone.scale.setScalar(scaleOf(assetId));
                     clone.userData.zoneType = p.zoneType;
                     clone.userData.corruptionScalar = p.corruptionScalar;
                     clone.userData.isSolid = !p.isProp && !p.isOverlay;

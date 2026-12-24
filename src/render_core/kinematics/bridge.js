@@ -1992,7 +1992,9 @@ export function createKinematicsController(THREE, opts = {}) {
                     ? (isRunning
                         ? (state.crouchSprintMode === 'rise' ? KINEMATICS_CONSTANTS.SPRINT_SPEED : KINEMATICS_CONSTANTS.CROUCH_RUN_SPEED) * spdScale * wishMag
                         : 1.1 * wishMag * mob.speedMult * state.encumbranceMult)
-                    : (isRunning ? KINEMATICS_CONSTANTS.SPRINT_SPEED * spdScale : KINEMATICS_CONSTANTS.WALK_SPEED * spdScale * kClamp(wishMag / 0.82, 0, 1))
+                    : (isRunning ? KINEMATICS_CONSTANTS.SPRINT_SPEED * spdScale
+                        : wishMag < 0.6 ? KINEMATICS_CONSTANTS.WALK_SPEED * spdScale * kClamp(wishMag / 0.5, 0, 1)
+                        : KINEMATICS_CONSTANTS.JOG_SPEED * spdScale)
             );
             let tgtVx = 0, tgtVz = 0;
             // a sprint builds out of a walk through a jog instead of arriving at once

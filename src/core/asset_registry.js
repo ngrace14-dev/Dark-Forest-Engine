@@ -206,7 +206,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0x6d28d9,
         baseColor: 0x475569,
         rawSize: [1.833, 1.849, 1.901],
-        targetSize: [18.0, 18.2, 18.6],
+        targetSize: [211.2, 212.6, 211.2],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Castle/Capital castle.glb',
         path: './assets/capital/Capital castle.glb'
@@ -222,7 +222,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0xb45309,
         baseColor: 0x64748b,
         rawSize: [1.341, 1.902, 1.435],
-        targetSize: [6.8, 9.6, 7.3],
+        targetSize: [15.4, 21.9, 16.5],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Noble Quater/Capital Noble house.glb',
         path: './assets/capital/Capital Noble house.glb'
@@ -238,7 +238,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0xca8a04,
         baseColor: 0x78624d,
         rawSize: [1.861, 1.903, 1.167],
-        targetSize: [7.8, 8.0, 4.9],
+        targetSize: [12.3, 12.6, 7.7],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Merchant quarter/Meshy_AI_Neighborhood_Tavern_and_Inn_20261223_image-to-3d-texture.glb',
         altLocalPaths: [
@@ -257,7 +257,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0xd97706,
         baseColor: 0x92400e,
         rawSize: [1.714, 1.902, 1.409],
-        targetSize: [4.8, 5.3, 3.9],
+        targetSize: [3.6, 4.0, 3.0],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Merchant quarter/_Medieval_Merchant_Stall.glb',
         path: './assets/capital/_Medieval_Merchant_Stall.glb'
@@ -273,7 +273,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0x15803d,
         baseColor: 0x7c6f64,
         rawSize: [1.600, 1.903, 1.206],
-        targetSize: [5.6, 6.6, 4.2],
+        targetSize: [10.1, 12.0, 7.6],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Residental Quarter/Capital Medieval_Village_House.glb',
         path: './assets/capital/Capital Medieval_Village_House.glb'
@@ -289,7 +289,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0xc2410c,
         baseColor: 0x57534e,
         rawSize: [1.868, 1.772, 1.341],
-        targetSize: [7.6, 7.2, 5.4],
+        targetSize: [9.0, 8.5, 6.4],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Industry Quarter/Capital_Medieval_Blacksmith_Forge.glb',
         path: './assets/capital/Capital_Medieval_Blacksmith_Forge.glb'
@@ -305,7 +305,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0xea580c,
         baseColor: 0x6b5b4b,
         rawSize: [1.918, 1.718, 1.480],
-        targetSize: [8.0, 7.2, 6.2],
+        targetSize: [12.5, 11.2, 9.6],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Industry Quarter/Capital_Medieval_Industrial_Warehouse.glb',
         path: './assets/capital/Capital_Medieval_Industrial_Warehouse.glb'
@@ -321,7 +321,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0x991b1b,
         baseColor: 0x525866,
         rawSize: [1.903, 1.552, 0.992],
-        targetSize: [8.4, 6.8, 4.4],
+        targetSize: [14.8, 12.1, 7.7],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Guard Quarter/Capital_City_Guard_Armory.glb',
         path: './assets/capital/Capital_City_Guard_Armory.glb'
@@ -337,7 +337,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0xb91c1c,
         baseColor: 0x5b6270,
         rawSize: [1.902, 1.359, 0.914],
-        targetSize: [9.2, 6.6, 4.4],
+        targetSize: [14.8, 10.6, 7.1],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Guard Quarter/Capital_City_Guard_Barracks.glb',
         path: './assets/capital/Capital_City_Guard_Barracks.glb'
@@ -353,7 +353,7 @@ export const CAPITAL_BUILDING_MANIFEST = Object.freeze({
         accentColor: 0x38bdf8,
         baseColor: 0x475569,
         rawSize: [1.904, 1.717, 1.304],
-        targetSize: [10.0, 9.0, 6.8],
+        targetSize: [22.8, 20.6, 15.6],
         defaultScale: 1.0,
         localPath: './assets-local/models/Capital city 1 building models/Defensive wall/Capital_Fortified_Gatehouse_.glb',
         path: './assets/capital/Capital_Fortified_Gatehouse_.glb'

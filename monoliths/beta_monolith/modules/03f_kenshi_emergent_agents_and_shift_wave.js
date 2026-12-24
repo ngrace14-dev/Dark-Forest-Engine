@@ -54,6 +54,7 @@ const NavigationAgendaSystem = {
             if (!WorldNodesSystem.getActor(a.id)) WorldNodesSystem.actors.push(a);
         });
         WorldNodesSystem.actors.forEach((a, idx) => {
+            if (a.stationary) return; // posted characters hold their ground
             if (a.homeX === undefined) { a.homeX = a.x; a.homeZ = a.z; }
             if (!a.agenda) a.agenda = a.role === 'GUARD' ? 'PATROL' : (a.role === 'CARAVAN' || a.role === 'EMISSARY' ? 'CARAVAN_TRADE' : 'DAILY_LIFE');
             if (a.agenda === 'HOME_POST') a.agenda = 'DAILY_LIFE';
@@ -177,7 +178,7 @@ const NavigationAgendaSystem = {
                 if (a.blockDecayTimer <= 0) a.recentBlocks = 0;
             }
             a.stamina = Math.min(100, (a.stamina ?? 100) + 12 * dt);
-            if (a.containedIn || a.carriedBy === 'player') { a.isMoving = false; continue; }
+            if (a.containedIn || a.carriedBy === 'player' || a.stationary) { a.isMoving = false; continue; }
 
             if (a.isKO) {
                 a.isMoving = false;

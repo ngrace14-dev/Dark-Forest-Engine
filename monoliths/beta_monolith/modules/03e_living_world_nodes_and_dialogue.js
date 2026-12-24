@@ -54,7 +54,7 @@ const WorldNodesSystem = {
     carriedActorId: null,
 
     initAllSettlementPopulations() {
-        const radiusMap = { aethel: 195, terminus: 150, thorn: 115, shadowfen: 120, mire: 125 };
+        const radiusMap = { aethel: 330, terminus: 150, thorn: 115, shadowfen: 120, mire: 125 };
         const citizenTitles = [
             ['Market Hawker', 'CITIZEN', 1.75],
             ['Chancery Acolyte', 'CITIZEN', 1.85],
@@ -197,6 +197,18 @@ const WorldNodesSystem = {
                     inventory: { rations: 2 }, baseTallyReserve: 95
                 });
             }
+        }
+        // The way into the castle: a warden at the foot of its bridge. The castle keep centre is 180 m
+        // north of the square and its bridge ends 105.6 m in front of that.
+        if (!this.actors.some(a => a.id === 'npc_castle_warden')) {
+            const cap = CHAINED_SETTLEMENTS_20[0];
+            this.actors.push({
+                id: 'npc_castle_warden', name: 'Citadel Bridge Warden', role: 'CASTLE_WARDEN', houseId: cap.id,
+                settlementX: cap.x, settlementZ: cap.z, settlementRadius: 330,
+                x: cap.x, z: cap.z - 73.2, stationary: true,
+                hp: 200, maxHp: 200, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                inventory: {}, baseTallyReserve: 0
+            });
         }
         const capBarrierR = (typeof ActorCategorySystem !== 'undefined')
             ? ActorCategorySystem.getSettlementBarrierRadius(CHAINED_SETTLEMENTS_20[0], (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? EMBEDDED_SETTLEMENT_LAYOUTS.settlements : null)
@@ -560,7 +572,10 @@ const DialogueRegistry = {
             return this;
         }
 
-        if (actor.role === 'MERCHANT') {
+        if (actor.role === 'CASTLE_WARDEN') {
+            this.currentLine = `"The Citadel is closed. None cross this bridge without the Crown's leave."`;
+            opts.push({ label: 'ASK TO ENTER THE CITADEL', fn: () => { this.close(); BetaUI.toast('The Warden does not move. The Citadel stays shut for now.'); } });
+        } else if (actor.role === 'MERCHANT') {
             this.currentLine = GameState.heat >= 100
                 ? `"Keep your hood down, seeker. You've got ${Math.ceil(GameState.heat / 10)} Chancery posters hanging—make your trade quick."`
                 : `"Ledgers balanced. Looking to buy barrier fuel, iron cages, or offload any Fact Dossiers?"`;

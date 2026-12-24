@@ -578,7 +578,10 @@ const World3D = {
                 externalHighways.push({ dirX: nextH.x - h.x, dirZ: nextH.z - h.z, rStart: Math.max(8, (cfg.plazaRadius || 15) * 0.65), rEnd: R + 48, width: 26.5 });
             }
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
-                const layout = VillageLayoutEngine.generate({ ...cfg, externalHighways, reservedSlots: capitalPlacements });
+                const layout = VillageLayoutEngine.generate({ ...cfg, externalHighways, reservedSlots: isCap
+                    // keep a clear walk from the square to the castle bridge
+                    ? [...capitalPlacements, { slotId: 'castle_approach', x: 0, z: -51, fx: 0, fz: 1, width: 14, depth: 46 }]
+                    : capitalPlacements });
                 wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor' || b.tag === 'capital_slot');
                 solidBoxes = layout.solidColliders || VillageLayoutEngine.extractSolidColliders?.(layout) || [];
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
@@ -2555,7 +2558,7 @@ const World3D = {
             const fx = GameState.fxSettings || {};
             const spdNow = Math.hypot(GameState.vx || 0, GameState.vz || 0);
             const prof = SpeedSenseEngine.computeActorSpeedProfile({
-                baseSpeed: 1.65, maxSpeed: 10.5, actualSpeed: spdNow, isMoving: Boolean(GameState._moving)
+                baseSpeed: 3.6, maxSpeed: 10.5, actualSpeed: spdNow, isMoving: Boolean(GameState._moving)
             });
             const ill = SpeedSenseEngine.computeSpeedIllusions(prof.speedNorm, 0, {
                 fov: fx.speedFovEnabled !== false,
@@ -3264,7 +3267,7 @@ const World3D = {
         await swap(['battlement_corner_bastion', 'garrison_watchtower'], 'kit_tower', { width: towerWidth });
         this.paveCapitalGround();
 
-        await swap(['barbican_gatehouse'], 'cap_defensive_gatehouse', { width: span * 1.15, longSideX: true });
+        await swap(['barbican_gatehouse'], 'cap_defensive_gatehouse', { width: 22.8, longSideX: true }); // man doors 2 m tall
 
         const dummy = new THREE.Object3D();
         const scatter = (piece, spots, name) => {
@@ -3294,6 +3297,7 @@ const World3D = {
                 for (let t = 0; t < len; t += 4) {
                     const x = a.x + ux * t, z = a.z + uz * t;
                     if (Math.hypot(x, z) > reach) continue;
+                    if (z < -74 && Math.abs(x) < 106) continue; // nothing is paved or lit inside the castle
                     tiles.push({ x: x - uz * 2, z: z + ux * 2, y: 0.02 }, { x: x + uz * 2, z: z - ux * 2, y: 0.02 });
                     if (Math.round(t / 4) % 4 === 0 && Math.hypot(x, z) > 20) {
                         const off = road.width / 2 + 0.6;

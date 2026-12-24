@@ -44,6 +44,7 @@ export const KINEMATICS_CONSTANTS = Object.freeze({
     CROUCH_HIP_DROP: 0.28,
     CROUCH_RUN_HIP_DROP: 0.238,
     WALK_SPEED: 1.53, // 1.65 m/s on the ground with a light load (+8%)
+    JOG_SPEED: 3.35, // the normal pace: 3.6 m/s with a light load
     SPRINT_SPEED: 6.15,
     CROUCH_RUN_SPEED: 4.95,
     MAX_STEP_UP: 0.34,

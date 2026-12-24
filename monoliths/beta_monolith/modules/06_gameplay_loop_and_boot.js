@@ -770,8 +770,8 @@ function stepSimulation(dt) {
             const athPts = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('ATHLETICS')?.points : 0) || 0;
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
-            // Walk 1.65 m/s; sprint keeps its 4.6 m/s
-            const spd = (sprint > 1 ? 4.58 : 1.65) * cultMult * buffMult * mobMult * swingMoveMult;
+            // jog 3.6 m/s, sprint 6.6 m/s: the paces the characters are animated at
+            const spd = (sprint > 1 ? 6.6 : 3.6) * cultMult * buffMult * mobMult * swingMoveMult;
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;
