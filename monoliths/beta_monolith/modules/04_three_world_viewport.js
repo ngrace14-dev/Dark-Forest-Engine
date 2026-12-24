@@ -2103,6 +2103,7 @@ const World3D = {
             if (SANCTUARIES.aegis_rest) obs.push({ kind: 'circle', x: SANCTUARIES.aegis_rest.x, z: SANCTUARIES.aegis_rest.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
             if (SANCTUARIES.beacon_city) obs.push({ kind: 'circle', x: SANCTUARIES.beacon_city.x, z: SANCTUARIES.beacon_city.z, r: 2.6, topY: 10.0, tag: 'sanctuary' });
         }
+        if (typeof OldGrowth !== 'undefined') obs.push(...OldGrowth.obstacles());
         return obs;
     },
 
@@ -2268,6 +2269,9 @@ const World3D = {
         if (this._floraChunkOrigin && (aspectDirty || this._lastFloraBiome !== biomeNow || Math.hypot(GameState.x - this._floraChunkOrigin.x, GameState.z - this._floraChunkOrigin.z) > 650)) {
             this.rebuildShiftFlora();
         }
+
+        const oldGrowth = typeof OldGrowth !== 'undefined' && OldGrowth.update(this, biomeNow);
+        if (this._redwoodGrove?.group) this._redwoodGrove.group.visible = !oldGrowth;
 
         this.crowMesh.visible = GameState.crowAwakened;
         this.crowMesh.position.set(GameState.x + Math.cos(t * 2.2) * 2.6, 4.2 + Math.sin(t * 4) * 0.25, GameState.z + Math.sin(t * 2.2) * 2.6);
@@ -2536,7 +2540,7 @@ const World3D = {
             if (wOut && this.grassField?.uniforms?.uWindStrength) {
                 this.grassField.uniforms.uWindStrength.value = 0.45 * wOut.windBoost;
             }
-            if (this._redwoodGrove) {
+            if (this._redwoodGrove?.group?.visible) {
                 this._redwoodGrove.update(t, this.camera, {
                     windSpeed: 1.2,
                     gustStrength: (fx.gustStrength ?? 0.65) * (wOut?.windBoost ?? 1.0),
@@ -3331,7 +3335,8 @@ const World3D = {
         if (typeof ASSET_MANIFEST === 'undefined') return [];
         const results = [];
         // What ships in the file loads first: the player, then the Capital.
-        const packed = Object.keys(globalThis.DFE_EMBEDDED_ASSETS || {}).filter((id) => id !== 'seeker_player' && !id.startsWith('kit_'));
+        const packed = Object.keys(globalThis.DFE_EMBEDDED_ASSETS || {}).filter((id) => id !== 'seeker_player' && !id.startsWith('kit_') && !id.startsWith('env_'));
+        if (typeof OldGrowth !== 'undefined') OldGrowth.load(this.scene).catch((e) => console.warn('Old growth skipped', e));
         this.dressCapital().catch((e) => console.warn('Capital set dressing skipped', e));
         for (const slotId of ['seeker_player', ...packed]) {
             results.push(await this.loadSlotFromRegistry(slotId));

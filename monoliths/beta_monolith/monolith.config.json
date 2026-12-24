@@ -72,6 +72,10 @@
       "summary": "Save system: autosave, continue screen, save files"
     },
     {
+      "file": "05e_old_growth.js",
+      "summary": "Old growth redwoods streamed around the player"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }
