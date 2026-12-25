@@ -17,7 +17,7 @@ const NavigationAgendaSystem = {
         if (RelativityTimeSystem.getBiome(x, z) !== 'DARK_FOREST') return true;
         const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
         if (typeof ActorCategorySystem !== 'undefined') {
-            if (ActorCategorySystem.isPointInsideSettlementBarrier(x, z, CHAINED_SETTLEMENTS_20, layoutCfgs).inside) return true;
+            if (ActorCategorySystem.isPointInsideSettlementBarrier(x, z, Fuel.standing(), layoutCfgs).inside) return true;
         } else {
             for (const s of CHAINED_SETTLEMENTS_20) {
                 if (Math.hypot(x - s.x, z - s.z) <= 70) return true;

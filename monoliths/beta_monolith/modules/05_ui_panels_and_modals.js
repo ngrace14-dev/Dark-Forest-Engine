@@ -451,6 +451,8 @@ const BetaUI = {
                     GameState.hp = GameState.maxHp;
                     CompactedHistoryEngine.mintFactPacket('AETHEL', 'Royal Undercroft Vampire Inquest', 'Discovered the chained proto-wendigo bled for Royal Spiced Wine.', 'THE_CROWN', 'INSTITUTIONAL_REVISION');
                     this.toast('Undercroft Inspected: Royal Spiced Wine vitae logged!');
+                } else if (!Fuel.take(h.id)) {
+                    this.toast(`${h.seat} has no fuel left to take.`);
                 } else {
                     GameState.fuel++;
                     GameState.heat = Math.min(600, GameState.heat + 45);

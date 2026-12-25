@@ -105,6 +105,7 @@ function tearWantedPoster() {
 function advanceDayAndShift(days = 1) {
     for (let i = 0; i < days; i++) {
         GameState.day++;
+        Fuel.daily();
         const decayed = SkillEngine.applyDailyAtrophyRollover(GameState.day);
         if (decayed.length) BetaUI.toast(`>185 Differential Atrophy: ${decayed.slice(0, 3).join(', ')}`);
         if (RelativityTimeSystem.inTimeDilation) {
@@ -1073,6 +1074,7 @@ function stepSimulation(dt) {
     GameState.warmth = Math.max(0, GameState.warmth - 0.10 * dt);
     Feral.hunger();
     Feral.holdAtBarrier();
+    Fuel.show();
 
     // 19:00 Sunset Scribe Audit + Day Clock + 24h Huntsman's Scorn tick
     GameState.clock += dt * 0.35;

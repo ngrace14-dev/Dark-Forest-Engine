@@ -202,7 +202,7 @@ const HostileThreatsSystem = {
             }
             if (typeof ActorCategorySystem !== 'undefined' && typeof CHAINED_SETTLEMENTS_20 !== 'undefined') {
                 const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
-                const excl = ActorCategorySystem.enforceBarrierExclusion(t, t.x, t.z, CHAINED_SETTLEMENTS_20, layoutCfgs);
+                const excl = ActorCategorySystem.enforceBarrierExclusion(t, t.x, t.z, Fuel.standing(), layoutCfgs);
                 if (excl.blocked) {
                     t.x = excl.x;
                     t.z = excl.z;

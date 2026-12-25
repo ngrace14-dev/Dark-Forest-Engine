@@ -43,18 +43,18 @@ const Feral = {
         return true;
     },
 
-    mayCross() {
+    mayCross(barrierDown) {
         if (!GameState.vampire && !GameState.wendigoForm) return true;
         return ActorCategorySystem.evaluateBarrierPermission({ isPlayer: true, wendigoForm: GameState.wendigoForm, vampire: GameState.vampire,
-            shiftDay: GameState.day, barrierDown: GameState.barrierDown }).allowed;
+            shiftDay: GameState.day, barrierDown }).allowed;
     },
 
     // turned away at the barrier, however they came at it (on foot, a dash, a blink)
     holdAtBarrier() {
         const cfgs = typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined' ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
-        const inside = ActorCategorySystem.isPointInsideSettlementBarrier(GameState.x, GameState.z, CHAINED_SETTLEMENTS_20, cfgs).inside;
+        const inside = ActorCategorySystem.isPointInsideSettlementBarrier(GameState.x, GameState.z, Fuel.standing(), cfgs).inside;
         const was = this.outside;
-        if (inside && !this.mayCross() && was && Math.hypot(GameState.x - was.x, GameState.z - was.z) < 40) {
+        if (inside && !this.mayCross(false) && was && Math.hypot(GameState.x - was.x, GameState.z - was.z) < 40) {
             Object.assign(GameState, { x: was.x, z: was.z, vx: 0, vz: 0, _dashTimer: 0 });
             if (!this.warned || performance.now() - this.warned > 4000) {
                 this.warned = performance.now();
@@ -88,6 +88,60 @@ const Feral = {
         GameState.berserker = true;
         Chronicle.note('berserker');
         BetaUI?.toast?.('Four Shifts of feeding. You are a berserker now.');
+    }
+};
+
+// Every barrier burns fuel, and the Crown delivers it each week. A village that runs dry has no
+// barrier until the next crate arrives. The Capital makes the fuel, so it never runs out.
+const Fuel = {
+    CRATE_DAYS: 7,      // one crate keeps a barrier up for a week
+    MOST_DAYS: 14,
+
+    stock() {
+        if (!GameState.villageFuel) GameState.villageFuel = Object.fromEntries(CHAINED_SETTLEMENTS_20.map((s) => [s.id, this.CRATE_DAYS]));
+        return GameState.villageFuel;
+    },
+
+    days(id) { return id === 'aethel' ? this.MOST_DAYS : (this.stock()[id] ?? this.CRATE_DAYS); },
+    down(id) { return this.days(id) <= 0; },
+    standing() { return CHAINED_SETTLEMENTS_20.filter((s) => !this.down(s.id)); },
+
+    // once a day: burn a day's fuel, and on the seventh day the Crown's crates come in
+    daily() {
+        const stock = this.stock();
+        GameState.fuelClock = (GameState.fuelClock || 0) + 1;
+        const delivery = GameState.fuelClock % 7 === 0;
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            if (s.id === 'aethel') continue;
+            const was = stock[s.id];
+            stock[s.id] = Math.max(0, was - 1);
+            if (delivery) stock[s.id] = Math.min(this.MOST_DAYS, stock[s.id] + this.CRATE_DAYS);
+            if (was > 0 && stock[s.id] <= 0) this.tell(`The barrier at ${s.seat} has gone out: no fuel.`);
+            else if (was <= 0 && stock[s.id] > 0) this.tell(`The Crown's fuel reached ${s.seat}. Its barrier is up again.`);
+        }
+    },
+
+    // taking a crate costs the village a week
+    take(id) {
+        if (id === 'aethel' || this.down(id)) return false;
+        const stock = this.stock();
+        stock[id] = Math.max(0, stock[id] - this.CRATE_DAYS);
+        if (!stock[id]) this.tell(`The barrier at ${CHAINED_SETTLEMENTS_20.find((s) => s.id === id).seat} has gone out: no fuel.`);
+        return true;
+    },
+
+    tell(msg) {
+        NavigationAgendaSystem?.logFeed?.(msg);
+        BetaUI?.toast?.(msg);
+    },
+
+    // a dry village shows no dome
+    show() {
+        for (const n of World3D?.houseNodes || []) {
+            const up = !this.down(n.house.id);
+            if (n.dome) n.dome.visible = up;
+            if (n.barrierRing) n.barrierRing.visible = up;
+        }
     }
 };
 
