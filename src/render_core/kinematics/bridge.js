@@ -2054,7 +2054,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 if (pv.time >= pv.duration) state.runMemo = null;
                 if (pv.time >= pv.duration || !state.grounded || state.jumpPhase !== 'NONE' || combo.active || state.dodge.active || state.vault.active || state.parkour.active) { pv.active = false; state.pivotWait = 0.5; }
             }
-            const accelRate = state.grounded ? (wishMag > 0.05 ? (isRunning ? 10.5 : 9.0) : 11.5) : 2.8;
+            const accelRate = state.grounded ? (wishMag > 0.05 ? (isRunning ? 10.5 : 9.0) : (Math.hypot(state.vel.x, state.vel.z) > 2.5 ? 6.5 : 11.5)) : 2.8; // a run takes a stride or two to kill
             state.vel.x = THREE.MathUtils.lerp(state.vel.x, tgtVx, Math.min(1, clampedDt * accelRate));
             state.vel.z = THREE.MathUtils.lerp(state.vel.z, tgtVz, Math.min(1, clampedDt * accelRate));
             const moveMult = state.jumpPhase === 'ANTIC' ? 0.35 : (state.jumpPhase === 'LAND' && state.jumpTimerVal < 0.12 ? 0.65 : 1.0);

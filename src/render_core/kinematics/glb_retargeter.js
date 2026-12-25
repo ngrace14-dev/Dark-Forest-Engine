@@ -1749,6 +1749,27 @@ function poseLand(THREE, glbState, rig, state) {
     glbState.root.updateWorldMatrix(true, true);
 }
 
+// Weight: the trunk leans into a start and back against a stop, and a hard stop from a run sinks into the legs.
+function poseMomentum(THREE, glbState, rig, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    if (!b.spine || !b.chest) return;
+    const speed = Math.hypot(state.vel.x, state.vel.z), accel = (speed - (glbState.momentumSpeed ?? speed)) / dt;
+    glbState.momentumSpeed = speed;
+    glbState.topSpeed = Math.max(speed, (glbState.topSpeed || 0) - 14 * dt);
+    const free = state.grounded && state.jumpPhase === 'NONE' && !state.isMounted && !state.combo?.active && !state.dodge?.active
+        && !state.vault?.active && !state.parkour?.active && !state.pivot?.active && !state.wallMove;
+    const want = free ? THREE.MathUtils.clamp(accel * (accel > 0 ? 0.022 : 0.009), -0.24, 0.17) : 0;
+    const lean = glbState.momentum = (glbState.momentum || 0) + (want - (glbState.momentum || 0)) * (1 - Math.exp(-9 * dt));
+    if (free && accel < -12 && glbState.topSpeed > 4.5 && !glbState.impact) glbState.impact = { t: 0, depth: 0.15, hold: 0.08 };
+    if (Math.abs(lean) < 0.004) return;
+    glbState.root.updateWorldMatrix(true, true);
+    const left = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+    rotateWorld(THREE, b.spine, new THREE.Quaternion().setFromAxisAngle(left, lean * 0.6));
+    rotateWorld(THREE, b.chest, new THREE.Quaternion().setFromAxisAngle(left, lean * 0.4));
+    if (b.head) rotateWorld(THREE, b.head, new THREE.Quaternion().setFromAxisAngle(left, -lean * 0.6));
+    glbState.root.updateWorldMatrix(true, true);
+}
+
 function crouchImpact(THREE, glbState, rig, state) {
     const b = glbState.bones;
     if (!b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
@@ -2200,6 +2221,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         else if (state.dodge?.active) poseDodge(THREE, glbState, rig, state);
         if (state.vault?.active) poseVault(THREE, glbState, rig, state);
         if (state.parkour?.active) poseClimb(THREE, glbState, rig, state);
+        poseMomentum(THREE, glbState, rig, state);
         crouchImpact(THREE, glbState, rig, state);
         smoothTransitions(THREE, glbState, state);
         glbState.root.updateMatrixWorld(true);
