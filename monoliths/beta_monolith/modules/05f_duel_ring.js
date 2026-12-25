@@ -1,0 +1,180 @@
+// The sparring ring: one swordsman, visible wind-ups, and nothing hurts unless a blade arrives.
+// The fighting rules live in kinematics/duel.js; this places them in the world.
+const DuelRing = {
+    center: { x: -8, z: 4 }, radius: 6.5,
+    world: null, foe: null, player: null, active: false, restore: null, endTimer: 0,
+
+    // called once the player's character has loaded; the opponent is a second copy of it
+    attach(world, resolved) {
+        if (this.foe || !world?.scene || typeof createDuelist !== 'function') return;
+        const c = this.center;
+        const ground = (x, z) => world.sampleGroundHeight ? world.sampleGroundHeight(x, z) : 0;
+        const build = (gltf) => {
+            if (this.foe) return;
+            const ctrl = KinematicsBridge.createController(THREE, {
+                scene: world.scene, x: c.x, z: c.z, yaw: Math.PI / 2, weaponType: 'sword_1h', offHandType: 'scabbard',
+                weaponStanceEnabled: true, stance: 'athletic', showGizmos: false, sampleHeight: ground
+            });
+            gltf.scene.traverse((n) => {
+                if (!n.isMesh || !n.material) return;
+                n.material = n.material.clone();
+                n.material.color?.multiply(new THREE.Color(0xd8776a));
+            });
+            ctrl.attachGlbModel(gltf, resolved.override || {});
+            this.world = world;
+            this.foe = createDuelist(ctrl, { name: 'Sparring Swordsman', meleeAtt: 30, meleeDef: 30 });
+            this.foe.x = c.x; this.foe.z = c.z; this.foe.yaw = Math.PI / 2;
+            this.buildGround(world, ground);
+        };
+        if (resolved.override?.buffer) new GLTFLoader().parse(resolved.override.buffer.slice(0), '', build);
+        else if (resolved.url) new GLTFLoader().load(resolved.url, build);
+    },
+
+    buildGround(world, ground) {
+        const c = this.center, group = new THREE.Group();
+        const rope = new THREE.Mesh(new THREE.TorusGeometry(this.radius, 0.045, 6, 72), new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.9 }));
+        rope.rotation.x = Math.PI / 2;
+        rope.position.set(c.x, ground(c.x, c.z) + 0.07, c.z);
+        group.add(rope);
+        const wood = new THREE.MeshStandardMaterial({ color: 0x5b4028, roughness: 0.95 });
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2, x = c.x + Math.sin(a) * this.radius, z = c.z + Math.cos(a) * this.radius;
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.8, 8), wood);
+            post.position.set(x, ground(x, z) + 0.4, z);
+            post.castShadow = true;
+            group.add(post);
+        }
+        world.scene.add(group);
+    },
+
+    enter() {
+        const pk = this.world.playerKinematics;
+        this.restore = { weapon: pk.state.weaponType, off: pk.state.offHandType };
+        pk.setWeapon?.('sword_1h'); pk.setOffHand?.('scabbard');
+        this.player = createDuelist(pk, { name: 'You' });
+        duelReset(this.foe);
+        this.foe.wait = 2.0;
+        this.active = true; this.endTimer = 0;
+        this.hud(true);
+        BetaUI?.toast?.('⚔️ Sparring ring: [J] to strike. Your guard raises itself.');
+    },
+
+    leave() {
+        if (!this.active) return;
+        const pk = this.world.playerKinematics;
+        pk.state.duelPose = null;
+        if (this.restore) { pk.setWeapon?.(this.restore.weapon); pk.setOffHand?.(this.restore.off); }
+        this.active = false; this.player = null;
+        this.hud(false);
+    },
+
+    // the player asks for a cut: which one depends on how they are moving
+    playerStrike() {
+        const p = this.player;
+        if (!this.active || !p || p.phase === 'down' || this.foe.phase === 'down') return false;
+        const moving = Boolean(GameState._moving);
+        const order = ['right', 'left', 'overhead'];
+        const busyWith = p.phase === 'strike' ? p.queued : null;
+        if (busyWith) return false;
+        const key = moving ? 'thrust' : order[(this.turn || 0) % order.length];
+        if (!canSpendStamina(DUEL_STRIKES[key].stamina)) { BetaUI?.toast?.('Out of Stamina — recover before swinging!'); return false; }
+        p.stamina = 100;
+        if (!duelStrike(p, key)) return false;
+        if (!moving) this.turn = (this.turn || 0) + 1;
+        spendStamina(DUEL_STRIKES[key].stamina, 0.6);
+        BetaSFX?.playSwing?.(0.92, true);
+        return true;
+    },
+
+    // before the controllers step: who is here, and where each sword wants to be
+    pre(dt) {
+        const world = this.world, foe = this.foe;
+        if (!foe || !world?.playerKinematics || typeof GameState === 'undefined') return;
+        const inside = Math.hypot(GameState.x - this.center.x, GameState.z - this.center.z);
+        if (!this.active && inside < this.radius - 0.4) this.enter();
+        else if (this.active && inside > this.radius + 1.0) this.leave();
+        if (!this.active) { this.pose(foe, null, dt); return; }
+
+        const p = this.player;
+        p.meleeAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 0) || 30;
+        p.meleeDef = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_DEF')?.points : 0) || 30;
+        p.stamina = GameState.ward ?? 100;
+        const dx = foe.x - GameState.x, dz = foe.z - GameState.z, dist = Math.hypot(dx, dz);
+
+        // square up to each other when close
+        if (dist < 3.2 && foe.phase !== 'down') {
+            let d = Math.atan2(dx, dz) - GameState.heading;
+            d = Math.atan2(Math.sin(d), Math.cos(d));
+            if (!GameState._moving || p.phase === 'strike' || p.phase === 'guard') GameState.heading += d * (1 - Math.exp(-12 * dt));
+        }
+        const speed = duelThink(foe, p, dt, dist);
+        if (foe.phase !== 'down') {
+            let face = Math.atan2(-dx, -dz) - foe.yaw;
+            face = Math.atan2(Math.sin(face), Math.cos(face));
+            // the line of a cut is fixed once it starts, so stepping aside works
+            foe.yaw += face * (1 - Math.exp(-(foe.phase === 'strike' && foe.t > foe.strike.windup ? 0 : 9) * dt));
+            if (dist > 0.01 && foe.phase !== 'stagger') {
+                const step = speed * (foe.phase === 'strike' ? 0.6 : 1.9) * dt;
+                foe.x -= (dx / dist) * step; foe.z -= (dz / dist) * step;
+            }
+            const gap = Math.hypot(foe.x - GameState.x, foe.z - GameState.z);
+            if (gap < 0.95 && gap > 0.01) { foe.x += ((foe.x - GameState.x) / gap) * (0.95 - gap); foe.z += ((foe.z - GameState.z) / gap) * (0.95 - gap); }
+            const out = Math.hypot(foe.x - this.center.x, foe.z - this.center.z), lim = this.radius - 0.5;
+            if (out > lim) { foe.x = this.center.x + ((foe.x - this.center.x) / out) * lim; foe.z = this.center.z + ((foe.z - this.center.z) / out) * lim; }
+        }
+        this.pose(foe, p, dt);
+        this.pose(p, foe, dt);
+    },
+
+    pose(f, other, dt) { duelPose(f, dt, other); },
+
+    // after the player's controller has stepped: step the opponent, then let the steel decide
+    post(dt) {
+        const foe = this.foe;
+        if (!foe) return;
+        const far = typeof GameState !== 'undefined' && Math.hypot(GameState.x - foe.x, GameState.z - foe.z) > 80;
+        if (far) return;
+        foe.ctrl.stepFromExternal(dt, { x: foe.x, z: foe.z, yaw: foe.yaw, isCrouched: foe.phase === 'down' });
+        if (!this.active) return;
+        const p = this.player;
+        for (const e of duelResolve(THREE, p, foe)) {
+            const mine = e.attacker === p;
+            if (e.type === 'block') {
+                BetaSFX?.playParryClang?.(e.clean);
+                this.world.triggerImpactVfx?.({ x: e.point.x, y: e.point.y, z: e.point.z }, e.clean ? 12 : 8);
+                this.say(mine ? `${foe.name} blocks your ${DUEL_STRIKES[e.strike].label.toLowerCase()}` : (e.clean ? 'You block cleanly' : 'Your guard is knocked aside'));
+            } else {
+                BetaSFX?.carve?.();
+                this.world.triggerImpactVfx?.({ x: e.point.x, y: e.point.y, z: e.point.z }, e.damage);
+                this.say(mine ? `You cut the swordsman's ${e.part} (−${e.damage})` : `Cut to your ${e.part} (−${e.damage})`);
+            }
+        }
+        // the duel writes blocking effort back to the player's stamina
+        if (p.stamina < (GameState.ward ?? 100)) GameState.ward = Math.max(0, p.stamina);
+        if (p.phase === 'down' || foe.phase === 'down') {
+            if (!this.endTimer) this.say(foe.phase === 'down' ? 'The swordsman yields. Another bout shortly.' : 'You yield. Another bout shortly.');
+            this.endTimer += dt;
+            if (this.endTimer > 4) { duelReset(foe); duelReset(p); foe.wait = 2.0; this.endTimer = 0; }
+        }
+        this.hud(true);
+    },
+
+    say(text) { this.line = text; this.lineAt = Date.now(); },
+
+    hud(show) {
+        if (typeof document === 'undefined') return;
+        let el = document.getElementById('duel-hud');
+        if (!show) { if (el) el.style.display = 'none'; return; }
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'duel-hud';
+            el.style.cssText = 'position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:30;pointer-events:none;text-align:center;font:600 13px Cinzel,Georgia,serif;color:#f1e9d8;text-shadow:0 1px 3px #000;min-width:300px';
+            el.innerHTML = '<div style="display:flex;gap:18px;justify-content:center"></div><div style="margin-top:6px"></div>';
+            document.body.appendChild(el);
+        }
+        el.style.display = 'block';
+        const bar = (name, f) => `<div style="width:150px">${name}<div style="height:8px;background:#221a14;border:1px solid #6b5538;margin-top:3px"><div style="height:100%;width:${(100 * f.hp) / f.maxHp}%;background:#b23a2e"></div></div></div>`;
+        if (this.player && this.foe) el.firstChild.innerHTML = bar('You', this.player) + bar('Swordsman', this.foe);
+        el.lastChild.textContent = this.line && Date.now() - this.lineAt < 1800 ? this.line : '';
+    }
+};

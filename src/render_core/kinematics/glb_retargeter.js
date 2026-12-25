@@ -1567,7 +1567,7 @@ function hingeArms(THREE, glbState, state) {
     const wp = (n) => n.getWorldPosition(new THREE.Vector3()), wq = (n) => n.getWorldQuaternion(new THREE.Quaternion());
     glbState.root.updateWorldMatrix(true, true);
     const last = glbState.armLast || (glbState.armLast = {});
-    const striking = state.combo?.active || state.actionAttack?.active;
+    const striking = state.combo?.active || state.actionAttack?.active || Boolean(state.duelPose);
     const rate = (striking ? STRIKE_RATE : WRIST_RATE) * dt * 60;
     const armed = !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed';
     const ease = (key, bone) => { // no forearm or hand may flip over between two frames

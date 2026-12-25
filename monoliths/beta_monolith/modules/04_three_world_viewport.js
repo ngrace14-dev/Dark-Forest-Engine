@@ -2205,6 +2205,7 @@ const World3D = {
             const wasClearing = Boolean(ks?.vault?.active || ks?.parkour?.active);
             const isCarryingBody = typeof WorldNodesSystem !== 'undefined' && Boolean(WorldNodesSystem.carriedActorId);
             const isCarryingObj = typeof HeraldSeedLifecycle !== 'undefined' && Boolean(HeraldSeedLifecycle.carryingSeed);
+            if (typeof DuelRing !== 'undefined') DuelRing.pre(dt);
             this.playerKinematics.stepFromExternal(dt, {
                 x: GameState.x,
                 z: GameState.z,
@@ -2219,6 +2220,7 @@ const World3D = {
                 carryMode: isCarryingBody ? 'body_shoulder' : (isCarryingObj ? 'object_front' : 'none'),
                 isCrawling: Boolean(GameState._crawling)
             });
+            if (typeof DuelRing !== 'undefined') DuelRing.post(dt);
             // a vault or climb carries the player; the game follows it, through the obstacle
             if (wasClearing) {
                 const done = !(ks.vault.active || ks.parkour.active);
@@ -3158,6 +3160,7 @@ const World3D = {
                 if (this.customBindings[slotId]?.root) this.scene.remove(this.customBindings[slotId].root);
                 const map = this.playerKinematics.attachGlbModel(gltf, ov);
                 this.customBindings[slotId] = { root: this.playerKinematics.state.glbTarget?.root || gltf.scene, map, retargeted: true };
+                if (typeof DuelRing !== 'undefined') DuelRing.attach(this, resolved);
                 return;
             }
             const bound = RigController.bindMeshyGlb(THREE, gltf, {

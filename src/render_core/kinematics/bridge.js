@@ -1763,6 +1763,8 @@ export function createKinematicsController(THREE, opts = {}) {
             comboHipDrop = aPose.pelvisDrop || 0;
             if (uAA >= 1.0) ctrl.stopActionAttack();
         }
+        const duel = state.duelPose;
+        if (duel) { comboTorsoPitch = duel.torsoPitch || 0; comboYawTorque = duel.torsoYaw || 0; comboHipDrop = 0.04; }
         const cr = state.carry;
         if (cr.active) {
             cr.pickupTimer = Math.min(cr.pickupDur, cr.pickupTimer + clampedDt);
@@ -2315,7 +2317,7 @@ export function createKinematicsController(THREE, opts = {}) {
         const aaActive = Boolean(state.actionAttack?.active && state.actionAttack?.pose);
         const carryEval = state.carry?.active ? state.carry.evalPose : null;
         const wallEval = state.wallRun?.active ? state.wallRun.evalPose : null;
-        const overrideAct = magicActive || aaActive;
+        const overrideAct = magicActive || aaActive || Boolean(state.duelPose);
         const stPelvisDrop = overrideAct ? comboHipDrop : (carryEval ? carryEval.pelvisDrop : (useWeighted ? (wp.active ? blendCombatScalar(-comboHipDrop, cEntry ? cEntry.pelvisDrop : 0, sb.pelvisDrop) : sb.pelvisDrop * stanceWeight) : 0));
         const stShiftR = overrideAct ? 0 : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.shiftR : 0, sb.shiftR) : (sb.shiftR * stanceWeight + fidgetShift)) : 0);
         const stBackZ = overrideAct ? 0 : (carryEval ? carryEval.comRearShift : (useWeighted ? (wp.active ? blendCombatScalar(0.0, cEntry ? cEntry.backZ : 0, sb.backZ) : sb.backZ * stanceWeight) : 0));
@@ -3140,6 +3142,22 @@ export function createKinematicsController(THREE, opts = {}) {
                 rPole.copy(rawPoleR);
                 lPole.copy(rawPoleL);
             }
+        } else if (state.duelPose) {
+            // duel.js authors the sword; the arms go where the hilt is
+            const dp = state.duelPose;
+            rHandTarget.copy(shRelArm(new THREE.Vector3(dp.hand[0], dp.hand[1], dp.hand[2])));
+            rPole.copy(shRelArm(new THREE.Vector3(0.55, -0.45, -0.10)).sub(rShW).normalize());
+            const blade = new THREE.Vector3().addScaledVector(trueCharRight, dp.blade[0]).addScaledVector(WORLD_UP, dp.blade[1]).addScaledVector(charFwd, dp.blade[2]).normalize();
+            if (rig.oneHandWeaponRoot.visible) {
+                rig.oneHandWeaponRoot.position.copy(rHandTarget);
+                rig.oneHandWeaponRoot.quaternion.setFromUnitVectors(LOCAL_FWD, blade);
+            }
+            lHandTarget.copy(shRelArm(natArms.lHandRel));
+            if (rig.offHandRoot.visible && state.offHandType === 'scabbard') {
+                const { scabPosW, scabQuat } = computeSheathWorldFrame(chestWorldPos, chestWorldQuat, 0, 0);
+                rig.offHandRoot.position.copy(scabPosW);
+                rig.offHandRoot.quaternion.copy(scabQuat);
+            }
         } else if (state.actionAttack?.active && state.actionAttack?.pose) {
             const ap = state.actionAttack.pose;
             rHandTarget.copy(shRelArm(new THREE.Vector3(ap.handR[0], ap.handR[1], ap.handR[2])));
@@ -3539,7 +3557,7 @@ export function createKinematicsController(THREE, opts = {}) {
 
         const hasArmedBlade = Boolean(state.weaponType !== 'unarmed' && (rig.twoHandWeaponRoot.visible || rig.oneHandWeaponRoot.visible));
         const threat = state.autoBlockEnabled && !combo.active && !bm.active ? state.autoBlockThreat : null;
-        const wantBladeIntercept = hasArmedBlade && Boolean(state.autoBlockGuard.active || state.guardHold || (threat && threat.active));
+        const wantBladeIntercept = !state.duelPose && hasArmedBlade && Boolean(state.autoBlockGuard.active || state.guardHold || (threat && threat.active));
         const blkStatsArm = computeKenshiBlockStats(state.meleeDef ?? 45, { weaponType: state.weaponType, offHandType: state.offHandType });
         const armBlkRate = wantBladeIntercept ? blkStatsArm.lerpRate : Math.max(8.5, blkStatsArm.lerpRate * 0.55);
         state.autoBlockBlend = THREE.MathUtils.lerp(state.autoBlockBlend || 0, wantBladeIntercept ? 1.0 : 0.0, 1 - Math.exp(-armBlkRate * bmDt));

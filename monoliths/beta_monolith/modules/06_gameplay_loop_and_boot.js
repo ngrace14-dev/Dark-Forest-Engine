@@ -395,6 +395,7 @@ function executeBetaStrikeHit(comboStep = 1) {
 }
 
 function handleBetaStrike() {
+    if (typeof DuelRing !== 'undefined' && DuelRing.active) return DuelRing.playerStrike();
     const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
     const combo = pk?.state?.combo;
     if ((GameState._attackLockTimer || 0) > 0 || combo?.active) {
@@ -782,7 +783,7 @@ function stepSimulation(dt) {
         const mag = Math.hypot(ix, iz);
         GameState._moving = mag > 0;
         const wantSprint = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || betaGamepadState.sprint);
-        const isSwinging = Boolean(activeCombo?.active);
+        const isSwinging = Boolean(activeCombo?.active) || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'strike');
         const canSprint = mag > 0 && wantSprint && !isSwinging && !GameState._staminaExhausted && (GameState.ward || 0) > 0;
         GameState._sprinting = canSprint;
         if (canSprint) spendStamina(18 * dt, 0.50);
