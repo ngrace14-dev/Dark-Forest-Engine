@@ -1205,7 +1205,8 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
                 const onBelt = S === 'l' && sayaHold > 0;
                 const grip = !gripHands || !arm.hand || free || (state.swordIsSheathed && !onBelt && striding) ? 0
                     : onBelt ? sayaHold : 1 - hang;
-                const sh = wp(b[S + 'UpperArm']), el = wp(b[S + 'ForeArm']), ha = wp(b[S + 'Hand']);
+                let sh = wp(b[S + 'UpperArm']);
+                const el = wp(b[S + 'ForeArm']), ha = wp(b[S + 'Hand']);
                 const a1 = sh.distanceTo(el), a2 = el.distanceTo(ha);
                 const want = ha.clone();
                 if (grip > 0.001 && !onBelt) want.lerp(wp(arm.hand).addScaledVector(wp(arm.hand).sub(wp(arm.elbow)).normalize(), -0.065).add(clear.shift), grip);
@@ -1239,11 +1240,24 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
                         * (1 - THREE.MathUtils.smoothstep(Math.abs(rel.dot(up) + 0.2), 0.2, 0.36));
                     want.addScaledVector(fwd, Math.max(0, 0.3 - rel.dot(fwd)) * crossing);
                 }
+                // Reaching across the body the whole shoulder comes forward with the arm, and the elbow stays
+                // in front of the ribs; without that the upper arm sinks into the chest.
+                const out = side.clone().multiplyScalar(sgn);
+                const reach = onBelt ? 0 : THREE.MathUtils.smoothstep(-want.clone().sub(sh).normalize().dot(out), -0.15, 0.55);
+                const eased = glbState.reachAcross || (glbState.reachAcross = { l: 0, r: 0 });
+                const most = (glbState.dt || 1 / 60) * 5; // eased, so the collarbone never jumps
+                const across = eased[S] += THREE.MathUtils.clamp(reach - eased[S], -most, most);
+                if (across > 0.001 && b[S + 'Shoulder']) {
+                    const round = out.clone().lerp(fwd, 0.5 * across).normalize();
+                    rotateWorld(THREE, b[S + 'Shoulder'], Q().setFromUnitVectors(out, round));
+                    sh = wp(b[S + 'UpperArm']);
+                }
                 const toT = want.clone().sub(sh);
                 const d = THREE.MathUtils.clamp(toT.length(), Math.abs(a1 - a2) + 0.02, (a1 + a2) * 0.999);
                 toT.normalize();
                 const pole = grip > 0.001 ? wp(arm.elbow).sub(wp(arm.shoulder)) : el.clone().sub(sh);
                 pole.addScaledVector(side, -0.4 * grip * pole.dot(side)); // keep elbows from winging out
+                pole.normalize().addScaledVector(fwd, 1.2 * across);
                 pole.addScaledVector(toT, -pole.dot(toT));
                 if (pole.lengthSq() < 1e-5) pole.copy(side).multiplyScalar(sgn);
                 if (bothHands) {
@@ -1273,10 +1287,18 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
                     const now = hinge.clone().applyQuaternion(wq(b[S + 'UpperArm']));
                     now.addScaledVector(elbowDir, -now.dot(elbowDir)).normalize();
                     want2.normalize();
-                    const roll = Math.atan2(now.clone().cross(want2).dot(elbowDir), now.dot(want2));
+                    let roll = Math.atan2(now.clone().cross(want2).dot(elbowDir), now.dot(want2));
+                    // near half a turn the short way changes side from one frame to the next: keep to one
+                    const sides = glbState.gripRoll || (glbState.gripRoll = { l: 0, r: 0 });
+                    if (Math.abs(roll) > 2.3 && roll * sides[S] < 0) roll += Math.sign(sides[S]) * Math.PI * 2;
+                    sides[S] = roll;
                     const amount = THREE.MathUtils.clamp(roll, -0.9, 0.9) * THREE.MathUtils.smoothstep(bent, 0.1, 0.6);
-                    rotateWorld(THREE, b[S + 'UpperArm'], Q().setFromAxisAngle(elbowDir, amount));
-                }
+                    // eased: as a straight arm starts to bend the whole roll would otherwise land in one frame
+                    const turned = glbState.gripTurn || (glbState.gripTurn = { l: amount, r: amount });
+                    const most = (glbState.dt || 1 / 60) * 14;
+                    turned[S] += THREE.MathUtils.clamp(amount - turned[S], -most, most);
+                    rotateWorld(THREE, b[S + 'UpperArm'], Q().setFromAxisAngle(elbowDir, turned[S]));
+                } else if (glbState.gripTurn) glbState.gripTurn[S] *= 0.8;
                 aimBone(THREE, b[S + 'ForeArm'], b[S + 'Hand'], foreRest, wristAt.clone().sub(wp(b[S + 'ForeArm'])).normalize());
                 if (held && S === 'r') {
                     wrapHilt(THREE, glbState, S, bladeAxis());
@@ -1672,6 +1694,18 @@ function hingeLegs(THREE, glbState, state) {
         roll = THREE.MathUtils.clamp(roll, -HIP_ROLL, HIP_ROLL) * THREE.MathUtils.smoothstep(flex, 0.17, 0.6);
         rolls[S] += THREE.MathUtils.clamp(roll - rolls[S], -14 * dt, 14 * dt);
         rotateWorld(THREE, thigh, new THREE.Quaternion().setFromAxisAngle(along, rolls[S]));
+        // Folded tight on a climb, the thigh points almost opposite to how it was bound and the roll it
+        // arrives with swings about. Take it from the fold of the knee instead, which is steady.
+        const deep = state.parkour?.active || state.vault?.active ? THREE.MathUtils.smoothstep(flex, 1.6, 2.2) : 0;
+        if (deep > 0) {
+            const basis = (x, fold) => {
+                const y = fold.clone().addScaledVector(x, -fold.dot(x)).normalize();
+                return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+            };
+            const exact = basis(along, down).multiply(basis(shin.position.clone().normalize(), frame.hinge).invert());
+            thigh.quaternion.copy(wq(thigh.parent).invert().multiply(wq(thigh).slerp(exact, deep)));
+            thigh.updateWorldMatrix(false, true);
+        }
         aimBone(THREE, shin, foot, rest, down);
         foot.quaternion.copy(wq(shin).invert().multiply(turn));
         foot.updateWorldMatrix(false, true);
@@ -2422,6 +2456,14 @@ function smoothTransitions(THREE, glbState, state) {
     }
     // attacks keep their full speed
     mem.hold = state.combo?.active ? 0 : move !== 'run' ? 0.3 : Math.max(0, mem.hold - dt);
+    // Drawing the sword, the end of a swing and a pickup all change the arms at once without
+    // changing the move: hold the arms to their top turning speed through those too.
+    const swinging = Boolean(state.combo?.active), drawn = !state.swordIsSheathed;
+    if ((mem.swinging && !swinging) || (mem.drawn !== undefined && mem.drawn !== drawn) || state.pickup?.active) mem.hold = Math.max(mem.hold, 0.45);
+    // (only the first few frames of a swing: the strike itself keeps its full speed)
+    if (swinging && (state.combo.time || 0) < 0.12) mem.hold = Math.max(mem.hold, 2 * dt);
+    mem.swinging = swinging;
+    mem.drawn = drawn;
     if (mem.off) {
         mem.t += dt;
         const w = 1 - THREE.MathUtils.smoothstep(mem.t, 0, mem.len || BLEND_TIME);
@@ -2746,7 +2788,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (!opts.draft) leadTorso(THREE, glbState, state);
         poseWrists(THREE, glbState, state);
         crouchImpact(THREE, glbState, rig, state);
-        smoothTransitions(THREE, glbState, state);
+        if (!opts.draft) smoothTransitions(THREE, glbState, state);
         if (!opts.draft) limitNeck(THREE, glbState);
         if (!opts.draft) limitShoulders(THREE, glbState, state);
         if (!opts.draft) hingeArms(THREE, glbState, state); // once a frame, on the pose that gets drawn
