@@ -1012,7 +1012,7 @@ function stepSimulation(dt) {
                 const mercy = (typeof GatheringAndHitboxEngine !== 'undefined' && GameState.fxSettings?.bossMercyEnabled)
                     ? GatheringAndHitboxEngine.evaluatePlayerMercyDamage(GameState.hp, GameState.maxHp, rawDmg, true)
                     : { finalDmg: rawDmg, nextHp: Math.max(0, GameState.hp - rawDmg), mercyTriggered: false };
-                Vitals.hurt(mercy.finalDmg);
+                Vitals.hurt(mercy.finalDmg, false, ev.guard.name);
                 const lRes = (typeof World3D !== 'undefined' && World3D.applyPlayerLimbDamage) ? World3D.applyPlayerLimbDamage(hitL, 28) : { severed: false };
                 BetaUI.toast(mercy.mercyTriggered ? `MERCY x2! Barely survived ${ev.guard.name} (-${mercy.finalDmg} Vitae)` : (lRes.severed ? `GUARD ${ev.guard.name} SEVERED YOUR ${hitL}!` : `GUARD ${ev.guard.name} STRUCK ${hitL} (-${mercy.finalDmg} Vitae)!`));
             }

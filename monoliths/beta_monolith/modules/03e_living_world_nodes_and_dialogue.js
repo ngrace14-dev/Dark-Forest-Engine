@@ -332,6 +332,7 @@ const WorldNodesSystem = {
         GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
         if (target.hp <= target.maxHp * 0.15) {
             target.isKO = true;
+            Chronicle.note('felled', { name: target.name });
             if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
             return { hit: true, blocked: false, partial, knockedOut: true, damage: effDmg, actor: target };
         }

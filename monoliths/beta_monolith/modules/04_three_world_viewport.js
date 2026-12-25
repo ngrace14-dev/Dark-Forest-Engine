@@ -1372,7 +1372,7 @@ const World3D = {
                         a.hp = Math.max(0, a.hp - dmg);
                         hits++;
                         this.triggerActorHitJuice?.(a, dmg, false);
-                        if (a.hp <= 0) { a.isKO = true; this.grantPlayerXp?.(30); }
+                        if (a.hp <= 0) { a.isKO = true; Chronicle.note('felled', { name: a.name }); this.grantPlayerXp?.(30); }
                     }
                 }
             }

@@ -9,8 +9,9 @@ const Vitals = {
     deathAt() { return -Math.round((GameState.maxHp || 100) * (0.6 + this.toughness() / 250)); },
     out() { return Boolean(GameState.down || GameState.dead); },
 
-    hurt(damage, relentless = false) {
+    hurt(damage, relentless = false, by = '') {
         if (GameState.dead || !(damage > 0)) return;
+        if (by) GameState.lastFoe = by;
         if (GameState.down) {
             if (!relentless) return;
             GameState.hp -= damage;
@@ -27,6 +28,7 @@ const Vitals = {
     knockOut() {
         if (this.out()) return;
         Object.assign(GameState, { down: true, downTime: 0, hp: Math.min(0, GameState.hp), _moving: false, _sprinting: false, vx: 0, vz: 0 });
+        Chronicle.note('knockout', { by: GameState.lastFoe });
         BetaUI?.toast?.('You are knocked unconscious.');
         SaveSystem?.save?.(true);
     },
@@ -34,6 +36,7 @@ const Vitals = {
     wake() {
         Object.assign(GameState, { down: false, downTime: 0 });
         if (typeof SkillEngine !== 'undefined') SkillEngine.evolveInField?.('TOUGHNESS', 2);
+        Chronicle.note('wake');
         BetaUI?.toast?.('You come round. Find rest before you fight again.');
     },
 
@@ -47,11 +50,21 @@ const Vitals = {
             return;
         }
         Object.assign(GameState, { dead: true, down: true, bleed: 0 });
+        Chronicle.note('death', { by: GameState.lastFoe, near: this.nearest() });
+        GameState.lifeStory = Chronicle.story();   // kept with the save, so it can be read again
         SaveSystem?.saveDeath?.();
         this.hud();
+        if (typeof document !== 'undefined') setTimeout(() => Chronicle.show(), 2500);
+    },
+
+    nearest() {
+        const p = WorldMapView.places().map((q) => ({ name: q.name, d: Math.hypot(q.x - GameState.x, q.z - GameState.z) })).sort((a, b) => a.d - b.d)[0];
+        return p && p.d < 900 ? (p.name === 'Obsidian Citadel' ? 'the Obsidian Citadel' : p.name) : '';
     },
 
     step(dt) {
+        this.sinceLook = (this.sinceLook || 0) + dt;
+        if (this.sinceLook >= 1) { this.sinceLook = 0; Chronicle.watch(); }
         if (GameState.dead) { this.hud(); return; }
         const tough = this.toughness();
         if (!GameState.down && GameState.hp <= 0) this.knockOut();
@@ -75,17 +88,15 @@ const Vitals = {
         if (!el) {
             el = document.createElement('div');
             el.id = 'vitals-screen';
-            el.innerHTML = '<div style="font-size:26px;letter-spacing:6px"></div><div style="margin-top:8px;font-size:14px"></div><button style="display:none;margin-top:18px;padding:10px 26px;background:none;border:1px solid #8d877a;color:#f4efe2;font:inherit;cursor:pointer">Begin again</button>';
-            el.lastChild.onclick = () => location.reload();
+            el.innerHTML = '<div style="font-size:26px;letter-spacing:6px"></div><div style="margin-top:8px;font-size:14px"></div>';
             document.body.appendChild(el);
         }
         const dead = Boolean(GameState.dead);
-        el.style.cssText = `position:fixed;inset:0;z-index:${dead ? 75 : 25};display:flex;flex-direction:column;align-items:center;justify-content:${dead ? 'center' : 'flex-end'};padding-bottom:${dead ? 0 : '130px'};color:#f4efe2;font-family:Cinzel,Georgia,serif;text-shadow:0 1px 4px #000;pointer-events:${dead ? 'auto' : 'none'};background:${dead ? 'rgba(8,4,4,.93)' : 'radial-gradient(transparent 35%,rgba(30,0,0,.75))'}`;
+        el.style.cssText = `position:fixed;inset:0;z-index:${dead ? 75 : 25};display:flex;flex-direction:column;align-items:center;justify-content:${dead ? 'center' : 'flex-end'};padding-bottom:${dead ? 0 : '130px'};color:#f4efe2;font-family:Cinzel,Georgia,serif;text-shadow:0 1px 4px #000;pointer-events:none;background:${dead ? 'rgba(8,4,4,.93)' : 'radial-gradient(transparent 35%,rgba(30,0,0,.75))'}`;
         const share = Math.max(0, Math.min(1, (GameState.hp - this.deathAt()) / -this.deathAt()));
         el.children[0].textContent = dead ? 'YOU HAVE DIED' : 'UNCONSCIOUS';
-        el.children[1].textContent = dead ? `Day ${GameState.day}. Death is permanent.`
+        el.children[1].textContent = dead ? `Day ${GameState.day}.`
             : `${GameState.bleed > 0.05 ? 'Bleeding' : 'Recovering'} · ${Math.round(share * 100)}% of the way from death`;
-        el.children[2].style.display = dead ? 'block' : 'none';
     },
 
     boot() {

@@ -218,7 +218,7 @@ const SaveSystem = {
 #save-start button:hover{background:#2a2e33}
 #save-start small{display:block;letter-spacing:0;color:#b8b2a4;margin-top:3px}
 </style><h1>DARK FOREST</h1>
-${save.data.game.dead ? `<div>Your last character died on day ${save.day}.</div>` : `<button data-a="continue">Continue<small>Day ${save.day} &middot; saved ${when}</small></button>`}
+${save.data.game.dead ? `<div>Your last character died on day ${save.day}.</div><button data-a="story">Read their story</button>` : `<button data-a="continue">Continue<small>Day ${save.day} &middot; saved ${when}</small></button>`}
 <button data-a="new">New game</button>
 <button data-a="file">Load from file</button>`;
         document.body.appendChild(el);
@@ -229,6 +229,7 @@ ${save.data.game.dead ? `<div>Your last character died on day ${save.day}.</div>
             if (b.dataset.a === 'continue') this.begin(save);
             if (b.dataset.a === 'new' && save.data.game.dead) { this.begin(null); this.save(true); return; }
             if (b.dataset.a === 'file') this.importFile();
+            if (b.dataset.a === 'story') Chronicle.show(() => {}, save.data.game.lifeStory);
             if (b.dataset.a === 'new') {
                 if (!b.dataset.sure) { b.dataset.sure = '1'; b.innerHTML = 'Start over?<small>Press again. Your saved game will be replaced.</small>'; return; }
                 this.begin(null);
