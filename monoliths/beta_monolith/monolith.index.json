@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "ed37dfe9fa8cda5d",
+  "stateSignature": "6b8de5c9d3625d6f",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 156767,
+  "totalExportLines": 156813,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -209,19 +209,19 @@
     {
       "file": "modules/05h_chronicle.js",
       "summary": "The character's life, told at death",
-      "sourceLines": 174,
+      "sourceLines": 175,
       "exportLineRange": [
         155100,
-        155274
+        155275
       ]
     },
     {
       "file": "modules/05i_raid.js",
       "summary": "Raids on the Crown's fuel and the sentence for failing",
-      "sourceLines": 284,
+      "sourceLines": 329,
       "exportLineRange": [
-        155276,
-        155560
+        155277,
+        155606
       ]
     },
     {
@@ -229,8 +229,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1201,
       "exportLineRange": [
-        155562,
-        156763
+        155608,
+        156809
       ]
     }
   ]

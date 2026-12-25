@@ -121,6 +121,7 @@ const Chronicle = {
             of('heist').length ? `Against all odds they stole the barrier fuel of ${this.list(of('heist').map((e) => e.name))}.` : '',
             of('taken').length ? `${this.list(of('taken').map((e) => e.name)).replace(/^./, (x) => x.toUpperCase())}, and they were sentenced to be drained.` : '',
             of('escaped').length ? `They got out of the quarry after ${of('escaped').map((e) => e.name).join(', and again after ')}.` : '',
+            of('paperdeath').length ? `The ledgers say they died at Terminus, on ${of('paperdeath')[0].name}. In truth they lived on, in secret service to the Crown.` : '',
             of('vampire').length ? 'They starved past the point of death and lived on as a vampire.' : '',
             of('berserker').length ? 'Four Shifts of feeding made a berserker of them.' : ''
         ]);

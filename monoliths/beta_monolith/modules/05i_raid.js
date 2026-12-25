@@ -61,6 +61,7 @@ const Raid = {
 
     open(target) {
         if (this.duel || GameState.sentence || Vitals.out()) return false;
+        if (GameState.sworn) { BetaUI?.toast?.('You are sworn to the Crown. Its fuel is not yours to take.'); return true; }
         this.target = target;
         GameState.activeModal = 'RAID';
         this.draw();
@@ -173,6 +174,30 @@ const Raid = {
 
     say(text) { this.log.unshift(text); this.log.length = Math.min(this.log.length, 4); },
 
+    // what a prisoner can work on, by day in the rock and by night in the cell
+    TRAIN: { MELEE_ATT: 'Attack', MELEE_DEF: 'Guard', DODGE: 'Footwork', STEALTH: 'Stealth', TOUGHNESS: 'Toughness',
+        RANGED: 'Throwing', SURVIVAL: 'Survival', LORE: 'Lore', POISE: 'Poise', FOCUS: 'Focus' },
+
+    training() { return GameState.sentence.train || 'TOUGHNESS'; },
+
+    // quick to learn when you are green, slow when you are good
+    gain(id) { return 2 * Math.max(0, 1 - this.points(id) / 200); },
+
+    // the Crown does not waste the very good: it buries their name and keeps their hands
+    WANTED: ['MELEE_ATT', 'MELEE_DEF', 'RANGED', 'STEALTH'], NOTICE: 140,
+    offered() { return this.WANTED.some((id) => this.points(id) >= this.NOTICE); },
+
+    swear() {
+        if (!GameState.sentence || !this.offered()) return false;
+        Chronicle.note('paperdeath', { name: `day ${GameState.sentence.days} of their sentence` });
+        GameState.sworn = true;
+        GameState.hp = Math.max(GameState.hp, Math.round(GameState.maxHp * 0.6));
+        Object.assign(GameState, { x: 0, z: 20, heat: 0, heatCheckpoint: 0 });
+        this.release();
+        BetaUI?.toast?.('On paper you died at Terminus. You serve the Crown now, and no one may know it.');
+        return true;
+    },
+
     escapeOdds() {
         const s = GameState.sentence;
         return Math.min(0.3, 0.02 + 0.1 * Math.min(1, this.points('STEALTH') / 200) + 0.005 * s.worked);
@@ -200,8 +225,10 @@ const Raid = {
             }
         } else {
             s.worked++;
-            SkillEngine.evolveInField('TOUGHNESS', 0.6);
-            this.say(`Day ${s.days}. You broke rock, and they bled you at dusk.`);
+            const id = this.training();
+            SkillEngine.evolveInField('TOUGHNESS', 0.3);
+            const now = SkillEngine.evolveInField(id, this.gain(id));
+            this.say(`Day ${s.days}. You broke rock, they bled you at dusk, and you worked on your ${this.TRAIN[id].toLowerCase()} (${Math.floor(now)}).`);
         }
         s.left -= 3;
         if (s.left <= 0) return this.dies();
@@ -236,6 +263,10 @@ const Raid = {
         this.panel('Under sentence', [
             { head: `Day ${s.days}. Blood left in you: ${Math.max(0, s.left)} of 100.` },
             ...this.log.map((text) => ({ text })),
+            ...(this.offered() ? [{ head: 'A visitor with the Crown\'s seal has read your name.' },
+                { text: 'Die on paper and live in secret service to the Crown. Your name, your heat and your old life end. There is no going back.', label: 'Accept', run: () => this.swear() }] : []),
+            { head: 'What you train while you are held' },
+            { chips: Object.entries(this.TRAIN).map(([id, name]) => ({ label: `${name} ${Math.floor(this.points(id))}`, on: id === this.training(), run: () => { s.train = id; this.showSentence(); } })) },
             { text: 'Break rock. You live, and learn the guards a little better.', label: 'Labour', run: () => this.day(false) },
             { text: `Run for it: ${Math.round(this.escapeOdds() * 100)}%. Caught, you lose a limb.`, label: 'Run', run: () => this.day(true) }
         ]);
@@ -262,6 +293,20 @@ const Raid = {
         h.textContent = title;
         box.appendChild(h);
         for (const r of rows) {
+            if (r.chips) {
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+                for (const c of r.chips) {
+                    const b = document.createElement('button');
+                    b.className = 'btn-ui';
+                    b.textContent = c.label;
+                    if (c.on) b.style.cssText = 'background:#b45309;color:#fff';
+                    b.onclick = c.run;
+                    wrap.appendChild(b);
+                }
+                box.appendChild(wrap);
+                continue;
+            }
             const line = document.createElement('div');
             line.style.cssText = `display:flex;gap:12px;align-items:center;justify-content:space-between;margin:6px 0;${r.head ? 'color:#fbbf24;margin-top:14px' : ''}`;
             const t = document.createElement('span');
