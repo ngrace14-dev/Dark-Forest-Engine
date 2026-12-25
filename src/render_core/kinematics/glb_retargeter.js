@@ -2175,7 +2175,7 @@ const GAITS = [
       swing: [[0.0, 0, 0.2, 0.8], [0.25, -0.70, 0.56, 1.5], [0.5, -0.12, 0.58, 0.9], [0.74, 0.46, 0.40, 0.0], [1.0, 0, 0, -0.1]],
       arm: [-1.10, 0.78, 1.45, 1.95, 0.17, 0.02] }
 ];
-const PIVOT_TIME = 1.1;
+const PIVOT_TIME = 1.1, SPINE_TWIST = 0.8;
 // time, hip height, hip ahead, lean, roll, rear leg (ahead, up, left), front leg, left hand, right hand. Turn to the left;
 // a turn to the right is the mirror image. Hips and feet are measured along the OLD line of travel, so a planted foot
 // stays where it is while the body turns over it; hands are measured from whichever way the chest faces.
@@ -2213,9 +2213,14 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
     const swivel = spin(up, fig.yaw || 0).multiply(spin(ahead, -(fig.roll || 0))), pitch = spin(left, fig.lean * 0.35);
     const turn = swivel.multiply(pitch);
     rotateWorld(THREE, b.hips, turn.multiply(spin(up, heading - state.yaw)));
-    [[b.spine, 0.35], [b.chest, 0.30]].forEach(([bone, share], i) => {
-        if (bone) rotateWorld(THREE, bone, spin(up, (fig.counter || 0) * (i ? 0.55 : 0.45)).multiply(spin(left, fig.lean * share))
-            .multiply(spin(ahead, (fig.counterRoll || 0) * 0.5)));
+    // each segment twists about its own length and then leans about its own side: turning about the vertical
+    // instead would bend a tipped-over trunk sideways. `frame` carries the trunk's facing and tilt upward.
+    const frame = turn.clone().multiply(spin(up, -(heading - state.yaw))).multiply(spin(up, heading));
+    [[b.spine, 0.35, 0.45], [b.chest, 0.30, 0.55]].forEach(([bone, share, twist]) => {
+        const next = frame.clone().multiply(spin(up, (fig.counter || 0) * twist)).multiply(spin(V(1), fig.lean * share))
+            .multiply(spin(V(0, 0, 1), (fig.counterRoll || 0) * 0.5));
+        if (bone) rotateWorld(THREE, bone, next.clone().multiply(frame.clone().invert()));
+        frame.copy(next);
     });
     // the head stays on the path whatever the trunk is doing
     const gaze = spin(left, (fig.look || 0) - fig.lean), unturn = spin(up, -((fig.yaw || 0) + (fig.counter || 0)) * 0.8);
@@ -2543,6 +2548,35 @@ function poseWall(THREE, glbState, rig, state) {
     }, weight);
 }
 
+// The trunk gets there first: it opens as the body leaves the ground, folds to meet the landing and
+// winds into a turn ahead of the hips. The head keeps looking where it was.
+function leadTorso(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    if (!b.spine || !b.chest) return;
+    const lead = glbState.torsoLead || (glbState.torsoLead = { pitch: 0, twist: 0 });
+    const own = state.vault?.active || state.parkour?.active || state.wallMove || state.dodge?.active || state.pivot?.active || state.isMounted;
+    let pitch = 0, twist = 0;
+    if (!own && state.jumpPhase === 'AIR') pitch = THREE.MathUtils.clamp(-(state.vy || 0) / 4, -1, 1) * ((state.vy || 0) > 0 ? 0.24 : 0.18);
+    if (!own && state.grounded) twist = THREE.MathUtils.clamp((state.yawVel || 0) * 0.09, -0.4, 0.4);
+    const ease = 1 - Math.exp(-12 * dt);
+    lead.pitch += (pitch - lead.pitch) * ease;
+    lead.twist += (twist - lead.twist) * ease;
+    if (Math.abs(lead.pitch) < 0.002 && Math.abs(lead.twist) < 0.002) return;
+    glbState.root.updateWorldMatrix(true, true);
+    const gaze = b.head?.getWorldQuaternion(new THREE.Quaternion());
+    const up = new THREE.Vector3(0, 1, 0), left = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+    [[b.spine, 0.45], [b.chest, 0.55]].forEach(([bone, share]) => {
+        const axis = bone.getWorldPosition(new THREE.Vector3());
+        const length = (bone === b.spine ? b.chest : b.neck)?.getWorldPosition(new THREE.Vector3()).sub(axis).normalize() || up;
+        rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(length, lead.twist * share)
+            .multiply(new THREE.Quaternion().setFromAxisAngle(left, lead.pitch * share)));
+    });
+    if (gaze) {
+        b.head.quaternion.copy(b.head.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(gaze));
+        b.head.updateWorldMatrix(false, true);
+    }
+}
+
 // Brake, drop with a hand to the ground, swing round and drive off the other way.
 function posePivot(THREE, glbState, rig, state) {
     const pv = state.pivot;
@@ -2552,7 +2586,10 @@ function posePivot(THREE, glbState, rig, state) {
     if (weight <= 0.001) return;
     const v = keyed(PIVOT, t), m = pv.side; // +1 turning left
     // the turn runs down the body: eyes first, then the chest, then the hips
-    const eyes = pv.from + pv.diff * ease(t, 0.12, 0.36), chest = pv.from + pv.diff * ease(t, 0.22, 0.52), hips = pv.from + pv.diff * ease(t, 0.32, 0.64);
+    const eyes = pv.from + pv.diff * ease(t, 0.12, 0.36), chest = pv.from + pv.diff * ease(t, 0.22, 0.52);
+    // a spine only winds about 45 degrees: past that the hips are dragged round after the chest
+    let hips = pv.from + pv.diff * ease(t, 0.32, 0.64);
+    hips = chest - THREE.MathUtils.clamp(chest - hips, -SPINE_TWIST, SPINE_TWIST);
     // once it drives off, the front foot stays put on the ground while the body leaves it
     if (t < 0.82) pv.anchor = { x: state.pos.x, z: state.pos.z };
     const left = ease(t, 0.82, 0.9) * ((pv.anchor.x - state.pos.x) * Math.sin(pv.from) + (pv.anchor.z - state.pos.z) * Math.cos(pv.from));
@@ -2601,6 +2638,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (state.vault?.active) poseVault(THREE, glbState, rig, state);
         if (state.parkour?.active) poseClimb(THREE, glbState, rig, state);
         poseMomentum(THREE, glbState, rig, state);
+        if (!opts.draft) leadTorso(THREE, glbState, state);
         poseWrists(THREE, glbState, state);
         crouchImpact(THREE, glbState, rig, state);
         smoothTransitions(THREE, glbState, state);
