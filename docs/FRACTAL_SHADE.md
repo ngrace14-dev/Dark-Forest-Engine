@@ -14,3 +14,13 @@ Part of Nicholas's fractal monsters from the lore bible (2026-12-24).
 - Cut to a game budget; no skeleton yet (claws and torso need one; the base can drift as one mass).
 - The concept's drifting smoke, ember glow and trapped figures are thinner or missing in the model:
   add smoke and glow as layered effects (same approach as the queued lightning effect).
+
+## How it should move (Nicholas, 2026-12-24)
+Broken and fractal. Imperfect skinning is acceptable and can be part of the look.
+
+Ideas, not yet approved:
+- Held poses that snap to the next, with uneven timing, in place of smooth blends.
+- Parts that lag or jump out of step: one arm arrives late, the head snaps first.
+- Smaller, fading copies of the claws or torso trailing the movement (self-similar echo).
+- Break apart into shards when hit or when lunging, then pull back together.
+- Wind-ups before attacks stay readable, so the player can block or dodge.
