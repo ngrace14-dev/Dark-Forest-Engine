@@ -141,7 +141,7 @@ export function duelPose(f, dt, foe = null) {
         f.phase = up ? 'guard' : 'ready';
     }
     f.pose = pose;
-    f.ctrl.state.duelPose = { hand: pose.hand, blade: pose.blade, torsoYaw: pose.yaw, torsoPitch: pose.pitch, feet: f.feet };
+    f.ctrl.state.duelPose = f.phase === 'down' ? null : { hand: pose.hand, blade: pose.blade, torsoYaw: pose.yaw, torsoPitch: pose.pitch, feet: f.feet };
 }
 
 // --- contact -------------------------------------------------------------------------------
@@ -240,11 +240,12 @@ export function duelResolve(THREE, a, b) {
             if (!clean) duelStagger(def, 0.35);
         } else {
             const damage = Math.max(1, Math.round(s.damage * c.scale * (0.85 + att.meleeAtt / 200)));
-            def.hp = Math.max(1, def.hp - damage); // the ring is for sparring: nobody dies in it
+            def.hp = Math.max(0, def.hp - damage); // sparring: a knockout is the worst it gets
             def.shock += damage * 0.9; att.shock = Math.max(0, att.shock - 8); def.push = 0.22;
             events.push({ type: 'hit', attacker: att, defender: def, point: c.point, part: c.part, damage, strike: att.strikeKey, read: outcome });
+            if (def.hp <= 0) { def.phase = 'down'; def.t = 0; def.strike = null; def.queued = null; def.guard = null; def.yielded = true; def.attitude = 'down'; }
             // a blow already on its way is not stopped by being cut, so both can land
-            if (!(def.phase === 'strike' && def.t > def.strike.windup * 0.6)) duelStagger(def, def.attitude === 'shaken' ? 0.62 : 0.45);
+            else if (!(def.phase === 'strike' && def.t > def.strike.windup * 0.6)) duelStagger(def, def.attitude === 'shaken' ? 0.62 : 0.45);
             // someone who has just been hurt comes back soon
             def.wait = Math.min(def.wait ?? 0.7, 0.7);
         }

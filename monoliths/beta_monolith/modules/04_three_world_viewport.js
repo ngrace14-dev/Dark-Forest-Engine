@@ -2218,7 +2218,8 @@ const World3D = {
                 wallSide: GameState.wallSide || 1,
                 wallTilt: GameState.wallTilt || 0,
                 carryMode: isCarryingBody ? 'body_shoulder' : (isCarryingObj ? 'object_front' : 'none'),
-                isCrawling: Boolean(GameState._crawling)
+                isCrawling: Boolean(GameState._crawling),
+                isDown: (typeof Vitals !== 'undefined' && Vitals.out()) || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'down')
             });
             if (typeof DuelRing !== 'undefined') DuelRing.post(dt);
             // a vault or climb carries the player; the game follows it, through the obstacle

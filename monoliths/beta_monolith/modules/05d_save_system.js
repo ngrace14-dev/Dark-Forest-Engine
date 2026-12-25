@@ -145,8 +145,9 @@ const SaveSystem = {
 
     save(quiet) {
         if (!this.armed) return false;
-        if (GameState.hp <= 0 || GameState.koTimer > 0) {
-            if (!quiet) BetaUI.toast('You cannot save while down.');
+        // the game still writes itself while you are down, so closing it cannot undo a knockout
+        if (!quiet && (GameState.down || GameState.dead)) {
+            BetaUI.toast('You cannot save while down.');
             return false;
         }
         try {
@@ -164,6 +165,16 @@ const SaveSystem = {
             BetaUI.toast('The game could not be saved on this device. Use "Save to file" instead.');
             return false;
         }
+    },
+
+    // a death is written over every copy kept on this device
+    saveDeath() {
+        if (!this.armed) return;
+        try {
+            const text = JSON.stringify(this.snapshot());
+            localStorage.setItem(this.KEY, text);
+            localStorage.setItem(this.KEY + '_backup', text);
+        } catch (_) {}
     },
 
     exportFile() {
@@ -207,7 +218,7 @@ const SaveSystem = {
 #save-start button:hover{background:#2a2e33}
 #save-start small{display:block;letter-spacing:0;color:#b8b2a4;margin-top:3px}
 </style><h1>DARK FOREST</h1>
-<button data-a="continue">Continue<small>Day ${save.day} &middot; saved ${when}</small></button>
+${save.data.game.dead ? `<div>Your last character died on day ${save.day}.</div>` : `<button data-a="continue">Continue<small>Day ${save.day} &middot; saved ${when}</small></button>`}
 <button data-a="new">New game</button>
 <button data-a="file">Load from file</button>`;
         document.body.appendChild(el);
@@ -216,6 +227,7 @@ const SaveSystem = {
             const b = e.target.closest('button');
             if (!b) return;
             if (b.dataset.a === 'continue') this.begin(save);
+            if (b.dataset.a === 'new' && save.data.game.dead) { this.begin(null); this.save(true); return; }
             if (b.dataset.a === 'file') this.importFile();
             if (b.dataset.a === 'new') {
                 if (!b.dataset.sure) { b.dataset.sure = '1'; b.innerHTML = 'Start over?<small>Press again. Your saved game will be replaced.</small>'; return; }
@@ -227,6 +239,7 @@ const SaveSystem = {
 
     boot() {
         if (typeof document === 'undefined' || typeof localStorage === 'undefined') return;
+        if (typeof Vitals !== 'undefined') Vitals.boot();
         // keys do nothing behind the start screen
         for (const type of ['keydown', 'keyup']) {
             window.addEventListener(type, (e) => { if (this.screen) e.stopImmediatePropagation(); }, true);

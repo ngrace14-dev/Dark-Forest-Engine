@@ -245,7 +245,7 @@ const NavigationAgendaSystem = {
                 }
             } else if (a.actorCategory === 'HOSTILE_PREDATOR') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
-                if (dPlayer < 32 && !GameState.sensoryVoid) {
+                if (dPlayer < 32 && !GameState.sensoryVoid && !GameState.down) {
                     tx = playerX; tz = playerZ; spd = a.speed || 3.8;
                     a.currentTask = 'Stalking Prey';
                     if (dPlayer < 2.3 && a.tradeCooldown <= 0) {
@@ -261,7 +261,7 @@ const NavigationAgendaSystem = {
                                 if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${a.name}! (+${blk.xpGain} DEF XP)`);
                                 events.push({ kind: 'PREDATOR_AUTOBLOCKED', actor: a, dmg: 0, xpGain: blk.xpGain });
                             } else {
-                                GameState.hp = Math.max(0, GameState.hp - blk.damage);
+                                Vitals.hurt(blk.damage);
                                 if (blk.partial && typeof World3D !== 'undefined') {
                                     World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
                                     World3D.triggerParryFeedback?.('normal');
@@ -270,7 +270,7 @@ const NavigationAgendaSystem = {
                                 events.push({ kind: 'PREDATOR_STRIKE', actor: a, dmg: blk.damage, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
                             }
                         } else {
-                            GameState.hp = Math.max(0, GameState.hp - 10);
+                            Vitals.hurt(10);
                             events.push({ kind: 'PREDATOR_STRIKE', actor: a, dmg: 10 });
                         }
                     }
@@ -281,7 +281,7 @@ const NavigationAgendaSystem = {
                 }
             } else if (a.actorCategory === 'HOSTILE_BANDIT') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
-                if (dPlayer < 26 && !GameState.sensoryVoid) {
+                if (dPlayer < 26 && !GameState.sensoryVoid && !GameState.down) {
                     tx = playerX; tz = playerZ; spd = a.speed || 3.2;
                     a.currentTask = 'Ambushing Traveler';
                     if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
@@ -297,7 +297,7 @@ const NavigationAgendaSystem = {
                                 if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${a.name}! (+${blk.xpGain} DEF XP)`);
                                 events.push({ kind: 'BANDIT_AUTOBLOCKED', actor: a, dmg: 0, xpGain: blk.xpGain });
                             } else {
-                                GameState.hp = Math.max(0, GameState.hp - blk.damage);
+                                Vitals.hurt(blk.damage);
                                 if (blk.partial && typeof World3D !== 'undefined') {
                                     World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
                                     World3D.triggerParryFeedback?.('normal');
@@ -306,7 +306,7 @@ const NavigationAgendaSystem = {
                                 events.push({ kind: 'BANDIT_STRIKE', actor: a, dmg: blk.damage, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
                             }
                         } else {
-                            GameState.hp = Math.max(0, GameState.hp - 11);
+                            Vitals.hurt(11);
                             events.push({ kind: 'BANDIT_STRIKE', actor: a, dmg: 11 });
                         }
                     }
@@ -318,7 +318,7 @@ const NavigationAgendaSystem = {
             } else if (a.role === 'GUARD') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
                 const hostile = (!GameState.sensoryVoid && GameState.heat >= 100) || a.agenda === 'PURSUE_CRIMINAL';
-                if (hostile && dPlayer < 30) {
+                if (hostile && dPlayer < 30 && !GameState.down) {
                     tx = playerX; tz = playerZ; spd = 2.8;
                     a.currentTask = 'Pursuing Criminal';
                     if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
@@ -334,7 +334,7 @@ const NavigationAgendaSystem = {
                                 if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${a.name || 'Guard'}! (+${blk.xpGain} DEF XP)`);
                                 events.push({ kind: 'GUARD_AUTOBLOCKED', guard: a, dmg: 0, xpGain: blk.xpGain });
                             } else {
-                                GameState.hp = Math.max(0, GameState.hp - blk.damage);
+                                Vitals.hurt(blk.damage);
                                 const hitZ = ['CHEST', 'L_ARM', 'R_ARM', 'STOMACH', 'L_LEG', 'R_LEG'][Math.floor((a.x * 7 + GameState.clock * 13) % 6 + 6) % 6];
                                 if (blk.partial && typeof World3D !== 'undefined') {
                                     World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
@@ -351,7 +351,7 @@ const NavigationAgendaSystem = {
                             if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] Auto-Blocked ${a.name || 'Guard'}!`);
                             events.push({ kind: 'GUARD_AUTOBLOCKED', guard: a });
                         } else {
-                            GameState.hp = Math.max(0, GameState.hp - 12);
+                            Vitals.hurt(12);
                             const hitZ = ['CHEST', 'L_ARM', 'R_ARM', 'STOMACH', 'L_LEG', 'R_LEG'][Math.floor((a.x * 7 + GameState.clock * 13) % 6 + 6) % 6];
                             if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, 12);
                             events.push({ kind: 'GUARD_STRIKE', guard: a, hitLimbId: hitZ });
@@ -502,7 +502,7 @@ const ShiftWaveSystem = {
                 return { outcome: 'SAFE_ANCHORED', msg: 'SHIFT WAVE PASSED: Anchored Bedrock Dome / Mountain Ring shielded you!' };
             }
             this.lastOutcome = 'SHEARED_IN_CHURN';
-            GameState.hp = Math.max(5, GameState.hp - 18);
+            Vitals.hurt(18);
             GameState.ward = Math.max(0, GameState.ward - 35);
             return { outcome: 'SHEARED_IN_CHURN', msg: 'CAUGHT IN UNANCHORED CHURN BY SHIFT WAVE! (-18 Vitae, -35 Ward)' };
         }

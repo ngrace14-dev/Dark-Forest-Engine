@@ -67,7 +67,7 @@ const ContractHunterSystem = {
         c.lootedContract = true;
         c.lootedReagent = true;
         c.redeemedAtBoard = true;
-        GameState.hp = Math.max(10, Math.round(GameState.maxHp * 0.25));
+        if (typeof Vitals !== 'undefined') Vitals.knockOut();
         this.history.unshift({ ...c, outcome: 'STOLEN_AND_REDEEMED_BY_HUNTER' });
         this.activeContract = null;
         return { outcome: 'STOLEN_AND_REDEEMED_BY_HUNTER', contract: c };

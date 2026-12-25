@@ -257,6 +257,7 @@ function usePlayerInventoryItem(itemId) {
 }
 
 function castPlayerSpell(spellId = null) {
+    if (Vitals.out()) return;
     const ld = ensurePlayerLoadout();
     if (!ld || typeof ItemAndMagicCatalog === 'undefined') return { ok: false };
     const targetId = spellId || ld.activeSpellId || 'stroke';
@@ -395,6 +396,7 @@ function executeBetaStrikeHit(comboStep = 1) {
 }
 
 function handleBetaStrike() {
+    if (Vitals.out()) return false;
     if (typeof DuelRing !== 'undefined' && DuelRing.active) return DuelRing.playerStrike();
     const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
     const combo = pk?.state?.combo;
@@ -435,6 +437,7 @@ function handleBetaStrike() {
 }
 
 function handleBetaInteract() {
+    if (Vitals.out()) return;
     if (GameState.buildMode && typeof World3D !== 'undefined' && World3D.placeOutpostStructure) {
         const res = World3D.placeOutpostStructure();
         if (res?.ok) BetaUI.toast(`🏗️ Built ${res.def.name}!`);
@@ -752,7 +755,8 @@ function stepSimulation(dt) {
 
     // vaulting or climbing: the move is in charge until it finishes
     const moveState = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state : null;
-    if (!GameState.activeModal && !(moveState?.vault?.active || moveState?.parkour?.active)) {
+    const felled = Vitals.out() || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'down');
+    if (!felled && !GameState.activeModal && !(moveState?.vault?.active || moveState?.parkour?.active)) {
         pollBetaGamepad(dt);
         const stepSampleY = (wx, wz, wY) => (typeof World3D !== 'undefined' && World3D.sampleSolidSupportHeight)
             ? World3D.sampleSolidSupportHeight(wx, wz, wY)
@@ -1008,7 +1012,7 @@ function stepSimulation(dt) {
                 const mercy = (typeof GatheringAndHitboxEngine !== 'undefined' && GameState.fxSettings?.bossMercyEnabled)
                     ? GatheringAndHitboxEngine.evaluatePlayerMercyDamage(GameState.hp, GameState.maxHp, rawDmg, true)
                     : { finalDmg: rawDmg, nextHp: Math.max(0, GameState.hp - rawDmg), mercyTriggered: false };
-                GameState.hp = mercy.nextHp;
+                Vitals.hurt(mercy.finalDmg);
                 const lRes = (typeof World3D !== 'undefined' && World3D.applyPlayerLimbDamage) ? World3D.applyPlayerLimbDamage(hitL, 28) : { severed: false };
                 BetaUI.toast(mercy.mercyTriggered ? `MERCY x2! Barely survived ${ev.guard.name} (-${mercy.finalDmg} Vitae)` : (lRes.severed ? `GUARD ${ev.guard.name} SEVERED YOUR ${hitL}!` : `GUARD ${ev.guard.name} STRUCK ${hitL} (-${mercy.finalDmg} Vitae)!`));
             }
@@ -1034,6 +1038,7 @@ function stepSimulation(dt) {
             }
         }
     }
+    Vitals.step(dt);
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);
     if (GameState.speedBuffTimer > 0) GameState.speedBuffTimer = Math.max(0, GameState.speedBuffTimer - dt);

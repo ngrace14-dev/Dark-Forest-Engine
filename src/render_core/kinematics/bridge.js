@@ -4134,6 +4134,32 @@ export function createKinematicsController(THREE, opts = {}) {
         };
     };
 
+    // A felled character goes over backwards about the feet, body and whatever it holds together.
+    // Applied after posing, which places the model afresh every frame, so it never accumulates.
+    let fallen = 0;
+    const standingStep = ctrl.stepFromExternal;
+    ctrl.stepFromExternal = function stepWithFall(dt, intent) {
+        const out = standingStep.call(this, dt, intent);
+        const down = Boolean(intent?.isDown);
+        fallen = Math.max(0, Math.min(1, fallen + (down ? dt / 0.65 : -dt / 1.3)));
+        const body = state.glbTarget?.active ? state.glbTarget.root : null;
+        if (fallen <= 0 || !body) return out;
+        const k = down ? fallen * fallen : fallen * fallen * (3 - 2 * fallen);
+        const feet = new THREE.Vector3(state.pos.x, state.posY, state.pos.z);
+        const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(-Math.cos(state.yaw), 0, Math.sin(state.yaw)), k * Math.PI / 2);
+        for (const part of [body, rig.oneHandWeaponRoot, rig.twoHandWeaponRoot, rig.offHandRoot]) {
+            if (!part?.parent) continue;
+            part.parent.updateWorldMatrix(true, false);
+            const at = part.getWorldPosition(new THREE.Vector3()).sub(feet).applyQuaternion(turn).add(feet);
+            at.y += 0.13 * k;
+            const facing = part.getWorldQuaternion(new THREE.Quaternion()).premultiply(turn);
+            part.position.copy(part.parent.worldToLocal(at));
+            part.quaternion.copy(part.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(facing));
+            part.updateMatrixWorld(true);
+        }
+        return out;
+    };
+
     return ctrl;
 }
 

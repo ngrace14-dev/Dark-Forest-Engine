@@ -60,11 +60,16 @@ const DuelRing = {
         BetaUI?.toast?.('⚔️ Sparring ring: [J] to strike. Your guard raises itself.');
     },
 
+    stand() {
+        this.floored = this.foeFloored = false;
+    },
+
     leave() {
         if (!this.active) return;
+        this.stand();
         const pk = this.world.playerKinematics;
         pk.state.duelPose = null;
-        if (this.player && !this.player.yielded && !this.foe.yielded) BetaUI?.toast?.('You withdraw. The swordsman lets you go.');
+        if (this.player && !this.player.yielded && !this.foe.yielded && this.player.phase !== 'down') BetaUI?.toast?.('You withdraw. The swordsman lets you go.');
         if (this.restore) { pk.setWeapon?.(this.restore.weapon); pk.setOffHand?.(this.restore.off); }
         this.active = false; this.player = null;
         this.hud(false);
@@ -119,7 +124,6 @@ const DuelRing = {
         duelNerve(foe, p, dt); duelNerve(p, foe, dt);
         // the same measure ends the bout for either side; only walking away is left to you
         if (!foe.yielded && duelBeaten(foe)) { duelYield(foe); this.say('The swordsman lowers his blade. He yields.'); }
-        else if (!p.yielded && duelBeaten(p, false)) { duelYield(p); this.say('You are too hurt to go on. You yield.'); }
         else if (mood.foe !== 'shaken' && foe.attitude === 'shaken') this.say('The swordsman gives ground.');
         else if (mood.you !== 'shaken' && p.attitude === 'shaken') this.say('Your nerve is slipping. You can step out of the ring.');
 
@@ -154,7 +158,7 @@ const DuelRing = {
         if (!foe) return;
         const far = typeof GameState !== 'undefined' && Math.hypot(GameState.x - foe.x, GameState.z - foe.z) > 80;
         if (far) return;
-        foe.ctrl.stepFromExternal(dt, { x: foe.x, z: foe.z, yaw: foe.yaw, isCrouched: false });
+        foe.ctrl.stepFromExternal(dt, { x: foe.x, z: foe.z, yaw: foe.yaw, isCrouched: false, isDown: foe.phase === 'down' });
         if (!this.active) return;
         const p = this.player;
         for (const e of duelResolve(THREE, p, foe)) {
@@ -171,9 +175,11 @@ const DuelRing = {
         }
         // the duel writes blocking effort back to the player's stamina
         if (p.stamina < (GameState.ward ?? 100)) GameState.ward = Math.max(0, p.stamina);
+        if (p.phase === 'down' && !this.floored) { this.floored = true; this.say('You are knocked down.'); }
+        if (foe.phase === 'down' && !this.foeFloored) { this.foeFloored = true; this.say('The swordsman is knocked down.'); }
         if (p.yielded || foe.yielded) {
             this.endTimer += dt;
-            if (this.endTimer > 6) { duelReset(foe); duelReset(p); this.endTimer = 0; this.say('A new bout. Take your guard.'); }
+            if (this.endTimer > 6) { this.stand(); duelReset(foe); duelReset(p); this.endTimer = 0; this.say('A new bout. Take your guard.'); }
         }
         this.hud(true);
     },
@@ -192,7 +198,7 @@ const DuelRing = {
             document.body.appendChild(el);
         }
         el.style.display = 'block';
-        const moods = { assured: 'Assured', wary: 'Wary', shaken: 'Shaken', yields: 'Yields' };
+        const moods = { assured: 'Assured', wary: 'Wary', shaken: 'Shaken', yields: 'Yields', down: 'Down' };
         const bar = (name, f) => `<div style="width:150px">${name} · ${moods[f.attitude] || ''}<div style="height:8px;background:#221a14;border:1px solid #6b5538;margin-top:3px"><div style="height:100%;width:${(100 * f.hp) / f.maxHp}%;background:#b23a2e"></div></div></div>`;
         if (this.player && this.foe) el.firstChild.innerHTML = bar('You', this.player) + bar('Swordsman', this.foe);
         el.lastChild.textContent = this.line && Date.now() - this.lineAt < 2600 ? this.line : '';

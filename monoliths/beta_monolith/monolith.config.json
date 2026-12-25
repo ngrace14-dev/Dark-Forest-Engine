@@ -80,6 +80,10 @@
       "summary": "Sparring ring: one swordsman, hits decided by blade contact"
     },
     {
+      "file": "05g_vitals.js",
+      "summary": "Knockout, bleeding and permanent death"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

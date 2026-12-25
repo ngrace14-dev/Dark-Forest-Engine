@@ -94,6 +94,8 @@ const HostileThreatsSystem = {
 
         for (const t of this.threats) {
             if (!t.active || t.isKO) continue;
+            // the living leave a fallen traveller be; a wendigo does not, and the Huntsman comes to claim
+            if (GameState.down && t.kind !== 'WENDIGO' && t.kind !== 'HUNTSMAN') continue;
             t._combatTicked = true;
             t.stamina = Math.min(100, (t.stamina ?? 100) + 12 * dt);
             if ((t.blockDecayTimer || 0) > 0) {
@@ -103,7 +105,7 @@ const HostileThreatsSystem = {
             if (t.atkCooldown > 0) t.atkCooldown = Math.max(0, t.atkCooldown - dt);
             const dPlayer = Math.hypot(px - t.x, pz - t.z);
             let tx = t.homeX, tz = t.homeZ, spd = t.speed;
-            const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
+            const canAutoBlk = !GameState.down && Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
 
             if (t.kind === 'CONTRACT_HUNTER') {
                 if (ContractHunterSystem.activeContract?.hunterStatus === 'AMBUSH_READY') {
@@ -120,19 +122,19 @@ const HostileThreatsSystem = {
                                 if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${t.name}! (+${blk.xpGain} DEF XP)`);
                                 events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0, xpGain: blk.xpGain });
                             } else {
-                                GameState.hp = Math.max(10, GameState.hp - blk.damage);
+                                Vitals.hurt(blk.damage);
                                 if (blk.partial && typeof World3D !== 'undefined') {
                                     World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
                                     World3D.triggerParryFeedback?.('normal');
                                 }
-                                if (GameState.hp <= 15) {
+                                if (GameState.down) {
                                     const r = ContractHunterSystem.resolveAmbush(false);
                                     events.push({ kind: 'HUNTER_STOLE_CONTRACT', threat: t, res: r });
                                 } else events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: blk.damage, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
                             }
                         } else {
-                            GameState.hp = Math.max(10, GameState.hp - 18);
-                            if (GameState.hp <= 15) {
+                            Vitals.hurt(18);
+                            if (GameState.down) {
                                 const r = ContractHunterSystem.resolveAmbush(false);
                                 events.push({ kind: 'HUNTER_STOLE_CONTRACT', threat: t, res: r });
                             } else events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 18 });
@@ -165,7 +167,7 @@ const HostileThreatsSystem = {
                                 if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] BLOCKED ${t.name || 'Threat'}! (+${blk.xpGain} DEF XP)`);
                                 events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0, xpGain: blk.xpGain });
                             } else {
-                                GameState.hp = Math.max(0, GameState.hp - blk.damage);
+                                Vitals.hurt(blk.damage, t.kind === 'WENDIGO');
                                 const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + GameState.clock * 17) % 7 + 7) % 7];
                                 if (blk.partial && typeof World3D !== 'undefined') {
                                     World3D.playerKinematics?.triggerAutoBlockGuard?.(t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash', 1.15);
@@ -182,7 +184,7 @@ const HostileThreatsSystem = {
                             if (typeof BetaUI !== 'undefined') BetaUI.toast?.(`🛡️ [9] Auto-Blocked ${t.name || 'Threat'}!`);
                             events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0 });
                         } else {
-                            GameState.hp = Math.max(0, GameState.hp - 14);
+                            Vitals.hurt(14, t.kind === 'WENDIGO');
                             const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + GameState.clock * 17) % 7 + 7) % 7];
                             if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, 14);
                             events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14, hitLimbId: hitZ });
