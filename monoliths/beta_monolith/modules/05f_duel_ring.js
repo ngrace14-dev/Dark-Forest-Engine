@@ -2,6 +2,8 @@
 // The fighting rules live in kinematics/duel.js; this places them in the world.
 const DuelRing = {
     center: { x: -8, z: 4 }, radius: 6.5,
+    SKILLS: [{ label: 'Novice', points: 10 }, { label: 'Trained', points: 45 }, { label: 'Veteran', points: 110 }, { label: 'Master', points: 185 }],
+    skill: 1,
     world: null, foe: null, player: null, active: false, restore: null, endTimer: 0,
 
     // called once the player's character has loaded; the opponent is a second copy of it
@@ -24,6 +26,7 @@ const DuelRing = {
             this.world = world;
             this.ground = ground;
             this.foe = createDuelist(ctrl, { name: 'Sparring Swordsman', meleeAtt: 30, meleeDef: 30 });
+            this.foe.meleeAtt = this.foe.meleeDef = this.SKILLS[this.skill].points;
             this.foe.x = c.x; this.foe.z = c.z; this.foe.yaw = Math.PI / 2;
             this.buildGround(world, ground);
         };
@@ -60,7 +63,7 @@ const DuelRing = {
         this.foe.wait = 2.0;
         this.active = true; this.endTimer = 0;
         this.hud(true);
-        BetaUI?.toast?.('⚔️ Sparring ring: [J] strikes, shaped by W A S D. [,] guard, [.] sword. Your guard raises itself.');
+        BetaUI?.toast?.('⚔️ Sparring ring: [J] strikes, shaped by W A S D. [,] guard, [.] sword, [/] the swordsman\'s skill. Your guard raises itself.');
     },
 
     bindKeys() {
@@ -70,6 +73,7 @@ const DuelRing = {
             if (!this.active || e.repeat) return;
             if (e.code === 'Comma') this.nextGuard();
             if (e.code === 'Period') this.nextSword();
+            if (e.code === 'Slash') this.nextSkill();
         });
     },
 
@@ -88,6 +92,16 @@ const DuelRing = {
         this.sword = all[(all.indexOf(p.swordKey) + 1) % all.length];
         duelArm(p, this.sword);
         this.say(p.sword.label);
+    },
+
+    nextSkill() {
+        this.skill = (this.skill + 1) % this.SKILLS.length;
+        const s = this.SKILLS[this.skill];
+        this.foe.meleeAtt = this.foe.meleeDef = s.points;
+        duelReset(this.foe); this.foe.wait = 1.5;
+        if (this.player && (this.player.yielded || this.player.phase === 'down')) { this.stand(); duelReset(this.player); }
+        this.endTimer = 0;
+        this.say(`${s.label} swordsman. A new bout.`);
     },
 
     stand() {
@@ -186,6 +200,7 @@ const DuelRing = {
 
     // after the player's controller has stepped: step the opponent, then let the steel decide
     post(dt) {
+        this.effects(dt);
         const foe = this.foe;
         if (!foe) return;
         const far = typeof GameState !== 'undefined' && Math.hypot(GameState.x - foe.x, GameState.z - foe.z) > 80;
@@ -197,12 +212,15 @@ const DuelRing = {
             const mine = e.attacker === p;
             if (e.type === 'block') {
                 BetaSFX?.playParryClang?.(e.clean);
-                this.world.triggerImpactVfx?.({ x: e.point.x, y: e.point.y, z: e.point.z }, e.clean ? 12 : 8);
+                if (!e.clean) BetaSFX?.carve?.();
+                this.world.triggerImpactVfx?.({ x: e.point.x, y: e.point.y, z: e.point.z }, e.clean ? 14 : 5);
+                this.flash(e.point, e.clean ? 0xdfefff : 0xff8a3c, e.clean ? 0.34 : 0.22);
                 this.say(mine ? `${foe.name} blocks your ${DUEL_STRIKES[e.strike].label.toLowerCase()}` : (e.clean ? 'You block cleanly' : `Your guard gives (−${e.damage})`));
             } else {
                 BetaSFX?.carve?.();
+                this.flash(e.point, 0xc22a22, 0.26);
                 this.world.triggerImpactVfx?.({ x: e.point.x, y: e.point.y, z: e.point.z }, e.damage);
-                this.say(mine ? `You cut the swordsman's ${e.part} (−${e.damage})` : `Cut to your ${e.part} (−${e.damage})`);
+                this.say(mine ? `You cut the swordsman's ${e.part} (−${e.damage})` : `${e.read === 'MISSED' || e.read === 'BROKEN' ? 'Too slow. ' : ''}Cut to your ${e.part} (−${e.damage})`);
             }
         }
         // the duel writes blocking effort back to the player's stamina
@@ -221,6 +239,56 @@ const DuelRing = {
         this.hud(true);
     },
 
+    // a burst of light where steel or flesh was met
+    flash(point, color, size) {
+        const m = this.spark || (this.spark = new THREE.Mesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })));
+        if (!m.parent) this.world.scene.add(m);
+        m.position.copy(point);
+        m.material.color.setHex(color);
+        this.sparkFor = 0.18; this.sparkSize = size;
+    },
+
+    // a faint ribbon behind a swinging blade, so a cut can be followed from the game camera
+    trail(f, key, dt) {
+        const N = 9, t = this[key] || (this[key] = { seen: [] });
+        if (!t.mesh) {
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3));
+            g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 2 * 4), 4));
+            const index = [];
+            for (let i = 0; i < N - 1; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+            g.setIndex(index);
+            t.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+            t.mesh.frustumCulled = false;
+            this.world.scene.add(t.mesh);
+        }
+        const blade = f && f.phase === 'strike' && f.t > f.strike.windup - 0.06 && f.t < f.strike.to + 0.06 ? duelBlade(THREE, f) : null;
+        if (blade) t.seen.unshift(blade); else t.seen.pop();
+        t.seen.length = Math.min(t.seen.length, N);
+        t.mesh.visible = t.seen.length > 1;
+        if (!t.mesh.visible) return;
+        const pos = t.mesh.geometry.attributes.position, col = t.mesh.geometry.attributes.color;
+        for (let i = 0; i < N; i++) {
+            const [base, tip] = t.seen[Math.min(i, t.seen.length - 1)];
+            const mid = base.clone().lerp(tip, 0.35), a = 0.5 * (1 - i / (N - 1));
+            pos.setXYZ(i * 2, mid.x, mid.y, mid.z); pos.setXYZ(i * 2 + 1, tip.x, tip.y, tip.z);
+            col.setXYZW(i * 2, 0.8, 0.88, 1, 0); col.setXYZW(i * 2 + 1, 0.85, 0.92, 1, a);
+        }
+        pos.needsUpdate = col.needsUpdate = true;
+    },
+
+    effects(dt) {
+        if (!this.world?.scene) return;
+        this.trail(this.active ? this.player : null, 'mineTrail', dt);
+        this.trail(this.active ? this.foe : null, 'foeTrail', dt);
+        if (!this.spark) return;
+        this.sparkFor = Math.max(0, (this.sparkFor || 0) - dt);
+        const k = this.sparkFor / 0.18;
+        this.spark.visible = k > 0;
+        this.spark.scale.setScalar(this.sparkSize * (1.2 - k * 0.6) * 0.5);
+        this.spark.material.opacity = k * 0.9;
+    },
+
     say(text) { this.line = text; this.lineAt = Date.now(); },
 
     hud(show) {
@@ -237,7 +305,7 @@ const DuelRing = {
         el.style.display = 'block';
         const moods = { assured: 'Assured', wary: 'Wary', shaken: 'Shaken', yields: 'Yields', down: 'Down' };
         const bar = (name, f) => `<div style="width:150px">${name} · ${moods[f.attitude] || ''}<div style="font-size:10px;opacity:.75">${f.sword.label} · ${DUEL_STANCES[f.stance].label}</div><div style="height:8px;background:#221a14;border:1px solid #6b5538;margin-top:3px"><div style="height:100%;width:${(100 * f.hp) / f.maxHp}%;background:#b23a2e"></div></div></div>`;
-        if (this.player && this.foe) el.firstChild.innerHTML = bar('You', this.player) + bar('Swordsman', this.foe);
+        if (this.player && this.foe) el.firstChild.innerHTML = bar('You', this.player) + bar(`${this.SKILLS[this.skill].label} swordsman`, this.foe);
         el.lastChild.textContent = this.line && Date.now() - this.lineAt < 2600 ? this.line : '';
     }
 };

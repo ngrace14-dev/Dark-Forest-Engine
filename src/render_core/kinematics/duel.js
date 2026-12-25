@@ -88,6 +88,8 @@ export function duelArm(f, key) {
 }
 
 const duelClamp01 = (v) => Math.max(0, Math.min(1, v));
+// 0 for someone who has barely held a sword, 1 for a master: it is what the eye reads in a guard
+export const duelFinesse = (f) => duelClamp01((f.meleeDef - 10) / 170);
 const duelMix = (a, b, u) => a + (b - a) * u;
 const duelMix3 = (a, b, u) => [duelMix(a[0], b[0], u), duelMix(a[1], b[1], u), duelMix(a[2], b[2], u)];
 const duelUnit = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -119,9 +121,27 @@ export function duelStrike(f, key, roll = null) {
     return true;
 }
 
-export function duelStagger(f, seconds) {
+export function duelStagger(f, seconds, kind = 'flung', part = '') {
     if (f.phase === 'down') return;
+    f.shoved = duelReaction(f, kind, part);
     f.phase = 'stagger'; f.t = 0; f.staggerFor = seconds; f.from = f.pose; f.strike = null; f.guard = null; f.queued = null;
+}
+
+// What a blow does to the one it reaches. Each result has its own shape so it can be told apart.
+function duelReaction(f, kind, part) {
+    const p = f.pose, loose = 1 - duelFinesse(f);
+    // the guard holds but is driven back into the body, further the less practised the arm
+    if (kind === 'jarred') return duelKey(0, [p.hand[0] + 0.06 * loose, p.hand[1] - 0.06 - 0.06 * loose, Math.max(0.16, p.hand[2] - 0.12 - 0.08 * loose)],
+        duelUnit([p.blade[0], p.blade[1] - 0.15, p.blade[2] - 0.35 - 0.3 * loose]), p.yaw * 0.6 + 0.18, -0.10 - 0.14 * loose);
+    // a clean parry sends the cut back the way it came
+    if (kind === 'parried') return duelKey(0, [p.hand[0] + 0.10, p.hand[1] + 0.06, Math.max(0.12, p.hand[2] - 0.22)], duelUnit([p.blade[0] * 1.6, p.blade[1] + 0.35, p.blade[2] - 0.7]), p.yaw * 1.3, -0.14);
+    // flesh: the body folds over the wound or snaps away from it
+    if (kind === 'cut') {
+        const head = part === 'head', arm = part.endsWith('arm'), side = part.startsWith('left') ? -1 : 1;
+        return duelKey(0, [0.30, part === 'right arm' ? -0.46 : -0.34, 0.20], [0.35, -0.20, 0.90],
+            arm ? side * 0.55 : 0.20, head ? -0.34 : part.endsWith('leg') ? 0.34 : arm ? 0.06 : 0.30);
+    }
+    return duelKey(0, [0.42, -0.30, 0.10], [0.75, 0.35, -0.25], 0.5, -0.22);
 }
 
 // The automatic block: the roll decides whether the defender reads the blow and how soon the
@@ -139,7 +159,7 @@ function duelDefence(def, att, roll) {
     // turns some good reads into poor ones. (A forced roll, as tests use, is taken as it comes.)
     const slip = duelClamp01(0.18 - def.meleeDef / 1100 + (def.stamina < 35 ? 0.15 : 0) + (att.sword.damage - def.sword.damage) * 0.4);
     const slipped = r.outcome === 'BLOCKED' && (roll === null || roll === undefined) && Math.random() < Math.max(0.05, Math.min(0.45, slip));
-    if (r.outcome === 'BLOCKED' && !slipped) return { outcome: 'BLOCKED', guard: s.guard, delay: 0.02, stats: r };
+    if (r.outcome === 'BLOCKED' && !slipped) return { outcome: 'BLOCKED', guard: s.guard, delay: 0.035 * (1 - duelFinesse(def)), stats: r };
     if (slipped || r.partial) return { outcome: 'PARTIAL', guard: s.guard, delay: s.windup * 0.7, stats: r };
     return { outcome: r.outcome === 'GUARD_BROKEN' ? 'BROKEN' : 'MISSED', guard: null, delay: 9, stats: r };
 }
@@ -174,8 +194,7 @@ export function duelPose(f, dt, foe = null) {
             if (next) { f.pose = pose; duelStrike(f, next); }
         }
     } else if (f.phase === 'stagger') {
-        const knocked = duelKey(0, [0.42, -0.30, 0.10], [0.75, 0.35, -0.25], 0.5, -0.22);
-        pose = duelMixPose(f.from, knocked, Math.sin(duelClamp01(f.t / 0.14) * Math.PI / 2));
+        pose = duelMixPose(f.from, f.shoved, Math.sin(duelClamp01(f.t / 0.12) * Math.PI / 2));
         if (f.t >= f.staggerFor) { f.phase = 'ready'; f.t = 0; f.from = pose; }
     } else if (f.phase === 'yield') {
         // point to the ground, hands off the fight
@@ -184,10 +203,25 @@ export function duelPose(f, dt, foe = null) {
         pose = duelMixPose(f.from, duelKey(0, [0.34, -0.52, 0.10], [0.2, -0.75, 0.62], 0, 0.3), duelClamp01(f.t / 0.5));
     } else {
         const d = f.defence, up = d && d.guard && foe.t >= d.delay;
-        let want = up ? DUEL_GUARDS[d.guard] : DUEL_STANCES[f.stance].pose;
+        const q = duelFinesse(f), loose = 1 - q, stance = DUEL_STANCES[f.stance].pose;
+        let want = up ? DUEL_GUARDS[d.guard] : stance;
         // a short blade held across the head has to be held further over to cover it
         if (up && d.guard === 'roof' && f.sword.length < 1) want = { ...want, hand: [want.hand[0] - (1 - f.sword.length) * 0.45, want.hand[1], want.hand[2]] };
-        const u = 1 - Math.exp(-(up ? 22 : 8) * dt);
+        if (up) {
+            // the unpractised reach too far, lean away and cannot hold the point still;
+            // a master moves no further than needed and leans into the blow
+            const shake = Math.sin(f.t * 34) * 0.02 * loose * loose;
+            want = {
+                hand: [want.hand[0] + (want.hand[0] - stance.hand[0]) * 0.05 * loose + shake, want.hand[1] + (want.hand[1] - stance.hand[1]) * 0.05 * loose, want.hand[2]],
+                blade: duelUnit([want.blade[0], want.blade[1] + shake * 3, want.blade[2]]),
+                yaw: want.yaw, pitch: want.pitch
+            };
+        }
+        // and one who has not read the blow can only shrink from it, too late
+        const flinch = !up && d && !d.guard && d.outcome !== 'CAUGHT' && foe.t >= foe.strike.windup * 0.9;
+        if (flinch) want = { hand: [0.24, -0.34, 0.22], blade: duelUnit([0.20, 0.55, 0.80]), yaw: 0.10, pitch: -0.08 - 0.14 * loose };
+        // the guard goes up faster, and comes back down sooner, with skill
+        const u = 1 - Math.exp(-(up ? 22 + 6 * q : flinch ? 12 : 5 + 7 * q) * dt);
         pose = duelMixPose(f.pose, want, u);
         f.guard = up ? d.guard : null;
         f.phase = up ? 'guard' : 'ready';
@@ -295,9 +329,10 @@ export function duelResolve(THREE, a, b) {
             def.hp = Math.max(0, def.hp - leak);
             def.push = clean ? 0.16 : 0.28;
             att.shock += clean ? 5 : 2; def.shock += clean ? 1 : 6;
-            duelStagger(att, clean ? 0.50 : 0.22);
+            // the better the parry, the longer the opening it leaves
+            duelStagger(att, clean ? 0.35 + 0.35 * duelFinesse(def) : 0.20, clean ? 'parried' : 'flung');
             if (def.hp <= 0) duelFell(def);
-            else if (!clean) duelStagger(def, 0.35);
+            else if (!clean) duelStagger(def, 0.55 - 0.25 * duelFinesse(def), 'jarred');
         } else {
             const damage = Math.max(1, Math.round(s.damage * att.sword.damage * c.scale * (0.85 + att.meleeAtt / 200)));
             def.hp = Math.max(0, def.hp - damage); // sparring: a knockout is the worst it gets
@@ -305,7 +340,7 @@ export function duelResolve(THREE, a, b) {
             events.push({ type: 'hit', attacker: att, defender: def, point: c.point, part: c.part, damage, strike: att.strikeKey, read: outcome });
             if (def.hp <= 0) duelFell(def);
             // a blow already on its way is not stopped by being cut, so both can land
-            else if (!(def.phase === 'strike' && def.t > def.strike.windup * 0.6)) duelStagger(def, def.attitude === 'shaken' ? 0.62 : 0.45);
+            else if (!(def.phase === 'strike' && def.t > def.strike.windup * 0.6)) duelStagger(def, def.attitude === 'shaken' ? 0.62 : 0.45, 'cut', c.part);
             // someone who has just been hurt comes back soon
             def.wait = Math.min(def.wait ?? 0.7, 0.7);
         }
@@ -441,4 +476,4 @@ export function duelFeet(f, dt, ground = () => 0) {
     return f.feet;
 }
 
-export default { createDuelist, duelPose, duelStrike, duelStagger, duelResolve, duelReset, duelThink, duelNerve, duelBeaten, duelYield, duelStep, duelFeet, duelBlade, duelBody, DUEL_STRIKES, DUEL_GUARDS, DUEL_STANCES, DUEL_SWORDS, duelArm };
+export default { createDuelist, duelPose, duelStrike, duelStagger, duelResolve, duelReset, duelThink, duelNerve, duelBeaten, duelYield, duelStep, duelFeet, duelBlade, duelBody, DUEL_STRIKES, DUEL_GUARDS, DUEL_STANCES, DUEL_SWORDS, duelArm, duelFinesse };
