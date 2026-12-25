@@ -309,7 +309,7 @@ export function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const { rig, state, lFoot, rFoot } = ctrl;
     const { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD } = ctrl._internals;
     const pk = state.parkour;
-    pk.time += clampedDt;
+    pk.time += clampedDt * (pk.time < pk.approachDur ? 1 : 1.6); // over the top in about 1.15 s
     const tApp = pk.approachDur, tTake = tApp + 0.34, tCont = tTake + 0.24, tRun = tCont + 0.58, tClimb = tRun + 0.68;
 
     const pkPelvisPos = new THREE.Vector3(), lFootW = new THREE.Vector3(), rFootW = new THREE.Vector3();
@@ -367,7 +367,7 @@ export function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
         lFootPitch = THREE.MathUtils.lerp(-1.1, 0, kSmoothstep(0.35, 0.85, u)); rFootPitch = THREE.MathUtils.lerp(-1.1, 0, kSmoothstep(0.55, 1.0, u));
     } else {
         pk.active = false;
-        state.pos.set(pk.targetX, pk.ledgeY, pk.wallZ + 0.52); state.posY = pk.ledgeY; state.yaw = 0; state.vel.set(0, 0, 0.45);
+        state.pos.set(pk.targetX, pk.ledgeY, pk.wallZ + 0.52); state.posY = pk.ledgeY; state.yaw = 0; state.vel.set(0, 0, Math.max(0.45, Math.min(4.6, (pk.entrySpeed || 0) * 0.75))); // run on, off the top
         lFoot.isStepping = false; rFoot.isStepping = false;
         lFoot.settleActive = false; rFoot.settleActive = false;
         lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;

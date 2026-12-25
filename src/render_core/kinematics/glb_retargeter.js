@@ -1520,11 +1520,16 @@ function keyed(rows, t) {
 // In the air the body follows the arc: a split take-off, knees up over the top, legs reaching for the ground.
 // p runs from take-off (0) through the top (0.5) to touchdown (1), read from how fast she is rising or falling.
 // Rows are [p, out, up, ahead] in metres: feet from the hips, hands from their own shoulder.
+// Off a run the body hurdles: one leg reaching out ahead, one trailing, arms opposite. Rows are out/up/ahead.
+const STRIDE = {
+    leadFoot: [[0, 0.12, -0.70, 0.28], [0.2, 0.12, -0.44, 0.40], [0.45, 0.12, -0.58, 0.54], [0.7, 0.12, -0.66, 0.54], [1, 0.12, -0.86, 0.30]],
+    trailFoot: [[0, 0.11, -0.84, -0.36], [0.2, 0.12, -0.66, -0.50], [0.45, 0.13, -0.48, -0.68], [0.7, 0.13, -0.56, -0.52], [1, 0.12, -0.72, -0.22]],
+    frontHand: [[0, 0.08, -0.22, 0.26], [0.3, 0.04, -0.02, 0.46], [0.6, 0.08, -0.06, 0.48], [1, 0.10, -0.26, 0.36]],
+    backHand: [[0, 0.12, -0.28, -0.12], [0.3, 0.16, -0.10, -0.32], [0.6, 0.16, -0.16, -0.26], [1, 0.12, -0.38, 0.06]]
+};
 const AIR = {
     lFoot: [[0, 0.11, -0.66, 0.38], [0.3, 0.12, -0.48, 0.34], [0.55, 0.13, -0.56, 0.24], [0.8, 0.13, -0.74, 0.22], [1, 0.12, -0.88, 0.16]],
     rFoot: [[0, 0.11, -0.82, -0.40], [0.3, 0.12, -0.52, -0.34], [0.55, 0.13, -0.56, -0.12], [0.8, 0.13, -0.74, 0.0], [1, 0.12, -0.88, 0.02]],
-    // off a run both arms swing through together and are thrown ahead to lead the leap, then stay forward to land
-    run: [[0, 0.24, -0.34, -0.12], [0.16, 0.22, -0.08, 0.42], [0.34, 0.20, 0.26, 0.42], [0.55, 0.22, 0.22, 0.44], [0.8, 0.28, -0.04, 0.40], [1, 0.30, -0.26, 0.34]],
     // from a standstill both arms drive up in front together, then settle forward for the landing
     stand: [[0, 0.20, -0.02, 0.40], [0.3, 0.22, 0.20, 0.38], [0.55, 0.30, 0.00, 0.26], [0.8, 0.30, -0.24, 0.24], [1, 0.26, -0.34, 0.34]]
 };
@@ -1543,8 +1548,12 @@ function poseAir(THREE, glbState, rig, state) {
     const up = V(0, 1, 0), fwd = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(fwd).normalize();
     glbState.root.updateWorldMatrix(true, true);
     const wp = (n) => n.getWorldPosition(V());
-    const limbs = [b.lUpLeg, b.lLeg, b.rUpLeg, b.rLeg, b.lUpperArm, b.lForeArm, b.rUpperArm, b.rForeArm];
+    const stride = !state.jumpWasStationary;
+    // whichever foot is ahead as it leaves the ground leads the hurdle
+    if (stride && !air.lead) air.lead = wp(b.lFoot).sub(wp(b.rFoot)).dot(fwd) >= 0 ? 'l' : 'r';
+    const limbs = [b.lUpLeg, b.lLeg, b.rUpLeg, b.rLeg, b.lUpperArm, b.lForeArm, b.rUpperArm, b.rForeArm, b.spine].filter(Boolean);
     const before = limbs.map((n) => n.quaternion.clone());
+    if (stride && b.spine) { rotateWorld(THREE, b.spine, new THREE.Quaternion().setFromAxisAngle(left, 0.24 * Math.sin(Math.PI * (0.2 + 0.8 * p)))); glbState.root.updateWorldMatrix(true, true); }
     // from a standing jump the two sides move together
     const at = (name, other) => {
         const own = keyed(AIR[name], p);
@@ -1552,17 +1561,17 @@ function poseAir(THREE, glbState, rig, state) {
     };
     const hips = wp(b.hips), floor = (glbState.groundY ?? state.pos.y) + 0.09;
     [['l', 1, 'r'], ['r', -1, 'l']].forEach(([S, side, O]) => {
-        const [x, y, z] = at(S + 'Foot', O + 'Foot');
+        const [x, y, z] = stride ? keyed(S === air.lead ? STRIDE.leadFoot : STRIDE.trailFoot, p) : at(S + 'Foot', O + 'Foot');
         const foot = hips.clone().addScaledVector(left, x * side).addScaledVector(up, y).addScaledVector(fwd, z);
         foot.y = Math.max(foot.y, floor);
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], foot, fwd.clone().addScaledVector(left, 0.2 * side));
         // a hand holding a drawn weapon stays on it
         if (S === 'r' && !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed') return;
-        const [hx, hy, hz] = keyed(state.jumpWasStationary ? AIR.stand : AIR.run, p);
+        const [hx, hy, hz] = keyed(stride ? (S === air.lead ? STRIDE.backHand : STRIDE.frontHand) : AIR.stand, p);
         // measured from the middle of the chest, so the hands stay level even while the shoulders are still twisted
         const l = wp(b.lUpperArm), r = wp(b.rUpperArm), half = l.distanceTo(r) / 2;
         const hand = l.add(r).multiplyScalar(0.5).addScaledVector(left, (hx + half) * side).addScaledVector(up, hy).addScaledVector(fwd, hz);
-        twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], hand, left.clone().multiplyScalar(side).addScaledVector(fwd, -0.8).addScaledVector(up, -0.5));
+        twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], hand, left.clone().multiplyScalar(0.25 * side).addScaledVector(fwd, -1).addScaledVector(up, -0.5));
     });
     if (weight < 0.999) limbs.forEach((n, i) => n.quaternion.copy(before[i].slerp(n.quaternion, weight)));
     glbState.root.updateWorldMatrix(true, true);
@@ -1673,9 +1682,9 @@ function climbRunUp(THREE, glbState, state, u) {
     const at = (n) => n.getWorldPosition(V());
     const l = at(b.lUpperArm), r = at(b.rUpperArm), half = l.distanceTo(r) / 2, chest = l.add(r).multiplyScalar(0.5);
     [['l', 1], ['r', -1]].forEach(([S, side]) => {
-        const target = chest.clone().addScaledVector(left, (half + 0.18) * side).addScaledVector(up, hy).addScaledVector(fwd, hz);
+        const target = chest.clone().addScaledVector(left, (half + 0.05) * side).addScaledVector(up, hy).addScaledVector(fwd, hz);
         twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], target,
-            left.clone().multiplyScalar(side).addScaledVector(fwd, -0.8).addScaledVector(up, -0.3));
+            left.clone().multiplyScalar(0.25 * side).addScaledVector(fwd, -1).addScaledVector(up, -0.3));
     });
     if (weight < 0.999) arms.forEach((n, i) => n.quaternion.copy(before[i].slerp(n.quaternion, weight)));
     glbState.root.updateWorldMatrix(true, true);
@@ -1702,7 +1711,7 @@ function poseClimb(THREE, glbState, rig, state) {
     const [hy, hz, lean] = keyed([
         [0.00, stand - 0.16, -1.00, 0.30], [0.25, rise - 1.20, -0.50, 0.08], [0.48, rise - 1.02, -0.46, -0.04],
         [0.80, rise - 0.70, -0.50, 0.14], [1.15, rise - 0.02, -0.42, 0.50], [1.42, rise + 0.36, -0.06, 0.85],
-        [1.62, rise + 0.52, 0.30, 0.55], [CLIMB_TIME, rise + stand, 0.52, 0.05]], t);
+        [1.62, rise + 0.70, 0.30, 0.50], [CLIMB_TIME, rise + stand - 0.07, 0.56, 0.24]], t);
     const hips = V(x, G + hy, W + hz);
     const turn = Q().setFromAxisAngle(left, lean);
     rotateWorld(THREE, b.hips, turn);
@@ -1724,11 +1733,11 @@ function poseClimb(THREE, glbState, rig, state) {
         return V(x + side * 0.13, G + fy, W + fz);
     };
     const rFoot = foot([[0.00, 0.10, -0.80], [0.24, rise - 1.45, -0.17], [0.50, rise - 1.28, -0.17], [0.85, rise - 1.05, -0.18],
-        [1.15, rise - 0.45, -0.18], [1.30, rise - 0.02, -0.25], [1.44, rise + 0.16, 0.08], [1.62, rise + 0.08, 0.34], [CLIMB_TIME, rise + 0.08, 0.52]], -1);
+        [1.15, rise - 0.45, -0.18], [1.30, rise - 0.02, -0.25], [1.44, rise + 0.18, 0.14], [1.62, rise + 0.08, 0.66], [CLIMB_TIME, rise + 0.08, 0.86]], -1);
     const lFoot = foot([[0.00, 0.10, -1.20], [0.24, 0.34, -0.66], [0.50, rise - 1.80, -0.20], [0.85, rise - 1.25, -0.18],
-        [1.15, rise - 0.80, -0.20], [1.42, rise - 0.15, -0.18], [1.52, rise + 0.20, -0.12], [1.62, rise + 0.16, 0.16], [CLIMB_TIME, rise + 0.08, 0.48]], 1);
+        [1.15, rise - 0.80, -0.20], [1.42, rise - 0.15, -0.18], [1.52, rise + 0.20, -0.12], [1.62, rise + 0.34, 0.02], [CLIMB_TIME, rise + 0.22, 0.24]], 1);
     const knee = fwd.clone().addScaledVector(up, 0.25);
-    const open = 0.35 + 0.9 * THREE.MathUtils.smoothstep(t, 0.55, 0.85) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 1.6));
+    const open = 0.12 + 0.35 * THREE.MathUtils.smoothstep(t, 0.55, 0.85) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 1.6));
     twoBone(THREE, b.rUpLeg, b.rLeg, b.rFoot, rFoot, knee.clone().addScaledVector(left, -open));
     twoBone(THREE, b.lUpLeg, b.lLeg, b.lFoot, lFoot, knee.clone().addScaledVector(left, open));
 
@@ -1736,12 +1745,14 @@ function poseClimb(THREE, glbState, rig, state) {
     [['r', -1, 0.04], ['l', 1, 0]].forEach(([S, side, late]) => {
         const shoulder = b[S + 'UpperArm'].getWorldPosition(V());
         const edge = V(x + side * 0.29, H + 0.045, W - 0.035); // wrist just short of the lip, hand lying over it
-        const loose = shoulder.clone().add(V(side * 0.18, -0.16, 0.38)); // where the run-up leaves it
-        const on = THREE.MathUtils.smoothstep(t, late, 0.28 + late) * (1 - THREE.MathUtils.smoothstep(t, 1.50, 1.74));
+        const loose = shoulder.clone().add(V(side * 0.06, -0.20, 0.34)); // where the run-up leaves it
+        const on = THREE.MathUtils.smoothstep(t, 0.10 + late, 0.38 + late) * (1 - THREE.MathUtils.smoothstep(t, 1.50, 1.74));
         const raise = shoulder.clone().add(V(side * 0.10, 0.40, 0.30));
-        const target = loose.lerp(t < 1.0 ? raise.lerp(edge, THREE.MathUtils.smoothstep(t, 0.24 + late, 0.46 + late)) : edge, on);
+        // after letting go, the arms swing opposite the legs: left forward with the right foot
+        if (t > 1.0) loose.addScaledVector(fwd, side > 0 ? 0.02 : -0.52).addScaledVector(up, side > 0 ? 0 : -0.16);
+        const target = loose.lerp(t < 1.0 ? raise.lerp(edge, THREE.MathUtils.smoothstep(t, 0.30 + late, 0.52 + late)) : edge, on);
         // elbows out and down while hanging, back while pressing up
-        const pole = left.clone().multiplyScalar(side).addScaledVector(fwd, -0.7).addScaledVector(up, -0.3);
+        const pole = left.clone().multiplyScalar(0.45 * side).addScaledVector(fwd, -0.9).addScaledVector(up, -0.5);
         twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], target, pole);
         // reaching: fingers up, palm to the wall; at the catch the hand folds over the lip, palm down
         const away = b[S + 'Hand'].getWorldPosition(V()).distanceTo(edge);
@@ -1825,7 +1836,7 @@ function poseLand(THREE, glbState, rig, state) {
         if (S === 'r' && !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed') return;
         const arm = [b[S + 'UpperArm'], b[S + 'ForeArm']], before = arm.map((n) => n.quaternion.clone());
         const hand = b[S + 'UpperArm'].getWorldPosition(V()).addScaledVector(left, 0.26 * side).addScaledVector(up, -0.24).addScaledVector(fwd, 0.40);
-        twoBone(THREE, arm[0], arm[1], b[S + 'Hand'], hand, left.clone().multiplyScalar(side).addScaledVector(fwd, -0.6).addScaledVector(up, -0.6));
+        twoBone(THREE, arm[0], arm[1], b[S + 'Hand'], hand, left.clone().multiplyScalar(0.3 * side).addScaledVector(fwd, -0.9).addScaledVector(up, -0.6));
         arm.forEach((n, i) => n.quaternion.copy(before[i].slerp(n.quaternion, weight)));
     });
     glbState.root.updateWorldMatrix(true, true);
@@ -1857,7 +1868,7 @@ function crouchImpact(THREE, glbState, rig, state) {
     if (!b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
     const dt = glbState.dt || 1 / 60, pk = state.parkour, vt = state.vault;
     const landing = (vt?.active && vt.time / vt.duration > 0.8) || (pk?.active && pk.time - pk.approachDur > CLIMB_TIME - 0.3);
-    if (landing && !glbState.wasLanding) glbState.impact = { t: 0, depth: pk?.active ? 0.34 : 0.17, hold: pk?.active ? 0.2 : 0.02 };
+    if (landing && !glbState.wasLanding) glbState.impact = { t: 0, depth: pk?.active ? ((pk.entrySpeed || 0) > 1.5 ? 0.07 : 0.22) : 0.17, hold: 0.02 };
     glbState.wasLanding = landing;
     let drop = 0, plant = 0;
     const hit = glbState.impact;
@@ -1905,10 +1916,10 @@ const GAITS = [
       arm: [-0.30, 0.40, 0.18, 0.55, 0.13, 0.11] },
     { speed: 3.6, level: 0.04, period: 0.76, stance: 0.31, front: 0.31, toeOff: 0.16, drop: 0.09, bob: -0.035, lean: 0.28, look: 0.08, twist: 0.15, wide: 0.09,
       swing: [[0.0, 0, 0.16, 0.7], [0.28, -0.50, 0.44, 1.2], [0.55, -0.08, 0.34, 0.45], [0.8, 0.30, 0.16, -0.1], [1.0, 0, 0, -0.15]],
-      arm: [-0.62, 0.30, 1.30, 1.52, 0.22, -0.05] },
+      arm: [-0.62, 0.30, 1.30, 1.52, 0.15, 0.05] },
     { speed: 6.15, level: 0.08, period: 0.6, stance: 0.25, front: 0.32, toeOff: 0.2, drop: 0.11, bob: -0.035, lean: 0.95, look: 0.24, twist: 0.22, wide: 0.085,
       swing: [[0.0, 0, 0.2, 0.8], [0.25, -0.70, 0.56, 1.5], [0.5, -0.12, 0.58, 0.9], [0.74, 0.46, 0.40, 0.0], [1.0, 0, 0, -0.1]],
-      arm: [-1.35, 0.78, 1.45, 1.95, 0.46, -0.22] }
+      arm: [-1.10, 0.78, 1.45, 1.95, 0.17, 0.02] }
 ];
 const PIVOT_TIME = 1.1;
 // time, hip height, hip ahead, lean, roll, rear leg (ahead, up, left), front leg, left hand, right hand. Turn to the left;
@@ -1980,7 +1991,7 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], target, pole);
         const bone = b[S + 'Foot'];
         const flat = spin(left, foot.pitch).multiply(spin(up, facing - state.yaw)).multiply(footBind[i]);
-        if (foot.sole) flat.premultiply(Q().setFromUnitVectors(V(0, -1, 0), foot.sole.clone().normalize())); // sole against a surface
+        if (foot.sole) flat.premultiply(Q().slerp(Q().setFromUnitVectors(V(0, -1, 0), foot.sole.clone().normalize()), foot.soleAmount ?? 1)); // sole against a surface
         bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(flat));
     });
 
@@ -2124,7 +2135,7 @@ function poseGait(THREE, glbState, rig, state) {
     // the stride eases into a change of pace; following the speed exactly throws the feet about
     if (state.pivot?.active) glbState.gaitSpeed = moved;
     const speed = glbState.gaitSpeed = (glbState.gaitSpeed ?? moved) + (moved - (glbState.gaitSpeed ?? moved)) * (1 - Math.exp(-6 * dt));
-    const free = !state.isCrouching && !state.isMounted && state.jumpPhase === 'NONE' && !state.combo?.active && !state.dodge?.active
+    const free = !state.isCrouching && !state.isMounted && (state.jumpPhase === 'NONE' || (state.jumpPhase === 'ANTIC' && !state.jumpWasStationary)) && !state.combo?.active && !state.dodge?.active
         && !state.wallRun?.active && !state.vault?.active && !state.parkour?.active && !state.pickup?.active && !state.parry?.active
         && !state.injuredGait;
     const want = free ? THREE.MathUtils.smoothstep(speed, 0.12, 0.85) : 0;
@@ -2157,7 +2168,7 @@ function poseGait(THREE, glbState, rig, state) {
     const armed = !state.swordIsSheathed && state.weaponType !== 'unarmed';
     const arm = (p) => {
         const q = (1 - Math.cos(p * Math.PI * 2)) / 2, v = A.arm.map((x, n) => mix(x, B.arm[n]));
-        return { flex: v[0] + (v[1] - v[0]) * q, bend: v[2] + (v[3] - v[2]) * q + 0.35 * k * i * Math.sin(q * Math.PI), lat: v[4] + (v[5] - v[4]) * q, raise: 0.12 * k * i * (1 - q) };
+        return { flex: v[0] + (v[1] - v[0]) * q, bend: v[2] + (v[3] - v[2]) * q + 0.35 * k * i * Math.sin(q * Math.PI), lat: v[4] + (v[5] - v[4]) * q, raise: 0.03 * k * i * (1 - q) };
     };
     const twist = mix(A.twist, B.twist) * swing;
     poseFigure(THREE, glbState, rig, state, {
@@ -2255,19 +2266,19 @@ function poseWall(THREE, glbState, rig, state) {
         const u = (stride + offset) % 1, on = u < 0.55, t = on ? u / 0.55 : (u - 0.55) / 0.45;
         const off = on ? 0 : Math.sin(Math.PI * t); // how far the foot has come away from the wall
         return {
-            f: on ? 0.34 - 0.72 * t : -0.38 + 0.72 * t,
-            h: (side === m ? 0.34 : 0.18) + 0.16 * off,
-            l: side * 0.015 + m * (0.46 - 0.12 * off), pitch: on ? 0 : 0.5, sole: on ? sole : null
+            f: on ? 0.34 - 0.80 * t : -0.46 + 0.80 * t,
+            h: (side === m ? 0.34 : 0.18) + 0.34 * off, // the recovering heel kicks up behind
+            l: side * 0.015 + m * (0.46 - 0.12 * off), pitch: 0.5 * off, sole, soleAmount: 1 - off // peels and replants smoothly
         };
     };
     const swing = Math.sin(stride * 2 * Math.PI);
-    const reach = { at: [0.20 + 0.14 * swing, 1.14, m * 0.50] };
-    const free = { at: [0.14 - 0.24 * swing, 1.20 + 0.08 * swing, -m * 0.66], elbow: -1.3 };
+    const reach = { at: [0.56 + 0.05 * swing, 1.52, m * 0.46] };
+    const free = { at: [0.04 - 0.20 * swing, 0.90 + 0.05 * swing, -m * 0.19], elbow: -1.0 };
     poseFigure(THREE, glbState, rig, state, {
-        hipHeight: 0.93 + 0.03 * Math.cos(stride * 4 * Math.PI), hipLeft: m * 0.05, lean: 0.30, roll: -0.24 * m, counterRoll: 0.12 * m, look: 0.1,
+        hipHeight: 0.90 + 0.03 * Math.cos(stride * 4 * Math.PI), hipAhead: -0.10, hipLeft: m * 0.02, lean: 1.05, roll: -0.24 * m, counterRoll: 0.12 * m, look: 0.2,
         feet: [foot(1, 0), foot(-1, 0.5)],
         arms: armed ? null : (m > 0 ? [reach, free] : [free, reach]),
-        touch: armed ? null : { S: m > 0 ? 'l' : 'r', fingers: ahead.clone().addScaledVector(up, 0.7), palm: wall }
+        touch: armed ? null : { S: m > 0 ? 'l' : 'r', fingers: ahead.clone().addScaledVector(up, 0.45), palm: wall }
     }, weight);
 }
 

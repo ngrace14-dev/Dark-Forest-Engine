@@ -3,8 +3,8 @@
 import { raycastObbWall, resolveCircleObbPushOut, applyWallRunVelocity } from './wall_run.js';
 
 export const WALL_MOVES = Object.freeze({
-    standOff: 0.55, reach: 0.9, bounceReach: 1.25, runMinSpeed: 3.2, runMaxTime: 1.0,
-    runCostPerSec: 32, runStartMin: 15, bounceCost: 25, leapCost: 15, regenPerSec: 22, bodyRadius: 0.35
+    standOff: 0.55, reach: 0.9, bounceReach: 1.25, runMinSpeed: 3.2, runMaxTime: 1.8,
+    runCostPerSec: 18, runStartMin: 15, bounceCost: 25, leapCost: 15, regenPerSec: 22, bodyRadius: 0.35
 });
 
 function rayHit(ox, oz, dx, dz, len, ob) {
@@ -108,7 +108,8 @@ export function stepWallMoves(state, dt, wishX, wishZ, groundY) {
             state.pos.z = last.z + move.tz * move.speed * dt + move.nz * settle;
             const vel = { x: move.tx * move.speed, y: state.vy, z: move.tz * move.speed };
             applyWallRunVelocity(vel, { x: move.nx, z: move.nz }, dt, { wallGravityScale: 0.24 });
-            state.vel.x = vel.x; state.vel.z = vel.z; state.vy = vel.y;
+            // an even arc: up off the step, level through the middle, back down to where it began
+            state.vel.x = vel.x; state.vel.z = vel.z; state.vy = 2.4 * (1 - 2 * move.time / WALL_MOVES.runMaxTime);
             state.posY = Math.max(groundY, state.posY + state.vy * dt);
             state.yaw = Math.atan2(move.tx, move.tz); state.yawVel = 0;
         }

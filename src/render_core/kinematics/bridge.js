@@ -1425,12 +1425,13 @@ export function createKinematicsController(THREE, opts = {}) {
                 rFoot.plantedPos.set(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, state.pos.y, runUp);
             }
             pk.startPos.copy(state.pos); pk.startYaw = state.yaw;
+            pk.entrySpeed = Math.hypot(state.vel.x, state.vel.z);
             pk.targetX = kClamp(state.pos.x, -1.9, 1.9);
             const takeoffZ = pk.wallZ - 1.05, tGY = sampleHeight(pk.targetX, takeoffZ);
             pk.takeoffPos.set(pk.targetX, tGY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - 0.08, takeoffZ);
             pk.contactPos.set(pk.targetX, tGY + 1.38, pk.wallZ - 0.52);
             pk.ledgePos.set(pk.targetX, pk.ledgeY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, pk.wallZ + 0.52);
-            pk.approachDur = kClamp((takeoffZ - pk.startPos.z) / 3.4, 0.24, 0.75);
+            pk.approachDur = kClamp((takeoffZ - pk.startPos.z) / Math.max(3.4, pk.entrySpeed), 0.16, 0.6);
             return true;
         },
         syncEquipmentFromLimbs() {
@@ -2109,13 +2110,15 @@ export function createKinematicsController(THREE, opts = {}) {
                 state.jumpElbowR = sampleHermiteTrack(JUMP_TAKEOFF_TRACKS.elbowR, u);
                 state.jumpHeelPeel = sampleHermiteTrack(JUMP_TAKEOFF_TRACKS.heelPeel, u);
                 state.telPhase = u < 0.72 ? 'JUMP: ANTIC' : 'JUMP: PUSH-OFF';
-                if (u >= 1.0) { state.jumpPhase = 'AIR'; state.jumpTimerVal = 0; state.grounded = false; state.vy = 6.2; }
+                if (u >= 1.0) { state.jumpPhase = 'AIR'; state.jumpTimerVal = 0; state.grounded = false; state.vy = state.jumpWasStationary ? 6.2 : 6.4; }
             }
             stepWallMoves(state, clampedDt, wishX, wishZ, groundY);
             if (state.wallMove) {
                 state.telPhase = state.wallMove.kind === 'wallrun' ? 'WALL RUN' : 'WALL PLANT';
             } else if (!state.grounded) {
-                const g = state.vy > 1.15 ? 15.0 : (state.vy > -0.85 ? 5.6 : 36.0);
+                // a running jump is flatter and quicker than a standing one, with no hang at the top
+                const g = state.jumpWasStationary ? (state.vy > 1.15 ? 15.0 : (state.vy > -0.85 ? 5.6 : 36.0))
+                    : (state.vy > 1.15 ? 20.0 : (state.vy > -0.85 ? 12.0 : 32.0));
                 state.vy -= g * clampedDt;
                 state.posY += state.vy * clampedDt;
                 let uAir = 0.5;
