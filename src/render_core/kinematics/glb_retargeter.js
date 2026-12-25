@@ -1614,7 +1614,7 @@ function limitWrist(THREE, hand, straight, axis) {
 
 // The same for the knees: they stop at a full squat, the shin only folds back (the thigh turns in the
 // hip to suit), and on the ground an ankle is never left under the floor.
-const KNEE_FOLD = 2.6, HIP_ROLL = 1.3; // radians
+const KNEE_FOLD = 2.6, HIP_ROLL = 1.3, SWING_FOLD = 2.0; // radians
 function hingeLegs(THREE, glbState, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
     const rolls = glbState.kneeRoll || (glbState.kneeRoll = { l: 0, r: 0 });
@@ -1633,6 +1633,15 @@ function hingeLegs(THREE, glbState, state) {
             const ground = state.groundAt ? state.groundAt(ankle.x, ankle.z) : glbState.groundY ?? 0;
             const floor = (Math.abs(ground - (glbState.groundY ?? ground)) > 0.6 ? glbState.groundY : ground) + frame.ankleHeight;
             if (target.y < floor - 0.005) target.y = floor;
+            // a running leg swinging through close under the hip would whip the thigh round in a frame
+            // or two, so the foot passes lower: no closer to the socket than a knee at SWING_FOLD puts it
+            const run = THREE.MathUtils.clamp(glbState.runBlend || 0, 0, 1);
+            const a = hip.distanceTo(knee), c = knee.distanceTo(ankle);
+            const clear = a * a + c * c + 2 * a * c * Math.cos(SWING_FOLD) - (target.x - hip.x) ** 2 - (target.z - hip.z) ** 2;
+            if (run > 0 && clear > 0) {
+                const low = Math.max(floor, hip.y - Math.sqrt(clear));
+                if (low < target.y) target.y = THREE.MathUtils.lerp(target.y, low, run);
+            }
         }
         if (target.distanceToSquared(ankle) > 1e-6) {
             const bend = knee.clone().sub(hip.clone().add(ankle).multiplyScalar(0.5))
@@ -2507,12 +2516,19 @@ function poseWall(THREE, glbState, rig, state) {
     const up = new THREE.Vector3(0, 1, 0), ahead = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
     const wall = up.clone().cross(ahead).normalize().multiplyScalar(m); // towards the face, WALL_MOVES.standOff away
     const sole = wall.clone().multiplyScalar(0.85).addScaledVector(up, -0.5);
+    // a foot stays down only as long as the leg can stay with its spot on the face at this speed
+    const down = THREE.MathUtils.clamp(0.80 * 2.6 / Math.max(move.speed, 1), 0.25, 0.55);
+    const plants = glbState.wallPlants || (glbState.wallPlants = {});
     const foot = (side, offset) => {
-        const u = (stride + offset) % 1, on = u < 0.55, t = on ? u / 0.55 : (u - 0.55) / 0.45;
+        const u = (stride + offset) % 1, on = u < down, t = on ? u / down : (u - down) / (1 - down);
         const off = on ? 0 : Math.sin(Math.PI * t); // how far the foot has come away from the wall
+        // the spot it landed on stays put while the body rises and falls past it
+        const plant = plants[side] || (plants[side] = { y: state.posY, on: false, slip: 0 });
+        if (on) { if (!plant.on || move.time < dt * 1.5) plant.y = state.posY; plant.slip = THREE.MathUtils.clamp(plant.y - state.posY, -0.25, 0.25); }
+        plant.on = on;
         return {
             f: on ? 0.34 - 0.80 * t : -0.46 + 0.80 * t,
-            h: (side === m ? 0.34 : 0.18) + 0.34 * off, // the recovering heel kicks up behind
+            h: (side === m ? 0.34 : 0.18) + 0.34 * off + plant.slip * (on ? 1 : 1 - t), // the recovering heel kicks up behind
             l: side * 0.015 + m * (0.46 - 0.12 * off), pitch: 0.5 * off, sole, soleAmount: 1 - off // peels and replants smoothly
         };
     };
