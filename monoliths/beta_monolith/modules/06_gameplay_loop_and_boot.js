@@ -694,6 +694,24 @@ function bindBetaInputs() {
     });
 }
 
+// Running speeds up and slows down at a steady rate: v = v0 + at, moved by the average of v0 and v.
+const RUN_ACCEL = 6, RUN_BRAKE = 9; // m/s2
+function stepGroundMotion(tvx, tvz, dt) {
+    let vx = GameState.vx || 0, vz = GameState.vz || 0;
+    // coming out of a dash she keeps no more than a sprint's worth of it
+    const target = Math.hypot(tvx, tvz), speed = Math.hypot(vx, vz), cap = Math.max(target, 8);
+    if (speed > cap) { vx *= cap / speed; vz *= cap / speed; }
+    const dx = tvx - vx, dz = tvz - vz, gap = Math.hypot(dx, dz);
+    // slowing or doubling back is quicker than getting going
+    const rate = (target < Math.hypot(vx, vz) - 0.01 || vx * tvx + vz * tvz < 0) ? RUN_BRAKE : RUN_ACCEL;
+    const k = gap > rate * dt ? (rate * dt) / gap : 1;
+    const nx = vx + dx * k, nz = vz + dz * k;
+    const stretch = TileGrid5x5.roadStretch(GameState.x, GameState.z), lim = WORLD_SCALE.WORLD_ROAM_LIMIT;
+    GameState.x = Math.max(-lim, Math.min(lim, GameState.x + ((vx + nx) * 0.5 * dt) / stretch));
+    GameState.z = Math.max(-lim, Math.min(lim, GameState.z + ((vz + nz) * 0.5 * dt) / stretch));
+    GameState.vx = nx; GameState.vz = nz;
+}
+
 function stepSimulation(dt) {
     if (typeof World3D !== 'undefined' && World3D._hitStopTimer > 0) {
         World3D._hitStopTimer = Math.max(0, World3D._hitStopTimer - dt);
@@ -786,10 +804,7 @@ function stepSimulation(dt) {
             while (GameState.heading > Math.PI) GameState.heading -= Math.PI * 2;
             while (GameState.heading < -Math.PI) GameState.heading += Math.PI * 2;
             if (GameState.onGround) {
-                GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + ((ix / mag) * spd * dt) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
-                GameState.z = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.z + ((iz / mag) * spd * dt) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
-                GameState.vx = (ix / mag) * spd;
-                GameState.vz = (iz / mag) * spd;
+                stepGroundMotion((ix / mag) * spd, (iz / mag) * spd, dt);
             } else {
                 GameState.vx += (ix / mag) * 18 * dt;
                 GameState.vz += (iz / mag) * 18 * dt;
@@ -820,7 +835,7 @@ function stepSimulation(dt) {
             GameState.vx = Math.sin(GameState.heading) * dashSpd;
             GameState.vz = Math.cos(GameState.heading) * dashSpd;
         }
-        if (mag === 0 && GameState.onGround && !(GameState._dashTimer > 0)) { GameState.vx = 0; GameState.vz = 0; }
+        if (mag === 0 && GameState.onGround && !(GameState._dashTimer > 0)) stepGroundMotion(0, 0, dt);
         if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
             const gPos = { x: GameState.x, y: prevWorldY, z: GameState.z };
             const gVel = { x: GameState.vx || 0, z: GameState.vz || 0 };
