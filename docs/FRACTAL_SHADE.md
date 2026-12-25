@@ -24,3 +24,6 @@ Ideas, not yet approved:
 - Smaller, fading copies of the claws or torso trailing the movement (self-similar echo).
 - Break apart into shards when hit or when lunging, then pull back together.
 - Wind-ups before attacks stay readable, so the player can block or dodge.
+- (Nicholas) He need not be fully there: parts shift in and out of existence.
+  This needs no skeleton: cut the mesh into chunks (head, claws, torso, base), move each on its own,
+  and dissolve them in and out with a shader. Only the parts about to hit need to be solid.
