@@ -1505,6 +1505,58 @@ function twoBone(THREE, upper, lower, end, target, pole) {
     aimBone(THREE, lower, end, lower.quaternion.clone(), at.addScaledVector(to, len).sub(wp(lower)).normalize());
 }
 
+// Stairs and slopes: the poses assume level ground under the hips, so each foot looks at what is
+// really under it, the knee bends to meet that, the sole tilts to the slope and the hips sink far
+// enough for the lower foot to reach. On level ground this changes nothing.
+function placeFeet(THREE, glbState, state) {
+    const b = glbState.bones, at = state.groundAt, dt = glbState.dt || 1 / 60;
+    if (!at || !b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
+    const free = !state.grounded || state.jumpPhase === 'AIR' || state.vault?.active || state.parkour?.active
+        || state.dodge?.active || state.wallMove || state.isMounted;
+    const feet = glbState.feet || (glbState.feet = { l: { h: 0, sx: 0, sz: 0 }, r: { h: 0, sx: 0, sz: 0 } });
+    const ground = glbState.groundY ?? 0, blend = 1 - Math.exp(-22 * dt);
+    const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
+    const wp = (n) => n.getWorldPosition(V());
+    const fwd = V(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+    glbState.root.updateWorldMatrix(true, true);
+    for (const S of ['l', 'r']) {
+        const foot = feet[S], p = wp(b[S + 'Foot']);
+        let h = 0, sx = 0, sz = 0;
+        if (!free) {
+            // under the ankle, unless the toes are over the edge of a step: then they rest on it
+            const heel = at(p.x, p.z), toe = at(p.x + fwd.x * 0.13, p.z + fwd.z * 0.13);
+            h = (toe - heel > 0.08 ? toe : heel) - ground;
+            if (Math.abs(h) > 0.6) h = 0; // a wall or a drop, not a step
+            const slope = (dx, dz) => { const d = (at(p.x + dx, p.z + dz) - at(p.x - dx, p.z - dz)) / 0.16; return Math.abs(d) > 0.9 ? 0 : d; };
+            sx = slope(0.08, 0); sz = slope(0, 0.08);
+        }
+        foot.h += (h - foot.h) * blend; foot.sx += (sx - foot.sx) * blend; foot.sz += (sz - foot.sz) * blend;
+    }
+    if (['l', 'r'].every((S) => Math.abs(feet[S].h) < 0.004 && Math.hypot(feet[S].sx, feet[S].sz) < 0.01)) return;
+
+    const was = {};
+    for (const S of ['l', 'r']) {
+        const hip = wp(b[S + 'UpLeg']), knee = wp(b[S + 'Leg']), ankle = wp(b[S + 'Foot']);
+        const bend = knee.clone().sub(hip.clone().add(ankle).multiplyScalar(0.5)).addScaledVector(fwd, 0.08); // knees stay forward
+        was[S] = { ankle, bend, turn: b[S + 'Foot'].getWorldQuaternion(Q()) };
+    }
+    const sink = Math.min(0, feet.l.h, feet.r.h);
+    if (sink < -0.004) {
+        const hips = wp(b.hips); hips.y += sink;
+        b.hips.position.copy(b.hips.parent.worldToLocal(hips));
+        b.hips.updateWorldMatrix(true, true);
+    }
+    for (const S of ['l', 'r']) {
+        const { ankle, bend, turn } = was[S], foot = feet[S];
+        ankle.y += foot.h;
+        twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], ankle, bend);
+        const tilt = Q().setFromUnitVectors(V(0, 1, 0), V(-foot.sx, 1, -foot.sz).normalize());
+        const parent = b[S + 'Foot'].parent.getWorldQuaternion(Q());
+        b[S + 'Foot'].quaternion.copy(parent.invert().multiply(tilt.multiply(turn)));
+        b[S + 'Foot'].updateWorldMatrix(false, true);
+    }
+}
+
 // Smooth path through timed keys: rows of [time, value, value, ...].
 function keyed(rows, t) {
     let i = 0;
@@ -2347,6 +2399,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         poseWrists(THREE, glbState, state);
         crouchImpact(THREE, glbState, rig, state);
         smoothTransitions(THREE, glbState, state);
+        placeFeet(THREE, glbState, state);
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
         return {

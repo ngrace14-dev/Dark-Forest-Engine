@@ -1532,6 +1532,7 @@ export function createKinematicsController(THREE, opts = {}) {
             return computeMobilityModifiers(state.damage);
         }
     };
+    state.groundAt = sampleHeight; // the animated model reads this to set each foot down
     ctrl._internals = { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD, solveAndApplyStudioLeg, getKM };
 
     function updateStudioFoot(foot, otherFoot, hipSocketXZ, hipWorld, velXZ, speed, yawVel, bodyYaw, charFwd, charRight, stepDuration, runBlend, crouchBlend, stoppingBlend, rootGroundY, gearInfo, dt) {
