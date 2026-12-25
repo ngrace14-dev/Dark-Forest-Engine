@@ -264,7 +264,7 @@ const Raid = {
             { head: `Day ${s.days}. Blood left in you: ${Math.max(0, s.left)} of 100.` },
             ...this.log.map((text) => ({ text })),
             ...(this.offered() ? [{ head: 'A man bearing the Crown\'s seal has read your name. A cleric of the Iron Chantry waits behind him, holding an iron.' },
-                { text: 'Die on paper and live in secret service to the Crown. Your name, your heat and your old life end. There is no going back.*', label: 'Accept', run: () => this.swear() },
+                { text: 'Die on paper and live in secret service to the Crown. Your name, your heat and your old life end. The Chantry will train what you feel out of you. There is no going back.*', label: 'Accept', run: () => this.swear() },
                 { note: '* The Chantry\'s inquisitors have a mark for the condemned, the Hound\'s Brand. Its bearer cannot strike a cleric, serves until the blood-debt is paid, and chokes if they flee their parish.' }] : []),
             { head: 'What you train while you are held' },
             { chips: Object.entries(this.TRAIN).map(([id, name]) => ({ label: `${name} ${Math.floor(this.points(id))}`, on: id === this.training(), run: () => { s.train = id; this.showSentence(); } })) },
