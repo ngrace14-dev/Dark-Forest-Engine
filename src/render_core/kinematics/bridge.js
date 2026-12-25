@@ -3114,7 +3114,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 state.shoulderExo.resR = updateShoulderMechanism(THREE, rig.rightShoulderExo, rig.chest, rig.rightArm, false, state.shoulderExo.mode, state.gizmosOn);
             }
             if (state.glbTarget?.active) {
-                retargetProceduralPoseToGlb(THREE, state.glbTarget, rig, state, { dt: dtStep, isMoving: speed > 0.12, isRunning: runBlend > 0.5 });
+                retargetProceduralPoseToGlb(THREE, state.glbTarget, rig, state, { dt: dtStep, isMoving: speed > 0.12, isRunning: runBlend > 0.5, draft: Boolean(state.pickup?.active) }); // a pickup poses again below
             }
             return;
         }

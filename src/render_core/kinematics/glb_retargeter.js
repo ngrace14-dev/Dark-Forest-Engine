@@ -1516,12 +1516,23 @@ function twoBone(THREE, upper, lower, end, target, pole) {
 // The last word on every arm pose, like the knees: the elbow only folds one way. Where a pose asked
 // for anything else, the upper arm rolls until the hinge lines up. Elbow, wrist and hand stay put.
 const HUMERAL_ROLL = 2.1; // radians either way, about what a shoulder can do
-function hingeArms(THREE, glbState) {
+const WRIST_BEND = 1.25, WRIST_TWIST = 1.05; // radians from straight
+const WRIST_RATE = 24 * Math.PI / 180, STRIKE_RATE = 29 * Math.PI / 180; // most a joint may turn per 60th of a second
+function hingeArms(THREE, glbState, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
     const rolls = glbState.elbowRoll || (glbState.elbowRoll = { l: 0, r: 0 });
     const twists = glbState.wristTwist || (glbState.wristTwist = { l: 0, r: 0 });
     const wp = (n) => n.getWorldPosition(new THREE.Vector3()), wq = (n) => n.getWorldQuaternion(new THREE.Quaternion());
     glbState.root.updateWorldMatrix(true, true);
+    const last = glbState.armLast || (glbState.armLast = {});
+    const striking = state.combo?.active || state.actionAttack?.active;
+    const rate = (striking ? STRIKE_RATE : WRIST_RATE) * dt * 60;
+    const armed = !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed';
+    const ease = (key, bone) => { // no forearm or hand may flip over between two frames
+        if (last[key]) bone.quaternion.copy(last[key].rotateTowards(bone.quaternion, rate));
+        else last[key] = bone.quaternion.clone();
+        bone.updateWorldMatrix(false, true);
+    };
     for (const S of ['l', 'r']) {
         const up = b[S + 'UpperArm'], fore = b[S + 'ForeArm'], hand = b[S + 'Hand'];
         const hinge = glbState.bindAxes?.[S + 'UpperArm']?.hinge, rest = glbState.bindPose?.[S + 'ForeArm']?.quat;
@@ -1547,13 +1558,38 @@ function hingeArms(THREE, glbState) {
             twist = last + Math.atan2(Math.sin(twist - last), Math.cos(twist - last));
             if (Math.abs(twist) > 4.2) twist -= Math.sign(twist) * Math.PI * 2; // wrung too far: unwind
             twists[S] += THREE.MathUtils.clamp(twist - last, -10 * dt, 10 * dt);
-            const share = THREE.MathUtils.clamp(twists[S] * 0.65, -1.4, 1.4);
+            const loose = armed && S === 'r' ? 0 : glbState.wristW || 0; // falling: let the wrist ride neutral
+            const share = THREE.MathUtils.clamp(twists[S] * 0.65, -1.4, 1.4) * (1 - loose);
             fore.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis, share));
             fore.updateWorldMatrix(false, false);
             hand.quaternion.copy(wq(fore).invert().multiply(turn));
+            if (loose > 0.01) { // straight, then cocked a little toward the sky: never dangling
+                hand.quaternion.slerp(flatHand, loose);
+                hand.updateWorldMatrix(false, true);
+                // fades out by itself as the arm nears vertical, so it can never flip
+                const cock = wp(hand).sub(wp(fore)).normalize().cross(new THREE.Vector3(0, 1, 0));
+                const size = cock.length();
+                if (size > 1e-3) rotateWorld(THREE, hand, new THREE.Quaternion().setFromAxisAngle(cock.divideScalar(size), 0.4 * size * loose));
+            }
+            limitWrist(THREE, hand, flatHand, axis);
         }
-        hand.updateWorldMatrix(false, true);
+        ease(S + 'Fore', fore);
+        ease(S + 'Hand', hand);
     }
+}
+
+// A wrist bends and twists only so far from straight.
+function limitWrist(THREE, hand, straight, axis) {
+    const d = hand.quaternion.clone().multiply(straight.clone().invert());
+    if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+    const along = d.x * axis.x + d.y * axis.y + d.z * axis.z;
+    const twist = new THREE.Quaternion(axis.x * along, axis.y * along, axis.z * along, d.w).normalize();
+    const bend = d.clone().multiply(twist.clone().invert());
+    const cap = (q, max) => {
+        const angle = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+        return angle > max ? new THREE.Quaternion().slerp(q, max / angle) : q;
+    };
+    hand.quaternion.copy(cap(bend, WRIST_BEND).multiply(cap(twist, WRIST_TWIST)).multiply(straight));
 }
 
 // Stairs and slopes: the poses assume level ground under the hips, so each foot looks at what is
@@ -1885,27 +1921,6 @@ function poseWrists(THREE, glbState, state) {
         && !state.vault?.active && !state.parkour?.active && !state.dodge?.active && !state.combo?.active && !state.wallMove;
     const dt = glbState.dt || 1 / 60;
     glbState.wristW = (glbState.wristW || 0) + ((falling ? 1 : 0) - (glbState.wristW || 0)) * Math.min(1, dt * 12);
-    if (glbState.wristW < 0.01) return;
-    if (glbState.wristFrames?.model !== glbState.model) { // read each hand once, in the bind pose
-        const keep = Object.values(b).filter((n) => n?.isObject3D).map((n) => [n, n.quaternion.clone(), n.position.clone()]);
-        Object.entries(bp).forEach(([slot, p]) => { if (b[slot]) { b[slot].quaternion.copy(p.quat); b[slot].position.copy(p.pos); } });
-        glbState.root.updateWorldMatrix(true, true);
-        glbState.wristFrames = { model: glbState.model, l: handFrame(THREE, b, 'l'), r: handFrame(THREE, b, 'r') };
-        keep.forEach(([n, q, at]) => { n.quaternion.copy(q); n.position.copy(at); });
-    }
-    glbState.root.updateWorldMatrix(true, true);
-    const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
-    const armed = !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed';
-    ['l', 'r'].forEach((S) => {
-        if (armed && S === 'r') return; // the sword hand keeps its grip
-        const along = b[S + 'Hand'].getWorldPosition(new THREE.Vector3()).sub(b[S + 'ForeArm'].getWorldPosition(new THREE.Vector3())).normalize();
-        const lift = up.clone().addScaledVector(along, -up.dot(along));
-        if (lift.lengthSq() < 0.05) lift.copy(fwd).multiplyScalar(-1).addScaledVector(along, fwd.dot(along)); // arm straight up or down
-        lift.normalize();
-        const fingers = along.clone().multiplyScalar(Math.cos(0.4)).addScaledVector(lift, Math.sin(0.4));
-        const palm = along.clone().multiplyScalar(Math.sin(0.4)).addScaledVector(lift, -Math.cos(0.4));
-        layHand(THREE, b, S, glbState.wristFrames[S], fingers, palm, glbState.wristW);
-    });
 }
 
 function handFrame(THREE, b, S) {
@@ -2450,7 +2465,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         poseWrists(THREE, glbState, state);
         crouchImpact(THREE, glbState, rig, state);
         smoothTransitions(THREE, glbState, state);
-        hingeArms(THREE, glbState);
+        if (!opts.draft) hingeArms(THREE, glbState, state); // once a frame, on the pose that gets drawn
         placeFeet(THREE, glbState, state);
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
