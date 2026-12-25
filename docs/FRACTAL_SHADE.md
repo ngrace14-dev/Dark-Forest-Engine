@@ -27,3 +27,5 @@ Ideas, not yet approved:
 - (Nicholas) He need not be fully there: parts shift in and out of existence.
   This needs no skeleton: cut the mesh into chunks (head, claws, torso, base), move each on its own,
   and dissolve them in and out with a shader. Only the parts about to hit need to be solid.
+- (Nicholas) The hands matter most for this monster. Give them the detail: finger-by-finger movement,
+  the most triangles kept, solid first before a strike. The rest of him can stay loose and flickering.
