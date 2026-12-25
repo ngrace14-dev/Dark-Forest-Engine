@@ -44,15 +44,15 @@ export const DUEL_STRIKES = Object.freeze({
     thrust: { label: 'Thrust', windup: 0.55, from: 0.55, to: 0.80, end: 1.30, damage: 16, stamina: 12, guard: 'sweep', keys: [
         duelKey(0.45, [0.30, -0.26, 0.04], [-0.10, 0.08, 0.99], 0.55, -0.02),
         duelKey(0.55, [0.30, -0.26, 0.04], [-0.10, 0.08, 0.99], 0.60, -0.02),
-        duelKey(0.68, [0.10, -0.08, 0.58], [-0.03, 0.02, 1.00], -0.35, 0.22),
-        duelKey(0.84, [0.10, -0.08, 0.58], [-0.03, 0.02, 1.00], -0.35, 0.22)] }
+        duelKey(0.68, [0.10, -0.08, 0.58], [-0.03, 0.02, 1.00], -0.35, 0.08),
+        duelKey(0.84, [0.10, -0.08, 0.58], [-0.03, 0.02, 1.00], -0.35, 0.08)] }
 });
 
 export const DUEL_GUARDS = Object.freeze({
     roof: duelKey(0, [0.30, 0.18, 0.36], [-0.95, 0.20, 0.24], 0.0, -0.04),
     left: duelKey(0, [-0.18, -0.24, 0.36], [-0.38, 0.88, 0.25], -0.55, 0.02),
     right: duelKey(0, [0.40, -0.16, 0.36], [0.16, 0.96, 0.22], 0.35, 0.02),
-    sweep: duelKey(0, [0.06, -0.20, 0.40], [-0.62, 0.72, 0.30], -0.30, 0.02),
+    sweep: duelKey(0, [0.08, -0.44, 0.44], [-0.62, 0.72, 0.30], -0.30, 0.02),
     low: duelKey(0, [0.30, -0.34, 0.38], [0.30, -0.72, 0.62], 0.25, 0.10)
 });
 
@@ -81,6 +81,14 @@ export function duelArm(f, key) {
         const home = part.userData.duelHome || (part.userData.duelHome = { z: part.position.z, sy: part.scale.y, sz: part.scale.z });
         if (home.z < 0.15) continue;
         part.position.z = 0.102 + (home.z - 0.102) * sword.length;
+        // broad and bright enough to follow from the game camera
+        if (!part.userData.duelSteel && part.material?.clone) {
+            part.userData.duelSteel = true;
+            part.scale.x *= 1.7;
+            part.material = part.material.clone();
+            part.material.color?.set(0xdfe6ee);
+            part.material.emissive?.set(0x59626e);
+        }
         // the point is a cone turned to lie along the blade, so its own height is its y
         if (part.geometry?.type === 'ConeGeometry') part.scale.y = home.sy * Math.min(1, sword.length);
         else part.scale.z = home.sz * sword.length;
@@ -227,7 +235,29 @@ export function duelPose(f, dt, foe = null) {
         f.phase = up ? 'guard' : 'ready';
     }
     f.pose = pose;
-    f.ctrl.state.duelPose = f.phase === 'down' ? null : { hand: pose.hand, blade: pose.blade, torsoYaw: pose.yaw, torsoPitch: pose.pitch, feet: f.feet };
+    const body = duelCarriage(f, dt);
+    f.ctrl.state.duelPose = f.phase === 'down' ? null : { hand: pose.hand, blade: pose.blade, torsoYaw: pose.yaw * duelCoil(f) * 0.3, torsoPitch: pose.pitch + body.lean * 0.5, drop: body.drop, feet: f.feet };
+}
+
+// The trunk winds up with a cut and has squared again by the time the edge can bite: a shoulder left
+// turned carries the arm into the other blade's line.
+const duelCoil = (f) => f.phase === 'strike' ? duelClamp01((f.strike.from - 0.08 - f.t) / 0.14) : 0;
+
+// How the legs and trunk carry a sword. A fighter sits into the stance, gathers for a cut and then
+// drops their weight through it; the unpractised stand taller and put less of themselves behind it.
+function duelCarriage(f, dt) {
+    const q = duelFinesse(f), s = f.phase === 'strike' ? f.strike : null;
+    let drop = 0.072, lean = 0.077, rate = 9;
+    if (s) {
+        if (f.t < s.windup - 0.08) { drop -= 0.03; lean -= 0.07; rate = 10; }        // gather, tall and back
+        else if (f.t < s.to + 0.06) { drop += 0.05 + 0.05 * q; lean += 0.08 + 0.08 * q; rate = 20; }   // and fall into it
+        else { drop += 0.03; lean += 0.05; rate = 7; }
+    } else if (f.phase === 'guard') { rate = 16; }
+    else if (f.phase === 'stagger') { drop += 0.04 * (1 - q); lean -= 0.04; rate = 16; }
+    else if (f.phase === 'yield' || f.phase === 'down') { drop = 0.04; lean = 0; rate = 5; }
+    const u = 1 - Math.exp(-rate * dt);
+    f.drop = duelMix(f.drop ?? drop, drop, u); f.lean = duelMix(f.lean ?? lean, lean, u);
+    return { drop: f.drop, lean: f.lean };
 }
 
 // --- contact -------------------------------------------------------------------------------
@@ -284,6 +314,8 @@ export function duelBody(THREE, f) {
     return out;
 }
 
+const DUEL_REACH = 0.2;
+
 // Sweep the striker's blade from last frame to this one against the other blade, then the body.
 function duelSweep(THREE, att, def) {
     const now = duelBlade(THREE, att);
@@ -302,7 +334,13 @@ function duelSweep(THREE, att, def) {
         }
         for (const part of body) {
             const c = duelSegSeg(THREE, base, tip, part.p, part.q);
-            if (c.dist < part.radius + 0.012) return { type: 'hit', point: c.point, part: part.part, scale: part.scale };
+            if (c.dist >= part.radius + 0.012) continue;
+            // a guard that read the blow and is all but there still takes it: two moving bodies never line up exactly
+            if (steel && def.guard && def.defence?.outcome === 'BLOCKED') {
+                const g = duelSegSeg(THREE, base, tip, steel[0], steel[1]);
+                if (g.dist < DUEL_REACH) return { type: 'clash', point: g.point };
+            }
+            return { type: 'hit', point: c.point, part: part.part, scale: part.scale };
         }
     }
     return null;
@@ -435,7 +473,7 @@ export function duelStep(f, foe, dt, intent = { advance: 0, circle: 0 }) {
 // Right foot leads. A planted foot stays put until the body has left it behind, then one foot
 // lifts at a time: the leading foot first when advancing, the rear foot first when retiring.
 
-const DUEL_STANCE = [{ right: -0.17, fwd: -0.22, turn: -0.6 }, { right: 0.13, fwd: 0.22, turn: 0.0 }]; // left, right
+const DUEL_STANCE = [{ right: -0.20, fwd: -0.30, turn: -0.8 }, { right: 0.15, fwd: 0.27, turn: 0.0 }]; // left, right
 const DUEL_STEP_TIME = 0.2;
 
 export function duelFeet(f, dt, ground = () => 0) {

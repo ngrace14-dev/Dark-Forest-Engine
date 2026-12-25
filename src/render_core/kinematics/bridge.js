@@ -1764,7 +1764,7 @@ export function createKinematicsController(THREE, opts = {}) {
             if (uAA >= 1.0) ctrl.stopActionAttack();
         }
         const duel = state.duelPose;
-        if (duel) { comboTorsoPitch = duel.torsoPitch || 0; comboYawTorque = duel.torsoYaw || 0; comboHipDrop = duel.feet ? 0.08 : 0.04; }
+        if (duel) { comboTorsoPitch = duel.torsoPitch || 0; comboYawTorque = duel.torsoYaw || 0; comboHipDrop = -(duel.drop || 0) / 2; }   // this offset is signed (down is negative) and is applied twice
         const cr = state.carry;
         if (cr.active) {
             cr.pickupTimer = Math.min(cr.pickupDur, cr.pickupTimer + clampedDt);
@@ -3162,7 +3162,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 rig.oneHandWeaponRoot.position.copy(rHandTarget);
                 rig.oneHandWeaponRoot.quaternion.setFromUnitVectors(LOCAL_FWD, blade);
             }
-            lHandTarget.copy(shRelArm(natArms.lHandRel));
+            lHandTarget.copy(shRelArm(new THREE.Vector3(-0.27, -0.46, -0.08)));   // the free hand stays back at the scabbard, out of the cut's way
             if (rig.offHandRoot.visible && state.offHandType === 'scabbard') {
                 const { scabPosW, scabQuat } = computeSheathWorldFrame(chestWorldPos, chestWorldQuat, 0, 0);
                 rig.offHandRoot.position.copy(scabPosW);

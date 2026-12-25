@@ -2568,7 +2568,7 @@ function poseStance(THREE, glbState, rig, state) {
     const speed = Math.hypot(state.vel.x, state.vel.z);
     const busy = state.isMounted || state.jumpPhase !== 'NONE' || !state.grounded || state.combo?.active || state.dodge?.active
         || state.vault?.active || state.parkour?.active || state.pivot?.active || state.pickup?.active || state.parry?.active
-        || state.wallRun?.active || state.injuredGait;
+        || state.wallRun?.active || state.injuredGait || state.duelPose;   // a swordsman's legs are the duel's, not a bystander's
     const crouch = busy ? 0 : THREE.MathUtils.clamp(state.crouchBlend || 0, 0, 1);
     const still = busy ? 0 : (1 - ease(speed, 0.06, 0.5)) * (1 - crouch);
     glbState.stillW = (glbState.stillW || 0) + THREE.MathUtils.clamp(still - (glbState.stillW || 0), -dt * 7, dt * 2.6);
