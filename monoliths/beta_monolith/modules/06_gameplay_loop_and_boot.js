@@ -874,6 +874,7 @@ function stepSimulation(dt) {
                 if (canSpendStamina(10)) {
                     spendStamina(10, 0.50);
                     WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
+                        jumpUp: 4.0,
                         fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
                     });
                     GameState.coyoteTimer = 0; GameState.onWall = false;
@@ -889,7 +890,9 @@ function stepSimulation(dt) {
                 js.vy = velObj.y;
                 js.grounded = GameState.onGround;
                 const fx = GameState.fxSettings || {};
-                const basePreset = JumpPhysicsEngine.PRESETS[fx.jumpPreset || 'juicy'] || JumpPhysicsEngine.PRESETS.juicy;
+                // settings saved before real gravity still name the old floaty preset
+                if (!fx.jumpRealGravity) { fx.jumpPreset = 'natural'; fx.jumpRealGravity = true; }
+                const basePreset = JumpPhysicsEngine.PRESETS[fx.jumpPreset] || JumpPhysicsEngine.PRESETS.natural;
                 const jCfg = {
                     ...basePreset,
                     squashEnabled: fx.jumpSquashEnabled !== false && basePreset.squashEnabled,

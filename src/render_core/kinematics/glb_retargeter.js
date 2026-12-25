@@ -1542,7 +1542,7 @@ function poseAir(THREE, glbState, rig, state) {
     air.t += dt;
     air.top = Math.max(air.top, state.vy || 0);
     // she hangs at the top, so the clock keeps the pose moving while the speed barely changes
-    const p = THREE.MathUtils.clamp(0.65 * (air.top - (state.vy || 0)) / (2 * air.top) + 0.35 * air.t / 0.9, 0, 1);
+    const p = THREE.MathUtils.clamp(0.65 * (air.top - (state.vy || 0)) / (2 * air.top) + 0.35 * air.t / Math.max(0.45, 2 * air.top / 9.81), 0, 1);
     const weight = THREE.MathUtils.smoothstep(air.t, 0, 0.14);
     const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
     const up = V(0, 1, 0), fwd = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(fwd).normalize();

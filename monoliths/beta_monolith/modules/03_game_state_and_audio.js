@@ -70,7 +70,7 @@ const GameState = {
         oreGlintsEnabled: true,
         bossMercyEnabled: true,
         levelUpJuiceEnabled: true,
-        jumpPreset: 'juicy',
+        jumpPreset: 'natural',
         traversalPreset: 'heroSprint',
         jumpSquashEnabled: true,
         jumpDoubleEnabled: true,

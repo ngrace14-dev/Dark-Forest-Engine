@@ -15,6 +15,16 @@ export const JUMP_PRESETS = Object.freeze({
         coyoteEnabled: false, coyoteFrames: 0,
         bufferEnabled: false, bufferFrames: 0
     },
+    natural: {
+        id: 'natural', label: 'Natural (real gravity)',
+        squashEnabled: false, squashAmount: 0.0,
+        variableJump: true, jumpPower: 3.13, jumpCut: 0.7,
+        hangTimeEnabled: false, baseGravity: 9.81, apexGravMult: 1.0, fallGravMult: 1.0,
+        doubleJumpEnabled: false, maxAirJumps: 0,
+        landJuiceEnabled: true, shakeAmount: 0.3,
+        coyoteEnabled: true, coyoteFrames: 6,
+        bufferEnabled: true, bufferFrames: 6
+    },
     juicy: {
         id: 'juicy', label: 'Juicy Pro (After)',
         squashEnabled: true, squashAmount: 1.0,

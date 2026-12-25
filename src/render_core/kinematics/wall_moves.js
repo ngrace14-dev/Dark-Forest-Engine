@@ -43,7 +43,7 @@ export function tryWallJump(state) {
         if (state.stamina < WALL_MOVES.leapCost) return false;
         state.stamina -= WALL_MOVES.leapCost;
         const x = move.tx * 0.7 + move.nx * 0.75, z = move.tz * 0.7 + move.nz * 0.75, len = Math.hypot(x, z);
-        launch(state, x / len, z / len, Math.max(5.5, speed), 5.2);
+        launch(state, x / len, z / len, Math.max(5.5, speed), 4.0);
         return true;
     }
     if (move || state.stamina < WALL_MOVES.bounceCost) return false;

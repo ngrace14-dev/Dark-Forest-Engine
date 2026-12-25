@@ -2192,6 +2192,7 @@ const World3D = {
                 isRunning: Boolean(GameState._sprinting || GameState.onWall || (GameState._dashTimer || 0) > 0),
                 isCrouched: Boolean(GameState._crouched),
                 isJump: !GameState.onGround,
+                vy: GameState.vy || 0,
                 isWallRunning: Boolean(GameState.onWall),
                 wallSide: GameState.wallSide || 1,
                 wallTilt: GameState.wallTilt || 0,

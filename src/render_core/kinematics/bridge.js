@@ -53,6 +53,9 @@ import {
     evalWallRunCycle, evalCarryLocomotion
 } from './action_poses.js';
 
+// A 0.5 m hop off the ground: about two thirds of a second in the air.
+const GRAVITY = 9.81, JUMP_LAUNCH = 3.13;
+
 // Where the feet go when standing still with no weapon stance selected (metres, radians).
 const RELAXED_FEET = Object.freeze({ latW: 0.11, staggerL: 0.05, staggerR: -0.02, yawL: 0.10, yawR: -0.07 });
 // A tactical crouch: wide and staggered, knees open, ready to move off either foot.
@@ -1645,7 +1648,7 @@ export function createKinematicsController(THREE, opts = {}) {
         }
     }
 
-    function advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput = 0, rightInput = 0, turnInput = 0, cameraYaw = null, isRunning = false, analogMag = null, externalPos = null, externalYaw = null, externalY = null, externalGrounded = null } = {}) {
+    function advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput = 0, rightInput = 0, turnInput = 0, cameraYaw = null, isRunning = false, analogMag = null, externalPos = null, externalYaw = null, externalY = null, externalGrounded = null, externalVy = null } = {}) {
         const preFwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
         const combo = state.combo;
         combo.trailActive = false; combo.justFiredBolt = false; combo.lastImpactPos = null; combo.lungeVel = 0;
@@ -1955,6 +1958,7 @@ export function createKinematicsController(THREE, opts = {}) {
             wishMag = kClamp(Math.hypot(extVx, extVz) / KINEMATICS_CONSTANTS.WALK_SPEED, 0, 1);
             if (externalY !== null && externalY !== undefined) state.posY = externalY;
             else state.posY = sampleHeight(state.pos.x, state.pos.z);
+            if (externalVy !== null) state.vy = externalVy;
             const wasExtGrounded = state.grounded;
             state.grounded = (externalGrounded !== null && externalGrounded !== undefined) ? Boolean(externalGrounded) : true;
             if (!state.grounded) {
@@ -2110,21 +2114,19 @@ export function createKinematicsController(THREE, opts = {}) {
                 state.jumpElbowR = sampleHermiteTrack(JUMP_TAKEOFF_TRACKS.elbowR, u);
                 state.jumpHeelPeel = sampleHermiteTrack(JUMP_TAKEOFF_TRACKS.heelPeel, u);
                 state.telPhase = u < 0.72 ? 'JUMP: ANTIC' : 'JUMP: PUSH-OFF';
-                if (u >= 1.0) { state.jumpPhase = 'AIR'; state.jumpTimerVal = 0; state.grounded = false; state.vy = state.jumpWasStationary ? 6.2 : 6.4; }
+                if (u >= 1.0) { state.jumpPhase = 'AIR'; state.jumpTimerVal = 0; state.grounded = false; state.vy = JUMP_LAUNCH; }
             }
             stepWallMoves(state, clampedDt, wishX, wishZ, groundY);
             if (state.wallMove) {
                 state.telPhase = state.wallMove.kind === 'wallrun' ? 'WALL RUN' : 'WALL PLANT';
             } else if (!state.grounded) {
-                // a running jump is flatter and quicker than a standing one, with no hang at the top
-                const g = state.jumpWasStationary ? (state.vy > 1.15 ? 15.0 : (state.vy > -0.85 ? 5.6 : 36.0))
-                    : (state.vy > 1.15 ? 20.0 : (state.vy > -0.85 ? 12.0 : 32.0));
-                state.vy -= g * clampedDt;
-                state.posY += state.vy * clampedDt;
+                // real gravity: the hips follow a true arc (half-step so the height matches the formula)
+                state.posY += (state.vy - GRAVITY * clampedDt * 0.5) * clampedDt;
+                state.vy -= GRAVITY * clampedDt;
                 let uAir = 0.5;
-                if (state.vy > 1.15) uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, 6.2, 1.15, 0.0, 0.42), 0.0, 0.42);
+                if (state.vy > 1.15) uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, JUMP_LAUNCH, 1.15, 0.0, 0.42), 0.0, 0.42);
                 else if (state.vy > -0.85) uAir = THREE.MathUtils.mapLinear(state.vy, 1.15, -0.85, 0.42, 0.60);
-                else uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, -0.85, -9.0, 0.60, 1.0), 0.60, 1.0);
+                else uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, -0.85, -JUMP_LAUNCH, 0.60, 1.0), 0.60, 1.0);
                 state.jumpTorsoPitch = sampleHermiteTrack(JUMP_AIR_TRACKS.torso, uAir);
                 state.jumpArmLWorld = sampleHermiteTrack(JUMP_AIR_TRACKS.armL, uAir) * 0.62;
                 state.jumpArmRWorld = sampleHermiteTrack(JUMP_AIR_TRACKS.armR, uAir) * 0.62;
@@ -2135,6 +2137,7 @@ export function createKinematicsController(THREE, opts = {}) {
                     const impactSpeed = Math.abs(state.vy);
                     state.posY = groundY; state.vy = 0; state.grounded = true; state.justLanded = true;
                     state.landSpringVel = -Math.min(3.5, impactSpeed * 0.32);
+                    state.landScale = kClamp(impactSpeed / 5, 0.6, 1); // a small hop lands softer than a drop
                     state.neckPitchVel += Math.min(8.5, impactSpeed * 0.72);
                     // landing on the run carries straight on: holding her feet for a crouch would leave them behind the body
                     state.jumpPhase = !state.jumpWasStationary && wishMag > 0.25 ? 'NONE' : 'LAND'; state.jumpTimerVal = 0;
@@ -2154,7 +2157,7 @@ export function createKinematicsController(THREE, opts = {}) {
             if (state.jumpPhase === 'LAND') {
                 state.jumpTimerVal += clampedDt;
                 const u = kClamp(state.jumpTimerVal / state.jumpLandDur, 0, 1);
-                state.jumpPelvisOffsetY = sampleHermiteTrack(JUMP_LAND_TRACKS.pelvisY, u);
+                state.jumpPelvisOffsetY = sampleHermiteTrack(JUMP_LAND_TRACKS.pelvisY, u) * (state.landScale ?? 1);
                 state.jumpPelvisOffsetZ = sampleHermiteTrack(JUMP_LAND_TRACKS.pelvisZ, u);
                 state.jumpTorsoPitch = sampleHermiteTrack(JUMP_LAND_TRACKS.torso, u);
                 state.jumpArmLWorld = sampleHermiteTrack(JUMP_LAND_TRACKS.armL, u) * 0.62;
@@ -2477,9 +2480,9 @@ export function createKinematicsController(THREE, opts = {}) {
         } else {
             let uAir = 0.5;
             if (externalPos) uAir = kClamp((state.extAirTime || 0) / 0.65, 0.10, 0.92);
-            else if (state.vy > 1.15) uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, 6.2, 1.15, 0.0, 0.42), 0.0, 0.42);
+            else if (state.vy > 1.15) uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, JUMP_LAUNCH, 1.15, 0.0, 0.42), 0.0, 0.42);
             else if (state.vy > -0.85) uAir = THREE.MathUtils.mapLinear(state.vy, 1.15, -0.85, 0.42, 0.60);
-            else uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, -0.85, -9.0, 0.60, 1.0), 0.60, 1.0);
+            else uAir = kClamp(THREE.MathUtils.mapLinear(state.vy, -0.85, -JUMP_LAUNCH, 0.60, 1.0), 0.60, 1.0);
             lFoot.worldPos.copy(lHipW).addScaledVector(charFwd, sampleHermiteTrack(JUMP_AIR_TRACKS.lFwd, uAir)).add(new THREE.Vector3(0, sampleHermiteTrack(JUMP_AIR_TRACKS.lUp, uAir), 0));
             rFoot.worldPos.copy(rHipW).addScaledVector(charFwd, sampleHermiteTrack(JUMP_AIR_TRACKS.rFwd, uAir)).add(new THREE.Vector3(0, sampleHermiteTrack(JUMP_AIR_TRACKS.rUp, uAir), 0));
             lFoot.pos.copy(lFoot.worldPos); rFoot.pos.copy(rFoot.worldPos);
@@ -3862,7 +3865,7 @@ export function createKinematicsController(THREE, opts = {}) {
         return ctrl.getTelemetry();
     };
 
-    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false, isJump = false, isWallRunning = false, wallSide = 1, wallTilt = 0, carryMode = null, isCrawling = null } = {}) {
+    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false, vy, isJump = false, isWallRunning = false, wallSide = 1, wallTilt = 0, carryMode = null, isCrawling = null } = {}) {
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-14.0 * clampedDt);
@@ -3901,7 +3904,8 @@ export function createKinematicsController(THREE, opts = {}) {
             isRunning: extRun,
             externalPos,
             externalYaw: yaw,
-            externalGrounded: !isJump
+            externalGrounded: !isJump,
+            externalVy: Number.isFinite(vy) ? vy : null
         });
         if (!state.glbTarget?.active && state.archetype === 'huntsman' && huntsmanRig) {
             rig.twoHandWeaponRoot.visible = false;
