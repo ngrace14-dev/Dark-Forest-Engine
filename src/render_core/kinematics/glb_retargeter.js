@@ -1672,6 +1672,7 @@ function poseClimb(THREE, glbState, rig, state) {
     Object.entries(bp).forEach(([slot, p]) => { if (b[slot]) { b[slot].quaternion.copy(p.quat); b[slot].position.copy(p.pos); } });
     glbState.root.updateWorldMatrix(true, true);
     const stand = Math.min(glbState.biped.standHips, 1.05);
+    const grips = { l: handFrame(THREE, b, 'l'), r: handFrame(THREE, b, 'r') };
 
     // hips: height above the start, distance from the wall face, forward lean
     const [hy, hz, lean] = keyed([
@@ -1710,7 +1711,7 @@ function poseClimb(THREE, glbState, rig, state) {
     // hands: up to the edge, stay on it through the pull and press, then let go to stand
     [['r', -1, 0.04], ['l', 1, 0]].forEach(([S, side, late]) => {
         const shoulder = b[S + 'UpperArm'].getWorldPosition(V());
-        const edge = V(x + side * 0.24, H + 0.04, W + 0.05);
+        const edge = V(x + side * 0.29, H + 0.045, W - 0.035); // wrist just short of the lip, hand lying over it
         const loose = shoulder.clone().add(V(side * 0.16, -0.46, 0.08));
         const on = THREE.MathUtils.smoothstep(t, late, 0.28 + late) * (1 - THREE.MathUtils.smoothstep(t, 1.50, 1.74));
         const raise = shoulder.clone().add(V(side * 0.10, 0.40, 0.30));
@@ -1718,6 +1719,11 @@ function poseClimb(THREE, glbState, rig, state) {
         // elbows out and down while hanging, back while pressing up
         const pole = left.clone().multiplyScalar(side).addScaledVector(fwd, -0.7).addScaledVector(up, -0.3);
         twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], target, pole);
+        // reaching: fingers up, palm to the wall; at the catch the hand folds over the lip, palm down
+        const away = b[S + 'Hand'].getWorldPosition(V()).distanceTo(edge);
+        const over = t > 1.0 ? 1 : 1 - THREE.MathUtils.smoothstep(away, 0.04, 0.22);
+        layHand(THREE, b, S, grips[S], V(-side * 0.12, 1, 0.3).lerp(V(-side * 0.12, -0.08, 1), over),
+            V(0, 0, 1).lerp(V(0, -1, 0), over), on);
     });
 
     if (weight < 0.999) {
@@ -1725,6 +1731,26 @@ function poseClimb(THREE, glbState, rig, state) {
     }
     glbState.root.updateWorldMatrix(true, true);
     if (state.swordIsSheathed) wearScabbard(THREE, glbState, rig, state);
+}
+
+// A hand's own axes, read while the skeleton stands in its bind pose (arms out, palms down).
+function handFrame(THREE, b, S) {
+    const hand = b[S + 'Hand'], V = () => new THREE.Vector3();
+    const fingers = hand.getWorldPosition(V()).sub(b[S + 'ForeArm'].getWorldPosition(V())).normalize();
+    const palm = new THREE.Vector3(0, -1, 0).addScaledVector(fingers, fingers.y).normalize();
+    const basis = new THREE.Matrix4().makeBasis(fingers, palm, fingers.clone().cross(palm));
+    return new THREE.Quaternion().setFromRotationMatrix(basis).invert().multiply(hand.getWorldQuaternion(new THREE.Quaternion()));
+}
+// Turn a hand so its fingers and palm face the given directions.
+function layHand(THREE, b, S, frame, fingers, palm, amount) {
+    if (amount <= 0.001) return;
+    const f = fingers.clone().normalize(), n = palm.clone().addScaledVector(f, -palm.dot(f)).normalize();
+    const want = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, n, f.clone().cross(n))).multiply(frame);
+    const hand = b[S + 'Hand'];
+    hand.parent.updateWorldMatrix(true, false);
+    const local = hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(want);
+    hand.quaternion.slerp(local, amount);
+    hand.updateWorldMatrix(false, true);
 }
 
 // Knees take the weight: sink before a climb and hard on landing, with the feet staying where they are.
