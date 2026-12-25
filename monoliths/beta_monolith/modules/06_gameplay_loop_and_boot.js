@@ -435,7 +435,8 @@ function handleBetaStrike() {
 function handleBetaInteract() {
     if (Vitals.out()) return;
     if (Feral.eat()) return;
-    if (Fuel.robCart()) return;
+    const cart = Fuel.cartAt(GameState.x, GameState.z);
+    if (cart && Raid.open({ cart })) return;
     if (GameState.buildMode && typeof World3D !== 'undefined' && World3D.placeOutpostStructure) {
         const res = World3D.placeOutpostStructure();
         if (res?.ok) BetaUI.toast(`🏗️ Built ${res.def.name}!`);
@@ -715,6 +716,8 @@ function stepGroundMotion(tvx, tvz, dt) {
 }
 
 function stepSimulation(dt) {
+    if (Raid.held()) return;   // nothing moves for a prisoner but the days
+    Raid.observe(dt);
     if (typeof World3D !== 'undefined' && World3D._hitStopTimer > 0) {
         World3D._hitStopTimer = Math.max(0, World3D._hitStopTimer - dt);
         return;

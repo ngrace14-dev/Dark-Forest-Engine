@@ -194,7 +194,9 @@ const Fuel = {
                 const count = near ? g[type] : 0;
                 for (let i = 0; i < count; i++) {
                     const s = slots[type][i];
-                    const x = c.x + s.x * cos + s.z * sin, z = c.z - s.x * sin + s.z * cos;
+                    let x = c.x + s.x * cos + s.z * sin, z = c.z - s.x * sin + s.z * cos;
+                    const from = Math.hypot(x - c.x, z - c.z);
+                    if (Raid.duel?.c === c && from < 9) { x = c.x + (x - c.x) * 9 / from; z = c.z + (z - c.z) * 9 / from; }
                     at.position.set(x, World3D.sampleGroundHeight?.(x, z) || 0, z);
                     at.rotation.y = h;
                     at.updateMatrix();
@@ -205,48 +207,8 @@ const Fuel = {
         }
     },
 
-    // stealing what they cannot spare: almost hopeless, a little less so for a shadow working at night
-    odds() {
-        const stealth = SkillEngine.getSkill('STEALTH')?.points || 0;
-        const night = GameState.clock >= 19 || GameState.clock < 5;
-        return (0.005 + 0.045 * Math.min(1, stealth / 200)) * (night ? 2 : 1);
-    },
-
-    caught(by) {
-        GameState.heat = Math.min(600, GameState.heat + 200);
-        GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
-        Vitals.hurt(Math.max(1, GameState.hp + 1), false, by);   // beaten down, not killed
-    },
-
-    // every crate a village has
-    heist(id, roll = Math.random()) {
-        const s = CHAINED_SETTLEMENTS_20.find((x) => x.id === id);
-        if (!s || id === 'aethel' || this.down(id)) return { ok: false, tried: false };
-        if (roll >= this.odds()) { this.caught(`the store guard of ${s.seat}`); return { ok: false, tried: true }; }
-        const crates = Math.ceil(this.stock()[id] / this.CRATE_DAYS);
-        this.stock()[id] = 0;
-        GameState.fuel += crates;
-        GameState.heat = GameState.heatCheckpoint = 600;
-        Chronicle.note('heist', { name: s.seat });
-        this.tell(`You took every crate ${s.seat} had. Its barrier has gone out.`);
-        return { ok: true, tried: true, crates };
-    },
-
     // the cart itself: the player has to be standing at it
-    cartAt(x, z) { return this.caravans().find((c) => !c.isKO && !GameState.ambushed?.[c.id] && Math.hypot(c.x - x, c.z - z) < 4) || null; },
-
-    robCart(roll = Math.random()) {
-        const c = this.cartAt(GameState.x, GameState.z);
-        if (!c) return false;
-        if (roll >= this.odds()) { c.alarm = 30; this.caught('the convoy guard'); return true; }
-        const crates = c.route.filter((id) => id !== 'aethel').length;
-        (GameState.ambushed ||= {})[c.id] = true;
-        GameState.fuel += crates;
-        GameState.heat = GameState.heatCheckpoint = 600;
-        Chronicle.note('heist', { name: `${c.name}'s convoy` });
-        this.tell(`You emptied the convoy: ${crates} crates. Its villages get nothing this week.`);
-        return true;
-    },
+    cartAt(x, z) { return Raid.duel ? null : this.caravans().find((c) => !c.isKO && !GameState.ambushed?.[c.id] && Math.hypot(c.x - x, c.z - z) < 4) || null; },
 
     // who gets nothing this week
     blocked() {

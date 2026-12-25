@@ -70,7 +70,7 @@ const BetaUI = {
         else if (nearNode?.kind === 'ACTOR') promptTxt = nearNode.data.isKO ? `[E] PICK UP KO'D ${nearNode.data.name.toUpperCase()}` : `[E] TALK (KENSHI) TO ${nearNode.data.name.toUpperCase()} • [J] STRIKE/KO`;
         else if (nearNode?.kind === 'BOARD') promptTxt = `[E] OPEN ${nearNode.data.name.toUpperCase()} (JOB & CAREERS BOARD)`;
         else if (nearNode?.kind === 'CAGE') promptTxt = `[E] INSPECT ${nearNode.data.name.toUpperCase()} (${nearNode.data.prisoners.length} Caged)`;
-        else if (Fuel.cartAt(GameState.x, GameState.z)) promptTxt = '[E] STEAL THE CONVOY\'S FUEL (ALMOST HOPELESS)';
+        else if (Fuel.cartAt(GameState.x, GameState.z)) promptTxt = '[E] PLAN A RAID ON THE CONVOY\'S FUEL';
         else if (Feral.corpse()) promptTxt = '[E] FEED ON THE CORPSE';
         else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
         else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
@@ -445,7 +445,7 @@ const BetaUI = {
             act.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;';
             const btnWine = document.createElement('button');
             btnWine.className = 'btn-ui amber';
-            btnWine.textContent = h.id === 'aethel' ? 'INSPECT UNDERCROFT (ROYAL SPICED WINE)' : (Fuel.days(h.id) - Fuel.CRATE_DAYS >= 7 - ((GameState.fuelClock || 0) % 7) ? 'SIPHON SPARE FUEL (+HEAT)' : 'STEAL THE LAST STORES (ALMOST HOPELESS)');
+            btnWine.textContent = h.id === 'aethel' ? 'INSPECT UNDERCROFT (ROYAL SPICED WINE)' : (Fuel.days(h.id) - Fuel.CRATE_DAYS >= 7 - ((GameState.fuelClock || 0) % 7) ? 'SIPHON SPARE FUEL (+HEAT)' : 'PLAN A RAID ON THE LAST STORES');
             btnWine.onclick = () => {
                 if (h.id === 'aethel') {
                     GameState.undercroftInspected = true;
@@ -453,9 +453,8 @@ const BetaUI = {
                     CompactedHistoryEngine.mintFactPacket('AETHEL', 'Royal Undercroft Vampire Inquest', 'Discovered the chained proto-wendigo bled for Royal Spiced Wine.', 'THE_CROWN', 'INSTITUTIONAL_REVISION');
                     this.toast('Undercroft Inspected: Royal Spiced Wine vitae logged!');
                 } else if (!Fuel.take(h.id)) {
-                    const got = Fuel.heist(h.id);
-                    if (!got.tried) this.toast(`${h.seat} has no fuel left to take.`);
-                    else if (!got.ok) { this.toast(`Caught at the last stores of ${h.seat}.`); this.closeModal(); return; }
+                    if (Fuel.down(h.id)) this.toast(`${h.seat} has no fuel left to take.`);
+                    else { this.closeModal(); Raid.open({ village: h.id }); return; }
                 } else {
                     GameState.fuel++;
                     GameState.heat = Math.min(600, GameState.heat + 45);

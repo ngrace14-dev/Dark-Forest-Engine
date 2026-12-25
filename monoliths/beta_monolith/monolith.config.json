@@ -88,6 +88,10 @@
       "summary": "The character's life, told at death"
     },
     {
+      "file": "05i_raid.js",
+      "summary": "Raids on the Crown's fuel and the sentence for failing"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

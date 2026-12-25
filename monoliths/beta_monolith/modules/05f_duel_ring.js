@@ -6,6 +6,13 @@ const DuelRing = {
     skill: 1,
     world: null, foe: null, player: null, active: false, restore: null, endTimer: 0,
 
+    moveTo(x, z) {
+        const g = this.ground || (() => 0);
+        this.home ||= { ...this.center };
+        this.center = { x, z };
+        this.ropes?.position.set(x - this.home.x, g(x, z) - g(this.home.x, this.home.z), z - this.home.z);
+    },
+
     // called once the player's character has loaded; the opponent is a second copy of it
     attach(world, resolved) {
         if (this.foe || !world?.scene || typeof createDuelist !== 'function') return;
@@ -48,6 +55,7 @@ const DuelRing = {
             post.castShadow = true;
             group.add(post);
         }
+        this.ropes = group;
         world.scene.add(group);
     },
 
@@ -110,6 +118,7 @@ const DuelRing = {
 
     leave() {
         if (!this.active) return;
+        if (this.bout) return this.bout.lose();   // stepping away from a captain is surrender
         this.stand();
         const pk = this.world.playerKinematics;
         pk.state.duelPose = null;
@@ -227,6 +236,8 @@ const DuelRing = {
         if (p.stamina < (GameState.ward ?? 100)) GameState.ward = Math.max(0, p.stamina);
         if (p.phase === 'down' && !this.floored) { this.floored = true; this.say('You are knocked down.'); }
         if (foe.phase === 'down' && !this.foeFloored) { this.foeFloored = true; this.say('The swordsman is knocked down.'); }
+        if (this.bout && (foe.yielded || foe.phase === 'down')) return this.bout.win();
+        if (this.bout && (p.yielded || p.phase === 'down')) return this.bout.lose();
         if (p.yielded || foe.yielded) {
             this.endTimer += dt;
             if (this.endTimer > 6) {
