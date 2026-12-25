@@ -80,3 +80,35 @@ export function reachFinger(THREE, f, target) {
     n.updateWorldMatrix(true, true);
     return fingerPoints(THREE, f)[3].distanceTo(target);
 }
+
+// The same hinge for a whole arm (or any two-bone limb): the elbow keeps folding the way it was modelled
+// hooked, never backwards, and the shoulder does the aiming. Returns how far short of the target the wrist is.
+export const ELBOW_LIMITS = [0.05, 2.6];
+
+export function buildArm(THREE, upper, lower, end) {
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    upper.updateWorldMatrix(true, true);
+    const s = wp(upper), e = wp(lower), w = wp(end);
+    const axis = e.clone().sub(s).cross(w.clone().sub(e)).normalize();
+    return {
+        upper, lower, end, a: s.distanceTo(e), b: e.distanceTo(w), bent: e.clone().sub(s).angleTo(w.clone().sub(e)),
+        rest: [upper.quaternion.clone(), lower.quaternion.clone()],
+        axis: axis.applyQuaternion(lower.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize()
+    };
+}
+
+export function reachArm(THREE, arm, target) {
+    const { upper, lower, end, a, b } = arm, wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    upper.quaternion.copy(arm.rest[0]); lower.quaternion.copy(arm.rest[1]);
+    upper.updateWorldMatrix(true, true);
+    const d = target.distanceTo(wp(upper));
+    const inner = Math.acos(Math.min(1, Math.max(-1, (d * d - a * a - b * b) / (2 * a * b))));
+    const flex = Math.min(ELBOW_LIMITS[1], Math.max(ELBOW_LIMITS[0], inner));
+    lower.quaternion.setFromAxisAngle(arm.axis, flex - arm.bent).multiply(arm.rest[1]);
+    upper.updateWorldMatrix(true, true);
+    const s = wp(upper), aim = new THREE.Quaternion().setFromUnitVectors(wp(end).sub(s).normalize(), target.clone().sub(s).normalize());
+    const parent = upper.parent.getWorldQuaternion(new THREE.Quaternion());
+    upper.quaternion.premultiply(parent.clone().invert().multiply(aim).multiply(parent));
+    upper.updateWorldMatrix(false, true);
+    return wp(end).distanceTo(target);
+}

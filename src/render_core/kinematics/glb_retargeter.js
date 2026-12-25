@@ -106,6 +106,14 @@ export function buildBindDataFromMapped(THREE, model, mapped, totalBones) {
     computeLimbLocalAxes('lForeArm', mapped.lForeArm, mapped.lHand);
     computeLimbLocalAxes('rUpperArm', mapped.rUpperArm, mapped.rForeArm);
     computeLimbLocalAxes('rForeArm', mapped.rForeArm, mapped.rHand);
+    // An elbow is a hinge: note, in the upper arm's own frame, the one way the forearm folds (forward).
+    for (const S of ['l', 'r']) {
+        const up = mapped[S + 'UpperArm'], fore = mapped[S + 'ForeArm'];
+        if (!up || !fore || !bindAxes[S + 'UpperArm']) continue;
+        const along = fore.getWorldPosition(_pB).sub(up.getWorldPosition(_pA)).normalize();
+        bindAxes[S + 'UpperArm'].hinge = fwdWorld.clone().addScaledVector(along, -fwdWorld.dot(along)).normalize()
+            .applyQuaternion(up.getWorldQuaternion(_invParentQ).invert());
+    }
 
     return Object.keys(bindPose).length >= 2 ? { mapped, bindPose, bindAxes, totalBones } : null;
 }
@@ -1505,6 +1513,44 @@ function twoBone(THREE, upper, lower, end, target, pole) {
     aimBone(THREE, lower, end, lower.quaternion.clone(), at.addScaledVector(to, len).sub(wp(lower)).normalize());
 }
 
+// The last word on every arm pose, like the knees: the elbow only folds one way. Where a pose asked
+// for anything else, the upper arm rolls until the hinge lines up. Elbow, wrist and hand stay put.
+const HUMERAL_ROLL = 2.1; // radians either way, about what a shoulder can do
+function hingeArms(THREE, glbState) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    const rolls = glbState.elbowRoll || (glbState.elbowRoll = { l: 0, r: 0 });
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3()), wq = (n) => n.getWorldQuaternion(new THREE.Quaternion());
+    glbState.root.updateWorldMatrix(true, true);
+    for (const S of ['l', 'r']) {
+        const up = b[S + 'UpperArm'], fore = b[S + 'ForeArm'], hand = b[S + 'Hand'];
+        const hinge = glbState.bindAxes?.[S + 'UpperArm']?.hinge, rest = glbState.bindPose?.[S + 'ForeArm']?.quat;
+        if (!up || !fore || !hand || !hinge || !rest) continue;
+        const elbow = wp(fore), along = elbow.clone().sub(wp(up)).normalize(), down = wp(hand).sub(elbow).normalize();
+        const flex = along.angleTo(down), turn = wq(hand);
+        const flat = (v) => v.addScaledVector(along, -v.dot(along)).normalize();
+        const want = flat(hinge.clone().applyQuaternion(wq(up))), have = flat(down.clone());
+        let roll = Math.atan2(want.clone().cross(have).dot(along), want.dot(have));
+        if (Math.abs(roll) > 2.6 && roll * rolls[S] < 0) roll += Math.sign(rolls[S]) * Math.PI * 2; // don't flip sides
+        roll = THREE.MathUtils.clamp(roll, -HUMERAL_ROLL, HUMERAL_ROLL) * THREE.MathUtils.smoothstep(flex, 0.17, 0.6);
+        rolls[S] += THREE.MathUtils.clamp(roll - rolls[S], -14 * dt, 14 * dt);
+        rotateWorld(THREE, up, new THREE.Quaternion().setFromAxisAngle(along, rolls[S]));
+        aimBone(THREE, fore, hand, rest, down);
+        hand.quaternion.copy(wq(fore).invert().multiply(turn));
+        // the forearm turns with the palm (radius over ulna), so the wrist skin doesn't wring
+        const flatHand = glbState.bindPose[S + 'Hand']?.quat;
+        if (flatHand) {
+            const axis = hand.position.clone().normalize(), d = hand.quaternion.clone().multiply(flatHand.clone().invert());
+            let twist = 2 * Math.atan2(d.x * axis.x + d.y * axis.y + d.z * axis.z, d.w);
+            twist = Math.atan2(Math.sin(twist), Math.cos(twist));
+            const share = THREE.MathUtils.clamp(twist * 0.65, -1.4, 1.4);
+            fore.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis, share));
+            fore.updateWorldMatrix(false, false);
+            hand.quaternion.copy(wq(fore).invert().multiply(turn));
+        }
+        hand.updateWorldMatrix(false, true);
+    }
+}
+
 // Stairs and slopes: the poses assume level ground under the hips, so each foot looks at what is
 // really under it, the knee bends to meet that, the sole tilts to the slope and the hips sink far
 // enough for the lower foot to reach. On level ground this changes nothing.
@@ -2399,6 +2445,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         poseWrists(THREE, glbState, state);
         crouchImpact(THREE, glbState, rig, state);
         smoothTransitions(THREE, glbState, state);
+        hingeArms(THREE, glbState);
         placeFeet(THREE, glbState, state);
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
