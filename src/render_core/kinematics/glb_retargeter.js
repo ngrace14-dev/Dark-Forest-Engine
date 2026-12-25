@@ -1523,8 +1523,8 @@ function keyed(rows, t) {
 const AIR = {
     lFoot: [[0, 0.11, -0.66, 0.38], [0.3, 0.12, -0.48, 0.34], [0.55, 0.13, -0.56, 0.24], [0.8, 0.13, -0.74, 0.22], [1, 0.12, -0.88, 0.16]],
     rFoot: [[0, 0.11, -0.82, -0.40], [0.3, 0.12, -0.52, -0.34], [0.55, 0.13, -0.56, -0.12], [0.8, 0.13, -0.74, 0.0], [1, 0.12, -0.88, 0.02]],
-    lHand: [[0, 0.20, -0.08, 0.34], [0.3, 0.34, 0.14, 0.30], [0.55, 0.46, -0.04, 0.12], [0.8, 0.44, -0.22, 0.20], [1, 0.30, -0.34, 0.34]],
-    rHand: [[0, 0.18, 0.20, 0.32], [0.3, 0.26, 0.30, 0.20], [0.55, 0.44, 0.02, -0.04], [0.8, 0.44, -0.20, 0.12], [1, 0.30, -0.34, 0.34]],
+    // off a run both arms swing through together and are thrown ahead to lead the leap, then stay forward to land
+    run: [[0, 0.24, -0.34, -0.12], [0.16, 0.22, -0.08, 0.42], [0.34, 0.20, 0.26, 0.42], [0.55, 0.22, 0.22, 0.44], [0.8, 0.28, -0.04, 0.40], [1, 0.30, -0.26, 0.34]],
     // from a standstill both arms drive up in front together, then settle forward for the landing
     stand: [[0, 0.20, -0.02, 0.40], [0.3, 0.22, 0.20, 0.38], [0.55, 0.30, 0.00, 0.26], [0.8, 0.30, -0.24, 0.24], [1, 0.26, -0.34, 0.34]]
 };
@@ -1558,8 +1558,10 @@ function poseAir(THREE, glbState, rig, state) {
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], foot, fwd.clone().addScaledVector(left, 0.2 * side));
         // a hand holding a drawn weapon stays on it
         if (S === 'r' && !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed') return;
-        const [hx, hy, hz] = state.jumpWasStationary ? keyed(AIR.stand, p) : at(S + 'Hand', O + 'Hand');
-        const hand = wp(b[S + 'UpperArm']).addScaledVector(left, hx * side).addScaledVector(up, hy).addScaledVector(fwd, hz);
+        const [hx, hy, hz] = keyed(state.jumpWasStationary ? AIR.stand : AIR.run, p);
+        // measured from the middle of the chest, so the hands stay level even while the shoulders are still twisted
+        const l = wp(b.lUpperArm), r = wp(b.rUpperArm), half = l.distanceTo(r) / 2;
+        const hand = l.add(r).multiplyScalar(0.5).addScaledVector(left, (hx + half) * side).addScaledVector(up, hy).addScaledVector(fwd, hz);
         twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], hand, left.clone().multiplyScalar(side).addScaledVector(fwd, -0.8).addScaledVector(up, -0.5));
     });
     if (weight < 0.999) limbs.forEach((n, i) => n.quaternion.copy(before[i].slerp(n.quaternion, weight)));
@@ -1658,11 +1660,33 @@ function poseDodge(THREE, glbState, rig, state) {
 
 // Jump at the wall, one foot on it, catch the edge, pull up, get a knee over and rise.
 const CLIMB_TIME = 1.84;
+// The last strides at a wall: both arms swing back together, then are thrown forward and up into the reach.
+function climbRunUp(THREE, glbState, state, u) {
+    const b = glbState.bones;
+    const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+    const up = V(0, 1, 0), fwd = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(fwd).normalize();
+    const weight = THREE.MathUtils.smoothstep(u, 0, 0.3);
+    if (weight <= 0.001) return;
+    glbState.root.updateWorldMatrix(true, true);
+    const arms = [b.lUpperArm, b.lForeArm, b.rUpperArm, b.rForeArm], before = arms.map((n) => n.quaternion.clone());
+    const [hy, hz] = keyed([[0, -0.44, 0.06], [0.5, -0.42, -0.14], [1, -0.16, 0.38]], Math.min(1, u));
+    const at = (n) => n.getWorldPosition(V());
+    const l = at(b.lUpperArm), r = at(b.rUpperArm), half = l.distanceTo(r) / 2, chest = l.add(r).multiplyScalar(0.5);
+    [['l', 1], ['r', -1]].forEach(([S, side]) => {
+        const target = chest.clone().addScaledVector(left, (half + 0.18) * side).addScaledVector(up, hy).addScaledVector(fwd, hz);
+        twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], target,
+            left.clone().multiplyScalar(side).addScaledVector(fwd, -0.8).addScaledVector(up, -0.3));
+    });
+    if (weight < 0.999) arms.forEach((n, i) => n.quaternion.copy(before[i].slerp(n.quaternion, weight)));
+    glbState.root.updateWorldMatrix(true, true);
+}
+
 function poseClimb(THREE, glbState, rig, state) {
     const b = glbState.bones, bp = glbState.bindPose, pk = state.parkour;
     if (!b.hips || !bp || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot', 'UpperArm', 'ForeArm', 'Hand'].some((k) => !b[S + k]))) return;
     const t = pk.time - pk.approachDur;
     const weight = THREE.MathUtils.smoothstep(t, 0, 0.16) * (1 - THREE.MathUtils.smoothstep(t, CLIMB_TIME - 0.12, CLIMB_TIME));
+    if (t < 0.16) climbRunUp(THREE, glbState, state, pk.time / Math.max(0.01, pk.approachDur));
     if (weight <= 0.001) return;
     const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
     const up = V(0, 1, 0), left = V(1, 0, 0), fwd = V(0, 0, 1);
@@ -1712,7 +1736,7 @@ function poseClimb(THREE, glbState, rig, state) {
     [['r', -1, 0.04], ['l', 1, 0]].forEach(([S, side, late]) => {
         const shoulder = b[S + 'UpperArm'].getWorldPosition(V());
         const edge = V(x + side * 0.29, H + 0.045, W - 0.035); // wrist just short of the lip, hand lying over it
-        const loose = shoulder.clone().add(V(side * 0.16, -0.46, 0.08));
+        const loose = shoulder.clone().add(V(side * 0.18, -0.16, 0.38)); // where the run-up leaves it
         const on = THREE.MathUtils.smoothstep(t, late, 0.28 + late) * (1 - THREE.MathUtils.smoothstep(t, 1.50, 1.74));
         const raise = shoulder.clone().add(V(side * 0.10, 0.40, 0.30));
         const target = loose.lerp(t < 1.0 ? raise.lerp(edge, THREE.MathUtils.smoothstep(t, 0.24 + late, 0.46 + late)) : edge, on);
@@ -1734,6 +1758,38 @@ function poseClimb(THREE, glbState, rig, state) {
 }
 
 // A hand's own axes, read while the skeleton stands in its bind pose (arms out, palms down).
+// Jumping or falling, the wrists cock back (knuckles up, palms down and ahead). They only fold the other
+// way when a move asks for it: a ledge grab or a hand braced on something.
+function poseWrists(THREE, glbState, state) {
+    const b = glbState.bones, bp = glbState.bindPose;
+    if (!bp || !b.lHand || !b.rHand || !b.lForeArm || !b.rForeArm) return;
+    const falling = (state.jumpPhase === 'AIR' || state.jumpPhase === 'LAND')
+        && !state.vault?.active && !state.parkour?.active && !state.dodge?.active && !state.combo?.active && !state.wallMove;
+    const dt = glbState.dt || 1 / 60;
+    glbState.wristW = (glbState.wristW || 0) + ((falling ? 1 : 0) - (glbState.wristW || 0)) * Math.min(1, dt * 12);
+    if (glbState.wristW < 0.01) return;
+    if (glbState.wristFrames?.model !== glbState.model) { // read each hand once, in the bind pose
+        const keep = Object.values(b).filter((n) => n?.isObject3D).map((n) => [n, n.quaternion.clone(), n.position.clone()]);
+        Object.entries(bp).forEach(([slot, p]) => { if (b[slot]) { b[slot].quaternion.copy(p.quat); b[slot].position.copy(p.pos); } });
+        glbState.root.updateWorldMatrix(true, true);
+        glbState.wristFrames = { model: glbState.model, l: handFrame(THREE, b, 'l'), r: handFrame(THREE, b, 'r') };
+        keep.forEach(([n, q, at]) => { n.quaternion.copy(q); n.position.copy(at); });
+    }
+    glbState.root.updateWorldMatrix(true, true);
+    const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+    const armed = !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed';
+    ['l', 'r'].forEach((S) => {
+        if (armed && S === 'r') return; // the sword hand keeps its grip
+        const along = b[S + 'Hand'].getWorldPosition(new THREE.Vector3()).sub(b[S + 'ForeArm'].getWorldPosition(new THREE.Vector3())).normalize();
+        const lift = up.clone().addScaledVector(along, -up.dot(along));
+        if (lift.lengthSq() < 0.05) lift.copy(fwd).multiplyScalar(-1).addScaledVector(along, fwd.dot(along)); // arm straight up or down
+        lift.normalize();
+        const fingers = along.clone().multiplyScalar(Math.cos(0.4)).addScaledVector(lift, Math.sin(0.4));
+        const palm = along.clone().multiplyScalar(Math.sin(0.4)).addScaledVector(lift, -Math.cos(0.4));
+        layHand(THREE, b, S, glbState.wristFrames[S], fingers, palm, glbState.wristW);
+    });
+}
+
 function handFrame(THREE, b, S) {
     const hand = b[S + 'Hand'], V = () => new THREE.Vector3();
     const fingers = hand.getWorldPosition(V()).sub(b[S + 'ForeArm'].getWorldPosition(V())).normalize();
@@ -2253,7 +2309,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             && rig.leftArm.hand.getWorldPosition(new THREE.Vector3()).distanceTo(rig.rightArm.hand.getWorldPosition(new THREE.Vector3())) < 0.42;
         const onSaya = state.swordIsSheathed && state.offHandType === 'scabbard' && (glbState.runBlend || 0) > 0.4;
         setGrip(glbState, Boolean(onSaya || bothOn || (rig.offHandRoot?.visible && state.offHandType !== 'scabbard')), (armed && !state.swordIsSheathed)
-            || Boolean(state.pickup?.active && evalPickup(state.pickup.time).holding), (glbState.runBlend || 0) > 0.6);
+            || Boolean(state.pickup?.active && evalPickup(state.pickup.time).holding), (glbState.runBlend || 0) > 0.6 && state.jumpPhase !== 'AIR' && state.jumpPhase !== 'LAND');
         glbState.runBlend = Math.min(1, state.runBlend || 0);
         glbState.dt = opts.dt;
         glbState.groundY = Number.isFinite(state.posY) ? state.posY : undefined;
@@ -2273,6 +2329,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (state.vault?.active) poseVault(THREE, glbState, rig, state);
         if (state.parkour?.active) poseClimb(THREE, glbState, rig, state);
         poseMomentum(THREE, glbState, rig, state);
+        poseWrists(THREE, glbState, state);
         crouchImpact(THREE, glbState, rig, state);
         smoothTransitions(THREE, glbState, state);
         glbState.root.updateMatrixWorld(true);
