@@ -115,6 +115,16 @@ export function buildBindDataFromMapped(THREE, model, mapped, totalBones) {
             .applyQuaternion(up.getWorldQuaternion(_invParentQ).invert());
     }
 
+    // Ankles: the body's own axes seen from the shin, and how high the ball of the foot stands.
+    for (const S of ['l', 'r']) {
+        const shin = mapped[S + 'Leg'], foot = mapped[S + 'Foot'];
+        const toe = foot?.children.find((child) => child.isBone);
+        if (!shin || !toe || !bindAxes[S + 'Leg']) continue;
+        const toShin = shin.getWorldQuaternion(new THREE.Quaternion()).invert();
+        bindAxes[S + 'Leg'].ankle = [rightWorld, new THREE.Vector3(0, 1, 0), fwdWorld].map((a) => a.clone().applyQuaternion(toShin).normalize());
+        bindAxes[S + 'Leg'].toeHeight = toe.getWorldPosition(_pB).y - model.getWorldPosition(_pA).y;
+    }
+
     return Object.keys(bindPose).length >= 2 ? { mapped, bindPose, bindAxes, totalBones } : null;
 }
 
@@ -1592,6 +1602,50 @@ function limitWrist(THREE, hand, straight, axis) {
     hand.quaternion.copy(cap(bend, WRIST_BEND).multiply(cap(twist, WRIST_TWIST)).multiply(straight));
 }
 
+// The last word on the ankles: toes point and lift only so far, the sole rolls only so far, no foot
+// flips over between two frames, and on the ground the ball of the foot never goes through it.
+const ANKLE = { down: 0.96, up: 0.79, turn: 0.61 }; // radians from standing
+function limitAnkles(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    const last = glbState.footLast || (glbState.footLast = {});
+    const free = !state.grounded || state.jumpPhase === 'AIR' || state.vault?.active || state.parkour?.active
+        || state.dodge?.active || state.wallMove || state.isMounted;
+    const V = () => new THREE.Vector3(), wp = (n) => n.getWorldPosition(V());
+    glbState.root.updateWorldMatrix(true, true);
+    for (const S of ['l', 'r']) {
+        const foot = b[S + 'Foot'], frame = glbState.bindAxes?.[S + 'Leg'], rest = glbState.bindPose?.[S + 'Foot']?.quat;
+        if (!foot || !frame?.ankle || !rest) continue;
+        const toe = foot.children.find((child) => child.isBone);
+        if (!free && toe) { // lift the toes back to the floor about the ankle
+            const at = wp(foot), tip = wp(toe), reach = tip.distanceTo(at);
+            const ground = state.groundAt ? state.groundAt(tip.x, tip.z) : glbState.groundY ?? 0;
+            const floor = (Math.abs(ground - (glbState.groundY ?? ground)) > 0.6 ? glbState.groundY : ground) + frame.toeHeight;
+            if (tip.y < floor - 0.008 && reach > 0.02) {
+                const lift = Math.asin(THREE.MathUtils.clamp((floor - at.y) / reach, -1, 1)) - Math.asin(THREE.MathUtils.clamp((tip.y - at.y) / reach, -1, 1));
+                const axis = tip.sub(at).cross(new THREE.Vector3(0, 1, 0));
+                if (lift > 0 && axis.lengthSq() > 1e-6) rotateWorld(THREE, foot, new THREE.Quaternion().setFromAxisAngle(axis.normalize(), Math.min(lift, 0.7)));
+            }
+        }
+        // the turn away from standing as a rotation vector over the lateral, upright and forward axes
+        const d = foot.quaternion.clone().multiply(rest.clone().invert()).normalize();
+        if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+        const angle = 2 * Math.acos(Math.min(1, d.w)), k = angle < 1e-6 ? 2 : angle / Math.sin(angle / 2);
+        const turn = new THREE.Vector3(d.x * k, d.y * k, d.z * k);
+        const part = frame.ankle.map((axis) => turn.dot(axis));
+        part[0] = THREE.MathUtils.clamp(part[0], -ANKLE.up, ANKLE.down);
+        part[1] = THREE.MathUtils.clamp(part[1], -ANKLE.turn, ANKLE.turn);
+        part[2] = THREE.MathUtils.clamp(part[2], -ANKLE.turn, ANKLE.turn);
+        turn.set(0, 0, 0);
+        frame.ankle.forEach((axis, i) => turn.addScaledVector(axis, part[i]));
+        const size = turn.length();
+        foot.quaternion.setFromAxisAngle(size > 1e-6 ? turn.divideScalar(size) : turn.set(1, 0, 0), size).multiply(rest);
+        foot.updateWorldMatrix(false, true);
+        if (last[S]) foot.quaternion.copy(last[S].rotateTowards(foot.quaternion, WRIST_RATE * dt * 60));
+        else last[S] = foot.quaternion.clone();
+        foot.updateWorldMatrix(false, true);
+    }
+}
+
 // Stairs and slopes: the poses assume level ground under the hips, so each foot looks at what is
 // really under it, the knee bends to meet that, the sole tilts to the slope and the hips sink far
 // enough for the lower foot to reach. On level ground this changes nothing.
@@ -1617,7 +1671,9 @@ function placeFeet(THREE, glbState, state) {
             const slope = (dx, dz) => { const d = (at(p.x + dx, p.z + dz) - at(p.x - dx, p.z - dz)) / 0.16; return Math.abs(d) > 0.9 ? 0 : d; };
             sx = slope(0.08, 0); sz = slope(0, 0.08);
         }
-        foot.h += (h - foot.h) * blend; foot.sx += (sx - foot.sx) * blend; foot.sz += (sz - foot.sz) * blend;
+        // a foot that is down tracks the ground closely; a lazy follow left it hanging on the way uphill
+        const down = p.y - ground < 0.2 ? 1 - Math.exp(-70 * dt) : blend;
+        foot.h += (h - foot.h) * down; foot.sx += (sx - foot.sx) * blend; foot.sz += (sz - foot.sz) * blend;
     }
     if (['l', 'r'].every((S) => Math.abs(feet[S].h) < 0.004 && Math.hypot(feet[S].sx, feet[S].sz) < 0.01)) return;
 
@@ -2467,6 +2523,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         smoothTransitions(THREE, glbState, state);
         if (!opts.draft) hingeArms(THREE, glbState, state); // once a frame, on the pose that gets drawn
         placeFeet(THREE, glbState, state);
+        if (!opts.draft) limitAnkles(THREE, glbState, state);
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
         return {
