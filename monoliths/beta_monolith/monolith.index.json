@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "6b8de5c9d3625d6f",
+  "stateSignature": "d089868e23618e68",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 156813,
+  "totalExportLines": 156815,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -218,10 +218,10 @@
     {
       "file": "modules/05i_raid.js",
       "summary": "Raids on the Crown's fuel and the sentence for failing",
-      "sourceLines": 329,
+      "sourceLines": 331,
       "exportLineRange": [
         155277,
-        155606
+        155608
       ]
     },
     {
@@ -229,8 +229,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1201,
       "exportLineRange": [
-        155608,
-        156809
+        155610,
+        156811
       ]
     }
   ]

@@ -263,8 +263,9 @@ const Raid = {
         this.panel('Under sentence', [
             { head: `Day ${s.days}. Blood left in you: ${Math.max(0, s.left)} of 100.` },
             ...this.log.map((text) => ({ text })),
-            ...(this.offered() ? [{ head: 'A visitor with the Crown\'s seal has read your name.' },
-                { text: 'Die on paper and live in secret service to the Crown. Your name, your heat and your old life end. There is no going back.', label: 'Accept', run: () => this.swear() }] : []),
+            ...(this.offered() ? [{ head: 'A man bearing the Crown\'s seal has read your name. A cleric of the Iron Chantry waits behind him, holding an iron.' },
+                { text: 'Die on paper and live in secret service to the Crown. Your name, your heat and your old life end. There is no going back.*', label: 'Accept', run: () => this.swear() },
+                { note: '* The Chantry\'s inquisitors have a mark for the condemned, the Hound\'s Brand. Its bearer cannot strike a cleric, serves until the blood-debt is paid, and chokes if they flee their parish.' }] : []),
             { head: 'What you train while you are held' },
             { chips: Object.entries(this.TRAIN).map(([id, name]) => ({ label: `${name} ${Math.floor(this.points(id))}`, on: id === this.training(), run: () => { s.train = id; this.showSentence(); } })) },
             { text: 'Break rock. You live, and learn the guards a little better.', label: 'Labour', run: () => this.day(false) },
@@ -310,7 +311,8 @@ const Raid = {
             const line = document.createElement('div');
             line.style.cssText = `display:flex;gap:12px;align-items:center;justify-content:space-between;margin:6px 0;${r.head ? 'color:#fbbf24;margin-top:14px' : ''}`;
             const t = document.createElement('span');
-            t.textContent = r.head || r.text || '';
+            t.textContent = r.head || r.text || r.note || '';
+            if (r.note) t.style.cssText = 'font-size:12px;font-style:italic;color:#a8a29e';
             line.appendChild(t);
             if (r.label) {
                 const b = document.createElement('button');
