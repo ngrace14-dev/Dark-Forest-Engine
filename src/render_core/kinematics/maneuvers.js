@@ -54,7 +54,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
         rStep = rk.tuckBlend > 0.25;
 
         if (dg.time >= rollDur) {
-            dg.active = false; dg.phase = 'counter'; dg.counterTimer = 1.4; dg.counterBlend = 0.65;
+            dg.active = false; dg.phase = 'counter'; dg.counterTimer = 1.4; dg.counterBlend = 0.65; dg.readyUntil = dg.counterTimer - 1.2;
             dg.swirlAlpha = 0; dg.iFramesActive = false; dg.vulnerableRecovery = false;
             state.yaw = rollHeading;
             state.pos.set(curXZ.x, 0, curXZ.z);
@@ -118,7 +118,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             rTarget.copy(curXZ).addScaledVector(dRight, -KINEMATICS_CONSTANTS.HIP_HALF_WIDTH * 1.15).addScaledVector(dFwd, 0.22);
             lTarget.y = sampleHeight(lTarget.x, lTarget.z); rTarget.y = sampleHeight(rTarget.x, rTarget.z);
         } else {
-            dg.active = false; dg.phase = 'counter'; dg.counterTimer = 2.6; dg.counterBlend = 1.0; dg.swirlAlpha = 0;
+            dg.active = false; dg.phase = 'counter'; dg.counterTimer = 2.6; dg.counterBlend = 1.0; dg.swirlAlpha = 0; dg.readyUntil = dg.counterTimer - 1.2;
             state.yaw = dg.baseYaw;
             state.posY = sampleHeight(state.pos.x, state.pos.z);
             lFoot.isStepping = false; rFoot.isStepping = false;
@@ -191,7 +191,7 @@ export function stepDodgeManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
             if (dg.dir > 0) { lTarget.copy(dg.anchorFootStart).addScaledVector(slipDir, 0.74); rTarget.copy(dg.leadFootStart).addScaledVector(slipDir, 1.04); }
             else { rTarget.copy(dg.leadFootStart).addScaledVector(slipDir, 0.74); lTarget.copy(dg.anchorFootStart).addScaledVector(slipDir, 1.04); }
         } else {
-            dg.active = false; dg.phase = 'counter'; dg.counterTimer = 2.6; dg.counterBlend = 1.0; dg.swirlAlpha = 0;
+            dg.active = false; dg.phase = 'counter'; dg.counterTimer = 2.6; dg.counterBlend = 1.0; dg.swirlAlpha = 0; dg.readyUntil = dg.counterTimer - 1.2;
             state.yaw = dg.baseYaw;
             state.posY = sampleHeight(state.pos.x, state.pos.z);
             lFoot.isStepping = false; rFoot.isStepping = false;

@@ -2244,10 +2244,10 @@ const GAITS = [
       arm: [-0.30, 0.40, 0.18, 0.55, 0.13, 0.11] },
     { speed: 3.6, level: 0.04, period: 0.76, stance: 0.31, front: 0.31, toeOff: 0.16, drop: 0.09, bob: -0.035, lean: 0.28, look: 0.08, twist: 0.15, wide: 0.09,
       swing: [[0.0, 0, 0.16, 0.7], [0.28, -0.50, 0.44, 1.2], [0.55, -0.08, 0.34, 0.45], [0.8, 0.30, 0.16, -0.1], [1.0, 0, 0, -0.15]],
-      arm: [-0.62, 0.30, 1.30, 1.52, 0.15, 0.05] },
+      arm: [-0.52, 0.48, 1.20, 1.55, 0.15, 0.05] },
     { speed: 6.15, level: 0.08, period: 0.6, stance: 0.25, front: 0.32, toeOff: 0.2, drop: 0.11, bob: -0.035, lean: 0.95, look: 0.24, twist: 0.22, wide: 0.085,
       swing: [[0.0, 0, 0.2, 0.8], [0.25, -0.70, 0.56, 1.5], [0.5, -0.12, 0.58, 0.9], [0.74, 0.46, 0.40, 0.0], [1.0, 0, 0, -0.1]],
-      arm: [-1.10, 0.78, 1.45, 1.95, 0.17, 0.02] }
+      arm: [-0.78, 1.18, 1.20, 1.62, 0.17, 0.02] }
 ];
 const PIVOT_TIME = 1.1, SPINE_TWIST = 0.8;
 // time, hip height, hip ahead, lean, roll, rear leg (ahead, up, left), front leg, left hand, right hand. Turn to the left;
@@ -2398,7 +2398,11 @@ function smoothTransitions(THREE, glbState, state) {
         jumped = mem.hold > 0 && Boolean(mem.target) && target.distanceTo(mem.target) > 0.18;
         mem.target = target;
     }
-    if ((move !== mem.move || jumped) && b.hips && mem.pose.hips) {
+    // putting the sword away drops the hands from the guard: give that longer than a change of move
+    const sheathing = Boolean(state.swordIsSheathed) && mem.sheathed === false && !state.combo?.active;
+    mem.sheathed = Boolean(state.swordIsSheathed);
+    if ((move !== mem.move || jumped || sheathing) && b.hips && mem.pose.hips) {
+        mem.len = sheathing ? 0.45 : BLEND_TIME;
         const turned = mem.face.clone().multiply(face.clone().invert());
         if (turned.w < 0) turned.set(-turned.x, -turned.y, -turned.z, -turned.w);
         root.updateMatrixWorld(true);
@@ -2420,7 +2424,7 @@ function smoothTransitions(THREE, glbState, state) {
     mem.hold = state.combo?.active ? 0 : move !== 'run' ? 0.3 : Math.max(0, mem.hold - dt);
     if (mem.off) {
         mem.t += dt;
-        const w = 1 - THREE.MathUtils.smoothstep(mem.t, 0, BLEND_TIME);
+        const w = 1 - THREE.MathUtils.smoothstep(mem.t, 0, mem.len || BLEND_TIME);
         bones.forEach(([k, bone]) => {
             const o = mem.off[k];
             if (!o) return;
@@ -2501,7 +2505,7 @@ function poseGait(THREE, glbState, rig, state) {
     const armed = !state.swordIsSheathed && state.weaponType !== 'unarmed';
     const arm = (p) => {
         const q = (1 - Math.cos(p * Math.PI * 2)) / 2, v = A.arm.map((x, n) => mix(x, B.arm[n]));
-        return { flex: v[0] + (v[1] - v[0]) * q, bend: v[2] + (v[3] - v[2]) * q + 0.35 * k * i * Math.sin(q * Math.PI), lat: v[4] + (v[5] - v[4]) * q, raise: 0.03 * k * i * (1 - q) };
+        return { flex: v[0] + (v[1] - v[0]) * q, bend: v[2] + (v[3] - v[2]) * q + 0.20 * k * i * Math.sin(q * Math.PI), lat: v[4] + (v[5] - v[4]) * q, raise: 0.03 * k * i * (1 - q) };
     };
     const twist = mix(A.twist, B.twist) * swing;
     poseFigure(THREE, glbState, rig, state, {

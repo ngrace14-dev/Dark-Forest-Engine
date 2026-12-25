@@ -3853,7 +3853,8 @@ export function createKinematicsController(THREE, opts = {}) {
         }
         if (state.dodge.counterTimer > 0) {
             state.dodge.counterTimer = Math.max(0, state.dodge.counterTimer - clampedDt * ((Math.abs(fwdInput) > 0.1 || Math.abs(rightInput) > 0.1 || Math.abs(turnInput) > 0.1) ? 3.5 : 1.0));
-            state.dodge.counterBlend = kClamp(state.dodge.counterTimer / 0.65, 0, 1);
+            // the counter window stays open, but the arms only hold the guard for the first part of it
+            state.dodge.counterBlend = kClamp((state.dodge.counterTimer - (state.dodge.readyUntil || 0)) / 0.5, 0, 1);
         } else { state.dodge.counterBlend = 0; }
 
         if (state.enableAutoParkour && !state.parkour.active && !state.combo.active && fwdInput > 0.5 && runActive) {
