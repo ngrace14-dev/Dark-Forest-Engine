@@ -1519,6 +1519,7 @@ const HUMERAL_ROLL = 2.1; // radians either way, about what a shoulder can do
 function hingeArms(THREE, glbState) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
     const rolls = glbState.elbowRoll || (glbState.elbowRoll = { l: 0, r: 0 });
+    const twists = glbState.wristTwist || (glbState.wristTwist = { l: 0, r: 0 });
     const wp = (n) => n.getWorldPosition(new THREE.Vector3()), wq = (n) => n.getWorldQuaternion(new THREE.Quaternion());
     glbState.root.updateWorldMatrix(true, true);
     for (const S of ['l', 'r']) {
@@ -1541,8 +1542,12 @@ function hingeArms(THREE, glbState) {
         if (flatHand) {
             const axis = hand.position.clone().normalize(), d = hand.quaternion.clone().multiply(flatHand.clone().invert());
             let twist = 2 * Math.atan2(d.x * axis.x + d.y * axis.y + d.z * axis.z, d.w);
-            twist = Math.atan2(Math.sin(twist), Math.cos(twist));
-            const share = THREE.MathUtils.clamp(twist * 0.65, -1.4, 1.4);
+            // follow it round the short way from last frame, so half a turn never flips the forearm over
+            const last = twists[S];
+            twist = last + Math.atan2(Math.sin(twist - last), Math.cos(twist - last));
+            if (Math.abs(twist) > 4.2) twist -= Math.sign(twist) * Math.PI * 2; // wrung too far: unwind
+            twists[S] += THREE.MathUtils.clamp(twist - last, -10 * dt, 10 * dt);
+            const share = THREE.MathUtils.clamp(twists[S] * 0.65, -1.4, 1.4);
             fore.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis, share));
             fore.updateWorldMatrix(false, false);
             hand.quaternion.copy(wq(fore).invert().multiply(turn));
