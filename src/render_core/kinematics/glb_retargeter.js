@@ -1877,10 +1877,14 @@ function poseRoll(THREE, glbState, rig, state) {
     const k = keyed(ROLL, u), [hipY, over, curl] = k;
     // the body turns about a line tipped towards one shoulder, so the head passes beside the ground, not onto it
     const tipped = left.clone().addScaledVector(fwd, 0.22 * Math.sin(THREE.MathUtils.clamp(u / 0.62, 0, 1) * Math.PI)).normalize();
-    const turn = spin(tipped, over);
+    // the right shoulder drops into it and the head tucks away to the left, so he goes over the shoulder
+    const onShoulder = THREE.MathUtils.smoothstep(u, 0.06, 0.2) * (1 - THREE.MathUtils.smoothstep(u, 0.48, 0.72));
+    const turn = spin(fwd, 0.62 * onShoulder).multiply(spin(tipped, over));
     rotateWorld(THREE, b.hips, turn);
     const bodyLeft = left.clone().applyQuaternion(turn);
     [[b.spine, 0.45], [b.chest, 0.55], [b.neck, 0.35], [b.head, 0.25]].forEach(([bone, share]) => { if (bone) rotateWorld(THREE, bone, spin(bodyLeft, curl * share)); });
+    if (b.neck) rotateWorld(THREE, b.neck, spin(fwd, 0.45 * onShoulder));
+    if (b.head) rotateWorld(THREE, b.head, spin(fwd, 0.2 * onShoulder));
     const hips = V(at.x, ground + hipY, at.z);
     b.hips.position.copy(b.hips.parent.worldToLocal(hips.clone()));
     b.hips.updateWorldMatrix(true, true);
@@ -1895,7 +1899,7 @@ function poseRoll(THREE, glbState, rig, state) {
     });
     // nothing sinks into the floor: lift the whole body by however far the lowest part would go under
     glbState.root.updateWorldMatrix(true, true);
-    const low = Math.max(...[[b.head, 0.13], [b.chest, 0.15], [b.hips, 0.14], [b.lFoot, 0.08], [b.rFoot, 0.08], [b.lLeg, 0.07], [b.rLeg, 0.07]]
+    const low = Math.max(...[[b.head, 0.13], [b.chest, 0.15], [b.hips, 0.14], [b.lFoot, 0.08], [b.rFoot, 0.08], [b.lLeg, 0.07], [b.rLeg, 0.07], [b.lUpperArm, 0.09], [b.rUpperArm, 0.09]]
         .map(([bone, room]) => (bone ? ground + room - wp(bone).y : -1)));
     if (low > 0) glbState.root.position.y += low;
     glbState.root.updateWorldMatrix(true, true);
@@ -2572,9 +2576,32 @@ function leadTorso(THREE, glbState, state) {
             .multiply(new THREE.Quaternion().setFromAxisAngle(left, lead.pitch * share)));
     });
     if (gaze) {
+        gaze.premultiply(new THREE.Quaternion().setFromAxisAngle(up, lead.twist * 1.7)); // the eyes get there first
         b.head.quaternion.copy(b.head.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(gaze));
         b.head.updateWorldMatrix(false, true);
     }
+}
+
+// However a move aims the head, the neck only goes so far from the chest: the rest is left to the body.
+const NECK = { turn: 1.35, down: 1.0, up: 1.1, tilt: 0.6 }; // radians
+function limitNeck(THREE, glbState) {
+    const b = glbState.bones, bp = glbState.bindPose;
+    if (!b.chest || !b.neck || !b.head || !glbState.headRest || !bp?.neck || !bp?.head) return;
+    glbState.root.updateWorldMatrix(true, true);
+    const wq = (n) => n.getWorldQuaternion(new THREE.Quaternion());
+    const chest = wq(b.chest), now = chest.clone().invert().multiply(wq(b.head));
+    const rest = bp.neck.quat.clone().multiply(bp.head.quat);
+    const axes = glbState.headRest.clone().multiply(rest.clone().invert()); // the chest bone in model axes
+    const moved = axes.clone().multiply(now.clone().multiply(rest.clone().invert())).multiply(axes.clone().invert());
+    const e = new THREE.Euler().setFromQuaternion(moved, 'YXZ'), clamp = THREE.MathUtils.clamp;
+    const x = clamp(e.x, -NECK.up, NECK.down), y = clamp(e.y, -NECK.turn, NECK.turn), z = clamp(e.z, -NECK.tilt, NECK.tilt);
+    if (Math.abs(x - e.x) + Math.abs(y - e.y) + Math.abs(z - e.z) < 1e-4) return;
+    const held = new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
+    const want = chest.clone().multiply(axes.clone().invert()).multiply(held).multiply(axes).multiply(rest);
+    const fix = want.clone().multiply(wq(b.head).invert());
+    rotateWorld(THREE, b.neck, new THREE.Quaternion().slerp(fix, 0.5)); // half at the base of the neck
+    b.head.quaternion.copy(b.head.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(want));
+    b.head.updateWorldMatrix(false, true);
 }
 
 // Brake, drop with a hand to the ground, swing round and drive off the other way.
@@ -2642,6 +2669,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         poseWrists(THREE, glbState, state);
         crouchImpact(THREE, glbState, rig, state);
         smoothTransitions(THREE, glbState, state);
+        if (!opts.draft) limitNeck(THREE, glbState);
         if (!opts.draft) hingeArms(THREE, glbState, state); // once a frame, on the pose that gets drawn
         placeFeet(THREE, glbState, state);
         if (!opts.draft) {
