@@ -53,11 +53,41 @@ const DuelRing = {
         this.restore = { weapon: pk.state.weaponType, off: pk.state.offHandType };
         pk.setWeapon?.('sword_1h'); pk.setOffHand?.('scabbard');
         this.player = createDuelist(pk, { name: 'You' });
+        duelArm(this.player, this.sword || 'arming');
+        duelArm(this.foe, this.foeSword || 'arming');
+        this.bindKeys();
         duelReset(this.foe);
         this.foe.wait = 2.0;
         this.active = true; this.endTimer = 0;
         this.hud(true);
-        BetaUI?.toast?.('⚔️ Sparring ring: [J] to strike. Your guard raises itself.');
+        BetaUI?.toast?.('⚔️ Sparring ring: [J] strikes, shaped by W A S D. [,] guard, [.] sword. Your guard raises itself.');
+    },
+
+    bindKeys() {
+        if (this.bound || typeof window === 'undefined') return;
+        this.bound = true;
+        window.addEventListener('keydown', (e) => {
+            if (!this.active || e.repeat) return;
+            if (e.code === 'Comma') this.nextGuard();
+            if (e.code === 'Period') this.nextSword();
+        });
+    },
+
+    nextGuard() {
+        const p = this.player;
+        if (!p || p.phase === 'strike') return;
+        const all = Object.keys(DUEL_STANCES);
+        p.stance = all[(all.indexOf(p.stance) + 1) % all.length];
+        this.say(DUEL_STANCES[p.stance].label);
+    },
+
+    nextSword() {
+        const p = this.player;
+        if (!p || p.phase === 'strike') return;
+        const all = Object.keys(DUEL_SWORDS);
+        this.sword = all[(all.indexOf(p.swordKey) + 1) % all.length];
+        duelArm(p, this.sword);
+        this.say(p.sword.label);
     },
 
     stand() {
@@ -70,6 +100,7 @@ const DuelRing = {
         const pk = this.world.playerKinematics;
         pk.state.duelPose = null;
         if (this.player && !this.player.yielded && !this.foe.yielded && this.player.phase !== 'down') BetaUI?.toast?.('You withdraw. The swordsman lets you go.');
+        if (this.player) duelArm(this.player, 'arming');
         if (this.restore) { pk.setWeapon?.(this.restore.weapon); pk.setOffHand?.(this.restore.off); }
         this.active = false; this.player = null;
         this.hud(false);
@@ -79,15 +110,16 @@ const DuelRing = {
     playerStrike() {
         const p = this.player;
         if (!this.active || !p || p.yielded || this.foe.yielded) return false;
-        const moving = Boolean(GameState._moving);
-        const order = ['right', 'left', 'overhead'];
-        const busyWith = p.phase === 'strike' ? p.queued : null;
-        if (busyWith) return false;
-        const key = moving ? 'thrust' : order[(this.turn || 0) % order.length];
+        if (p.phase === 'strike' && p.queued) return false;
+        // the direction held shapes the cut; with none held, high cuts take turns
+        const held = (a, b) => typeof keys !== 'undefined' && (keys[a] || keys[b]);
+        const high = ['overhead', 'diagonal'];
+        const key = held('KeyW', 'ArrowUp') ? 'thrust' : held('KeyS', 'ArrowDown') ? 'rising'
+            : held('KeyA', 'ArrowLeft') ? 'left' : held('KeyD', 'ArrowRight') ? 'right' : high[(this.turn || 0) % 2];
         if (!canSpendStamina(DUEL_STRIKES[key].stamina)) { BetaUI?.toast?.('Out of Stamina — recover before swinging!'); return false; }
         p.stamina = 100;
         if (!duelStrike(p, key)) return false;
-        if (!moving) this.turn = (this.turn || 0) + 1;
+        if (high.includes(key)) this.turn = (this.turn || 0) + 1;
         spendStamina(DUEL_STRIKES[key].stamina, 0.6);
         BetaSFX?.playSwing?.(0.92, true);
         return true;
@@ -166,7 +198,7 @@ const DuelRing = {
             if (e.type === 'block') {
                 BetaSFX?.playParryClang?.(e.clean);
                 this.world.triggerImpactVfx?.({ x: e.point.x, y: e.point.y, z: e.point.z }, e.clean ? 12 : 8);
-                this.say(mine ? `${foe.name} blocks your ${DUEL_STRIKES[e.strike].label.toLowerCase()}` : (e.clean ? 'You block cleanly' : 'Your guard is knocked aside'));
+                this.say(mine ? `${foe.name} blocks your ${DUEL_STRIKES[e.strike].label.toLowerCase()}` : (e.clean ? 'You block cleanly' : `Your guard gives (−${e.damage})`));
             } else {
                 BetaSFX?.carve?.();
                 this.world.triggerImpactVfx?.({ x: e.point.x, y: e.point.y, z: e.point.z }, e.damage);
@@ -179,7 +211,12 @@ const DuelRing = {
         if (foe.phase === 'down' && !this.foeFloored) { this.foeFloored = true; this.say('The swordsman is knocked down.'); }
         if (p.yielded || foe.yielded) {
             this.endTimer += dt;
-            if (this.endTimer > 6) { this.stand(); duelReset(foe); duelReset(p); this.endTimer = 0; this.say('A new bout. Take your guard.'); }
+            if (this.endTimer > 6) {
+                this.stand(); duelReset(foe); duelReset(p); this.endTimer = 0;
+                // the swordsman takes up a different blade each bout
+                const all = Object.keys(DUEL_SWORDS);
+                this.foeSword = all[(all.indexOf(foe.swordKey) + 1) % all.length];
+                duelArm(foe, this.foeSword); this.say('A new bout. Take your guard.'); }
         }
         this.hud(true);
     },
@@ -199,7 +236,7 @@ const DuelRing = {
         }
         el.style.display = 'block';
         const moods = { assured: 'Assured', wary: 'Wary', shaken: 'Shaken', yields: 'Yields', down: 'Down' };
-        const bar = (name, f) => `<div style="width:150px">${name} · ${moods[f.attitude] || ''}<div style="height:8px;background:#221a14;border:1px solid #6b5538;margin-top:3px"><div style="height:100%;width:${(100 * f.hp) / f.maxHp}%;background:#b23a2e"></div></div></div>`;
+        const bar = (name, f) => `<div style="width:150px">${name} · ${moods[f.attitude] || ''}<div style="font-size:10px;opacity:.75">${f.sword.label} · ${DUEL_STANCES[f.stance].label}</div><div style="height:8px;background:#221a14;border:1px solid #6b5538;margin-top:3px"><div style="height:100%;width:${(100 * f.hp) / f.maxHp}%;background:#b23a2e"></div></div></div>`;
         if (this.player && this.foe) el.firstChild.innerHTML = bar('You', this.player) + bar('Swordsman', this.foe);
         el.lastChild.textContent = this.line && Date.now() - this.lineAt < 2600 ? this.line : '';
     }

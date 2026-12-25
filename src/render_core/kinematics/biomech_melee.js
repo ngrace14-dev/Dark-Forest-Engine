@@ -429,9 +429,11 @@ export function computeKenshiBlockStats(meleeDef = 20, opts = {}) {
     const multiPenaltyPerHit = bmLerp(0.15, 0.05, bmClamp(def / 150, 0, 1));
     const crowdPenalty = recentBlockCount * multiPenaltyPerHit;
 
-    const effectiveChance = (lArmSev && rArmSev)
-        ? 0
-        : bmClamp(baseChance + skillDiff + weaponBonus + limbPenalty - crowdPenalty, 0.05, 0.98);
+    // no guard is certain: past 70% each further gain counts for less, and 92% is never reached
+    // a wounded arm is taken off what is left after that, so it always costs its full share
+    const raw = baseChance + skillDiff + weaponBonus - crowdPenalty;
+    const sound = raw <= 0.70 ? raw : 0.70 + 0.22 * (1 - Math.exp(-(raw - 0.70) / 0.22));
+    const effectiveChance = (lArmSev && rArmSev) ? 0 : bmClamp(sound + limbPenalty, 0.05, 0.92);
 
     const cleanParryRatio = bmClamp(0.44 + 0.50 * consistency, 0.44, 0.94);
     const cleanBlockThreshold = effectiveChance * cleanParryRatio;
