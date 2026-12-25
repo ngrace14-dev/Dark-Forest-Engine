@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "c578d27594a7b988",
+  "stateSignature": "57ea8299db208deb",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 156455,
+  "totalExportLines": 156503,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -146,10 +146,10 @@
     {
       "file": "modules/05_ui_panels_and_modals.js",
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
-      "sourceLines": 2297,
+      "sourceLines": 2300,
       "exportLineRange": [
         150570,
-        152867
+        152870
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 613,
       "exportLineRange": [
-        152869,
-        153482
+        152872,
+        153485
       ]
     },
     {
@@ -166,8 +166,8 @@
       "summary": "World map [M]: tilted relief, cloud, place markers",
       "sourceLines": 496,
       "exportLineRange": [
-        153484,
-        153980
+        153487,
+        153983
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Save system: autosave, continue screen, save files",
       "sourceLines": 257,
       "exportLineRange": [
-        153982,
-        154239
+        153985,
+        154242
       ]
     },
     {
@@ -184,8 +184,8 @@
       "summary": "Old growth redwoods streamed around the player",
       "sourceLines": 148,
       "exportLineRange": [
-        154241,
-        154389
+        154244,
+        154392
       ]
     },
     {
@@ -193,35 +193,35 @@
       "summary": "Sparring ring: one swordsman, hits decided by blade contact",
       "sourceLines": 311,
       "exportLineRange": [
-        154391,
-        154702
+        154394,
+        154705
       ]
     },
     {
       "file": "modules/05g_vitals.js",
       "summary": "Knockout, bleeding and permanent death",
-      "sourceLines": 375,
+      "sourceLines": 418,
       "exportLineRange": [
-        154704,
-        155079
+        154707,
+        155125
       ]
     },
     {
       "file": "modules/05h_chronicle.js",
       "summary": "The character's life, told at death",
-      "sourceLines": 171,
+      "sourceLines": 172,
       "exportLineRange": [
-        155081,
-        155252
+        155127,
+        155299
       ]
     },
     {
       "file": "modules/06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
-      "sourceLines": 1197,
+      "sourceLines": 1198,
       "exportLineRange": [
-        155254,
-        156451
+        155301,
+        156499
       ]
     }
   ]

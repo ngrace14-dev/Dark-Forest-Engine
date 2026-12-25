@@ -118,6 +118,7 @@ const Chronicle = {
             falls.length ? `${falls.length === 1 ? 'Once' : falls.length === 2 ? 'Twice' : this.count(falls.length, 'time').replace(/^./, (c) => c.toUpperCase())} they were beaten senseless${falls.some((e) => e.by) ? `, by ${this.list(falls.map((e) => e.by))}` : ''}.` : '',
             of('wake').length ? `${of('wake').length === 1 ? 'Once' : 'Each time but the last'} they opened their eyes again and got up.` : '',
             of('wendigo').length ? 'Starved and frozen, they died once and rose feral, and never came back to themselves.' : '',
+            of('heist').length ? `Against all odds they stole the barrier fuel of ${this.list(of('heist').map((e) => e.name))}.` : '',
             of('vampire').length ? 'They starved past the point of death and lived on as a vampire.' : '',
             of('berserker').length ? 'Four Shifts of feeding made a berserker of them.' : ''
         ]);

@@ -435,6 +435,7 @@ function handleBetaStrike() {
 function handleBetaInteract() {
     if (Vitals.out()) return;
     if (Feral.eat()) return;
+    if (Fuel.robCart()) return;
     if (GameState.buildMode && typeof World3D !== 'undefined' && World3D.placeOutpostStructure) {
         const res = World3D.placeOutpostStructure();
         if (res?.ok) BetaUI.toast(`🏗️ Built ${res.def.name}!`);
