@@ -22,6 +22,7 @@ const DuelRing = {
             });
             ctrl.attachGlbModel(gltf, resolved.override || {});
             this.world = world;
+            this.ground = ground;
             this.foe = createDuelist(ctrl, { name: 'Sparring Swordsman', meleeAtt: 30, meleeDef: 30 });
             this.foe.x = c.x; this.foe.z = c.z; this.foe.yaw = Math.PI / 2;
             this.buildGround(world, ground);
@@ -63,6 +64,7 @@ const DuelRing = {
         if (!this.active) return;
         const pk = this.world.playerKinematics;
         pk.state.duelPose = null;
+        if (this.player && !this.player.yielded && !this.foe.yielded) BetaUI?.toast?.('You withdraw. The swordsman lets you go.');
         if (this.restore) { pk.setWeapon?.(this.restore.weapon); pk.setOffHand?.(this.restore.off); }
         this.active = false; this.player = null;
         this.hud(false);
@@ -71,7 +73,7 @@ const DuelRing = {
     // the player asks for a cut: which one depends on how they are moving
     playerStrike() {
         const p = this.player;
-        if (!this.active || !p || p.phase === 'down' || this.foe.phase === 'down') return false;
+        if (!this.active || !p || p.yielded || this.foe.yielded) return false;
         const moving = Boolean(GameState._moving);
         const order = ['right', 'left', 'overhead'];
         const busyWith = p.phase === 'strike' ? p.queued : null;
@@ -93,7 +95,12 @@ const DuelRing = {
         const inside = Math.hypot(GameState.x - this.center.x, GameState.z - this.center.z);
         if (!this.active && inside < this.radius - 0.4) this.enter();
         else if (this.active && inside > this.radius + 1.0) this.leave();
-        if (!this.active) { this.pose(foe, null, dt); return; }
+        if (!this.active) {
+            foe.yaw = foe.yaw || 0;
+            duelFeet(foe, dt, this.ground);
+            this.pose(foe, null, dt);
+            return;
+        }
 
         const p = this.player;
         p.meleeAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 0) || 30;
@@ -107,21 +114,34 @@ const DuelRing = {
             d = Math.atan2(Math.sin(d), Math.cos(d));
             if (!GameState._moving || p.phase === 'strike' || p.phase === 'guard') GameState.heading += d * (1 - Math.exp(-12 * dt));
         }
-        const speed = duelThink(foe, p, dt, dist);
-        if (foe.phase !== 'down') {
-            let face = Math.atan2(-dx, -dz) - foe.yaw;
-            face = Math.atan2(Math.sin(face), Math.cos(face));
-            // the line of a cut is fixed once it starts, so stepping aside works
-            foe.yaw += face * (1 - Math.exp(-(foe.phase === 'strike' && foe.t > foe.strike.windup ? 0 : 9) * dt));
-            if (dist > 0.01 && foe.phase !== 'stagger') {
-                const step = speed * (foe.phase === 'strike' ? 0.6 : 1.9) * dt;
-                foe.x -= (dx / dist) * step; foe.z -= (dz / dist) * step;
-            }
-            const gap = Math.hypot(foe.x - GameState.x, foe.z - GameState.z);
-            if (gap < 0.95 && gap > 0.01) { foe.x += ((foe.x - GameState.x) / gap) * (0.95 - gap); foe.z += ((foe.z - GameState.z) / gap) * (0.95 - gap); }
-            const out = Math.hypot(foe.x - this.center.x, foe.z - this.center.z), lim = this.radius - 0.5;
-            if (out > lim) { foe.x = this.center.x + ((foe.x - this.center.x) / out) * lim; foe.z = this.center.z + ((foe.z - this.center.z) / out) * lim; }
-        }
+        p.x = GameState.x; p.z = GameState.z; p.yaw = GameState.heading;
+        const mood = { foe: foe.attitude, you: p.attitude };
+        duelNerve(foe, p, dt); duelNerve(p, foe, dt);
+        // the same measure ends the bout for either side; only walking away is left to you
+        if (!foe.yielded && duelBeaten(foe)) { duelYield(foe); this.say('The swordsman lowers his blade. He yields.'); }
+        else if (!p.yielded && duelBeaten(p, false)) { duelYield(p); this.say('You are too hurt to go on. You yield.'); }
+        else if (mood.foe !== 'shaken' && foe.attitude === 'shaken') this.say('The swordsman gives ground.');
+        else if (mood.you !== 'shaken' && p.attitude === 'shaken') this.say('Your nerve is slipping. You can step out of the ring.');
+
+        const intent = duelThink(foe, p, dt, dist);
+        let face = Math.atan2(-dx, -dz) - foe.yaw;
+        face = Math.atan2(Math.sin(face), Math.cos(face));
+        // the line of a cut is fixed once it starts, so stepping aside works
+        foe.yaw += face * (1 - Math.exp(-(foe.phase === 'strike' && foe.t > foe.strike.windup ? 0 : 9) * dt));
+        const move = duelStep(foe, p, dt, intent);
+        foe.x += move.x; foe.z += move.z;
+        const gap = Math.hypot(foe.x - GameState.x, foe.z - GameState.z);
+        if (gap < 1.0 && gap > 0.01) { foe.x += ((foe.x - GameState.x) / gap) * (1.0 - gap); foe.z += ((foe.z - GameState.z) / gap) * (1.0 - gap); }
+        const out = Math.hypot(foe.x - this.center.x, foe.z - this.center.z), lim = this.radius - 0.5;
+        if (out > lim) { foe.x = this.center.x + ((foe.x - this.center.x) / out) * lim; foe.z = this.center.z + ((foe.z - this.center.z) / out) * lim; }
+        // your own steps behind a cut, and ground given to a blow
+        const mine = duelStep(p, foe, dt);
+        GameState.x += mine.x; GameState.z += mine.z;
+        p.x = GameState.x; p.z = GameState.z;
+
+        const ground = this.ground;
+        duelFeet(foe, dt, ground);
+        if (GameState._moving) p.feet = null; else duelFeet(p, dt, ground);
         this.pose(foe, p, dt);
         this.pose(p, foe, dt);
     },
@@ -134,7 +154,7 @@ const DuelRing = {
         if (!foe) return;
         const far = typeof GameState !== 'undefined' && Math.hypot(GameState.x - foe.x, GameState.z - foe.z) > 80;
         if (far) return;
-        foe.ctrl.stepFromExternal(dt, { x: foe.x, z: foe.z, yaw: foe.yaw, isCrouched: foe.phase === 'down' });
+        foe.ctrl.stepFromExternal(dt, { x: foe.x, z: foe.z, yaw: foe.yaw, isCrouched: false });
         if (!this.active) return;
         const p = this.player;
         for (const e of duelResolve(THREE, p, foe)) {
@@ -151,10 +171,9 @@ const DuelRing = {
         }
         // the duel writes blocking effort back to the player's stamina
         if (p.stamina < (GameState.ward ?? 100)) GameState.ward = Math.max(0, p.stamina);
-        if (p.phase === 'down' || foe.phase === 'down') {
-            if (!this.endTimer) this.say(foe.phase === 'down' ? 'The swordsman yields. Another bout shortly.' : 'You yield. Another bout shortly.');
+        if (p.yielded || foe.yielded) {
             this.endTimer += dt;
-            if (this.endTimer > 4) { duelReset(foe); duelReset(p); foe.wait = 2.0; this.endTimer = 0; }
+            if (this.endTimer > 6) { duelReset(foe); duelReset(p); this.endTimer = 0; this.say('A new bout. Take your guard.'); }
         }
         this.hud(true);
     },
@@ -173,8 +192,9 @@ const DuelRing = {
             document.body.appendChild(el);
         }
         el.style.display = 'block';
-        const bar = (name, f) => `<div style="width:150px">${name}<div style="height:8px;background:#221a14;border:1px solid #6b5538;margin-top:3px"><div style="height:100%;width:${(100 * f.hp) / f.maxHp}%;background:#b23a2e"></div></div></div>`;
+        const moods = { assured: 'Assured', wary: 'Wary', shaken: 'Shaken', yields: 'Yields' };
+        const bar = (name, f) => `<div style="width:150px">${name} · ${moods[f.attitude] || ''}<div style="height:8px;background:#221a14;border:1px solid #6b5538;margin-top:3px"><div style="height:100%;width:${(100 * f.hp) / f.maxHp}%;background:#b23a2e"></div></div></div>`;
         if (this.player && this.foe) el.firstChild.innerHTML = bar('You', this.player) + bar('Swordsman', this.foe);
-        el.lastChild.textContent = this.line && Date.now() - this.lineAt < 1800 ? this.line : '';
+        el.lastChild.textContent = this.line && Date.now() - this.lineAt < 2600 ? this.line : '';
     }
 };

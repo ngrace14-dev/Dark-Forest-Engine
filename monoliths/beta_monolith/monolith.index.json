@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "fc79cf2528c0bfd0",
+  "stateSignature": "69c85d22deee9851",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 155473,
+  "totalExportLines": 155617,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -29,10 +29,10 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 33251,
+      "sourceLines": 33375,
       "exportLineRange": [
         93781,
-        127031
+        127155
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)",
       "sourceLines": 11168,
       "exportLineRange": [
-        127033,
-        138200
+        127157,
+        138324
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 5284,
       "exportLineRange": [
-        138202,
-        143485
+        138326,
+        143609
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix",
       "sourceLines": 225,
       "exportLineRange": [
-        143487,
-        143712
+        143611,
+        143836
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine",
       "sourceLines": 294,
       "exportLineRange": [
-        143714,
-        144008
+        143838,
+        144132
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX",
       "sourceLines": 404,
       "exportLineRange": [
-        144010,
-        144414
+        144134,
+        144538
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void",
       "sourceLines": 444,
       "exportLineRange": [
-        144416,
-        144860
+        144540,
+        144984
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle",
       "sourceLines": 247,
       "exportLineRange": [
-        144862,
-        145109
+        144986,
+        145233
       ]
     },
     {
@@ -103,8 +103,8 @@
       "summary": "Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync",
       "sourceLines": 345,
       "exportLineRange": [
-        145111,
-        145456
+        145235,
+        145580
       ]
     },
     {
@@ -112,8 +112,8 @@
       "summary": "Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation",
       "sourceLines": 639,
       "exportLineRange": [
-        145458,
-        146097
+        145582,
+        146221
       ]
     },
     {
@@ -121,8 +121,8 @@
       "summary": "Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave",
       "sourceLines": 515,
       "exportLineRange": [
-        146099,
-        146614
+        146223,
+        146738
       ]
     },
     {
@@ -130,8 +130,8 @@
       "summary": "Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation",
       "sourceLines": 254,
       "exportLineRange": [
-        146616,
-        146870
+        146740,
+        146994
       ]
     },
     {
@@ -139,8 +139,8 @@
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
       "sourceLines": 3417,
       "exportLineRange": [
-        146872,
-        150289
+        146996,
+        150413
       ]
     },
     {
@@ -148,8 +148,8 @@
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
       "sourceLines": 2294,
       "exportLineRange": [
-        150291,
-        152585
+        150415,
+        152709
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 613,
       "exportLineRange": [
-        152587,
-        153200
+        152711,
+        153324
       ]
     },
     {
@@ -166,8 +166,8 @@
       "summary": "World map [M]: tilted relief, cloud, place markers",
       "sourceLines": 496,
       "exportLineRange": [
-        153202,
-        153698
+        153326,
+        153822
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Save system: autosave, continue screen, save files",
       "sourceLines": 243,
       "exportLineRange": [
-        153700,
-        153943
+        153824,
+        154067
       ]
     },
     {
@@ -184,17 +184,17 @@
       "summary": "Old growth redwoods streamed around the player",
       "sourceLines": 148,
       "exportLineRange": [
-        153945,
-        154093
+        154069,
+        154217
       ]
     },
     {
       "file": "modules/05f_duel_ring.js",
       "summary": "Sparring ring: one swordsman, hits decided by blade contact",
-      "sourceLines": 180,
+      "sourceLines": 200,
       "exportLineRange": [
-        154095,
-        154275
+        154219,
+        154419
       ]
     },
     {
@@ -202,8 +202,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1192,
       "exportLineRange": [
-        154277,
-        155469
+        154421,
+        155613
       ]
     }
   ]

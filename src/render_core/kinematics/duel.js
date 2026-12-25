@@ -53,13 +53,15 @@ export function createDuelist(ctrl, opts = {}) {
     return {
         ctrl, name: opts.name || 'Swordsman',
         hp: opts.hp ?? 100, maxHp: opts.hp ?? 100,
+        poise: opts.poise ?? 30, nerve: 57, shock: 20, attitude: 'wary', yielded: false,
+        x: opts.x ?? 0, z: opts.z ?? 0, yaw: opts.yaw ?? 0, push: 0, feet: null,
         stamina: 100, meleeAtt: opts.meleeAtt ?? 30, meleeDef: opts.meleeDef ?? 30,
         phase: 'ready', t: 0, strike: null, from: DUEL_READY, pose: duelMixPose(DUEL_READY, DUEL_READY, 0),
         guard: null, contactDone: false, recentBlocks: 0, blockDecay: 0, queued: null, prevBlade: null
     };
 }
 
-export function duelIsBusy(f) { return f.phase === 'strike' || f.phase === 'stagger' || f.phase === 'down'; }
+export function duelIsBusy(f) { return f.phase === 'strike' || f.phase === 'stagger' || f.phase === 'down' || f.phase === 'yield'; }
 
 export function duelStrike(f, key, roll = null) {
     const s = DUEL_STRIKES[key];
@@ -83,7 +85,7 @@ function duelDefence(def, att, roll) {
     if (duelIsBusy(def)) return { outcome: 'CAUGHT', guard: null, delay: 9 };
     const s = att.strike;
     const r = evaluateKenshiBlockAttempt({
-        defenderDef: def.meleeDef, attackerAtt: att.meleeAtt, incomingDamage: s.damage,
+        defenderDef: def.attitude === 'shaken' ? Math.max(1, def.meleeDef - 8) : def.meleeDef, attackerAtt: att.meleeAtt, incomingDamage: s.damage,
         defenderStamina: def.stamina, recentBlockCount: def.recentBlocks, weaponType: 'sword_1h',
         offHandType: 'none', ...(roll === null || roll === undefined ? {} : { roll })
     });
@@ -107,7 +109,7 @@ function duelStrikePose(f) {
 export function duelPose(f, dt, foe = null) {
     f.t += dt;
     if (f.blockDecay > 0 && (f.blockDecay -= dt) <= 0) f.recentBlocks = 0;
-    if (f.phase !== 'strike' && f.phase !== 'down') f.stamina = Math.min(100, f.stamina + 14 * dt);
+    if (f.phase !== 'strike' && f.phase !== 'down' && f.phase !== 'yield') f.stamina = Math.min(100, f.stamina + 14 * dt);
 
     const incoming = foe && foe.phase === 'strike' && foe.t <= foe.strike.to && !foe.contactDone;
     if (incoming && !f.defence && !duelIsBusy(f)) f.defence = { ...duelDefence(f, foe, foe.forcedRoll), strike: foe.strike };
@@ -125,6 +127,9 @@ export function duelPose(f, dt, foe = null) {
         const knocked = duelKey(0, [0.42, -0.30, 0.10], [0.75, 0.35, -0.25], 0.5, -0.22);
         pose = duelMixPose(f.from, knocked, Math.sin(duelClamp01(f.t / 0.14) * Math.PI / 2));
         if (f.t >= f.staggerFor) { f.phase = 'ready'; f.t = 0; f.from = pose; }
+    } else if (f.phase === 'yield') {
+        // point to the ground, hands off the fight
+        pose = duelMixPose(f.from, duelKey(0, [0.36, -0.54, 0.14], [0.25, -0.88, 0.40], 0.25, 0.16), duelClamp01(f.t / 0.7));
     } else if (f.phase === 'down') {
         pose = duelMixPose(f.from, duelKey(0, [0.34, -0.52, 0.10], [0.2, -0.75, 0.62], 0, 0.3), duelClamp01(f.t / 0.5));
     } else {
@@ -136,7 +141,7 @@ export function duelPose(f, dt, foe = null) {
         f.phase = up ? 'guard' : 'ready';
     }
     f.pose = pose;
-    f.ctrl.state.duelPose = { hand: pose.hand, blade: pose.blade, torsoYaw: pose.yaw, torsoPitch: pose.pitch };
+    f.ctrl.state.duelPose = { hand: pose.hand, blade: pose.blade, torsoYaw: pose.yaw, torsoPitch: pose.pitch, feet: f.feet };
 }
 
 // --- contact -------------------------------------------------------------------------------
@@ -199,7 +204,7 @@ function duelSweep(THREE, att, def) {
     const was = att.prevBlade || now;
     att.prevBlade = now;
     if (!now || att.phase !== 'strike' || att.contactDone || att.t < att.strike.from || att.t > att.strike.to + 0.03) return null;
-    const steel = def.phase !== 'down' ? duelBlade(THREE, def) : null;
+    const steel = def.phase !== 'down' && def.phase !== 'yield' ? duelBlade(THREE, def) : null;
     const body = duelBody(THREE, def);
     const STEPS = 8;
     for (let i = 1; i <= STEPS; i++) {
@@ -222,22 +227,24 @@ export function duelResolve(THREE, a, b) {
     const events = [];
     for (const [att, def] of [[a, b], [b, a]]) {
         const c = duelSweep(THREE, att, def);
-        if (!c || def.phase === 'down') continue;
+        if (!c || def.phase === 'down' || def.phase === 'yield') continue;
         att.contactDone = true;
         const s = att.strike, outcome = def.defence?.outcome || null;
         if (c.type === 'clash') {
             const clean = outcome !== 'PARTIAL';
             def.stamina = Math.max(0, def.stamina - (def.defence?.stats?.staminaDrain ?? 10));
             events.push({ type: 'block', clean, attacker: att, defender: def, point: c.point, strike: att.strikeKey });
+            def.push = clean ? 0.16 : 0.28;
+            att.shock += clean ? 5 : 2; def.shock += clean ? 1 : 6;
             duelStagger(att, clean ? 0.50 : 0.22);
             if (!clean) duelStagger(def, 0.35);
         } else {
             const damage = Math.max(1, Math.round(s.damage * c.scale * (0.85 + att.meleeAtt / 200)));
-            def.hp = Math.max(0, def.hp - damage);
+            def.hp = Math.max(1, def.hp - damage); // the ring is for sparring: nobody dies in it
+            def.shock += damage * 0.9; att.shock = Math.max(0, att.shock - 8); def.push = 0.22;
             events.push({ type: 'hit', attacker: att, defender: def, point: c.point, part: c.part, damage, strike: att.strikeKey, read: outcome });
-            if (def.hp <= 0) { def.phase = 'down'; def.t = 0; def.from = def.pose; def.strike = null; }
             // a blow already on its way is not stopped by being cut, so both can land
-            else if (!(def.phase === 'strike' && def.t > def.strike.windup * 0.6)) duelStagger(def, 0.45);
+            if (!(def.phase === 'strike' && def.t > def.strike.windup * 0.6)) duelStagger(def, def.attitude === 'shaken' ? 0.62 : 0.45);
             // someone who has just been hurt comes back soon
             def.wait = Math.min(def.wait ?? 0.7, 0.7);
         }
@@ -248,18 +255,125 @@ export function duelResolve(THREE, a, b) {
 export function duelReset(f) {
     f.hp = f.maxHp; f.stamina = 100; f.phase = 'ready'; f.t = 0; f.strike = null; f.from = f.pose;
     f.guard = null; f.queued = null; f.defence = null; f.prevBlade = null; f.recentBlocks = 0;
+    f.nerve = 57; f.shock = 20; f.attitude = 'wary'; f.yielded = false; f.push = 0; f.wait = undefined; f.feet = null;
 }
 
-// a plain opponent: keeps sword's length, waits, then commits to one blow
+// --- will to live ---------------------------------------------------------------------------
+// Design Bible BQ: fear, retreat and recovery are natural, and a fight ends when one side no
+// longer believes victory is worth the risk. Both fighters are weighed by the same sum.
+
+export function duelNerve(f, foe, dt) {
+    f.shock = Math.max(0, f.shock - (3 + f.poise * 0.06) * dt);
+    if (f.yielded) return f.attitude;
+    const mine = f.hp / f.maxHp, theirs = foe.hp / foe.maxHp;
+    const want = Math.max(0, Math.min(100, 55 + 55 * (mine - theirs) + 40 * (mine - 0.65) + 0.2 * (f.stamina - 60)
+        + 0.12 * (f.meleeAtt + f.meleeDef - foe.meleeAtt - foe.meleeDef) + 0.25 * (f.poise - 30) - f.shock));
+    f.nerve += (want - f.nerve) * (1 - Math.exp(-(want < f.nerve ? 3 : 0.8) * dt));
+    // a margin either side so nobody flickers between moods
+    const n = f.nerve, was = f.attitude;
+    f.attitude = n >= (was === 'assured' ? 62 : 68) ? 'assured' : n >= (was === 'shaken' ? 44 : 38) ? 'wary' : 'shaken';
+    return f.attitude;
+}
+
+// beaten: too hurt to go on, or (when the choice is the fighter's own) no longer willing
+export function duelBeaten(f, byChoice = true) {
+    const share = f.hp / f.maxHp;
+    return share <= 0.22 || (byChoice && share <= 0.55 && f.nerve < 20);
+}
+
+export function duelYield(f) {
+    if (f.yielded) return;
+    f.yielded = true; f.attitude = 'yields'; f.phase = 'yield'; f.t = 0; f.from = f.pose;
+    f.strike = null; f.queued = null; f.guard = null; f.defence = null;
+}
+
+// What the opponent means to do this moment: { advance, circle } in metres per second.
 export function duelThink(f, foe, dt, dist, rand = Math.random) {
-    if (f.phase === 'down' || foe.phase === 'down') return 0;
-    f.wait = (f.wait ?? 1.4) - dt;
-    if (f.wait <= 0 && !duelIsBusy(f) && dist < 1.75) {
+    const still = { advance: 0, circle: 0 };
+    const toward = (want, speed) => Math.abs(dist - want) < 0.07 ? 0 : Math.max(-speed, Math.min(speed, (dist - want) * 2.6));
+    if (f.phase === 'down') return still;
+    if (f.yielded) return { advance: dist < 2.4 ? -0.8 : 0, circle: 0 };
+    if (foe.yielded || foe.phase === 'down') return { advance: dist < 1.9 ? -0.7 : 0, circle: 0 }; // mercy
+    f.wait = (f.wait ?? 2.2 + rand()) - dt;
+    if ((f.turnAt = (f.turnAt ?? 0) - dt) <= 0) { f.turnAt = 1.6 + rand() * 2.4; f.side = rand() < 0.5 ? -1 : 1; }
+    const spent = f.stamina < 22;
+    const mood = spent ? 'shaken' : f.attitude;
+    // a blow that has just missed is an opening, unless there is no stomach for it
+    const opening = foe.phase === 'strike' && foe.t > foe.strike.to && !foe.contactDone && dist < 1.7;
+    if (opening && mood !== 'shaken') f.wait = Math.min(f.wait, 0.05);
+
+    const cornered = dist < 1.3;
+    const ready = f.wait <= 0 && !duelIsBusy(f) && (mood !== 'shaken' || cornered);
+    if (ready && dist < 1.75) {
         const keys = Object.keys(DUEL_STRIKES);
-        if (duelStrike(f, keys[Math.floor(rand() * keys.length) % keys.length])) f.wait = 1.9 + rand() * 1.6;
+        if (duelStrike(f, keys[Math.floor(rand() * keys.length) % keys.length])) {
+            f.wait = mood === 'assured' ? 1.5 + rand() * 1.1 : mood === 'wary' ? 2.3 + rand() * 1.4 : 3 + rand() * 1.5;
+        }
     }
-    const want = f.phase === 'strike' ? 1.25 : 1.38;
-    return Math.abs(dist - want) < 0.08 ? 0 : Math.max(-1, Math.min(1, (dist - want) * 3));
+    if (f.phase === 'strike') return still;
+    if (mood === 'shaken') return { advance: toward(2.3, 1.0), circle: f.side * 0.35 };
+    if (mood === 'wary') return { advance: toward(ready ? 1.4 : 1.8, ready ? 1.4 : 0.9), circle: f.side * (ready ? 0 : 0.5) };
+    return { advance: toward(1.4, 1.3), circle: f.side * 0.22 };
 }
 
-export default { createDuelist, duelPose, duelStrike, duelStagger, duelResolve, duelReset, duelThink, duelBlade, duelBody, DUEL_STRIKES, DUEL_GUARDS };
+// Ground covered this frame: the chosen movement, the step behind a cut, and ground given to a blow.
+export function duelStep(f, foe, dt, intent = { advance: 0, circle: 0 }) {
+    const dx = foe.x - f.x, dz = foe.z - f.z, dist = Math.hypot(dx, dz) || 1;
+    const nx = dx / dist, nz = dz / dist;
+    let advance = f.phase === 'stagger' ? 0 : intent.advance, circle = f.phase === 'stagger' ? 0 : intent.circle;
+    if (f.phase === 'strike') {
+        const s = f.strike;
+        advance = f.t > s.windup - 0.14 && f.t < s.windup + 0.18 && dist > 1.22 ? 1.7 : 0;
+        circle = 0;
+    }
+    const give = Math.min(f.push, 1.5 * dt);
+    f.push -= give;
+    return { x: (nx * advance - nz * circle) * dt - nx * give, z: (nz * advance + nx * circle) * dt - nz * give };
+}
+
+// --- footwork -------------------------------------------------------------------------------
+// Right foot leads. A planted foot stays put until the body has left it behind, then one foot
+// lifts at a time: the leading foot first when advancing, the rear foot first when retiring.
+
+const DUEL_STANCE = [{ right: -0.17, fwd: -0.22, turn: -0.6 }, { right: 0.13, fwd: 0.22, turn: 0.0 }]; // left, right
+const DUEL_STEP_TIME = 0.2;
+
+export function duelFeet(f, dt, ground = () => 0) {
+    const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw), rx = -fz, rz = fx;
+    if (!f.feet) {
+        f.feet = DUEL_STANCE.map((st) => {
+            const x = f.x + rx * st.right + fx * st.fwd, z = f.z + rz * st.right + fz * st.fwd;
+            return { x, y: ground(x, z), z, yaw: f.yaw + st.turn, u: 1, from: { x, z, yaw: f.yaw + st.turn }, to: { x, z, yaw: f.yaw + st.turn }, lift: 0 };
+        });
+        f.was = { x: f.x, z: f.z };
+    }
+    const vx = (f.x - f.was.x) / Math.max(dt, 1e-4), vz = (f.z - f.was.z) / Math.max(dt, 1e-4);
+    f.was = { x: f.x, z: f.z };
+    const goal = DUEL_STANCE.map((st) => ({
+        x: f.x + rx * st.right + fx * st.fwd + vx * 0.14, z: f.z + rz * st.right + fz * st.fwd + vz * 0.14, yaw: f.yaw + st.turn
+    }));
+    const turnBy = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    if (f.feet.every((ft) => ft.u >= 1)) {
+        const off = f.feet.map((ft, i) => Math.hypot(goal[i].x - ft.x, goal[i].z - ft.z) + Math.abs(turnBy(ft.yaw, goal[i].yaw)) * 0.2);
+        if (Math.max(...off) > 0.17) {
+            const going = vx * fx + vz * fz;
+            let i = off[0] > off[1] ? 0 : 1;
+            if (Math.abs(going) > 0.35 && off[going > 0 ? 1 : 0] > 0.1) i = going > 0 ? 1 : 0;
+            const ft = f.feet[i];
+            ft.u = 0; ft.from = { x: ft.x, z: ft.z, yaw: ft.yaw };
+        }
+    }
+    f.feet.forEach((ft, i) => {
+        if (ft.u >= 1) { ft.lift = 0; ft.y = ground(ft.x, ft.z); return; }
+        ft.u = Math.min(1, ft.u + dt / DUEL_STEP_TIME);
+        ft.to = goal[i];
+        const e = ft.u * ft.u * (3 - 2 * ft.u);
+        ft.x = duelMix(ft.from.x, ft.to.x, e); ft.z = duelMix(ft.from.z, ft.to.z, e);
+        ft.yaw = ft.from.yaw + turnBy(ft.from.yaw, ft.to.yaw) * e;
+        ft.lift = Math.sin(Math.PI * ft.u) * 0.07;
+        ft.y = ground(ft.x, ft.z) + ft.lift;
+    });
+    return f.feet;
+}
+
+export default { createDuelist, duelPose, duelStrike, duelStagger, duelResolve, duelReset, duelThink, duelNerve, duelBeaten, duelYield, duelStep, duelFeet, duelBlade, duelBody, DUEL_STRIKES, DUEL_GUARDS };

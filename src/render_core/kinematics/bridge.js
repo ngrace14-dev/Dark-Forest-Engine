@@ -1764,7 +1764,7 @@ export function createKinematicsController(THREE, opts = {}) {
             if (uAA >= 1.0) ctrl.stopActionAttack();
         }
         const duel = state.duelPose;
-        if (duel) { comboTorsoPitch = duel.torsoPitch || 0; comboYawTorque = duel.torsoYaw || 0; comboHipDrop = 0.04; }
+        if (duel) { comboTorsoPitch = duel.torsoPitch || 0; comboYawTorque = duel.torsoYaw || 0; comboHipDrop = duel.feet ? 0.08 : 0.04; }
         const cr = state.carry;
         if (cr.active) {
             cr.pickupTimer = Math.min(cr.pickupDur, cr.pickupTimer + clampedDt);
@@ -2462,6 +2462,16 @@ export function createKinematicsController(THREE, opts = {}) {
             lFoot.worldPos.copy(pelvisPos).addScaledVector(charRight, -0.10 - sweep).addScaledVector(charFwd, 0.18 * vaultBell).add(new THREE.Vector3(0, -0.88 + tuck, 0));
             rFoot.worldPos.copy(pelvisPos).addScaledVector(charRight, 0.10 - sweep).addScaledVector(charFwd, 0.18 * vaultBell).add(new THREE.Vector3(0, -0.88 + tuck, 0));
             lFoot.pos.copy(lFoot.worldPos); rFoot.pos.copy(rFoot.worldPos);
+        } else if (state.duelPose?.feet && state.grounded) {
+            // duel.js places the feet, so a swordsman shuffles and lunges and never skates
+            [lFoot, rFoot].forEach((foot, i) => {
+                const d = state.duelPose.feet[i];
+                foot.worldPos.set(d.x, d.y, d.z); foot.pos.copy(foot.worldPos); foot.plantedPos.copy(foot.worldPos);
+                foot.targetPos.copy(foot.worldPos);
+                foot.plantedYaw = foot.currentYaw = foot.yaw = d.yaw;
+                foot.footPitch = d.lift > 0.005 ? -0.12 : 0;
+                foot.isStepping = false; foot.settleActive = false;
+            });
         } else if (state.grounded) {
             if (lFoot.settleCooldown > 0) lFoot.settleCooldown = Math.max(0, lFoot.settleCooldown - clampedDt);
             if (rFoot.settleCooldown > 0) rFoot.settleCooldown = Math.max(0, rFoot.settleCooldown - clampedDt);
