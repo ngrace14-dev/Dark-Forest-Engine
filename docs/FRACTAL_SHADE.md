@@ -38,3 +38,7 @@ Option, not done: cut a higher-detail mesh from the 6.7 M original, most of it i
 
 Finger control: src/render_core/kinematics/finger_ik.js (hinge limits, curl, grip-until-contact, fingertip reach).
 Tested on this rig outside the game; not yet wired into the Lab or beta.
+
+## Pinned (2026-12-24)
+incoming/shade_fractal/character.glb: 109,246 triangles, same 63 joint names, but the arm hierarchy differs from rigged.glb.
+Curl, grip and arm reach work on it. Known fault: reaching overhead stretches long spikes off the body (weights to fix).
