@@ -18,6 +18,7 @@ import {
 } from './studio_rig_builder.js';
 import { stepDodgeManeuver, stepParkourManeuver } from './maneuvers.js';
 import { stepWallMoves, tryWallJump } from './wall_moves.js';
+import { probeObstacle } from './traversal.js';
 import {
     createDamageState, computeMobilityModifiers, severLimb, applyLimbDamage,
     attachProsthetic, cauterizeAndBandageAll, healAllLimbs, stepDroppedLimbsAndBlood,
@@ -538,6 +539,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 return ctrl.triggerHuntsmanSpinJump(1.75);
             }
             if (tryWallJump(state)) return true;
+            if (ctrl.tryParkour()) return true;
             if (state.grounded && (state.jumpPhase === 'NONE' || state.jumpPhase === 'LAND')) {
                 state.jumpPhase = 'ANTIC';
                 state.jumpTimerVal = 0;
@@ -1415,26 +1417,58 @@ export function createKinematicsController(THREE, opts = {}) {
             lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
             return dg.kind;
         },
-        triggerParkour(fromSprintAuto = false) {
+        // One key: look ahead and take whatever the obstacle calls for. Returns the move, or null.
+        tryParkour(topAt = state.topAt) {
+            if (!topAt || state.vault.active || state.dodge.active || state.parkour.active || !state.grounded || state.isMounted) return null;
+            const speed = Math.hypot(state.vel.x, state.vel.z);
+            const spot = probeObstacle(topAt, state.pos.x, state.pos.z, state.yaw, state.posY, kClamp(speed * 0.34, 1.2, 2.2));
+            if (!spot || spot.move === 'tall') return null;
+            if (spot.move === 'climb') return ctrl.triggerParkour(true, spot) ? 'climb' : null;
+            const vt = state.vault, fx = Math.sin(spot.yaw), fz = Math.cos(spot.yaw);
+            const travel = spot.dist + spot.depth + 0.85;
+            const endX = state.pos.x + fx * travel, endZ = state.pos.z + fz * travel;
+            // both ends are on the ground she starts from; a far side that is much higher is not a vault
+            if (topAt(endX, endZ) - state.posY > 0.55) return ctrl.triggerParkour(true, spot) ? 'climb' : null;
+            state.yaw = spot.yaw; state.yawVel = 0;
+            vt.active = true; vt.time = 0;
+            vt.duration = kClamp(travel / Math.max(3.0, speed * 0.8), 0.6, 0.9);
+            vt.startPos.set(state.pos.x, state.posY, state.pos.z);
+            vt.endPos.set(endX, state.posY, endZ);
+            vt.barrierTop = spot.height;
+            vt.peakY = Math.max(0.2, spot.height - 0.65);
+            const plant = spot.dist + Math.min(0.15, spot.depth * 0.4);
+            vt.handPlantPos.set(state.pos.x + fx * plant + fz * 0.30, spot.topY + 0.04, state.pos.z + fz * plant - fx * 0.30);
+            vt.exitSpeed = Math.max(speed, 2.0);
+            return 'vault';
+        },
+        triggerParkour(fromSprintAuto = false, spot = null) {
+            if (!spot && !fromSprintAuto && ctrl.tryParkour()) return true;
             const pk = state.parkour;
             if (pk.active) return false;
             state.crouchEnabled = false; state.combo.active = false; state.dodge.active = false; state.vault.active = false;
             pk.active = true; pk.phase = 'approach'; pk.time = 0;
-            const nearRunway = Math.abs(state.pos.x) <= 2.35 && state.pos.z >= pk.wallZ - 3.8 && state.pos.z <= pk.wallZ - 0.3;
-            if (!nearRunway && !fromSprintAuto) {
-                const runUp = pk.wallZ - 3.0;
-                state.pos.set(0, sampleHeight(0, runUp), runUp); state.yaw = 0;
-                lFoot.plantedPos.set(KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, state.pos.y, runUp);
-                rFoot.plantedPos.set(-KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, state.pos.y, runUp);
+            // without a probed spot this is the practice wall, which faces back down the Lab
+            if (!spot) {
+                const nearRunway = Math.abs(state.pos.x) <= 2.35 && state.pos.z >= pk.wallZ - 3.8 && state.pos.z <= pk.wallZ - 0.3;
+                if (!nearRunway && !fromSprintAuto) {
+                    const runUp = pk.wallZ - 3.0;
+                    state.pos.set(0, 0, runUp); state.posY = sampleHeight(0, runUp); state.yaw = 0;
+                }
             }
-            pk.startPos.copy(state.pos); pk.startYaw = state.yaw;
+            const face = spot ? { x: spot.faceX, z: spot.faceZ, yaw: spot.yaw } : { x: kClamp(state.pos.x, -1.9, 1.9), z: pk.wallZ, yaw: 0 };
+            pk.face = face;
+            pk.top = spot ? spot.topY : pk.ledgeY;
+            pk.startPos.set(state.pos.x, state.posY, state.pos.z); pk.startYaw = state.yaw;
             pk.entrySpeed = Math.hypot(state.vel.x, state.vel.z);
-            pk.targetX = kClamp(state.pos.x, -1.9, 1.9);
-            const takeoffZ = pk.wallZ - 1.05, tGY = sampleHeight(pk.targetX, takeoffZ);
-            pk.takeoffPos.set(pk.targetX, tGY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - 0.08, takeoffZ);
-            pk.contactPos.set(pk.targetX, tGY + 1.38, pk.wallZ - 0.52);
-            pk.ledgePos.set(pk.targetX, pk.ledgeY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, pk.wallZ + 0.52);
-            pk.approachDur = kClamp((takeoffZ - pk.startPos.z) / Math.max(3.4, pk.entrySpeed), 0.16, 0.6);
+            // where she starts, seen from the wall: x to her left, z into the wall
+            const dx = state.pos.x - face.x, dz = state.pos.z - face.z, c = Math.cos(face.yaw), n = Math.sin(face.yaw);
+            pk.localStart = { x: dx * c - dz * n, z: dx * n + dz * c };
+            const G = state.posY;
+            pk.takeoffPos.set(0, G + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - 0.08, -1.05);
+            pk.contactPos.set(0, G + 1.38, -0.52);
+            pk.ledgePos.set(0, pk.top + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, 0.52);
+            // standing too close, she steps back before going up
+            pk.approachDur = pk.localStart.z > -0.9 ? 0.45 : kClamp((-1.05 - pk.localStart.z) / Math.max(3.4, pk.entrySpeed), 0.16, 0.6);
             return true;
         },
         syncEquipmentFromLimbs() {
@@ -1942,8 +1976,13 @@ export function createKinematicsController(THREE, opts = {}) {
             state.vault.time += clampedDt;
             const vu = kClamp(state.vault.time / state.vault.duration, 0, 1);
             state.pos.lerpVectors(state.vault.startPos, state.vault.endPos, vu);
+            state.pos.y = 0;
             if (state.vault.time >= state.vault.duration) {
                 state.vault.active = false;
+                if (state.vault.exitSpeed) {
+                    state.vel.set(Math.sin(state.yaw), 0, Math.cos(state.yaw)).multiplyScalar(state.vault.exitSpeed);
+                    state.vault.exitSpeed = 0;
+                }
                 lFoot.isStepping = false; rFoot.isStepping = false;
             }
         }
@@ -3879,7 +3918,9 @@ export function createKinematicsController(THREE, opts = {}) {
             syncManeuverGlb(clampedDt);
             return ctrl.getTelemetry();
         }
-        if (state.parkour.active && stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha)) {
+        if (state.parkour.active) {
+            // the finishing frame returns too, or the game's old position would pull her off the top
+            stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha);
             syncManeuverGlb(clampedDt);
             return ctrl.getTelemetry();
         }
@@ -3896,6 +3937,12 @@ export function createKinematicsController(THREE, opts = {}) {
         state.wallRun.active = Boolean(isWallRunning);
         state.wallRun.side = wallSide >= 0 ? 1 : -1;
         state.wallRun.tilt = Number(wallTilt) || 0;
+        if (state.vault.active) {
+            const out = advanceComboAndRoot(clampedDt, slerpAlpha, moveAlpha, { fwdInput: 1, isRunning: true });
+            solveArmsAndWeapons(slerpAlpha, out, clampedDt);
+            syncManeuverGlb(clampedDt);
+            return ctrl.getTelemetry();
+        }
         const externalPos = (x !== undefined && z !== undefined) ? { x, z } : null;
         const fwdMag = externalPos ? Math.hypot(externalPos.x - state.pos.x, externalPos.z - state.pos.z) / clampedDt : 0;
         const extRun = Boolean(isRunning || fwdMag > 11 || state.dashTimer > 0);

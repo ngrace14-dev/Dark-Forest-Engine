@@ -694,6 +694,8 @@ const World3D = {
         this.scene.add(this.shiftGroup);
         this.rebuildShiftFlora();
 
+        this.buildParkourYard();
+
         const pGroup = new THREE.Group();
         if (typeof KinematicsBridge !== 'undefined') {
             const fxInit = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : {};
@@ -716,6 +718,8 @@ const World3D = {
                 showGizmos: false,
                 sampleHeight: (wx, wz) => ((this.sampleSolidSupportHeight ? this.sampleSolidSupportHeight(wx, wz, GameState?._lastWorldY ?? 0) : (this.sampleGroundHeight ? this.sampleGroundHeight(wx, wz) : 0)) + (typeof GameState !== 'undefined' ? ((GameState.y || 0) + (GameState._stepVisualOffset || 0)) : 0))
             });
+            // what the parkour key sees: every solid top, whatever height the player is at
+            this.playerKinematics.state.topAt = (wx, wz) => this.sampleSolidSupportHeight(wx, wz, 1e4);
             if (typeof GameState !== 'undefined' && GameState.fxSettings?.traversalPreset && this.playerKinematics?.setTraversalPreset) {
                 this.playerKinematics.setTraversalPreset(GameState.fxSettings.traversalPreset);
             }
@@ -2083,8 +2087,22 @@ const World3D = {
         return { hit: false, dist: Infinity, nx: 0, nz: 0 };
     },
 
+    // Stone blocks by the start square to run at: two low walls to vault, two ledges to climb.
+    buildParkourYard() {
+        const stone = new THREE.MeshStandardMaterial({ color: 0x8a8578, roughness: 0.95 });
+        this.parkourYard = [[7, 10, 1.2, 0.2, 0.9], [7, 6, 1.2, 0.2, 1.1], [11.5, 10, 1.6, 1.4, 1.8], [11.5, 4.5, 1.6, 1.4, 2.5]].map(([x, z, halfW, halfD, h]) => {
+            const ground = this.sampleGroundHeight ? this.sampleGroundHeight(x, z) : 0;
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2, h + 0.4, halfD * 2), stone);
+            mesh.position.set(x, ground + h / 2 - 0.2, z);
+            mesh.castShadow = true; mesh.receiveShadow = true;
+            this.scene.add(mesh);
+            // the samplers pad boxes by 0.25, so these are drawn in by the same amount
+            return { cx: x, cz: z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: halfW - 0.2, halfD: Math.max(0, halfD - 0.2), topY: ground + h, tag: 'parkour_yard' };
+        });
+    },
+
     getExtraSolidObstacles() {
-        const obs = [];
+        const obs = [...(this.parkourYard || [])];
         if (this._outpostState?.structures?.length) {
             for (const st of this._outpostState.structures) {
                 if (!st?.position) continue;
@@ -2183,6 +2201,8 @@ const World3D = {
                 this.playerKinematics.setAutoBlockThreat?.(null);
             }
             const wasDodging = Boolean(this.playerKinematics.state?.dodge?.active);
+            const ks = this.playerKinematics.state;
+            const wasClearing = Boolean(ks?.vault?.active || ks?.parkour?.active);
             const isCarryingBody = typeof WorldNodesSystem !== 'undefined' && Boolean(WorldNodesSystem.carriedActorId);
             const isCarryingObj = typeof HeraldSeedLifecycle !== 'undefined' && Boolean(HeraldSeedLifecycle.carryingSeed);
             this.playerKinematics.stepFromExternal(dt, {
@@ -2199,6 +2219,15 @@ const World3D = {
                 carryMode: isCarryingBody ? 'body_shoulder' : (isCarryingObj ? 'object_front' : 'none'),
                 isCrawling: Boolean(GameState._crawling)
             });
+            // a vault or climb carries the player; the game follows it, through the obstacle
+            if (wasClearing) {
+                const done = !(ks.vault.active || ks.parkour.active);
+                GameState.x = ks.pos.x; GameState.z = ks.pos.z; GameState.heading = ks.yaw;
+                GameState.y = 0; GameState.vy = 0; GameState.onGround = true; GameState.onWall = false;
+                GameState._lastWorldY = ks.posY;
+                GameState.vx = done ? ks.vel.x : 0; GameState.vz = done ? ks.vel.z : 0;
+                this.playerMesh.position.set(GameState.x, ks.posY, GameState.z);
+            }
             if (wasDodging && this.playerKinematics.state?.pos) {
                 const lim = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.WORLD_ROAM_LIMIT : 2000;
                 const dPos = {

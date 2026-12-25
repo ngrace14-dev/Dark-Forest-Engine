@@ -309,6 +309,9 @@ export function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
     const { rig, state, lFoot, rFoot } = ctrl;
     const { sampleHeight, sampleNormal, WORLD_UP, LOCAL_RIGHT, LOCAL_FWD } = ctrl._internals;
     const pk = state.parkour;
+    const G = pk.startPos.y, face = pk.face;
+    // everything below is worked out facing +Z with the wall at z = 0, then turned to face the real wall
+    const toWorld = (v) => { const c = Math.cos(face.yaw), n = Math.sin(face.yaw), x = v.x, z = v.z; return v.set(face.x + x * c + z * n, v.y, face.z - x * n + z * c); };
     pk.time += clampedDt * (pk.time < pk.approachDur ? 1 : 1.6); // over the top in about 1.15 s
     const tApp = pk.approachDur, tTake = tApp + 0.34, tCont = tTake + 0.24, tRun = tCont + 0.58, tClimb = tRun + 0.68;
 
@@ -318,73 +321,74 @@ export function stepParkourManeuver(THREE, ctrl, clampedDt, slerpAlpha) {
 
     if (pk.time < tApp) {
         const u = kSmoothstep(0, tApp, pk.time), stepWave = Math.sin(u * Math.PI * 3.0);
-        pk.phase = 'approach'; pkYaw = kLerpAngle(pk.startYaw, 0, kSmoothstep(0, tApp * 0.7, pk.time));
-        const cx = THREE.MathUtils.lerp(pk.startPos.x, pk.targetX, u), cz = THREE.MathUtils.lerp(pk.startPos.z, pk.takeoffPos.z, u);
-        const gY = sampleHeight(cx, cz);
+        pk.phase = 'approach'; pkYaw = kLerpAngle(pk.startYaw - face.yaw, 0, kSmoothstep(0, tApp * 0.7, pk.time));
+        const cx = THREE.MathUtils.lerp(pk.localStart.x, 0, u), cz = THREE.MathUtils.lerp(pk.localStart.z, pk.takeoffPos.z, u);
+        const gY = G;
         pkPelvisPos.set(cx, gY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - 0.10 * kSmoothstep(0.65, 1.0, u) + Math.abs(stepWave) * 0.025, cz);
         pkTorsoPitch = 0.16 + 0.12 * u;
         lFootW.set(cx + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, gY + Math.max(0, stepWave) * 0.12, cz + stepWave * 0.34);
         rFootW.set(cx - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, gY + Math.max(0, -stepWave) * 0.12, cz - stepWave * 0.34);
     } else if (pk.time < tTake) {
-        const u = kSmoothstep(tApp, tTake, pk.time), cx = pk.targetX;
+        const u = kSmoothstep(tApp, tTake, pk.time), cx = 0;
         const cz = THREE.MathUtils.lerp(pk.takeoffPos.z, pk.contactPos.z, u);
         const cy = THREE.MathUtils.lerp(pk.takeoffPos.y, pk.contactPos.y, u) + Math.sin(Math.PI * u) * 0.24;
         pk.phase = 'takeoff'; pkPelvisPos.set(cx, cy, cz); pkTorsoPitch = THREE.MathUtils.lerp(0.28, -0.18, u);
-        rFootW.set(cx - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, cy - 0.36 + u * 0.28, Math.min(pk.wallZ - 0.08, cz + 0.22 + u * 0.26));
+        rFootW.set(cx - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, cy - 0.36 + u * 0.28, Math.min(0 - 0.08, cz + 0.22 + u * 0.26));
         lFootW.set(cx + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, THREE.MathUtils.lerp(pk.takeoffPos.y - KINEMATICS_CONSTANTS.REST_HIP_HEIGHT, cy - 0.62, u), cz - 0.26 * (1 - u * 0.5));
         rFootPitch = -0.65 * u; lFootPitch = -0.35;
         customArms = true; rHandTarget.set(cx - 0.18, cy + 0.56, cz + 0.34); lHandTarget.set(cx + 0.20, cy + 0.32, cz + 0.18);
     } else if (pk.time < tCont) {
-        const u = kSmoothstep(tTake, tCont, pk.time), cx = pk.targetX;
+        const u = kSmoothstep(tTake, tCont, pk.time), cx = 0;
         const cz = pk.contactPos.z - 0.03 * Math.sin(Math.PI * u), cy = pk.contactPos.y + u * 0.16;
         pk.phase = 'wall_contact'; pkPelvisPos.set(cx, cy, cz); pkTorsoPitch = -0.22;
-        rFootW.set(cx - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, cy - 0.06, pk.wallZ - 0.06);
+        rFootW.set(cx - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, cy - 0.06, 0 - 0.06);
         lFootW.set(cx + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, cy - 0.56 + u * 0.22, cz + 0.18);
         rFootPitch = -1.28; lFootPitch = -0.55;
-        customArms = true; rHandTarget.set(cx - 0.18, cy + 0.44, pk.wallZ - 0.10); lHandTarget.set(cx + 0.20, cy + 0.54, pk.wallZ - 0.10);
+        customArms = true; rHandTarget.set(cx - 0.18, cy + 0.44, 0 - 0.10); lHandTarget.set(cx + 0.20, cy + 0.54, 0 - 0.10);
     } else if (pk.time < tRun) {
-        const u = kSmoothstep(tCont, tRun, pk.time), cx = pk.targetX, stepA = Math.sin(u * Math.PI * 2.0);
-        const cy = THREE.MathUtils.lerp(pk.contactPos.y + 0.16, pk.ledgeY - 0.34, u), cz = pk.wallZ - 0.46;
+        const u = kSmoothstep(tCont, tRun, pk.time), cx = 0, stepA = Math.sin(u * Math.PI * 2.0);
+        const cy = THREE.MathUtils.lerp(pk.contactPos.y + 0.16, pk.top - 0.34, u), cz = 0 - 0.46;
         pk.phase = 'wall_run'; pkPelvisPos.set(cx, cy, cz); pkTorsoPitch = -0.26; pkTorsoRoll = stepA * 0.09;
-        lFootW.set(cx + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, cy - 0.18 + stepA * 0.30, pk.wallZ - 0.06 - Math.max(0, stepA) * 0.10);
-        rFootW.set(cx - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, cy - 0.18 - stepA * 0.30, pk.wallZ - 0.06 - Math.max(0, -stepA) * 0.10);
+        lFootW.set(cx + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, cy - 0.18 + stepA * 0.30, 0 - 0.06 - Math.max(0, stepA) * 0.10);
+        rFootW.set(cx - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, cy - 0.18 - stepA * 0.30, 0 - 0.06 - Math.max(0, -stepA) * 0.10);
         lFootPitch = -1.32; rFootPitch = -1.32;
-        customArms = true; lHandTarget.set(cx + 0.20, cy + 0.42 - stepA * 0.16, pk.wallZ - 0.12); rHandTarget.set(cx - 0.20, cy + 0.42 + stepA * 0.16, pk.wallZ - 0.12);
+        customArms = true; lHandTarget.set(cx + 0.20, cy + 0.42 - stepA * 0.16, 0 - 0.12); rHandTarget.set(cx - 0.20, cy + 0.42 + stepA * 0.16, 0 - 0.12);
     } else if (pk.time < tClimb) {
-        const u = kSmoothstep(tRun, tClimb, pk.time), pullUp = kSmoothstep(0, 0.62, u), stepDeck = kSmoothstep(0.55, 1, u), cx = pk.targetX;
-        const cy = THREE.MathUtils.lerp(pk.ledgeY - 0.34, pk.ledgeY + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - 0.06, pullUp) + stepDeck * 0.06;
-        const cz = THREE.MathUtils.lerp(pk.wallZ - 0.46, pk.wallZ + 0.48, stepDeck);
+        const u = kSmoothstep(tRun, tClimb, pk.time), pullUp = kSmoothstep(0, 0.62, u), stepDeck = kSmoothstep(0.55, 1, u), cx = 0;
+        const cy = THREE.MathUtils.lerp(pk.top - 0.34, pk.top + KINEMATICS_CONSTANTS.REST_HIP_HEIGHT - 0.06, pullUp) + stepDeck * 0.06;
+        const cz = THREE.MathUtils.lerp(0 - 0.46, 0 + 0.48, stepDeck);
         pk.phase = 'ledge_climb'; pkPelvisPos.set(cx, cy, cz); pkTorsoPitch = THREE.MathUtils.lerp(0.32, 0.10, stepDeck);
         customArms = true;
-        if (u < 0.72) { lHandTarget.set(cx + 0.21, pk.ledgeY + 0.03, pk.wallZ + 0.08); rHandTarget.set(cx - 0.21, pk.ledgeY + 0.03, pk.wallZ + 0.08); }
+        if (u < 0.72) { lHandTarget.set(cx + 0.21, pk.top + 0.03, 0 + 0.08); rHandTarget.set(cx - 0.21, pk.top + 0.03, 0 + 0.08); }
         else {
             const rel = (u - 0.72) / 0.28;
-            lHandTarget.set(cx + 0.22, THREE.MathUtils.lerp(pk.ledgeY + 0.03, cy + 0.08, rel), THREE.MathUtils.lerp(pk.wallZ + 0.08, cz + 0.10, rel));
-            rHandTarget.set(cx - 0.22, THREE.MathUtils.lerp(pk.ledgeY + 0.03, cy + 0.08, rel), THREE.MathUtils.lerp(pk.wallZ + 0.08, cz + 0.10, rel));
+            lHandTarget.set(cx + 0.22, THREE.MathUtils.lerp(pk.top + 0.03, cy + 0.08, rel), THREE.MathUtils.lerp(0 + 0.08, cz + 0.10, rel));
+            rHandTarget.set(cx - 0.22, THREE.MathUtils.lerp(pk.top + 0.03, cy + 0.08, rel), THREE.MathUtils.lerp(0 + 0.08, cz + 0.10, rel));
         }
-        lFootW.set(cx + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, THREE.MathUtils.lerp(pk.ledgeY - 0.68, pk.ledgeY, kSmoothstep(0.35, 0.85, u)), THREE.MathUtils.lerp(pk.wallZ - 0.06, pk.wallZ + 0.42, kSmoothstep(0.35, 0.85, u)));
-        rFootW.set(cx - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, THREE.MathUtils.lerp(pk.ledgeY - 0.86, pk.ledgeY, kSmoothstep(0.55, 1.0, u)), THREE.MathUtils.lerp(pk.wallZ - 0.06, pk.wallZ + 0.54, kSmoothstep(0.55, 1.0, u)));
+        lFootW.set(cx + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, THREE.MathUtils.lerp(pk.top - 0.68, pk.top, kSmoothstep(0.35, 0.85, u)), THREE.MathUtils.lerp(0 - 0.06, 0 + 0.42, kSmoothstep(0.35, 0.85, u)));
+        rFootW.set(cx - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, THREE.MathUtils.lerp(pk.top - 0.86, pk.top, kSmoothstep(0.55, 1.0, u)), THREE.MathUtils.lerp(0 - 0.06, 0 + 0.54, kSmoothstep(0.55, 1.0, u)));
         lFootPitch = THREE.MathUtils.lerp(-1.1, 0, kSmoothstep(0.35, 0.85, u)); rFootPitch = THREE.MathUtils.lerp(-1.1, 0, kSmoothstep(0.55, 1.0, u));
     } else {
         pk.active = false;
-        state.pos.set(pk.targetX, pk.ledgeY, pk.wallZ + 0.52); state.posY = pk.ledgeY; state.yaw = 0; state.vel.set(0, 0, Math.max(0.45, Math.min(4.6, (pk.entrySpeed || 0) * 0.75))); // run on, off the top
-        lFoot.isStepping = false; rFoot.isStepping = false;
-        lFoot.settleActive = false; rFoot.settleActive = false;
-        lFoot.settleGoalXZ = null; rFoot.settleGoalXZ = null;
-        lFoot.footPitch = 0; rFoot.footPitch = 0;
-        lFoot.plantedPos.set(pk.targetX + KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, pk.ledgeY, pk.wallZ + 0.46);
-        rFoot.plantedPos.set(pk.targetX - KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, pk.ledgeY, pk.wallZ + 0.56);
-        lFoot.pos.copy(lFoot.plantedPos); rFoot.pos.copy(rFoot.plantedPos);
-        lFoot.worldPos.copy(lFoot.plantedPos); rFoot.worldPos.copy(rFoot.plantedPos);
-        lFoot.targetPos.copy(lFoot.plantedPos); rFoot.targetPos.copy(rFoot.plantedPos);
-        lFoot.plantedYaw = 0; rFoot.plantedYaw = 0; lFoot.currentYaw = 0; rFoot.currentYaw = 0; lFoot.yaw = 0; rFoot.yaw = 0;
+        const end = toWorld(new THREE.Vector3(0, pk.top, 0.52)), yaw = face.yaw;
+        const run = Math.max(0.45, Math.min(4.6, (pk.entrySpeed || 0) * 0.75));
+        state.pos.set(end.x, 0, end.z); state.posY = pk.top; state.yaw = yaw; state.vel.set(Math.sin(yaw) * run, 0, Math.cos(yaw) * run); // run on, off the top
+        [[lFoot, 1, 0.46], [rFoot, -1, 0.56]].forEach(([foot, side, ahead]) => {
+            foot.isStepping = false; foot.settleActive = false; foot.settleGoalXZ = null; foot.footPitch = 0;
+            foot.plantedPos.copy(toWorld(new THREE.Vector3(side * KINEMATICS_CONSTANTS.HIP_HALF_WIDTH, pk.top, ahead)));
+            foot.pos.copy(foot.plantedPos); foot.worldPos.copy(foot.plantedPos); foot.targetPos.copy(foot.plantedPos);
+            foot.plantedYaw = yaw; foot.currentYaw = yaw; foot.yaw = yaw;
+        });
         rig.pelvis.rotation.order = 'YXZ';
         if (rig.chest) rig.chest.rotation.set(0, 0, 0);
         if (rig.spine) rig.spine.rotation.set(0, 0, 0);
         return false;
     }
+    toWorld(pkPelvisPos); toWorld(lFootW); toWorld(rFootW);
+    if (customArms) { toWorld(lHandTarget); toWorld(rHandTarget); }
+    pkYaw += face.yaw;
     state.pelvisWorldPos.copy(pkPelvisPos);
-    state.pos.set(pkPelvisPos.x, 0, pkPelvisPos.z); state.posY = sampleHeight(pkPelvisPos.x, pkPelvisPos.z); state.yaw = pkYaw;
+    state.pos.set(pkPelvisPos.x, 0, pkPelvisPos.z); state.posY = G; state.yaw = pkYaw;
     state.currentTorsoPitch = pkTorsoPitch; state.currentTorsoRoll = pkTorsoRoll;
     state.effectiveHipRest = KINEMATICS_CONSTANTS.REST_HIP_HEIGHT;
     const pkFwd = new THREE.Vector3(Math.sin(pkYaw), 0, Math.cos(pkYaw)), pkRight = new THREE.Vector3(Math.cos(pkYaw), 0, -Math.sin(pkYaw));

@@ -1698,8 +1698,11 @@ function poseClimb(THREE, glbState, rig, state) {
     if (t < 0.16) climbRunUp(THREE, glbState, state, pk.time / Math.max(0.01, pk.approachDur));
     if (weight <= 0.001) return;
     const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
-    const up = V(0, 1, 0), left = V(1, 0, 0), fwd = V(0, 0, 1);
-    const x = pk.targetX, W = pk.wallZ, G = pk.startPos.y, H = pk.ledgeY, rise = H - G;
+    // written facing +Z at a wall on z = 0: D turns a direction to the real wall, P places a point on it
+    const face = pk.face, up = V(0, 1, 0), left = V(Math.cos(face.yaw), 0, -Math.sin(face.yaw)), fwd = V(Math.sin(face.yaw), 0, Math.cos(face.yaw));
+    const D = (x, y, z) => left.clone().multiplyScalar(x).addScaledVector(fwd, z).setY(y);
+    const P = (x, y, z) => D(x, y, z).add(V(face.x, 0, face.z));
+    const G = pk.startPos.y, H = pk.top, rise = H - G;
     glbState.root.updateWorldMatrix(true, true);
     const before = Object.values(b).filter((bone) => bone?.isObject3D).map((bone) => [bone, bone.quaternion.clone(), bone.position.clone()]);
     Object.entries(bp).forEach(([slot, p]) => { if (b[slot]) { b[slot].quaternion.copy(p.quat); b[slot].position.copy(p.pos); } });
@@ -1712,7 +1715,8 @@ function poseClimb(THREE, glbState, rig, state) {
         [0.00, stand - 0.16, -1.00, 0.30], [0.25, rise - 1.20, -0.50, 0.08], [0.48, rise - 1.02, -0.46, -0.04],
         [0.80, rise - 0.70, -0.50, 0.14], [1.15, rise - 0.02, -0.42, 0.50], [1.42, rise + 0.36, -0.06, 0.85],
         [1.62, rise + 0.70, 0.30, 0.50], [CLIMB_TIME, rise + stand - 0.07, 0.56, 0.24]], t);
-    const hips = V(x, G + hy, W + hz);
+    // on a low wall nothing goes under the ground
+    const hips = P(0, G + Math.max(hy, stand - 0.34), hz);
     const turn = Q().setFromAxisAngle(left, lean);
     rotateWorld(THREE, b.hips, turn);
     // back arches into the reach, rounds over the edge; eyes go up to the ledge, then down over it
@@ -1730,7 +1734,7 @@ function poseClimb(THREE, glbState, rig, state) {
     // feet: [height above start, distance from the wall face]; the right leads up the wall
     const foot = (rows, side) => {
         const [fy, fz] = keyed(rows, t);
-        return V(x + side * 0.13, G + fy, W + fz);
+        return P(side * 0.13, G + Math.max(fy, 0.09), fz);
     };
     const rFoot = foot([[0.00, 0.10, -0.80], [0.24, rise - 1.45, -0.17], [0.50, rise - 1.28, -0.17], [0.85, rise - 1.05, -0.18],
         [1.15, rise - 0.45, -0.18], [1.30, rise - 0.02, -0.25], [1.44, rise + 0.18, 0.14], [1.62, rise + 0.08, 0.66], [CLIMB_TIME, rise + 0.08, 0.86]], -1);
@@ -1744,10 +1748,10 @@ function poseClimb(THREE, glbState, rig, state) {
     // hands: up to the edge, stay on it through the pull and press, then let go to stand
     [['r', -1, 0.04], ['l', 1, 0]].forEach(([S, side, late]) => {
         const shoulder = b[S + 'UpperArm'].getWorldPosition(V());
-        const edge = V(x + side * 0.29, H + 0.045, W - 0.035); // wrist just short of the lip, hand lying over it
-        const loose = shoulder.clone().add(V(side * 0.06, -0.20, 0.34)); // where the run-up leaves it
+        const edge = P(side * 0.29, H + 0.045, -0.035); // wrist just short of the lip, hand lying over it
+        const loose = shoulder.clone().add(D(side * 0.06, -0.20, 0.34)); // where the run-up leaves it
         const on = THREE.MathUtils.smoothstep(t, 0.10 + late, 0.38 + late) * (1 - THREE.MathUtils.smoothstep(t, 1.50, 1.74));
-        const raise = shoulder.clone().add(V(side * 0.10, 0.40, 0.30));
+        const raise = shoulder.clone().add(D(side * 0.10, 0.40, 0.30));
         // after letting go, the arms swing opposite the legs: left forward with the right foot
         if (t > 1.0) loose.addScaledVector(fwd, side > 0 ? 0.02 : -0.52).addScaledVector(up, side > 0 ? 0 : -0.16);
         const target = loose.lerp(t < 1.0 ? raise.lerp(edge, THREE.MathUtils.smoothstep(t, 0.30 + late, 0.52 + late)) : edge, on);
@@ -1757,8 +1761,8 @@ function poseClimb(THREE, glbState, rig, state) {
         // reaching: fingers up, palm to the wall; at the catch the hand folds over the lip, palm down
         const away = b[S + 'Hand'].getWorldPosition(V()).distanceTo(edge);
         const over = t > 1.0 ? 1 : 1 - THREE.MathUtils.smoothstep(away, 0.04, 0.22);
-        layHand(THREE, b, S, grips[S], V(-side * 0.12, 1, 0.3).lerp(V(-side * 0.12, -0.08, 1), over),
-            V(0, 0, 1).lerp(V(0, -1, 0), over), on);
+        layHand(THREE, b, S, grips[S], D(-side * 0.12, 1, 0.3).lerp(D(-side * 0.12, -0.08, 1), over),
+            D(0, 0, 1).lerp(D(0, -1, 0), over), on);
     });
 
     if (weight < 0.999) {
@@ -1898,7 +1902,7 @@ function crouchImpact(THREE, glbState, rig, state) {
     b.hips.updateWorldMatrix(true, true);
     [['l', 1], ['r', -1]].forEach(([S, side], i) => {
         const under = hips.clone().addScaledVector(left, 0.16 * side).addScaledVector(fwd, 0.3 * drop + 0.14 * side);
-        under.y = (pk?.active && pk.time - pk.approachDur > 1 ? pk.ledgeY : (glbState.groundY ?? state.pos.y)) + 0.09;
+        under.y = (pk?.active && pk.time - pk.approachDur > 1 ? pk.top : (glbState.groundY ?? state.pos.y)) + 0.09;
         feet[i].lerp(under, 0.85 * plant);
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], feet[i], fwd.clone().addScaledVector(left, 0.35 * side));
         const foot = b[S + 'Foot'];

@@ -560,6 +560,16 @@ const LabRig = {
             this.companion.root.position.set(this.companion.pos.x, this.companion.pos.y + 0.62 + cBob, this.companion.pos.z);
             this.companion.root.rotation.set(0, this.companion.yaw, 0);
         }
+        // what the parkour key sees in the Lab: the ground, the gym blocks or hurdles, and the practice walls
+        this.ctrl.state.topAt ||= (x, z) => {
+            let top = LabScene.sampleTerrainHeight(x, z);
+            const boxes = LabScene.terrainType === 'gym' ? LAB_GYM.blocks : (LabScene.vaultBarriers || []);
+            for (const b of [...boxes, ...(LabScene.practiceWalls || [])]) {
+                const bx = b.x ?? b.cx, bz = b.z ?? b.cz;
+                if (Math.abs(x - bx) <= b.halfW && Math.abs(z - bz) <= b.halfD) top = Math.max(top, b.h ?? 4);
+            }
+            return top;
+        };
         if (LabScene.vaultBarriers && !this.ctrl.state.parkour.active && !this.ctrl.state.vault.active && this.ctrl.state.vel.length() > 1.45) {
             const p = this.ctrl.state.pos;
             for (const b of (LabScene.terrainType === 'gym' ? LAB_GYM.blocks.filter((g) => g.vault) : LabScene.vaultBarriers)) {

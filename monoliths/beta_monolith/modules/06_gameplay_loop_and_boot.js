@@ -581,6 +581,10 @@ function bindBetaInputs() {
                     BetaUI.toast('Out of Stamina — cannot Jump!');
                     return;
                 }
+                // one key: over or up whatever is in front, otherwise a jump
+                const kin = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+                if (kin?.state?.vault?.active || kin?.state?.parkour?.active) return;
+                if (kin && GameState.onGround && kin.tryParkour()) { spendStamina(10, 0.50); return; }
                 GameState.jumpQueued = true; GameState.jumpHeld = true;
             })
             .bindAction('KeyR', () => {
@@ -727,7 +731,9 @@ function stepSimulation(dt) {
         GameState._lastComboStep = 0;
     }
 
-    if (!GameState.activeModal) {
+    // vaulting or climbing: the move is in charge until it finishes
+    const moveState = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state : null;
+    if (!GameState.activeModal && !(moveState?.vault?.active || moveState?.parkour?.active)) {
         pollBetaGamepad(dt);
         const stepSampleY = (wx, wz, wY) => (typeof World3D !== 'undefined' && World3D.sampleSolidSupportHeight)
             ? World3D.sampleSolidSupportHeight(wx, wz, wY)
