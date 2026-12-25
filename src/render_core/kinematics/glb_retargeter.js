@@ -125,6 +125,16 @@ export function buildBindDataFromMapped(THREE, model, mapped, totalBones) {
         bindAxes[S + 'Leg'].toeHeight = toe.getWorldPosition(_pB).y - model.getWorldPosition(_pA).y;
     }
 
+    // Knees fold the other way from elbows: the shin only goes back.
+    for (const S of ['l', 'r']) {
+        const thigh = mapped[S + 'UpLeg'], shin = mapped[S + 'Leg'], foot = mapped[S + 'Foot'];
+        if (!thigh || !shin || !foot || !bindAxes[S + 'UpLeg']) continue;
+        const along = shin.getWorldPosition(_pB).sub(thigh.getWorldPosition(_pA)).normalize();
+        bindAxes[S + 'UpLeg'].hinge = fwdWorld.clone().negate().addScaledVector(along, fwdWorld.dot(along)).normalize()
+            .applyQuaternion(thigh.getWorldQuaternion(_invParentQ).invert());
+        bindAxes[S + 'UpLeg'].ankleHeight = foot.getWorldPosition(_pB).y - model.getWorldPosition(_pA).y;
+    }
+
     return Object.keys(bindPose).length >= 2 ? { mapped, bindPose, bindAxes, totalBones } : null;
 }
 
@@ -1602,6 +1612,63 @@ function limitWrist(THREE, hand, straight, axis) {
     hand.quaternion.copy(cap(bend, WRIST_BEND).multiply(cap(twist, WRIST_TWIST)).multiply(straight));
 }
 
+// The same for the knees: they stop at a full squat, the shin only folds back (the thigh turns in the
+// hip to suit), and on the ground an ankle is never left under the floor.
+const KNEE_FOLD = 2.6, HIP_ROLL = 1.3; // radians
+function hingeLegs(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    const rolls = glbState.kneeRoll || (glbState.kneeRoll = { l: 0, r: 0 });
+    const planes = glbState.kneePlane || (glbState.kneePlane = {});
+    const standing = state.grounded && state.jumpPhase !== 'AIR' && !state.vault?.active && !state.parkour?.active
+        && !state.wallMove && !state.isMounted;
+    const V = () => new THREE.Vector3(), wp = (n) => n.getWorldPosition(V()), wq = (n) => n.getWorldQuaternion(new THREE.Quaternion());
+    glbState.root.updateWorldMatrix(true, true);
+    for (const S of ['l', 'r']) {
+        const thigh = b[S + 'UpLeg'], shin = b[S + 'Leg'], foot = b[S + 'Foot'];
+        const frame = glbState.bindAxes?.[S + 'UpLeg'], rest = glbState.bindPose?.[S + 'Leg']?.quat;
+        if (!thigh || !shin || !foot || !frame?.hinge || !rest) continue;
+        const turn = wq(foot);
+        const hip = wp(thigh), knee = wp(shin), ankle = wp(foot), target = ankle.clone();
+        if (standing) {
+            const ground = state.groundAt ? state.groundAt(ankle.x, ankle.z) : glbState.groundY ?? 0;
+            const floor = (Math.abs(ground - (glbState.groundY ?? ground)) > 0.6 ? glbState.groundY : ground) + frame.ankleHeight;
+            if (target.y < floor - 0.005) target.y = floor;
+        }
+        if (target.distanceToSquared(ankle) > 1e-6) {
+            const bend = knee.clone().sub(hip.clone().add(ankle).multiplyScalar(0.5))
+                .add(new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)).multiplyScalar(0.02));
+            twoBone(THREE, thigh, shin, foot, target, bend);
+        }
+        const at = wp(shin), along = at.clone().sub(wp(thigh)).normalize(), down = wp(foot).sub(at).normalize();
+        const flex = Math.min(along.angleTo(down), KNEE_FOLD);
+        if (along.angleTo(down) > KNEE_FOLD) { // open the shin where the knee is, so the thigh never jumps
+            const axis = along.clone().cross(down).normalize(); // read before down is replaced
+            down.copy(along).applyAxisAngle(axis, KNEE_FOLD);
+        }
+        const flat = (v) => v.addScaledVector(along, -v.dot(along)).normalize();
+        // folded tight, the side a pose sends the shin to swings wildly from frame to frame: ease it round
+        const facing = glbState.root.getWorldQuaternion(new THREE.Quaternion()), plane = flat(down.clone());
+        if (planes[S] && flex > 2.2) {
+            const held = flat(planes[S].clone().applyQuaternion(facing)), gap = held.angleTo(plane), most = 0.12 * dt * 60;
+            if (gap > most) {
+                const way = Math.sign(held.clone().cross(plane).dot(along)) || 1;
+                plane.copy(held).applyAxisAngle(along, way * most);
+                down.copy(along).multiplyScalar(Math.cos(flex)).addScaledVector(plane, Math.sin(flex));
+            }
+        }
+        planes[S] = plane.clone().applyQuaternion(facing.invert());
+        const want = flat(frame.hinge.clone().applyQuaternion(wq(thigh))), have = flat(down.clone());
+        let roll = Math.atan2(want.clone().cross(have).dot(along), want.dot(have));
+        if (Math.abs(roll) > 2.6 && roll * rolls[S] < 0) roll += Math.sign(rolls[S]) * Math.PI * 2;
+        roll = THREE.MathUtils.clamp(roll, -HIP_ROLL, HIP_ROLL) * THREE.MathUtils.smoothstep(flex, 0.17, 0.6);
+        rolls[S] += THREE.MathUtils.clamp(roll - rolls[S], -14 * dt, 14 * dt);
+        rotateWorld(THREE, thigh, new THREE.Quaternion().setFromAxisAngle(along, rolls[S]));
+        aimBone(THREE, shin, foot, rest, down);
+        foot.quaternion.copy(wq(shin).invert().multiply(turn));
+        foot.updateWorldMatrix(false, true);
+    }
+}
+
 // The last word on the ankles: toes point and lift only so far, the sole rolls only so far, no foot
 // flips over between two frames, and on the ground the ball of the foot never goes through it.
 const ANKLE = { down: 0.96, up: 0.79, turn: 0.61 }; // radians from standing
@@ -2523,7 +2590,10 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         smoothTransitions(THREE, glbState, state);
         if (!opts.draft) hingeArms(THREE, glbState, state); // once a frame, on the pose that gets drawn
         placeFeet(THREE, glbState, state);
-        if (!opts.draft) limitAnkles(THREE, glbState, state);
+        if (!opts.draft) {
+            hingeLegs(THREE, glbState, state);
+            limitAnkles(THREE, glbState, state);
+        }
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
         return {
