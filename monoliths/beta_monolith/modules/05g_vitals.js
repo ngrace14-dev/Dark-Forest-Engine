@@ -93,86 +93,173 @@ const Feral = {
 
 // Every barrier burns fuel, and the Crown delivers it each week. A village that runs dry has no
 // barrier until the next crate arrives. The Capital makes the fuel, so it never runs out.
-// A delivery can fail two ways: the Crown withholds it from a House that defies it, or the
-// caravan carrying it is ambushed.
+// No village has ever been lost, so the convoys are the best guarded thing in the world and each
+// village holds a week in reserve. Deliveries only fail if someone gets through all two hundred guards.
 const Fuel = {
     CRATE_DAYS: 7,      // one crate keeps a barrier up for a week
-    MOST_DAYS: 14,
-    DEFY_CHANCE: 0.04,      // each week, a House falls short of its obedience quota
-    AMBUSH_CHANCE: 0.08,    // each week, a caravan is taken on the road
-    HARBOURING_HEAT: 250,   // backing a House while this wanted makes it defiant too
+    MOST_DAYS: 14,     // this week's crate and one in reserve
+    // two hundred elite guards march with every fuel convoy
+    FORCE: { arms: 10, ranged: 80, sword: 70, spear: 40 },
+    NAMES: { arms: 'Man-at-Arms', ranged: 'Convoy Archer', sword: 'Convoy Swordsman', spear: 'Convoy Spearman' },
 
     caravans() { return WorldNodesSystem.actors.filter((a) => a.role === 'CARAVAN' && a.route); },
+    guard(c) { return ((GameState.convoyGuard ||= {})[c.id] ||= { ...this.FORCE }); },
+    strength(c) { return Object.values(this.guard(c)).reduce((n, v) => n + v, 0); },
+
+    // the convoy whose column (x, z) is in or against
+    convoyAt(x, z) { return this.caravans().find((c) => !c.isKO && this.strength(c) > 0 && Math.hypot(c.x - x, c.z - z) < 18) || null; },
+
+    // a blow at the column meets one of the guard: elite, so most are turned aside
+    strike(c, dmg, roll = Math.random()) {
+        const g = this.guard(c);
+        const type = ['spear', 'sword', 'arms', 'ranged'].find((t) => g[t] > 0);
+        c.alarm = 30;
+        const actor = { id: `${c.id}_${type}`, name: this.NAMES[type], x: c.x, z: c.z, maxHp: 260, hp: 260 - (c.wound || 0) };
+        if (roll > 0.15) return { hit: true, blocked: true, partial: false, knockedOut: false, damage: 0, actor };
+        c.wound = (c.wound || 0) + dmg;
+        const fell = c.wound >= 260;
+        if (fell) { g[type]--; c.wound = 0; }
+        actor.hp = fell ? 0 : 260 - c.wound;
+        return { hit: true, blocked: false, partial: false, knockedOut: fell, damage: dmg, actor };
+    },
+
+    // archers shoot from the column, the rest close with whoever reaches it
+    defend(c, dt, px, pz) {
+        if (!(c.alarm > 0)) return;
+        if (Vitals.out()) { c.alarm = 0; return; }
+        c.alarm -= dt;
+        const d = Math.hypot(px - c.x, pz - c.z), g = this.guard(c);
+        c.volley = Math.max(0, (c.volley || 0) - dt);
+        c.blow = Math.max(0, (c.blow || 0) - dt);
+        if (d < 60 && g.ranged && !c.volley) {
+            c.volley = 1.6;
+            Vitals.hurt(Math.ceil(24 * g.ranged / this.FORCE.ranged), false, 'the convoy archers');
+        }
+        if (d < 18 && g.sword + g.spear + g.arms && !c.blow) {
+            c.blow = 0.9;
+            Vitals.hurt(22, false, 'the convoy guard');
+        }
+    },
 
     ambush(actor) {
-        if (actor?.role !== 'CARAVAN') return;
+        if (actor?.role !== 'CARAVAN' || this.strength(actor) > 0) return;
         (GameState.ambushed ||= {})[actor.id] = true;
     },
 
-    defiant(id, rand = Math.random) {
-        const harbouring = GuildAndPoliticsSystem.patronHouseId === id && GameState.heat >= this.HARBOURING_HEAT;
-        return harbouring || rand() < this.DEFY_CHANCE;
+    // files and ranks around the cart: spears outermost, then swords, archers inside, men-at-arms at the cart
+    slots() {
+        if (this._slots) return this._slots;
+        const all = [];
+        for (let r = 0; r < 21; r++) for (let f = 0; f < 10; f++) {
+            const x = (f - 4.5) * 1.5, z = (r - 10) * 1.5;
+            if (Math.abs(x) < 2 && Math.abs(z) < 2.5) continue;   // the cart itself
+            all.push({ x, z, out: Math.max(Math.abs(x) / 7, Math.abs(z) / 15) });
+        }
+        all.sort((a, b) => b.out - a.out);
+        const spear = all.splice(0, 40), sword = all.splice(0, 70), arms = all.splice(all.length - 10, 10);
+        return (this._slots = { spear, sword, arms, ranged: all.slice(0, 80) });
     },
 
-    // who gets nothing this week, and why
-    blocked(rand = Math.random) {
+    // simple figures, one draw call a part, so two hundred cost little
+    figures(c) {
+        const col = (this._cols ||= {});
+        if (col[c.id]) return col[c.id];
+        const part = (geo, color) => {
+            const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color }), 80);
+            m.frustumCulled = false;
+            World3D.scene.add(m);
+            return m;
+        };
+        const set = {};
+        const kit = { arms: [0xb8bcc4, 0.12, 1.5, 0.04], ranged: [0x4d6b3a, 0.05, 1.3, 0.05], sword: [0x7a3b32, 0.07, 1.0, 0.03], spear: [0x35507a, 0.05, 2.6, 0.05] };
+        for (const [type, [color, w, len, deep]] of Object.entries(kit)) {
+            set[type] = {
+                body: part(new THREE.CylinderGeometry(0.24, 0.18, 1.45, 7).translate(0, 0.72, 0), color),
+                head: part(new THREE.SphereGeometry(0.16, 8, 6).translate(0, 1.62, 0), 0xc9a183),
+                arm: part(new THREE.BoxGeometry(w, len, deep).translate(0.34, 0.35 + len / 2, 0), type === 'ranged' ? 0x6b4a2a : 0xd4d8de)
+            };
+        }
+        return (col[c.id] = set);
+    },
+
+    march() {
+        if (!World3D?.scene) return;
+        const slots = this.slots(), at = (this._at ||= new THREE.Object3D());
+        for (const c of this.caravans()) {
+            const near = Math.hypot(c.x - GameState.x, c.z - GameState.z) < 250;
+            if (!near && !this._cols?.[c.id]) continue;
+            const set = this.figures(c), g = this.guard(c);
+            const h = c.heading || 0, cos = Math.cos(h), sin = Math.sin(h);
+            for (const [type, parts] of Object.entries(set)) {
+                const count = near ? g[type] : 0;
+                for (let i = 0; i < count; i++) {
+                    const s = slots[type][i];
+                    const x = c.x + s.x * cos + s.z * sin, z = c.z - s.x * sin + s.z * cos;
+                    at.position.set(x, World3D.sampleGroundHeight?.(x, z) || 0, z);
+                    at.rotation.y = h;
+                    at.updateMatrix();
+                    for (const m of Object.values(parts)) m.setMatrixAt(i, at.matrix);
+                }
+                for (const m of Object.values(parts)) { m.count = count; m.instanceMatrix.needsUpdate = true; }
+            }
+        }
+    },
+
+    // who gets nothing this week
+    blocked() {
         const out = {};
         for (const c of this.caravans()) {
-            if (!GameState.ambushed?.[c.id] && rand() >= this.AMBUSH_CHANCE) continue;
-            this.tell(`${c.name}'s caravan was ambushed. Its villages get no fuel this week.`, true);
-            for (const id of c.route) if (id !== 'aethel') out[id] = 'ambush';
+            if (!GameState.ambushed?.[c.id]) continue;
+            this.tell(`${c.name}'s convoy was taken. Its villages get no fuel this week.`);
+            for (const id of c.route) if (id !== 'aethel') out[id] = true;
         }
         GameState.ambushed = {};
-        for (const s of CHAINED_SETTLEMENTS_20) {
-            if (s.id === 'aethel' || !this.defiant(s.id, rand)) continue;
-            this.tell(`The Crown withholds fuel from ${s.seat}.`, true);
-            out[s.id] = 'withheld';
-        }
+        GameState.convoyGuard = {};   // the fallen are replaced at the depot
         return out;
     },
 
     stock() {
-        if (!GameState.villageFuel) GameState.villageFuel = Object.fromEntries(CHAINED_SETTLEMENTS_20.map((s) => [s.id, this.CRATE_DAYS]));
+        if (!GameState.villageFuel) GameState.villageFuel = Object.fromEntries(CHAINED_SETTLEMENTS_20.map((s) => [s.id, this.MOST_DAYS]));
         return GameState.villageFuel;
     },
 
-    days(id) { return id === 'aethel' ? this.MOST_DAYS : (this.stock()[id] ?? this.CRATE_DAYS); },
+    days(id) { return id === 'aethel' ? this.MOST_DAYS : (this.stock()[id] ?? this.MOST_DAYS); },
     down(id) { return this.days(id) <= 0; },
     standing() { return CHAINED_SETTLEMENTS_20.filter((s) => !this.down(s.id)); },
 
     // once a day: burn a day's fuel, and on the seventh day the Crown's crates come in
-    daily(rand = Math.random) {
+    daily() {
         const stock = this.stock();
         GameState.fuelClock = (GameState.fuelClock || 0) + 1;
         const delivery = GameState.fuelClock % 7 === 0;
-        const missed = delivery ? this.blocked(rand) : {};
+        const missed = delivery ? this.blocked() : {};
         for (const s of CHAINED_SETTLEMENTS_20) {
             if (s.id === 'aethel') continue;
             const was = stock[s.id];
             stock[s.id] = Math.max(0, was - 1);
-            if (delivery && !missed[s.id]) stock[s.id] = Math.min(this.MOST_DAYS, stock[s.id] + this.CRATE_DAYS);
+            if (delivery && !missed[s.id]) stock[s.id] = this.MOST_DAYS;   // the Crown fills the reserve too
             if (was > 0 && stock[s.id] <= 0) this.tell(`The barrier at ${s.seat} has gone out: no fuel.`);
             else if (was <= 0 && stock[s.id] > 0) this.tell(`The Crown's fuel reached ${s.seat}. Its barrier is up again.`);
         }
     },
 
-    // taking a crate costs the village a week
+    // only the reserve can be taken: a village never gives up what it needs to reach the next delivery
     take(id) {
-        if (id === 'aethel' || this.down(id)) return false;
         const stock = this.stock();
-        stock[id] = Math.max(0, stock[id] - this.CRATE_DAYS);
-        if (!stock[id]) this.tell(`The barrier at ${CHAINED_SETTLEMENTS_20.find((s) => s.id === id).seat} has gone out: no fuel.`);
+        const toDelivery = 7 - ((GameState.fuelClock || 0) % 7);
+        if (id === 'aethel' || stock[id] - this.CRATE_DAYS < toDelivery) return false;
+        stock[id] -= this.CRATE_DAYS;
         return true;
     },
 
-    // quiet news goes to the world feed only
-    tell(msg, quiet = false) {
+    tell(msg) {
         NavigationAgendaSystem?.logFeed?.(msg);
-        if (!quiet) BetaUI?.toast?.(msg);
+        BetaUI?.toast?.(msg);
     },
 
     // a dry village shows no dome
     show() {
+        this.march();
         for (const n of World3D?.houseNodes || []) {
             const up = !this.down(n.house.id);
             if (n.dome) n.dome.visible = up;

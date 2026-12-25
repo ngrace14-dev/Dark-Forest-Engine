@@ -33,15 +33,15 @@ const NavigationAgendaSystem = {
         const extraAgents = [
             {
                 id: 'caravan_aethel_crow', name: 'Supply Convoy Chief Hal', role: 'CARAVAN', houseId: 'aethel',
-                x: -36, z: -98, hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
+                x: Math.round(400 * CHAINED_SETTLEMENTS_20[1].x / Math.hypot(CHAINED_SETTLEMENTS_20[1].x, CHAINED_SETTLEMENTS_20[1].z)), z: Math.round(400 * CHAINED_SETTLEMENTS_20[1].z / Math.hypot(CHAINED_SETTLEMENTS_20[1].x, CHAINED_SETTLEMENTS_20[1].z)), hp: 100, maxHp: 100, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { fuelCrates: 3, rations: 4, coldResin: 2 }, baseTallyReserve: 95,
-                agenda: 'CARAVAN_TRADE', route: ['aethel', 'oakheart', 'gallows', 'thorn', 'dusken', 'crow'], routeIdx: 1, speed: 14.0
+                agenda: 'CARAVAN_TRADE', route: ['aethel', 'oakheart', 'gallows', 'thorn', 'dusken', 'crow'], routeIdx: 1, speed: 1.5
             },
             {
                 id: 'caravan_terminus_iron', name: 'Terminus Iron-Barge Driver', role: 'CARAVAN', houseId: 'terminus',
                 x: -140, z: -Math.round(WORLD_SCALE.FOREST_RADIUS * 0.84), hp: 110, maxHp: 110, isKO: false, bound: false, carriedBy: null, containedIn: null,
                 inventory: { fuelCrates: 4, coldResin: 3, ironCages: 1 }, baseTallyReserve: 120,
-                agenda: 'CARAVAN_TRADE', route: ['terminus', 'aegis_rest', 'blightwatch', 'shadowfen'], routeIdx: 1, speed: 15.0
+                agenda: 'CARAVAN_TRADE', route: ['terminus', 'aegis_rest', 'blightwatch', 'shadowfen'], routeIdx: 1, speed: 1.5
             },
             {
                 id: 'emissary_mire_shadowfen', name: 'Mire-Shadowfen Envoy', role: 'EMISSARY', houseId: 'mire',
@@ -193,6 +193,8 @@ const NavigationAgendaSystem = {
                 }
                 continue;
             }
+
+            if (a.role === 'CARAVAN') Fuel.defend(a, dt, playerX, playerZ);
 
             if (a.agenda !== 'CARAVAN_TRADE' && Math.hypot(a.x - playerX, a.z - playerZ) > 420) {
                 a.isMoving = false;

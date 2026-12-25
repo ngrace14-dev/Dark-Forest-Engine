@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "5be85c9ff88fd4d2",
+  "stateSignature": "c578d27594a7b988",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 156364,
+  "totalExportLines": 156455,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -110,19 +110,19 @@
     {
       "file": "modules/03e_living_world_nodes_and_dialogue.js",
       "summary": "Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation",
-      "sourceLines": 643,
+      "sourceLines": 645,
       "exportLineRange": [
         145719,
-        146362
+        146364
       ]
     },
     {
       "file": "modules/03f_kenshi_emergent_agents_and_shift_wave.js",
       "summary": "Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave",
-      "sourceLines": 517,
+      "sourceLines": 519,
       "exportLineRange": [
-        146364,
-        146881
+        146366,
+        146885
       ]
     },
     {
@@ -130,8 +130,8 @@
       "summary": "Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation",
       "sourceLines": 255,
       "exportLineRange": [
-        146883,
-        147138
+        146887,
+        147142
       ]
     },
     {
@@ -139,8 +139,8 @@
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
       "sourceLines": 3424,
       "exportLineRange": [
-        147140,
-        150564
+        147144,
+        150568
       ]
     },
     {
@@ -148,8 +148,8 @@
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
       "sourceLines": 2297,
       "exportLineRange": [
-        150566,
-        152863
+        150570,
+        152867
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 613,
       "exportLineRange": [
-        152865,
-        153478
+        152869,
+        153482
       ]
     },
     {
@@ -166,8 +166,8 @@
       "summary": "World map [M]: tilted relief, cloud, place markers",
       "sourceLines": 496,
       "exportLineRange": [
-        153480,
-        153976
+        153484,
+        153980
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Save system: autosave, continue screen, save files",
       "sourceLines": 257,
       "exportLineRange": [
-        153978,
-        154235
+        153982,
+        154239
       ]
     },
     {
@@ -184,8 +184,8 @@
       "summary": "Old growth redwoods streamed around the player",
       "sourceLines": 148,
       "exportLineRange": [
-        154237,
-        154385
+        154241,
+        154389
       ]
     },
     {
@@ -193,17 +193,17 @@
       "summary": "Sparring ring: one swordsman, hits decided by blade contact",
       "sourceLines": 311,
       "exportLineRange": [
-        154387,
-        154698
+        154391,
+        154702
       ]
     },
     {
       "file": "modules/05g_vitals.js",
       "summary": "Knockout, bleeding and permanent death",
-      "sourceLines": 288,
+      "sourceLines": 375,
       "exportLineRange": [
-        154700,
-        154988
+        154704,
+        155079
       ]
     },
     {
@@ -211,8 +211,8 @@
       "summary": "The character's life, told at death",
       "sourceLines": 171,
       "exportLineRange": [
-        154990,
-        155161
+        155081,
+        155252
       ]
     },
     {
@@ -220,8 +220,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1197,
       "exportLineRange": [
-        155163,
-        156360
+        155254,
+        156451
       ]
     }
   ]

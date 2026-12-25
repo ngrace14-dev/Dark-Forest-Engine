@@ -296,6 +296,8 @@ const WorldNodesSystem = {
     },
 
     strikeNearestActor(x, z, dmg = 34, opts = {}) {
+        const convoy = Fuel.convoyAt(x, z);
+        if (convoy) return Fuel.strike(convoy, Feral.damage(dmg, false));
         const target = this.findNearestActor(x, z, 7.5, a => !a.isKO);
         if (!target) return { hit: false, reason: 'No conscious actor within melee reach (7.5u).' };
         dmg = Feral.damage(dmg, false);
