@@ -93,9 +93,43 @@ const Feral = {
 
 // Every barrier burns fuel, and the Crown delivers it each week. A village that runs dry has no
 // barrier until the next crate arrives. The Capital makes the fuel, so it never runs out.
+// A delivery can fail two ways: the Crown withholds it from a House that defies it, or the
+// caravan carrying it is ambushed.
 const Fuel = {
     CRATE_DAYS: 7,      // one crate keeps a barrier up for a week
     MOST_DAYS: 14,
+    DEFY_CHANCE: 0.04,      // each week, a House falls short of its obedience quota
+    AMBUSH_CHANCE: 0.08,    // each week, a caravan is taken on the road
+    HARBOURING_HEAT: 250,   // backing a House while this wanted makes it defiant too
+
+    caravans() { return WorldNodesSystem.actors.filter((a) => a.role === 'CARAVAN' && a.route); },
+
+    ambush(actor) {
+        if (actor?.role !== 'CARAVAN') return;
+        (GameState.ambushed ||= {})[actor.id] = true;
+    },
+
+    defiant(id, rand = Math.random) {
+        const harbouring = GuildAndPoliticsSystem.patronHouseId === id && GameState.heat >= this.HARBOURING_HEAT;
+        return harbouring || rand() < this.DEFY_CHANCE;
+    },
+
+    // who gets nothing this week, and why
+    blocked(rand = Math.random) {
+        const out = {};
+        for (const c of this.caravans()) {
+            if (!GameState.ambushed?.[c.id] && rand() >= this.AMBUSH_CHANCE) continue;
+            this.tell(`${c.name}'s caravan was ambushed. Its villages get no fuel this week.`, true);
+            for (const id of c.route) if (id !== 'aethel') out[id] = 'ambush';
+        }
+        GameState.ambushed = {};
+        for (const s of CHAINED_SETTLEMENTS_20) {
+            if (s.id === 'aethel' || !this.defiant(s.id, rand)) continue;
+            this.tell(`The Crown withholds fuel from ${s.seat}.`, true);
+            out[s.id] = 'withheld';
+        }
+        return out;
+    },
 
     stock() {
         if (!GameState.villageFuel) GameState.villageFuel = Object.fromEntries(CHAINED_SETTLEMENTS_20.map((s) => [s.id, this.CRATE_DAYS]));
@@ -107,15 +141,16 @@ const Fuel = {
     standing() { return CHAINED_SETTLEMENTS_20.filter((s) => !this.down(s.id)); },
 
     // once a day: burn a day's fuel, and on the seventh day the Crown's crates come in
-    daily() {
+    daily(rand = Math.random) {
         const stock = this.stock();
         GameState.fuelClock = (GameState.fuelClock || 0) + 1;
         const delivery = GameState.fuelClock % 7 === 0;
+        const missed = delivery ? this.blocked(rand) : {};
         for (const s of CHAINED_SETTLEMENTS_20) {
             if (s.id === 'aethel') continue;
             const was = stock[s.id];
             stock[s.id] = Math.max(0, was - 1);
-            if (delivery) stock[s.id] = Math.min(this.MOST_DAYS, stock[s.id] + this.CRATE_DAYS);
+            if (delivery && !missed[s.id]) stock[s.id] = Math.min(this.MOST_DAYS, stock[s.id] + this.CRATE_DAYS);
             if (was > 0 && stock[s.id] <= 0) this.tell(`The barrier at ${s.seat} has gone out: no fuel.`);
             else if (was <= 0 && stock[s.id] > 0) this.tell(`The Crown's fuel reached ${s.seat}. Its barrier is up again.`);
         }
@@ -130,9 +165,10 @@ const Fuel = {
         return true;
     },
 
-    tell(msg) {
+    // quiet news goes to the world feed only
+    tell(msg, quiet = false) {
         NavigationAgendaSystem?.logFeed?.(msg);
-        BetaUI?.toast?.(msg);
+        if (!quiet) BetaUI?.toast?.(msg);
     },
 
     // a dry village shows no dome

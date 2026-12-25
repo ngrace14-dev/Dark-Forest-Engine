@@ -334,6 +334,7 @@ const WorldNodesSystem = {
         if (target.hp <= target.maxHp * 0.15) {
             target.isKO = true;
             Chronicle.note('felled', { name: target.name });
+            Fuel.ambush(target);
             Feral.feed();
             if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
             return { hit: true, blocked: false, partial, knockedOut: true, damage: effDmg, actor: target };

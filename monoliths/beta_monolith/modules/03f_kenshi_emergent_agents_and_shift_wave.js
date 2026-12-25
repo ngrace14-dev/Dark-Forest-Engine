@@ -153,6 +153,7 @@ const NavigationAgendaSystem = {
         GameState.heat = Math.min(600, GameState.heat + 30);
         GameState.heatCheckpoint = Math.max(GameState.heatCheckpoint, GameState.heat);
         this.reportAssaultOrRobbery(a);
+        Fuel.ambush(a);
         return { ok: true, lootedFuel, lootedRations, lootedTallies, msg: `Looted ${a.name}: +${lootedFuel} Fuel, +${lootedTallies}T (Witnesses alerted!)` };
     },
 
