@@ -1523,8 +1523,10 @@ function keyed(rows, t) {
 const AIR = {
     lFoot: [[0, 0.11, -0.66, 0.38], [0.3, 0.12, -0.48, 0.34], [0.55, 0.13, -0.56, 0.24], [0.8, 0.13, -0.74, 0.22], [1, 0.12, -0.88, 0.16]],
     rFoot: [[0, 0.11, -0.82, -0.40], [0.3, 0.12, -0.52, -0.34], [0.55, 0.13, -0.56, -0.12], [0.8, 0.13, -0.74, 0.0], [1, 0.12, -0.88, 0.02]],
-    lHand: [[0, 0.14, -0.40, -0.20], [0.3, 0.24, -0.24, -0.02], [0.55, 0.31, -0.20, 0.08], [0.8, 0.30, -0.28, 0.14], [1, 0.22, -0.42, 0.18]],
-    rHand: [[0, 0.10, -0.12, 0.38], [0.3, 0.18, -0.04, 0.34], [0.55, 0.28, -0.14, 0.22], [0.8, 0.30, -0.27, 0.16], [1, 0.22, -0.42, 0.18]]
+    lHand: [[0, 0.20, -0.08, 0.34], [0.3, 0.34, 0.14, 0.30], [0.55, 0.46, -0.04, 0.12], [0.8, 0.44, -0.22, 0.20], [1, 0.30, -0.34, 0.34]],
+    rHand: [[0, 0.18, 0.20, 0.32], [0.3, 0.26, 0.30, 0.20], [0.55, 0.44, 0.02, -0.04], [0.8, 0.44, -0.20, 0.12], [1, 0.30, -0.34, 0.34]],
+    // from a standstill both arms drive up in front together, then settle forward for the landing
+    stand: [[0, 0.20, -0.02, 0.40], [0.3, 0.22, 0.20, 0.38], [0.55, 0.30, 0.00, 0.26], [0.8, 0.30, -0.24, 0.24], [1, 0.26, -0.34, 0.34]]
 };
 function poseAir(THREE, glbState, rig, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
@@ -1556,7 +1558,7 @@ function poseAir(THREE, glbState, rig, state) {
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], foot, fwd.clone().addScaledVector(left, 0.2 * side));
         // a hand holding a drawn weapon stays on it
         if (S === 'r' && !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed') return;
-        const [hx, hy, hz] = at(S + 'Hand', O + 'Hand');
+        const [hx, hy, hz] = state.jumpWasStationary ? keyed(AIR.stand, p) : at(S + 'Hand', O + 'Hand');
         const hand = wp(b[S + 'UpperArm']).addScaledVector(left, hx * side).addScaledVector(up, hy).addScaledVector(fwd, hz);
         twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], hand, left.clone().multiplyScalar(side).addScaledVector(fwd, -0.8).addScaledVector(up, -0.5));
     });
@@ -1726,6 +1728,27 @@ function poseClimb(THREE, glbState, rig, state) {
 }
 
 // Knees take the weight: sink before a climb and hard on landing, with the feet staying where they are.
+// Touching down: the arms swing forward and out against the drop, and the eyes stay on the path.
+function poseLand(THREE, glbState, rig, state) {
+    const b = glbState.bones;
+    if (state.jumpPhase !== 'LAND' || !b.head || !b.neck || ['l', 'r'].some((S) => ['UpperArm', 'ForeArm', 'Hand'].some((k) => !b[S + k]))) return;
+    const u = THREE.MathUtils.clamp(state.jumpTimerVal / Math.max(0.05, state.jumpLandDur || 0.45), 0, 1), ease = THREE.MathUtils.smoothstep;
+    const weight = ease(u, 0, 0.18) * (1 - ease(u, 0.55, 1));
+    if (weight <= 0.001) return;
+    const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+    const up = V(0, 1, 0), fwd = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(fwd).normalize();
+    glbState.root.updateWorldMatrix(true, true);
+    for (const bone of [b.neck, b.head]) rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, -0.2 * weight));
+    [['l', 1], ['r', -1]].forEach(([S, side]) => {
+        if (S === 'r' && !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed') return;
+        const arm = [b[S + 'UpperArm'], b[S + 'ForeArm']], before = arm.map((n) => n.quaternion.clone());
+        const hand = b[S + 'UpperArm'].getWorldPosition(V()).addScaledVector(left, 0.26 * side).addScaledVector(up, -0.24).addScaledVector(fwd, 0.40);
+        twoBone(THREE, arm[0], arm[1], b[S + 'Hand'], hand, left.clone().multiplyScalar(side).addScaledVector(fwd, -0.6).addScaledVector(up, -0.6));
+        arm.forEach((n, i) => n.quaternion.copy(before[i].slerp(n.quaternion, weight)));
+    });
+    glbState.root.updateWorldMatrix(true, true);
+}
+
 function crouchImpact(THREE, glbState, rig, state) {
     const b = glbState.bones;
     if (!b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
@@ -2046,9 +2069,9 @@ function poseStance(THREE, glbState, rig, state) {
     const still = busy ? 0 : (1 - ease(speed, 0.06, 0.5)) * (1 - crouch);
     glbState.stillW = (glbState.stillW || 0) + THREE.MathUtils.clamp(still - (glbState.stillW || 0), -dt * 7, dt * 2.6);
     const weight = Math.max(crouch, glbState.stillW);
-    let turned = state.yaw - (glbState.lastYaw ?? state.yaw);
+    let turned = state.yaw - (glbState.stanceYaw ?? state.yaw);
     turned = Math.atan2(Math.sin(turned), Math.cos(turned));
-    glbState.lastYaw = state.yaw;
+    glbState.stanceYaw = state.yaw;
     const turning = ease(Math.abs(turned) / dt, 0.25, 0.9) * (1 - ease(speed, 0.2, 0.6));
     glbState.turnW = (glbState.turnW || 0) + (turning - (glbState.turnW || 0)) * (1 - Math.exp(-10 * dt));
     glbState.turnPhase = glbState.turnW > 0.02 ? (glbState.turnPhase || 0) + dt * 2 * Math.PI * 1.5 : 0;
@@ -2172,6 +2195,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         posePivot(THREE, glbState, rig, state);
         poseAir(THREE, glbState, rig, state);
         poseWall(THREE, glbState, rig, state);
+        poseLand(THREE, glbState, rig, state);
         if (state.dodge?.active && state.dodge.kind === 'roll') poseRoll(THREE, glbState, rig, state);
         else if (state.dodge?.active) poseDodge(THREE, glbState, rig, state);
         if (state.vault?.active) poseVault(THREE, glbState, rig, state);
