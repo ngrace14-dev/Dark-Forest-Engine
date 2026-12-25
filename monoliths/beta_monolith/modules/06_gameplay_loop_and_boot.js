@@ -152,11 +152,6 @@ function triggerDawnShift0600() {
         return;
     }
     completeForestShiftAfterDilation();
-    if (GameState.hunger <= 15 && GameState.warmth <= 15 && !GameState.wendigoForm) {
-        GameState.wendigoForm = true;
-        GameState.wendigoKillsNeeded = 3;
-        CompactedHistoryEngine.mintFactPacket('SHIFT', 'Frost-Starvation Wendigo Rebirth', 'Starvation + Freezing at 06:00 Dawn Shift turned a seeker feral.', 'SURFACE_VILLAGES', 'SUPPRESSED_ROOT');
-    }
 }
 
 let betaInput = null;
@@ -438,6 +433,7 @@ function handleBetaStrike() {
 
 function handleBetaInteract() {
     if (Vitals.out()) return;
+    if (Feral.eat()) return;
     if (GameState.buildMode && typeof World3D !== 'undefined' && World3D.placeOutpostStructure) {
         const res = World3D.placeOutpostStructure();
         if (res?.ok) BetaUI.toast(`🏗️ Built ${res.def.name}!`);
@@ -800,7 +796,7 @@ function stepSimulation(dt) {
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
             // jog 3.6 m/s, sprint 6.6 m/s: the paces the characters are animated at
-            const spd = (sprint > 1 ? 6.6 : 3.6) * cultMult * buffMult * mobMult * swingMoveMult;
+            const spd = (sprint > 1 ? 6.6 : 3.6) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed();
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;
@@ -1075,6 +1071,8 @@ function stepSimulation(dt) {
     }
     GameState.hunger = Math.max(0, GameState.hunger - 0.12 * dt);
     GameState.warmth = Math.max(0, GameState.warmth - 0.10 * dt);
+    Feral.hunger();
+    Feral.holdAtBarrier();
 
     // 19:00 Sunset Scribe Audit + Day Clock + 24h Huntsman's Scorn tick
     GameState.clock += dt * 0.35;

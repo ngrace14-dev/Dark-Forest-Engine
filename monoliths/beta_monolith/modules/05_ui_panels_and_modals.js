@@ -49,7 +49,7 @@ const BetaUI = {
         setTxt('hud-fuel', GameState.fuel);
         setTxt('hud-density', GameState.sensoryVoid ? '0 (VOID)' : GameState.storyDensity);
         setTxt('hud-heat', `${GameState.heat}/600`);
-        setTxt('hud-identity', GameState.wendigoForm ? `FERAL WENDIGO (${GameState.wendigoKillsNeeded})` : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : 'SEEKER // PHASE 2.3R'));
+        setTxt('hud-identity', (GameState.wendigoForm || GameState.vampire) ? Feral.name() : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : 'SEEKER // PHASE 2.3R'));
 
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
@@ -70,6 +70,7 @@ const BetaUI = {
         else if (nearNode?.kind === 'ACTOR') promptTxt = nearNode.data.isKO ? `[E] PICK UP KO'D ${nearNode.data.name.toUpperCase()}` : `[E] TALK (KENSHI) TO ${nearNode.data.name.toUpperCase()} • [J] STRIKE/KO`;
         else if (nearNode?.kind === 'BOARD') promptTxt = `[E] OPEN ${nearNode.data.name.toUpperCase()} (JOB & CAREERS BOARD)`;
         else if (nearNode?.kind === 'CAGE') promptTxt = `[E] INSPECT ${nearNode.data.name.toUpperCase()} (${nearNode.data.prisoners.length} Caged)`;
+        else if (Feral.corpse()) promptTxt = '[E] FEED ON THE CORPSE';
         else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
         else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
         setTxt('hud-prompt', promptTxt);

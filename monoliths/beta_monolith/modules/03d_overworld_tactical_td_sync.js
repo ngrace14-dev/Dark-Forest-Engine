@@ -208,7 +208,7 @@ const AsymmetricTDSystem = {
         runMacabreHarvestEvolution(targetStats = 115) {
             if (targetStats <= this.lastHarvestedStats) return { evolved: false, reason: 'BELOW_LAST_HARVESTED_STATS' };
             this.lastHarvestedStats = targetStats;
-            const form = this.evolvedUnits.length % 2 === 0 ? 'VAMPIRE' : 'BERZERKER';
+            const form = 'BERZERKER';   // a feral can never reach the vampire branch
             const unit = { id: `SOV-${this.evolvedUnits.length + 1}`, from: 'lesser_wendigo', to: form, power: targetStats };
             this.evolvedUnits.push(unit);
             return { evolved: true, unit };

@@ -1,6 +1,96 @@
 // Knockout and death, after Kenshi. Running out of vitae drops you unconscious; it does not kill.
 // Death needs far more: wounds that keep coming while you lie there, or bleeding out after them.
 // It is permanent. Only a broken creature keeps tearing at the fallen (Design Bible BQ).
+// Two branches that never cross. Whoever dies starving and freezing rises feral (a monster) and,
+// fed steadily for four Shifts, becomes a berserker. Whoever starves and does not die becomes a
+// vampire (a hybrid): it keeps its mind, is half again as strong, and can feed on corpses.
+const Feral = {
+    VAMPIRE: 1.5,
+    STARVE_DAYS: 14,        // placeholder: days at empty without dying before the change
+    BARRIER_WEAKENS: 8,     // after this day of the Shift a hybrid can cross a barrier
+    CORPSE_FOOD: 40,
+    HEALTH: 2.5, SPEED: 1.25, VS_MONSTERS: 0.6, VS_PEOPLE: 1.5,
+    BERSERK_DAYS: 4 * 14,   // four Shifts
+    FAST_DAYS: 3,           // go longer than this unfed and the count starts again
+
+    // the day count restarts every Shift, so anything timed across Shifts counts from the start
+    today() { return GameState.shiftCount * 14 + GameState.day; },
+
+    turnVampire() {
+        Object.assign(GameState, { vampire: true, starveSince: 0, maxHp: Math.round(GameState.maxHp * this.VAMPIRE), hp: Math.round(GameState.hp * this.VAMPIRE) });
+        if (typeof World3D !== 'undefined') World3D._luState = null;
+        Chronicle.note('vampire');
+        BetaUI?.toast?.('You should have starved to death. Instead, you thirst.');
+    },
+
+    hunger() {
+        if (GameState.vampire || GameState.wendigoForm || GameState.hunger > 0) { GameState.starveSince = 0; return; }
+        if (!GameState.starveSince) GameState.starveSince = this.today();
+        else if (this.today() - GameState.starveSince >= this.STARVE_DAYS) this.turnVampire();
+    },
+
+    corpse() {
+        if (!GameState.vampire) return null;
+        return HostileThreatsSystem.threats.find((t) => t.hp <= 0 && !t.eaten && Math.hypot(t.x - GameState.x, t.z - GameState.z) < 4) || null;
+    },
+
+    eat() {
+        const body = this.corpse();
+        if (!body) return false;
+        body.eaten = true;
+        GameState.hunger = Math.min(100, GameState.hunger + this.CORPSE_FOOD);
+        BetaUI?.toast?.(`You feed on ${body.name}.`);
+        return true;
+    },
+
+    mayCross() {
+        if (!GameState.vampire && !GameState.wendigoForm) return true;
+        return ActorCategorySystem.evaluateBarrierPermission({ isPlayer: true, wendigoForm: GameState.wendigoForm, vampire: GameState.vampire,
+            shiftDay: GameState.day, barrierDown: GameState.barrierDown }).allowed;
+    },
+
+    // turned away at the barrier, however they came at it (on foot, a dash, a blink)
+    holdAtBarrier() {
+        const cfgs = typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined' ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
+        const inside = ActorCategorySystem.isPointInsideSettlementBarrier(GameState.x, GameState.z, CHAINED_SETTLEMENTS_20, cfgs).inside;
+        const was = this.outside;
+        if (inside && !this.mayCross() && was && Math.hypot(GameState.x - was.x, GameState.z - was.z) < 40) {
+            Object.assign(GameState, { x: was.x, z: was.z, vx: 0, vz: 0, _dashTimer: 0 });
+            if (!this.warned || performance.now() - this.warned > 4000) {
+                this.warned = performance.now();
+                BetaUI?.toast?.(GameState.vampire ? 'The barrier holds you out until it weakens, after day 8 of the Shift.' : 'The barrier will not let a monster through.');
+            }
+            return;
+        }
+        this.outside = inside ? null : { x: GameState.x, z: GameState.z };
+    },
+
+    turn() {
+        Object.assign(GameState, { wendigoForm: true, berserker: false, feralSince: 0, lastFed: 0, maxHp: Math.round(GameState.maxHp * this.HEALTH) });
+        if (typeof World3D !== 'undefined') World3D._luState = null;   // levels build on the new health
+    },
+
+    damage(dmg, monster) {
+        if (GameState.vampire) return Math.round(dmg * this.VAMPIRE);
+        return GameState.wendigoForm ? Math.round(dmg * (monster ? this.VS_MONSTERS : this.VS_PEOPLE)) : dmg;
+    },
+
+    speed() { return GameState.vampire ? this.VAMPIRE : GameState.wendigoForm ? this.SPEED : 1; },
+
+    name() { return GameState.vampire ? 'VAMPIRE' : GameState.berserker ? 'BERSERKER WENDIGO' : 'FERAL WENDIGO'; },
+
+    feed() {
+        if (!GameState.wendigoForm || GameState.berserker) return;
+        const day = this.today();
+        if (!GameState.feralSince || day - GameState.lastFed > this.FAST_DAYS) GameState.feralSince = day;
+        GameState.lastFed = day;
+        if (day - GameState.feralSince < this.BERSERK_DAYS) return;
+        GameState.berserker = true;
+        Chronicle.note('berserker');
+        BetaUI?.toast?.('Four Shifts of feeding. You are a berserker now.');
+    }
+};
+
 const Vitals = {
     BLEED_PER_DAMAGE: 0.02, BLEED_CAP: 2.5,
 
@@ -43,8 +133,9 @@ const Vitals = {
     die() {
         if (GameState.dead) return;
         // the Bible's one exception: whoever dies starving and freezing rises as something else
-        if (GameState.hunger <= 0 && GameState.warmth <= 0 && !GameState.wendigoForm) {
-            Object.assign(GameState, { wendigoForm: true, wendigoKillsNeeded: 3, hp: Math.round(GameState.maxHp * 0.5), bleed: 0, hunger: 40, warmth: 40 });
+        if (GameState.hunger <= 0 && GameState.warmth <= 0 && !GameState.wendigoForm && !GameState.vampire) {
+            Feral.turn();
+            Object.assign(GameState, { hp: Math.round(GameState.maxHp * 0.5), bleed: 0, hunger: 40, warmth: 40 });
             this.wake();
             BetaUI?.toast?.('Starved and frozen, you do not stay dead.');
             return;

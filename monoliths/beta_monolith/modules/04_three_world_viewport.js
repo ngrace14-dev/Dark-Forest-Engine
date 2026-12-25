@@ -1357,10 +1357,11 @@ const World3D = {
                 for (const th of HostileThreatsSystem.threats) {
                     if (!th || th.hp <= 0) continue;
                     if (Math.hypot(th.x - epic.x, th.z - epic.z) <= rad) {
-                        th.hp = Math.max(0, th.hp - dmg);
+                        const hurt = Feral.damage(dmg, th.actorCategory === 'MONSTER');
+                        th.hp = Math.max(0, th.hp - hurt);
                         hits++;
-                        this.triggerActorHitJuice?.(th, dmg, true);
-                        if (th.hp <= 0) { GameState.tallies += 22; GameState.storyDensity += 5; this.grantPlayerXp?.(45); }
+                        this.triggerActorHitJuice?.(th, hurt, true);
+                        if (th.hp <= 0) { Feral.feed(); GameState.tallies += 22; GameState.storyDensity += 5; this.grantPlayerXp?.(45); }
                     }
                 }
             }
@@ -1369,10 +1370,11 @@ const World3D = {
                     if (!a || a.isKO || a.containedIn) continue;
                     if (a.role !== 'BANDIT' && a.role !== 'RAIDER' && a.role !== 'PREDATOR' && a.role !== 'STALKER') continue;
                     if (Math.hypot(a.x - epic.x, a.z - epic.z) <= rad) {
-                        a.hp = Math.max(0, a.hp - dmg);
+                        const hurt = Feral.damage(dmg, false);
+                        a.hp = Math.max(0, a.hp - hurt);
                         hits++;
-                        this.triggerActorHitJuice?.(a, dmg, false);
-                        if (a.hp <= 0) { a.isKO = true; Chronicle.note('felled', { name: a.name }); this.grantPlayerXp?.(30); }
+                        this.triggerActorHitJuice?.(a, hurt, false);
+                        if (a.hp <= 0) { a.isKO = true; Feral.feed(); Chronicle.note('felled', { name: a.name }); this.grantPlayerXp?.(30); }
                     }
                 }
             }
@@ -2478,7 +2480,11 @@ const World3D = {
                 }
                 const m = this.threatMeshes[th.id];
                 if (!m) return;
-                m.visible = th.active && !th.isKO;
+                // a vampire's prey stays where it fell until it has been fed on
+                const body = GameState.vampire && th.hp <= 0 && !th.eaten;
+                m.visible = body || (th.active && !th.isKO);
+                if (body) { m.position.set(th.x, 0.25, th.z); m.rotation.x = -Math.PI * 0.5; return; }
+                m.rotation.x = 0;
                 if (!m.visible) return;
                 const jitter = Math.sin(t * 9.5 + idx) * 0.06;
                 m.position.set(th.x + jitter, 0.14 + Math.sin(t * 5 + idx) * 0.08, th.z);

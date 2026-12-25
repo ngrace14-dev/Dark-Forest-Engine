@@ -33,6 +33,7 @@ const HostileThreatsSystem = {
     strikeNearestThreat(x, z, dmg = 38, opts = {}) {
         const t = this.findNearestThreat(x, z, 8.0);
         if (!t) return null;
+        dmg = Feral.damage(dmg, t.actorCategory === 'MONSTER');
         let effDmg = dmg;
         let partial = false;
         const canHunterBlock = Boolean(t.kind === 'CONTRACT_HUNTER' && opts.allowBlock !== false && (opts.allowBlock === true || (t._combatTicked && dmg < t.maxHp)));
@@ -70,10 +71,7 @@ const HostileThreatsSystem = {
                 ContractHunterSystem.activeContract.hunterStatus = 'AMBUSH_READY';
                 ContractHunterSystem.resolveAmbush(true);
             }
-            if (GameState.wendigoForm && GameState.wendigoKillsNeeded > 0) {
-                GameState.wendigoKillsNeeded--;
-                if (GameState.wendigoKillsNeeded === 0) GameState.wendigoForm = false;
-            }
+            Feral.feed();
             return { hit: true, blocked: false, partial, slain: true, damage: effDmg, threat: t };
         }
         return { hit: true, blocked: false, partial, slain: false, damage: effDmg, threat: t };

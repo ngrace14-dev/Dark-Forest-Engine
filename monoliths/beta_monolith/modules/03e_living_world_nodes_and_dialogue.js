@@ -298,6 +298,7 @@ const WorldNodesSystem = {
     strikeNearestActor(x, z, dmg = 34, opts = {}) {
         const target = this.findNearestActor(x, z, 7.5, a => !a.isKO);
         if (!target) return { hit: false, reason: 'No conscious actor within melee reach (7.5u).' };
+        dmg = Feral.damage(dmg, false);
         let effDmg = dmg;
         let partial = false;
         const canHumanBlock = (target.role === 'GUARD' || target.role === 'BANDIT' || target.role === 'RAIDER');
@@ -333,6 +334,7 @@ const WorldNodesSystem = {
         if (target.hp <= target.maxHp * 0.15) {
             target.isKO = true;
             Chronicle.note('felled', { name: target.name });
+            Feral.feed();
             if (typeof NavigationAgendaSystem !== 'undefined') NavigationAgendaSystem.reportAssaultOrRobbery(target);
             return { hit: true, blocked: false, partial, knockedOut: true, damage: effDmg, actor: target };
         }

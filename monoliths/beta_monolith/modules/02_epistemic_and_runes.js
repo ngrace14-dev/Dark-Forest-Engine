@@ -246,7 +246,7 @@ const SkillEngine = {
     },
 
     evaluatePlayerKenshiBlock(attacker = {}, incomingDmg = 12, opts = {}) {
-        const meleeDef = this.getSkill('MELEE_DEF')?.points ?? 20;
+        const meleeDef = (this.getSkill('MELEE_DEF')?.points ?? 20) * (GameState?.vampire ? 1.5 : 1);
         const shieldPts = this.getSkill('shield_wall_bastion')?.points ?? 0;
         const pkSt = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state) ? World3D.playerKinematics.state : null;
         const limbs = (typeof GameState !== 'undefined' && GameState.limbs) ? GameState.limbs : {};

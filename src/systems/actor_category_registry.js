@@ -352,6 +352,13 @@ export function evaluateBarrierPermission(entity) {
         return { allowed: false, isHumanoid: false, categoryId: 'UNKNOWN', reason: 'BARRIER_NULL_ENTITY' };
     }
     if (entity.isPlayer || entity.id === 'player') {
+        // a barrier that is down stops nothing
+        if (entity.barrierDown) return { allowed: true, isHumanoid: true, categoryId: 'BARRIER_DOWN', reason: 'BARRIER_DOWN' };
+        // a vampire is a hybrid: held out until the barrier weakens late in the Shift
+        if (entity.vampire) {
+            const weak = (entity.shiftDay || 0) > 8;
+            return { allowed: weak, isHumanoid: true, categoryId: 'HYBRID', reason: weak ? 'BARRIER_HYBRID_WEAKENED' : 'BARRIER_HYBRID_BLOCKED' };
+        }
         const isHuman = entity.wendigoForm ? false : (entity.isHumanoid !== false);
         return {
             allowed: isHuman,

@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "22809fa696977ca4",
+  "stateSignature": "6943e2d73358d14f",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 156163,
+  "totalExportLines": 156268,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -47,10 +47,10 @@
     {
       "file": "src/systems/",
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
-      "sourceLines": 5284,
+      "sourceLines": 5291,
       "exportLineRange": [
         138456,
-        143739
+        143746
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix",
       "sourceLines": 225,
       "exportLineRange": [
-        143741,
-        143966
+        143748,
+        143973
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine",
       "sourceLines": 294,
       "exportLineRange": [
-        143968,
-        144262
+        143975,
+        144269
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX",
       "sourceLines": 404,
       "exportLineRange": [
-        144264,
-        144668
+        144271,
+        144675
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void",
       "sourceLines": 444,
       "exportLineRange": [
-        144670,
-        145114
+        144677,
+        145121
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle",
       "sourceLines": 247,
       "exportLineRange": [
-        145116,
-        145363
+        145123,
+        145370
       ]
     },
     {
@@ -103,17 +103,17 @@
       "summary": "Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync",
       "sourceLines": 345,
       "exportLineRange": [
-        145365,
-        145710
+        145372,
+        145717
       ]
     },
     {
       "file": "modules/03e_living_world_nodes_and_dialogue.js",
       "summary": "Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation",
-      "sourceLines": 640,
+      "sourceLines": 642,
       "exportLineRange": [
-        145712,
-        146352
+        145719,
+        146361
       ]
     },
     {
@@ -121,35 +121,35 @@
       "summary": "Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave",
       "sourceLines": 516,
       "exportLineRange": [
-        146354,
-        146870
+        146363,
+        146879
       ]
     },
     {
       "file": "modules/03g_physical_threats_hunters_and_flora.js",
       "summary": "Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation",
-      "sourceLines": 257,
+      "sourceLines": 255,
       "exportLineRange": [
-        146872,
-        147129
+        146881,
+        147136
       ]
     },
     {
       "file": "modules/04_three_world_viewport.js",
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
-      "sourceLines": 3418,
+      "sourceLines": 3424,
       "exportLineRange": [
-        147131,
-        150549
+        147138,
+        150562
       ]
     },
     {
       "file": "modules/05_ui_panels_and_modals.js",
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
-      "sourceLines": 2294,
+      "sourceLines": 2295,
       "exportLineRange": [
-        150551,
-        152845
+        150564,
+        152859
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 613,
       "exportLineRange": [
-        152847,
-        153460
+        152861,
+        153474
       ]
     },
     {
@@ -166,8 +166,8 @@
       "summary": "World map [M]: tilted relief, cloud, place markers",
       "sourceLines": 496,
       "exportLineRange": [
-        153462,
-        153958
+        153476,
+        153972
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Save system: autosave, continue screen, save files",
       "sourceLines": 257,
       "exportLineRange": [
-        153960,
-        154217
+        153974,
+        154231
       ]
     },
     {
@@ -184,8 +184,8 @@
       "summary": "Old growth redwoods streamed around the player",
       "sourceLines": 148,
       "exportLineRange": [
-        154219,
-        154367
+        154233,
+        154381
       ]
     },
     {
@@ -193,35 +193,35 @@
       "summary": "Sparring ring: one swordsman, hits decided by blade contact",
       "sourceLines": 311,
       "exportLineRange": [
-        154369,
-        154680
+        154383,
+        154694
       ]
     },
     {
       "file": "modules/05g_vitals.js",
       "summary": "Knockout, bleeding and permanent death",
-      "sourceLines": 107,
+      "sourceLines": 198,
       "exportLineRange": [
-        154682,
-        154789
+        154696,
+        154894
       ]
     },
     {
       "file": "modules/05h_chronicle.js",
       "summary": "The character's life, told at death",
-      "sourceLines": 169,
+      "sourceLines": 171,
       "exportLineRange": [
-        154791,
-        154960
+        154896,
+        155067
       ]
     },
     {
       "file": "modules/06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
-      "sourceLines": 1197,
+      "sourceLines": 1195,
       "exportLineRange": [
-        154962,
-        156159
+        155069,
+        156264
       ]
     }
   ]

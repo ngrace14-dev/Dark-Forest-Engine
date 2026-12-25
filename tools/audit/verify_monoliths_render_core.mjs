@@ -276,7 +276,7 @@ assert.equal(fuelRun.expeditions, 1);
 betaOut.AsymmetricTDSystem.sovereignLayer.spawnProbingWave();
 const sovEv = betaOut.AsymmetricTDSystem.sovereignLayer.runMacabreHarvestEvolution(120);
 assert.equal(sovEv.evolved, true);
-assert.equal(sovEv.unit.to, 'VAMPIRE');
+assert.equal(sovEv.unit.to, 'BERZERKER');
 
 assert.equal(betaOut.CompanionSyncBridge.toggleHudPerspective(), 'MOBILE_COMMANDER_GLOBAL');
 const syncPkt = betaOut.CompanionSyncBridge.emitSyncPacket();

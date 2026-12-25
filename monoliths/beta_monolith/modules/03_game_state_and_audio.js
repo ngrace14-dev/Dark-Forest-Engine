@@ -135,7 +135,7 @@ const GameState = {
     hp: 100, maxHp: 100, ward: 100, maxWard: 100, hunger: 100, warmth: 100,
     _staminaExhausted: false, _staminaRegenDelay: 0, _attackLockTimer: 0, _pendingStrikeHit: null,
     level: 1, xp: 0, xpToNext: 100, str: 12, spdStat: 6,
-    koTimer: 0, down: false, downTime: 0, bleed: 0, dead: false, wendigoForm: false, wendigoKillsNeeded: 3,
+    koTimer: 0, down: false, downTime: 0, bleed: 0, dead: false, wendigoForm: false, vampire: false, starveSince: 0, barrierDown: false, berserker: false, feralSince: 0, lastFed: 0,
     limbs: { HEAD: 100, CHEST: 100, STOMACH: 100, L_ARM: 100, R_ARM: 100, L_LEG: 100, R_LEG: 100 },
     bleedingLimbs: 0,
     bodyRunes: { HEAD: 0, NECK: 0, CHEST: 0, L_ARM: 0, R_ARM: 0, LEGS: 0 },
