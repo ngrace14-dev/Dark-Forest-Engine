@@ -2019,7 +2019,7 @@ export function createKinematicsController(THREE, opts = {}) {
                     && !state.vault.active && !state.parkour.active && !state.crouchEnabled && (state.pivotWait || 0) <= 0 && state.runMemo?.left > 0) {
                     const to = Math.atan2(wishWorldX, wishWorldZ), diff = shortestAngleDiff(state.yaw, to);
                     if (Math.abs(diff) > 2.0) {
-                        state.pivot = { active: true, time: 0, duration: 0.95, from: state.yaw, diff, side: diff >= 0 ? 1 : -1, speed: Math.max(flatSpd, state.runMemo.speed * 0.7), topSpeed: targetSpd };
+                        state.pivot = { active: true, time: 0, duration: 1.1, from: state.yaw, diff, side: diff >= 0 ? 1 : -1, speed: Math.max(flatSpd, state.runMemo.speed * 0.7), topSpeed: targetSpd };
                     }
                 }
                 if (cameraYaw !== null && cameraYaw !== undefined && !combo.active && !state.pivot?.active) {
@@ -2042,11 +2042,11 @@ export function createKinematicsController(THREE, opts = {}) {
             if (state.pivot?.active) {
                 const pv = state.pivot, ease = THREE.MathUtils.smoothstep;
                 pv.time += clampedDt;
-                // slide to a stop along the old line, turn while low, then push off along the new one
-                const turned = ease(pv.time, 0.32, 0.76), out = ease(pv.time, 0.66, pv.duration);
+                // slide to a stop along the old line, turn while low, settle like a sprinter on the blocks, then drive off
+                const turned = ease(pv.time, 0.32, 0.64), out = ease(pv.time, 0.82, pv.duration);
                 state.yaw = kNormalizeAngle(pv.from + pv.diff * turned);
                 state.yawVel = 0;
-                const slide = pv.speed * (1 - ease(pv.time, 0.0, 0.5)) * (1 - 0.35 * ease(pv.time, 0, 0.2));
+                const slide = pv.speed * (1 - ease(pv.time, 0.0, 0.45)) * (1 - 0.35 * ease(pv.time, 0, 0.2));
                 const drive = wishMag > 0.05 ? Math.min(pv.topSpeed, 5.2) * out : 0;
                 const to = pv.from + pv.diff;
                 tgtVx = Math.sin(pv.from) * slide + Math.sin(to) * drive; tgtVz = Math.cos(pv.from) * slide + Math.cos(to) * drive;

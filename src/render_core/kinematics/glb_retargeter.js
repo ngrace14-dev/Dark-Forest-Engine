@@ -1854,16 +1854,19 @@ const GAITS = [
       swing: [[0.0, 0, 0.2, 0.8], [0.25, -0.70, 0.56, 1.5], [0.5, -0.12, 0.58, 0.9], [0.74, 0.46, 0.40, 0.0], [1.0, 0, 0, -0.1]],
       arm: [-1.35, 0.78, 1.45, 1.95, 0.46, -0.22] }
 ];
-const PIVOT_TIME = 0.95;
-// time, hip height, hip ahead, lean, roll, right foot (ahead, up, left), left foot, left hand, right hand.
-// Written for a turn to the left; a turn to the right is the mirror image.
+const PIVOT_TIME = 1.1;
+// time, hip height, hip ahead, lean, roll, rear leg (ahead, up, left), front leg, left hand, right hand. Turn to the left;
+// a turn to the right is the mirror image. Hips and feet are measured along the OLD line of travel, so a planted foot
+// stays where it is while the body turns over it; hands are measured from whichever way the chest faces.
 const PIVOT = [
     [0.00, 0.82, 0.00, 0.60, 0.00, 0.30, 0.10, -0.10, -0.35, 0.25, 0.10, -0.35, 1.00, 0.36, 0.35, 1.00, -0.30],
-    [0.17, 0.74, -0.10, 0.25, -0.05, 0.64, 0.00, -0.22, -0.24, 0.20, 0.14, 0.15, 0.80, 0.62, 0.15, 0.95, -0.66],
-    [0.37, 0.40, -0.04, 1.80, 0.36, 0.68, 0.00, -0.32, -0.40, 0.03, 0.18, 0.40, 0.04, 0.34, -0.25, 0.78, -0.55],
-    [0.57, 0.37, 0.00, 1.92, 0.30, 0.50, 0.00, -0.34, -0.42, 0.03, 0.20, 0.46, 0.04, 0.30, -0.38, 0.72, -0.40],
-    [0.75, 0.52, 0.08, 1.10, 0.05, 0.20, 0.00, -0.22, -0.36, 0.03, 0.14, 0.44, 0.28, 0.34, -0.30, 0.66, -0.34],
-    [PIVOT_TIME, 0.74, 0.16, 0.95, 0.00, -0.30, 0.12, -0.12, 0.36, 0.06, 0.12, -0.30, 0.98, 0.32, 0.44, 1.05, -0.24]
+    [0.17, 0.70, -0.06, 0.35, -0.05, 0.64, 0.00, -0.12, -0.24, 0.14, 0.18, 0.10, 0.85, 0.55, 0.15, 0.95, -0.60],
+    [0.34, 0.42, 0.02, 1.45, 0.25, 0.68, 0.00, -0.08, -0.36, 0.03, 0.16, 0.40, 0.04, 0.34, -0.20, 0.80, -0.55],
+    [0.50, 0.42, 0.06, 1.55, 0.12, 0.68, 0.06, 0.00, -0.30, 0.07, 0.00, 0.40, 0.04, 0.30, 0.10, 0.45, -0.45],
+    [0.66, 0.64, 0.10, 1.42, 0.00, 0.68, 0.14, 0.11, -0.20, 0.00, -0.16, 0.44, 0.03, 0.22, 0.44, 0.03, -0.22],
+    [0.82, 0.76, 0.04, 1.52, 0.00, 0.68, 0.14, 0.11, -0.20, 0.00, -0.16, 0.44, 0.03, 0.22, 0.44, 0.03, -0.22],
+    [0.96, 0.72, -0.02, 1.10, 0.00, 0.12, 0.30, 0.11, -0.20, 0.00, -0.14, 0.46, 1.00, 0.30, -0.35, 0.90, -0.30],
+    [PIVOT_TIME, 0.80, -0.06, 0.95, 0.00, -0.42, 0.14, 0.11, -0.05, 0.08, -0.14, 0.40, 1.00, 0.30, -0.30, 0.95, -0.30]
 ];
 
 // Pose the whole body from a description of it: hips, trunk, feet and arms or hands.
@@ -1871,7 +1874,9 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
     const b = glbState.bones, bp = glbState.bindPose;
     const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
     const wp = (n) => n.getWorldPosition(V()), spin = (axis, angle) => Q().setFromAxisAngle(axis, angle);
-    const up = V(0, 1, 0), ahead = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(ahead).normalize();
+    const up = V(0, 1, 0), heading = fig.heading ?? state.yaw;
+    const dir = (yaw) => V(Math.sin(yaw), 0, Math.cos(yaw)), side_ = (yaw) => up.clone().cross(dir(yaw)).normalize();
+    const ahead = dir(heading), left = side_(heading);
     glbState.root.updateWorldMatrix(true, true);
     const before = Object.values(b).filter((bone) => bone?.isObject3D).map((bone) => [bone, bone.quaternion.clone(), bone.position.clone()]);
     const origin = wp(b.hips), ground = glbState.groundY ?? state.pos.y; // posY carries the height; pos.y stays 0
@@ -1880,12 +1885,13 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
     const footBind = [b.lFoot, b.rFoot].map((f) => f.getWorldQuaternion(Q()));
     const touch = fig.touch, grip = touch ? handFrame(THREE, b, touch.S) : null; // read while in the bind pose
     const stand = Math.min(glbState.biped.standHips, 1.05);
-    const at = (f, h, l) => V(origin.x, ground + h, origin.z).addScaledVector(ahead, f).addScaledVector(left, l);
+    const along = (yaw) => (f, h, l) => V(origin.x, ground + h, origin.z).addScaledVector(dir(yaw), f).addScaledVector(side_(yaw), l);
+    const at = along(heading), onLine = along(fig.frame ?? heading);
 
-    const hips = at(fig.hipAhead || 0, stand * fig.hipHeight, fig.hipLeft || 0);
+    const hips = onLine(fig.hipAhead || 0, stand * fig.hipHeight, fig.hipLeft || 0);
     const swivel = spin(up, fig.yaw || 0).multiply(spin(ahead, -(fig.roll || 0))), pitch = spin(left, fig.lean * 0.35);
     const turn = swivel.multiply(pitch);
-    rotateWorld(THREE, b.hips, turn);
+    rotateWorld(THREE, b.hips, turn.multiply(spin(up, heading - state.yaw)));
     [[b.spine, 0.35], [b.chest, 0.30]].forEach(([bone, share], i) => {
         if (bone) rotateWorld(THREE, bone, spin(up, (fig.counter || 0) * (i ? 0.55 : 0.45)).multiply(spin(left, fig.lean * share))
             .multiply(spin(ahead, (fig.counterRoll || 0) * 0.5)));
@@ -1903,20 +1909,21 @@ function poseFigure(THREE, glbState, rig, state, fig, weight) {
     }
     // the eyes hold the line ahead: the trunk's twist and roll reach the head only faintly
     if (glbState.headRest) {
-        const steady = spin(left, fig.look || 0).multiply(spin(up, state.yaw)).multiply(glbState.headRest).slerp(b.head.getWorldQuaternion(Q()), 0.2);
+        const steady = spin(left, fig.look || 0).multiply(spin(up, fig.headYaw ?? heading)).multiply(glbState.headRest).slerp(b.head.getWorldQuaternion(Q()), 0.2);
         b.head.quaternion.copy(b.head.parent.getWorldQuaternion(Q()).invert().multiply(steady));
         b.head.updateWorldMatrix(false, true);
     }
 
     [['l', 1], ['r', -1]].forEach(([S, side], i) => {
-        const foot = fig.feet[i], target = at(foot.f, foot.h + glbState.biped.ankle, foot.l);
+        const foot = fig.feet[i], target = onLine(foot.f, foot.h + glbState.biped.ankle, foot.l);
+        const facing = foot.heading ?? heading, ahead = dir(facing), left = side_(facing);
         // the knee points square off the hip-to-foot line, so a heel kicked up behind never throws it sideways
         const reach = target.clone().sub(wp(b[S + 'UpLeg'])), fwd = reach.dot(ahead), rise = reach.y;
         const pole = (fig.stride ? ahead.clone().multiplyScalar(-rise).addScaledVector(up, fwd).normalize() : ahead.clone())
             .addScaledVector(left, side * 0.12 + (foot.open || 0) * side).addScaledVector(up, foot.knee || 0);
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], target, pole);
         const bone = b[S + 'Foot'];
-        const flat = spin(left, foot.pitch).multiply(footBind[i]);
+        const flat = spin(left, foot.pitch).multiply(spin(up, facing - state.yaw)).multiply(footBind[i]);
         if (foot.sole) flat.premultiply(Q().setFromUnitVectors(V(0, -1, 0), foot.sole.clone().normalize())); // sole against a surface
         bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(flat));
     });
@@ -2216,15 +2223,23 @@ function posePivot(THREE, glbState, rig, state) {
     const weight = ease(t, 0, 0.12) * (1 - ease(t, PIVOT_TIME - 0.14, PIVOT_TIME));
     if (weight <= 0.001) return;
     const v = keyed(PIVOT, t), m = pv.side; // +1 turning left
-    const foot = (j, mirrorSide) => ({ f: v[j], h: Math.max(0, v[j + 1]), l: v[j + 2] * m, pitch: v[j + 1] > 0.05 ? 0.5 : 0, side: mirrorSide });
-    const right = foot(4), leftFoot = foot(7);
-    const low = ease(t, 0.2, 0.4) * (1 - ease(t, 0.7, 0.85));
-    leftFoot.knee = -0.25 * low; leftFoot.open = 0.45 * low; right.open = 0.3 * low;
+    // the turn runs down the body: eyes first, then the chest, then the hips
+    const eyes = pv.from + pv.diff * ease(t, 0.12, 0.36), chest = pv.from + pv.diff * ease(t, 0.22, 0.52), hips = pv.from + pv.diff * ease(t, 0.32, 0.64);
+    // once it drives off, the front foot stays put on the ground while the body leaves it
+    if (t < 0.82) pv.anchor = { x: state.pos.x, z: state.pos.z };
+    const left = ease(t, 0.82, 0.9) * ((pv.anchor.x - state.pos.x) * Math.sin(pv.from) + (pv.anchor.z - state.pos.z) * Math.cos(pv.from));
+    // the braking leg never swings round: it rolls over where it is and ends up on its toes, facing back
+    const rear = { f: v[4], h: Math.max(0, v[5]), l: v[6] * m, heading: pv.from + pv.diff * ease(t, 0.42, 0.62),
+        pitch: 1.25 * ease(t, 0.32, 0.52) * (1 - ease(t, 0.96, PIVOT_TIME)) + 0.3 * ease(t, 0.96, PIVOT_TIME) };
+    const front = { f: v[7] + Math.min(0.55, Math.max(0, left)), h: Math.max(0, v[8]), l: v[9] * m, heading: hips, pitch: v[8] > 0.05 ? 0.5 : 0 };
+    const low = ease(t, 0.2, 0.34) * (1 - ease(t, 0.5, 0.66));
+    front.knee = -0.2 * low; front.open = 0.35 * low;
     const hand = (j) => ({ at: [v[j], v[j + 1], v[j + 2] * m] });
     const armed = !state.swordIsSheathed && state.weaponType !== 'unarmed';
     poseFigure(THREE, glbState, rig, state, {
-        hipHeight: v[0], hipAhead: v[1], lean: v[2], roll: v[3] * m, look: 0.15 + 0.35 * low, yaw: 0.35 * m * low, counter: -0.2 * m * low,
-        feet: m > 0 ? [leftFoot, right] : [right, leftFoot],
+        frame: pv.from, heading: chest, headYaw: eyes, yaw: hips - chest, counter: chest - hips,
+        hipHeight: v[0], hipAhead: v[1], lean: v[2], roll: v[3] * m, look: 0.15,
+        feet: m > 0 ? [front, rear] : [rear, front],
         arms: armed ? null : (m > 0 ? [hand(10), hand(13)] : [hand(13), hand(10)])
     }, weight);
 }
