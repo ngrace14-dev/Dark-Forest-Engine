@@ -35,3 +35,6 @@ desktop/models/incoming/shade_fractal/rigged.glb: 6,442 triangles, 63 bones, no 
 Both hands have 5 fingers of 3 joints (wrists: Bone_029 outstretched hand, Bone_031 lower hand).
 Curl and splay tested: fingers move without tearing. The mesh is faceted at this budget.
 Option, not done: cut a higher-detail mesh from the 6.7 M original, most of it in the hands, and copy these bone weights onto it.
+
+Finger control: src/render_core/kinematics/finger_ik.js (hinge limits, curl, grip-until-contact, fingertip reach).
+Tested on this rig outside the game; not yet wired into the Lab or beta.
