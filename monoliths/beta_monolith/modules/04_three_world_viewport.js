@@ -2839,6 +2839,7 @@ const World3D = {
                 hidden: Boolean(!sk.enabled || GameState.activeModal || GameState.camMode === 'ISO')
             });
         }
+        if (typeof Lighting !== 'undefined') Lighting.update(this, dt);
         this.renderer.render(this.scene, this.camera);
     },
 
@@ -3360,7 +3361,7 @@ const World3D = {
         // A handful of real lights move to whichever flames are nearest the player.
         const flames = torches.map((p) => ({ x: p.x, y: 3.5, z: p.z })).concat(braziers.map((p) => ({ x: p.x, y: 1.7, z: p.z })));
         const lights = Array.from({ length: 6 }, () => {
-            const light = new THREE.PointLight(0xff8a35, 28, 16, 1.6);
+            const light = new THREE.PointLight(0xff8a35, 46, 17, 1.6);
             city.add(light);
             return light;
         });
@@ -3371,6 +3372,7 @@ const World3D = {
         };
         follow();
         setInterval(follow, 500);
+        if (typeof Lighting !== 'undefined') Lighting.addFlames(city, flames);
     },
 
     async hydrateAllRegistrySlots() {

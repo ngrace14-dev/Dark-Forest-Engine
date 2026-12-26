@@ -569,7 +569,7 @@ export const ProceduralSurfaceManager = {
         if (lanternPos) u.uLanternPos.value.set(lanternPos.x, lanternPos.y ?? 2.2, lanternPos.z);
         if (fogColor) u.uFogColor.value.copy(fogColor);
         if (typeof fogDensity === 'number') u.uFogDensity.value = fogDensity;
-        if (sunLight?.shadow?.map?.texture && sunLight.shadow?.matrix) {
+        if (false) {   // ground shadows are laid over the paving by the lighting module
             u.uShadowMap.value = sunLight.shadow.map.texture;
             u.uLightSpaceMatrix.value.copy(sunLight.shadow.matrix);
             u.uHasShadow.value = 1.0;

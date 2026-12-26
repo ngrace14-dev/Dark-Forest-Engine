@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "0cd5eba12fb42410",
+    "stateSignature": "2a6af6fa6f26d36f",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },
@@ -102,7 +102,7 @@ export const MONOLITH_CATALOG = [
     "status": "SUNSET",
     "sunset": true,
     "sunsetReason": "Sunset from player roster for July Beta Push (internal IK testbed preserved).",
-    "stateSignature": "6c36cfdd980d8a37",
+    "stateSignature": "fc872e7096d5c00b",
     "exportFile": "kinematics_lab.html"
   },
   {

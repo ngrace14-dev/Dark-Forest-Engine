@@ -90,7 +90,7 @@ const GameState = {
         dialogueSound: true,
         dialogueEffects: true,
         dialogueSpeaker: true,
-        planarShadowsEnabled: true,
+        planarShadowsEnabled: false,
         groundDebugGrid: false,
         groundTrailMode: 'off',
         qualityTier: 'auto',

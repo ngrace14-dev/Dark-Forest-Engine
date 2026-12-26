@@ -92,6 +92,10 @@
       "summary": "Raids on the Crown's fuel and the sentence for failing"
     },
     {
+      "file": "05j_lighting.js",
+      "summary": "Key light and real shadows, flame pools, cool fill and vignette"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }
