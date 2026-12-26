@@ -46,7 +46,8 @@ const assets = {};
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.glb'))) assets[f.slice(0, -4)] = pack(path.join(dir, f));
 // Flat textures the game asks for by their original file name.
 const textures = {};
-for (const [name, file] of [['Meshy_AI_High Detail Seamless Runic Highway.png', 'runic_highway_seamless.jpg']]) {
+for (const [name, file] of [['Meshy_AI_High Detail Seamless Runic Highway.png', 'runic_highway_seamless.jpg'],
+    ...['litter', 'moss', 'fern', 'soil'].map((k) => [`forest_floor_${k}`, `forest_floor_${k}.jpg`])]) {
     const data = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'textures', file));
     textures[name] = `data:image/jpeg;base64,${data.toString('base64')}`;
 }

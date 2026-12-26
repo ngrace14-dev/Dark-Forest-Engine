@@ -278,6 +278,11 @@ const World3D = {
 
         if (typeof ProceduralForestSystem !== 'undefined') {
             this._biomeTerrainMats = ProceduralForestSystem.createBiomeTerrainMaterials(THREE, { repeat: 9 });
+            const painted = typeof ForestFloor !== 'undefined' ? ForestFloor.material() : null;
+            if (painted) {
+                this._biomeTerrainMats = { ...this._biomeTerrainMats, forestMat: painted };
+                this.groundPlane.material = painted;
+            }
             const detailGeo = new THREE.PlaneGeometry(180, 180, 96, 96);
             detailGeo.rotateX(-Math.PI * 0.5);
             const detailCount = detailGeo.getAttribute('position').count;
