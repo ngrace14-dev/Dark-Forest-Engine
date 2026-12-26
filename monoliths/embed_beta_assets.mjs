@@ -44,7 +44,13 @@ const dir = process.argv[2];
 const out = path.join(path.dirname(new URL(import.meta.url).pathname), 'exports', 'beta_monolith.html');
 const assets = {};
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.glb'))) assets[f.slice(0, -4)] = pack(path.join(dir, f));
-const tag = `<script id="dfe-assets">self.createImageBitmap=undefined;window.DFE_EMBEDDED_ASSETS=${JSON.stringify(assets)};</script>`;
+// Flat textures the game asks for by their original file name.
+const textures = {};
+for (const [name, file] of [['Meshy_AI_High Detail Seamless Runic Highway.png', 'runic_highway_seamless.jpg']]) {
+    const data = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'textures', file));
+    textures[name] = `data:image/jpeg;base64,${data.toString('base64')}`;
+}
+const tag = `<script id="dfe-assets">self.createImageBitmap=undefined;window.DFE_EMBEDDED_ASSETS=${JSON.stringify(assets)};window.DFE_EMBEDDED_TEXTURES=${JSON.stringify(textures)};</script>`;
 const html = fs.readFileSync(out, 'utf8').replace(/<script id="dfe-assets">[\s\S]*?<\/script>/, '');
 fs.writeFileSync(out, html.replace(/<head[^>]*>/, (m) => m + tag));
 console.log(Object.keys(assets).join(', '), (fs.statSync(out).size / 1e6).toFixed(1) + ' MB');

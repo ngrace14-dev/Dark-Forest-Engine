@@ -216,7 +216,7 @@ export function createHighwayRampGeometry(THREE, w, camber, rampLen, baseOffsetY
         positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
         uvs.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
     };
-    const uvAt = (u, v) => [v, vMin + u * vSpan];
+    const uvAt = (u, v) => [v * (stripOpts?.uEnd ?? 1), vMin + u * vSpan];
 
     for (let iz = 0; iz < segZ; iz++) {
         const v0 = iz / segZ, v1 = (iz + 1) / segZ;
@@ -704,7 +704,7 @@ export function createRomanHighwayMaterialBundle(THREE, state, onAsyncTextureRea
         nucleus: new THREE.MeshStandardMaterial({ map: nucleusTex, bumpMap: nucleusTex, bumpScale: 0.03, color: nucleusTex ? 0xffffff : 0xa67258, roughness: 0.9 }),
         rudus: new THREE.MeshStandardMaterial({ map: rudusTex, bumpMap: rudusTex, bumpScale: 0.06, color: rudusTex ? 0xffffff : 0x80786c, roughness: 0.94 }),
         statumen: new THREE.MeshStandardMaterial({ map: statumenTex, bumpMap: statumenTex, bumpScale: 0.09, color: statumenTex ? 0xffffff : 0x4c4945, roughness: 0.95 }),
-        curb: new THREE.MeshStandardMaterial({ map: curbTex, bumpMap: curbTex, bumpScale: 0.025, color: curbTex ? 0xffffff : 0xaca494, roughness: state.wetSurface ? 0.32 : 0.82 }),
+        curb: new THREE.MeshStandardMaterial({ map: curbTex, bumpMap: curbTex, bumpScale: 0.025, color: curbTex ? 0x8d8a82 : 0x6f6a60, roughness: state.wetSurface ? 0.32 : 0.82 }),
         earth: new THREE.MeshStandardMaterial({ map: earthTex, color: earthTex ? 0xffffff : 0x3a3127, roughness: 0.98 }),
         laneGuide: new THREE.MeshBasicMaterial({ color: 0xd4a359, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }),
         laneLine: new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72 }),
@@ -1029,6 +1029,8 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
     const detailRoot = new THREE.Group();
     detailRoot.name = 'beta_kings_chain_detail_window';
     scene.add(detailRoot);
+    // the long distant ribbon sits a little lower than the detailed stretch so the two never fight
+    detailRoot.position.y = 0.04;
 
     const mats = createRomanHighwayMaterialBundle(THREE, state);
     const milestoneTextures = new Map();
@@ -1056,7 +1058,8 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
 
     const swOff = halfRoad + 0.34 + state.sidewalkWidth * 0.5;
     const curbOff = halfRoad + 0.18;
-    const rampStripOpts = { stripIndex: 0, stripCount: state.stoneType === 'runic_seamless' ? 1 : 5 };
+    // a 12 m ramp takes a quarter of the 48 m picture, so its stones match the deck's
+    const rampStripOpts = { stripIndex: 0, stripCount: state.stoneType === 'runic_seamless' ? 1 : 5, uEnd: state.stoneType === 'runic_seamless' ? 0.25 : 1 };
     const sharedStartRampRoadGeo = createHighwayRampGeometry(THREE, roadW, camber, defaultRampLen, 0.03, false, rampStripOpts);
     const sharedEndRampRoadGeo = createHighwayRampGeometry(THREE, roadW, camber, defaultRampLen, 0.03, true, rampStripOpts);
     const sharedStartRampSwGeo = createSidewalkRampGeometry(THREE, state.sidewalkWidth, 0.29, defaultRampLen, false);
@@ -1089,7 +1092,7 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
         roadGrp.userData.isSolid = true;
 
         const macroStripOpts = usingRunicMacro
-            ? { stripIndex: 0, stripCount: state.stoneType === 'runic_seamless' ? 1 : 5, uStart: 0, uEnd: Math.max(1, macroSpan / (CHUNK_LENGTH * 3)), vPad: 0.006 }
+            ? { stripIndex: 0, stripCount: state.stoneType === 'runic_seamless' ? 1 : 5, uStart: 0, uEnd: Math.max(1, macroSpan / (CHUNK_LENGTH * (state.stoneType === 'runic_seamless' ? 4 : 3))), vPad: 0.006 }
             : null;
         const mainGeo = createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, macroSpan, 18, macroStripOpts);
         if (!usingRunicMacro) {
@@ -1134,6 +1137,20 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
         }
     }
 
+    // verge and kerb stone is laid by real size, so a 12 m block and the long ribbon look alike
+    const stoneUv = (geo) => {
+        if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+        const pos = geo.getAttribute('position'), normal = geo.getAttribute('normal'), uv = new Float32Array(pos.count * 2);
+        for (let k = 0; k < pos.count; k++) {
+            const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
+            const flat = Math.abs(normal.getY(k)) > 0.6, end = Math.abs(normal.getZ(k)) > 0.6;
+            uv.set([(flat || end ? x : y) / 1.2, (flat || !end ? z : y) / 1.5], k * 2);
+        }
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    };
+    [sharedStartRampSwGeo, sharedEndRampSwGeo, sharedStartRampCurbGeo, sharedEndRampCurbGeo].forEach(stoneUv);
+    macroRoot.traverse((n) => { if (n.isMesh && n.material === macroSidewalkMat && n.geometry.type === 'BoxGeometry') stoneUv(n.geometry); });
+
     const stripGeos = [];
     for (let r = 0; r < 5; r++) {
         for (let sub = 0; sub < 5; sub++) {
@@ -1143,22 +1160,24 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
         }
     }
     const seamlessGeos = [];
-    for (let sub = 0; sub < 3; sub++) {
+    for (let sub = 0; sub < 4; sub++) {
         seamlessGeos.push(createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 28, {
-            stripIndex: 0, stripCount: 1, uStart: sub / 3, uEnd: (sub + 1) / 3, vPad: 0.004
+            stripIndex: 0, stripCount: 1, uStart: sub / 4, uEnd: (sub + 1) / 4, vPad: 0.004
         }));
     }
     const geoCrustaPlain = createCamberedLayerGeometry(THREE, roadW, -0.22, 0.22, camber, CHUNK_LENGTH, 28, null);
-    const geoSidewalk = new THREE.BoxGeometry(state.sidewalkWidth, 0.44, CHUNK_LENGTH);
-    const geoCurbBeam = new THREE.BoxGeometry(0.36, 0.56, CHUNK_LENGTH);
+    // a touch wider than the ribbon underneath, so their sides never share a plane
+    const geoSidewalk = new THREE.BoxGeometry(state.sidewalkWidth + 0.04, 0.44, CHUNK_LENGTH);
+    const geoCurbBeam = new THREE.BoxGeometry(0.4, 0.56, CHUNK_LENGTH);
     const geoUmbo = new THREE.BoxGeometry(0.44, 0.74, 0.75);
     const geoStep = new THREE.BoxGeometry(0.95, 0.26, 0.58);
     const geoMileBase = new THREE.BoxGeometry(0.82, 0.45, 0.82);
     const geoMileCol = new THREE.CylinderGeometry(0.28, 0.31, 1.85, 14);
+    [geoSidewalk, geoCurbBeam, geoUmbo, geoStep, geoMileBase].forEach(stoneUv);
 
     const getDetailCrustaGeo = (worldIdx, segIdx) => {
         if (state.stoneType === 'runic_seamless' && (mats.seamlessMaps || mats.customStripMaps?.rows === 1)) {
-            return seamlessGeos[((worldIdx % 3) + 3) % 3];
+            return seamlessGeos[((worldIdx % 4) + 4) % 4];
         }
         if (state.stoneType === 'runic_strip' || state.stoneType === 'runic_seamless') {
             const pick = pickRandomStripSliceIndex(worldIdx, 5, 5, state.stripMode, (segIdx || 0) + 1);
@@ -1273,7 +1292,7 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
         const signedX = (wx - hit.px) * s.dirZ - (wz - hit.pz) * s.dirX;
         const baseH = sampleHighwayHeight(signedX, state);
         if (baseH <= 0) return 0;
-        return (baseH + 0.03) * rampT;
+        return (baseH + 0.07) * rampT;
     }
 
     function loadStripFromUrl(url, onDone = null) {
@@ -1301,6 +1320,8 @@ export function createBetaKingsChainHighway(THREE, scene, settlements, opts = {}
 
     return {
         state, macroRoot, detailRoot, mats, segments,
+        // deck, kerbs and verges, with room for one ground triangle to spare
+        bedHalfWidth: halfRoad + 0.34 + state.sidewalkWidth + 2.5,
         update, findNearestSegment, sampleRoadSurfaceHeight, loadStripFromUrl
     };
 }

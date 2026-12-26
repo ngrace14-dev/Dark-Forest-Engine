@@ -431,6 +431,23 @@ export const AssetRegistry = {
             if (onDone) _rootImagePending.get(filename).push(onDone);
             return true;
         }
+        // packed into the built game, so it also loads when opened straight from disk
+        const packed = window.DFE_EMBEDDED_TEXTURES?.[filename];
+        if (packed) {
+            const image = new Image();
+            const waiting = onDone ? [onDone] : [];
+            _rootImagePending.set(filename, waiting);
+            const settle = (ok) => {
+                _rootImageCache.set(filename, ok ? image : null);
+                _rootTextureStatus.set(filename, ok ? 'LOADED' : 'ERROR');
+                _rootImagePending.delete(filename);
+                for (const cb of waiting) cb({ ok, image: ok ? image : null, name: filename });
+            };
+            image.onload = () => settle(true);
+            image.onerror = () => settle(false);
+            image.src = packed;
+            return true;
+        }
         const proto = window.location?.protocol || '';
         if (proto && !/^https?:$/i.test(proto)) {
             _rootImageCache.set(filename, null);

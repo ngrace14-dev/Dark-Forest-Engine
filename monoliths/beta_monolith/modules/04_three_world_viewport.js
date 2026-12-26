@@ -1,3 +1,6 @@
+// the paving painted for the King's Chain is the seamless one; the older strip setting means the same road
+function kingsChainStone(choice) { return !choice || choice === 'runic_strip' ? 'runic_seamless' : choice; }
+
 // === [MODULE: 04_three_world_viewport.js] — Offline Three.js Dual Camera (60deg OTS / 25deg Classic Isometric) & 3D World ===
 
 const World3D = {
@@ -235,15 +238,27 @@ const World3D = {
             return false;
         };
 
-        this.sampleGroundHeight = (wx, wz) => {
+        // groundOnly is for drawing the floor, which must stay under the road rather than copy its surface
+        this.sampleGroundHeight = (wx, wz, groundOnly = false) => {
             const hwY = this._kingsChainHighway ? this._kingsChainHighway.sampleRoadSurfaceHeight(wx, wz) : 0;
-            if (hwY > 0) return hwY;
+            if (hwY > 0 && !groundOnly) return hwY;
             if (this.isPointInSettlementPlaza(wx, wz)) return 0;
             if (typeof ProceduralForestSystem === 'undefined') return 0;
             const biome = typeof RelativityTimeSystem !== 'undefined' ? RelativityTimeSystem.getBiome(wx, wz) : 'DARK_FOREST';
             const fRad = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.FOREST_RADIUS : 643600;
             const mWid = typeof WORLD_SCALE !== 'undefined' ? WORLD_SCALE.MOUNTAIN_WIDTH : 160900;
-            return ProceduralForestSystem.getZoneTerrainHeight(wx, wz, biome, {
+            // the King's Chain has a levelled bed: flat under the deck and verges, easing back into the hills
+            let bed = 1;
+            const chain = this._kingsChainHighway;
+            if (chain) {
+                const near = chain.findNearestSegment(wx, wz);
+                if (near && near.along > near.seg.startPlazaR - 4) {
+                    const t = Math.max(0, Math.min(1, (near.dist - chain.bedHalfWidth) / 10));
+                    bed = t * t * (3 - 2 * t);
+                    if (bed === 0) return 0;
+                }
+            }
+            return bed * ProceduralForestSystem.getZoneTerrainHeight(wx, wz, biome, {
                 seed: 1042 + (typeof GameState !== 'undefined' ? (GameState.shiftCount || 0) * 17 : 0),
                 clearings: typeof CHAINED_SETTLEMENTS_20 !== 'undefined' ? CHAINED_SETTLEMENTS_20 : null,
                 forestRadius: fRad,
@@ -296,7 +311,7 @@ const World3D = {
                     const wx = sx + lx, wz = sz + lz;
                     const edgeDist = Math.max(Math.abs(lx), Math.abs(lz));
                     const edgeFade = Math.max(0, Math.min(1, (88 - edgeDist) / 14));
-                    pos.setY(i, this.sampleGroundHeight(wx, wz) * edgeFade);
+                    pos.setY(i, this.sampleGroundHeight(wx, wz, true) * edgeFade);
                 }
                 pos.needsUpdate = true;
                 this.forestDetailFloor.geometry.computeVertexNormals();
@@ -319,6 +334,9 @@ const World3D = {
 
             const isBlockedGrass = (wx, wz) => {
                 if (this.isPointInSettlementPlaza(wx, wz)) return true;
+                const chain = this._kingsChainHighway;
+                const near = chain?.findNearestSegment(wx, wz);
+                if (near && near.dist < chain.bedHalfWidth && near.along > near.seg.startPlazaR) return true;
                 if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) return true;
                 return false;
             };
@@ -468,12 +486,14 @@ const World3D = {
         const chainPoints = chainWithRadii.map(s => new THREE.Vector3(s.x, 0.14, s.z));
         if (typeof RomanHighwayVfx !== 'undefined') {
             this._kingsChainHighway = RomanHighwayVfx.createBetaKingsChainHighway(THREE, this.scene, chainWithRadii, {
-                macroSidewalkMat: this.highwaySidewalkMat,
                 // the Capital has its own streets, so the King's Chain begins at its wall
-                getSettlementPlazaRadius: (s) => (s.perimeterRadius > 200 ? s.perimeterRadius : s.plazaRadius),
+                // begins just under the edge of the city paving, which is square while the road leaves at a slant
+                getSettlementPlazaRadius: (s) => (s.perimeterRadius > 200 ? s.perimeterRadius - 16 : s.plazaRadius),
                 rampLength: 12.0,
-                stoneType: (typeof GameState !== 'undefined' && GameState.fxSettings?.highwayStoneType) || 'runic_strip'
+                stoneType: kingsChainStone(typeof GameState !== 'undefined' && GameState.fxSettings?.highwayStoneType)
             });
+            this._lastDetailSnap = null;    // reshape the ground now the road bed is known
+            this._lastGrassBiome = null;
         } else {
             for (let i = 0; i < chainPoints.length - 1; i++) {
                 const a = chainPoints[i], b = chainPoints[i + 1];
@@ -2454,7 +2474,7 @@ const World3D = {
         }
         if (this._kingsChainHighway) {
             this._kingsChainHighway.update(GameState.x, GameState.z, {
-                stoneType: GameState.fxSettings?.highwayStoneType || 'runic_strip'
+                stoneType: kingsChainStone(GameState.fxSettings?.highwayStoneType)
             });
         }
         if (this.shiftWaveRing && typeof ShiftWaveSystem !== 'undefined') {
@@ -3281,6 +3301,15 @@ const World3D = {
         map.anisotropy = 8;
         const material = new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
         this.capitalPaveMat = material;
+        // the King's Chain verges and kerbs are laid with the same stone as the city streets
+        const kerb = this._kingsChainHighway?.mats?.curb;
+        if (kerb) {
+            kerb.map = map.clone();
+            kerb.map.repeat.set(0.2, 0.25);
+            kerb.bumpMap = kerb.map;
+            kerb.color.setHex(0xd8d0c4);
+            kerb.needsUpdate = true;
+        }
         this.capitalCity.updateMatrixWorld(true);
         let paved = 0;
         this.scene.traverse((n) => {

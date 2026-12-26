@@ -115,7 +115,7 @@ const GameState = {
         skyStarLabels: true,
         skyGrid: false,
         skyCompass: false,
-        highwayStoneType: 'runic_strip',
+        highwayStoneType: 'runic_seamless',
         shoulderExoVisible: false,
         shoulderExoMode: 'scissor',
         scapulaRhythm: 1.0,
