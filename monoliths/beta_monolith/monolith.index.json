@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "130928ad81ab8168",
+  "stateSignature": "ddd930b87ad658a1",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 157278,
+  "totalExportLines": 157282,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -245,10 +245,10 @@
     {
       "file": "modules/05l_street_props.js",
       "summary": "Meshy house copies and street props for the Capital",
-      "sourceLines": 131,
+      "sourceLines": 135,
       "exportLineRange": [
         155940,
-        156071
+        156075
       ]
     },
     {
@@ -256,8 +256,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1201,
       "exportLineRange": [
-        156073,
-        157274
+        156077,
+        157278
       ]
     }
   ]

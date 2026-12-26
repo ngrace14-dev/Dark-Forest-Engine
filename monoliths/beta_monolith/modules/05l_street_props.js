@@ -88,16 +88,20 @@ const StreetDressing = {
                 break;
             }
         }
-        // the wells stand in the open, one toward each quarter
-        for (const turn of [0.55, 2.55, 3.75, 5.75]) {
-            for (let r = 34; r < 120; r += 2) {
+        // wells and carts are too big for a doorstep, so they stand in open ground around each quarter
+        const open = (id, halfW, halfD, turn, from) => {
+            const pad = Math.max(halfW, halfD);
+            for (let r = from; r < 150; r += 1.5) {
                 const x = Math.cos(turn) * r, z = Math.sin(turn) * r;
-                if (Math.hypot(x + 23.4, z + 13.5) < 18 || onRoad(x, z, 1.6) || solids.some((o) => inBox(x, z, o, 1.4))
-                    || out.some((p) => Math.hypot(p.x - x, p.z - z) < 5)) continue;
-                out.push({ id: 'well', x, z, rotY: -turn - Math.PI / 2, collider: { cx: x, cz: z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: 1.0, halfD: 1.0, topY: 1.2, tag: 'street_prop' } });
-                break;
+                if ((z < -28 && Math.abs(x) < 9) || Math.hypot(x + 23.4, z + 13.5) < 18 || onRoad(x, z, pad)
+                    || solids.some((o) => inBox(x, z, o, pad)) || out.some((p) => Math.hypot(p.x - x, p.z - z) < 5)) continue;
+                const rotY = -turn - Math.PI / 2, fx = Math.sin(rotY), fz = Math.cos(rotY);
+                out.push({ id, x, z, rotY, collider: { cx: x, cz: z, ux: fz, uz: -fx, fx, fz, halfW, halfD, topY: 1.2, tag: 'street_prop' } });
+                return;
             }
-        }
+        };
+        for (const turn of [0.55, 2.55, 3.75, 5.75]) open('well', 1.0, 1.0, turn, 34);
+        for (const turn of [0.2, 0.9, 1.9, 2.9, 3.5, 4.3, 5.2, 6.0]) open('cart', 1.4, 0.8, turn, 32);
         return out;
     },
 
