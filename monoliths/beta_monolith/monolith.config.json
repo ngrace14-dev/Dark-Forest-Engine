@@ -120,6 +120,10 @@
       "summary": "Faint outline round the player, filled where hidden"
     },
     {
+      "file": "05q_forest_dressing.js",
+      "summary": "Forest logs, stone and fern; textured capital monuments"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

@@ -188,6 +188,7 @@ const StreetDressing = {
         await this.houses(world, city);
         await this.plazaBrewery(world, city);
         await this.props(world, city, layout);
+        if (typeof CapitalLandmarks !== 'undefined') await CapitalLandmarks.dress(world, city);
         // walls, houses and props are all placed now, so the streets can be mapped
         const solids = world.houseNodes?.[0]?.solidBoxes;
         if (solids && typeof Townsfolk !== 'undefined') Townsfolk.buildGrid(solids);

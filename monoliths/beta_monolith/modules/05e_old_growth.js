@@ -128,6 +128,7 @@ const OldGrowth = {
             }
         });
         this.origin = { x: px, z: pz };
+        if (typeof ForestDressing !== 'undefined') ForestDressing.place(world);
     },
 
     // Called every frame; returns true while these trees stand in for the older drawn-in-code forest.
@@ -143,6 +144,7 @@ const OldGrowth = {
 
     obstacles() {
         return this.trees.filter((t) => Math.hypot(t.x - GameState.x, t.z - GameState.z) < 30)
-            .map((t) => ({ kind: 'circle', x: t.x, z: t.z, r: t.r, topY: 30, tag: 'old_growth' }));
+            .map((t) => ({ kind: 'circle', x: t.x, z: t.z, r: t.r, topY: 30, tag: 'old_growth' }))
+            .concat(typeof ForestDressing !== 'undefined' ? ForestDressing.obstacles() : []);
     }
 };
