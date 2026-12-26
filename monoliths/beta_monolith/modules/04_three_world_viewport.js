@@ -1267,6 +1267,7 @@ const World3D = {
         if (wpn?.rigValue && pk.state?.weaponType !== wpn.rigValue) pk.setWeapon?.(wpn.rigValue);
         const wantOff = off?.rigValue || 'none';
         if (pk.state?.offHandType !== wantOff) pk.setOffHand?.(wantOff);
+        if (typeof Wardrobe !== 'undefined') Wardrobe.sync(this);
         pk.setGearSlots?.({
             head: head?.rigValue || 'none',
             chest: chest?.rigValue || 'gi',
@@ -3169,6 +3170,7 @@ const World3D = {
                 const map = this.playerKinematics.attachGlbModel(gltf, ov);
                 this.customBindings[slotId] = { root: this.playerKinematics.state.glbTarget?.root || gltf.scene, map, retargeted: true };
                 if (typeof DuelRing !== 'undefined') DuelRing.attach(this, resolved);
+                if (typeof Wardrobe !== 'undefined') Wardrobe.sync(this);
                 return;
             }
             const bound = RigController.bindMeshyGlb(THREE, gltf, {
@@ -3379,7 +3381,7 @@ const World3D = {
         if (typeof ASSET_MANIFEST === 'undefined') return [];
         const results = [];
         // What ships in the file loads first: the player, then the Capital.
-        const packed = Object.keys(globalThis.DFE_EMBEDDED_ASSETS || {}).filter((id) => id !== 'seeker_player' && !id.startsWith('kit_') && !id.startsWith('env_'));
+        const packed = Object.keys(globalThis.DFE_EMBEDDED_ASSETS || {}).filter((id) => id !== 'seeker_player' && !id.startsWith('kit_') && !id.startsWith('env_') && !id.startsWith('armor_'));
         if (typeof OldGrowth !== 'undefined') OldGrowth.load(this.scene).catch((e) => console.warn('Old growth skipped', e));
         this.dressCapital().catch((e) => console.warn('Capital set dressing skipped', e));
         for (const slotId of ['seeker_player', ...packed]) {

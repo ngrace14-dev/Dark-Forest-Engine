@@ -96,6 +96,10 @@
       "summary": "Key light and real shadows, flame pools, cool fill and vignette"
     },
     {
+      "file": "05k_wardrobe.js",
+      "summary": "Worn armour as separate skinned pieces that can be put on and taken off"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

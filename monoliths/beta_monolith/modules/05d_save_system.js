@@ -129,6 +129,8 @@ const SaveSystem = {
         Object.assign(GameState, { vx: 0, vy: 0, vz: 0, activeModal: null });
         const pos = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state?.pos : null;
         if (pos) { pos.x = GameState.x; pos.z = GameState.z; }
+        // saves from before the set existed are given it once
+        if (typeof Wardrobe !== 'undefined') Wardrobe.upgrade(save.data.game?.loadout, GameState.loadout);
         World3D?.syncPlayerEquipmentFromLoadout?.();
         BetaUI.syncHud();
     },

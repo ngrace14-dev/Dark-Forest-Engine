@@ -122,6 +122,7 @@ const OblivionMasterMenu = {
         grid.className = 'obl-paperdoll';
         [
             ['weapon', '⚔️ Weapon'], ['offhand', '🛡️ Off-Hand'], ['head', '⛑️ Head'], ['chest', '🦺 Chest'],
+            ['shoulder', '🛡️ Shoulder'], ['arms', '🧤 Arms'], ['waist', '🪢 Waist'],
             ['pack', '🎒 Pack'], ['legs', '🦵 Legs'], ['boots', '🥾 Boots'], ['palette', '🎨 Livery']
         ].forEach(([slot, lbl]) => {
             const id = ld.equipped?.[slot];

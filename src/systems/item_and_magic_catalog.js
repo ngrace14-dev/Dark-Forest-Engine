@@ -58,6 +58,13 @@ export const MASTER_ITEM_CATALOG = Object.freeze([
     { id: 'off_slag_torch', name: 'Slag-Weevil Torch Lantern', category: ITEM_CATEGORIES.APPAREL, slot: 'offhand', rigKey: 'offHandType', rigValue: 'torch', icon: '🔥', weight: 1.4, value: 22, armor: 0, providesLight: true, houseOrigin: 'House Thorn', lore: 'Smokeless wax-and-slag lantern illuminating the Dark Forest canopy without tying light to weapon attacks.', stackable: false, starterQty: 1 },
     { id: 'off_lacquered_scabbard', name: 'Dusken Lacquered Scabbard', category: ITEM_CATEGORIES.APPAREL, slot: 'offhand', rigKey: 'offHandType', rigValue: 'scabbard', icon: '🎋', weight: 0.9, value: 26, armor: 2, houseOrigin: 'House Dusken', lore: 'Paired off-hand saya for 1H Katanas enabling iaijutsu quick-draw posture.', stackable: false, starterQty: 1 },
     { id: 'off_parrying_dirk', name: 'Crow Parrying Dirk', category: ITEM_CATEGORIES.APPAREL, slot: 'offhand', rigKey: 'offHandType', rigValue: 'dagger', icon: '🗡️', weight: 1.0, value: 38, armor: 6, houseOrigin: 'House Crow', lore: 'Main-gauche off-hand blade adding parry deflection against sword strikes.', stackable: false, starterQty: 0 },
+    // --- THE SEEKER'S OWN SET (each piece is its own mesh on the body) ---
+    { id: 'arm_set_pauldron', name: 'Dented Iron Pauldron', category: ITEM_CATEGORIES.APPAREL, slot: 'shoulder', rigKey: 'gearShoulder', rigValue: 'none', wear: 'armor_shoulder', icon: '🛡️', weight: 2.5, value: 60, armor: 7, houseOrigin: 'Unaligned', starterQty: 1, lore: 'One plate, for the side that leads.' },
+    { id: 'arm_set_cuirass', name: 'Patched Leather Cuirass', category: ITEM_CATEGORIES.APPAREL, slot: 'chest', rigKey: 'gearChest', rigValue: 'gi', wear: 'armor_chest', icon: '🦺', weight: 5.0, value: 70, armor: 14, houseOrigin: 'Unaligned', starterQty: 1, lore: 'Boiled hide, restrapped more than once.' },
+    { id: 'arm_set_bracers', name: 'Wrapped Leather Bracers', category: ITEM_CATEGORIES.APPAREL, slot: 'arms', rigKey: 'gearArms', rigValue: 'none', wear: 'armor_arms', icon: '🧤', weight: 1.2, value: 30, armor: 5, houseOrigin: 'Unaligned', starterQty: 1, lore: 'Linen under leather, tied off with cord.' },
+    { id: 'arm_set_belt', name: 'Pouched War Belt', category: ITEM_CATEGORIES.APPAREL, slot: 'waist', rigKey: 'gearWaist', rigValue: 'none', wear: 'armor_waist', icon: '🪢', weight: 1.0, value: 22, armor: 2, houseOrigin: 'Unaligned', starterQty: 1, lore: 'Three pouches and a long tongue of strap.' },
+    { id: 'arm_set_greaves', name: 'Iron Greaves', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'plated', wear: 'armor_legs', icon: '🦵', weight: 4.0, value: 55, armor: 10, houseOrigin: 'Unaligned', starterQty: 1, lore: 'Shin and knee, hammered out of old stock.' },
+    { id: 'arm_set_boots', name: 'Worn Marching Boots', category: ITEM_CATEGORIES.APPAREL, slot: 'boots', rigKey: 'gearBoots', rigValue: 'plated', wear: 'armor_feet', icon: '🥾', weight: 2.0, value: 28, armor: 5, houseOrigin: 'Unaligned', starterQty: 1, lore: 'Resoled twice and still holding.' },
     // --- HEAD / CHEST / PACK / LEGS / BOOTS (1:1 mapped to KinematicsBridge setGearSlots) ---
     { id: 'arm_head_kabuto', name: 'Obsidian Crest Kabuto', category: ITEM_CATEGORIES.APPAREL, slot: 'head', rigKey: 'gearHead', rigValue: 'kabuto', icon: '⛑️', weight: 3.5, value: 68, armor: 12, houseOrigin: 'House Terminus', lore: 'Heavy faceted helm with iron neck-guard plates forged for mountain-gate sentinels.', stackable: false, starterQty: 1 },
     { id: 'arm_head_hood', name: 'Whisper-Guild Shadow Hood', category: ITEM_CATEGORIES.APPAREL, slot: 'head', rigKey: 'gearHead', rigValue: 'hood', icon: '🥷', weight: 1.0, value: 34, armor: 5, houseOrigin: 'House Crow', lore: 'Light cowl woven with soot-dyed kinetic silk that masks identity in fog.', stackable: false, starterQty: 1 },
@@ -142,10 +149,13 @@ export function createDefaultLoadoutState() {
             weapon: 'wpn_ironbark_greatsword',
             offhand: null,
             head: null,
-            chest: 'arm_chest_barbarian',
+            shoulder: 'arm_set_pauldron',
+            chest: 'arm_set_cuirass',
+            arms: 'arm_set_bracers',
+            waist: 'arm_set_belt',
             pack: null,
-            legs: 'arm_legs_loincloth',
-            boots: 'arm_boots_sandals',
+            legs: 'arm_set_greaves',
+            boots: 'arm_set_boots',
             palette: 'pal_barbarian'
         },
         activeSpellId: 'stroke',
@@ -182,7 +192,7 @@ export function computeCarryWeight(loadout) {
 export function computeArmorRating(loadout) {
     if (!loadout || !loadout.equipped) return 0;
     let rating = 0;
-    for (const slot of ['offhand', 'head', 'chest', 'pack', 'legs', 'boots']) {
+    for (const slot of ['offhand', 'head', 'shoulder', 'chest', 'arms', 'waist', 'pack', 'legs', 'boots']) {
         const it = loadout.equipped[slot] ? getItemById(loadout.equipped[slot]) : null;
         if (it && it.armor) rating += it.armor;
     }
