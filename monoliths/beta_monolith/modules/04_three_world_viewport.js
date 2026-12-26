@@ -3316,6 +3316,8 @@ const World3D = {
         await swap(['battlement_corner_bastion', 'garrison_watchtower'], 'kit_tower', { width: towerWidth });
         this.paveCapitalGround();
 
+        if (typeof StreetDressing !== 'undefined') await StreetDressing.dress(this, city, layout);
+
         await swap(['barbican_gatehouse'], 'cap_defensive_gatehouse', { width: 22.8, longSideX: true }); // man doors 2 m tall
 
         const dummy = new THREE.Object3D();

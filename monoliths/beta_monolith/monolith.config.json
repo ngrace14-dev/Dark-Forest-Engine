@@ -100,6 +100,10 @@
       "summary": "Worn armour as separate skinned pieces that can be put on and taken off"
     },
     {
+      "file": "05l_street_props.js",
+      "summary": "Meshy house copies and street props for the Capital"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }
