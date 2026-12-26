@@ -3,7 +3,8 @@ const StreetDressing = {
     // flat block type -> one of the three textured houses
     HOUSES: {
         bakery: 'kit_house_residential', weaver: 'kit_house_tavern', plague_infirmary: 'kit_house_tavern',
-        sunken_townhouse_facade: 'kit_house_slate', timber_apothecary: 'kit_house_slate'
+        sunken_townhouse_facade: 'kit_house_slate', timber_apothecary: 'kit_house_slate',
+        brewery: 'kit_house_brewery', alchemist: 'kit_house_alchemist'
     },
     // limewash and weather differ from door to door
     WASHES: [0xffffff, 0xe9d9c0, 0xd6c3ae, 0xcfd2cc, 0xf1e3d0, 0xbfae9c],
@@ -55,6 +56,59 @@ const StreetDressing = {
                 });
             }
         }
+    },
+
+    // the lone brewery standing on the plaza is a placeholder too
+    async plazaBrewery(world, city) {
+        const old = city.getObjectByName('Building_05_Brewery');
+        if (!old) return;
+        old.updateWorldMatrix(true, true);
+        // measured square to its own axes, so a turned building is not oversized
+        const inverse = old.matrixWorld.clone().invert(), box = new THREE.Box3(), part = new THREE.Box3();
+        old.traverse((n) => {
+            if (!n.isMesh) return;
+            n.geometry.computeBoundingBox();
+            box.union(part.copy(n.geometry.boundingBox).applyMatrix4(inverse.clone().multiply(n.matrixWorld)));
+        });
+        const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+        const piece = await world.loadKitMesh('kit_house_brewery', { width: size.x, depth: size.z });
+        if (!piece) return;
+        const mesh = new THREE.Mesh(piece.geometry, piece.material);
+        mesh.name = 'plaza_brewery';
+        mesh.position.set(centre.x, box.min.y, centre.z).applyMatrix4(old.matrixWorld);
+        old.matrixWorld.decompose(new THREE.Vector3(), mesh.quaternion, new THREE.Vector3());
+        old.parent.worldToLocal(mesh.position);
+        mesh.quaternion.premultiply(old.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+        old.parent.add(mesh);
+        old.visible = false;
+    },
+
+    // flagstones for the floors under the houses and for the practice walls by the start
+    surfaces(world, city) {
+        if (!world.capitalPaveMat) return;
+        const stone = (tint) => { const m = world.capitalPaveMat.clone(); m.color.setHex(tint); return m; };
+        // texture laid by world position, on whichever pair of axes each face looks along
+        const lay = (mesh, material, metres) => {
+            mesh.updateWorldMatrix(true, false);
+            const geo = mesh.geometry.clone();
+            if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+            const pos = geo.getAttribute('position'), normal = geo.getAttribute('normal'), uv = new Float32Array(pos.count * 2);
+            const p = new THREE.Vector3(), n = new THREE.Vector3(), turn = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+            for (let i = 0; i < pos.count; i++) {
+                p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+                n.fromBufferAttribute(normal, i).applyMatrix3(turn);
+                const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+                uv.set(ay >= ax && ay >= az ? [p.x / metres, p.z / metres] : ax > az ? [p.z / metres, p.y / metres] : [p.x / metres, p.y / metres], i * 2);
+            }
+            geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+            mesh.geometry = geo;
+            mesh.material = material;
+        };
+        const walks = city.getObjectByName('Settlement_Sidewalks_And_Foundations');
+        if (walks) lay(walks, stone(0xb9ad9c), 3.5);
+        const blocks = stone(0xffffff);
+        blocks.color.setRGB(1.8, 1.72, 1.6);   // paler dressed stone, so they read as something to climb
+        world.parkourMeshes?.forEach((mesh) => lay(mesh, blocks, 2.5));
     },
 
     // one prop by the front of roughly every third house, clear of walls, roads and each other
@@ -130,7 +184,9 @@ const StreetDressing = {
     },
 
     async dress(world, city, layout) {
+        this.surfaces(world, city);
         await this.houses(world, city);
+        await this.plazaBrewery(world, city);
         await this.props(world, city, layout);
         // walls, houses and props are all placed now, so the streets can be mapped
         const solids = world.houseNodes?.[0]?.solidBoxes;

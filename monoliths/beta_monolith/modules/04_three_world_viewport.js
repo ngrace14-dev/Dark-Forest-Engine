@@ -373,6 +373,7 @@ const World3D = {
         grid.position.y = 0.012;
         grid.material.opacity = 0.14;
         grid.material.transparent = true;
+        grid.visible = false;   // a measuring grid, not for players
         this.scene.add(grid);
         this.gridHelper = grid;
 
@@ -468,6 +469,8 @@ const World3D = {
         if (typeof RomanHighwayVfx !== 'undefined') {
             this._kingsChainHighway = RomanHighwayVfx.createBetaKingsChainHighway(THREE, this.scene, chainWithRadii, {
                 macroSidewalkMat: this.highwaySidewalkMat,
+                // the Capital has its own streets, so the King's Chain begins at its wall
+                getSettlementPlazaRadius: (s) => (s.perimeterRadius > 200 ? s.perimeterRadius : s.plazaRadius),
                 rampLength: 12.0,
                 stoneType: (typeof GameState !== 'undefined' && GameState.fxSettings?.highwayStoneType) || 'runic_strip'
             });
@@ -501,7 +504,9 @@ const World3D = {
             }
         }
         const chainLineGeom = new THREE.BufferGeometry().setFromPoints(chainPoints.map(p => new THREE.Vector3(p.x, 0.35, p.z)));
-        this.scene.add(new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 })));
+        const chainLine = new THREE.Line(chainLineGeom, new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72 }));
+        chainLine.visible = false;   // a route overlay used while building the map
+        this.scene.add(chainLine);
 
         // Populate all 20 Public Surface Settlements with 50-100x InstancedMesh Layouts & ARCH_PALETTE Blueprints
         const protoClusterIds = ['timber_apothecary', 'sunken_townhouse_facade', 'blacksmith_forge_smelter', 'plague_infirmary'];
@@ -752,6 +757,7 @@ const World3D = {
         this.orbMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true }));
         this.shackleMesh = new THREE.Mesh(new THREE.TorusKnotGeometry(1.2, 0.25, 32, 6), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true }));
         this.shackleMesh.position.set(38, 2.2, 38);
+        this.shackleMesh.visible = false;   // a working marker, not part of the town
         this.geometerMesh = new THREE.Mesh(new THREE.OctahedronGeometry(2.8, 1), new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true }));
         this.geometerMesh.position.set(GeometerSystem.x, 4.5, GeometerSystem.z);
         this.geometerMesh.visible = false;
@@ -2107,6 +2113,7 @@ const World3D = {
             mesh.position.set(x, ground + h / 2 - 0.2, z);
             mesh.castShadow = true; mesh.receiveShadow = true;
             this.scene.add(mesh);
+            (this.parkourMeshes = this.parkourMeshes || []).push(mesh);
             // the samplers pad boxes by 0.25, so these are drawn in by the same amount
             return { cx: x, cz: z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: halfW - 0.2, halfD: Math.max(0, halfD - 0.2), topY: ground + h, tag: 'parkour_yard' };
         });
@@ -3273,6 +3280,7 @@ const World3D = {
         map.colorSpace = THREE.SRGBColorSpace;
         map.anisotropy = 8;
         const material = new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
+        this.capitalPaveMat = material;
         this.capitalCity.updateMatrixWorld(true);
         let paved = 0;
         this.scene.traverse((n) => {
