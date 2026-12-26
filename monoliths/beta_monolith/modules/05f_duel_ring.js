@@ -107,7 +107,7 @@ const DuelRing = {
         const s = this.SKILLS[this.skill];
         this.foe.meleeAtt = this.foe.meleeDef = s.points;
         duelReset(this.foe); this.foe.wait = 1.5;
-        if (this.player && (this.player.yielded || this.player.phase === 'down')) { this.stand(); duelReset(this.player); }
+        if (this.player && (this.player.yielded || this.player.phase === 'down' || this.player.phase === 'buckle')) { this.stand(); duelReset(this.player); }
         this.endTimer = 0;
         this.say(`${s.label} swordsman. A new bout.`);
     },
@@ -122,7 +122,7 @@ const DuelRing = {
         this.stand();
         const pk = this.world.playerKinematics;
         pk.state.duelPose = null;
-        if (this.player && !this.player.yielded && !this.foe.yielded && this.player.phase !== 'down') BetaUI?.toast?.('You withdraw. The swordsman lets you go.');
+        if (this.player && !this.player.yielded && !this.foe.yielded && this.player.phase !== 'down' && this.player.phase !== 'buckle') BetaUI?.toast?.('You withdraw. The swordsman lets you go.');
         if (this.player) duelArm(this.player, 'arming');
         if (this.restore) { pk.setWeapon?.(this.restore.weapon); pk.setOffHand?.(this.restore.off); }
         this.active = false; this.player = null;
@@ -133,7 +133,8 @@ const DuelRing = {
     playerStrike() {
         const p = this.player;
         if (!this.active || !p || p.yielded || this.foe.yielded) return false;
-        if (p.phase === 'strike' && p.queued) return false;
+        if (p.phase === 'strike' && p.queued) { p.hammer += 1; return false; }
+        if (p.blown) { p.hammer += 1; this.say('Out of breath. Get your wind back.'); return false; }
         // the direction held shapes the cut; with none held, high cuts take turns
         const held = (a, b) => typeof keys !== 'undefined' && (keys[a] || keys[b]);
         const high = ['overhead', 'diagonal'];
@@ -141,7 +142,8 @@ const DuelRing = {
             : held('KeyA', 'ArrowLeft') ? 'left' : held('KeyD', 'ArrowRight') ? 'right' : high[(this.turn || 0) % 2];
         if (!canSpendStamina(DUEL_STRIKES[key].stamina)) { BetaUI?.toast?.('Out of Stamina — recover before swinging!'); return false; }
         p.stamina = 100;
-        if (!duelStrike(p, key)) return false;
+        if (!duelStrike(p, key)) { if (p.wind < DUEL_STRIKES[key].stamina) this.say('No breath for that cut.'); return false; }
+        if (p.rushed) this.say('A wild swing. Measure your cuts.');
         if (high.includes(key)) this.turn = (this.turn || 0) + 1;
         spendStamina(DUEL_STRIKES[key].stamina, 0.6);
         BetaSFX?.playSwing?.(0.92, true);
@@ -218,6 +220,7 @@ const DuelRing = {
         if (!this.active) return;
         const p = this.player;
         for (const e of duelResolve(THREE, p, foe)) {
+            if (e.knee) { this.say(e.attacker === p ? 'The swordsman is driven to a knee.' : 'You are driven to a knee!'); this.kneeAt = Date.now(); }
             const mine = e.attacker === p;
             if (e.type === 'block') {
                 BetaSFX?.playParryClang?.(e.clean);
@@ -229,7 +232,7 @@ const DuelRing = {
                 BetaSFX?.carve?.();
                 this.flash(e.point, 0xc22a22, 0.26);
                 this.world.triggerImpactVfx?.({ x: e.point.x, y: e.point.y, z: e.point.z }, e.damage);
-                this.say(mine ? `You cut the swordsman's ${e.part} (−${e.damage})` : `${e.read === 'MISSED' || e.read === 'BROKEN' ? 'Too slow. ' : ''}Cut to your ${e.part} (−${e.damage})`);
+                if (e.knee) { /* the knee says it */ } else this.say(mine ? `You cut the swordsman's ${e.part} (−${e.damage})` : `${e.read === 'MISSED' || e.read === 'BROKEN' ? 'Too slow. ' : ''}Cut to your ${e.part} (−${e.damage})`);
             }
         }
         // the duel writes blocking effort back to the player's stamina
@@ -317,7 +320,7 @@ const DuelRing = {
         }
         el.style.display = 'block';
         const moods = { assured: 'Assured', wary: 'Wary', shaken: 'Shaken', yields: 'Yields', down: 'Down' };
-        const bar = (name, f) => `<div style="width:150px">${name} · ${moods[f.attitude] || ''}<div style="font-size:10px;opacity:.75">${f.sword.label} · ${DUEL_STANCES[f.stance].label}</div><div style="height:8px;background:#221a14;border:1px solid #6b5538;margin-top:3px"><div style="height:100%;width:${(100 * f.hp) / f.maxHp}%;background:#b23a2e"></div></div></div>`;
+        const bar = (name, f) => `<div style="width:150px">${name} · ${moods[f.attitude] || ''}<div style="font-size:10px;opacity:.75">${f.sword.label} · ${DUEL_STANCES[f.stance].label}</div><div style="height:8px;background:#221a14;border:1px solid #6b5538;margin-top:3px"><div style="height:100%;width:${(100 * f.hp) / f.maxHp}%;background:#b23a2e"></div></div><div style="height:4px;background:#221a14;margin-top:2px"><div style="height:100%;width:${f.wind}%;background:${f.blown || f.wind < 35 ? '#d08a2e' : '#8fb8c9'}"></div></div><div style="font-size:10px;opacity:.75;height:12px">${f.blown ? 'Out of breath' : f.wind < 35 ? 'Winded' : ''}</div></div>`;
         if (this.player && this.foe) el.firstChild.innerHTML = bar('You', this.player) + bar(`${this.SKILLS[this.skill].label} swordsman`, this.foe);
         el.lastChild.textContent = this.line && Date.now() - this.lineAt < 2600 ? this.line : '';
     }

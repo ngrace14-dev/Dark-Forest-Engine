@@ -756,7 +756,7 @@ function stepSimulation(dt) {
 
     // vaulting or climbing: the move is in charge until it finishes
     const moveState = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state : null;
-    const felled = Vitals.out() || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'down');
+    const felled = Vitals.out() || (typeof DuelRing !== 'undefined' && DuelRing.active && (DuelRing.player?.knee || DuelRing.player?.phase === 'buckle' || DuelRing.player?.phase === 'down'));
     if (!felled && !GameState.activeModal && !(moveState?.vault?.active || moveState?.parkour?.active)) {
         pollBetaGamepad(dt);
         const stepSampleY = (wx, wz, wY) => (typeof World3D !== 'undefined' && World3D.sampleSolidSupportHeight)
