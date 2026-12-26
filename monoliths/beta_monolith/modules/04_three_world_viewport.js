@@ -767,12 +767,24 @@ const World3D = {
             head.position.y = 1.25;
             pGroup.add(body, head);
         }
-        this.seekerRing = new THREE.Mesh(
-            new THREE.RingGeometry(0.48, 0.64, 24),
-            new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide })
+        // Player marker: a bright band edged in near-black so it reads on pale stone and dark earth,
+        // a soft glow around it, and a faint copy that still shows behind trunks and walls.
+        const band = (inner, outer, color, opacity, order, through = false, blending = THREE.NormalBlending) => {
+            const ring = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 48), new THREE.MeshBasicMaterial({
+                color, opacity, blending, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: !through, fog: false, toneMapped: false
+            }));
+            ring.renderOrder = order;
+            return ring;
+        };
+        this.seekerRing = new THREE.Group();
+        this.seekerRing.add(
+            band(0.60, 1.06, 0x04080a, 0.62, 20),
+            band(0.70, 0.94, 0x5ffbff, 1.0, 21),
+            band(0.94, 1.40, 0x22d3ee, 0.20, 22, false, THREE.AdditiveBlending),
+            band(0.70, 0.94, 0x5ffbff, 0.28, 23, true)
         );
         this.seekerRing.rotation.x = -Math.PI * 0.5;
-        this.seekerRing.position.y = 0.08;
+        this.seekerRing.position.y = 0.09;
         pGroup.add(this.seekerRing);
         this._attachContactShadow(pGroup, 1.05, null);
         this.scene.add(pGroup);
