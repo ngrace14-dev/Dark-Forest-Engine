@@ -132,5 +132,8 @@ const StreetDressing = {
     async dress(world, city, layout) {
         await this.houses(world, city);
         await this.props(world, city, layout);
+        // walls, houses and props are all placed now, so the streets can be mapped
+        const solids = world.houseNodes?.[0]?.solidBoxes;
+        if (solids && typeof Townsfolk !== 'undefined') Townsfolk.buildGrid(solids);
     }
 };

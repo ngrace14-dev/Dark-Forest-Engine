@@ -393,7 +393,9 @@ const NavigationAgendaSystem = {
                 }
             }
 
-            if (typeof SplinePathingEngine !== 'undefined') {
+            if (typeof Townsfolk !== 'undefined' && Townsfolk.walk(a, tx, tz, spd, dt)) {
+                // inside the Capital they go by the streets
+            } else if (typeof SplinePathingEngine !== 'undefined') {
                 SplinePathingEngine.stepAgent(a, tx, tz, spd, dt, {
                     playerX,
                     playerZ,

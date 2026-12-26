@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "d4ae7dfa6d2fd682",
+  "stateSignature": "636a56780601608a",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 157427,
+  "totalExportLines": 157610,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -119,10 +119,10 @@
     {
       "file": "modules/03f_kenshi_emergent_agents_and_shift_wave.js",
       "summary": "Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave",
-      "sourceLines": 519,
+      "sourceLines": 521,
       "exportLineRange": [
         146501,
-        147020
+        147022
       ]
     },
     {
@@ -130,8 +130,8 @@
       "summary": "Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation",
       "sourceLines": 255,
       "exportLineRange": [
-        147022,
-        147277
+        147024,
+        147279
       ]
     },
     {
@@ -139,8 +139,8 @@
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
       "sourceLines": 3439,
       "exportLineRange": [
-        147279,
-        150718
+        147281,
+        150720
       ]
     },
     {
@@ -148,8 +148,8 @@
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
       "sourceLines": 2299,
       "exportLineRange": [
-        150720,
-        153019
+        150722,
+        153021
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 614,
       "exportLineRange": [
-        153021,
-        153635
+        153023,
+        153637
       ]
     },
     {
@@ -166,8 +166,8 @@
       "summary": "World map [M]: tilted relief, cloud, place markers",
       "sourceLines": 496,
       "exportLineRange": [
-        153637,
-        154133
+        153639,
+        154135
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Save system: autosave, continue screen, save files",
       "sourceLines": 259,
       "exportLineRange": [
-        154135,
-        154394
+        154137,
+        154396
       ]
     },
     {
@@ -184,8 +184,8 @@
       "summary": "Old growth redwoods streamed around the player",
       "sourceLines": 148,
       "exportLineRange": [
-        154396,
-        154544
+        154398,
+        154546
       ]
     },
     {
@@ -193,8 +193,8 @@
       "summary": "Sparring ring: one swordsman, hits decided by blade contact",
       "sourceLines": 327,
       "exportLineRange": [
-        154546,
-        154873
+        154548,
+        154875
       ]
     },
     {
@@ -202,8 +202,8 @@
       "summary": "Knockout, bleeding and permanent death",
       "sourceLines": 380,
       "exportLineRange": [
-        154875,
-        155255
+        154877,
+        155257
       ]
     },
     {
@@ -211,8 +211,8 @@
       "summary": "The character's life, told at death",
       "sourceLines": 175,
       "exportLineRange": [
-        155257,
-        155432
+        155259,
+        155434
       ]
     },
     {
@@ -220,8 +220,8 @@
       "summary": "Raids on the Crown's fuel and the sentence for failing",
       "sourceLines": 331,
       "exportLineRange": [
-        155434,
-        155765
+        155436,
+        155767
       ]
     },
     {
@@ -229,8 +229,8 @@
       "summary": "Key light and real shadows, flame pools, cool fill and vignette",
       "sourceLines": 106,
       "exportLineRange": [
-        155767,
-        155873
+        155769,
+        155875
       ]
     },
     {
@@ -238,26 +238,26 @@
       "summary": "Worn armour as separate skinned pieces that can be put on and taken off",
       "sourceLines": 73,
       "exportLineRange": [
-        155875,
-        155948
+        155877,
+        155950
       ]
     },
     {
       "file": "modules/05l_street_props.js",
       "summary": "Meshy house copies and street props for the Capital",
-      "sourceLines": 136,
+      "sourceLines": 139,
       "exportLineRange": [
-        155950,
-        156086
+        155952,
+        156091
       ]
     },
     {
       "file": "modules/05m_townsfolk.js",
       "summary": "Meshy townsfolk models in place of the studio mannequins",
-      "sourceLines": 132,
+      "sourceLines": 310,
       "exportLineRange": [
-        156088,
-        156220
+        156093,
+        156403
       ]
     },
     {
@@ -265,8 +265,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1201,
       "exportLineRange": [
-        156222,
-        157423
+        156405,
+        157606
       ]
     }
   ]
