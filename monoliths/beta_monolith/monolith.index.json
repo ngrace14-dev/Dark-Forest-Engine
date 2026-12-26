@@ -4,17 +4,17 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "d97e350f893888ae",
+  "stateSignature": "f9f170b04a66b926",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 157916,
+  "totalExportLines": 157979,
   "modules": [
     {
       "file": "node_modules/three/",
       "summary": "Bundled Three.js WebGL runtime (zero-CDN offline 3D engine)",
       "sourceLines": 80710,
       "exportLineRange": [
-        336,
-        81045
+        337,
+        81046
       ]
     },
     {
@@ -22,8 +22,8 @@
       "summary": "Bundled OrbitControls, GLTFExporter & GLTFLoader (zero-CDN offline)",
       "sourceLines": 12742,
       "exportLineRange": [
-        81047,
-        93788
+        81048,
+        93789
       ]
     },
     {
@@ -31,8 +31,8 @@
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
       "sourceLines": 33661,
       "exportLineRange": [
-        93790,
-        127450
+        93791,
+        127451
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)",
       "sourceLines": 11168,
       "exportLineRange": [
-        127452,
-        138619
+        127453,
+        138620
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 5301,
       "exportLineRange": [
-        138621,
-        143921
+        138622,
+        143922
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix",
       "sourceLines": 225,
       "exportLineRange": [
-        143923,
-        144148
+        143924,
+        144149
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine",
       "sourceLines": 294,
       "exportLineRange": [
-        144150,
-        144444
+        144151,
+        144445
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX",
       "sourceLines": 404,
       "exportLineRange": [
-        144446,
-        144850
+        144447,
+        144851
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void",
       "sourceLines": 444,
       "exportLineRange": [
-        144852,
-        145296
+        144853,
+        145297
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle",
       "sourceLines": 247,
       "exportLineRange": [
-        145298,
-        145545
+        145299,
+        145546
       ]
     },
     {
@@ -103,8 +103,8 @@
       "summary": "Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync",
       "sourceLines": 345,
       "exportLineRange": [
-        145547,
-        145892
+        145548,
+        145893
       ]
     },
     {
@@ -112,8 +112,8 @@
       "summary": "Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation",
       "sourceLines": 645,
       "exportLineRange": [
-        145894,
-        146539
+        145895,
+        146540
       ]
     },
     {
@@ -121,8 +121,8 @@
       "summary": "Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave",
       "sourceLines": 521,
       "exportLineRange": [
-        146541,
-        147062
+        146542,
+        147063
       ]
     },
     {
@@ -130,17 +130,17 @@
       "summary": "Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation",
       "sourceLines": 255,
       "exportLineRange": [
-        147064,
-        147319
+        147065,
+        147320
       ]
     },
     {
       "file": "modules/04_three_world_viewport.js",
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
-      "sourceLines": 3505,
+      "sourceLines": 3506,
       "exportLineRange": [
-        147321,
-        150826
+        147322,
+        150828
       ]
     },
     {
@@ -148,8 +148,8 @@
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
       "sourceLines": 2299,
       "exportLineRange": [
-        150828,
-        153127
+        150830,
+        153129
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 614,
       "exportLineRange": [
-        153129,
-        153743
+        153131,
+        153745
       ]
     },
     {
@@ -166,8 +166,8 @@
       "summary": "World map [M]: tilted relief, cloud, place markers",
       "sourceLines": 496,
       "exportLineRange": [
-        153745,
-        154241
+        153747,
+        154243
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Save system: autosave, continue screen, save files",
       "sourceLines": 259,
       "exportLineRange": [
-        154243,
-        154502
+        154245,
+        154504
       ]
     },
     {
@@ -184,8 +184,8 @@
       "summary": "Old growth redwoods streamed around the player",
       "sourceLines": 148,
       "exportLineRange": [
-        154504,
-        154652
+        154506,
+        154654
       ]
     },
     {
@@ -193,8 +193,8 @@
       "summary": "Sparring ring: one swordsman, hits decided by blade contact",
       "sourceLines": 327,
       "exportLineRange": [
-        154654,
-        154981
+        154656,
+        154983
       ]
     },
     {
@@ -202,8 +202,8 @@
       "summary": "Knockout, bleeding and permanent death",
       "sourceLines": 380,
       "exportLineRange": [
-        154983,
-        155363
+        154985,
+        155365
       ]
     },
     {
@@ -211,8 +211,8 @@
       "summary": "The character's life, told at death",
       "sourceLines": 175,
       "exportLineRange": [
-        155365,
-        155540
+        155367,
+        155542
       ]
     },
     {
@@ -220,8 +220,8 @@
       "summary": "Raids on the Crown's fuel and the sentence for failing",
       "sourceLines": 331,
       "exportLineRange": [
-        155542,
-        155873
+        155544,
+        155875
       ]
     },
     {
@@ -229,8 +229,8 @@
       "summary": "Key light and real shadows, flame pools, cool fill and vignette",
       "sourceLines": 155,
       "exportLineRange": [
-        155875,
-        156030
+        155877,
+        156032
       ]
     },
     {
@@ -238,8 +238,8 @@
       "summary": "Worn armour as separate skinned pieces that can be put on and taken off",
       "sourceLines": 73,
       "exportLineRange": [
-        156032,
-        156105
+        156034,
+        156107
       ]
     },
     {
@@ -247,8 +247,8 @@
       "summary": "Meshy house copies and street props for the Capital",
       "sourceLines": 195,
       "exportLineRange": [
-        156107,
-        156302
+        156109,
+        156304
       ]
     },
     {
@@ -256,8 +256,8 @@
       "summary": "Meshy townsfolk models in place of the studio mannequins",
       "sourceLines": 310,
       "exportLineRange": [
-        156304,
-        156614
+        156306,
+        156616
       ]
     },
     {
@@ -265,8 +265,8 @@
       "summary": "Lighter copies of walls, paving and torches far from the player",
       "sourceLines": 44,
       "exportLineRange": [
-        156616,
-        156660
+        156618,
+        156662
       ]
     },
     {
@@ -274,8 +274,17 @@
       "summary": "Painted redwood forest floor, mixed in patches",
       "sourceLines": 47,
       "exportLineRange": [
-        156662,
-        156709
+        156664,
+        156711
+      ]
+    },
+    {
+      "file": "modules/05p_player_outline.js",
+      "summary": "Faint outline round the player, filled where hidden",
+      "sourceLines": 59,
+      "exportLineRange": [
+        156713,
+        156772
       ]
     },
     {
@@ -283,8 +292,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1201,
       "exportLineRange": [
-        156711,
-        157912
+        156774,
+        157975
       ]
     }
   ]

@@ -2223,6 +2223,7 @@ const World3D = {
             this.playerRig.scale.set(GameState.jumpScaleX || 1, GameState.jumpScaleY || 1, GameState.jumpScaleX || 1);
         }
         this.seekerRing.visible = GameState.camMode === 'ISO';
+        if (typeof PlayerOutline !== 'undefined') PlayerOutline.sync(this);
         if (this.playerKinematics && (!this.customBindings?.seeker_player || this.customBindings.seeker_player.retargeted)) {
             if (typeof SkillEngine !== 'undefined') {
                 this.playerKinematics.setMeleeDefenseSkill?.(SkillEngine.getSkill('MELEE_DEF')?.points ?? 20);
