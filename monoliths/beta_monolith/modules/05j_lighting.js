@@ -5,7 +5,7 @@ const Lighting = {
     FILL: { ambient: 0.30, sky: 0x86a6dc, ground: 0x33241a, hemi: 0.68 },
     EXPOSURE: 1.2,
     REACH: 38,           // metres of real shadow around the player
-    world: null, flames: [], nextSweep: 0, clock: 0,
+    world: null, nextSweep: 0, clock: 0,
 
     install(world) {
         const { scene, renderer, sunLight: sun } = world;
@@ -64,14 +64,62 @@ const Lighting = {
         });
         pools.renderOrder = 2; pools.userData.noShadowCast = true; pools.name = 'flame_pools';
         parent.add(pools);
-        const halo = new THREE.SpriteMaterial(glow(0xffa04a, 0.75));
-        this.flames = flames.map((f) => {
-            const s = new THREE.Sprite(halo);
-            s.position.set(f.x, f.y, f.z); s.scale.setScalar(1.7);
-            parent.add(s);
-            return s;
-        });
+        // flames and their halos are flat pictures turned to the camera, all drawn in two passes
+        this.halo = this.billboards(parent, flames, 'flame_halos', [1.7, 1.7], 0, `
+            uniform sampler2D map;
+            void main() {
+                gl_FragColor = vec4(vec3(1.0, 0.35, 0.07), texture2D(map, vUv).a * 0.75 * flicker);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+            }`);
+        this.halo.uniforms.map = { value: map };
+        this.fire = this.billboards(parent, flames, 'flame_fire', [0.62, 1.05], 0.3, `
+            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float noise(vec2 p) {
+                vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+                return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+            }
+            void main() {
+                float t = time + vPhase;
+                float n = noise(vec2(vUv.x * 4.0, vUv.y * 3.5 - t * 4.0)) * 0.65 + noise(vec2(vUv.x * 9.0, vUv.y * 8.0 - t * 7.0)) * 0.35;
+                float x = vUv.x - 0.5 + (n - 0.5) * 0.45 * vUv.y;
+                float width = 0.36 * sqrt(max(0.0, 1.0 - vUv.y)) * smoothstep(0.0, 0.22, vUv.y) + 0.001;
+                float body = (1.0 - smoothstep(width * 0.35, width, abs(x))) * (1.0 - smoothstep(0.45, 0.95, vUv.y + (0.5 - n) * 0.8));
+                float core = body * (1.0 - smoothstep(0.1, 0.55, vUv.y)) * (1.0 - smoothstep(0.0, width * 0.7, abs(x)));
+                gl_FragColor = vec4(mix(vec3(1.0, 0.22, 0.02), vec3(1.0, 0.8, 0.3), core), body * 0.95);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+            }`);
         this.pools = pools;
+    },
+
+    // one quad per flame that always faces the camera; lift raises it above the fixing point
+    billboards(parent, flames, name, [w, h], lift, fragment) {
+        const quad = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
+        geo.index = quad.index;
+        geo.setAttribute('position', quad.getAttribute('position'));
+        geo.setAttribute('uv', quad.getAttribute('uv'));
+        geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(flames.flatMap((f) => [f.x, f.y + lift, f.z])), 3));
+        geo.setAttribute('iPhase', new THREE.InstancedBufferAttribute(new Float32Array(flames.map((f, i) => (i * 7.31) % 19)), 1));
+        geo.instanceCount = flames.length;
+        const material = new THREE.ShaderMaterial({
+            uniforms: { time: { value: 0 }, flicker: { value: 1 }, size: { value: new THREE.Vector2(w, h) } },
+            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+            vertexShader: `
+                attribute vec3 iPos; attribute float iPhase; uniform vec2 size; varying vec2 vUv; varying float vPhase;
+                void main() {
+                    vUv = uv; vPhase = iPhase;
+                    vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+                    mv.xy += position.xy * size;
+                    mv.z += 0.45;   // in front of the torch head, not buried in it
+                    gl_Position = projectionMatrix * mv;
+                }`,
+            fragmentShader: 'uniform float time; uniform float flicker; varying vec2 vUv; varying float vPhase;\n' + fragment
+        });
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.name = name; mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.userData.noShadowCast = true;
+        parent.add(mesh);
+        return material;
     },
 
     // models arrive over time, so new ones are given their shadows as they appear
@@ -100,7 +148,8 @@ const Lighting = {
         this.hero.position.set(x + 0.6, y + 3.0, z + 1.4);
         const flicker = 1 + Math.sin(this.clock * 11) * 0.06 + Math.sin(this.clock * 27) * 0.04;
         if (this.pools) this.pools.material.opacity = 0.34 * flicker;
-        if (this.flames[0]) this.flames[0].material.opacity = 0.75 * flicker;
+        if (this.halo) this.halo.uniforms.flicker.value = flicker;
+        if (this.fire) this.fire.uniforms.time.value = this.clock;
         if (this.clock >= this.nextSweep) { this.nextSweep = this.clock + 2; this.sweep(); }
     }
 };

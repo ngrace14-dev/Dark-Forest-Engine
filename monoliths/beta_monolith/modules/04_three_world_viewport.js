@@ -3344,6 +3344,7 @@ const World3D = {
             inst.computeBoundingBox();
             inst.computeBoundingSphere();
             city.add(inst);
+            return inst;
         };
 
         // Paving and torches follow the two avenues.
@@ -3366,8 +3367,19 @@ const World3D = {
                 }
             }
         }
-        scatter(await this.loadKitMesh('kit_road', { width: 4.05, flat: 0.08 }), tiles, 'capital_paving');
-        scatter(await this.loadKitMesh('kit_torch', { height: 3.6 }), torches, 'capital_torches');
+        const road = { width: 4.05, flat: 0.08 };
+        // the lighter copies are shapes only, so they borrow the original's surface
+        const slab = await this.loadKitMesh('kit_road', road), lighter = slab && await this.loadKitMesh('kit_road_near', road);
+        const paving = scatter(lighter ? { geometry: lighter.geometry, material: slab.material } : slab, tiles, 'capital_paving');
+        const posts = scatter(await this.loadKitMesh('kit_torch', { height: 3.6 }), torches, 'capital_torches');
+        if (typeof DistanceDetail !== 'undefined') {
+            const ring = [];
+            city.traverse((n) => { if (n.isInstancedMesh && n.visible && n.name.startsWith('Instanced_spiked_curtain_wall_')) ring.push(n); });
+            const farWall = await this.loadKitMesh('kit_wall_far', { width: span + 0.15, longSideX: true });
+            ring.forEach((n) => DistanceDetail.add(n, farWall, 65));
+            DistanceDetail.add(paving, await this.loadKitMesh('kit_road_far', road), 45);
+            DistanceDetail.add(posts, await this.loadKitMesh('kit_torch_far', { height: 3.6 }), 50);
+        }
         const braziers = [[7, 20], [-7, 20], [7, -20], [-7, -20]].map(([x, z]) => ({ x, z }));
         scatter(await this.loadKitMesh('kit_brazier', { height: 1.5 }), braziers, 'capital_braziers');
 
