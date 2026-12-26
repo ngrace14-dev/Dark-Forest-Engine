@@ -11,37 +11,37 @@ export const DUEL_READY = duelKey(0, [0.18, -0.30, 0.34], [-0.16, 0.60, 0.78]);
 
 // `to` is when the blade is allowed to cut; `end` is when the fighter is free again
 export const DUEL_STRIKES = Object.freeze({
-    overhead: { label: 'Overhead cut', windup: 0.55, from: 0.55, to: 0.80, end: 1.35, damage: 17, stamina: 16, guard: 'roof', keys: [
+    overhead: { label: 'Overhead cut', windup: 0.55, from: 0.55, to: 0.80, end: 2.10, follow: 0.75, damage: 17, stamina: 16, guard: 'roof', keys: [
         duelKey(0.34, [0.26, 0.24, 0.06], [0.14, 0.92, -0.36], 0.35, -0.04),
         duelKey(0.53, [0.24, 0.32, 0.04], [0.05, 0.72, -0.69], 0.55, -0.12),
         duelKey(0.66, [0.18, 0.12, 0.46], [0.00, 0.70, 0.71], 0.00, 0.10),
         duelKey(0.74, [0.12, -0.10, 0.52], [-0.04, 0.02, 1.00], -0.20, 0.20),
         duelKey(0.94, [-0.10, -0.46, 0.32], [-0.30, -0.82, 0.48], -0.60, 0.34)] },
-    right: { label: 'Flat cut', windup: 0.52, from: 0.52, to: 0.78, end: 1.30, damage: 15, stamina: 14, guard: 'left', keys: [
+    right: { label: 'Flat cut', windup: 0.52, from: 0.52, to: 0.78, end: 1.80, follow: 0.5, damage: 15, stamina: 14, guard: 'left', keys: [
         duelKey(0.32, [0.42, 0.10, 0.08], [0.60, 0.78, -0.18], 0.55, -0.02),
         duelKey(0.50, [0.50, 0.12, -0.06], [0.72, 0.20, -0.66], 0.95, -0.06),
         duelKey(0.63, [0.32, -0.02, 0.44], [0.75, 0.18, 0.64], 0.20, 0.06),
         duelKey(0.71, [0.08, -0.12, 0.52], [-0.20, 0.02, 0.98], -0.25, 0.10),
         duelKey(0.90, [-0.30, -0.22, 0.18], [-0.82, -0.14, -0.55], -0.95, 0.16)] },
-    left: { label: 'Backhand cut', windup: 0.50, from: 0.50, to: 0.76, end: 1.28, damage: 14, stamina: 13, guard: 'right', keys: [
+    left: { label: 'Backhand cut', windup: 0.50, from: 0.50, to: 0.76, end: 1.78, follow: 0.5, damage: 14, stamina: 13, guard: 'right', keys: [
         duelKey(0.30, [-0.10, 0.04, 0.24], [-0.62, 0.76, -0.18], -0.50, 0.00),
         duelKey(0.48, [-0.22, 0.04, 0.12], [-0.70, 0.18, -0.69], -0.95, 0.02),
         duelKey(0.61, [-0.02, -0.06, 0.46], [-0.70, 0.10, 0.70], -0.20, 0.06),
         duelKey(0.69, [0.24, -0.10, 0.52], [0.12, 0.02, 0.99], 0.25, 0.08),
         duelKey(0.88, [0.56, -0.08, 0.12], [0.80, 0.12, -0.59], 0.95, 0.10)] },
-    diagonal: { label: 'Diagonal cut', windup: 0.52, from: 0.52, to: 0.79, end: 1.32, damage: 16, stamina: 15, guard: 'left', keys: [
+    diagonal: { label: 'Diagonal cut', windup: 0.52, from: 0.52, to: 0.79, end: 2.02, follow: 0.7, damage: 16, stamina: 15, guard: 'left', keys: [
         duelKey(0.32, [0.36, 0.18, 0.10], [0.40, 0.90, -0.16], 0.45, -0.04),
         duelKey(0.50, [0.40, 0.30, -0.02], [0.52, 0.40, -0.76], 0.85, -0.12),
         duelKey(0.64, [0.24, 0.02, 0.48], [0.35, 0.50, 0.79], 0.10, 0.08),
         duelKey(0.72, [0.08, -0.16, 0.52], [-0.35, -0.12, 0.93], -0.25, 0.16),
         duelKey(0.92, [-0.28, -0.48, 0.18], [-0.68, -0.70, -0.22], -0.90, 0.32)] },
-    rising: { label: 'Rising cut', windup: 0.52, from: 0.52, to: 0.78, end: 1.30, damage: 13, stamina: 13, guard: 'low', keys: [
+    rising: { label: 'Rising cut', windup: 0.52, from: 0.52, to: 0.78, end: 1.75, follow: 0.45, damage: 13, stamina: 13, guard: 'low', keys: [
         duelKey(0.32, [-0.08, -0.34, 0.24], [-0.66, -0.66, -0.20], -0.45, 0.12),
         duelKey(0.50, [-0.22, -0.46, 0.10], [-0.58, -0.56, -0.59], -0.85, 0.22),
         duelKey(0.63, [-0.04, -0.34, 0.48], [-0.45, -0.40, 0.86], -0.20, 0.10),
         duelKey(0.71, [0.12, -0.20, 0.52], [0.18, -0.03, 0.98], 0.20, 0.06),
         duelKey(0.90, [0.46, 0.26, 0.14], [0.45, 0.82, -0.35], 0.85, -0.10)] },
-    thrust: { label: 'Thrust', windup: 0.55, from: 0.55, to: 0.80, end: 1.30, damage: 16, stamina: 12, guard: 'sweep', keys: [
+    thrust: { label: 'Thrust', windup: 0.55, from: 0.55, to: 0.80, end: 1.80, follow: 0.5, damage: 16, stamina: 12, guard: 'sweep', keys: [
         duelKey(0.45, [0.30, -0.26, 0.04], [-0.10, 0.08, 0.99], 0.55, -0.02),
         duelKey(0.55, [0.30, -0.26, 0.04], [-0.10, 0.08, 0.99], 0.60, -0.02),
         duelKey(0.68, [0.10, -0.08, 0.58], [-0.03, 0.02, 1.00], -0.35, 0.08),
@@ -214,8 +214,12 @@ function duelStrikePose(f) {
         const body = duelCurve(path, f.t, (k) => [k.yaw, k.pitch]);
         return { hand: duelCurve(path, f.t, (k) => k.hand), blade: duelUnit(duelCurve(path, f.t - lag, (k) => k.blade)), yaw: body[0], pitch: body[1] };
     }
-    const back = duelClamp01((f.t - last.t - 0.05) / Math.max(0.1, f.strike.end - last.t - 0.05));
-    return duelMixPose(last, DUEL_STANCES[f.stance].pose, back * back * (3 - 2 * back));
+    // the cut is not snatched back: it runs on to full reach and is held there, committed
+    const over = duelKey(0, [last.hand[0] * 1.12, last.hand[1] - 0.05, Math.max(last.hand[2], 0.34) + 0.05], last.blade, last.yaw * 1.1, last.pitch + 0.10);
+    const reach = duelClamp01((f.t - last.t) / 0.18), held = last.t + f.strike.follow;
+    const finish = duelMixPose(last, over, Math.sin(reach * Math.PI / 2));
+    const back = duelClamp01((f.t - held) / Math.max(0.1, f.strike.end - held));
+    return duelMixPose(finish, DUEL_STANCES[f.stance].pose, back * back * (3 - 2 * back));
 }
 
 // Advance one fighter's sword and hand it to the controller. `foe` is who they may have to block.
@@ -224,6 +228,7 @@ export function duelPose(f, dt, foe = null) {
     if (f.hold > 0) { f.hold -= dt; return; }
     f.idle = f.phase === 'strike' ? 0 : f.phase === 'stagger' ? f.idle : f.idle + dt;   // reeling is not resting
     if (f.idle > 0.3) f.wind = Math.min(100, f.wind + (f.blown ? 15 : 28) * dt);
+    else if (f.phase === 'strike' && f.t > f.strike.keys[f.strike.keys.length - 1].t) f.wind = Math.min(100, f.wind + 14 * dt);   // a breath taken while the finish is held
     if (f.blown && f.wind >= 65) f.blown = false;
     f.balance = Math.min(100, f.balance + 10 * dt);
     // during a cut the clock runs at the sword's pace, and faster out of a guard that suits it
@@ -303,7 +308,8 @@ function duelCarriage(f, dt) {
     if (s) {
         if (f.t < s.windup - 0.08) { drop -= 0.03; lean -= 0.07; rate = 10; }        // gather, tall and back
         else if (f.t < s.to + 0.06) { drop += 0.05 + 0.05 * q; lean += 0.08 + 0.08 * q; rate = 20; }   // and fall into it
-        else { drop += 0.03; lean += 0.05; rate = 7; }
+        else if (f.t < s.keys[s.keys.length - 1].t + s.follow) { drop += 0.10 + 0.10 * s.follow; lean += 0.10 + 0.08 * s.follow; rate = 12; }   // sunk into the finish
+        else { drop += 0.03; lean += 0.05; rate = 6; }
     } else if (f.phase === 'guard') { rate = 16; }
     else if (f.phase === 'stagger') {
         if (f.knee) { drop = f.t < f.staggerFor - 0.4 ? 0.38 : 0.12; lean = 0.40; rate = 11; }           // down on a knee, then up
@@ -558,7 +564,7 @@ export function duelFeet(f, dt, ground = () => 0) {
     const vx = (f.x - f.was.x) / Math.max(dt, 1e-4), vz = (f.z - f.was.z) / Math.max(dt, 1e-4);
     f.was = { x: f.x, z: f.z };
     const s = f.phase === 'strike' ? f.strike : null;
-    const lunge = s && f.t > s.windup - 0.1 && f.t < s.to + 0.22 ? 0.24 : 0;   // the leading foot goes in with the blow
+    const lunge = s && f.t > s.windup - 0.1 && f.t < s.keys[s.keys.length - 1].t + s.follow ? 0.24 + 0.24 * s.follow : 0;   // the leading foot goes in with the blow
     const goal = DUEL_STANCE.map((st, i) => {
         const fwd = st.fwd + (i === 1 ? lunge : 0);
         return { x: f.x + rx * st.right + fx * fwd + vx * 0.14, z: f.z + rz * st.right + fz * fwd + vz * 0.14, yaw: f.yaw + st.turn };
