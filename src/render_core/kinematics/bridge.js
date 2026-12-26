@@ -3162,7 +3162,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 rig.oneHandWeaponRoot.position.copy(rHandTarget);
                 rig.oneHandWeaponRoot.quaternion.setFromUnitVectors(LOCAL_FWD, blade);
             }
-            lHandTarget.copy(shRelArm(new THREE.Vector3(-0.27, -0.46, -0.08)));   // the free hand stays back at the scabbard, out of the cut's way
+            lHandTarget.copy(shRelArm(new THREE.Vector3().fromArray(dp.off || [-0.27, -0.46, -0.08])));   // the free hand stays back at the scabbard, out of the cut's way
             if (rig.offHandRoot.visible && state.offHandType === 'scabbard') {
                 const { scabPosW, scabQuat } = computeSheathWorldFrame(chestWorldPos, chestWorldQuat, 0, 0);
                 rig.offHandRoot.position.copy(scabPosW);

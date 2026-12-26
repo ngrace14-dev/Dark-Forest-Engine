@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "0547a2d20c3872c1",
+  "stateSignature": "de2ad8d85bb0874c",
   "exportPath": "monoliths/exports/kinematics_lab.html",
-  "totalExportLines": 149900,
+  "totalExportLines": 149929,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -29,10 +29,10 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 33541,
+      "sourceLines": 33570,
       "exportLineRange": [
         94542,
-        128082
+        128111
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)",
       "sourceLines": 11168,
       "exportLineRange": [
-        128084,
-        139251
+        128113,
+        139280
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 5291,
       "exportLineRange": [
-        139253,
-        144543
+        139282,
+        144572
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays",
       "sourceLines": 1004,
       "exportLineRange": [
-        144545,
-        145549
+        144574,
+        145578
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks",
       "sourceLines": 1966,
       "exportLineRange": [
-        145551,
-        147517
+        145580,
+        147546
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop",
       "sourceLines": 2377,
       "exportLineRange": [
-        147519,
-        149896
+        147548,
+        149925
       ]
     }
   ]

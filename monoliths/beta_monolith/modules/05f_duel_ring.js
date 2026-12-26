@@ -256,6 +256,8 @@ const DuelRing = {
         if (!m.parent) this.world.scene.add(m);
         m.position.copy(point);
         m.material.color.setHex(color);
+        m.scale.setScalar(size * 0.3);   // sized from its first frame, not only from the next step
+        m.material.opacity = 0.9;
         this.sparkFor = 0.18; this.sparkSize = size;
     },
 
