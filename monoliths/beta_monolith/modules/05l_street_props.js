@@ -1,9 +1,9 @@
 // Capital dressing from the Meshy sets: textured houses in place of the flat blocks, and things left in the street.
 const StreetDressing = {
-    // flat block type -> light copy of one of the two capital houses that survive being thinned
+    // flat block type -> one of the three textured houses
     HOUSES: {
         bakery: 'kit_house_residential', weaver: 'kit_house_tavern', plague_infirmary: 'kit_house_tavern',
-        sunken_townhouse_facade: 'kit_house_residential', timber_apothecary: 'kit_house_residential'
+        sunken_townhouse_facade: 'kit_house_slate', timber_apothecary: 'kit_house_slate'
     },
     // limewash and weather differ from door to door
     WASHES: [0xffffff, 0xe9d9c0, 0xd6c3ae, 0xcfd2cc, 0xf1e3d0, 0xbfae9c],
@@ -36,7 +36,8 @@ const StreetDressing = {
             const box = new THREE.Box3();
             for (const part of blocks.values().next().value) { part.geometry.computeBoundingBox(); box.union(part.geometry.boundingBox); }
             const size = box.getSize(new THREE.Vector3());
-            const piece = await world.loadKitMesh(kit, { width: size.x, depth: size.z });
+            // the slate house is narrow and tall, so its height is held to the block it replaces
+            const piece = await world.loadKitMesh(kit, { width: size.x, depth: size.z, flat: kit === 'kit_house_slate' ? size.y * 1.3 : 0 });
             if (!piece) continue;
             for (const parts of blocks.values()) {
                 parts.forEach((inst, i) => {

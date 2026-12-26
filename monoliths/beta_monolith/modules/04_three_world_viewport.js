@@ -812,6 +812,14 @@ const World3D = {
                     return qRig.root;
                 }
             }
+            const folk = typeof Townsfolk !== 'undefined' && Townsfolk.build(a, aIdx, cls?.categoryId, cls?.bodyFrame || a.bodyFrame);
+            if (folk) {
+                folk.position.set(a.x, 0, a.z);
+                const rim = cls?.categoryId === 'HOSTILE_BANDIT' ? 0xdc2626
+                    : (cls?.categoryId === 'MERCHANT_QUEST_CAREER' ? 0xfbbf24 : (cls?.categoryId === 'MAIN_KEY_ACTOR' ? 0x38bdf8 : null));
+                this._attachContactShadow(folk, 1.05, rim);
+                return folk;
+            }
             if (typeof buildStudioCharacterRig === 'function') {
                 const sc = preset?.studioConfig || { paletteId: 'studio', gearHead: 'none', gearChest: 'gi', gearPack: 'none', gearLegs: 'cargo', weaponType: 'unarmed' };
                 const npcFrame = cls?.bodyFrame === 'female' || a.bodyFrame === 'female' ? 'female' : 'standard';
@@ -3316,6 +3324,7 @@ const World3D = {
         await swap(['battlement_corner_bastion', 'garrison_watchtower'], 'kit_tower', { width: towerWidth });
         this.paveCapitalGround();
 
+        if (typeof Townsfolk !== 'undefined') await Townsfolk.load(this);
         if (typeof StreetDressing !== 'undefined') await StreetDressing.dress(this, city, layout);
 
         await swap(['barbican_gatehouse'], 'cap_defensive_gatehouse', { width: 22.8, longSideX: true }); // man doors 2 m tall
