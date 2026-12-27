@@ -609,6 +609,10 @@ const World3D = {
                 const nextH = CHAINED_SETTLEMENTS_20[sIdx + 1];
                 externalHighways.push({ dirX: nextH.x - h.x, dirZ: nextH.z - h.z, rStart: Math.max(8, (cfg.plazaRadius || 15) * 0.65), rEnd: R + 48, width: 26.5 });
             }
+            if (isCap && typeof CapitalRise !== 'undefined') {
+                CapitalRise.avoid = capitalPlacements.filter((c) => c.slotId !== 'cap_castle_citadel' && c.z < 0).map((c) => ({ x: c.x, z: c.z, r: Math.max(c.width, c.depth) * 0.55 }));
+                CapitalRise.field = null;
+            }
             if (this.procLoader && typeof VillageLayoutEngine !== 'undefined') {
                 const layout = VillageLayoutEngine.generate({ ...cfg, externalHighways, reservedSlots: isCap
                     // keep a clear walk from the square to the castle bridge

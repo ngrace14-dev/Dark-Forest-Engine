@@ -1,11 +1,14 @@
-// The castle stands on a cliff, reached by a winding cart road from the square. The streets are cut to draw a
+// The castle stands on a rocky hill whose southern shoulder runs down to the square, with a cart track cut into it. The streets are cut to draw a
 // runic array across the city, and an aqueduct brings water in from the west wall to the mount.
 const CapitalRise = {
     HEIGHT: 24,
     MOUNT: { x: 0, z: -180, r: 112 },
-    HALF: 3.2,      // half the width of the cart road
+    HALF: 3.2,      // half the width of the cart track
+    GRID: { x0: -135, z0: -325, step: 1.5, nx: 181, nz: 219 },
+    field: null,
+    avoid: [],
     DUCT: { z: -180, from: -322, to: -112, top: 23, span: 14 },
-    NODES: [[0, -7], [-22, -14], [-34, -22], [-28, -31], [-6, -34], [22, -38], [35, -45], [28, -54], [8, -59], [-7, -63], [-3, -69], [0, -78]],
+    NODES: [[0, -7], [-14, -14], [-23, -22], [-20, -31], [-5, -35], [16, -38], [27, -45], [21, -54], [6, -59], [-7, -63], [-3, -69], [0, -78]],
     path: null,
 
     // the cart road as points two metres apart, climbing evenly and levelling off at the gate
@@ -26,25 +29,81 @@ const CapitalRise = {
         return (this.path = raw);
     },
 
+    // nearest distance to the track, and the height the ground takes from the track legs around it
     nearRoad(x, z) {
-        let best = 1e9, h = 0;
-        if (Math.abs(x) > 46 || z > 0 || z < -84) return { d: best, h };
+        let best = 1e9, h = 0, sum = 0, weight = 0;
+        if (Math.abs(x) > 46 || z > 8 || z < -90) return { d: best, h, mean: h };
         const P = this.road();
         for (let i = 1; i < P.length; i++) {
             const a = P[i - 1], b = P[i], dx = b.x - a.x, dz = b.z - a.z;
             const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
-            const d = Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
-            if (d < best) { best = d; h = a.h + (b.h - a.h) * t; }
+            const d = Math.hypot(x - a.x - dx * t, z - a.z - dz * t), at = a.h + (b.h - a.h) * t;
+            if (d < best) { best = d; h = at; }
+            const w = 1 / Math.pow(Math.max(0.05, d - this.HALF * 0.8), 4);
+            sum += at * w; weight += w;
         }
-        return { d: best, h };
+        return { d: best, h, mean: sum / weight };
+    },
+
+    noise(x, z) {
+        return Math.sin(x * 0.19 + z * 0.07) * Math.sin(z * 0.23 - x * 0.05) + 0.5 * Math.sin(x * 0.53 - z * 0.41) * Math.sin(z * 0.61 + x * 0.29);
+    },
+
+    // the hill as it would be before the track was cut
+    natural(x, z) {
+        const step = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+        const M = this.MOUNT, n = this.noise(x, z), H = this.HEIGHT;
+        // the mount: a flat crown for the castle and a broken rocky fall all round
+        const r = Math.hypot(x - M.x, z - M.z);
+        const crown = H * (1 - Math.pow(step(M.r + 1, M.r + 17 + n * 4, r), 0.8));
+        // the shoulder running south, as high at each distance as the track that climbs it
+        let spur = 0;
+        if (z < -5 && z > -100) {
+            const P = this.road();
+            for (const q of P) if (q.z >= z - 1.5 && q.h > spur) spur = q.h;
+            const halfW = 9 + 27 * step(-6, -30, z);
+            spur *= 1 - step(halfW + n * 3, halfW + 15 + n * 5, Math.abs(x));
+        }
+        let h = Math.max(crown, spur);
+        if (h > 0.5 && r > M.r) h += n * 1.1 * step(0.5, 6, h) * (1 - step(H - 3, H, h));
+        return Math.max(0, Math.min(H, h));
+    },
+
+    shape(x, z) {
+        let h = this.natural(x, z);
+        const near = this.nearRoad(x, z);
+        if (near.d < this.HALF + 9) {
+            const t = Math.max(0, Math.min(1, (near.d - this.HALF - 0.6) / 8.4));
+            const track = near.d <= this.HALF + 0.3 ? near.h : near.mean;
+            h = track + (h - track) * t * t * (3 - 2 * t);
+        }
+        // the hill stops short of the great houses
+        for (const a of this.avoid) {
+            const d = Math.hypot(x - a.x, z - a.z) - a.r;
+            if (d < 9 && near.d > this.HALF + 0.6) h *= Math.max(0, Math.min(1, d / 9));
+        }
+        return h;
+    },
+
+    // one field of heights serves both the ground you see and the ground you walk on
+    heights() {
+        if (this.field) return this.field;
+        const G = this.GRID, f = new Float32Array(G.nx * G.nz);
+        for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) f[j * G.nx + i] = this.shape(G.x0 + i * G.step, G.z0 + j * G.step);
+        return (this.field = f);
+    },
+
+    terrain(x, z) {
+        const G = this.GRID, u = (x - G.x0) / G.step, v = (z - G.z0) / G.step, i = Math.floor(u), j = Math.floor(v);
+        if (i < 0 || j < 0 || i >= G.nx - 1 || j >= G.nz - 1) return 0;
+        const f = this.heights(), a = f[j * G.nx + i], b = f[j * G.nx + i + 1], c = f[(j + 1) * G.nx + i], d = f[(j + 1) * G.nx + i + 1];
+        return (a + (b - a) * (u - i)) * (1 - (v - j)) + (c + (d - c) * (u - i)) * (v - j);
     },
 
     // ground height inside the city, or null where the city is flat
     height(x, z) {
-        const near = this.nearRoad(x, z);
-        if (near.d <= this.HALF + 0.5) return near.h;
-        if (Math.hypot(x - this.MOUNT.x, z - this.MOUNT.z) < this.MOUNT.r) return this.HEIGHT;
-        return null;
+        const h = this.terrain(x, z);
+        return h > 0.02 ? h : null;
     },
 
     // ---------------- the plan: streets first, then clear what stands on them
@@ -70,7 +129,7 @@ const CapitalRise = {
             let start = null, last = null;
             for (let i = 0; i <= n; i++) {
                 const p = { x: l.a.x + (l.b.x - l.a.x) * i / n, z: l.a.z + (l.b.z - l.a.z) * i / n };
-                const open = Math.hypot(p.x, p.z) < 316 && Math.hypot(p.x - M.x, p.z - M.z) > M.r + 9 && this.nearRoad(p.x, p.z).d > 7;
+                const open = Math.hypot(p.x, p.z) < 316 && this.terrain(p.x, p.z) < 0.25 && this.nearRoad(p.x, p.z).d > 6;
                 if (open) { start = start || p; last = p; }
                 if ((!open || i === n) && start) { if (Math.hypot(last.x - start.x, last.z - start.z) > 5) runs.push({ a: start, b: last, w: l.w }); start = null; }
             }
@@ -84,41 +143,142 @@ const CapitalRise = {
             const dx = r.b.x - r.a.x, dz = r.b.z - r.a.z, t = Math.max(0, Math.min(1, ((x - r.a.x) * dx + (z - r.a.z) * dz) / (dx * dx + dz * dz || 1)));
             return Math.hypot(x - r.a.x - dx * t, z - r.a.z - dz * t);
         };
-        const clear = (x, z, size) => Math.hypot(x - M.x, z - M.z) > M.r + 9 + size
-            && this.nearRoad(x, z).d > this.HALF + 2.5 + size
+        const flat = (x, z, size) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([u, v]) => this.terrain(x + u * size, z + v * size) < 0.3);
+        const clear = (x, z, size) => flat(x, z, size + 0.8)
+            && this.nearRoad(x, z).d > this.HALF + 2 + size
             && !(x > D.from && x < D.to && Math.abs(z - D.z) < 4 + size)
             && runs.every((r) => off(x, z, r) > r.w / 2 + size);
         const fixed = (b) => /^PERIMETER/.test(b.zoneType || '') || b.zoneType === 'PLAZA_ANCHOR';
         layout.buildings = layout.buildings.filter((b) => fixed(b) || clear(b.x, b.z, Math.min(b.width || 5, b.depth || 5) * 0.5));
         layout.props = (layout.props || []).filter((p) => clear(p.x, p.z, 1));
         layout.corruptionOverlays = (layout.corruptionOverlays || []).filter((p) => clear(p.x, p.z, 0.5));
+        // the old streets stop at the foot of the hill
+        const streets = [];
+        for (const road of layout.roads) {
+            let run = [];
+            const end = () => { if (run.length > 1) streets.push({ ...road, points: run }); run = []; };
+            for (let k = 1; k < road.points.length; k++) {
+                const a = road.points[k - 1], b = road.points[k], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 3));
+                for (let i = k === 1 ? 0 : 1; i <= n; i++) {
+                    const p = { x: a.x + (b.x - a.x) * i / n, z: a.z + (b.z - a.z) * i / n };
+                    if (this.terrain(p.x, p.z) < 0.25) run.push(p); else end();
+                }
+            }
+            end();
+        }
+        layout.roads = streets;
         for (const r of runs) layout.roads.push({ type: 'ALLEY', width: r.w, points: [r.a, r.b] });
         layout.solidColliders = VillageLayoutEngine.extractSolidColliders(layout);
     },
 
-    // walls along the road's edges and round the foot of the cliff
+    // unseen walls: along the track where the ground falls or rises away, and round the foot of the hill
     colliders() {
-        const boxes = [], P = this.road(), M = this.MOUNT, D = this.DUCT;
-        const box = (ax, az, bx, bz, thick, topY, tag) => {
-            const len = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / len, uz = (bz - az) / len;
-            boxes.push({ cx: (ax + bx) / 2, cz: (az + bz) / 2, ux, uz, fx: -uz, fz: ux, halfW: len / 2 + 0.1, halfD: thick, topY, tag });
-        };
+        const boxes = [], P = this.road(), D = this.DUCT;
+        const box = (cx, cz, ux, uz, halfW, halfD, topY, tag) => boxes.push({ cx, cz, ux, uz, fx: -uz, fz: ux, halfW, halfD, topY, tag });
         for (let i = 2; i < P.length; i += 2) {
             const a = P[i - 2], b = P[i];
             if (b.h < 0.7) continue;
-            const len = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / len, nz = (b.x - a.x) / len, o = this.HALF + 0.45;
+            const len = Math.hypot(b.x - a.x, b.z - a.z) || 1, ux = (b.x - a.x) / len, uz = (b.z - a.z) / len, o = this.HALF + 0.5;
             for (const side of [-o, o]) {
-                const mx = (a.x + b.x) / 2 + nx * side, mz = (a.z + b.z) / 2 + nz * side;
-                const crosses = P.some((q) => Math.abs(q.h - b.h) < 2.5 && Math.hypot(q.x - mx, q.z - mz) < this.HALF - 0.2);
-                if (!crosses) box(a.x + nx * side, a.z + nz * side, b.x + nx * side, b.z + nz * side, 0.3, b.h + 1.0, 'rampart');
+                const x = (a.x + b.x) / 2 - uz * side, z = (a.z + b.z) / 2 + ux * side;
+                if (Math.abs(this.terrain(x - uz * Math.sign(side) * 1.5, z + ux * Math.sign(side) * 1.5) - b.h) < 0.5) continue;
+                if (!P.some((q) => Math.abs(q.h - b.h) < 2.5 && Math.hypot(q.x - x, q.z - z) < this.HALF - 0.2)) box(x, z, ux, uz, len / 2 + 0.1, 0.3, b.h + 1.0, 'rampart');
             }
         }
-        for (let k = 0; k < 110; k++) {
-            const p = (j) => [M.x + Math.cos(j / 110 * Math.PI * 2) * (M.r + 2), M.z + Math.sin(j / 110 * Math.PI * 2) * (M.r + 2)];
-            box(...p(k), ...p(k + 1), 1.6, this.HEIGHT - 1.2, 'cliff');
+        for (let z = -322; z < 0; z += 2.4) for (let x = -133; x < 133; x += 2.4) {
+            const h = this.terrain(x, z);
+            if (h < 1.2 || h > this.HEIGHT - 0.5 || this.nearRoad(x, z).d < this.HALF + 1.4) continue;
+            if ([[3, 0], [-3, 0], [0, 3], [0, -3]].some(([u, v]) => this.terrain(x + u, z + v) < 0.3)) box(x, z, 1, 0, 1.3, 1.3, h, 'cliff');
         }
-        for (let x = D.from; x <= D.to; x += D.span) boxes.push({ cx: x, cz: D.z, ux: 1, uz: 0, fx: 0, fz: 1, halfW: 1.3, halfD: 1.9, topY: D.top, tag: 'aqueduct' });
+        for (let x = D.from; x <= D.to; x += D.span) box(x, D.z, 1, 0, 1.3, 1.9, D.top, 'aqueduct');
         return boxes;
+    },
+
+    // one skin over the whole hill: limestone on the steeps, scrub on the gentler ground, packed earth and ruts on the track
+    ground() {
+        const G = this.GRID, f = this.heights(), pos = new Float32Array(G.nx * G.nz * 3), road = new Float32Array(G.nx * G.nz), index = [];
+        for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) {
+            const k = j * G.nx + i, x = G.x0 + i * G.step, z = G.z0 + j * G.step;
+            pos.set([x, f[k] > 0.02 ? f[k] : -0.15, z], k * 3);
+            road[k] = Math.min(12, this.nearRoad(x, z).d);
+            if (i && j) {
+                const a = k - G.nx - 1, b = k - G.nx, c = k - 1;
+                if (Math.max(f[a], f[b], f[c], f[k]) > 0.02) index.push(a, c, b, b, c, k);
+            }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('aTrack', new THREE.BufferAttribute(road, 1));
+        geo.setIndex(index);
+        geo.computeVertexNormals();
+        const sheet = (name) => {
+            const t = new THREE.TextureLoader().load(window.DFE_EMBEDDED_TEXTURES[name]);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+            return { value: t };
+        };
+        const sheets = { uCrag: sheet('castle_rock'), uScrub: sheet('hill_scrub'), uTrack: sheet('hill_track') };
+        const material = new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0 });
+        material.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, sheets);
+            shader.vertexShader = shader.vertexShader
+                .replace('#include <common>', '#include <common>\nattribute float aTrack;\nvarying float vTrack;\nvarying vec3 vHill;\nvarying vec3 vHillN;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTrack = aTrack; vHill = position; vHillN = normal;');
+            shader.fragmentShader = shader.fragmentShader
+                .replace('#include <common>', `#include <common>
+                    varying float vTrack; varying vec3 vHill; varying vec3 vHillN;
+                    uniform sampler2D uCrag; uniform sampler2D uScrub; uniform sampler2D uTrack;
+                    vec3 hillLaid(sampler2D s, vec3 n, float metres) {
+                        vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
+                        return texture2D(s, vHill.zy / metres).rgb * w.x + texture2D(s, vHill.xz / metres).rgb * w.y + texture2D(s, vHill.xy / metres).rgb * w.z;
+                    }`)
+                .replace('#include <map_fragment>', `
+                    {
+                        vec3 n = normalize(vHillN);
+                        float patchy = sin(vHill.x * 0.31) * sin(vHill.z * 0.27) + 0.5 * sin(vHill.x * 0.83 + vHill.z * 0.71);
+                        vec3 crag = hillLaid(uCrag, n, 11.0) * 0.62;
+                        vec3 scrub = hillLaid(uScrub, n, 6.0) * vec3(0.55, 0.60, 0.46);
+                        vec3 ground = mix(crag, scrub, smoothstep(0.70, 0.88, n.y + patchy * 0.07));
+                        float edge = vTrack + patchy * 0.55;
+                        vec3 earth = hillLaid(uTrack, n, 7.0);
+                        earth = mix(earth, vec3(dot(earth, vec3(0.3, 0.6, 0.1))), 0.55) * vec3(1.55, 1.34, 1.05);   // worn, dusty brown
+                        earth *= 1.0 - 0.42 * (1.0 - smoothstep(0.18, 0.5, abs(vTrack - 1.15)));   // wheel ruts
+                        ground = mix(ground, earth, (1.0 - smoothstep(2.5, 3.9, edge)) * smoothstep(0.55, 0.8, n.y));
+                        diffuseColor.rgb = ground;
+                    }`);
+        };
+        material.customProgramCacheKey = () => 'capital_hill';
+        material.userData.seeThrough = false;      // ground stays solid; the player's outline shows through a bank
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.name = 'capital_hill';
+        mesh.receiveShadow = true; mesh.castShadow = true;
+        return mesh;
+    },
+
+    // fallen stones along the track edges and about the slopes
+    stones(material) {
+        const geo = new THREE.DodecahedronGeometry(1, 0), spots = [];
+        let seed = 7;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const P = this.road();
+        for (let i = 6; i < P.length - 8; i += 2) {
+            const a = P[i - 1], b = P[i], len = Math.hypot(b.x - a.x, b.z - a.z) || 1, side = rnd() < 0.5 ? -1 : 1, o = this.HALF + 0.5 + rnd() * 1.6;
+            const x = b.x - (b.z - a.z) / len * o * side, z = b.z + (b.x - a.x) / len * o * side;
+            if (this.nearRoad(x, z).d > this.HALF + 0.2) spots.push([x, z, 0.25 + rnd() * 0.6]);
+        }
+        for (let n = 0; n < 2600 && spots.length < 420; n++) {
+            const x = -130 + rnd() * 260, z = -310 + rnd() * 302, h = this.terrain(x, z);
+            if (h > 0.4 && h < this.HEIGHT - 0.6 && this.nearRoad(x, z).d > this.HALF + 1.2) spots.push([x, z, 0.4 + rnd() * rnd() * 1.7]);
+        }
+        const inst = new THREE.InstancedMesh(geo, material, spots.length), dummy = new THREE.Object3D();
+        spots.forEach(([x, z, s], i) => {
+            dummy.position.set(x, this.terrain(x, z) + s * 0.12, z);
+            dummy.rotation.set(rnd() * 3, rnd() * 6, rnd() * 3);
+            dummy.scale.set(s, s * (0.5 + rnd() * 0.35), s * (0.7 + rnd() * 0.6));
+            dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix);
+        });
+        inst.name = 'capital_hill_stones';
+        inst.castShadow = inst.receiveShadow = true; inst.computeBoundingSphere();
+        return inst;
     },
 
     // ---------------- what you see
@@ -143,60 +303,10 @@ const CapitalRise = {
     },
 
     build(world, city) {
-        const H = this.HEIGHT, M = this.MOUNT, D = this.DUCT, P = this.road(), group = new THREE.Group();
+        const H = this.HEIGHT, D = this.DUCT, group = new THREE.Group();
         group.name = 'capital_rise';
-        const rock = this.stone('rock', 11, 0xc4c6bc), wall = this.stone('wall', 6, 0xd8d0c0), slab = this.stone('wall', 9, 0x9a9488);
-
-        // the cliff: a broken face all the way round, wider at the foot, with a flat top
-        const around = 180, up = 6, ring = (k, j) => {
-            const a = (k % around) / around * Math.PI * 2, t = j / up;
-            const jag = j === 0 || j === up ? 0 : 3.4 * Math.sin(k % around * 0.9 + j * 2.1) * Math.sin(k % around * 0.23 + j);
-            const r = M.r + 1 + (1 - t) * (1 - t) * 8 + jag + (j === up ? -0.5 : 0);
-            return [M.x + Math.cos(a) * r, H * t - (j === up ? 0.05 : 0), M.z + Math.sin(a) * r];
-        };
-        const face = [];
-        const su = (k) => k / around * Math.PI * 2 * M.r;
-        for (let k = 0; k < around; k++) for (let j = 0; j < up; j++) {
-            const y0 = H * j / up, y1 = H * (j + 1) / up;
-            face.push([[ring(k, j), ring(k + 1, j), ring(k + 1, j + 1), ring(k, j + 1)], [[su(k), y0], [su(k + 1), y0], [su(k + 1), y1], [su(k), y1]]]);
-        }
-        const top = [];
-        for (let k = 0; k < around; k++) {
-            const a = ring(k, up), b = ring(k + 1, up), c = [M.x, H - 0.05, M.z];
-            top.push([[c, a, b, c], [c, a, b, c].map((p) => [p[0], p[2]])]);
-        }
-        group.add(this.sheet(face, rock), this.sheet(top, rock));
-
-        // the cart road: paving with two wheel ruts, stone sides down to the ground, and a low wall each side
-        const deck = [], ruts = [], sides = [], parapet = [];
-        const edge = (i, off, lift = 0) => {
-            const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-            return [P[i].x - (b.z - a.z) / len * off, P[i].h + lift, P[i].z + (b.x - a.x) / len * off];
-        };
-        const W = this.HALF + 0.3;
-        for (let i = 1; i < P.length; i++) {
-            const u = [P[i - 1].s, P[i].s];
-            deck.push([[edge(i - 1, -W, 0.06), edge(i, -W, 0.06), edge(i, W, 0.06), edge(i - 1, W, 0.06)], [[u[0], 0], [u[1], 0], [u[1], 2 * W], [u[0], 2 * W]]]);
-            for (const c of [-1.0, 1.0]) ruts.push([[edge(i - 1, c - 0.22, 0.09), edge(i, c - 0.22, 0.09), edge(i, c + 0.22, 0.09), edge(i - 1, c + 0.22, 0.09)], [[0, 0], [1, 0], [1, 1], [0, 1]]]);
-            for (const s of [-1, 1]) {
-                const a = edge(i - 1, s * (W + 0.35)), b = edge(i, s * (W + 0.35)), foot = (p) => [p[0], -0.2, p[2]];
-                sides.push([[foot(a), foot(b), b, a], [[u[0], 0], [u[1], 0], [u[1], P[i].h], [u[0], P[i - 1].h]]]);
-                const mid = edge(i, s * (W + 0.15));
-                if (P[i].h < 0.7 || P.some((q) => Math.abs(q.h - P[i].h) < 2.5 && Math.hypot(q.x - mid[0], q.z - mid[2]) < this.HALF - 0.2)) continue;
-                const lift = (p, y) => [p[0], p[1] + y, p[2]], inA = edge(i - 1, s * W), inB = edge(i, s * W);
-                for (const [p, q] of [[a, b], [inA, inB]]) parapet.push([[p, q, lift(q, 0.95), lift(p, 0.95)], [[u[0], 0], [u[1], 0], [u[1], 0.95], [u[0], 0.95]]]);
-                parapet.push([[lift(a, 0.95), lift(b, 0.95), lift(inB, 0.95), lift(inA, 0.95)], [[u[0], 0], [u[1], 0], [u[1], 0.4], [u[0], 0.4]]]);
-            }
-        }
-        // the same worn setts as the city streets, a little paler so the climb reads from below
-        const art = world.drawCobbles(512), tiled = (canvas) => {
-            const t = new THREE.CanvasTexture(canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 6, 1 / 6); t.anisotropy = 8; return t;
-        };
-        const paving = new THREE.MeshStandardMaterial({ map: tiled(art.colour), bumpMap: tiled(art.height), bumpScale: 1.5, roughness: 0.92, color: 0xf2efe6, side: THREE.DoubleSide });
-        paving.map.colorSpace = THREE.SRGBColorSpace;
-        group.add(this.sheet(deck, paving),
-            this.sheet(ruts, new THREE.MeshStandardMaterial({ color: 0x1b1712, roughness: 1, transparent: true, opacity: 0.55, side: THREE.DoubleSide })),
-            this.sheet(sides, wall), this.sheet(parapet, slab));
+        const wall = this.stone('wall', 6, 0xd8d0c0), slab = this.stone('wall', 9, 0x9a9488), rock = this.stone('rock', 3, 0xb4b6aa);
+        group.add(this.ground(), this.stones(rock));
 
         // the aqueduct: tall piers, round arches and an open channel of water on top
         const bays = Math.floor((D.to - D.from) / D.span), matrix = new THREE.Matrix4();

@@ -48,7 +48,8 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.glb'))) assets[f.
 const textures = {};
 for (const [name, file] of [['Meshy_AI_High Detail Seamless Runic Highway.png', 'runic_highway_seamless.jpg'],
     ...['litter', 'moss', 'fern', 'soil'].map((k) => [`forest_floor_${k}`, `forest_floor_${k}.jpg`]),
-    ...['wall', 'roof', 'rock'].map((k) => [`castle_${k}`, `castle_${k}.jpg`])]) {
+    ...['wall', 'roof', 'rock'].map((k) => [`castle_${k}`, `castle_${k}.jpg`]),
+    ['hill_scrub', 'hill_scrub.jpg'], ['hill_track', 'hill_track.jpg']]) {
     const data = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'textures', file));
     textures[name] = `data:image/jpeg;base64,${data.toString('base64')}`;
 }
