@@ -148,6 +148,14 @@
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
     {
+      "file": "05w_wolves.js",
+      "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits"
+    },
+    {
+      "file": "05x_armory.js",
+      "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

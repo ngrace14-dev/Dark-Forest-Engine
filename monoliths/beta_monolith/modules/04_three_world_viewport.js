@@ -1319,7 +1319,11 @@ const World3D = {
         if (wpn?.rigValue && pk.state?.weaponType !== wpn.rigValue) pk.setWeapon?.(wpn.rigValue);
         const wantOff = off?.rigValue || 'none';
         if (pk.state?.offHandType !== wantOff) pk.setOffHand?.(wantOff);
-        if (typeof Wardrobe !== 'undefined') Wardrobe.sync(this);
+        if (typeof Wardrobe !== 'undefined' && !GameState.armorSet) Wardrobe.sync(this);
+        if (typeof Armory !== 'undefined') {
+            Armory.mount(this);
+            if (GameState.armorSet && Armory.wearing !== GameState.armorSet) { Armory.wearing = GameState.armorSet; Armory.wear(GameState.armorSet, this); }
+        }
         pk.setGearSlots?.({
             head: head?.rigValue || 'none',
             chest: chest?.rigValue || 'gi',
@@ -3471,7 +3475,7 @@ const World3D = {
         if (typeof ASSET_MANIFEST === 'undefined') return [];
         const results = [];
         // What ships in the file loads first: the player, then the Capital.
-        const packed = Object.keys(globalThis.DFE_EMBEDDED_ASSETS || {}).filter((id) => id !== 'seeker_player' && !id.startsWith('kit_') && !id.startsWith('env_') && !id.startsWith('armor_'));
+        const packed = Object.keys(globalThis.DFE_EMBEDDED_ASSETS || {}).filter((id) => id !== 'seeker_player' && !id.startsWith('kit_') && !id.startsWith('env_') && !id.startsWith('armor_') && !/^(set_|wpn_|myth_|evil_|mon_dire)/.test(id));
         if (typeof OldGrowth !== 'undefined') OldGrowth.load(this.scene).catch((e) => console.warn('Old growth skipped', e));
         this.dressCapital().catch((e) => console.warn('Capital set dressing skipped', e));
         for (const slotId of ['seeker_player', ...packed]) {

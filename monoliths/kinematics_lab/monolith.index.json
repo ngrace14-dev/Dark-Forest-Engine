@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "offlineFirst": true,
   "engineBridge": "KinematicsBridge (src/render_core/kinematics/)",
-  "stateSignature": "c2a28c1d6327aa46",
+  "stateSignature": "1da2f7dc06af10aa",
   "exportPath": "monoliths/exports/kinematics_lab.html",
-  "totalExportLines": 150045,
+  "totalExportLines": 150065,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -47,10 +47,10 @@
     {
       "file": "src/systems/",
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
-      "sourceLines": 5301,
+      "sourceLines": 5321,
       "exportLineRange": [
         139388,
-        144688
+        144708
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Three.js viewport, orbit camera, Flat/Ramp/Hills terrain samplers & debug vector overlays",
       "sourceLines": 1004,
       "exportLineRange": [
-        144690,
-        145694
+        144710,
+        145714
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "Modular KinematicsBridge rig controller, flying bolt, slash ribbon trail & impact sparks",
       "sourceLines": 1966,
       "exportLineRange": [
-        145696,
-        147662
+        145716,
+        147682
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "InputManager, stance/weapon/carry/slider UI wiring, HUD Diff telemetry & GameLoop",
       "sourceLines": 2377,
       "exportLineRange": [
-        147664,
-        150041
+        147684,
+        150061
       ]
     }
   ]

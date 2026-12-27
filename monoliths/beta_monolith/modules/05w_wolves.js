@@ -1,0 +1,290 @@
+// Dire wolves. The pack hunts by two rules (Muro et al. 2011): close to a safe distance; once there, move away from
+// packmates. Encirclement comes out of that with no orders given. On top: a howl, one wolf lunging at a time (from
+// behind if it can), and nerve that breaks when the leader falls. They cannot cross the Capital's barrier.
+const Wolves = {
+    SAFE: 5.5, BARRIER: 365, packs: [], source: null, loading: null, seeded: false,
+
+    fetch() {
+        if (!this.loading) {
+            this.loading = AssetRegistry.resolveAssetSource('mon_dire_wolf').then((found) => new Promise((done) => {
+                if (found.override?.buffer) new GLTFLoader().parse(found.override.buffer.slice(0), '', done, () => done(null));
+                else if (found.url) new GLTFLoader().load(found.url, done, undefined, () => done(null));
+                else done(null);
+            })).then((gltf) => {
+                let mesh = null;
+                gltf?.scene?.traverse((n) => { if (n.isMesh && !mesh) mesh = n; });
+                this.source = mesh && this.skin(mesh);
+            });
+        }
+        return this.loading;
+    },
+
+    // joints measured from the model: [name, parent, y, z, x]; head toward +z
+    JOINTS: [
+        ['hips', null, 0.15, -0.28, 0], ['chest', 'hips', 0.19, 0.10, 0], ['neck', 'chest', 0.23, 0.42, 0], ['head', 'neck', 0.25, 0.64, 0],
+        ['tail1', 'hips', 0.21, -0.44, 0], ['tail2', 'tail1', 0.19, -0.68, 0],
+        ['fl', 'chest', 0.08, 0.25, 0.11], ['flk', 'fl', -0.16, 0.23, 0.11], ['fr', 'chest', 0.08, 0.25, -0.11], ['frk', 'fr', -0.16, 0.23, -0.11],
+        ['bl', 'hips', 0.09, -0.32, 0.11], ['blk', 'bl', -0.18, -0.40, 0.11], ['br', 'hips', 0.09, -0.32, -0.11], ['brk', 'br', -0.18, -0.40, -0.11]
+    ],
+    // the model has no skeleton, so each point is weighted to the joints by where it sits
+    skin(mesh) {
+        const geo = mesh.geometry.clone(), pos = geo.getAttribute('position');
+        const at = Object.fromEntries(this.JOINTS.map((j, i) => [j[0], i]));
+        const index = new Uint16Array(pos.count * 4), weight = new Float32Array(pos.count * 4);
+        const ramp = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+        for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+            const w = {};
+            const front = z > 0.08 && z < 0.55, back = z > -0.56 && z < -0.06;
+            const legness = (front || back) ? ramp(y, 0.10, -0.06) : 0;
+            if (legness > 0) {
+                const leg = (front ? 'f' : 'b') + (x >= 0 ? 'l' : 'r');
+                const low = ramp(y, (front ? -0.11 : -0.13), (front ? -0.21 : -0.23));
+                w[leg] = legness * (1 - low); w[leg + 'k'] = legness * low;
+            }
+            const rest = 1 - legness;
+            if (rest > 0) {
+                const head = ramp(z, 0.55, 0.66), neck = ramp(z, 0.34, 0.48) - head, tail2 = ramp(-z, 0.62, 0.74),
+                    tail1 = ramp(-z, 0.42, 0.52) - tail2, chest = ramp(z, -0.22, 0.08) * (1 - head - neck), hips = Math.max(0, 1 - head - neck - tail1 - tail2 - chest);
+                for (const [k, v] of Object.entries({ head, neck, tail1, tail2, chest, hips })) if (v > 0) w[k] = (w[k] || 0) + v * rest;
+            }
+            const top = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((n, e) => n + e[1], 0) || 1;
+            top.forEach(([k, v], n) => { index[i * 4 + n] = at[k]; weight[i * 4 + n] = v / sum; });
+        }
+        geo.setAttribute('skinIndex', new THREE.BufferAttribute(index, 4));
+        geo.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
+        // black fur on a dark forest floor vanishes: give it a little light of its own
+        const material = mesh.material.clone();
+        material.emissive = new THREE.Color(0x6a7080); material.emissiveMap = material.map; material.emissiveIntensity = 0.9;
+        return { geo, material };
+    },
+
+    build(scale) {
+        const bones = {}, list = [], abs = {};
+        const root = new THREE.Group(), body = new THREE.Group();
+        for (const [name, parent, y, z, x] of this.JOINTS) {
+            const b = new THREE.Bone(); b.name = name; abs[name] = [x, y, z];
+            const p = parent ? abs[parent] : [0, 0, 0];
+            b.position.set(x - p[0], y - p[1], z - p[2]);
+            if (parent) bones[parent].add(b);
+            bones[name] = b; list.push(b);
+        }
+        const mesh = new THREE.SkinnedMesh(this.source.geo, this.source.material);
+        mesh.add(bones.hips);
+        mesh.updateMatrixWorld(true);
+        mesh.bind(new THREE.Skeleton(list));
+        mesh.frustumCulled = false; mesh.castShadow = true;
+        mesh.position.y = 0.49;       // paws on the ground
+        const eye = new THREE.MeshBasicMaterial({ color: 0xffb030 });
+        for (const side of [-1, 1]) {
+            const e = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), eye);
+            e.position.set(side * 0.052, 0.045, 0.175); bones.head.add(e);
+        }
+        body.add(mesh); body.scale.setScalar(scale); root.add(body);
+        return { root, body, mesh, bones };
+    },
+
+    seed() {
+        if (this.seeded) return;
+        this.seeded = true;
+        // the woods outside the barrier; the first pack not far down the south road
+        [[0.3, 430, 5], [2.4, 640, 4], [4.1, 820, 6]].forEach(([ang, r, n], p) => this.addPack(Math.sin(ang) * r, Math.cos(ang) * r, n, p));
+    },
+    addPack(x, z, n, id = this.packs.length) {
+        const pack = { id, den: { x, z }, goal: { x, z }, state: 'roam', t: 0, nerve: 0, wolves: [] };
+        for (let i = 0; i < n; i++) {
+            const alpha = i === 0;
+            pack.wolves.push({
+                name: alpha ? 'Dire Wolf Pack-Leader' : 'Dire Wolf', alpha, pack, x: x + Math.cos(i * 2.4) * (2 + i), z: z + Math.sin(i * 2.4) * (2 + i),
+                hp: alpha ? 130 : 70, maxHp: alpha ? 130 : 70, heading: i, speed: 0, gait: i * 0.21, isKO: false,
+                lunge: null, rest: 1 + i * 0.7, down: 0, scale: alpha ? 1.38 : 1.12 + (i % 3) * 0.05, rig: null
+            });
+        }
+        this.packs.push(pack);
+        return pack;
+    },
+    all() { return this.packs.flatMap((p) => p.wolves); },
+
+    senses(w, px, pz) {
+        const d = Math.hypot(px - w.x, pz - w.z);
+        if (typeof Runecraft !== 'undefined' && (Runecraft.veil > 0 || Runecraft.still > 0)) return false;
+        if (d < (GameState._crouched ? 6 : 14)) return true;              // nose and ears
+        if (typeof Stealth === 'undefined') return d < 26;
+        return Stealth.sense(w, px, pz).sight > 0.12;
+    },
+
+    howl(pack) {
+        BetaSFX.howl?.();
+        BetaUI.toast('A howl goes up. The pack has your scent.');
+        pack.howl = 1.6;
+    },
+
+    strike(x, z, heading, dmg) {
+        const w = this.all().filter((e) => !e.isKO && Math.hypot(e.x - x, e.z - z) < 3.2 && Math.cos(Math.atan2(e.x - x, e.z - z) - heading) > 0.2)
+            .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+        if (!w) return null;
+        this.hurt(w, dmg);
+        World3D?.triggerImpactVfx?.({ x: w.x, y: 0.8, z: w.z }, dmg);
+        return w;
+    },
+    hurt(w, dmg) {
+        w.hp = Math.max(0, w.hp - dmg); w.flinch = 0.25; w.lunge = null; w.rest = Math.max(w.rest, 1.2);
+        if (w.pack.state !== 'hunt') { w.pack.state = 'hunt'; w.pack.nerve = 0; }
+        if (w.hp <= 0 && !w.isKO) this.fall(w);
+    },
+    fall(w) {
+        w.isKO = true; w.echoReady = 40; w.hp = 0;
+        GameState.tallies += w.alpha ? 9 : 3;
+        const m = GameState.materials || (GameState.materials = {});
+        m.pelt = (m.pelt || 0) + 1; m.meat = (m.meat || 0) + 2;
+        Chronicle.note('slain', { name: w.name });
+        BetaUI.toast(`${w.name} falls. +1 pelt, +2 meat.`);
+        const left = w.pack.wolves.filter((o) => !o.isKO).length;
+        if (left <= 1 || (w.alpha && left <= 3)) { w.pack.state = 'flee'; w.pack.t = 14; BetaUI.toast('The pack breaks and runs.'); }
+    },
+
+    bite(w) {
+        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(w)) return;
+        const guard = World3D?.playerKinematics?.state?.guardHold;
+        if (guard) { World3D.triggerParryFeedback?.('normal'); return; }
+        const dmg = w.alpha ? 13 : 8;
+        Vitals.hurt(dmg, false, w.name);
+        World3D?.playerKinematics?.damageLimb?.(Math.random() < 0.5 ? 'L_LEG' : 'R_LEG', dmg);
+        World3D?.triggerImpactVfx?.({ x: GameState.x, y: 0.7, z: GameState.z }, dmg);
+    },
+
+    think(pack, dt, px, pz) {
+        const alive = pack.wolves.filter((w) => !w.isKO);
+        if (!alive.length) return;
+        const near = Math.min(...alive.map((w) => Math.hypot(px - w.x, pz - w.z)));
+        const sheltered = Math.hypot(px, pz) < this.BARRIER - 8 || GameState.down || GameState.dead;
+        pack.howl = Math.max(0, (pack.howl || 0) - dt);
+        if (pack.state === 'roam') {
+            if (!sheltered && alive.some((w) => this.senses(w, px, pz))) { pack.state = 'hunt'; pack.lost = 0; this.howl(pack); }
+            else if (Math.hypot(alive[0].x - pack.goal.x, alive[0].z - pack.goal.z) < 3) {
+                const a = Math.random() * Math.PI * 2, r = 15 + Math.random() * 60;
+                pack.goal = { x: pack.den.x + Math.cos(a) * r, z: pack.den.z + Math.sin(a) * r };
+            }
+        } else if (pack.state === 'hunt') {
+            pack.lost = alive.some((w) => this.senses(w, px, pz)) || near < 20 ? 0 : (pack.lost || 0) + dt;
+            if (sheltered || pack.lost > 8 || near > 90) pack.state = 'roam';
+        } else if ((pack.t -= dt) <= 0) pack.state = 'roam';
+
+        const lunging = alive.filter((w) => w.lunge).length;
+        for (const w of alive) {
+            const dx = px - w.x, dz = pz - w.z, d = Math.hypot(dx, dz) || 1;
+            let vx = 0, vz = 0, pace = 0, face = null;
+            w.rest -= dt; w.flinch = Math.max(0, (w.flinch || 0) - dt);
+            if (w.chill > 0) w.chill -= dt;
+            if (w.burn > 0) { w.burn -= dt; this.hurt(w, 6 * dt); }
+            if (w.lunge) {
+                const L = w.lunge; L.t += dt;
+                if (L.t < 0.4) face = Math.atan2(dx, dz);                        // the crouch that gives it away
+                else if (L.t < 0.85) {
+                    if (!L.dir) L.dir = [dx / d, dz / d];
+                    vx = L.dir[0]; vz = L.dir[1]; pace = 11;
+                    if (!L.bit && d < 1.7) { L.bit = true; this.bite(w); }
+                    if (d < 1.0) pace = 0;
+                } else { w.lunge = null; w.rest = 2.2 + Math.random() * 1.8; }
+            } else if (pack.state === 'flee') {
+                vx = -dx / d; vz = -dz / d; pace = 8.5;
+            } else if (pack.state === 'hunt') {
+                if (d > this.SAFE * 1.6) { vx = dx / d; vz = dz / d; pace = d > 18 ? 8 : 5.5; }
+                else {
+                    // hold the ring: in toward the safe distance, out from the others
+                    const pull = Math.max(-1, Math.min(1, (d - this.SAFE) / 2));
+                    vx = dx / d * pull; vz = dz / d * pull;
+                    let sx = 0, sz = 0;
+                    for (const o of alive) {
+                        if (o === w || o.lunge) continue;
+                        const ox = w.x - o.x, oz = w.z - o.z, od = Math.hypot(ox, oz) || 0.1;
+                        if (od < this.SAFE * 2.2) { sx += ox / od / od; sz += oz / od / od; }
+                    }
+                    // only the part that goes round the prey
+                    const tx = -dz / d, tz = dx / d, round = Math.max(-1, Math.min(1, (sx * tx + sz * tz) * 5));
+                    vx += tx * round; vz += tz * round;
+                    pace = Math.min(4.5, Math.hypot(vx, vz) * 4);
+                    face = Math.atan2(dx, dz);
+                    const behind = Math.cos(Math.atan2(w.x - px, w.z - pz) - GameState.heading) < -0.2;
+                    if (w.rest <= 0 && d < this.SAFE * 1.4 && lunging < (alive.length >= 5 ? 2 : 1) && (behind || w.rest < -3)) { w.lunge = { t: 0 }; }
+                }
+            } else {
+                const g = w.alpha ? pack.goal : { x: alive[0].x - Math.sin(alive[0].heading) * 2.5 * alive.indexOf(w), z: alive[0].z - Math.cos(alive[0].heading) * 2.5 * alive.indexOf(w) };
+                const gx = g.x - w.x, gz = g.z - w.z, gd = Math.hypot(gx, gz);
+                if (gd > 1.5) { vx = gx / gd; vz = gz / gd; pace = gd > 12 ? 4 : 1.5; }
+            }
+            if (w.chill > 0) pace *= 0.35;
+            if (typeof Runecraft !== 'undefined' && Runecraft.still > 0) pace = 0;
+            const len = Math.hypot(vx, vz);
+            const want = len > 0.01 ? pace : 0;
+            w.speed += (want - w.speed) * Math.min(1, (w.lunge ? 14 : 5) * dt);
+            if (len > 0.01) {
+                if (face === null) face = Math.atan2(vx, vz);
+                w.x += vx / len * w.speed * dt; w.z += vz / len * w.speed * dt;
+            }
+            if (face !== null) w.heading += Math.atan2(Math.sin(face - w.heading), Math.cos(face - w.heading)) * Math.min(1, 9 * dt);
+            const r = Math.hypot(w.x, w.z);
+            if (r < this.BARRIER) { w.x *= this.BARRIER / r; w.z *= this.BARRIER / r; }
+        }
+    },
+
+    // walk, trot and gallop from the speed; the crouch, the leap, the fall and the howl on top
+    pose(w, dt) {
+        const { bones: b, body, root } = w.rig;
+        root.position.set(w.x, World3D.sampleGroundHeight?.(w.x, w.z) || 0, w.z);
+        root.rotation.y = w.heading;
+        if (w.isKO) {
+            w.down = Math.min(1, w.down + dt * 2.2);
+            body.rotation.z = w.down * 1.45; body.position.y = w.down * 0.14;
+            for (const k of ['fl', 'fr', 'bl', 'br']) { b[k].rotation.x = -0.3 * w.down; b[k + 'k'].rotation.x = 0.5 * w.down; }
+            b.neck.rotation.x = 0.35 * w.down;
+            return;
+        }
+        const v = w.speed, gallop = Math.max(0, Math.min(1, (v - 4.5) / 2.5)), trot = Math.max(0, Math.min(1, (v - 1.8) / 1.2)) * (1 - gallop);
+        const stride = 1.0 + v * 0.22;
+        w.gait = (w.gait + (v / stride) * dt) % 1;
+        const move = Math.min(1, v / 0.6);
+        const offs = gallop > 0.5 ? { bl: 0, br: 0.1, fl: 0.5, fr: 0.6 } : (trot > 0.5 ? { fl: 0, br: 0, fr: 0.5, bl: 0.5 } : { bl: 0, fl: 0.25, br: 0.5, fr: 0.75 });
+        const amp = (0.32 + 0.16 * trot + 0.45 * gallop) * move;
+        for (const k of ['fl', 'fr', 'bl', 'br']) {
+            const p = (w.gait + offs[k]) % 1, stance = 0.62 - 0.28 * gallop;
+            // on the ground the paw travels straight back; in the air it swings forward, folded
+            const swing = p < stance ? -1 + 2 * (p / stance) : Math.cos(Math.PI * (p - stance) / (1 - stance));
+            const lift = p < stance ? 0 : Math.sin(Math.PI * (p - stance) / (1 - stance));
+            b[k].rotation.x = swing * amp;
+            b[k + 'k'].rotation.x = lift * (k[0] === 'f' ? 1.3 : 0.9) * move * (0.7 + 0.5 * gallop);
+        }
+        const wave = Math.sin(w.gait * Math.PI * 2);
+        b.chest.rotation.x = wave * 0.16 * gallop; b.hips.rotation.x = -wave * 0.13 * gallop;
+        body.position.y = (Math.abs(Math.sin(w.gait * Math.PI * 2)) * 0.04 * trot + Math.max(0, wave) * 0.16 * gallop) * w.scale;
+        body.rotation.x = 0; body.rotation.z = 0;
+        const t = performance.now() / 1000 + w.gait * 7;
+        const hunting = w.pack.state === 'hunt';
+        b.neck.rotation.x = (hunting ? 0.30 : 0.05) - 0.1 * gallop; b.head.rotation.x = hunting ? -0.22 : 0.02;
+        b.tail1.rotation.set(-0.25 * gallop + 0.1, Math.sin(t * 2.2) * (hunting ? 0.08 : 0.2), 0); b.tail2.rotation.y = Math.sin(t * 2.2 - 0.7) * 0.2;
+        if (w.pack.howl > 0 && w.alpha) { b.neck.rotation.x = -0.75; b.head.rotation.x = -0.6; }
+        if (w.lunge) {
+            const L = w.lunge.t;
+            if (L < 0.4) { const u = L / 0.4; body.position.y = -0.14 * u * w.scale; for (const k of ['fl', 'fr']) b[k].rotation.x = -0.5 * u; for (const k of ['bl', 'br']) { b[k].rotation.x = -0.45 * u; b[k + 'k'].rotation.x = 0.9 * u; } b.neck.rotation.x = 0.45; }
+            else { const u = Math.min(1, (L - 0.4) / 0.45); body.position.y = Math.sin(Math.PI * u) * 0.75; body.rotation.x = -0.35 + 0.7 * u;
+                for (const k of ['fl', 'fr']) { b[k].rotation.x = -1.1; b[k + 'k'].rotation.x = 0.4; } for (const k of ['bl', 'br']) { b[k].rotation.x = 0.9; b[k + 'k'].rotation.x = 0.3; } b.neck.rotation.x = 0.1; b.head.rotation.x = -0.35; }
+        }
+        if (w.flinch > 0) { body.rotation.z = Math.sin(w.flinch * 40) * 0.12; b.head.rotation.x = 0.4; }
+    },
+
+    step(dt, px, pz) {
+        if (typeof Opening !== 'undefined' && Opening.active) return;
+        this.seed();
+        this.fetch();
+        for (const pack of this.packs) {
+            // far-off packs stay where they are until someone comes near
+            if (Math.hypot(pack.wolves[0].x - px, pack.wolves[0].z - pz) > 220) { for (const w of pack.wolves) if (w.rig) { World3D.scene.remove(w.rig.root); w.rig = null; } continue; }
+            this.think(pack, dt, px, pz);
+            for (const w of pack.wolves) {
+                if (w.isKO && w.echoReady > 0) w.echoReady -= dt;
+                if (!w.rig && this.source && World3D?.scene) { w.rig = this.build(w.scale); World3D.scene.add(w.rig.root); }
+                if (w.rig) this.pose(w, dt);
+            }
+        }
+    }
+};

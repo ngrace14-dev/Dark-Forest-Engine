@@ -325,6 +325,12 @@ function toggleMasterMenu(section = null) {
 
 function executeBetaStrikeHit(comboStep = 1) {
     if (typeof Stealth !== 'undefined' && Stealth.takedown()) return true;
+    if (typeof Wolves !== 'undefined') {
+        const ld0 = ensurePlayerLoadout();
+        const wd = typeof ItemAndMagicCatalog !== 'undefined' && ld0 ? ItemAndMagicCatalog.computeWeaponDamage(ld0, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
+        const w = Wolves.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))));
+        if (w) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
+    }
     const dmgScale = comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1.0);
     const ld = ensurePlayerLoadout();
     const mAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 20) || 20;
@@ -549,6 +555,7 @@ function bindBetaInputs() {
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('KeyJ', handleBetaStrike)
             .bindAction('Slash', () => Runecraft.toggle())
+            .bindAction('Backslash', () => Armory.toggle())
             .bindAction('Semicolon', () => Runecraft.cycle())
             .bindAction('Quote', () => Runecraft.cast())
             .bindAction('Backquote', () => {
@@ -744,6 +751,7 @@ function stepSimulation(dt) {
     }
     if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
     if (typeof Runecraft !== 'undefined') Runecraft.step(dt);
+    if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
     const swing = typeof World3D !== 'undefined' ? World3D.playerKinematics?.getSwing?.() : null;
