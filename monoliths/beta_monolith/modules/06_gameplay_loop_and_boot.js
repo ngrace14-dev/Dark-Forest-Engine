@@ -158,6 +158,27 @@ function triggerDawnShift0600() {
 let betaInput = null;
 const betaGamepadState = { x: 0, z: 0, sprint: false, prevA: false, prevB: false, prevX: false, prevY: false, prevLB: false };
 
+// Dodge goes where you are steering; with no direction held it is a back step away from what you face.
+// A sprinting roll carries further.
+function dodgeNow(buffered = false) {
+    const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+    if (!pk?.triggerDodge || !canSpendStamina(18)) return false;
+    const wish = GameState._wish ?? null;
+    const kind = wish === null ? pk.triggerDodge(0, 'back', true) : pk.triggerDodgeRoll(wish, GameState._sprinting ? 4.3 : 3.15);
+    if (!kind) { if (!buffered) GameState._dodgeBuffer = 0.3; return false; }
+    if (wish !== null) GameState.heading = wish;
+    GameState._dodgeBuffer = 0;
+    spendStamina(18, 0.60);
+    BetaSFX.playSwing?.(1.35, true);
+    return true;
+}
+// a hard landing taken on the move rolls out of the fall
+function landingRoll() {
+    const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
+    const wish = GameState._wish ?? null;
+    if (wish !== null && pk?.triggerDodgeRoll?.(wish, 2.6)) { GameState.heading = wish; SkillEngine.evolveInField('DODGE', 0.3); }
+}
+
 function pollBetaGamepad(dt = 0.016) {
     if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
     let pads = [];
@@ -187,7 +208,7 @@ function pollBetaGamepad(dt = 0.016) {
         else if (!bA && betaGamepadState.prevA) { GameState.jumpHeld = false; GameState.jumpReleased = true; }
         if (bB && !betaGamepadState.prevB && canSpendStamina(18)) {
             const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
-            if (pk?.triggerDodge && pk.triggerDodge(0, 'auto', false)) { spendStamina(18, 0.60); BetaSFX.playSwing?.(1.35, true); }
+            if (pk?.triggerDodge) dodgeNow();
         }
         if (bX && !betaGamepadState.prevX) handleBetaStrike();
         if (bY && !betaGamepadState.prevY) handleBetaInteract();
@@ -577,13 +598,7 @@ function bindBetaInputs() {
                         GameState._dashTimer = 0.45;
                         BetaSFX.playSwing?.(1.35, true);
                     }
-                } else if (pk?.triggerDodge) {
-                    const kind = pk.triggerDodge(0, 'auto', Boolean(keys['KeyS'] || keys['ArrowDown']));
-                    if (kind) {
-                        spendStamina(18, 0.60);
-                        BetaSFX.playSwing?.(1.35, true);
-                    }
-                }
+                } else dodgeNow();
             })
             .bindAction('KeyH', () => {
                 if (!canSpendStamina(12)) {
@@ -820,6 +835,9 @@ function stepSimulation(dt) {
         const iz = basis.fwdZ * fwdIn + basis.rightZ * rightIn;
         const mag = Math.hypot(ix, iz);
         GameState._moving = mag > 0;
+        GameState._wish = mag > 0 ? Math.atan2(ix, iz) : null;
+        // a dodge pressed just before the last one ended still happens
+        if (GameState._dodgeBuffer > 0) { GameState._dodgeBuffer -= dt; dodgeNow(true); }
         const wantSprint = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || betaGamepadState.sprint);
         // moving after the blow has landed cuts the follow-through (not while a next blow is queued)
         if (mag > 0 && swing && swing.impact && swing.time >= swing.duration * 0.55 && !(GameState._bufferedStrike > 0)
@@ -980,7 +998,7 @@ function stepSimulation(dt) {
                 for (const je of jOut.events) {
                     if (je.kind === 'jump') { spendStamina(10, 0.50); BetaSFX.playSwing?.(1.25, true); if (typeof World3D !== 'undefined') World3D.playerKinematics?.triggerJump?.(); }
                     else if (je.kind === 'doubleJump') { spendStamina(10, 0.50); BetaSFX.playDoubleJump?.(); if (typeof World3D !== 'undefined') { World3D.playerKinematics?.triggerJump?.(); World3D.spawnJumpPuffRing?.(); } }
-                    else if (je.kind === 'land') { BetaSFX.playLandImpact?.(je.impact); if (typeof World3D !== 'undefined' && fx.shakeEnabled) World3D._shakeIntensity = Math.max(World3D._shakeIntensity || 0, je.impact * 0.14); }
+                    else if (je.kind === 'land') { if (je.impact > 0.5) landingRoll(); BetaSFX.playLandImpact?.(je.impact); if (typeof World3D !== 'undefined' && fx.shakeEnabled) World3D._shakeIntensity = Math.max(World3D._shakeIntensity || 0, je.impact * 0.14); }
                 }
             } else {
                 if (!GameState.onGround && !GameState.onWall) velObj.y -= WallRunEngine.DEFAULTS.gravity * dt;
