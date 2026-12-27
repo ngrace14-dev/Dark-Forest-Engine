@@ -21,7 +21,7 @@ Marks: **done** (built and tested headless), **partly**, **to do**. Nothing here
 |---|---|---|
 | 1 | Concept sheets per class and tier | done |
 | 2 | Common to mythic and an evil mythic set: knight, barbarian, rogue, healer, druid, rune master | done |
-| 3 | Norse high-fantasy ultima set | partly: ultima armour only; Norse common to mythic and Norse weapons not made (Meshy credit floor) |
+| 3 | Norse high-fantasy set, common to ultima | done: five armour sets and six weapons; some shoulders stretch in two-handed stances |
 | 4 | Rigging and in-game wearing (Armoury, `\` key) | done |
 | 5 | Material response (no more black metal) | done |
 | 6 | Weapons held in the hand | done; check grips in motion |

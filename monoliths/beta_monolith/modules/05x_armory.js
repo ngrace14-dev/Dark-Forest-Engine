@@ -2,7 +2,7 @@
 // hand. A set replaces the body with its own rigged figure; a weapon replaces the plain studio shape at the same grip.
 // [\] opens it. It is a preview rack: what drops it in the world is still to be decided.
 const Armory = {
-    CLASSES: { knight: 'Knight', barbarian: 'Barbarian', rogue: 'Rogue', healer: 'Healer', druid: 'Druid', runemaster: 'Rune Master', norse: 'Norse King' },
+    CLASSES: { knight: 'Knight', barbarian: 'Barbarian', rogue: 'Rogue', healer: 'Healer', druid: 'Druid', runemaster: 'Rune Master', norse: 'Norse' },
     TIERS: { common: ['Common', 12, '#c9c9c9'], rare: ['Rare', 22, '#5aa0ff'], legendary: ['Legendary', 34, '#ff9a3c'], mythic: ['Mythic', 50, '#ffd257'], evil: ['Evil Mythic', 50, '#e0364a'], ultima: ['Ultima', 70, '#9ff2ff'] },
     cache: {}, held: null, panel: null, wearing: null,
 
