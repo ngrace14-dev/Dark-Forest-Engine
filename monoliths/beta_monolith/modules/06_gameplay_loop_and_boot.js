@@ -577,6 +577,7 @@ function bindBetaInputs() {
             .bindAction('KeyP', toggleClassicCinema)
             .bindAction('KeyN', toggleSettingsModal)
             .bindAction('KeyT', tearWantedPoster)
+            .bindAction('Minus', () => Bench.toggle())
             .bindAction('KeyJ', handleBetaStrike)
             .bindAction('Slash', () => Runecraft.toggle())
             .bindAction('Backslash', () => Armory.toggle())

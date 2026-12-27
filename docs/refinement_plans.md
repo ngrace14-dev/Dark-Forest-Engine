@@ -9,9 +9,9 @@ Marks: **done** (built and tested headless), **partly**, **to do**. Nothing here
 | 2 | Strike timing, input buffer, cancel on movement | done | Strikes land at 0.43–0.5 s, slower than Diablo III on purpose (heavy combat) |
 | 3 | Acrobatics: directed dodge, sprint roll, landing roll, dodge buffer | done | Sprint slide needs its own pose |
 | 4 | Guards: sight cone, noise, light, search, alarm, takedown | done | Patrol routes, guard voices |
-| 5 | Wolf packs | done | Howl sound, better night visibility |
+| 5 | Wolf packs | done, with a howl | Better night visibility |
 | 6 | Snakes | done | The World Eater boss (user's Meshy parts not yet used) |
-| 7 | Farming: ore, stone, timber, herbs | done | Use for the materials: smithing, cooking, selling |
+| 7 | Farming: ore, stone, timber, herbs, and their uses (forge, cook, salve, sell: `-` key) | done | Uses for stone, pelts and hide beyond selling |
 | 8 | Weapon families | done | Swing sets of their own for dagger, axe and spear; crossbow reload |
 | 9 | Climbing large monsters, physics reactions (Dragon's Dogma 2) | to do | Largest gap against Dragon's Dogma 2 |
 | 10 | Performance and visuals | partly | Lite build made; needs testing on the target laptop |
@@ -26,7 +26,7 @@ Marks: **done** (built and tested headless), **partly**, **to do**. Nothing here
 | 5 | Material response (no more black metal) | done |
 | 6 | Weapons held in the hand | done; check grips in motion |
 | 7 | Weapon stats in the item catalogue | done |
-| 8 | Where each set drops or is crafted | to do (design decision) |
+| 8 | Where each set drops or is crafted | partly: common weapons are forged; the rest is a design decision |
 | 9 | Set bonuses and class skills | to do |
 | 10 | Clipping and cloth motion | to do |
 

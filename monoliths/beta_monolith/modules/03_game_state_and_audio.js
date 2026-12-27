@@ -197,6 +197,25 @@ const BetaSFX = {
     blink() { this.tone(520, 0.07, 'sine', 0.09); this.later(() => this.tone(780, 0.09, 'sine', 0.06), 45); },
     carve() { this.tone(240, 0.12, 'sawtooth', 0.09); this.later(() => this.tone(480, 0.14, 'triangle', 0.08), 60); },
     shift() { this.tone(110, 0.35, 'sawtooth', 0.11); this.later(() => this.tone(82, 0.45, 'sine', 0.1), 120); },
+    // a long rising then falling call, with a second voice a little flat of the first
+    howl() {
+        if (!this.ctx || !this.enabled) return;
+        const t = this.ctx.currentTime;
+        for (const [detune, delay] of [[1, 0], [0.97, 0.35]]) {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain(), at = t + delay;
+            o.type = 'sine';
+            o.frequency.setValueAtTime(220 * detune, at);
+            o.frequency.exponentialRampToValueAtTime(520 * detune, at + 0.45);
+            o.frequency.linearRampToValueAtTime(480 * detune, at + 1.4);
+            o.frequency.exponentialRampToValueAtTime(260 * detune, at + 2.2);
+            g.gain.setValueAtTime(0.001, at);
+            g.gain.exponentialRampToValueAtTime(0.07, at + 0.3);
+            g.gain.setValueAtTime(0.07, at + 1.4);
+            g.gain.exponentialRampToValueAtTime(0.001, at + 2.2);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(at); o.stop(at + 2.25);
+        }
+    },
     coin() { this.tone(660, 0.06, 'square', 0.06); this.later(() => this.tone(880, 0.08, 'square', 0.06), 55); },
     playSwing(pitch = 1.0, juicySwipe = true) {
         if (!this.enabled) return;

@@ -570,6 +570,7 @@ const OblivionMasterMenu = {
             ['⚔️ Tactical & Inquest [G]', '4000×4000 Overworld expeditions, Inquest Cages & Asymmetric TD.', () => BetaUI.openModal('TACTICAL')],
             ['🔭 Reality Observatory [B]', '5×5 Tile Grid, 10× Denary Drift, Geometer & Weibull Void.', () => BetaUI.openModal('OBSERVATORY')],
             ...(DFE_DEV ? [['🛠️ .GLB Asset Forge [U]', 'Upload, preview & calibrate custom 3D .GLB actor and prop models.', () => BetaUI.openModal('ASSET_FORGE')]] : []),
+            ['⚒️ Pack & Bench [-]', 'Cook, brew, forge and sell what you have gathered.', () => { BetaUI.closeModal(); Bench.toggle(true); }],
             ['⚙️ FX & System Settings [N]', 'Alaskan Night Sky, Weather, Roman Highway, Planar Shadows & Quality Tiers.', () => BetaUI.openModal('SETTINGS')]
         ];
         const g = document.createElement('div');
