@@ -548,6 +548,9 @@ function bindBetaInputs() {
             .bindAction('KeyN', toggleSettingsModal)
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('KeyJ', handleBetaStrike)
+            .bindAction('Slash', () => Runecraft.toggle())
+            .bindAction('Semicolon', () => Runecraft.cycle())
+            .bindAction('Quote', () => Runecraft.cast())
             .bindAction('Backquote', () => {
                 GameState._crouched = !GameState._crouched;
                 BetaUI.toast(GameState._crouched ? 'Sneaking.' : 'Standing.');
@@ -740,6 +743,7 @@ function stepSimulation(dt) {
         if (GameState._recentBlockDecayTimer <= 0) GameState._recentBlockCount = 0;
     }
     if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
+    if (typeof Runecraft !== 'undefined') Runecraft.step(dt);
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
     const swing = typeof World3D !== 'undefined' ? World3D.playerKinematics?.getSwing?.() : null;

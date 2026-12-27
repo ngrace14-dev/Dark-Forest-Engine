@@ -35,6 +35,7 @@ const Stealth = {
 
     // what one watcher picks up this instant: how strongly by eye and by ear (0 to 1)
     sense(a, px, pz) {
+        if (typeof Runecraft !== 'undefined' && (Runecraft.veil > 0 || Runecraft.still > 0)) return { sight: 0, hear: 0, d: Math.max(2, Math.hypot(px - a.x, pz - a.z)), off: 0 };
         const dx = px - a.x, dz = pz - a.z, d = Math.hypot(dx, dz);
         const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - (a.heading || 0)), Math.cos(Math.atan2(dx, dz) - (a.heading || 0))));
         const moving = Math.hypot(GameState.vx || 0, GameState.vz || 0) > 0.3;

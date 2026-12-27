@@ -408,6 +408,8 @@ const NavigationAgendaSystem = {
                 }
             }
 
+            if (a.chill > 0) spd *= 0.35;
+            if (typeof Runecraft !== 'undefined' && Runecraft.still > 0) { a.isMoving = false; a.tradeCooldown = Math.max(a.tradeCooldown, 0.5); continue; }
             if (typeof Townsfolk !== 'undefined' && Townsfolk.walk(a, tx, tz, spd, dt)) {
                 // inside the Capital they go by the streets
             } else if (typeof SplinePathingEngine !== 'undefined') {

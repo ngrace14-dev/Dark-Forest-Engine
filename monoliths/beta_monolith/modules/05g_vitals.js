@@ -282,6 +282,7 @@ const Vitals = {
     out() { return Boolean(GameState.down || GameState.dead); },
 
     hurt(damage, relentless = false, by = '') {
+        if (typeof Runecraft !== 'undefined') damage = Runecraft.absorb(damage);
         if (GameState.dead || !(damage > 0)) return;
         if (by) GameState.lastFoe = by;
         if (GameState.down) {
