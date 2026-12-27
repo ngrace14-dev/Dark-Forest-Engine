@@ -701,7 +701,7 @@ function bindBetaInputs() {
 }
 
 // Running speeds up and slows down at a steady rate: v = v0 + at, moved by the average of v0 and v.
-const RUN_ACCEL = 6, RUN_BRAKE = 9; // m/s2
+const RUN_ACCEL = 16, RUN_BRAKE = 22; // m/s2: jog reached in a quarter second, stopped in less
 function stepGroundMotion(tvx, tvz, dt) {
     let vx = GameState.vx || 0, vz = GameState.vz || 0;
     // coming out of a dash she keeps no more than a sprint's worth of it
@@ -809,7 +809,7 @@ function stepSimulation(dt) {
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;
             while (hDiff < -Math.PI) hDiff += Math.PI * 2;
-            GameState.heading += hDiff * (1 - Math.exp(-12.0 * Math.max(0.001, dt)));
+            GameState.heading += hDiff * (1 - Math.exp(-16.0 * Math.max(0.001, dt)));
             while (GameState.heading > Math.PI) GameState.heading -= Math.PI * 2;
             while (GameState.heading < -Math.PI) GameState.heading += Math.PI * 2;
             if (GameState.onGround) {
