@@ -99,7 +99,7 @@ const GameState = {
         planarShadowsEnabled: false,
         groundDebugGrid: false,
         groundTrailMode: 'off',
-        qualityTier: 'auto',
+        qualityTier: (typeof window !== 'undefined' && window.DFE_LITE) ? 'low' : 'auto',
         followCamMode: 'auto',
         followCamDebug: false,
         skyEnabled: true,
