@@ -24,10 +24,12 @@ const DistanceDetail = {
         if (this.at && Math.hypot(px - this.at.x, pz - this.at.z) < 3 && low === this.at.low) return;
         this.at = { x: px, z: pz, low };
         for (const set of this.sets) {
-            const reach = set.radius * (low ? 0.7 : 1);
+            const reach = set.radius * (Graphics.get().view === 'near' ? 0.4 : low ? 0.7 : 1), edge = Graphics.reach + 8;
             let n = 0, f = 0;
             set.matrices.forEach((m, i) => {
-                const close = Math.hypot(m.elements[12] - px, m.elements[14] - pz) < reach;
+                const off = Math.hypot(m.elements[12] - px, m.elements[14] - pz);
+                if (off > edge) return;
+                const close = off < reach;
                 const mesh = close ? set.near : set.far, slot = close ? n++ : f++;
                 mesh.setMatrixAt(slot, m);
                 if (set.colors) mesh.setColorAt(slot, set.colors[i]);

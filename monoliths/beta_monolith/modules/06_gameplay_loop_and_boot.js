@@ -576,6 +576,7 @@ function bindBetaInputs() {
             .bindAction('KeyZ', toggleSensoryVoid)
             .bindAction('KeyP', toggleClassicCinema)
             .bindAction('KeyN', toggleSettingsModal)
+            .bindAction('F8', () => Graphics.toggle())
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('Minus', () => Bench.toggle())
             .bindAction('KeyJ', handleBetaStrike)
@@ -722,6 +723,7 @@ function bindBetaInputs() {
     document.getElementById('btn-void')?.addEventListener('click', toggleSensoryVoid);
     document.getElementById('btn-cinema')?.addEventListener('click', toggleClassicCinema);
     document.getElementById('btn-settings')?.addEventListener('click', toggleSettingsModal);
+    document.getElementById('btn-gfx')?.addEventListener('click', () => Graphics.toggle());
     document.getElementById('btn-flesh')?.addEventListener('click', () => BetaUI.openModal('FLESH'));
     document.getElementById('btn-atlas')?.addEventListener('click', () => BetaUI.openModal('ATLAS'));
     document.getElementById('btn-obs')?.addEventListener('click', () => BetaUI.openModal('OBSERVATORY'));

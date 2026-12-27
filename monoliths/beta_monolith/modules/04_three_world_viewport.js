@@ -156,7 +156,7 @@ const World3D = {
             this.scene.background = new THREE.Color(0x090b12);
             this.scene.fog = new THREE.FogExp2(0x090b12, 0.0014);
             this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 2600);
-            this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            this.renderer = new THREE.WebGLRenderer({ antialias: Graphics.get().edges, powerPreference: 'high-performance' });
             this.renderer.setSize(window.innerWidth, window.innerHeight);
             this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
             this.renderer.shadowMap.enabled = true;
@@ -2923,6 +2923,8 @@ const World3D = {
             });
         }
         if (typeof Lighting !== 'undefined') Lighting.update(this, dt);
+        Graphics.sync(this);
+        if (!Graphics.due()) return;
         this.renderer.render(this.scene, this.camera);
         if (typeof Lighting !== 'undefined') Lighting.finish(this);
     },
@@ -3572,7 +3574,7 @@ const World3D = {
         // What ships in the file loads first: the player, then the Capital.
         const packed = Object.keys(globalThis.DFE_EMBEDDED_ASSETS || {}).filter((id) => id !== 'seeker_player' && !id.startsWith('kit_') && !id.startsWith('env_') && !id.startsWith('armor_') && !/^(set_|wpn_|myth_|evil_|mon_dire)/.test(id));
         if (typeof OldGrowth !== 'undefined') OldGrowth.load(this.scene).catch((e) => console.warn('Old growth skipped', e));
-        this.dressCapital().catch((e) => console.warn('Capital set dressing skipped', e));
+        this.dressCapital().catch((e) => console.warn('Capital set dressing skipped', e)).then(() => Graphics.ready(this));
         for (const slotId of ['seeker_player', ...packed]) {
             results.push(await this.loadSlotFromRegistry(slotId));
         }

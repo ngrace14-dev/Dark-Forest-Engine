@@ -9,7 +9,7 @@ const Lighting = {
 
     // after the frame is drawn: glow, unless the machine has been set to low detail
     finish(world) {
-        if (this.glow && GameState.quality !== 'low') this.glow();
+        if (this.glow && Graphics.get().glow) this.glow();
     },
 
     // keeps the contact shade under the player and lets metal and wet stone catch the sky

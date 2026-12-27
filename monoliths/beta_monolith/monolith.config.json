@@ -180,6 +180,10 @@
       "summary": "Castle cliff, cart road, runic streets and aqueduct"
     },
     {
+      "file": "05zd_graphics.js",
+      "summary": "Graphics settings: light by default, turned up by the player"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }
