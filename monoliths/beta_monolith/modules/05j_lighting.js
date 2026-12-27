@@ -1,17 +1,41 @@
 // The look of the light: one strong warm key that casts real shadows, cool dim fill,
 // warm pools under every flame and a darkened frame. Kept here so it can be tuned in one place.
 const Lighting = {
-    KEY: { color: 0xffdcae, intensity: 2.5, offset: [70, 95, 46] },
+    KEY: { color: 0xffdcae, intensity: 2.5, offset: [86, 66, 50] },
     FILL: { ambient: 0.30, sky: 0x86a6dc, ground: 0x33241a, hemi: 0.68 },
     EXPOSURE: 1.2,
     REACH: 38,           // metres of real shadow around the player
     world: null, nextSweep: 0, clock: 0,
 
+    // after the frame is drawn: glow, unless the machine has been set to low detail
+    finish(world) {
+        if (this.glow && GameState.quality !== 'low') this.glow();
+    },
+
+    // keeps the contact shade under the player and lets metal and wet stone catch the sky
+    dress(world, dt) {
+        const at = world.playerMesh?.position;
+        if (this.shade && at) this.shade.position.set(at.x, at.y + 0.06, at.z);
+        this.glossWait = (this.glossWait || 0) - dt;
+        if (!this.sky || this.glossWait > 0) return;
+        this.glossWait = 2;
+        CinematicLook.gloss(world.scene, this.sky);
+        const stones = world.capitalPaveMat;
+        if (stones && !stones.envMap) { stones.envMap = this.sky; stones.envMapIntensity = 0.8; stones.needsUpdate = true; }
+    },
+
     install(world) {
         const { scene, renderer, sunLight: sun } = world;
         this.world = world;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = this.EXPOSURE;
+        CinematicLook.installMist(THREE);
+        CinematicLook.film(THREE, renderer, this.EXPOSURE);
+        scene.traverse((n) => { [].concat(n.material || []).forEach((m) => { if (m.fog) m.needsUpdate = true; }); });
+        if (!globalThis.DFE_LITE) {
+            this.sky = CinematicLook.sky(THREE, renderer);
+            this.glow = CinematicLook.glow(THREE, renderer);
+        }
+        this.shade = CinematicLook.contactShade(THREE, 0.8);
+        scene.add(this.shade);
         scene.traverse((n) => {
             if (n.isAmbientLight) n.intensity = this.FILL.ambient;
             if (n.isHemisphereLight) { n.intensity = this.FILL.hemi; n.color.setHex(this.FILL.sky); n.groundColor.setHex(this.FILL.ground); }
@@ -135,6 +159,7 @@ const Lighting = {
     },
 
     update(world, dt) {
+        this.dress(world, dt);
         if (typeof THREE === 'undefined' || !world.sunLight || !world.renderer) return;
         if (!this.world) this.install(world);
         this.clock += dt;

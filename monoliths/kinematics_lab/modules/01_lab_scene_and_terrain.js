@@ -219,6 +219,17 @@ const LabScene = {
         }
     },
 
+    drawFrame() {
+        if (!this.renderer) return;
+        if (this.shade) {
+            const at = (typeof LabRig !== 'undefined' && LabRig.ctrl?.state?.pos) || { x: 0, z: 0 };
+            this.shade.position.set(at.x, this.sampleTerrainHeight(at.x, at.z) + 0.02, at.z);
+        }
+        if (this.sky && (this.glossFrames = (this.glossFrames || 0) - 1) < 0) { this.glossFrames = 120; CinematicLook.gloss(this.scene, this.sky); }
+        this.renderer.render(this.scene, this.camera);
+        this.glow?.();
+    },
+
     createArenaTileTexture() {
         if (typeof document === 'undefined' || !THREE.CanvasTexture) return null;
         const c = document.createElement('canvas');
@@ -247,6 +258,7 @@ const LabScene = {
         const container = document.getElementById('canvas-container');
         if (!container) return;
 
+        CinematicLook.installMist(THREE, 0.08);   // a pale room: only a trace of mist
         this.viewport = Viewport3DCore.create(THREE, container, {
             bgColor: 0x02040a, fogDensity: 0.0085, fov: 46, near: 0.12, far: 2600, shadows: true
         });
@@ -267,6 +279,14 @@ const LabScene = {
         dirLight.shadow.bias = -0.0005;
         this.scene.add(dirLight, dirLight.target);
         this.dirLight = dirLight;
+        // same look as the game: film colour, a low soft sun, glow, contact shade and gloss on metal
+        CinematicLook.film(THREE, this.renderer, 0.82);
+        dirLight.position.set(11, 9, 8);
+        dirLight.shadow.radius = 4;
+        this.sky = CinematicLook.sky(THREE, this.renderer);
+        this.glow = CinematicLook.glow(THREE, this.renderer, 0.93, 0.35);   // only true highlights in a bright room
+        this.shade = CinematicLook.contactShade(THREE, 0.8);
+        this.scene.add(this.shade);
 
         const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
         rimLight.position.set(-7, 6, -8);
@@ -642,7 +662,7 @@ const LabScene = {
         }
 
         // System 2: Mesh-Flattened Custom Stylized Planar Shadows (Actors, Studio Objects & Grass Blades)
-        this.envConfig.planarShadows = true;
+        this.envConfig.planarShadows = false;   // soft real shadows by default; the flat ones stay a toggle for slow machines
         if (typeof PlanarShadowVfx !== 'undefined') {
             this.planarShadows = PlanarShadowVfx.createPlanarShadowManager(THREE, this.scene, {
                 sampleHeight: (x, z) => LabScene.sampleTerrainHeight(x, z),
@@ -650,7 +670,7 @@ const LabScene = {
                 opacity: 0.42
             });
             this.planarShadows.setLightFromDirectionalLight(this.dirLight);
-            this.planarShadows.setBypassShadowMaps(this.renderer, this.dirLight, true);
+            this.planarShadows.setEnabled(false);
             if (this.toriiGroup) this.planarShadows.registerStaticObject('torii_gate', this.toriiGroup);
             if (this.wallGroup) this.planarShadows.registerStaticObject('dojo_wall', this.wallGroup);
             if (this.terraceMesh) this.planarShadows.registerStaticObject('terrace', this.terraceMesh);

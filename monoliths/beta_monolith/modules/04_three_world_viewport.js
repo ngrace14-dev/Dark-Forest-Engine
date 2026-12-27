@@ -2916,6 +2916,7 @@ const World3D = {
         }
         if (typeof Lighting !== 'undefined') Lighting.update(this, dt);
         this.renderer.render(this.scene, this.camera);
+        if (typeof Lighting !== 'undefined') Lighting.finish(this);
     },
 
     stepWeavePortals(t = 0) {
@@ -3397,7 +3398,22 @@ const World3D = {
                 c.fillStyle = g; c.fillRect(p.x + dx - p.r, p.y + dy - p.r, p.r * 2, p.r * 2);
             }
         }
-        return { colour, height };
+        const rough = sheet(), r = rough.getContext('2d');
+        r.fillStyle = '#e6e6e6'; r.fillRect(0, 0, size, size);
+        for (let k = 0; k < 8; k++) {
+            const px = rand() * size, py = rand() * size, pr = 40 + rand() * 110;
+            for (let blob = 0; blob < 7; blob++) {
+                const bx = px + (rand() - 0.5) * pr * 1.4, by = py + (rand() - 0.5) * pr, br = pr * (0.25 + rand() * 0.4);
+                for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+                    for (const [ctx, inner] of [[r, 'rgba(96,96,96,0.55)'], [c, 'rgba(20,30,48,0.07)']]) {
+                        const g = ctx.createRadialGradient(bx + dx, by + dy, br * 0.4, bx + dx, by + dy, br);
+                        g.addColorStop(0, inner); g.addColorStop(1, 'rgba(0,0,0,0)');
+                        ctx.fillStyle = g; ctx.fillRect(bx + dx - br, by + dy - br, br * 2, br * 2);
+                    }
+                }
+            }
+        }
+        return { colour, height, rough };
     },
 
     paveCapitalGround() {
@@ -3410,7 +3426,7 @@ const World3D = {
         };
         const map = tiled(art.colour);
         map.colorSpace = THREE.SRGBColorSpace;
-        const material = new THREE.MeshStandardMaterial({ map, bumpMap: tiled(art.height), bumpScale: 2.2, roughness: 0.9, color: 0xcdced4 });
+        const material = new THREE.MeshStandardMaterial({ map, bumpMap: tiled(art.height), bumpScale: 2.2, roughnessMap: tiled(art.rough), roughness: 1.0, color: 0xcdced4 });
         this.capitalPaveMat = material;
         // the King's Chain verges and kerbs are laid with the same stone as the city streets
         const kerb = this._kingsChainHighway?.mats?.curb;

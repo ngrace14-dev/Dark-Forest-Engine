@@ -2331,7 +2331,7 @@ const LabUI = {
                 }
                 LabRig.updateVfxAndDebug(dt);
             },
-            onRender: () => { LabScene.renderer?.render(LabScene.scene, LabScene.camera); },
+            onRender: () => { LabScene.drawFrame(); },
             onHudSync: () => {
                 this.syncHud(); this.syncMobRushUI?.(); this._syncMagicKinematicsUI?.(); this._syncActionTraversalUI?.();
                 if (typeof AssetRegistry !== 'undefined' && AssetRegistry.getRootTextureStatus) {

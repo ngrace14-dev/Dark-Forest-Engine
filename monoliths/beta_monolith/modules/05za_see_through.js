@@ -28,6 +28,8 @@ const SeeThrough = {
                     }`);
             shader.fragmentShader = shader.fragmentShader
                 .replace('#include <common>', '#include <common>\nvarying vec3 vSeeAt;\nuniform vec3 uSeeHero;\nuniform float uSeeFeet;')
+                .replace('#include <color_fragment>', `#include <color_fragment>
+                    diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(0.0, 1.8, vSeeAt.y - uSeeFeet));`)
                 .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
                     {
                         vec3 toHero = uSeeHero - cameraPosition;
