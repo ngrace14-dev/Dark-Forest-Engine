@@ -123,6 +123,7 @@
       "file": "05q_forest_dressing.js",
       "summary": "Forest logs, stone and fern; textured capital monuments"
     },
+    { "file": "05q_blood_strip.js", "summary": "Blood trail texture" },
     {
       "file": "05r_opening.js",
       "summary": "The opening: manor party, Wendigo, hedge maze, run for the Capital, Shift"

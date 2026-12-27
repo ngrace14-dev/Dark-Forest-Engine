@@ -10,6 +10,7 @@ const Opening = {
     at(s, t = 0) { return { x: this.U.x * s - this.U.z * t, z: this.U.z * s + this.U.x * t }; },
     local(x, z) { return { s: x * this.U.x + z * this.U.z, t: -x * this.U.z + z * this.U.x }; },
     ground(x, z) { return World3D.sampleGroundHeight ? World3D.sampleGroundHeight(x, z) : 0; },
+    surface(x, z) { return Math.max(0, this.ground(x, z)) + 0.05; },
 
     // no forest where the manor, its grounds, the maze and the wheat field stand
     reserved(x, z) {
@@ -483,7 +484,7 @@ body.df-in-opening #hud-root{visibility:hidden}
     begin() {
         this.bind();
         this.active = true;
-        this.t = 0; this.timers = []; this.folk = []; this.wounds = 0; this.strikeWait = 0; this.slide = 0; this.said = new Set(); this.sayFor = 0; this.talked = 0;
+        this.t = 0; this.timers = []; this.folk = []; this.wounds = 0; this.strikeWait = 0; this.slide = 0; this.bleeding = false; this.said = new Set(); this.sayFor = 0; this.talked = 0;
         this.clockWas = GameState.clock;
         GameState.clock = 21;
         this.build();
@@ -601,6 +602,8 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.companion.actor.x = this.at(771, 0).x; this.companion.actor.z = this.at(771, 0).z;
         this.along = 0;
         this.say('Companion', '"Into the hedges. Stay low and stay out of its sight." [Hold Q to crouch]', 7);
+        this.hurt();
+        this.after(8, () => { if (this.phase === 'maze') this.say('Companion', '"The glass opened my leg. I\'m leaving a trail... keep moving."', 5); });
         this.goal('Follow through the maze without being seen');
         // the house catches, and the thing comes out of it
         for (const [s, t] of [[777, -9], [777, 9], [786, -13], [794, -13], [776, -20], [776, 20]]) {
@@ -611,7 +614,8 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.lamps.forEach((l) => { l.color.setHex(0xff5a14); l.intensity = 90; l.distance = 60; l.position.y = 7; });
         this.victims = [];
         const w = this.wendigo, p = this.at(777);
-        w.x = p.x; w.z = p.z; w.mesh.visible = true; w.rest = 5; w.leap = null; w.spot = 0;
+        w.x = p.x; w.z = p.z; w.mesh.visible = true; w.leap = null; w.y = 0; w.spot = 0; w.cry = 10;
+        w.trail = [];
         // other guests scatter into the grounds
         this.prey = this.guests.filter((g) => !g.down).map((g, i) => {
             const s = 708 + i * 13, t = (i % 2 ? 1 : -1) * 34;
@@ -621,42 +625,103 @@ body.df-in-opening #hud-root{visibility:hidden}
         });
     },
 
-    // it leaps about the grounds, lands, looks, and leaps again
+    // it stalks the way you came, slowly, and only quickens once it has seen you
+    STALK: 1.5,
     stepHunt(dt) {
         const w = this.wendigo;
-        if (w.leap) {
-            const L = w.leap;
-            L.t = Math.min(1, L.t + dt / L.len);
-            w.x = L.from.x + (L.to.x - L.from.x) * L.t; w.z = L.from.z + (L.to.z - L.from.z) * L.t;
-            w.y = Math.sin(L.t * Math.PI) * 6;
-            if (L.t >= 1) {
-                w.leap = null; w.y = 0; w.rest = 3.2;
-                this.sound('thump');
-                for (const g of this.prey) if (!g.down && Math.hypot(g.actor.x - w.x, g.actor.z - w.z) < 9) { g.down = true; this.sound('scream'); }
-            }
-            return;
-        }
-        w.rest -= dt;
-        w.heading = Math.atan2(GameState.x - w.x, GameState.z - w.z) + Math.sin(this.t * 1.3) * 1.2;
-        const d = Math.hypot(GameState.x - w.x, GameState.z - w.z);
+        const trail = w.trail || (w.trail = []), last = trail[trail.length - 1];
+        if (!last || Math.hypot(GameState.x - last.x, GameState.z - last.z) > 1.2) trail.push({ x: GameState.x, z: GameState.z });
         this.grace = Math.max(0, (this.grace || 0) - dt);
+        const d = Math.hypot(GameState.x - w.x, GameState.z - w.z);
         const sight = this.grace > 0 ? 0 : (GameState._crouched ? 6 : 15);
         if (d < sight && !this.hidden(w.x, w.z, GameState.x, GameState.z)) {
             if (!w.spot) { this.say('Companion', '"It sees you. Get behind a hedge!"', 2); this.sound('scream'); }
             w.spot += dt;
-            if (w.spot > 1.6) { this.moveWendigo(GameState.x, GameState.z, 9, dt); if (d < 2) this.caught(); }
-            return;
+            w.heading = Math.atan2(GameState.x - w.x, GameState.z - w.z);
+            if (w.spot > 1.6) { this.moveWendigo(GameState.x, GameState.z, 4.5, dt); if (d < 2) this.caught(); }
+        } else {
+            w.spot = 0;
+            // somewhere out in the grounds, one of the other guests is found
+            if ((w.cry -= dt) <= 0) {
+                w.cry = 14;
+                const lost = this.prey.find((g) => !g.down);
+                if (lost) { lost.down = true; this.sound('scream'); }
+            }
+            // it stops now and then to listen
+            if (this.grace > 0 || (this.t % 9) > 7) w.heading += Math.cos(this.t * 2.2) * 1.4 * dt;
+            else if (trail.length && this.moveWendigo(trail[0].x, trail[0].z, d > 11 ? 2.4 : this.STALK, dt) < 0.3) trail.shift();
         }
-        w.spot = 0;
-        if (w.rest <= 0) {
-            const prey = this.prey.find((g) => !g.down);
-            const hop = Math.floor(this.t / 4) % 3;
-            const me = this.local(GameState.x, GameState.z);
-            // one leap in three brings it down close to you, but never on top of you
-            const to = hop === 0 || !prey
-                ? this.at(me.s + (this.t % 2 < 1 ? 17 : -17), me.t + (this.t % 3 < 1.5 ? 13 : -13))
-                : { x: prey.actor.x, z: prey.actor.z };
-            w.leap = { from: { x: w.x, z: w.z }, to, t: 0, len: 1.1 };
+    },
+
+    // the window glass cut your companion: what follows you has something to follow
+    hurt() {
+        this.bleeding = true;
+        this.dripGeo = new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2);
+        this.dripMat = new THREE.MeshBasicMaterial({ color: 0x800406, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+        this.drips = 0; this.dripAt = null; this.dripWait = 0;
+        this.wound = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xa80808 }));
+        this.wound.scale.set(1, 1.7, 1);
+        this.group.add(this.wound);
+        this.trailInit();
+    },
+
+    drip(x, z, size) {
+        if (this.drips >= 300) return;
+        this.drips++;
+        const m = new THREE.Mesh(this.dripGeo, this.dripMat);
+        m.position.set(x, this.surface(x, z), z);
+        m.scale.set(size, 1, size * (0.6 + Math.random() * 0.5));
+        m.rotation.y = Math.random() * 6.3;
+        this.group.add(m);
+    },
+
+    // one long ribbon of the strip, laid down behind your companion a stride at a time
+    trailInit() {
+        const MAX = 900, g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX * 18), 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(MAX * 12), 2));
+        g.setDrawRange(0, 0);
+        const tex = new THREE.TextureLoader().load(BLOOD_STRIP);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 });
+        this.ribbon = new THREE.Mesh(g, mat);
+        this.ribbon.frustumCulled = false;
+        this.ribbonAt = 0; this.ribbonRun = 0; this.ribbonEdge = null;
+        this.group.add(this.ribbon);
+    },
+
+    lay(from, to) {
+        const g = this.ribbon.geometry, i = this.ribbonAt;
+        const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz);
+        if (i >= 900 || d < 0.01 || d > 4) { this.ribbonEdge = null; return; }
+        const nx = -dz / d * 0.7, nz = dx / d * 0.7;
+        const edge = (p, u) => [1, -1].map((k) => ({ x: p.x + nx * k, y: this.surface(p.x + nx * k, p.z + nz * k), z: p.z + nz * k, u, v: k > 0 ? 1 : 0 }));
+        const [a, b] = this.ribbonEdge || edge(from, this.ribbonRun);
+        this.ribbonRun += d / 9;
+        const [c, e] = edge(to, this.ribbonRun);
+        [a, b, c, c, b, e].forEach((p, n) => {
+            g.attributes.position.setXYZ(i * 6 + n, p.x, p.y, p.z);
+            g.attributes.uv.setXY(i * 6 + n, p.u, p.v);
+        });
+        this.ribbonEdge = [c, e];
+        this.ribbonAt++;
+        g.setDrawRange(0, this.ribbonAt * 6);
+        g.attributes.position.needsUpdate = g.attributes.uv.needsUpdate = true;
+    },
+
+    bleed(dt) {
+        const c = this.companion.actor, last = this.dripAt;
+        const ahead = Math.sin(c.heading || 0), side = Math.cos(c.heading || 0);
+        this.wound.position.set(c.x + side * 0.2, this.ground(c.x, c.z) + 0.8, c.z - ahead * 0.2);
+        this.dripWait -= dt;
+        if (!last || Math.hypot(c.x - last.x, c.z - last.z) > 0.65) {
+            this.dripAt = { x: c.x, z: c.z };
+            if (last) this.lay(last, this.dripAt);
+        } else if (this.dripWait <= 0) {
+            // standing still, it pools
+            this.dripWait = 1.6;
+            this.drip(c.x + Math.random() * 0.5 - 0.25, c.z + Math.random() * 0.5 - 0.25, 0.1 + Math.random() * 0.12);
         }
     },
 
@@ -942,6 +1007,7 @@ body.df-in-opening #hud-root{visibility:hidden}
     // ---------- every frame, in place of the rest of the world's day ----------
     step(dt) {
         if (!this.active) return;
+        if (this.bleeding) this.bleed(dt);
         if (this.slow > 0) {
             this.slow -= dt;
             const w = this.wendigo;
