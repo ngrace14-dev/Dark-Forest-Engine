@@ -267,7 +267,64 @@ const Opening = {
         g.scale.setScalar(1.2);
         g.visible = false;
         this.group.add(g);
+        this.dressWendigo(g);
         return { mesh: g, x: 0, z: 0, heading: 0, y: 0, swipe: 0, stun: 0, spot: 0, leap: null, rest: 0 };
+    },
+
+    // swaps the stand-in shapes for the Feral Wendigo model once it has unpacked
+    async dressWendigo(g) {
+        const packed = typeof DFE_EMBEDDED_ASSETS !== 'undefined' && DFE_EMBEDDED_ASSETS.mon_feral_wendigo;
+        if (!packed) return;
+        const load = (b64) => new Promise((ok, no) => new GLTFLoader().parse(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer, '', ok, no));
+        const [body, walk, run] = await Promise.all(['', '_walk', '_run'].map((k) => load(DFE_EMBEDDED_ASSETS[`mon_feral_wendigo${k}`])));
+        const model = body.scene, bones = {};
+        model.traverse((n) => {
+            if (n.isBone) bones[n.name] = n;
+            if (!n.isMesh) return;
+            n.castShadow = true; n.frustumCulled = false;
+            const m = n.material;
+            m.emissive = new THREE.Color(0x8a8f99); m.emissiveMap = m.map; m.emissiveIntensity = 0.35;
+        });
+        const box = new THREE.Box3().setFromObject(model);
+        model.scale.multiplyScalar(3.1 / Math.max(0.5, box.max.y - box.min.y));
+        for (const child of g.children) if (child.isMesh || child.isGroup) child.traverse((n) => { if (n.isMesh) n.visible = false; });
+        g.add(model);
+        const mixer = new THREE.AnimationMixer(model);
+        // only the turns of the joints: the hips stay over the spot the game puts the creature
+        const act = (gltf) => { const clip = gltf.animations[0]; clip.tracks = clip.tracks.filter((t) => t.name.endsWith('.quaternion')); const a = mixer.clipAction(clip); a.play(); a.setEffectiveWeight(0); return a; };
+        g.rig = { model, bones, mixer, walk: act(walk), run: act(run), t: this.t, x: null, z: null, speed: 0 };
+    },
+
+    // turn a bone about the creature's own left-to-right line, whatever way the bone's axes lie
+    swingBone(g, bone, angle) {
+        if (!bone) return;
+        const side = new THREE.Vector3(1, 0, 0).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
+        const parent = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+        const turn = new THREE.Quaternion().setFromAxisAngle(side.applyQuaternion(parent.clone().invert()), angle);
+        bone.quaternion.premultiply(turn);
+    },
+
+    animateWendigo(w) {
+        const g = w.mesh, r = g.rig;
+        if (!r) return;
+        const dt = Math.min(0.1, Math.max(0, this.t - r.t));
+        r.t = this.t;
+        if (dt > 0) {
+            const moved = r.x === null ? 0 : Math.hypot(w.x - r.x, w.z - r.z) / dt;
+            r.speed += (Math.min(12, moved) - r.speed) * Math.min(1, dt * 8);
+            r.x = w.x; r.z = w.z;
+        }
+        const running = Math.min(1, Math.max(0, (r.speed - 2.5) / 3));
+        r.walk.setEffectiveWeight(r.speed > 0.15 ? 1 - running : 1);
+        r.run.setEffectiveWeight(r.speed > 0.15 ? running : 0);
+        r.walk.timeScale = r.speed > 0.15 ? Math.min(1.8, r.speed / 1.6) : 0.12;
+        r.run.timeScale = Math.min(1.6, Math.max(0.6, r.speed / 6));
+        r.mixer.update(dt);
+        g.updateMatrixWorld(true);
+        if (w.swipe > 0) {
+            const u = Math.min(1, Math.max(0, 1 - w.swipe / (this.phase === 'fight' ? 1.0 : 0.7)));
+            for (const [name, much] of [['LeftArm', 1.9], ['RightArm', 1.3]]) this.swingBone(g, r.bones[name], -much * u);
+        }
     },
 
     moveWendigo(x, z, speed, dt) {
@@ -282,6 +339,7 @@ const Opening = {
         m.rotation.x = w.flinch > 0 ? -0.18 : 0;
         const reach = w.swipe > 0 ? -2.3 * Math.min(1, Math.max(0, 1 - w.swipe / (this.phase === 'fight' ? 1.0 : 0.7))) : Math.sin(this.t * 7) * 0.5;
         m.arms[0].rotation.x = reach; m.arms[1].rotation.x = w.swipe > 0 ? reach * 0.6 : -reach;
+        this.animateWendigo(w);
     },
 
     // does a hedge stand between two points
@@ -722,6 +780,8 @@ body.df-in-opening #hud-root{visibility:hidden}
         const arm = w.mesh.arms[1];
         const lost = arm.clone();
         arm.visible = false;
+        w.mesh.rig?.bones.LeftArm?.scale.setScalar(0.001);
+        lost.traverse((n) => { n.visible = true; });
         lost.position.set(GameState.x + 1.2, this.ground(GameState.x, GameState.z) + 0.15, GameState.z + 0.6);
         lost.rotation.set(0, 0, Math.PI / 2);
         this.group.add(lost);
