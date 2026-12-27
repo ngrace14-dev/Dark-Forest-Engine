@@ -408,6 +408,7 @@ const NavigationAgendaSystem = {
                 }
             }
 
+            if (a.spooked > 0 && a.fleeTo) { a.spooked -= dt; tx = a.fleeTo.x; tz = a.fleeTo.z; spd = 3.8; a.currentTask = 'Fleeing the runes'; }
             if (a.chill > 0) spd *= 0.35;
             if (typeof Runecraft !== 'undefined' && Runecraft.still > 0) { a.isMoving = false; a.tradeCooldown = Math.max(a.tradeCooldown, 0.5); continue; }
             if (typeof Townsfolk !== 'undefined' && Townsfolk.walk(a, tx, tz, spd, dt)) {

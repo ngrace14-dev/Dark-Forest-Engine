@@ -39,9 +39,9 @@ Marks: **done** (built and tested headless), **partly**, **to do**. Nothing here
 | 4 | Daily trial and carving points | done |
 | 5 | Echoes of the fallen | done |
 | 6 | End-game magics: Spatial-Fold, Photonic Containment, Anchor Tether, Champion's Code | done |
-| 7 | Cast animation and effects polish | partly |
-| 8 | Enemy reactions to magic (fear, law, hunting mages) | to do |
-| 9 | Carvers in the city as teachers and quest givers | to do |
+| 7 | Cast animation and effects polish | done: rune circle, sparks, bolt trail; cast pose still to tune by eye |
+| 8 | Enemy reactions to magic (fear, law, hunting mages) | partly: townsfolk flee, watch warns then adds heat, bandits and wolves break; mage hunters to do |
+| 9 | Carvers in the city as teachers and quest givers | done: two carvers, lessons, work drawn from live threats |
 | 10 | Balance from real play | to do |
 
 ## What the comparisons say

@@ -108,16 +108,117 @@ const Runecraft = {
     harm(foe, dmg) {
         const e = foe.e;
         if (e.isKO) return;
-        if (foe.snake || (e.kind && Snakes.KINDS[e.kind])) { Snakes.hurt(e, dmg); if (e.isKO) this.s().kills++; return; }
-        if (foe.wolf || e.pack) { World3D?.triggerImpactVfx?.({ x: e.x, y: 0.8, z: e.z }, dmg); Wolves.hurt(e, dmg); if (e.isKO) this.s().kills++; return; }
+        const count = (kind) => { const s = this.s(); s.kills++; if (kind) (s.byKind ||= {})[kind] = (s.byKind[kind] || 0) + 1; };
+        if (foe.snake || (e.kind && Snakes.KINDS[e.kind])) { Snakes.hurt(e, dmg); if (e.isKO) count('snake'); return; }
+        if (foe.wolf || e.pack) { World3D?.triggerImpactVfx?.({ x: e.x, y: 0.8, z: e.z }, dmg); Wolves.hurt(e, dmg); if (e.isKO) count('wolf'); return; }
         e.hp = Math.max(0, e.hp - dmg);
         World3D?.triggerImpactVfx?.({ x: e.x, y: 1.2, z: e.z }, dmg);
         if (e.hp <= (foe.threat ? 0 : (e.maxHp || 100) * 0.15)) {
             e.isKO = true;
             if (foe.threat) e.active = false; else e.hp = Math.max(1, e.hp);
-            this.s().kills++; GameState.storyDensity += 3; e.echoReady = 40;
+            count(e.actorCategory === 'HOSTILE_BANDIT' ? 'bandit' : null); GameState.storyDensity += 3; e.echoReady = 40;
             Chronicle.note(foe.threat ? 'slain' : 'felled', { name: e.name });
         }
+    },
+
+    // ---------- who sees it ----------
+    // Townsfolk run from runes. Inside the walls the watch calls unprovoked casting a crime: one warning, then heat.
+    witnessed(r) {
+        const s = this.s(), x = GameState.x, z = GameState.z, inCity = Math.hypot(x, z) < 330;
+        const fighting = this.foes(x, z, 22).length > 0;
+        let watch = null;
+        for (const a of WorldNodesSystem.actors) {
+            if (a.isKO || a.containedIn || a.carriedBy === 'player' || a.runeCarver || a.id === 'npc_companion') continue;
+            const d = Math.hypot(a.x - x, a.z - z);
+            if (d > 18 || (typeof Stealth !== 'undefined' && Stealth.blocked(a.x, a.z, x, z))) continue;
+            if (a.role === 'GUARD') { watch = watch || a; continue; }
+            const beast = /^(ANIMAL|HOUND|PREDATOR|STALKER)$/.test(a.role), bandit = a.actorCategory === 'HOSTILE_BANDIT';
+            // bandits only break before the great workings
+            if (bandit ? r.mythic : !beast && !a.stationary) this.scare(a, x, z, bandit ? 6 : 5);
+        }
+        if ((r.id === 'kenaz' || r.id === 'sol' || r.id === 'champion') && typeof Wolves !== 'undefined') {
+            for (const w of Wolves.all()) if (!w.isKO && !w.alpha && w.pack && Math.hypot(w.x - x, w.z - z) < (r.mythic ? 20 : 7) && (r.mythic || Math.random() < 0.3)) { w.pack.state = 'flee'; w.pack.t = 8; }
+        }
+        if (!watch || !inCity || fighting) return;
+        if (!(s.warnedUntil > s.casts)) {
+            s.warnedUntil = s.casts + 12;
+            BetaUI.toast(`${watch.name}: "Runes, inside the walls? Put it away. I will not say it twice."`);
+            return;
+        }
+        GameState.heat = Math.min(600, GameState.heat + (r.mythic ? 70 : 35));
+        if (GameState.heat >= 100) Stealth?.alarm?.(watch, x, z);
+        else BetaUI.toast(`${watch.name} marks your name for unlawful carving.`);
+    },
+    scare(a, x, z, seconds) {
+        const d = Math.hypot(a.x - x, a.z - z) || 1;
+        a.spooked = seconds;
+        a.fleeTo = { x: a.x + (a.x - x) / d * 16, z: a.z + (a.z - z) / d * 16 };
+        a.currentTask = 'Fleeing the runes';
+    },
+
+    // ---------- the carvers: teachers in the city, with work drawn from what is loose in the world ----------
+    CARVERS: [
+        { id: 'npc_carver_square', name: 'Old Sigrun, Stave-Carver', x: 17, z: 9 },
+        { id: 'npc_carver_gate', name: 'Brother Ulf, Carver at the Castle Foot', x: 9, z: -9 }
+    ],
+    ensureCarvers() {
+        if (GameState.openingPending || (typeof Opening !== 'undefined' && Opening.active)) return;
+        for (const c of this.CARVERS) {
+            if (WorldNodesSystem.getActor(c.id)) continue;
+            let { x, z } = c;
+            const grid = typeof Townsfolk !== 'undefined' && Townsfolk.grid;
+            if (grid) {
+                const cell = Townsfolk.freeCell(x, z), R = Townsfolk.REACH;
+                if (cell >= 0) { x = (cell % (R * 2)) + 0.5 - R; z = Math.floor(cell / (R * 2)) + 0.5 - R; }
+            }
+            WorldNodesSystem.actors.push({
+                id: c.id, name: c.name, role: 'CAREER_PATH', actorCategory: 'MERCHANT_QUEST_CAREER', presetId: 'career_path_mentor', houseId: 'aethel',
+                careerId: 'RUNECRAFTING', careerName: 'Runecraft', runeCarver: true, stationary: true, settlementX: 0, settlementZ: 0, settlementRadius: 300,
+                x, z, hp: 90, maxHp: 90, isKO: false, bound: false, carriedBy: null, containedIn: null, inventory: { rations: 2 }, baseTallyReserve: 80
+            });
+        }
+    },
+    // what is actually out there right now
+    troubles() {
+        const list = [
+            { kind: 'wolf', word: 'wolves', all: typeof Wolves !== 'undefined' ? Wolves.all() : [] },
+            { kind: 'snake', word: 'serpents', all: typeof Snakes !== 'undefined' ? Snakes.list : [] },
+            { kind: 'bandit', word: 'road bandits', all: WorldNodesSystem.actors.filter((a) => a.actorCategory === 'HOSTILE_BANDIT') }
+        ];
+        return list.map((t) => ({ ...t, live: t.all.filter((e) => !e.isKO) })).filter((t) => t.live.length);
+    },
+    bearing(x, z) {
+        const names = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+        return names[(Math.round(Math.atan2(x - GameState.x, -(z - GameState.z)) / (Math.PI / 4)) + 8) % 8];
+    },
+    offerJob() {
+        const s = this.s(), list = this.troubles();
+        if (!list.length) return null;
+        const near = (t) => Math.min(...t.live.map((e) => Math.hypot(e.x - GameState.x, e.z - GameState.z)));
+        const t = list.sort((a, b) => near(a) - near(b))[0];
+        const e = t.live.sort((a, b) => Math.hypot(a.x - GameState.x, a.z - GameState.z) - Math.hypot(b.x - GameState.x, b.z - GameState.z))[0];
+        const need = Math.max(1, Math.min(t.live.length, 2 + (s.tier >> 1)));
+        return { kind: t.kind, word: t.word, need, from: (s.byKind?.[t.kind]) || 0, where: this.bearing(e.x, e.z), metres: Math.round(near(t)), pay: 6 + s.tier * 3 };
+    },
+    jobDone() { const s = this.s(), j = s.job; return Boolean(j) && ((s.byKind?.[j.kind]) || 0) - j.from >= j.need; },
+    talk(actor, opts) {
+        const s = this.s(), again = () => { DialogueRegistry.openForActor(actor); BetaUI.renderKenshiDialogue?.(); };
+        if (this.trialMet()) opts.push({ label: `CARVE TIER ${s.tier + 1} (${5 + s.tier * 10}T)`, fn: () => { this.ascend(); again(); } });
+        if (this.jobDone()) {
+            opts.push({ label: 'THE WORK IS DONE', fn: () => { s.points++; GameState.tallies += s.job.pay; BetaSFX.coin?.(); BetaUI.toast(`+1 carving point, +${s.job.pay} tallies.`); s.job = null; again(); } });
+        } else if (s.tier && !s.job) {
+            const j = this.offerJob();
+            if (j) opts.push({ label: `TAKE WORK: ${j.need} ${j.word.toUpperCase()} BY RUNE`, fn: () => { s.job = j; BetaUI.toast(`Fell ${j.need} ${j.word} by rune. The nearest is ${j.metres} m ${j.where}.`); again(); } });
+        }
+        if (s.tier && !(s.study > 0)) opts.push({ label: 'STUDY AT THE STAVE (12T)', fn: () => {
+            if (GameState.tallies < 12) return BetaUI.toast('Twelve tallies for the lesson.');
+            GameState.tallies -= 12; s.study = 600; BetaUI.toast('For ten minutes every cast teaches you twice over.'); again();
+        } });
+        opts.push({ label: "OPEN THE CROW'S EYE", fn: () => { DialogueRegistry.close(); this.toggle(true); } });
+        if (!s.tier) return '"You have the look of someone who has seen a thing they cannot name. Finish nothing, promise nothing. Bring five tallies and I will carve you your first stave."';
+        if (s.job && !this.jobDone()) return `"Your ${s.job.word} still walk. ${Math.floor(((s.byKind?.[s.job.kind]) || 0) - s.job.from)} of ${s.job.need} by rune. Come back when it is finished."`;
+        const next = this.TRIALS[s.tier + 1];
+        return this.jobDone() ? '"I heard before you reached the door. Good carving."' : `"${next ? `Your next trial: ${next.text}` : 'I have nothing left to teach you.'}"`;
     },
 
     // ---------- casting ----------
@@ -129,13 +230,17 @@ const Runecraft = {
         const bind = s.bindWith && s.tier >= 4 && s.bindWith !== id ? this.bindKey(id, s.bindWith) : null;
         const cost = r.cost + (bind ? this.rune(s.bindWith).cost * 0.6 : 0);
         if (s.focus < cost) { BetaUI.toast('Not enough focus.'); return false; }
-        s.focus -= cost; s.casts++; this.cool[id] = r.cool;
+        s.focus -= cost; s.casts += s.study > 0 ? 2 : 1; this.cool[id] = r.cool;
         if (id !== 'veil') { GameState.storyDensity += r.mythic ? 1.5 : 0.25; this.veil = 0; }
         World3D?.playerKinematics?.triggerMagicCast?.(id);
         BetaSFX?.playSpellCast?.('rune');
         SkillEngine.evolveInField('RUNECRAFTING', 0.6);
-        if (bind) { s.binds++; this.castBind(bind); return true; }
         const x = GameState.x, z = GameState.z, h = GameState.heading, p = this.power(id);
+        const gy = World3D?.sampleGroundHeight?.(x, z) || 0;
+        if (id !== 'veil') this.witnessed(r);
+        this.sigil(x, z, r.glyph, r.colour, r.mythic ? 4.2 : 2.6, r.mythic ? 1.8 : 1.3);
+        this.embers(x, gy + 1.2, z, r.colour, r.mythic ? 60 : 22, r.mythic ? 5 : 2.6);
+        if (bind) { s.binds++; this.castBind(bind); return true; }
         if (id === 'kenaz') this.bolt(x, z, h, r.colour, 34 * p);
         else if (id === 'algiz') { this.ward = 40 * p; this.wardKind = 'algiz'; this.shell(r.colour); }
         else if (id === 'isa') { this.ring(x, z, r.colour, 7, 0.8); for (const f of this.foes(x, z, 7)) { f.e.chill = 4 + this.level(id); this.harm(f, 8 * p); } }
@@ -143,7 +248,7 @@ const Runecraft = {
         else if (id === 'veil') { this.veil = 8 + 3 * this.level(id); this.ring(x, z, r.colour, 2, 0.7); }
         else if (id === 'fold') this.fold(x, z, h, r.colour, 30 * p);
         else if (id === 'sol') { this.ring(x, z, r.colour, 11, 0.9); this.pillar(x, z, r.colour); for (const f of this.foes(x, z, 11)) this.harm(f, 70 * p); }
-        else if (id === 'tether') { if (!this.raise()) { s.focus += cost; s.casts--; this.cool[id] = 0.5; BetaUI.toast('No fallen soul near enough to bind.'); return false; } }
+        else if (id === 'tether') { if (!this.raise()) { s.focus += cost; s.casts -= s.study > 0 ? 2 : 1; this.cool[id] = 0.5; BetaUI.toast('No fallen soul near enough to bind.'); return false; } }
         else if (id === 'champion') { this.still = 4 + this.level(id); Vitals.hurt(12, false, 'the Champion\'s code'); this.ring(x, z, r.colour, 30, 1.6); this.pillar(x, z, r.colour); }
         return true;
     },
@@ -152,8 +257,7 @@ const Runecraft = {
         const b = this.BINDS[key], x = GameState.x, z = GameState.z, p = this.power(key.split('+')[0]);
         BetaUI.toast(`Bindrune: ${b.name}`);
         // a badly laid stave turns merkstave and bites its maker; skill makes that rarer
-        const skill = SkillEngine.getSkill('RUNECRAFTING')?.points || 0;
-        if (Math.random() < Math.max(0.02, 0.12 - skill / 1500)) { BetaUI.toast('Merkstave! The bind inverts.'); Vitals.hurt(9, false, 'a merkstave backlash'); this.ring(x, z, 0x551010, 3, 0.7); return; }
+        if (Math.random() < Math.max(0.02, 0.12 - this.s().tier * 0.012)) { BetaUI.toast('Merkstave! The bind inverts.'); Vitals.hurt(9, false, 'a merkstave backlash'); this.ring(x, z, 0x551010, 3, 0.7); return; }
         this.ring(x, z, b.colour, 6, 0.9);
         if (key === 'isa+kenaz') for (const f of this.foes(x, z, 6)) { f.e.chill = 3; f.e.burn = 3; this.harm(f, 30 * p); }
         else if (key === 'algiz+kenaz' || key === 'isa+algiz') { this.ward = (key === 'isa+algiz' ? 80 : 50) * p; this.wardKind = key; this.shell(b.colour); }
@@ -217,6 +321,52 @@ const Runecraft = {
     // ---------- effects ----------
     mat(colour, opacity = 0.9) { return new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); },
     add(mesh, life, tick) { World3D.scene.add(mesh); this.fx.push({ mesh, life, max: life, tick }); return mesh; },
+    STROKES: {
+        'ᚲ': [[[1, -1], [-1, 0], [1, 1]]], 'ᛉ': [[[0, 1], [0, -1]], [[-1, -1], [0, 0], [1, -1]]], 'ᛁ': [[[0, -1], [0, 1]]],
+        'ᚢ': [[[-1, 1], [-1, -1], [1, 0], [1, 1]]], 'ᛚ': [[[-0.5, 1], [-0.5, -1], [1, -0.2]]], 'ᚱ': [[[-1, 1], [-1, -1], [1, -0.6], [-1, 0], [1, 1]]],
+        'ᛊ': [[[1, -1], [-1, -0.4], [1, 0.3], [-1, 1]]], 'ᛟ': [[[-1, 1], [1, -0.3], [0, -1], [-1, -0.3], [1, 1]]], 'ᛏ': [[[0, 1], [0, -1]], [[-1, -0.3], [0, -1], [1, -0.3]]]
+    },
+    // the rune itself, scribed on the ground under the caster
+    sigil(x, z, glyph, colour, radius = 1.7, life = 1.1) {
+        if (!World3D?.scene) return;
+        const cache = this.glyphs || (this.glyphs = {});
+        if (!cache[glyph]) {
+            const c = document.createElement('canvas'); c.width = c.height = 256;
+            const g = c.getContext('2d');
+            g.strokeStyle = '#fff';
+            for (const [r, w] of [[125, 3], [74, 2]]) { g.lineWidth = w; g.beginPath(); g.arc(128, 128, r, 0, Math.PI * 2); g.stroke(); }
+            // the cast rune, cut eight times round the band: drawn as strokes so no rune font is needed
+            g.lineWidth = 7; g.lineCap = 'round';
+            for (let i = 0; i < 8; i++) {
+                g.save(); g.translate(128, 128); g.rotate(i / 8 * Math.PI * 2); g.translate(0, -100);
+                for (const line of this.STROKES[glyph] || []) { g.beginPath(); line.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x * 14, y * 19)); g.stroke(); }
+                g.restore();
+            }
+            cache[glyph] = new THREE.CanvasTexture(c);
+        }
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), this.mat(colour));
+        m.material.map = cache[glyph];
+        m.rotation.x = -Math.PI / 2; m.position.set(x, (World3D.sampleGroundHeight?.(x, z) || 0) + 0.1, z);
+        this.add(m, life, (f, u, dt) => { m.rotation.z += dt * 1.4; m.scale.setScalar(0.6 + 0.4 * Math.min(1, u * 5)); m.material.opacity = Math.min(0.55, (1 - u)); });
+    },
+    // a spray of sparks that rises, falls and dies
+    embers(x, y, z, colour, count = 24, speed = 3.5, life = 0.7) {
+        if (!World3D?.scene) return;
+        const at = new Float32Array(count * 3), vel = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+            at.set([x, y, z], i * 3);
+            const a = Math.random() * Math.PI * 2, v = speed * (0.3 + Math.random() * 0.7);
+            vel.set([Math.cos(a) * v, Math.random() * speed, Math.sin(a) * v], i * 3);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(at, 3));
+        const m = new THREE.Points(geo, new THREE.PointsMaterial({ color: colour, size: 0.22, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        m.frustumCulled = false;
+        this.add(m, life, (f, u, dt) => {
+            for (let i = 0; i < count; i++) { vel[i * 3 + 1] -= 6 * dt; for (let k = 0; k < 3; k++) at[i * 3 + k] += vel[i * 3 + k] * dt; }
+            geo.attributes.position.needsUpdate = true; m.material.opacity = 1 - u;
+        });
+    },
     ring(x, z, colour, radius, life) {
         if (!World3D?.scene) return;
         const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), this.mat(colour));
@@ -245,8 +395,9 @@ const Runecraft = {
         m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2, h, 0);
         this.add(m, 1.1, (f, u, dt) => {
             m.position.x += Math.sin(h) * 26 * dt; m.position.z += Math.cos(h) * 26 * dt;
+            this.embers(m.position.x, m.position.y, m.position.z, colour, 3, 0.7, 0.3);
             const hit = this.foes(m.position.x, m.position.z, 1.1)[0];
-            if (hit) { hit.e.burn = 3; this.harm(hit, dmg); this.ring(hit.e.x, hit.e.z, colour, 2, 0.4); f.life = 0; }
+            if (hit) { this.embers(m.position.x, m.position.y, m.position.z, colour, 40, 5); hit.e.burn = 3; this.harm(hit, dmg); this.ring(hit.e.x, hit.e.z, colour, 2, 0.4); f.life = 0; }
         });
     },
     fold(x, z, h, colour, dmg) {
@@ -266,7 +417,7 @@ const Runecraft = {
         const s = this.s();
         s.focus = Math.min(this.maxFocus(), s.focus + (3 + s.tier * 0.5) * dt);
         for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
-        this.veil = Math.max(0, this.veil - dt); this.still = Math.max(0, this.still - dt);
+        s.study = Math.max(0, (s.study || 0) - dt); this.veil = Math.max(0, this.veil - dt); this.still = Math.max(0, this.still - dt);
         this.forge = Math.max(0, this.forge - dt); this.forgeFire = Math.max(0, (this.forgeFire || 0) - dt);
         if (typeof Stealth !== 'undefined' && Stealth.crouched() && WorldNodesSystem.actors.some((a) => a.mind && a.mind.aware < 0.3 && Math.hypot(a.x - GameState.x, a.z - GameState.z) < 14)) s.sneak += dt;
         for (const e of [...HostileThreatsSystem.threats, ...WorldNodesSystem.actors]) {
@@ -282,6 +433,7 @@ const Runecraft = {
             World3D.scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh.material.dispose();
             return false;
         });
+        this.ensureCarvers();
         this.daily();
         this.hudT = (this.hudT || 0) - dt;
         if (this.hudT <= 0) { this.hudT = 0.2; this.hud(); if (this.panel) this.draw(); }

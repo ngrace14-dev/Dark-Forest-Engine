@@ -566,7 +566,9 @@ const DialogueRegistry = {
         this.currentVoiceProfile = typeof DialogueJuiceEngine !== 'undefined' ? DialogueJuiceEngine.getVoiceProfile(actor.role) : null;
         const opts = [];
 
-        if (actor.id === 'npc_companion' && !actor.isKO && !actor.bound) {
+        if (actor.runeCarver && !actor.isKO && !actor.bound) {
+            this.currentLine = Runecraft.talk(actor, opts);
+        } else if (actor.id === 'npc_companion' && !actor.isKO && !actor.bound) {
             this.currentLine = Companion.talk(actor, opts);
         } else if (actor.isKO || actor.bound) {
             this.currentLine = `[${actor.name} is ${actor.isKO ? 'UNCONSCIOUS' : 'BOUND'} • HP ${Math.round(actor.hp)}/${actor.maxHp} • Agenda: ${actor.agenda || 'IDLE'}]`;
