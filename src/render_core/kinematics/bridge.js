@@ -3934,6 +3934,21 @@ export function createKinematicsController(THREE, opts = {}) {
         return ctrl.getTelemetry();
     };
 
+    // The swing in progress, whichever system is animating it, so the game lands the hit on the frame the blade does.
+    ctrl.getSwing = function getSwing() {
+        const c = state.combo, aa = state.actionAttack;
+        if (c?.active) return { time: c.time, duration: c.duration, step: c.step || 1, impact: Boolean(c.pose?.isImpact) || c.time >= c.duration * 0.42 };
+        if (aa?.active) return { time: aa.time, duration: aa.duration, step: 1, impact: Boolean(aa.pose?.isImpact) };
+        return null;
+    };
+
+    // Once the hit has landed, moving cuts the follow-through short.
+    ctrl.cancelRecovery = function cancelRecovery() {
+        if (state.combo?.queuedNext) return false;
+        cancelConflictingAttacks('none');
+        return true;
+    };
+
     ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false, vy, isJump = false, isWallRunning = false, wallSide = 1, wallTilt = 0, carryMode = null, isCrawling = null } = {}) {
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);

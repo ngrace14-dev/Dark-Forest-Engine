@@ -397,6 +397,9 @@ function handleBetaStrike() {
     if (typeof DuelRing !== 'undefined' && DuelRing.active) return DuelRing.playerStrike();
     const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
     const combo = pk?.state?.combo;
+    const swing = pk?.getSwing?.();
+    // a press in the last part of a swing is remembered and thrown as soon as she is free
+    if (swing && !combo?.active && swing.duration - swing.time < 0.45) GameState._bufferedStrike = 0.5;
     if ((GameState._attackLockTimer || 0) > 0 || combo?.active) {
         if (combo?.active && combo.step < 3 && !combo.queuedNext) {
             const nextCost = getSwingStaminaCost(combo.step + 1);
@@ -734,8 +737,13 @@ function stepSimulation(dt) {
     if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
-    if (activeCombo?.active) {
-        if (GameState._lastComboStep && activeCombo.step !== GameState._lastComboStep) {
+    const swing = typeof World3D !== 'undefined' ? World3D.playerKinematics?.getSwing?.() : null;
+    if (GameState._bufferedStrike > 0) {
+        GameState._bufferedStrike -= dt;
+        if (!swing && !((GameState._attackLockTimer || 0) > 0)) { GameState._bufferedStrike = 0; handleBetaStrike(); }
+    }
+    if (swing) {
+        if (activeCombo?.active && GameState._lastComboStep && activeCombo.step !== GameState._lastComboStep) {
             GameState._lastComboStep = activeCombo.step;
             GameState._attackLockTimer = (activeCombo.duration || 0.75) + 0.14;
             GameState._pendingStrikeHit = { step: activeCombo.step, fired: false };
@@ -743,7 +751,7 @@ function stepSimulation(dt) {
             BetaSFX?.playSwing?.(activeCombo.step === 3 ? 0.80 : 1.02, !fx || (fx.enabled && fx.swipeEnabled));
         }
         if (GameState._pendingStrikeHit && !GameState._pendingStrikeHit.fired) {
-            if (activeCombo.pose?.isImpact || activeCombo.time >= activeCombo.duration * 0.42) {
+            if (swing.impact) {
                 GameState._pendingStrikeHit.fired = true;
                 executeBetaStrikeHit(GameState._pendingStrikeHit.step);
             }
@@ -791,7 +799,10 @@ function stepSimulation(dt) {
         const mag = Math.hypot(ix, iz);
         GameState._moving = mag > 0;
         const wantSprint = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || betaGamepadState.sprint);
-        const isSwinging = Boolean(activeCombo?.active) || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'strike');
+        // moving after the blow has landed cuts the follow-through (not while a next blow is queued)
+        if (mag > 0 && swing && swing.impact && swing.time >= swing.duration * 0.55 && !(GameState._bufferedStrike > 0)
+            && World3D.playerKinematics.cancelRecovery?.()) GameState._attackLockTimer = 0;
+        const isSwinging = Boolean(World3D?.playerKinematics?.getSwing?.()) || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'strike');
         const canSprint = mag > 0 && wantSprint && !isSwinging && !GameState._staminaExhausted && (GameState.ward || 0) > 0;
         GameState._sprinting = canSprint;
         if (canSprint) spendStamina(18 * dt, 0.50);
