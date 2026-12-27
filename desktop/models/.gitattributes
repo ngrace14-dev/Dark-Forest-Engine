@@ -1,0 +1,11 @@
+set_*.glb -filter -diff -merge binary
+wpn_*.glb -filter -diff -merge binary
+myth_*.glb -filter -diff -merge binary
+evil_*.glb -filter -diff -merge binary
+mon_dire_wolf.glb -filter -diff -merge binary
+env_ore_*.glb -filter -diff -merge binary
+env_stone_outcrop.glb -filter -diff -merge binary
+env_fallen_log.glb -filter -diff -merge binary
+env_stump_roots.glb -filter -diff -merge binary
+env_fern_clump.glb -filter -diff -merge binary
+env_herb_patch.glb -filter -diff -merge binary
