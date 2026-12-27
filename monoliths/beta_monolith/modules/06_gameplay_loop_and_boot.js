@@ -124,7 +124,7 @@ function advanceDayAndShift(days = 1) {
             const net = CaravanLogisticsEngine.advanceNetworkTick(1.0);
             if (net.packetsDelivered?.length) {
                 const pkt = net.packetsDelivered[0];
-                const msg = `📜 [INTEL ARRIVED] ${pkt.payload?.title || pkt.packetType} (${pkt.claimState} • Distortion ${Math.round((pkt.distortionScore || 0) * 100)}%)`;
+                const msg = `📜 News: ${String(pkt.payload?.title || pkt.packetType).replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())} (${String(pkt.claimState || 'unconfirmed').toLowerCase()} account)`;
                 NavigationAgendaSystem?.worldFeed?.unshift(msg);
                 BetaUI.toast(msg);
             }
@@ -637,7 +637,7 @@ function bindBetaInputs() {
                 const drop = WorldNodesSystem.dropOrBindCarried(GameState.x, GameState.z, true);
                 BetaUI.toast(drop.ok ? `Dropped & Bound ${drop.actor.name} on the ground.` : drop.reason);
             })
-            .bindAction('KeyK', () => advanceDayAndShift(1))
+            .bindAction('KeyK', () => { if (DFE_DEV) advanceDayAndShift(1); })
             .bindAction('KeyC', () => BetaUI.openMasterMenu('CHARACTER', 'FLESH'))
             .bindAction('Tab', () => toggleMasterMenu(), { allowWhenBlocked: true })
             .bindAction('KeyI', () => toggleMasterMenu('INVENTORY'), { allowWhenBlocked: true })
@@ -651,7 +651,7 @@ function bindBetaInputs() {
             .bindAction('KeyM', () => BetaUI.openModal('ATLAS'))
             .bindAction('KeyB', () => BetaUI.openModal('OBSERVATORY'))
             .bindAction('KeyG', () => BetaUI.openModal('TACTICAL'))
-            .bindAction('KeyU', () => BetaUI.openModal('ASSET_FORGE'))
+            .bindAction('KeyU', () => { if (DFE_DEV) BetaUI.openModal('ASSET_FORGE'); })
             .bindAction('KeyL', () => BetaUI.openModal('CODEX', 'POEMS'))
             .bindAction('KeyE', handleBetaInteract)
             .bindAction('Digit1', () => {

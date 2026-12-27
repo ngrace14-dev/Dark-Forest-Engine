@@ -2,6 +2,9 @@
 
 const LIMB_KEYS = ['HEAD', 'CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG'];
 
+// Testing controls (advance a day, claim any item, the model forge) only show when the address ends in ?dev
+const DFE_DEV = typeof location !== 'undefined' && /[?&]dev\b/.test(location.search);
+
 const GameState = {
     openingPending: false,
     title: '',

@@ -236,7 +236,7 @@ if (typeof DialogueRegistry !== 'undefined') {
                     fn: () => {
                         const r = FacilityGrid6Stage.interrogatePrisoner(pid);
                         this.close();
-                        BetaUI.toast(r.ok ? `EXTRACTED SECRET: ${r.secretEntry.secret} (+FactPacket)` : r.reason);
+                        BetaUI.toast(r.ok ? `EXTRACTED SECRET: ${r.secretEntry.secret}` : r.reason);
                     }
                 });
             }

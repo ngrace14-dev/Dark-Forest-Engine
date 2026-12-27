@@ -194,9 +194,9 @@ const OblivionMasterMenu = {
     },
     renderCharacterSection(titleEl, subEl, tabsEl, bodyEl, ld) {
         const sub = GameState.charSubTab || 'STATUS';
-        titleEl.textContent = 'CHARACTER LEDGER & 56-SKILL MATRIX // OBLIVION SHEET';
+        titleEl.textContent = 'CHARACTER LEDGER';
         subEl.textContent = `Level ${GameState.level || 1} Seeker • Day ${GameState.day}/14 • Tallies: ${GameState.tallies}T • Story Density: ${GameState.storyDensity}`;
-        [['STATUS', '1. Status & Limbs'], ['SKILLS', '2. 56 Skills (Mastery)'], ['FLESH', '3. Flesh-Ledger (48 Runes)'], ['HOUSES', '4. 19 Noble Houses']].forEach(([id, lbl]) => {
+        [['STATUS', '1. Status & Limbs'], ['SKILLS', '2. Skills'], ['FLESH', '3. Flesh-Ledger'], ['HOUSES', '4. Noble Houses']].forEach(([id, lbl]) => {
             const b = document.createElement('button');
             b.className = `tab-pill ${sub === id ? 'active' : ''}`;
             b.textContent = lbl;
@@ -237,7 +237,7 @@ const OblivionMasterMenu = {
         const limbBox = document.createElement('div');
         limbBox.className = 'sub-card';
         const kLimbs = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state?.damage?.limbs : null;
-        limbBox.innerHTML = `<div style="font-size:11px;color:#fca5a5;font-weight:700;margin-bottom:5px;">7-PART KENSHI LIMB STATUS</div><div style="display:flex;flex-wrap:wrap;gap:5px;">${LIMB_KEYS.map(k => {
+        limbBox.innerHTML = `<div style="font-size:11px;color:#fca5a5;font-weight:700;margin-bottom:5px;">BODY</div><div style="display:flex;flex-wrap:wrap;gap:5px;">${LIMB_KEYS.map(k => {
             const ks = kLimbs?.[k];
             return `<span class="badge" style="color:${ks?.severed ? '#f87171' : '#e2e8f0'};">${k}: ${ks?.severed ? 'SEVERED' : (ks?.prosthetic || `${Math.round(GameState.limbs[k])}%`)}</span>`;
         }).join('')}</div>`;
@@ -349,7 +349,7 @@ const OblivionMasterMenu = {
         const flt = GameState.itemFilter || 'ALL';
         const wt = ItemAndMagicCatalog.computeCarryWeight(ld);
         const cap = ItemAndMagicCatalog.computeCarryCapacity(ld, GameState.str || 12);
-        titleEl.textContent = 'INVENTORY & MASTER ITEM SELECTION // OBLIVION PACK';
+        titleEl.textContent = 'INVENTORY';
         subEl.textContent = `Encumbrance: ${wt}/${cap} kg • Armor Rating: ${ItemAndMagicCatalog.computeArmorRating(ld)} • Tallies: ${GameState.tallies}T • Double-click item to Equip/Use`;
         [
             ['ALL', '1. All Owned'],
@@ -357,7 +357,7 @@ const OblivionMasterMenu = {
             ['APPAREL', '3. Apparel & Armor'],
             ['CONSUMABLES', '4. Alchemy & Rations'],
             ['RELICS', '5. Relics & Lore'],
-            ['CATALOG', '6. Master Item Catalog']
+            ...(DFE_DEV ? [['CATALOG', '6. Master Item Catalog']] : [])
         ].forEach(([id, lbl]) => {
             const b = document.createElement('button');
             b.className = `tab-pill ${flt === id ? 'active' : ''}`;
@@ -417,7 +417,7 @@ const OblivionMasterMenu = {
             listEl.appendChild(row);
         });
         if (!filtered.length) {
-            listEl.innerHTML = '<div style="padding:14px;color:#64748b;font-size:11px;text-align:center;">No items match filter. Switch to "6. Master Item Catalog" to browse &amp; claim all engine gear.</div>';
+            listEl.innerHTML = '<div style="padding:14px;color:#64748b;font-size:11px;text-align:center;">You carry nothing of that kind.</div>';
         }
         left.appendChild(listEl);
 
@@ -430,7 +430,7 @@ const OblivionMasterMenu = {
     renderMagicSection(titleEl, subEl, tabsEl, bodyEl, ld) {
         const flt = GameState.magicFilter || 'ALL';
         const actSpell = ItemAndMagicCatalog.getSpellById(ld.activeSpellId);
-        titleEl.textContent = 'ARCANE SPELLBOOK & RUNIC CASTING // OBLIVION MAGIC';
+        titleEl.textContent = 'SPELLBOOK';
         subEl.textContent = `Magicka: ${Math.round(ld.magicka)}/${ld.maxMagicka} • Active Spell: ${actSpell?.name || 'None'} ([Y] or Right-Click) • Quick-Cast [3]–[8] • Decoupled from Melee`;
         [
             ['ALL', '1. All Spells'],
@@ -565,11 +565,11 @@ const OblivionMasterMenu = {
             ['📤 Save to File', 'Keep a copy you can move to another computer.', () => SaveSystem.exportFile(), 'DOWNLOAD'],
             ['📥 Load from File', 'Replace the current game with a saved copy.', () => SaveSystem.importFile(), 'CHOOSE FILE'],
             ['🗺️ World Map [M]', 'The lands you have surveyed, with dreams and news.', () => BetaUI.openModal('ATLAS')],
-            ['🏰 Current Settlement [SITE]', 'Inspect nearest House Seat, 8-Stage Fuel Pipeline, 56-Skill Academy & Politics.', () => BetaUI.openModal('SITE', 'OVERVIEW')],
+            ['🏰 Current Settlement [SITE]', 'The nearest House Seat: its fuel, its masters and its politics.', () => BetaUI.openModal('SITE', 'OVERVIEW')],
             ['📜 Master Codex [L]', 'Verbatim 11 Folk Poems, Compacted History, Runakefli Tallies & Story Loops.', () => BetaUI.openModal('CODEX', 'POEMS')],
             ['⚔️ Tactical & Inquest [G]', '4000×4000 Overworld expeditions, Inquest Cages & Asymmetric TD.', () => BetaUI.openModal('TACTICAL')],
             ['🔭 Reality Observatory [B]', '5×5 Tile Grid, 10× Denary Drift, Geometer & Weibull Void.', () => BetaUI.openModal('OBSERVATORY')],
-            ['🛠️ .GLB Asset Forge [U]', 'Upload, preview & calibrate custom 3D .GLB actor and prop models.', () => BetaUI.openModal('ASSET_FORGE')],
+            ...(DFE_DEV ? [['🛠️ .GLB Asset Forge [U]', 'Upload, preview & calibrate custom 3D .GLB actor and prop models.', () => BetaUI.openModal('ASSET_FORGE')]] : []),
             ['⚙️ FX & System Settings [N]', 'Alaskan Night Sky, Weather, Roman Highway, Planar Shadows & Quality Tiers.', () => BetaUI.openModal('SETTINGS')]
         ];
         const g = document.createElement('div');
@@ -599,7 +599,7 @@ const OblivionMasterMenu = {
             [`[Z] Sensory Void: ${GameState.sensoryVoid ? 'ON' : 'OFF'}`, GameState.sensoryVoid, () => { toggleSensoryVoid(); BetaUI.renderModal(); }],
             [`[P] 1931 Cinema B&W: ${GameState.classicCinema ? 'ON' : 'OFF'}`, GameState.classicCinema, () => { toggleClassicCinema(); BetaUI.renderModal(); }],
             [`[9] Kenshi Auto-Block: ${GameState.playerAutoBlock ? 'ON' : 'OFF'}`, GameState.playerAutoBlock, () => { GameState.playerAutoBlock = !GameState.playerAutoBlock; World3D?.playerKinematics?.setAutoBlock?.(GameState.playerAutoBlock); BetaUI.renderModal(); BetaUI.syncHud(); }],
-            ['[K] Advance +1 Day', false, () => { advanceDayAndShift(1); BetaUI.renderModal(); }],
+            ...(DFE_DEV ? [['[K] Advance +1 Day', false, () => { advanceDayAndShift(1); BetaUI.renderModal(); }]] : []),
             ['[T] Tear Wanted Poster', false, () => { tearWantedPoster(); BetaUI.renderModal(); }]
         ].forEach(([lbl, on, fn]) => {
             const b = document.createElement('button');

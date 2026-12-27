@@ -58,11 +58,11 @@ const BetaUI = {
         const distMiRaw = Math.hypot(GameState.x, GameState.z) / WORLD_SCALE.UNITS_PER_MILE;
         const distMi = distMiRaw < 10 ? distMiRaw.toFixed(2) : Math.round(distMiRaw);
         setTxt('hud-site-name', MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`));
-        setTxt('hud-coords', `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x`);
+        setTxt('hud-coords', DFE_DEV ? `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x` : `${distMi} mi from the Capital`);
         const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
         const nearPortal = (typeof World3D !== 'undefined' && World3D.findNearestWeavePortal) ? World3D.findNearestWeavePortal(6.5) : null;
         const carried = WorldNodesSystem.carriedActorId ? WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId) : null;
-        let promptTxt = 'Move [WASD] • Strike/KO [J] • +1 Day [K] • Inspect Seat [SITE]';
+        let promptTxt = 'Move [WASD] • Strike [J] • Look around [SITE]';
         if (carried && nearNode?.kind === 'CAGE') promptTxt = `[E] LOCK ${carried.name.toUpperCase()} IN ${nearNode.data.name.toUpperCase()} • [R] DROP/BIND`;
         else if (carried) promptTxt = `Carrying ${carried.name} • Walk to a Cage [E] or [R] Drop/Bind`;
         else if (nearPortal) promptTxt = nearPortal.type === 'PURPLE_POCKET'
@@ -76,7 +76,8 @@ const BetaUI = {
         else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
         else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
         setTxt('hud-prompt', promptTxt);
-        setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] ISO 25°' : '[V] OTS 60°');
+        setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] View: High' : '[V] View: Close');
+        if (DFE_DEV) document.getElementById('btn-forge')?.style.removeProperty('display');
         setCls('btn-focus', 'active', GameState.focusActive);
         setCls('btn-void', 'active', GameState.sensoryVoid);
         setCls('btn-cinema', 'active', Boolean(GameState.classicCinema));
@@ -298,7 +299,7 @@ const BetaUI = {
             const col = ks?.severed ? '#f87171' : (ks?.prosthetic ? '#22d3ee' : '#e2e8f0');
             return `<span class="badge" style="color:${col};">${k}: ${st}</span>`;
         }).join('');
-        limbRow.innerHTML = `<div style="font-size:11px; color:#fca5a5; font-weight:700; margin-bottom:4px;">7-PART KENSHI LIMB STATUS (SEVER AT -100%)</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${badges}</div>`;
+        limbRow.innerHTML = `<div style="font-size:11px; color:#fca5a5; font-weight:700; margin-bottom:4px;">BODY (A LIMB IS LOST AT -100%)</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${badges}</div>`;
         const limbActions = document.createElement('div');
         limbActions.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
         const cautBtn = document.createElement('button');
@@ -370,7 +371,7 @@ const BetaUI = {
         const near = this.nearestSite();
         titleEl.textContent = `[SITE] ${near.data.name.toUpperCase()}`;
         subEl.textContent = near.kind === 'HOUSE' ? `${near.data.ruler} • ${near.data.monopoly}` : 'Sanctuary & Cosmological Landmark';
-        const tabs = [['OVERVIEW', '1. Seat & Sanctuaries'], ['PIPELINE', '2. 8-Stage Fuel & Blessed 10'], ['ACADEMY', '3. 56-Skill True Master'], ['CAREERS', '4. Day-1 Careers Board'], ['POLITICS', '5. Guild, Whispers & Politics']];
+        const tabs = [['OVERVIEW', '1. Seat & Sanctuaries'], ['PIPELINE', '2. Fuel & the Blessed Ten'], ['ACADEMY', '3. True Masters'], ['CAREERS', '4. Careers Board'], ['POLITICS', '5. Guild, Whispers & Politics']];
         if (!tabs.some(t => t[0] === GameState.activeTab)) GameState.activeTab = 'OVERVIEW';
         tabs.forEach(([id, lbl]) => {
             const b = document.createElement('button');
@@ -387,7 +388,7 @@ const BetaUI = {
             bodyEl.innerHTML = `<div class="grid-2">${FUEL_PIPELINE_8.map(s => `<div class="sub-card"><div style="color:#22d3ee; font-weight:700;">Stage ${s.stage}: ${s.name}</div><div style="font-size:11px; color:#cbd5e1;">Houses: ${s.houses.join(', ').toUpperCase()}</div><div style="font-size:10px; color:#94a3b8;">${s.input} → ${s.output} (Stock: ${s.stock})</div></div>`).join('')}</div>`;
             const b10 = document.createElement('div');
             b10.className = 'sub-card';
-            b10.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:4px;">THE BLESSED 10 VS. 19 NOBLE HOUSES (POEM #4)</div><div class="grid-3">${NOBLE_HOUSES_19.map(h => `<div style="font-size:10px; border-left:2px solid ${h.blessed10 ? '#fbbf24' : '#475569'}; padding-left:6px;"><b>#${h.blessedRank} ${h.name}</b><br><span style="color:#94a3b8;">${h.seat} • ${h.memoryFrame}</span></div>`).join('')}</div>`;
+            b10.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:4px;">THE BLESSED TEN AND THE NINETEEN HOUSES</div><div class="grid-3">${NOBLE_HOUSES_19.map(h => `<div style="font-size:10px; border-left:2px solid ${h.blessed10 ? '#fbbf24' : '#475569'}; padding-left:6px;"><b>#${h.blessedRank} ${h.name}</b><br><span style="color:#94a3b8;">${h.seat} • ${h.memoryFrame}</span></div>`).join('')}</div>`;
             bodyEl.appendChild(b10);
         } else if (GameState.activeTab === 'ACADEMY') {
             const seatId = near.kind === 'HOUSE' ? near.data.id : 'aethel';
@@ -489,7 +490,7 @@ const BetaUI = {
         [
             ['WARP EPITAPH & STEAL GREAT-CLEAVER', () => { GameState.x = SANCTUARIES.epitaph.x; GameState.z = SANCTUARIES.epitaph.z; SANCTUARIES.epitaph.cleaverStolen = true; GameState.epitaphTruthWitnessed = true; GameState.witnessedCosmologicalTruth = true; SkillEngine.evolveInField('LORE', 8); this.toast('Witnessed Epitaph 18,000y Ledger & Korvan Great-Cleaver!'); }],
             ['WARP AEGI\'S REST', () => { GameState.x = SANCTUARIES.aegis_rest.x; GameState.z = SANCTUARIES.aegis_rest.z; this.toast('Arrived at Aegis Rest (Origin Natives).'); }],
-            ['WORLD-TREE SEED BARGAIN (POEM #9)', () => { GameState.x = -95; GameState.z = -20; GameState.heraldOfSeed = true; GameState.storyDensity += 10; this.toast('Pact sealed: You are a Herald of the Seed!'); }],
+            ['WORLD-TREE SEED BARGAIN', () => { GameState.x = -95; GameState.z = -20; GameState.heraldOfSeed = true; GameState.storyDensity += 10; this.toast('Pact sealed: You are a Herald of the Seed!'); }],
             ['300-GUARDIAN SIEGE / CAUSAL FRACTAL BLADE', () => { GameState.siegeActive = true; GameState.siegeWave++; GameState.fractalBladeUnlocked = true; GameState.beaconShattered = true; this.toast(`300-Guardian Siege Wave ${GameState.siegeWave} — Causal Fractal Blade & Beacon Core Shattered!`); }]
         ].filter(([lbl]) => GameState.epitaphFound || !lbl.includes('EPITAPH')).forEach(([lbl, fn]) => {
             const b = document.createElement('button');
@@ -505,7 +506,7 @@ const BetaUI = {
     renderCodexModal(titleEl, subEl, tabsEl, bodyEl) {
         titleEl.textContent = 'MASTER CODEX & GENERAL LEDGER [L] // PHASES 1–6 + 2.1–2.5';
         subEl.textContent = `Day ${GameState.day}/14 • Shift #${GameState.shiftCount} • Decay Mode: ${CompactedHistoryEngine.decayMode}`;
-        const tabs = [['POEMS', '1. 11 Poems & History'], ['TALLIES', '2. Rúnakefli Stock/Foil'], ['SKILLS', '3. 56-Skill Matrix'], ['ENDGAME', '4. Quarry & Endgame Trinity'], ['KORVAN', '5. Korvan, Huntsman & Parity'], ['INTEL', '6. Info Economy & Intel'], ['STORY_LOOPS', '7. Story Loops']];
+        const tabs = [['POEMS', '1. 11 Poems & History'], ['TALLIES', '2. Rúnakefli Stock/Foil'], ['SKILLS', '3. Skills'], ['ENDGAME', '4. Quarry & Endgame Trinity'], ['KORVAN', '5. Korvan, Huntsman & Parity'], ['INTEL', '6. Info Economy & Intel'], ['STORY_LOOPS', '7. Story Loops']];
         if (!tabs.some(t => t[0] === GameState.activeTab)) GameState.activeTab = 'POEMS';
         tabs.forEach(([id, lbl]) => {
             const b = document.createElement('button');
@@ -2258,7 +2259,7 @@ const BetaUI = {
                     GameState.fuel += r.lootedFuel; GameState.heat = Math.min(600, GameState.heat + 65);
                     (r.lootedPackets || []).forEach(pk => CompactedHistoryEngine.mintFactPacket('INTERCEPT', pk.payload.title, `Seized from ${liveC.name}`, 'THE_CROWN', 'OBSERVATIONAL_TRUTH'));
                     BetaSFX.carve();
-                    this.toast(`Intercepted ${liveC.name}: +${r.lootedFuel} Fuel, ${r.lootedPackets?.length || 0} FactPackets (+65 Heat)!`);
+                    this.toast(`Intercepted ${liveC.name}: +${r.lootedFuel} Fuel, ${r.lootedPackets?.length || 0} reports (+65 Heat)!`);
                 }
                 this.renderModal();
             }]

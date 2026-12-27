@@ -473,7 +473,7 @@ const WorldCollisionSystem = {
                     'SURFACE_VILLAGES',
                     'OBSERVATIONAL_TRUTH'
                 );
-                NavigationAgendaSystem.logFeed(`COLLISION: ${a.name} grazed Entropy Shade -> FactPacket minted!`);
+                NavigationAgendaSystem.logFeed(`${a.name} brushed against a wandering shade.`);
                 events.push({ kind: 'SHADE_COLLISION', actor: a, packet: pkt });
             }
 
