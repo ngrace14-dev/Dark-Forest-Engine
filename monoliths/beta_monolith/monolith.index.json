@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "58c64bf4781860a7",
+  "stateSignature": "6ab80ca12d29cd38",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 161360,
+  "totalExportLines": 161366,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -407,10 +407,10 @@
     {
       "file": "modules/05zb_castle_finish.js",
       "summary": "Crisp stone surface on the castle",
-      "sourceLines": 59,
+      "sourceLines": 65,
       "exportLineRange": [
         160035,
-        160094
+        160100
       ]
     },
     {
@@ -418,8 +418,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1260,
       "exportLineRange": [
-        160096,
-        161356
+        160102,
+        161362
       ]
     }
   ]
