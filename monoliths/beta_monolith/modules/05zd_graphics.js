@@ -3,10 +3,10 @@
 const Graphics = {
     KEY: 'dfe_graphics',
     PRESETS: {
-        lowest: { label: 'Lowest', scale: 0.6, shadows: 0, glow: false, view: 'near', sky: false, fps: 30, edges: false },
-        low: { label: 'Low', scale: 0.85, shadows: 0, glow: false, view: 'mid', sky: false, fps: 0, edges: false },
-        medium: { label: 'Medium', scale: 1, shadows: 1024, glow: false, view: 'far', sky: true, fps: 0, edges: true },
-        high: { label: 'High', scale: 1.5, shadows: 2048, glow: true, view: 'all', sky: true, fps: 0, edges: true }
+        lowest: { label: 'Lowest', scale: 0.6, shadows: 0, glow: false, view: 'near', sky: false, fps: 30, edges: false, grass: 1 },
+        low: { label: 'Low', scale: 0.85, shadows: 0, glow: false, view: 'mid', sky: false, fps: 0, edges: false, grass: 1 },
+        medium: { label: 'Medium', scale: 1, shadows: 1024, glow: false, view: 'far', sky: true, fps: 0, edges: true, grass: 2 },
+        high: { label: 'High', scale: 1.5, shadows: 2048, glow: true, view: 'all', sky: true, fps: 0, edges: true, grass: 3 }
     },
     VIEW: { near: 75, mid: 140, far: 260, all: Infinity },
     saved: null, world: null, sets: [], reach: Infinity, at: null, last: 0, hidden: new Set(), panel: null, shown: 0, frames: 0, since: 0,
@@ -162,6 +162,7 @@ ${row('Sharpness', 'scale', [[0.5, '50%'], [0.6, '60%'], [0.85, '85%'], [1, '100
 ${row('Shadows', 'shadows', [[0, 'Off'], [1024, 'Soft'], [2048, 'Fine']])}
 ${Lighting.glow ? row('Glow', 'glow', [[false, 'Off'], [true, 'On']]) : ''}
 ${row('View distance', 'view', [['near', 'Near'], ['mid', 'Middle'], ['far', 'Far'], ['all', 'Everything']])}
+${row('Grass', 'grass', [[0, 'Off'], [1, 'Sparse'], [2, 'Medium'], [3, 'Lush']])}
 ${row('Night sky', 'sky', [[false, 'Off'], [true, 'On']])}
 ${row('Frame limit', 'fps', [[30, '30'], [60, '60'], [0, 'None']])}
 ${row('Smooth edges (after restart)', 'edges', [[false, 'Off'], [true, 'On']])}

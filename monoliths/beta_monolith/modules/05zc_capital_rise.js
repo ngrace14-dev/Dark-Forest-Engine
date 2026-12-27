@@ -216,7 +216,7 @@ const CapitalRise = {
             t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
             return { value: t };
         };
-        const sheets = { uCrag: sheet('castle_rock'), uScrub: sheet('hill_scrub'), uTrack: sheet('hill_track') };
+        const sheets = { uCrag: sheet('castle_rock'), uScrub: sheet('forest_floor_moss'), uTrack: sheet('hill_track') };
         const material = new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0 });
         material.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, sheets);
@@ -236,13 +236,15 @@ const CapitalRise = {
                         vec3 n = normalize(vHillN);
                         float patchy = sin(vHill.x * 0.31) * sin(vHill.z * 0.27) + 0.5 * sin(vHill.x * 0.83 + vHill.z * 0.71);
                         vec3 crag = hillLaid(uCrag, n, 11.0) * 0.62;
-                        vec3 scrub = hillLaid(uScrub, n, 6.0) * vec3(0.55, 0.60, 0.46);
+                        vec3 scrub = hillLaid(uScrub, n, 7.0);
+                        scrub = mix(scrub * vec3(0.42, 0.56, 0.30), vec3(dot(scrub, vec3(0.33))) * vec3(0.55, 0.82, 0.38), 0.5);   // turf under the blades
                         vec3 ground = mix(crag, scrub, smoothstep(0.70, 0.88, n.y + patchy * 0.07));
                         float edge = vTrack + patchy * 0.55;
                         vec3 earth = hillLaid(uTrack, n, 7.0);
                         earth = mix(earth, vec3(dot(earth, vec3(0.3, 0.6, 0.1))), 0.55) * vec3(1.55, 1.34, 1.05);   // worn, dusty brown
                         earth *= 1.0 - 0.42 * (1.0 - smoothstep(0.18, 0.5, abs(vTrack - 1.15)));   // wheel ruts
                         ground = mix(ground, earth, (1.0 - smoothstep(2.5, 3.9, edge)) * smoothstep(0.55, 0.8, n.y));
+                        ground = mix(vec3(dot(crag, vec3(0.33))) * 0.55, ground, smoothstep(0.05, 0.9, vHill.y));   // grimed stone where it meets the paving
                         diffuseColor.rgb = ground;
                     }`);
         };

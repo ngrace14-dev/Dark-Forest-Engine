@@ -347,23 +347,7 @@ const World3D = {
                 if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(wx, wz)) return true;
                 return false;
             };
-            this.grassField = ProceduralForestSystem.createWindGrassField(THREE, {
-                count: 2800,
-                radius: 68,
-                windStrength: 0.45,
-                cx: 0,
-                cz: 0,
-                sampleHeightFn: (wx, wz) => this.sampleGroundHeight(wx, wz),
-                isBlockedFn: isBlockedGrass,
-                aspectConfig: this.getAspectConfig()
-            });
-            if (this.grassField?.mesh) {
-                this.scene.add(this.grassField.mesh);
-                if (this.grassField.shadowMesh) this.scene.add(this.grassField.shadowMesh);
-                this._grassOrigin = { x: 0, z: 0 };
-                this._lastGrassBiome = 'DARK_FOREST';
-                this._isBlockedGrass = isBlockedGrass;
-            }
+            this._isBlockedGrass = isBlockedGrass;   // the grass itself is Meadow's (05ze_meadow.js)
         }
         if (typeof WeatherAndGrassVfx !== 'undefined') {
             this._weatherAudio = WeatherAndGrassVfx.createWeatherAudioEngine();
@@ -2924,6 +2908,7 @@ const World3D = {
         }
         if (typeof Lighting !== 'undefined') Lighting.update(this, dt);
         Graphics.sync(this);
+        Meadow.sync(this, t);
         if (!Graphics.due()) return;
         this.renderer.render(this.scene, this.camera);
         if (typeof Lighting !== 'undefined') Lighting.finish(this);
