@@ -1,6 +1,6 @@
 {
   "id": "beta_monolith",
-  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)",
+  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition \u2014 Phase 2.6)",
   "shortTitle": "BETA MONOLITH (PHASE 2.6)",
   "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
   "version": "2.6.0-beta",
@@ -123,13 +123,26 @@
       "file": "05q_forest_dressing.js",
       "summary": "Forest logs, stone and fern; textured capital monuments"
     },
-    { "file": "05q_blood_strip.js", "summary": "Blood trail texture" },
+    {
+      "file": "05q_blood_strip.js",
+      "summary": "Blood trail texture"
+    },
     {
       "file": "05r_opening.js",
       "summary": "The opening: manor party, Wendigo, hedge maze, run for the Capital, Shift"
     },
-    { "file": "05s_auto_dodge.js", "summary": "Automatic dodge with proficiency odds and direction suggestion" },
-    { "file": "05t_companion.js", "summary": "The companion as career master and guild tutorial" },
+    {
+      "file": "05s_auto_dodge.js",
+      "summary": "Automatic dodge with proficiency odds and direction suggestion"
+    },
+    {
+      "file": "05t_companion.js",
+      "summary": "The companion as career master and guild tutorial"
+    },
+    {
+      "file": "05u_stealth.js",
+      "summary": "Stealth: sight cones, hearing, darkness, walls, suspicion meter, search, alarm and takedowns"
+    },
     {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"

@@ -324,6 +324,7 @@ function toggleMasterMenu(section = null) {
 }
 
 function executeBetaStrikeHit(comboStep = 1) {
+    if (typeof Stealth !== 'undefined' && Stealth.takedown()) return true;
     const dmgScale = comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1.0);
     const ld = ensurePlayerLoadout();
     const mAtt = (typeof SkillEngine !== 'undefined' ? SkillEngine.getSkill('MELEE_ATT')?.points : 20) || 20;
@@ -547,6 +548,10 @@ function bindBetaInputs() {
             .bindAction('KeyN', toggleSettingsModal)
             .bindAction('KeyT', tearWantedPoster)
             .bindAction('KeyJ', handleBetaStrike)
+            .bindAction('Backquote', () => {
+                GameState._crouched = !GameState._crouched;
+                BetaUI.toast(GameState._crouched ? 'Sneaking.' : 'Standing.');
+            })
             .bindAction('KeyQ', () => {
                 if (!canSpendStamina(18)) {
                     BetaUI.toast('Out of Stamina — cannot Dodge [Q]!');
@@ -1018,6 +1023,7 @@ function stepSimulation(dt) {
     }
     if (typeof NavigationAgendaSystem !== 'undefined') {
         const agEvts = NavigationAgendaSystem.stepAgendas(dt, GameState.x, GameState.z);
+        if (typeof Stealth !== 'undefined') Stealth.draw(dt, GameState.x, GameState.z);
         for (const ev of agEvts) {
             if (ev.kind === 'SNITCHED') BetaUI.toast(`SNITCHED! ${ev.actor.name} reported you to ${ev.guard.name} (+35 Heat)`);
             else if (ev.kind === 'PREDATOR_STRIKE' || ev.kind === 'BANDIT_STRIKE') {

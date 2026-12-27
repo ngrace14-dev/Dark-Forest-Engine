@@ -179,6 +179,11 @@ const NavigationAgendaSystem = {
                 if (a.blockDecayTimer <= 0) a.recentBlocks = 0;
             }
             a.stamina = Math.min(100, (a.stamina ?? 100) + 12 * dt);
+            // posted sentries hold their ground but still watch, and turn to what they notice
+            if (a.stationary && a.role === 'GUARD' && !a.isKO && !a.containedIn && typeof Stealth !== 'undefined' && Math.hypot(a.x - playerX, a.z - playerZ) < 45) {
+                const w = Stealth.step(a, dt, playerX, playerZ, GameState.heat >= 100);
+                if (w) a.heading = Math.atan2(playerX - a.x, playerZ - a.z);
+            }
             if (a.containedIn || a.carriedBy === 'player' || a.stationary) { a.isMoving = false; continue; }
 
             if (a.isKO) {
@@ -287,10 +292,12 @@ const NavigationAgendaSystem = {
                 }
             } else if (a.actorCategory === 'HOSTILE_BANDIT') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
-                if (dPlayer < 26 && !GameState.sensoryVoid && !GameState.down) {
-                    tx = playerX; tz = playerZ; spd = a.speed || 3.2;
-                    a.currentTask = 'Ambushing Traveler';
-                    if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
+                const watch = typeof Stealth !== 'undefined' && !GameState.sensoryVoid && !GameState.down && dPlayer < 45 ? Stealth.step(a, dt, playerX, playerZ, true) : null;
+                if (watch) {
+                    tx = watch.tx; tz = watch.tz; spd = (a.speed || 3.2) * (watch.chase ? 1 : watch.spd);
+                    if (watch.face !== undefined) a.faceTo = watch.face;
+                    a.currentTask = watch.chase ? 'Ambushing Traveler' : a.currentTask;
+                    if (watch.sees && dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
                         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {
@@ -326,10 +333,12 @@ const NavigationAgendaSystem = {
             } else if (a.role === 'GUARD') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
                 const hostile = (!GameState.sensoryVoid && GameState.heat >= 100) || a.agenda === 'PURSUE_CRIMINAL';
-                if (hostile && dPlayer < 30 && !GameState.down) {
-                    tx = playerX; tz = playerZ; spd = 2.8;
-                    a.currentTask = 'Pursuing Criminal';
-                    if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
+                const watch = typeof Stealth !== 'undefined' && !GameState.down && dPlayer < 45 ? Stealth.step(a, dt, playerX, playerZ, hostile) : null;
+                if (watch) {
+                    tx = watch.tx; tz = watch.tz; spd = watch.chase ? 3.4 : 2.8 * watch.spd;
+                    if (watch.face !== undefined) a.faceTo = watch.face;
+                    if (watch.chase) a.currentTask = 'Pursuing Criminal';
+                    if (watch.sees && dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
                         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {
@@ -421,6 +430,8 @@ const NavigationAgendaSystem = {
                     a.isMoving = false;
                 }
             }
+
+            if (a.faceTo !== undefined) { a.heading = a.faceTo; a.faceTo = undefined; a.isMoving = false; }
 
             // Settlement Wall-Extended Barrier Permission Check (Humanoid NPCs Allowed; Wild Animals & Monsters Blocked)
             if (typeof ActorCategorySystem !== 'undefined') {
