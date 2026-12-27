@@ -279,7 +279,8 @@ const Opening = {
         const w = this.wendigo, m = w.mesh;
         m.position.set(w.x, this.ground(w.x, w.z) + w.y, w.z);
         m.rotation.y = w.heading;
-        const reach = w.swipe > 0 ? -2.3 * (1 - w.swipe / 0.7) : Math.sin(this.t * 7) * 0.5;
+        m.rotation.x = w.flinch > 0 ? -0.18 : 0;
+        const reach = w.swipe > 0 ? -2.3 * Math.min(1, Math.max(0, 1 - w.swipe / (this.phase === 'fight' ? 1.0 : 0.7))) : Math.sin(this.t * 7) * 0.5;
         m.arms[0].rotation.x = reach; m.arms[1].rotation.x = w.swipe > 0 ? reach * 0.6 : -reach;
     },
 
@@ -313,8 +314,11 @@ body.df-in-opening #hud-root{visibility:hidden}
 #df-opening .goal{position:absolute;left:50%;top:11%;transform:translateX(-50%);font-size:14px;letter-spacing:2px;text-shadow:0 1px 4px #000;text-align:center}
 #df-opening .fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .7s;display:flex;align-items:center;justify-content:center;font-size:24px;text-align:center;padding:30px}
 #df-opening button{position:absolute;right:14px;bottom:14px;pointer-events:auto;background:rgba(8,9,11,.7);border:1px solid #6f675a;color:#b8b2a4;font:inherit;font-size:12px;padding:6px 12px;cursor:pointer}
+#df-opening .fight{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(340px,70vw);font-size:11px;letter-spacing:3px;text-align:center}
+#df-opening .fight i{display:block;height:8px;border:1px solid #8d877a;margin:3px 0 8px}
+#df-opening .fight u{display:block;height:100%;background:#d9481c}
 #df-opening .keys{position:absolute;left:14px;bottom:14px;font-size:12px;color:#cfc8ba;text-shadow:0 1px 3px #000;letter-spacing:1px}
-</style><div class="keys">WASD move &middot; Shift run &middot; E speak &middot; Q crouch, or slide while running</div><div class="goal"></div><div class="say" hidden></div><div class="fade"></div><button>Skip the opening</button>`;
+</style><div class="keys">WASD move &middot; Shift run &middot; J strike &middot; E speak &middot; Q crouch, or slide while running</div><div class="goal"></div><div class="fight" hidden></div><div class="say" hidden></div><div class="fade"></div><button>Skip the opening</button>`;
         document.body.appendChild(el);
         document.body.classList.add('df-in-opening');
         el.querySelector('button').addEventListener('click', () => this.skip());
@@ -366,7 +370,7 @@ body.df-in-opening #hud-root{visibility:hidden}
     begin() {
         this.bind();
         this.active = true;
-        this.t = 0; this.timers = []; this.folk = []; this.slide = 0; this.said = new Set(); this.sayFor = 0; this.talked = 0;
+        this.t = 0; this.timers = []; this.folk = []; this.wounds = 0; this.strikeWait = 0; this.slide = 0; this.said = new Set(); this.sayFor = 0; this.talked = 0;
         this.clockWas = GameState.clock;
         GameState.clock = 21;
         this.build();
@@ -628,31 +632,152 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.after(8, () => this.finish('The Shift took whatever was not where it should be.'));
     },
 
-    // ---------- failing ----------
+    // ---------- standing your ground ----------
+    // Strike it and it turns on you. Drive it to half its strength and it flees; you keep the name and lose an arm.
+    FIGHT: ['window', 'maze', 'chase', 'wheat'],
+    REACH: 3.2,
+
     playerStrike() {
         const w = this.wendigo;
-        if (w?.mesh.visible && Math.hypot(w.x - GameState.x, w.z - GameState.z) < 6 && ['window', 'maze', 'chase', 'wheat'].includes(this.phase)) this.infirmary();
+        if (this.strikeWait > 0 || GameState.activeModal) return false;
+        if (!this.FIGHT.includes(this.phase) && this.phase !== 'fight') return true;
+        this.strikeWait = 0.75;
+        World3D.triggerPlayerAttack?.();
+        BetaSFX.playSwing?.(0.9, true);
+        const d = Math.hypot(w.x - GameState.x, w.z - GameState.z);
+        if (!w.mesh.visible || d > (this.phase === 'fight' ? this.REACH : 4.5)) return true;
+        if (this.phase !== 'fight') this.fight();
+        GameState.heading = Math.atan2(w.x - GameState.x, w.z - GameState.z);
+        // a blow struck while it recovers from a swing bites far deeper
+        w.hp -= w.recover > 0 ? 7 : 3;
+        w.flinch = 0.18;
+        this.after(0.3, () => this.sound('thump'));
+        this.bars2();
+        if (w.hp <= 50) this.fled();
         return true;
     },
 
-    infirmary() {
+    fight() {
+        const w = this.wendigo;
+        this.before = this.phase;
+        this.phase = 'fight';
+        w.hp ??= 100;
+        this.wounds ??= 0;
+        w.swipe = 0; w.recover = 0.6; w.stun = 0; w.leap = null; w.y = 0; w.spot = 0;
+        this.companion.goal = null;
+        this.sound('scream');
+        this.goal('Cut it down to half its strength, or run');
+        this.say('Companion', '"Are you mad? Watch its arms. Strike when it has swung!" [J to strike]', 4);
+        this.bars2();
+    },
+
+    bars2() {
+        const el = this.ui().querySelector('.fight'), w = this.wendigo;
+        el.hidden = false;
+        el.innerHTML = `THE WENDIGO<i><u style="width:${Math.max(0, w.hp)}%"></u></i>YOU<i><u style="width:${(4 - this.wounds) * 25}%"></u></i>`;
+    },
+
+    stepFight(dt) {
+        const w = this.wendigo, dx = GameState.x - w.x, dz = GameState.z - w.z, d = Math.hypot(dx, dz);
+        // running from it ends the fight; what you took from it stays taken
+        if (d > 14) {
+            this.phase = this.before;
+            this.ui().querySelector('.fight').hidden = true;
+            this.crumbs = [{ x: GameState.x, z: GameState.z }];
+            return;
+        }
+        w.flinch = Math.max(0, (w.flinch || 0) - dt);
+        if (w.swipe > 0) {
+            w.swipe -= dt;
+            if (w.swipe <= 0) {
+                w.swipe = 0; w.recover = 1.2;
+                if (Math.hypot(GameState.x - w.x, GameState.z - w.z) < 3.0 && !(this.slide > 0)) {
+                    this.wounds++;
+                    World3D._shakeIntensity = 0.45;
+                    this.sound('crash');
+                    this.bars2();
+                    if (this.wounds >= 4) this.infirmary(false);
+                }
+            }
+            return;
+        }
+        w.heading = Math.atan2(dx, dz);
+        if (w.recover > 0) { w.recover -= dt; return; }
+        if (d > 2.6) this.moveWendigo(GameState.x, GameState.z, 4.6, dt);
+        else { w.swipe = 1.0; this.sound('clash'); }
+    },
+
+    fled() {
+        const w = this.wendigo;
+        this.phase = 'fled';
+        this.ui().querySelector('.fight').hidden = true;
+        this.goal('');
+        this.sound('scream');
+        this.sound('crash');
+        World3D._shakeIntensity = 0.6;
+        const arm = w.mesh.arms[1];
+        const lost = arm.clone();
+        arm.visible = false;
+        lost.position.set(GameState.x + 1.2, this.ground(GameState.x, GameState.z) + 0.15, GameState.z + 0.6);
+        lost.rotation.set(0, 0, Math.PI / 2);
+        this.group.add(lost);
+        const me = this.local(GameState.x, GameState.z), away = this.at(me.s + 40, me.t + 25);
+        this.flee = away;
+        w.swipe = 0;
+        this.say('Companion', '"You took its arm! It\'s running... Don\'t look at yours. Stay with me!"', 5);
+        this.after(4.5, () => this.infirmary(true));
+    },
+
+    // the reward and the price of standing against it
+    champion() {
+        GameState.title = 'Slayer of the Wendigos';
+        GameState.lostArm = true;
+        if (GameState.limbs) GameState.limbs.L_ARM = -100;
+        for (const id of ['MELEE_ATT', 'MELEE_DEF', 'SURVIVAL']) {
+            const skill = SkillEngine.getSkill(id);
+            if (skill) skill.points = Math.min(200, (skill.points || 0) + 15);
+        }
+        this.keepArm();
+        GameState.bleedingLimbs = 0;
+    },
+
+    // called every frame, in and out of the opening, so a saved character stays as they were left
+    keepArm() {
+        if (!GameState.lostArm) return;
+        const pk = World3D.playerKinematics;
+        if (!pk) return;
+        if (!pk.state.damage?.limbs?.L_ARM?.severed) pk.severLimb?.('L_ARM', { cauterized: true, scene: null });
+        const model = pk.state.glbTarget?.model;
+        if (!model) return;
+        if (this.armModel !== model) {
+            this.armModel = model;
+            this.armBone = null;
+            model.traverse((n) => { if (!this.armBone && n.isBone && /left(fore)?arm$/i.test(n.name) && !/fore/i.test(n.name)) this.armBone = n; });
+        }
+        this.armBone?.scale.setScalar(0.001);
+    },
+
+    infirmary(won) {
         this.phase = 'infirmary';
         GameState.activeModal = 'OPENING';
         this.sound('crash');
         this.goal('');
         this.ui().querySelector('.say').hidden = true;
-        this.fade('You never stood a chance.', true);
-        this.after(3, () => this.fade('You wake in the Citadel Infirmary.', true));
-        this.after(6, () => {
+        this.ui().querySelector('.fight').hidden = true;
+        this.fade(won ? 'The dark takes you.' : 'You never stood a chance.', true);
+        this.after(3, () => this.fade(won ? 'You wake in the Citadel Infirmary, an arm short and no longer nobody.' : 'You wake in the Citadel Infirmary.', true));
+        this.after(7, () => {
             let spot = null;
             World3D.scene.traverse((n) => { if (!spot && /Town_13_PlagueInfirmary/.test(n.name)) spot = n.getWorldPosition(new THREE.Vector3()); });
             let x = spot ? spot.x : 0, z = spot ? spot.z + 9 : 14;
             const grid = typeof Townsfolk !== 'undefined' && Townsfolk.grid, cell = grid ? Townsfolk.freeCell(x, z) : -1;
             if (cell >= 0) { const R = Townsfolk.REACH; x = (cell % (R * 2)) + 0.5 - R; z = Math.floor(cell / (R * 2)) + 0.5 - R; }
-            this.finish('', { x, z, clock: 8 });
+            if (won) this.champion();
+            this.finish(won ? 'You are named Slayer of the Wendigos. Your blade, your guard and your instincts are stronger for it.' : '', { x, z, clock: 8 });
         });
     },
 
+    // being caught never sends you back: you come to in the next part of the escape
     caught() {
         if (this.phase === 'caught') return;
         const from = this.phase;
@@ -663,23 +788,26 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.after(1.8, () => {
             const w = this.wendigo;
             w.swipe = 0; w.stun = 0; w.spot = 0; w.leap = null; w.y = 0;
-            if (from === 'maze') {
-                const t = this.way[0].t;
-                this.teleport(768, t);
-                const p = this.at(771, t - 3); this.companion.actor.x = p.x; this.companion.actor.z = p.z;
-                const q = this.at(782); w.x = q.x; w.z = q.z; w.rest = 6; this.along = 0;
-                this.phase = 'maze';
-            } else {
-                const s = this.checkpoint;
-                this.teleport(s, this.trail(s), Math.atan2(-this.U.x, -this.U.z));
-                const p = this.at(s - 5, this.trail(s - 5)); this.companion.actor.x = p.x; this.companion.actor.z = p.z;
-                const q = this.at(s + 24, this.trail(s + 24)); w.x = q.x; w.z = q.z;
-                this.crumbs = [{ x: GameState.x, z: GameState.z }];
-                this.phase = from;
-            }
             GameState.activeModal = null;
+            if (from === 'maze') { this.resume(694); this.breakOut(); }
+            else if (from === 'chase') {
+                this.resume(448);
+                this.phase = 'wheat'; this.checkpoint = 448;
+                this.say('Companion', '"Up! Through the wheat, do not stop!"', 3.5);
+            } else {
+                this.resume(this.BARRIER + 3);
+                this.barrier();
+            }
             this.fade('', false);
         });
+    },
+    // you, your companion and the thing behind you, set down further along the way
+    resume(s) {
+        const t = this.trail(s);
+        this.teleport(s, t, Math.atan2(-this.U.x, -this.U.z));
+        const p = this.at(s - 5, this.trail(s - 5)); this.companion.actor.x = p.x; this.companion.actor.z = p.z; this.companion.goal = null;
+        const q = this.at(s + 24, this.trail(s + 24)); this.wendigo.x = q.x; this.wendigo.z = q.z;
+        this.crumbs = [{ x: GameState.x, z: GameState.z }];
     },
 
     // ---------- every frame, in place of the rest of the world's day ----------
@@ -708,6 +836,13 @@ body.df-in-opening #hud-root{visibility:hidden}
         GameState.ward = Math.max(GameState.ward || 0, (GameState.maxWard || 100) * 0.6);
         GameState._staminaExhausted = false;
         if (this.slide > 0) this.slide -= dt;
+        if (this.strikeWait > 0) this.strikeWait -= dt;
+        if (this.phase === 'fight') {
+            this.stepFight(dt);
+            const at = this.local(GameState.x, GameState.z);
+            if (this.phase === 'fight' && at.s < this.BARRIER + 3 && at.s > 300) { this.ui().querySelector('.fight').hidden = true; this.barrier(); }
+        }
+        if (this.phase === 'fled') this.moveWendigo(this.flee.x, this.flee.z, 11, dt);
         const me = this.local(GameState.x, GameState.z);
 
         if (this.phase === 'party' && (this.musicIn -= dt) <= 0) { this.sound('music'); this.musicIn = 4.2; }
@@ -772,6 +907,9 @@ body.df-in-opening #hud-root{visibility:hidden}
     },
 
     finish(line, at) {
+        const w = this.wendigo;
+        // a wounded Wendigo is certain to turn Berserker and be met again among Korvan's ranks
+        if (w && w.hp < 100) GameState.markedWendigo = { mark: w.hp <= 50 ? 'severed_arm' : 'scar', destiny: 'BERSERKER', ranks: 'KORVAN', met: false };
         const sun = World3D.sunLight;
         sun.color.setHex(this.light.color); sun.intensity = this.light.intensity;
         World3D.renderer.toneMappingExposure = this.light.exposure;

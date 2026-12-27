@@ -50,7 +50,7 @@ const BetaUI = {
         setTxt('hud-fuel', GameState.fuel);
         setTxt('hud-density', GameState.sensoryVoid ? '0 (VOID)' : GameState.storyDensity);
         setTxt('hud-heat', `${GameState.heat}/600`);
-        setTxt('hud-identity', (GameState.wendigoForm || GameState.vampire) ? Feral.name() : GameState.sworn ? 'SWORN SHADE' : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : 'SEEKER // PHASE 2.3R'));
+        setTxt('hud-identity', (GameState.wendigoForm || GameState.vampire) ? Feral.name() : GameState.sworn ? 'SWORN SHADE' : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : (GameState.title ? GameState.title.toUpperCase() : 'SEEKER')));
 
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
