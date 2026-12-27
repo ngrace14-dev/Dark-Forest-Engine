@@ -168,6 +168,10 @@
       "summary": "Uses for gathered materials: forge, cook, salve, sell"
     },
     {
+      "file": "05za_see_through.js",
+      "summary": "Scenery between the camera and the player thins out"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

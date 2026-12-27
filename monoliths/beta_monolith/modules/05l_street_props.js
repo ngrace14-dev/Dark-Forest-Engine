@@ -183,10 +183,51 @@ const StreetDressing = {
         }
     },
 
+    // collision fitted to the walls you can see: each model's own outline below head height
+    solidWalls(world, city) {
+        const solids = world.houseNodes?.[0]?.solidBoxes;
+        if (!solids) return;
+        const built = new RegExp(`^(Instanced_(${Object.keys(this.HOUSES).join('|')}|domed_mausoleum_tomb)_|plaza_brewery$)`);
+        const m = new THREE.Matrix4(), centre = new THREE.Vector3(), turn = new THREE.Quaternion(), scale = new THREE.Vector3(), side = new THREE.Vector3();
+        const outlines = new Map();
+        const fitted = [];
+        city.updateMatrixWorld(true);
+        city.traverse((n) => {
+            if (!n.isMesh || !n.visible || !built.test(n.name)) return;
+            if (!outlines.has(n.geometry)) {
+                n.geometry.computeBoundingBox();
+                const pos = n.geometry.getAttribute('position'), all = n.geometry.boundingBox;
+                const low = new THREE.Box3(), p = new THREE.Vector3();
+                for (let i = 0; i < pos.count; i++) {
+                    p.fromBufferAttribute(pos, i);
+                    if (p.y - all.min.y < 2.2) low.expandByPoint(p);
+                }
+                outlines.set(n.geometry, low.isEmpty() ? all : low);
+            }
+            const low = outlines.get(n.geometry);
+            for (let i = 0; i < (n.isInstancedMesh ? n.count : 1); i++) {
+                if (n.isInstancedMesh) { n.getMatrixAt(i, m); m.premultiply(n.matrixWorld); } else m.copy(n.matrixWorld);
+                m.decompose(centre, turn, scale);
+                if (scale.x < 0.1) continue;
+                low.getCenter(centre).applyMatrix4(m);
+                side.set(1, 0, 0).applyQuaternion(turn).setY(0).normalize();
+                const halfW = (low.max.x - low.min.x) / 2 * scale.x, halfD = (low.max.z - low.min.z) / 2 * scale.z;
+                fitted.push({ cx: centre.x, cz: centre.z, ux: side.x, uz: side.z, fx: -side.z, fz: side.x, halfW, halfD, topY: 6.5, tag: 'building' });
+            }
+        });
+        // the rough boxes these replace are dropped, so nothing is checked twice
+        const spot = new Set(fitted.map((b) => `${Math.round(b.cx / 2)},${Math.round(b.cz / 2)}`));
+        const replaced = (o) => o.tag === 'building' && [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => spot.has(`${Math.round(o.cx / 2) + i},${Math.round(o.cz / 2) + j}`)));
+        const kept = solids.filter((o) => !replaced(o));
+        solids.length = 0;
+        for (const o of kept.concat(fitted)) solids.push(o);
+    },
+
     async dress(world, city, layout) {
         this.surfaces(world, city);
         await this.houses(world, city);
         await this.plazaBrewery(world, city);
+        this.solidWalls(world, city);
         await this.props(world, city, layout);
         if (typeof CapitalLandmarks !== 'undefined') await CapitalLandmarks.dress(world, city);
         // walls, houses and props are all placed now, so the streets can be mapped
