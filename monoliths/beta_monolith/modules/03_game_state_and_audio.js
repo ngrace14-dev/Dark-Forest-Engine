@@ -3,6 +3,7 @@
 const LIMB_KEYS = ['HEAD', 'CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG'];
 
 const GameState = {
+    openingPending: false,
     x: 0, z: 14, y: 0, heading: Math.PI, speed: 0,
     vx: 0, vy: 0, vz: 0,
     onGround: true, onWall: false, wallSide: 0,

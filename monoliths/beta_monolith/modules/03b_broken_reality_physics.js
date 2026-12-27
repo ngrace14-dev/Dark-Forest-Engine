@@ -78,6 +78,7 @@ const TileGrid5x5 = {
     // The Forest stretches the protected road: between settlements every step gains a tenth of
     // the ground. The woods and the settlements themselves are true distance.
     roadStretch(x, z) {
+        if (typeof Opening !== 'undefined' && Opening.active) return 1.0;
         if (!this.isPointOnAnchoredRoad(x, z)) return 1.0;
         const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
         for (const s of CHAINED_SETTLEMENTS_20) {

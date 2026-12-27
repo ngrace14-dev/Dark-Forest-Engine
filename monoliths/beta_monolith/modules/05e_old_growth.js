@@ -89,6 +89,7 @@ const OldGrowth = {
 
     clear(world, x, z) {
         if (Math.hypot(x, z) < this.CAPITAL_CLEAR) return false;
+        if (typeof Opening !== 'undefined' && Opening.reserved(x, z)) return false;
         for (const [dx, dz] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]]) {
             if (world.isPointInSettlementPlaza?.(x + dx, z + dz)) return false;
             if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(x + dx, z + dz)) return false;

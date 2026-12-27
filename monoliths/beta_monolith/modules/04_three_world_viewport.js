@@ -2180,6 +2180,7 @@ const World3D = {
             if (SANCTUARIES.beacon_city) obs.push({ kind: 'circle', x: SANCTUARIES.beacon_city.x, z: SANCTUARIES.beacon_city.z, r: 2.6, topY: 10.0, tag: 'sanctuary' });
         }
         if (typeof OldGrowth !== 'undefined') obs.push(...OldGrowth.obstacles());
+        if (typeof Opening !== 'undefined') obs.push(...Opening.obstacles());
         return obs;
     },
 
@@ -2340,7 +2341,8 @@ const World3D = {
             this.groundPlane.material.color.setHex(biomeNow === 'ENDLESS_DUNES' ? 0xd4b57b : (biomeNow === 'MOUNTAIN_RING' ? 0x8c97ab : 0xffffff));
         }
         if (this.forestDetailFloor && this.updateForestDetailFloor) {
-            this.forestDetailFloor.visible = true;
+            // it sits higher than the floors of the manor and its lawns, so it is put away there
+            this.forestDetailFloor.visible = !(typeof Opening !== 'undefined' && Opening.indoors());
             if (aspectDirty || !this._lastDetailSnap || this._lastDetailSnap.x !== snapX || this._lastDetailSnap.z !== snapZ || this._lastDetailSnap.biome !== biomeNow) {
                 this.updateForestDetailFloor(snapX, snapZ, biomeNow);
                 this._lastDetailSnap = { x: snapX, z: snapZ, biome: biomeNow };
@@ -2365,7 +2367,7 @@ const World3D = {
         const oldGrowth = typeof OldGrowth !== 'undefined' && OldGrowth.update(this, biomeNow);
         if (this._redwoodGrove?.group) this._redwoodGrove.group.visible = !oldGrowth;
 
-        this.crowMesh.visible = GameState.crowAwakened;
+        this.crowMesh.visible = GameState.crowAwakened && !(typeof Opening !== 'undefined' && Opening.active); // it has not found you yet
         this.crowMesh.position.set(GameState.x + Math.cos(t * 2.2) * 2.6, 4.2 + Math.sin(t * 4) * 0.25, GameState.z + Math.sin(t * 2.2) * 2.6);
         this.orbMesh.visible = GameState.orbMarkActive;
         this.orbMesh.position.set(GameState.x - 1.6, 2.8 + Math.sin(t * 3) * 0.2, GameState.z - 1.2);
@@ -2585,7 +2587,9 @@ const World3D = {
             for (let i = 0; i < this.poiMarkers.length; i++) {
                 const pm = this.poiMarkers[i];
                 let wx = pm.x, wz = pm.z, wy = pm.baseY, vis = true;
-                if (pm.kind === 'SANCTUARY' && pm.ref?.id === 'epitaph') {
+                if (typeof Opening !== 'undefined' && Opening.active) {
+                    vis = false;
+                } else if (pm.kind === 'SANCTUARY' && pm.ref?.id === 'epitaph') {
                     vis = Boolean(GameState.epitaphFound);
                     if (this.epitaphMesh) this.epitaphMesh.visible = vis;
                 } else if (pm.kind === 'FLORA' && pm.ref) {

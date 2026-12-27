@@ -54,6 +54,7 @@ const ForestDressing = {
                 const h = (k) => OldGrowth.hash(i, j, k + 20);
                 const x = i * c + (h(1) - 0.5) * c * 0.9, z = j * c + (h(2) - 0.5) * c * 0.9;
                 if (Math.hypot(x - px, z - pz) > this.RADIUS || Math.hypot(x, z) < 335 || world.isPointInSettlementPlaza(x, z)) continue;
+                if (typeof Opening !== 'undefined' && Opening.reserved(x, z)) continue;
                 if (typeof TileGrid5x5 !== 'undefined' && TileGrid5x5.isPointOnAnchoredRoad(x, z)) continue;
                 const near = chain?.findNearestSegment(x, z);
                 if (near && near.dist < chain.bedHalfWidth + 1.5) continue;

@@ -146,7 +146,8 @@ const SaveSystem = {
     },
 
     save(quiet) {
-        if (!this.armed) return false;
+        // the opening is not saved part way through: it begins again from the start
+        if (!this.armed || (typeof Opening !== 'undefined' && (Opening.active || Opening.waiting))) return false;
         // the game still writes itself while you are down, so closing it cannot undo a knockout
         if (!quiet && (GameState.down || GameState.dead)) {
             BetaUI.toast('You cannot save while down.');
@@ -207,6 +208,15 @@ const SaveSystem = {
         this.screen?.remove();
         this.screen = null;
         this.armed = true;
+        if (GameState.openingPending && typeof Opening !== 'undefined') Opening.start();
+    },
+
+    newGame() {
+        GameState.openingPending = true;
+        this.begin(null);
+        // written before the opening takes hold, so the old save is replaced
+        const running = typeof Opening !== 'undefined' && (Opening.active || Opening.waiting);
+        if (running) { try { localStorage.setItem(this.KEY, JSON.stringify(this.snapshot())); } catch (_) {} } else this.save(true);
     },
 
     showStart(save) {
@@ -229,13 +239,12 @@ ${save.data.game.dead ? `<div>Your last character died on day ${save.day}.</div>
             const b = e.target.closest('button');
             if (!b) return;
             if (b.dataset.a === 'continue') this.begin(save);
-            if (b.dataset.a === 'new' && save.data.game.dead) { this.begin(null); this.save(true); return; }
+            if (b.dataset.a === 'new' && save.data.game.dead) { this.newGame(); return; }
             if (b.dataset.a === 'file') this.importFile();
             if (b.dataset.a === 'story') Chronicle.show(() => {}, save.data.game.lifeStory);
             if (b.dataset.a === 'new') {
                 if (!b.dataset.sure) { b.dataset.sure = '1'; b.innerHTML = 'Start over?<small>Press again. Your saved game will be replaced.</small>'; return; }
-                this.begin(null);
-                this.save(true);
+                this.newGame();
             }
         });
     },
@@ -249,7 +258,7 @@ ${save.data.game.dead ? `<div>Your last character died on day ${save.day}.</div>
         }
         const save = this.read();
         if (save) this.showStart(save);
-        else this.armed = true;
+        else this.newGame();
         if (typeof setInterval === 'function') setInterval(() => this.save(true), this.AUTOSAVE_MS);
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.save(true); });
         // beforeunload runs while the browser still waits for the page; pagehide can be cut short on a busy one

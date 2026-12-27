@@ -393,6 +393,7 @@ function executeBetaStrikeHit(comboStep = 1) {
 
 function handleBetaStrike() {
     if (Vitals.out()) return false;
+    if (Opening.active) return Opening.playerStrike();
     if (typeof DuelRing !== 'undefined' && DuelRing.active) return DuelRing.playerStrike();
     const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
     const combo = pk?.state?.combo;
@@ -433,6 +434,7 @@ function handleBetaStrike() {
 }
 
 function handleBetaInteract() {
+    if (Opening.active) return Opening.interact();
     if (Vitals.out()) return;
     if (Feral.eat()) return;
     const cart = Fuel.cartAt(GameState.x, GameState.z);
@@ -716,7 +718,7 @@ function stepGroundMotion(tvx, tvz, dt) {
 }
 
 function stepSimulation(dt) {
-    if (Raid.held()) return;   // nothing moves for a prisoner but the days
+    if (Raid.held() && !Opening.active) return;   // nothing moves for a prisoner but the days
     Raid.observe(dt);
     if (typeof World3D !== 'undefined' && World3D._hitStopTimer > 0) {
         World3D._hitStopTimer = Math.max(0, World3D._hitStopTimer - dt);
@@ -801,7 +803,7 @@ function stepSimulation(dt) {
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
             // jog 3.6 m/s, sprint 6.6 m/s: the paces the characters are animated at
-            const spd = (sprint > 1 ? 6.6 : 3.6) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed();
+            const spd = (sprint > 1 ? 6.6 : 3.6) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed() * (GameState._crouched && !canSprint ? 0.55 : 1);
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;
@@ -988,6 +990,9 @@ function stepSimulation(dt) {
             GameState.speedFov = WallRunEngine.computeSpeedFov(spdNow, GameState.speedFov || 60, dt, 60, 78).fov;
         }
     }
+
+    // during the opening the rest of the world holds still
+    if (typeof Opening !== 'undefined' && Opening.active) { Opening.step(dt); return; }
 
     if (RelativityTimeSystem.visualShiftFlashTimer > 0) RelativityTimeSystem.visualShiftFlashTimer = Math.max(0, RelativityTimeSystem.visualShiftFlashTimer - dt);
     const shadeEvt = EntropyShadeSystem.step(GameState.day, GameState.clock);

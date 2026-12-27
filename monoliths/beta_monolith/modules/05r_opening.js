@@ -1,0 +1,799 @@
+// The opening: a party at a manor in the woods, the Wendigo, the hedge maze, the run for the Capital and the Shift.
+// Rough cut with stand-in shapes. Distances along the route are measured outward from the Capital (s), sideways (t).
+const Opening = {
+    U: { x: 276 / 318.5, z: 159 / 318.5 },   // the way the Capital's gate faces
+    BARRIER: 348,
+    CELL: 6, COLS: 10,                        // hedge maze
+    MAZE_S: 700,
+    active: false, phase: null, t: 0, group: null, solids: [], bars: [], hedges: [], folk: [], timers: [],
+
+    at(s, t = 0) { return { x: this.U.x * s - this.U.z * t, z: this.U.z * s + this.U.x * t }; },
+    local(x, z) { return { s: x * this.U.x + z * this.U.z, t: -x * this.U.z + z * this.U.x }; },
+    ground(x, z) { return World3D.sampleGroundHeight ? World3D.sampleGroundHeight(x, z) : 0; },
+
+    // no forest where the manor, its grounds, the maze and the wheat field stand
+    reserved(x, z) {
+        if (!this.active) return false;
+        const { s, t } = this.local(x, z);
+        if (s > 692 && s < 846 && Math.abs(t) < 48) return true;
+        if (s > 340 && s < 452 && Math.abs(t) < 44) return true;
+        return s > 440 && s < 700 && Math.abs(t - this.trail(s)) < 3.5;
+    },
+    // the chase wanders a little from side to side
+    trail(s) { return Math.sin((700 - s) / 38) * 9 * Math.min(1, (700 - s) / 40) * Math.min(1, Math.max(0, s - 450) / 40); },
+
+    indoors() { return this.active && this.local(GameState.x, GameState.z).s > 694; },
+
+    obstacles() {
+        if (!this.active) return [];
+        const low = !(GameState._crouched || this.slide > 0);
+        return low ? this.solids.concat(this.bars) : this.solids;
+    },
+
+    // ---------- building ----------
+    mat(color, extra) { return new THREE.MeshStandardMaterial({ color, roughness: 0.95, ...extra }); },
+
+    // a block in route space: w across, d along, h tall
+    block(s, t, w, d, h, material, solid = true, y = 0) {
+        const p = this.at(s, t), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        m.position.set(p.x, this.ground(p.x, p.z) + y + h / 2, p.z);
+        m.rotation.y = Math.atan2(this.U.x, this.U.z);
+        m.castShadow = m.receiveShadow = true;
+        this.group.add(m);
+        if (solid) this.solids.push(this.box(s, t, w, d));
+        return m;
+    },
+    box(s, t, w, d) {
+        const p = this.at(s, t);
+        return { cx: p.x, cz: p.z, ux: -this.U.z, uz: this.U.x, fx: this.U.x, fz: this.U.z, halfW: w / 2, halfD: d / 2, topY: 6, tag: 'opening', s, t };
+    },
+
+    flat(s, t, w, d, color, lift = 0.05) {
+        const p = this.at(s, t), m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), this.mat(color));
+        m.rotation.set(-Math.PI / 2, 0, -Math.atan2(this.U.x, this.U.z));
+        m.position.set(p.x, this.ground(p.x, p.z) + lift, p.z);
+        m.receiveShadow = true;
+        this.group.add(m);
+        return m;
+    },
+
+    build() {
+        this.group = new THREE.Group();
+        this.group.name = 'opening';
+        this.solids = []; this.bars = []; this.hedges = [];
+        this.buildManor();
+        this.buildMaze();
+        this.buildChase();
+        this.buildWheat();
+        World3D.scene.add(this.group);
+        OldGrowth.origin = null;
+    },
+
+    buildManor() {
+        const stone = this.mat(0x3a3440), dark = this.mat(0x241d22), wood = this.mat(0x4a2e1f), trim = this.mat(0x6d5a3a);
+        this.flat(769, 0, 96, 154, 0x1d2a1c, 0.03);             // the kept grounds
+        this.flat(788, 0, 28, 24, 0x3b1f22, 0.08);              // ballroom floor
+        this.flat(788, 0, 12, 18, 0x5c2b2b, 0.1);               // carpet
+        this.flat(818, 0, 70, 34, 0x4b4740, 0.04);              // gravel forecourt
+        // tall walls away from the camera, low ones towards it, so the room can be seen into
+        this.block(776, -8, 12, 0.8, 4.2, stone); this.block(776, 8, 12, 0.8, 4.2, stone);   // garden side, window between
+        this.block(776, 0, 4, 0.8, 0.7, stone, false, 3.5);
+        this.block(788, -14, 0.8, 24, 4.2, stone);
+        this.block(788, 14, 0.8, 24, 1.0, stone);
+        this.block(800, -8.5, 11, 0.8, 1.0, stone); this.block(800, 8.5, 11, 0.8, 1.0, stone);
+        this.doors = [-1.5, 1.5].map((t) => this.block(800, t, 3, 0.35, 3.0, wood, false));
+        this.doorSolid = this.box(800, 0, 6, 0.6); this.solids.push(this.doorSolid);
+        this.pane = this.block(776, 0, 4, 0.12, 2.6, this.mat(0x9fc4ff, { transparent: true, opacity: 0.35, emissive: 0x223a66 }), false, 0.6);
+        this.windowSolid = this.box(776, 0, 4, 0.8); this.solids.push(this.windowSolid);
+        for (const t of [-10, 10]) for (const s of [780, 796]) { this.block(s, t, 1, 1, 3.6, trim); }
+        for (const [s, t] of [[786, -12], [793, 12]]) { this.block(s, t, 3.4, 1.4, 0.9, wood); this.block(s, t, 0.25, 0.25, 0.5, this.mat(0xffc070, { emissive: 0xff8a24 }), false, 0.9); }
+        for (const t of [-24, -18, 18, 24]) this.block(778, t, 4, 8, 6, dark);                 // wings
+        // fountain and carriage loop
+        const c = this.at(820), y = this.ground(c.x, c.z);
+        const basin = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.4, 0.8, 24), stone); basin.position.set(c.x, y + 0.4, c.z);
+        const water = new THREE.Mesh(new THREE.CircleGeometry(3.6, 24), this.mat(0x2b5d78, { emissive: 0x0a2030 })); water.rotation.x = -Math.PI / 2; water.position.set(c.x, y + 0.82, c.z);
+        const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.6, 3, 8), stone); spout.position.set(c.x, y + 1.5, c.z);
+        const loop = new THREE.Mesh(new THREE.RingGeometry(8, 11, 40), this.mat(0x6a6256)); loop.rotation.x = -Math.PI / 2; loop.position.set(c.x, y + 0.07, c.z);
+        this.group.add(basin, water, spout, loop);
+        this.solids.push({ kind: 'circle', x: c.x, z: c.z, r: 4.2, topY: 6, tag: 'opening' });
+        for (const t of [-16, 15]) { this.block(822, t, 2.2, 4, 1.6, dark, true, 0.5); }      // waiting carriages
+        // the thing that holds the manor's own barrier, out in the garden
+        this.device = this.block(770, 9, 1.1, 1.1, 2.4, this.mat(0x574a44, { emissive: 0xe2541c, emissiveIntensity: 1.1 }));
+        this.deviceLight = new THREE.PointLight(0xff7a26, 14, 18, 1.6);
+        const d = this.at(770, 9); this.deviceLight.position.set(d.x, y + 3, d.z); this.group.add(this.deviceLight);
+    },
+
+    // a hedge maze with one true way through, grown the same every time
+    buildMaze() {
+        const n = this.COLS, c = this.CELL, seen = new Set(), open = new Set();
+        let seed = 41;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const key = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+        const next = (i) => [i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1, i - n, i + n].filter((j) => j >= 0 && j < n * n);
+        const start = (n - 1) * n + 4, goal = 5, stack = [start];
+        seen.add(start);
+        while (stack.length) {
+            const i = stack[stack.length - 1], free = next(i).filter((j) => !seen.has(j));
+            if (!free.length) { stack.pop(); continue; }
+            const j = free[Math.floor(rnd() * free.length)];
+            seen.add(j); open.add(key(i, j)); stack.push(j);
+        }
+        for (let i = 0; i < n * n; i++) for (const j of next(i)) if (j > i && rnd() < 0.09) open.add(key(i, j));
+        const centre = (i) => ({ s: this.MAZE_S + (Math.floor(i / n) + 0.5) * c, t: ((i % n) - n / 2 + 0.5) * c });
+        const from = new Map([[start, start]]), queue = [start];
+        while (queue.length) {
+            const i = queue.shift();
+            for (const j of next(i)) if (!from.has(j) && open.has(key(i, j))) { from.set(j, i); queue.push(j); }
+        }
+        const way = [goal];
+        while (way[0] !== start) way.unshift(from.get(way[0]));
+        this.way = [{ s: 768, t: centre(start).t }, ...way.map(centre), { s: this.MAZE_S - 5, t: centre(goal).t }];
+        const walls = [], half = (n * c) / 2;
+        for (let r = 0; r <= n; r++) {
+            for (let k = 0; k < n; k++) {
+                const gate = (r === n && k === start % n) || (r === 0 && k === goal % n);
+                const between = r > 0 && r < n && open.has(key((r - 1) * n + k, r * n + k));
+                if (!gate && !between) walls.push([this.MAZE_S + r * c, -half + (k + 0.5) * c, c + 0.9, 0.9]);
+            }
+        }
+        for (let k = 0; k <= n; k++) {
+            for (let r = 0; r < n; r++) {
+                if (!(k > 0 && k < n && open.has(key(r * n + k - 1, r * n + k)))) walls.push([this.MAZE_S + (r + 0.5) * c, -half + k * c, 0.9, c + 0.9]);
+            }
+        }
+        const hedge = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.mat(0x1f3a22), walls.length);
+        const dummy = new THREE.Object3D();
+        walls.forEach(([s, t, w, d], i) => {
+            const p = this.at(s, t);
+            dummy.position.set(p.x, this.ground(p.x, p.z) + 1.2, p.z);
+            dummy.rotation.y = Math.atan2(this.U.x, this.U.z);
+            dummy.scale.set(w, 2.4, d);
+            dummy.updateMatrix();
+            hedge.setMatrixAt(i, dummy.matrix);
+            const b = this.box(s, t, w, d);
+            this.solids.push(b); this.hedges.push(b);
+        });
+        hedge.castShadow = hedge.receiveShadow = true;
+        hedge.frustumCulled = false;
+        this.group.add(hedge);
+    },
+
+    buildChase() {
+        const bark = this.mat(0x4a3022), root = this.mat(0x35241a);
+        this.snags = [];
+        for (const [s, kind] of [[650, 'bar'], [616, 'arch'], [580, 'bar'], [545, 'arch'], [508, 'bar'], [476, 'arch']]) {
+            const t = this.trail(s), gap = kind === 'bar' ? 5 : 3.4;
+            for (const side of [-1, 1]) this.block(s, t + side * (gap / 2 + 3.5), 7, 1.4, 1.8, root);
+            if (kind === 'bar') {
+                this.block(s, t, gap + 0.6, 0.8, 0.7, bark, false, 1.15);
+                this.bars.push(this.box(s, t, gap, 0.8));
+            } else {
+                const p = this.at(s, t), arch = new THREE.Mesh(new THREE.TorusGeometry(gap / 2 + 0.3, 0.45, 8, 20, Math.PI), root);
+                arch.position.set(p.x, this.ground(p.x, p.z) + 0.8, p.z);
+                arch.rotation.y = Math.atan2(this.U.x, this.U.z);
+                arch.castShadow = true;
+                this.group.add(arch);
+            }
+            this.snags.push(s);
+        }
+    },
+
+    buildWheat() {
+        const blade = new THREE.ConeGeometry(0.11, 1.15, 4);
+        blade.translate(0, 0.57, 0);
+        const wheat = new THREE.InstancedMesh(blade, this.mat(0xc9a24a, { emissive: 0x3a2a08 }), 9000);
+        const dummy = new THREE.Object3D();
+        let seed = 7, n = 0;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        while (n < 9000) {
+            const s = 355 + rnd() * 92, t = (rnd() - 0.5) * 80;
+            if (Math.abs(t) < 1.1) continue;                     // the track through
+            const p = this.at(s, t);
+            dummy.position.set(p.x, this.ground(p.x, p.z), p.z);
+            dummy.rotation.set((rnd() - 0.5) * 0.3, rnd() * 6.3, (rnd() - 0.5) * 0.3);
+            dummy.scale.setScalar(0.8 + rnd() * 0.45);
+            dummy.updateMatrix();
+            wheat.setMatrixAt(n++, dummy.matrix);
+        }
+        wheat.frustumCulled = false;
+        this.group.add(wheat);
+        // the edge of the Capital's barrier
+        const glow = new THREE.MeshBasicMaterial({ color: 0xd9360c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+        const mid = Math.atan2(this.U.x, this.U.z);
+        this.veil = new THREE.Mesh(new THREE.CylinderGeometry(this.BARRIER, this.BARRIER, 3.2, 160, 1, true, mid - 0.14, 0.28), glow);
+        this.veil.position.y = 1.6;
+        this.group.add(this.veil);
+    },
+
+    // ---------- people and the Wendigo ----------
+    person(s, t, role, name, lines) {
+        const actor = { id: `opening_${this.folk.length}`, name, role, x: 0, z: 0, isMoving: false, heading: Math.random() * 6.3 };
+        const p = this.at(s, t);
+        actor.x = p.x; actor.z = p.z;
+        let root = typeof Townsfolk !== 'undefined' && Townsfolk.build(actor, this.folk.length, 'CIVILIAN', this.folk.length % 2 ? 'female' : 'male');
+        if (!root) {
+            root = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.1, 4, 8), this.mat(role === 'GUARD' ? 0x55606e : 0x7a5a6a));
+            body.position.y = 0.85; root.add(body);
+        }
+        this.group.add(root);
+        const f = { actor, root, lines, said: 0, goal: null, speed: 0, down: false };
+        this.folk.push(f);
+        this.place(f);
+        return f;
+    },
+    place(f) {
+        f.root.position.set(f.actor.x, this.ground(f.actor.x, f.actor.z) + (f.down ? 0.25 : 0), f.actor.z);
+        f.root.rotation.set(f.down ? -Math.PI / 2 : 0, f.actor.heading, 0, 'YXZ');
+    },
+    send(f, s, t, speed) { const p = this.at(s, t); f.goal = p; f.speed = speed; },
+
+    stepFolk(dt) {
+        for (const f of this.folk) {
+            const a = f.actor;
+            a.isMoving = false;
+            if (f.goal && !f.down) {
+                const dx = f.goal.x - a.x, dz = f.goal.z - a.z, d = Math.hypot(dx, dz), go = f.speed * dt;
+                if (d <= go) { a.x = f.goal.x; a.z = f.goal.z; f.goal = null; }
+                else { a.x += (dx / d) * go; a.z += (dz / d) * go; a.heading = Math.atan2(dx, dz); a.isMoving = true; }
+            }
+            this.place(f);
+            f.root.userData.customMixer?.update(dt);
+        }
+    },
+
+    makeWendigo() {
+        const g = new THREE.Group(), hide = this.mat(0x776a60, { emissive: 0x2a0d04 }), bone = this.mat(0xe8dfc6, { emissive: 0x3a3428 }), eye = new THREE.MeshBasicMaterial({ color: 0xff5a1f });
+        const part = (geo, m, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = true; g.add(o); return o; };
+        part(new THREE.CapsuleGeometry(0.42, 1.1, 4, 8), hide, 0, 1.95, 0, 0.45);
+        part(new THREE.ConeGeometry(0.3, 0.8, 8), bone, 0, 2.85, 0.6, 2.0);
+        for (const s of [-1, 1]) {
+            part(new THREE.SphereGeometry(0.07, 8, 8), eye, s * 0.14, 3.0, 0.72);
+            part(new THREE.CylinderGeometry(0.03, 0.08, 1.2, 6), bone, s * 0.45, 3.55, 0.35, 0, -s * 0.7);
+            part(new THREE.CylinderGeometry(0.02, 0.05, 0.7, 6), bone, s * 0.8, 3.7, 0.35, 0, -s * 1.6);
+            part(new THREE.CylinderGeometry(0.1, 0.14, 1.4, 6), hide, s * 0.28, 0.7, -0.1, -0.1);
+        }
+        g.arms = [-1, 1].map((s) => {
+            const arm = new THREE.Group();
+            arm.position.set(s * 0.6, 2.4, 0.2);
+            const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.06, 1.9, 6), hide); limb.position.y = -0.9;
+            const claw = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.5, 5), bone); claw.position.y = -2.0; claw.rotation.x = Math.PI;
+            arm.add(limb, claw); g.add(arm);
+            return arm;
+        });
+        const ember = new THREE.PointLight(0xff5a1f, 9, 8, 1.4);
+        ember.position.set(0, 2.8, 1.1);
+        g.add(ember);
+        g.scale.setScalar(1.2);
+        g.visible = false;
+        this.group.add(g);
+        return { mesh: g, x: 0, z: 0, heading: 0, y: 0, swipe: 0, stun: 0, spot: 0, leap: null, rest: 0 };
+    },
+
+    moveWendigo(x, z, speed, dt) {
+        const w = this.wendigo, dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz), go = Math.min(d, speed * dt);
+        if (d > 0.01) { w.x += (dx / d) * go; w.z += (dz / d) * go; w.heading = Math.atan2(dx, dz); }
+        return d - go;
+    },
+    drawWendigo() {
+        const w = this.wendigo, m = w.mesh;
+        m.position.set(w.x, this.ground(w.x, w.z) + w.y, w.z);
+        m.rotation.y = w.heading;
+        const reach = w.swipe > 0 ? -2.3 * (1 - w.swipe / 0.7) : Math.sin(this.t * 7) * 0.5;
+        m.arms[0].rotation.x = reach; m.arms[1].rotation.x = w.swipe > 0 ? reach * 0.6 : -reach;
+    },
+
+    // does a hedge stand between two points
+    hidden(ax, az, bx, bz) {
+        for (const b of this.hedges) {
+            const u0 = (ax - b.cx) * b.ux + (az - b.cz) * b.uz, u1 = (bx - b.cx) * b.ux + (bz - b.cz) * b.uz;
+            const f0 = (ax - b.cx) * b.fx + (az - b.cz) * b.fz, f1 = (bx - b.cx) * b.fx + (bz - b.cz) * b.fz;
+            let lo = 0, hi = 1, hit = true;
+            for (const [p, q, h] of [[u0, u1 - u0, b.halfW], [f0, f1 - f0, b.halfD]]) {
+                if (Math.abs(q) < 1e-6) { if (Math.abs(p) > h) { hit = false; break; } continue; }
+                const a = (-h - p) / q, c = (h - p) / q;
+                lo = Math.max(lo, Math.min(a, c)); hi = Math.min(hi, Math.max(a, c));
+                if (lo > hi) { hit = false; break; }
+            }
+            if (hit) return true;
+        }
+        return false;
+    },
+
+    // ---------- words and noises ----------
+    ui() {
+        if (this.el) return this.el;
+        const el = this.el = document.createElement('div');
+        el.id = 'df-opening';
+        el.innerHTML = `<style>
+body.df-in-opening #hud-root{visibility:hidden}
+#df-opening{position:fixed;inset:0;z-index:70;pointer-events:none;font-family:Cinzel,Georgia,serif;color:#f4efe2}
+#df-opening .say{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:min(640px,86vw);background:rgba(8,9,11,.86);border:1px solid #6f675a;padding:12px 18px;font-size:17px;line-height:1.45;text-align:center}
+#df-opening .say b{display:block;font-size:12px;letter-spacing:3px;color:#e0a35a;margin-bottom:4px}
+#df-opening .goal{position:absolute;left:50%;top:11%;transform:translateX(-50%);font-size:14px;letter-spacing:2px;text-shadow:0 1px 4px #000;text-align:center}
+#df-opening .fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .7s;display:flex;align-items:center;justify-content:center;font-size:24px;text-align:center;padding:30px}
+#df-opening button{position:absolute;right:14px;bottom:14px;pointer-events:auto;background:rgba(8,9,11,.7);border:1px solid #6f675a;color:#b8b2a4;font:inherit;font-size:12px;padding:6px 12px;cursor:pointer}
+#df-opening .keys{position:absolute;left:14px;bottom:14px;font-size:12px;color:#cfc8ba;text-shadow:0 1px 3px #000;letter-spacing:1px}
+</style><div class="keys">WASD move &middot; Shift run &middot; E speak &middot; Q crouch, or slide while running</div><div class="goal"></div><div class="say" hidden></div><div class="fade"></div><button>Skip the opening</button>`;
+        document.body.appendChild(el);
+        document.body.classList.add('df-in-opening');
+        el.querySelector('button').addEventListener('click', () => this.skip());
+        return el;
+    },
+    say(who, line, seconds = 4.5) {
+        const box = this.ui().querySelector('.say');
+        box.hidden = false;
+        box.innerHTML = `<b>${who.toUpperCase()}</b>${line}`;
+        this.sayFor = seconds;
+    },
+    goal(text) { this.ui().querySelector('.goal').textContent = text; },
+    fade(text, dark) { const f = this.ui().querySelector('.fade'); f.textContent = text; f.style.opacity = dark ? 1 : 0; },
+
+    tone(f, d, type, v) { BetaSFX.tone?.(f, d, type, v); },
+    sound(kind) {
+        const run = (list) => list.forEach(([ms, f, d, type, v]) => this.after(ms / 1000, () => this.tone(f, d, type, v)));
+        if (kind === 'powerdown') run([0, 1, 2, 3, 4, 5].map((i) => [i * 220, 190 - i * 27, 0.45, 'sine', 0.07 - i * 0.006]));
+        if (kind === 'clash') run([[0, 1900, 0.04, 'square', 0.012], [130, 2400, 0.03, 'square', 0.01], [240, 1700, 0.05, 'square', 0.012]]);
+        if (kind === 'thump') run([[0, 62, 0.3, 'sine', 0.2], [90, 45, 0.35, 'sine', 0.14]]);
+        if (kind === 'crash') run([[0, 70, 0.6, 'sawtooth', 0.2], [30, 310, 0.3, 'square', 0.08], [90, 140, 0.5, 'sawtooth', 0.12]]);
+        if (kind === 'scream') run([0, 1, 2, 3, 4, 5, 6].map((i) => [i * 80, 620 + (i % 2) * 260 - i * 40, 0.14, 'sawtooth', 0.1]));
+        if (kind === 'music') run([[0, 392, 0.6, 'sine', 0.025], [420, 466, 0.6, 'sine', 0.022], [840, 587, 0.8, 'sine', 0.02]]);
+        if (kind === 'shift') run([[0, 48, 1.6, 'sine', 0.22], [0, 96, 1.2, 'sawtooth', 0.08], [200, 880, 0.9, 'sine', 0.04]]);
+    },
+    after(seconds, fn) { this.timers.push({ left: seconds, fn }); },
+
+    // ---------- the run of it ----------
+    ready() {
+        return typeof World3D !== 'undefined' && World3D.scene && World3D.playerKinematics && OldGrowth.kinds && Townsfolk.ready;
+    },
+
+    start() {
+        if (this.active || this.waiting) return;
+        this.waiting = true;
+        this.ui(); this.fade('', true);
+        GameState.activeModal = 'OPENING';
+        const began = Date.now();
+        const go = () => {
+            if (!this.waiting) return;
+            // without the models the stand-ins are plain shapes, but the story still runs
+            if (!this.ready() && Date.now() - began < 45000) { setTimeout(go, 250); return; }
+            this.waiting = false;
+            this.begin();
+        };
+        go();
+    },
+
+    begin() {
+        this.bind();
+        this.active = true;
+        this.t = 0; this.timers = []; this.folk = []; this.slide = 0; this.said = new Set(); this.sayFor = 0; this.talked = 0;
+        this.clockWas = GameState.clock;
+        GameState.clock = 21;
+        this.build();
+        this.wendigo = this.makeWendigo();
+        this.fire = [];
+        const sun = World3D.sunLight, r = World3D.renderer;
+        this.light = { color: sun.color.getHex(), intensity: sun.intensity, exposure: r.toneMappingExposure };
+        sun.color.setHex(0xaab8ff); sun.intensity = 1.7; r.toneMappingExposure = 1.05;
+        this.lamps = [[788, -6], [788, 6]].map(([s, t]) => {
+            const p = this.at(s, t), l = new THREE.PointLight(0xffa858, 26, 22, 1.5);
+            l.position.set(p.x, 4, p.z); this.group.add(l); return l;
+        });
+        this.party();
+        this.teleport(783, 3, Math.atan2(this.U.x, this.U.z));
+        GameState.activeModal = null;
+        this.after(0.3, () => this.fade('', false));
+    },
+
+    teleport(s, t, heading) {
+        const p = this.at(s, t);
+        Object.assign(GameState, { x: p.x, z: p.z, vx: 0, vz: 0, vy: 0, y: 0, onGround: true, _dashTimer: 0, _lastWorldY: this.ground(p.x, p.z) });
+        if (heading !== undefined) GameState.heading = heading;
+        const pos = World3D.playerKinematics?.state?.pos;
+        if (pos) { pos.x = p.x; pos.z = p.z; }
+        if (OldGrowth.origin) OldGrowth.origin = null;
+    },
+
+    party() {
+        this.phase = 'party';
+        this.companion = this.person(785, 2, 'MERCHANT', 'Companion', null);
+        this.companion.root.traverse((n) => { if (n.isSkinnedMesh) n.material.emissiveIntensity = 0.5; });
+        const guest = (s, t, name, line) => this.person(s, t, 'CIVILIAN', name, [line]);
+        this.guests = [
+            guest(790, -5, 'Lady Orsolt', '"Good to see you again. We wondered if you would show your face."'),
+            guest(794, 3, 'Master Fenn', '"Be seen tonight. A little exposure will do you no end of good."'),
+            guest(781, -8, 'Widow Carrow', '"Bad luck passes. Now is the time to get things back in order."'),
+            guest(792, 9, 'A guest', '"Have you seen the maze? One could lose a whole season in there."'),
+            guest(797, -6, 'A guest', '"The house keeps its own barrier, you know. Old work. Nobody else has one."')
+        ];
+        this.servant = guest(779, 10, 'A servant', '"Excuse me. I am wanted elsewhere."');
+        this.guards = [this.person(798, -3.5, 'GUARD', 'Door guard', ['"Enjoy your evening."']), this.person(798, 3.5, 'GUARD', 'Door guard', ['"Enjoy your evening."'])];
+        this.say('Companion', '"There you are. Go and be seen. Speak to a few people." [E to speak]', 7);
+        this.goal('Speak with the guests (0 of 3)');
+        this.musicIn = 0;
+    },
+
+    interact() {
+        if (this.phase !== 'party') return true;
+        let best = null, near = 3;
+        for (const f of this.folk) {
+            const d = Math.hypot(f.actor.x - GameState.x, f.actor.z - GameState.z);
+            if (f.lines && d < near) { near = d; best = f; }
+        }
+        if (!best) return true;
+        best.actor.heading = Math.atan2(GameState.x - best.actor.x, GameState.z - best.actor.z);
+        this.say(best.actor.name, best.lines[0]);
+        if (this.guests.includes(best) && !best.said) {
+            best.said = 1; this.talked++;
+            this.goal(`Speak with the guests (${Math.min(3, this.talked)} of 3)`);
+            if (this.talked >= 3) this.after(3.5, () => this.omen());
+        }
+        return true;
+    },
+
+    omen() {
+        if (this.phase !== 'party') return;
+        this.phase = 'omen';
+        this.goal('');
+        this.send(this.servant, 774, 13, 1.4);
+        this.after(2.5, () => { this.sound('powerdown'); this.deviceLight.intensity = 0; this.device.material.emissiveIntensity = 0; });
+        this.after(5, () => this.say('Companion', '"Did you hear something?"', 3));
+        for (const [s, k] of [[6, 'clash'], [8.5, 'clash'], [10, 'thump'], [11.5, 'clash'], [13, 'thump'], [14.2, 'thump'], [15.2, 'thump']]) this.after(s, () => this.sound(k));
+        this.after(14.5, () => this.say('Lady Orsolt', '"What on earth is at the door?"', 2.5));
+        this.after(16.5, () => this.breach());
+    },
+
+    breach() {
+        this.phase = 'breach';
+        this.sound('crash');
+        this.solids.splice(this.solids.indexOf(this.doorSolid), 1);
+        this.doors.forEach((d, i) => { d.rotation.x = -1.45; const p = this.at(797, i ? 2.5 : -2.5); d.position.set(p.x, this.ground(p.x, p.z) + 0.3, p.z); });
+        World3D._shakeIntensity = 0.5;
+        const w = this.wendigo, p = this.at(804);
+        w.x = p.x; w.z = p.z; w.mesh.visible = true;
+        const centre = this.at(792);
+        this.victims = [...this.guards, this.guests[1], this.guests[3], this.guests[0]];
+        this.guards.forEach((g, i) => this.send(g, 795, i ? 2 : -2, 4));
+        this.guests.forEach((g, i) => this.send(g, 779 + (i % 3) * 3, i % 2 ? 11 : -11, 3.2));
+        this.send(this.servant, 772, 30, 3);
+        this.moveWendigo(centre.x, centre.z, 1, 0.01);
+        this.sound('scream');
+        this.after(2.6, () => {
+            this.say('Companion', '"We need to get out of here. The window. Now!"', 5);
+            this.goal('Escape through the garden window  ·  Shift to run');
+            this.send(this.companion, 778, 0, 4.5);
+            this.solids.splice(this.solids.indexOf(this.windowSolid), 1);
+            this.phase = 'window';
+        });
+    },
+
+    jump() {
+        this.phase = 'jump';
+        GameState.activeModal = 'OPENING';
+        this.sound('crash');
+        this.pane.visible = false;
+        World3D._shakeIntensity = 0.25;
+        this.jumping = { t: 0 };
+        World3D.playerKinematics?.triggerJump?.();
+    },
+
+    maze() {
+        this.phase = 'maze';
+        GameState.activeModal = null;
+        this.companion.actor.x = this.at(771, 0).x; this.companion.actor.z = this.at(771, 0).z;
+        this.along = 0;
+        this.say('Companion', '"Into the hedges. Stay low and stay out of its sight." [Hold Q to crouch]', 7);
+        this.goal('Follow through the maze without being seen');
+        // the house catches, and the thing comes out of it
+        for (const [s, t] of [[777, -9], [777, 9], [786, -13], [794, -13], [776, -20], [776, 20]]) {
+            const p = this.at(s, t), flame = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3.4, 7), new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.85 }));
+            flame.position.set(p.x, this.ground(p.x, p.z) + 5.4, p.z);
+            this.group.add(flame); this.fire.push(flame);
+        }
+        this.lamps.forEach((l) => { l.color.setHex(0xff5a14); l.intensity = 90; l.distance = 60; l.position.y = 7; });
+        this.victims = [];
+        const w = this.wendigo, p = this.at(777);
+        w.x = p.x; w.z = p.z; w.mesh.visible = true; w.rest = 5; w.leap = null; w.spot = 0;
+        // other guests scatter into the grounds
+        this.prey = this.guests.filter((g) => !g.down).map((g, i) => {
+            const s = 708 + i * 13, t = (i % 2 ? 1 : -1) * 34;
+            const q = this.at(s + 20, t); g.actor.x = q.x; g.actor.z = q.z;
+            this.send(g, s - 8, t, 2.4);
+            return g;
+        });
+    },
+
+    // it leaps about the grounds, lands, looks, and leaps again
+    stepHunt(dt) {
+        const w = this.wendigo;
+        if (w.leap) {
+            const L = w.leap;
+            L.t = Math.min(1, L.t + dt / L.len);
+            w.x = L.from.x + (L.to.x - L.from.x) * L.t; w.z = L.from.z + (L.to.z - L.from.z) * L.t;
+            w.y = Math.sin(L.t * Math.PI) * 6;
+            if (L.t >= 1) {
+                w.leap = null; w.y = 0; w.rest = 3.2;
+                this.sound('thump');
+                for (const g of this.prey) if (!g.down && Math.hypot(g.actor.x - w.x, g.actor.z - w.z) < 9) { g.down = true; this.sound('scream'); }
+            }
+            return;
+        }
+        w.rest -= dt;
+        w.heading = Math.atan2(GameState.x - w.x, GameState.z - w.z) + Math.sin(this.t * 1.3) * 1.2;
+        const d = Math.hypot(GameState.x - w.x, GameState.z - w.z);
+        const sight = GameState._crouched ? 6 : 15;
+        if (d < sight && !this.hidden(w.x, w.z, GameState.x, GameState.z)) {
+            if (!w.spot) { this.say('Companion', '"It sees you. Get behind a hedge!"', 2); this.sound('scream'); }
+            w.spot += dt;
+            if (w.spot > 1.6) { this.moveWendigo(GameState.x, GameState.z, 9, dt); if (d < 2) this.caught(); }
+            return;
+        }
+        w.spot = 0;
+        if (w.rest <= 0) {
+            const prey = this.prey.find((g) => !g.down);
+            const hop = Math.floor(this.t / 4) % 3;
+            const me = this.local(GameState.x, GameState.z);
+            // one leap in three brings it down close to you, but never on top of you
+            const to = hop === 0 || !prey
+                ? this.at(me.s + (this.t % 2 < 1 ? 17 : -17), me.t + (this.t % 3 < 1.5 ? 13 : -13))
+                : { x: prey.actor.x, z: prey.actor.z };
+            w.leap = { from: { x: w.x, z: w.z }, to, t: 0, len: 1.1 };
+        }
+    },
+
+    // your companion walks the true way, and waits if you fall behind
+    lead(dt, speed) {
+        const c = this.companion.actor, next = this.way[this.along];
+        if (!next || Math.hypot(c.x - GameState.x, c.z - GameState.z) > 7) return;
+        const p = this.at(next.s, next.t), dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz);
+        if (d < 0.4) { this.along++; return; }
+        this.companion.goal = p; this.companion.speed = speed;
+    },
+
+    breakOut() {
+        this.phase = 'break';
+        this.say('Companion', '"No more cover. The Capital is close. RUN!"', 4);
+        this.goal('Run for the Capital  ·  Shift to sprint  ·  Q to slide');
+        const w = this.wendigo, p = this.at(740, this.local(GameState.x, GameState.z).t);
+        w.x = p.x; w.z = p.z; w.y = 0; w.leap = null;
+        this.sound('scream');
+        this.crumbs = [{ x: GameState.x, z: GameState.z }];
+        this.checkpoint = 694;
+        this.phase = 'chase';
+    },
+
+    stepChase(dt) {
+        const w = this.wendigo, me = this.local(GameState.x, GameState.z);
+        const last = this.crumbs[this.crumbs.length - 1];
+        if (Math.hypot(GameState.x - last.x, GameState.z - last.z) > 1.5) this.crumbs.push({ x: GameState.x, z: GameState.z });
+        if (me.s < 560 && this.checkpoint > 570) this.checkpoint = 560;
+        if (me.s < 448 && this.phase === 'chase') {
+            this.phase = 'wheat'; this.checkpoint = 448;
+            this.say('Companion', '"The wheat! Straight through it, do not stop!"', 3.5);
+        }
+        const c = this.companion.actor, ahead = this.local(c.x, c.z);
+        const aim = Math.min(me.s - 6, ahead.s - 4), goal = this.at(Math.max(330, aim), aim > 450 ? this.trail(aim) : 0);
+        this.companion.goal = goal; this.companion.speed = Math.hypot(c.x - goal.x, c.z - goal.z) > 9 ? 9 : 6.4;
+        if (w.stun > 0) { w.stun -= dt; return; }
+        const gap = Math.hypot(GameState.x - w.x, GameState.z - w.z), before = this.local(w.x, w.z).s;
+        const speed = gap > 26 ? 9 : (gap > 9 ? 5.9 : 5.2);
+        const to = this.crumbs[0] || { x: GameState.x, z: GameState.z };
+        if (w.swipe > 0) {
+            w.swipe -= dt;
+            this.moveWendigo(GameState.x, GameState.z, 4, dt);
+            if (w.swipe <= 0) {
+                if (Math.hypot(GameState.x - w.x, GameState.z - w.z) < 2.6 && !(this.slide > 0)) this.caught();
+                else w.stun = 0.6;
+            }
+        } else {
+            if (this.moveWendigo(to.x, to.z, speed, dt) < 0.3 && this.crumbs.length > 1) this.crumbs.shift();
+            if (gap < 3.2) w.swipe = 0.7;
+        }
+        const now = this.local(w.x, w.z).s;
+        // arches and low branches were not made for something that size
+        if (this.snags.some((s) => before > s && now <= s)) { w.stun = 1.3; this.sound('crash'); World3D._shakeIntensity = 0.2; }
+    },
+
+    barrier() {
+        this.phase = 'barrier';
+        GameState.activeModal = 'OPENING';
+        this.goal('');
+        this.ui().querySelector('.say').hidden = true;
+        const me = this.local(GameState.x, GameState.z);
+        this.teleport(344.5, me.t, Math.atan2(-this.U.x, -this.U.z));
+        World3D.playerKinematics?.triggerJump?.();
+        const w = this.wendigo, p = this.at(349.5, me.t);
+        w.x = p.x; w.z = p.z; w.swipe = 0.7; w.stun = 0; w.heading = Math.atan2(-this.U.x, -this.U.z); w.mesh.visible = true;
+        const c = this.at(338, me.t + 2);
+        this.companion.actor.x = c.x; this.companion.actor.z = c.z; this.companion.goal = null;
+        this.slow = 2.6;
+    },
+
+    shift() {
+        this.phase = 'shift';
+        this.sound('shift');
+        const flash = document.createElement('div');
+        flash.style.cssText = 'position:absolute;inset:0;background:#ffd9a0;opacity:.85;transition:opacity 1.8s';
+        this.ui().appendChild(flash);
+        this.after(0.35, () => { flash.style.opacity = 0; });
+        this.after(2.4, () => flash.remove());
+        const p = this.at(this.BARRIER + 6);
+        const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 30, 48, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+        wall.position.set(p.x, 8, p.z);
+        this.group.add(wall);
+        this.wave = { mesh: wall, t: 0 };
+        this.after(0.8, () => { this.wendigo.mesh.visible = false; });
+        this.after(3.2, () => this.say('Companion', '"...It\'s gone. All of it. Just a quiet night."', 4.5));
+        this.after(8, () => this.finish('The Shift took whatever was not where it should be.'));
+    },
+
+    // ---------- failing ----------
+    playerStrike() {
+        const w = this.wendigo;
+        if (w?.mesh.visible && Math.hypot(w.x - GameState.x, w.z - GameState.z) < 6 && ['window', 'maze', 'chase', 'wheat'].includes(this.phase)) this.infirmary();
+        return true;
+    },
+
+    infirmary() {
+        this.phase = 'infirmary';
+        GameState.activeModal = 'OPENING';
+        this.sound('crash');
+        this.goal('');
+        this.ui().querySelector('.say').hidden = true;
+        this.fade('You never stood a chance.', true);
+        this.after(3, () => this.fade('You wake in the Citadel Infirmary.', true));
+        this.after(6, () => {
+            let spot = null;
+            World3D.scene.traverse((n) => { if (!spot && /Town_13_PlagueInfirmary/.test(n.name)) spot = n.getWorldPosition(new THREE.Vector3()); });
+            let x = spot ? spot.x : 0, z = spot ? spot.z + 9 : 14;
+            const grid = typeof Townsfolk !== 'undefined' && Townsfolk.grid, cell = grid ? Townsfolk.freeCell(x, z) : -1;
+            if (cell >= 0) { const R = Townsfolk.REACH; x = (cell % (R * 2)) + 0.5 - R; z = Math.floor(cell / (R * 2)) + 0.5 - R; }
+            this.finish('', { x, z, clock: 8 });
+        });
+    },
+
+    caught() {
+        if (this.phase === 'caught') return;
+        const from = this.phase;
+        this.phase = 'caught';
+        GameState.activeModal = 'OPENING';
+        this.sound('crash');
+        this.fade('It has you.', true);
+        this.after(1.8, () => {
+            const w = this.wendigo;
+            w.swipe = 0; w.stun = 0; w.spot = 0; w.leap = null; w.y = 0;
+            if (from === 'maze') {
+                const t = this.way[0].t;
+                this.teleport(768, t);
+                const p = this.at(771, t - 3); this.companion.actor.x = p.x; this.companion.actor.z = p.z;
+                const q = this.at(782); w.x = q.x; w.z = q.z; w.rest = 6; this.along = 0;
+                this.phase = 'maze';
+            } else {
+                const s = this.checkpoint;
+                this.teleport(s, this.trail(s), Math.atan2(-this.U.x, -this.U.z));
+                const p = this.at(s - 5, this.trail(s - 5)); this.companion.actor.x = p.x; this.companion.actor.z = p.z;
+                const q = this.at(s + 24, this.trail(s + 24)); w.x = q.x; w.z = q.z;
+                this.crumbs = [{ x: GameState.x, z: GameState.z }];
+                this.phase = from;
+            }
+            GameState.activeModal = null;
+            this.fade('', false);
+        });
+    },
+
+    // ---------- every frame, in place of the rest of the world's day ----------
+    step(dt) {
+        if (!this.active) return;
+        if (this.slow > 0) {
+            this.slow -= dt;
+            const w = this.wendigo;
+            w.swipe = Math.max(0.02, w.swipe - dt * 0.28);
+            this.veil.material.opacity = 0.16 + (w.swipe < 0.25 ? 0.6 : 0);
+            if (w.swipe < 0.25 && !this.said.has('clang')) { this.said.add('clang'); this.sound('clash'); this.sound('thump'); World3D._shakeIntensity = 0.45; }
+            if (this.slow <= 0) {
+                w.swipe = 0; this.veil.material.opacity = 0.16;
+                this.sound('scream');
+                this.after(1.6, () => this.shift());
+            }
+        }
+        this.t += dt;
+        for (let i = 0; i < this.timers.length; i++) {
+            const tm = this.timers[i];
+            tm.left -= dt;
+            if (tm.left <= 0) { this.timers.splice(i--, 1); tm.fn(); if (!this.active) return; }
+        }
+        if (this.sayFor > 0 && (this.sayFor -= dt) <= 0) this.ui().querySelector('.say').hidden = true;
+        // fear carries you: the opening is never lost for want of breath
+        GameState.ward = Math.max(GameState.ward || 0, (GameState.maxWard || 100) * 0.6);
+        GameState._staminaExhausted = false;
+        if (this.slide > 0) this.slide -= dt;
+        const me = this.local(GameState.x, GameState.z);
+
+        if (this.phase === 'party' && (this.musicIn -= dt) <= 0) { this.sound('music'); this.musicIn = 4.2; }
+        if (this.phase === 'breach' || this.phase === 'window') {
+            const w = this.wendigo, prey = this.victims.find((f) => !f.down);
+            if (prey) {
+                if (this.moveWendigo(prey.actor.x, prey.actor.z, 2.6, dt) < 1.6) { w.stun += dt; if (w.stun > 1.8) { prey.down = true; w.stun = 0; this.sound('scream'); } }
+            } else if (this.phase === 'window') {
+                this.moveWendigo(GameState.x, GameState.z, 2.2, dt);
+                if (Math.hypot(w.x - GameState.x, w.z - GameState.z) < 1.6) { this.teleport(786, 0); const p = this.at(799); w.x = p.x; w.z = p.z; this.say('Companion', '"Stay away from it! The window!"', 3); }
+            }
+            if (this.phase === 'window' && me.s < 777.2 && Math.abs(me.t) < 2.4) this.jump();
+        }
+        if (this.phase === 'jump') {
+            const j = this.jumping;
+            j.t = Math.min(1, j.t + dt / 0.8);
+            const s = 777 - 9 * j.t, p = this.at(s, 0);
+            GameState.x = p.x; GameState.z = p.z; GameState.y = Math.sin(j.t * Math.PI) * 1.4;
+            if (j.t >= 1) { GameState.y = 0; this.maze(); }
+        }
+        if (this.phase === 'maze') {
+            this.lead(dt, GameState._crouched ? 2.2 : 3.2);
+            this.stepHunt(dt);
+            if (!this.said.has('hint') && Math.hypot(GameState.x - this.at(770, 9).x, GameState.z - this.at(770, 9).z) < 3.2) {
+                this.said.add('hint');
+                this.say('The dead barrier stone', 'Scratched low on the stone: a wheat stalk wound round a cleaver.', 5);
+            }
+            if (this.phase === 'maze' && me.s < this.MAZE_S - 1) this.breakOut();
+        }
+        if (this.phase === 'chase' || this.phase === 'wheat') {
+            this.stepChase(dt);
+            if ((this.phase === 'chase' || this.phase === 'wheat') && me.s < this.BARRIER + 3) this.barrier();
+        }
+        if (this.wave) {
+            const v = this.wave;
+            v.t += dt;
+            v.mesh.scale.set(1 + v.t * 55, 1, 1 + v.t * 55);
+            v.mesh.material.opacity = Math.max(0, 0.7 - v.t * 0.35);
+            if (v.t > 2) { this.group.remove(v.mesh); this.wave = null; }
+        }
+        for (const f of this.fire) f.scale.set(1, 0.8 + Math.abs(Math.sin(this.t * 9 + f.position.x)) * 0.5, 1);
+        this.stepFolk(dt);
+        this.drawWendigo();
+    },
+
+    bind() {
+        if (this.bound) return;
+        this.bound = true;
+        window.addEventListener('keydown', (e) => {
+            if (!this.active || e.code !== 'KeyQ') return;
+            e.preventDefault(); e.stopImmediatePropagation();
+            if (!e.repeat && GameState._sprinting) { this.slide = 0.75; GameState._dashTimer = 0.22; }
+            GameState._crouched = true;
+        }, true);
+        window.addEventListener('keyup', (e) => { if (e.code === 'KeyQ') GameState._crouched = false; });
+    },
+
+    // ---------- the end ----------
+    skip() {
+        if (this.waiting) { this.waiting = false; GameState.openingPending = false; this.fade('', false); GameState.activeModal = null; this.el.remove(); this.el = null; document.body.classList.remove('df-in-opening'); SaveSystem.save(true); return; }
+        if (this.active) this.finish('', { x: 0, z: 14, clock: 8 });
+    },
+
+    finish(line, at) {
+        const sun = World3D.sunLight;
+        sun.color.setHex(this.light.color); sun.intensity = this.light.intensity;
+        World3D.renderer.toneMappingExposure = this.light.exposure;
+        World3D.scene.remove(this.group);
+        if (World3D.crowMesh) World3D.crowMesh.visible = true;
+        this.group.traverse((n) => { if (n.isMesh && !n.isSkinnedMesh) n.geometry.dispose(); });
+        this.active = false; this.phase = null; this.slow = 0; this.wave = null; this.timers = [];
+        this.solids = []; this.bars = []; this.hedges = []; this.folk = []; this.fire = [];
+        GameState._crouched = false;
+        GameState.activeModal = null;
+        GameState.openingPending = false;
+        if (at) { this.teleport0(at.x, at.z); GameState.clock = at.clock; }
+        OldGrowth.origin = null;
+        this.el.remove(); this.el = null;
+        document.body.classList.remove('df-in-opening');
+        SaveSystem.save(true);
+        if (line) BetaUI.toast(line);
+    },
+    teleport0(x, z) {
+        Object.assign(GameState, { x, z, vx: 0, vz: 0, vy: 0, y: 0, onGround: true, _lastWorldY: this.ground(x, z), heading: Math.PI });
+        const pos = World3D.playerKinematics?.state?.pos;
+        if (pos) { pos.x = x; pos.z = z; }
+    }
+};
+if (typeof window !== 'undefined') window.Opening = Opening;
