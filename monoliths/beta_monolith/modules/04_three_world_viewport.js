@@ -779,10 +779,10 @@ const World3D = {
         };
         this.seekerRing = new THREE.Group();
         this.seekerRing.add(
-            band(0.60, 1.06, 0x04080a, 0.62, 20),
-            band(0.70, 0.94, 0x5ffbff, 1.0, 21),
-            band(0.94, 1.40, 0x22d3ee, 0.20, 22, false, THREE.AdditiveBlending),
-            band(0.70, 0.94, 0x5ffbff, 0.28, 23, true)
+            band(0.60, 1.06, 0x04080a, 0.30, 20),
+            band(0.70, 0.94, 0xe8f4f0, 0.55, 21),
+            band(0.94, 1.40, 0xd6ecec, 0.07, 22, false, THREE.AdditiveBlending),
+            band(0.70, 0.94, 0xe8f4f0, 0.14, 23, true)
         );
         this.seekerRing.rotation.x = -Math.PI * 0.5;
         this.seekerRing.position.y = 0.09;
@@ -791,7 +791,7 @@ const World3D = {
         this.scene.add(pGroup);
         this.playerMesh = pGroup;
 
-        this.crowMesh = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.0, 4), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+        this.crowMesh = this.makeCrow();
         this.orbMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true }));
         this.shackleMesh = new THREE.Mesh(new THREE.TorusKnotGeometry(1.2, 0.25, 32, 6), new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true }));
         this.shackleMesh.position.set(38, 2.2, 38);
@@ -2375,6 +2375,9 @@ const World3D = {
 
         this.crowMesh.visible = GameState.crowAwakened && !(typeof Opening !== 'undefined' && Opening.active); // it has not found you yet
         this.crowMesh.position.set(GameState.x + Math.cos(t * 2.2) * 2.6, 4.2 + Math.sin(t * 4) * 0.25, GameState.z + Math.sin(t * 2.2) * 2.6);
+        this.crowMesh.rotation.y = -t * 2.2;   // nose along its circle
+        const beat = Math.sin(t * 11) * 0.55;
+        this.crowMesh.userData.wings?.forEach((wing, i) => { wing.rotation.z = (i ? -1 : 1) * beat; });
         this.orbMesh.visible = GameState.orbMarkActive;
         this.orbMesh.position.set(GameState.x - 1.6, 2.8 + Math.sin(t * 3) * 0.2, GameState.z - 1.2);
         this.shackleMesh.rotation.y = t * 0.8;
@@ -3304,36 +3307,108 @@ const World3D = {
         return { geometry: geo, material: mesh.material };
     },
 
-    // Cobbles drawn in code, so the ground looks right without any texture sheets.
-    paveCapitalGround() {
-        const size = 512, cells = 12, step = size / cells;
-        const hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        const img = ctx.createImageData(size, size);
-        for (let y = 0; y < size; y++) {
-            for (let x = 0; x < size; x++) {
-                const cx = Math.floor(x / step), cy = Math.floor(y / step);
-                let d1 = 1e9, d2 = 1e9, id = 0;
-                for (let a = -1; a < 2; a++) {
-                    for (let b = -1; b < 2; b++) {
-                        const i = (cx + a + cells) % cells, j = (cy + b + cells) % cells;
-                        const d = Math.hypot(x - (cx + a + 0.15 + 0.7 * hash(i, j)) * step, y - (cy + b + 0.15 + 0.7 * hash(j + 9, i)) * step);
-                        if (d < d1) { d2 = d1; d1 = d; id = hash(i + 5, j + 7); } else if (d < d2) d2 = d;
-                    }
+    // the Crow: a small black bird with beating wings
+    makeCrow() {
+        const feathers = new THREE.MeshLambertMaterial({ color: 0x16161d, side: THREE.DoubleSide });
+        const crow = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), feathers);
+        body.scale.set(0.8, 0.75, 1.7);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), feathers);
+        head.position.set(0, 0.07, 0.27);
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), new THREE.MeshLambertMaterial({ color: 0x3a3a42 }));
+        beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.06, 0.4);
+        const flat = (points) => {
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+            g.computeVertexNormals();
+            return new THREE.Mesh(g, feathers);
+        };
+        const wing = (side) => flat([[0, 0, 0.12], [side * 0.72, 0, -0.08], [side * 0.34, 0, -0.08], [0, 0, 0.12], [side * 0.34, 0, -0.08], [0, 0, -0.16]]);
+        const tail = flat([[0, 0.01, -0.2], [0.11, 0.01, -0.46], [-0.11, 0.01, -0.46]]);
+        crow.userData.wings = [wing(1), wing(-1)];
+        crow.add(body, head, beak, tail, ...crow.userData.wings);
+        return crow;
+    },
+
+    // Cobbles drawn in code, so the ground looks right without any texture sheets: worn setts laid in courses,
+    // each one domed and lit from the same side, bedded in packed grit.
+    drawCobbles(size = 1024) {
+        let seed = 7;
+        const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const sheet = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
+        const colour = sheet(), height = sheet(), c = colour.getContext('2d'), h = height.getContext('2d');
+        c.fillStyle = '#4a433a'; c.fillRect(0, 0, size, size);
+        h.fillStyle = '#202020'; h.fillRect(0, 0, size, size);
+        const path = (ctx, pts) => {
+            ctx.beginPath();
+            pts.forEach((p, i) => {
+                const q = pts[(i + 1) % pts.length], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+                if (!i) { const l = pts[pts.length - 1]; ctx.moveTo((l[0] + p[0]) / 2, (l[1] + p[1]) / 2); }
+                ctx.quadraticCurveTo(p[0], p[1], mx, my);
+            });
+            ctx.closePath();
+        };
+        const rows = 20, rh = size / rows, tones = [[128, 120, 108], [112, 108, 100], [138, 127, 110], [104, 102, 98], [122, 110, 96]];
+        for (let r = 0; r < rows; r++) {
+            const widths = [];
+            for (let w = 0; w < size;) { const next = rh * (1.05 + rand() * 0.75); widths.push(next); w += next; }
+            const squeeze = size / widths.reduce((t, w) => t + w, 0);
+            let x = rand() * rh * 2;
+            for (const raw of widths) {
+                const w = raw * squeeze, y = r * rh, gap = 3.5 + rand() * 2.5;
+                const j = () => (rand() - 0.5) * rh * 0.14;
+                const x0 = x + gap / 2, x1 = x + w - gap / 2, y0 = y + gap / 2, y1 = y + rh - gap / 2;
+                const pts = [[x0 + j(), y0 + j()], [(x0 + x1) / 2, y0 + j() * 0.6], [x1 + j(), y0 + j()], [x1 + j() * 0.6, (y0 + y1) / 2],
+                    [x1 + j(), y1 + j()], [(x0 + x1) / 2, y1 + j() * 0.6], [x0 + j(), y1 + j()], [x0 + j() * 0.6, (y0 + y1) / 2]];
+                const tone = tones[Math.floor(rand() * tones.length)], shade = 0.9 + rand() * 0.2;
+                const rgb = (k) => `rgb(${tone.map((v) => Math.round(Math.min(255, v * shade * k))).join(',')})`;
+                for (const dx of [-size, 0, size]) {   // drawn again across the seam so the tile repeats
+                    if (x1 + dx < -rh || x0 + dx > size + rh) continue;
+                    const moved = pts.map((p) => [p[0] + dx, p[1]]);
+                    const cx = (x0 + x1) / 2 + dx, cy = (y0 + y1) / 2;
+                    const fill = c.createLinearGradient(cx - w * 0.3, cy - rh * 0.5, cx + w * 0.3, cy + rh * 0.5);
+                    fill.addColorStop(0, rgb(1.14)); fill.addColorStop(0.45, rgb(1.0)); fill.addColorStop(1, rgb(0.76));
+                    c.fillStyle = fill; path(c, moved); c.fill();
+                    c.lineWidth = 2; c.strokeStyle = 'rgba(30,26,22,0.45)'; c.stroke();
+                    const dome = h.createRadialGradient(cx, cy, rh * 0.15, cx, cy, Math.max(w, rh) * 0.62);
+                    dome.addColorStop(0, '#e8e8e8'); dome.addColorStop(0.7, '#b8b8b8'); dome.addColorStop(1, '#606060');
+                    h.fillStyle = dome; path(h, moved); h.fill();
                 }
-                const stone = Math.min(1, Math.max(0, (d2 - d1 - 2) / 6));
-                const v = (58 + id * 34 + hash(x, y) * 14) * stone + (30 + hash(y, x) * 8) * (1 - stone);
-                img.data.set([v, v * 0.95, v * 0.87, 255], (y * size + x) * 4);
+                x += w;
             }
         }
-        ctx.putImageData(img, 0, 0);
-        const map = new THREE.CanvasTexture(canvas);
-        map.wrapS = map.wrapT = THREE.RepeatWrapping;
+        // grain on the stones, grit in the joints, and a few broad damp and mossy patches
+        const img = c.getImageData(0, 0, size, size), d = img.data;
+        const patches = Array.from({ length: 16 }, () => ({ x: rand() * size, y: rand() * size, r: 60 + rand() * 150, moss: rand() < 0.35 }));
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const i = (y * size + x) * 4, n = (rand() - 0.5) * 22;
+                d[i] += n; d[i + 1] += n; d[i + 2] += n * 0.9;
+            }
+        }
+        c.putImageData(img, 0, 0);
+        for (const p of patches) {
+            for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+                const g = c.createRadialGradient(p.x + dx, p.y + dy, 0, p.x + dx, p.y + dy, p.r);
+                g.addColorStop(0, p.moss ? 'rgba(74,88,48,0.20)' : 'rgba(28,24,20,0.22)');
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                c.fillStyle = g; c.fillRect(p.x + dx - p.r, p.y + dy - p.r, p.r * 2, p.r * 2);
+            }
+        }
+        return { colour, height };
+    },
+
+    paveCapitalGround() {
+        const art = this.drawCobbles(globalThis.DFE_LITE ? 512 : 1024);
+        const tiled = (canvas) => {
+            const t = new THREE.CanvasTexture(canvas);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping;
+            t.anisotropy = 8;
+            return t;
+        };
+        const map = tiled(art.colour);
         map.colorSpace = THREE.SRGBColorSpace;
-        map.anisotropy = 8;
-        const material = new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
+        const material = new THREE.MeshStandardMaterial({ map, bumpMap: tiled(art.height), bumpScale: 2.2, roughness: 0.9, color: 0xcdced4 });
         this.capitalPaveMat = material;
         // the King's Chain verges and kerbs are laid with the same stone as the city streets
         const kerb = this._kingsChainHighway?.mats?.curb;
@@ -3418,8 +3493,8 @@ const World3D = {
             return inst;
         };
 
-        // Paving and torches follow the two avenues.
-        const tiles = [], torches = [];
+        // Torches follow the two avenues.
+        const torches = [];
         const reach = 180;
         for (const road of layout.roads.filter((r) => r.type === 'AVENUE')) {
             for (let i = 1; i < road.points.length; i++) {
@@ -3430,7 +3505,6 @@ const World3D = {
                     const x = a.x + ux * t, z = a.z + uz * t;
                     if (Math.hypot(x, z) > reach) continue;
                     if (z < -74 && Math.abs(x) < 106) continue; // nothing is paved or lit inside the castle
-                    tiles.push({ x: x - uz * 2, z: z + ux * 2, y: 0.02 }, { x: x + uz * 2, z: z - ux * 2, y: 0.02 });
                     if (Math.round(t / 4) % 4 === 0 && Math.hypot(x, z) > 20) {
                         const off = road.width / 2 + 0.6;
                         torches.push({ x: x - uz * off, z: z + ux * off }, { x: x + uz * off, z: z - ux * off });
@@ -3438,17 +3512,12 @@ const World3D = {
                 }
             }
         }
-        const road = { width: 4.05, flat: 0.08 };
-        // the lighter copies are shapes only, so they borrow the original's surface
-        const slab = await this.loadKitMesh('kit_road', road), lighter = slab && await this.loadKitMesh('kit_road_near', road);
-        const paving = scatter(lighter ? { geometry: lighter.geometry, material: slab.material } : slab, tiles, 'capital_paving');
         const posts = scatter(await this.loadKitMesh('kit_torch', { height: 3.6 }), torches, 'capital_torches');
         if (typeof DistanceDetail !== 'undefined') {
             const ring = [];
             city.traverse((n) => { if (n.isInstancedMesh && n.visible && n.name.startsWith('Instanced_spiked_curtain_wall_')) ring.push(n); });
             const farWall = await this.loadKitMesh('kit_wall_far', { width: span + 0.15, longSideX: true });
             ring.forEach((n) => DistanceDetail.add(n, farWall, 65));
-            DistanceDetail.add(paving, await this.loadKitMesh('kit_road_far', road), 45);
             DistanceDetail.add(posts, await this.loadKitMesh('kit_torch_far', { height: 3.6 }), 50);
         }
         const braziers = [[7, 20], [-7, 20], [7, -20], [-7, -20]].map(([x, z]) => ({ x, z }));

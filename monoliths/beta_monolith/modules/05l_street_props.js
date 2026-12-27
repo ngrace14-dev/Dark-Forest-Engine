@@ -105,7 +105,7 @@ const StreetDressing = {
             mesh.material = material;
         };
         const walks = city.getObjectByName('Settlement_Sidewalks_And_Foundations');
-        if (walks) lay(walks, stone(0xb9ad9c), 3.5);
+        if (walks) lay(walks, stone(0xbcbab8), 6);
         const blocks = stone(0xffffff);
         blocks.color.setRGB(1.8, 1.72, 1.6);   // paler dressed stone, so they read as something to climb
         world.parkourMeshes?.forEach((mesh) => lay(mesh, blocks, 2.5));

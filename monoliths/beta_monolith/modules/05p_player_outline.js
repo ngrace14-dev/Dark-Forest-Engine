@@ -7,8 +7,8 @@ const PlayerOutline = {
         if (this.edgeMat) return;
         this.size.value = new THREE.Vector2(1280, 720);
         // Filled only where something nearer is already drawn (walls first, then this, then the body).
-        this.hiddenMat = new THREE.MeshBasicMaterial({ color: 0x092f3a, blending: THREE.AdditiveBlending, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false });
-        const edge = new THREE.MeshBasicMaterial({ color: 0x5ffbff, side: THREE.BackSide, transparent: true, opacity: 0.42, depthWrite: false, fog: false, toneMapped: false });
+        this.hiddenMat = new THREE.MeshBasicMaterial({ color: 0x1c2426, blending: THREE.AdditiveBlending, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false });
+        const edge = new THREE.MeshBasicMaterial({ color: 0xeef6f4, side: THREE.BackSide, transparent: true, opacity: 0.28, depthWrite: false, fog: false, toneMapped: false });
         edge.onBeforeCompile = (shader) => {
             shader.uniforms.uView = this.size;
             shader.vertexShader = shader.vertexShader
@@ -19,7 +19,7 @@ const PlayerOutline = {
                         out3 = objectNormal;
                     #endif
                     vec2 away = (projectionMatrix * vec4(normalMatrix * out3, 0.0)).xy * uView;
-                    gl_Position.xy += normalize(away + 1e-5) * 4.4 / uView * gl_Position.w;   // about 2 pixels wide`);
+                    gl_Position.xy += normalize(away + 1e-5) * 2.6 / uView * gl_Position.w;   // about 2 pixels wide`);
         };
         this.edgeMat = edge;
     },
