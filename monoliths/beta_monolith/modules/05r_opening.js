@@ -597,6 +597,7 @@ body.df-in-opening #hud-root{visibility:hidden}
     maze() {
         this.phase = 'maze';
         GameState.activeModal = null;
+        this.grace = 5; // long enough to read the warning and get down
         this.companion.actor.x = this.at(771, 0).x; this.companion.actor.z = this.at(771, 0).z;
         this.along = 0;
         this.say('Companion', '"Into the hedges. Stay low and stay out of its sight." [Hold Q to crouch]', 7);
@@ -638,7 +639,8 @@ body.df-in-opening #hud-root{visibility:hidden}
         w.rest -= dt;
         w.heading = Math.atan2(GameState.x - w.x, GameState.z - w.z) + Math.sin(this.t * 1.3) * 1.2;
         const d = Math.hypot(GameState.x - w.x, GameState.z - w.z);
-        const sight = GameState._crouched ? 6 : 15;
+        this.grace = Math.max(0, (this.grace || 0) - dt);
+        const sight = this.grace > 0 ? 0 : (GameState._crouched ? 6 : 15);
         if (d < sight && !this.hidden(w.x, w.z, GameState.x, GameState.z)) {
             if (!w.spot) { this.say('Companion', '"It sees you. Get behind a hedge!"', 2); this.sound('scream'); }
             w.spot += dt;
