@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "8e7dcbffdf9ba7d8",
+  "stateSignature": "13f3b565972c92c4",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 159451,
+  "totalExportLines": 159524,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -308,10 +308,10 @@
     {
       "file": "modules/05r_opening.js",
       "summary": "The opening: manor party, Wendigo, hedge maze, run for the Capital, Shift",
-      "sourceLines": 1132,
+      "sourceLines": 1205,
       "exportLineRange": [
         156985,
-        158117
+        158190
       ]
     },
     {
@@ -319,8 +319,8 @@
       "summary": "Automatic dodge with proficiency odds and direction suggestion",
       "sourceLines": 49,
       "exportLineRange": [
-        158119,
-        158168
+        158192,
+        158241
       ]
     },
     {
@@ -328,8 +328,8 @@
       "summary": "The companion as career master and guild tutorial",
       "sourceLines": 68,
       "exportLineRange": [
-        158170,
-        158238
+        158243,
+        158311
       ]
     },
     {
@@ -337,8 +337,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1207,
       "exportLineRange": [
-        158240,
-        159447
+        158313,
+        159520
       ]
     }
   ]

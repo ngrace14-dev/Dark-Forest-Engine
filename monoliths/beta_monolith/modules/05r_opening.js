@@ -328,6 +328,7 @@ const Opening = {
             this.swingBone(g, r.bones.Spine, 0.3 * u);
         }
         const pose = (names, angle) => { for (const n of names) this.swingBone(g, r.bones[n], angle); };
+        this.prowl(w, dt, pose);
         if (w.leap) {
             // gathered in the air: arms thrown up, legs drawn under it, deepest at the top of the arc
             const h = Math.sin(Math.PI * Math.min(1, w.leap.t / w.leap.len));
@@ -341,6 +342,33 @@ const Opening = {
         if (w.stun > 0 && !w.leap) { pose(['Spine'], 0.55); pose(['Head'], 0.3); pose(['LeftArm', 'RightArm'], -0.4); }
         // running off maimed: bent low, the good arm clutched to the wound
         if (this.phase === 'fled') { pose(['Spine'], 0.5); pose(['RightArm'], -1.1); pose(['RightForeArm'], -1.3); }
+    },
+
+    // hunting, it goes down on all fours: back level, hands to the ground, head up and searching
+    PROWL: { Hips: 0.6, Spine: 0.35, Spine01: 0.3, Spine02: 0.2, UpLeg: -1.3, Leg: 1.5, Foot: -0.75, Arm: -2.3, ForeArm: 0.25, neck: -0.8, Head: -0.75 },
+    prowl(w, dt, pose) {
+        const g = w.mesh, r = g.rig;
+        const want = this.phase === 'maze' && !(w.swipe > 0) ? 1 : 0;
+        r.low = (r.low || 0) + (want - (r.low || 0)) * Math.min(1, dt * 4);
+        const k = r.low;
+        const lowest = () => {
+            g.updateMatrixWorld(true);
+            const v = new THREE.Vector3();
+            let y = Infinity;
+            for (const n of ['LeftFoot', 'RightFoot', 'LeftHand', 'RightHand', 'LeftToeBase', 'RightToeBase']) if (r.bones[n]) y = Math.min(y, g.worldToLocal(r.bones[n].getWorldPosition(v)).y);
+            return y;
+        };
+        if (r.floor === undefined) { r.model.position.y = 0; r.floor = lowest(); }
+        r.model.position.y = 0;
+        if (k < 0.01) return;
+        const P = this.PROWL, feeding = w.feed > 0 ? 1 : 0;
+        for (const name of ['Hips', 'Spine', 'Spine01', 'Spine02', 'neck', 'Head']) pose([name], P[name] * k);
+        for (const part of ['UpLeg', 'Leg', 'Foot', 'Arm', 'ForeArm']) pose([`Left${part}`, `Right${part}`], P[part] * k);
+        // head down over its kill, or swinging side to side for a scent
+        if (feeding) pose(['neck', 'Head'], (0.55 + Math.sin(this.t * 9) * 0.18) * k);
+        else if (r.speed < 0.4 && r.bones.neck) r.bones.neck.rotateY(Math.sin(this.t * 2.2) * 0.5 * k);
+        r.model.position.y = r.floor - lowest();
+        g.updateMatrixWorld(true);
     },
 
     // its own left arm, cut from the body as it is posed this instant
@@ -614,25 +642,47 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.lamps.forEach((l) => { l.color.setHex(0xff5a14); l.intensity = 90; l.distance = 60; l.position.y = 7; });
         this.victims = [];
         const w = this.wendigo, p = this.at(777);
-        w.x = p.x; w.z = p.z; w.mesh.visible = true; w.leap = null; w.y = 0; w.spot = 0; w.cry = 10;
+        w.x = p.x; w.z = p.z; w.mesh.visible = true; w.leap = null; w.y = 0; w.spot = 0; w.feed = 0;
         w.trail = [];
-        // other guests scatter into the grounds
-        this.prey = this.guests.filter((g) => !g.down).map((g, i) => {
-            const s = 708 + i * 13, t = (i % 2 ? 1 : -1) * 34;
-            const q = this.at(s + 20, t); g.actor.x = q.x; g.actor.z = q.z;
-            this.send(g, s - 8, t, 2.4);
+        // two guests freeze beside the way; the rest scatter into the grounds
+        const alive = this.guests.filter((g) => !g.down);
+        this.runner = null;
+        this.prey = alive.map((g, i) => {
+            if (i < 2) {
+                const c = this.way[Math.floor(this.way.length * (i ? 0.72 : 0.22))];
+                const q = this.at(c.s, c.t + 1.1); g.actor.x = q.x; g.actor.z = q.z; g.goal = null;
+            } else {
+                const u = 708 + i * 13, t = (i % 2 ? 1 : -1) * 34, q = this.at(u + 20, t);
+                g.actor.x = q.x; g.actor.z = q.z; this.send(g, u - 8, t, 2.4);
+            }
             return g;
         });
     },
 
-    // it stalks the way you came, slowly, and only quickens once it has seen you
+    // it stalks the way you came, slowly, and stops to kill whoever it finds
     STALK: 1.5,
     stepHunt(dt) {
         const w = this.wendigo;
         const trail = w.trail || (w.trail = []), last = trail[trail.length - 1];
         if (!last || Math.hypot(GameState.x - last.x, GameState.z - last.z) > 1.2) trail.push({ x: GameState.x, z: GameState.z });
         this.grace = Math.max(0, (this.grace || 0) - dt);
+        this.stepRunner();
         const d = Math.hypot(GameState.x - w.x, GameState.z - w.z);
+        if (w.feed > 0) {
+            w.feed -= dt;
+            w.spot = 0;
+            if (d < 2.5) this.caught();
+            return;
+        }
+        // someone else, close and in the open, is easier meat than you
+        const near = (f) => Math.hypot(f.actor.x - w.x, f.actor.z - w.z);
+        const meat = this.prey.find((f) => !f.down && near(f) < (f === this.runner ? 18 : 7));
+        if (meat && this.grace <= 0) {
+            w.spot = 0;
+            this.moveWendigo(meat.actor.x, meat.actor.z, 4.5, dt);
+            if (near(meat) < 1.6) this.kill(meat);
+            return;
+        }
         const sight = this.grace > 0 ? 0 : (GameState._crouched ? 6 : 15);
         if (d < sight && !this.hidden(w.x, w.z, GameState.x, GameState.z)) {
             if (!w.spot) { this.say('Companion', '"It sees you. Get behind a hedge!"', 2); this.sound('scream'); }
@@ -641,16 +691,39 @@ body.df-in-opening #hud-root{visibility:hidden}
             if (w.spot > 1.6) { this.moveWendigo(GameState.x, GameState.z, 4.5, dt); if (d < 2) this.caught(); }
         } else {
             w.spot = 0;
-            // somewhere out in the grounds, one of the other guests is found
-            if ((w.cry -= dt) <= 0) {
-                w.cry = 14;
-                const lost = this.prey.find((g) => !g.down);
-                if (lost) { lost.down = true; this.sound('scream'); }
-            }
-            // it stops now and then to listen
+            // it stops now and then to search
             if (this.grace > 0 || (this.t % 9) > 7) w.heading += Math.cos(this.t * 2.2) * 1.4 * dt;
-            else if (trail.length && this.moveWendigo(trail[0].x, trail[0].z, d > 11 ? 2.4 : this.STALK, dt) < 0.3) trail.shift();
+            else if (trail.length && this.moveWendigo(trail[0].x, trail[0].z, d > 20 ? 4 : d > 11 ? 2.4 : this.STALK, dt) < 0.3) trail.shift();
         }
+    },
+
+    kill(f) {
+        const w = this.wendigo;
+        f.down = true; f.goal = null;
+        w.feed = 7;
+        this.sound('scream'); this.after(0.4, () => this.sound('thump'));
+        if (this.dripGeo) for (let i = 0; i < 14; i++) this.drip(f.actor.x + Math.random() * 2 - 1, f.actor.z + Math.random() * 2 - 1, 0.2 + Math.random() * 0.35);
+        if (!this.said.has('fed')) { this.said.add('fed'); this.say('Companion', '"Don\'t look back. It\'s feeding... that buys us time."', 4); }
+    },
+
+    // halfway through, one of the guests loses their head and bolts back past you, into its jaws
+    stepRunner() {
+        const mid = Math.floor(this.way.length / 2);
+        if (!this.runner && this.along >= mid) {
+            const from = Math.min(this.way.length - 1, this.along + 3), c = this.way[from];
+            const f = this.person(c.s, c.t, 'CIVILIAN', 'A guest', null);
+            f.path = this.way.slice(Math.max(0, mid - 6), from).reverse().map((p) => this.at(p.s, p.t));
+            f.speed = 5.2;
+            this.runner = f;
+            this.prey.push(f);
+            this.sound('scream');
+            this.say('A guest', '"Out of my way! MOVE!"', 2.5);
+            this.after(2.6, () => { if (this.phase === 'maze' && !f.down) this.say('Companion', '"No! Not that way!"', 3); });
+        }
+        const f = this.runner;
+        if (!f || f.down || f.goal) return;
+        // back along the passages, and then blindly on to where it waits
+        f.goal = f.path.shift() || { x: this.wendigo.x, z: this.wendigo.z };
     },
 
     // the window glass cut your companion: what follows you has something to follow
